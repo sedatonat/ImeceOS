@@ -1,0 +1,195 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
+
+type Mode = 'signIn' | 'signUp';
+
+const AppleIcon = () => (
+  <svg viewBox="0 0 14 17" width="13" height="16" aria-hidden="true">
+    <path fill="currentColor" d="M11.6 9c0-1.9 1.6-2.8 1.6-2.9-.9-1.3-2.2-1.4-2.7-1.5-1.1-.1-2.2.7-2.8.7s-1.5-.7-2.4-.6C4 4.7 2.9 5.4 2.3 6.5 1 8.8 2 12.2 3.3 14c.6.9 1.3 1.9 2.3 1.9.9 0 1.3-.6 2.4-.6s1.4.6 2.4.6 1.6-.9 2.2-1.8c.7-1 1-2 1-2.1-.1 0-2-.8-2-3ZM9.8 3.4c.5-.6.8-1.4.7-2.3-.7 0-1.6.5-2.1 1.1-.5.5-.9 1.4-.8 2.2.8.1 1.7-.4 2.2-1Z" />
+  </svg>
+);
+const GoogleIcon = () => (
+  <svg viewBox="0 0 48 48" width="15" height="15" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5Z" />
+    <path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.5 5.8c4.4-4 6.8-10 6.8-17.2Z" />
+    <path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1Z" />
+    <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48Z" />
+  </svg>
+);
+
+export default function AuthSheet({ open, initialMode, onClose }: { open: boolean; initialMode: Mode; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [company, setCompany] = useState('');
+  const [note, setNote] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [kvkk, setKvkk] = useState(false);
+  const [terms, setTerms] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const consentMissing = mode === 'signUp' && !(kvkk && terms);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) {
+      setMode(initialMode);
+      setError(null);
+      setNotice(null);
+      d.showModal();
+    }
+    if (!open && d.open) d.close();
+  }, [open, initialMode]);
+
+  // ?next=/q/<kod> gibi dönüş adresi varsa girişten sonra oraya gidilir (sahada okutulan QR).
+  const nextPath = () => { const n = new URLSearchParams(window.location.search).get('next'); return n && n.startsWith('/') && !n.startsWith('//') ? n : '/app'; };
+  const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath())}`;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    if (!email.includes('@') || password.length < 8) return setError('Geçerli bir e-posta ve en az 8 karakterli şifre girin.');
+    if (mode === 'signUp' && (!first.trim() || !last.trim())) return setError('Ad ve soyad gerekli.');
+    if (consentMissing) return setError('Kayıt için iki onay kutusunu da işaretleyin.');
+    setBusy(true);
+    const supabase = createClient();
+    try {
+      if (mode === 'signUp') {
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: redirectTo(),
+            data: { first_name: first.trim(), last_name: last.trim(), company: company.trim(), note: note.trim() },
+          },
+        });
+        if (error) throw error;
+        setNotice('Kaydınız alındı. E-postanıza gelen bağlantıyla adresinizi doğrulayın; ardından hesabınız admin onayına düşer.');
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+        window.location.href = nextPath();
+      }
+    } catch (err) {
+      setError(translate(err instanceof Error ? err.message : String(err)));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function provider(name: 'apple' | 'google') {
+    if (consentMissing) return setError('Kayıt için iki onay kutusunu da işaretleyin.');
+    setBusy(true);
+    setError(null);
+    // Sağlayıcı Supabase'de açık değilse yönlendirmeden önce söyle (ham JSON hata sayfası görünmesin)
+    try {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key ?? '' } });
+      const settings = await res.json();
+      if (!settings?.external?.[name]) {
+        setError(`${name === 'apple' ? 'Apple' : 'Google'} ile giriş henüz açılmadı. Şimdilik e-posta ve şifreyle kayıt olun.`);
+        setBusy(false);
+        return;
+      }
+    } catch {
+      /* ayar okunamazsa yine de dene */
+    }
+    const { error } = await createClient().auth.signInWithOAuth({ provider: name, options: { redirectTo: redirectTo() } });
+    if (error) {
+      setError(
+        error.message.includes('not enabled')
+          ? `${name === 'apple' ? 'Apple' : 'Google'} ile giriş henüz açılmadı. Şimdilik e-posta ile devam edin.`
+          : translate(error.message),
+      );
+      setBusy(false);
+    }
+  }
+
+  async function forgot() {
+    if (!email.includes('@')) return setError('Önce e-posta adresinizi yazın.');
+    setBusy(true);
+    const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth/callback?next=/app/hesap`,
+    });
+    setBusy(false);
+    if (error) setError(translate(error.message));
+    else setNotice('Şifre sıfırlama bağlantısı e-postanıza gönderildi.');
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      onCancel={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      className="m-auto w-[min(440px,94vw)] rounded-2xl border border-border bg-surface p-0 text-ink backdrop:bg-black/70"
+    >
+      <form onSubmit={submit} className="p-7">
+        <p className="font-mono text-[18px] tracking-[0.18em] text-gold">ImeceOS</p>
+        <p className="mt-1 text-sm text-muted">{mode === 'signIn' ? 'Hesabınıza giriş yapın' : 'Yeni hesap oluşturun'}</p>
+        <p className="mt-1 text-[12px] text-muted/80">Hesaplar admin onayıyla açılır; misafir girişi yoktur.</p>
+
+        <div className="mt-5 grid gap-2">
+          <button type="button" disabled={busy || consentMissing} onClick={() => provider('apple')}
+            className="btn w-full rounded-lg border border-white/15 bg-black text-white hover:bg-black/70">
+            <AppleIcon /> Apple ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}
+          </button>
+          <button type="button" disabled={busy || consentMissing} onClick={() => provider('google')}
+            className="btn w-full rounded-lg border border-border bg-white text-[#1f1f1f] hover:bg-white/90">
+            <GoogleIcon /> Google ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}
+          </button>
+        </div>
+        <div className="my-4 flex items-center gap-3 text-[11px] text-muted"><i className="h-px flex-1 bg-border" />veya e-posta ile<i className="h-px flex-1 bg-border" /></div>
+
+        {mode === 'signUp' && (
+          <div className="grid grid-cols-2 gap-3">
+            <div><label className="label" htmlFor="first">Ad</label><input id="first" className="input" autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} /></div>
+            <div><label className="label" htmlFor="last">Soyad</label><input id="last" className="input" autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} /></div>
+            <div className="col-span-2"><label className="label" htmlFor="company">Firma (isteğe bağlı)</label><input id="company" className="input" autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} /></div>
+          </div>
+        )}
+        <div className="mt-3"><label className="label" htmlFor="email">E-posta</label><input id="email" type="email" className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div className="mt-3"><label className="label" htmlFor="password">Şifre</label><input id="password" type="password" className="input" autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+        {mode === 'signUp' && (
+          <div className="mt-3"><label className="label" htmlFor="note">Admin’e not (isteğe bağlı)</label><textarea id="note" rows={2} className="input" placeholder="Hangi proje / departman için erişim istiyorsunuz?" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+        )}
+        {mode === 'signIn' && (
+          <button type="button" onClick={forgot} disabled={busy} className="mt-2 text-[12px] text-muted underline-offset-2 hover:text-gold hover:underline">Şifremi unuttum</button>
+        )}
+        {mode === 'signUp' && (
+          <div className="mt-3 space-y-1.5 text-[12px] text-muted">
+            <label className="flex items-start gap-2"><input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span><a href="/gizlilik" target="_blank" className="underline">KVKK aydınlatma metnini</a> okudum.</span></label>
+            <label className="flex items-start gap-2"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>Hesabımın admin onayıyla açılacağını ve kayıtların denetim izine yazılacağını kabul ediyorum.</span></label>
+          </div>
+        )}
+        {notice && <p className="mt-3 rounded-lg border border-ok/40 bg-ok/10 p-2 text-[12px] text-ok">{notice}</p>}
+        {error && <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 p-2 text-[12px] text-danger">{error}</p>}
+
+        <div className="mt-5 flex gap-2">
+          <button type="submit" disabled={busy} className="btn-gold flex-1">{mode === 'signIn' ? 'Giriş yap' : 'Kayıt ol'}</button>
+          <button type="button" onClick={onClose} className="btn-ghost">Kapat</button>
+        </div>
+        <p className="mt-4 text-center text-[12px] text-muted">
+          {mode === 'signIn' ? 'Hesabınız yok mu? ' : 'Zaten hesabınız var mı? '}
+          <button type="button" className="text-gold hover:underline" onClick={() => { setMode(mode === 'signIn' ? 'signUp' : 'signIn'); setError(null); setNotice(null); }}>
+            {mode === 'signIn' ? 'Kayıt olun' : 'Giriş yapın'}
+          </button>
+        </p>
+      </form>
+    </dialog>
+  );
+}
+
+function translate(m: string) {
+  if (/Invalid login credentials/i.test(m)) return 'E-posta ya da şifre hatalı.';
+  if (/Email not confirmed/i.test(m)) return 'E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzu kontrol edin.';
+  if (/already registered/i.test(m)) return 'Bu e-posta ile zaten bir hesap var. Giriş yapın.';
+  if (/rate limit/i.test(m)) return 'Çok sık deneme yapıldı. Birkaç dakika sonra tekrar deneyin.';
+  return m;
+}

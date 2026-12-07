@@ -1,0 +1,205 @@
+import { Damga } from '@/components/ui';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { requireActive } from '@/lib/session';
+import type { Item, Space } from '@/lib/tasks';
+import { LINK_TYPES, POST_TEXT, PRIORITY, RECORD_TYPES, RESOLUTION, SCREEN_TEXT, VALIDATOR_TEXT, isLate, recordHref } from '@/lib/tasks';
+import { loadCatalog, loadPeople, spaceRole, touchView, transitionsFor } from '@/lib/tasks-server';
+import StatusButton from './StatusButton';
+import { fmtDateTime } from '@/lib/format';
+import {
+  addComment, addLink, addRecords, checklistAdd, checklistToSub, checklistToggle, createItem, removeLink, removeRecord, setCoAssignees, toggleWatch, transition, updateItem,
+} from '../../actions';
+import { Avatar, Due, Field, Flash, KeyLink, NotInstalled, Prio, StatusPill, TypeBadge } from '../../ui';
+
+export const dynamic = 'force-dynamic';
+
+/** Görev detayı (Jira issue view): üstte anahtar + bağlı kayıt çipi + durum geçişleri; ortada açıklama, onay, alt görev, checklist, bağlantı, etkinlik; sağda ERP ve alanlar. */
+export default async function ItemView({ params, searchParams }: { params: { key: string }; searchParams: { ok?: string; err?: string; tab?: string } }) {
+  const { supabase, user, profile } = await requireActive();
+  const cat = await loadCatalog(supabase);
+  if (!cat.ok) return <NotInstalled />;
+  const { data: it } = await supabase.from('tm_items').select('*').eq('key', params.key.toUpperCase()).maybeSingle();
+  if (!it) notFound();
+  const item = it as Item;
+  const { data: spc } = await supabase.from('tm_spaces').select('*').eq('id', item.space_id).single();
+  const space = spc as Space;
+  const [{ P, people }, role, subs, parent, cl, lo, li, rl, cm, hi, ap, wt, co, sps, rec, mtg] = await Promise.all([
+    loadPeople(supabase),
+    spaceRole(supabase, space, user.id, profile.role),
+    supabase.from('tm_items').select('*').eq('parent_id', item.id).order('seq'),
+    item.parent_id ? supabase.from('tm_items').select('key, title, type_code').eq('id', item.parent_id).maybeSingle() : Promise.resolve({ data: null as any }),
+    supabase.from('tm_checklist').select('*').eq('item_id', item.id).order('sort'),
+    supabase.from('tm_links').select('id, link_type, to:tm_items!tm_links_to_id_fkey(key, title, status)').eq('from_id', item.id),
+    supabase.from('tm_links').select('id, link_type, from:tm_items!tm_links_from_id_fkey(key, title, status)').eq('to_id', item.id),
+    supabase.from('tm_record_links').select('*').eq('item_id', item.id).order('record_type'),
+    supabase.from('tm_comments').select('*').eq('item_id', item.id).order('created_at'),
+    supabase.from('tm_history').select('*').eq('item_id', item.id).order('at', { ascending: false }).limit(100),
+    supabase.from('tm_approvals').select('*').eq('item_id', item.id).neq('decision', 'void').order('created_at').order('step'),
+    supabase.from('tm_watchers').select('user_id').eq('item_id', item.id),
+    supabase.from('tm_item_assignees').select('user_id').eq('item_id', item.id),
+    supabase.from('tm_spaces').select('id, key, name').is('archived_at', null).order('key'),
+    item.recurrence_id ? supabase.from('tm_recurrences').select('id, title, freq').eq('id', item.recurrence_id).maybeSingle() : Promise.resolve({ data: null as any }),
+    item.meeting_id ? supabase.from('tm_meetings').select('number, title, meeting_date').eq('id', item.meeting_id).maybeSingle() : Promise.resolve({ data: null as any }),
+  ]);
+  const trs = await transitionsFor(supabase, cat, item, space, user.id, role);
+  const wfx = cat.W[cat.T[item.type_code]?.workflow_code ?? 'STANDARD'];
+  await touchView(supabase, 'item', item.key);
+  const subsL = (subs.data ?? []) as Item[];
+  const chk = cl.data ?? [];
+  const recs = rl.data ?? [];
+  const watching = (wt.data ?? []).some((w: any) => w.user_id === user.id);
+  const coIds = (co.data ?? []).map((x: any) => x.user_id);
+  const chip = recs.find((r: any) => !['WPS', 'CC', 'ITM', 'PRJ'].includes(r.record_type));
+  const st = cat.S[item.status];
+  const tab = searchParams.tab ?? 'all';
+  const feed = [
+    ...(cm.data ?? []).map((c: any) => ({ at: c.created_at, kind: 'c' as const, c })),
+    ...(hi.data ?? []).map((h: any) => ({ at: h.at, kind: 'h' as const, h })),
+  ].filter((x) => tab === 'all' || (tab === 'comments' && x.kind === 'c') || (tab === 'history' && x.kind === 'h')).sort((a, b) => (a.at < b.at ? 1 : -1));
+  const H: Record<string, string> = { status: 'Durum', assignee_id: 'Atanan', priority: 'Öncelik', due_date: 'Termin', start_date: 'Başlangıç', title: 'Özet', description: 'Açıklama', labels: 'Etiketler', approval: 'Onay', checklist: 'Checklist', link: 'Bağlantı', record: 'ERP bağlantısı', created: 'Oluşturuldu', key: 'Anahtar (taşındı)', co_assignees: 'Eş atananlar', confidential: 'Gizli', estimate_min: 'Tahmini süre' };
+  const hv = (f: string, v: string | null) => (v == null ? '—' : f === 'assignee_id' ? P[v] ?? v : v);
+  const pendingStep = (ap.data ?? []).find((a: any) => a.decision === 'pending');
+
+  return (
+    <div className="min-w-0">
+      <div className="border-b border-border px-6 py-4">
+        <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
+          <Link href={`/app/tasks/s/${space.key}`} className="hover:text-gold">{space.key} · {space.name}</Link>
+          {parent.data && <><span>›</span><KeyLink k={parent.data.key} /><span className="truncate">{parent.data.title}</span></>}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <TypeBadge t={item.type_code} /><span className="font-mono text-[13px]">{item.key}</span>
+          {chip && (recordHref(chip.record_type, chip.record_ref) ? <Link href={recordHref(chip.record_type, chip.record_ref)!} className="pill border-gold/60 font-mono text-gold">{chip.record_ref}</Link> : <span className="pill border-gold/60 font-mono text-gold">{chip.record_ref}</span>)}
+          <StatusButton itemKey={item.key} status={{ code: item.status, name: st?.name ?? item.status, category: st?.category ?? 'TODO' }} wfName={wfx?.name ?? ''}
+            trs={trs.map(({ t, ok, why }) => ({ id: t.id, name: t.name, to: t.to_status, toName: cat.S[t.to_status]?.name ?? t.to_status, toCat: cat.S[t.to_status]?.category ?? 'TODO', ok, why, steps: t.approval?.length ?? 0,
+              note: t.screen || t.validators.includes('comment_required') ? (SCREEN_TEXT[t.screen ?? ''] ?? 'Gerekçe') : null }))}
+            statuses={(wfx?.statuses ?? []).map((c) => ({ code: c, name: cat.S[c]?.name ?? c, category: cat.S[c]?.category ?? 'TODO' }))}
+            edges={cat.transitions.filter((t) => t.workflow_code === wfx?.code).map((t) => ({ from: t.from_status, to: t.to_status, name: t.name }))} />{item.resolution && <span className="text-[12px] text-muted">· {RESOLUTION[item.resolution] ?? item.resolution}</span>}
+          {item.confidential && <span className="pill border-danger/50 text-danger">Gizli</span>}
+          <form action={toggleWatch} className="ms-auto"><input type="hidden" name="key" value={item.key} /><input type="hidden" name="on" value={watching ? '0' : '1'} /><button className="btn-ghost !py-1.5 text-[12px]">{watching ? '★ Takip ediliyor' : '☆ Takip et'} · {(wt.data ?? []).length}</button></form>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2"><h1 className="tracking-[-0.01em] text-[22px] font-semibold leading-tight">{item.title}</h1>{st?.category === 'DONE' && <Damga tone={item.resolution && /cancel|skip|dup/i.test(item.resolution) ? 'muted' : 'ok'}>{item.resolution ? (RESOLUTION[item.resolution] ?? item.resolution) : (st?.name ?? 'Tamam')}</Damga>}</div>
+      </div>
+      <Flash sp={searchParams} />
+      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          {(ap.data ?? []).length > 0 && (
+            <section className="card p-4">
+              <p className="font-semibold">Onay {pendingStep ? <span className="text-[12px] font-normal text-warn">· sırada: {pendingStep.label}</span> : <span className="text-[12px] font-normal text-ok">· tamamlandı</span>}</p>
+              <ul className="mt-2 space-y-1.5 text-[13px]">{(ap.data ?? []).map((a: any) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-2">
+                  <span className={`h-2.5 w-2.5 rounded-full ${a.decision === 'approved' ? 'bg-ok' : a.decision === 'rejected' ? 'bg-danger' : 'bg-warn'}`} />
+                  <span>{a.step}. {a.label} — {P[a.approver_id] ?? '—'}{a.delegated_from && <span className="text-muted"> (vekil · asıl: {P[a.delegated_from]})</span>}</span>
+                  <span className="ms-auto text-[12px] text-muted">{a.decision === 'pending' ? 'Bekliyor' : `${a.decision === 'approved' ? 'Onayladı' : 'Reddetti'} · ${fmtDateTime(a.decided_at)}`}</span>
+                  {a.reason && <span className="w-full ps-5 text-[12px] text-muted">“{a.reason}”</span>}
+                </li>))}</ul>
+            </section>)}
+
+          <section>
+            <p className="label">Açıklama</p>
+            {item.description ? <p className="whitespace-pre-wrap text-[14px] leading-relaxed">{item.description}</p> : <p className="text-[13px] text-muted">Açıklama yok.</p>}
+            {(rec.data || mtg.data) && <p className="mt-2 text-[12px] text-muted">{rec.data && <>↻ Tekrar kuralından açıldı: <Link className="text-gold" href="/app/tasks/recurring">{rec.data.title}</Link> </>}{mtg.data && <>· Toplantı: <Link className="text-gold" href={`/app/tasks/meetings?m=${mtg.data.number}`}>{mtg.data.number} {mtg.data.title}</Link></>}</p>}
+          </section>
+
+          <section>
+            <p className="label">Alt görevler · {subsL.filter((s) => cat.S[s.status]?.category === 'DONE').length}/{subsL.length}</p>
+            {subsL.length > 0 && <ul className="divide-y divide-border/60 rounded-xl border border-border bg-surface px-3">{subsL.map((s) => (
+              <li key={s.id} className="flex items-center gap-2 py-1.5 text-[13px]"><KeyLink k={s.key} /><Link href={`/app/tasks/i/${s.key}`} className="min-w-0 flex-1 truncate hover:text-gold">{s.title}</Link><Due i={s} /><StatusPill s={cat.S[s.status]} /><Avatar name={P[s.assignee_id ?? '']} /></li>))}</ul>}
+            {item.type_code !== 'SUB' && (
+              <form action={createItem} className="mt-2 flex flex-wrap gap-2">
+                <input type="hidden" name="space_id" value={item.space_id} /><input type="hidden" name="parent_id" value={item.id} /><input type="hidden" name="type_code" value={item.type_code === 'EPC' ? 'TSK' : 'SUB'} />
+                <input type="hidden" name="back" value={`/app/tasks/i/${item.key}`} /><input type="hidden" name="stay" value="1" />
+                <input name="title" required placeholder={item.type_code === 'EPC' ? 'Bu ana işe görev ekle' : 'Alt görev ekle'} className="input min-w-[220px] flex-1" />
+                <select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input w-auto"><option value="">Atanmamış</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                <button className="btn-ghost">Ekle</button>
+              </form>)}
+          </section>
+
+          <section>
+            <p className="label">Checklist · {chk.filter((c: any) => c.done).length}/{chk.length}</p>
+            <ul className="space-y-1">{chk.map((c: any) => (
+              <li key={c.id} className="flex items-center gap-2 text-[13px]">
+                <form action={checklistToggle}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="key" value={item.key} /><input type="hidden" name="done" value={c.done ? '0' : '1'} />
+                  <button className={`flex h-4 w-4 items-center justify-center rounded border ${c.done ? 'border-gold bg-gold text-on-gold' : 'border-border'}`} aria-label={c.done ? 'Açık yap' : 'Tamamla'}>{c.done ? '✓' : ''}</button></form>
+                <span className={c.done ? 'text-muted line-through' : ''}>{c.text}</span>
+                {!c.done && <form action={checklistToSub} className="ms-auto"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="key" value={item.key} /><button className="text-[11px] text-muted underline">alt göreve çevir</button></form>}
+              </li>))}</ul>
+            <form action={checklistAdd} className="mt-2 flex gap-2"><input type="hidden" name="key" value={item.key} /><input name="text" placeholder="Madde ekle (birden çok satır yapıştırılabilir)" className="input flex-1" /><button className="btn-ghost">Ekle</button></form>
+          </section>
+
+          <section>
+            <p className="label">Bağlantılar</p>
+            <ul className="space-y-1 text-[13px]">
+              {(lo.data ?? []).map((l: any) => <li key={l.id} className="flex items-center gap-2"><span className="w-36 text-muted">{LINK_TYPES.find((x) => x[0] === l.link_type)?.[1]}</span><KeyLink k={l.to?.key} /><span className="min-w-0 flex-1 truncate">{l.to?.title}</span><StatusPill s={cat.S[l.to?.status]} /><form action={removeLink}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="key" value={item.key} /><button className="text-[11px] text-muted">✕</button></form></li>)}
+              {(li.data ?? []).map((l: any) => <li key={l.id} className="flex items-center gap-2"><span className="w-36 text-muted">{LINK_TYPES.find((x) => x[0] === l.link_type)?.[2]}</span><KeyLink k={l.from?.key} /><span className="min-w-0 flex-1 truncate">{l.from?.title}</span><StatusPill s={cat.S[l.from?.status]} /><form action={removeLink}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="key" value={item.key} /><button className="text-[11px] text-muted">✕</button></form></li>)}
+            </ul>
+            <form action={addLink} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="key" value={item.key} />
+              <select name="link_type" className="input w-auto">{LINK_TYPES.map(([k, l]) => <option key={k} value={k}>Bu görev {l}</option>)}</select>
+              <select name="dir" className="input w-auto"><option value="out">→ şu görevi</option><option value="in">← şu görev bunu</option></select>
+              <input name="other" required placeholder="IST01-PRC-139" className="input w-40 font-mono uppercase" /><button className="btn-ghost">Bağla</button></form>
+          </section>
+
+          <section>
+            <div className="flex items-center gap-1 border-b border-border">
+              {[['all', 'Tümü'], ['comments', 'Yorumlar'], ['history', 'Geçmiş']].map(([k, l]) => <Link key={k} href={`?tab=${k}`} className={`-mb-px border-b-2 px-3 py-1.5 text-[13px] ${tab === k ? 'border-gold font-semibold' : 'border-transparent text-muted'}`}>{l}</Link>)}
+            </div>
+            <form action={addComment} className="mt-3 space-y-2"><input type="hidden" name="key" value={item.key} />
+              <textarea name="body" rows={3} required placeholder="Yorum yazın · @Ad Soyad ile bahsedin" className="input" />
+              <div className="flex items-center gap-3"><button className="btn-gold">Yorum ekle</button><label className="flex items-center gap-1.5 text-[12px] text-muted"><input type="checkbox" name="internal" /> İç not (dış taraf görmez)</label></div></form>
+            <ul className="mt-4 space-y-3">{feed.map((x, i) => x.kind === 'c' ? (
+              <li key={'c' + i} className="flex gap-2"><Avatar name={P[x.c.author_id]} size={26} /><div className="min-w-0 flex-1"><p className="text-[12px]"><span className="font-semibold">{P[x.c.author_id] ?? '—'}</span> <span className="text-muted">· {fmtDateTime(x.c.created_at)}{x.c.internal ? ' · iç not' : ''}</span></p><p className="whitespace-pre-wrap text-[13px]">{x.c.body}</p></div></li>
+            ) : (
+              <li key={'h' + i} className="border-s-2 border-border ps-3 text-[12px]"><span className="font-semibold">{P[x.h.actor_id] ?? 'Sistem'}</span> <span className="text-muted">{H[x.h.field] ?? x.h.field}:</span> {x.h.old_value != null && <span className="text-muted line-through">{hv(x.h.field, x.h.old_value)}</span>} → {hv(x.h.field, x.h.new_value)} <span className="text-muted">· {fmtDateTime(x.h.at)}</span></li>
+            ))}</ul>
+          </section>
+        </div>
+
+        {/* Sağ panel */}
+        <aside className="space-y-4">
+          <section className="rounded-2xl border border-gold/60 bg-gold/5 p-4">
+            <p className="label !text-gold">ERP bağlantıları (T-02)</p>
+            <ul className="space-y-1 text-[13px]">{recs.map((r: any) => { const h = recordHref(r.record_type, r.record_ref); return (
+              <li key={r.id} className="flex items-center gap-2"><span className="w-24 text-[12px] text-muted">{RECORD_TYPES.find((x) => x[0] === r.record_type)?.[1] ?? r.record_type}</span>{h ? <Link href={h} className="font-mono text-[12px] hover:text-gold">{r.record_ref}</Link> : <span className="font-mono text-[12px]">{r.record_ref}</span>}
+                <form action={removeRecord} className="ms-auto"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="key" value={item.key} /><button className="text-[11px] text-muted">✕</button></form></li>); })}</ul>
+            {!recs.length && <p className="text-[12px] text-muted">WPS, maliyet kodu, kalem kodu ya da MR/PO/sefer bağlanmamış.</p>}
+            <form action={addRecords} className="mt-2 flex gap-2"><input type="hidden" name="key" value={item.key} /><input name="records" placeholder="WPS:03.02.04, CC:C-3240, PO-2026-0418" className="input flex-1 text-[12px]" /><button className="btn-ghost !px-3">+</button></form>
+          </section>
+
+          <form action={updateItem} className="card space-y-3 p-4">
+            <input type="hidden" name="key" value={item.key} /><input type="hidden" name="confidential_set" value="1" />
+            <Field l="Özet"><input name="title" defaultValue={item.title} className="input" /></Field>
+            <Field l="Atanan"><select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input"><option value="">Atanmamış</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field l="Öncelik"><select name="priority" defaultValue={item.priority} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+              <Field l="Tahmini (saat)"><input name="estimate_h" type="number" step="0.5" defaultValue={item.estimate_min != null ? item.estimate_min / 60 : ''} className="input" /></Field>
+              <Field l="Başlangıç"><input name="start_date" type="date" defaultValue={item.start_date ?? ''} className="input" /></Field>
+              <Field l={`Termin${isLate(item) ? ' · gecikti' : ''}`}><input name="due_date" type="date" defaultValue={item.due_date ?? ''} className={`input ${isLate(item) ? '!border-danger' : ''}`} /></Field>
+            </div>
+            <Field l="Etiketler (virgülle)"><input name="labels" defaultValue={item.labels.join(', ')} className="input" /></Field>
+            <Field l="Açıklama"><textarea name="description" defaultValue={item.description ?? ''} rows={4} className="input" /></Field>
+            <Field l="Alan (taşırsanız yeni anahtar alır)"><select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {s.name}</option>)}</select></Field>
+            <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="confidential" defaultChecked={item.confidential} /> Gizli (yalnız alan üyeleri)</label>
+            <button className="btn-gold w-full">Kaydet</button>
+          </form>
+
+          <form action={setCoAssignees} className="card space-y-2 p-4">
+            <input type="hidden" name="key" value={item.key} />
+            <p className="label">Eş atananlar</p>
+            <select name="co" multiple defaultValue={coIds} className="input h-28">{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            <button className="btn-ghost w-full">Kaydet</button>
+          </form>
+
+          <section className="card space-y-1 p-4 text-[12px] text-muted">
+            <p>Raporlayan: <span className="text-ink">{P[item.reporter_id ?? ''] ?? '—'}</span></p>
+            <p>Oluşturuldu: {fmtDateTime(item.created_at)}</p>
+            <p>Güncellendi: {fmtDateTime(item.updated_at)}</p>
+            {item.resolved_at && <p>Çözüldü: {fmtDateTime(item.resolved_at)}</p>}
+            <p>Öncelik: <Prio p={item.priority} /> {item.priority === 'normal' && 'Normal'}</p>
+            {item.source && <p>Kaynak: {item.source === 'coord' ? 'Koordinasyon panosundan aktarıldı' : item.source === 'meeting_action' ? 'Toplantı aksiyonlarından aktarıldı' : item.source === 'recurrence' ? 'Tekrar kuralı' : item.source}</p>}
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

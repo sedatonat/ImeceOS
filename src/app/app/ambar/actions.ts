@@ -1,0 +1,336 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { requireActive } from '@/lib/session';
+import { audit } from '@/lib/audit';
+import { str, num } from '@/lib/form';
+import { DOC } from './meta';
+import { fail } from '@/lib/fail';
+
+async function canPost(supabase: any, userId: string, role: string, warehouseId: string | null) {
+  if (!warehouseId || role === 'admin') return;
+  const { data } = await supabase.from('warehouse_users').select('user_id').eq('warehouse_id', warehouseId);
+  if (data?.length && !data.some((r: any) => r.user_id === userId)) fail('Bu ambarda işlem yetkiniz yok (ambar yetkisi).');
+}
+
+export async function createWarehouse(f: FormData) {
+  const { supabase } = await requireActive();
+  const { error } = await supabase.from('warehouses').insert({ code: str(f, 'code')!.toUpperCase(), name: str(f, 'name'), kind: str(f, 'kind') ?? 'closed', project_id: str(f, 'project_id') });
+  if (error) fail(error.message);
+  revalidatePath('/app/ambar/depolar');
+}
+export async function addLocation(f: FormData) {
+  const { supabase } = await requireActive();
+  const codes = (str(f, 'codes') ?? '').split(/[,\s]+/).filter(Boolean);
+  if (codes.length) await supabase.from('locations').insert(codes.map((code) => ({ warehouse_id: str(f, 'warehouse_id'), code: code.toUpperCase() })));
+  revalidatePath('/app/ambar/depolar');
+}
+export async function toggleWarehouseUser(f: FormData) {
+  const { supabase } = await requireActive();
+  const w = str(f, 'warehouse_id')!, u = str(f, 'user_id')!;
+  if (str(f, 'on') === '1') await supabase.from('warehouse_users').insert({ warehouse_id: w, user_id: u });
+  else await supabase.from('warehouse_users').delete().eq('warehouse_id', w).eq('user_id', u);
+  revalidatePath('/app/ambar/depolar');
+}
+
+export async function createInventoryItem(f: FormData) {
+  const { supabase } = await requireActive();
+  const { error } = await supabase.from('inventory_items').insert({
+    description: str(f, 'description'), qty: num(f, 'qty') ?? 0, unit: str(f, 'unit') ?? 'EA', project_id: str(f, 'project_id'),
+    item_code: str(f, 'item_code'), unit_price: num(f, 'unit_price'), currency: str(f, 'currency'), notes: str(f, 'notes'),
+  });
+  if (error) fail(error.message);
+  revalidatePath('/app/ambar/envanter');
+}
+/** Envanter kalemini böl: bir kısmını yeni kaleme ayırır (ör. farklı lokasyon / seri). */
+export async function splitInventoryItem(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!, part = num(f, 'qty')!;
+  const { data: it } = await supabase.from('inventory_items').select('*').eq('id', id).single();
+  if (!it || part <= 0 || part >= Number(it.qty)) fail('Bölünecek miktar 0 ile kalem miktarı arasında olmalı.');
+  const { id: _, inv_no, created_at, ...rest } = it;
+  { const { error: dbErr } = await supabase.from('inventory_items').update({ qty: Number(it.qty) - part }).eq('id', id); if (dbErr) fail(dbErr.message); }
+  { const { error: dbErr } = await supabase.from('inventory_items').insert({ ...rest, qty: part, order_no: Number(it.order_no) + 0.01, notes: `Bölündü: ${inv_no}` }); if (dbErr) fail(dbErr.message); }
+  revalidatePath('/app/ambar/envanter');
+}
+
+export async function createStockDoc(f: FormData) {
+  const { supabase, user, profile } = await requireActive();
+  const type = str(f, 'doc_type')!;
+  const meta = DOC[type];
+  if (!meta) fail('Belge türü geçersiz.');
+  const wh = str(f, 'warehouse_id');
+  await canPost(supabase, user.id, profile.role, wh);
+  const doc_date = str(f, 'doc_date') ?? new Date().toISOString().slice(0, 10);
+  if (doc_date < new Date().toISOString().slice(0, 10) && !str(f, 'date_reason')) fail('Geriye tarihli belge için gerekçe yazın.');
+  if (type === 'transfer' && (!str(f, 'to_warehouse_id') || str(f, 'to_warehouse_id') === wh)) fail('Transfer için farklı bir hedef ambar seçin.');
+  const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', type);
+  const number = `${meta.prefix}-${String((count ?? 0) + 1).padStart(5, '0')}`;
+  const rec: any = { doc_type: type, number, doc_date, warehouse_id: wh, to_warehouse_id: str(f, 'to_warehouse_id'), project_id: str(f, 'project_id'), vendor_id: str(f, 'vendor_id'), shipment_id: str(f, 'shipment_id'), invoice_no: str(f, 'invoice_no'), truck_no: str(f, 'truck_no'), delivery_note_no: str(f, 'delivery_note_no'), work_order: str(f, 'work_order'), equipment_code: str(f, 'equipment_code'), requested_by: str(f, 'requested_by'), notes: str(f, 'notes'), date_reason: str(f, 'date_reason') };
+  rec[meta.who] = str(f, 'person');
+  const { data, error } = await supabase.from('stock_docs').insert(rec).select('id').single();
+  if (error) fail(error.message);
+  await audit(supabase, user, 'stock_doc', number);
+  redirect(`/app/ambar/${data.id}`);
+}
+
+async function balance(supabase: any, item: string, wh: string) {
+  const { data } = await supabase.from('stock_moves').select('qty').eq('inventory_item_id', item).eq('warehouse_id', wh);
+  return (data ?? []).reduce((s: number, r: any) => s + Number(r.qty), 0);
+}
+
+export async function addMove(f: FormData) {
+  const { supabase, user, profile } = await requireActive();
+  const doc_id = str(f, 'doc_id')!;
+  const { data: doc } = await supabase.from('stock_docs').select('*').eq('id', doc_id).single();
+  if (!doc) fail('Belge yok.');
+  await canPost(supabase, user.id, profile.role, doc.warehouse_id);
+  const item = str(f, 'inventory_item_id')!;
+  const qty = Math.abs(num(f, 'qty') ?? 0);
+  if (!qty) fail('Miktar girin.');
+  const base: Record<string, any> = { doc_id, inventory_item_id: item, location_id: str(f, 'location_id'), serial_no: str(f, 'serial_no'), section: str(f, 'section'), expiry_date: str(f, 'expiry_date'), notes: str(f, 'notes') };
+  const t = doc.doc_type as string;
+  if (['withdrawal', 'debit', 'transfer', 'vendor_return'].includes(t) && !base.location_id) {
+    // Lokasyon seçilmediyse kalemin bu ambarda en çok bulunduğu lokasyondan düş.
+    const { data: rows } = await supabase.from('stock_balance').select('location_id, qty').eq('inventory_item_id', item).eq('warehouse_id', doc.warehouse_id).order('qty', { ascending: false }).limit(1);
+    base.location_id = rows?.[0]?.location_id ?? null;
+  }
+  if (['withdrawal', 'debit', 'transfer', 'vendor_return'].includes(t)) {
+    const b = await balance(supabase, item, doc.warehouse_id);
+    if (qty > b) fail(`Ambarda yeterli stok yok (mevcut ${b}).`);
+  }
+  if (t === 'receipt') {
+    const { data: it } = await supabase.from('inventory_summary').select('qty, received, po_id').eq('id', item).single();
+    if (it?.po_id && Number(it.received) + qty > Number(it.qty)) fail(`Sipariş miktarını aşıyor: sipariş ${Number(it.qty)}, alınan ${Number(it.received)}. Fazla gelen için UOS&D açın.`);
+  }
+  if (t === 'return') {
+    const ref = str(f, 'ref_move_id');
+    if (!ref) fail('İade için hangi çıkış / zimmete karşı olduğunu seçin.');
+    const { data: out } = await supabase.from('stock_moves').select('qty, location_id').eq('id', ref).single();
+    if (!base.location_id) base.location_id = out?.location_id ?? null;
+    const { data: back } = await supabase.from('stock_moves').select('qty').eq('ref_move_id', ref);
+    const left = -Number(out?.qty ?? 0) - (back ?? []).reduce((s, r) => s + Number(r.qty), 0);
+    if (qty > left) fail(`Bu çıkıştan en çok ${left} iade alınabilir.`);
+    { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty, ref_move_id: ref }); if (dbErr) fail(dbErr.message); }
+  } else if (t === 'transfer') {
+    const { data: o } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: -qty }).select('id').single();
+    { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, location_id: null, warehouse_id: doc.to_warehouse_id, qty, ref_move_id: o!.id }); if (dbErr) fail(dbErr.message); }
+  } else {
+    { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: DOC[t].sign * qty }); if (dbErr) fail(dbErr.message); }
+  }
+  revalidatePath(`/app/ambar/${doc_id}`);
+}
+export async function removeMove(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!;
+  { const { error: dbErr } = await supabase.from('stock_moves').delete().eq('ref_move_id', id); if (dbErr) fail(dbErr.message); }
+  { const { error: dbErr } = await supabase.from('stock_moves').delete().eq('id', id); if (dbErr) fail(dbErr.message); }
+  revalidatePath(`/app/ambar/${str(f, 'doc_id')}`);
+}
+
+export async function createUosd(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const { count } = await supabase.from('uosd').select('id', { count: 'exact', head: true });
+  const { data, error } = await supabase.from('uosd').insert({ number: `UOSD-${String((count ?? 0) + 1).padStart(5, '0')}`, receipt_id: str(f, 'receipt_id'), opened_by: str(f, 'opened_by') ?? user.email, opening_date: str(f, 'opening_date') ?? undefined, notes: str(f, 'notes') }).select('id').single();
+  if (error) fail(error.message);
+  redirect(`/app/ambar/uosd/${data.id}`);
+}
+export async function addUosdItem(f: FormData) {
+  const { supabase } = await requireActive();
+  const { error } = await supabase.from('uosd_items').insert({ uosd_id: str(f, 'uosd_id'), inventory_item_id: str(f, 'inventory_item_id'), uosd_type: str(f, 'uosd_type'), qty: num(f, 'qty'), notes: str(f, 'notes') });
+  if (error) fail(error.message);
+  revalidatePath(`/app/ambar/uosd/${str(f, 'uosd_id')}`);
+}
+export async function setUosdStatus(f: FormData) {
+  const { supabase } = await requireActive();
+  { const { error: dbErr } = await supabase.from('uosd').update({ status: str(f, 'status') }).eq('id', str(f, 'id')!); if (dbErr) fail(dbErr.message); }
+  revalidatePath(`/app/ambar/uosd/${str(f, 'id')}`);
+}
+
+/** Çoklu giriş: seçilen envanter kalemleri, kalem başına miktar / lokasyon / seri ile tek seferde. */
+export async function receiveSelected(f: FormData) {
+  const { supabase, user, profile } = await requireActive();
+  const doc_id = str(f, 'doc_id')!;
+  const { data: doc } = await supabase.from('stock_docs').select('*').eq('id', doc_id).single();
+  if (!doc) fail('Belge yok.');
+  if (doc.status !== 'draft') fail('Onaya çıkmış giriş belgesine kalem eklenemez.');
+  await canPost(supabase, user.id, profile.role, doc.warehouse_id);
+  const ids = f.getAll('item').map(String);
+  const rows: any[] = [];
+  for (const id of ids) {
+    const qty = num(f, 'q_' + id);
+    if (!qty) continue;
+    const { data: it } = await supabase.from('inventory_summary').select('qty, received, po_id, description').eq('id', id).single();
+    if (it?.po_id && Number(it.received) + qty > Number(it.qty) + 1e-9) fail(`${it.description}: sipariş ${Number(it.qty)}, alınan ${Number(it.received)}. Fazla gelen için UOS&D açın.`);
+    rows.push({ doc_id, inventory_item_id: id, warehouse_id: doc.warehouse_id, location_id: str(f, 'l_' + id), qty, serial_no: str(f, 's_' + id), section: str(f, 'b_' + id), expiry_date: str(f, 'e_' + id) });
+  }
+  if (!rows.length) fail('Miktar girilmiş kalem yok.');
+  const { error } = await supabase.from('stock_moves').insert(rows);
+  if (error) fail(error.message);
+  await audit(supabase, user, 'receive_items', doc.number, { count: rows.length });
+  redirect(`/app/ambar/${doc_id}`);
+}
+
+/** MRR onayı: ambar → sorumlu birim / alıcı → QC (onay matrisi "receipt"). Onaylanana kadar giriş kesinleşmez. */
+export async function issueReceipt(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const id = str(f, 'id')!;
+  const { count } = await supabase.from('stock_moves').select('id', { count: 'exact', head: true }).eq('doc_id', id);
+  if (!count) fail('Kalemsiz giriş onaya çıkamaz.');
+  // Kalıcı (permanent) malzemede teslim fotoğrafı zorunlu; sarfta irsaliye kopyası yeterli
+  const { data: mv } = await supabase.from('stock_moves').select('inventory_items(description, po_lines(material_type))').eq('doc_id', id);
+  const perm = (mv ?? []).filter((m: any) => (m.inventory_items?.po_lines?.material_type ?? 'permanent') === 'permanent');
+  if (perm.length) {
+    const { count: ph } = await supabase.from('attachments').select('id', { count: 'exact', head: true }).eq('doc_type', 'stock_doc').eq('doc_id', id).eq('category', 'delivery_photo');
+    if (!ph) fail(`Kalıcı malzeme girişinde teslim fotoğrafı zorunlu (${perm.length} kalem, örn. ${(perm[0] as any).inventory_items?.description}). Belgenin "Ekler" bölümüne "Teslim fotoğrafı" yükleyin.`);
+  }
+  const { data: m } = await supabase.from('approval_matrix').select('step, role_name').eq('doc_type', 'receipt').eq('is_active', true).order('step');
+  const chain = ['originator', ...(m ?? []).map((x) => x.role_name)];
+  await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
+  const now = new Date().toISOString();
+  await supabase.from('stock_doc_approvals').insert(chain.map((role_name, step) => ({ doc_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
+  await supabase.from('stock_docs').update({ status: chain.length > 1 ? 'waiting' : 'approved' }).eq('id', id);
+  await audit(supabase, user, 'mrr_issue', id);
+  revalidatePath(`/app/ambar/${id}`);
+}
+export async function decideReceipt(f: FormData) {
+  const { supabase, user, profile } = await requireActive();
+  const id = str(f, 'id')!, decision = str(f, 'decision')!;
+  if (decision !== 'approved' && !str(f, 'remarks')) fail('Ret için gerekçe yazın (eksik belge, hasar, uygunsuzluk…).');
+  const { data: steps } = await supabase.from('stock_doc_approvals').select('*').eq('doc_id', id).order('step');
+  const next = (steps ?? []).find((s) => s.decision === 'waiting');
+  if (!next) fail('Bekleyen adım yok.');
+  const { canAct, roleLabel } = await import('@/lib/approval');
+  const can = await canAct(supabase, user.id, profile.role === 'admin', next.role_name);
+  if (!can.ok) fail(`Bu adım "${roleLabel(next.role_name)}" rolünün.`);
+  await supabase.from('stock_doc_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: str(f, 'remarks') }).eq('id', next.id);
+  const last = next.step === Math.max(...(steps ?? []).map((s) => s.step));
+  // Ret: belge taslağa döner, ambar düzeltir (geri döngü)
+  await supabase.from('stock_docs').update({ status: decision === 'approved' ? (last ? 'approved' : 'waiting') : 'draft' }).eq('id', id);
+  if (decision !== 'approved') await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
+  await audit(supabase, user, `mrr_${decision}`, id, { step: next.role_name, remarks: str(f, 'remarks') });
+  revalidatePath(`/app/ambar/${id}`);
+}
+
+/** Transfer sihirbazı onayı: her kalem için çıkış ambarından düş, hedef ambar/lokasyona ekle. */
+export async function completeTransfer(f: FormData) {
+  const { supabase, user, profile } = await requireActive();
+  const from = str(f, 'from')!, to = str(f, 'to')!;
+  if (from === to) fail('Çıkış ve hedef ambar aynı olamaz.');
+  await canPost(supabase, user.id, profile.role, from);
+  const keys = f.getAll('k').map(String);
+  const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', 'transfer');
+  const number = `TR-${String((count ?? 0) + 1).padStart(5, '0')}`;
+  const { data: doc, error } = await supabase.from('stock_docs').insert({ doc_type: 'transfer', number, warehouse_id: from, to_warehouse_id: to, transferred_by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(num(f, 'pallets') ?? 1, 1), status: 'approved' }).select('id').single();
+  if (error) fail(error.message);
+  for (const k of keys) {
+    const [item, loc] = k.split('|');
+    const qty = num(f, 'q_' + k);
+    if (!qty) continue;
+    const { data: bal } = await supabase.from('stock_moves').select('qty').eq('inventory_item_id', item).eq('warehouse_id', from).filter('location_id', loc ? 'eq' : 'is', loc || null);
+    const have = (bal ?? []).reduce((a, r) => a + Number(r.qty), 0);
+    if (qty > have + 1e-9) fail(`Stok yetersiz (mevcut ${have}).`);
+    const { data: o } = await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: from, location_id: loc || null, qty: -qty, notes: str(f, 'n_' + k) }).select('id').single();
+    await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: to, location_id: str(f, 'tl_' + k), qty, ref_move_id: o!.id, notes: str(f, 'n_' + k) });
+  }
+  await audit(supabase, user, 'transfer', number);
+  redirect(`/app/ambar/${doc.id}?etiket=1`);
+}
+
+/** Haftalık sayım: ambardaki stok satırlarından rastgele örnek (varsayılan 40), sayılan miktar, lokasyon ve etiket kontrolü. */
+export async function createCount(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const wh = str(f, 'warehouse_id')!, n = num(f, 'sample') ?? 40;
+  const { data: stock } = await supabase.from('stock_balance').select('inventory_item_id, location_id, qty').eq('warehouse_id', wh).gt('qty', 0);
+  if (!stock?.length) fail('Ambarda stok yok.');
+  const sample = [...stock].sort(() => Math.random() - 0.5).slice(0, n);
+  const { count } = await supabase.from('cycle_counts').select('id', { count: 'exact', head: true });
+  const { data: c, error } = await supabase.from('cycle_counts').insert({ warehouse_id: wh, number: `CNT-${String((count ?? 0) + 1).padStart(5, '0')}`, counted_by: str(f, 'counted_by'), target_pct: num(f, 'target_pct') ?? 85 }).select('id').single();
+  if (error) fail(error.message);
+  await supabase.from('cycle_count_items').insert(sample.map((s) => ({ count_id: c.id, inventory_item_id: s.inventory_item_id, location_id: s.location_id, system_qty: s.qty })));
+  await audit(supabase, user, 'count_create', c.id, { n: sample.length });
+  redirect(`/app/ambar/sayim?id=${c.id}`);
+}
+export async function saveCount(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'count_id')!;
+  const { data: items } = await supabase.from('cycle_count_items').select('id').eq('count_id', id);
+  for (const it of items ?? []) {
+    await supabase.from('cycle_count_items').update({ counted_qty: num(f, 'c_' + it.id), location_ok: f.get('lo_' + it.id) === 'on', label_ok: f.get('la_' + it.id) === 'on', notes: str(f, 'n_' + it.id) }).eq('id', it.id);
+  }
+  if (str(f, 'close') === '1') await supabase.from('cycle_counts').update({ status: 'closed' }).eq('id', id);
+  revalidatePath('/app/ambar/sayim');
+}
+export async function saveMinStock(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id');
+  const row: any = { warehouse_id: str(f, 'warehouse_id'), stock_code: str(f, 'stock_code'), description: str(f, 'description'), unit: str(f, 'unit') ?? 'EA', min_qty: num(f, 'min_qty'), reorder_qty: num(f, 'reorder_qty'), lead_days: num(f, 'lead_days') ?? 14, daily_usage: num(f, 'daily_usage') ?? 0, policy: str(f, 'policy') ?? 'fixed', cover_days: num(f, 'cover_days') ?? 30, material_group: str(f, 'material_group'), auto_mr: f.get('auto_mr') === 'on' };
+  if (id) row.status = 'draft'; // parametre değişince maliyet onayı yeniden gerekir
+  const { error } = id ? await supabase.from('min_stock').update(row).eq('id', id) : await supabase.from('min_stock').insert(row);
+  if (error) fail(error.message);
+  revalidatePath('/app/ambar/minimum');
+}
+/** Maliyet birimi onayı: finansal kontrolden sonra kural işleme alınır. Tanımlayan onaylayamaz. */
+export async function approveMinStock(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const { data: r } = await supabase.from('min_stock').select('requested_by').eq('id', str(f, 'id')!).single();
+  if (r?.requested_by === user.id) fail('Görevler ayrılığı: kuralı tanımlayan onaylayamaz (maliyet birimi onaylar).');
+  const { error } = await supabase.from('min_stock').update({ status: str(f, 'to') === 'approved' ? 'approved' : 'draft', approved_by: user.id, approved_at: new Date().toISOString() }).eq('id', str(f, 'id')!);
+  if (error) fail(error.message);
+  revalidatePath('/app/ambar/minimum');
+}
+/** Yeniden sipariş noktasının altındaki onaylı kuralları malzeme grubuna göre toplayıp taslak MR açar. */
+export async function createReorderMr(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const wid = str(f, 'warehouse_id')!;
+  const ids = f.getAll('rid').map(String);
+  if (!ids.length) fail('MR için en az bir kalem seçin.');
+  const [{ data: wh }, { data: rules }] = await Promise.all([supabase.from('warehouses').select('project_id, code').eq('id', wid).single(), supabase.from('min_stock').select('*').in('id', ids)]);
+  if (!wh?.project_id) fail('Ambarın projesi tanımlı değil.');
+  if ((rules ?? []).some((r) => r.status !== 'approved')) fail('Yalnızca maliyet onaylı kurallardan MR açılır.');
+  const { data: mr, error } = await supabase.from('mr').insert({ project_id: wh!.project_id, originator: user.id, division: '200', mr_type: 'MR', commodity: 'GEN', title: `Minimum stok yenileme · ${wh!.code} · ${new Date().toISOString().slice(0, 10)}`, remarks: 'Minimum stok modülünden oluşturuldu', urgency: 'normal' }).select('id').single();
+  if (error) fail(error.message);
+  const lines = (rules ?? []).map((r, i) => ({ mr_id: mr!.id, item_no: i + 1, description: r.description, stock_code: r.stock_code, unit: r.unit, qty: Number(f.get('q_' + r.id) ?? r.reorder_qty ?? 0) || Number(r.reorder_qty ?? 1), material_type: 'consumable', notes: r.material_group ? `Malzeme grubu: ${r.material_group}` : null }));
+  const { error: e2 } = await supabase.from('mr_lines').insert(lines);
+  if (e2) fail(e2.message);
+  await supabase.from('min_stock').update({ last_mr_id: mr!.id }).in('id', ids);
+  redirect(`/app/talepler/${mr!.id}`);
+}
+export async function deleteMinStock(f: FormData) {
+  const { supabase } = await requireActive();
+  await supabase.from('min_stock').delete().eq('id', str(f, 'id')!);
+  revalidatePath('/app/ambar/minimum');
+}
+/** Envanter kalemini PO kalemine bağla / ayır. Bağlanınca tedarikçi PO'dan gelir. */
+export async function linkInventory(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const id = str(f, 'id')!, pl = str(f, 'po_line_id');
+  if (pl) {
+    const { data: l } = await supabase.from('po_lines').select('po_id, po(vendor_id, project_id)').eq('id', pl).single();
+    await supabase.from('inventory_items').update({ po_line_id: pl, po_id: l!.po_id, vendor_id: (l as any).po?.vendor_id, project_id: (l as any).po?.project_id }).eq('id', id);
+  } else await supabase.from('inventory_items').update({ po_line_id: null, po_id: null }).eq('id', id);
+  await audit(supabase, user, pl ? 'inv_attach' : 'inv_detach', id);
+  revalidatePath(`/app/ambar/envanter/${id}`);
+}
+export async function updateInventory(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!;
+  const { data: s } = await supabase.from('inventory_summary').select('received').eq('id', id).single();
+  const patch: any = { description: str(f, 'description'), weight_coef: num(f, 'weight_coef') ?? 1, stock_code: str(f, 'stock_code'), item_code: str(f, 'item_code'), tag_no: str(f, 'tag_no'), notes: str(f, 'notes'), info1: str(f, 'info1'), info2: str(f, 'info2') };
+  if (!Number(s?.received)) patch.qty = num(f, 'qty');
+  else if (num(f, 'qty') !== null && num(f, 'qty') !== undefined) { /* girişten sonra miktar kilitli */ }
+  const { error } = await supabase.from('inventory_items').update(patch).eq('id', id);
+  if (error) fail(error.message);
+  revalidatePath(`/app/ambar/envanter/${id}`);
+}
+
+/** Kapıda bekleme: tedarikçi aracının kapıya geliş ve içeri alınma saati (bekleme faturasına karşı kanıt). */
+export async function setGateTimes(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!;
+  const a = str(f, 'gate_arrived_at'), e = str(f, 'gate_entered_at');
+  if (a && e && e < a) fail('İçeri alınma, kapıya gelişten önce olamaz.');
+  const { error } = await supabase.from('stock_docs').update({ gate_arrived_at: a, gate_entered_at: e, free_minutes: num(f, 'free_minutes'), truck_no: str(f, 'truck_no') ?? undefined }).eq('id', id);
+  if (error) fail(error.message);
+  revalidatePath(`/app/ambar/${id}`);
+}

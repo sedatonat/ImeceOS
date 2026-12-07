@@ -1,0 +1,95 @@
+import { NextResponse } from 'next/server';
+import { createAdminClient } from '@/lib/supabase/server';
+import { verifySvix, parseReplyTo, stripReply, htmlToText, bareEmail } from '@/lib/inbound';
+import { notify, assigneeUsers, followerUsers } from '@/lib/notify';
+import { loadEff } from '@/lib/perms';
+import { NCR_MOD, mediaKind } from '@/lib/ncr';
+
+// Resend Inbound webhook (email.received): NCR bildirim e-postasına verilen yanıt sohbete giriş olur.
+// Eşleşme: alıcı adresi ncr+<ncr-id>.<imza>@INBOUND_EMAIL_DOMAIN (imza doğrulanır) + gönderen adresi aktif
+// bir kullanıcının e-postası + o kullanıcının NCR düzenleme yetkisi. Alıntılanan eski mesaj ve imza atılır.
+// Webhook gövdesi yalnız üst bilgi taşır; metin ve ekler Resend API'den çekilir.
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+const API = 'https://api.resend.com';
+const MAX_FILE = 25 * 1024 * 1024, MAX_FILES = 10;
+const ok = (x: Record<string, any> = {}) => NextResponse.json({ ok: true, ...x }); // Resend yeniden denemesin
+
+async function resend(path: string) {
+  const r = await fetch(API + path, { headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` }, cache: 'no-store' });
+  if (!r.ok) throw new Error(`Resend ${path} → ${r.status}`);
+  return r.json();
+}
+const safeName = (n: string) => (n || 'dosya').normalize('NFKD').replace(/[^\w.\-]+/g, '_').slice(-80);
+
+export async function POST(req: Request) {
+  const raw = await req.text();
+  if (!verifySvix(raw, req.headers)) return new NextResponse('İmza geçersiz', { status: 401 });
+  const ev = JSON.parse(raw || '{}');
+  if (ev?.type !== 'email.received') return ok({ ignored: 'type' });
+  const d = ev.data ?? {};
+  const ncrId = parseReplyTo([...(d.to ?? []), ...(d.cc ?? []), ...(d.received_for ?? [])]);
+  if (!ncrId) return ok({ ignored: 'address' });
+
+  const s = createAdminClient();
+  if (!s || !process.env.RESEND_API_KEY) return new NextResponse('Sunucu anahtarları eksik', { status: 500 });
+
+  // Gönderen → kullanıcı
+  const from = bareEmail(d.from);
+  const { data: prof } = await s.from('profiles').select('id, email, role, status, first_name, last_name').ilike('email', from.replace(/[%_\\]/g, '\\$&')).maybeSingle();
+  if (!prof || prof.status !== 'active') return ok({ ignored: 'sender' });
+  const eff = await loadEff(s, prof.id, prof.role);
+  if (!eff.can(NCR_MOD, 'edit')) return ok({ ignored: 'permission' });
+
+  const { data: n } = await s.from('ncr').select('id, number, title, location, severity, status, due_date').eq('id', ncrId).maybeSingle();
+  if (!n) return ok({ ignored: 'ncr' });
+
+  // Metin
+  const mail = await resend(`/emails/receiving/${d.email_id}`);
+  const body = stripReply(mail.text || htmlToText(mail.html || '')).slice(0, 4000);
+  const msgId = d.message_id || d.email_id;
+  const meta = { via: 'email', from, message_id: msgId, subject: d.subject ?? null };
+
+  let entries = 0;
+  if (body) {
+    const { error } = await s.from('ncr_entries').insert({ ncr_id: n.id, kind: 'text', body, meta, created_by: prof.id });
+    if (error?.code === '23505') return ok({ duplicate: true });
+    if (error) throw new Error(error.message);
+    entries++;
+  } else if ((d.attachments ?? []).length) {
+    // Yalnız ek gönderilmişse de tekrar işlenmesin diye boş iz bırak
+    const { error } = await s.from('ncr_entries').insert({ ncr_id: n.id, kind: 'system', body: `${prof.first_name ?? from} e-postayla ek gönderdi`, meta, created_by: prof.id });
+    if (error?.code === '23505') return ok({ duplicate: true });
+  }
+
+  // Ekler (imza logosu gibi küçük satır içi görseller atlanır)
+  if ((d.attachments ?? []).length) {
+    const list = await resend(`/emails/receiving/${d.email_id}/attachments?limit=${MAX_FILES * 2}`);
+    const files = (list.data ?? []).filter((a: any) => !(a.content_disposition === 'inline' && (a.size ?? 0) < 20000) && (a.size ?? 0) <= MAX_FILE).slice(0, MAX_FILES);
+    for (const a of files) {
+      try {
+        const r = await fetch(a.download_url, { cache: 'no-store' });
+        if (!r.ok) continue;
+        const buf = Buffer.from(await r.arrayBuffer());
+        const mime = a.content_type || 'application/octet-stream';
+        const path = `ncr/${n.id}/eposta-${Date.now()}-${safeName(a.filename)}`;
+        const up = await s.storage.from('attachments').upload(path, buf, { contentType: mime });
+        if (up.error) continue;
+        const { data: att } = await s.from('attachments').insert({ doc_type: 'ncr', doc_id: n.id, category: 'evidence', file_name: a.filename || 'dosya', storage_path: path, size_bytes: buf.length, uploaded_by: prof.id }).select('id').single();
+        await s.from('ncr_entries').insert({ ncr_id: n.id, kind: mediaKind(mime), attachment_id: att?.id ?? null, meta: { mime, category: 'evidence', via: 'email_file', from }, created_by: prof.id });
+        entries++;
+      } catch { /* tek ek hatası tüm yanıtı düşürmesin */ }
+    }
+  }
+  if (!entries) return ok({ ignored: 'empty' });
+
+  await s.from('ncr').update({ updated_at: new Date().toISOString() }).eq('id', n.id);
+  if (n.status !== 'draft') {
+    const name = [prof.first_name, prof.last_name].filter(Boolean).join(' ') || prof.email;
+    const [a, f] = await Promise.all([assigneeUsers(s, n.id), followerUsers(s, n.id)]);
+    const slot = Math.floor(Date.now() / 900000);
+    await notify(s, { event: 'entry', ncr: n, userIds: [...a.ids, ...f], actorId: prof.id, title: `${n.number} · sohbette yeni giriş (e-posta)`, body: `${name}: ${(body || 'ek gönderdi').slice(0, 160)}`, dedupe: (u) => `entry:${n.id}:${u}:${slot}` });
+  }
+  return ok({ ncr: n.number, entries });
+}

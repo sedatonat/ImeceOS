@@ -1,0 +1,16 @@
+import { createClient } from '@/lib/supabase/server';
+import { csvResponse, LINE_HEAD } from '@/lib/csv';
+
+export async function GET(_: Request, { params }: { params: { tur: string; id: string } }) {
+  const s = createClient();
+  const { data: { user } } = await s.auth.getUser();
+  if (!user) return new Response('Oturum yok', { status: 401 });
+  if (params.tur === 'durum') {
+    const { data } = await s.from('v_mr_lines').select('*').eq('mr_id', params.id).order('item_no');
+    return csvResponse([['MR', '#', 'Rev', 'Tanım', 'Miktar', 'Birim', 'RFQ', 'Siparişli', 'Kalan', 'Silindi'], ...(data ?? []).map((l: any) => [l.mr_number, l.item_no, l.rev, l.description, l.qty, l.unit, l.rfq_qty, l.ordered_qty, l.deleted ? 0 : l.qty - l.ordered_qty, l.deleted ? 'Evet' : ''])], 'ImeceOS-kalem-durum');
+  }
+  const t = params.tur === 'po' ? 'po' : 'mr';
+  const { data: doc } = await s.from(t).select('number, currency').eq('id', params.id).single();
+  const { data } = await s.from(t === 'mr' ? 'mr_lines' : 'po_lines').select('*').eq(`${t}_id`, params.id).eq('deleted', false).order('item_no');
+  return csvResponse([LINE_HEAD(t), ...(data ?? []).map((l: any) => [l.item_no, l.description, l.qty, l.unit, l.material_type, l.stock_code, l.cost_code, l.wps_code, t === 'mr' ? l.est_unit_price : l.unit_price, t === 'mr' ? l.currency : doc?.currency, l.ros_date, l.tag_no, l.drawing_no, l.manufacturer, l.notes])], `${doc?.number ?? t}-kalemler`);
+}

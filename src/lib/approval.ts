@@ -1,0 +1,33 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { ROLES } from './master';
+
+export const roleLabel = (k: string) => ROLES.find(([a]) => a === k)?.[1] ?? k;
+
+/** Onay matrisinden zinciri kur: adım 0 her zaman belge sahibi; tutar eşiğini aşan adımlar eklenir. */
+export async function buildChain(supabase: SupabaseClient, docType: 'mr' | 'po', amountTry: number) {
+  const { data } = await supabase.from('approval_matrix').select('step, role_name, min_amount').eq('doc_type', docType).eq('is_active', true).order('step');
+  const steps = (data ?? []).filter((s) => amountTry >= Number(s.min_amount ?? 0)).map((s) => s.role_name);
+  return ['originator', ...steps];
+}
+
+/** Bu kullanıcı bu rol adına onay verebilir mi? Rol sahibi, vekili ya da (rolde kimse yoksa) admin. */
+export async function canAct(supabase: SupabaseClient, userId: string, isAdmin: boolean, role: string) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [{ data: holders }, { data: dels }] = await Promise.all([
+    supabase.from('user_roles').select('user_id').eq('role_name', role),
+    supabase.from('delegations').select('from_user, role_name').eq('to_user', userId).lte('start_date', today).gte('end_date', today),
+  ]);
+  const h = (holders ?? []).map((x) => x.user_id);
+  if (h.includes(userId)) return { ok: true, via: 'role' as const };
+  const d = (dels ?? []).find((x) => h.includes(x.from_user) && (!x.role_name || x.role_name === role));
+  if (d) return { ok: true, via: 'delegation' as const, onBehalf: d.from_user };
+  if (!h.length && isAdmin) return { ok: true, via: 'admin' as const };
+  return { ok: false as const, holders: h };
+}
+
+/** TRY karşılığı: son kurla. */
+export async function toTry(supabase: SupabaseClient, amount: number, currency?: string | null) {
+  if (!currency || currency === 'TRY') return amount;
+  const { data } = await supabase.from('exchange_rates').select('rate_try').eq('currency', currency).order('rate_date', { ascending: false }).limit(1).maybeSingle();
+  return amount * Number(data?.rate_try ?? 1);
+}

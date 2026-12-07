@@ -1,0 +1,33 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { requireActive } from '@/lib/session';
+import { audit } from '@/lib/audit';
+import { fail } from '@/lib/fail';
+
+const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
+
+export async function addProject(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const { error } = await supabase.from('projects').insert({ job_no: str(f, 'job_no'), name: str(f, 'name'), country: str(f, 'country') });
+  if (error) fail(error.message.includes('duplicate') ? 'Bu iş numarası zaten var.' : error.message);
+  await audit(supabase, user, 'create_project', str(f, 'job_no') ?? '');
+  revalidatePath('/app/projeler');
+}
+
+export async function addVendor(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const { error } = await supabase.from('vendors').insert({
+    name: str(f, 'name'), vendor_type: str(f, 'vendor_type') ?? 'supplier', tax_no: str(f, 'tax_no'),
+    country: str(f, 'country'), email: str(f, 'email'), phone: str(f, 'phone'),
+  });
+  if (error) fail(error.message.includes('duplicate') ? 'Bu vergi numarasıyla kayıtlı tedarikçi var (mükerrer engeli).' : error.message);
+  await audit(supabase, user, 'create_vendor', str(f, 'name') ?? '');
+  revalidatePath('/app/tedarikciler');
+}
+
+export async function setVendorStatus(f: FormData) {
+  const { supabase, user } = await requireActive();
+  await supabase.from('vendors').update({ status: str(f, 'status') }).eq('id', str(f, 'id'));
+  await audit(supabase, user, 'vendor_status', str(f, 'id') ?? '', { status: str(f, 'status') });
+  revalidatePath('/app/tedarikciler');
+}

@@ -1,0 +1,80 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+/** Hafif uyarı merkezi: her süreç için yalnızca sayı ve tıklanınca açılan liste. Ana ekranı yavaşlatmamak için tek seferde, sade sorgularla. */
+export type ARow = { label: string; sub?: string; href: string; when?: string | null };
+export type Alert = { key: string; group: string; title: string; owner: string; why: string; rows: ARow[]; level: 'r' | 'a' | 'b' };
+
+export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const { data: isum } = await s.from('inventory_summary').select('id, in_stock').limit(10000);
+  const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: summ }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
+    s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type'),
+    s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false),
+    s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved'),
+    s.from('stock_docs').select('id, number, doc_date').eq('doc_type', 'receipt').eq('status', 'waiting'),
+    s.from('stock_moves').select('expiry_date, qty, inventory_items(id, description, inv_no)').not('expiry_date', 'is', null).lte('expiry_date', in30),
+    s.from('min_stock').select('stock_code, min_qty, warehouse_id'),
+    s.from('inventory_items').select('id, stock_code').not('stock_code', 'is', null),
+    s.from('v_mr_lines').select('mr_id, mr_number, description, buyer_name, rfq_qty, ordered_qty, qty, mr_status, deleted').eq('mr_status', 'approved').eq('deleted', false),
+    s.from('mr').select('id, number, title, created_at').eq('status', 'waiting'),
+    s.from('po').select('id, number, title, created_at').eq('status', 'waiting'),
+    s.from('hakedis').select('id, period_no, po(number)').eq('status', 'waiting'),
+    s.from('invoices').select('id, invoice_no, invoice_date').eq('status', 'exception'),
+    s.from('uosd').select('id, number, opening_date').eq('status', 'open'),
+    s.from('rfq').select('id, number, title, due_date').eq('status', 'open').lt('due_date', today),
+    s.from('vdr_items').select('po_id, code, title, due_date, submitted_date').is('submitted_date', null).lt('due_date', today),
+    s.from('ncr').select('id, number, title, due_date, status').not('status', 'in', '(closed,void)').lt('due_date', today),
+  ]);
+  const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service' && Number(m.invoiced_qty) > Number(m.received_qty) + 1e-6);
+  const notRec = new Map<string, ARow>();
+  (pol ?? []).filter((l: any) => Number(l.received_qty) < Number(l.qty) && l.ros_date && l.ros_date < today).forEach((l: any) => notRec.set(l.po_id, { label: l.po_number, sub: `${l.vendor_name ?? ''} · ROS ${l.ros_date}`, href: `/app/siparisler/${l.po_id}?sekme=takip`, when: l.ros_date }));
+  const stockBy = new Map<string, number>();
+  const ins = new Map((isum ?? []).map((x: any) => [x.id, Number(x.in_stock)]));
+  (summ ?? []).forEach((x: any) => stockBy.set(x.stock_code, (stockBy.get(x.stock_code) ?? 0) + (ins.get(x.id) ?? 0)));
+  const below = (mins ?? []).filter((m: any) => (stockBy.get(m.stock_code) ?? 0) < Number(m.min_qty));
+  const open = (mrl ?? []).filter((l: any) => Number(l.ordered_qty) < Number(l.qty));
+  const A: Alert[] = [
+    { key: 'odenen-gelmeyen', group: 'Ambar', level: 'r', title: 'Ödendi / faturalandı ama gelmedi', owner: 'Talep sahibi · ambar şefi', why: 'Fatura miktarı ambar girişini aşıyor. Hizmet kabulü ya da malzeme girişi eksik.', rows: paidNot.map((m: any) => ({ label: m.po_number, sub: `${m.vendor_name ?? ''} · ${m.description} · fatura ${Number(m.invoiced_qty)} / giriş ${Number(m.received_qty)}`, href: `/app/siparisler/${m.po_id}` })) },
+    { key: 'teslim-alinmamis', group: 'Ambar', level: 'r', title: 'ROS geçti, teslim alınmadı', owner: 'Takip (expediting)', why: 'İhtiyaç tarihi geçmiş ama ambara girmemiş sipariş.', rows: Array.from(notRec.values()) },
+    { key: 'transfer', group: 'Ambar', level: 'a', title: 'Teslim alınmamış transfer', owner: 'Alıcı ambar', why: 'Projeler/depolar arası transfer gönderildi, karşı tarafta alınmadı.', rows: (transfers ?? []).map((t: any) => ({ label: t.number, sub: t.status, href: `/app/ambar/${t.id}`, when: t.doc_date })) },
+    { key: 'mrr', group: 'Ambar', level: 'a', title: 'Onay bekleyen malzeme kabul raporu (MRR)', owner: 'Sorumlu birim · satın alma · kalite', why: 'Giriş yapılmış ama onay zinciri tamamlanmamış.', rows: (mrr ?? []).map((t: any) => ({ label: t.number, href: `/app/ambar/${t.id}`, when: t.doc_date })) },
+    { key: 'skt', group: 'Ambar', level: 'a', title: 'Son kullanma tarihi 30 gün içinde', owner: 'Kimyasal ambar sorumlusu', why: 'SKT geçen malzeme birikmesin.', rows: (exp ?? []).map((e: any) => ({ label: e.inventory_items?.inv_no ?? 'Kalem', sub: `${e.inventory_items?.description ?? ''} · ${Number(e.qty)}`, href: `/app/ambar/envanter/${e.inventory_items?.id}`, when: e.expiry_date })) },
+    { key: 'minimum', group: 'Ambar', level: 'a', title: 'Minimum stok altında', owner: 'Ambar · satın alma', why: 'Sık kullanılan sarfta yeniden sipariş zamanı.', rows: below.map((m: any) => ({ label: m.stock_code, sub: `stok ${stockBy.get(m.stock_code) ?? 0} < min ${Number(m.min_qty)}`, href: '/app/ambar/minimum' })) },
+    { key: 'uosd', group: 'Ambar', level: 'a', title: 'Açık UOS&D (fazla/eksik/hasar)', owner: 'Ambar · satın alma', why: 'Kapanmamış teslimat uygunsuzluğu.', rows: (uosd ?? []).map((u: any) => ({ label: u.number, href: '/app/ambar/uosd', when: u.opening_date })) },
+    { key: 'alicisiz', group: 'Satın alma', level: 'b', title: 'Alıcısı atanmamış MR kalemi', owner: 'Satınalma şefi', why: 'Onaylı ama alıcıya dağıtılmamış.', rows: open.filter((l: any) => !l.buyer_name).map((l: any) => ({ label: l.mr_number, sub: l.description, href: `/app/talepler/${l.mr_id}` })) },
+    { key: 'rfqsuz', group: 'Satın alma', level: 'b', title: 'RFQ\'ya çıkmamış, siparişsiz kalem', owner: 'Alıcı', why: 'Onaylı talep satırı henüz teklife çıkmadı.', rows: open.filter((l: any) => !Number(l.rfq_qty)).map((l: any) => ({ label: l.mr_number, sub: l.description, href: `/app/talepler/${l.mr_id}` })) },
+    { key: 'rfq-suresi', group: 'Satın alma', level: 'a', title: 'Teklif süresi dolmuş açık RFQ', owner: 'Alıcı', why: 'Değerlendirme veya uzatma bekliyor.', rows: (rfqOld ?? []).map((r: any) => ({ label: r.number, sub: r.title, href: `/app/rfq/${r.id}`, when: r.due_date })) },
+    { key: 'vdr', group: 'Satın alma', level: 'a', title: 'Gecikmiş tedarikçi dokümanı (VDR)', owner: 'Takip · VDR takipçisi', why: 'Termini geçti, gönderilmedi.', rows: (vdr ?? []).map((v: any) => ({ label: v.code, sub: v.title, href: `/app/siparisler/${v.po_id}?sekme=takip`, when: v.due_date })) },
+    { key: 'onay-mr', group: 'Onay', level: 'a', title: 'Onay bekleyen MR', owner: 'Onaycılar', why: 'Onay zincirinde bekleyen talepler.', rows: (mrW ?? []).map((m: any) => ({ label: m.number, sub: m.title, href: `/app/talepler/${m.id}`, when: m.created_at?.slice(0, 10) })) },
+    { key: 'onay-po', group: 'Onay', level: 'a', title: 'Onay bekleyen PO', owner: 'Onaycılar', why: 'Onay zincirinde bekleyen siparişler.', rows: (poW ?? []).map((m: any) => ({ label: m.number, sub: m.title, href: `/app/siparisler/${m.id}`, when: m.created_at?.slice(0, 10) })) },
+    { key: 'onay-hakedis', group: 'Onay', level: 'a', title: 'Onay bekleyen hakediş', owner: 'Hakediş şefi · proje müdürü', why: 'Taşeron ödemesi bekliyor.', rows: (hkW ?? []).map((h: any) => ({ label: `${h.po?.number} · #${h.period_no}`, href: `/app/maliyet/hakedis/${h.id}` })) },
+    { key: 'fatura-istisna', group: 'Finans', level: 'r', title: 'İstisnadaki fatura (3\'lü eşleşme)', owner: 'Muhasebe · alıcı', why: 'Miktar veya fiyat sipariş/girişle uyuşmuyor.', rows: (invE ?? []).map((i: any) => ({ label: i.invoice_no, href: `/app/maliyet/faturalar/${i.id}`, when: i.invoice_date })) },
+    { key: 'ncr', group: 'Kalite', level: 'r', title: 'Termini geçmiş NCR', owner: 'QA/QC', why: 'Düzeltici faaliyet gecikiyor.', rows: (ncr ?? []).map((n: any) => ({ label: n.number, sub: n.title, href: '/app/saha/ncr', when: n.due_date })) },
+  ];
+  // İş takip arşivinden: termin/durgunluk, resmi talimat süresi, dün kaydı girilmeyen rutinler
+  const y = new Date(Date.now() - 864e5); if (y.getDay() === 0) y.setTime(y.getTime() - 864e5); const yIso = y.toISOString().slice(0, 10);
+  const [{ data: co }, { data: tal }] = await Promise.all([
+    s.from('tm_items').select('key, title, type_code, due_date, updated_at, source').is('resolved_at', null).limit(5000),
+    s.from('authority_notices').select('id, number, title, due_date').not('status', 'in', '(closed,void)').lt('due_date', today),
+  ]);
+  const [{ data: kira }, { data: gateT }, { data: gateR }] = await Promise.all([
+    s.from('rentals').select('id, number, item, planned_end').not('status', 'in', '(returned,cancelled)').lt('planned_end', today),
+    s.from('truck_orders').select('id, number, plate, gate_arrived_at, free_minutes').not('gate_arrived_at', 'is', null).is('gate_entered_at', null),
+    s.from('stock_docs').select('id, number, truck_no, gate_arrived_at, free_minutes').eq('doc_type', 'receipt').not('gate_arrived_at', 'is', null).is('gate_entered_at', null),
+  ]);
+  const overFree = (x: any) => (Date.now() - Date.parse(x.gate_arrived_at)) / 60000 > (x.free_minutes ?? 120);
+  // Görev yönetimi (tm_items, T-08): eski koordinasyon kartı / rutin / toplantı aksiyonu uyarıları buradan beslenir
+  const tm = (co ?? []) as any[];
+  const ti = (c: any) => ({ label: c.key, sub: c.title, href: `/app/tasks/i/${c.key}`, when: c.due_date });
+  A.push(
+    { key: 'koord-gecik', group: 'İş takibi', level: 'r', title: 'Termini geçmiş görev', owner: 'Atanan kişi', why: 'Termin geçti; ya kapanmalı ya gerekçeli yeni termin almalı.', rows: tm.filter((c) => c.type_code !== 'ACT' && c.source !== 'recurrence' && c.due_date && c.due_date < today).map(ti) },
+    { key: 'koord-durgun', group: 'İş takibi', level: 'a', title: '7+ gündür güncellenmeyen görev', owner: 'Atanan kişi', why: '"Durum güncellemesi lütfen" yazmadan önce sistem hatırlatır.', rows: tm.filter((c) => c.source !== 'recurrence' && Date.now() - Date.parse(c.updated_at) >= 7 * 864e5).map((c) => ({ ...ti(c), when: c.updated_at?.slice(0, 10) })) },
+    { key: 'rutin-dun', group: 'İş takibi', level: 'b', title: 'Dünden açık kalan tekrar eden görev', owner: 'Atanan kişi', why: 'Yapıldı ya da gerekçeli "yapılmadı" kaydı yok.', rows: tm.filter((c) => c.source === 'recurrence' && c.due_date && c.due_date <= yIso).map(ti) },
+    { key: 'talimat', group: 'Kalite', level: 'r', title: 'Kapanış süresi geçmiş resmi talimat', owner: 'QA/QC · ilgili disiplin', why: 'İşveren / denetim talimatının süresi doldu.', rows: (tal ?? []).map((n: any) => ({ label: n.number, sub: n.title, href: `/app/saha/talimat?id=${n.id}`, when: n.due_date })) },
+    { key: 'kira', group: 'Maliyet', level: 'r', title: 'Planlanan iade tarihi geçmiş kiralama', owner: 'Kullanan ekip · satınalma', why: 'İade edilmeyen ekipmanın kirası işlemeye devam ediyor.', rows: (kira ?? []).map((r: any) => ({ label: r.number, sub: r.item, href: `/app/saha/kira?id=${r.id}`, when: r.planned_end })) },
+    { key: 'kapi-bekleme', group: 'Ambar', level: 'a', title: 'Kapıda ücretsiz süreyi aşan araç', owner: 'Ambar · kapı', why: 'Bekleme faturası riski; aracı içeri alın ya da sebebini yazın.', rows: [...(gateT ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.plate ?? '', href: `/app/saha/arac?id=${x.id}`, when: x.gate_arrived_at?.slice(0, 16) })), ...(gateR ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.truck_no ?? '', href: `/app/ambar/${x.id}`, when: x.gate_arrived_at?.slice(0, 16) }))] },
+    { key: 'aksiyon', group: 'İş takibi', level: 'a', title: 'Termini geçmiş toplantı aksiyonu', owner: 'Aksiyon sahibi', why: 'Tutanak maddesi kapanmadı.', rows: tm.filter((c) => c.type_code === 'ACT' && c.due_date && c.due_date < today).map(ti) },
+  );
+  return A;
+}

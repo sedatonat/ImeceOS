@@ -1,0 +1,77 @@
+import Link from 'next/link';
+import { requireActive } from '@/lib/session';
+import { PRIORITY, WO_KIND, WO_OPEN, WO_STATUS, money, num, pill, pmDue } from '@/lib/equipment';
+import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
+import { createWorkOrder } from '../actions';
+
+export const dynamic = 'force-dynamic';
+
+/** Bakım (HCSS Equipment360): saha bildirimi → iş emri, PM uyarısı → iş emri, mekanik planı (kim neyle meşgul). */
+export default async function Maintenance({ searchParams: sp }: { searchParams: { tab?: string; ok?: string; err?: string } }) {
+  const { supabase } = await requireActive();
+  const L = await lookups(supabase);
+  if (!L.ok) return <NotInstalled />;
+  const tab = sp.tab ?? 'open';
+  const [wo, as, pm, done] = await Promise.all([
+    supabase.from('eq_work_orders').select('*').order('opened_at', { ascending: false }).limit(500),
+    supabase.from('eq_assets').select('id, code, name, class_code, hour_meter, project_id, status').neq('status', 'DISPOSED').order('code'),
+    supabase.from('eq_pm_plans').select('*').eq('is_active', true),
+    supabase.from('eq_work_orders').select('asset_id, pm_plan_id, meter_at, done_at').eq('kind', 'PM').eq('status', 'DONE'),
+  ]);
+  const A = Object.fromEntries((as.data ?? []).map((a: any) => [a.id, a]));
+  const wos = wo.data ?? [];
+  const open = wos.filter((w: any) => WO_OPEN.includes(w.status));
+  const dues = (as.data ?? []).flatMap((a: any) => pmDue(a, (pm.data ?? []).filter((p: any) => p.asset_id === a.id || (!p.asset_id && p.class_code === a.class_code)), (done.data ?? []).filter((w: any) => w.asset_id === a.id)).filter((d) => d.state !== 'ok').map((d) => ({ a, d }))).sort((x, y) => x.d.left - y.d.left);
+  const mechs = Array.from(new Set(open.map((w: any) => w.mechanic ?? 'Atanmamış')));
+  const month = new Date().toISOString().slice(0, 7);
+  const mtdCost = wos.filter((w: any) => String(w.done_at ?? '').startsWith(month)).reduce((s: number, w: any) => s + Number(w.labor_cost) + Number(w.parts_cost) + Number(w.external_cost), 0);
+  const Row = ({ w }: { w: any }) => (
+    <tr className="border-t border-border/70"><td className="px-3 py-2 font-mono"><Link className="text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number}</Link></td>
+      <td className="px-3 py-2"><Link className="hover:text-gold" href={`/app/equipment/assets/${A[w.asset_id]?.code}?tab=maint`}>{A[w.asset_id]?.code}</Link> <span className="text-muted">{A[w.asset_id]?.name}</span></td>
+      <td className="px-3 py-2">{WO_KIND[w.kind]}</td><td className="px-3 py-2">{w.title}</td><td className="px-3 py-2"><Pill p={pill(PRIORITY, w.priority)} /></td><td className="px-3 py-2"><Pill p={pill(WO_STATUS, w.status)} /></td>
+      <td className="px-3 py-2">{w.mechanic ?? '—'}</td><td className="px-3 py-2">{L.pj[w.project_id]?.job_no ?? 'yard'}</td><td className="px-3 py-2">{String(w.opened_at).slice(0, 10)}</td></tr>
+  );
+  return (
+    <div className="min-w-0">
+      <Head kicker="bakım" title="Bakım ve iş emirleri" sub="Sahadan gelen arıza bildirimi ve günlük kontroldeki RET otomatik iş emri olur. Açık arıza iş emri ekipmanı 'Arızalı' yapar; kapanınca projeye döner. PM sayaçtan (saat) ya da takvimden izlenir.">
+        <Link href="?tab=open" className={tab === 'open' ? 'btn-gold' : 'btn-ghost'}>Açık · {open.length}</Link>
+        <Link href="?tab=pm" className={tab === 'pm' ? 'btn-gold' : 'btn-ghost'}>PM · {dues.length}</Link>
+        <Link href="?tab=board" className={tab === 'board' ? 'btn-gold' : 'btn-ghost'}>Mekanik planı</Link>
+        <Link href="?tab=all" className={tab === 'all' ? 'btn-gold' : 'btn-ghost'}>Tümü</Link>
+      </Head>
+      <Flash sp={sp} />
+      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+        <section className="min-w-0 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-4">
+            <div className="card p-4"><p className="kicker">Saha bildirimi</p><p className="mt-1 text-2xl font-semibold text-warn">{open.filter((w: any) => w.status === 'REQUESTED').length}</p></div>
+            <div className="card p-4"><p className="kicker">Arızalı ekipman</p><p className="mt-1 text-2xl font-semibold text-danger">{(as.data ?? []).filter((a: any) => a.status === 'BREAKDOWN').length}</p></div>
+            <div className="card p-4"><p className="kicker">Parça bekleyen</p><p className="mt-1 text-2xl font-semibold">{open.filter((w: any) => w.status === 'WAIT_PARTS').length}</p></div>
+            <div className="card p-4"><p className="kicker">Bu ay bakım maliyeti</p><p className="mt-1 text-2xl font-semibold">{money(mtdCost)}</p></div>
+          </div>
+          {tab === 'pm' ? (dues.length ? <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[760px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{['Ekipman', 'Plan', 'Sayaç', 'Sonraki', 'Kalan', 'Yer', ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+            <tbody>{dues.map(({ a, d }, i) => (
+              <tr key={i} className="border-t border-border/70"><td className="px-3 py-2"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=maint`}>{a.code}</Link> {a.name}</td><td className="px-3 py-2">{d.plan}</td><td className="px-3 py-2">{num(a.hour_meter, 0)}</td>
+                <td className="px-3 py-2">{d.unit === 'h' ? `${num(d.next, 0)} sa` : d.next}</td><td className={`px-3 py-2 ${d.state === 'over' ? 'text-danger' : 'text-warn'}`}>{d.left < 0 ? `${-d.left} ${d.unit === 'h' ? 'sa' : 'gün'} geçti` : `${d.left} ${d.unit === 'h' ? 'sa' : 'gün'}`}</td>
+                <td className="px-3 py-2">{L.pj[a.project_id]?.job_no ?? 'yard'}</td>
+                <td className="px-3 py-2"><form action={createWorkOrder}><input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="kind" value="PM" /><input type="hidden" name="pm_plan_id" value={d.planId} /><input type="hidden" name="title" value={d.plan} /><input type="hidden" name="back" value="/app/equipment/maintenance?tab=pm" /><button className="text-[12px] text-gold">İş emri aç</button></form></td></tr>))}</tbody></table></div> : <Empty t="Yaklaşan ya da geçen PM yok." />)
+          : tab === 'board' ? (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{mechs.map((m) => (
+              <div key={m} className="card p-3"><p className="font-semibold">{m} <span className="text-muted">{open.filter((w: any) => (w.mechanic ?? 'Atanmamış') === m).length}</span></p>
+                <ul className="mt-2 space-y-1.5 text-[12px]">{open.filter((w: any) => (w.mechanic ?? 'Atanmamış') === m).map((w: any) => (
+                  <li key={w.id} className="rounded-lg border border-border px-2 py-1.5"><Link href={`/app/equipment/maintenance/${w.number}`} className="hover:text-gold"><b>{A[w.asset_id]?.code}</b> · {w.title}</Link><div className="mt-1 flex gap-1"><Pill p={pill(WO_STATUS, w.status)} /><Pill p={pill(PRIORITY, w.priority)} /></div></li>))}</ul></div>))}</div>)
+          : (() => { const list = tab === 'all' ? wos : open; return list.length ? <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[980px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{['No', 'Ekipman', 'Tür', 'Başlık', 'Öncelik', 'Durum', 'Mekanik', 'Yer', 'Açıldı'].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead><tbody>{list.map((w: any) => <Row key={w.id} w={w} />)}</tbody></table></div> : <Empty t="Açık iş emri yok." />; })()}
+        </section>
+        <form action={createWorkOrder} className="card h-fit space-y-2 p-4">
+          <p className="font-semibold">Arıza bildir / iş emri aç</p>
+          <Field l="Ekipman"><select name="asset_id" required className="input">{(as.data ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></Field>
+          <Field l="Tür"><select name="kind" className="input" defaultValue="BREAKDOWN">{Object.entries(WO_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field l="Başlık"><input name="title" required className="input" /></Field>
+          <Field l="Açıklama"><textarea name="description" rows={3} className="input" /></Field>
+          <div className="grid grid-cols-2 gap-2"><Field l="Öncelik"><select name="priority" defaultValue="HIGH" className="input">{['LOW', 'MED', 'HIGH', 'CRIT'].map((k) => <option key={k} value={k}>{PRIORITY[k].l}</option>)}</select></Field><Field l="Mekanik"><input name="mechanic" className="input" /></Field></div>
+          <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="field" defaultChecked /> Sahadan bildirim (departman onaylayınca iş emri olur)</label>
+          <button className="btn-gold w-full">Gönder</button>
+        </form>
+      </div>
+    </div>
+  );
+}

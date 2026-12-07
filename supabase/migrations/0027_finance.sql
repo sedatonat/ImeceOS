@@ -1,0 +1,1 @@
+-- Bu dosya 0030_finance.sql olarak yeniden numaralandı (0027_tasks_boards.sql ile çakışmasın diye). Silinebilir; içerik boş.

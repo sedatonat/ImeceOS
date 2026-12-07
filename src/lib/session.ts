@@ -1,0 +1,44 @@
+import { cache } from 'react';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+
+export type Profile = {
+  id: string;
+  email: string;
+  first_name: string | null;
+  last_name: string | null;
+  provider: string | null;
+  status: 'pending' | 'active' | 'rejected' | 'suspended';
+  role: 'user' | 'manager' | 'admin';
+  company: string | null;
+  department: string | null;
+  title: string | null;
+  note: string | null;
+  decided_at: string | null;
+  reject_reason: string | null;
+  last_seen_at: string | null;
+  created_at: string;
+};
+
+export function displayName(p: Pick<Profile, 'first_name' | 'last_name' | 'email'>) {
+  const n = [p.first_name, p.last_name].filter(Boolean).join(' ').trim();
+  return n || p.email;
+}
+
+/** Aktif kullanıcıyı ve profilini döner; değilse uygun sayfaya yollar. */
+/** Aynı istekte layout ve sayfa tek sorgu paylaşır (React cache). */
+export const requireActive = cache(async () => {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/');
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>();
+  if (!profile || profile.status === 'pending') redirect('/onay-bekliyor');
+  if (profile.status !== 'active') redirect('/hesap-kapali');
+  return { supabase, user, profile };
+});
+
+export async function requireAdmin() {
+  const ctx = await requireActive();
+  if (ctx.profile.role !== 'admin') redirect('/app');
+  return ctx;
+}

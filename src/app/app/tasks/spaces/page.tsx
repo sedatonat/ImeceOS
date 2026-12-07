@@ -1,0 +1,69 @@
+import Link from 'next/link';
+import { requireActive } from '@/lib/session';
+import type { Space } from '@/lib/tasks';
+import { DEPTS, SPACE_CAT, deptLabel, todayTR } from '@/lib/tasks';
+import { loadCatalog, loadPeople } from '@/lib/tasks-server';
+import { createSpace, toggleStar } from '../actions';
+import { Empty, Field, Flash, NotInstalled } from '../ui';
+
+export const dynamic = 'force-dynamic';
+
+/** Alanlar (Jira "Spaces"): proje × departman (T-06). Merkez alanı: departman kodu (PRC); proje alanı: <işno>-<departman> (IST01-PRC). */
+export default async function Spaces({ searchParams }: { searchParams: { ok?: string; err?: string; q?: string; new?: string } }) {
+  const { supabase, user } = await requireActive();
+  const cat = await loadCatalog(supabase);
+  if (!cat.ok) return <NotInstalled />;
+  const [{ data: sp }, { data: it }, { data: pj }, { data: tm }, { P, people }] = await Promise.all([
+    supabase.from('tm_spaces').select('*').order('key'),
+    supabase.from('tm_items').select('space_id, status, due_date, resolved_at').is('resolved_at', null).limit(20000),
+    supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
+    supabase.from('teams').select('code, name').order('code'),
+    loadPeople(supabase),
+  ]);
+  const { data: st } = await supabase.from('tm_stars').select('ref').eq('user_id', user.id).eq('kind', 'space');
+  const starred = new Set((st ?? []).map((x: any) => x.ref));
+  const ql = (searchParams.q ?? '').toLocaleLowerCase('tr-TR');
+  const t = todayTR();
+  const spaces = (sp ?? []) as Space[];
+  const PJ = Object.fromEntries((pj ?? []).map((p: any) => [p.id, p]));
+  const stat = (id: string) => { const x = (it ?? []).filter((i: any) => i.space_id === id); return { open: x.length, late: x.filter((i: any) => i.due_date && i.due_date < t).length, prog: x.filter((i: any) => cat.S[i.status]?.category === 'IN_PROGRESS').length }; };
+  const rows = spaces.filter((s) => !s.archived_at && (!ql || `${s.key} ${s.name}`.toLocaleLowerCase('tr-TR').includes(ql)))
+    .sort((a, b) => Number(starred.has(b.key)) - Number(starred.has(a.key)) || a.key.localeCompare(b.key));
+  const here = `/app/tasks/spaces${searchParams.q ? `?q=${encodeURIComponent(searchParams.q)}` : ''}`;
+
+  return (
+    <div className="min-w-0 px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="tracking-[-0.01em] me-auto text-[22px] font-semibold">Alanlar</h1>
+        <Link href="/app/tasks/spaces?new=1" className="btn-gold">Alan oluştur</Link>
+      </div>
+      <Flash sp={searchParams} />
+      <form className="mt-4 flex flex-wrap gap-2"><input name="q" defaultValue={searchParams.q ?? ''} placeholder="Alanlarda ara" className="input w-64" /><button className="btn-ghost">Ara</button></form>
+      <p className="mt-3 text-[13px] text-muted">{rows.length} alan</p>
+      <div className={`mt-2 grid gap-6 ${searchParams.new ? 'xl:grid-cols-[1fr_360px]' : ''}`}>
+        <div className="overflow-x-auto">
+          {rows.length ? <table className="tbl min-w-[760px]"><thead><tr><th className="w-8" /><th>Ad</th><th>Anahtar</th><th>Kategori</th><th>Proje</th><th>Departman</th><th>Lider</th><th className="text-end">Açık</th><th className="text-end">Geciken</th></tr></thead>
+            <tbody>{rows.map((s) => { const x = stat(s.id); return (
+              <tr key={s.id}>
+                <td><form action={toggleStar}><input type="hidden" name="kind" value="space" /><input type="hidden" name="ref" value={s.key} /><input type="hidden" name="back" value={here} /><button title={starred.has(s.key) ? 'Yıldızı kaldır' : 'Yıldızla'} className={starred.has(s.key) ? 'text-gold' : 'text-muted hover:text-ink'}>{starred.has(s.key) ? '★' : '☆'}</button></form></td>
+                <td><Link href={`/app/tasks/s/${s.key}`} className="font-medium hover:text-gold">{s.name}</Link></td><td className="font-mono text-[12px]">{s.key}</td>
+                <td>{SPACE_CAT.find((c) => c[0] === s.category)?.[1]}</td><td className="text-muted">{s.project_id ? PJ[s.project_id]?.job_no ?? '—' : '—'}</td><td>{deptLabel(s.department)}</td><td className="text-muted">{P[s.lead_id ?? ''] ?? '—'}</td>
+                <td className="text-end">{x.open}</td><td className={`text-end ${x.late ? 'text-danger' : ''}`}>{x.late}</td></tr>); })}</tbody></table> : <Empty t="Alan bulunamadı." />}
+        </div>
+        {searchParams.new && <form action={createSpace} className="card h-fit space-y-3 p-4">
+          <p className="font-semibold">Alan oluştur</p>
+          <Field l="Proje (boşsa merkez)"><select name="project_id" className="input"><option value="">— Merkez —</option>{(pj ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+          <Field l="Departman *"><select name="department" className="input">{DEPTS.map(([k, l]) => <option key={k} value={k}>{k} · {l}</option>)}</select></Field>
+          <Field l="Anahtar (boşsa otomatik: <işno>-<departman>)"><input name="key" className="input font-mono uppercase" placeholder="IST01-PRC" /></Field>
+          <Field l="Ad *"><input name="name" className="input" placeholder="İstanbul · Satın alma" /></Field>
+          <Field l="Lider"><select name="lead_id" className="input"><option value="">Ben</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+          <Field l="Ekip (onay ve atama için, isteğe bağlı)"><select name="team_code" className="input"><option value="">—</option>{(tm ?? []).map((x: any) => <option key={x.code} value={x.code}>{x.code} · {x.name}</option>)}</select></Field>
+          <Field l="Kategori"><select name="category" className="input"><option value="">Otomatik (projeliyse proje ekibi)</option>{SPACE_CAT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field l="Açıklama"><textarea name="description" rows={2} className="input" /></Field>
+          <button className="btn-gold w-full">Oluştur</button>
+          <Link href="/app/tasks/spaces" className="block text-center text-[12px] text-muted underline">Vazgeç</Link>
+        </form>}
+      </div>
+    </div>
+  );
+}

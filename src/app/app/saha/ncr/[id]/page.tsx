@@ -1,0 +1,289 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { MapPin, Check, X } from 'lucide-react';
+import { PageHead } from '@/components/Shell';
+import { Pill, StatusPill, Stepper, StatusMark } from '@/components/ui';
+import Tabs from '@/components/Tabs';
+import { requireActive, displayName } from '@/lib/session';
+import { loadEff } from '@/lib/perms';
+import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
+import { NCR_MOD, NCR_BASE, STAGES, NEXT, BACK, SEVERITY, CATEGORY, LINK_TYPES, stageIdx, stageLabel, sevLabel, sevCls, KIND_LABEL } from '@/lib/ncr';
+import { signed } from '@/lib/ncr-server';
+import Composer from '../Composer';
+import { saveDetail, addLinkForm, acceptLink, removeLink, removeAssignee, saveCost, advance, removeEntry } from '../actions';
+
+const DISC: [string, string][] = [['CIV', 'İnşaat'], ['STR', 'Çelik / yapı'], ['ARC', 'Mimari'], ['MEC', 'Mekanik'], ['PIP', 'Borulama'], ['ELE', 'Elektrik'], ['INS', 'Enstrümantasyon'], ['HVAC', 'HVAC'], ['GEN', 'Genel']];
+
+export default async function NcrPage({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
+  const { supabase, user, profile } = await requireActive();
+  const eff = await loadEff(supabase, user.id, profile.role);
+  const canEdit = eff.can(NCR_MOD, 'edit');
+  const { data: n } = await supabase.from('ncr').select('*, projects(job_no, name), vendors!ncr_vendor_id_fkey(name), site_locations(code, name, qr_token)').eq('id', params.id).maybeSingle();
+  if (!n) notFound();
+  const [{ data: entries }, { data: links }, { data: costs }, { data: asg }, { data: plan }, { data: vendors }, { data: atts }] = await Promise.all([
+    supabase.from('ncr_entries').select('*, profiles(first_name, last_name, email), attachments(storage_path, file_name, category)').eq('ncr_id', n.id).order('created_at'),
+    supabase.from('ncr_links').select('*').eq('ncr_id', n.id).order('created_at'),
+    supabase.from('ncr_costs').select('*, cost_codes(name)').eq('ncr_id', n.id).order('cost_code'),
+    supabase.from('ncr_assignees').select('*').eq('ncr_id', n.id).order('created_at'),
+    n.plan_id ? supabase.from('site_plans').select('title, rev, storage_path').eq('id', n.plan_id).maybeSingle() : Promise.resolve({ data: null as any }),
+    supabase.from('vendors').select('id, name').order('name').limit(2000),
+    supabase.from('attachments').select('id, storage_path, file_name, category').eq('doc_type', 'ncr').eq('doc_id', n.id).order('created_at'),
+  ]);
+  // Tablet / masaüstü: soldaki NCR listesi (aynı projedeki açıklar)
+  const { data: side } = await supabase.from('ncr').select('id, number, title, severity, status, due_date, site_locations(code)').eq('project_id', n.project_id).not('status', 'in', '(closed,void)').order('created_at', { ascending: false }).limit(40);
+  // Sorumlu adları
+  const refs = (k: string) => (asg ?? []).filter((a) => a.kind === k).map((a) => a.ref);
+  const [{ data: tms }, { data: prs }] = await Promise.all([
+    refs('team').length ? supabase.from('teams').select('code, name').in('code', refs('team')) : Promise.resolve({ data: [] as any[] }),
+    refs('user').length ? supabase.from('profiles').select('id, first_name, last_name, email, company').in('id', refs('user')) : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const asgLabel = (a: any) => a.kind === 'team' ? `Ekip · ${tms?.find((t: any) => t.code === a.ref)?.name ?? a.ref}` : a.kind === 'user' ? (prs?.find((p: any) => p.id === a.ref) ? displayName(prs!.find((p: any) => p.id === a.ref)) : 'Kişi') : `Firma · ${vendors?.find((v) => v.id === a.ref)?.name ?? '—'}`;
+  const urls = await signed(supabase, [...(atts ?? []).map((a) => a.storage_path), plan?.storage_path].filter(Boolean) as string[]);
+  const tab = ['genel', 'detay', 'sohbet'].includes(searchParams.sekme ?? '') ? searchParams.sekme! : n.status === 'draft' ? 'sohbet' : 'genel';
+  const right = tab === 'detay' ? 'detay' : 'genel';
+  const loc: any = (n as any).site_locations;
+  const media = (entries ?? []).filter((e) => ['photo', 'video', 'audio', 'file'].includes(e.kind));
+  const late = n.due_date && !['closed', 'void'].includes(n.status) && n.due_date < new Date().toISOString().slice(0, 10);
+  const daysLeft = n.due_date ? Math.ceil((new Date(n.due_date).getTime() - Date.now()) / 86400000) : null;
+  const H = ({ n: name, v }: { n: string; v: string }) => <input type="hidden" name={name} value={v} />;
+
+  const Media = ({ a, kind, cls = '' }: { a: any; kind: string; cls?: string }) => {
+    const u = a?.storage_path ? urls[a.storage_path] : null;
+    if (!u) return <div className={`flex items-center justify-center rounded-xl bg-surface-2 text-[11px] text-muted ${cls}`}>{KIND_LABEL[kind]}</div>;
+    if (kind === 'photo') return <a href={u} target="_blank" rel="noreferrer" className={cls}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt={a.file_name} className="h-full w-full rounded-xl object-cover" /></a>;
+    if (kind === 'video') return <video src={u} controls playsInline className={`rounded-xl bg-black ${cls}`} />;
+    if (kind === 'audio') return <audio src={u} controls className="w-full" />;
+    return <a href={u} target="_blank" rel="noreferrer" className={`flex items-center justify-center rounded-xl bg-surface-2 p-2 text-[12px] text-gold ${cls}`}>{a.file_name}</a>;
+  };
+  const MiniPlan = () => plan && n.pin_x != null ? (
+    <Link href={`${NCR_BASE}/plan?ncr=${n.id}&back=${tab}`} className="relative block h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-white">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {urls[plan.storage_path] && <img src={urls[plan.storage_path]} alt="Kat planı" className="h-full w-full object-cover" />}
+      <span style={{ left: `${Number(n.pin_x) * 100}%`, top: `${Number(n.pin_y) * 100}%` }} className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-full rounded-full rounded-es-none border-2 border-white bg-gold" />
+    </Link>) : null;
+
+  // ───────── Sohbet ─────────
+  const Sohbet = () => (
+    <div className="mx-auto flex max-w-2xl flex-col">
+      <div className="space-y-2.5 p-4">
+        {(entries ?? []).map((e: any) => {
+          const mine = e.created_by === user.id;
+          if (e.kind === 'system') return <p key={e.id} className="mx-auto w-fit max-w-[90%] rounded-xl bg-surface-2 px-3 py-1 text-center text-[12px] text-muted">{e.body} · {fmtDateTime(e.created_at).slice(11)}</p>;
+          return (
+            <div key={e.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+              {!mine && <span className="mb-0.5 px-1 text-[11px] text-muted">{e.profiles ? displayName(e.profiles) : '—'}</span>}
+              <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-[14px] leading-snug ${mine ? 'rounded-ee-md bg-gold text-on-gold' : 'rounded-es-md border border-border bg-surface'}`}>
+                {e.kind !== 'text' && <Media a={e.attachments} kind={e.kind} cls={e.kind === 'audio' ? '' : 'block h-44 w-64'} />}
+                {e.attachments?.category === 'closure' && <p className="mt-1 text-[11px] opacity-80">Kapanış kanıtı</p>}
+                {e.body && <p className={e.kind !== 'text' ? 'mt-1' : ''}>{e.body}</p>}
+              </div>
+              <span className="mt-0.5 flex items-center gap-2 px-1 text-[10px] text-muted">{fmtDateTime(e.created_at).slice(11)}{String(e.meta?.via ?? '').startsWith('email') && <span title={e.meta?.subject ?? undefined}>· e-postayla</span>}
+                {mine && canEdit && <form action={removeEntry}><H n="ncr_id" v={n.id} /><H n="entry_id" v={e.id} /><button className="hover:text-danger" aria-label="Girişi sil">sil</button></form>}</span>
+            </div>);
+        })}
+        {!entries?.length && <p className="py-10 text-center text-sm text-muted">Fotoğraf, video veya ses ekleyin, not yazın. Bağlamak için / ile başlayın: /sipariş 0412</p>}
+        {n.status === 'draft' && (
+          <div className="card mt-4 space-y-2 p-3 text-[13px]">
+            <p className="font-semibold">NCR'ı açmak için</p>
+            <p className={/^Yeni NCR/.test(n.title) ? 'text-warn' : 'text-ok'}>{/^Yeni NCR/.test(n.title) ? '○' : '✓'} Başlık · <code>/başlık Seramik derz boşluğu</code></p>
+            <p className={asg?.length ? 'text-ok' : 'text-warn'}>{asg?.length ? '✓' : '○'} En az bir sorumlu · <code>/ata Kalite</code> <code>/ata Ali</code> <code>/ata Taşeron B</code></p>
+            <Link href={`?sekme=detay`} className="inline-block text-gold">Detayı gözden geçir ve aç →</Link>
+          </div>)}
+      </div>
+      {canEdit && !['closed', 'void'].includes(n.status) && <div className="sticky bottom-0"><Composer ncrId={n.id} category={n.status === 'action' ? 'closure' : 'evidence'} planHref={loc ? `${NCR_BASE}/plan?ncr=${n.id}&back=sohbet` : undefined} /></div>}
+    </div>
+  );
+
+  // ───────── Detay: sohbetin özeti ─────────
+  const linkGroups = [
+    ...LINK_TYPES.map((t) => ({ key: t.key as string, label: t.label, dot: t.dot, items: (links ?? []).filter((l) => l.link_type === t.key).map((l) => ({ ref: l.ref, label: l.label ?? l.ref, suggested: l.suggested })) })),
+    { key: 'cost', label: 'Maliyet kodu', dot: 'bg-ok', items: (costs ?? []).map((c: any) => ({ ref: c.cost_code, label: `${c.cost_code} · ${c.cost_codes?.name ?? ''}`, suggested: c.suggested })) },
+  ];
+  const Detay = () => (
+    <div className="mx-auto grid max-w-3xl gap-4 p-4">
+      <section className="card flex items-center gap-3 p-4">
+        <MiniPlan />
+        <div className="min-w-0 flex-1"><p className="kicker">Lokasyon</p><p className="font-semibold">{loc ? `${loc.code} · ${loc.name}` : n.location ?? '—'}</p><p className="text-[12px] text-muted">{loc ? 'QR ile seçildi' : 'Elle yazıldı'}{n.pin_x != null ? ' · plana pinlendi' : ''}</p></div>
+        {loc && <Link href={`${NCR_BASE}/plan?ncr=${n.id}&back=detay`} className="btn-ghost"><MapPin size={14} />{n.pin_x != null ? 'Pini düzenle' : 'Plana pinle'}</Link>}
+      </section>
+      <form action={saveDetail} className="card grid gap-3 p-4 sm:grid-cols-2">
+        <H n="_id" v={n.id} /><H n="_bc" v="1" />
+        <label className="text-[12px] text-muted sm:col-span-2">Başlık *<input name="title" required defaultValue={/^Yeni NCR/.test(n.title) ? '' : n.title} placeholder="Örn. Seramik derz boşluğu şartname dışı" disabled={!canEdit} className="input mt-1" /></label>
+        <fieldset className="sm:col-span-2"><legend className="text-[12px] text-muted">Önem</legend>
+          <div className="mt-1 grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">{SEVERITY.map(([k, l]) => <label key={k} className="cursor-pointer"><input type="radio" name="severity" value={k} defaultChecked={n.severity === k} disabled={!canEdit} className="peer sr-only" /><span className="block rounded-lg py-2 text-center text-[14px] peer-checked:bg-canvas peer-checked:font-semibold peer-checked:text-gold">{l}</span></label>)}</div></fieldset>
+        <label className="text-[12px] text-muted">Kategori<select name="category" defaultValue={n.category ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{CATEGORY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="text-[12px] text-muted">Disiplin<select name="discipline" defaultValue={n.discipline ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="text-[12px] text-muted sm:col-span-2">Uygunsuzluğun tanımı<textarea name="description" rows={3} defaultValue={n.description ?? ''} disabled={!canEdit} className="input mt-1" /></label>
+        <label className="text-[12px] text-muted">Termin<input type="date" name="due_date" defaultValue={n.due_date ?? ''} disabled={!canEdit} className="input mt-1" /></label>
+        <label className="text-[12px] text-muted">Para birimi<select name="currency" defaultValue={n.currency ?? 'TRY'} disabled={!canEdit} className="input mt-1">{['TRY', 'EUR', 'USD'].map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label className="flex items-center gap-2 text-[14px] sm:col-span-2"><input type="checkbox" name="backcharge" defaultChecked={n.backcharge} disabled={!canEdit} className="h-5 w-5 accent-[rgb(var(--c-gold))]" />Taşerona yansıt (back-charge)</label>
+        <label className="text-[12px] text-muted sm:col-span-2">Yansıtılacak firma<select name="backcharge_vendor_id" defaultValue={n.backcharge_vendor_id ?? n.vendor_id ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
+        {canEdit && <div className="flex flex-wrap gap-2 sm:col-span-2"><button className="btn-gold">Kaydet</button></div>}
+      </form>
+      <section className="card space-y-3 p-4">
+        <div className="flex justify-between"><p className="kicker">Kanıt · {media.length}</p><Link href="?sekme=sohbet" className="text-[12px] text-gold">Sohbette ekle</Link></div>
+        <div className="grid grid-cols-3 gap-2">{media.filter((m) => m.kind !== 'audio').map((m: any) => <Media key={m.id} a={m.attachments} kind={m.kind} cls="block h-24 w-full" />)}</div>
+        {media.filter((m) => m.kind === 'audio').map((m: any) => <Media key={m.id} a={m.attachments} kind="audio" />)}
+        <p className="kicker pt-1">Notlar</p>
+        {(entries ?? []).filter((e) => e.kind === 'text').map((e: any) => <p key={e.id} className="rounded-lg bg-surface-2 px-3 py-2 text-[14px]">{e.body}</p>)}
+        {!(entries ?? []).some((e) => e.kind === 'text') && <p className="text-[12px] text-muted">Henüz not yok.</p>}
+      </section>
+      <section className="card p-4">
+        <p className="kicker mb-1">Bağlantılar</p>
+        <div className="grid gap-x-6 md:grid-cols-2">
+          {linkGroups.map((g) => (
+            <div key={g.key} className="border-t border-border/60 py-3">
+              <p className="flex items-center gap-2 text-[14px] font-semibold"><span className={`h-2.5 w-2.5 rounded-sm ${g.dot}`} />{g.label} · {g.items.length}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {g.items.map((it) => (
+                  <span key={it.ref} className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] ${it.suggested ? 'border border-dashed border-gold/70 text-gold' : 'bg-surface-2'}`}>
+                    {it.suggested && 'Öneri: '}{it.label}
+                    {canEdit && it.suggested && <form action={acceptLink}><H n="ncr_id" v={n.id} /><H n="link_type" v={g.key} /><H n="ref" v={it.ref} /><button aria-label="Öneriyi onayla" className="ms-1 hover:text-ok"><Check size={13} /></button></form>}
+                    {canEdit && <form action={removeLink}><H n="ncr_id" v={n.id} /><H n="link_type" v={g.key} /><H n="ref" v={it.ref} /><H n="label" v={it.label} /><button aria-label="Kaldır" className="hover:text-danger"><X size={13} /></button></form>}
+                  </span>))}
+                {!g.items.length && <span className="text-[12px] text-muted">Henüz yok</span>}
+              </div>
+              {canEdit && <form action={addLinkForm} className="mt-2 flex gap-1.5"><H n="ncr_id" v={n.id} /><H n="link_type" v={g.key} /><label className="sr-only" htmlFor={`q-${g.key}`}>{g.label} ara</label><input id={`q-${g.key}`} name="q" placeholder={g.key === 'po' ? 'PO numarası' : g.key === 'wps' ? 'WPS kodu veya adı' : g.key === 'cost' ? 'Maliyet kodu veya adı' : 'Numara veya başlık'} className="input h-9 py-1" /><button className="btn-ghost h-9 py-1">+ Ekle</button></form>}
+            </div>))}
+        </div>
+      </section>
+      <section className="card space-y-3 p-4">
+        <p className="kicker">Sorumlular · ekip + kişi + firma</p>
+        <div className="flex flex-wrap gap-1.5">
+          {(asg ?? []).map((a) => (
+            <span key={a.kind + a.ref} className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] ${a.kind === 'team' ? 'bg-ink text-canvas' : 'border border-border'}`}>{asgLabel(a)}{a.role === 'approver' ? ' · onaylayan' : a.role === 'watcher' ? ' · takipçi' : ''}
+              {canEdit && <form action={removeAssignee}><H n="ncr_id" v={n.id} /><H n="kind" v={a.kind} /><H n="ref" v={a.ref} /><H n="label" v={asgLabel(a)} /><button aria-label="Çıkar" className="ms-1 opacity-70 hover:opacity-100"><X size={13} /></button></form>}</span>))}
+          {!asg?.length && <span className="text-[12px] text-warn">Sorumlu atanmadı</span>}
+        </div>
+        {canEdit && <form action={addLinkForm} className="flex max-w-lg flex-wrap gap-1.5"><H n="ncr_id" v={n.id} /><H n="link_type" v="assign" /><label htmlFor="q-asg" className="sr-only">Sorumlu ara</label><input id="q-asg" name="q" placeholder="Ekip, kişi veya firma adı" className="input h-9 min-w-[180px] flex-1 py-1" /><select name="role" aria-label="Rol" className="input h-9 w-36 py-1"><option value="responsible">Sorumlu</option><option value="approver">Onaylayan</option><option value="watcher">Takipçi</option></select><button className="btn-ghost h-9 py-1">+ Ata</button></form>}
+      </section>
+      {canEdit && (
+        <div className="flex flex-wrap gap-2">
+          <Link href="?sekme=sohbet" className="btn-ghost">Sohbete dön</Link>
+          {n.status === 'draft' && <form action={advance}><H n="_id" v={n.id} /><H n="to" v="open" /><button className="btn-gold">NCR'ı aç ve bildir</button></form>}
+          {n.status !== 'draft' && <Link href="?sekme=genel" className="btn-gold">Genel görünüm</Link>}
+        </div>)}
+    </div>
+  );
+
+  // ───────── Genel: yaşam döngüsü ─────────
+  const stageAt = (k: string) => (entries ?? []).find((e) => e.kind === 'system' && e.body?.includes(`→ ${stageLabel(k)}`));
+  const cur = stageIdx(n.status);
+  const totEst = (costs ?? []).reduce((a: number, c: any) => a + Number(c.est_amount ?? 0), 0);
+  const totAct = (costs ?? []).reduce((a: number, c: any) => a + Number(c.actual_amount ?? 0), 0);
+  const closureN = (atts ?? []).filter((a) => a.category === 'closure').length;
+  const nextTo = NEXT[n.status];
+  const Genel = () => (
+    <div className="mx-auto grid max-w-3xl gap-4 p-4">
+      <section className="card p-4">
+        <ol>
+          {STAGES.map((s, i) => {
+            const st = n.status === 'void' ? 'next' : i < cur ? 'done' : i === cur ? 'now' : 'next';
+            const e = i === 0 ? { created_at: n.created_at } : stageAt(s.key);
+            return (
+              <li key={s.key} className="flex gap-3">
+                <div className="flex w-7 shrink-0 flex-col items-center">
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-[12px] font-bold ${st === 'done' ? 'border-ok bg-ok text-canvas' : st === 'now' ? 'border-gold bg-gold text-on-gold' : 'border-border text-muted'}`}>{st === 'done' ? '✓' : i + 1}</span>
+                  {i < STAGES.length - 1 && <span className={`min-h-[18px] w-0.5 flex-1 ${st === 'done' ? 'bg-ok' : 'bg-border'}`} />}
+                </div>
+                <div className="pb-3">
+                  <p className={`text-[15px] font-semibold ${st === 'next' ? 'text-muted' : ''}`}>{s.label}</p>
+                  <p className="text-[12px] text-muted">{s.owner}{st !== 'next' && e ? ` · ${fmtDateTime(e.created_at)}` : ''}</p>
+                </div>
+              </li>);
+          })}
+        </ol>
+        {n.status === 'void' && <p className="pill border-danger/50 text-danger">İptal edildi</p>}
+      </section>
+      <div className="space-y-4">
+        {canEdit && !['closed', 'void', 'draft'].includes(n.status) && (
+          <section className="card space-y-3 border-2 border-gold p-4">
+            <p className="kicker text-gold">Beklenen · {stageLabel(n.status)}</p>
+            <p className="text-[13px] text-muted">{STAGES[cur]?.need}</p>
+            {n.root_cause && n.status !== 'open' && <p className="text-[14px]"><b>Kök neden:</b> {n.root_cause}</p>}
+            <form action={saveDetail} className="space-y-2">
+              <H n="_id" v={n.id} />
+              {n.status === 'open' && <label className="block text-[12px] text-muted">Kök neden<textarea name="root_cause" rows={3} defaultValue={n.root_cause ?? ''} className="input mt-1" /></label>}
+              {n.status === 'action' && <label className="block text-[12px] text-muted">Düzeltici / önleyici faaliyet<textarea name="corrective_action" rows={3} defaultValue={n.corrective_action ?? ''} className="input mt-1" /></label>}
+              {n.status === 'verify' && <label className="block text-[12px] text-muted">Doğrulama notu<textarea name="verification" rows={3} defaultValue={n.verification ?? ''} className="input mt-1" /></label>}
+              {n.status === 'approval' && <label className="block text-[12px] text-muted">Onay notu<textarea name="approval_note" rows={2} defaultValue={n.approval_note ?? ''} className="input mt-1" /></label>}
+              <button className="btn-ghost">Kaydet</button>
+            </form>
+            {n.status === 'action' && (
+              <div className="rounded-xl border border-border">
+                <p className="px-3 pt-2 text-[12px] text-muted">Kapanış kanıtı (sonrası) · {closureN} dosya</p>
+                <div className="grid grid-cols-4 gap-1.5 px-3 pt-2">{(atts ?? []).filter((a) => a.category === 'closure').map((a) => { const e = media.find((m: any) => m.attachment_id === a.id); return <Media key={a.id} a={a} kind={e?.kind ?? 'photo'} cls="block h-16 w-full" />; })}</div>
+                <Composer ncrId={n.id} category="closure" compact />
+              </div>)}
+            {nextTo && (
+              <form action={advance} className="flex flex-wrap items-end gap-2">
+                <H n="_id" v={n.id} /><H n="to" v={nextTo} />
+                {nextTo === 'closed' && <label className="min-w-[200px] flex-1 text-[12px] text-muted">Onaylayan (müşavir / işveren)<input name="approved_by" defaultValue={n.approved_by ?? ''} className="input mt-1" /></label>}
+                <button className="btn-gold">{nextTo === 'action' ? 'Düzeltici faaliyete gönder' : nextTo === 'verify' ? 'Doğrulamaya gönder' : nextTo === 'approval' ? 'Kapanış onayına gönder' : 'Onayla ve kapat'}</button>
+              </form>)}
+            <div className="flex flex-wrap gap-3 text-[12px]">
+              {BACK[n.status] && <form action={advance}><H n="_id" v={n.id} /><H n="to" v={BACK[n.status]} /><button className="text-muted hover:text-ink">← {stageLabel(BACK[n.status])} aşamasına geri gönder</button></form>}
+              <form action={advance}><H n="_id" v={n.id} /><H n="to" v="void" /><button className="text-muted hover:text-danger">NCR'ı iptal et</button></form>
+            </div>
+          </section>)}
+        {n.status === 'draft' && <section className="card p-4 text-[14px]">Bu NCR henüz taslak. <Link href="?sekme=detay" className="text-gold">Detayda kontrol edip açın →</Link></section>}
+        {n.status === 'closed' && <section className="card p-4 text-[14px]"><p className="font-semibold text-ok">Kapandı · {fmtDate(n.closed_date)}</p><p className="text-muted">Onaylayan: {n.approved_by ?? '—'}</p>{n.verification && <p className="mt-1">Doğrulama: {n.verification}</p>}</section>}
+        <section className="card p-4">
+          <div className="flex items-center justify-between"><p className="kicker">Maliyet · {n.currency}</p>{n.backcharge && <span className="pill border-warn/60 text-warn">Back-charge: {vendors?.find((v) => v.id === (n.backcharge_vendor_id ?? n.vendor_id))?.name ?? 'firma seçilmedi'}</span>}</div>
+          <table className="tbl mt-2">
+            <thead><tr><th>Kod</th><th className="text-end">Tahmini</th><th className="text-end">Gerçekleşen</th>{canEdit && <th />}</tr></thead>
+            <tbody>
+              {(costs ?? []).map((c: any) => (
+                <tr key={c.cost_code}>
+                  <td>{c.cost_code} <span className="text-muted">{c.cost_codes?.name}</span>{c.suggested && <span className="ms-1 text-[11px] text-gold">öneri</span>}</td>
+                  {canEdit ? (<td colSpan={3}><form action={saveCost} className="flex justify-end gap-1.5"><H n="ncr_id" v={n.id} /><H n="cost_code" v={c.cost_code} /><label className="sr-only" htmlFor={`e-${c.cost_code}`}>Tahmini</label><input id={`e-${c.cost_code}`} name="est_amount" defaultValue={c.est_amount ?? ''} inputMode="decimal" placeholder="Tahmini" className="input h-8 w-28 py-1 text-end" /><label className="sr-only" htmlFor={`a-${c.cost_code}`}>Gerçekleşen</label><input id={`a-${c.cost_code}`} name="actual_amount" defaultValue={c.actual_amount ?? ''} inputMode="decimal" placeholder="Gerçek" className="input h-8 w-28 py-1 text-end" /><button className="btn-ghost h-8 px-3 py-1">Kaydet</button></form></td>)
+                    : (<><td className="text-end">{fmtNum(c.est_amount)}</td><td className="text-end">{fmtNum(c.actual_amount)}</td></>)}
+                </tr>))}
+              <tr><td className="font-semibold">Toplam</td><td className="text-end font-semibold">{fmtNum(totEst)}</td><td className="text-end font-semibold">{fmtNum(totAct)}</td>{canEdit && <td />}</tr>
+            </tbody>
+          </table>
+          {!costs?.length && <p className="mt-2 text-[12px] text-muted">Maliyet kodu yok. Sohbette <code>/maliyet 2310</code> yazın veya Detay'dan ekleyin.</p>}
+        </section>
+        <Link href="?sekme=detay" className="card flex flex-wrap items-center gap-1.5 p-4 hover:border-layer/60">
+          <span className="kicker w-full">Bağlantılar · detayda ›</span>
+          {linkGroups.map((g) => <span key={g.key} className="rounded-lg bg-surface-2 px-2 py-1 text-[12px]">{g.label} ×{g.items.filter((i) => !i.suggested).length}</span>)}
+          <span className="rounded-lg bg-surface-2 px-2 py-1 text-[12px]">Sorumlu {asg?.length ?? 0}</span>
+        </Link>
+      </div>
+    </div>
+  );
+
+  return (
+    <div>
+      <PageHead title={n.title} back={{ href: NCR_BASE, label: 'NCR listesi' }}
+        status={<><Pill tone={n.severity === 'critical' ? 'danger' : n.severity === 'major' ? 'warn' : 'muted'}>{sevLabel(n.severity)}</Pill><StatusMark s={n.status} label={stageLabel(n.status)} />{late && <Pill tone="danger">{-daysLeft!} gün gecikti</Pill>}</>}
+        cells={[['NCR', <span key="n" className="code">{n.number}</span>], ['Proje', (n as any).projects?.job_no ?? '—'], ['Lokasyon', loc ? loc.code : n.location ?? '—'], ['Önem', sevLabel(n.severity)], ['Termin', n.due_date ? fmtDate(n.due_date) : '—']]}
+        meta={<><span className="code text-ink">{n.number}</span><span>{(n as any).projects?.job_no ?? ''}</span><span>{loc ? `${loc.code} · ${loc.name}` : n.location ?? ''}</span>{n.due_date && <span className={late ? 'text-danger' : ''}>Termin {fmtDate(n.due_date)}{daysLeft !== null && !['closed', 'void'].includes(n.status) && !late ? ` · ${daysLeft} gün` : ''}</span>}</>} />
+      <div className="hidden border-b border-border px-4 py-3 sm:block sm:px-6"><Stepper steps={n.status === 'void' ? [{ label: 'İptal', state: 'bad' }] : STAGES.map((st, i) => ({ label: st.label, sub: st.owner !== '—' ? st.owner : undefined, state: i < stageIdx(n.status) ? 'done' : i === stageIdx(n.status) ? (st.key === 'closed' ? 'done' : 'current') : 'todo' }))} /></div>
+      {/* Telefon ve tablet: Genel · Detay · Sohbet sekmeleri. Masaüstü (xl): sohbet ortada, Genel / Detay sağda. */}
+      <div className="xl:hidden"><Tabs base={`${NCR_BASE}/${n.id}`} cur={tab} tabs={[['genel', 'Genel'], ['detay', 'Detay'], ['sohbet', `Sohbet ${(entries ?? []).filter((e) => e.kind !== 'system').length || ''}`.trim()]]} /></div>
+      <div className="flex">
+        <nav aria-label="Açık NCR'lar" className="hidden w-72 shrink-0 border-e border-border lg:block">
+          <p className="kicker px-3 pt-3">Projedeki açık NCR · {side?.length ?? 0}</p>
+          <div className="max-h-[calc(100vh-140px)] overflow-y-auto">
+            {(side ?? []).map((x: any) => (
+              <Link key={x.id} href={`${NCR_BASE}/${x.id}?sekme=${tab}`} className={`block border-b border-border/60 px-3 py-2.5 ${x.id === n.id ? 'border-s-[3px] border-s-gold bg-surface-2' : 'hover:bg-surface'}`}>
+                <span className="flex items-center justify-between gap-2"><span className="text-[12px] font-semibold text-muted">{x.number}</span><span className={`pill ${sevCls(x.severity)}`}>{sevLabel(x.severity)}</span></span>
+                <span className="block truncate text-[14px] font-semibold">{x.title}</span>
+                <span className="block truncate text-[12px] text-muted">{x.site_locations?.code ?? ''} · {stageLabel(x.status)}</span>
+              </Link>))}
+          </div>
+        </nav>
+        <div className="min-w-0 flex-1 xl:flex">
+          <div className={`${tab === 'sohbet' ? '' : 'hidden'} min-w-0 xl:block xl:flex-1`}><Sohbet /></div>
+          <div className={`${tab === 'sohbet' ? 'hidden' : ''} xl:block xl:w-96 xl:shrink-0 xl:border-s xl:border-border`}>
+            <div className="hidden gap-1 border-b border-border px-4 pt-3 xl:flex">
+              {[['genel', 'Genel'], ['detay', 'Detay']].map(([k, l]) => <Link key={k} href={`?sekme=${k}`} scroll={false} className={`-mb-px border-b-2 px-3 py-1.5 text-[13px] ${right === k ? 'border-gold text-gold' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}
+            </div>
+            {right === 'detay' ? <Detay /> : <Genel />}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,137 @@
+@import './palettes.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: rgb(var(--c-canvas)); color: rgb(var(--c-ink)); }
+body { -webkit-font-smoothing: antialiased; }
+::selection { background: rgb(var(--c-gold) / 0.33); }
+
+@layer components {
+  .card { @apply rounded-2xl border border-border bg-surface; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
+  .btn-gold { @apply btn bg-gold text-on-gold hover:bg-gold-soft; }
+  .btn-ghost { @apply btn border border-border text-ink hover:bg-surface-2; }
+  .btn-danger { @apply btn border border-danger/60 text-danger hover:bg-danger/10; }
+  .input { @apply w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-gold/70; }
+  .label { @apply mb-1 block text-[11px] font-medium uppercase tracking-[0.12em] text-muted; }
+  .kicker { @apply text-[10px] uppercase tracking-[0.22em] text-muted; }
+  .tbl { @apply w-full text-sm; }
+  .tbl th { @apply border-b border-border px-3 py-2 text-start text-[11px] font-medium uppercase tracking-[0.1em] text-muted; }
+  .tbl td { @apply border-b border-border/60 px-3 py-2 align-top; }
+  .pill { @apply inline-flex items-center rounded-full border px-2 py-0.5 text-[11px]; }
+}
+
+/* UX Kurulu Tur 44 — ortak cila */
+@layer components {
+  .card { @apply shadow-[0_1px_0_rgb(0_0_0/0.04)]; }
+  .tbl tbody tr { @apply transition-colors; }
+  .tbl tbody tr:hover td { @apply bg-surface-2/50; }
+  .tbl-sticky thead th { @apply sticky top-0 z-10 bg-surface; }
+  .num { @apply text-end tabular-nums; }
+  .code { @apply font-mono text-[12px]; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-border bg-surface-2/60 px-2 py-0.5 text-[11px] text-muted; }
+  .seg { @apply inline-flex rounded-lg border border-border bg-canvas p-0.5; }
+  .seg > a, .seg > button { @apply rounded-md px-2.5 py-1 text-[12px] text-muted; }
+  .seg > .on { @apply bg-surface-2 font-semibold text-ink; }
+}
+details > summary::-webkit-details-marker { display: none; }
+.input:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid rgb(var(--c-gold) / 0.6); outline-offset: 2px; }
+/* U-13: dokunmatik ekranda 44 px dokunma hedefi, iOS'ta odakta yakınlaştırmayı önlemek için 16 px yazı */
+@media (pointer: coarse) {
+  .input, .btn, .btn-gold, .btn-ghost, .btn-danger { min-height: 44px; }
+  .input { font-size: 16px; }
+  .seg > a, .seg > button { min-height: 36px; display: inline-flex; align-items: center; }
+}
+@media print {
+  nav, aside, header form, .btn, .btn-gold, .btn-ghost { display: none !important; }
+  .card { box-shadow: none; border-color: #ccc; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Kurul 48 · "PAFTA" tasarım dili (KURUL-48-TASARIM-DILI.md, U-17…U-28)
+   Fikir: her ekran bir mühendislik paftasıdır — antet (başlık bloğu), katman rengi
+   (modül), ölçü çizgisi (ilerleme), damga (karar), ızgara (zemin). Renkler ImeceOS
+   paletinden gelir; bu katman yalnız ton ilişkisi, ölçü ve davranış ekler.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+  --ease: cubic-bezier(.2, .7, .2, 1); --dur: 160ms;
+  --row-y: 8px;              /* tablo satır iç boşluğu (yoğunluk) */
+  --grid: 24px;              /* pafta ızgarası */
+  --grid-dot: rgb(var(--c-border) / .32);
+}
+:root[data-density="compact"] { --row-y: 4px; }
+:root[data-density="comfy"] { --row-y: 12px; }
+
+/* U-17 · Pafta zemini: çalışma alanında çok soluk nokta ızgarası (konum duygusu, sıkıcı boşluğa doku) */
+.pafta {
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
+  background-size: var(--grid) var(--grid);
+  background-position: -1px -1px;
+}
+
+@layer components {
+  /* Kartlar: ince çizgi + çok hafif yükselti; zemin ızgarasının üstünde "kâğıt" gibi durur */
+  .card { border-radius: var(--r-lg); box-shadow: 0 1px 0 rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .04); }
+  .btn, .card, .input, .chip, a { transition-timing-function: var(--ease); transition-duration: var(--dur); }
+  .tbl td { padding-top: var(--row-y); padding-bottom: var(--row-y); }
+  .tbl th { letter-spacing: .06em; }
+  
+  .code, .num { font-variant-numeric: tabular-nums slashed-zero; }
+  .tbl td.code, .tbl td.num, .tbl th.num { white-space: nowrap; }
+
+  /* U-18 · Antet: sayfa başlığı bir başlık bloğudur. Sol kenarda katman (modül) çizgisi. */
+  .antet { position: relative; }
+  .antet::before { content: ""; position: absolute; inset-inline-start: 0; top: 14px; bottom: 14px; width: 3px; border-start-end-radius: 3px; border-end-end-radius: 3px; background: rgb(var(--layer, var(--c-gold))); }
+  .antet-cell { @apply flex min-w-0 flex-col border-s border-border/70 px-3 first:border-s-0 first:ps-0; }
+  .antet-cell > span:first-child { @apply font-mono text-[10px] uppercase tracking-[0.14em] text-muted; }
+  .antet-cell > span:last-child { @apply truncate text-[13px] text-ink; }
+
+  /* U-22 · Damga: nihai kararlar (onaylandı, reddedildi, kapandı) mühür gibi */
+  .damga { @apply inline-flex items-center gap-1.5 rounded-md border-2 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em]; outline: 1px solid currentColor; outline-offset: 1.5px; }
+
+  /* U-20 · Biçim kodlu durum noktası: renk + biçim (renk körlüğüne dayanıklı) */
+  .sdot { display: inline-block; width: 7px; height: 7px; flex-shrink: 0; background: currentColor; }
+  .sdot-ok { border-radius: 9999px; }
+  .sdot-gold { border-radius: 9999px; background: linear-gradient(90deg, currentColor 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px currentColor; }
+  .sdot-warn { clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 8px; }
+  .sdot-danger { border-radius: 1.5px; }
+  .sdot-info { transform: rotate(45deg) scale(.85); border-radius: 1px; }
+  .sdot-muted { border-radius: 9999px; background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+
+  /* U-21 · Ölçü çizgisi: ilerleme çubuklarında %25/50/75 işaretleri */
+  .olcu { position: relative; }
+  .olcu::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent calc(25% - .5px), rgb(var(--c-canvas) / .9) calc(25% - .5px), rgb(var(--c-canvas) / .9) calc(25% + .5px), transparent calc(25% + .5px),
+      transparent calc(50% - .5px), rgb(var(--c-canvas) / .9) calc(50% - .5px), rgb(var(--c-canvas) / .9) calc(50% + .5px), transparent calc(50% + .5px),
+      transparent calc(75% - .5px), rgb(var(--c-canvas) / .9) calc(75% - .5px), rgb(var(--c-canvas) / .9) calc(75% + .5px), transparent calc(75% + .5px)); }
+
+  /* Kenar rayı (U-24) */
+  .rail-btn { @apply relative flex h-10 w-10 items-center justify-center rounded-xl text-muted transition hover:bg-surface hover:text-ink; }
+  .rail-btn.on { @apply bg-surface text-ink; box-shadow: inset 0 0 0 1px rgb(var(--c-border)); }
+  .rail-btn.on::before { content: ""; position: absolute; inset-inline-start: -8px; top: 10px; bottom: 10px; width: 3px; border-start-end-radius: 3px; border-end-end-radius: 3px; background: var(--tone, rgb(var(--c-gold))); }
+}
+
+/* U-26 · Hareket: tek eğri, kısa süre; "hareketi azalt" tercihinde tamamen kapalı */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+  .hover\:-translate-y-0\.5:hover { transform: none !important; }
+}
+:root[data-motion="off"] *, :root[data-motion="off"] *::before { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+@keyframes pafta-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.pafta-in { animation: pafta-in 220ms var(--ease) both; }
+@media print { .pafta { background-image: none; } .antet::before { display: none; } }
+
+/* Kurul 48 · U-29 RTL: <html dir="rtl"> (Arapça). Yön sınıfları mantıksal (ms/me, ps/pe, start/end, border-s/e, text-start/end).
+   Yön oku ve ölçü/ilerleme yönü aynalanır; kod, sayı ve tarih LTR kalır. */
+[dir="rtl"] .flip-rtl { transform: scaleX(-1); }
+[dir="rtl"] .code, [dir="rtl"] .num, [dir="rtl"] code, [dir="rtl"] kbd { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] .sdot-gold { background: linear-gradient(270deg, currentColor 50%, transparent 50%); }
+[dir="rtl"] .olcu::after { transform: scaleX(-1); }
+
+/* Tur 48c: Pinterest kanıtı (342 pin) desteklemedi → nötr. Düz zemin, yuvarlak durum noktası, ölçü işareti ve antet çizgisi yok. */
+.pafta { background-image: none !important; }
+.antet::before { display: none !important; }
+.olcu::after { display: none !important; }
+.sdot { border-radius: 9999px !important; clip-path: none !important; transform: none !important; width: 7px !important; box-shadow: none !important; background: currentColor !important; }

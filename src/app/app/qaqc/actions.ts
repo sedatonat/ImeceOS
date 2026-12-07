@@ -1,0 +1,689 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { requireActive, displayName } from '@/lib/session';
+import { audit } from '@/lib/audit';
+import { KIND, QC, TEST_TYPE, addDays, itemFails, parseItems, today, type Answer, type CItem } from '@/lib/qaqc';
+import { systemOf } from './ui';
+
+const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
+const N = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').replace(',', '.').trim(); return v === '' || !isFinite(Number(v)) ? null : Number(v); };
+const B = (fd: FormData, k: string) => fd.get(k) === 'on' || fd.get(k) === '1';
+const back = (to: string, q: Record<string, string>): never => redirect(`${to}${to.includes('?') ? '&' : '?'}${new URLSearchParams(q)}`);
+/** Tetikleyici / RLS mesajını kullanıcı diline çevirir. */
+const why = (m: string) => (/row-level security/i.test(m) ? 'Bu işlem yalnız Kalite departmanına açık (QC ekip üyeliği gerekir).' : m.replace(/^(HOLD|REV|CAL|CERT|PUNCH):\s*/, '').replace(/^.*?ERROR:\s*/, ''));
+const tsOf = (d: string | null, t: string | null) => (d ? new Date(`${d}T${t || '09:00'}:00+03:00`).toISOString() : null);
+const done = (...paths: string[]) => { revalidatePath(QC); for (const p of paths) revalidatePath(p); };
+
+async function ncrNumber(supabase: any) {
+  const y = new Date().getFullYear();
+  const { count } = await supabase.from('ncr').select('id', { count: 'exact', head: true }).like('number', `NCR-${y}-%`);
+  return `NCR-${y}-${String((count ?? 0) + 1).padStart(4, '0')}`;
+}
+/** Kalite kaydından NCR açar (NCR akışı saha/ncr'de devam eder). */
+async function openNcr(c: Awaited<ReturnType<typeof requireActive>>, row: Record<string, any>) {
+  for (let i = 0; i < 3; i++) {
+    const number = (await ncrNumber(c.supabase)) + (i ? `-${i}` : '');
+    const { data, error } = await c.supabase.from('ncr').insert({ number, status: 'open', raised_by: displayName(c.profile), created_by: c.user.id, ...row }).select('id, number').single();
+    if (!error) {
+      await c.supabase.from('ncr_entries').insert({ ncr_id: data!.id, kind: 'system', body: `Kalite kaydından açıldı · ${row.source_ref ?? ''}` });
+      await audit(c.supabase, c.user, 'ncr_create', data!.number, { source: row.source, ref: row.source_ref });
+      return data!;
+    }
+    if (error.code !== '23505') throw new Error(error.message);
+  }
+  return null;
+}
+
+// ═════════════ Muayene talepleri ═════════════
+export async function createInspection(fd: FormData) {
+  const c = await requireActive();
+  const s = c.supabase;
+  const kind = S(fd, 'kind') ?? 'WIR', to = `${QC}/inspections/new`;
+  let project = S(fd, 'project_id');
+  const activity = S(fd, 'activity_id'), location = S(fd, 'location_id');
+  let act: any = null, itp: any = null;
+  if (activity) {
+    act = (await s.from('qc_itp_activities').select('*').eq('id', activity).single()).data;
+    itp = act ? (await s.from('qc_itps').select('id, project_id, discipline, wps_code, vendor_id, status').eq('id', act.itp_id).single()).data : null;
+    if (itp && !['APPROVED', 'APPROVED_NOTES'].includes(itp.status)) back(to, { err: 'Bu ITP henüz onaylı değil; onaylanmamış ITP üzerinden muayene istenemez.' });
+    project = project ?? itp?.project_id ?? null;
+  }
+  let loc: any = null;
+  if (location) { loc = (await s.from('site_locations').select('id, project_id, code, name').eq('id', location).single()).data; project = loc?.project_id ?? project; }
+  if (!project) back(to, { err: 'Proje ya da lokasyon seçin.' });
+  const title = S(fd, 'title') ?? (act ? `${act.activity}${loc ? ' · ' + loc.code : ''}` : null);
+  if (!title) back(to, { err: 'Başlık yazın ya da ITP faaliyeti seçin.' });
+  const { data: sys } = await s.from('qc_systems').select('id, parent_id, location_ids').eq('project_id', project!);
+  const { data: locs } = await s.from('site_locations').select('id, parent_id').eq('project_id', project!);
+  const system = S(fd, 'system_id') ?? systemOf(sys ?? [], Object.fromEntries((locs ?? []).map((l: any) => [l.id, l])), location)?.id ?? null;
+  const submit = S(fd, 'go') !== 'draft';
+  const k = act?.form_type ?? kind;
+  const { data: num } = await s.rpc('qc_next', { p: KIND[k]?.prefix ?? 'WIR' });
+  const { data, error } = await s.from('qc_inspections').insert({
+    number: num, kind: k, project_id: project, title, discipline: S(fd, 'discipline') ?? itp?.discipline ?? null,
+    itp_id: act?.itp_id ?? null, activity_id: activity, checklist_id: S(fd, 'checklist_id') ?? act?.checklist_id ?? null,
+    location_id: location, location_text: loc ? `${loc.code} · ${loc.name}` : S(fd, 'location_text'), system_id: system,
+    wps_code: S(fd, 'wps_code') ?? itp?.wps_code ?? null, cost_code: S(fd, 'cost_code'), vendor_id: S(fd, 'vendor_id') ?? itp?.vendor_id ?? null,
+    po_id: S(fd, 'po_id'), po_line_id: S(fd, 'po_line_id'), qty: N(fd, 'qty'), unit: S(fd, 'unit'), dc_revision_id: S(fd, 'dc_revision_id'),
+    description: S(fd, 'description'), planned_at: tsOf(S(fd, 'planned_date'), S(fd, 'planned_time')),
+    hold_override: S(fd, 'hold_override'), status: submit ? (S(fd, 'hold_override') ? 'HOLD_REQUEST' : 'SUBMITTED') : 'DRAFT', requested_by: c.user.id,
+  }).select('number, short_notice, status').single();
+  if (error || !data) back(to + (activity ? `?activity=${activity}` : ''), { err: why(error?.message ?? 'Kaydedilemedi') });
+  if (data!.status === 'HOLD_REQUEST') { done(`${QC}/inspections`); back(`${QC}/inspections/${data!.number}`, { warn: 'Bekleme noktası aşım talebi Kalite müdürünün onayına gönderildi. Onaylanınca müşavire bildirim gider.' }); }
+  await audit(s, c.user, 'qc_inspection_create', data!.number);
+  done(`${QC}/inspections`);
+  back(`${QC}/inspections/${data!.number}`, data!.short_notice ? { warn: 'Gönderildi, ancak bildirim süresinden kısa: müşavir gelmeyebilir. Gerekçeyi açıklamaya yazın.' } : { ok: submit ? 'Muayene talebi gönderildi.' : 'Taslak kaydedildi.' });
+}
+
+export async function moveInspection(number: string, fd: FormData) {
+  const c = await requireActive();
+  const to = S(fd, 'to'), page = `${QC}/inspections/${number}`;
+  const patch: Record<string, any> = { status: to };
+  if (to === 'SCHEDULED' && S(fd, 'planned_date')) patch.planned_at = tsOf(S(fd, 'planned_date'), S(fd, 'planned_time'));
+  if (fd.has('hold_override')) patch.hold_override = S(fd, 'hold_override');
+  const { error } = await c.supabase.from('qc_inspections').update(patch).eq('number', number);
+  if (error) back(page, { err: why(error.message) });
+  done(page, `${QC}/inspections`);
+  back(page, { ok: to === 'CANCELLED' ? 'İptal edildi.' : 'Güncellendi.' });
+}
+
+/** Dijital imza (Q-17): kullanıcı kendi tarafı adına A / B / C verir. Kalite kontrol listesini de doldurur.
+ *  Sonuç veritabanında hesaplanır (herhangi bir C → C; tüm H tarafları imzalayınca en kötü kod).
+ *  Sonuç kesinleşince uygun olmayan maddeler punch, C ise (istenirse / kritik maddede / sınır aşımında) NCR açılır. */
+export async function recordResult(number: string, fd: FormData) {
+  const c = await requireActive();
+  const s = c.supabase, page = `${QC}/inspections/${number}`;
+  const { data: ins } = await s.from('qc_inspections').select('*').eq('number', number).single();
+  if (!ins) back(QC, { err: 'Kayıt bulunamadı.' });
+  const { data: party } = await s.rpc('qc_party');
+  const items: CItem[] = ins!.checklist_id ? ((await s.from('qc_checklists').select('items').eq('id', ins!.checklist_id).single()).data?.items ?? []) : [];
+  let failed: { it: CItem; a: Answer }[] = [];
+  let decision = S(fd, 'result');
+  if (party === 'QC') {
+    const answers: Answer[] = items.map((_, i) => ({ i, v: S(fd, `a_${i}`) ?? '', note: S(fd, `n_${i}`) ?? undefined }));
+    failed = items.map((it, i) => ({ it, a: answers[i], f: itemFails(it, answers[i]) })).filter((x) => x.f === true);
+    const critical = failed.filter((x) => x.it.crit);
+    if (!decision) decision = critical.length ? 'C' : failed.length ? 'B' : 'A';
+    if (decision === 'A' && failed.length) decision = 'B';
+    if (critical.length && decision !== 'C' && !B(fd, 'accept_critical')) back(page, { err: `${critical.length} kritik madde uygun değil: kararınız C olmalı (ya da “kritik maddeye rağmen kabul” işaretlenmeli).` });
+    const { error: e1 } = await s.from('qc_inspections').update({ answers, items_total: items.length, items_failed: failed.length, inspector_name: S(fd, 'inspector_name') ?? displayName(c.profile), result_note: S(fd, 'result_note') }).eq('number', number);
+    if (e1) back(page, { err: why(e1.message) });
+  }
+  if (!decision) back(page, { err: 'Kararınızı seçin (A / B / C).' });
+  const { error } = await s.from('qc_signoffs').insert({ inspection_id: ins!.id, party, decision, comment: party === 'QC' ? null : S(fd, 'result_note') });
+  if (error) back(page, { err: error.code === '23505' ? `${party} tarafı bu muayeneyi zaten imzaladı.` : why(error.message.replace(/^SIGN:\s*/, '')) });
+  await audit(s, c.user, 'qc_signoff', number, { party, decision });
+  const msg = await finalize(c, number, fd);
+  done(page, `${QC}/inspections`, `${QC}/punch`);
+  back(page, { ok: `${party} imzası kaydedildi (${decision}).${msg}` });
+}
+
+/** Sonuç kesinleştiyse otomatik punch / NCR (bir kez). */
+async function finalize(c: Awaited<ReturnType<typeof requireActive>>, number: string, fd?: FormData) {
+  const s = c.supabase;
+  const { data: ins } = await s.from('qc_inspections').select('*').eq('number', number).single();
+  if (!ins?.result) return ' Diğer tarafların imzası bekleniyor.';
+  const items: CItem[] = ins.checklist_id ? ((await s.from('qc_checklists').select('items').eq('id', ins.checklist_id).single()).data?.items ?? []) : [];
+  const failed = items.map((it, i) => ({ it, a: (ins.answers ?? []).find((x: Answer) => x.i === i) as Answer, f: itemFails(it, (ins.answers ?? []).find((x: Answer) => x.i === i)) })).filter((x) => x.f === true);
+  let msg = ` Sonuç: ${ins.result}.`;
+  const { count } = await s.from('qc_punch').select('id', { count: 'exact', head: true }).eq('inspection_id', ins.id);
+  const minor = failed.filter((x) => !x.it.crit || ins.result !== 'C');
+  if (minor.length && !count && (!fd || !fd.has('auto_punch') || B(fd, 'auto_punch'))) {
+    const { data: st } = await s.from('qc_settings').select('value').eq('key', 'punch_due_days').maybeSingle();
+    for (const x of minor) {
+      const { data: pn } = await s.rpc('qc_next', { p: 'PCH' });
+      const cat = x.it.crit ? 'A' : 'B';
+      await s.from('qc_punch').insert({
+        number: pn, project_id: ins.project_id, title: x.it.t + (x.a?.v && x.it.k === 'number' ? ` (ölçülen ${x.a.v}${x.it.u ? ' ' + x.it.u : ''})` : ''),
+        description: x.a?.note ?? null, category: cat, discipline: ins.discipline, location_id: ins.location_id, location_text: ins.location_text, system_id: ins.system_id,
+        vendor_id: ins.vendor_id, manager_id: c.user.id, approver_id: c.user.id, status: 'OPEN', inspection_id: ins.id,
+        due_date: addDays(today(), Number((st?.value as any)?.[cat] ?? 14)), created_by: c.user.id,
+      });
+    }
+    msg += ` ${minor.length} punch açıldı.`;
+  }
+  const { data: lim } = await s.from('qc_settings').select('value').eq('key', 'reinspect_limit').maybeSingle();
+  const forceNcr = ins.result === 'C' && ins.attempt >= Number(lim?.value ?? 3);
+  if (ins.result === 'C' && !ins.ncr_id && (forceNcr || failed.some((x) => x.it.crit) || (fd && B(fd, 'open_ncr')))) {
+    const n = await openNcr(c, {
+      project_id: ins.project_id, title: `${ins.title} · muayene reddi`, discipline: ins.discipline, location: ins.location_text, location_id: ins.location_id,
+      wps_code: ins.wps_code, severity: failed.some((x) => x.it.crit) ? 'major' : 'minor', vendor_id: ins.vendor_id, category: 'workmanship',
+      description: [ins.result_note, ...failed.map((x) => `• ${x.it.t}: ${x.a?.v ?? ''}${x.a?.note ? ' — ' + x.a.note : ''}`)].filter(Boolean).join('\n'),
+      due_date: addDays(today(), 7), source: 'INSPECTION', source_ref: number,
+    }).catch(() => null);
+    if (n) { await s.from('qc_inspections').update({ ncr_id: (n as any).id }).eq('number', number); msg += ` NCR açıldı: ${(n as any).number}.`; }
+  }
+  if (forceNcr) msg += ' (Yeniden muayene sınırı aşıldı: NCR zorunlu.)';
+  return msg;
+}
+
+/** Tanıklık (W) tarafı gelmedi: Kalite işler; H tarafı için kullanılamaz (veritabanı). */
+export async function markNoShow(number: string, fd: FormData) {
+  const c = await requireActive();
+  const page = `${QC}/inspections/${number}`;
+  const { data: ins } = await c.supabase.from('qc_inspections').select('id').eq('number', number).single();
+  const { error } = await c.supabase.from('qc_signoffs').insert({ inspection_id: ins?.id, party: S(fd, 'party'), decision: 'NOSHOW', comment: 'Davet edildi, katılmadı' });
+  if (error) back(page, { err: why(error.message.replace(/^SIGN:\s*/, '')) });
+  const msg = await finalize(c, number);
+  done(page);
+  back(page, { ok: `${S(fd, 'party')} gelmedi olarak işlendi.${msg}` });
+}
+
+/** Bekleme noktası aşımı ikinci kademe: Kalite müdürü onaylar / reddeder (Q-18). */
+export async function decideHold(number: string, fd: FormData) {
+  const c = await requireActive();
+  const page = `${QC}/inspections/${number}`;
+  const ok = S(fd, 'decision') === 'approve';
+  const { error } = await c.supabase.from('qc_inspections').update(ok ? { status: 'SUBMITTED' } : { status: 'DRAFT', result_note: `Aşım reddedildi: ${S(fd, 'note') ?? ''}`, hold_override: null }).eq('number', number);
+  if (error) back(page, { err: why(error.message) });
+  await audit(c.supabase, c.user, ok ? 'qc_hold_approve' : 'qc_hold_reject', number);
+  done(page, `${QC}/inspections`);
+  back(page, { ok: ok ? 'Aşım onaylandı; talep müşavire gönderildi.' : 'Aşım reddedildi; talep taslağa döndü.' });
+}
+
+/** C sonrası yeniden muayene: aynı faaliyet ve lokasyonda attempt+1. */
+export async function reinspect(number: string, fd: FormData) {
+  const c = await requireActive();
+  const s = c.supabase;
+  const { data: p } = await s.from('qc_inspections').select('*').eq('number', number).single();
+  if (!p || p.result !== 'C') back(`${QC}/inspections/${number}`, { err: 'Yeniden muayene yalnız C sonucundan sonra açılır.' });
+  const { data: num } = await s.rpc('qc_next', { p: KIND[p!.kind]?.prefix ?? 'WIR' });
+  const { error } = await s.from('qc_inspections').insert({
+    number: num, kind: p!.kind, project_id: p!.project_id, title: p!.title.replace(/ · yeniden muayene.*$/, '') + ' · yeniden muayene', discipline: p!.discipline,
+    itp_id: p!.itp_id, activity_id: p!.activity_id, checklist_id: p!.checklist_id, location_id: p!.location_id, location_text: p!.location_text, system_id: p!.system_id,
+    wps_code: p!.wps_code, cost_code: p!.cost_code, vendor_id: p!.vendor_id, po_id: p!.po_id, po_line_id: p!.po_line_id, qty: p!.qty, unit: p!.unit, dc_revision_id: p!.dc_revision_id,
+    description: S(fd, 'description') ?? 'Düzeltme tamamlandı, yeniden muayene istenir.', planned_at: tsOf(S(fd, 'planned_date'), S(fd, 'planned_time')),
+    status: 'SUBMITTED', attempt: (p!.attempt ?? 1) + 1, parent_id: p!.id, requested_by: c.user.id,
+  });
+  if (error) back(`${QC}/inspections/${number}`, { err: why(error.message) });
+  await s.from('qc_inspections').update({ status: 'CLOSED' }).eq('id', p!.id);
+  done(`${QC}/inspections/${number}`, `${QC}/inspections`);
+  redirect(`${QC}/inspections/${num}?ok=${encodeURIComponent('Yeniden muayene talebi gönderildi.')}`);
+}
+
+export async function ncrFromInspection(number: string) {
+  const c = await requireActive();
+  const { data: i } = await c.supabase.from('qc_inspections').select('*').eq('number', number).single();
+  if (!i) back(QC, { err: 'Kayıt yok' });
+  if (i!.ncr_id) redirect(`/app/saha/ncr/${i!.ncr_id}`);
+  const n = await openNcr(c, { project_id: i!.project_id, title: `${i!.title} · uygunsuzluk`, discipline: i!.discipline, location: i!.location_text, location_id: i!.location_id, wps_code: i!.wps_code, severity: 'minor', vendor_id: i!.vendor_id, description: i!.result_note, source: 'INSPECTION', source_ref: number });
+  if (!n) back(`${QC}/inspections/${number}`, { err: 'NCR açılamadı.' });
+  await c.supabase.from('qc_inspections').update({ ncr_id: (n as any).id }).eq('number', number);
+  redirect(`/app/saha/ncr/${(n as any).id}?sekme=sohbet`);
+}
+
+// ═════════════ Punch ═════════════
+export async function createPunch(fd: FormData) {
+  const c = await requireActive();
+  const s = c.supabase, to = S(fd, 'back') ?? `${QC}/punch`;
+  const location = S(fd, 'location_id');
+  let project = S(fd, 'project_id'), loc: any = null;
+  if (location) { loc = (await s.from('site_locations').select('project_id, code, name').eq('id', location).single()).data; project = loc?.project_id ?? project; }
+  if (!project || !S(fd, 'title')) back(to, { err: 'Başlık ve proje / lokasyon zorunlu.' });
+  const cat = S(fd, 'category') ?? 'B';
+  const { data: st } = await s.from('qc_settings').select('value').eq('key', 'punch_due_days').maybeSingle();
+  const { data: sys } = await s.from('qc_systems').select('id, parent_id, location_ids').eq('project_id', project!);
+  const { data: locs } = await s.from('site_locations').select('id, parent_id').eq('project_id', project!);
+  const { data: pn } = await s.rpc('qc_next', { p: 'PCH' });
+  const { error } = await s.from('qc_punch').insert({
+    number: pn, project_id: project, title: S(fd, 'title'), description: S(fd, 'description'), category: cat, discipline: S(fd, 'discipline'),
+    location_id: location, location_text: loc ? `${loc.code} · ${loc.name}` : S(fd, 'location_text'),
+    system_id: systemOf(sys ?? [], Object.fromEntries((locs ?? []).map((l: any) => [l.id, l])), location)?.id ?? null,
+    vendor_id: S(fd, 'vendor_id'), assignee_id: S(fd, 'assignee_id'), manager_id: S(fd, 'manager_id') ?? c.user.id, approver_id: S(fd, 'approver_id') ?? c.user.id,
+    due_date: S(fd, 'due_date') ?? addDays(today(), Number((st?.value as any)?.[cat] ?? 14)), root_cause: S(fd, 'root_cause'),
+    cost_est: N(fd, 'cost_est'), backcharge: B(fd, 'backcharge'), status: S(fd, 'go') === 'draft' ? 'DRAFT' : 'OPEN', created_by: c.user.id,
+  });
+  if (error) back(to, { err: why(error.message) });
+  done(`${QC}/punch`);
+  back(to, { ok: `${pn} açıldı.` });
+}
+
+export async function movePunch(number: string, fd: FormData) {
+  const c = await requireActive();
+  const to = S(fd, 'back') ?? `${QC}/punch?id=${number}`;
+  const patch: Record<string, any> = { status: S(fd, 'to') };
+  if (S(fd, 'response')) patch.response = S(fd, 'response');
+  for (const k of ['category', 'vendor_id', 'assignee_id', 'due_date', 'root_cause']) if (fd.has(k)) patch[k] = S(fd, k);
+  if (fd.has('deduct_form')) { patch.backcharge = B(fd, 'backcharge'); patch.deduct = B(fd, 'deduct'); patch.deduct_amount = N(fd, 'deduct_amount'); patch.po_id = S(fd, 'po_id'); patch.cost_est = N(fd, 'cost_est'); }
+  if (!patch.status) delete patch.status;
+  const { error } = await c.supabase.from('qc_punch').update(patch).eq('number', number);
+  if (error) back(to, { err: why(error.message) });
+  done(`${QC}/punch`);
+  back(to, { ok: 'Güncellendi.' });
+}
+
+/** Back-charge'ı seçilen taşeron hakedişinden düşer / geri alır (Q-20; veritabanı fonksiyonu tek sefer düşer). */
+export async function deductPunch(number: string, fd: FormData) {
+  const c = await requireActive();
+  const to = `${QC}/punch?id=${number}`;
+  const undo = S(fd, 'undo') === '1';
+  const { data, error } = undo ? await c.supabase.rpc('qc_punch_undeduct', { p_number: number }) : await c.supabase.rpc('qc_punch_deduct', { p_number: number, p_hakedis: S(fd, 'hakedis_id') });
+  if (error) back(to, { err: why(error.message.replace(/^DED:\s*/, '')) });
+  await audit(c.supabase, c.user, undo ? 'qc_punch_undeduct' : 'qc_punch_deduct', number);
+  done(`${QC}/punch`, '/app/maliyet/hakedis');
+  back(to, { ok: String(data) });
+}
+
+export async function ncrFromPunch(number: string) {
+  const c = await requireActive();
+  const { data: p } = await c.supabase.from('qc_punch').select('*').eq('number', number).single();
+  if (!p) back(`${QC}/punch`, { err: 'Kayıt yok' });
+  if (p!.ncr_id) redirect(`/app/saha/ncr/${p!.ncr_id}`);
+  const n = await openNcr(c, { project_id: p!.project_id, title: p!.title, discipline: p!.discipline, location: p!.location_text, location_id: p!.location_id, severity: p!.category === 'A' ? 'major' : 'minor', vendor_id: p!.vendor_id, description: p!.description, root_cause_code: p!.root_cause, source: 'PUNCH', source_ref: number, backcharge: p!.backcharge });
+  if (!n) back(`${QC}/punch?id=${number}`, { err: 'NCR açılamadı.' });
+  await c.supabase.from('qc_punch').update({ ncr_id: (n as any).id }).eq('number', number);
+  redirect(`/app/saha/ncr/${(n as any).id}?sekme=sohbet`);
+}
+
+// ═════════════ ITP ═════════════
+export async function createItp(fd: FormData) {
+  const c = await requireActive();
+  const s = c.supabase, tpl = S(fd, 'template_id'), isTpl = B(fd, 'is_template');
+  const to = `${QC}/itp${isTpl ? '?tab=tpl' : ''}`;
+  if (!isTpl && !S(fd, 'project_id')) back(to, { err: 'Proje seçin.' });
+  const src = tpl ? (await s.from('qc_itps').select('*').eq('id', tpl).single()).data : null;
+  const { data: num } = await s.rpc('qc_next', { p: isTpl ? 'TPL' : 'ITP' });
+  const { data: row, error } = await s.from('qc_itps').insert({
+    is_template: isTpl, source_id: tpl, project_id: isTpl ? null : S(fd, 'project_id'), number: num,
+    title: S(fd, 'title') ?? src?.title ?? 'Yeni ITP', discipline: S(fd, 'discipline') ?? src?.discipline, work_type: S(fd, 'work_type') ?? src?.work_type,
+    wps_code: S(fd, 'wps_code'), vendor_id: S(fd, 'vendor_id'), manager_id: S(fd, 'manager_id') ?? c.user.id, approver_id: S(fd, 'approver_id'),
+    status: isTpl ? 'APPROVED' : 'DRAFT', rev: '00',
+  }).select('id').single();
+  if (error || !row) back(to, { err: why(error?.message ?? 'Kaydedilemedi') });
+  if (src) {
+    const { data: acts } = await s.from('qc_itp_activities').select('*').eq('itp_id', src.id).order('seq');
+    if (acts?.length) await s.from('qc_itp_activities').insert(acts.map(({ id, itp_id, created_at, ...a }: any) => ({ ...a, itp_id: row!.id })));
+  }
+  done(`${QC}/itp`);
+  redirect(`${QC}/itp/${row!.id}?ok=${encodeURIComponent(src ? `${src.number} şablonundan ${num} oluşturuldu.` : `${num} oluşturuldu.`)}`);
+}
+
+export async function saveActivity(itpId: string, fd: FormData) {
+  const c = await requireActive();
+  const id = S(fd, 'id'), page = `${QC}/itp/${itpId}`;
+  const row: Record<string, any> = {
+    itp_id: itpId, seq: N(fd, 'seq') ?? 1, phase: S(fd, 'phase') ?? 'DURING', activity: S(fd, 'activity'), reference: S(fd, 'reference'), criteria: S(fd, 'criteria'),
+    method: S(fd, 'method'), frequency: S(fd, 'frequency'), checklist_id: S(fd, 'checklist_id'), record: S(fd, 'record'), form_type: S(fd, 'form_type') ?? 'WIR',
+  };
+  for (const k of ['p_contractor', 'p_qc', 'p_consultant', 'p_client', 'p_third']) row[k] = S(fd, k) ?? '-';
+  if (!row.activity) back(page, { err: 'Faaliyet adı zorunlu.' });
+  const { error } = id ? await c.supabase.from('qc_itp_activities').update(row).eq('id', id) : await c.supabase.from('qc_itp_activities').insert(row);
+  if (error) back(page, { err: why(error.message) });
+  done(page);
+  back(page, { ok: 'Faaliyet kaydedildi.' });
+}
+
+export async function deleteActivity(itpId: string, fd: FormData) {
+  const c = await requireActive();
+  const { error } = await c.supabase.from('qc_itp_activities').delete().eq('id', S(fd, 'id')!);
+  if (error) back(`${QC}/itp/${itpId}`, { err: why(error.message) });
+  done(`${QC}/itp/${itpId}`);
+  back(`${QC}/itp/${itpId}`, { ok: 'Faaliyet silindi.' });
+}
+
+export async function setItpStatus(itpId: string, fd: FormData) {
+  const c = await requireActive();
+  const to = S(fd, 'to')!, page = `${QC}/itp/${itpId}`;
+  const patch: Record<string, any> = { status: to, updated_at: new Date().toISOString() };
+  if (to === 'APPROVED' || to === 'APPROVED_NOTES') patch.approved_on = today();
+  if (fd.has('dcc_document_id')) patch.dcc_document_id = S(fd, 'dcc_document_id');
+  if (fd.has('approval_note')) patch.approval_note = S(fd, 'approval_note');
+  if (to === 'DRAFT') { // revizyon: notlu/ret sonrası yeniden düzenleme
+    const { data: cur } = await c.supabase.from('qc_itps').select('rev, status').eq('id', itpId).single();
+    if (cur && cur.status !== 'DRAFT') patch.rev = String(Number(cur.rev || 0) + 1).padStart(2, '0');
+  }
+  const { error } = await c.supabase.from('qc_itps').update(patch).eq('id', itpId);
+  if (error) back(page, { err: why(error.message) });
+  done(page, `${QC}/itp`);
+  back(page, { ok: 'ITP durumu güncellendi.' });
+}
+
+// ═════════════ Kontrol listesi şablonları ═════════════
+export async function saveChecklist(fd: FormData) {
+  const c = await requireActive();
+  const id = S(fd, 'id'), items = parseItems(String(fd.get('items') ?? '')), to = `${QC}/checklists`;
+  if (!S(fd, 'code') || !S(fd, 'name') || !items.length) back(to + (id ? `?id=${id}` : '?new=1'), { err: 'Kod, ad ve en az bir madde zorunlu.' });
+  const row = { code: S(fd, 'code'), name: S(fd, 'name'), discipline: S(fd, 'discipline'), form_type: S(fd, 'form_type') ?? 'WIR', items, note: S(fd, 'note'), is_active: !B(fd, 'passive'), updated_at: new Date().toISOString() };
+  const { error } = id
+    ? await c.supabase.from('qc_checklists').update({ ...row, version: (N(fd, 'version') ?? 1) + 1 }).eq('id', id)
+    : await c.supabase.from('qc_checklists').insert(row);
+  if (error) back(to + (id ? `?id=${id}` : '?new=1'), { err: why(error.message) });
+  done(to);
+  back(to, { ok: `${row.code} kaydedildi (${items.length} madde).` });
+}
+
+// ═════════════ Testler ═════════════
+export async function createTest(fd: FormData) {
+  const c = await requireActive();
+  const s = c.supabase, type = S(fd, 'test_type') ?? 'OTHER', to = `${QC}/tests`;
+  const location = S(fd, 'location_id');
+  let project = S(fd, 'project_id');
+  if (location) project = (await s.from('site_locations').select('project_id').eq('id', location).single()).data?.project_id ?? project;
+  if (!project) back(to, { err: 'Proje seçin.' });
+  const sampled = S(fd, 'sampled_on') ?? today();
+  const types = type === 'CUBESET' ? ['CUBE7', 'CUBE28'] : [type];
+  const made: string[] = [];
+  for (const t of types) {
+    const tt = TEST_TYPE[t] ?? TEST_TYPE.OTHER;
+    const { data: num } = await s.rpc('qc_next', { p: 'TST' });
+    const { error } = await s.from('qc_tests').insert({
+      number: num, project_id: project, test_type: t, title: S(fd, 'title') ?? tt.l, inspection_id: S(fd, 'inspection_id'), location_id: location, location_text: S(fd, 'location_text'),
+      wps_code: S(fd, 'wps_code'), sample_ref: S(fd, 'sample_ref'), sampled_on: sampled, due_on: tt.days ? addDays(sampled, tt.days) : S(fd, 'due_on') ?? sampled,
+      lab_vendor_id: S(fd, 'lab_vendor_id'), spec_text: S(fd, 'spec_text') ?? tt.spec ?? null, spec_min: t === 'CUBE7' ? Math.round((N(fd, 'spec_min') ?? tt.min ?? 37) * 0.65) : N(fd, 'spec_min') ?? tt.min ?? null,
+      spec_max: N(fd, 'spec_max'), unit: S(fd, 'unit') ?? tt.unit ?? null,
+    });
+    if (error) back(to, { err: why(error.message) });
+    made.push(num as string);
+  }
+  done(to);
+  back(to, { ok: `${made.join(', ')} açıldı.` });
+}
+
+export async function recordTest(id: string, fd: FormData) {
+  const c = await requireActive();
+  const s = c.supabase, to = `${QC}/tests?id=${id}`;
+  const { data: t, error } = await s.from('qc_tests').update({
+    result_value: N(fd, 'result_value'), tested_on: S(fd, 'tested_on') ?? today(), instrument_id: S(fd, 'instrument_id'), report_no: S(fd, 'report_no'), note: S(fd, 'note'),
+    ...(N(fd, 'result_value') === null && S(fd, 'result') ? { result: S(fd, 'result') } : {}),
+  }).eq('id', id).select('*').single();
+  if (error || !t) back(to, { err: why(error?.message ?? 'Kaydedilemedi') });
+  let msg = `Sonuç: ${t!.result === 'PASS' ? 'uygun' : t!.result === 'FAIL' ? 'UYGUN DEĞİL' : 'bekliyor'}.`;
+  if (t!.result === 'FAIL' && !t!.ncr_id && B(fd, 'open_ncr')) {
+    const n = await openNcr(c, {
+      project_id: t!.project_id, title: `${t!.title ?? TEST_TYPE[t!.test_type]?.l} başarısız (${t!.result_value} ${t!.unit ?? ''})`, location: t!.location_text, location_id: t!.location_id,
+      wps_code: t!.wps_code, severity: ['CUBE28', 'CORE', 'HYDRO', 'PNEU'].includes(t!.test_type) ? 'critical' : 'major', category: 'material',
+      description: `${t!.sample_ref ?? ''} · şart: ${t!.spec_text ?? [t!.spec_min, t!.spec_max].filter((x: any) => x != null).join('–')} · sonuç ${t!.result_value} ${t!.unit ?? ''} · rapor ${t!.report_no ?? '—'}`,
+      due_date: addDays(today(), 5), source: 'TEST', source_ref: t!.number,
+    }).catch(() => null);
+    if (n) { await s.from('qc_tests').update({ ncr_id: (n as any).id }).eq('id', id); msg += ` NCR açıldı: ${(n as any).number}.`; }
+  }
+  done(`${QC}/tests`);
+  back(to, { [t!.result === 'FAIL' ? 'warn' : 'ok']: msg });
+}
+
+// ═════════════ Ölçüm cihazları ═════════════
+export async function saveInstrument(fd: FormData) {
+  const c = await requireActive();
+  const id = S(fd, 'id'), to = `${QC}/instruments`;
+  const row: Record<string, any> = {
+    name: S(fd, 'name'), kind: S(fd, 'kind'), make: S(fd, 'make'), model: S(fd, 'model'), serial_no: S(fd, 'serial_no'), project_id: S(fd, 'project_id'), holder: S(fd, 'holder'),
+    interval_months: N(fd, 'interval_months') ?? 12, status: S(fd, 'status') ?? 'IN_USE', note: S(fd, 'note'),
+  };
+  if (!row.name) back(to, { err: 'Cihaz adı zorunlu.' });
+  if (!id) {
+    const { count } = await c.supabase.from('qc_instruments').select('id', { count: 'exact', head: true });
+    row.code = S(fd, 'code') ?? `CAL-${String((count ?? 0) + 1).padStart(4, '0')}`;
+    if (S(fd, 'last_cal')) { row.last_cal = S(fd, 'last_cal'); row.cert_no = S(fd, 'cert_no'); row.cal_vendor_id = S(fd, 'cal_vendor_id'); }
+  }
+  const { error } = id ? await c.supabase.from('qc_instruments').update(row).eq('id', id) : await c.supabase.from('qc_instruments').insert(row);
+  if (error) back(to, { err: why(error.message) });
+  done(to);
+  back(to, { ok: 'Cihaz kaydedildi.' });
+}
+export async function calibrate(id: string, fd: FormData) {
+  const c = await requireActive();
+  const { error } = await c.supabase.from('qc_instruments').update({ last_cal: S(fd, 'last_cal') ?? today(), cert_no: S(fd, 'cert_no'), cal_vendor_id: S(fd, 'cal_vendor_id'), status: 'IN_USE' }).eq('id', id);
+  if (error) back(`${QC}/instruments`, { err: why(error.message) });
+  done(`${QC}/instruments`);
+  back(`${QC}/instruments`, { ok: 'Kalibrasyon işlendi; sonraki tarih aralıktan hesaplandı.' });
+}
+
+// ═════════════ Denetim ve CAR ═════════════
+export async function createAudit(fd: FormData) {
+  const c = await requireActive();
+  const { data: num } = await c.supabase.rpc('qc_next', { p: 'AUD' });
+  const { error } = await c.supabase.from('qc_audits').insert({
+    number: num, project_id: S(fd, 'project_id'), kind: S(fd, 'kind') ?? 'INTERNAL', title: S(fd, 'title'), standard: S(fd, 'standard'), scope: S(fd, 'scope'),
+    auditee_vendor_id: S(fd, 'auditee_vendor_id'), planned_on: S(fd, 'planned_on'), lead_auditor: S(fd, 'lead_auditor') ?? displayName(c.profile),
+  });
+  if (error) back(`${QC}/audits`, { err: why(error.message) });
+  done(`${QC}/audits`);
+  back(`${QC}/audits`, { ok: `${num} planlandı.` });
+}
+export async function setAudit(id: string, fd: FormData) {
+  const c = await requireActive();
+  const to = S(fd, 'to')!;
+  const { error } = await c.supabase.from('qc_audits').update({ status: to, summary: S(fd, 'summary'), ...(to === 'DONE' ? { done_on: S(fd, 'done_on') ?? today() } : {}) }).eq('id', id);
+  if (error) back(`${QC}/audits?id=${id}`, { err: why(error.message) });
+  done(`${QC}/audits`);
+  back(`${QC}/audits?id=${id}`, { ok: 'Güncellendi.' });
+}
+export async function addFinding(fd: FormData) {
+  const c = await requireActive();
+  const audit_id = S(fd, 'audit_id');
+  const project = S(fd, 'project_id') ?? (audit_id ? (await c.supabase.from('qc_audits').select('project_id').eq('id', audit_id).single()).data?.project_id : null);
+  const { data: num } = await c.supabase.rpc('qc_next', { p: 'CAR' });
+  const { error } = await c.supabase.from('qc_findings').insert({
+    number: num, audit_id, project_id: project, grade: S(fd, 'grade') ?? 'MINOR', requirement: S(fd, 'requirement'), description: S(fd, 'description'),
+    root_cause: S(fd, 'root_cause'), vendor_id: S(fd, 'vendor_id'), owner_name: S(fd, 'owner_name'), due_date: S(fd, 'due_date') ?? addDays(today(), 14),
+  });
+  const to = audit_id ? `${QC}/audits?id=${audit_id}` : `${QC}/audits?tab=car`;
+  if (error) back(to, { err: why(error.message) });
+  done(`${QC}/audits`);
+  back(to, { ok: `${num} açıldı.` });
+}
+export async function moveFinding(id: string, fd: FormData) {
+  const c = await requireActive();
+  const patch: Record<string, any> = {};
+  for (const k of ['correction', 'corrective_action', 'root_cause', 'owner_name']) if (fd.has(k)) patch[k] = S(fd, k);
+  if (S(fd, 'to')) patch.status = S(fd, 'to');
+  if (patch.status === 'CLOSED') { patch.effective = S(fd, 'effective') !== 'no'; patch.verified_at = today(); if (!patch.effective) patch.status = 'ACTION'; }
+  const { error } = await c.supabase.from('qc_findings').update(patch).eq('id', id);
+  const to = S(fd, 'back') ?? `${QC}/audits?tab=car`;
+  if (error) back(to, { err: why(error.message) });
+  done(`${QC}/audits`);
+  back(to, patch.effective === false ? { warn: 'Etkin bulunmadı: bulgu yeniden faaliyete döndü.' } : { ok: 'Güncellendi.' });
+}
+
+// ═════════════ Completions ═════════════
+export async function createSystem(fd: FormData) {
+  const c = await requireActive();
+  const locs = fd.getAll('location_ids').map(String).filter(Boolean);
+  const { error } = await c.supabase.from('qc_systems').insert({
+    project_id: S(fd, 'project_id'), parent_id: S(fd, 'parent_id'), code: S(fd, 'code'), name: S(fd, 'name'), kind: S(fd, 'kind') ?? 'BUILDING', discipline: S(fd, 'discipline'), location_ids: locs,
+  });
+  if (error) back(`${QC}/completions`, { err: why(error.message) });
+  done(`${QC}/completions`);
+  back(`${QC}/completions`, { ok: 'Sistem eklendi.' });
+}
+export async function signCertificate(fd: FormData) {
+  const c = await requireActive();
+  const system = S(fd, 'system_id')!, kind = S(fd, 'kind')!, to = `${QC}/completions?id=${system}`;
+  const { data: sys } = await c.supabase.from('qc_systems').select('project_id').eq('id', system).single();
+  const { data: ex } = await c.supabase.from('qc_certificates').select('id, status').eq('system_id', system).eq('kind', kind).not('status', 'in', '(VOID,REJECTED)').maybeSingle();
+  const status = S(fd, 'go') === 'draft' ? 'DRAFT' : 'SUBMITTED';   // 1. imza yüklenici (Kalite); 2. imza işveren / müşavir
+  const row = { status, exceptions: S(fd, 'exceptions'), signed_by_contractor: displayName(c.profile) };
+  let error;
+  if (ex) ({ error } = await c.supabase.from('qc_certificates').update(row).eq('id', ex.id));
+  else {
+    const { data: num } = await c.supabase.rpc('qc_next', { p: 'CRT' });
+    ({ error } = await c.supabase.from('qc_certificates').insert({ number: num, project_id: sys?.project_id, system_id: system, kind, ...row }));
+  }
+  if (error) back(to, { err: why(error.message) });
+  done(`${QC}/completions`);
+  back(to, { ok: status === 'SUBMITTED' ? 'Yüklenici imzası atıldı; işveren / müşavire imza bildirimi gitti.' : 'Taslak kaydedildi.' });
+}
+/** İşveren / müşavir kendi kullanıcısıyla kabul imzası ya da ret (Q-17). */
+export async function clientSignCertificate(id: string, fd: FormData) {
+  const c = await requireActive();
+  const to = S(fd, 'back') ?? `${QC}/completions`;
+  const ok = S(fd, 'decision') === 'sign';
+  const { error } = await c.supabase.from('qc_certificates').update({ status: ok ? 'SIGNED' : 'REJECTED', signed_by_client: displayName(c.profile), ...(ok ? {} : { exceptions: S(fd, 'note') }) }).eq('id', id);
+  if (error) back(to, { err: why(error.message) });
+  await audit(c.supabase, c.user, ok ? 'qc_cert_sign' : 'qc_cert_reject', id);
+  done(`${QC}/completions`);
+  back(to, { ok: ok ? 'Sertifika imzalandı.' : 'Sertifika reddedildi; yükleniciye bildirildi.' });
+}
+/** Teslim birimini seç ve lokasyonlardan alt sistemleri oluştur (Q-21). */
+export async function generateUnits(fd: FormData) {
+  const c = await requireActive();
+  const pj = S(fd, 'project_id')!, unit = S(fd, 'handover_unit') ?? 'FLOOR', to = `${QC}/completions?p=${pj}`;
+  await c.supabase.from('qc_project_settings').upsert({ project_id: pj, handover_unit: unit, cert_track: S(fd, 'cert_track') ?? 'BUILDING', updated_at: new Date().toISOString() });
+  if (unit === 'SYSTEM') { done(`${QC}/completions`); back(to, { ok: 'Teslim birimi: sistem. Sistemleri sağdaki formdan tanımlayın.' }); }
+  const { data, error } = await c.supabase.rpc('qc_generate_units', { pj, unit });
+  if (error) back(to, { err: why(error.message.replace(/^UNIT:\s*/, '')) });
+  done(`${QC}/completions`);
+  back(to, { ok: `${data} teslim birimi oluşturuldu.` });
+}
+
+// ═════════════ Ayarlar ═════════════
+export async function saveSettings(fd: FormData) {
+  const c = await requireActive();
+  const rows = [
+    { key: 'notice_hours', value: { WIR: N(fd, 'n_WIR') ?? 24, MIR: N(fd, 'n_MIR') ?? 24, TEST: N(fd, 'n_TEST') ?? 48, SURV: N(fd, 'n_SURV') ?? 0 } },
+    { key: 'punch_due_days', value: { A: N(fd, 'd_A') ?? 7, B: N(fd, 'd_B') ?? 14, C: N(fd, 'd_C') ?? 30 } },
+    { key: 'cal_warn_days', value: N(fd, 'cal_warn_days') ?? 30 },
+    { key: 'reinspect_limit', value: N(fd, 'reinspect_limit') ?? 3 },
+    { key: 'default_parties', value: Object.fromEntries(['WIR', 'MIR', 'TEST', 'SURV'].map((k) => [k, ['QC', ...['CONSULTANT', 'CLIENT', 'THIRD'].filter((p) => B(fd, `p_${k}_${p}`))]])) },
+  ].map((r) => ({ ...r, updated_at: new Date().toISOString() }));
+  const { error } = await c.supabase.from('qc_settings').upsert(rows);
+  if (error) back(`${QC}/settings`, { err: why(error.message) });
+  done(`${QC}/settings`);
+  back(`${QC}/settings`, { ok: 'Ayarlar kaydedildi.' });
+}
+export async function addRootCause(fd: FormData) {
+  const c = await requireActive();
+  const { error } = await c.supabase.from('qc_root_causes').upsert({ code: S(fd, 'code'), category: S(fd, 'category'), name: S(fd, 'name'), is_active: !B(fd, 'passive') });
+  if (error) back(`${QC}/settings`, { err: why(error.message) });
+  done(`${QC}/settings`);
+  back(`${QC}/settings`, { ok: 'Kök neden kaydedildi.' });
+}
+
+// ═════════════ Islak imzalı form (Q-23) ═════════════
+/** Proje ayarı: hangi kayıtlar için ıslak imzalı form zorunlu (yalnız Kalite). */
+export async function saveWetSettings(fd: FormData) {
+  const c = await requireActive();
+  const pj = S(fd, 'project_id'), to = `${QC}/settings${pj ? `?p=${pj}` : ''}`;
+  if (!pj) back(to, { err: 'Proje seçin.' });
+  const kinds = ['WIR', 'MIR', 'TEST', 'SURV', 'CERT'].filter((k) => B(fd, `w_${k}`));
+  const { error } = await c.supabase.from('qc_project_settings').upsert({ project_id: pj, wet_sign_kinds: kinds, updated_at: new Date().toISOString() });
+  if (error) back(to, { err: why(error.message) });
+  await audit(c.supabase, c.user, 'qc_wet_settings', pj!, { kinds });
+  done(`${QC}/settings`);
+  back(to, { ok: kinds.length ? `Islak imzalı form zorunlu: ${kinds.join(', ')}.` : 'Islak imzalı form bu projede zorunlu değil (yalnız dijital imza).' });
+}
+/** Tek kayıtta zorunluluk: boş = proje ayarı, 1 = zorunlu, 0 = zorunlu değil (yalnız Kalite). */
+export async function setWetRequired(fd: FormData) {
+  const c = await requireActive();
+  const kind = S(fd, 'kind'), id = S(fd, 'id')!, to = S(fd, 'back') ?? QC;
+  const v = S(fd, 'value'), val = v === '1' ? true : v === '0' ? false : null;
+  const { error } = await c.supabase.from(kind === 'CERT' ? 'qc_certificates' : 'qc_inspections').update({ wet_sign_required: val }).eq('id', id);
+  if (error) back(to, { err: why(error.message.replace(/^WET:\s*/, '')) });
+  done(`${QC}/inspections`, `${QC}/completions`);
+  back(to, { ok: val === null ? 'Proje ayarı uygulanıyor.' : val ? 'Bu kayıt için ıslak imzalı form zorunlu.' : 'Bu kayıt için ıslak imzalı form istenmiyor.' });
+}
+/** Taranmış ıslak imzalı formu kayda bağlar; dosya istemciden doğrudan depoya yüklenmiştir. */
+export async function attachWet(fd: FormData): Promise<{ ok: boolean; msg: string }> {
+  const c = await requireActive();
+  const kind = S(fd, 'kind') === 'CERT' ? 'CERT' : 'INSP', id = S(fd, 'id')!, path = S(fd, 'storage_path')!;
+  const { data: a, error } = await c.supabase.from('attachments').insert({
+    doc_type: kind === 'CERT' ? 'qc_certificate' : 'qc_inspection', doc_id: id, category: 'wet_signed',
+    file_name: S(fd, 'file_name') ?? 'islak-imza.pdf', storage_path: path, size_bytes: N(fd, 'size'), uploaded_by: c.user.id,
+  }).select('id').single();
+  if (error) { await c.supabase.storage.from('attachments').remove([path]); return { ok: false, msg: why(error.message) }; }
+  const r = await c.supabase.rpc('qc_wet_attach', { p_kind: kind, p_id: id, p_attachment: a!.id });
+  if (r.error) {
+    await c.supabase.from('attachments').delete().eq('id', a!.id);
+    await c.supabase.storage.from('attachments').remove([path]);
+    return { ok: false, msg: why(r.error.message.replace(/^WET:\s*/, '')) };
+  }
+  await audit(c.supabase, c.user, 'qc_wet_attach', id, { kind, attachment: a!.id });
+  done(`${QC}/inspections`, `${QC}/completions`);
+  return { ok: true, msg: kind === 'CERT' ? 'Islak imzalı tutanak eklendi; kabul imzası atılabilir.' : 'Islak imzalı form eklendi; kayıt kapandı.' };
+}
+
+// ═════════════ Dış kullanıcı daveti (Q-22) ═════════════
+const site = () => process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+/** "e-posta; Ad Soyad; Ünvan" satırları (Excel'den yapıştırma: sekme / noktalı virgül / virgül). */
+function parseInvites(text: string) {
+  const rows: { email: string; first: string | null; last: string | null; title: string | null }[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const parts = line.split(/\t|;|,/).map((x) => x.trim().replace(/^"|"$/g, '')).filter(Boolean);
+    const ei = parts.findIndex((x) => x.includes('@'));
+    if (ei < 0) continue;
+    const email = parts[ei].replace(/^<|>$/g, '').toLowerCase();
+    const rest = parts.filter((_, i) => i !== ei);
+    if (/^e-?posta|^email/i.test(parts[0] ?? '')) continue;       // başlık satırı
+    const name = rest[0] ?? '';
+    const [first, ...ln] = name.split(/\s+/);
+    rows.push({ email, first: first || null, last: ln.join(' ') || null, title: rest[1] ?? null });
+  }
+  return rows;
+}
+async function mailInvite(c: Awaited<ReturnType<typeof requireActive>>, inv: { id: string; email: string; first_name: string | null; last_name: string | null; note?: string | null }, orgName: string) {
+  const { createAdminClient } = await import('@/lib/supabase/server');
+  const admin = createAdminClient();
+  let sent = false, how = '';
+  if (admin) {
+    // Supabase davet e-postası: giriş hesabı hemen oluşur (erişim için 0034 onay kuralı geçerli), davetli bağlantıdan şifresini belirler.
+    const r = await admin.auth.admin.inviteUserByEmail(inv.email, { data: { first_name: inv.first_name, last_name: inv.last_name }, redirectTo: `${site()}/auth/callback?next=/app/qaqc` });
+    sent = !r.error; how = 'supabase';
+  }
+  if (!sent) {
+    const { sendMail } = await import('@/lib/mail');
+    const name = [inv.first_name, inv.last_name].filter(Boolean).join(' ') || inv.email;
+    sent = await sendMail(inv.email, `ImeceOS daveti · ${orgName}`,
+      `<p>Merhaba ${esc(name)},</p><p>${esc(displayName(c.profile))} sizi ImeceOS'a <b>${esc(orgName)}</b> adına davet etti. Muayene talepleri, imzalar ve kalite kayıtları sistem üzerinden yürüyor.</p>`
+      + (inv.note ? `<p>${esc(inv.note)}</p>` : '')
+      + `<p><a href="${site()}">${site()}</a> adresinde <b>${esc(inv.email)}</b> adresiyle kayıt olun (Google / Apple ya da e-posta). ${c.profile.role === 'admin' ? 'Hesabınız onay beklemeden açılır.' : 'Hesabınız admin onayından sonra açılır.'}</p><p>Davet 30 gün geçerlidir.</p>`);
+    how = 'mail';
+  }
+  if (sent) await c.supabase.from('user_invites').update({ mailed_at: new Date().toISOString() }).eq('id', inv.id);
+  return { sent, how };
+}
+/** Toplu davet: yapıştırılan liste ya da CSV dosyası; firma seçilir ya da açılır, projeler işaretlenir. */
+export async function inviteBulk(fd: FormData) {
+  const c = await requireActive();
+  const to = `${QC}/invites`;
+  let org = S(fd, 'org_id');
+  if (org === 'new' || (!org && S(fd, 'new_org_name'))) {
+    const { data, error } = await c.supabase.rpc('user_invite_org', { p_name: S(fd, 'new_org_name') ?? '', p_kind: S(fd, 'new_org_kind') ?? 'consultant', p_code: S(fd, 'new_org_code') });
+    if (error) back(to, { err: why(error.message.replace(/^INVITE:\s*/, '')) });
+    org = data as string;
+  }
+  if (!org) back(to, { err: 'Firma seçin ya da yeni firma adı yazın.' });
+  let text = String(fd.get('list') ?? '');
+  const file = fd.get('file') as File | null;
+  if (file && file.size) text += '\n' + (await file.text());
+  const rows = parseInvites(text);
+  if (!rows.length) back(to, { err: 'Listede e-posta bulunamadı. Her satıra bir kişi: e-posta; Ad Soyad; Ünvan' });
+  if (rows.length > 300) back(to, { err: `Tek seferde en çok 300 kişi (${rows.length} satır).` });
+  const projects = fd.getAll('project').map(String).filter(Boolean);
+  const note = S(fd, 'note'), send = B(fd, 'send'), batch = crypto.randomUUID();
+  const { data: o } = await c.supabase.from('dc_orgs').select('name').eq('id', org!).single();
+  const count: Record<string, number> = {}, bad: string[] = [];
+  let mailed = 0;
+  for (const r of rows) {
+    const { data, error } = await c.supabase.rpc('user_invite_add', { p_email: r.email, p_first: r.first, p_last: r.last, p_title: r.title, p_org: org, p_projects: projects, p_note: note, p_batch: batch });
+    if (error) { bad.push(`${r.email} (${why(error.message.replace(/^INVITE:\s*/, ''))})`); continue; }
+    const x = (data as any[])?.[0];
+    count[x.outcome] = (count[x.outcome] ?? 0) + 1;
+    if (x.outcome === 'INVALID') bad.push(r.email);
+    if (send && ['PENDING', 'RENEWED'].includes(x.outcome)) { const m = await mailInvite(c, { id: x.invite_id, email: r.email, first_name: r.first, last_name: r.last, note }, o?.name ?? ''); if (m.sent) mailed++; }
+  }
+  await audit(c.supabase, c.user, 'invite_bulk', o?.name ?? org!, { batch, count, projects: projects.length });
+  done(to);
+  const msg = [
+    count.PENDING && `${count.PENDING} davet`, count.RENEWED && `${count.RENEWED} yenilendi`, count.ACTIVATED && `${count.ACTIVATED} bekleyen hesap açıldı`,
+    count.LINKED && `${count.LINKED} mevcut kullanıcı firmaya bağlandı`, send && `${mailed} e-posta gönderildi`,
+  ].filter(Boolean).join(' · ');
+  back(`${to}?batch=${batch}`, bad.length ? { warn: `${msg || 'Davet yok'} · işlenmeyen: ${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ` +${bad.length - 10}` : ''}` } : { ok: msg || 'Tamam.' });
+}
+export async function resendInvite(id: string) {
+  const c = await requireActive();
+  const { data: i } = await c.supabase.from('user_invites').select('id, email, first_name, last_name, note, status, org:org_id(name)').eq('id', id).single();
+  if (!i || i.status !== 'PENDING') back(`${QC}/invites`, { err: 'Yalnız bekleyen davet yeniden gönderilir.' });
+  await c.supabase.from('user_invites').update({ expires_at: new Date(Date.now() + 30 * 864e5).toISOString() }).eq('id', id);
+  const m = await mailInvite(c, i as any, (i as any).org?.name ?? '');
+  done(`${QC}/invites`);
+  back(`${QC}/invites`, m.sent ? { ok: `${i!.email} adresine davet yeniden gönderildi; süre 30 gün uzadı.` } : { warn: 'E-posta gönderilemedi (RESEND_API_KEY / SUPABASE_SERVICE_ROLE_KEY tanımlı değil). Kayıt bağlantısını kişiye iletin; süre 30 gün uzadı.' });
+}
+export async function cancelInvite(id: string) {
+  const c = await requireActive();
+  const { error } = await c.supabase.from('user_invites').update({ status: 'CANCELLED' }).eq('id', id);
+  if (error) back(`${QC}/invites`, { err: why(error.message.replace(/^INVITE:\s*/, '')) });
+  done(`${QC}/invites`);
+  back(`${QC}/invites`, { ok: 'Davet iptal edildi.' });
+}

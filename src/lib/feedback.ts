@@ -1,0 +1,3 @@
+export const FB_STATUS: [string, string, string][] = [['new', 'Yeni', 'text-gold'], ['review', 'Anahtar kullanıcı incelemesinde', 'text-warn'], ['planned', 'Yol haritasında', 'text-accent'], ['progress', 'Geliştiriliyor', 'text-warn'], ['released', 'Yayınlandı', 'text-ok'], ['declined', 'Kapsam dışı', 'text-muted']];
+export const FB_KIND: [string, string][] = [['idea', 'Fikir / geliştirme'], ['bug', 'Hata'], ['question', 'Soru'], ['data', 'Veri düzeltme']];
+export const FB_MODULES = ['MR / talep', 'RFQ / teklif', 'PO / sipariş', 'Çerçeve anlaşma', 'Takip / expediting', 'Sevkiyat / lojistik', 'Ambar', 'Malzeme kodu', 'Tedarikçi', 'Maliyet / bütçe', 'Hakediş / fatura', 'Saha', 'Kalite / İSG', 'Doküman', 'Raporlar / KPI', 'Genel / arayüz'];
