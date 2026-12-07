@@ -10,7 +10,7 @@ const config: Config = {
       transitionTimingFunction: { pafta: 'var(--ease)' },
       colors: {
         layer: 'rgb(var(--layer, var(--c-gold)) / <alpha-value>)',
-        // Taakkul kartelası: renkler CSS değişkeninden gelir (src/app/palettes.css)
+        // ImeceOS kartelası: renkler CSS değişkeninden gelir (src/app/palettes.css)
         canvas: v('canvas'), surface: v('surface'), 'surface-2': v('surface-2'), border: v('border'),
         gold: v('gold'), 'gold-soft': v('gold-soft'), accent: v('accent'), ink: v('ink'), muted: v('muted'),
         danger: v('danger'), ok: v('ok'), warn: v('warn'), side: v('side'), 'on-gold': v('on-gold'),

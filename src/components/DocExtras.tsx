@@ -52,7 +52,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
             <textarea name="text" rows={8} className="input font-mono text-[12px]" placeholder={'1\tÇimento CEM I 42.5 R\t120\tTON\tpermanent\tCEM.CEM1-425\t03-100\t03\t3200\tTRY\t2026-12-15'} />
             <div className="flex flex-wrap items-center gap-3">
               <input type="file" name="file" accept=".csv,.txt,.tsv" className="text-sm" />
-              <label className="flex items-center gap-1.5 text-sm"><input type="radio" name="mode" value="replace" defaultChecked /> Mevcut kalemleri değiştir (EGPS)</label>
+              <label className="flex items-center gap-1.5 text-sm"><input type="radio" name="mode" value="replace" defaultChecked /> Mevcut kalemleri değiştir</label>
               <label className="flex items-center gap-1.5 text-sm"><input type="radio" name="mode" value="append" /> Sona ekle</label>
               <button className="btn-gold">Doğrula ve yükle</button>
             </div>
