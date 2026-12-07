@@ -20,7 +20,7 @@ async function as(uid, sql, params) {
 const can = async (uid, org, key, unit = null, project = null) => (await as(uid, 'select has_perm($1,$2,$3,$4) v', [org, key, unit, project])).rows[0].v;
 const blocked = (uid, sql, params) => assert.rejects(as(uid, sql, params), /row-level security|permission denied|not allowed|guest|admin|another organisation|inside itself/);
 
-const installer = await user('installer');
+const installer = await user('installer');   // joins the sample organisation only
 await db.query('insert into installation_admins(user_id) values ($1)', [installer]);
 const [adminA, adminB, buyer, delegate, guest] = [await user('admin_a'), await user('admin_b'), await user('buyer'), await user('delegate'), await user('guest')];
 const orgA = (await as(installer, `select create_organization('Sample EPC', $1) v`, [adminA])).rows[0].v;
@@ -58,8 +58,8 @@ test('one organisation cannot see or change another', async () => {
 });
 
 test('installation admin opens organisations but sees no business data', async () => {
-  assert.equal((await as(installer, 'select * from organizations')).rows.length, 2);
-  assert.equal((await as(installer, 'select * from org_members')).rows.length, 0);
+  assert.equal((await as(installer, 'select * from organizations where id in ($1,$2)', [orgA, orgB])).rows.length, 2);
+  assert.equal((await as(installer, 'select * from org_members where org_id in ($1,$2)', [orgA, orgB])).rows.length, 0);
   await blocked(adminA, `select create_organization('x', $1)`, [adminA]);
 });
 
@@ -136,6 +136,6 @@ test('a member with organisation-wide access cannot silently become a guest', as
 
 test('a project cannot be pulled into another organisation or unit without the right', async () => {
   await db.query(`select set_config('test.uid', $1, false)`, [adminB]);
-  await assert.rejects(db.query('update projects set org_id = $1, unit_id = null where id = $2', [orgB, metro]), /not allowed/);
+  await assert.rejects(db.query('update projects set org_id = $1, unit_id = null where id = $2', [orgB, metro]), /not allowed|another organisation/);
   await db.query(`select set_config('test.uid', '', false)`);
 });

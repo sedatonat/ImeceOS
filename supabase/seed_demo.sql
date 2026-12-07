@@ -1,8 +1,13 @@
 -- SOPS008XA · anonim örnek proje. Tüm işlem verisini siler, ana veri ve kullanıcılar kalır. Firma adları kurgusaldır.
+-- Truncating projects also empties every table that points to it; keep organisation-wide permissions.
+create temp table _mp as select * from public.member_profiles where project_id is null;
+create temp table _mo as select * from public.member_overrides where project_id is null;
 create temp table _ur as select * from public.user_roles; create temp table _bi as select * from public.budget_items; create temp table _bcc as select * from public.budget_cost_codes;
 truncate table public.daily_report_lines, public.daily_reports, public.timesheets, public.equipment_logs, public.equipment, public.ncr, public.inspection_requests, public.hse_events, public.work_permits, public.documents_register,
   public.hakedis_lines, public.hakedis, public.invoice_lines, public.invoices, public.cost_forecasts, public.budget_lines,
   public.stock_moves, public.stock_docs, public.inventory_items, public.shipments, public.po_lines, public.po, public.mr_lines, public.mr, public.rfq, public.module_records, public.vendors, public.projects cascade;
+insert into public.member_profiles select * from _mp on conflict do nothing;
+insert into public.member_overrides select * from _mo on conflict do nothing;
 
 insert into public.wps_nodes(code, name, parent_code) values ('03.01','Temel ve bodrum','03'),('03.02','Betonarme karkas','03'),('06.01','Sıhhi tesisat','06'),('06.02','HVAC','06'),('07.01','Kuvvetli akım','07'),('07.02','Zayıf akım','07') on conflict (code) do nothing;
 

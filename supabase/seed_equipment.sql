@@ -18,8 +18,8 @@ begin
   -- Projeler
   select id into p1 from projects where job_no = '10001';
   if p1 is null then insert into projects(job_no, name, country) values ('10001', 'Örnek karma kullanım projesi (demo)', 'TR') returning id into p1; end if;
-  insert into projects(job_no, name, country) values ('10002', 'Örnek rafineri genişleme EPC (demo)', 'TR') on conflict (job_no) do nothing;
-  insert into projects(job_no, name, country) values ('10003', 'Örnek metro istasyonu (demo)', 'TR') on conflict (job_no) do nothing;
+  insert into projects(job_no, name, country) values ('10002', 'Örnek rafineri genişleme EPC (demo)', 'TR') on conflict (org_id, job_no) do nothing;
+  insert into projects(job_no, name, country) values ('10003', 'Örnek metro istasyonu (demo)', 'TR') on conflict (org_id, job_no) do nothing;
   select id into p2 from projects where job_no = '10002';
   select id into p3 from projects where job_no = '10003';
 
@@ -42,6 +42,7 @@ begin
   insert into teams(code, name, scope, project_id, department) values
     ('EQP-10001', 'Makina Ekipman · 10001', 'project', p1, 'EQUIPMENT'), ('EQP-10002', 'Makina Ekipman · 10002', 'project', p2, 'EQUIPMENT'), ('EQP-10003', 'Makina Ekipman · 10003', 'project', p3, 'EQUIPMENT')
   on conflict (code) do nothing;
+  insert into teams(code, name, scope, department) values ('EQP-CENTRAL', 'Makina Ekipman · Merkez', 'central', 'EQUIPMENT') on conflict (code) do nothing;
   if adm is not null then insert into team_members(team_code, user_id) values ('EQP-CENTRAL', adm) on conflict do nothing; end if;
 
   -- Operatörler

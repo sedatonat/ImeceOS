@@ -23,11 +23,11 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `;
 
-export async function freshDb() {
+export async function freshDb({ upTo = '9999' } = {}) {
   const db = await PGlite.create({ extensions: { pgcrypto } });
   await db.exec(STUB);
   const dir = new URL('../supabase/migrations/', import.meta.url);
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) {
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql') && x.slice(0, 4) <= upTo).sort()) {
     const sql = readFileSync(new URL(f, dir), 'utf8').replace(/^create extension if not exists pg_cron;.*$/gm, '');
     try { await db.exec(sql); } catch (e) { throw new Error(`${f}: ${e.message}`); }
   }
