@@ -75,7 +75,10 @@ export async function addEntry(f: FormData) {
   const raw = str(f, 'body');
   if (!raw) return;
   const { text, cmds } = parseLine(raw);
-  if (text) await c.supabase.from('ncr_entries').insert({ ncr_id: id, kind: 'text', body: text });
+  if (text) {
+    const { error } = await c.supabase.from('ncr_entries').insert({ ncr_id: id, kind: 'text', body: text });
+    if (error) return { error: error.message };
+  }
   for (const { cmd, arg } of cmds) await runCmd(c, id, cmd, arg, text);
   if (text) await entryNotice(c, id, text);
   if (text && !cmds.length) {

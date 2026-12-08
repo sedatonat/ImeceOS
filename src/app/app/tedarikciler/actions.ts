@@ -59,9 +59,11 @@ export async function decideMerge(f: FormData) {
     const { data: ex } = await supabase.from('rfq_vendors').select('rfq_id').eq('rfq_id', r.rfq_id).eq('vendor_id', m!.to_id).maybeSingle();
     if (!ex) await supabase.from('rfq_vendors').update({ vendor_id: m!.to_id }).eq('rfq_id', r.rfq_id).eq('vendor_id', m!.from_id);
   }
-  await supabase.from('rfq_quotes').update({ vendor_id: m!.to_id }).eq('vendor_id', m!.from_id);
+  const q = await supabase.from('rfq_quotes').update({ vendor_id: m!.to_id }).eq('vendor_id', m!.from_id);
+  if (q.error) fail(`Birleştirme yarım kaldı: ${q.error.message}`);
   moved.rfq_vendors = rv?.length ?? 0;
-  await supabase.from('vendors').update({ status: 'merged', merged_into: m!.to_id, status_reason: 'Mükerrer kayıt', status_date: new Date().toISOString().slice(0, 10) }).eq('id', m!.from_id);
+  const closed = await supabase.from('vendors').update({ status: 'merged', merged_into: m!.to_id, status_reason: 'Mükerrer kayıt', status_date: new Date().toISOString().slice(0, 10) }).eq('id', m!.from_id);
+  if (closed.error) fail(`Birleştirme yarım kaldı: ${closed.error.message}`);
   await supabase.from('vendor_merges').update({ status: 'done', decided_by: user.id, decided_at: new Date().toISOString(), moved }).eq('id', id);
   await audit(supabase, user, 'vendor_merge', id, moved);
   revalidatePath('/app/tedarikciler/mukerrer'); revalidatePath('/app/tedarikciler');

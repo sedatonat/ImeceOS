@@ -5,6 +5,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { KIND, QC, TEST_TYPE, addDays, itemFails, parseItems, today, type Answer, type CItem } from '@/lib/qaqc';
 import { systemOf } from './ui';
+import { fail } from '@/lib/fail';
 import { readNumber } from '@/lib/form-number';
 
 const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
@@ -135,12 +136,13 @@ async function finalize(c: Awaited<ReturnType<typeof requireActive>>, number: st
     for (const x of minor) {
       const { data: pn } = await s.rpc('qc_next', { p: 'PCH' });
       const cat = x.it.crit ? 'A' : 'B';
-      await s.from('qc_punch').insert({
+      const { error: punchError } = await s.from('qc_punch').insert({
         number: pn, project_id: ins.project_id, title: x.it.t + (x.a?.v && x.it.k === 'number' ? ` (ölçülen ${x.a.v}${x.it.u ? ' ' + x.it.u : ''})` : ''),
         description: x.a?.note ?? null, category: cat, discipline: ins.discipline, location_id: ins.location_id, location_text: ins.location_text, system_id: ins.system_id,
         vendor_id: ins.vendor_id, manager_id: c.user.id, approver_id: c.user.id, status: 'OPEN', inspection_id: ins.id,
         due_date: addDays(today(), Number((st?.value as any)?.[cat] ?? 14)), created_by: c.user.id,
       });
+      if (punchError) fail(`Punch açılamadı: ${punchError.message}`);
     }
     msg += ` ${minor.length} punch açıldı.`;
   }

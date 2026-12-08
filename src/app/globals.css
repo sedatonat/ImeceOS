@@ -135,3 +135,6 @@ details > summary::-webkit-details-marker { display: none; }
 .antet::before { display: none !important; }
 .olcu::after { display: none !important; }
 .sdot { border-radius: 9999px !important; clip-path: none !important; transform: none !important; width: 7px !important; box-shadow: none !important; background: currentColor !important; }
+
+/* A form being sent: show it, so nobody taps again. */
+form[aria-busy="true"] button { opacity: .55; cursor: progress; }

@@ -1,5 +1,6 @@
 import { headers, cookies } from 'next/headers';
 import Shell from '@/components/Shell';
+import NoDoubleSubmit from '@/components/NoDoubleSubmit';
 import { requireActive } from '@/lib/session';
 import { shellCounts } from '@/lib/counts';
 import { loadEff, modOfPath, PMODS } from '@/lib/perms';
@@ -47,6 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const blocked = !!m && hidden.includes(m.key) && !path.startsWith('/app/hesap');
   return (
     <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled}>
+      <NoDoubleSubmit />
       {offApp || blocked ? (
         <div className="p-10">
           <p className="kicker">Yetki</p>

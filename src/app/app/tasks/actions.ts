@@ -151,14 +151,16 @@ export async function checklistAdd(fd: FormData) {
   if (!x || !text) back(`/app/tasks/i/${key}`, { err: 'Madde boş' });
   const lines = text!.split('\n').map((t) => t.trim()).filter(Boolean);
   const { count } = await supabase.from('tm_checklist').select('id', { count: 'exact', head: true }).eq('item_id', x!.item.id);
-  await supabase.from('tm_checklist').insert(lines.map((t, i) => ({ item_id: x!.item.id, text: t, sort: (count ?? 0) + i })));
+  const { error } = await supabase.from('tm_checklist').insert(lines.map((t, i) => ({ item_id: x!.item.id, text: t, sort: (count ?? 0) + i })));
+  if (error) back(`/app/tasks/i/${key}`, { err: error.message });
   revalidatePath(`/app/tasks/i/${key}`);
   back(`/app/tasks/i/${key}`, { ok: 'Eklendi' });
 }
 export async function checklistToggle(fd: FormData) {
   const { supabase } = await requireActive();
   const id = S(fd, 'id')!, key = S(fd, 'key')!, done = S(fd, 'done') === '1';
-  await supabase.from('tm_checklist').update({ done }).eq('id', id);
+  const { error } = await supabase.from('tm_checklist').update({ done }).eq('id', id);
+  if (error) back(`/app/tasks/i/${key}`, { err: error.message });
   const x = await itemByKey(supabase, key);
   if (x) { const { data: c } = await supabase.from('tm_checklist').select('text').eq('id', id).single(); await history(supabase, x.item.id, 'checklist', c?.text, done ? 'tamam' : 'açık'); }
   revalidatePath(`/app/tasks/i/${key}`);

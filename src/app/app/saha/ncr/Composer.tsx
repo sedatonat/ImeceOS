@@ -72,7 +72,14 @@ export default function Composer({ ncrId, category = 'evidence', compact = false
         {!compact && <Btn onClick={() => file.current?.click()} label="Dosya ekle"><Paperclip size={18} /></Btn>}
         {!compact && planHref && <a href={planHref} aria-label="Kat planında işaretle" title="Kat planında işaretle" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink hover:bg-border"><MapPin size={18} /></a>}
         {!compact && (
-          <form action={(f) => start(async () => { await addEntry(f); setText(''); router.refresh(); })} className="flex min-w-0 flex-1 items-center gap-2">
+          <form action={(f) => start(async () => {
+            // The typed note stays in the box until the server has it.
+            try {
+              const r = await addEntry(f);
+              if (r?.error) return setMsg(`Not kaydedilemedi: ${r.error}`);
+              setText(''); setMsg(''); router.refresh();
+            } catch { setMsg('Bağlantı yok, not gönderilemedi. Yazdığınız duruyor; tekrar deneyin.'); }
+          })} className="flex min-w-0 flex-1 items-center gap-2">
             <input type="hidden" name="ncr_id" value={ncrId} />
             <label htmlFor="ncr-composer" className="sr-only">Not yaz</label>
             <input id="ncr-composer" name="body" value={text} onChange={(e) => setText(e.target.value)} placeholder="Not yaz · / ile bağla · /ata ile ata · @ ile bahset" autoComplete="off" className="input h-11 min-w-0 flex-1 rounded-full" />
