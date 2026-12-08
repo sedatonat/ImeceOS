@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import ErrorBanner from './ErrorBanner';
+import OrgBar from './OrgBar';
 import ShellFrame from './ShellFrame';
 import { Antet } from './ui';
 import type { SApp, SGroup } from './Sidebar';
@@ -60,7 +61,7 @@ export default function Shell({
       lang={L}
       version={`Sürüm v${ver}${sha ? `·${sha}` : ''} · ${built}`}
       last={last}
-      banner={<Suspense fallback={null}><ErrorBanner /></Suspense>}
+      banner={<><Suspense fallback={null}><ErrorBanner /></Suspense><Suspense fallback={null}><OrgBar /></Suspense></>}
     >
       {children}
     </ShellFrame>

@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { APPS, LEGACY_APPS } from './apps';
+import { APPS } from './apps';
+import { appOfModule } from './org';
 export { APPS, APP_GROUPS, appOfPath, appByKey } from './apps';
 
-/** Firmanın kurulumda açtığı modüller (org_settings.enabled_apps). Tanım yoksa hepsi açık. */
+/** Çalışılan kuruluşta açık modüller (org_modules). Hiç tanım yoksa hepsi açık. */
 export async function orgApps(supabase: SupabaseClient): Promise<string[]> {
-  const { data } = await supabase.from('org_settings').select('value').eq('key', 'enabled_apps').maybeSingle();
-  const v = data?.value;
-  return Array.isArray(v) && v.length ? v.map(String).flatMap((k) => LEGACY_APPS[k] ?? [k]) : APPS.map((a) => a.key);
+  const { data: org } = await supabase.rpc('current_org');
+  const { data } = org ? await supabase.from('org_modules').select('module, enabled').eq('org_id', org) : { data: null };
+  if (!data?.length) return APPS.map((a) => a.key);
+  return data.filter((m) => m.enabled).map((m) => appOfModule(m.module));
 }

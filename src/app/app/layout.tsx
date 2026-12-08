@@ -51,7 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="p-10">
           <p className="kicker">Yetki</p>
           <h1 className="mt-1 text-[22px] font-semibold">{offApp ? 'Bu modül firmanızda açık değil' : 'Bu sayfaya erişiminiz yok'}</h1>
-          <p className="mt-2 max-w-xl text-sm text-muted">{offApp ? `“${app!.name}” modülü kurulumda seçilmemiş. Açılması için yöneticinize başvurun (Admin › Ayarlar › Modüller).` : `“${m!.label}” rolünüzde tanımlı değil. Yetki gerekiyorsa yöneticinizden rolünüze eklemesini isteyin.`}</p>
+          <p className="mt-2 max-w-xl text-sm text-muted">{offApp ? `“${app!.name}” modülü kuruluşunuzda kapalı. Açılması için kuruluş yöneticinize başvurun (Kuruluş › Modüller).` : `“${m!.label}” rolünüzde tanımlı değil. Yetki gerekiyorsa yöneticinizden rolünüze eklemesini isteyin.`}</p>
           <a href="/app" className="mt-4 inline-block text-gold">Modül seçimine dön →</a>
         </div>
       ) : children}

@@ -1,12 +1,11 @@
 import { PageHead } from '@/components/Shell';
 import { requireAdmin } from '@/lib/session';
-import { addAdminEmail, removeAdminEmail, setOrgApps } from '../actions';
-import { APPS, orgApps } from '@/lib/apps-server';
+import { addAdminEmail, removeAdminEmail } from '../actions';
+import Link from 'next/link';
 
 export default async function Settings() {
   const { supabase } = await requireAdmin();
   const { data: admins } = await supabase.from('admin_emails').select('email').order('email');
-  const on = await orgApps(supabase);
   const env = {
     service: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
     resend: !!process.env.RESEND_API_KEY,
@@ -22,17 +21,10 @@ export default async function Settings() {
     <div>
       <PageHead title="Ayarlar" kicker="Admin" />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
-        <form action={setOrgApps} className="card p-4 lg:col-span-2">
-          <div className="flex items-baseline justify-between"><p className="kicker">Modüller · firma kurulumu</p><button className="btn-gold !py-1 text-[12px]">Kaydet</button></div>
-          <p className="mt-1 text-[12px] text-muted">Firmanın kullanacağı modülleri seçin. Kapalı modül giriş ekranında görünmez ve sayfaları açılmaz; kayıtları silinmez.</p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {APPS.map((a) => (
-              <label key={a.key} className="flex items-start gap-2 rounded-lg border border-border p-3 hover:border-gold/50">
-                <input type="checkbox" name="app" value={a.key} defaultChecked={on.includes(a.key)} className="mt-1" />
-                <span><span className="flex items-center gap-2 font-medium"><span className="h-2.5 w-2.5 rounded-full" style={{ background: a.tone }} />{a.name}</span><span className="block text-[12px] text-muted">{a.desc}</span></span>
-              </label>))}
-          </div>
-        </form>
+        <section className="card p-4 lg:col-span-2">
+          <p className="kicker">Modüller</p>
+          <p className="mt-1 text-[12px] text-muted">Modüller artık kuruluş başına açılıp kapatılıyor. <Link href="/kurulus/moduller" className="text-gold hover:underline">Kuruluş › Modüller →</Link></p>
+        </section>
         <section className="card p-4">
           <p className="kicker">Giriş yöntemleri</p>
           <ul className="mt-2 divide-y divide-border/60 text-sm">

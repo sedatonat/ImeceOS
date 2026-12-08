@@ -77,14 +77,3 @@ export async function removeAdminEmail(f: FormData) {
   await audit(supabase, user, 'admin_email_remove', email);
   revalidatePath('/admin/ayarlar');
 }
-
-/** Firma kurulumu: açık modüller (org_settings.enabled_apps). */
-export async function setOrgApps(f: FormData) {
-  const { supabase, user } = await requireAdmin();
-  const apps = f.getAll('app').map(String);
-  if (!apps.length) fail('En az bir modül açık olmalı.');
-  const { error } = await supabase.from('org_settings').upsert({ key: 'enabled_apps', value: apps, updated_at: new Date().toISOString() });
-  if (error) fail(error.message);
-  await audit(supabase, user, 'org_apps', 'enabled_apps', { apps });
-  revalidatePath('/app', 'layout'); revalidatePath('/admin/ayarlar');
-}

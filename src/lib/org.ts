@@ -1,0 +1,25 @@
+import { cache } from 'react';
+import { redirect } from 'next/navigation';
+import { requireActive } from '@/lib/session';
+
+/** Modül kodu ↔ menü anahtarı (yalnız ambar farklı). */
+export const appOfModule = (code: string) => (code === 'warehouse' ? 'wms' : code);
+
+/** Çalışılan kuruluş ve kullanıcının oradaki yönetim yetkileri. Aynı istekte bir kez okunur. */
+export const requireOrg = cache(async () => {
+  const ctx = await requireActive();
+  const s = ctx.supabase;
+  const { data: orgId } = await s.rpc('current_org');
+  if (!orgId) redirect('/app');
+  const has = async (key: string) => !!(await s.rpc('has_perm', { p_org: orgId, p_key: key })).data;
+  const [org, org_, units, modules, users, usersEdit, access, accessEdit, events, orgAdmin, inst] = await Promise.all([
+    s.from('organizations').select('id, name').eq('id', orgId).maybeSingle(),
+    has('core.org.manage'), has('core.units.manage'), has('core.modules.manage'), has('core.users.view'), has('core.users.manage'),
+    has('core.access.view'), has('core.access.manage'), has('core.events.view'),
+    s.rpc('is_org_admin', { p_org: orgId }), s.rpc('is_installation_admin'),
+  ]);
+  const can = { org: org_, units, modules, users, usersEdit, access, accessEdit, events };
+  const installation = !!inst.data;
+  if (!installation && !Object.values(can).some(Boolean)) redirect('/app');
+  return { ...ctx, orgId: orgId as string, orgName: org.data?.name ?? '', can, orgAdmin: !!orgAdmin.data, installation };
+});
