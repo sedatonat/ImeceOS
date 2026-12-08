@@ -4,9 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { periodOf, today } from '@/lib/equipment';
+import { readNumber } from '@/lib/form-number';
 
 const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
-const N = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').replace(',', '.').trim(); return v === '' ? null : Number(v); };
+const N = (fd: FormData, k: string) => readNumber(String(fd.get(k) ?? ''));
 const B = (fd: FormData, k: string) => fd.get(k) === 'on' || fd.get(k) === '1';
 const back = (to: string, q: Record<string, string>) => redirect(`${to}${to.includes('?') ? '&' : '?'}${new URLSearchParams(q)}`);
 /** RLS reddi ya da kilit tetikleyicisi mesajını kullanıcı diline çevirir. */

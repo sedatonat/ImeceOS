@@ -5,9 +5,10 @@ import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
 import { todayTR } from '@/lib/tasks';
 import { applyTransition, history, loadCatalog, notifyUsers, spaceRole, isLeadRole, spawnFromRecurrence } from '@/lib/tasks-server';
+import { readNumber } from '@/lib/form-number';
 
 const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
-const N = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').replace(',', '.').trim(); return v === '' ? null : Number(v); };
+const N = (fd: FormData, k: string) => readNumber(String(fd.get(k) ?? ''));
 const back = (to: string, q: Record<string, string>): never => redirect(`${to}${to.includes('?') ? '&' : '?'}${new URLSearchParams(q)}`);
 const why = (m: string) => (/row-level security/i.test(m) ? 'Bu işlem için yetkiniz yok (alan üyeliği / rol).' : /duplicate key/i.test(m) ? 'Bu kayıt zaten var.' : m);
 

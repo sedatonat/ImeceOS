@@ -1,3 +1,4 @@
+import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -114,7 +115,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
                     <input name="code" defaultValue={s.code} className="input !py-1 font-mono text-[12px]" readOnly={!!s.co_id} />
                     <input name="description" defaultValue={s.description} className="input !py-1 text-[12px]" />
                     <input name="wps_code" defaultValue={s.wps_code ?? ''} list="wps" className="input !py-1 font-mono text-[12px]" />
-                    <input name="qty" defaultValue={s.qty ?? ''} className="input !py-1 text-end text-[12px]" /><input name="unit" defaultValue={s.unit ?? ''} className="input !py-1 text-[12px]" />
+                    <input name="qty" defaultValue={numberInput(s.qty)} className="input !py-1 text-end text-[12px]" /><input name="unit" defaultValue={s.unit ?? ''} className="input !py-1 text-[12px]" />
                     <input name="unit_price" defaultValue={s.unit_price ?? ''} className="input !py-1 text-end text-[12px]" />
                     <input name="amount" defaultValue={s.amount} className="input !py-1 text-end text-[12px]" readOnly={!!s.co_id} />
                     <span className="text-end text-[12px] tabular-nums">{billedPct.has(s.id) ? `%${billedPct.get(s.id)}` : '—'}{s.co_id && <span className="ms-1 chip">PCO</span>}</span>

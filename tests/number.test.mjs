@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseNumber, numberInput } from '../src/lib/number.ts';
+
+test('thousands separators are not read as decimals', () => {
+  for (const [text, tr, en] of [['1250', 1250, 1250], ['1.250', 1250, 1.25], ['1,250', 1.25, 1250],
+    ['1.234,56', 1234.56, 1234.56], ['1,234.56', 1234.56, 1234.56], ['1.000.000', 1000000, 1000000], ['12,5', 12.5, 12.5],
+    ['12.5', 12.5, 12.5], ['-3,5', -3.5, -3.5], ['0.125', 0.125, 0.125]]) {
+    assert.equal(parseNumber(text, 'tr'), tr, `${text} tr`);
+    assert.equal(parseNumber(text, 'en'), en, `${text} en`);
+  }
+  assert.equal(parseNumber('', 'tr'), null);
+  assert.ok(Number.isNaN(parseNumber('1.125', 'tr')));
+  assert.ok(Number.isNaN(parseNumber('abc', 'tr')));
+  assert.ok(Number.isNaN(parseNumber('1.23,4.5', 'tr')));
+  assert.equal(parseNumber(numberInput(1.125), 'tr'), 1.125);
+});

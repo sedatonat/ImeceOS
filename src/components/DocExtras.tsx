@@ -1,3 +1,4 @@
+import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -75,7 +76,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
               <H t={t} id={id} /><input type="hidden" name="id" value={l.id} />
               <span className="font-mono sm:col-span-1">{fmtNum(l.item_no)}</span>
               <input name="description" defaultValue={l.description} className="input sm:col-span-3" disabled={!editable} />
-              <input name="qty" defaultValue={l.qty} className="input" disabled={!editable} />
+              <input name="qty" defaultValue={numberInput(l.qty)} className="input" disabled={!editable} />
               <input name="unit" defaultValue={l.unit} className="input" disabled={!editable} />
               <input name="unit_price" defaultValue={t === 'po' ? l.unit_price : l.est_unit_price ?? ''} placeholder="fiyat" className="input" disabled={!editable} />
               <input name="cost_code" defaultValue={l.cost_code ?? ''} placeholder="maliyet" className="input" disabled={!editable} />

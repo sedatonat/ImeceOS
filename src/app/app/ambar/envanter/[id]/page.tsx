@@ -1,3 +1,4 @@
+import { numberInput } from '@/lib/number';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -25,7 +26,7 @@ export default async function InvItem({ params, searchParams }: { params: { id: 
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={updateInventory} className="card grid gap-2 p-4 text-sm sm:grid-cols-2 lg:col-span-2"><input type="hidden" name="id" value={it.id} />
           <div className="sm:col-span-2"><label className="label">Tanım</label><input name="description" defaultValue={it.description} className="input" /></div>
-          <div><label className="label">Miktar {locked && '(girişten sonra kilitli)'}</label><input name="qty" defaultValue={it.qty} disabled={locked} className="input" /></div>
+          <div><label className="label">Miktar {locked && '(girişten sonra kilitli)'}</label><input name="qty" defaultValue={numberInput(it.qty)} disabled={locked} className="input" /></div>
           <div><label className="label">Ağırlık katsayısı</label><input name="weight_coef" defaultValue={it.weight_coef} className="input" /></div>
           <div><label className="label">Stok kodu</label><input name="stock_code" defaultValue={it.stock_code ?? ''} className="input" /></div>
           <div><label className="label">Malzeme kodu</label><input name="item_code" defaultValue={it.item_code ?? ''} className="input" /></div>

@@ -5,9 +5,10 @@ import { requireActive, displayName } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { KIND, QC, TEST_TYPE, addDays, itemFails, parseItems, today, type Answer, type CItem } from '@/lib/qaqc';
 import { systemOf } from './ui';
+import { readNumber } from '@/lib/form-number';
 
 const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
-const N = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').replace(',', '.').trim(); return v === '' || !isFinite(Number(v)) ? null : Number(v); };
+const N = (fd: FormData, k: string) => readNumber(String(fd.get(k) ?? ''));
 const B = (fd: FormData, k: string) => fd.get(k) === 'on' || fd.get(k) === '1';
 const back = (to: string, q: Record<string, string>): never => redirect(`${to}${to.includes('?') ? '&' : '?'}${new URLSearchParams(q)}`);
 /** Tetikleyici / RLS mesajını kullanıcı diline çevirir. */

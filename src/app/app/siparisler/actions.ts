@@ -5,9 +5,10 @@ import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail } from '@/lib/fail';
 import { unitFromCode } from '@/lib/units';
+import { readNumber } from '@/lib/form-number';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
-const num = (v: string | null) => (v ? Number(v.replace(',', '.')) : null);
+const num = (v: string | null) => readNumber(v);
 
 export async function createPo(f: FormData) {
   const { supabase, user } = await requireActive();
