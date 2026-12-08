@@ -39,7 +39,7 @@ export default async function Launcher() {
             <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: a.tone }} />
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: a.tone, color: '#111' }}><C size={22} /></span>
-              <span className="min-w-0 flex-1"><span className="block text-lg font-semibold leading-tight">{a.name}</span>{a.group && <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{APP_GROUPS[a.group]?.name}</span>}</span>
+              <span className="min-w-0 flex-1"><span className="block text-lg font-semibold leading-tight">{a.name}</span>{a.group && <span lang="en" className="block font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{APP_GROUPS[a.group]?.name}</span>}</span>
               <span className="self-start rounded border border-border px-1.5 font-mono text-[10px] text-muted" title="Katman kodu">{a.short}</span>
             </div>
             <p className="mt-3 text-sm text-muted">{a.desc}</p>

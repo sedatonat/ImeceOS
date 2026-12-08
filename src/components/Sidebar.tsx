@@ -112,7 +112,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       <div ref={swRef} className="relative flex items-center justify-between gap-2 px-3 pb-2 pt-3">
         <button onClick={() => setSw(!sw)} title="Modül değiştir" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-left hover:border-gold/60">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: app.tone, color: '#111' }}><Ico n={app.icon} /></span>
-          <span className="min-w-0 flex-1"><span className="block whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.18em] text-muted">{app.group ?? 'ImeceOS'}</span><span className="block whitespace-nowrap text-[13px] font-semibold leading-tight">{app.name}</span></span>
+          <span className="min-w-0 flex-1"><span lang="en" className="block whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.18em] text-muted">{app.group ?? 'ImeceOS'}</span><span className="block whitespace-nowrap text-[13px] font-semibold leading-tight">{app.name}</span></span>
           <I.ChevronDown size={13} className={`shrink-0 text-muted transition ${sw ? 'rotate-180' : ''}`} />
         </button>
         {sw && (
