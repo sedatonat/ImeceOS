@@ -1,4 +1,5 @@
 'use server';
+import { orgPath } from '@/lib/storage-path';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -56,7 +57,7 @@ export async function addDocument(fd: FormData) {
   if (error || !doc) back(to, { err: why(error?.message ?? 'Kaydedilemedi') });
   const f = fd.get('file');
   if (f && typeof f === 'object' && 'size' in f && (f as File).size > 0) {
-    const file = f as File, path = `equipment/${asset ?? operator}/${doc!.id}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
+    const file = f as File, path = await orgPath(supabase, `equipment/${asset ?? operator}/${doc!.id}-${file.name.replace(/[^\w.\-]+/g, '_')}`);
     const up = await supabase.storage.from('attachments').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: true });
     if (!up.error) {
       await supabase.from('attachments').insert({ doc_type: 'eq_document', doc_id: doc!.id, category: 'certificate', file_name: file.name, storage_path: path, size_bytes: file.size });

@@ -1,4 +1,5 @@
 'use server';
+import { orgPath } from '@/lib/storage-path';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -14,7 +15,7 @@ export async function uploadAttachment(f: FormData) {
   const file = f.get('file') as File | null;
   if (!file || !file.size) fail('Dosya seçin.');
   const doc_type = str(f, 'doc_type')!, doc_id = str(f, 'doc_id')!;
-  const path = `${doc_type}/${doc_id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
+  const path = await orgPath(supabase, `${doc_type}/${doc_id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`);
   const up = await supabase.storage.from('attachments').upload(path, file, { contentType: file.type || 'application/octet-stream' });
   if (up.error) fail(up.error.message);
   { const { error: dbErr } = await supabase.from('attachments').insert({ doc_type, doc_id, category: str(f, 'category') ?? 'general', file_name: file.name, storage_path: path, size_bytes: file.size, uploaded_by: user.id }); if (dbErr) fail(dbErr.message); }

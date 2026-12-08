@@ -94,9 +94,14 @@ test('demo data still loads into a single-organisation install', async () => {
   const { rows: [u] } = await d.query(`insert into auth.users(email) values ('demo@example.com') returning id`);
   await d.query(`insert into profiles(id,email,status,role) values ($1,'demo@example.com','active','admin') on conflict (id) do update set status='active', role='admin'`, [u.id]);
   await d.query(`select set_config('test.uid', $1, false)`, [u.id]);   // some seed steps check who is running them
-  for (const f of ['seed_demo', 'seed_equipment']) await d.exec(readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['seed_demo', 'seed_dcc', 'seed_equipment', 'seed_finance', 'seed_lojistik', 'seed_lojistik_gecmis', 'seed_qaqc', 'seed_tasks', 'seed_yetki']) {
+    await d.query(`select set_config('test.uid', $1, false)`, [u.id]);
+    await d.exec(readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8'));
+  }
   await d.query(`select set_config('test.uid', $1, false)`, [u.id]);
   await d.exec('set role authenticated');
-  assert.ok((await d.query('select * from po')).rows.length > 0);
+  for (const t of ['po', 'dc_documents', 'lg_trip', 'tm_items', 'eq_assets', 'ncr', 'qc_inspections']) {
+    assert.ok((await d.query(`select * from ${t}`)).rows.length > 0, t);
+  }
   assert.equal((await d.query('select is_org_admin(current_org()) v')).rows[0].v, true, 'admin keeps the admin profile');
 });

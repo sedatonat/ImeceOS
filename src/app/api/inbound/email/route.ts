@@ -42,8 +42,11 @@ export async function POST(req: Request) {
   const eff = await loadEff(s, prof.id, prof.role);
   if (!eff.can(NCR_MOD, 'edit')) return ok({ ignored: 'permission' });
 
-  const { data: n } = await s.from('ncr').select('id, number, title, location, severity, status, due_date').eq('id', ncrId).maybeSingle();
+  const { data: n } = await s.from('ncr').select('id, number, title, location, severity, status, due_date, org_id').eq('id', ncrId).maybeSingle();
   if (!n) return ok({ ignored: 'ncr' });
+  // Gönderen kaydın kuruluşunda üye olmalı (servis anahtarı satır kurallarını atlar).
+  const { data: member } = await s.from('org_members').select('id').eq('org_id', n.org_id).eq('user_id', prof.id).eq('status', 'active').eq('kind', 'member').maybeSingle();
+  if (!member) return ok({ ignored: 'organisation' });
 
   // Metin
   const mail = await resend(`/emails/receiving/${d.email_id}`);
@@ -73,7 +76,7 @@ export async function POST(req: Request) {
         if (!r.ok) continue;
         const buf = Buffer.from(await r.arrayBuffer());
         const mime = a.content_type || 'application/octet-stream';
-        const path = `ncr/${n.id}/eposta-${Date.now()}-${safeName(a.filename)}`;
+        const path = `${n.org_id}/ncr/${n.id}/eposta-${Date.now()}-${safeName(a.filename)}`;
         const up = await s.storage.from('attachments').upload(path, buf, { contentType: mime });
         if (up.error) continue;
         const { data: att } = await s.from('attachments').insert({ doc_type: 'ncr', doc_id: n.id, category: 'evidence', file_name: a.filename || 'dosya', storage_path: path, size_bytes: buf.length, uploaded_by: prof.id }).select('id').single();

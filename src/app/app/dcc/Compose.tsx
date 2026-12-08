@@ -1,4 +1,5 @@
 'use client';
+import { orgPath } from '@/lib/storage-path';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Paperclip, Send, Save, X, FileText, Search, Lock, Megaphone, Users, ChevronDown, Inbox } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -75,7 +76,7 @@ export default function Compose({ projects, options, init, cfg, lockProject }: {
       const out = [...kept];
       for (const f of upl) {
         setMsg(`Yükleniyor: ${f.name}`);
-        const path = `dcc/mail/${crypto.randomUUID()}/${safe(f.name)}`;
+        const path = await orgPath(sb, `dcc/mail/${crypto.randomUUID()}/${safe(f.name)}`);
         const up = await sb.storage.from('attachments').upload(path, f, { contentType: f.type || 'application/octet-stream' });
         if (up.error) throw new Error(`${f.name}: ${up.error.message}`);
         out.push({ path, name: f.name, size: f.size });

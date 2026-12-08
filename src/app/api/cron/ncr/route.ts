@@ -62,7 +62,7 @@ export async function GET(req: Request) {
     }
   }
 
-  const { data: open } = await s.from('ncr').select('id, number, title, severity, status, due_date, location, project_id, created_by').not('status', 'in', '(closed,void,draft)');
+  const { data: open } = await s.from('ncr').select('id, number, title, severity, status, due_date, location, project_id, created_by, org_id').not('status', 'in', '(closed,void,draft)');
 
   // 2) Termin hatırlatması: 2 gün ve 1 gün kala, ve termin günü
   for (const n of (open ?? []).filter((x) => x.due_date && x.due_date >= T.date && x.due_date <= addDays(T.date, 2))) {
@@ -110,13 +110,13 @@ export async function GET(req: Request) {
   if (T.weekday && T.hour === 8 && process.env.RESEND_API_KEY) {
     const { data: users } = await s.from('profiles').select('id, email, first_name').eq('status', 'active');
     const { data: sets } = await s.from('notify_settings').select('*');
-    const { data: mem } = await s.from('team_members').select('team_code, user_id');
+    const { data: mem } = await s.from('team_members').select('team_code, user_id, org_id');
     const { data: asg } = await s.from('ncr_assignees').select('ncr_id, kind, ref').eq('role', 'responsible').in('ncr_id', (open ?? []).map((n) => n.id).concat('00000000-0000-0000-0000-000000000000'));
     for (const p of users ?? []) {
       const st = sets?.find((x) => x.user_id === p.id);
       if (st && (!st.digest_on || st.last_digest_on === T.date)) continue;
-      const teams = (mem ?? []).filter((m) => m.user_id === p.id).map((m) => m.team_code);
-      const mine = (open ?? []).filter((n) => (asg ?? []).some((a) => a.ncr_id === n.id && ((a.kind === 'user' && a.ref === p.id) || (a.kind === 'team' && teams.includes(a.ref)))));
+      const teams = (mem ?? []).filter((m) => m.user_id === p.id);
+      const mine = (open ?? []).filter((n) => (asg ?? []).some((a) => a.ncr_id === n.id && ((a.kind === 'user' && a.ref === p.id) || (a.kind === 'team' && teams.some((m) => m.team_code === a.ref && m.org_id === n.org_id)))));
       if (!mine.length) continue;
       const late = mine.filter((n) => n.due_date && n.due_date < T.date), today = mine.filter((n) => n.due_date === T.date);
       const li = (n: any) => `<li style="margin:4px 0"><a href="${site()}/app/saha/ncr/${n.id}" style="color:#83652E">${n.number}</a> · ${n.title} · ${stageLabel(n.status)}${n.due_date ? ` · termin ${n.due_date}` : ''}</li>`;

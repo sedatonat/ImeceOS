@@ -1,4 +1,5 @@
 'use client';
+import { orgPath } from '@/lib/storage-path';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Upload as Up, Plus, X, Save, Send, GitBranch, FileText } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -90,7 +91,7 @@ export default function Upload({ projects, init, lists, attrs }: { projects: { i
         let path: string | undefined;
         if (r.file && !r.placeholder) {
           setMsg(`Yükleniyor: ${r.file.name}`);
-          path = `dcc/docs/${project}/${crypto.randomUUID()}/${safe(r.file.name)}`;
+          path = await orgPath(sb, `dcc/docs/${project}/${crypto.randomUUID()}/${safe(r.file.name)}`);
           const up = await sb.storage.from('attachments').upload(path, r.file, { contentType: r.file.type || 'application/octet-stream' });
           if (up.error) throw new Error(`${r.file.name}: ${up.error.message}`);
         }

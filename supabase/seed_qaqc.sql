@@ -34,7 +34,7 @@ begin
   if adm is not null then insert into team_members(team_code, user_id, role) values ('QC-MERKEZ', adm, 'lead'), ('QC-10001', adm, 'lead') on conflict (team_code, user_id) do update set role = 'lead'; end if;  -- Kalite müdürü (aşım onayı)
   insert into qc_project_settings(project_id, handover_unit, cert_track) values (pj, 'FLOOR', 'BUILDING') on conflict (project_id) do nothing;
   -- Müşavir ve işveren firmaları (DCC firma kaydı). Kullanıcılarını Admin › DCC firmaları'ndan bu firmalara ekleyin: müşavir kendi kullanıcısıyla imzalar (Q-17).
-  insert into dc_orgs(code, name, kind) values ('MSV', 'Örnek Müşavirlik', 'consultant'), ('ISV', 'Örnek İşveren', 'client') on conflict (code) do nothing;
+  insert into dc_orgs(code, name, kind) values ('MSV', 'Örnek Müşavirlik', 'consultant'), ('ISV', 'Örnek İşveren', 'client') on conflict (org_id, code) do nothing;
   insert into dc_project_orgs(project_id, org_id, role) select pj, id, case kind when 'consultant' then 'Müşavir' else 'İşveren' end from dc_orgs where code in ('MSV', 'ISV') on conflict do nothing;
 
   -- firmalar

@@ -1,4 +1,5 @@
 'use client';
+import { orgPath } from '@/lib/storage-path';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Camera, Video, Mic, Square, Paperclip, Send, MapPin } from 'lucide-react';
@@ -10,7 +11,7 @@ import { CMD_HINTS } from '@/lib/ncr';
 export async function uploadNcrFile(ncrId: string, file: Blob, name: string, extra: Record<string, string> = {}) {
   const sb = createClient();
   const safe = name.replace(/[^\w.\-]+/g, '_');
-  const path = `ncr/${ncrId}/${Date.now()}-${safe}`;
+  const path = await orgPath(sb, `ncr/${ncrId}/${Date.now()}-${safe}`);
   const up = await sb.storage.from('attachments').upload(path, file, { contentType: file.type || 'application/octet-stream' });
   if (up.error) throw new Error(up.error.message);
   const f = new FormData();

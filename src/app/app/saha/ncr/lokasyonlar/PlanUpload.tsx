@@ -1,4 +1,5 @@
 'use client';
+import { orgPath } from '@/lib/storage-path';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -13,8 +14,9 @@ export default function PlanUpload({ projectId, locations }: { projectId: string
     const file = fd.get('file') as File | null;
     if (!file || !file.size) { setMsg('Plan görseli seçin.'); return; }
     setMsg('Yükleniyor…');
-    const path = `plans/${projectId}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
-    const up = await createClient().storage.from('attachments').upload(path, file, { contentType: file.type || 'image/png' });
+    const sb = createClient();
+    const path = await orgPath(sb, `plans/${projectId}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`);
+    const up = await sb.storage.from('attachments').upload(path, file, { contentType: file.type || 'image/png' });
     if (up.error) { setMsg(`Yüklenemedi: ${up.error.message}`); return; }
     const f = new FormData();
     f.set('project_id', projectId); f.set('storage_path', path); f.set('file_name', file.name);

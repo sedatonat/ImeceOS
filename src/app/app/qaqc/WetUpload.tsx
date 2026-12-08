@@ -1,4 +1,5 @@
 'use client';
+import { orgPath } from '@/lib/storage-path';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -14,8 +15,9 @@ export default function WetUpload({ kind, id, label }: { kind: 'INSP' | 'CERT'; 
     if (!file || !file.size) { setMsg({ ok: false, t: 'Taranmış formu seçin (PDF ya da fotoğraf).' }); return; }
     if (file.size > 25 * 1024 * 1024) { setMsg({ ok: false, t: 'Dosya 25 MB’tan büyük olamaz.' }); return; }
     setMsg({ ok: true, t: 'Yükleniyor…' });
-    const path = `qaqc/wet/${id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
-    const up = await createClient().storage.from('attachments').upload(path, file, { contentType: file.type || 'application/pdf' });
+    const sb = createClient();
+    const path = await orgPath(sb, `qaqc/wet/${id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`);
+    const up = await sb.storage.from('attachments').upload(path, file, { contentType: file.type || 'application/pdf' });
     if (up.error) { setMsg({ ok: false, t: `Yüklenemedi: ${up.error.message}` }); return; }
     const f = new FormData();
     f.set('kind', kind); f.set('id', id); f.set('storage_path', path); f.set('file_name', file.name); f.set('size', String(file.size));

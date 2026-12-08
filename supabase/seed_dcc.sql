@@ -19,11 +19,11 @@ begin
   -- ── Firmalar ──
   home := dc_ensure_home();
   update dc_orgs set code = 'ANA', name = 'Ana Yüklenici İnşaat A.Ş. (demo)' where id = home;
-  insert into dc_orgs (code, name, kind, email_domain) values ('ISV', 'Örnek Yatırım A.Ş. (işveren)', 'client', 'ornekyatirim.com') on conflict (code) do update set name = excluded.name returning id into isv;
-  insert into dc_orgs (code, name, kind, email_domain) values ('MSV', 'Örnek Proje Müşavirlik', 'consultant', 'ornekmusavir.com') on conflict (code) do update set name = excluded.name returning id into msv;
-  insert into dc_orgs (code, name, kind, vendor_id) values ('MEK', 'Örnek Mekanik Taahhüt', 'subcontractor', (select id from vendors where name = 'Örnek Mekanik Taahhüt' limit 1)) on conflict (code) do update set vendor_id = excluded.vendor_id returning id into mek;
-  insert into dc_orgs (code, name, kind, vendor_id) values ('ELK', 'Örnek Elektrik Taahhüt', 'subcontractor', (select id from vendors where name = 'Örnek Elektrik Taahhüt' limit 1)) on conflict (code) do update set vendor_id = excluded.vendor_id returning id into elk;
-  insert into dc_orgs (code, name, kind, vendor_id) values ('DMR', 'Örnek Demir Çelik Ltd.', 'vendor', (select id from vendors where name = 'Örnek Demir Çelik Ltd.' limit 1)) on conflict (code) do update set vendor_id = excluded.vendor_id returning id into dmr;
+  insert into dc_orgs (code, name, kind, email_domain) values ('ISV', 'Örnek Yatırım A.Ş. (işveren)', 'client', 'ornekyatirim.com') on conflict (org_id, code) do update set name = excluded.name returning id into isv;
+  insert into dc_orgs (code, name, kind, email_domain) values ('MSV', 'Örnek Proje Müşavirlik', 'consultant', 'ornekmusavir.com') on conflict (org_id, code) do update set name = excluded.name returning id into msv;
+  insert into dc_orgs (code, name, kind, vendor_id) values ('MEK', 'Örnek Mekanik Taahhüt', 'subcontractor', (select id from vendors where name = 'Örnek Mekanik Taahhüt' limit 1)) on conflict (org_id, code) do update set vendor_id = excluded.vendor_id returning id into mek;
+  insert into dc_orgs (code, name, kind, vendor_id) values ('ELK', 'Örnek Elektrik Taahhüt', 'subcontractor', (select id from vendors where name = 'Örnek Elektrik Taahhüt' limit 1)) on conflict (org_id, code) do update set vendor_id = excluded.vendor_id returning id into elk;
+  insert into dc_orgs (code, name, kind, vendor_id) values ('DMR', 'Örnek Demir Çelik Ltd.', 'vendor', (select id from vendors where name = 'Örnek Demir Çelik Ltd.' limit 1)) on conflict (org_id, code) do update set vendor_id = excluded.vendor_id returning id into dmr;
   insert into dc_project_orgs (project_id, org_id, role) values (pj, home, 'Ana yüklenici'), (pj, isv, 'İşveren'), (pj, msv, 'Müşavir'), (pj, mek, 'Mekanik taşeron'), (pj, elk, 'Elektrik taşeron'), (pj, dmr, 'Donatı tedarikçisi') on conflict do nothing;
   -- Demo kullanıcıları: ilk kullanıcı ana firmada kalır; diğerleri sırayla işveren / müşavir / mekanik taşeron olur (farklı firma gözüyle denemek için).
   for u in select id from profiles where status = 'active' and id <> adm and id not in (select user_id from dc_org_members) order by created_at limit 3 loop
