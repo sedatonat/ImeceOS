@@ -14,8 +14,9 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
     supabase.from('warehouses').select('id, code, name').eq('is_active', true).order('code'),
     supabase.from('projects').select('id, job_no, name').order('job_no'),
     supabase.from('vendors').select('id, name').order('name'),
-    supabase.from('shipments').select('id, scn, description').order('created_at', { ascending: false }).limit(100),
+    supabase.from('shipments').select('id, scn, description, project_id, vendor_id').order('created_at', { ascending: false }).limit(100),
   ]);
+  const from = (sh ?? []).find((s) => s.id === searchParams.sevkiyat);
   const W = (n: string, l: string) => <Field label={l} required><select name={n} required className="input">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></Field>;
   const I = (n: string, l: string, p = '') => <Field label={l}><input name={n} placeholder={p} className="input" /></Field>;
   const who = { receipt: 'Teslim alan', withdrawal: 'Veren', debit: 'Zimmetleyen', return: 'İade eden', transfer: 'Transfer eden', vendor_return: 'İade eden' }[t]!;
@@ -34,7 +35,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
         <FormSection n={1} title="Nereden, nereye?" hint={t === 'transfer' ? 'Transfer çıkış ambarından düşer, hedef ambarda onayla girer.' : 'Belge seçilen ambarın stoğunu etkiler.'}>
           {W('warehouse_id', t === 'transfer' ? 'Çıkış ambarı' : 'Ambar')}
           {t === 'transfer' && W('to_warehouse_id', 'Hedef ambar')}
-          <Field label="Proje"><select name="project_id" className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+          <Field label="Proje"><select name="project_id" defaultValue={from?.project_id ?? undefined} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
         </FormSection>
         <FormSection n={2} title="Ne zaman, kim?" hint="Geçmiş tarihli belgede gerekçe zorunludur (denetim izi).">
           <Field label="Belge tarihi"><DateField name="doc_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
@@ -46,7 +47,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
         </FormSection>
         {['receipt', 'vendor_return'].includes(t) && (
           <FormSection n={3} title="Tedarikçi ve evrak" hint={t === 'receipt' ? 'Sevkiyat seçilirse satırlar sevkiyat paketlerinden önerilir.' : 'İade irsaliyesi bilgileri.'}>
-            <Field label="Tedarikçi" wide><select name="vendor_id" className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+            <Field label="Tedarikçi" wide><select name="vendor_id" defaultValue={from?.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
             {t === 'receipt' && <Field label="Sevkiyat (SCN)" wide><select name="shipment_id" defaultValue={searchParams.sevkiyat} className="input"><option value="">—</option>{(sh ?? []).map((s) => <option key={s.id} value={s.id}>{s.scn} · {s.description}</option>)}</select></Field>}
             {I('invoice_no', 'Fatura no')}{I('delivery_note_no', 'İrsaliye no')}{I('truck_no', 'Araç plakası')}
           </FormSection>)}

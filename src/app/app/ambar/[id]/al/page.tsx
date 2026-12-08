@@ -1,3 +1,4 @@
+import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -18,7 +19,13 @@ export default async function Receive({ params, searchParams }: { params: { id: 
   else if (fromShip && (d as any).shipments?.po_id) q = q.eq('po_id', (d as any).shipments.po_id);
   if (!sel.length && typeof searchParams.ara === 'string' && searchParams.ara) q = q.ilike('description', `%${searchParams.ara}%`);
   const [{ data: items }, { data: locs }] = await Promise.all([q, supabase.from('locations').select('id, code').eq('warehouse_id', d.warehouse_id).order('code')]);
-  const open = (items ?? []).filter((i: any) => !i.po_id || Number(i.qty) > Number(i.received));
+  // Offer what was packed on this shipment, not every line of the order.
+  const packed = new Map<string, number>();
+  if (fromShip) {
+    const { data: pk } = await supabase.from('packs').select('pack_items(po_line_id, qty)').eq('shipment_id', d.shipment_id);
+    for (const x of (pk ?? []).flatMap((p: any) => p.pack_items ?? [])) if (x.po_line_id) packed.set(x.po_line_id, (packed.get(x.po_line_id) ?? 0) + Number(x.qty));
+  }
+  const open = (items ?? []).filter((i: any) => (!i.po_id || Number(i.qty) > Number(i.received)) && (!packed.size || packed.has(i.po_line_id)));
   if (sel.length) return (
     <div>
       <PageHead back={{ href: `/app/ambar/${d.id}`, label: d.number }} title={`Giriş kalemleri · ${d.number}`} kicker={`${open.length} kalem · her biri için alınan miktar ve yer`}><Link href={`/app/ambar/${d.id}/al`} className="btn-ghost">← Seçime dön</Link></PageHead>
@@ -28,7 +35,7 @@ export default async function Receive({ params, searchParams }: { params: { id: 
           <section key={i.id} className="card grid items-end gap-2 p-3 text-sm sm:grid-cols-7">
             <input type="hidden" name="item" value={i.id} />
             <div className="sm:col-span-2"><p className="rounded bg-surface-2 p-2 text-[12px]"><b>Env. {i.inv_no}</b> · {i.description}<br />sipariş {fmtNum(i.qty, 3)} · alınan {fmtNum(i.received, 3)} {i.unit}</p></div>
-            <label className="text-[11px] text-muted">Alınan miktar *<input name={'q_' + i.id} defaultValue={i.po_id ? Number(i.qty) - Number(i.received) : ''} className="input" /></label>
+            <label className="text-[11px] text-muted">Alınan miktar *<input name={'q_' + i.id} defaultValue={i.po_id ? numberInput(Math.round(Math.min(Number(i.qty) - Number(i.received), packed.get(i.po_line_id) ?? Infinity) * 1000) / 1000) : ''} className="input" /></label>
             <label className="text-[11px] text-muted">Lokasyon<select name={'l_' + i.id} className="input"><option value="">—</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select></label>
             <label className="text-[11px] text-muted">Seri no<input name={'s_' + i.id} className="input" /></label>
             <label className="text-[11px] text-muted">Bölüm<input name={'b_' + i.id} className="input" /></label>

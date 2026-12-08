@@ -16,7 +16,7 @@ async function as(uid, sql, params) {
   try { return await db.query(sql, params); } finally { await db.exec('reset role'); await db.query(`select set_config('test.uid', '', false)`); }
 }
 const rows = async (uid, sql, p) => (await as(uid, sql, p)).rows;
-const blocked = (uid, sql, p) => assert.rejects(as(uid, sql, p), /row-level security|another organisation|not allowed|permission denied/);
+const blocked = (uid, sql, p) => assert.rejects(as(uid, sql, p), /row-level security|another organisation|not allowed|permission denied|Yetkiniz yok/);
 
 const adminA = await user('admin_a', 'admin');
 const orgA = (await one('select org_id from org_members where user_id = $1', [adminA])).org_id;

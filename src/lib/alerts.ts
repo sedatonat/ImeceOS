@@ -76,5 +76,25 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
     { key: 'kapi-bekleme', group: 'Ambar', level: 'a', title: 'Kapıda ücretsiz süreyi aşan araç', owner: 'Ambar · kapı', why: 'Bekleme faturası riski; aracı içeri alın ya da sebebini yazın.', rows: [...(gateT ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.plate ?? '', href: `/app/saha/arac?id=${x.id}`, when: x.gate_arrived_at?.slice(0, 16) })), ...(gateR ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.truck_no ?? '', href: `/app/ambar/${x.id}`, when: x.gate_arrived_at?.slice(0, 16) }))] },
     { key: 'aksiyon', group: 'İş takibi', level: 'a', title: 'Termini geçmiş toplantı aksiyonu', owner: 'Aksiyon sahibi', why: 'Tutanak maddesi kapanmadı.', rows: tm.filter((c) => c.type_code === 'ACT' && c.due_date && c.due_date < today).map(ti) },
   );
+  // Lojistik: takip günü, geç gelecek sevkiyat, süresi dolan geçici ithalat, ücretsiz süreyi aşan konteyner
+  const [{ data: follow }, { data: ships }, { data: temp }, { data: boxes }] = await Promise.all([
+    s.from('expediting_log').select('po_id, body, next_action_date, created_at, po(number)').order('created_at', { ascending: false }).limit(2000),
+    s.from('shipments').select('id, scn, status, po_id, consignments(eta)').neq('status', 'at_site').limit(2000),
+    s.from('customs').select('id, declaration_no, expiration_date, consignments(number, voyage_id)').not('expiration_date', 'is', null).is('at_out', null).lte('expiration_date', in30),
+    s.from('containers').select('id, container_no, voyage_id, ata_port, allowance_days, at_site, export_date').not('ata_port', 'is', null).not('allowance_days', 'is', null).is('export_date', null),
+  ]);
+  // Only the newest note of an order says when to follow up next.
+  const latest = new Map<string, any>();
+  for (const x of (follow ?? []) as any[]) if (!latest.has(x.po_id)) latest.set(x.po_id, x);
+  const ros = new Map<string, string>();
+  for (const x of (pol ?? []) as any[]) if (x.ros_date && Number(x.received_qty) < Number(x.qty) && (!ros.has(x.po_id) || x.ros_date < ros.get(x.po_id)!)) ros.set(x.po_id, x.ros_date);
+  const late = ((ships ?? []) as any[]).filter((x) => x.consignments?.eta && ros.has(x.po_id) && x.consignments.eta.slice(0, 10) > ros.get(x.po_id)!);
+  const over = ((boxes ?? []) as any[]).filter((c) => !c.at_site && Date.now() > Date.parse(c.ata_port) + c.allowance_days * 864e5);
+  A.push(
+    { key: 'takip-gunu', group: 'Lojistik', level: 'a', title: 'Takip günü gelen sipariş', owner: 'Takip (expediting)', why: 'Son takip notunda yazılan tarih geldi.', rows: Array.from(latest.values()).filter((x) => x.next_action_date && x.next_action_date <= today).map((x) => ({ label: x.po?.number ?? 'Sipariş', sub: x.body, href: `/app/siparisler/${x.po_id}?sekme=takip`, when: x.next_action_date })) },
+    { key: 'eta-ros', group: 'Lojistik', level: 'r', title: 'Tahmini varış ihtiyaç tarihinden sonra', owner: 'Lojistik · takip', why: 'Sevkiyat yetişmeyecek görünüyor.', rows: late.map((x) => ({ label: x.scn, sub: `varış ${x.consignments.eta.slice(0, 10)} · ihtiyaç ${ros.get(x.po_id)}`, href: `/app/sevkiyat/${x.id}`, when: ros.get(x.po_id) })) },
+    { key: 'gecici-ithalat', group: 'Lojistik', level: 'r', title: 'Süresi 30 gün içinde dolan gümrük kaydı', owner: 'Gümrük', why: 'Süre dolmadan çıkış ya da uzatma gerekir.', rows: ((temp ?? []) as any[]).map((c) => ({ label: c.declaration_no ?? c.consignments?.number ?? 'Beyanname', href: c.consignments?.voyage_id ? `/app/sevkiyat/seferler/${c.consignments.voyage_id}` : '/app/sevkiyat', when: c.expiration_date })) },
+    { key: 'demuraj', group: 'Lojistik', level: 'a', title: 'Ücretsiz süreyi aşan konteyner', owner: 'Lojistik', why: 'Demuraj işliyor.', rows: over.map((c) => ({ label: c.container_no, href: c.voyage_id ? `/app/sevkiyat/seferler/${c.voyage_id}` : '/app/sevkiyat', when: c.ata_port?.slice(0, 10) })) },
+  );
   return A;
 }

@@ -68,6 +68,11 @@ export async function createStockDoc(f: FormData) {
   const number = `${meta.prefix}-${String((count ?? 0) + 1).padStart(5, '0')}`;
   const rec: any = { doc_type: type, number, doc_date, warehouse_id: wh, to_warehouse_id: str(f, 'to_warehouse_id'), project_id: str(f, 'project_id'), vendor_id: str(f, 'vendor_id'), shipment_id: str(f, 'shipment_id'), invoice_no: str(f, 'invoice_no'), truck_no: str(f, 'truck_no'), delivery_note_no: str(f, 'delivery_note_no'), work_order: str(f, 'work_order'), equipment_code: str(f, 'equipment_code'), requested_by: str(f, 'requested_by'), notes: str(f, 'notes'), date_reason: str(f, 'date_reason') };
   rec[meta.who] = str(f, 'person');
+  // A receipt opened from a shipment takes its project and vendor from the shipment.
+  if (rec.shipment_id) {
+    const { data: sh } = await supabase.from('shipments').select('project_id, vendor_id').eq('id', rec.shipment_id).maybeSingle();
+    if (sh) { rec.project_id = sh.project_id ?? rec.project_id; rec.vendor_id = rec.vendor_id ?? sh.vendor_id; }
+  }
   const { data, error } = await supabase.from('stock_docs').insert(rec).select('id').single();
   if (error) fail(error.message);
   await audit(supabase, user, 'stock_doc', number);
