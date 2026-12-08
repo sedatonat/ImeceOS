@@ -222,6 +222,18 @@ export const APPS: App[] = [
       { title: 'Ayarlar', fold: true, items: [{ href: '/app/dcc/settings', key: 'A', label: 'DCC ayarları (Setup)', icon: 'Settings' }] },
       COMMON,
     ] },
+  { key: 'hr', name: 'İnsan Kaynakları', short: 'İK', icon: 'Users', tone: '#c3a6ff', home: '/app/ik',
+    desc: 'Personel kartları ve izin talepleri.',
+    groups: () => [
+      { title: 'Personel', items: [{ href: '/app/ik', key: 'B', label: 'Personel ve izin', icon: 'Users' }] },
+      COMMON,
+    ] },
+  { key: 'it', name: 'Bilgi İşlem', short: 'BT', icon: 'Database', tone: '#8bd5ca', home: '/app/bt',
+    desc: 'Destek talepleri ve bilgi işlem varlıkları.',
+    groups: () => [
+      { title: 'Bilgi işlem', items: [{ href: '/app/bt', key: 'B', label: 'Destek ve varlıklar', icon: 'Database' }] },
+      COMMON,
+    ] },
   { key: 'rapor', name: 'Raporlar & KPI', short: 'RP', icon: 'BarChart3', tone: '#ff9e64', home: '/app/ozet',
     desc: 'Yönetim özeti, KPI merkezi, raporlar, uyarılar, yol haritası.',
     groups: () => [
