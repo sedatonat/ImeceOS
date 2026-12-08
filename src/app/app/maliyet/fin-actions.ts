@@ -40,7 +40,7 @@ export async function saveCompanyCurrency(f: FormData) {
   const cur = (str(f, 'reporting_currency') ?? '').toUpperCase();
   if (!/^[A-Z]{3}$/.test(cur)) fail('Para birimi 3 harfli ISO kodu olmalı (EUR, USD…).');
   const fx_mode = str(f, 'fx_mode') === 'period' ? 'period' : 'current';
-  const { error } = await supabase.from('fin_company_settings').upsert({ id: true, reporting_currency: cur, fx_mode, updated_at: now() });
+  const { error } = await supabase.from('fin_company_settings').upsert({ id: true, reporting_currency: cur, fx_mode, updated_at: now() }, { onConflict: 'org_id,id' });
   if (error) fail(error.message);
   R('/app/maliyet/ayarlar');
 }

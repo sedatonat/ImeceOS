@@ -338,7 +338,7 @@ export async function saveSettings(fd: FormData) {
     { key: 'expiry_warn_days', value: N(fd, 'expiry_warn_days') ?? 30 },
     { key: 'idle_rule', value: { days: N(fd, 'idle_days') ?? 7, avg_hours: N(fd, 'idle_avg') ?? 2 } },
   ];
-  const { error } = await supabase.from('eq_settings').upsert(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })));
+  const { error } = await supabase.from('eq_settings').upsert(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })), { onConflict: 'org_id,key' });
   if (error) back('/app/equipment/settings', { err: why(error.message) });
   revalidatePath('/app/equipment');
   back('/app/equipment/settings', { ok: 'Ayarlar kaydedildi' });

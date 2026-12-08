@@ -143,7 +143,7 @@ begin
     (pj, m, 'UNCERT_VALUE', '03.02', 1800000, 'Ay sonu yapılmış, hakedişe girmemiş karkas imalatı');
 
   -- C-16 / C-17: fiyat farkı + stopaj (opsiyon açık), firma raporlama para birimi
-  insert into fin_company_settings(id, reporting_currency, fx_mode) values (true, 'EUR', 'current') on conflict (id) do update set reporting_currency = excluded.reporting_currency, fx_mode = excluded.fx_mode;
+  insert into fin_company_settings(id, reporting_currency, fx_mode) values (true, 'EUR', 'current') on conflict (org_id, id) do update set reporting_currency = excluded.reporting_currency, fx_mode = excluded.fx_mode;
   update fin_prime_contracts set escalation_enabled = true, escalation_b = 0.90, withholding_enabled = true, withholding_pct = 3, vat_wh_enabled = true, vat_wh_num = 4, vat_wh_den = 10,
     escalation_weights = '[{"code":"UFE","name":"Yİ-ÜFE genel","weight":0.40,"base":3421.50},{"code":"IS","name":"İşçilik endeksi","weight":0.30,"base":100},{"code":"DEM","name":"İnşaat demiri","weight":0.20,"base":2985.10},{"code":"CIM","name":"Çimento","weight":0.10,"base":2710.30}]'::jsonb
     where id = k;

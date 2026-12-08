@@ -537,7 +537,7 @@ export async function saveSettings(fd: FormData) {
     { key: 'reinspect_limit', value: N(fd, 'reinspect_limit') ?? 3 },
     { key: 'default_parties', value: Object.fromEntries(['WIR', 'MIR', 'TEST', 'SURV'].map((k) => [k, ['QC', ...['CONSULTANT', 'CLIENT', 'THIRD'].filter((p) => B(fd, `p_${k}_${p}`))]])) },
   ].map((r) => ({ ...r, updated_at: new Date().toISOString() }));
-  const { error } = await c.supabase.from('qc_settings').upsert(rows);
+  const { error } = await c.supabase.from('qc_settings').upsert(rows, { onConflict: 'org_id,key' });
   if (error) back(`${QC}/settings`, { err: why(error.message) });
   done(`${QC}/settings`);
   back(`${QC}/settings`, { ok: 'Ayarlar kaydedildi.' });

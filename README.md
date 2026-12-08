@@ -25,6 +25,6 @@ insert into public.admin_emails(email) values ('you@example.com');
 
 ## Not yet built · Henüz yok
 
-Payroll and social security, e-invoice, offline entry, hiding single fields (such as unit price), per-organisation settings.
-Bordro ve SGK, e-fatura, çevrimdışı giriş, tek alan gizleme (örneğin birim fiyat), kuruluşa özel ayarlar.
+Payroll and social security, e-invoice, offline entry, hiding single fields (such as unit price).
+Bordro ve SGK, e-fatura, çevrimdışı giriş, tek alan gizleme (örneğin birim fiyat).
 
