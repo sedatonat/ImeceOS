@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -78,8 +79,8 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <div className="sm:col-span-2"><label className="label">Başlık</label><input name="title" defaultValue={r.title} className="input" /></div>
             <div><label className="label">Tür</label><select name="rfq_type" defaultValue={r.rfq_type} className="input">{RFQ_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
             <div><label className="label">Kategori</label><select name="category_code" defaultValue={r.category_code ?? ''} className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></div>
-            <div><label className="label">Teklif son günü {!open && '(kilitli)'}</label><input type="date" name="due_date" defaultValue={r.due_date ?? ''} disabled={!open} className="input" /></div>
-            <div><label className="label">Soru-cevap son günü {!open && '(kilitli)'}</label><input type="date" name="qa_deadline" defaultValue={r.qa_deadline ?? ''} disabled={!open} className="input" /></div>
+            <div><label className="label">Teklif son günü {!open && '(kilitli)'}</label><DateField name="due_date" defaultValue={r.due_date ?? ''} disabled={!open} className="input" /></div>
+            <div><label className="label">Soru-cevap son günü {!open && '(kilitli)'}</label><DateField name="qa_deadline" defaultValue={r.qa_deadline ?? ''} disabled={!open} className="input" /></div>
             <div><label className="label">Alıcı</label><select name="buyer" defaultValue={r.buyer ?? ''} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></div>
             <div><label className="label">Bütçe (TRY)</label><input name="budget" defaultValue={r.budget ?? ''} className="input" /></div>
             <div className="sm:col-span-2"><label className="label">Değerlendirme kriterleri</label><textarea name="eval_criteria" defaultValue={r.eval_criteria ?? ''} rows={2} placeholder="ör. fiyat %70, teslim %20, teknik %10" className="input" /></div>
@@ -162,7 +163,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
                 <label className="text-[11px] text-muted">Teslim (gün)<input name="lead_days" defaultValue={b.lead_days ?? ''} className="input !w-20 !py-1" /></label>
                 <label className="text-[11px] text-muted">Ödeme koşulu<input name="payment_terms" defaultValue={b.payment_terms ?? ''} className="input !w-36 !py-1" /></label>
                 <label className="text-[11px] text-muted">Teslim şekli<input name="delivery_terms" defaultValue={b.delivery_terms ?? ''} className="input !w-28 !py-1" /></label>
-                <label className="text-[11px] text-muted">Geçerlilik<input type="date" name="validity_date" defaultValue={b.validity_date ?? ''} className="input !w-36 !py-1" /></label>
+                <label className="text-[11px] text-muted">Geçerlilik<DateField name="validity_date" defaultValue={b.validity_date ?? ''} className="input !w-36 !py-1" /></label>
               </div>
               <table className="tbl mt-2"><thead><tr><th>#</th><th>Tanım</th><th className="text-end">Miktar</th><th>Birim fiyat</th><th>Bedelsiz</th><th>Uygunsuz</th><th>Not</th></tr></thead>
                 <tbody>{(lines ?? []).map((l) => { const q = latest(l.id, b.vendor_id); return (

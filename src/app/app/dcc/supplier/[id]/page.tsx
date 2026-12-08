@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FileText, History } from 'lucide-react';
@@ -70,7 +71,7 @@ export default async function PackageView({ params, searchParams: sp }: { params
           {owner && (
             <div className="mb-2 flex flex-wrap items-end gap-2">
               <SelectAll name="sel" />
-              <label htmlFor="r-d" className="sr-only">İstenen tarih</label><input id="r-d" type="date" name="required_date" className="input h-8 w-40 py-1" title="Seçililer için istenen sunum tarihi (boş = paket süresi)" />
+              <label htmlFor="r-d" className="sr-only">İstenen tarih</label><DateField id="r-d" name="required_date" className="input h-8 w-40 py-1" title="Seçililer için istenen sunum tarihi (boş = paket süresi)" />
               <button formAction={requestItems} className="h-8 rounded-md bg-gold px-3 text-[13px] font-medium text-on-gold">Tedarikçiden iste</button>
               <button formAction={setItemDate} className="h-8 rounded-md border border-border px-3 text-[13px]">Tarihi değiştir</button>
               <button formAction={markSubmitted} className="h-8 rounded-md border border-border px-3 text-[13px]">Sunuldu işaretle</button>
@@ -133,7 +134,7 @@ export default async function PackageView({ params, searchParams: sp }: { params
               <select aria-label="Disiplin" name="discipline" className="input h-9 py-1"><option value="">Disiplin</option>{cfg.list('discipline').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>
               <select aria-label="Tür" name="doc_type" className="input h-9 py-1"><option value="">Tür</option>{cfg.list('doc_type').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>
               <select aria-label="Amaç" name="required_for" className="input h-9 py-1"><option value="IFA">Onay için</option><option value="IFI">Bilgi için</option></select>
-              <input aria-label="İstenen tarih" type="date" name="required_date" className="input h-9 py-1" />
+              <DateField aria-label="İstenen tarih" name="required_date" className="input h-9 py-1" />
               <button className="btn-gold h-9 py-1">Ekle</button>
             </form>
             <div className="card space-y-2 p-4 text-[13px]">

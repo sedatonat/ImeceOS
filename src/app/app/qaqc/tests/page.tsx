@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
@@ -71,8 +72,8 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
             <F l="Test türü"><select name="test_type" className="input"><option value="CUBESET">Küp seti · 7 + 28 gün</option>{Object.entries(TEST_TYPE).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}</select></F>
             <div className="grid grid-cols-2 gap-2">
               <F l="Numune / döküm no"><input name="sample_ref" className="input" placeholder="DÖK-104" /></F>
-              <F l="Numune tarihi"><input type="date" name="sampled_on" defaultValue={t} className="input" /></F>
-              <F l="Sonuç tarihi (küp hariç)"><input type="date" name="due_on" className="input" /></F>
+              <F l="Numune tarihi"><DateField name="sampled_on" defaultValue={t} className="input" /></F>
+              <F l="Sonuç tarihi (küp hariç)"><DateField name="due_on" className="input" /></F>
               <F l="WPS"><input name="wps_code" className="input" /></F>
               <F l="Şart alt sınır"><input name="spec_min" inputMode="decimal" className="input" placeholder="küp: 37" /></F>
               <F l="Şart üst sınır"><input name="spec_max" inputMode="decimal" className="input" /></F>
@@ -92,7 +93,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
             <form action={recordTest.bind(null, cur.id)} className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <F l={`Sonuç değeri ${cur.unit ? `(${cur.unit})` : ''}`}><input name="result_value" defaultValue={cur.result_value ?? ''} inputMode="decimal" className="input text-[18px]" /></F>
-                <F l="Test tarihi"><input type="date" name="tested_on" defaultValue={cur.tested_on ?? t} className="input" /></F>
+                <F l="Test tarihi"><DateField name="tested_on" defaultValue={cur.tested_on ?? t} className="input" /></F>
                 <F l="Ölçüm cihazı"><select name="instrument_id" defaultValue={cur.instrument_id ?? ''} className="input"><option value="">—</option>{ok.map((i: any) => <option key={i.id} value={i.id}>{i.code} · {i.name} ({CAL_STATE[i.cal_state].l}, {i.cal_due})</option>)}</select></F>
                 <F l="Rapor no"><input name="report_no" defaultValue={cur.report_no ?? ''} className="input" /></F>
               </div>

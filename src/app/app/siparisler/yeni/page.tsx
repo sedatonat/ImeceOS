@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Field, FormBar, FormSection } from '@/components/ui';
 import { requireActive } from '@/lib/session';
@@ -56,7 +57,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
           <Field label="Teminat kesintisi %"><input name="retention_pct" defaultValue="0" inputMode="decimal" className="input" /></Field>
           <span className="hidden sm:block" />
           <Field label="Teslim yeri"><input name="delivery_place" className="input" /></Field>
-          <Field label="Teslim tarihi"><input type="date" name="delivery_date" className="input" /></Field>
+          <Field label="Teslim tarihi"><DateField name="delivery_date" className="input" /></Field>
           <Field label="Açıklama / özel şartlar" wide><textarea name="remarks" rows={2} className="input" /></Field>
         </FormSection>
 

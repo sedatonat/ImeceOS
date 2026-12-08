@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -80,7 +81,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
             <input name="qty" required placeholder="Miktar" className="input" />
             <select name="location_id" className="input"><option value="">Lokasyon</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select>
             <div className="grid grid-cols-2 gap-2"><input name="serial_no" placeholder="Seri no" className="input" /><input name="section" placeholder="Bölüm" className="input" /></div>
-            <input type="date" name="expiry_date" className="input" title="Son kullanma" />
+            <DateField name="expiry_date" className="input" title="Son kullanma" />
             <button className="btn-gold">+ Ekle</button>
           </form>
           {(stock && !stock.length) && <p className="mt-2 text-[12px] text-warn">Bu ambarda stok yok.</p>}

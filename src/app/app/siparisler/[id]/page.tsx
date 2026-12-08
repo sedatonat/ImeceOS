@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -133,7 +134,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
             <p className="kicker">Açıklamalar</p>
             <input name="title" defaultValue={po.title} disabled={!editable} className="input" />
             <textarea name="remarks" defaultValue={po.remarks ?? ''} rows={3} placeholder="Açıklama / özel şartlar" disabled={!editable} className="input" />
-            <div className="grid grid-cols-2 gap-2"><input name="delivery_place" defaultValue={po.delivery_place ?? ''} placeholder="Teslim yeri" disabled={!editable} className="input" /><input type="date" name="delivery_date" defaultValue={po.delivery_date ?? ''} disabled={!editable} className="input" /></div>
+            <div className="grid grid-cols-2 gap-2"><input name="delivery_place" defaultValue={po.delivery_place ?? ''} placeholder="Teslim yeri" disabled={!editable} className="input" /><DateField name="delivery_date" defaultValue={po.delivery_date ?? ''} disabled={!editable} className="input" /></div>
             <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">Avans %<input name="advance_pct" defaultValue={po.advance_pct} disabled={!editable} className="input" /></label><label className="text-[11px] text-muted">Teminat kesintisi %<input name="retention_pct" defaultValue={po.retention_pct} disabled={!editable} className="input" /></label></div>
           </div>
           <div className="space-y-2">
@@ -182,7 +183,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
             <form action={addPayment} className="mt-2 grid gap-2"><input type="hidden" name="po_id" value={po.id} />
               <input name="description" required placeholder="ör. Avans %30" className="input" />
               <div className="grid grid-cols-2 gap-2"><select name="pay_type" className="input"><option>Havale</option><option>Akreditif</option><option>Vesaik mukabili</option><option>Çek</option><option>Hakediş</option></select><input name="amount" required placeholder={`Kalan ${fmtNum(gross - planned)}`} className="input" /></div>
-              <input type="date" name="due_date" className="input" /><button className="btn-ghost">+ Ödeme</button></form>
+              <DateField name="due_date" className="input" /><button className="btn-ghost">+ Ödeme</button></form>
           )}
         </section>
         </>}

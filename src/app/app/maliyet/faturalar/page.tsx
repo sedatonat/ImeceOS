@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { MatchBadge, StatusPill } from '@/components/ui';
@@ -23,8 +24,8 @@ export default async function Faturalar({ searchParams }: { searchParams: { s?: 
           <p className="font-semibold">Fatura kaydı</p>
           <select name="po_id" required className="input"><option value="">Onaylı sipariş seçin…</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.vendor_name}</option>)}</select>
           <input name="invoice_no" required placeholder="Fatura no *" className="input" />
-          <label className="block text-[12px] text-muted">Fatura tarihi<input type="date" name="invoice_date" required defaultValue={today} className="input mt-1" /></label>
-          <label className="block text-[12px] text-muted">Vade<input type="date" name="due_date" className="input mt-1" /></label>
+          <label className="block text-[12px] text-muted">Fatura tarihi<DateField name="invoice_date" required defaultValue={today} className="input mt-1" /></label>
+          <label className="block text-[12px] text-muted">Vade<DateField name="due_date" className="input mt-1" /></label>
           <input name="notes" placeholder="Not" className="input" />
           <button className="btn-gold w-full">Kaydet ve eşleştir</button>
           <p className="text-[12px] text-muted">Kalemler, ambara girmiş ama henüz faturalanmamış miktarla sipariş fiyatından önerilir. Miktar teslim alınanı aşarsa veya fiyat %1’den fazla saparsa fatura “İstisna” olur.</p>

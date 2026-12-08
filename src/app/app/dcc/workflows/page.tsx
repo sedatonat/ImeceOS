@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { Search, Eye } from 'lucide-react';
 import { dccPage, curProject, pickerOptions } from '@/lib/dcc-server';
@@ -79,7 +80,7 @@ export default async function WorkflowSearch({ searchParams: sp }: { searchParam
             <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr]"><span className="text-[13px] text-muted">Atanan</span><Picker name="who" options={opts.filter((o: any) => o.v.startsWith('u:'))} initial={sp.who ? [sp.who] : []} single placeholder="Kişi ara" /></div>
             <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr]"><label htmlFor="f-df" className="text-[13px] text-muted">Tarih aralığı</label>
               <div className="flex gap-1"><select id="f-df" name="df" defaultValue={sp.df ?? 'due'} className="input h-9 w-28 py-1"><option value="due">Termin</option><option value="in">Giriş</option><option value="done">Tamamlanma</option></select>
-                <input aria-label="Başlangıç" type="date" name="d1" defaultValue={sp.d1} className="input h-9 py-1" /><input aria-label="Bitiş" type="date" name="d2" defaultValue={sp.d2} className="input h-9 py-1" /></div></div>
+                <DateField aria-label="Başlangıç" name="d1" defaultValue={sp.d1} className="input h-9 py-1" /><DateField aria-label="Bitiş" name="d2" defaultValue={sp.d2} className="input h-9 py-1" /></div></div>
             <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr] md:col-span-2"><label htmlFor="f-q" className="text-[13px] text-muted">Genel arama</label><input id="f-q" name="q" defaultValue={sp.q} className="input h-9 py-1" placeholder="No, ad, doküman, yorum…" /></div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-[13px]">

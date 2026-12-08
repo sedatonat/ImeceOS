@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import { Pill, StatusTabs } from '@/components/ui';
 import { CAL_STATE, INSTR_STATUS, QC, today } from '@/lib/qaqc';
@@ -35,7 +36,7 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
                   <td className="text-[12px] tabular-nums">{r.last_cal ?? '—'}<span className="block text-muted">{r.cert_no}</span></td>
                   <td className={`text-[12px] tabular-nums ${r.cal_state === 'EXPIRED' ? 'text-danger' : r.cal_state === 'EXPIRING' ? 'text-warn' : ''}`}>{r.cal_due ?? '—'}<span className="block text-muted">{r.interval_months} ay</span></td>
                   <td><Pill tone={CAL_STATE[r.cal_state]?.tone}>{CAL_STATE[r.cal_state]?.l}</Pill></td>
-                  <td>{dept ? <form action={calibrate.bind(null, r.id)} className="flex gap-1"><input type="date" name="last_cal" defaultValue={today()} className="input !w-36 !py-1 text-[12px]" /><input name="cert_no" placeholder="Sertifika" className="input !w-24 !py-1 text-[12px]" /><button className="btn-ghost !px-2 !py-1 text-[12px]">İşle</button></form> : <span className="text-[11px] text-muted">Kalite</span>}</td>
+                  <td>{dept ? <form action={calibrate.bind(null, r.id)} className="flex gap-1"><DateField name="last_cal" defaultValue={today()} className="input !w-36 !py-1 text-[12px]" /><input name="cert_no" placeholder="Sertifika" className="input !w-24 !py-1 text-[12px]" /><button className="btn-ghost !px-2 !py-1 text-[12px]">İşle</button></form> : <span className="text-[11px] text-muted">Kalite</span>}</td>
                 </tr>))}</tbody></table></div>) : <Empty t="Cihaz yok" />}
           <form action={saveInstrument} className="card space-y-3 self-start p-4">
             <p className="font-semibold">Cihaz ekle</p>
@@ -47,7 +48,7 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
               <F l="Model"><input name="model" className="input" /></F>
               <F l="Aralık (ay)"><input name="interval_months" defaultValue={12} inputMode="numeric" className="input" /></F>
               <F l="Durum"><select name="status" className="input">{Object.entries(INSTR_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
-              <F l="Son kalibrasyon"><input type="date" name="last_cal" className="input" /></F>
+              <F l="Son kalibrasyon"><DateField name="last_cal" className="input" /></F>
               <F l="Sertifika no"><input name="cert_no" className="input" /></F>
             </div>
             <F l="Proje"><select name="project_id" className="input"><option value="">Merkez</option>{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select></F>

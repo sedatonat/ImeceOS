@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
@@ -83,8 +84,8 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
                 <label className="text-[11px] text-muted">Avans tutarı<input name="advance_amount" defaultValue={k?.advance_amount ?? 0} className="input" /></label>
                 <label className="text-[11px] text-muted">KDV %<input name="vat_pct" defaultValue={k?.vat_pct ?? 20} className="input" /></label>
                 <label className="text-[11px] text-muted">Ödeme günü<input name="payment_days" defaultValue={k?.payment_days ?? 30} className="input" /></label>
-                <label className="text-[11px] text-muted">Başlangıç<input type="date" name="start_date" defaultValue={k?.start_date ?? ''} className="input" /></label>
-                <label className="text-[11px] text-muted">Bitiş<input type="date" name="end_date" defaultValue={k?.end_date ?? ''} className="input" /></label>
+                <label className="text-[11px] text-muted">Başlangıç<DateField name="start_date" defaultValue={k?.start_date ?? ''} className="input" /></label>
+                <label className="text-[11px] text-muted">Bitiş<DateField name="end_date" defaultValue={k?.end_date ?? ''} className="input" /></label>
                 <fieldset className="grid gap-2 rounded-xl border border-border p-3 sm:col-span-3">
                   <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" name="escalation_enabled" defaultChecked={!!k?.escalation_enabled} /> Fiyat farkı (endeksli) uygulanır</label>
                   <label className="text-[11px] text-muted">Sabit katsayı B (fiyat farkına giren pay)<input name="escalation_b" defaultValue={k?.escalation_b ?? 0.9} className="input" /></label>

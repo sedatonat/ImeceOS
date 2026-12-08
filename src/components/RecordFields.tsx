@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import type { Field } from '@/lib/modules';
 import { REC_STATUS } from '@/lib/modules';
 import { displayName } from '@/lib/session';
@@ -11,7 +12,7 @@ export default function RecordFields({ fields, rec, projects, people }: { fields
       <div><label className="label">Proje</label><select name="project_id" defaultValue={rec?.project_id ?? ''} className="input"><option value="">—</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></div>
       <div><label className="label">WPS</label><input name="wps_code" defaultValue={rec?.wps_code ?? ''} className="input font-mono" /></div>
       <div><label className="label">Sorumlu</label><select name="owner" defaultValue={rec?.owner ?? ''} className="input"><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></div>
-      <div><label className="label">Termin</label><input type="date" name="due_date" defaultValue={rec?.due_date ?? ''} className="input" /></div>
+      <div><label className="label">Termin</label><DateField name="due_date" defaultValue={rec?.due_date ?? ''} className="input" /></div>
       {fields.map((f) => (
         <div key={f.key}><label className="label">{f.label}</label>
           {f.kind === 'select'

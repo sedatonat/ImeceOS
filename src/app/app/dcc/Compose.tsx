@@ -1,4 +1,5 @@
 'use client';
+import DateField from '@/components/DateField';
 import { orgPath } from '@/lib/storage-path';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Paperclip, Send, Save, X, FileText, Search, Lock, Megaphone, Users, ChevronDown, Inbox } from 'lucide-react';
@@ -134,7 +135,7 @@ export default function Compose({ projects, options, init, cfg, lockProject }: {
           {reg && (
             <>
               <Row label="Gönderen (dışarıdan)" htmlFor="c-ext" req><input id="c-ext" name="ext_from" required className="input" placeholder="Firma / kurum ve kişi (Aconex dışından gelen yazı)" /></Row>
-              <Row label="Karşı tarafın sayısı" htmlFor="c-extref"><div className="grid gap-2 sm:grid-cols-2"><input id="c-extref" name="ext_ref" className="input" placeholder="Sayı / referans" /><input aria-label="Yazı tarihi" type="date" name="ext_date" className="input" /></div></Row>
+              <Row label="Karşı tarafın sayısı" htmlFor="c-extref"><div className="grid gap-2 sm:grid-cols-2"><input id="c-extref" name="ext_ref" className="input" placeholder="Sayı / referans" /><DateField aria-label="Yazı tarihi" name="ext_date" className="input" /></div></Row>
             </>
           )}
           <Row label={reg ? 'Dağıtılacak kişiler' : 'Kime'}>
@@ -155,7 +156,7 @@ export default function Compose({ projects, options, init, cfg, lockProject }: {
           <Row label="Cevap gerekli" htmlFor="c-resp">
             <div className="flex flex-wrap gap-2">
               <select id="c-resp" name="response_type" value={resp} onChange={(e) => { setResp(e.target.value); setTouched(true); if (needsResponse(e.target.value) && !due) setDue(addDays(t?.days || 7)); }} className="input sm:w-64">{RESPONSE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              {needsResponse(resp) && <input aria-label="Cevap tarihi" type="date" name="due_date" value={due} onChange={(e) => { setDue(e.target.value); setTouched(true); }} required className="input sm:w-44" />}
+              {needsResponse(resp) && <DateField aria-label="Cevap tarihi" name="due_date" value={due} onChange={(e) => { setDue(e.target.value); setTouched(true); }} required className="input sm:w-44" />}
             </div>
             {needsResponse(resp) && <p className="mt-1 text-[11px] text-muted">Kime alıcıları bu tarihe kadar “Bekliyor”, sonra “Gecikti” görünür; Bilgi (Cc) alıcılarından cevap beklenmez.</p>}
           </Row>
@@ -184,7 +185,8 @@ export default function Compose({ projects, options, init, cfg, lockProject }: {
                   {fd.type === 'textarea' ? <textarea id={`d-${fd.key}`} name={`d_${fd.key}`} rows={3} required={fd.required} defaultValue={init.details?.[fd.key]} maxLength={4000} className="input" />
                     : fd.type === 'yesno' ? <select id={`d-${fd.key}`} name={`d_${fd.key}`} required={fd.required} defaultValue={init.details?.[fd.key] ?? ''} className="input sm:w-40"><option value="">— seçin —</option><option value="Evet">Evet</option><option value="Hayır">Hayır</option></select>
                     : fd.type === 'list' || fd.type === 'select' ? <select id={`d-${fd.key}`} name={`d_${fd.key}`} required={fd.required} defaultValue={init.details?.[fd.key] ?? ''} className="input sm:w-80"><option value="">— seçin —</option>{(fd.type === 'list' ? list(fd.list).map((x) => [x.code, x.label]) : (fd.options ?? []).map((o) => [o, o])).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                    : <input id={`d-${fd.key}`} type={fd.type === 'date' ? 'date' : fd.type === 'number' ? 'number' : 'text'} name={`d_${fd.key}`} required={fd.required} defaultValue={init.details?.[fd.key]} className="input sm:w-80" />}
+                    : fd.type === 'date' ? <DateField id={`d-${fd.key}`} name={`d_${fd.key}`} required={fd.required} defaultValue={init.details?.[fd.key]} className="input sm:w-80" />
+                    : <input id={`d-${fd.key}`} type={fd.type === 'number' ? 'number' : 'text'} name={`d_${fd.key}`} required={fd.required} defaultValue={init.details?.[fd.key]} className="input sm:w-80" />}
                 </Row>
               ))}
             </div>
@@ -238,7 +240,7 @@ export default function Compose({ projects, options, init, cfg, lockProject }: {
           {type === 'NOT' && (
             <>
               <label className="flex items-start gap-2"><input type="checkbox" name="broadcast" className="mt-0.5" /><span><Megaphone size={13} className="me-1 inline" />Projedeki <b>tüm firmalara</b> gönder</span></label>
-              <label className="flex items-center gap-2">Panoda sabitle (bitiş)<input type="date" name="pinned_until" defaultValue={addDays(14)} className="input h-8 w-40 py-1" /></label>
+              <label className="flex items-center gap-2">Panoda sabitle (bitiş)<DateField name="pinned_until" defaultValue={addDays(14)} className="input h-8 w-40 py-1" /></label>
             </>
           )}
           <label className="flex items-center gap-2">Sipariş no (PO) bağla<input name="link_po" className="input h-8 w-48 py-1" placeholder="Virgülle birden çok" /></label>

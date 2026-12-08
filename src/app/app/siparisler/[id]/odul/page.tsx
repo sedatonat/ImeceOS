@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -40,7 +41,7 @@ export default async function Award({ params, searchParams }: { params: { id: st
               <label className="text-[11px] text-muted">Miktar *<input name={`qty_${l.id}`} defaultValue={l.left > 0 ? l.left : ''} className="input" /></label>
               {!po.blanket_id && <label className="text-[11px] text-muted">Birim fiyat ({po.currency})<input name={`price_${l.id}`} defaultValue={l.est_unit_price ?? ''} className="input" /></label>}
               {!po.blanket_id && <label className="text-[11px] text-muted">KDV %<input name={`vat_${l.id}`} defaultValue="20" className="input" /></label>}
-              <label className="text-[11px] text-muted">ROS<input type="date" name={`ros_${l.id}`} defaultValue={l.ros_date ?? ''} className="input" /></label>
+              <label className="text-[11px] text-muted">ROS<DateField name={`ros_${l.id}`} defaultValue={l.ros_date ?? ''} className="input" /></label>
               {!po.blanket_id && <>
                 <label className="text-[11px] text-muted sm:col-span-2">Alıcı<select name={`buyer_${l.id}`} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></label>
                 <label className="text-[11px] text-muted sm:col-span-2">Malzeme tipi<select name={`mt_${l.id}`} defaultValue={l.material_type} className="input">{MAT_TYPE.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>

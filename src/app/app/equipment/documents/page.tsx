@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { DOC_STATE, DOC_TYPE, STATUS, pill } from '@/lib/equipment';
@@ -65,7 +66,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
           <Field l="Ekipman"><select name="asset_id" required className="input">{(as.data ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.code} · {a.name}{comp[a.id]?.locked ? ' · KİLİTLİ' : ''}</option>)}</select></Field>
           <Field l="Tür"><select name="doc_type" className="input">{Object.entries(DOC_TYPE).filter(([k]) => k !== 'OPERATOR_CERT').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2"><Field l="No"><input name="number" className="input" /></Field><Field l="Veren"><input name="issuer" className="input" /></Field>
-            <Field l="Düzenleme"><input type="date" name="issued_on" className="input" /></Field><Field l="Bitiş"><input type="date" name="expires_on" className="input" /></Field></div>
+            <Field l="Düzenleme"><DateField name="issued_on" className="input" /></Field><Field l="Bitiş"><DateField name="expires_on" className="input" /></Field></div>
           <Field l="Dosya"><input type="file" name="file" accept=".pdf,image/*" className="input" /></Field>
           <button className="btn-gold w-full">Kaydet</button>
         </form>

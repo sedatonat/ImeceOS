@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { SectionBar } from '@/components/ui';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -35,7 +36,7 @@ export default async function Overrides() {
           <select name="module" className="input" required><option value="">Modül…</option>{PMODS.map((m) => <option key={m.key} value={m.key}>{m.group} · {m.label}</option>)}</select>
           <input name="field" placeholder="Alan teknik adı (boşsa tüm modül)" className="input" />
           <select name="access" className="input" required>{ACCS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          <label className="block text-[12px] text-muted">Bitiş (boşsa süresiz)<input type="date" name="expires_on" className="input mt-1" /></label>
+          <label className="block text-[12px] text-muted">Bitiş (boşsa süresiz)<DateField name="expires_on" className="input mt-1" /></label>
           <input name="note" placeholder="Gerekçe (örn. izin vekâleti)" className="input" />
           <button className="btn-gold w-full">Ekle</button>
           <p className="text-[12px] text-muted">Alan adlarını <Link href="/admin/yetki/alanlar" className="text-gold">alan kataloğundan</Link> bulabilirsiniz. Tüm modül için: gizli = giremez, sadece görür = salt okur, görür + yazar = oluşturur ve düzenler.</p>

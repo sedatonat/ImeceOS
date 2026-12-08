@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { BASIS, RENTAL_STATUS, addDays, daysBetween, isIdle, money, pill, today } from '@/lib/equipment';
@@ -71,7 +72,7 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ok
             <Field l="MR kodu"><input name="mr_code" className="input" /></Field><Field l="PO kodu"><input name="po_code" className="input" /></Field>
             <Field l="Esas"><select name="rate_basis" className="input" defaultValue="MONTH">{['HOUR', 'DAY', 'WEEK', 'MONTH'].map((k) => <option key={k} value={k}>{BASIS[k]}</option>)}</select></Field><Field l="Bedel"><input name="rate" className="input" /></Field>
             <Field l="Asgari gün"><input name="min_days" className="input" defaultValue={0} /></Field><Field l="İç ek oran %"><input name="markup_pct" className="input" defaultValue={5} /></Field>
-            <Field l="Başlangıç"><input type="date" name="on_hire" className="input" /></Field><Field l="Planlanan iade"><input type="date" name="planned_off_hire" className="input" /></Field>
+            <Field l="Başlangıç"><DateField name="on_hire" className="input" /></Field><Field l="Planlanan iade"><DateField name="planned_off_hire" className="input" /></Field>
             <Field l="Seri no"><input name="serial_no" className="input" /></Field><Field l="Plaka"><input name="plate" className="input" /></Field>
           </div>
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="wet" /> Operatörlü (wet)</label>

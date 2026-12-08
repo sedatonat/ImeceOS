@@ -20,6 +20,7 @@ async function as(uid, sql, params) {
 const can = async (uid, org, key, unit = null, project = null) => (await as(uid, 'select has_perm($1,$2,$3,$4) v', [org, key, unit, project])).rows[0].v;
 const blocked = (uid, sql, params) => assert.rejects(as(uid, sql, params), /row-level security|permission denied|not allowed|guest|admin|another organisation|inside itself/);
 
+await db.exec('alter table org_members disable trigger org_members_standard');   // these tests start from no rules
 const installer = await user('installer');   // joins the sample organisation only
 await db.query('insert into installation_admins(user_id) values ($1)', [installer]);
 const [adminA, adminB, buyer, delegate, guest] = [await user('admin_a'), await user('admin_b'), await user('buyer'), await user('delegate'), await user('guest')];

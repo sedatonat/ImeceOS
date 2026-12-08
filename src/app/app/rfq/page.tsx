@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import DataGrid from '@/components/grid/DataGrid';
@@ -21,7 +22,7 @@ export default async function RfqList({ searchParams }: { searchParams: Record<s
             <input name="title" required placeholder="Başlık" className="input sm:col-span-2" />
             <select name="project_id" className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select>
             <select name="category_code" className="input"><option value="">Kategori</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select>
-            <input type="date" name="due_date" className="input" />
+            <DateField name="due_date" className="input" />
             <button className="btn-gold sm:col-span-5 sm:w-40">Oluştur</button>
           </form></details>
       </div>

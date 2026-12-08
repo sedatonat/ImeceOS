@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { Avatar } from '../tasks/ui';
 import { requireActive, displayName } from '@/lib/session';
@@ -47,7 +48,7 @@ export default async function Account() {
           <form action={addDelegation} className="mt-3 grid gap-2">
             <select name="to_user" required className="input"><option value="">Vekil seçin</option>{(people ?? []).filter((p) => p.id !== user.id).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select>
             <select name="role_name" className="input"><option value="">Tüm rollerim</option>{(myRoles ?? []).map((r) => <option key={r.role_name} value={r.role_name}>{rl(r.role_name)}</option>)}</select>
-            <div className="grid grid-cols-2 gap-2"><input type="date" name="start_date" className="input" /><input type="date" name="end_date" required className="input" /></div>
+            <div className="grid grid-cols-2 gap-2"><DateField name="start_date" className="input" /><DateField name="end_date" required className="input" /></div>
             <input name="reason" placeholder="Gerekçe (izin, saha görevi…)" className="input" />
             <button className="btn-gold">Vekâlet ver</button>
           </form>

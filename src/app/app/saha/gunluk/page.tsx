@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
@@ -53,7 +54,7 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
         <form action={saveDaily} className="card space-y-2 p-4">
           <p className="font-semibold">Yeni günlük rapor</p>
           <select name="project_id" defaultValue={sel} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
-          <input type="date" name="report_date" defaultValue={searchParams.d ?? iso(today)} className="input" />
+          <DateField name="report_date" defaultValue={searchParams.d ?? iso(today)} className="input" />
           <select name="weather" className="input"><option value="">Hava durumu</option>{['Açık', 'Parçalı bulutlu', 'Kapalı', 'Yağmurlu', 'Karlı', 'Sisli', 'Fırtına'].map((w) => <option key={w}>{w}</option>)}</select>
           <div className="grid grid-cols-3 gap-2"><input name="temp_min" placeholder="Min °C" className="input" /><input name="temp_max" placeholder="Maks °C" className="input" /><input name="wind" placeholder="Rüzgâr" className="input" /></div>
           <input name="work_stopped_hours" placeholder="Hava/diğer nedenle durulan saat" className="input" />

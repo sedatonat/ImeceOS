@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Field, FormBar, FormSection } from '@/components/ui';
@@ -36,7 +37,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
           <Field label="Proje"><select name="project_id" className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
         </FormSection>
         <FormSection n={2} title="Ne zaman, kim?" hint="Geçmiş tarihli belgede gerekçe zorunludur (denetim izi).">
-          <Field label="Belge tarihi"><input type="date" name="doc_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
+          <Field label="Belge tarihi"><DateField name="doc_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
           {I('date_reason', 'Geriye tarih gerekçesi', 'yalnız geçmiş tarihte')}
           {I('person', who)}
           {['withdrawal', 'debit'].includes(t) && I('requested_by', t === 'debit' ? 'Zimmetlenen kişi' : 'Talep eden')}

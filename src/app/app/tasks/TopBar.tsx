@@ -1,4 +1,5 @@
 'use client';
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -91,8 +92,8 @@ export default function TopBar({ spaces, types, people, admin, me }: { spaces: O
                 <label className="block"><span className="label">Öncelik</span><select name="priority" defaultValue="normal" className="input"><option value="highest">En yüksek</option><option value="high">Yüksek</option><option value="normal">Normal</option><option value="low">Düşük</option></select></label>
                 <label className="block"><span className="label">Üst iş (Parent)</span><input name="parent_key" placeholder="IST01-PRC-12" className="input font-mono" /></label>
                 <label className="block"><span className="label">Etiketler</span><input name="labels" placeholder="acil, isg" className="input" /></label>
-                <label className="block"><span className="label">Başlangıç</span><input type="date" name="start_date" className="input" /></label>
-                <label className="block"><span className="label">Son tarih</span><input type="date" name="due_date" className="input" /></label>
+                <label className="block"><span className="label">Başlangıç</span><DateField name="start_date" className="input" /></label>
+                <label className="block"><span className="label">Son tarih</span><DateField name="due_date" className="input" /></label>
               </div>
               <label className="block"><span className="label">Bağlı kayıtlar</span><input name="records" placeholder="WPS:03.02.04, PO-2026-0418" className="input" /></label>
             </div>

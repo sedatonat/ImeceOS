@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
@@ -197,7 +198,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
           <p className="kicker">Ekle</p>
           <form action={addMilestone} className="mt-3 grid gap-2"><H t={t} id={id} />
             <input name="title" required placeholder="ör. Fabrika kabul testi (FAT)" className="input" />
-            <input type="date" name="planned_date" className="input" />
+            <DateField name="planned_date" className="input" />
             <textarea name="notes" placeholder="Not" className="input" />
             <button className="btn-gold">+ Kilometre taşı</button>
           </form>
@@ -339,7 +340,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
           <form action={addExpLog} className="mt-2 grid gap-2 sm:grid-cols-4"><input type="hidden" name="po_id" value={id} />
             <select name="kind" className="input"><option value="call">Telefon</option><option value="email">E-posta</option><option value="visit">Fabrika ziyareti</option><option value="note">Not</option></select>
             <select name="risk" className="input"><option value="">Risk yok</option><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek (ROS tehlikede)</option></select>
-            <input type="date" name="next_action_date" title="Sonraki takip" className="input" />
+            <DateField name="next_action_date" title="Sonraki takip" className="input" />
             <button className="btn-ghost">Kaydet</button>
             <textarea name="body" required rows={2} placeholder="Görüşme özeti, üretim durumu, yeni ETA…" className="input sm:col-span-4" /></form>
           <ul className="mt-3 space-y-2 text-sm">{(log ?? []).map((l: any) => <li key={l.id} className="rounded-lg bg-surface-2/60 p-2"><p className="text-[11px] text-muted">{fmtDateTime(l.created_at)} · {l.kind}{l.risk ? ` · risk ${l.risk}` : ''}{l.next_action_date ? ` · sonraki takip ${fmtDate(l.next_action_date)}` : ''}</p><p>{l.body}</p></li>)}</ul>
@@ -348,12 +349,12 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
           <p className="kicker">Tedarikçi doküman listesi (VDR)</p>
           <form action={addVdr} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="po_id" value={id} />
             <select name="set" className="input !w-48"><option value="">Tek doküman</option><option value="equipment">Set: ekipman</option><option value="material">Set: malzeme</option><option value="service">Set: hizmet / taşeron</option></select>
-            <input name="code" placeholder="Kod" className="input !w-20" /><input name="title" placeholder="Başlık" className="input !w-44" /><input type="date" name="due_date" className="input !w-36" /><button className="btn-ghost">Ekle</button></form>
+            <input name="code" placeholder="Kod" className="input !w-20" /><input name="title" placeholder="Başlık" className="input !w-44" /><DateField name="due_date" className="input !w-36" /><button className="btn-ghost">Ekle</button></form>
           <table className="tbl mt-2"><thead><tr><th>Kod</th><th>Doküman</th><th>Termin</th><th>Gönderim</th><th>Rev</th><th>İnceleme</th><th /></tr></thead>
             <tbody>{(vdr ?? []).map((v: any) => (
               <tr key={v.id} className={!v.submitted_date && v.due_date && v.due_date < today ? 'text-danger' : ''}>
                 <td className="font-mono">{v.code}</td><td>{v.title}</td><td>{fmtDate(v.due_date)}</td>
-                <td><input form={'v' + v.id} type="date" name="submitted_date" defaultValue={v.submitted_date ?? ''} className="input !w-32 !py-0.5" /></td>
+                <td><DateField form={'v' + v.id} name="submitted_date" defaultValue={v.submitted_date ?? ''} className="input !w-32 !py-0.5" /></td>
                 <td><input form={'v' + v.id} name="rev" defaultValue={v.rev ?? ''} className="input !w-12 !py-0.5" /></td>
                 <td><select form={'v' + v.id} name="review_code" defaultValue={v.review_code ?? ''} className="input !w-36 !py-0.5"><option value="">—</option><option value="A">A · onaylı</option><option value="B">B · yorumlu onay</option><option value="C">C · ret, tekrar</option><option value="D">D · bilgi için</option></select></td>
                 <td><form id={'v' + v.id} action={updateVdr}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="po_id" value={id} /><button className="text-[12px] text-gold">Kaydet</button></form></td>

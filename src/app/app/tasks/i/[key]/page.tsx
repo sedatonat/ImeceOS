@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { Damga } from '@/components/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -173,8 +174,8 @@ export default async function ItemView({ params, searchParams }: { params: { key
             <div className="grid grid-cols-2 gap-2">
               <Field l="Öncelik"><select name="priority" defaultValue={item.priority} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <Field l="Tahmini (saat)"><input name="estimate_h" type="number" step="0.5" defaultValue={item.estimate_min != null ? item.estimate_min / 60 : ''} className="input" /></Field>
-              <Field l="Başlangıç"><input name="start_date" type="date" defaultValue={item.start_date ?? ''} className="input" /></Field>
-              <Field l={`Termin${isLate(item) ? ' · gecikti' : ''}`}><input name="due_date" type="date" defaultValue={item.due_date ?? ''} className={`input ${isLate(item) ? '!border-danger' : ''}`} /></Field>
+              <Field l="Başlangıç"><DateField name="start_date" defaultValue={item.start_date ?? ''} className="input" /></Field>
+              <Field l={`Termin${isLate(item) ? ' · gecikti' : ''}`}><DateField name="due_date" defaultValue={item.due_date ?? ''} className={`input ${isLate(item) ? '!border-danger' : ''}`} /></Field>
             </div>
             <Field l="Etiketler (virgülle)"><input name="labels" defaultValue={item.labels.join(', ')} className="input" /></Field>
             <Field l="Açıklama"><textarea name="description" defaultValue={item.description ?? ''} rows={4} className="input" /></Field>

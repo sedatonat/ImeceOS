@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MapPin, Check, X } from 'lucide-react';
@@ -114,7 +115,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
         <label className="text-[12px] text-muted">Kategori<select name="category" defaultValue={n.category ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{CATEGORY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="text-[12px] text-muted">Disiplin<select name="discipline" defaultValue={n.discipline ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="text-[12px] text-muted sm:col-span-2">Uygunsuzluğun tanımı<textarea name="description" rows={3} defaultValue={n.description ?? ''} disabled={!canEdit} className="input mt-1" /></label>
-        <label className="text-[12px] text-muted">Termin<input type="date" name="due_date" defaultValue={n.due_date ?? ''} disabled={!canEdit} className="input mt-1" /></label>
+        <label className="text-[12px] text-muted">Termin<DateField name="due_date" defaultValue={n.due_date ?? ''} disabled={!canEdit} className="input mt-1" /></label>
         <label className="text-[12px] text-muted">Para birimi<select name="currency" defaultValue={n.currency ?? 'TRY'} disabled={!canEdit} className="input mt-1">{['TRY', 'EUR', 'USD'].map((c) => <option key={c}>{c}</option>)}</select></label>
         <label className="flex items-center gap-2 text-[14px] sm:col-span-2"><input type="checkbox" name="backcharge" defaultChecked={n.backcharge} disabled={!canEdit} className="h-5 w-5 accent-[rgb(var(--c-gold))]" />Taşerona yansıt (back-charge)</label>
         <label className="text-[12px] text-muted sm:col-span-2">Yansıtılacak firma<select name="backcharge_vendor_id" defaultValue={n.backcharge_vendor_id ?? n.vendor_id ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>

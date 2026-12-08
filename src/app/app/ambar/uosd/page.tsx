@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
@@ -24,7 +25,7 @@ export default async function Uosd() {
           <form action={createUosd} className="mt-3 grid gap-2">
             <select name="receipt_id" className="input"><option value="">Giriş belgesi</option>{(rc ?? []).map((r) => <option key={r.id} value={r.id}>{r.number}</option>)}</select>
             <input name="opened_by" required placeholder="Açan kişi" className="input" />
-            <input type="date" name="opening_date" className="input" />
+            <DateField name="opening_date" className="input" />
             <textarea name="notes" placeholder="Not" className="input" />
             <button className="btn-gold">Aç</button>
           </form>

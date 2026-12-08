@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -79,7 +80,7 @@ export default async function UserCard({ params }: { params: { id: string } }) {
               <select name="module" className="input sm:col-span-2" required><option value="">Modül…</option>{PMODS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select>
               <input name="field" placeholder="Alan (boş = modül)" className="input" />
               <select name="access" className="input">{ACCS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <input type="date" name="expires_on" className="input" />
+              <DateField name="expires_on" className="input" />
               <button className="btn-gold">Ekle</button>
             </form>
           </section>

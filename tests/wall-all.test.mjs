@@ -22,7 +22,7 @@ const adminA = await user('admin_a', 'admin');
 const orgA = (await one('select org_id from org_members where user_id = $1', [adminA])).org_id;
 const adminB = await user('admin_b');
 await db.query('delete from org_members where user_id = $1', [adminB]);
-const orgB = (await as(adminA, `select create_organization('Other Co', $1) v`, [adminB])).rows[0].v;
+const orgB = (await as(adminA, `select create_organization_for('Other Co', 'admin_b@example.com') v`)).rows[0].v;
 await db.query(`update profiles set role='admin' where id=$1`, [adminB]);   // old-style admin of the second organisation
 const pA = (await rows(adminA, `insert into projects(job_no,name) values ('A1','A') returning id`))[0].id;
 const pB = (await rows(adminB, `insert into projects(job_no,name) values ('B1','B') returning id`))[0].id;

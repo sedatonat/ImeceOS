@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import { CERT, addDays, today } from '@/lib/equipment';
 import { Field, Flash, Head, NotInstalled, lookups } from '../ui';
@@ -32,7 +33,7 @@ export default async function Operators({ searchParams: sp }: { searchParams: { 
           <Field l="İşveren"><select name="employer_vendor_id" className="input"><option value="">Kendi personelimiz</option>{L.vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2"><Field l="Sicil"><input name="employee_no" className="input" /></Field><Field l="Telefon"><input name="phone" className="input" /></Field>
             <Field l="Belge türü"><select name="cert_type" className="input">{Object.entries(CERT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field><Field l="Belge no"><input name="cert_no" className="input" /></Field></div>
-          <Field l="Belge bitiş"><input type="date" name="cert_expires" className="input" /></Field>
+          <Field l="Belge bitiş"><DateField name="cert_expires" className="input" /></Field>
           <Field l="Kullanabildiği sınıflar"><select name="classes" multiple size={7} className="input">{L.classes.filter((c: any) => c.grp !== 'TOOL').map((c: any) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>
           <button className="btn-gold w-full">Ekle</button>
         </form>

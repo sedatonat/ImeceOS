@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { ASG_NEXT, ASG_STATUS, PRIORITY, REQ_STATUS, addDays, daysBetween, pill, rateLabel, rates, today } from '@/lib/equipment';
@@ -119,7 +120,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
             <Field l="Proje"><select name="project_id" required className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{pjName(p)}</option>)}</select></Field>
             <Field l="Ekipman sınıfı"><select name="class_code" required className="input">{L.classes.filter((c: any) => c.grp !== 'TOOL').map((c: any) => <option key={c.code} value={c.code}>{c.name} · {rateLabel(rates({}, c))}</option>)}</select></Field>
             <div className="grid grid-cols-2 gap-2"><Field l="Adet"><input name="qty" type="number" min={1} defaultValue={1} className="input" /></Field><Field l="Öncelik"><select name="priority" defaultValue="NORMAL" className="input">{['LOW', 'NORMAL', 'HIGH', 'URGENT'].map((k) => <option key={k} value={k}>{PRIORITY[k].l}</option>)}</select></Field>
-              <Field l="Başlangıç"><input type="date" name="need_from" required defaultValue={addDays(t, 7)} className="input" /></Field><Field l="Bitiş"><input type="date" name="need_to" className="input" /></Field>
+              <Field l="Başlangıç"><DateField name="need_from" required defaultValue={addDays(t, 7)} className="input" /></Field><Field l="Bitiş"><DateField name="need_to" className="input" /></Field>
               <Field l="WPS"><select name="wps_code" className="input"><option value="">—</option>{(wp.data ?? []).map((w: any) => <option key={w.code} value={w.code}>{w.code} · {w.name}</option>)}</select></Field>
               <Field l="Maliyet kodu"><select name="cost_code" className="input"><option value="">—</option>{(cc.data ?? []).map((w: any) => <option key={w.code} value={w.code}>{w.code} · {w.name}</option>)}</select></Field></div>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="operator_required" /> Operatör de gerekli</label>

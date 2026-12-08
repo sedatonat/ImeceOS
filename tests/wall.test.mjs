@@ -17,7 +17,7 @@ async function as(uid, sql, params) {
   try { return await db.query(sql, params); } finally { await db.exec('reset role'); await db.query(`select set_config('test.uid', '', false)`); }
 }
 const rows = async (uid, sql, p) => (await as(uid, sql, p)).rows;
-const blocked = (uid, sql, p) => assert.rejects(as(uid, sql, p), /row-level security|another organisation|not allowed|permission denied/);
+const blocked = (uid, sql, p) => assert.rejects(as(uid, sql, p), /row-level security|another organisation|not allowed|permission denied|Yetkiniz yok/);
 
 // First admin gets an organisation automatically; an approved user joins it.
 const adminA = await user('admin_a', 'admin');
@@ -25,7 +25,7 @@ const buyerA = await user('buyer_a');
 const orgA = (await one('select org_id from org_members where user_id = $1', [adminA])).org_id;
 const adminB = await user('admin_b');
 await db.query(`delete from org_members where user_id = $1`, [adminB]);
-const orgB = (await as(adminA, `select create_organization('Other Co', $1) v`, [adminB])).rows[0].v;
+const orgB = (await as(adminA, `select create_organization_for('Other Co', 'admin_b@example.com') v`)).rows[0].v;
 
 const make = async (uid, tag) => {
   const p = (await rows(uid, `insert into projects(job_no,name) values ('100',$1) returning id`, [tag]))[0].id;

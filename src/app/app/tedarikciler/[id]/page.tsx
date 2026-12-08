@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -25,7 +26,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
   const quoted = (rv ?? []).filter((x: any) => x.quote_total !== null || x.status === 'quoted');
   const st = VSTATUS.find((x) => x[0] === v?.status);
   const tw = v ? taxCheck(v.country, v.tax_no) : null;
-  const F = ({ n, l, half = true, ...p }: any) => <label className={`block text-[11px] text-muted ${half ? '' : 'sm:col-span-2'}`}>{l}<input name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" {...p} /></label>;
+  const F = ({ n, l, half = true, ...p }: any) => <label className={`block text-[11px] text-muted ${half ? '' : 'sm:col-span-2'}`}>{l}{p.type === 'date' ? <DateField name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" /> : <input name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" {...p} />}</label>;
   return (
     <div>
       <PageHead back={{ href: '/app/tedarikciler', label: 'Tedarikçiler' }} status={!isNew && st ? <StatusMark s={v.status} label={st[1]} /> : undefined} title={isNew ? 'Yeni tedarikçi' : v.name} kicker={isNew ? 'Kayıttan önce mükerrer kontrolü yapılır (vergi no, benzer ad, Kiril–Latin)' : `${VTYPE.find((x) => x[0] === v.vendor_type)?.[1] ?? v.vendor_type} · ${st?.[1]}${v.status_reason ? ` · ${v.status_reason}` : ''}${v.status_date ? ` · ${fmtDate(v.status_date)}` : ''}`}>

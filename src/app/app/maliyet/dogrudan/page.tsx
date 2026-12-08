@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { Download } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
 import { Empty, Section, StatusPill, StatusTabs } from '@/components/ui';
@@ -44,7 +45,7 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
           <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
           <form action={saveDirectCost} className="grid gap-2 sm:grid-cols-8">
             <input type="hidden" name="project_id" value={pid} />
-            <input type="date" name="cost_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
+            <DateField name="cost_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
             <select name="dc_type" defaultValue="EXPENSE" className="input">{Object.entries(DC_TYPE_TR).filter(([k]) => k !== 'PAYROLL').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <input name="wps_code" list="wps" required placeholder="WPS *" className="input font-mono" />
             <select name="cost_type" className="input"><option value="">Maliyet türü</option>{COST_TYPES.filter(([c]) => c !== 'LAB').map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select>

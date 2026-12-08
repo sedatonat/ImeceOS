@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { GROUPS, OWNERSHIP, rateLabel, rates } from '@/lib/equipment';
@@ -33,7 +34,7 @@ export default async function NewAsset({ searchParams: sp }: { searchParams: { e
           <p className="font-semibold">Sayaç · finans · takip</p>
           <div className="grid grid-cols-2 gap-2">
             <Field l="Çalışma saati sayacı"><input name="hour_meter" inputMode="decimal" className="input" /></Field><Field l="Kilometre"><input name="odometer" inputMode="decimal" className="input" /></Field>
-            <Field l="Alım tarihi"><input type="date" name="purchase_date" className="input" /></Field><Field l="Alım bedeli"><input name="purchase_cost" inputMode="decimal" className="input" /></Field>
+            <Field l="Alım tarihi"><DateField name="purchase_date" className="input" /></Field><Field l="Alım bedeli"><input name="purchase_cost" inputMode="decimal" className="input" /></Field>
             <Field l="Para birimi"><select name="currency" className="input" defaultValue="EUR">{['EUR', 'USD', 'TRY'].map((c) => <option key={c}>{c}</option>)}</select></Field><Field l="Yard"><input name="yard" className="input" defaultValue="Tuzla merkez yard" /></Field>
             <Field l="Telematik no (OEM)"><input name="telematics_id" className="input" /></Field><Field l="Takip cihazı (TRK-…)"><input name="tracker_code" className="input" /></Field>
           </div>

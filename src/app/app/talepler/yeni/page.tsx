@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Field, FormBar, FormSection } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
@@ -32,7 +33,7 @@ export default async function NewMr() {
           <Field label="B.L.I.O (bütçe kalemi)"><select name="budget_item" className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select></Field>
         </FormSection>
         <FormSection n={3} title="Ne zaman ve ne kadar acil?" hint="ROS: malzemenin sahada olması gereken tarih. Acil ve kritik taleplerde gerekçe zorunludur.">
-          <Field label="ROS (sahada gerekli)"><input type="date" name="ros_date" className="input" /></Field>
+          <Field label="ROS (sahada gerekli)"><DateField name="ros_date" className="input" /></Field>
           <Field label="Aciliyet"><select name="urgency" className="input">{URGENCY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label="Aciliyet gerekçesi" wide><input name="urgency_reason" placeholder="Yalnız acil / kritikte" className="input" /></Field>
         </FormSection>

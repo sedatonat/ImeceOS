@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { TOOL_STATUS, addDays, pill, today } from '@/lib/equipment';
@@ -47,7 +48,7 @@ export default async function Tools({ searchParams: sp }: { searchParams: { ok?:
         <form action={checkoutTool} className="card h-fit space-y-2 p-4">
           <p className="font-semibold">Zimmetle</p>
           <Field l="Alet"><select name="asset_id" required className="input">{(as.data ?? []).filter((a: any) => !outIds.has(a.id)).map((a: any) => <option key={a.id} value={a.id} disabled={comp[a.id]?.locked}>{a.code} · {a.name}{comp[a.id]?.locked ? ' · KALİBRASYON / BELGE YOK' : comp[a.id]?.expiring ? ' · kalibrasyon yaklaşıyor' : ''}</option>)}</select></Field>
-          <div className="grid grid-cols-2 gap-2"><Field l="Kime"><select name="to_kind" className="input"><option value="PERSON">Kişi</option><option value="VENDOR">Taşeron</option><option value="PROJECT">Proje / ekip</option></select></Field><Field l="İade tarihi"><input type="date" name="due_back" defaultValue={addDays(t, 14)} className="input" /></Field></div>
+          <div className="grid grid-cols-2 gap-2"><Field l="Kime"><select name="to_kind" className="input"><option value="PERSON">Kişi</option><option value="VENDOR">Taşeron</option><option value="PROJECT">Proje / ekip</option></select></Field><Field l="İade tarihi"><DateField name="due_back" defaultValue={addDays(t, 14)} className="input" /></Field></div>
           <Field l="Ad"><input name="to_name" required className="input" placeholder="Usta başı Ramazan K." /></Field>
           <Field l="Proje"><select name="project_id" className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
           <Field l="Çıkış durumu"><input name="out_condition" defaultValue="İyi" className="input" /></Field>

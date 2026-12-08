@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Columns3, Flame, Gauge, HardHat, LayoutList, ListChecks, Scale, Search, ShieldCheck, Timer, Users, Wrench } from 'lucide-react';
@@ -105,7 +106,8 @@ export default async function Register({ params, searchParams: sp }: { params: {
       <label className={`block text-[12px] text-muted ${cls}`}>{fd.label}{fd.required && <span className="text-gold"> *</span>}{ro && <span className="ms-1 text-[10px]" title="Bu alanda yazma yetkiniz yok">🔒</span>}
         {o ? <select name={fd.key} disabled={ro} defaultValue={v === null || v === undefined ? '' : String(v)} className="input mt-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           : fd.type === 'area' ? <textarea name={fd.key} disabled={ro} defaultValue={v ?? ''} rows={3} className="input mt-1" />
-          : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' && v ? String(v).slice(0, 16) : v ?? ''} type={fd.type === 'date' ? 'date' : fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? `${r.prefix}-${today.slice(0, 4)}-#### (boşsa otomatik)` : ''} className="input mt-1" />}
+          : fd.type === 'date' ? <DateField name={fd.key} disabled={ro} defaultValue={v ?? ''} className="input mt-1" />
+          : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' && v ? String(v).slice(0, 16) : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? `${r.prefix}-${today.slice(0, 4)}-#### (boşsa otomatik)` : ''} className="input mt-1" />}
       </label>
     );
   };
@@ -266,7 +268,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
               {rec.next_service_hours && Number(rec.hour_meter) >= Number(rec.next_service_hours) && <p className="mb-2 text-sm text-warn">Servis zamanı geldi (sayaç {fmtNum(rec.hour_meter, 0)} ≥ {fmtNum(rec.next_service_hours, 0)}).</p>}
               <form action={addEqLog} className="grid gap-2 sm:grid-cols-9">
                 <input type="hidden" name="equipment_id" value={rec.id} />
-                <input type="date" name="log_date" defaultValue={today} className="input" />
+                <DateField name="log_date" defaultValue={today} className="input" />
                 <select name="kind" className="input"><option value="usage">Kullanım</option><option value="fuel">Yakıt</option><option value="service">Servis</option><option value="breakdown">Arıza</option></select>
                 <input name="meter_reading" placeholder="Sayaç" className="input" /><input name="hours" placeholder="Çalışma s." className="input" /><input name="idle_hours" placeholder="Rölanti s." className="input" />
                 <input name="fuel_lt" placeholder="Yakıt lt" className="input" /><input name="operator" placeholder="Operatör" className="input" /><input name="wps_code" placeholder="WPS" className="input" /><button className="btn-gold">Ekle</button>

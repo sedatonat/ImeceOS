@@ -54,7 +54,7 @@ export default async function Profiles({ searchParams }: { searchParams: { p?: s
               </Section>
             </form>
             {editable && <form action={removeProfile}><input type="hidden" name="id" value={sel.id} /><button className="btn-danger">Bu profili sil</button></form>}
-            <p className="text-[12px] text-muted">Not: bu listede şimdilik yönetim, satın alma ve ambar işleri var. Eski ekranların geri kalanı hâlâ Admin › Yetkiler’deki rollerle çalışır.</p>
+            <p className="text-[12px] text-muted">“Oluştur / değiştir / sil / onayla” yetkileri veritabanında uygulanır. Eski rol kuralları (Admin › Yetkiler) ayrıca geçerlidir: ikisi de izin vermelidir.</p>
           </div>)}
       </div>
     </div>

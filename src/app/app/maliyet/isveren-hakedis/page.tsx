@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Section, Stat, StatGrid, StatusPill } from '@/components/ui';
@@ -38,7 +39,7 @@ export default async function IsverenHakedis({ searchParams }: { searchParams: {
         </StatGrid>
         {k ? (
           <Section title="Yeni hakediş" sub={`${k.number} · ${k.title} · teminat %${k.retention_pct} · KDV %${k.vat_pct}`}>
-            <form action={createClientBilling} className="flex flex-wrap items-end gap-2"><input type="hidden" name="contract_id" value={k.id} /><label className="text-[11px] text-muted">Dönem sonu<input type="date" name="period_end" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></label><button className="btn-gold">Hakediş hazırla</button><span className="text-[12px] text-muted">Önceki hakedişin kümülatif %'leri kopyalanır; yalnız artışı girersiniz.</span></form>
+            <form action={createClientBilling} className="flex flex-wrap items-end gap-2"><input type="hidden" name="contract_id" value={k.id} /><label className="text-[11px] text-muted">Dönem sonu<DateField name="period_end" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></label><button className="btn-gold">Hakediş hazırla</button><span className="text-[12px] text-muted">Önceki hakedişin kümülatif %'leri kopyalanır; yalnız artışı girersiniz.</span></form>
           </Section>) : <div className="card"><Empty title="İşveren sözleşmesi yok" text="Önce Sözleşmeler sekmesinden işveren sözleşmesini ve hakediş planını (SOV) girin." action={<a href={`/app/maliyet/sozlesmeler?p=${pid}`} className="btn-gold">Sözleşme tanımla</a>} /></div>}
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full"><thead><tr><th>No</th><th>Dönem sonu</th><th className="text-end">Bu dönem brüt</th><th className="text-end">Kümülatif brüt</th><th className="text-end">Teminat</th><th className="text-end">Fiyat farkı</th><th className="text-end">Stopaj</th><th className="text-end">Avans mahsubu</th><th className="text-end">KDV</th><th className="text-end">KDV tevkifatı</th><th className="text-end">Ödenecek</th><th className="text-end">Onaylanan</th><th>Vade</th><th>Durum</th></tr></thead>

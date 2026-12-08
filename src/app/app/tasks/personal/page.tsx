@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import type { Item } from '@/lib/tasks';
 import { todayTR } from '@/lib/tasks';
@@ -50,7 +51,7 @@ export default async function Personal({ searchParams }: { searchParams: { id?: 
           <p className="font-semibold">Yeni vekâlet</p>
           <Field l="Devreden (izne çıkan) *"><select name="from_user" className="input"><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
           <Field l="Vekil *"><select name="to_user" className="input"><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-          <div className="grid grid-cols-2 gap-2"><Field l="Başlangıç *"><input type="date" name="start_date" className="input" /></Field><Field l="Bitiş *"><input type="date" name="end_date" className="input" /></Field></div>
+          <div className="grid grid-cols-2 gap-2"><Field l="Başlangıç *"><DateField name="start_date" className="input" /></Field><Field l="Bitiş *"><DateField name="end_date" className="input" /></Field></div>
           <Field l="Neden"><select name="reason" className="input"><option value="izin">Yıllık izin</option><option value="gorev">Görev / seyahat</option><option value="rapor">Rapor</option><option value="ayrilis">Ayrılış</option></select></Field>
           <Field l="Devir notu"><textarea name="handover_note" rows={5} className="input" /></Field>
           <button className="btn-gold w-full">Vekâleti başlat</button>

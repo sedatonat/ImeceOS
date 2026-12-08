@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
@@ -21,8 +22,8 @@ export default async function Hakedisler() {
         <form action={createHakedis} className="card space-y-2 p-4">
           <p className="font-semibold">Yeni hakediş dönemi</p>
           <select name="po_id" required className="input"><option value="">Onaylı sözleşme / sipariş…</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.vendor_name} · {p.title}</option>)}</select>
-          <label className="block text-[12px] text-muted">Dönem başı<input type="date" name="period_start" className="input mt-1" /></label>
-          <label className="block text-[12px] text-muted">Dönem sonu *<input type="date" name="period_end" required defaultValue={new Date().toISOString().slice(0, 10)} className="input mt-1" /></label>
+          <label className="block text-[12px] text-muted">Dönem başı<DateField name="period_start" className="input mt-1" /></label>
+          <label className="block text-[12px] text-muted">Dönem sonu *<DateField name="period_end" required defaultValue={new Date().toISOString().slice(0, 10)} className="input mt-1" /></label>
           <button className="btn-gold w-full">Oluştur</button>
           <p className="text-[12px] text-muted">Kalemler sözleşme kalemlerinden (SOV) gelir; önceki hakedişin kümülatif miktarları taşınır. Teminat oranı siparişteki “teminat %” alanından alınır.</p>
         </form>

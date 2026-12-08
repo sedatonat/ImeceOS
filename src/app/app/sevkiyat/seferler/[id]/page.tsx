@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -42,20 +43,20 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
                 <section key={c.id} className="card p-4">
                   <p className="font-medium"><span className="font-mono text-gold">{c.number}</span> · {c.from_place ?? '?'} → {c.to_place ?? '?'} <span className="text-[12px] text-muted">{c.transport_mode} · {c.shipping_agent}</span></p>
                   <form action={updateConsignmentDates} className="mt-2 grid grid-cols-3 gap-1 text-[12px] sm:grid-cols-6"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="voyage_id" value={v.id} />
-                    {[['etd', 'ETD'], ['atd', 'ATD'], ['eta_port', 'Liman ETA'], ['ata_port', 'Liman ATA'], ['eta', 'Saha ETA'], ['ata', 'Saha ATA']].map(([k, l]) => <label key={k}><span className="text-muted">{l}</span><input type="date" name={k} defaultValue={c[k] ?? ''} className="input !px-1 !py-1" /></label>)}
+                    {[['etd', 'ETD'], ['atd', 'ATD'], ['eta_port', 'Liman ETA'], ['ata_port', 'Liman ATA'], ['eta', 'Saha ETA'], ['ata', 'Saha ATA']].map(([k, l]) => <label key={k}><span className="text-muted">{l}</span><DateField name={k} defaultValue={c[k] ?? ''} className="input !px-1 !py-1" /></label>)}
                     <button className="btn-ghost col-span-3 !py-1 sm:col-span-6">Tarihleri kaydet</button></form>
                   {c.has_customs && (
                     <form action={saveCustoms} className="mt-3 grid gap-2 rounded-lg border border-border/60 p-3 sm:grid-cols-3"><input type="hidden" name="consignment_id" value={c.id} /><input type="hidden" name="voyage_id" value={v.id} />
                       <p className="kicker sm:col-span-3">Gümrük</p>
                       <select name="customs_type" defaultValue={cu.customs_type ?? ''} className="input"><option value="">Rejim</option><option>Serbest dolaşım</option><option>Geçici ithalat</option><option>Dahilde işleme</option><option>Transit</option></select>
                       <input name="declaration_no" defaultValue={cu.declaration_no ?? ''} placeholder="Beyanname no" className="input" />
-                      <input type="date" name="declaration_date" defaultValue={cu.declaration_date ?? ''} className="input" />
+                      <DateField name="declaration_date" defaultValue={cu.declaration_date ?? ''} className="input" />
                       <input name="customs_point" defaultValue={cu.customs_point ?? ''} placeholder="Gümrük noktası" className="input" />
                       <input name="importer" defaultValue={cu.importer ?? ''} placeholder="İthalatçı" className="input" />
                       <input name="final_destination" defaultValue={cu.final_destination ?? ''} placeholder="Son varış" className="input" />
-                      <label className="text-[11px] text-muted">Geçici ithalat bitiş<input type="date" name="expiration_date" defaultValue={cu.expiration_date ?? ''} className="input" /></label>
-                      <label className="text-[11px] text-muted">Giriş<input type="date" name="at_in" defaultValue={cu.at_in ?? ''} className="input" /></label>
-                      <label className="text-[11px] text-muted">Çıkış<input type="date" name="at_out" defaultValue={cu.at_out ?? ''} className="input" /></label>
+                      <label className="text-[11px] text-muted">Geçici ithalat bitiş<DateField name="expiration_date" defaultValue={cu.expiration_date ?? ''} className="input" /></label>
+                      <label className="text-[11px] text-muted">Giriş<DateField name="at_in" defaultValue={cu.at_in ?? ''} className="input" /></label>
+                      <label className="text-[11px] text-muted">Çıkış<DateField name="at_out" defaultValue={cu.at_out ?? ''} className="input" /></label>
                       <div className="text-[12px]"><p className="text-muted">İthalat evrakı</p>{IMP.map(([k, l]) => <label key={k} className="flex gap-1.5"><input type="checkbox" name={'imp_' + k} defaultChecked={!!cu.import_docs?.[k]} />{l}</label>)}</div>
                       <div className="text-[12px] sm:col-span-2"><p className="text-muted">İhracat evrakı</p><div className="grid grid-cols-2">{EXP.map(([k, l]) => <label key={k} className="flex gap-1.5"><input type="checkbox" name={'exp_' + k} defaultChecked={!!cu.export_docs?.[k]} />{l}</label>)}</div></div>
                       <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="custom_duty" defaultChecked={!!cu.custom_duty} /> Gümrük vergisi var</label>
@@ -76,7 +77,7 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
               <input name="shipping_agent" placeholder="Acente" className="input" />
               <select name="shipment_type" className="input"><option>FCL</option><option>LCL</option><option>Break bulk</option><option>Proje kargo</option><option>Parsiyel</option></select>
               <label className="text-[11px] text-muted">ETD / liman ETA / saha ETA</label>
-              <div className="grid grid-cols-3 gap-1"><input type="date" name="etd" className="input" /><input type="date" name="eta_port" className="input" /><input type="date" name="eta" className="input" /></div>
+              <div className="grid grid-cols-3 gap-1"><DateField name="etd" className="input" /><DateField name="eta_port" className="input" /><DateField name="eta" className="input" /></div>
               <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="has_customs" defaultChecked /> Gümrüklü</label>
               <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="is_local_content" /> Yerli katkı</label>
               <button className="btn-gold">Ekle</button></form></section>
@@ -113,7 +114,7 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
               <select name="container_type" className="input"><option>20DC</option><option>40DC</option><option>40HC</option><option>20OT</option><option>40OT</option><option>40FR</option><option>20RF</option></select>
               <select name="ownership" className="input"><option value="carrier">Taşıyıcı (COC)</option><option value="shipper">Gönderici (SOC)</option></select>
               <div className="grid grid-cols-2 gap-1"><input name="tare_weight" placeholder="Dara kg" className="input" /><input name="allowance_days" placeholder="Serbest gün" className="input" /></div>
-              <label className="text-[11px] text-muted">Liman varış</label><input type="date" name="ata_port" className="input" />
+              <label className="text-[11px] text-muted">Liman varış</label><DateField name="ata_port" className="input" />
               <button className="btn-gold">Ekle</button></form></section>
         </div>
       )}

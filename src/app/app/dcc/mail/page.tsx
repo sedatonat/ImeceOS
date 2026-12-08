@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { Paperclip, Lock, Megaphone, FileText } from 'lucide-react';
 import { dccPage, curProject } from '@/lib/dcc-server';
@@ -108,8 +109,8 @@ export default async function MailSearch({ searchParams: sp }: { searchParams: S
               <div><label htmlFor="m-st" className="label">Durum</label><select id="m-st" name="st" defaultValue={sp.st ?? ''} className="input h-9 py-1"><option value="">Tümü</option><option value="outstanding">Bekliyor</option><option value="overdue">Gecikti</option><option value="closed">Kapatıldı</option></select></div>
               <div><label htmlFor="m-o" className="label">Gönderen firma</label><select id="m-o" name="org" defaultValue={sp.org ?? ''} className="input h-9 py-1"><option value="">Tümü</option>{(orgs ?? []).map((o) => <option key={o.id} value={o.id}>{o.code} · {o.name}</option>)}</select></div>
               <div><label htmlFor="m-r" className="label">Gönderim nedeni</label><select id="m-r" name="reason" defaultValue={sp.reason ?? ''} className="input h-9 py-1"><option value="">Tümü</option>{cfg.list('reason_for_issue').map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</select></div>
-              <div><label htmlFor="m-d1" className="label">Tarihten</label><input id="m-d1" type="date" name="d1" defaultValue={sp.d1} className="input h-9 py-1" /></div>
-              <div><label htmlFor="m-d2" className="label">Tarihe</label><input id="m-d2" type="date" name="d2" defaultValue={sp.d2} className="input h-9 py-1" /></div>
+              <div><label htmlFor="m-d1" className="label">Tarihten</label><DateField id="m-d1" name="d1" defaultValue={sp.d1} className="input h-9 py-1" /></div>
+              <div><label htmlFor="m-d2" className="label">Tarihe</label><DateField id="m-d2" name="d2" defaultValue={sp.d2} className="input h-9 py-1" /></div>
               <label className="flex items-end gap-1.5 pb-2 text-[13px]"><input type="checkbox" name="conf" value="1" defaultChecked={sp.conf === '1'} />Yalnız gizli yazılar</label>
               <div className="flex items-end"><Link href={qs({}, { box })} className="text-[13px] text-muted hover:text-ink">Süzgeçleri temizle</Link></div>
             </div>

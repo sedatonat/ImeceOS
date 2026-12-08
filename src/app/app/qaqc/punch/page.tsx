@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
@@ -97,7 +98,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
               <F l="Düzeltecek firma"><VendorSelect vendors={L.vendors} /></F>
               <F l="Düzeltecek kişi"><PersonSelect people={L.people} name="assignee_id" /></F>
               <F l="Onaylayıcı (kapatır)"><PersonSelect people={L.people} name="approver_id" value={user.id} /></F>
-              <F l="Termin"><input type="date" name="due_date" className="input" /></F>
+              <F l="Termin"><DateField name="due_date" className="input" /></F>
               <F l="Kök neden"><select name="root_cause" className="input"><option value="">—</option>{(rc ?? []).map((r: any) => <option key={r.code} value={r.code}>{r.code} · {r.name}</option>)}</select></F>
               <F l="Tahmini maliyet"><input name="cost_est" inputMode="decimal" className="input" /></F>
             </div>
@@ -119,7 +120,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
                 <F l="Not / yanıt"><textarea name="response" rows={2} className="input" placeholder="Ne yapıldı, neden itiraz edildi…" /></F>
                 <div className="grid grid-cols-2 gap-2">
                   <F l="Kategori"><select name="category" defaultValue={cur.category} className="input">{['A', 'B', 'C'].map((c) => <option key={c}>{c}</option>)}</select></F>
-                  <F l="Termin"><input type="date" name="due_date" defaultValue={cur.due_date ?? ''} className="input" /></F>
+                  <F l="Termin"><DateField name="due_date" defaultValue={cur.due_date ?? ''} className="input" /></F>
                   <F l="Firma"><VendorSelect vendors={L.vendors} value={cur.vendor_id} /></F>
                   <F l="Kişi"><PersonSelect people={L.people} name="assignee_id" value={cur.assignee_id} /></F>
                 </div>

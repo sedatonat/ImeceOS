@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -142,7 +143,7 @@ export default async function MrDetail({ params, searchParams }: { params: { id:
               <div><label className="label">Ortak iş kalemi</label><input name="work_code" list="dl-wi" placeholder="18.01.02" className="input font-mono" autoComplete="off" /><datalist id="dl-wi">{(workItems ?? []).map((w: any) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist></div>
               <div><label className="label">Tah. birim fiyat</label><input name="est_unit_price" inputMode="decimal" className="input" /></div>
               <div><label className="label">Para</label><select name="currency" className="input"><option>TRY</option><option>USD</option><option>EUR</option></select></div>
-              <div><label className="label">ROS</label><input type="date" name="ros_date" defaultValue={mr.ros_date ?? ''} className="input" /></div>
+              <div><label className="label">ROS</label><DateField name="ros_date" defaultValue={mr.ros_date ?? ''} className="input" /></div>
               <div className="sm:col-span-3"><label className="label">Not</label><input name="notes" className="input" /></div>
               <p className="kicker sm:col-span-6">Ek bilgiler</p>
               <div><label className="label">Tag no</label><input name="tag_no" className="input" /></div>
@@ -182,7 +183,7 @@ export default async function MrDetail({ params, searchParams }: { params: { id:
             <select name="budget_item" defaultValue={mr.budget_item ?? ''} disabled={!draft || mr.issued_once} className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select>
             {mr.issued_once && <input type="hidden" name="budget_item" value={mr.budget_item ?? ''} />}
             <div className="grid grid-cols-2 gap-2">
-              <div><label className="label">ROS</label><input type="date" name="ros_date" defaultValue={mr.ros_date ?? ''} disabled={!draft} className="input" /></div>
+              <div><label className="label">ROS</label><DateField name="ros_date" defaultValue={mr.ros_date ?? ''} disabled={!draft} className="input" /></div>
               <div><label className="label">WPS</label><input name="wps_code" defaultValue={mr.wps_code ?? ''} disabled={!draft} className="input font-mono" /></div>
             </div>
             <div className="grid grid-cols-2 gap-2">

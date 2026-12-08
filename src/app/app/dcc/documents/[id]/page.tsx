@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FileText, Lock, Download, Upload, Send, GitBranch, Pencil } from 'lucide-react';
@@ -111,7 +112,7 @@ export default async function DocView({ params, searchParams: sp }: { params: { 
                 <div key={k}><label htmlFor={`e-${k}`} className="label">{l}</label><select id={`e-${k}`} name={k} defaultValue={v ?? ''} required={k === 'doc_status'} className="input"><option value="">—</option>{cfg.list(k).map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select></div>
               ))}
               {([['author', 'Hazırlayan', cur.author], ['revision_date', 'Revizyon tarihi', cur.revision_date], ['date_created', 'Oluşturma tarihi', cur.date_created], ['planned_submission', 'Planlanan sunum', cur.planned_submission], ['wps_code', 'WPS', d.wps_code], ['area', 'Bölge', d.area], ['vendor_doc_no', 'Tedarikçi doküman no', cur.vendor_doc_no], ['vendor_rev', 'Tedarikçi rev', cur.vendor_rev], ['contractor_doc_no', 'Yüklenici doküman no', cur.contractor_doc_no], ['contractor_rev', 'Yüklenici rev', cur.contractor_rev], ['package_no', 'Paket no', cur.package_no], ['tag_no', 'Etiket (tag) no', cur.tag_no]] as [string, string, string][]).map(([k, l, v]) => (
-                <div key={k}><label htmlFor={`e-${k}`} className="label">{l}</label><input id={`e-${k}`} type={/date|submission/.test(k) ? 'date' : 'text'} name={k} defaultValue={v ?? ''} className="input" /></div>
+                <div key={k}><label htmlFor={`e-${k}`} className="label">{l}</label>{/date|submission/.test(k) ? <DateField id={`e-${k}`} name={k} defaultValue={v ?? ''} className="input" /> : <input id={`e-${k}`} type="text" name={k} defaultValue={v ?? ''} className="input" />}</div>
               ))}
               {ATTR_KEYS.doc.map((k) => <div key={k}><label htmlFor={`e-${k}`} className="label">{cfg.attr(k)}</label><input id={`e-${k}`} name={k} defaultValue={cur.attrs?.[k] ?? ''} className="input" /></div>)}
               <div className="sm:col-span-2"><label htmlFor="e-c" className="label">Açıklama</label><textarea id="e-c" name="comments" rows={2} defaultValue={cur.comments ?? ''} className="input" /></div>

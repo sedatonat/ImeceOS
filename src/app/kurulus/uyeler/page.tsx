@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Pill, Section, SidePanel, StatusTabs } from '@/components/ui';
@@ -48,11 +49,10 @@ export default async function Members({ searchParams }: { searchParams: { id?: s
       supabase.from('member_overrides').select('id, permission, effect, reason, expires_on, unit_id, project_id').eq('member_id', sel.id),
     ]);
     perms = p ?? []; overrides = o ?? [];
-    if (can.access) effective = await Promise.all(perms.map(async (x) => {
-      const { data } = await supabase.rpc('explain_permission', { p_org: orgId, p_key: x.key, p_user: sel.user_id });
-      const r = (data as any[])?.[0];
-      return { key: x.key, name: x.name_tr, allowed: !!r?.allowed, reason: r?.reason ?? 'no_rule', detail: r?.detail ?? null };
-    }));
+    if (can.access) {
+      const { data } = await supabase.rpc('explain_all', { p_org: orgId, p_user: sel.user_id });
+      effective = ((data ?? []) as any[]).map((r) => ({ key: r.key, name: r.name_tr, allowed: r.allowed, reason: r.reason, detail: r.detail }));
+    }
   }
   const permName = (k: string) => perms.find((p) => p.key === k)?.name_tr ?? k;
   const scopeSelect = (
@@ -144,7 +144,7 @@ export default async function Members({ searchParams }: { searchParams: { id?: s
                   <select name="permission" className="input" aria-label="Yetki">{perms.map((p) => <option key={p.key} value={p.key}>{p.name_tr}</option>)}</select>
                   <select name="effect" className="input" aria-label="İşlem"><option value="grant">Ekle</option><option value="deny">Kaldır</option></select>
                   {scopeSelect}
-                  <input name="expires_on" type="date" className="input" aria-label="Bitiş tarihi (isteğe bağlı)" />
+                  <DateField name="expires_on" className="input" aria-label="Bitiş tarihi (isteğe bağlı)" />
                   <input name="reason" required placeholder="Gerekçe" className="input sm:col-span-2" />
                   <button className="btn-ghost sm:col-span-2">Kaydet</button>
                 </form>)}

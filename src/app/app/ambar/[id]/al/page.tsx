@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -31,7 +32,7 @@ export default async function Receive({ params, searchParams }: { params: { id: 
             <label className="text-[11px] text-muted">Lokasyon<select name={'l_' + i.id} className="input"><option value="">—</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select></label>
             <label className="text-[11px] text-muted">Seri no<input name={'s_' + i.id} className="input" /></label>
             <label className="text-[11px] text-muted">Bölüm<input name={'b_' + i.id} className="input" /></label>
-            <label className="text-[11px] text-muted">Son kullanma<input type="date" name={'e_' + i.id} className="input" /></label>
+            <label className="text-[11px] text-muted">Son kullanma<DateField name={'e_' + i.id} className="input" /></label>
           </section>
         ))}
         <button className="btn-gold">Kaydet ve bitir</button>

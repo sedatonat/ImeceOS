@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import { PRIORITY } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
@@ -32,7 +33,7 @@ export default async function NewItem({ searchParams }: { searchParams: { space?
         <div className="card h-fit space-y-3 p-4">
           <Field l="Atanan"><select name="assignee_id" defaultValue={user.id} className="input"><option value="">Atanmamış</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
           <Field l="Öncelik"><select name="priority" defaultValue="normal" className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-          <div className="grid grid-cols-2 gap-2"><Field l="Başlangıç"><input type="date" name="start_date" className="input" /></Field><Field l="Termin"><input type="date" name="due_date" className="input" /></Field></div>
+          <div className="grid grid-cols-2 gap-2"><Field l="Başlangıç"><DateField name="start_date" className="input" /></Field><Field l="Termin"><DateField name="due_date" className="input" /></Field></div>
           <Field l="Tahmini (saat)"><input type="number" step="0.5" name="estimate_h" className="input" /></Field>
           <Field l="Üst görev / ana iş (anahtar)"><input name="parent_key" defaultValue={searchParams.parent ?? ''} className="input font-mono uppercase" placeholder="IST01-PRC-128" /></Field>
           <Field l="Etiketler (virgülle)"><input name="labels" className="input" /></Field>

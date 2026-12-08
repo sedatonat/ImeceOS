@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import { INSP_KIND, addDays, today } from '@/lib/equipment';
 import { Field, Flash, Head, NotInstalled, lookups } from '../../ui';
@@ -30,12 +31,12 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
         <form action={addInspection} className="mx-auto max-w-md space-y-3 p-6">
           <input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="kind" value={kind} /><input type="hidden" name="back" value={`/app/equipment/assets/${a.code}?tab=insp`} />
           <p className="text-[13px] text-muted">{a.name} · {c?.name}</p>
-          <div className="grid grid-cols-2 gap-2"><Field l="Tarih"><input type="date" name="insp_date" defaultValue={today()} className="input" /></Field><Field l="Sayaç"><input name="meter" defaultValue={a.hour_meter ?? ''} inputMode="decimal" className="input" /></Field></div>
+          <div className="grid grid-cols-2 gap-2"><Field l="Tarih"><DateField name="insp_date" defaultValue={today()} className="input" /></Field><Field l="Sayaç"><input name="meter" defaultValue={a.hour_meter ?? ''} inputMode="decimal" className="input" /></Field></div>
           <Field l={kind === 'PERIODIC' ? 'Yetkili kişi' : 'Kontrol eden'}><input name="inspector" defaultValue={kind === 'PERIODIC' ? '' : me} className="input" /></Field>
           {kind === 'PERIODIC' ? (
             <>
               <Field l="Kuruluş"><select name="company" className="input">{L.vendors.filter((v: any) => v.vendor_type === 'service').map((v: any) => <option key={v.id}>{v.name}</option>)}</select></Field>
-              <div className="grid grid-cols-2 gap-2"><Field l="Rapor no"><input name="report_no" required className="input" /></Field><Field l="Sonraki kontrol"><input type="date" name="next_due" defaultValue={addDays(today(), 30 * (c?.periodic_months ?? 12))} className="input" /></Field></div>
+              <div className="grid grid-cols-2 gap-2"><Field l="Rapor no"><input name="report_no" required className="input" /></Field><Field l="Sonraki kontrol"><DateField name="next_due" defaultValue={addDays(today(), 30 * (c?.periodic_months ?? 12))} className="input" /></Field></div>
               <Field l="Sonuç"><select name="result" className="input"><option value="PASS">Uygun</option><option value="PASS_NOTES">Hafif kusurlu · uygun</option><option value="FAIL">Ağır kusur · kullanılamaz</option></select></Field>
               <p className="text-[11px] text-muted">Aralık sınıf ayarından gelir ({c?.periodic_months ?? '—'} ay). Aralık ve kapsam mevzuata ve ekipman standardına göre doğrulanmalıdır.</p>
             </>

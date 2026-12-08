@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Download, Search, SlidersHorizontal, RotateCcw } from 'lucide-react';
@@ -111,8 +112,8 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
                           {(c.type === 'bool' ? [['true', 'Evet'], ['false', 'Hayır']] : c.options ?? []).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
                       ) : (
-                        <input name={'f_' + c.key} type={c.type === 'date' ? 'date' : 'text'} defaultValue={sp['f_' + c.key] ?? ''}
-                          placeholder={c.type === 'num' ? '≥' : c.type === 'date' ? '' : 'içerir'} className="input !px-1 !py-0.5 text-[11px] font-normal normal-case" />
+                        c.type === 'date' ? <DateField name={'f_' + c.key} defaultValue={sp['f_' + c.key] ?? ''} className="input !px-1 !py-0.5 text-[11px] font-normal normal-case" /> : <input name={'f_' + c.key} type="text" defaultValue={sp['f_' + c.key] ?? ''}
+                          placeholder={c.type === 'num' ? '≥' : 'içerir'} className="input !px-1 !py-0.5 text-[11px] font-normal normal-case" />
                       )}
                     </th>
                   ))}

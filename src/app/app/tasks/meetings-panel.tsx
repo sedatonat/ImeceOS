@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
@@ -35,7 +36,7 @@ export default async function MeetingsPanel({ searchParams, spaceId, base }: { s
             <p className="font-semibold">Yeni toplantı</p>
             <Field l="Alan *"><select name="space_id" required defaultValue={spaceId} className="input">{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {s.name}</option>)}</select></Field>
             <Field l="Başlık *"><input name="title" required className="input" placeholder="Haftalık satın alma koordinasyon" /></Field>
-            <Field l="Tarih"><input name="meeting_date" type="date" defaultValue={todayTR()} className="input" /></Field>
+            <Field l="Tarih"><DateField name="meeting_date" defaultValue={todayTR()} className="input" /></Field>
             <Field l="Katılımcılar"><input name="attendees" className="input" /></Field>
             <button className="btn-gold w-full">Toplantı aç</button>
           </form>
@@ -57,7 +58,7 @@ export default async function MeetingsPanel({ searchParams, spaceId, base }: { s
                 <input type="hidden" name="back" value={`${base}?m=${cur.number}`} /><input type="hidden" name="stay" value="1" />
                 <input name="title" required placeholder="Aksiyon maddesi" className="input" />
                 <select name="assignee_id" defaultValue={user.id} className="input"><option value="">Sorumlu</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-                <input name="due_date" type="date" className="input" />
+                <DateField name="due_date" className="input" />
                 <button className="btn-gold">Ekle</button>
               </form>
             </section>

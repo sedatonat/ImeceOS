@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive, displayName } from '@/lib/session';
@@ -84,7 +85,7 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
                             <td>{can.edit ? (
                               <form action={setMemberRole} className="flex flex-wrap gap-1.5"><input type="hidden" name="team_code" value={cur.code} /><input type="hidden" name="user_id" value={m.user_id} />
                                 <select name="role" defaultValue={m.role} aria-label="Ekip rolü" className="input h-8 w-24 py-0">{Object.entries(ROLE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                                <input type="date" name="deputy_until" defaultValue={m.deputy_until ?? ''} aria-label="Vekil bitiş" className="input h-8 w-36 py-0" title="Vekil ise bitiş tarihi" />
+                                <DateField name="deputy_until" defaultValue={m.deputy_until ?? ''} aria-label="Vekil bitiş" className="input h-8 w-36 py-0" title="Vekil ise bitiş tarihi" />
                                 <button className="btn-ghost h-8 px-3 py-0 text-[12px]">Kaydet</button></form>)
                               : <span className="pill border-border text-muted">{ROLE[m.role]}{m.deputy_until ? ` · ${fmtDate(m.deputy_until)}` : ''}</span>}</td>
                             <td className="text-[13px] text-muted">{m.source === 'rule' ? 'Kural' : 'Elle'}</td>

@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -135,8 +136,8 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
               <div className="grid grid-cols-2 gap-1"><input name="inspector" placeholder="Muayene eden / kurum" className="input" /><input name="location" placeholder="Yer (fabrika)" className="input" /></div>
               <select name="result" className="input"><option value="pending">Sonuç bekleniyor</option><option value="passed">Geçti · sevke uygun</option><option value="failed">Kaldı · düzeltme gerekli</option><option value="waived">Feragat edildi</option></select>
               <label className="text-[11px] text-muted">Tahmini / gerçek / rapor tarihi</label>
-              <div className="grid grid-cols-3 gap-1"><input type="date" name="forecast_date" className="input" /><input type="date" name="actual_date" className="input" /><input type="date" name="report_date" className="input" /></div>
-              <div className="grid grid-cols-2 gap-1"><input name="waiver_no" placeholder="Feragat no" className="input" /><input type="date" name="waiver_date" className="input" /></div>
+              <div className="grid grid-cols-3 gap-1"><DateField name="forecast_date" className="input" /><DateField name="actual_date" className="input" /><DateField name="report_date" className="input" /></div>
+              <div className="grid grid-cols-2 gap-1"><input name="waiver_no" placeholder="Feragat no" className="input" /><DateField name="waiver_date" className="input" /></div>
               <textarea name="remarks" placeholder="Not" className="input" />
               <button className="btn-gold">Ekle</button></form>
           </section>

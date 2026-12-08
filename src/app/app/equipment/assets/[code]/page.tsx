@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
@@ -227,7 +228,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
               <p className="font-semibold">Belge ekle</p>
               <Field l="Tür"><select name="doc_type" className="input">{Object.entries(DOC_TYPE).filter(([k]) => k !== 'OPERATOR_CERT').map(([k, l]) => <option key={k} value={k}>{l}{(c.required_docs ?? []).includes(k) ? ' · zorunlu' : ''}</option>)}</select></Field>
               <div className="grid grid-cols-2 gap-2"><Field l="Belge no"><input name="number" className="input" /></Field><Field l="Veren"><input name="issuer" className="input" /></Field>
-                <Field l="Düzenleme"><input type="date" name="issued_on" className="input" /></Field><Field l="Bitiş"><input type="date" name="expires_on" className="input" /></Field></div>
+                <Field l="Düzenleme"><DateField name="issued_on" className="input" /></Field><Field l="Bitiş"><DateField name="expires_on" className="input" /></Field></div>
               <Field l="Dosya (PDF / foto)"><input type="file" name="file" accept=".pdf,image/*" className="input" /></Field>
               <Field l="DCC dokümanı (işverene sunulduysa)"><select name="dcc_document_id" className="input"><option value="">—</option>{(dcc.data ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.number} · {d.title}</option>)}</select></Field>
               <p className="text-[11px] text-muted">İşveren / müşavir mobilizasyon öncesi sertifika istiyorsa belgeyi DCC kayıt defterine yükleyip transmittal ile gönderin; burada bağlayın. Süre takibi ve kilit burada, resmi dağıtım DCC'de yapılır.</p>

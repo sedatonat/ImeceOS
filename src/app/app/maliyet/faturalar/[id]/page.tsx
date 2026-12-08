@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -36,7 +37,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
         <div className="card flex flex-wrap items-end gap-2 p-3">
           {inv.status === 'matched' && <form action={setInvoiceStatus}><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">Ödemeye onayla</button></form>}
           {inv.status === 'exception' && <form action={setInvoiceStatus} className="flex gap-2"><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="approved" /><input name="reason" required placeholder="İstisna onay gerekçesi" className="input !w-72" /><button className="btn-gold">Gerekçeyle onayla</button></form>}
-          {inv.status === 'approved' && <form action={setInvoiceStatus} className="flex gap-2"><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="paid" /><input type="date" name="paid_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /><button className="btn-gold">Ödendi işaretle</button></form>}
+          {inv.status === 'approved' && <form action={setInvoiceStatus} className="flex gap-2"><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="paid" /><DateField name="paid_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /><button className="btn-gold">Ödendi işaretle</button></form>}
           {locked && <form action={setInvoiceStatus}><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="received" /><button className="btn-ghost">Onayı geri al</button></form>}
           {inv.notes && <p className="text-[12px] text-muted">{inv.notes}</p>}
         </div>

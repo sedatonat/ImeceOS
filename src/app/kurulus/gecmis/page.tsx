@@ -8,7 +8,7 @@ const EV: Record<string, string> = { insert: 'eklendi', update: 'değişti', del
 
 export default async function History() {
   const { supabase, orgId, orgName } = await requireOrg();
-  const { data } = await supabase.from('work_events').select('id, at, actor, record_type, event, detail').eq('org_id', orgId).order('id', { ascending: false }).limit(200);
+  const { data } = await supabase.from('work_events').select('id, at, actor, record_type, event, detail').eq('org_id', orgId).neq('event', 'status').order('id', { ascending: false }).limit(200);
   const ids = Array.from(new Set((data ?? []).map((e) => e.actor).filter(Boolean)));
   const { data: people } = ids.length ? await supabase.from('profiles').select('id, email').in('id', ids) : { data: [] };
   return (

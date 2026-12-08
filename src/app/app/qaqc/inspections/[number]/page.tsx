@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive, displayName } from '@/lib/session';
@@ -171,7 +172,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
             <Section title="Yeniden muayene" sub="Düzeltme tamamlandığında aynı faaliyet ve lokasyon için yeni talep açılır; bu kayıt kapanır.">
               <form action={reinspect.bind(null, i.number)} className="grid gap-3 sm:grid-cols-[1fr_140px_110px_auto] sm:items-end">
                 <label className="block"><span className="label">Ne düzeltildi?</span><input name="description" className="input" /></label>
-                <label className="block"><span className="label">Gün</span><input type="date" name="planned_date" defaultValue={today()} className="input" /></label>
+                <label className="block"><span className="label">Gün</span><DateField name="planned_date" defaultValue={today()} className="input" /></label>
                 <label className="block"><span className="label">Saat</span><input type="time" name="planned_time" defaultValue="14:00" className="input" /></label>
                 <button className="btn-gold">Yeniden muayene iste</button>
               </form>
@@ -192,7 +193,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
                 <button className="w-full py-1 text-[12px] text-warn">Aşım talep et (Kalite müdürü onaylar)</button></form>)}
             {i.status === 'SUBMITTED' && (
               <form action={moveInspection.bind(null, i.number)} className="space-y-2"><input type="hidden" name="to" value="SCHEDULED" />
-                <div className="grid grid-cols-2 gap-2"><input type="date" name="planned_date" defaultValue={i.planned_at?.slice(0, 10)} className="input" /><input type="time" name="planned_time" defaultValue="09:00" className="input" /></div>
+                <div className="grid grid-cols-2 gap-2"><DateField name="planned_date" defaultValue={i.planned_at?.slice(0, 10)} className="input" /><input type="time" name="planned_time" defaultValue="09:00" className="input" /></div>
                 <button className="btn-ghost w-full">Müşavirle planlandı</button></form>)}
             <p className="text-[11px] text-muted">Tarafınız: <b>{PARTY[party] ?? party}</b>{myRole ? ` · ${myRole === 'H' ? 'imzası zorunlu' : 'tanık'}` : ''}</p>
             {!i.ncr_id && i.result && i.result !== 'A' && <form action={ncrFromInspection.bind(null, i.number)}><button className="btn-ghost w-full">NCR aç</button></form>}

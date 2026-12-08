@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel } from '@/components/ui';
@@ -74,7 +75,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { tab
                 <F l="Derece"><select name="grade" className="input">{Object.entries(GRADE).map(([k, g]) => <option key={k} value={k}>{g.l}</option>)}</select></F>
                 <F l="Proje"><select name="project_id" className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select></F>
                 <F l="Madde"><input name="requirement" className="input" /></F>
-                <F l="Termin"><input type="date" name="due_date" className="input" /></F>
+                <F l="Termin"><DateField name="due_date" className="input" /></F>
                 <F l="Bulgu" className="sm:col-span-4"><textarea name="description" required rows={2} className="input" /></F>
                 <div className="sm:col-span-4"><button className="btn-gold">CAR aç</button></div>
               </form>
@@ -87,7 +88,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { tab
             <F l="Başlık"><input name="title" required className="input" placeholder="Proje kalite planı iç denetimi · Q1" /></F>
             <div className="grid grid-cols-2 gap-2">
               <F l="Tür"><select name="kind" className="input">{Object.entries(AUDIT_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
-              <F l="Tarih"><input type="date" name="planned_on" className="input" /></F>
+              <F l="Tarih"><DateField name="planned_on" className="input" /></F>
               <F l="Proje"><select name="project_id" className="input"><option value="">Firma geneli</option>{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select></F>
               <F l="Denetlenen firma"><VendorSelect vendors={L.vendors} name="auditee_vendor_id" /></F>
             </div>
@@ -111,7 +112,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { tab
             <form action={addFinding} className="card grid gap-2 p-4 sm:grid-cols-3"><input type="hidden" name="audit_id" value={cur.id} />
               <F l="Derece"><select name="grade" className="input">{Object.entries(GRADE).map(([k, g]) => <option key={k} value={k}>{g.l}</option>)}</select></F>
               <F l="Madde"><input name="requirement" className="input" placeholder="ISO 9001 8.5.1" /></F>
-              <F l="Termin"><input type="date" name="due_date" className="input" /></F>
+              <F l="Termin"><DateField name="due_date" className="input" /></F>
               <F l="Firma"><VendorSelect vendors={L.vendors} /></F>
               <F l="Sorumlu"><input name="owner_name" className="input" /></F>
               <F l="Kök neden"><select name="root_cause" className="input"><option value="">—</option>{(rc ?? []).map((r: any) => <option key={r.code} value={r.code}>{r.name}</option>)}</select></F>

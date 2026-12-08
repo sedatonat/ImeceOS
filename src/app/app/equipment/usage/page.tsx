@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { addDays, num, today } from '@/lib/equipment';
@@ -36,7 +37,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
           <form action={addUsage} className="card grid gap-2 p-4 md:grid-cols-4 xl:grid-cols-8">
             <input type="hidden" name="asset_id" value={single.id} />
             <p className="font-semibold md:col-span-4 xl:col-span-8">{single.code} · {single.name}</p>
-            <Field l="Tarih"><input type="date" name="work_date" defaultValue={d} className="input" /></Field>
+            <Field l="Tarih"><DateField name="work_date" defaultValue={d} className="input" /></Field>
             <Field l="Çalışma sa"><input name="work_hours" className="input" /></Field><Field l="Bekleme sa"><input name="standby_hours" className="input" /></Field><Field l="Arıza sa"><input name="breakdown_hours" className="input" /></Field>
             <Field l="Sayaç"><input name="meter_end" className="input" placeholder={String(single.hour_meter ?? '')} /></Field><Field l="Yakıt lt"><input name="fuel_lt" className="input" /></Field>
             <Field l="Operatör"><select name="operator_id" className="input"><option value="">—</option>{L.operators.filter((o: any) => (o.classes ?? []).includes(single.class_code)).map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></Field>
@@ -49,7 +50,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
 
         <form className="flex flex-wrap items-end gap-2">
           <Field l="Proje"><select name="p" defaultValue={p} className="input">{L.projects.map((x: any) => <option key={x.id} value={x.id}>{pjName(x)}</option>)}</select></Field>
-          <Field l="Tarih"><input type="date" name="d" defaultValue={d} className="input" /></Field>
+          <Field l="Tarih"><DateField name="d" defaultValue={d} className="input" /></Field>
           <button className="btn-ghost">Aç</button>
         </form>
 

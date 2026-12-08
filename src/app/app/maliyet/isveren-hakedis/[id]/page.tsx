@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Props, Section, StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
@@ -66,7 +67,7 @@ export default async function IPA({ params }: { params: { id: string } }) {
           </div>
           {edit ? (
             <div className="card grid gap-2 p-4">
-              <label className="text-[11px] text-muted">Dönem sonu<input type="date" name="period_end" defaultValue={b.period_end} className="input" /></label>
+              <label className="text-[11px] text-muted">Dönem sonu<DateField name="period_end" defaultValue={b.period_end} className="input" /></label>
               <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">Teminat %<input name="retention_pct" defaultValue={b.retention_pct} className="input" /></label><label className="text-[11px] text-muted">KDV %<input name="vat_pct" defaultValue={b.vat_pct} className="input" /></label></div>
               <label className="text-[11px] text-muted">Avans mahsubu (bu dönem)<input name="advance_recovery" defaultValue={b.advance_recovery} className="input" /></label>
               <label className="text-[11px] text-muted">Diğer kesinti (bu dönem)<input name="other_deductions" defaultValue={b.other_deductions} className="input" /></label>
@@ -83,9 +84,9 @@ export default async function IPA({ params }: { params: { id: string } }) {
           ) : <Props title="Kayıt" rows={[['Onaylanan', b.certified_amount ? N0(Number(b.certified_amount)) : '—'], ['Onay tarihi', fmtDate(b.certified_at)], ['Vade', fmtDate(b.due_date)], ['Tahsilat', b.paid_date ? `${fmtDate(b.paid_date)} · ${N0(Number(b.paid_amount))}` : '—'], ['Not', b.notes ?? '—']]} />}
         </aside>
       </form>
-      {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">İşveren onayı (certified)</p><label className="text-[11px] text-muted">Onaylanan ödenecek tutar<input name="certified_amount" defaultValue={Math.round(c.payable)} className="input" /></label><label className="text-[11px] text-muted">Vade (boşsa dönem sonu + {k?.payment_days ?? 30} gün)<input type="date" name="due_date" className="input" /></label><button className="btn-gold">Onaylandı olarak işaretle</button></form>}
+      {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">İşveren onayı (certified)</p><label className="text-[11px] text-muted">Onaylanan ödenecek tutar<input name="certified_amount" defaultValue={Math.round(c.payable)} className="input" /></label><label className="text-[11px] text-muted">Vade (boşsa dönem sonu + {k?.payment_days ?? 30} gün)<DateField name="due_date" className="input" /></label><button className="btn-gold">Onaylandı olarak işaretle</button></form>}
       {b.status === 'submitted' && <form action={setClientBillingStatus} className="mx-4 mb-6 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">İşveren reddetti</button></form>}
-      {b.status === 'certified' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="paid" /><p className="w-full text-[13px] font-semibold">Tahsilat</p><label className="text-[11px] text-muted">Tarih<input type="date" name="paid_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></label><label className="text-[11px] text-muted">Tutar<input name="paid_amount" defaultValue={b.certified_amount ?? ''} className="input" /></label><button className="btn-gold">Tahsil edildi</button></form>}
+      {b.status === 'certified' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="paid" /><p className="w-full text-[13px] font-semibold">Tahsilat</p><label className="text-[11px] text-muted">Tarih<DateField name="paid_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></label><label className="text-[11px] text-muted">Tutar<input name="paid_amount" defaultValue={b.certified_amount ?? ''} className="input" /></label><button className="btn-gold">Tahsil edildi</button></form>}
     </div>
   );
 }

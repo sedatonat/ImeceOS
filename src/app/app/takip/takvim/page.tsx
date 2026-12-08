@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
@@ -81,7 +82,7 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
               <input name="lead_weeks" defaultValue={sel.lead_weeks ?? ''} placeholder="Tedarik (hafta)" className="input !w-32" />
               <select name="criticality" defaultValue={sel.criticality ?? 'normal'} className="input !w-36"><option value="normal">Normal</option><option value="long_lead">Uzun termin</option><option value="critical">Kritik</option></select></div>
             <table className="tbl mt-2"><thead><tr><th>Aşama</th><th>Baz</th><th>Tahmin</th><th>Gerçek</th></tr></thead>
-              <tbody>{STAGES.map((s, i) => { const c = cell(sel.id, i + 1); return <tr key={i}><td>{i + 1}. {s}</td><td><input type="date" name={`b${i + 1}`} defaultValue={c?.baseline ?? ''} className="input !py-0.5" /></td><td><input type="date" name={`f${i + 1}`} defaultValue={c?.forecast ?? ''} className="input !py-0.5" /></td><td><input type="date" name={`a${i + 1}`} defaultValue={c?.actual ?? ''} className="input !py-0.5" /></td></tr>; })}</tbody></table>
+              <tbody>{STAGES.map((s, i) => { const c = cell(sel.id, i + 1); return <tr key={i}><td>{i + 1}. {s}</td><td><DateField name={`b${i + 1}`} defaultValue={c?.baseline ?? ''} className="input !py-0.5" /></td><td><DateField name={`f${i + 1}`} defaultValue={c?.forecast ?? ''} className="input !py-0.5" /></td><td><DateField name={`a${i + 1}`} defaultValue={c?.actual ?? ''} className="input !py-0.5" /></td></tr>; })}</tbody></table>
             <button className="btn-gold mt-2">Kaydet</button>
           </form>
         )}

@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
@@ -16,7 +17,7 @@ export default async function Kurlar() {
         <section className="card p-2 lg:col-span-2"><table className="tbl"><thead><tr><th>Tarih</th><th>Para</th><th className="text-end">TRY</th></tr></thead>
           <tbody>{(data ?? []).map((r) => <tr key={r.id}><td>{fmtDate(r.rate_date)}</td><td>{r.currency}</td><td className="text-end">{fmtNum(r.rate_try, 6)}</td></tr>)}</tbody></table></section>
         <section className="card h-fit p-4"><p className="kicker">Kur gir</p>
-          <form action={saveRate} className="mt-3 grid gap-2"><input type="date" name="rate_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /><input name="currency" required placeholder="USD" className="input" /><input name="rate_try" required placeholder="TRY karşılığı" className="input" /><button className="btn-gold">Kaydet</button></form></section>
+          <form action={saveRate} className="mt-3 grid gap-2"><DateField name="rate_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /><input name="currency" required placeholder="USD" className="input" /><input name="rate_try" required placeholder="TRY karşılığı" className="input" /><button className="btn-gold">Kaydet</button></form></section>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Field, FormBar, FormSection } from '@/components/ui';
@@ -77,7 +78,7 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
           <Field label="Açıklama" wide><textarea name="description" rows={3} className="input" placeholder="Kapsam, eleman numaraları, döküm hacmi, test paketi…" /></Field>
         </FormSection>
         <FormSection n={4} title="Zaman" hint={`Müşavire en az ${hrs} saat önce bildirilir (Ayarlar). Daha kısa süreli talep “kısa bildirim” olarak işaretlenir.`}>
-          <Field label="Muayene günü"><input type="date" name="planned_date" defaultValue={minDate > today() ? minDate : addDays(today(), 1)} className="input" /></Field>
+          <Field label="Muayene günü"><DateField name="planned_date" defaultValue={minDate > today() ? minDate : addDays(today(), 1)} className="input" /></Field>
           <Field label="Saat"><input type="time" name="planned_time" defaultValue="09:00" className="input" /></Field>
           {dept.data && <Field label="Bekleme noktası aşımı talep et (yalnız Kalite)" hint="Gerekçe yazarsanız talep önce Kalite müdürünün onayına gider (iki kademe); onaylanınca müşavire bildirilir. Engel yoksa gerekçe yok sayılır." wide><input name="hold_override" className="input" placeholder="Örn. müşavirin yazılı onayı · yazı no" /></Field>}
         </FormSection>
