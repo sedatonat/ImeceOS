@@ -335,7 +335,9 @@ export async function setGateTimes(f: FormData) {
   const id = str(f, 'id')!;
   const a = str(f, 'gate_arrived_at'), e = str(f, 'gate_entered_at');
   if (a && e && e < a) fail('İçeri alınma, kapıya gelişten önce olamaz.');
-  const { error } = await supabase.from('stock_docs').update({ gate_arrived_at: a, gate_entered_at: e, free_minutes: num(f, 'free_minutes'), truck_no: str(f, 'truck_no') ?? undefined }).eq('id', id);
+  // The box holds Turkish local time (UTC+3, no daylight saving).
+  const tr = (v: string | null) => (v ? `${v}+03:00` : null);
+  const { error } = await supabase.from('stock_docs').update({ gate_arrived_at: tr(a), gate_entered_at: tr(e), free_minutes: num(f, 'free_minutes'), truck_no: str(f, 'truck_no') ?? undefined }).eq('id', id);
   if (error) fail(error.message);
   revalidatePath(`/app/ambar/${id}`);
 }

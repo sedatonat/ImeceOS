@@ -90,8 +90,8 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
           <section className="card p-4 lg:col-span-3">
             <p className="kicker">Kapıda bekleme{w != null ? ` · ${w} dk${d.gate_entered_at ? '' : ' (hâlâ bekliyor)'}${w > free ? ` · ücretsiz süre (${free} dk) aşıldı` : ''}` : ''}</p>
             <form action={setGateTimes} className="mt-2 flex flex-wrap items-end gap-2 text-[12px]"><input type="hidden" name="id" value={d.id} />
-              <label>Kapıya geldi<input type="datetime-local" name="gate_arrived_at" defaultValue={d.gate_arrived_at ? String(d.gate_arrived_at).slice(0, 16) : ''} className="input mt-1" /></label>
-              <label>İçeri alındı<input type="datetime-local" name="gate_entered_at" defaultValue={d.gate_entered_at ? String(d.gate_entered_at).slice(0, 16) : ''} className="input mt-1" /></label>
+              <label>Kapıya geldi<input type="datetime-local" name="gate_arrived_at" defaultValue={d.gate_arrived_at ? new Date(Date.parse(d.gate_arrived_at) + 3 * 3600e3).toISOString().slice(0, 16) : ''} className="input mt-1" /></label>
+              <label>İçeri alındı<input type="datetime-local" name="gate_entered_at" defaultValue={d.gate_entered_at ? new Date(Date.parse(d.gate_entered_at) + 3 * 3600e3).toISOString().slice(0, 16) : ''} className="input mt-1" /></label>
               <label>Ücretsiz bekleme (dk)<input name="free_minutes" defaultValue={d.free_minutes ?? 120} className="input mt-1 !w-24" /></label>
               <label>Plaka<input name="truck_no" defaultValue={d.truck_no ?? ''} className="input mt-1 !w-32" /></label>
               <button className="btn-ghost">Kaydet</button></form>
