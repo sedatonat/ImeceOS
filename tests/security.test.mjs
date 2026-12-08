@@ -1,0 +1,57 @@
+// Review board findings stay closed.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { freshDb } from './db.mjs';
+
+const db = await freshDb();
+const one = async (sql, p) => (await db.query(sql, p)).rows[0];
+async function user(name, role = 'user') {
+  const { id } = await one('insert into auth.users(email) values ($1) returning id', [`${name}@example.com`]);
+  await db.query(`insert into profiles(id, email, status, role) values ($1,$2,'active',$3) on conflict (id) do update set status='active', role=$3`, [id, `${name}@example.com`, role]);
+  return id;
+}
+async function as(uid, sql, params) {
+  await db.query(`select set_config('test.uid', $1, false)`, [uid]);
+  await db.exec('set role authenticated');
+  try { return await db.query(sql, params); } finally { await db.exec('reset role'); await db.query(`select set_config('test.uid', '', false)`); }
+}
+const admin = await user('admin', 'admin');
+const buyer = await user('buyer');
+const outsider = await user('outsider');
+const org = (await one('select org_id from org_members where user_id=$1', [admin])).org_id;
+const p = (await as(buyer, `insert into projects(job_no,name) values ('A1','A') returning id`)).rows[0].id;
+const v = (await as(buyer, `insert into vendors(name) values ('V') returning id`)).rows[0].id;
+const po = (await as(buyer, `insert into po(project_id,vendor_id,title) values ($1,$2,'t') returning id`, [p, v])).rows[0].id;
+const firm = (await one(`insert into dc_orgs(org_id, code, name, kind) values ($1,'SUP','Supplier','vendor') returning id`, [org])).id;
+await db.query(`insert into dc_org_members(org_id, user_id, tenant_id) values ($1,$2,$3)`, [firm, outsider, org]);
+
+test('an outside firm sees no orders or vendors and cannot join a team', async () => {
+  assert.equal((await as(outsider, 'select * from po')).rows.length, 0);
+  assert.equal((await as(outsider, 'select * from vendors')).rows.length, 0);
+  assert.equal((await as(buyer, 'select * from po')).rows.length, 1);
+  const profiles = (await db.query(`select p.code from member_profiles mp join access_profiles p on p.id=mp.profile_id
+    join org_members m on m.id=mp.member_id where m.user_id=$1`, [outsider])).rows.map((r) => r.code);
+  assert.deepEqual(profiles, ['external']);
+  await db.query(`insert into teams(code, name, department, org_id) values ('QC','Quality','QC',$1)`, [org]);
+  await assert.rejects(as(outsider, `insert into team_members(team_code, user_id) values ('QC',$1)`, [outsider]), /row-level security/);
+  await assert.rejects(as(buyer, `insert into team_members(team_code, user_id) values ('QC',$1)`, [buyer]), /row-level security/);
+});
+
+test('an admin of one organisation cannot close a shared account', async () => {
+  const other = await user('other');
+  const org2 = (await as(admin, `select create_organization('Second', $1) id`, [other])).rows[0].id;
+  await db.query(`update profiles set role='admin' where id=$1`, [other]);
+  await db.query(`insert into user_active_org(user_id, org_id) values ($1,$2) on conflict (user_id) do update set org_id=$2`, [other, org2]);
+  await as(other, `select add_member_by_email($1, 'admin@example.com')`, [org2]);
+  assert.equal((await as(other, `update profiles set status='suspended' where id=$1`, [admin])).affectedRows, 0);
+});
+
+test('lines and approval steps need the permission of their record', async () => {
+  const member = (await one('select id from org_members where user_id=$1 and org_id=$2', [buyer, org])).id;
+  await as(buyer, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [po, buyer]);
+  for (const k of ['procurement.po.create', 'procurement.po.change', 'procurement.po.delete', 'procurement.po_approvals.decide'])
+    await as(admin, `insert into member_overrides(org_id,member_id,permission,effect,reason) values ($1,$2,$3,'deny','test')`, [org, member, k]);
+  await assert.rejects(as(buyer, `insert into po_lines(po_id, description, qty, unit_price) values ($1,'x',1,1)`, [po]), /Yetkiniz yok/);
+  await assert.rejects(as(buyer, `insert into po_approvals(po_id, step, role_name, decision) values ($1,1,'finance','approved')`, [po]), /Yetkiniz yok/);
+  await assert.rejects(as(buyer, `delete from po_approvals where po_id=$1`, [po]), /Yetkiniz yok/);
+});
