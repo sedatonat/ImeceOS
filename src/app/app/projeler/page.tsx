@@ -1,7 +1,7 @@
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
-import { addProject } from '../masterdata-actions';
+import { addProject, setProjectActive } from '../masterdata-actions';
 
 export default async function Projects() {
   const { supabase } = await requireActive();
@@ -23,9 +23,9 @@ export default async function Projects() {
         <button className="btn-ghost">+ Proje ekle</button>
       </form>
       <div className="p-4 sm:p-6"><table className="tbl">
-        <thead><tr><th>İş no</th><th>Ad</th><th>Ülke</th><th>Durum</th><th>Açık talep</th><th className="min-w-[180px]">Sahaya ulaşan sevkiyat</th><th>Açılış</th></tr></thead>
+        <thead><tr><th>İş no</th><th>Ad</th><th>Ülke</th><th>Durum</th><th>Açık talep</th><th className="min-w-[180px]">Sahaya ulaşan sevkiyat</th><th>Açılış</th><th /></tr></thead>
         <tbody>{(data ?? []).map((p) => (
-          <tr key={p.id}><td className="font-mono">{p.job_no}</td><td>{p.name}</td><td>{p.country ?? '—'}</td><td>{p.is_active ? 'Aktif' : 'Pasif'}</td><td className="num">{openMr(p.id) ? <span className="font-semibold">{openMr(p.id)}</span> : <span className="text-muted">0</span>}</td><td>{(() => { const s = ship(p.id); if (!s.n) return <span className="text-[12px] text-muted">sevkiyat yok</span>; const pc = Math.round((s.at / s.n) * 100); return <span className="flex items-center gap-2"><span className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-gold" style={{ width: `${pc}%` }} /></span><span className="num text-[12px]">{s.at}/{s.n}</span></span>; })()}</td><td className="text-muted">{fmtDate(p.created_at)}</td></tr>
+          <tr key={p.id}><td className="font-mono">{p.job_no}</td><td>{p.name}</td><td>{p.country ?? '—'}</td><td>{p.is_active ? 'Aktif' : 'Kapalı'}</td><td className="num">{openMr(p.id) ? <span className="font-semibold">{openMr(p.id)}</span> : <span className="text-muted">0</span>}</td><td>{(() => { const s = ship(p.id); if (!s.n) return <span className="text-[12px] text-muted">sevkiyat yok</span>; const pc = Math.round((s.at / s.n) * 100); return <span className="flex items-center gap-2"><span className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-gold" style={{ width: `${pc}%` }} /></span><span className="num text-[12px]">{s.at}/{s.n}</span></span>; })()}</td><td className="text-muted">{fmtDate(p.created_at)}</td><td><form action={setProjectActive}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="to" value={p.is_active ? 'closed' : 'open'} /><button className="btn-ghost !py-1 text-[12px]">{p.is_active ? 'Kapat' : 'Yeniden aç'}</button></form></td></tr>
         ))}</tbody>
       </table></div>
     </div>

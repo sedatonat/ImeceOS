@@ -187,6 +187,7 @@ export const APPS: App[] = [
         { href: '/app/maliyet/is-kalemleri', key: 'İ', label: 'İş kalemleri (BOQ)', icon: 'ListChecks' },
         { href: '/app/maliyet/faturalar', key: 'F', label: 'Faturalar · eşleşme', icon: 'Scale' },
         { href: '/app/maliyet/hakedis', key: 'H', label: 'Hakedişler', icon: 'HandCoins' },
+        { href: '/app/maliyet/odemeler', key: 'O', label: 'Ödeme listesi', icon: 'HandCoins' },
         { href: '/app/maliyet/nakit', key: 'Q', label: 'Nakit akışı', icon: 'Banknote' },
       ] },
       { title: 'Tanımlar', items: [

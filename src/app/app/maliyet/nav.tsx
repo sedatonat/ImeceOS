@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 const L: [string, string][] = [
   ['/app/maliyet/genel', 'Genel bakış'], ['/app/maliyet', 'Maliyet raporu'], ['/app/maliyet/butce', 'Bütçe'], ['/app/maliyet/tahmin', 'Tahmin'],
   ['/app/maliyet/degisiklik', 'Değişiklikler'], ['/app/maliyet/sozlesmeler', 'Sözleşmeler'], ['/app/maliyet/isveren-hakedis', 'İşveren hakedişi'],
-  ['/app/maliyet/hakedis', 'Taşeron hakedişi'], ['/app/maliyet/faturalar', "Faturalar · 3'lü eşleşme"], ['/app/maliyet/dogrudan', 'Doğrudan maliyet'],
+  ['/app/maliyet/hakedis', 'Taşeron hakedişi'], ['/app/maliyet/faturalar', "Faturalar · 3'lü eşleşme"], ['/app/maliyet/odemeler', 'Ödemeler'], ['/app/maliyet/dogrudan', 'Doğrudan maliyet'],
   ['/app/maliyet/cvr', 'CVR · dönem'], ['/app/maliyet/nakit', 'Nakit akışı'],
 ];
 /** Maliyet modülü alt gezinmesi: alt çizgili sekme, telefonda yatay kayar. Proje seçimi (?p=) sekmeler arasında korunur. */
