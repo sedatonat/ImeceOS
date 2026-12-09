@@ -81,3 +81,34 @@ test('an order or request cannot be set to approved without its approval steps',
   const mr2 = (await one(`insert into mr(originator,project_id,title) values ($2,$1,'y') returning id`, [p, buyer])).id;
   await db.query(`update mr set status='approved' where id=$1`, [mr2]);
 });
+
+test('an approval step can only be decided by a holder of its role', async () => {
+  const msg = /rolünüz ya da vekâletiniz yok/;
+  const boss = admin;
+  const clerk = await user('clerk');
+  const deputy = await user('deputy');
+  const mgr = await user('mgr');
+  for (const n of ['clerk', 'deputy', 'mgr']) await as(boss, `select add_member_by_email($1, $2)`, [org, `${n}@example.com`]);
+  const po = (await as(boss, `insert into po(project_id,vendor_id,title) values ($1,$2,'t3') returning id`, [p, v])).rows[0].id;
+  await as(boss, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [po, boss]);
+  await as(boss, `insert into po_approvals(po_id, step, role_name, decision) values ($1,1,'finance','waiting')`, [po]);
+  await db.query(`insert into user_roles(org_id, user_id, role_name) values ($2,$1,'finance')`, [mgr, org]);
+  // the role has a holder: even an admin cannot decide for it; a plain user cannot either
+  await assert.rejects(as(boss, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, boss]), msg);
+  await assert.rejects(as(clerk, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, clerk]), msg);
+  // nobody writes the decision in another person's name
+  await assert.rejects(as(mgr, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, boss]), /kendisi işleyebilir/);
+  await assert.rejects(as(boss, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,2,'finance',$2,'approved')`, [po, mgr]), /kendisi işleyebilir/);
+  // a delegate with a running delegation from the holder may decide; an expired one may not
+  await db.query(`insert into delegations(org_id, from_user, to_user, role_name, start_date, end_date) values ($3,$1,$2,'finance', current_date - 10, current_date - 1)`, [mgr, deputy, org]);
+  await assert.rejects(as(deputy, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, deputy]), msg);
+  await db.query(`insert into delegations(org_id, from_user, to_user, role_name, start_date, end_date) values ($3,$1,$2,'finance', current_date - 1, current_date + 5)`, [mgr, deputy, org]);
+  await as(deputy, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, deputy]);
+  // the holder decides for himself (undo first, system)
+  await db.query(`update po_approvals set decision='waiting', approver=null where po_id=$1 and step=1`, [po]);
+  await as(mgr, `update po_approvals set decision='declined', approver=$2 where po_id=$1 and step=1`, [po, mgr]);
+  // a role nobody holds: an admin may stand in, a plain user may not
+  await as(boss, `insert into po_approvals(po_id, step, role_name, decision) values ($1,2,'nobody_role','waiting')`, [po]);
+  await assert.rejects(as(clerk, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=2`, [po, clerk]), msg);
+  await as(boss, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=2`, [po, boss]);
+});
