@@ -34,3 +34,16 @@ test('customs and freight rights can be taken from one person', async () => {
   await as(admin, `insert into member_overrides(org_id,member_id,permission,effect,reason) values ($1,$2,'logistics.voyages.change','deny','test')`, [org, member]);
   await assert.rejects(as(clerk, `update voyages set remarks='y' where id=$1`, [v]), /Yetkiniz yok/);
 });
+
+test('lines of a receipt in approval or approved cannot be changed', async () => {
+  const item = (await one(`insert into inventory_items(description, unit, qty) values ('Rebar','TON',10) returning id`)).id;
+  const doc = (await as(clerk, `insert into stock_docs(doc_type, number, warehouse_id, project_id) values ('receipt','R-LOCK',$1,$2) returning id`, [wh, p])).rows[0].id;
+  const mv = (await as(clerk, `insert into stock_moves(doc_id, inventory_item_id, warehouse_id, qty) values ($1,$2,$3,5) returning id`, [doc, item, wh])).rows[0].id;
+  await as(clerk, `update stock_moves set qty=6 where id=$1`, [mv]);            // draft: fine
+  await as(clerk, `update stock_docs set status='waiting' where id=$1`, [doc]);
+  await assert.rejects(as(clerk, `update stock_moves set qty=7 where id=$1`, [mv]), /değiştirilemez/);
+  await assert.rejects(as(clerk, `delete from stock_moves where id=$1`, [mv]), /değiştirilemez/);
+  await assert.rejects(as(clerk, `insert into stock_moves(doc_id, inventory_item_id, warehouse_id, qty) values ($1,$2,$3,1)`, [doc, item, wh]), /değiştirilemez/);
+  await as(clerk, `update stock_docs set status='draft' where id=$1`, [doc]);    // refused: back to draft
+  await as(clerk, `update stock_moves set qty=8 where id=$1`, [mv]);
+});
