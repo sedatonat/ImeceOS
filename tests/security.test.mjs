@@ -55,3 +55,29 @@ test('lines and approval steps need the permission of their record', async () =>
   await assert.rejects(as(buyer, `insert into po_approvals(po_id, step, role_name, decision) values ($1,1,'finance','approved')`, [po]), /Yetkiniz yok/);
   await assert.rejects(as(buyer, `delete from po_approvals where po_id=$1`, [po]), /Yetkiniz yok/);
 });
+
+test('an order or request cannot be set to approved without its approval steps', async () => {
+  const msg = /Onay adımları tamamlanmadan/;
+  const buyer = admin;   // an organisation admin holds every right, so only the status guard can refuse
+  const po = (await as(buyer, `insert into po(project_id,vendor_id,title) values ($1,$2,'t2') returning id`, [p, v])).rows[0].id;
+  // order: no steps at all
+  await assert.rejects(as(buyer, `update po set status='approved' where id=$1`, [po]), msg);
+  // order: preparer's step done, a second step still waiting
+  await as(buyer, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [po, buyer]);
+  await as(buyer, `insert into po_approvals(po_id, step, role_name, decision) values ($1,1,'finance','waiting')`, [po]);
+  await assert.rejects(as(buyer, `update po set status='approved' where id=$1`, [po]), msg);
+  await as(buyer, `update po set status='waiting' where id=$1`, [po]);
+  await assert.rejects(as(buyer, `update po set status='approved' where id=$1`, [po]), msg);
+  // the last step is approved, then the order follows
+  await as(buyer, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, buyer]);
+  await as(buyer, `update po set status='approved' where id=$1`, [po]);
+  assert.equal((await one('select status from po where id=$1', [po])).status, 'approved');
+  // request with only the preparer's own step goes straight through; without it it cannot
+  const mr = (await as(buyer, `insert into mr(originator,project_id,title) values ($2,$1,'x') returning id`, [p, buyer])).rows[0].id;
+  await assert.rejects(as(buyer, `update mr set status='approved' where id=$1`, [mr]), msg);
+  await as(buyer, `insert into mr_approvals(mr_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [mr, buyer]);
+  await as(buyer, `update mr set status='approved' where id=$1`, [mr]);
+  // the system itself (no user) is not blocked
+  const mr2 = (await one(`insert into mr(originator,project_id,title) values ($2,$1,'y') returning id`, [p, buyer])).id;
+  await db.query(`update mr set status='approved' where id=$1`, [mr2]);
+});
