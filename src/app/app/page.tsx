@@ -6,6 +6,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { APPS, APP_GROUPS, appByKey, orgApps } from '@/lib/apps-server';
 import { loadEff, modOfPath, PMODS } from '@/lib/perms';
 import { SDot } from '@/components/ui';
+import Today from '@/components/Today';
 import { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database, Settings, ArrowRight } from 'lucide-react';
 
 const IC: Record<string, any> = { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database };
@@ -23,9 +24,10 @@ export default async function Launcher() {
   const hi = +h < 12 ? 'Günaydın' : +h < 18 ? 'İyi günler' : 'İyi akşamlar';
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <p className="kicker">Modül seçimi · {new Date().toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <p className="kicker">Bugün · {new Date().toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1 className="mt-1 text-[26px] font-semibold">{hi}, {displayName(profile).split(' ')[0]}.</h1>
-      <p className="mt-1 text-sm text-muted">Çalışacağınız modülü seçin. Her modülün kendi menüsü ve katman rengi var; içerideyken soldaki modül rayından tek tıkla diğerine geçersiniz.</p>
+      <p className="mt-1 text-sm text-muted">Önce sizi bekleyenler, altında modüller.</p>
+      <Suspense fallback={<div className="mt-6 h-[74px] animate-pulse rounded-2xl bg-surface-2/60" />}><Today /></Suspense>
       <Suspense fallback={<div className="mt-6 h-[74px] animate-pulse rounded-2xl bg-surface-2/60" />}><Waiting allowed={list.map((a) => a.key)} /></Suspense>
       {lastOk && last && (
         <Link href={last.home} className="mt-6 flex items-center gap-3 rounded-2xl border border-gold/50 bg-surface px-5 py-4 shadow-sm hover:border-gold">
@@ -69,10 +71,10 @@ async function Waiting({ allowed }: { allowed: string[] }) {
     const xs = A.filter((a) => keys.includes(a.key));
     return { app: appByKey(k), n: xs.reduce((s, a) => s + a.rows.length, 0), red: xs.some((a) => a.level === 'r' && a.rows.length) };
   }).filter((x) => x.app && x.n > 0);
-  if (!per.length) return <p className="mt-6 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-3 text-[13px] text-ok">Bekleyen iş yok · tüm süreçler güncel.</p>;
+  if (!per.length) return null;
   return (
     <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
-      <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">Sizi bekleyenler</p><Link href="/app/uyarilar" className="text-[12px] text-gold">Uyarı merkezi →</Link></div>
+      <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">Firmada bekleyen işler</p><Link href="/app/uyarilar" className="text-[12px] text-gold">Uyarı merkezi →</Link></div>
       <div className="mt-3 flex flex-wrap gap-2">{per.map((x) => (
         <Link key={x.app!.key} href={x.app!.home} className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[13px] transition hover:border-layer/60">
           <SDot tone={x.red ? 'danger' : 'warn'} />{x.app!.name}<b className="tabular-nums">{x.n}</b></Link>))}</div>
