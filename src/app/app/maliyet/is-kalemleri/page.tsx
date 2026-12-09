@@ -13,8 +13,8 @@ export default async function IsKalemleri({ searchParams }: { searchParams: { p?
   let bq: any = supabase.from('budget_lines').select('work_code, qty, unit, original_amount, approved_changes, wps_code').not('work_code', 'is', null);
   if (pid) bq = bq.eq('project_id', pid);
   const [{ data: bl }, { data: ml }, { data: pl }, { data: mrs }, { data: pos }] = await Promise.all([
-    bq, supabase.from('mr_lines').select('work_code, qty, unit, mr_id').eq('deleted', false).not('work_code', 'is', null),
-    supabase.from('po_lines').select('work_code, qty, unit, unit_price, po_id').eq('deleted', false).not('work_code', 'is', null),
+    bq, supabase.from('mr_lines_r').select('work_code, qty, unit, mr_id').eq('deleted', false).not('work_code', 'is', null),
+    supabase.from('po_lines_r').select('work_code, qty, unit, unit_price, po_id').eq('deleted', false).not('work_code', 'is', null),
     supabase.from('mr').select('id, project_id'), supabase.from('po').select('id, project_id'),
   ]);
   const inP = (rows: any[], key: string, parents: any[]) => (pid ? rows.filter((r) => parents.find((x) => x.id === r[key])?.project_id === pid) : rows);

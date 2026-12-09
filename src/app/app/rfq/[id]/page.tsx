@@ -14,11 +14,11 @@ const TECH: [string, string][] = [['pending', 'Bekliyor'], ['accepted', 'Uygun']
 
 export default async function RfqDetail({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | undefined> }) {
   const { supabase } = await requireActive();
-  const { data: r } = await supabase.from('rfq').select('*, mr(id, number, title)').eq('id', params.id).maybeSingle();
+  const { data: r } = await supabase.from('rfq_r').select('*, mr(id, number, title)').eq('id', params.id).maybeSingle();
   if (!r) notFound();
   const tab = searchParams.sekme ?? 'ana';
   const [{ data: bidders }, { data: lines }, { data: quotes }, { data: awards }, { data: msgs }, { data: people }, { data: cats }] = await Promise.all([
-    supabase.from('rfq_vendors').select('*, vendors(id, name, status, category_codes, email)').eq('rfq_id', r.id),
+    supabase.from('rfq_vendors_r').select('*, vendors(id, name, status, category_codes, email)').eq('rfq_id', r.id),
     supabase.from('rfq_lines').select('*').eq('rfq_id', r.id).order('item_no'),
     supabase.from('rfq_quotes').select('*').eq('rfq_id', r.id),
     supabase.from('rfq_awards').select('*'),

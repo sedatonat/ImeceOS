@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
+import { requirePrice } from '@/lib/price';
 
 const path = (id: string, tab?: string) => `/app/rfq/${id}${tab ? '?sekme=' + tab : ''}`;
 
@@ -34,7 +35,7 @@ export async function createRfq(f: FormData) {
 export async function updateRfq(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
-  const { data: r } = await supabase.from('rfq').select('status').eq('id', id).single();
+  const { data: r } = await supabase.from('rfq_r').select('status').eq('id', id).single();
   const locked = r?.status !== 'open';
   const patch: any = { title: str(f, 'title'), rfq_type: str(f, 'rfq_type'), category_code: str(f, 'category_code'), eval_criteria: str(f, 'eval_criteria'), budget: num(f, 'budget'), buyer: str(f, 'buyer') };
   if (!locked) { patch.due_date = str(f, 'due_date'); patch.qa_deadline = str(f, 'qa_deadline'); }
@@ -62,7 +63,7 @@ export async function setBidderPassive(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!;
   const on = str(f, 'on') === '1';
   // Geri alınınca teklif korunur ve tekrar "katılım" istenmez
-  const { data: cur } = await supabase.from('rfq_vendors').select('quote_total').eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id')!).single();
+  const { data: cur } = await supabase.from('rfq_vendors_r').select('quote_total').eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id')!).single();
   await supabase.from('rfq_vendors').update({ status: on ? 'declined' : cur?.quote_total !== null && cur?.quote_total !== undefined ? 'quoted' : 'invited', passive_at: on ? new Date().toISOString() : null }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
   revalidatePath(path(rfq_id));
 }
@@ -80,7 +81,7 @@ export async function addRfqLine(f: FormData) {
 export async function saveQuotes(f: FormData) {
   const { supabase, user } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!, vendor_id = str(f, 'vendor_id')!, round = num(f, 'round') ?? 1;
-  const [{ data: bidder }, { data: rq }] = await Promise.all([supabase.from('rfq_vendors').select('tech_result').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).single(), supabase.from('rfq').select('tbe_required').eq('id', rfq_id).single()]);
+  const [{ data: bidder }, { data: rq }] = await Promise.all([supabase.from('rfq_vendors_r').select('tech_result').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).single(), supabase.from('rfq_r').select('tbe_required').eq('id', rfq_id).single()]);
   if (bidder?.tech_result === 'rejected') fail('Teknik değerlendirmede reddedilen tedarikçiye fiyat girilemez.');
   if (rq?.tbe_required && (!bidder?.tech_result || bidder.tech_result === 'pending')) fail('Bu RFQ\'da teknik değerlendirme şartı açık: teknik değerlendirmesi tamamlanmamış tedarikçinin fiyatı girilemez. (Teknik sekmesi → sonuç girin; şart RFQ ana sekmesinden kapatılabilir.)');
   const { data: lines } = await supabase.from('rfq_lines').select('id').eq('rfq_id', rfq_id);
@@ -113,7 +114,7 @@ export async function saveAwards(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!;
   const { data: lines } = await supabase.from('rfq_lines').select('id, qty').eq('rfq_id', rfq_id);
   const { data: quotes } = await supabase.from('rfq_quotes').select('rfq_line_id, vendor_id, unit_price, compliant, round').eq('rfq_id', rfq_id);
-  const { data: bidders } = await supabase.from('rfq_vendors').select('vendor_id, tech_result, status').eq('rfq_id', rfq_id);
+  const { data: bidders } = await supabase.from('rfq_vendors_r').select('vendor_id, tech_result, status').eq('rfq_id', rfq_id);
   const okV = new Set((bidders ?? []).filter((b) => b.tech_result !== 'rejected' && b.status !== 'declined').map((b) => b.vendor_id));
   const rows: any[] = [];
   for (const l of lines ?? []) {
@@ -137,7 +138,8 @@ export async function saveAwards(f: FormData) {
 export async function createPoFromAward(f: FormData) {
   const { supabase, user } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!, vendor_id = str(f, 'vendor_id')!;
-  const { data: rfq } = await supabase.from('rfq').select('*, mr(division, commodity, budget_item, project_id)').eq('id', rfq_id).single();
+  await requirePrice(supabase);
+  const { data: rfq } = await supabase.from('rfq_r').select('*, mr(division, commodity, budget_item, project_id)').eq('id', rfq_id).single();
   const { data: aw } = await supabase.from('rfq_awards').select('qty, rfq_lines(id, item_no, description, unit, mr_line_id)').eq('vendor_id', vendor_id).in('rfq_line_id', ((await supabase.from('rfq_lines').select('id').eq('rfq_id', rfq_id)).data ?? []).map((x) => x.id));
   if (!aw?.length) fail('Bu tedarikçiye ödül yok.');
   const { data: qs } = await supabase.from('rfq_quotes').select('rfq_line_id, unit_price, currency, round').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).order('round', { ascending: false });
@@ -145,7 +147,7 @@ export async function createPoFromAward(f: FormData) {
   const project_id = rfq.project_id ?? rfq.mr?.project_id;
   const { data: po, error } = await supabase.from('po').insert({ project_id, vendor_id, title: rfq.title, currency: price((aw[0] as any).rfq_lines.id)?.currency ?? 'TRY', division: rfq.mr?.division ?? '200', commodity: rfq.mr?.commodity ?? 'GEN', budget_item: rfq.mr?.budget_item, rfq_id, bidding_type: rfq.rfq_type === 'sole_source' ? 'sole_source' : rfq.rfq_type === 'e_auction' ? 'e_auction' : 'competitive' }).select('id, number').single();
   if (error) fail(error.message);
-  const { data: mls } = await supabase.from('mr_lines').select('*').in('id', aw.map((a: any) => a.rfq_lines.mr_line_id).filter(Boolean));
+  const { data: mls } = await supabase.from('mr_lines_r').select('*').in('id', aw.map((a: any) => a.rfq_lines.mr_line_id).filter(Boolean));
   const rows = aw.map((a: any, i: number) => { const ml = mls?.find((m) => m.id === a.rfq_lines.mr_line_id); return { po_id: po.id, mr_line_id: a.rfq_lines.mr_line_id, item_no: i + 1, description: a.rfq_lines.description, qty: a.qty, unit: a.rfq_lines.unit, unit_price: price(a.rfq_lines.id)?.unit_price ?? 0, cost_code: ml?.cost_code, wps_code: ml?.wps_code, ros_date: ml?.ros_date, tag_no: ml?.tag_no, drawing_no: ml?.drawing_no, stock_code: ml?.stock_code, material_type: ml?.material_type, buyer: ml?.buyer }; });
   const { error: e2 } = await supabase.from('po_lines').insert(rows);
   if (e2) fail(e2.message);
@@ -156,7 +158,7 @@ export async function createPoFromAward(f: FormData) {
 export async function addMessage(f: FormData) {
   const { supabase } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
-  const { data: r } = await supabase.from('rfq').select('qa_deadline, status').eq('id', rfq_id).single();
+  const { data: r } = await supabase.from('rfq_r').select('qa_deadline, status').eq('id', rfq_id).single();
   if (str(f, 'kind') === 'question' && r?.qa_deadline && r.qa_deadline < new Date().toISOString().slice(0, 10)) fail('Soru-cevap süresi doldu; yeni soru kaydedilemez.');
   const { error } = await supabase.from('rfq_messages').insert({ rfq_id, vendor_id: str(f, 'vendor_id'), kind: str(f, 'kind') ?? 'note', body: str(f, 'body') });
   if (error) fail(error.message);

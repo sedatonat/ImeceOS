@@ -24,7 +24,7 @@ export default async function MrDetail({ params, searchParams }: { params: { id:
   const view = searchParams.gorunum ?? 'guncel';
   const { data: workItems } = await supabase.from('work_items').select('code, name').order('code');
   const [{ data: lines }, { data: steps }, { data: balance }, { data: people }, { data: blios }, { data: stock }, { data: units }, { data: ccodes }, { data: lastAudit }] = await Promise.all([
-    supabase.from('mr_lines').select('*').eq('mr_id', mr.id).order('item_no'),
+    supabase.from('mr_lines_r').select('*').eq('mr_id', mr.id).order('item_no'),
     supabase.from('mr_approvals').select('*').eq('mr_id', mr.id).order('step'),
     supabase.from('mr_line_balance').select('*').eq('mr_id', mr.id),
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active'),

@@ -11,7 +11,7 @@ const touch = (id: string) => { revalidatePath('/app/takip/koordinasyon'); reval
 /** Referans numarasından MR / RFQ / PO bağlantısını bul (mükerrer kart açılmasın). */
 async function resolveRef(supabase: any, ref: string | null) {
   if (!ref) return {};
-  const [mr, rfq, po] = await Promise.all([supabase.from('mr').select('id').eq('number', ref).maybeSingle(), supabase.from('rfq').select('id').eq('number', ref).maybeSingle(), supabase.from('po').select('id').eq('number', ref).maybeSingle()]);
+  const [mr, rfq, po] = await Promise.all([supabase.from('mr').select('id').eq('number', ref).maybeSingle(), supabase.from('rfq_r').select('id').eq('number', ref).maybeSingle(), supabase.from('po').select('id').eq('number', ref).maybeSingle()]);
   return { mr_id: mr.data?.id ?? null, rfq_id: rfq.data?.id ?? null, po_id: po.data?.id ?? null };
 }
 

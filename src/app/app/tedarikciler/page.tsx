@@ -18,7 +18,7 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
   if (searchParams.q) q = q.or(`name.ilike.*${searchParams.q.replace(/[,()*]/g, ' ')}*,tax_no.ilike.*${searchParams.q.replace(/[,()*]/g, ' ')}*`);
   if (searchParams.c) q = q.contains('category_codes', [searchParams.c.toUpperCase()]);
   const [{ data: vs }, { data: pos }, { data: rv }, { data: rt }, { count: mergeReq }] = await Promise.all([
-    q, supabase.from('v_po').select('vendor_id, gross_total, currency, status, created_at'), supabase.from('rfq_vendors').select('vendor_id, status, quote_total, rfq_id'),
+    q, supabase.from('v_po').select('vendor_id, gross_total, currency, status, created_at'), supabase.from('rfq_vendors_r').select('vendor_id, status, quote_total, rfq_id'),
     supabase.from('vendor_ratings').select('vendor_id, score, created_at'), supabase.from('vendor_merges').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
   ]);
   const { data: aw } = await supabase.from('po').select('vendor_id, rfq_id').not('rfq_id', 'is', null);

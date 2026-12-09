@@ -209,7 +209,7 @@ async function link(c: Ctx, id: string, type: 'po' | 'meeting' | 'task' | 'wps',
   await sys(c, id, `Bağlandı · ${linkLabel(type)}: ${label}`);
   if (type === 'wps') { const { data: n } = await s.from('ncr').select('wps_code').eq('id', id).single(); if (!n?.wps_code) await s.from('ncr').update({ wps_code: ref }).eq('id', id); }
   if (type === 'po') {
-    const { data: lines } = await s.from('po_lines').select('wps_code, cost_code').eq('po_id', ref).eq('deleted', false);
+    const { data: lines } = await s.from('po_lines_r').select('wps_code, cost_code').eq('po_id', ref).eq('deleted', false);
     const wps = Array.from(new Set((lines ?? []).map((l) => l.wps_code).filter(Boolean))) as string[];
     const cc = Array.from(new Set((lines ?? []).map((l) => l.cost_code).filter(Boolean))) as string[];
     if (wps.length) {

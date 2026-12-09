@@ -20,8 +20,8 @@ export default async function Award({ params, searchParams }: { params: { id: st
     const [{ data: people }] = await Promise.all([supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active')]);
     let items: any[] = [];
     if (po.blanket_id) {
-      const { data } = await supabase.from('po_lines').select('*').in('id', sel);
-      const { data: used } = await supabase.from('po_lines').select('blanket_line_id, qty').in('blanket_line_id', sel).eq('deleted', false);
+      const { data } = await supabase.from('po_lines_r').select('*').in('id', sel);
+      const { data: used } = await supabase.from('po_lines_r').select('blanket_line_id, qty').in('blanket_line_id', sel).eq('deleted', false);
       items = (data ?? []).map((l) => ({ ...l, left: Number(l.qty) - (used ?? []).filter((u) => u.blanket_line_id === l.id).reduce((a, u) => a + Number(u.qty), 0), src: 'Çerçeve' }));
     } else {
       const { data } = await supabase.from('v_mr_lines').select('*').in('id', sel);
@@ -58,8 +58,8 @@ export default async function Award({ params, searchParams }: { params: { id: st
 
   let rows: any[] = [];
   if (po.blanket_id) {
-    const { data } = await supabase.from('po_lines').select('*').eq('po_id', po.blanket_id).eq('deleted', false).order('item_no');
-    const { data: used } = await supabase.from('po_lines').select('blanket_line_id, qty').in('blanket_line_id', (data ?? []).map((x) => x.id)).eq('deleted', false);
+    const { data } = await supabase.from('po_lines_r').select('*').eq('po_id', po.blanket_id).eq('deleted', false).order('item_no');
+    const { data: used } = await supabase.from('po_lines_r').select('blanket_line_id, qty').in('blanket_line_id', (data ?? []).map((x) => x.id)).eq('deleted', false);
     rows = (data ?? []).map((l) => ({ ...l, left: Number(l.qty) - (used ?? []).filter((u) => u.blanket_line_id === l.id).reduce((a, u) => a + Number(u.qty), 0) }));
   } else {
     let qq = supabase.from('v_mr_lines').select('*').eq('mr_status', 'approved').eq('deleted', false).eq('job_no', (await supabase.from('projects').select('job_no').eq('id', po.project_id).single()).data?.job_no ?? '').order('mr_number').order('item_no').limit(800);

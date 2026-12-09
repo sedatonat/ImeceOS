@@ -11,7 +11,7 @@ import { updateInventory, linkInventory } from '../../actions';
 /** Envanter kalemi: düzenle (girişten sonra miktar kilitli), PO kalemine bağla/ayır, dokümanlar, hareket geçmişi. */
 export default async function InvItem({ params, searchParams }: { params: { id: string }; searchParams: { ara?: string } }) {
   const { supabase } = await requireActive();
-  const { data: it } = await supabase.from('inventory_items').select('*, po(id, number, vendors(name)), po_lines(item_no, description)').eq('id', params.id).maybeSingle();
+  const { data: it } = await supabase.from('inventory_items_r').select('*, po(id, number, vendors(name)), po_lines(item_no, description)').eq('id', params.id).maybeSingle();
   if (!it) notFound();
   const [{ data: sum }, { data: mv }, { data: cand }] = await Promise.all([
     supabase.from('inventory_summary').select('*').eq('id', it.id).single(),

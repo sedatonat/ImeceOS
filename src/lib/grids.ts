@@ -13,7 +13,7 @@ export const RFQ_TYPE: [string, string][] = [['competitive', 'Rekabetçi RFQ'], 
 
 export const GRIDS: Record<string, GridDef> = {
   rfq: {
-    key: 'rfq', title: 'Teklif talepleri', source: 'rfq', defaultSort: 'created_at',
+    key: 'rfq', title: 'Teklif talepleri', source: 'rfq_r', defaultSort: 'created_at',
     columns: [
       { key: 'number', label: 'RFQ no', href: '/app/rfq/{id}', width: 160 },
       { key: 'title', label: 'Başlık', width: 240 },

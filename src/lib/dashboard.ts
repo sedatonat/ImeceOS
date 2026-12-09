@@ -17,7 +17,7 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
     supabase.from('po_payment_plan').select('amount, due_date, po!inner(status, currency, job_no)').eq('po.status', 'approved').eq('po.job_no', job), // 6
     supabase.from('mr').select('id, number, title, status, urgency, created_at').eq('project_id', pid), // 7
     supabase.from('v_mr_lines').select('mr_id, qty, ordered_qty, rfq_qty, buyer_name, mr_status, deleted, est_unit_price, currency').eq('deleted', false), // 8
-    supabase.from('rfq').select('id, status').eq('project_id', pid), // 9
+    supabase.from('rfq_r').select('id, status').eq('project_id', pid), // 9
     supabase.from('po').select('id, number, title, status, created_at, vendors(name)').eq('project_id', pid), // 10
     supabase.from('timesheets').select('work_date, headcount, hours, overtime_hours, vendor_id').eq('project_id', pid).gte('work_date', d14ago), // 11
     supabase.from('equipment').select('id, code, name, status, hour_meter, next_service_hours').eq('project_id', pid), // 12

@@ -107,7 +107,7 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
     supabase.from('budget_lines').select('id, wps_code, cost_type, original_amount, approved_changes, currency, description').eq('project_id', pid),
     supabase.from('fin_budget_change_lines').select('wps_code, cost_type, amount, fin_budget_changes!inner(status, project_id, number)').eq('fin_budget_changes.project_id', pid),
     supabase.from('fin_prime_co_lines').select('wps_code, cost_type, cost_amount, revenue_amount, fin_prime_cos!inner(status, project_id, number)').eq('fin_prime_cos.project_id', pid),
-    supabase.from('po_lines').select('id, po_id, wps_code, cost_type, qty, unit_price, po!inner(status, currency, po_type, project_id, number, title)').eq('po.project_id', pid).eq('deleted', false),
+    supabase.from('po_lines_r').select('id, po_id, wps_code, cost_type, qty, unit_price, po!inner(status, currency, po_type, project_id, number, title)').eq('po.project_id', pid).eq('deleted', false),
     supabase.from('fin_commitment_co_lines').select('wps_code, cost_type, amount, fin_commitment_cos!inner(status, project_id, po_id, number, po(currency, po_type))').eq('fin_commitment_cos.project_id', pid),
     supabase.from('fin_direct_costs').select('wps_code, cost_type, amount, currency, status, cost_date').eq('project_id', pid),
     supabase.from('invoice_lines').select('qty, unit_price, wps_code, po_line_id, invoices!inner(status, currency, project_id, invoice_date)').in('invoices.status', ['approved', 'paid']).eq('invoices.project_id', pid),

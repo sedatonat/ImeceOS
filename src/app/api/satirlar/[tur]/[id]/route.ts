@@ -11,6 +11,6 @@ export async function GET(_: Request, { params }: { params: { tur: string; id: s
   }
   const t = params.tur === 'po' ? 'po' : 'mr';
   const { data: doc } = await s.from(t).select('number, currency').eq('id', params.id).single();
-  const { data } = await s.from(t === 'mr' ? 'mr_lines' : 'po_lines').select('*').eq(`${t}_id`, params.id).eq('deleted', false).order('item_no');
+  const { data } = await s.from(t === 'mr' ? 'mr_lines_r' : 'po_lines_r').select('*').eq(`${t}_id`, params.id).eq('deleted', false).order('item_no');
   return csvResponse([LINE_HEAD(t), ...(data ?? []).map((l: any) => [l.item_no, l.description, l.qty, l.unit, l.material_type, l.stock_code, l.cost_code, l.wps_code, t === 'mr' ? l.est_unit_price : l.unit_price, t === 'mr' ? l.currency : doc?.currency, l.ros_date, l.tag_no, l.drawing_no, l.manufacturer, l.notes])], `${doc?.number ?? t}-kalemler`);
 }

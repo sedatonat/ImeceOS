@@ -19,7 +19,7 @@ export default async function AdminHome() {
     supabase.from('profiles').select('id', head).gte('last_seen_at', since1),
     supabase.from('mr').select('id', head),
     supabase.from('po').select('id', head),
-    supabase.from('rfq').select('id', head),
+    supabase.from('rfq_r').select('id', head),
     supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(12),
   ]);
   const tot = (active.count ?? 0) || 1;

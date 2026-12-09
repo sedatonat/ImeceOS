@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { str, num, bool } from '@/lib/form';
 import { fail } from '@/lib/fail';
+import { requirePrice } from '@/lib/price';
 
 const base = (t: string) => (t === 'stock_doc' ? '/app/ambar/' : t === 'mr' ? '/app/talepler/' : t === 'inv' ? '/app/ambar/envanter/' : t === 'shp' ? '/app/sevkiyat/' : '/app/siparisler/');
 const back = (f: FormData) => revalidatePath(base(str(f, 'doc_type')!) + str(f, 'doc_id'));
@@ -128,7 +129,7 @@ export async function uploadLines(f: FormData) {
   if (f.get('mode') !== 'append') {
     let q: any = supabase.from(table).update({ deleted: true }).eq(`${t}_id`, id).eq('deleted', false);
     if (t === 'mr') q = q.eq('rev', doc.rev);
-    if (t === 'mr') { const { data: linked } = await supabase.from('po_lines').select('mr_line_id').not('mr_line_id', 'is', null); const keep = (linked ?? []).map((x: any) => x.mr_line_id); if (keep.length) q = q.not('id', 'in', `(${keep.join(',')})`); }
+    if (t === 'mr') { const { data: linked } = await supabase.from('po_lines_r').select('mr_line_id').not('mr_line_id', 'is', null); const keep = (linked ?? []).map((x: any) => x.mr_line_id); if (keep.length) q = q.not('id', 'in', `(${keep.join(',')})`); }
     await q;
   }
   const { error } = await supabase.from(table).insert(recs);
@@ -163,9 +164,10 @@ export async function quickEditLine(f: FormData) {
 export async function snapshotPoRevision(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'doc_id')!;
+  await requirePrice(supabase);
   const [{ data: po }, { data: lines }, { data: plan }] = await Promise.all([
     supabase.from('po').select('*').eq('id', id).single(),
-    supabase.from('po_lines').select('*').eq('po_id', id),
+    supabase.from('po_lines_r').select('*').eq('po_id', id),
     supabase.from('po_payment_plan').select('*').eq('po_id', id),
   ]);
   { const { error: dbErr } = await supabase.from('po_revisions').insert({ po_id: id, rev: po!.rev, snapshot: { po, lines, plan } }); if (dbErr) fail(dbErr.message); }

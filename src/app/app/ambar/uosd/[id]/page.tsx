@@ -14,7 +14,7 @@ export default async function UosdDetail({ params }: { params: { id: string } })
     supabase.from('uosd_items').select('*, inventory_items(inv_no, description, unit)').eq('uosd_id', u.id),
     u.receipt_id
       ? supabase.from('stock_moves').select('inventory_item_id, qty, inventory_items(inv_no, description)').eq('doc_id', u.receipt_id)
-      : supabase.from('inventory_items').select('inventory_item_id:id, inv_no, description').order('inv_no', { ascending: false }).limit(300),
+      : supabase.from('inventory_items_r').select('inventory_item_id:id, inv_no, description').order('inv_no', { ascending: false }).limit(300),
   ]);
   return (
     <div>

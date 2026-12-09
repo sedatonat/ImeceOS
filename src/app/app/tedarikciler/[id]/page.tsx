@@ -15,7 +15,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
   if (!isNew && !v) notFound();
   const [{ data: pos }, { data: rv }, { data: rt }, { data: inv }, { data: ncr }, { data: target }] = isNew ? [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: null }] as any[] : await Promise.all([
     supabase.from('v_po').select('id, number, title, status, gross_total, currency, created_at, bidding_type').eq('vendor_id', v.id).order('created_at', { ascending: false }),
-    supabase.from('rfq_vendors').select('rfq_id, status, quote_total, currency, tech_result, invited_at, passive_at, rfq(number, title, status)').eq('vendor_id', v.id),
+    supabase.from('rfq_vendors_r').select('rfq_id, status, quote_total, currency, tech_result, invited_at, passive_at, rfq(number, title, status)').eq('vendor_id', v.id),
     supabase.from('vendor_ratings').select('score, comment, created_at').eq('vendor_id', v.id).order('created_at', { ascending: false }),
     supabase.from('invoices').select('id, invoice_no, invoice_date, status, net_amount, currency').eq('vendor_id', v.id).order('invoice_date', { ascending: false }).limit(20),
     supabase.from('ncr').select('number, title, status, severity').eq('vendor_id', v.id),

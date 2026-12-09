@@ -7,6 +7,7 @@ import { fail } from '@/lib/fail';
 import { unitFromCode } from '@/lib/units';
 import { str, num } from '@/lib/form';
 import { buildChain, canAct, roleLabel, toTry } from '@/lib/approval';
+import { requirePrice } from '@/lib/price';
 
 const touch = () => ({ updated_at: new Date().toISOString() });
 
@@ -56,9 +57,9 @@ export async function addLine(f: FormData) {
   const { data: mr } = await supabase.from('mr').select('status, rev, budget_item, blocked').eq('id', mr_id).single();
   if (!mr || mr.status !== 'draft') fail('Yalnız taslak talebe satır eklenir. Onaylı talep için revizyon açın.');
   const U = await lineChecks(supabase, mr, f);
-  const { data: last } = await supabase.from('mr_lines').select('item_no').eq('mr_id', mr_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
+  const { data: last } = await supabase.from('mr_lines_r').select('item_no').eq('mr_id', mr_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
   const item_no = num(f, 'item_no') ?? Math.floor(Number(last?.item_no ?? 0)) + 1;
-  const { data: dup } = await supabase.from('mr_lines').select('id').eq('mr_id', mr_id).eq('item_no', item_no).eq('deleted', false).maybeSingle();
+  const { data: dup } = await supabase.from('mr_lines_r').select('id').eq('mr_id', mr_id).eq('item_no', item_no).eq('deleted', false).maybeSingle();
   if (dup) fail(`${item_no} numaralı satır zaten var. Araya eklemek için ondalık kullanın (ör. ${item_no}.10).`);
   const { error } = await supabase.from('mr_lines').insert({
     mr_id, rev: mr.rev, item_no, description: str(f, 'description'), material_type: str(f, 'material_type') ?? 'permanent',
@@ -78,7 +79,7 @@ export async function removeLine(f: FormData) {
   const id = str(f, 'id')!, mr_id = str(f, 'mr_id')!;
   const { data: mr } = await supabase.from('mr').select('status').eq('id', mr_id).single();
   if (mr?.status !== 'draft') fail('Yalnız taslak talepte satır silinir.');
-  const { data: ordered } = await supabase.from('po_lines').select('id').eq('mr_line_id', id).eq('deleted', false).limit(1);
+  const { data: ordered } = await supabase.from('po_lines_r').select('id').eq('mr_line_id', id).eq('deleted', false).limit(1);
   if (ordered?.length) fail('Bu satır siparişe bağlanmış; silinemez.');
   await supabase.from('mr_lines').update({ deleted: true }).eq('id', id);
   revalidatePath(`/app/talepler/${mr_id}`);
@@ -90,7 +91,8 @@ export async function issueForApproval(f: FormData) {
   const { data: mr } = await supabase.from('mr').select('originator, number, blocked, budget_item').eq('id', id).single();
   if (mr?.originator !== user.id) fail('Onaya yalnız talep sahibi çıkarır.');
   if (mr.blocked) fail('Talep bloke edilmiş; önce blokajı kaldırın.');
-  const { data: lines } = await supabase.from('mr_lines').select('qty, est_unit_price, currency, cost_code').eq('mr_id', id).eq('deleted', false);
+  await requirePrice(supabase);
+  const { data: lines } = await supabase.from('mr_lines_r').select('qty, est_unit_price, currency, cost_code').eq('mr_id', id).eq('deleted', false);
   if (!lines?.length) fail('Onaya çıkmak için en az bir satır gerekir.');
   let total = 0;
   for (const l of lines) total += await toTry(supabase, Number(l.qty) * Number(l.est_unit_price ?? 0), l.currency);
@@ -142,7 +144,7 @@ export async function revoke(f: FormData) {
   const done = (steps ?? []).filter((s) => s.decision !== 'waiting');
   const mineLast = done[done.length - 1];
   if (!mineLast || mineLast.approver !== user.id || mineLast.step === 0) fail('Geri alınacak onayınız yok ya da sonraki onaycı işlem yaptı.');
-  const { data: po } = await supabase.from('po_lines').select('id, mr_lines!inner(mr_id)').eq('mr_lines.mr_id', id).limit(1);
+  const { data: po } = await supabase.from('po_lines_r').select('id, mr_lines!inner(mr_id)').eq('mr_lines.mr_id', id).limit(1);
   if (po?.length) fail('Bu talepten sipariş açılmış; onay geri alınamaz.');
   await supabase.from('mr_approvals').update({ decision: 'waiting', approver: null, decided_at: null }).eq('id', mineLast.id);
   await supabase.from('mr').update({ status: 'waiting' }).eq('id', id);

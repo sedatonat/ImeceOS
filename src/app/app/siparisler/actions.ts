@@ -6,6 +6,7 @@ import { audit } from '@/lib/audit';
 import { fail } from '@/lib/fail';
 import { unitFromCode } from '@/lib/units';
 import { readNumber } from '@/lib/form-number';
+import { requirePrice } from '@/lib/price';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 const num = (v: string | null) => readNumber(v);
@@ -37,9 +38,10 @@ export async function createPo(f: FormData) {
   if (error) fail(error.message);
 
   if (mr_id) {
+    await requirePrice(supabase);
     // Seçilen talep satırları; kalan miktarı aşamaz (Tur 32)
     const { data: bal } = await supabase.from('mr_line_balance').select('*').eq('mr_id', mr_id);
-    const { data: lines } = await supabase.from('mr_lines').select('*').eq('mr_id', mr_id).eq('deleted', false);
+    const { data: lines } = await supabase.from('mr_lines_r').select('*').eq('mr_id', mr_id).eq('deleted', false);
     const rows: any[] = [];
     let n = 1;
     for (const l of lines ?? []) {
@@ -67,7 +69,7 @@ export async function addPoLine(f: FormData) {
   const { data: po } = await supabase.from('po').select('status, blanket_id').eq('id', po_id).single();
   if (po?.status !== 'draft') fail('Yalnız taslak siparişe kalem eklenir.');
   if (po.blanket_id) fail('Çekiş siparişine yalnız çerçeve sipariş kalemlerinden eklenir (Ödül sekmesi).');
-  const { data: last } = await supabase.from('po_lines').select('item_no').eq('po_id', po_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
+  const { data: last } = await supabase.from('po_lines_r').select('item_no').eq('po_id', po_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
   const U = await unitFromCode(supabase, str(f, 'stock_code'), str(f, 'unit') ?? 'EA', num(str(f, 'qty')));
   await supabase.from('po_lines').insert({
     po_id, item_no: Math.floor(Number(last?.item_no ?? 0)) + 1, stock_code: str(f, 'stock_code'), work_code: str(f, 'work_code'),
@@ -108,8 +110,9 @@ export async function setPoStatus(f: FormData) {
   const status = str(f, 'status')!;
   const { data: po } = await supabase.from('po').select('created_by, status, rev').eq('id', id).single();
   if (status === 'waiting') {
+    await requirePrice(supabase);
     const [{ data: lines }, { data: plan }] = await Promise.all([
-      supabase.from('po_lines').select('qty, unit_price, vat_pct').eq('po_id', id).eq('deleted', false),
+      supabase.from('po_lines_r').select('qty, unit_price, vat_pct').eq('po_id', id).eq('deleted', false),
       supabase.from('po_payment_plan').select('amount').eq('po_id', id),
     ]);
     if (!lines?.length) fail('Onaya çıkmak için en az bir satır gerekir.');
@@ -131,6 +134,7 @@ export async function issuePo(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
   const { data: po } = await supabase.from('po').select('number, currency, originator, created_by, bidding_type, sole_reason, vendor_id, is_blanket, rfq_id, rev').eq('id', id).single();
+  await requirePrice(supabase);
   if (!po?.vendor_id) fail('Tedarikçi seçilmeden onaya çıkılamaz.');
   // Çerçeve anlaşma politikası (saha kuralı): RFQ'suz çerçeve anlaşma olmaz; revizyonda fiyat değişmez, yalnız süre ve kalem ekleme/çıkarma
   if (po.is_blanket && !po.rfq_id) fail('Çerçeve anlaşma RFQ\'ya bağlı olmalı (fiyat kontrolü). Önce RFQ ile fiyat alın veya RFQ\'dan çerçeve anlaşma oluşturun.');
@@ -140,7 +144,7 @@ export async function issuePo(f: FormData) {
     if (changed) fail('Çerçeve anlaşma revizyonunda birim fiyat değiştirilemez. Fiyat değişecekse yeni RFQ ve yeni çerçeve anlaşma açın.');
   }
   const [{ data: lines }, { data: plan }] = await Promise.all([
-    supabase.from('po_lines').select('qty, unit_price, vat_pct').eq('po_id', id).eq('deleted', false),
+    supabase.from('po_lines_r').select('qty, unit_price, vat_pct').eq('po_id', id).eq('deleted', false),
     supabase.from('po_payment_plan').select('amount').eq('po_id', id),
   ]);
   if (!lines?.length) fail('Onaya çıkmak için en az bir kalem gerekir.');
@@ -209,17 +213,18 @@ export async function addAwardLines(f: FormData) {
   const po_id = str(f, 'po_id')!;
   const { data: po } = await supabase.from('po').select('status, blanket_id, number').eq('id', po_id).single();
   if (po?.status !== 'draft') fail('Yalnız taslak siparişe kalem eklenir.');
+  await requirePrice(supabase);
   const ids = f.getAll('line').map(String);
   if (!ids.length) fail('Kalem seçilmedi.');
-  const { data: last } = await supabase.from('po_lines').select('item_no').eq('po_id', po_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
+  const { data: last } = await supabase.from('po_lines_r').select('item_no').eq('po_id', po_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
   let n = Math.floor(Number(last?.item_no ?? 0));
   const rows: any[] = [];
   for (const lid of ids) {
     const qty = num(str(f, `qty_${lid}`));
     if (!qty || qty <= 0) fail('Miktar girin.');
     if (po.blanket_id) {
-      const { data: bl } = await supabase.from('po_lines').select('*').eq('id', lid).single();
-      const { data: used } = await supabase.from('po_lines').select('qty').eq('blanket_line_id', lid).eq('deleted', false);
+      const { data: bl } = await supabase.from('po_lines_r').select('*').eq('id', lid).single();
+      const { data: used } = await supabase.from('po_lines_r').select('qty').eq('blanket_line_id', lid).eq('deleted', false);
       const left = Number(bl.qty) - (used ?? []).reduce((a, u) => a + Number(u.qty), 0);
       if (qty > left + 1e-9) fail(`Çerçeve kalem ${bl.item_no}: tüm çekişlerin toplamı çerçeve miktarını aşamaz (kalan ${left}).`);
       rows.push({ po_id, blanket_line_id: lid, mr_line_id: bl.mr_line_id, item_no: num(str(f, `no_${lid}`)) ?? ++n, description: bl.description, qty, unit: bl.unit, unit_price: bl.unit_price, vat_pct: bl.vat_pct, cost_code: bl.cost_code, wps_code: bl.wps_code, ros_date: str(f, `ros_${lid}`) ?? bl.ros_date, stock_code: bl.stock_code, material_type: bl.material_type });
@@ -227,7 +232,7 @@ export async function addAwardLines(f: FormData) {
       const { data: ml } = await supabase.from('v_mr_lines').select('*').eq('id', lid).single();
       if (ml.mr_status !== 'approved') fail(`MR ${ml.mr_number} onaylı değil.`);
       if (qty > Number(ml.qty) - Number(ml.ordered_qty) + 1e-9) fail(`${ml.mr_number} #${ml.item_no}: kalan miktar ${Number(ml.qty) - Number(ml.ordered_qty)}.`);
-      const { data: full } = await supabase.from('mr_lines').select('*').eq('id', lid).single();
+      const { data: full } = await supabase.from('mr_lines_r').select('*').eq('id', lid).single();
       rows.push({ po_id, mr_line_id: lid, item_no: num(str(f, `no_${lid}`)) ?? ++n, description: str(f, `desc_${lid}`) ?? full.description, qty, unit: full.unit, unit_price: num(str(f, `price_${lid}`)) ?? 0, vat_pct: num(str(f, `vat_${lid}`)) ?? 20, cost_code: str(f, `cc_${lid}`) ?? full.cost_code, wps_code: full.wps_code, ros_date: str(f, `ros_${lid}`) ?? full.ros_date, buyer: str(f, `buyer_${lid}`) ?? full.buyer, stock_code: full.stock_code, work_code: full.work_code, material_type: str(f, `mt_${lid}`) ?? full.material_type, tag_no: full.tag_no, drawing_no: full.drawing_no, manufacturer: full.manufacturer, supplier_part_no: full.supplier_part_no, system_code: full.system_code, size_info: full.size_info, material_info: full.material_info, notes: str(f, `note_${lid}`) });
     }
   }

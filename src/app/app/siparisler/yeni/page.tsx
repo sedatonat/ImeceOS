@@ -21,7 +21,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
     const r = await supabase.from('mr').select('id, number, title, status, project_id, projects(job_no)').eq('id', searchParams.mr).maybeSingle();
     mr = r.data;
     if (mr) {
-      lines = (await supabase.from('mr_lines').select('*').eq('mr_id', mr.id).eq('deleted', false).order('item_no')).data ?? [];
+      lines = (await supabase.from('mr_lines_r').select('*').eq('mr_id', mr.id).eq('deleted', false).order('item_no')).data ?? [];
       bal = (await supabase.from('mr_line_balance').select('*').eq('mr_id', mr.id)).data ?? [];
     }
   }

@@ -6,7 +6,7 @@ export async function shellCounts(supabase: SupabaseClient, isAdmin: boolean, us
     supabase.from('mr').select('id', head).in('status', ['draft', 'waiting', 'approved']),
     supabase.from('mr').select('id', head).eq('status', 'waiting'),
     supabase.from('po').select('id', head).in('status', ['draft', 'waiting', 'approved']),
-    supabase.from('rfq').select('id', head).eq('status', 'open'),
+    supabase.from('rfq_r').select('id', head).eq('status', 'open'),
     isAdmin ? supabase.from('profiles').select('id', head).eq('status', 'pending') : Promise.resolve({ count: null }),
     supabase.from('notifications').select('id', head).is('read_at', null), // RLS: yalnız kendi bildirimleri
     userId ? supabase.from('dc_mail_recipients').select('id', head).eq('user_id', userId).is('read_at', null) : Promise.resolve({ count: null }), // DCC okunmamış

@@ -8,7 +8,7 @@ export default async function ApprovalSummary({ supabase, po, gross }: { supabas
   const [{ data: bl }, { data: other }, { data: rv }] = await Promise.all([
     po.budget_item ? supabase.from('budget_lines').select('original_amount, approved_changes, currency').eq('project_id', po.project_id).eq('budget_item', po.budget_item) : Promise.resolve({ data: [] as any[] }),
     po.budget_item ? supabase.from('v_po').select('id, gross_total, currency, status').eq('job_no', po.job_no).in('status', ['approved', 'closed', 'waiting']) : Promise.resolve({ data: [] as any[] }),
-    po.rfq_id ? supabase.from('rfq_vendors').select('vendor_id, quote_total, currency, lead_days, payment_terms, tech_result, vendors(name)').eq('rfq_id', po.rfq_id) : Promise.resolve({ data: [] as any[] }),
+    po.rfq_id ? supabase.from('rfq_vendors_r').select('vendor_id, quote_total, currency, lead_days, payment_terms, tech_result, vendors(name)').eq('rfq_id', po.rfq_id) : Promise.resolve({ data: [] as any[] }),
   ]);
   const { data: sameBlio } = po.budget_item ? await supabase.from('po').select('id').eq('budget_item', po.budget_item).eq('project_id', po.project_id) : { data: [] as any[] };
   const ids = new Set((sameBlio ?? []).map((x: any) => x.id));

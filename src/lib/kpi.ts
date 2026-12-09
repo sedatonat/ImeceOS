@@ -21,7 +21,7 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
   const ids = appr.map((p) => p.id);
   const rfqIds = Array.from(new Set(appr.map((p) => p.rfq_id).filter(Boolean))) as string[];
   const [{ data: rv }, { data: ap }, { data: match }, { data: hk }, { data: hkl }] = await Promise.all([
-    rfqIds.length ? s.from('rfq_vendors').select('rfq_id, vendor_id, status, quote_total, tech_result').in('rfq_id', rfqIds) : Promise.resolve({ data: [] as any[] }),
+    rfqIds.length ? s.from('rfq_vendors_r').select('rfq_id, vendor_id, status, quote_total, tech_result').in('rfq_id', rfqIds) : Promise.resolve({ data: [] as any[] }),
     ids.length ? s.from('po_approvals').select('po_id, decided_at, decision').in('po_id', ids) : Promise.resolve({ data: [] as any[] }),
     ids.length ? s.from('v_match').select('po_id, po_line_id, po_number, description, received_qty, invoiced_qty, po_price, material_type').in('po_id', ids) : Promise.resolve({ data: [] as any[] }),
     ids.length ? s.from('hakedis').select('id, po_id, period_no, status').in('po_id', ids).in('status', ['approved', 'paid']) : Promise.resolve({ data: [] as any[] }),

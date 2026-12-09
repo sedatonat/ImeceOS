@@ -46,7 +46,7 @@ export async function createInventoryItem(f: FormData) {
 export async function splitInventoryItem(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!, part = num(f, 'qty')!;
-  const { data: it } = await supabase.from('inventory_items').select('*').eq('id', id).single();
+  const { data: it } = await supabase.from('inventory_items_r').select('*').eq('id', id).single();
   if (!it || part <= 0 || part >= Number(it.qty)) fail('Bölünecek miktar 0 ile kalem miktarı arasında olmalı.');
   const { id: _, inv_no, created_at, ...rest } = it;
   { const { error: dbErr } = await supabase.from('inventory_items').update({ qty: Number(it.qty) - part }).eq('id', id); if (dbErr) fail(dbErr.message); }
@@ -311,7 +311,7 @@ export async function linkInventory(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!, pl = str(f, 'po_line_id');
   if (pl) {
-    const { data: l } = await supabase.from('po_lines').select('po_id, po(vendor_id, project_id)').eq('id', pl).single();
+    const { data: l } = await supabase.from('po_lines_r').select('po_id, po(vendor_id, project_id)').eq('id', pl).single();
     await supabase.from('inventory_items').update({ po_line_id: pl, po_id: l!.po_id, vendor_id: (l as any).po?.vendor_id, project_id: (l as any).po?.project_id }).eq('id', id);
   } else await supabase.from('inventory_items').update({ po_line_id: null, po_id: null }).eq('id', id);
   await audit(supabase, user, pl ? 'inv_attach' : 'inv_detach', id);

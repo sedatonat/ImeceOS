@@ -48,7 +48,7 @@ export async function createInvoice(f: FormData) {
 async function recalcInvoice(supabase: any, id: string) {
   const [{ data: inv }, { data: lines }] = await Promise.all([supabase.from('invoices').select('id, po_id, status').eq('id', id).single(), supabase.from('invoice_lines').select('po_line_id, qty, unit_price').eq('invoice_id', id)]);
   const { data: m } = await supabase.from('v_match').select('*').eq('po_id', inv.po_id);
-  const { data: pl } = await supabase.from('po_lines').select('id, vat_pct').eq('po_id', inv.po_id);
+  const { data: pl } = await supabase.from('po_lines_r').select('id, vat_pct').eq('po_id', inv.po_id);
   let exc = false, net = 0, vat = 0;
   for (const l of lines ?? []) {
     const x = (m ?? []).find((y: any) => y.po_line_id === l.po_line_id);
@@ -98,7 +98,7 @@ export async function createHakedis(f: FormData) {
   if (last && last.status === 'draft') fail(`${last.period_no} no'lu hakediş hâlâ taslak; önce onaya gönderin.`);
   const { data, error } = await supabase.from('hakedis').insert({ po_id, period_no: (last?.period_no ?? 0) + 1, period_start: str(f, 'period_start'), period_end: str(f, 'period_end'), retention_pct: po!.retention_pct ?? 0, vat_pct: last?.vat_pct ?? 20 }).select('id').single();
   if (error) fail(error.message);
-  const { data: pl } = await supabase.from('po_lines').select('id').eq('po_id', po_id).eq('deleted', false);
+  const { data: pl } = await supabase.from('po_lines_r').select('id').eq('po_id', po_id).eq('deleted', false);
   const prev = last ? (await supabase.from('hakedis_lines').select('po_line_id, cum_qty').eq('hakedis_id', last.id)).data ?? [] : [];
   await supabase.from('hakedis_lines').insert((pl ?? []).map((l) => ({ hakedis_id: data!.id, po_line_id: l.id, cum_qty: prev.find((p) => p.po_line_id === l.id)?.cum_qty ?? 0 })));
   redirect(`/app/maliyet/hakedis/${data!.id}`);

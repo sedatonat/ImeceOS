@@ -9,7 +9,7 @@ export default async function Wps() {
   const [{ data: nodes }, { data: mr }, { data: pol }, { data: cc }, { data: lc }, { data: recs }, { data: rates }] = await Promise.all([
     supabase.from('wps_nodes').select('*').order('code'),
     supabase.from('mr').select('wps_code, status'),
-    supabase.from('po_lines').select('wps_code, qty, unit_price, po(currency)').eq('deleted', false),
+    supabase.from('po_lines_r').select('wps_code, qty, unit_price, po(currency)').eq('deleted', false),
     supabase.from('cost_codes').select('code, wps_code'),
     supabase.from('logistics_costs').select('cost_code, amount, currency'),
     supabase.from('module_records').select('wps_code'),

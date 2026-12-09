@@ -7,7 +7,7 @@ export default async function KpiStrip({ supabase }: { supabase: SupabaseClient 
   const [{ data: ml }, { count: urgent }, { count: rfq }, { data: pl }, { count: uosd }, { count: mrrWait }] = await Promise.all([
     supabase.from('v_mr_lines').select('buyer_name, rfq_qty, ordered_qty, qty, mr_status, deleted').eq('mr_status', 'approved').eq('deleted', false),
     supabase.from('mr').select('id', { count: 'exact', head: true }).neq('urgency', 'normal').in('status', ['draft', 'waiting', 'approved']),
-    supabase.from('rfq').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    supabase.from('rfq_r').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.from('v_po_lines').select('po_id, qty, received_qty, ros_date').eq('po_status', 'approved').eq('deleted', false),
     supabase.from('uosd').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('status', 'waiting'),

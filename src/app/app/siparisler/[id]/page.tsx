@@ -21,7 +21,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
   if (!po) notFound();
   const tab = searchParams.sekme ?? 'ana';
   const [{ data: lines }, { data: plan }, { data: steps }, { data: people }, { data: vendors }, { data: blios }, { data: packs }, { data: blanket }] = await Promise.all([
-    supabase.from('po_lines').select('*, mr_lines(mr_id, mr(number))').eq('po_id', po.id).order('item_no'),
+    supabase.from('po_lines_r').select('*, mr_lines(mr_id, mr(number))').eq('po_id', po.id).order('item_no'),
     supabase.from('po_payment_plan').select('*').eq('po_id', po.id).order('due_date'),
     supabase.from('po_approvals').select('*').eq('po_id', po.id).order('step'),
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active'),

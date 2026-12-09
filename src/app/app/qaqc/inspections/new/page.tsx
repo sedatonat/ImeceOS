@@ -18,7 +18,7 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
     supabase.from('qc_itps').select('id, number, title, project_id, status').eq('is_template', false).in('status', ['APPROVED', 'APPROVED_NOTES']).order('number'),
     supabase.from('qc_itp_activities').select('id, itp_id, seq, activity, form_type, p_qc, p_consultant, p_client, p_third').order('seq'),
     supabase.from('qc_checklists').select('id, code, name, form_type').eq('is_active', true).order('code'),
-    kind === 'MIR' ? supabase.from('po_lines').select('id, po_id, item_no, description, qty, unit, po:po_id(number, project_id, vendor_id)').eq('deleted', false).limit(400) : Promise.resolve({ data: [] as any[] }),
+    kind === 'MIR' ? supabase.from('po_lines_r').select('id, po_id, item_no, description, qty, unit, po:po_id(number, project_id, vendor_id)').eq('deleted', false).limit(400) : Promise.resolve({ data: [] as any[] }),
     supabase.from('dc_revisions').select('id, rev, document:document_id(number, title, project_id, discipline)').eq('state', 'current').limit(500),
     supabase.from('qc_settings').select('value').eq('key', 'notice_hours').maybeSingle(),
     supabase.rpc('qc_is_dept'),

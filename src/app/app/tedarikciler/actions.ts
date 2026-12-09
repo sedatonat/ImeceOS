@@ -54,9 +54,9 @@ export async function decideMerge(f: FormData) {
     const { data } = await supabase.from(t).update({ vendor_id: m!.to_id }).eq('vendor_id', m!.from_id).select('id');
     moved[t] = data?.length ?? 0;
   }
-  const { data: rv } = await supabase.from('rfq_vendors').select('rfq_id').eq('vendor_id', m!.from_id);
+  const { data: rv } = await supabase.from('rfq_vendors_r').select('rfq_id').eq('vendor_id', m!.from_id);
   for (const r of rv ?? []) {
-    const { data: ex } = await supabase.from('rfq_vendors').select('rfq_id').eq('rfq_id', r.rfq_id).eq('vendor_id', m!.to_id).maybeSingle();
+    const { data: ex } = await supabase.from('rfq_vendors_r').select('rfq_id').eq('rfq_id', r.rfq_id).eq('vendor_id', m!.to_id).maybeSingle();
     if (!ex) await supabase.from('rfq_vendors').update({ vendor_id: m!.to_id }).eq('rfq_id', r.rfq_id).eq('vendor_id', m!.from_id);
   }
   const q = await supabase.from('rfq_quotes').update({ vendor_id: m!.to_id }).eq('vendor_id', m!.from_id);

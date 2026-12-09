@@ -31,7 +31,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
   if (sekme === 'taahhut' || searchParams.cco) {
     const rate = (await fxTo(supabase, C.cur)).rate;
     const [{ data: pos }, { data: cc }] = await Promise.all([
-      supabase.from('po').select('id, number, title, status, po_type, currency, retention_pct, vendors(name), po_lines(qty, unit_price, deleted)').eq('project_id', pid).in('status', ['waiting', 'approved', 'closed']).order('number'),
+      supabase.from('po').select('id, number, title, status, po_type, currency, retention_pct, vendors(name), po_lines:po_lines_r(qty, unit_price, deleted)').eq('project_id', pid).in('status', ['waiting', 'approved', 'closed']).order('number'),
       supabase.from('fin_commitment_cos').select('*, po(number, title, currency), fin_commitment_co_lines(*)').eq('project_id', pid).order('number', { ascending: false }),
     ]);
     ccos = cc ?? [];

@@ -48,7 +48,7 @@ export async function GET(req: Request, { params }: { params: { tur: string; id:
     const { data } = await s.from('stock_moves').select('qty, inventory_items(inv_no, description, unit, po(number), po_lines(item_no)), locations(code)').eq('doc_id', params.id).gt('qty', 0);
     items = (data ?? []).map((m: any) => ({ inv: m.inventory_items?.inv_no, desc: m.inventory_items?.description, po: m.inventory_items?.po?.number ?? '—', line: m.inventory_items?.po_lines?.item_no ?? '—', qty: `${m.qty} ${m.inventory_items?.unit}`, loc: m.locations?.code ?? '' }));
   } else {
-    const { data } = await s.from('inventory_items').select('inv_no, description, qty, unit, po(number), po_lines(item_no)').eq('po_id', params.id);
+    const { data } = await s.from('inventory_items_r').select('inv_no, description, qty, unit, po(number), po_lines(item_no)').eq('po_id', params.id);
     items = (data ?? []).map((m: any) => ({ inv: m.inv_no, desc: m.description, po: m.po?.number ?? '—', line: m.po_lines?.item_no ?? '—', qty: `${m.qty} ${m.unit}`, loc: '' }));
   }
   const cards = await Promise.all(items.map(async (i) => `<div class="c">${await QRCode.toString(`SOPS|INV:${i.inv}|PO:${i.po}|L:${i.line}`, { type: 'svg', margin: 0, width: 110 })}<div><b>ENV ${i.inv}</b><br>${i.po} · #${i.line}<br><small>${String(i.desc ?? '').replace(/</g, '&lt;')}</small><br>${i.qty} ${i.loc}</div></div>`));

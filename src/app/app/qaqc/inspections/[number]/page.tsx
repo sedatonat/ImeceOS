@@ -27,7 +27,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
     supabase.from('qc_inspections').select('id, number, attempt, result, status, planned_at, parent_id').or(`id.eq.${i.parent_id ?? i.id},parent_id.eq.${i.parent_id ?? i.id},parent_id.eq.${i.id}`).order('attempt'),
     supabase.from('qc_punch').select('id, number, title, category, status').eq('inspection_id', i.id),
     i.dc_revision_id ? supabase.from('dc_revisions').select('rev, state, review_code, document:document_id(id, number, title)').eq('id', i.dc_revision_id).single() : Promise.resolve({ data: null as any }),
-    i.po_line_id ? supabase.from('po_lines').select('item_no, description, qty, unit, po:po_id(id, number)').eq('id', i.po_line_id).single() : Promise.resolve({ data: null as any }),
+    i.po_line_id ? supabase.from('po_lines_r').select('item_no, description, qty, unit, po:po_id(id, number)').eq('id', i.po_line_id).single() : Promise.resolve({ data: null as any }),
     i.ncr_id ? supabase.from('ncr').select('id, number, status, severity').eq('id', i.ncr_id).single() : Promise.resolve({ data: null as any }),
   ]);
   const items: CItem[] = cl.data?.items ?? [];

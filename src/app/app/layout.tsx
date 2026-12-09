@@ -35,6 +35,7 @@ async function tmSidebar(supabase: any, uid: string, admin: boolean) {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile } = await requireActive();
   const [counts, eff, org] = await Promise.all([shellCounts(supabase, profile.role === 'admin', user.id), loadEff(supabase, user.id, profile.role), orgApps(supabase), supabase.rpc('touch_last_seen')]);
+  const { data: seesPrice } = await supabase.rpc('can_see_price');
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
   // Kullanıcının girebileceği modüller: firmada açık + menüsünde görebildiği en az bir sayfa var.
   const enabled = APPS.filter((a) => org.includes(a.key) && a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }))).map((a) => a.key);
@@ -49,6 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled}>
       <NoDoubleSubmit />
+      {seesPrice === false && <p className="border-b border-warn px-4 py-1.5 text-[12px] text-warn">Fiyat ve tutarları görme yetkiniz yok: tutar alanları boş ya da 0 görünür.</p>}
       {offApp || blocked ? (
         <div className="p-10">
           <p className="kicker">Yetki</p>

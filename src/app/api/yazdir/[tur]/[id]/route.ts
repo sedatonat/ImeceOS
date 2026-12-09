@@ -19,7 +19,7 @@ export async function GET(_: NextRequest, { params }: { params: { tur: string; i
   let html = '';
   if (params.tur === 'po') {
     const { data: po } = await s.from('po').select('*, vendors(name, tax_no, country), projects(job_no, name)').eq('id', params.id).single();
-    const [{ data: ls }, { data: pl }] = await Promise.all([s.from('po_lines').select('*').eq('po_id', params.id).eq('deleted', false).order('item_no'), s.from('po_payment_plan').select('*').eq('po_id', params.id).order('due_date')]);
+    const [{ data: ls }, { data: pl }] = await Promise.all([s.from('po_lines_r').select('*').eq('po_id', params.id).eq('deleted', false).order('item_no'), s.from('po_payment_plan').select('*').eq('po_id', params.id).order('due_date')]);
     const net = (ls ?? []).reduce((a, l) => a + Number(l.qty) * Number(l.unit_price), 0);
     const vat = (ls ?? []).reduce((a, l) => a + Number(l.qty) * Number(l.unit_price) * Number(l.vat_pct) / 100, 0);
     html = page(`Satın alma siparişi ${po.number} · Rev ${po.rev}`, grid({ Proje: `${po.projects?.job_no} ${po.projects?.name}`, Tedarikçi: po.vendors?.name, 'Vergi no': po.vendors?.tax_no, 'Teslim şekli': po.incoterms, Para: po.currency, Durum: po.status, Başlık: po.title, Şablon: po.print_template ?? 'standart' }),
@@ -27,7 +27,7 @@ export async function GET(_: NextRequest, { params }: { params: { tur: string; i
       `<p class="r"><b>Net ${nf(net)} · KDV ${nf(vat)} · Toplam ${nf(net + vat)} ${e(po.currency)}</b></p><p class="k">Ödeme planı</p><table>${(pl ?? []).map((p) => `<tr><td>${e(p.description)}</td><td>${e(p.pay_type)}</td><td>${e(p.due_date)}</td><td class="r">${nf(p.amount)}</td></tr>`).join('')}</table>${po.remarks ? `<p>${e(po.remarks)}</p>` : ''}`);
   } else if (params.tur === 'mr') {
     const { data: mr } = await s.from('mr').select('*, projects(job_no, name)').eq('id', params.id).single();
-    const { data: ls } = await s.from('mr_lines').select('*').eq('mr_id', params.id).eq('deleted', false).order('item_no');
+    const { data: ls } = await s.from('mr_lines_r').select('*').eq('mr_id', params.id).eq('deleted', false).order('item_no');
     html = page(`Malzeme talebi ${mr.number} · Rev ${mr.rev}`, grid({ Proje: `${mr.projects?.job_no} ${mr.projects?.name}`, Başlık: mr.title, WPS: mr.wps_code, ROS: mr.ros_date, Durum: mr.status, 'Bütçe kalemi': mr.budget_item }),
       ['#', 'Tanım', 'Miktar', 'Birim', 'Maliyet kodu', 'WPS', 'ROS'], (ls ?? []).map((l) => [nf(l.item_no), l.description, Number(l.qty), l.unit, l.cost_code, l.wps_code, l.ros_date]));
   } else if (params.tur === 'ambar') {

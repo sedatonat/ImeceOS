@@ -112,3 +112,28 @@ test('an approval step can only be decided by a holder of its role', async () =>
   await assert.rejects(as(clerk, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=2`, [po, clerk]), msg);
   await as(boss, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=2`, [po, boss]);
 });
+
+test('prices are hidden from a person without the right, everything else stays', async () => {
+  const viewer = await user('noprice');
+  await as(admin, `select add_member_by_email($1, 'noprice@example.com')`, [org]);
+  const po = (await as(admin, `insert into po(project_id,vendor_id,title) values ($1,$2,'priced') returning id`, [p, v])).rows[0].id;
+  await as(admin, `insert into po_lines(po_id, item_no, description, qty, unit_price) values ($1,1,'iron',100,30000)`, [po]);
+  await as(admin, `insert into po_payment_plan(po_id, description, amount) values ($1,'advance',500)`, [po]);
+  const line = async (u) => (await as(u, `select description, qty, unit_price from po_lines_r where po_id=$1`, [po])).rows[0];
+  const total = async (u) => (await as(u, `select net_total, plan_total from v_po where id=$1`, [po])).rows[0];
+  assert.equal(Number((await line(viewer)).unit_price), 30000);   // default: still visible
+  const member = (await one('select id from org_members where user_id=$1 and org_id=$2', [viewer, org])).id;
+  await as(admin, `insert into member_overrides(org_id,member_id,permission,effect,reason) values ($1,$2,'procurement.po_line.unit_price.view','deny','test')`, [org, member]);
+  const l = await line(viewer);
+  assert.equal(l.description, 'iron');
+  assert.equal(l.unit_price, null);
+  assert.deepEqual(await total(viewer), { net_total: null, plan_total: null });
+  assert.equal((await as(viewer, `select amount from v_po_lines where po_id=$1`, [po])).rows[0].amount, null);
+  assert.equal((await as(viewer, `select * from po_payment_plan where po_id=$1`, [po])).rows.length, 0);
+  // the raw table does not give it away either
+  await assert.rejects(as(viewer, `select unit_price from po_lines where po_id=$1`, [po]), /permission denied/);
+  await assert.rejects(as(viewer, `select * from po_lines where po_id=$1`, [po]), /permission denied/);
+  assert.equal((await as(viewer, `select price_po_lines(id) as x from po_lines where po_id=$1`, [po])).rows[0].x, null);
+  assert.equal((await as(viewer, `select qty from po_lines where po_id=$1`, [po])).rows.length, 1);
+  assert.equal(Number((await total(admin)).net_total), 3000000);
+});
