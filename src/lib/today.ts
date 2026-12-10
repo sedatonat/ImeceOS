@@ -64,3 +64,13 @@ export async function expensesToDecide(s: SupabaseClient, userId: string) {
   const { count } = await s.from('exp_claims').select('id', { count: 'exact', head: true }).eq('status', 'pending').neq('requested_by', userId);
   return count ?? 0;
 }
+
+/** İnsan kaynakları yetkisi olana, süresi dolan ya da 30 gün içinde dolacak personel belgeleri (sayı). */
+export async function expiringCertificates(s: SupabaseClient) {
+  const { data: org } = await s.rpc('current_org');
+  const { data: may } = await s.rpc('has_perm', { p_org: org, p_key: 'hr.employees.view' });
+  if (!may) return 0;
+  const soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const { count } = await s.from('hr_certificates').select('id', { count: 'exact', head: true }).lte('expires_on', soon);
+  return count ?? 0;
+}

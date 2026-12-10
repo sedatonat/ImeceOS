@@ -14,7 +14,7 @@ function done(r: { error: { message: string } | null; data?: unknown[] | null })
 export async function saveEmployee(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
-  const row = { reg_no: str(f, 'reg_no'), first_name: str(f, 'first_name'), last_name: str(f, 'last_name'), title: str(f, 'title'), email: str(f, 'email'), phone: str(f, 'phone'), unit_id: str(f, 'unit_id'), start_date: str(f, 'start_date'), end_date: str(f, 'end_date'), note: str(f, 'note') };
+  const row = { reg_no: str(f, 'reg_no'), first_name: str(f, 'first_name'), last_name: str(f, 'last_name'), title: str(f, 'title'), email: str(f, 'email'), phone: str(f, 'phone'), unit_id: str(f, 'unit_id'), start_date: str(f, 'start_date'), end_date: str(f, 'end_date'), note: str(f, 'note'), annual_leave_days: num(f, 'annual_leave_days') ?? 14 };
   if (!row.reg_no || !row.first_name || !row.last_name || !row.start_date) fail('Sicil no, ad, soyad ve işe giriş tarihi gerekli.');
   done(id ? await supabase.from('hr_employees').update(row).eq('id', id).select('id') : await supabase.from('hr_employees').insert(row));
 }
@@ -27,4 +27,14 @@ export async function askLeave(f: FormData) {
 export async function decideLeave(f: FormData) {
   const { supabase, user } = await requireActive();
   done(await supabase.from('hr_leaves').update({ status: str(f, 'status'), decided_by: user.id, decided_at: new Date().toISOString() }).eq('id', str(f, 'id')!).eq('status', 'pending').select('id'));
+}
+export async function addCertificate(f: FormData) {
+  const { supabase } = await requireActive();
+  const name = str(f, 'name');
+  if (!name) fail('Belge adı gerekli.');
+  done(await supabase.from('hr_certificates').insert({ employee_id: str(f, 'employee_id'), name, issued_on: str(f, 'issued_on'), expires_on: str(f, 'expires_on') }));
+}
+export async function removeCertificate(f: FormData) {
+  const { supabase } = await requireActive();
+  done(await supabase.from('hr_certificates').delete().eq('id', str(f, 'id')!).select('id'));
 }

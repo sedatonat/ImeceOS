@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { myApprovals, myLateTasks, myReminders, expensesToDecide, type Mine } from '@/lib/today';
+import { myApprovals, myLateTasks, myReminders, expensesToDecide, expiringCertificates, type Mine } from '@/lib/today';
 import { finishReminder } from '@/lib/reminder-actions';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { Pill } from '@/components/ui';
@@ -17,8 +17,8 @@ const KIND: Record<Mine['kind'], { label: string; action: (f: FormData) => Promi
 /** Girişte: sırası bu kişide olan onaylar ve kendi geciken görevleri. Ret ve askı belge ekranından yapılır. */
 export default async function Today() {
   const { supabase, user, profile } = await requireActive();
-  const [approvals, tasks, reminders, expenses] = await Promise.all([myApprovals(supabase, user.id, profile.role === 'admin'), myLateTasks(supabase, user.id), myReminders(supabase, user.id), expensesToDecide(supabase, user.id)]);
-  if (!approvals.length && !tasks.length && !reminders.length && !expenses) return <p className="mt-6 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-3 text-[13px] text-ok">Bugün sizden beklenen onay ya da gecikmiş göreviniz yok.</p>;
+  const [approvals, tasks, reminders, expenses, certificates] = await Promise.all([myApprovals(supabase, user.id, profile.role === 'admin'), myLateTasks(supabase, user.id), myReminders(supabase, user.id), expensesToDecide(supabase, user.id), expiringCertificates(supabase)]);
+  if (!approvals.length && !tasks.length && !reminders.length && !expenses && !certificates) return <p className="mt-6 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-3 text-[13px] text-ok">Bugün sizden beklenen onay ya da gecikmiş göreviniz yok.</p>;
   return (
     <div className="mt-6 grid gap-4">
       {approvals.length > 0 && (
@@ -44,6 +44,8 @@ export default async function Today() {
         </section>)}
       {expenses > 0 && (
         <Link href="/app/maliyet/masraflar" className="rounded-2xl border border-border bg-surface px-4 py-3 text-[14px] hover:border-gold"><b className="num">{expenses}</b> masraf talebi onayınızı bekliyor →</Link>)}
+      {certificates > 0 && (
+        <Link href="/app/ik" className="rounded-2xl border border-border bg-surface px-4 py-3 text-[14px] hover:border-gold"><b className="num">{certificates}</b> personel belgesinin süresi doluyor →</Link>)}
       {reminders.length > 0 && (
         <section className="rounded-2xl border border-border bg-surface">
           <p className="border-b border-border px-4 py-3 text-[14px] font-semibold">Hatırlatmalarınız <span className="num text-muted">{reminders.length}</span></p>

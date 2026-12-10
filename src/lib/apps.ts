@@ -33,6 +33,7 @@ export const APPS: App[] = [
         { href: '/app/rfq', key: 'R', label: 'Teklif talepleri', count: c.rfqOpen, icon: 'FileQuestion' },
         { href: '/app/siparisler', key: 'P', label: 'PO ara', count: c.poOpen, icon: 'ShoppingCart' },
         { href: '/app/siparisler/kalemler', key: 'L', label: 'PO kalemleri', icon: 'List' },
+        { href: '/app/siparisler/fiyatlar', label: 'Fiyat geçmişi', icon: 'Coins' },
         { href: '/app/siparisler/yeni', key: '2', label: 'Yeni sipariş', icon: 'PackagePlus', exact: true },
         { href: '/app/takip', key: 'X', label: 'Takip (expediting)', icon: 'Radar', exact: true },
         { href: '/app/takip/takvim', label: 'Satın alma takvimi', icon: 'Clock' },
@@ -226,7 +227,7 @@ export const APPS: App[] = [
       COMMON,
     ] },
   { key: 'hr', name: 'İnsan Kaynakları', short: 'İK', icon: 'Users', tone: '#c3a6ff', home: '/app/ik',
-    desc: 'Personel kartları ve izin talepleri.',
+    desc: 'Personel kartları, izin ve belgeler.',
     groups: () => [
       { title: 'Personel', items: [{ href: '/app/ik', key: 'B', label: 'Personel ve izin', icon: 'Users' }] },
       COMMON,
