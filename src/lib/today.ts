@@ -43,3 +43,24 @@ export async function myLateTasks(s: SupabaseClient, userId: string) {
   const { data } = await s.from('tm_items').select('key, title, due_date').eq('assignee_id', userId).is('resolved_at', null).lt('due_date', today).order('due_date').limit(50);
   return (data ?? []) as { key: string; title: string; due_date: string }[];
 }
+
+const REC: Record<string, (id: string) => string> = {
+  po: (id) => `/app/siparisler/${id}`, mr: (id) => `/app/talepler/${id}`,
+  vendor: (id) => `/app/tedarikciler/${id}`, tender: (id) => `/app/maliyet/firsatlar?id=${id}`,
+};
+
+/** Günü gelmiş ya da geçmiş kendi hatırlatmaları. */
+export async function myReminders(s: SupabaseClient, userId: string) {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+  const { data } = await s.from('core_reminders').select('id, title, due_date, record_type, record_id').eq('assignee', userId).is('done_at', null).lte('due_date', today).order('due_date').limit(50);
+  return (data ?? []).map((r: any) => ({ id: r.id as string, title: r.title as string, due_date: r.due_date as string, href: REC[r.record_type](r.record_id) }));
+}
+
+/** Onay yetkisi olana, başkalarının bekleyen masraf talepleri (sayı). */
+export async function expensesToDecide(s: SupabaseClient, userId: string) {
+  const { data: org } = await s.rpc('current_org');
+  const { data: may } = await s.rpc('has_perm', { p_org: org, p_key: 'maliyet.expenses.decide' });
+  if (!may) return 0;
+  const { count } = await s.from('exp_claims').select('id', { count: 'exact', head: true }).eq('status', 'pending').neq('requested_by', userId);
+  return count ?? 0;
+}

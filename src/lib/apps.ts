@@ -189,6 +189,8 @@ export const APPS: App[] = [
         { href: '/app/maliyet/hakedis', key: 'H', label: 'Hakedişler', icon: 'HandCoins' },
         { href: '/app/maliyet/odemeler', key: 'O', label: 'Ödeme listesi', icon: 'HandCoins' },
         { href: '/app/maliyet/nakit', key: 'Q', label: 'Nakit akışı', icon: 'Banknote' },
+        { href: '/app/maliyet/masraflar', label: 'Masraflar', icon: 'Coins' },
+        { href: '/app/maliyet/firsatlar', label: 'İhale ve fırsatlar', icon: 'Radar' },
       ] },
       { title: 'Tanımlar', items: [
         { href: '/app/diger/kurlar', key: '6', label: 'Döviz kurları', icon: 'Coins' },

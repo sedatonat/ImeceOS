@@ -41,6 +41,6 @@ test('a new organisation also gets the finance approval profile', async () => {
   const o2 = (await as(admin, `select create_organization('Second', $1) id`, [clerk])).rows[0].id;
   const n = (await one(`select count(*)::int n from profile_permissions pp join access_profiles a on a.id=pp.profile_id
     where a.org_id=$1 and a.code in ('finance_approver','org_admin') and pp.permission like 'maliyet.%.decide'`, [o2])).n;
-  assert.equal(n, 4);
+  assert.equal(n, 6);
   assert.ok(org);
 });

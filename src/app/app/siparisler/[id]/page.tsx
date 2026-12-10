@@ -12,6 +12,7 @@ import { roleLabel } from '@/lib/approval';
 import ApprovalSummary from '@/components/ApprovalSummary';
 import { PO_TYPE, MAT_TYPE, BIDDING, SOLE_REASONS } from '@/lib/grids';
 import { addPoLine, removePoLine, addPayment, removePayment, setPoStatus, issuePo, decidePo, revokePo, updatePoHeader, savePackItem, splitPackItem } from '../actions';
+import Reminders from '@/components/Reminders';
 
 const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', suspended: 'bg-danger' };
 
@@ -186,6 +187,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
               <DateField name="due_date" className="input" /><button className="btn-ghost">+ Ödeme</button></form>
           )}
         </section>
+        <Reminders type="po" id={po.id} />
         </>}
       />
 )}

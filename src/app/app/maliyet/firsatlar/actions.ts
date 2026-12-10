@@ -1,0 +1,20 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { requireActive } from '@/lib/session';
+import { str, num } from '@/lib/form';
+import { fail } from '@/lib/fail';
+
+const why = (m: string) => (/row-level security/.test(m) ? 'Bunun için yetkiniz yok.' : /check constraint/.test(m) ? 'Kaybedilen işte nedeni yazın; olasılık 0–100 olmalı.' : m);
+
+export async function saveTender(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id');
+  const row = { title: str(f, 'title'), client: str(f, 'client'), contact: str(f, 'contact'), stage: str(f, 'stage') ?? 'lead', amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'TRY', probability: Math.round(num(f, 'probability') ?? 50), due_date: str(f, 'due_date'), note: str(f, 'note'), lost_reason: str(f, 'lost_reason') };
+  if (!row.title || !row.client) fail('İşin adı ve işveren gerekli.');
+  const r = id ? await supabase.from('crm_tenders').update(row).eq('id', id).select('id') : await supabase.from('crm_tenders').insert(row).select('id');
+  if (r.error) fail(why(r.error.message));
+  if (!r.data?.length) fail('Bunun için yetkiniz yok.');
+  revalidatePath('/app/maliyet/firsatlar');
+  redirect('/app/maliyet/firsatlar');
+}

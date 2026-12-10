@@ -14,6 +14,7 @@ import { ROLES } from '@/lib/master';
 import { MAT_TYPE, URGENCY } from '@/lib/grids';
 import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, revise, closeMr, updateMr, addApprover, toggleBlock } from '../actions';
 import { createRfqFromMr } from '../../rfq/actions';
+import Reminders from '@/components/Reminders';
 
 const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', suspended: 'bg-danger' };
 
@@ -250,6 +251,7 @@ export default async function MrDetail({ params, searchParams }: { params: { id:
             {!mr.blocked && <input name="block_note" placeholder="Blokaj notu" className="input !py-1 text-[12px]" />}
             <button className="btn-ghost !px-2 !py-1 text-[12px]">{mr.blocked ? 'Blokajı kaldır' : 'Bloke et'}</button></form>
         </section>
+        <Reminders type="mr" id={mr.id} />
         </>}
       />
 )}

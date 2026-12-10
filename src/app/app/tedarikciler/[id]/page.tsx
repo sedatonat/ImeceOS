@@ -7,6 +7,7 @@ import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDate } from '@/lib/format';
 import { VTYPE, VSTATUS, PASSIVE_REASONS, taxCheck } from '@/lib/vendors';
 import { saveVendor, changeVendorStatus } from '../actions';
+import Reminders from '@/components/Reminders';
 
 export default async function Vendor({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
@@ -61,6 +62,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
             <button className="btn-gold w-full">Durumu kaydet</button>
             <p className="text-[11px] text-muted">Devre dışı (ör. tasfiye) ve kara listedeki firmalar RFQ'ya davet edilemez ve değerlendirme raporlarına girmez.</p>
           </form>
+          <Reminders type="vendor" id={v.id} />
           <section className="card p-4"><p className="font-semibold">Puanlar</p>{(rt ?? []).map((r: any, i: number) => <p key={i} className="border-b border-border/60 py-1 text-[12px]"><b>{fmtNum(r.score, 1)}</b> · {fmtDate(r.created_at)} · {r.comment}</p>)}{!rt?.length && <p className="text-[12px] text-muted">Henüz değerlendirme yok. <Link href="/app/diger/puan" className="text-gold">Puanla →</Link></p>}</section>
           <section className="card p-4"><p className="font-semibold">Faturalar</p>{(inv ?? []).map((i: any) => <Link key={i.id} href={`/app/maliyet/faturalar/${i.id}`} className="flex justify-between border-b border-border/60 py-1 text-[12px] hover:text-gold"><span className="font-mono">{i.invoice_no}</span><span>{fmtNum(i.net_amount)} {i.currency} · {i.status}</span></Link>)}{!inv?.length && <p className="text-[12px] text-muted">Yok.</p>}</section>
           <section className="card p-4"><p className="font-semibold">NCR</p>{(ncr ?? []).map((n: any) => <p key={n.number} className="text-[12px]">{n.number} · {n.title} · {n.severity} · {n.status}</p>)}{!ncr?.length && <p className="text-[12px] text-muted">Yok.</p>}</section>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { myApprovals, myLateTasks, type Mine } from '@/lib/today';
+import { myApprovals, myLateTasks, myReminders, expensesToDecide, type Mine } from '@/lib/today';
+import { finishReminder } from '@/lib/reminder-actions';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { Pill } from '@/components/ui';
 import { decide } from '@/app/app/talepler/actions';
@@ -16,8 +17,8 @@ const KIND: Record<Mine['kind'], { label: string; action: (f: FormData) => Promi
 /** Girişte: sırası bu kişide olan onaylar ve kendi geciken görevleri. Ret ve askı belge ekranından yapılır. */
 export default async function Today() {
   const { supabase, user, profile } = await requireActive();
-  const [approvals, tasks] = await Promise.all([myApprovals(supabase, user.id, profile.role === 'admin'), myLateTasks(supabase, user.id)]);
-  if (!approvals.length && !tasks.length) return <p className="mt-6 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-3 text-[13px] text-ok">Bugün sizden beklenen onay ya da gecikmiş göreviniz yok.</p>;
+  const [approvals, tasks, reminders, expenses] = await Promise.all([myApprovals(supabase, user.id, profile.role === 'admin'), myLateTasks(supabase, user.id), myReminders(supabase, user.id), expensesToDecide(supabase, user.id)]);
+  if (!approvals.length && !tasks.length && !reminders.length && !expenses) return <p className="mt-6 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-3 text-[13px] text-ok">Bugün sizden beklenen onay ya da gecikmiş göreviniz yok.</p>;
   return (
     <div className="mt-6 grid gap-4">
       {approvals.length > 0 && (
@@ -39,6 +40,19 @@ export default async function Today() {
                 </form>
                 <Link href={a.href} className="text-[12px] text-muted hover:text-gold">İncele →</Link>
               </li>); })}
+          </ul>
+        </section>)}
+      {expenses > 0 && (
+        <Link href="/app/maliyet/masraflar" className="rounded-2xl border border-border bg-surface px-4 py-3 text-[14px] hover:border-gold"><b className="num">{expenses}</b> masraf talebi onayınızı bekliyor →</Link>)}
+      {reminders.length > 0 && (
+        <section className="rounded-2xl border border-border bg-surface">
+          <p className="border-b border-border px-4 py-3 text-[14px] font-semibold">Hatırlatmalarınız <span className="num text-muted">{reminders.length}</span></p>
+          <ul className="max-h-[260px] divide-y divide-border overflow-y-auto">
+            {reminders.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
+                <Link href={r.href} className="min-w-0 flex-1 truncate hover:text-gold">{r.title}</Link><span className="num text-muted">{fmtDate(r.due_date)}</span>
+                <form action={finishReminder}><input type="hidden" name="id" value={r.id} /><button className="btn-ghost !px-2 !py-1 text-[12px]">Yaptım</button></form>
+              </li>))}
           </ul>
         </section>)}
       {tasks.length > 0 && (
