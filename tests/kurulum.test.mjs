@@ -1,17 +1,21 @@
 // Install scripts must match the migrations (run `node kurulum/olustur.mjs` after adding one).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { build } from '../kurulum/olustur.mjs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { freshDb } from './db.mjs';
 
+// kurulum/ is kept only on the maintainer's machine (.git/info/exclude), so CI skips these two checks.
+const gen = new URL('../kurulum/olustur.mjs', import.meta.url);
+const local = existsSync(gen);
 const read = (f) => readFileSync(new URL(`../kurulum/${f}`, import.meta.url), 'utf8');
 
-test('1-veritabani.sql contains every migration', () => {
+test('1-veritabani.sql contains every migration', { skip: !local && 'kurulum/ yok' }, async () => {
+  const { build } = await import(gen);
   assert.equal(read('1-veritabani.sql'), build('0000'), 'node kurulum/olustur.mjs çalıştırılmalı');
 });
 
-test('4-guncelleme-kalamis.sql contains every migration from 0042', () => {
+test('4-guncelleme-kalamis.sql contains every migration from 0042', { skip: !local && 'kurulum/ yok' }, async () => {
+  const { build } = await import(gen);
   assert.equal(read('4-guncelleme-kalamis.sql'), build('0042'), 'node kurulum/olustur.mjs çalıştırılmalı');
 });
 

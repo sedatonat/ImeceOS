@@ -47,7 +47,7 @@ Yeni migration uygulamadan **önce** elle bir yedek alın. Migration'lar geri al
 
 ## 5. Hangi migration'lar uygulandı?
 
-`ops.schema_versions` tablosu her veritabanında hangi dosyaların çalıştığını tutar (0058'den itibaren). Yeni kurulumda `kurulum/1-veritabani.sql` hepsini yazar. Migration ekledikten sonra kurulum betiklerini yenileyin:
+`ops.schema_versions` tablosu her veritabanında hangi dosyaların çalıştığını tutar (0058'den itibaren). Yeni kurulumda `kurulum/1-veritabani.sql` hepsini yazar (`kurulum/` klasörü depoda değil, bakımcının bilgisayarında durur). Migration ekledikten sonra kurulum betiklerini yenileyin:
 
 ```bash
 node kurulum/olustur.mjs
