@@ -8,10 +8,18 @@ const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 
 export async function addProject(f: FormData) {
   const { supabase, user } = await requireActive();
-  const { error } = await supabase.from('projects').insert({ job_no: str(f, 'job_no'), name: str(f, 'name'), country: str(f, 'country') });
+  const { error } = await supabase.from('projects').insert({ job_no: str(f, 'job_no'), name: str(f, 'name'), country: str(f, 'country'), ...(str(f, 'group_name') ? { group_name: str(f, 'group_name') } : {}) });
   if (error) fail(error.message.includes('duplicate') ? 'Bu iş numarası zaten var.' : error.message);
   await audit(supabase, user, 'create_project', str(f, 'job_no') ?? '');
   revalidatePath('/app/projeler');
+}
+
+export async function setProjectGroup(f: FormData) {
+  const { supabase } = await requireActive();
+  const { error } = await supabase.from('projects').update({ group_name: str(f, 'group_name') || null }).eq('id', str(f, 'id'));
+  if (error) fail(error.message);
+  revalidatePath('/app/projeler');
+  revalidatePath('/app/organizasyon');
 }
 
 export async function setProjectActive(f: FormData) {

@@ -1,0 +1,128 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Bar, Pill, Ring, SDot } from '@/components/ui';
+import type { Item, OrgNode } from '@/lib/orgchart';
+
+const LEVELS = ['Firma', 'Grup', 'Proje', 'Departman'] as const;
+const HEAD = ['FİRMA', 'GRUPLAR', 'PROJELER', 'DEPARTMANLAR'];
+const FILL = { ok: 'fill-ok', warn: 'fill-warn', danger: 'fill-danger', muted: 'fill-muted' };
+const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+
+export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; initial?: string }) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const [sel, setSel] = useState(initial);
+  const [ver, setVer] = useState(false);
+  useEffect(() => { try { setVer(localStorage.getItem('org-yon') === 'd'); } catch {} }, []);
+  const turn = (v: boolean) => { setVer(v); try { localStorage.setItem('org-yon', v ? 'd' : 'y'); } catch {} };
+
+  const node = byId.get(sel) ?? nodes[0];
+  const path: OrgNode[] = [];
+  for (let n: OrgNode | undefined = node; n; n = n.parent ? byId.get(n.parent) : undefined) path.unshift(n);
+  const cols = [[nodes[0]], ...path.map((p) => nodes.filter((n) => n.parent === p.id)).filter((c) => c.length)];
+
+  // Kalabalık sütunda tuval büyür; kutular üst üste binmez.
+  const most = Math.max(...cols.map((c) => c.length));
+  const W = ver ? Math.max(720, most * 160) : 896;
+  const H = ver ? cols.length * 130 + 10 : Math.max(480, most * 68 + 30);
+  const BW = ver ? 148 : 180;
+  const pos = new Map<string, [number, number]>();
+  cols.forEach((c, l) => c.forEach((n, i) => pos.set(n.id, ver ? [(W * (i + 0.5)) / c.length - BW / 2, 62 + l * 130] : [10 + l * 232, ((H - 30) * (i + 0.5)) / c.length + 28])));
+  const onPath = new Set(path.map((p) => p.id));
+
+  return (
+    <div className="grid items-start gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_420px]">
+      <div className="card min-w-0 p-0">
+        <div className="flex items-center justify-end gap-1 border-b border-border p-2" role="group" aria-label="Şema yönü">
+          {([['Yatay', false], ['Dikey', true]] as const).map(([t, v]) => (
+            <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`rounded-lg px-3 py-1 text-[12px] font-medium ${ver === v ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>{t}</button>))}
+        </div>
+        <div className="overflow-x-auto">
+          <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" style={{ minWidth: W * 0.82 }} role="group" aria-label="Organizasyon şeması">
+            {cols.map((_, l) => <text key={l} x={ver ? 8 : 10 + l * 232} y={ver ? 22 + l * 130 : 18} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)}
+            {[...pos].map(([id, [x, y]]) => {
+              const p = byId.get(id)!.parent; if (!p) return null;
+              const [px, py] = pos.get(p)!;
+              const d = ver
+                ? `M${px + BW / 2} ${py + 28}C${px + BW / 2} ${(py + y) / 2} ${x + BW / 2} ${(py + y) / 2} ${x + BW / 2} ${y - 28}`
+                : `M${px + BW} ${py}C${(px + BW + x) / 2} ${py} ${(px + BW + x) / 2} ${y} ${x} ${y}`;
+              return <path key={id} d={d} fill="none" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2 : 1.2} />;
+            })}
+            {[...pos].map(([id, [x, y]]) => {
+              const n = byId.get(id)!;
+              return (
+                <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${n.level} ${n.title}`} className="group cursor-pointer outline-none"
+                  onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
+                  <rect x={x} y={y - 28} width={BW} height={56} rx={12} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={id === node.id ? 2 : 1} />
+                  <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
+                  <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, ver ? 17 : 22)}</text>
+                  <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, ver ? 20 : 26)}</text>
+                </g>);
+            })}
+          </svg>
+        </div>
+      </div>
+      <Card node={node} path={path} go={setSel} />
+    </div>
+  );
+}
+
+/** Seçilen düzeyin pano kartı. */
+function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: string) => void }) {
+  return (
+    <aside aria-live="polite" className="card min-w-0 overflow-hidden p-0">
+      <div className="border-b border-border p-4">
+        <p className="flex flex-wrap items-center gap-1 text-[12px] text-muted">
+          {path.slice(0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button type="button" onClick={() => go(p.id)} className="text-gold hover:underline">{p.title}</button>›</span>)}
+          <span>{LEVELS.find((l) => l === node.level)}</span>
+        </p>
+        <div className="mt-2 flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[20px] font-semibold leading-tight">{node.title}</h2>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-muted"><Pill tone={node.tone}>{node.status}</Pill>{node.level !== 'Departman' && <span>{node.line}</span>}</div>
+          </div>
+          {node.pct != null && <div className="text-center"><Ring value={node.pct} size={64} stroke={7} tone={node.pct > 100 ? 'danger' : node.pct > 90 ? 'warn' : 'gold'} label={`%${node.pct}`} /><p className="mt-1 text-[10px] text-muted">bütçe</p></div>}
+        </div>
+      </div>
+      <div className="space-y-4 p-4">
+        {node.status === 'Yetki yok' && <p className="text-[13px] text-muted">Bu panodaki sayıları görme yetkiniz yok. Gerekiyorsa yöneticinizden isteyin.</p>}
+        {node.tiles.length > 0 && (
+          <div className="grid grid-cols-2 gap-2">{node.tiles.map((t) => (
+            <div key={t.l} className={`rounded-xl border p-3 ${t.tone === 'danger' ? 'border-danger/30 bg-danger/10' : t.tone === 'warn' ? 'border-warn/30 bg-warn/10' : 'border-border'}`}>
+              <p className={`text-[24px] font-semibold leading-none tabular-nums ${t.tone === 'danger' ? 'text-danger' : t.tone === 'warn' ? 'text-warn' : ''}`}>{t.v}</p>
+              <p className="mt-1.5 text-[12px] text-muted">{t.l}</p>
+            </div>))}
+          </div>)}
+        {node.budget && (
+          <div className="rounded-xl border border-border p-3">
+            <p className="flex justify-between gap-2 text-[12px] text-muted"><span>Gerçekleşen maliyet</span><span>Kalan {node.budget.left}</span></p>
+            <p className="mt-1 text-[16px] font-semibold tabular-nums">{node.budget.spent} <span className="text-[12px] font-normal text-muted">/ {node.budget.total}</span></p>
+            <div className="mt-2"><Bar value={Math.min(node.budget.pct, 100)} tone={node.budget.pct > 100 ? 'danger' : node.budget.pct > 90 ? 'warn' : 'gold'} h={8} /></div>
+          </div>)}
+        {node.lists.map((l) => (
+          <section key={l.title}>
+            <h3 className="kicker">{l.title}</h3>
+            {l.items.length === 0 ? <p className="mt-1 text-[12px] text-muted">{l.empty}</p> : (
+              <ul className="mt-1 divide-y divide-border/70">{l.items.map((it, i) => <li key={i}><Row it={it} go={go} /></li>)}</ul>)}
+          </section>))}
+        {node.link && <Link href={node.link.href} className="btn-gold block w-full text-center">{node.link.label} →</Link>}
+      </div>
+    </aside>
+  );
+}
+
+function Row({ it, go }: { it: Item; go: (id: string) => void }) {
+  const body = (
+    <>
+      <span className="flex items-center gap-2">
+        {it.tone && <SDot tone={it.tone} />}
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{it.label}</span>
+        <span className="shrink-0 text-[12px] tabular-nums text-muted">{it.right}</span>
+      </span>
+      {it.sub && <span className="block truncate text-[12px] text-muted">{it.sub}</span>}
+      {it.pct != null && <span className="mt-1 block"><Bar value={Math.min(it.pct, 100)} tone={it.tone === 'muted' ? 'gold' : it.tone} /></span>}
+    </>
+  );
+  const cls = 'block w-full rounded-lg px-1 py-2 text-start hover:bg-surface-2/60';
+  return it.node ? <button type="button" onClick={() => go(it.node!)} className={cls}>{body}</button> : <Link href={it.href ?? '#'} className={cls}>{body}</Link>;
+}

@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { boardAccess } from '@/lib/board-access';
 import { fmtDate } from '@/lib/format';
 import Lobby, { SHORTCUTS } from '@/components/Lobby';
 import { Suspense } from 'react';
@@ -19,11 +18,8 @@ const IC: Record<string, any> = { Truck, Warehouse, ShoppingCart, KanbanSquare, 
 export default async function Launcher({ searchParams }: { searchParams?: { modul?: string } }) {
   const { supabase, user, profile } = await requireActive();
   const [org, eff] = await Promise.all([orgApps(supabase), loadEff(supabase, user.id, profile.role)]);
-  // Üst yönetim / proje / departman müdürü girişte kendi panosunu görür; modül seçimine ?modul=1 ile gidilir.
-  if (!searchParams?.modul) {
-    const board = (await boardAccess(supabase, user.id, eff.admin)).home;
-    if (board) redirect(board);
-  }
+  // Girişte herkes organizasyon şemasını görür; modül seçimine ?modul=1 ile gidilir.
+  if (!searchParams?.modul) redirect('/app/organizasyon');
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
   const can = (a: (typeof APPS)[number]) => a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }));
   const list = APPS.filter((a) => org.includes(a.key) && can(a));
