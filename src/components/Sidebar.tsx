@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } from 'lucide-react';
 const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
@@ -14,11 +14,12 @@ const Ico = ({ n }: { n?: string }) => { const C = (n && (I as any)[n]) || Circl
 const up = (k: string) => k.toLocaleUpperCase('tr-TR');
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax`; };
 
-export type SApp = { key: string; name: string; icon: string; tone: string; home: string; group?: string };
+export type SApp = { key: string; name: string; icon: string; tone: string; home: string; group?: string; brand?: boolean };
 
 export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lang, version, notif }: { groups: SGroup[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null }) {
   const path = usePathname();
   const router = useRouter();
+  const sec = useSearchParams().get('sec');
   const [open, setOpen] = useState(true);
   const [mob, setMob] = useState(false); // telefon: menü çekmecesi
   const [shut, setShut] = useState<string[]>([]); // modül değiştiricide kapatılan üst başlıklar
@@ -29,7 +30,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const [sw, setSw] = useState(false);
   const swRef = useRef<HTMLDivElement>(null);
   // Son girilen modül hatırlanır (ortak sayfalarda menü onda kalır; modül ekranında “devam et”).
-  useEffect(() => { if (app.key !== 'yonetim') setCookie('app', app.key); setSw(false); }, [app.key]);
+  useEffect(() => { if (app.key !== 'yonetim' && app.key !== 'org') setCookie('app', app.key); setSw(false); }, [app.key]);
   useEffect(() => {
     if (!sw) return;
     const close = (e: PointerEvent) => { if (swRef.current && !swRef.current.contains(e.target as Node)) setSw(false); };
@@ -78,7 +79,9 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   // Etkin satır: adrese uyan en uzun bağlantı (ör. /app/talepler/yeni'de yalnız "Yeni talep" yanar, "MR ara" yanmaz).
   const hit = (it: SItem) => { const h = it.href.split('?')[0]; return it.exact ? path === h : path === h || path.startsWith(h + '/'); };
   const best = groups.flatMap((g) => g.items).filter(hit).sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
-  const active = (it: SItem) => !!best && it.href === best.href;
+  // Organizasyon menüsü: aynı adres, seçili düzey ?sec ile ayrılır.
+  const level = !sec ? 'firma' : sec.startsWith('duzey-') ? sec.slice(6) : sec === 'f' ? 'firma' : sec.startsWith('g:') ? 'grup' : sec.includes(':') ? 'departman' : 'proje';
+  const active = (it: SItem) => (it.href.includes('?sec=') ? path === '/app/organizasyon' && it.href.endsWith(`duzey-${level}`) : !!best && it.href === best.href);
   const ql = q.trim().toLocaleLowerCase('tr-TR');
 
   // Telefon (<768): üstte ince çubuk — modül adı, QR, bildirim, menü. Menü çekmece olarak açılır.
@@ -117,7 +120,9 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       <div ref={swRef} className="relative flex items-center justify-between gap-2 px-3 pb-2 pt-3">
         <button onClick={() => setSw(!sw)} title="Modül değiştir" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-left hover:border-gold/60">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: app.tone, color: '#111' }}><Ico n={app.icon} /></span>
-          <span className="min-w-0 flex-1"><span lang="en" className="block whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.18em] text-muted">{app.group ?? 'ImeceOS'}</span><span className="block whitespace-nowrap text-[13px] font-semibold leading-tight">{app.name}</span></span>
+          {app.brand
+            ? <span className="min-w-0 flex-1"><span className="block whitespace-nowrap font-mono text-[15px] font-semibold leading-tight tracking-[0.12em] text-gold">ImeceOS</span><span className="block max-w-[11rem] truncate text-[12px] text-muted">{app.name}</span></span>
+            : <span className="min-w-0 flex-1"><span lang="en" className="block whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.18em] text-muted">{app.group ?? 'ImeceOS'}</span><span className="block whitespace-nowrap text-[13px] font-semibold leading-tight">{app.name}</span></span>}
           <I.ChevronDown size={13} className={`shrink-0 text-muted transition ${sw ? 'rotate-180' : ''}`} />
         </button>
         {sw && (

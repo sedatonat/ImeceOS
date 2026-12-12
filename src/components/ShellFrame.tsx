@@ -19,14 +19,30 @@ const BOARD_MENU: SGroup[] = [{ items: [
   { href: '/app/bildirimler', label: 'Bildirimler', icon: 'BellRing' },
 ] }];
 
+// Organizasyon şeması: sol üstte uygulama ve kuruluş adı; menü şemanın düzeyleriyle aynıdır.
+const ORG_MENU: SGroup[] = [
+  { title: 'Organizasyon', items: [
+    { href: '/app/organizasyon?sec=duzey-firma', label: 'Firma', icon: 'Building2' },
+    { href: '/app/organizasyon?sec=duzey-grup', label: 'Gruplar', icon: 'Layers' },
+    { href: '/app/organizasyon?sec=duzey-proje', label: 'Projeler', icon: 'FolderKanban' },
+    { href: '/app/organizasyon?sec=duzey-departman', label: 'Departmanlar', icon: 'Network' },
+  ] },
+  { title: 'Ortak', items: [
+    { href: '/app?modul=1', label: 'Modüller', icon: 'LayoutGrid' },
+    { href: '/app/uyarilar', key: 'U', label: 'Uyarı merkezi', icon: 'BellRing' },
+    { href: '/app/bildirimler', label: 'Bildirimler', icon: 'BellRing' },
+  ] },
+];
+
 /**
  * Kabuk (istemci): hangi modülün menüsünün görüneceğine adres çubuğuna bakarak karar verir.
  * Next.js'te layout sayfa geçişlerinde yeniden çizilmez; karar sunucuda verilirse
  * /app (modül seçimi) ekranından bir modüle geçince menüsüz düzen kalır. Bu yüzden burada.
  */
 export default function ShellFrame({
-  menus, apps, all, user, isAdmin, pending, notif, lang, version, last: initialLast, banner, children,
+  menus, apps, all, user, isAdmin, pending, notif, lang, version, last: initialLast, banner, children, orgName,
 }: {
+  orgName?: string;
   menus: Record<string, SGroup[]>;
   apps: SApp[]; // modül değiştiricide görünenler (firmada açık + yetkili)
   all: SApp[]; // tüm modüller (adres hangi modüle düşerse onun menüsü)
@@ -44,8 +60,9 @@ export default function ShellFrame({
   const [last, setLast] = useState<string | null>(initialLast ?? null);
   const home = path === '/app' || path === '/app/';
   const board = path === '/app/yonetim' || path.startsWith('/app/yonetim/');
-  const found = home || board ? undefined : appOfPath(path, last);
-  const app = board ? BOARD : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
+  const org = path === '/app/organizasyon';
+  const found = home || board || org ? undefined : appOfPath(path, last);
+  const app: SApp | undefined = org ? { key: 'org', name: orgName || 'Organizasyon', icon: 'Network', tone: '#d3b374', home: '/app/organizasyon', brand: true } : board ? BOARD : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
   // Admin gibi modül dışı sayfalarda son girilen modülün menüsü kalır (çerezden).
   useEffect(() => { if (!initialLast) { const c = document.cookie.match(/(?:^|; )app=([^;]+)/)?.[1]; if (c) setLast(c); } }, [initialLast]);
   useEffect(() => { if (!home && found) setLast(found.key); }, [home, found?.key]);
@@ -69,7 +86,7 @@ export default function ShellFrame({
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
-      <Sidebar groups={board ? BOARD_MENU : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
+      <Sidebar groups={org ? ORG_MENU : board ? BOARD_MENU : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
       <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}{children}</main>
       <CommandPalette menus={menus} apps={apps} />
     </div>

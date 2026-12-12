@@ -40,6 +40,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Kullanıcının girebileceği modüller: firmada açık + menüsünde görebildiği en az bir sayfa var.
   const enabled = APPS.filter((a) => org.includes(a.key) && a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }))).map((a) => a.key);
   const path = headers().get('x-pathname') ?? '';
+  const { data: orgId } = await supabase.rpc('current_org');
+  const { data: orgRow } = orgId ? await supabase.from('organizations').select('name').eq('id', orgId).maybeSingle() : { data: null };
   const last = cookies().get('app')?.value ?? null;
   // Task Management sol paneli: yıldızlı ve son ziyaret edilen alanlar, yıldızlı filtreler (Jira: Spaces › Starred / Recent).
   const tm = path.startsWith('/app/tasks') || last === 'gorev' ? await tmSidebar(supabase, user.id, profile.role === 'admin') : undefined;
@@ -48,7 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const offApp = !!app && !org.includes(app.key) && !path.startsWith('/app/hesap');
   const blocked = !!m && hidden.includes(m.key) && !path.startsWith('/app/hesap');
   return (
-    <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled}>
+    <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled} orgName={orgRow?.name}>
       <NoDoubleSubmit />
       {seesPrice === false && <p className="border-b border-warn px-4 py-1.5 text-[12px] text-warn">Fiyat ve tutarları görme yetkiniz yok: tutar alanları boş ya da 0 görünür.</p>}
       {offApp || blocked ? (

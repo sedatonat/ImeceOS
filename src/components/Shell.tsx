@@ -28,7 +28,9 @@ export default function Shell({
   hidden,
   last,
   enabled,
+  orgName,
 }: {
+  orgName?: string;
   hidden?: string[];
   profile: Profile;
   counts: Counts;
@@ -62,6 +64,7 @@ export default function Shell({
       lang={L}
       version={`Sürüm v${ver}${sha ? `·${sha}` : ''} · ${built}`}
       last={last}
+      orgName={orgName}
       banner={<><Suspense fallback={null}><ErrorBanner /><OkBanner /><FormKeeper /></Suspense><Suspense fallback={null}><OrgBar /></Suspense></>}
     >
       {children}

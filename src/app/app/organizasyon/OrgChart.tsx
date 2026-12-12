@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Bar, Pill, Ring, SDot } from '@/components/ui';
 import type { Item, OrgNode } from '@/lib/orgchart';
@@ -11,7 +12,22 @@ const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` 
 
 export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; initial?: string }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const [sel, setSel] = useState(initial);
+  // Seçim adres çubuğunda tutulur (?sec=…): sol menü ile şema aynı düzeyi gösterir.
+  const sec = useSearchParams().get('sec') ?? initial;
+  const [sel, setSelected] = useState(() => (byId.has(sec) ? sec : 'f'));
+  const setSel = (id: string) => { setSelected(id); window.history.replaceState(null, '', `?sec=${encodeURIComponent(id)}`); };
+  useEffect(() => {
+    if (byId.has(sec)) { setSelected(sec); return; }
+    const depth = ['duzey-firma', 'duzey-grup', 'duzey-proje', 'duzey-departman'].indexOf(sec);
+    if (depth < 0) return;
+    // Menüden düzey seçildi: açık olan daldan yukarı çık ya da ilk alt düğümlerle aşağı in.
+    setSelected((cur) => {
+      const line: string[] = [];
+      for (let n = byId.get(cur); n; n = n.parent ? byId.get(n.parent) : undefined) line.unshift(n.id);
+      while (line.length <= depth) { const kid = nodes.find((n) => n.parent === line[line.length - 1]); if (!kid) break; line.push(kid.id); }
+      return line[Math.min(depth, line.length - 1)];
+    });
+  }, [sec]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ver, setVer] = useState(false);
   useEffect(() => { try { setVer(localStorage.getItem('org-yon') === 'd'); } catch {} }, []);
   const turn = (v: boolean) => { setVer(v); try { localStorage.setItem('org-yon', v ? 'd' : 'y'); } catch {} };
@@ -31,14 +47,14 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
   const onPath = new Set(path.map((p) => p.id));
 
   return (
-    <div className="grid items-start gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_420px]">
+    <div className="grid items-start gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="card min-w-0 p-0">
         <div className="flex items-center justify-end gap-1 border-b border-border p-2" role="group" aria-label="Şema yönü">
           {([['Yatay', false], ['Dikey', true]] as const).map(([t, v]) => (
             <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`rounded-lg px-3 py-1 text-[12px] font-medium ${ver === v ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>{t}</button>))}
         </div>
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" style={{ minWidth: W * 0.82 }} role="group" aria-label="Organizasyon şeması">
+          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label="Organizasyon şeması">
             {cols.map((_, l) => <text key={l} x={ver ? 8 : 10 + l * 232} y={ver ? 22 + l * 130 : 18} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)}
             {[...pos].map(([id, [x, y]]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
@@ -70,7 +86,7 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
 /** Seçilen düzeyin pano kartı. */
 function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: string) => void }) {
   return (
-    <aside aria-live="polite" className="card min-w-0 overflow-hidden p-0">
+    <aside aria-live="polite" className="card min-w-0 overflow-hidden p-0 xl:max-h-[calc(100vh-130px)] xl:overflow-y-auto">
       <div className="border-b border-border p-4">
         <p className="flex flex-wrap items-center gap-1 text-[12px] text-muted">
           {path.slice(0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button type="button" onClick={() => go(p.id)} className="text-gold hover:underline">{p.title}</button>›</span>)}
