@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -87,7 +88,7 @@ export default async function IPA({ params }: { params: { id: string } }) {
       </form>
       {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">İşveren onayı (certified)</p><label className="text-[11px] text-muted">Onaylanan ödenecek tutar<input name="certified_amount" defaultValue={Math.round(c.payable)} className="input" /></label><label className="text-[11px] text-muted">Vade (boşsa dönem sonu + {k?.payment_days ?? 30} gün)<DateField name="due_date" className="input" /></label><button className="btn-gold">Onaylandı olarak işaretle</button></form>}
       {b.status === 'submitted' && <form action={setClientBillingStatus} className="mx-4 mb-6 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">İşveren reddetti</button></form>}
-      {b.status === 'certified' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="paid" /><p className="w-full text-[13px] font-semibold">Tahsilat</p><label className="text-[11px] text-muted">Tarih<DateField name="paid_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></label><label className="text-[11px] text-muted">Tutar<input name="paid_amount" defaultValue={b.certified_amount ?? ''} className="input" /></label><button className="btn-gold">Tahsil edildi</button></form>}
+      {b.status === 'certified' && <p className="card mx-4 mb-6 p-4 text-[13px] sm:mx-6"><b>Tahsilat</b> · Önce yukarıdaki Muhasebe kutusundan satış faturası kesin, sonra tahsilatı <Link href="/app/muhasebe/tahsilat" className="text-gold">Muhasebe › Tahsilat</Link> ekranından girin. Fatura tamamen tahsil edilince bu hakediş kendiliğinden “Tahsil edildi” olur ve muhasebe fişi yazılır.</p>}
       <BillingLink billing={b} contract={k} />
     </div>
   );

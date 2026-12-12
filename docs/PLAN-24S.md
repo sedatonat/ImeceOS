@@ -68,17 +68,17 @@ Bloklar 0–8 bitti. 142 testin 142'si geçiyor, tip denetimi ve derleme temiz. 
 - Cumartesi varsayılan iş günü (İK › Resmî tatiller'den değişir).
 - Bordroyu hesaplayan kişi onaylayamaz; tek bordrocusu olan firmada ikinci kişi gerekir.
 
-### Kalan küçük işler
+### Kalan küçük işler (12.12.2026, kapandı)
 
-- Minimum stok "Otomatik MR" kutusu henüz zamanlanmış işe bağlı değil; uyarı merkezi minimum stoğu eski hesapla gösteriyor.
-- Ödeme ekranında banka hesabı seçimi yok (ödemeler varsayılan bankadan fişlenir).
-- İşveren hakedişindeki eski "Tahsil edildi" düğmesi tahsilat fişi yazmıyor; doğru yol satış faturası + tahsilat.
-- Yıl sonu kapanış fişi yok.
-- Google / Apple ile kayıtta KVKK onayı gizlilik sayfasından alınıyor (kayıt anında değil).
-- Masraf açılınca onaylayana bildirim gitmiyor.
-- Ambar belge ekranlarında başarı bandı yok.
-- Açık bej temada soluk yazı kontrastı 4,09:1 (eşik 4,5:1).
-- CSP şimdilik yalnız rapor modunda.
+- Minimum stok: "Otomatik MR" işaretli onaylı kurallar için her sabah taslak MR açılıyor (`/api/cron/minstock`); uyarı merkezi aynı hesabı kullanıyor.
+- Ödeme ekranında banka / kasa seçimi var.
+- İşveren hakedişindeki eski "Tahsil edildi" düğmesi kalktı; yol satış faturası + Muhasebe › Tahsilat.
+- Yıl sonu kapanış fişi: Muhasebe › Dönemler › "Kapanış fişi" (0061). 6 ve 7. sınıf → 590 / 591.
+- Google / Apple ile kayıtta KVKK onayı kayıt anında yazılıyor.
+- Masraf açılınca onaylayanlara, karar verilince isteyene bildirim gidiyor.
+- Ambar belge ekranlarında başarı bandı var.
+- Bütün temalarda soluk yazı en az 4,5:1.
+- **Açık kalan:** CSP hâlâ yalnız rapor modunda. Canlıda tarayıcı konsolunda ihlal görülmezse zorunlu moda alınır; bu tarayıcıda denenmeden yapılmamalı.
 
 ## Dışarıda kalanlar (24 saate sığmaz)
 

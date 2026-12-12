@@ -103,7 +103,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
     } catch {
       /* ayar okunamazsa yine de dene */
     }
-    const { error } = await createClient().auth.signInWithOAuth({ provider: name, options: { redirectTo: redirectTo() } });
+    const { error } = await createClient().auth.signInWithOAuth({ provider: name, options: { redirectTo: redirectTo() + (mode === 'signUp' ? '&onay=1' : '') } });
     if (error) {
       setError(
         error.message.includes('not enabled')

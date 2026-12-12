@@ -27,7 +27,7 @@ export const PARTY_MODE_TR: Record<string, string> = { none: 'Cari yok', optiona
 export const PARTY_KIND_TR: Record<string, string> = {
   customer: 'Müşteri', supplier: 'Tedarikçi', subcontractor: 'Taşeron', employee: 'Personel', other: 'Diğer',
 };
-export const JOURNAL_KIND_TR: Record<string, string> = { manual: 'Elle', auto: 'Otomatik', reversal: 'Ters kayıt', opening: 'Açılış' };
+export const JOURNAL_KIND_TR: Record<string, string> = { manual: 'Elle', auto: 'Otomatik', reversal: 'Ters kayıt', opening: 'Açılış', closing: 'Yıl sonu kapanışı' };
 export const JOURNAL_STATUS_TR: Record<string, string> = { draft: 'Taslak', posted: 'Kesin' };
 export const SALES_STATUS_TR: Record<string, string> = { draft: 'Taslak', issued: 'Kesildi', paid: 'Tahsil edildi', cancelled: 'İptal' };
 export const RECEIPT_KIND_TR: Record<string, string> = { invoice: 'Fatura tahsilatı', advance: 'Avans', on_account: 'Hesaba (faturasız)' };

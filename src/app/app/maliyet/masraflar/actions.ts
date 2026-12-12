@@ -4,6 +4,7 @@ import { requireActive } from '@/lib/session';
 import { str, num } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
 import { orgPath } from '@/lib/storage-path';
+import { expenseAsked, expenseDecided } from '../../ik/notices';
 
 const refresh = () => revalidatePath('/app', 'layout');
 const MAX = 10 * 1024 * 1024; // fiş fotoğrafı en çok 10 MB (sunucu eylemi sınırı 12 MB)
@@ -32,6 +33,7 @@ export async function addExpense(f: FormData) {
       note = ' Ancak fiş yüklenemedi; satırdaki "Fiş ekle" ile yeniden deneyin.';
     }
   }
+  await expenseAsked(supabase, user.id, { id: data.id, description: description!, amount: amount!, currency: str(f, 'currency') ?? 'TRY' }, user.email ?? '');
   refresh();
   ok(`Masraf onaya gönderildi.${note}`);
 }
@@ -55,11 +57,12 @@ export async function addReceipt(f: FormData) {
 }
 
 export async function decideExpense(f: FormData) {
-  const { supabase } = await requireActive();
+  const { supabase, user } = await requireActive();
   const status = str(f, 'status');
-  const r = await supabase.from('exp_claims').update({ status }).eq('id', str(f, 'id')!).select('id');
+  const r = await supabase.from('exp_claims').update({ status }).eq('id', str(f, 'id')!).select('id, status, description, amount, currency, requested_by');
   if (r.error) fail(r.error);
   if (!r.data?.length) fail('Bunun için yetkiniz yok (kendi masrafınızı onaylayamazsınız).');
+  if (status === 'approved' || status === 'rejected') await expenseDecided(supabase, user.id, r.data[0] as any);
   refresh();
   ok(status === 'approved' ? 'Masraf onaylandı; ödenecekler listesine geçti.' : status === 'paid' ? 'Ödendi olarak işaretlendi.' : status === 'rejected' ? 'Masraf reddedildi.' : 'Kaydedildi.');
 }

@@ -4,7 +4,8 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { accPerms } from '@/lib/accounting';
 import { AccNav, NoAccess } from '../nav';
-import { openYear, setPeriod } from '../actions';
+import { closeYear, openYear, setPeriod } from '../actions';
+import ConfirmButton from '@/components/ConfirmButton';
 
 const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
@@ -13,10 +14,12 @@ export default async function Donemler() {
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.close) return <div><PageHead title="Dönemler" /><NoAccess /></div>;
-  const [{ data: years }, { data: periods }] = await Promise.all([
+  const [{ data: years }, { data: periods }, { data: closings }] = await Promise.all([
     supabase.from('acc_fiscal_years').select('*').order('year', { ascending: false }),
     supabase.from('acc_periods').select('*').order('start_date'),
+    supabase.from('acc_journals').select('id, source_id').eq('kind', 'closing').is('reversed_by', null),
   ]);
+  const closing = new Map((closings ?? []).map((c: any) => [c.source_id, c.id]));
   const next = Math.max(new Date().getFullYear(), ...(years ?? []).map((y: any) => y.year + 1));
   const Toggle = ({ table, row }: { table: 'year' | 'period'; row: any }) => row.status === 'open'
     ? (P.close ? <form action={setPeriod}><input type="hidden" name="table" value={table} /><input type="hidden" name="id" value={row.id} /><input type="hidden" name="to" value="closed" /><button className="btn-ghost !py-1 text-[12px]">Kapat</button></form> : null)
@@ -34,7 +37,9 @@ export default async function Donemler() {
         {!(years ?? []).length && <Empty title="Mali yıl yok" text="İlk kayıtla yıl kendiliğinden açılır ya da başlıktaki düğmeyle açın." />}
         {(years ?? []).map((y: any) => (
           <Section key={y.id} title={`${y.year} mali yılı`} sub={`${fmtDate(y.start_date)} – ${fmtDate(y.end_date)}${y.reopen_reason ? ` · son açılış gerekçesi: ${y.reopen_reason}` : ''}`}
-            action={<div className="flex items-center gap-2"><StatusPill s={y.status === 'open' ? 'approved' : 'closed'} label={y.status === 'open' ? 'Açık' : 'Kapalı'} /><Toggle table="year" row={y} /></div>} pad={false}>
+            action={<div className="flex items-center gap-2">{P.close && y.status === 'open' && (closing.get(y.id)
+              ? <a href={`/app/muhasebe/fisler/${closing.get(y.id)}`} className="text-[12px] text-gold">Kapanış fişi →</a>
+              : <form action={closeYear}><input type="hidden" name="year" value={y.year} /><ConfirmButton className="btn-ghost !py-1 text-[12px]" title={`${y.year} yıl sonu kapanışı`} message="6 ve 7. sınıf hesapların yıl bakiyesi kapatılır, sonuç 590 / 591 hesabına yazılır. Önce vergi karşılığı gibi son kayıtları girin. Gerekirse ters kayıtla geri alınır.">Kapanış fişi</ConfirmButton></form>)}<StatusPill s={y.status === 'open' ? 'approved' : 'closed'} label={y.status === 'open' ? 'Açık' : 'Kapalı'} /><Toggle table="year" row={y} /></div>} pad={false}>
             <table className="tbl min-w-full">
               <thead><tr><th>Dönem</th><th>Tarih</th><th>Durum</th><th>Son işlem</th><th /></tr></thead>
               <tbody>{(periods ?? []).filter((p: any) => p.fiscal_year_id === y.id).map((p: any) => (

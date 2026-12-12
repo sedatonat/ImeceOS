@@ -9,9 +9,10 @@ import { addPayment } from '../actions';
 
 export default async function Odemeler() {
   const { supabase } = await requireActive();
-  const [{ data: rows, error }, { data: vendors }] = await Promise.all([
+  const [{ data: rows, error }, { data: vendors }, { data: cash }] = await Promise.all([
     supabase.from('v_payables').select('*').gt('open_amount', 0).order('due_date', { nullsFirst: false }).limit(500),
     supabase.from('vendors').select('id, name'),
+    supabase.from('acc_cash_accounts').select('id, name, kind, currency, is_default').eq('is_active', true).order('is_default', { ascending: false }).order('name'),
   ]);
   const name = new Map((vendors ?? []).map((v) => [v.id, v.name]));
   const today = new Date().toISOString().slice(0, 10);
@@ -38,6 +39,7 @@ export default async function Odemeler() {
               <input type="hidden" name={r.kind === 'invoice' ? 'invoice_id' : 'hakedis_id'} value={r.id} />
               <label className="text-[11px] text-muted">Tarih<DateField name="paid_on" defaultValue={today} className="input !w-36" /></label>
               <label className="text-[11px] text-muted">Tutar<input name="amount" required inputMode="decimal" defaultValue={numberInput(r.open_amount)} className="input !w-32 text-end" /></label>
+              {!!cash?.length && <label className="text-[11px] text-muted">Hangi hesaptan<select name="cash_account_id" className="input !w-48" defaultValue={(cash.find((c: any) => c.currency === r.currency && c.is_default) ?? cash.find((c: any) => c.currency === r.currency) ?? cash[0]).id}>{cash.map((c: any) => <option key={c.id} value={c.id}>{c.kind === 'cash' ? 'Kasa' : 'Banka'} · {c.name} · {c.currency}</option>)}</select></label>}
               <button className="btn-ghost">Ödemeyi kaydet</button>
             </form>
           </section>

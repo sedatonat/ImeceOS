@@ -1,3 +1,4 @@
+import { minStockPlan } from '@/lib/minstock';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** Hafif uyarı merkezi: her süreç için yalnızca sayı ve tıklanınca açılan liste. Ana ekranı yavaşlatmamak için tek seferde, sade sorgularla. */
@@ -7,15 +8,13 @@ export type Alert = { key: string; group: string; title: string; owner: string; 
 export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
   const today = new Date().toISOString().slice(0, 10);
   const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
-  const { data: isum } = await s.from('inventory_summary').select('id, in_stock').limit(10000);
-  const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: summ }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
+  const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
     s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type'),
     s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false),
     s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved'),
     s.from('stock_docs').select('id, number, doc_date').eq('doc_type', 'receipt').eq('status', 'waiting'),
     s.from('stock_moves').select('expiry_date, qty, inventory_items(id, description, inv_no)').not('expiry_date', 'is', null).lte('expiry_date', in30),
-    s.from('min_stock').select('stock_code, min_qty, warehouse_id'),
-    s.from('inventory_items_r').select('id, stock_code').not('stock_code', 'is', null),
+    s.from('min_stock').select('id, stock_code, description, min_qty, reorder_qty, lead_days, daily_usage, policy, cover_days'),
     s.from('v_mr_lines').select('mr_id, mr_number, description, buyer_name, rfq_qty, ordered_qty, qty, mr_status, deleted').eq('mr_status', 'approved').eq('deleted', false),
     s.from('mr').select('id, number, title, created_at').eq('status', 'waiting'),
     s.from('po').select('id, number, title, created_at').eq('status', 'waiting'),
@@ -29,10 +28,10 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
   const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service' && Number(m.invoiced_qty) > Number(m.received_qty) + 1e-6);
   const notRec = new Map<string, ARow>();
   (pol ?? []).filter((l: any) => Number(l.received_qty) < Number(l.qty) && l.ros_date && l.ros_date < today).forEach((l: any) => notRec.set(l.po_id, { label: l.po_number, sub: `${l.vendor_name ?? ''} · ROS ${l.ros_date}`, href: `/app/siparisler/${l.po_id}?sekme=takip`, when: l.ros_date }));
-  const stockBy = new Map<string, number>();
-  const ins = new Map((isum ?? []).map((x: any) => [x.id, Number(x.in_stock)]));
-  (summ ?? []).forEach((x: any) => stockBy.set(x.stock_code, (stockBy.get(x.stock_code) ?? 0) + (ins.get(x.id) ?? 0)));
-  const below = (mins ?? []).filter((m: any) => (stockBy.get(m.stock_code) ?? 0) < Number(m.min_qty));
+  // Same rule as the minimum stock screen (v_min_stock + minStockPlan): on hand + on the way + already requested.
+  const { data: vmin } = (mins ?? []).length ? await s.from('v_min_stock').select('id, on_hand, on_order, open_req').in('id', (mins ?? []).map((m: any) => m.id)) : { data: [] as any[] };
+  const vBy = new Map((vmin ?? []).map((v: any) => [v.id, v]));
+  const below = (mins ?? []).map((m: any) => ({ m, p: minStockPlan(m, vBy.get(m.id) ?? {}) })).filter((x: any) => x.p.state !== 'ok');
   const open = (mrl ?? []).filter((l: any) => Number(l.ordered_qty) < Number(l.qty));
   const A: Alert[] = [
     { key: 'odenen-gelmeyen', group: 'Ambar', level: 'r', title: 'Ödendi / faturalandı ama gelmedi', owner: 'Talep sahibi · ambar şefi', why: 'Fatura miktarı ambar girişini aşıyor. Hizmet kabulü ya da malzeme girişi eksik.', rows: paidNot.map((m: any) => ({ label: m.po_number, sub: `${m.vendor_name ?? ''} · ${m.description} · fatura ${Number(m.invoiced_qty)} / giriş ${Number(m.received_qty)}`, href: `/app/siparisler/${m.po_id}` })) },
@@ -40,7 +39,7 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
     { key: 'transfer', group: 'Ambar', level: 'a', title: 'Teslim alınmamış transfer', owner: 'Alıcı ambar', why: 'Projeler/depolar arası transfer gönderildi, karşı tarafta alınmadı.', rows: (transfers ?? []).map((t: any) => ({ label: t.number, sub: t.status, href: `/app/ambar/${t.id}`, when: t.doc_date })) },
     { key: 'mrr', group: 'Ambar', level: 'a', title: 'Onay bekleyen malzeme kabul raporu (MRR)', owner: 'Sorumlu birim · satın alma · kalite', why: 'Giriş yapılmış ama onay zinciri tamamlanmamış.', rows: (mrr ?? []).map((t: any) => ({ label: t.number, href: `/app/ambar/${t.id}`, when: t.doc_date })) },
     { key: 'skt', group: 'Ambar', level: 'a', title: 'Son kullanma tarihi 30 gün içinde', owner: 'Kimyasal ambar sorumlusu', why: 'SKT geçen malzeme birikmesin.', rows: (exp ?? []).map((e: any) => ({ label: e.inventory_items?.inv_no ?? 'Kalem', sub: `${e.inventory_items?.description ?? ''} · ${Number(e.qty)}`, href: `/app/ambar/envanter/${e.inventory_items?.id}`, when: e.expiry_date })) },
-    { key: 'minimum', group: 'Ambar', level: 'a', title: 'Minimum stok altında', owner: 'Ambar · satın alma', why: 'Sık kullanılan sarfta yeniden sipariş zamanı.', rows: below.map((m: any) => ({ label: m.stock_code, sub: `stok ${stockBy.get(m.stock_code) ?? 0} < min ${Number(m.min_qty)}`, href: '/app/ambar/minimum' })) },
+    { key: 'minimum', group: 'Ambar', level: 'a', title: 'Minimum stok altında', owner: 'Ambar · satın alma', why: 'Sık kullanılan sarfta yeniden sipariş zamanı.', rows: below.map(({ m, p }: any) => ({ label: m.stock_code ?? m.description, sub: `eldeki ${p.h} · yolda ${p.onOrder} · talepte ${p.openReq} · min ${p.min} · öneri ${p.q}`, href: '/app/ambar/minimum' })) },
     { key: 'uosd', group: 'Ambar', level: 'a', title: 'Açık UOS&D (fazla/eksik/hasar)', owner: 'Ambar · satın alma', why: 'Kapanmamış teslimat uygunsuzluğu.', rows: (uosd ?? []).map((u: any) => ({ label: u.number, href: '/app/ambar/uosd', when: u.opening_date })) },
     { key: 'alicisiz', group: 'Satın alma', level: 'b', title: 'Alıcısı atanmamış MR kalemi', owner: 'Satınalma şefi', why: 'Onaylı ama alıcıya dağıtılmamış.', rows: open.filter((l: any) => !l.buyer_name).map((l: any) => ({ label: l.mr_number, sub: l.description, href: `/app/talepler/${l.mr_id}` })) },
     { key: 'rfqsuz', group: 'Satın alma', level: 'b', title: 'RFQ\'ya çıkmamış, siparişsiz kalem', owner: 'Alıcı', why: 'Onaylı talep satırı henüz teklife çıkmadı.', rows: open.filter((l: any) => !Number(l.rfq_qty)).map((l: any) => ({ label: l.mr_number, sub: l.description, href: `/app/talepler/${l.mr_id}` })) },

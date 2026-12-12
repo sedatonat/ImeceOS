@@ -5,6 +5,9 @@ import { Field, FormBar, FormSection } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { DOC } from '../meta';
 import { createStockDoc } from '../actions';
+import { withOk } from '@/lib/fail';
+
+async function createOk(f: FormData) { 'use server'; await withOk(() => createStockDoc(f), 'Ambar belgesi açıldı.'); }
 
 export default async function YeniBelge({ searchParams }: { searchParams: { tur?: string; sevkiyat?: string } }) {
   const { supabase } = await requireActive();
@@ -29,7 +32,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
           <Link key={k} href={k === 'transfer' ? '/app/ambar/transfer' : `/app/ambar/yeni?tur=${k}${searchParams.sevkiyat ? `&sevkiyat=${searchParams.sevkiyat}` : ''}`} scroll={false}
             className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] transition ${k === t ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{v.label}</Link>))}</div>
       </div>
-      <form action={createStockDoc} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-4 sm:px-6">
+      <form action={createOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-4 sm:px-6">
         <div className="min-w-0">
         <input type="hidden" name="doc_type" value={t} />
         <FormSection n={1} title="Nereden, nereye?" hint={t === 'transfer' ? 'Transfer çıkış ambarından düşer, hedef ambarda onayla girer.' : 'Belge seçilen ambarın stoğunu etkiler.'}>

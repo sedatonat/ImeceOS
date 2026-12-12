@@ -109,6 +109,13 @@ export async function openYear(f: FormData) {
   R('/app/muhasebe/donemler');
 }
 
+export async function closeYear(f: FormData) {
+  const { supabase } = await requireActive();
+  const { data, error } = await supabase.rpc('acc_close_year', { p_year: num(f, 'year') });
+  must(error, 'yıl sonu kapanışı');
+  redirect(`/app/muhasebe/fisler/${data}`);
+}
+
 export async function setPeriod(f: FormData) {
   const { supabase } = await requireActive();
   const t = str(f, 'table') === 'year' ? 'acc_fiscal_years' : 'acc_periods';

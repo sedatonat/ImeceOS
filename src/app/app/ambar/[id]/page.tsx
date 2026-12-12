@@ -7,6 +7,13 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { DOC } from '../meta';
 import { addMove, removeMove, issueReceipt, decideReceipt, setGateTimes } from '../actions';
+import { withOk } from '@/lib/fail';
+
+async function addMoveOk(f: FormData) { 'use server'; await withOk(() => addMove(f), 'Satır eklendi.'); }
+async function removeMoveOk(f: FormData) { 'use server'; await withOk(() => removeMove(f), 'Satır silindi.'); }
+async function issueOk(f: FormData) { 'use server'; await withOk(() => issueReceipt(f), 'Malzeme kabul raporu onaya gönderildi.'); }
+async function decideOk(f: FormData) { 'use server'; await withOk(() => decideReceipt(f), f.get('decision') === 'approved' ? 'Onaylandı.' : 'Reddedildi.'); }
+async function gateOk(f: FormData) { 'use server'; await withOk(() => setGateTimes(f), 'Kapı saatleri kaydedildi.'); }
 import { roleLabel } from '@/lib/approval';
 import { uploadAttachment, removeAttachment } from '@/app/app/belge/actions';
 import { fmtDateTime } from '@/lib/format';
@@ -45,7 +52,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
         <a href={`/api/etiket/ambar/${d.id}`} target="_blank" className="btn-ghost">QR etiketleri</a>
         {d.doc_type === 'transfer' && <a href={`/api/etiket/palet/${d.id}`} target="_blank" className="btn-gold">Palet etiketleri ({d.pallets ?? 1})</a>}
         {d.doc_type === 'receipt' && d.status === 'draft' && <Link href={`/app/ambar/${d.id}/al`} className="btn-gold">{d.shipment_id ? 'Sevkiyattan / envanterden al' : 'Envanterden al'}</Link>}
-        {d.doc_type === 'receipt' && d.status === 'draft' && <form action={issueReceipt}><input type="hidden" name="id" value={d.id} /><button className="btn-ghost">MRR onayına gönder</button></form>}
+        {d.doc_type === 'receipt' && d.status === 'draft' && <form action={issueOk}><input type="hidden" name="id" value={d.id} /><button className="btn-ghost">MRR onayına gönder</button></form>}
         <Link href={`/app/ambar/belgeler?tur=${d.doc_type}`} className="btn-ghost">Listeye dön</Link>
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
@@ -57,7 +64,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
           <section className="card p-4 text-sm lg:col-span-3">
             <p className="kicker">MRR onay akışı · ambar → sorumlu birim / satınalma → QC · ret belgeyi ambara geri döndürür</p>
             <div className="mt-2 flex flex-wrap gap-3">{(appr ?? []).map((a) => <span key={a.id} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${a.decision === 'approved' ? 'bg-ok' : a.id === nextA?.id ? 'bg-warn' : a.decision === 'waiting' ? 'bg-border' : 'bg-danger'}`} />{roleLabel(a.role_name)}</span>)}</div>
-            {nextA && <form action={decideReceipt} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="id" value={d.id} /><input name="remarks" placeholder="Not (retde zorunlu)" className="input max-w-md" /><button name="decision" value="approved" className="btn-gold">Onayla</button><button name="decision" value="declined" className="btn-danger">Reddet</button></form>}
+            {nextA && <form action={decideOk} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="id" value={d.id} /><input name="remarks" placeholder="Not (retde zorunlu)" className="input max-w-md" /><button name="decision" value="approved" className="btn-gold">Onayla</button><button name="decision" value="declined" className="btn-danger">Reddet</button></form>}
           </section>
         )}
         <section className="card overflow-x-auto p-4 lg:col-span-2">
@@ -65,12 +72,12 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
           <table className="tbl mt-2"><thead><tr><th>Env.</th><th>Tanım</th><th>Lokasyon</th><th>Seri / bölüm</th><th className="text-end">Miktar</th><th /></tr></thead>
             <tbody>{shown.map((x: any) => (
               <tr key={x.id}><td className="font-mono">{x.inventory_items?.inv_no}</td><td>{x.inventory_items?.description}</td><td>{x.locations?.code ?? '—'}</td><td className="text-[12px]">{[x.serial_no, x.section, x.expiry_date && 'SKT ' + fmtDate(x.expiry_date)].filter(Boolean).join(' · ') || '—'}</td><td className="text-end">{fmtNum(Math.abs(Number(x.qty)), 3)} {x.inventory_items?.unit}</td>
-                <td>{!locked && <form action={removeMove}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="doc_id" value={d.id} /><button className="text-[12px] text-danger">Sil</button></form>}</td></tr>))}</tbody></table>
+                <td>{!locked && <form action={removeMoveOk}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="doc_id" value={d.id} /><button className="text-[12px] text-danger">Sil</button></form>}</td></tr>))}</tbody></table>
           {!shown.length && <p className="mt-3 text-sm text-muted">Satır yok.</p>}
         </section>
         {!locked && <section className="card h-fit p-4">
           <p className="kicker">Satır ekle</p>
-          <form action={addMove} className="mt-3 grid gap-2">
+          <form action={addMoveOk} className="mt-3 grid gap-2">
             <input type="hidden" name="doc_id" value={d.id} />
             {items && <select name="inventory_item_id" required className="input">{items.map((i: any) => <option key={i.id} value={i.id}>{i.inv_no} · {i.description} (alınan {fmtNum(i.received, 3)}/{fmtNum(i.qty, 3)} {i.unit})</option>)}</select>}
             {stock && <select name="inventory_item_id" required className="input">{stock.map((s: any) => <option key={s.inventory_item_id} value={s.inventory_item_id}>{s.inventory_items?.inv_no} · {s.inventory_items?.description} (stok {fmtNum(s.qty, 3)})</option>)}</select>}
@@ -90,7 +97,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
         {d.doc_type === 'receipt' && (() => { const w = d.gate_arrived_at ? Math.round(((d.gate_entered_at ? Date.parse(d.gate_entered_at) : Date.now()) - Date.parse(d.gate_arrived_at)) / 60000) : null; const free = d.free_minutes ?? 120; return (
           <section className="card p-4 lg:col-span-3">
             <p className="kicker">Kapıda bekleme{w != null ? ` · ${w} dk${d.gate_entered_at ? '' : ' (hâlâ bekliyor)'}${w > free ? ` · ücretsiz süre (${free} dk) aşıldı` : ''}` : ''}</p>
-            <form action={setGateTimes} className="mt-2 flex flex-wrap items-end gap-2 text-[12px]"><input type="hidden" name="id" value={d.id} />
+            <form action={gateOk} className="mt-2 flex flex-wrap items-end gap-2 text-[12px]"><input type="hidden" name="id" value={d.id} />
               <label>Kapıya geldi<input type="datetime-local" name="gate_arrived_at" defaultValue={d.gate_arrived_at ? new Date(Date.parse(d.gate_arrived_at) + 3 * 3600e3).toISOString().slice(0, 16) : ''} className="input mt-1" /></label>
               <label>İçeri alındı<input type="datetime-local" name="gate_entered_at" defaultValue={d.gate_entered_at ? new Date(Date.parse(d.gate_entered_at) + 3 * 3600e3).toISOString().slice(0, 16) : ''} className="input mt-1" /></label>
               <label>Ücretsiz bekleme (dk)<input name="free_minutes" defaultValue={d.free_minutes ?? 120} className="input mt-1 !w-24" /></label>

@@ -151,7 +151,7 @@ export async function addPayment(f: FormData) {
   const { supabase } = await requireActive();
   const amount = num(f, 'amount');
   if (!amount || amount <= 0) fail('Ödeme tutarını yazın.');
-  const { error } = await supabase.from('fin_payments').insert({ invoice_id: str(f, 'invoice_id'), hakedis_id: str(f, 'hakedis_id'), paid_on: str(f, 'paid_on') ?? new Date().toISOString().slice(0, 10), amount });
+  const { error } = await supabase.from('fin_payments').insert({ invoice_id: str(f, 'invoice_id'), hakedis_id: str(f, 'hakedis_id'), paid_on: str(f, 'paid_on') ?? new Date().toISOString().slice(0, 10), amount, cash_account_id: str(f, 'cash_account_id') });
   if (error) fail(/row-level security/.test(error.message) ? 'Ödeme kaydetme yetkiniz yok (Finans onayı profili gerekir).' : error.message);
   revalidatePath('/app/maliyet/odemeler');
 }
