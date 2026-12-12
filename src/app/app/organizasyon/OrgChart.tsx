@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Bar, Pill, Ring, SDot } from '@/components/ui';
+import { Bar, Pill, SDot } from '@/components/ui';
 import type { Item, OrgNode } from '@/lib/orgchart';
 
 const LEVELS = ['Firma', 'Grup', 'Proje', 'Departman'] as const;
@@ -97,11 +97,11 @@ function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: str
             <h2 className="text-[20px] font-semibold leading-tight">{node.title}</h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-muted"><Pill tone={node.tone}>{node.status}</Pill>{node.level !== 'Departman' && <span>{node.line}</span>}</div>
           </div>
-          {node.pct != null && <div className="text-center"><Ring value={node.pct} size={64} stroke={7} tone={node.pct > 100 ? 'danger' : node.pct > 90 ? 'warn' : 'gold'} label={`%${node.pct}`} /><p className="mt-1 text-[10px] text-muted">bütçe</p></div>}
         </div>
       </div>
       <div className="space-y-4 p-4">
         {node.status === 'Yetki yok' && <p className="text-[13px] text-muted">Bu panodaki sayıları görme yetkiniz yok. Gerekiyorsa yöneticinizden isteyin.</p>}
+        {node.budget && <Gauge b={node.budget} />}
         {node.tiles.length > 0 && (
           <div className="grid grid-cols-2 gap-2">{node.tiles.map((t) => (
             <div key={t.l} className={`rounded-xl border p-3 ${t.tone === 'danger' ? 'border-danger/30 bg-danger/10' : t.tone === 'warn' ? 'border-warn/30 bg-warn/10' : 'border-border'}`}>
@@ -109,12 +109,7 @@ function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: str
               <p className="mt-1.5 text-[12px] text-muted">{t.l}</p>
             </div>))}
           </div>)}
-        {node.budget && (
-          <div className="rounded-xl border border-border p-3">
-            <p className="flex justify-between gap-2 text-[12px] text-muted"><span>Gerçekleşen maliyet</span><span>Kalan {node.budget.left}</span></p>
-            <p className="mt-1 text-[16px] font-semibold tabular-nums">{node.budget.spent} <span className="text-[12px] font-normal text-muted">/ {node.budget.total}</span></p>
-            <div className="mt-2"><Bar value={Math.min(node.budget.pct, 100)} tone={node.budget.pct > 100 ? 'danger' : node.budget.pct > 90 ? 'warn' : 'gold'} h={8} /></div>
-          </div>)}
+        <Health items={node.lists.flatMap((l) => l.items).filter((i) => i.node)} />
         {node.lists.map((l) => (
           <section key={l.title}>
             <h3 className="kicker">{l.title}</h3>
@@ -136,9 +131,64 @@ function Row({ it, go }: { it: Item; go: (id: string) => void }) {
         <span className="shrink-0 text-[12px] tabular-nums text-muted">{it.right}</span>
       </span>
       {it.sub && <span className="block truncate text-[12px] text-muted">{it.sub}</span>}
-      {it.pct != null && <span className="mt-1 block"><Bar value={Math.min(it.pct, 100)} tone={it.tone === 'muted' ? 'gold' : it.tone} /></span>}
+      {it.pct != null && <Ticks pct={it.pct} tone={it.tone} />}
     </>
   );
   const cls = 'block w-full rounded-lg px-1 py-2 text-start hover:bg-surface-2/60';
   return it.node ? <button type="button" onClick={() => go(it.node!)} className={cls}>{body}</button> : <Link href={it.href ?? '#'} className={cls}>{body}</Link>;
+}
+
+const TICK = { ok: 'bg-ok', warn: 'bg-warn', danger: 'bg-danger', muted: 'bg-gold' };
+const MASK = 'repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 6px)';
+
+/** Çizgili çubuk: dolu kısım durum renginde, kalanı soluk çizgiler. */
+function Ticks({ pct, tone = 'muted' }: { pct: number; tone?: keyof typeof TICK }) {
+  return (
+    <span aria-hidden className="mt-1.5 block h-3 bg-surface-2" style={{ maskImage: MASK, WebkitMaskImage: MASK }}>
+      <span className={`block h-full ${TICK[tone]}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+    </span>
+  );
+}
+
+/** Yarım halka: bütçe kullanımı; altında gerçekleşen, hedef, kalan. */
+function Gauge({ b }: { b: NonNullable<OrgNode['budget']> }) {
+  const tone = b.pct > 100 ? 'text-danger' : b.pct > 90 ? 'text-warn' : 'text-gold';
+  const arc = 'M14 100a86 86 0 0 1 172 0';
+  return (
+    <div className="rounded-2xl border border-border bg-gradient-to-b from-gold/15 to-transparent p-3">
+      <p className="text-[12px] font-medium text-muted">Bütçe kullanımı</p>
+      <div className="relative mx-auto max-w-[250px]">
+        <svg viewBox="0 0 200 112" className="block w-full" aria-hidden>
+          <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-border" />
+          {b.pct > 0 && <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" stroke="currentColor" className={tone} pathLength={100} strokeDasharray={`${Math.min(b.pct, 100)} 200`} />}
+        </svg>
+        <div className="absolute inset-x-0 bottom-1 text-center"><b className="block text-[34px] font-semibold leading-none tabular-nums">%{b.pct}</b><span className="text-[11px] text-muted">bütçenin kullanılanı</span></div>
+      </div>
+      <dl className="mt-2 grid grid-cols-3 gap-2 rounded-xl bg-surface-2/60 p-2.5">
+        {([['Gerçekleşen', b.spent], ['Hedef bütçe', b.total], ['Kalan', b.left]] as const).map(([k, v]) => (
+          <div key={k} className="min-w-0"><dd className="truncate text-[14px] font-semibold tabular-nums" title={v}>{v}</dd><dt className="text-[11px] text-muted">{k}</dt></div>))}
+      </dl>
+    </div>
+  );
+}
+
+/** Alt birimlerin sağlık özeti: Sağlıklı / Riskli / Kritik (durum hapıyla aynı adlar). */
+function Health({ items }: { items: Item[] }) {
+  if (!items.length) return null;
+  const parts = [['Sağlıklı', 'ok'], ['Riskli', 'warn'], ['Kritik', 'danger']] as const;
+  return (
+    <div className="rounded-2xl border border-border p-3">
+      <p className="text-[12px] font-medium text-muted">Sağlık özeti</p>
+      <p className="text-[28px] font-semibold leading-tight tabular-nums">{items.length}</p>
+      <div className="mt-2 grid grid-cols-3 gap-2">{parts.map(([label, tone]) => {
+        const n = items.filter((i) => i.tone === tone).length;
+        return (
+          <div key={tone}>
+            <p className="text-[12px] font-medium">{label}</p>
+            <p className="text-[11px] text-muted">{n} · %{Math.round((n / items.length) * 100)}</p>
+            <div className={`mt-2 h-2.5 rounded ${n ? TICK[tone] : 'bg-surface-2'}`} />
+          </div>);
+      })}</div>
+    </div>
+  );
 }
