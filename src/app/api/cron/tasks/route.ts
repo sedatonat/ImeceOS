@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { cronAuthorized } from '../auth';
 import { addDays, recursOn, todayTR } from '@/lib/tasks';
 import { spawnFromRecurrence } from '@/lib/tasks-server';
 
@@ -7,14 +8,12 @@ import { spawnFromRecurrence } from '@/lib/tasks-server';
 //  1) Tekrar kuralları: saati gelen "takvime göre" kurallar o gün için görev açar (bir kez).
 //  2) Termin: yarın biten ve bugün geciken açık görevler için atanana bildirim (günde bir, dedupe).
 //  3) Durgun: 7 gündür güncellenmeyen açık görev için atanana, 14 günde alan liderine hatırlatma.
-// Vercel Cron Authorization: Bearer <CRON_SECRET> gönderir. Elle: /api/cron/tasks?key=<CRON_SECRET>
+// Vercel Cron Authorization: Bearer <CRON_SECRET> gönderir. Elle: curl -H "Authorization: Bearer $CRON_SECRET" …/api/cron/tasks
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  const u = new URL(req.url);
-  if (!secret || (req.headers.get('authorization') !== `Bearer ${secret}` && u.searchParams.get('key') !== secret)) return new NextResponse('Yetkisiz', { status: 401 });
+  if (!cronAuthorized(req)) return new NextResponse('Yetkisiz', { status: 401 });
   const s = createAdminClient();
   if (!s) return new NextResponse('SUPABASE_SERVICE_ROLE_KEY eksik', { status: 500 });
   const day = todayTR();

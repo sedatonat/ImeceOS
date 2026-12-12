@@ -39,8 +39,8 @@ export const REGS: Reg[] = [
     fields: [P, { key: 'number', label: 'No', list: true }, { key: 'permit_type', label: 'İzin türü', required: true, list: true, options: [['hot', 'Sıcak iş'], ['height', 'Yüksekte çalışma'], ['confined', 'Kapalı alan'], ['excavation', 'Kazı'], ['electrical', 'Elektrik / LOTO'], ['lifting', 'Kritik kaldırma'], ['general', 'Genel']] },
       { key: 'location', label: 'Yer', list: true }, { key: 'description', label: 'İşin tanımı ve önlemler', type: 'area' }, { key: 'valid_from', label: 'Başlangıç', type: 'datetime', list: true, half: true }, { key: 'valid_to', label: 'Bitiş', type: 'datetime', list: true, half: true },
       { key: 'issuer', label: 'İzni veren', half: true }, { key: 'receiver', label: 'İzni alan (sorumlu)', list: true, half: true }],
-    status: { key: 'status', flow: [['open', 'Açık'], ['suspended', 'Askıda'], ['closed', 'Kapatıldı'], ['cancelled', 'İptal']] },
-    help: ['Süresi geçmiş açık izinler listede kırmızı görünür; vardiya sonunda kapatılmalıdır.'],
+    status: { key: 'status', flow: [['draft', 'Taslak'], ['open', 'Açık'], ['suspended', 'Askıda'], ['closed', 'Kapatıldı'], ['cancelled', 'İptal']] },
+    help: ['İzin taslak açılır; onaylı risk analizi (JSA) bağlanmadan ve başlangıç / bitiş saati girilmeden "Açık" yapılamaz (veritabanı kuralı).', 'Kapatan kişi ve saat kendiliğinden yazılır; kapatılan izin değiştirilemez.', 'Aynı yer ve saatte sıcak iş ya da kapalı alan izniyle çakışan izinler uyarı olarak görünür.', 'Süresi geçmiş açık izinler listede kırmızı görünür; vardiya sonunda kapatılmalıdır.'],
   },
   {
     key: 'dokuman', table: 'documents_register', title: 'Doküman kayıt defteri (DCC)', kicker: 'Doküman kontrol · revizyon · IFR/IFA/IFC · inceleme kodu · transmittal', group: 'Doküman', order: 'number',

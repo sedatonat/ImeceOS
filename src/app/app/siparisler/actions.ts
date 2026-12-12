@@ -121,9 +121,15 @@ export async function setPoStatus(f: FormData) {
     if (Math.abs(total - planned) > 0.01) fail(`Ödeme planı toplamı (${planned.toFixed(2)}) sipariş toplamına (${total.toFixed(2)}) eşit değil.`);
   }
   if (status === 'approved' && po?.created_by === user.id && profile.role !== 'admin') fail('Kendi açtığınız siparişi onaylayamazsınız.');
+  // Açık teslim (onay bekleyen giriş, gelmemiş miktar) ya da açık fatura varken sipariş kapanmaz; kural veritabanında da var (0053).
+  if (status === 'closed' && po?.status !== 'closed') {
+    const { data: open } = await supabase.rpc('po_close_blockers', { p_po: id });
+    if ((open as string[] | null)?.length) fail(`Sipariş kapatılamaz: ${(open as string[]).join('; ')}.`);
+  }
   const patch: any = { status };
   if (status === 'draft' && po?.status === 'approved') patch.rev = (po.rev ?? 0) + 1; // revizyon
-  await supabase.from('po').update(patch).eq('id', id);
+  const { error } = await supabase.from('po').update(patch).eq('id', id);
+  if (error) fail(error.message);
   await audit(supabase, user, `po_${status}`, id);
   revalidatePath(`/app/siparisler/${id}`);
 }

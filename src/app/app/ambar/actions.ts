@@ -80,7 +80,8 @@ export async function createStockDoc(f: FormData) {
 }
 
 async function balance(supabase: any, item: string, wh: string) {
-  const { data } = await supabase.from('stock_moves').select('qty').eq('inventory_item_id', item).eq('warehouse_id', wh);
+  // Only final (approved) documents count — same rule as the stock_balance view (0053).
+  const { data } = await supabase.from('stock_balance').select('qty').eq('inventory_item_id', item).eq('warehouse_id', wh);
   return (data ?? []).reduce((s: number, r: any) => s + Number(r.qty), 0);
 }
 
@@ -263,7 +264,24 @@ export async function saveCount(f: FormData) {
   for (const it of items ?? []) {
     await supabase.from('cycle_count_items').update({ counted_qty: num(f, 'c_' + it.id), location_ok: f.get('lo_' + it.id) === 'on', label_ok: f.get('la_' + it.id) === 'on', notes: str(f, 'n_' + it.id) }).eq('id', it.id);
   }
-  if (str(f, 'close') === '1') await supabase.from('cycle_counts').update({ status: 'closed' }).eq('id', id);
+  // "Kaydet ve kapat" sayımı onaya gönderir; kapanış (ve fark düzeltmesi) ayrı kişinin onayıyla olur.
+  if (str(f, 'close') === '1') {
+    const { error } = await supabase.from('cycle_counts').update({ status: 'counted' }).eq('id', id);
+    if (error) fail(error.message);
+  }
+  revalidatePath('/app/ambar/sayim');
+}
+/** Sayım onayı: sayımı açan / sayan dışında bir kişi onaylar. Onayda veritabanı farklar için onaylı düzeltme belgesi (ADJ) yazar; geri gönderilirse sayım yeniden açılır. */
+export async function decideCount(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const id = str(f, 'count_id')!;
+  const ok = str(f, 'decision') === 'approved';
+  const { data: c } = await supabase.from('cycle_counts').select('status, created_by, submitted_by').eq('id', id).single();
+  if (c?.status !== 'counted') fail('Yalnız onaya gönderilmiş sayım onaylanır / geri gönderilir.');
+  if (ok && (c?.created_by === user.id || c?.submitted_by === user.id)) fail('Görevler ayrılığı: sayımı açan / sayan kişi onaylayamaz.');
+  const { error } = await supabase.from('cycle_counts').update({ status: ok ? 'closed' : 'open' }).eq('id', id);
+  if (error) fail(error.message);
+  await audit(supabase, user, ok ? 'count_approve' : 'count_return', id);
   revalidatePath('/app/ambar/sayim');
 }
 export async function saveMinStock(f: FormData) {

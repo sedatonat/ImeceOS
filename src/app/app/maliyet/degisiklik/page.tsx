@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Empty, Section, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, FilterChips, Pill, Section, StatusPill, StatusTabs } from '@/components/ui';
+import { noticeState } from '@/lib/schedule';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { CE_TYPE_TR, COST_TYPES, loadProjects, ORIGIN_TR, SCOPE_TR, STATUS_TR } from '@/lib/finance';
@@ -8,7 +9,7 @@ import { CostNav, Help, N0, Nz, ProjectBar } from '../nav';
 import { createChangeEvent } from '../fin-actions';
 
 /** Değişiklik olayları (Procore Change Events): kapsamı etkileyen her olay tek kayıtta; işveren (PCO) ve taşeron (CCO) tarafı buradan üretilir. */
-export default async function Degisiklik({ searchParams }: { searchParams: { p?: string; durum?: string; yeni?: string; q?: string } }) {
+export default async function Degisiklik({ searchParams }: { searchParams: { p?: string; durum?: string; yeni?: string; q?: string; bild?: string } }) {
   const { supabase } = await requireActive();
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const [{ data: evs }, { data: wps }, { data: pos }] = await Promise.all([
@@ -18,7 +19,21 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
   ]);
   const durum = searchParams.durum ?? 'open';
   const qq = (searchParams.q ?? '').toLocaleLowerCase('tr-TR');
-  const list = (evs ?? []).filter((e) => (durum === 'all' || e.status === durum) && (!qq || `${e.number} ${e.title} ${e.origin_ref ?? ''}`.toLocaleLowerCase('tr-TR').includes(qq)));
+  // Bildirim süresi (FIDIC 20.2.1): farkına varılan günden itibaren varsayılan 28 gün. Yaklaşan (7 gün) ve geçen kırmızı.
+  const today = new Date().toISOString().slice(0, 10);
+  const ns = (e: any) => noticeState(e.aware_date, e.notice_days, e.notice_date, today);
+  const urgent = (e: any) => e.status === 'open' && ['late', 'soon'].includes(ns(e).state);
+  const list = (evs ?? []).filter((e) => (durum === 'all' || e.status === durum) && (!qq || `${e.number} ${e.title} ${e.origin_ref ?? ''}`.toLocaleLowerCase('tr-TR').includes(qq)) && (!searchParams.bild || urgent(e)));
+  const nUrgent = (evs ?? []).filter(urgent).length;
+  const base = `/app/maliyet/degisiklik?p=${pid}&durum=${durum}${searchParams.q ? `&q=${encodeURIComponent(searchParams.q)}` : ''}`;
+  const NoticeCell = ({ e }: { e: any }) => {
+    const n = ns(e);
+    if (n.state === 'none') return <span className="text-[12px] text-muted">—</span>;
+    if (n.state === 'given') return <Pill tone="ok" dot={false}>bildirildi {fmtDate(e.notice_date)}</Pill>;
+    if (n.state === 'given_late') return <Pill tone="warn" dot={false}>geç bildirildi {fmtDate(e.notice_date)}</Pill>;
+    if (n.state === 'late') return <Pill tone="danger">{-n.left!} gün geçti · {fmtDate(n.due)}</Pill>;
+    return <span className={n.state === 'soon' ? 'text-[12px] font-semibold text-danger' : 'text-[12px] text-muted'}>{fmtDate(n.due)} · {n.left} gün</span>;
+  };
   const cnt = (s: string) => (evs ?? []).filter((e) => e.status === s).length;
   const sum = (xs: any[], k: string) => xs.reduce((a, x) => a + Number(x[k] ?? 0), 0);
   const apprRev = (e: any) => (e.fin_prime_cos ?? []).filter((c: any) => c.status === 'approved').reduce((a: number, c: any) => a + sum(c.fin_prime_co_lines ?? [], 'revenue_amount'), 0);
@@ -57,12 +72,14 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
               <div className="flex gap-2"><button className="btn-gold">Olayı aç</button><a href={`/app/maliyet/degisiklik?p=${pid}`} className="btn-ghost">Vazgeç</a></div>
             </form>
           </Section>)}
+        {nUrgent > 0 && !searchParams.bild && <a href={`${base}&bild=1`} className="inline-flex items-center gap-1.5 rounded-full border border-danger/50 px-3 py-1 text-[12px] text-danger hover:bg-danger/10">Bildirim süresi yaklaşan / geçen · {nUrgent}</a>}
+        <FilterChips chips={searchParams.bild ? [{ label: 'Yalnız bildirim süresi yaklaşan / geçen', href: base }] : []} />
         <StatusTabs cur={durum} href={(k) => `/app/maliyet/degisiklik?p=${pid}&durum=${k}`} tabs={[{ k: 'open', l: 'Açık', n: cnt('open'), tone: 'gold' }, { k: 'closed', l: 'Kapalı', n: cnt('closed'), tone: 'ok' }, { k: 'void', l: 'İptal', n: cnt('void') }, { k: 'all', l: 'Tümü', n: evs?.length }]} />
         <div className="card overflow-x-auto">
           <table className="tbl tbl-sticky min-w-full">
-            <thead><tr><th>No</th><th>Başlık</th><th>Kaynak</th><th>Kapsam</th><th>Tip</th><th className="text-end">ROM maliyet</th><th className="text-end">ROM gelir</th><th className="text-end">Onaylı PCO</th><th className="text-end">Onaylı CCO</th><th className="text-end">Tahmini marj</th><th>Durum</th><th>Açılış</th></tr></thead>
+            <thead><tr><th>No</th><th>Başlık</th><th>Kaynak</th><th>Kapsam</th><th>Tip</th><th className="text-end">ROM maliyet</th><th className="text-end">ROM gelir</th><th className="text-end">Onaylı PCO</th><th className="text-end">Onaylı CCO</th><th className="text-end">Tahmini marj</th><th>Son bildirim</th><th className="text-end">Süre uz. (gün)</th><th>Durum</th><th>Açılış</th></tr></thead>
             <tbody>{list.map((e) => { const rc = sum(e.fin_change_event_lines ?? [], 'rom_cost'), rr = sum(e.fin_change_event_lines ?? [], 'rom_revenue'); return (
-              <tr key={e.id}>
+              <tr key={e.id} className={urgent(e) ? '[&>td:first-child]:border-s-2 [&>td:first-child]:border-s-danger' : ''}>
                 <td><Link href={`/app/maliyet/degisiklik/${e.id}`} className="code text-gold hover:underline">{e.number}</Link></td>
                 <td><Link href={`/app/maliyet/degisiklik/${e.id}`} className="hover:text-gold">{e.title}</Link>{e.origin_ref && <span className="ms-1 chip">{e.origin_ref}</span>}</td>
                 <td className="text-[12px]">{ORIGIN_TR[e.origin]}</td>
@@ -71,6 +88,8 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
                 <td className="text-end tabular-nums">{Nz(rc)}</td><td className="text-end tabular-nums">{Nz(rr)}</td>
                 <td className="text-end tabular-nums">{Nz(apprRev(e))}</td><td className="text-end tabular-nums">{Nz(apprCost(e))}</td>
                 <td className={`text-end tabular-nums ${rr - rc < 0 ? 'text-danger' : ''}`}>{e.scope === 'out' ? N0(rr - rc) : '—'}</td>
+                <td className="whitespace-nowrap">{e.status === 'open' || e.notice_date ? <NoticeCell e={e} /> : <span className="text-[12px] text-muted">—</span>}</td>
+                <td className="text-end tabular-nums">{e.eot_days ? `${e.eot_days}${e.eot_granted_days != null ? ` / ${e.eot_granted_days}` : ''}` : '—'}</td>
                 <td><StatusPill s={e.status} label={STATUS_TR[e.status]} /></td><td className="text-[12px] text-muted">{fmtDate(e.created_at)}</td>
               </tr>); })}</tbody>
           </table>

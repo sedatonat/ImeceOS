@@ -4,6 +4,13 @@ import { Field, FormBar, FormSection } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { createPo } from '../actions';
+import { withOk } from '@/lib/fail';
+
+/** Sipariş açılınca yeni sayfasında ortak başarı bandı çıkar (createPo kendi sayfasına yönlendirir; adrese ok eklenir). */
+async function createPoOk(f: FormData) {
+  'use server';
+  await withOk(() => createPo(f), 'Sipariş taslak olarak açıldı. Ödeme planını girip onaya gönderin.');
+}
 import { PO_TYPE, BIDDING } from '@/lib/grids';
 import { SOLE_REASONS } from '@/lib/grids';
 
@@ -30,13 +37,13 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
       <PageHead title="Yeni sipariş" back={{ href: '/app/siparisler', label: 'Siparişler' }} kicker={mr ? `Talepten · ${mr.projects?.job_no}-${mr.number}` : 'PO · SO · SC'} />
       {mr && mr.status !== 'approved' && <p className="mx-4 mt-4 rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm text-warn sm:mx-6">Bu talep onaylı değil; sipariş yalnız onaylı talepten oluşturulur.</p>}
       {!mr && <p className="mx-4 mt-4 rounded-lg border border-border bg-surface-2/60 p-3 text-[13px] text-muted sm:mx-6">Siparişler normalde onaylı MR'dan ya da RFQ ödülünden açılır. MR'sız sipariş yalnız istisnai durumlar için.</p>}
-      <form action={createPo} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-6 sm:px-6">
+      <form action={createPoOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-6 sm:px-6">
         <div className="min-w-0">
         {mr && <input type="hidden" name="mr_id" value={mr.id} />}
         <FormSection n={1} title="Kime, ne için?" hint="Başlık siparişin çıktısında ve listelerde görünür.">
           <Field label="Başlık" required wide><input name="title" required defaultValue={mr?.title ?? ''} className="input" /></Field>
           <Field label="Tedarikçi" required wide><select name="vendor_id" required className="input"><option value="">Seçin</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
-          <Field label="Proje" required><select name="project_id" required defaultValue={mr?.project_id} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+          <Field label="Proje" required><select name="project_id" required defaultValue={mr?.project_id ?? ''} className="input"><option value="" disabled>Proje seçin</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
           <Field label="B.L.I.O"><select name="budget_item" className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select></Field>
         </FormSection>
         <FormSection n={2} title="Sipariş türü" hint="PO malzeme, SO hizmet, SC taşeron sözleşmesi. Çerçeve sipariş onaydan sonra çekişlerle kullanılır." cols={3}>

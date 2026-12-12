@@ -6,4 +6,6 @@ export const DOC: Record<string, { label: string; prefix: string; sign: 1 | -1; 
   transfer: { label: 'Transfer', prefix: 'TR', sign: -1, who: 'transferred_by', desc: 'Ambarlar arası taşıma' },
   vendor_return: { label: 'Tedarikçiye iade', prefix: 'VR', sign: -1, who: 'returned_by', desc: 'Uygunsuz malzemenin tedarikçiye geri gönderilmesi' },
 };
+// Sayım düzeltmesi yalnız sayım onayıyla oluşur (0053): belge ekranında adı görünsün, "yeni belge" listelerinde çıkmasın.
+Object.defineProperty(DOC, 'adjust', { enumerable: false, value: { label: 'Sayım düzeltmesi', prefix: 'ADJ', sign: 1, who: 'issued_by', desc: 'Onaylı sayım farkının stoğa yazılması' } });
 export const UOSD: Record<string, string> = { unsatisfactory: 'Uygunsuz', over: 'Fazla', short: 'Eksik', damaged: 'Hasarlı' };

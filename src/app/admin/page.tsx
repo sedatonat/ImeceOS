@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Activity, FilePlus2, FileQuestion, Settings, ShoppingCart, UserPlus, Users, UserX } from 'lucide-react';
+import { Activity, FilePlus2, FileQuestion, Settings, ShieldCheck, ShoppingCart, UserPlus, Users, UserX } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
 import { Empty, More, QuickAction, Section, Stat, StatGrid } from '@/components/ui';
 import { requireAdmin } from '@/lib/session';
@@ -48,6 +48,7 @@ export default async function AdminHome() {
             <QuickAction href="/app/siparisler" icon={ShoppingCart} label={`${po.count ?? 0} sipariş (PO)`} sub="Tüm projeler" tone="info" />
             <QuickAction href="/app/rfq" icon={FileQuestion} label={`${rfq.count ?? 0} teklif talebi`} sub="Tüm projeler" tone="muted" />
             <QuickAction href="/admin/ayarlar" icon={Settings} label="Ayarlar" sub="Modüller, admin e-postaları" tone="muted" />
+            <QuickAction href="/admin/kvkk" icon={ShieldCheck} label="KVKK" sub="Başvurular, okuma kaydı, onaylar, saklama süreleri" tone="muted" />
           </div>
         </div>
       </div>

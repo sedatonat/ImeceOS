@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow } from 'lucide-react';
-const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow } as const;
+import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } from 'lucide-react';
+const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
 import { PALETTES } from '@/lib/palettes';
 import { openPalette } from './CommandPalette';
 
@@ -53,14 +53,19 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   }, []);
   const keys = useMemo(() => { const m = new Map<string, string>(); groups.forEach((g) => g.items.forEach((it) => it.key && m.set(up(it.key), it.href))); return m; }, [groups]);
 
+  // Tek tuş kısayolları (harf → sayfa, / → menü). WCAG 2.1.4: yazı alanında çalışmaz, Ayarlar'dan kapatılır.
+  // Tarayıcının Ctrl/⌘+F araması gasp edilmez; sayfa araması ⌘K / Ctrl+K komut paletindedir.
+  const [keysOn, setKeysOn] = useState(true);
+  useEffect(() => { try { setKeysOn(localStorage.getItem('kbd1') !== '0'); } catch {} }, []);
+  const setKeys = (on: boolean) => { setKeysOn(on); try { localStorage.setItem('kbd1', on ? '1' : '0'); } catch {} };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f' && !e.shiftKey) { e.preventDefault(); setOpen(true); try { localStorage.setItem('sb3', '1'); } catch {} setTimeout(() => search.current?.focus(), 30); return; }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) { if (e.key === 'Escape' && t === search.current) { setQ(''); search.current?.blur(); } return; }
-      if (e.key === '/') { e.preventDefault(); toggle(); return; }
       if (e.key === 'Escape') { setMenu(null); return; }
+      if (!keysOn) return;
+      if (e.key === '/') { e.preventDefault(); toggle(); return; }
       const href = keys.get(up(e.key));
       if (href) { e.preventDefault(); router.push(href); }
     };
@@ -99,7 +104,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   if (!open && !mob) return (
     <>{bar}
     <aside className="sticky top-0 hidden h-screen w-9 shrink-0 flex-col items-center gap-2 border-r border-border bg-side pt-3 md:flex">
-      <button onClick={toggle} title="Menüyü aç (/)" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
+      <button onClick={toggle} title="Menüyü aç (/)" aria-label="Menüyü aç" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
       <kbd className="flex h-6 w-6 items-center justify-center rounded border border-border font-mono text-[11px] text-muted">/</kbd>
       {bell}
       <span className="mt-2 text-[9px] font-semibold uppercase tracking-[0.3em] text-muted [writing-mode:vertical-rl]">Menü</span>
@@ -152,10 +157,9 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       <div className="px-3 pb-1">
         <label className="flex items-center gap-2 rounded-lg border border-border bg-canvas px-2 py-1.5 text-muted focus-within:border-gold/70">
           <I.Search size={14} />
-          <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ara" className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-muted/70" />
-          <kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘F</kbd>
+          <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menüde ara" aria-label="Menüde ara" className="w-full bg-transparent text-[13px] text-ink outline-none" />
         </label>
-        <button onClick={() => { setMob(false); openPalette(); }} className="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-ink"><I.LayoutGrid size={13} /><span className="flex-1 text-start">Tüm modüllerde sayfa ara</span><kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd></button>
+        <button onClick={() => { setMob(false); openPalette(); }} className="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-ink"><I.LayoutGrid size={13} /><span className="flex-1 text-start">Sayfa ya da kayıt no ara</span><kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd></button>
       </div>
       <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-gutter:stable]">
         {groups.map((g, gi) => {
@@ -196,7 +200,8 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <p className="kicker">Dil</p>
             <div className="flex gap-1"><a href="/api/lang?l=tr" className={`rounded px-2 py-0.5 ${lang === 'tr' ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>Türkçe</a><a href="/api/lang?l=en" className={`rounded px-2 py-0.5 ${lang === 'en' ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>English</a></div>
             <p className="kicker pt-1">Kısayollar</p>
-            <p className="text-muted">Harf: menüdeki sayfaya git · / menüyü aç-kapa · ⌘F menüde ara · Esc kapat</p>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={keysOn} onChange={(e) => setKeys(e.target.checked)} className="h-4 w-4 accent-gold" />Tek tuş kısayolları</label>
+            <p className="text-muted">{keysOn ? 'Harf: menüdeki sayfaya git · / menüyü aç-kapa · ' : 'Tek tuş kısayolları kapalı · '}⌘K / Ctrl+K sayfa ya da kayıt no ara · Esc kapat. Yazı alanındayken tek tuşlar çalışmaz.</p>
             <Link href="/app/hesap" className="block text-gold">Rollerim ve vekâletler →</Link>
           </div>)}
         <Link href={isAdmin ? '/admin' : '/app/hesap'} title={isAdmin ? 'Admin paneli' : 'Hesabım'} className={`block rounded-lg px-3 py-2 ${path.startsWith('/admin') ? 'bg-surface-2' : 'bg-surface hover:bg-surface-2'}`}>

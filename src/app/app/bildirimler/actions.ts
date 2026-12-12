@@ -30,7 +30,8 @@ export async function savePrefs(f: FormData) {
 type Sub = { endpoint: string; keys?: { p256dh?: string; auth?: string } };
 const okSub = (x: Sub) => typeof x?.endpoint === 'string' && x.endpoint.startsWith('https://') && !!x.keys?.p256dh && !!x.keys?.auth;
 
-/** Bu cihazı kaydeder. Aynı tarayıcı daha önce başka hesapla kaydedildiyse bu hesaba geçer. */
+/** Bu cihazı kaydeder. Aynı tarayıcı daha önce başka hesapla kaydedildiyse bu hesaba geçer; bunun için tarayıcının
+ *  anahtarları (p256dh, auth) eşleşmeli. Yalnız adresi (endpoint) bilen biri başkasının aboneliğini alamaz (0052). */
 export async function savePushSub(sub: Sub, label: string, ua: string) {
   const { supabase, user } = await requireActive();
   if (!okSub(sub)) fail('Geçersiz abonelik.');
@@ -39,6 +40,7 @@ export async function savePushSub(sub: Sub, label: string, ua: string) {
   const { error } = admin
     ? await admin.from('push_subscriptions').upsert(row, { onConflict: 'endpoint' })
     : await supabase.from('push_subscriptions').insert(row);
+  if (error?.code === '42501') fail('Bu cihaz kaydı başka bir hesaba ait.');
   if (error && error.code !== '23505') fail(error.message);
   revalidatePath('/app/hesap/bildirimler');
 }

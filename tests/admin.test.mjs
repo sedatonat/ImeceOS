@@ -25,7 +25,7 @@ test('only the installation admin opens an organisation; it starts with every mo
   await assert.rejects(as(other, `select create_organization_for('X','other@example.com')`), /not allowed/);
   const orgB = (await as(boss, `select create_organization_for('B Co','OTHER@example.com') v`)).rows[0].v;
   assert.equal((await as(other, 'select current_org() v')).rows[0].v, orgB);
-  assert.equal((await one('select count(*)::int n from org_modules where org_id=$1 and enabled', [orgB])).n, 14);
+  assert.equal((await one('select count(*)::int n from org_modules where org_id=$1 and enabled', [orgB])).n, (await one("select count(*)::int n from modules where code <> 'core'")).n);
   assert.equal((await as(other, 'select * from organizations')).rows.length, 1);
 });
 

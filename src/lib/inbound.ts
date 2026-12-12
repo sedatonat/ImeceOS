@@ -2,30 +2,63 @@ import { createHmac, timingSafeEqual } from 'crypto';
 
 // E-posta yanıtı → NCR sohbeti.
 // Bildirim e-postasının Reply-To adresi: ncr+<ncr-id>.<imza>@<INBOUND_EMAIL_DOMAIN>
-// İmza, adresin tahmin edilip başka NCR'a yazılmasını önler (yalnız e-postayı alan bilir).
+// İmza NCR'a VE e-postayı alan kişiye bağlıdır: HMAC(INBOUND_SECRET, ncr-id + kullanıcı-id). Gelen yanıtta
+// gönderen (From) kim ise imza onun için yeniden hesaplanır; başkasının adına yazılan (From taklidi) yanıt,
+// o kişiye gönderilmiş adresi bilmeden eşleşmez. Anahtar yalnız INBOUND_SECRET (başka anahtara düşülmez).
 
 const domain = () => process.env.INBOUND_EMAIL_DOMAIN?.trim().replace(/^@/, '') || '';
-const key = () => process.env.INBOUND_SECRET || process.env.RESEND_WEBHOOK_SECRET || process.env.CRON_SECRET || '';
-export const inboundReady = () => !!(domain() && process.env.RESEND_WEBHOOK_SECRET && process.env.RESEND_API_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
+const key = () => process.env.INBOUND_SECRET || '';
+export const inboundReady = () => !!(domain() && key() && process.env.RESEND_WEBHOOK_SECRET && process.env.RESEND_API_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-const sig = (ncrId: string) => createHmac('sha256', key()).update(`ncr:${ncrId}`).digest('hex').slice(0, 12);
+const sig = (ncrId: string, userId: string) => createHmac('sha256', key()).update(`ncr:${ncrId}:user:${userId}`).digest('hex').slice(0, 16);
 
-/** Bildirim e-postasına konacak yanıt adresi; kurulum yoksa undefined. */
-export function ncrReplyTo(ncrId?: string | null) {
-  if (!ncrId || !domain() || !key()) return undefined;
-  return `ncr+${ncrId}.${sig(ncrId)}@${domain()}`;
+/** Bildirim e-postasına konacak yanıt adresi (alıcıya özel); kurulum ya da alıcı yoksa undefined. */
+export function ncrReplyTo(ncrId?: string | null, userId?: string | null) {
+  if (!ncrId || !userId || !domain() || !key()) return undefined;
+  return `ncr+${ncrId}.${sig(ncrId, userId)}@${domain()}`;
 }
 
-/** Alıcı adresinden NCR kimliğini çıkarır ve imzayı doğrular. */
-export function parseReplyTo(addrs: string[]): string | null {
+/** Alıcı adreslerinden NCR yanıt adreslerini çıkarır (imza henüz doğrulanmamış). */
+export function parseReplyTo(addrs: string[]): { ncrId: string; sig: string }[] {
+  const out: { ncrId: string; sig: string }[] = [];
   for (const raw of addrs) {
     const a = (raw.match(/<([^>]+)>/)?.[1] ?? raw).trim().toLowerCase();
-    const m = a.match(/^ncr\+([0-9a-f-]{36})\.([0-9a-f]{12})@(.+)$/);
-    if (!m || (domain() && m[3] !== domain().toLowerCase())) continue;
-    const want = Buffer.from(sig(m[1])), got = Buffer.from(m[2]);
-    if (want.length === got.length && timingSafeEqual(want, got)) return m[1];
+    const m = a.match(/^ncr\+([0-9a-f-]{36})\.([0-9a-f]{16})@(.+)$/);
+    if (!m || !domain() || m[3] !== domain().toLowerCase()) continue;
+    out.push({ ncrId: m[1], sig: m[2] });
   }
-  return null;
+  return out;
+}
+
+/** İmza bu NCR ve bu gönderen kullanıcı için mi? (sabit zamanlı) */
+export function replyMatches(r: { ncrId: string; sig: string }, userId: string) {
+  if (!key()) return false;
+  const want = Buffer.from(sig(r.ncrId, userId)), got = Buffer.from(r.sig);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+/**
+ * Sağlayıcının SPF / DKIM / DMARC sonucu (varsa) geçmeli. Sonuç hiç yoksa null döner (karar imzaya kalır).
+ * Kaynak: webhook ya da API'deki `authentication-results` başlığı veya spf / dkim / dmarc alanları.
+ */
+export function senderAuthOk(...sources: any[]): boolean | null {
+  const found: string[] = [];
+  for (const s of sources) {
+    if (!s || typeof s !== 'object') continue;
+    const h = s.headers;
+    const hv = Array.isArray(h)
+      ? h.filter((x: any) => /^(arc-)?authentication-results$/i.test(x?.name ?? x?.key ?? '')).map((x: any) => String(x.value ?? ''))
+      : h && typeof h === 'object' ? Object.entries(h).filter(([k]) => /^authentication-results$/i.test(k)).map(([, v]) => String(v)) : [];
+    found.push(...hv);
+    for (const k of ['spf', 'dkim', 'dmarc']) {
+      const v = s[k] ?? s.authentication?.[k];
+      if (v != null) found.push(`${k}=${typeof v === 'object' ? v.result ?? v.status ?? '' : v}`);
+    }
+  }
+  if (!found.length) return null;
+  const all = found.join(';').toLowerCase();
+  if (/dmarc=fail/.test(all)) return false;
+  return /dkim=pass/.test(all) || /spf=pass/.test(all);
 }
 
 /** Resend (Svix) webhook imzası: HMAC-SHA256( `${id}.${timestamp}.${gövde}` ), anahtar whsec_ sonrası base64. */

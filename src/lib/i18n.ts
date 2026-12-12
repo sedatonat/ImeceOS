@@ -1,12 +1,11 @@
 import { cookies } from 'next/headers';
 
-export type Lang = 'tr' | 'en' | 'ar';
-export const LANGS: Lang[] = ['tr', 'en', 'ar'];
-/** Sağdan sola yazılan diller (Kurul 48 · U-29). */
-export const isRtl = (l: Lang) => l === 'ar';
+/** Arayüz dilleri: Türkçe ve İngilizce (karar 12.12.2026: Arapça / RTL yok). */
+export type Lang = 'tr' | 'en';
+export const LANGS: Lang[] = ['tr', 'en'];
 export function getLang(): Lang {
   const v = cookies().get('lang')?.value;
-  return v === 'en' ? 'en' : 'tr'; // Arapça seçeneği kaldırıldı (istenmedi); eski 'ar' çerezi Türkçeye döner
+  return v === 'en' ? 'en' : 'tr'; // eski 'ar' (ya da bilinmeyen) çerez Türkçeye döner
 }
 
 // Kodlar ve alan adları İngilizce; ekran metinleri Türkçe, seçiciyle İngilizce.
@@ -29,29 +28,6 @@ const EN: Record<string, string> = {
   'Ambar girişi': 'Material receipt', 'Malzeme çıkışı': 'Withdrawal', 'Zimmet': 'Debit', 'Ambara iade': 'Return',
   'Transfer': 'Transfer', 'Tedarikçiye iade': 'Vendor return',
 };
-// Arapça (Libya, Suudi Arabistan sahaları). Taban İngilizce; Arapça karşılığı olmayan metin İngilizceye düşer.
-// Not: ilk çeviri; yerel kullanıcıyla gözden geçirilmeli.
-const AR: Record<string, string> = {
-  'Today': 'اليوم', 'MR operations': 'عمليات طلبات المواد', 'Requisitions': 'طلبات المواد', 'New MR': 'طلب مواد جديد',
-  'PO operations': 'عمليات أوامر الشراء', 'RFQs': 'طلبات عروض الأسعار', 'Purchase orders': 'أوامر الشراء', 'New PO': 'أمر شراء جديد',
-  'Shipment': 'الشحنة', 'Shipments': 'الشحنات', 'Voyages': 'الرحلات', 'Invoice search': 'البحث عن فاتورة',
-  'Warehouse': 'المستودع', 'Warehouse overview': 'نظرة عامة على المستودع', 'Inventory': 'المخزون', 'Warehouse documents': 'مستندات المستودع',
-  'UOS&D': 'زيادة ونقص وتلف', 'Warehouses': 'المستودعات', 'Reports': 'التقارير', 'Misc': 'متفرقات', 'Exchange rates': 'أسعار الصرف',
-  'Cost codes': 'رموز التكلفة', 'Vendor rating': 'تقييم المورد', 'Master data': 'البيانات الرئيسية', 'Projects': 'المشاريع',
-  'Vendors': 'الموردون', 'WPS & cost': 'هيكل الحزم والتكلفة', 'Modules': 'الوحدات', 'Module map': 'خريطة الوحدات',
-  'Schemas & board': 'المخططات واللجنة', 'Admin': 'الإدارة', 'Overview': 'نظرة عامة', 'Signup approvals': 'موافقات التسجيل',
-  'Users': 'المستخدمون', 'Audit trail': 'سجل التدقيق', 'Settings': 'الإعدادات', 'Account': 'الحساب', 'Sign out': 'تسجيل الخروج',
-  'Save': 'حفظ', 'Add': 'إضافة', 'Delete': 'حذف', 'Search': 'بحث', 'New record': 'سجل جديد', 'Records': 'السجلات',
-  'Status': 'الحالة', 'Title': 'العنوان', 'Project': 'المشروع', 'Date': 'التاريخ', 'Description': 'الوصف', 'Quantity': 'الكمية',
-  'Main': 'الرئيسية', 'Attachments': 'المرفقات', 'Order classifications': 'تصنيفات الطلب', 'Milestones': 'المعالم',
-  'History': 'السجل', 'Upload item list': 'رفع قائمة البنود', 'Change number': 'تغيير الرقم',
-  'Inventory items': 'بنود المخزون', 'Warehouse transactions': 'حركات المستودع', 'Packing list': 'قائمة التعبئة',
-  'Revisions': 'المراجعات', 'Blanket releases': 'إصدارات الاتفاقية الإطارية', 'Print': 'طباعة', 'Comments': 'التعليقات',
-  'Material receipt': 'استلام المواد', 'Withdrawal': 'صرف المواد', 'Debit': 'عهدة', 'Return': 'إرجاع إلى المستودع',
-  'Transfer': 'تحويل', 'Vendor return': 'إرجاع إلى المورد',
-};
 export function t(s: string, lang: Lang = getLang()) {
-  if (lang === 'en') return EN[s] ?? s;
-  if (lang === 'ar') { const e = EN[s]; return (e && AR[e]) ?? e ?? s; }
-  return s;
+  return lang === 'en' ? EN[s] ?? s : s;
 }

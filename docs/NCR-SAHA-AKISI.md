@@ -26,7 +26,7 @@ Tasarım: "SOPS008XA · NCR Saha Akışı v1" canvas'ı. Akış: **QR ile başla
 - Sipariş bağlanınca o siparişin kalemlerindeki WPS ve maliyet kodları **öneri** olarak eklenir; Detay'da onaylanır.
 
 ## M7 · Ekip, bildirim, mahal QR, tüm platformlar
-Kurulum: `supabase/migrations/0014_ekip_bildirim_qr.sql` çalıştırın. Vercel ortam değişkenleri: `CRON_SECRET` (rastgele uzun metin), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_SITE_URL`. `vercel.json` görevi günde bir çağırır (ücretsiz Vercel planı daha sıkına izin vermez). Saatlik hatırlatma için dışarıdan bir zamanlayıcıyla `/api/cron/ncr?key=<CRON_SECRET>` çağrılır.
+Kurulum: `supabase/migrations/0014_ekip_bildirim_qr.sql` çalıştırın. Vercel ortam değişkenleri: `CRON_SECRET` (rastgele uzun metin), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_SITE_URL`. `vercel.json` görevi günde bir çağırır (ücretsiz Vercel planı daha sıkına izin vermez). Saatlik hatırlatma için dışarıdan bir zamanlayıcıyla `/api/cron/ncr` çağrılır (başlık: `Authorization: Bearer <CRON_SECRET>`; adres satırında anahtar kabul edilmez).
 
 | Yol | Ne yapar |
 |---|---|

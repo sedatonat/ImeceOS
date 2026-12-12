@@ -1,26 +1,32 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Search, CornerDownLeft } from 'lucide-react';
 import type { SApp, SGroup } from './Sidebar';
 
 /**
- * Her yerden sayfa bulma (⌘K / Ctrl+K). Bütün modüllerin menü sayfalarını tek listede arar:
- * "Araç takip nerede?" sorusunun cevabı, hangi modülde olduğunu bilmeden yazıp Enter.
- * Pinterest kanıtı: komut paleti ekranları — ortada arama kutusu, modüle göre gruplu sonuç, sağda kısayol.
+ * Her yerden sayfa ve kayıt bulma (⌘K / Ctrl+K). Bütün modüllerin menü sayfalarını tek listede arar;
+ * yazılan metin bir kayıt numarasına benziyorsa (MR, PO, NCR) sunucudan eşleşen kayıtları da getirir:
+ * "MR-00042" yazıp Enter → talebin sayfası. Erişilebilirlik: arama kutusu combobox, sonuçlar listbox/option.
  */
 export const openPalette = () => window.dispatchEvent(new Event('open-palette'));
 
 type Row = { href: string; label: string; app: string; group?: string };
+type Rec = { href: string; kind: string; number: string; title?: string | null; status?: string | null };
 const low = (s: string) => s.toLocaleLowerCase('tr-TR');
+/** Numaraya benzer mi: rakam içerir ya da MR/PO/NCR/SR/SC önekiyle başlar. */
+const looksLikeNo = (q: string) => /\d/.test(q) || /^(mr|po|ncr|sr|sc|so|eq)\b/i.test(q.trim());
 
 export default function CommandPalette({ menus, apps }: { menus: Record<string, SGroup[]>; apps: SApp[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
+  const [recs, setRecs] = useState<Rec[]>([]);
+  const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const uid = useId();
 
   const rows = useMemo(() => {
     const out: Row[] = []; const seen = new Set<string>();
@@ -31,31 +37,55 @@ export default function CommandPalette({ menus, apps }: { menus: Record<string, 
     return out;
   }, [menus, apps]);
 
-  const hits = useMemo(() => {
+  const pages = useMemo(() => {
     const t = low(q.trim()).split(/\s+/).filter(Boolean);
     if (!t.length) return rows.slice(0, 40);
     return rows.filter((r) => { const h = low(`${r.label} ${r.app} ${r.group ?? ''}`); return t.every((w) => h.includes(w)); }).slice(0, 60);
   }, [q, rows]);
 
+  // Kayıt numarası araması (kısa gecikmeyle; her tuşta sunucuya gitmez).
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen((o) => !o); } };
+    const s = q.trim();
+    if (!open || s.length < 2 || !looksLikeNo(s)) { setRecs([]); setBusy(false); return; }
+    setBusy(true);
+    const ctl = new AbortController();
+    const t = window.setTimeout(() => {
+      fetch(`/api/ara?q=${encodeURIComponent(s)}`, { signal: ctl.signal })
+        .then((r) => (r.ok ? r.json() : { rows: [] }))
+        .then((d) => setRecs(d.rows ?? []))
+        .catch(() => {})
+        .finally(() => setBusy(false));
+    }, 200);
+    return () => { ctl.abort(); window.clearTimeout(t); };
+  }, [q, open]);
+
+  // Kayıtlar önce (numara yazan kişi kaydı arıyordur), sonra sayfalar.
+  const hits = useMemo(() => [
+    ...recs.map((r) => ({ href: r.href, label: `${r.number}${r.title ? ` · ${r.title}` : ''}`, app: 'Kayıtlar', group: r.kind } as Row)),
+    ...pages,
+  ], [recs, pages]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen((o) => !o); } };
     const onOpen = () => setOpen(true);
     window.addEventListener('keydown', onKey); window.addEventListener('open-palette', onOpen);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('open-palette', onOpen); };
   }, []);
-  useEffect(() => { if (open) { setQ(''); setSel(0); setTimeout(() => input.current?.focus(), 20); } }, [open]);
-  useEffect(() => setSel(0), [q]);
+  useEffect(() => { if (open) { setQ(''); setSel(0); setRecs([]); setTimeout(() => input.current?.focus(), 20); } }, [open]);
+  useEffect(() => setSel(0), [q, recs.length]);
   useEffect(() => { list.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: 'nearest' }); }, [sel]);
 
   if (!open) return null;
   const go = (r?: Row) => { if (!r) return; setOpen(false); router.push(r.href); };
+  const optId = (i: number) => `${uid}-o${i}`;
   let prev = '';
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 p-4 pt-[12vh]" onPointerDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-      <div role="dialog" aria-label="Sayfa ara" className="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-surface shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label="Sayfa ya da kayıt ara" className="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-surface shadow-2xl">
         <div className="flex items-center gap-2 border-b border-border px-4">
-          <Search size={17} className="text-muted" />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sayfa ara — ör. araç takip, mal kabul, NCR"
+          <Search size={17} aria-hidden className="text-muted" />
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sayfa ya da kayıt no — ör. mal kabul, MR-0042, NCR-2026"
+            role="combobox" aria-expanded="true" aria-controls={`${uid}-list`} aria-autocomplete="list" aria-activedescendant={hits[sel] ? optId(sel) : undefined} aria-label="Sayfa ya da kayıt numarası ara"
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(hits.length - 1, s + 1)); }
               else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
@@ -65,20 +95,21 @@ export default function CommandPalette({ menus, apps }: { menus: Record<string, 
             className="w-full bg-transparent py-3.5 text-[15px] outline-none" />
           <kbd className="rounded border border-border px-1.5 font-mono text-[11px] text-muted">Esc</kbd>
         </div>
-        <div ref={list} className="max-h-[55vh] overflow-y-auto py-1">
+        <div ref={list} id={`${uid}-list`} role="listbox" aria-label="Sonuçlar" className="max-h-[55vh] overflow-y-auto py-1">
           {hits.map((r, i) => {
             const head = r.app !== prev ? r.app : null; prev = r.app;
             return (
-              <div key={r.href}>
-                {head && <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{head}</p>}
-                <button data-i={i} onMouseMove={() => setSel(i)} onClick={() => go(r)}
-                  className={`flex w-full items-center gap-3 px-4 py-2 text-start text-[14px] ${i === sel ? 'bg-gold/10 text-ink' : 'text-ink/90'}`}>
+              <div key={r.href + i} role="presentation">
+                {head && <p role="presentation" className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{head}</p>}
+                <div id={optId(i)} role="option" aria-selected={i === sel} data-i={i} onMouseMove={() => setSel(i)} onClick={() => go(r)}
+                  className={`flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-start text-[14px] ${i === sel ? 'bg-gold/10 text-ink' : 'text-ink/90'}`}>
                   <span className="min-w-0 flex-1 truncate">{r.label}{r.group && <span className="ms-2 text-[12px] text-muted">{r.group}</span>}</span>
-                  {i === sel && <CornerDownLeft size={14} className="text-muted" />}
-                </button>
+                  {i === sel && <CornerDownLeft size={14} aria-hidden className="text-muted" />}
+                </div>
               </div>);
           })}
-          {!hits.length && <p className="px-4 py-6 text-center text-[13px] text-muted">“{q}” ile eşleşen sayfa yok</p>}
+          {busy && <p className="px-4 py-2 text-[12px] text-muted" role="status">Kayıtlar aranıyor…</p>}
+          {!hits.length && !busy && <p className="px-4 py-6 text-center text-[13px] text-muted" role="status">“{q}” ile eşleşen sayfa ya da kayıt yok</p>}
         </div>
         <p className="flex gap-4 border-t border-border px-4 py-2 text-[11px] text-muted"><span>↑↓ seç</span><span>Enter aç</span><span className="ms-auto">⌘K / Ctrl+K her yerden</span></p>
       </div>

@@ -1,17 +1,16 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { cronAuthorized } from '../auth';
 import { dccNotify, orgUsers } from '@/lib/dcc-server';
 import { addDays, today, daysLate, DCC_BASE } from '@/lib/dcc';
 
 // DCC zamanlanmış görevi (günde bir, 08:00): cevap süresi yaklaşan / geçen yazılar, geciken inceleme görevleri, geciken VDRL sunumları.
-// Authorization: Bearer <CRON_SECRET> ya da ?key=<CRON_SECRET>. On-prem: pg_cron + http ya da sistem cron'u ile çağrılır.
+// Authorization: Bearer <CRON_SECRET> (adres satırında ?key= kabul edilmez). On-prem: pg_cron + http ya da sistem cron'u ile çağrılır.
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  const u = new URL(req.url);
-  if (!secret || (req.headers.get('authorization') !== `Bearer ${secret}` && u.searchParams.get('key') !== secret)) return new NextResponse('Yetkisiz', { status: 401 });
+  if (!cronAuthorized(req)) return new NextResponse('Yetkisiz', { status: 401 });
   const s = createAdminClient();
   if (!s) return new NextResponse('SUPABASE_SERVICE_ROLE_KEY eksik', { status: 500 });
   const t = today(), soon = addDays(t, 2);

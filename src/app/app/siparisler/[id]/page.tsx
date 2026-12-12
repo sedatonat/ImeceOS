@@ -13,6 +13,21 @@ import ApprovalSummary from '@/components/ApprovalSummary';
 import { PO_TYPE, MAT_TYPE, BIDDING, SOLE_REASONS } from '@/lib/grids';
 import { addPoLine, removePoLine, addPayment, removePayment, setPoStatus, issuePo, decidePo, revokePo, updatePoHeader, savePackItem, splitPackItem } from '../actions';
 import Reminders from '@/components/Reminders';
+import ConfirmButton from '@/components/ConfirmButton';
+import { withOk } from '@/lib/fail';
+import { numberInput } from '@/lib/number';
+
+// Sipariş eylemleri siparisler/actions.ts'te; burada ortak başarı bandı için sarılır (src/lib/fail.ts · withOk).
+const PO_ST: Record<string, string> = { draft: 'Sipariş düzenleme için taslağa alındı.', closed: 'Sipariş kapatıldı.', waiting: 'Sipariş onaya gönderildi.', approved: 'Sipariş onaylandı.' };
+const DEC: Record<string, string> = { approved: 'Onayınız kaydedildi.', declined: 'Sipariş reddedildi; hazırlayana döndü.', suspended: 'Sipariş askıya alındı.' };
+async function issueOk(f: FormData) { 'use server'; await withOk(() => issuePo(f), 'Sipariş onaya gönderildi.'); }
+async function statusOk(f: FormData) { 'use server'; await withOk(() => setPoStatus(f), PO_ST[String(f.get('status'))] ?? 'Durum değişti.'); }
+async function decideOk(f: FormData) { 'use server'; await withOk(() => decidePo(f), DEC[String(f.get('decision'))] ?? 'Karar kaydedildi.'); }
+async function headerOk(f: FormData) { 'use server'; await withOk(() => updatePoHeader(f), 'Sipariş bilgileri kaydedildi.'); }
+async function payOk(f: FormData) { 'use server'; await withOk(() => addPayment(f), 'Ödeme planına eklendi.'); }
+async function unpayOk(f: FormData) { 'use server'; await withOk(() => removePayment(f), 'Ödeme satırı silindi.'); }
+async function addLineOk(f: FormData) { 'use server'; await withOk(() => addPoLine(f), 'Kalem eklendi.'); }
+async function delLineOk(f: FormData) { 'use server'; await withOk(() => removePoLine(f), 'Kalem kaldırıldı.'); }
 
 const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', suspended: 'bg-danger' };
 
@@ -41,7 +56,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
   const next = (steps ?? []).find((s) => s.decision === 'waiting' || s.decision === 'suspended');
   const lastDone = [...(steps ?? [])].reverse().find((s) => s.decision !== 'waiting');
   const S = ({ s, label, cls = 'btn-ghost' }: { s: string; label: string; cls?: string }) => (
-    <form action={setPoStatus}><input type="hidden" name="id" value={po.id} /><input type="hidden" name="status" value={s} /><button className={cls}>{label}</button></form>
+    <form action={statusOk}><input type="hidden" name="id" value={po.id} /><input type="hidden" name="status" value={s} /><button className={cls}>{label}</button></form>
   );
   // Yaşam döngüsü (U-09): taslak → onay → onaylı → teslim → kapalı
   const qAll = (rcv ?? []).reduce((a, l: any) => a + Number(l.qty ?? 0), 0), qIn = (rcv ?? []).reduce((a, l: any) => a + Math.min(Number(l.received_qty ?? 0), Number(l.qty ?? 0)), 0);
@@ -61,12 +76,12 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
       <PageHead title={po.title} back={{ href: '/app/siparisler', label: 'Siparişler' }} status={<Status s={po.status} mark />}
         cells={[['Sipariş', <span key="n" className="code">{po.number}</span>], ['Proje', (po as any).projects?.job_no], ['Tedarikçi', po.vendors?.name ?? '—'], ['Rev', po.rev], ['Net', <span key="t" className="num">{fmtNum(net)} {po.currency ?? ''}</span>]]}
         meta={<><span className="code text-ink">{po.number} · Rev {po.rev}</span><span>{PO_TYPE.find(([k]) => k === po.po_type)?.[1] ?? po.po_type}</span><span className="font-medium text-ink">{po.vendors?.name ?? 'Tedarikçi seçilmedi'}</span><span>{(po as any).projects?.job_no}</span><span className="tabular-nums">Net {fmtNum(net)} {po.currency ?? ''}</span></>}>
-        <a href={`/api/yazdir/po/${po.id}`} target="_blank" className="btn-ghost">Yazdır</a>
-        <a href={`/api/satirlar/po/${po.id}`} className="btn-ghost">⤓ Excel</a>
-        {editable && <form action={issuePo}><input type="hidden" name="id" value={po.id} /><button className="btn-gold">Onaya gönder</button></form>}
+        {editable && <form action={issueOk}><input type="hidden" name="id" value={po.id} /><button className="btn-gold">Onaya gönder</button></form>}
         {po.status === 'waiting' && <S s="draft" label="Düzenleme için geri al" />}
         {po.status === 'approved' && <S s="draft" label="Revize et" />}
-        {po.status !== 'closed' && <S s="closed" label="Kapat" cls="btn-danger" />}
+        <a href={`/api/yazdir/po/${po.id}`} target="_blank" className="btn-ghost">Yazdır</a>
+        <a href={`/api/satirlar/po/${po.id}`} className="btn-ghost">⤓ Excel</a>
+        {po.status !== 'closed' && <form action={statusOk}><input type="hidden" name="id" value={po.id} /><input type="hidden" name="status" value="closed" /><ConfirmButton title="Sipariş kapatılsın mı?" message="Kapalı siparişe mal kabul, fatura ve revizyon yapılamaz. Kapatma geri alınmaz." confirmLabel="Siparişi kapat">Siparişi kapat</ConfirmButton></form>}
       </PageHead>
       {po.blanket_id && blanket && <p className="mx-4 mt-4 rounded-lg border border-gold/40 sm:mx-6 bg-gold/10 px-3 py-2 text-sm">Bu bir çekiş (release) siparişidir · <Link href={`/app/siparisler/${blanket.id}`} className="text-gold underline">Çerçeve siparişi gör: {blanket.number}</Link></p>}
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={life} /></div>
@@ -109,19 +124,19 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
                 <td className="num">{fmtNum(l.qty, 3)} <span className="text-muted">{l.unit}</span></td><td className="num">{fmtNum(l.unit_price, 4)}</td><td className="num">%{fmtNum(l.vat_pct)}</td>
                 <td className="num font-medium">{fmtNum(Number(l.qty) * Number(l.unit_price))}</td><td className="font-mono text-[11px] text-muted">{l.cost_code ?? '—'} / {l.wps_code ?? '—'}</td>
                 <td className="font-mono text-[11px]">{l.mr_lines?.mr?.number ? <Link href={`/app/talepler/${l.mr_lines.mr_id}`} className="text-gold">{l.mr_lines.mr.number}</Link> : '—'}</td><td>{fmtDate(l.ros_date)}</td>
-                <td>{editable && !l.deleted && <form action={removePoLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-danger">Kaldır</button></form>}</td>
+                <td>{editable && !l.deleted && <form action={delLineOk}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="text-[12px] text-danger" title={`Kalem ${fmtNum(l.item_no)} kaldırılsın mı?`} message={<>“{l.description}” siparişten çıkarılır; geçmişte üstü çizili görünür.</>} confirmLabel="Kalemi kaldır">Kaldır</ConfirmButton></form>}</td>
               </tr>))}
               {!live.length && <tr><td colSpan={11} className="py-10 text-center text-muted">Henüz kalem yok. {editable && 'MR kalemlerinden ödül vererek ya da çerçeveden çekerek ekleyin.'}</td></tr>}</tbody>
           </table></div>
           <div className="mt-3 flex flex-wrap justify-end gap-x-6 gap-y-1 text-[13px]"><span className="text-muted">Net <b className="text-ink tabular-nums">{fmtNum(net)}</b></span><span className="text-muted">KDV dahil <b className="text-ink tabular-nums">{fmtNum(gross)}</b> {po.currency}</span></div>
           {editable && !po.blanket_id && (
             <details className="mt-3"><summary className="cursor-pointer text-[12px] text-muted">MR'sız serbest kalem ekle (yalnız istisnai)</summary>
-              <form action={addPoLine} className="mt-2 grid gap-2 sm:grid-cols-8"><input type="hidden" name="po_id" value={po.id} />
+              <form action={addLineOk} data-reset className="mt-2 grid gap-2 sm:grid-cols-8"><input type="hidden" name="po_id" value={po.id} />
                 <input name="description" required placeholder="Tanım" className="input sm:col-span-3" /><input name="stock_code" placeholder="Stok kodu (birim buradan)" className="input font-mono" /><input name="qty" required placeholder="Miktar" className="input" /><input name="unit" defaultValue="EA" className="input" /><input name="unit_price" placeholder="Fiyat" className="input" /><input name="vat_pct" defaultValue="20" className="input" /><button className="btn-ghost">+</button></form></details>
           )}
         </section>
         <Section title="Sipariş bilgileri" sub={editable ? 'Taslakta düzenlenebilir' : 'Değişiklik için revize edin'}>
-        <form action={updatePoHeader} className="grid gap-4 text-sm sm:grid-cols-3">
+        <form action={headerOk} className="grid gap-4 text-sm sm:grid-cols-3">
           <input type="hidden" name="id" value={po.id} />
           <div className="rounded-lg border border-border/60 p-3">
             <p className="kicker">PO no</p>
@@ -171,19 +186,20 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           {!(steps ?? []).length && <p className="mt-2 text-sm text-muted">Onaya çıkmadı. Şart: en az bir kalem ve ödeme planı = KDV dahil toplam. Zincir onay matrisinden tutara göre kurulur.</p>}
           <ApprovalTrail steps={(steps ?? []).map((s) => ({ id: s.id, role: roleLabel(s.role_name), state: s.decision === 'approved' ? 'ok' : ['declined', 'suspended'].includes(s.decision) ? 'bad' : s.id === next?.id ? 'cur' : 'todo', who: s.approver ? `${who(s.approver)} · ${fmtDateTime(s.decided_at)}` : undefined, note: s.remarks }))} />
           {po.status === 'waiting' && next && (
-            <form action={decidePo} className="mt-4 space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3"><p className="text-[12px] font-medium">Karar ver · {next ? roleLabel(next.role_name) : ""}</p><input type="hidden" name="po_id" value={po.id} /><input name="remarks" placeholder="Not (ret/askıda zorunlu)" className="input" />
-              <div className="flex gap-2"><button name="decision" value="approved" className="btn-gold">Onayla</button><button name="decision" value="declined" className="btn-danger">Reddet</button><button name="decision" value="suspended" className="btn-ghost">Askı</button></div></form>
+            <form action={decideOk} className="mt-4 space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3"><p className="text-[12px] font-medium">Karar ver · {next ? roleLabel(next.role_name) : ""}</p><input type="hidden" name="po_id" value={po.id} /><input name="remarks" placeholder="Not (ret/askıda zorunlu)" className="input" />
+              <div className="flex gap-2"><button name="decision" value="approved" className="btn-gold">Onayla</button><ConfirmButton name="decision" value="declined" title="Sipariş reddedilsin mi?" message="Sipariş, yazdığınız notla hazırlayana döner. Not alanı boşsa işlem yapılmaz." confirmLabel="Reddet">Reddet</ConfirmButton><button name="decision" value="suspended" className="btn-ghost">Askı</button></div></form>
           )}
           {lastDone && lastDone.approver === user.id && lastDone.step > 0 && <form action={revokePo} className="mt-2"><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-muted hover:text-gold">Onayımı geri al</button></form>}
         </section>
         <section className="card p-4">
           <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">Ödeme planı</p><Pill tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'}>{Math.abs(gross - planned) > 0.01 ? `${fmtNum(gross - planned)} eksik` : 'KDV dahil toplama eşit'}</Pill></div>
           <div className="mt-2"><Bar value={planned} max={Math.max(gross, planned, 1)} tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'} /></div>
-          <ul className="mt-2 divide-y divide-border/60 text-sm">{(plan ?? []).map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="flex-1">{p.description}<span className="block text-[11px] text-muted">{p.pay_type ?? '—'} · {fmtDate(p.due_date)}</span></span><span>{fmtNum(p.amount)}</span>{editable && <form action={removePayment}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-danger">×</button></form>}</li>)}</ul>
+          <ul className="mt-2 divide-y divide-border/60 text-sm">{(plan ?? []).map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="flex-1">{p.description}<span className="block text-[11px] text-muted">{p.pay_type ?? '—'} · {fmtDate(p.due_date)}</span></span><span>{fmtNum(p.amount)}</span>{editable && <form action={unpayOk}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="rounded px-1 text-[12px] text-danger" title="Ödeme satırı silinsin mi?" message={<>“{p.description}” · {fmtNum(p.amount)} ödeme planından çıkarılır.</>} confirmLabel="Sil"><span aria-hidden>×</span><span className="sr-only">Ödeme satırını sil</span></ConfirmButton></form>}</li>)}</ul>
           {editable && (
-            <form action={addPayment} className="mt-2 grid gap-2"><input type="hidden" name="po_id" value={po.id} />
-              <input name="description" required placeholder="ör. Avans %30" className="input" />
-              <div className="grid grid-cols-2 gap-2"><select name="pay_type" className="input"><option>Havale</option><option>Akreditif</option><option>Vesaik mukabili</option><option>Çek</option><option>Hakediş</option></select><input name="amount" required placeholder={`Kalan ${fmtNum(gross - planned)}`} className="input" /></div>
+            <form action={payOk} data-reset className="mt-2 grid gap-2"><input type="hidden" name="po_id" value={po.id} />
+              {/* Varsayılan: plan boşsa tek satır "Tam ödeme", değilse "Bakiye"; tutar kalan (KDV dahil toplam − plan). */}
+              <input name="description" required defaultValue={gross - planned > 0.01 ? (planned > 0 ? 'Bakiye' : 'Tam ödeme') : ''} placeholder="ör. Avans %30" aria-label="Ödeme açıklaması" className="input" />
+              <div className="grid grid-cols-2 gap-2"><select name="pay_type" aria-label="Ödeme türü" className="input"><option>Havale</option><option>Akreditif</option><option>Vesaik mukabili</option><option>Çek</option><option>Hakediş</option></select><input name="amount" required inputMode="decimal" defaultValue={gross - planned > 0.01 ? numberInput(Math.round((gross - planned) * 100) / 100) : ''} placeholder={`Kalan ${fmtNum(gross - planned)}`} aria-label="Tutar" className="input" /></div>
               <DateField name="due_date" className="input" /><button className="btn-ghost">+ Ödeme</button></form>
           )}
         </section>

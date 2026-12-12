@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { ChevronRight, Inbox, X } from 'lucide-react';
 
 /**
@@ -279,11 +279,11 @@ export function Timeline({ items, empty = 'Henüz hareket yok.' }: { items: { wh
 /** Durum sekmeleri + sayılar (sipariş yönetimi deseni, U-07). */
 export function StatusTabs({ tabs, cur, href }: { tabs: { k: string; l: string; n?: number | null; tone?: Tone }[]; cur: string; href: (k: string) => string }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label="Durum" className="flex gap-1 overflow-x-auto border-b border-border">
       {tabs.map((t) => {
         const on = t.k === cur;
         return (
-          <Link key={t.k} href={href(t.k)} scroll={false} className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-[13px] transition ${on ? 'border-layer font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
+          <Link key={t.k} href={href(t.k)} scroll={false} aria-current={on ? 'page' : undefined} className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-[13px] transition ${on ? 'border-layer font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
             {t.tone && <SDot tone={t.tone} />}{t.l}
             {t.n !== undefined && t.n !== null && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? 'bg-gold text-on-gold' : 'bg-surface-2 text-muted'}`}>{t.n.toLocaleString('tr-TR')}</span>}
           </Link>);
@@ -348,24 +348,30 @@ export function SidePanel({ title, sub, close, children, actions, wide }: { titl
 
 /**
  * Başlık eylemleri: en çok bir ana düğme + iki ikincil düğme görünür, gerisi "Diğer" menüsüne (U-06).
- * PageHead bunu kullanır; sayfaların kodu değişmeden başlıklar sadeleşir.
+ * Ana düğme: `btn-gold` sınıfı taşıyan bağlantı / düğme ya da içinde `btn-gold` düğmesi olan form; birden
+ * çoksa ilki ana sayılır, ötekiler ikincil sıraya girer. Bağlantılar da formlar da menüye düşebilir.
+ * Sıra önemlidir: sayfalar en sık kullanılan ikincil işi önce yazar. PageHead bunu kullanır.
  */
+const flat = (n: ReactNode): ReactElement<any>[] =>
+  (Children.toArray(n).filter(isValidElement) as ReactElement<any>[]).flatMap((el) => (el.type === Fragment ? flat(el.props.children) : [el]));
+const deepHas = (el: ReactElement<any>, re: RegExp): boolean =>
+  re.test(String(el.props?.className ?? '')) || flat(el.props?.children).some((c) => deepHas(c, re));
+
 export function HeadActions({ children, visible = 2 }: { children: ReactNode; visible?: number }) {
-  const all = Children.toArray(children).filter(isValidElement) as ReactElement<any>[];
-  const isPrimary = (el: ReactElement<any>) => /\bbtn-gold\b/.test(String(el.props?.className ?? ''));
-  const isLinkish = (el: ReactElement<any>) => el.type === Link || el.type === 'a';
-  const primary = all.filter(isPrimary);
-  const rest = all.filter((el) => !isPrimary(el));
-  const shown = rest.filter((el, i) => i < visible || !isLinkish(el));
-  const hidden = rest.filter((el, i) => i >= visible && isLinkish(el));
+  const all = flat(children);
+  const gold = /\bbtn-gold\b/;
+  const primary = all.find((el) => deepHas(el, gold));
+  const rest = all.filter((el) => el !== primary);
+  const shown = rest.slice(0, visible);
+  const hidden = rest.slice(visible);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {shown}
+      {shown.map((el, i) => <Fragment key={`s${i}`}>{el}</Fragment>)}
       {hidden.length > 0 && (
         <details className="relative">
           <summary className="btn-ghost cursor-pointer list-none select-none">Diğer · {hidden.length}</summary>
-          <div className="absolute end-0 z-30 mt-1 min-w-[220px] rounded-xl border border-border bg-surface p-1 shadow-xl">
-            {hidden.map((el, i) => cloneElement(el, { key: i, className: 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-[13px] text-ink hover:bg-surface-2' }))}
+          <div className="head-menu absolute end-0 z-30 mt-1 min-w-[220px] rounded-xl border border-border bg-surface p-1 shadow-xl">
+            {hidden.map((el, i) => <div key={i}>{el}</div>)}
           </div>
         </details>)}
       {primary}
@@ -418,10 +424,10 @@ export function Field({ label, hint, children, wide, required }: { label: ReactN
     </label>
   );
 }
-/** Yapışkan alt eylem çubuğu. */
+/** Yapışkan alt eylem çubuğu. Telefonda alt menünün (56 px + çentik payı) üstünde durur; Kaydet örtülmez. */
 export function FormBar({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 mt-2 flex flex-wrap items-center gap-2 border-t border-border bg-canvas/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-[calc(56px_+_env(safe-area-inset-bottom))] z-20 md:bottom-0 -mx-4 mt-2 flex flex-wrap items-center gap-2 border-t border-border bg-canvas/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
       {note && <p className="me-auto text-[12px] text-muted">{note}</p>}
       {children}
     </div>

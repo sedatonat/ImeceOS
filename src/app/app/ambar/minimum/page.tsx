@@ -3,28 +3,24 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDate } from '@/lib/format';
 import { saveMinStock, deleteMinStock, approveMinStock, createReorderMr } from '../actions';
+import { minStockPlan } from '@/lib/minstock';
 
 const POLICY: [string, string][] = [['fixed', 'Sabit miktar'], ['cover', 'Gün kadar karşıla'], ['eoq', 'Ekonomik sipariş (EOQ ≈)']];
 
 /**
  * Minimum stok (saha ekibinin kurgusu): taban stok + yeniden sipariş noktası (min + teslim süresi × günlük tüketim) + sipariş politikası.
+ * Öneri stok pozisyonuna göre: eldeki + yoldaki (onaylı siparişte açık) + açık talep (v_min_stock). Kuralda stok kodu varsa stok koduyla eşleşir.
  * Ambar şefi tanımlar → maliyet birimi onaylar → aynı malzeme grubu tek MR'da toplanır → MR açılır (elle ya da otomatik).
  */
 export default async function MinStock({ searchParams }: { searchParams: { w?: string; e?: string } }) {
   const { supabase } = await requireActive();
-  const [{ data: whs }, { data: rules }, { data: stock }] = await Promise.all([
+  const [{ data: whs }, { data: rules }, { data: nums }] = await Promise.all([
     supabase.from('warehouses').select('id, code, name').order('code'),
     supabase.from('min_stock').select('*, warehouses(code), mr:last_mr_id(id, number)').order('material_group').order('description'),
-    supabase.from('v_stock').select('warehouse_id, stock_code, description, qty'),
+    supabase.from('v_min_stock').select('id, on_hand, on_order, open_req'),
   ]);
   const wid = searchParams.w ?? whs?.[0]?.id;
-  const have = (r: any) => (stock ?? []).filter((s) => s.warehouse_id === r.warehouse_id && (r.stock_code ? s.stock_code === r.stock_code : s.description?.toLowerCase().includes(r.description.toLowerCase()))).reduce((a, s) => a + Number(s.qty), 0);
-  const calc = (r: any) => {
-    const h = have(r), min = Number(r.min_qty ?? 0), rop = min + Number(r.lead_days) * Number(r.daily_usage);
-    const D = Number(r.daily_usage) * 365;
-    const q = r.policy === 'cover' ? Math.max(rop - h, 0) + Number(r.cover_days) * Number(r.daily_usage) : r.policy === 'eoq' ? Math.max(Math.round(Math.sqrt((2 * D * 50) / 1)), Number(r.reorder_qty ?? 0)) : Number(r.reorder_qty ?? 0) || Math.max(rop - h, 0);
-    return { h, min, rop, q: Math.ceil(q), state: h < min ? 'under' : h <= rop ? 'reorder' : 'ok', days: Number(r.daily_usage) ? h / Number(r.daily_usage) : null };
-  };
+  const calc = (r: any) => minStockPlan(r, (nums ?? []).find((n: any) => n.id === r.id) ?? {});
   const L = (rules ?? []).filter((r: any) => !wid || r.warehouse_id === wid).map((r: any) => ({ r, c: calc(r) }));
   const due = L.filter((x) => x.c.state !== 'ok' && x.r.status === 'approved');
   const groups = Array.from(new Set(L.map((x) => x.r.material_group ?? '(grupsuz)')));
@@ -45,14 +41,14 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
           <form action={createReorderMr} className="card overflow-x-auto p-2">
             <input type="hidden" name="warehouse_id" value={wid} />
             <div className="flex items-center gap-3 p-2"><p className="flex-1 font-semibold">Kurallar · malzeme grubuna göre</p>{due.length > 0 && <button className="btn-gold">Seçililerden MR aç ({due.length} öneri)</button>}</div>
-            <table className="tbl"><thead><tr><th></th><th>Stok kodu</th><th>Tanım</th><th className="text-end">Stok</th><th className="text-end">Min</th><th className="text-end">Yeniden sip. noktası</th><th className="text-end">Kalan gün</th><th>Politika</th><th className="text-end">Önerilen sipariş</th><th>Onay</th><th>Son MR</th><th></th></tr></thead>
+            <table className="tbl"><thead><tr><th></th><th>Stok kodu</th><th>Tanım</th><th className="text-end">Stok</th><th className="text-end" title="Onaylı siparişte açık kalan">Yolda</th><th className="text-end" title="Siparişe dönmemiş talep + onaylanmamış sipariş">Talepte</th><th className="text-end">Min</th><th className="text-end">Yeniden sip. noktası</th><th className="text-end">Kalan gün</th><th>Politika</th><th className="text-end">Önerilen sipariş</th><th>Onay</th><th>Son MR</th><th></th></tr></thead>
               {groups.map((g) => (
-                <tbody key={g}><tr><td colSpan={12} className="bg-surface-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{g}</td></tr>
+                <tbody key={g}><tr><td colSpan={14} className="bg-surface-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{g}</td></tr>
                   {L.filter((x) => (x.r.material_group ?? '(grupsuz)') === g).map(({ r, c }) => (
                     <tr key={r.id} className={C[c.state as keyof typeof C]}>
                       <td>{c.state !== 'ok' && r.status === 'approved' && <input type="checkbox" name="rid" value={r.id} defaultChecked />}</td>
                       <td className="font-mono text-[12px]">{r.stock_code ?? '—'}</td><td>{r.description}{r.auto_mr && <span className="ms-1 pill border-gold text-gold">otomatik MR</span>}</td>
-                      <td className="text-end font-mono">{fmtNum(c.h, 0)} {r.unit}</td><td className="text-end font-mono">{fmtNum(c.min, 0)}</td><td className="text-end font-mono">{fmtNum(c.rop, 0)}</td>
+                      <td className="text-end font-mono">{fmtNum(c.h, 0)} {r.unit}</td><td className="text-end font-mono">{c.onOrder ? fmtNum(c.onOrder, 0) : '—'}</td><td className="text-end font-mono">{c.openReq ? fmtNum(c.openReq, 0) : '—'}</td><td className="text-end font-mono">{fmtNum(c.min, 0)}</td><td className="text-end font-mono">{fmtNum(c.rop, 0)}</td>
                       <td className="text-end font-mono">{c.days === null ? '—' : fmtNum(c.days, 0)}</td><td className="text-[12px]">{POLICY.find((p) => p[0] === r.policy)?.[1]}</td>
                       <td className="text-end"><input name={`q_${r.id}`} defaultValue={c.q} className="input !w-20 !py-0.5 text-end" /></td>
                       <td className="text-[12px]">{r.status === 'approved' ? <span className="text-ok">onaylı {fmtDate(r.approved_at)}</span> : <span className="text-warn">maliyet onayı bekliyor</span>}</td>
@@ -80,7 +76,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
           <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="auto_mr" defaultChecked={edit?.auto_mr} /> Otomatik MR önerisi (uyarı merkezine her gün düşer)</label>
           <button className="btn-gold w-full">{edit ? 'Kaydet (onay yeniden gerekir)' : 'Ekle'}</button>
           {edit && <button formAction={deleteMinStock} className="w-full text-[12px] text-danger">Kuralı sil</button>}
-          <p className="text-[11px] text-muted">Yeniden sipariş noktası = taban + teslim süresi × günlük tüketim. Böylece yeni sipariş gelene kadar taban altına inilmez.</p>
+          <p className="text-[11px] text-muted">Yeniden sipariş noktası = taban + teslim süresi × günlük tüketim. Karar eldeki + yoldaki + talepteki miktara göre verilir; yolda olan ikinci kez istenmez.</p>
         </form>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { cronAuthorized } from '../auth';
 import { sendMail } from '@/lib/mail';
 import { notify, assigneeUsers, teamUsers, inQuiet, ncrMail, escDays } from '@/lib/notify';
 import { sevLabel, stageLabel } from '@/lib/ncr';
@@ -8,7 +9,7 @@ import { ncrReplyTo } from '@/lib/inbound';
 
 // NCR zamanlanmış görevi (saatte bir): sessiz saatte bekleyen e-postalar ve anlık bildirimler, termin hatırlatması,
 // gecikme + eskalasyon, "önce lider" ekiplerde 24 saat kuralı, günlük özet (iş günleri 08:30).
-// Vercel Cron Authorization: Bearer <CRON_SECRET> gönderir. Elle: /api/cron/ncr?key=<CRON_SECRET>
+// Vercel Cron Authorization: Bearer <CRON_SECRET> gönderir. Elle: curl -H "Authorization: Bearer $CRON_SECRET" …/api/cron/ncr
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
@@ -24,10 +25,7 @@ const addDays = (date: string, n: number) => new Date(new Date(date + 'T12:00:00
 const daysBetween = (a: string, b: string) => Math.round((new Date(b + 'T12:00:00Z').getTime() - new Date(a + 'T12:00:00Z').getTime()) / 86400000);
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  const u = new URL(req.url);
-  const auth = req.headers.get('authorization');
-  if (!secret || (auth !== `Bearer ${secret}` && u.searchParams.get('key') !== secret)) return new NextResponse('Yetkisiz', { status: 401 });
+  if (!cronAuthorized(req)) return new NextResponse('Yetkisiz', { status: 401 });
   const s = createAdminClient();
   if (!s) return new NextResponse('SUPABASE_SERVICE_ROLE_KEY eksik', { status: 500 });
   const T = ist();
@@ -41,7 +39,7 @@ export async function GET(req: Request) {
     for (const p of pend as any[]) {
       if (!p.critical && inQuiet(sets?.find((x) => x.user_id === p.user_id))) continue;
       const to = profs?.find((x) => x.id === p.user_id)?.email;
-      const replyTo = ncrReplyTo(p.ncr_id);
+      const replyTo = ncrReplyTo(p.ncr_id, p.user_id);
       if (to) await sendMail(to, `${p.critical ? '[Kritik] ' : ''}${p.title}`, ncrMail({ title: p.title, intro: p.body ?? '', n: p.ncr, link: site() + (p.link ?? '/app/bildirimler'), reply: !!replyTo }), { replyTo });
       await s.from('notifications').update({ emailed_at: new Date().toISOString() }).eq('id', p.id);
       out.mail++;

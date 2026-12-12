@@ -11,7 +11,9 @@ import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { NCR_MOD, NCR_BASE, STAGES, NEXT, BACK, SEVERITY, CATEGORY, LINK_TYPES, stageIdx, stageLabel, sevLabel, sevCls, KIND_LABEL } from '@/lib/ncr';
 import { signed } from '@/lib/ncr-server';
 import Composer from '../Composer';
-import { saveDetail, addLinkForm, acceptLink, removeLink, removeAssignee, saveCost, advance, removeEntry } from '../actions';
+import { saveDetail, addLinkForm, acceptLink, removeLink, removeAssignee, saveCost, advance, removeEntry, saveDisposition, saveEffectiveness } from '../actions';
+
+const DISP: [string, string][] = [['use_as_is', 'Olduğu gibi kullan'], ['rework', 'Düzelt (şartnameye getir)'], ['repair', 'Onar (kalıcı sapma)'], ['scrap', 'Hurda / sök'], ['return_to_vendor', 'Tedarikçiye iade']];
 
 const DISC: [string, string][] = [['CIV', 'İnşaat'], ['STR', 'Çelik / yapı'], ['ARC', 'Mimari'], ['MEC', 'Mekanik'], ['PIP', 'Borulama'], ['ELE', 'Elektrik'], ['INS', 'Enstrümantasyon'], ['HVAC', 'HVAC'], ['GEN', 'Genel']];
 
@@ -226,6 +228,40 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
               {BACK[n.status] && <form action={advance}><H n="_id" v={n.id} /><H n="to" v={BACK[n.status]} /><button className="text-muted hover:text-ink">← {stageLabel(BACK[n.status])} aşamasına geri gönder</button></form>}
               <form action={advance}><H n="_id" v={n.id} /><H n="to" v="void" /><button className="text-muted hover:text-danger">NCR'ı iptal et</button></form>
             </div>
+          </section>)}
+        {!['draft', 'void'].includes(n.status) && (
+          <section className="card space-y-3 p-4">
+            <div className="flex items-center justify-between gap-2"><p className="kicker">Karar · yayılmayı durdurma</p>{n.disposition ? <Pill tone="ok">{DISP.find(([k]) => k === n.disposition)?.[1]}</Pill> : <Pill tone="warn">karar yok · kapanamaz</Pill>}</div>
+            {canEdit && n.status !== 'closed' ? (
+              <form action={saveDisposition} className="space-y-2">
+                <H n="_id" v={n.id} />
+                <label className="block text-[12px] text-muted">Yayılmayı durdurma (containment): aynı partideki / bölgedeki diğer imalat ne oldu?<textarea name="containment" rows={2} defaultValue={n.containment ?? ''} placeholder="Örn. aynı döküm partisi işaretlendi, bölge kapatıldı" className="input mt-1" /></label>
+                <fieldset><legend className="text-[12px] text-muted">Karar</legend>
+                  <div className="mt-1 grid gap-1 sm:grid-cols-2">{DISP.map(([k, l]) => <label key={k} className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-[13px] has-[:checked]:border-gold has-[:checked]:bg-gold/10"><input type="radio" name="disposition" value={k} defaultChecked={n.disposition === k} className="accent-[rgb(var(--c-gold))]" />{l}</label>)}</div></fieldset>
+                <label className="block text-[12px] text-muted">Gerekçe (olduğu gibi kullan ve onar kararında zorunlu: mühendislik değerlendirmesi, gerekirse işveren onayı)<textarea name="disposition_note" rows={2} defaultValue={n.disposition_note ?? ''} className="input mt-1" /></label>
+                <button className="btn-ghost">Kararı kaydet</button>
+              </form>
+            ) : (
+              <div className="space-y-1 text-[13px]">
+                {n.containment && <p><b>Yayılmayı durdurma:</b> {n.containment}</p>}
+                {n.disposition_note && <p><b>Gerekçe:</b> {n.disposition_note}</p>}
+                {n.disposition_at && <p className="text-[12px] text-muted">Karar tarihi {fmtDateTime(n.disposition_at)}</p>}
+              </div>)}
+          </section>)}
+        {n.status === 'closed' && (
+          <section className={`card space-y-3 p-4 ${!n.effectiveness_result && n.effectiveness_due && n.effectiveness_due < new Date().toISOString().slice(0, 10) ? 'border-2 border-danger' : ''}`}>
+            <div className="flex items-center justify-between gap-2"><p className="kicker">Etkinlik kontrolü · kapanış sonrası</p>
+              {n.effectiveness_result ? <Pill tone={n.effectiveness_result === 'effective' ? 'ok' : 'danger'}>{n.effectiveness_result === 'effective' ? 'Etkili' : 'Etkili değil'} · {fmtDate(n.effectiveness_checked_at)}</Pill> : <Pill tone={n.effectiveness_due && n.effectiveness_due < new Date().toISOString().slice(0, 10) ? 'danger' : 'warn'}>bekliyor · {fmtDate(n.effectiveness_due)}</Pill>}</div>
+            <p className="text-[12px] text-muted">Düzeltici faaliyet tekrarı önledi mi? Kontrol tarihinde aynı lokasyon / taşeron / malzemede tekrar var mı bakılır.</p>
+            {canEdit && !n.effectiveness_result && (
+              <form action={saveEffectiveness} className="grid gap-2 sm:grid-cols-2">
+                <H n="_id" v={n.id} />
+                <label className="text-[12px] text-muted">Kontrol tarihi<DateField name="effectiveness_due" defaultValue={n.effectiveness_due ?? ''} className="input mt-1" /></label>
+                <label className="text-[12px] text-muted">Sonuç<select name="effectiveness_result" defaultValue="" className="input mt-1"><option value="">— henüz kontrol edilmedi —</option><option value="effective">Etkili: tekrar yok</option><option value="not_effective">Etkili değil: yeni NCR / faaliyet</option></select></label>
+                <label className="text-[12px] text-muted sm:col-span-2">Not (etkili değilse zorunlu)<textarea name="effectiveness_note" rows={2} defaultValue={n.effectiveness_note ?? ''} className="input mt-1" /></label>
+                <div className="sm:col-span-2"><button className="btn-ghost">Kaydet</button></div>
+              </form>)}
+            {n.effectiveness_result && n.effectiveness_note && <p className="text-[13px]">{n.effectiveness_note}</p>}
           </section>)}
         {n.status === 'draft' && <section className="card p-4 text-[14px]">Bu NCR henüz taslak. <Link href="?sekme=detay" className="text-gold">Detayda kontrol edip açın →</Link></section>}
         {n.status === 'closed' && <section className="card p-4 text-[14px]"><p className="font-semibold text-ok">Kapandı · {fmtDate(n.closed_date)}</p><p className="text-muted">Onaylayan: {n.approved_by ?? '—'}</p>{n.verification && <p className="mt-1">Doğrulama: {n.verification}</p>}</section>}

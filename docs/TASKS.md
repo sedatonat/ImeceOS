@@ -10,7 +10,7 @@ Tıklanabilir tasarım demosu: `docs/demo/task-management.html` (tarayıcıda a�
 2. Demo için: `supabase/seed_tasks.sql` (10001-PRC, 10001-SITE, 10002-LOG alanları; onayda bekleyen PO, alt görevler, toplantı, tekrar eden görevler).
 3. Zamanlanmış iş: `supabase/migrations/0025_tasks_pg_cron.sql` — veritabanında pg_cron ile saatte bir `tm_run_cron()`
    (tekrar eden görevleri açar, termin / gecikme / durgunluk bildirimi). Gizli anahtar gerekmez; on-prem'de de aynı (K-03).
-   Yedek yol: `GET /api/cron/tasks?key=<CRON_SECRET>` (SUPABASE_SERVICE_ROLE_KEY gerekir; vercel.json'a eklenmedi).
+   Yedek yol: `GET /api/cron/tasks` + `Authorization: Bearer <CRON_SECRET>` başlığı (SUPABASE_SERVICE_ROLE_KEY gerekir; vercel.json'a eklenmedi).
 
 ## Ekranlar (`/app/tasks`)
 | Yol | Ne |

@@ -7,6 +7,7 @@ import { fmtDate } from '@/lib/format';
 import { billingCalc, billingOpts, escalationCalc, STATUS_TR, type EscW } from '@/lib/finance';
 import { CostNav, N0 } from '../../nav';
 import { saveClientBilling, setClientBillingStatus } from '../../fin-actions';
+import BillingLink from '@/app/app/muhasebe/BillingLink';
 
 const FLOW: [string, string][] = [['draft', 'Taslak'], ['submitted', 'İşverene sunuldu'], ['certified', 'İşveren onayladı'], ['paid', 'Tahsil edildi'], ['rejected', 'Reddedildi']];
 
@@ -87,6 +88,7 @@ export default async function IPA({ params }: { params: { id: string } }) {
       {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">İşveren onayı (certified)</p><label className="text-[11px] text-muted">Onaylanan ödenecek tutar<input name="certified_amount" defaultValue={Math.round(c.payable)} className="input" /></label><label className="text-[11px] text-muted">Vade (boşsa dönem sonu + {k?.payment_days ?? 30} gün)<DateField name="due_date" className="input" /></label><button className="btn-gold">Onaylandı olarak işaretle</button></form>}
       {b.status === 'submitted' && <form action={setClientBillingStatus} className="mx-4 mb-6 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">İşveren reddetti</button></form>}
       {b.status === 'certified' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="paid" /><p className="w-full text-[13px] font-semibold">Tahsilat</p><label className="text-[11px] text-muted">Tarih<DateField name="paid_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></label><label className="text-[11px] text-muted">Tutar<input name="paid_amount" defaultValue={b.certified_amount ?? ''} className="input" /></label><button className="btn-gold">Tahsil edildi</button></form>}
+      <BillingLink billing={b} contract={k} />
     </div>
   );
 }

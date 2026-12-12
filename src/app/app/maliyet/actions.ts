@@ -75,10 +75,14 @@ export async function saveInvoiceLine(f: FormData) {
   revalidatePath(`/app/maliyet/faturalar/${id}`);
 }
 export async function setInvoiceStatus(f: FormData) {
-  const { supabase } = await requireActive();
+  const { supabase, user } = await requireActive();
   const id = str(f, 'id')!, to = str(f, 'to')!;
-  const { data: inv } = await supabase.from('invoices').select('status').eq('id', id).single();
-  if (to === 'approved' && inv?.status === 'exception' && !str(f, 'reason')) fail('İstisnalı faturayı onaylamak için gerekçe yazın.');
+  // Onaydan önce 3'lü eşleşme yeniden hesaplanır: yalnız onaylı giriş "alındı" sayılır, tedarikçiye iade düşülür (v_match, 0053).
+  const { data: before } = await supabase.from('invoices').select('status').eq('id', id).single();
+  if (to === 'approved' && before && !['approved', 'paid'].includes(before.status)) await recalcInvoice(supabase, id);
+  const { data: inv } = await supabase.from('invoices').select('status, created_by').eq('id', id).single();
+  if (to === 'approved' && inv?.created_by === user.id) fail('Görevler ayrılığı: faturayı açan kişi onaylayamaz.');
+  if (to === 'approved' && inv?.status === 'exception' && !str(f, 'reason')) fail('İstisnalı faturayı onaylamak için gerekçe yazın (teslim alınandan fazla faturalanmış ya da fiyat farkı var).');
   const patch: any = { status: to };
   if (to === 'paid') patch.paid_date = str(f, 'paid_date') ?? new Date().toISOString().slice(0, 10);
   if (str(f, 'reason')) patch.notes = `Onay gerekçesi: ${str(f, 'reason')}`;

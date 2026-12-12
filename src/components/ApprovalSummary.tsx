@@ -8,7 +8,7 @@ export default async function ApprovalSummary({ supabase, po, gross }: { supabas
   const [{ data: bl }, { data: other }, { data: rv }] = await Promise.all([
     po.budget_item ? supabase.from('budget_lines').select('original_amount, approved_changes, currency').eq('project_id', po.project_id).eq('budget_item', po.budget_item) : Promise.resolve({ data: [] as any[] }),
     po.budget_item ? supabase.from('v_po').select('id, gross_total, currency, status').eq('job_no', po.job_no).in('status', ['approved', 'closed', 'waiting']) : Promise.resolve({ data: [] as any[] }),
-    po.rfq_id ? supabase.from('rfq_vendors_r').select('vendor_id, quote_total, currency, lead_days, payment_terms, tech_result, vendors(name)').eq('rfq_id', po.rfq_id) : Promise.resolve({ data: [] as any[] }),
+    po.rfq_id ? supabase.from('rfq_vendors_r').select('vendor_id, quote_total, currency, lead_days, payment_terms, tech_result, status, vendors(name)').eq('rfq_id', po.rfq_id) : Promise.resolve({ data: [] as any[] }),
   ]);
   const { data: sameBlio } = po.budget_item ? await supabase.from('po').select('id').eq('budget_item', po.budget_item).eq('project_id', po.project_id) : { data: [] as any[] };
   const ids = new Set((sameBlio ?? []).map((x: any) => x.id));
@@ -16,7 +16,8 @@ export default async function ApprovalSummary({ supabase, po, gross }: { supabas
   const committed = (other ?? []).filter((x: any) => ids.has(x.id) && x.id !== po.id).reduce((a: number, x: any) => a + Number(x.gross_total) * rate(x.currency), 0);
   const thisTry = gross * rate(po.currency);
   const after = committed + thisTry;
-  const quotes = (rv ?? []).filter((q: any) => q.quote_total !== null).map((q: any) => ({ ...q, t: Number(q.quote_total) * rate(q.currency) })).sort((a: any, b: any) => a.t - b.t);
+  // quote_total = Σ miktar × birim fiyat (0053). Çekilen ya da teknikte reddedilen teklif sıralamaya girmez.
+  const quotes = (rv ?? []).filter((q: any) => q.quote_total !== null && q.status !== 'declined' && q.tech_result !== 'rejected').map((q: any) => ({ ...q, t: Number(q.quote_total) * rate(q.currency) })).sort((a: any, b: any) => a.t - b.t);
   const mine = quotes.find((q: any) => q.vendor_id === po.vendor_id);
   const rank = mine ? quotes.indexOf(mine) + 1 : null;
   const low = quotes[0];

@@ -7,6 +7,12 @@ import { fmtDate } from '@/lib/format';
 import { CE_TYPE_TR, COST_TYPES, ORIGIN_TR, SCOPE_TR, STATUS_TR } from '@/lib/finance';
 import { CostNav, N0, Nz } from '../../nav';
 import { createBchFromEvent, createCcoFromEvent, createPcoFromEvent, saveEventLine, updateChangeEvent } from '../../fin-actions';
+import { saveNotice } from '../actions';
+import DateField from '@/components/DateField';
+import { Pill } from '@/components/ui';
+import { noticeState } from '@/lib/schedule';
+
+const CLAIM: [string, string][] = [['none', 'Hak talebi yok'], ['notified', 'Bildirildi'], ['submitted', 'Ayrıntılı talep verildi'], ['under_review', 'İncelemede'], ['agreed', 'Uzlaşıldı'], ['rejected', 'Reddedildi'], ['disputed', 'Uyuşmazlık']];
 
 export default async function Olay({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
@@ -89,6 +95,28 @@ export default async function Olay({ params }: { params: { id: string } }) {
           </div>
         </div>
         <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
+          {(() => {
+            const today = new Date().toISOString().slice(0, 10);
+            const n = noticeState(e.aware_date, e.notice_days, e.notice_date, today);
+            const red = e.status === 'open' && (n.state === 'late' || n.state === 'soon');
+            return (
+              <div className={`card p-4 ${red ? 'border-2 border-danger' : ''}`}>
+                <div className="mb-3 flex items-center justify-between gap-2"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Bildirim ve süre (FIDIC 20.2)</p>
+                  {n.state === 'late' ? <Pill tone="danger">{-n.left!} gün geçti</Pill> : n.state === 'soon' ? <Pill tone="danger">{n.left} gün kaldı</Pill> : n.state === 'given' ? <Pill tone="ok">süresinde bildirildi</Pill> : n.state === 'given_late' ? <Pill tone="warn">geç bildirildi</Pill> : n.state === 'ok' ? <Pill tone="muted">{n.left} gün var</Pill> : null}</div>
+                {n.due && <p className={`mb-2 text-[13px] ${red ? 'font-semibold text-danger' : ''}`}>Son bildirim tarihi: {fmtDate(n.due)}</p>}
+                <form action={saveNotice} className="grid grid-cols-2 gap-2">
+                  <input type="hidden" name="id" value={e.id} />
+                  <label className="text-[12px] text-muted">Farkına varma<DateField name="aware_date" defaultValue={e.aware_date ?? ''} className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">Bildirim süresi (gün)<input name="notice_days" defaultValue={e.notice_days ?? 28} inputMode="numeric" className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">Bildirim tarihi<DateField name="notice_date" defaultValue={e.notice_date ?? ''} className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">Hak talebi<select name="claim_status" defaultValue={e.claim_status ?? 'none'} className="input mt-1">{CLAIM.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                  <label className="text-[12px] text-muted">Süre uzatımı talebi (gün)<input name="eot_days" defaultValue={e.eot_days ?? ''} inputMode="numeric" className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">Verilen süre (gün)<input name="eot_granted_days" defaultValue={e.eot_granted_days ?? ''} inputMode="numeric" className="input mt-1" /></label>
+                  <button className="btn-ghost col-span-2">Kaydet</button>
+                </form>
+                <p className="mt-2 text-[11px] text-muted">Yüklenici, olayın farkına vardığı günden itibaren 28 gün içinde bildirmezse süre ve ek ödeme hakkını kaybedebilir. Süre sözleşmeye göre değiştirilebilir.</p>
+              </div>);
+          })()}
           <Props title="Olay" rows={[['No', <span key="n" className="code">{e.number}</span>], ['Kaynak', ORIGIN_TR[e.origin]], ['Referans', e.origin_ref ?? '—'], ['Kapsam', SCOPE_TR[e.scope]], ['Tip', CE_TYPE_TR[e.ce_type]], ['Açılış', fmtDate(e.created_at)], ['Açıklama', e.description ?? '—']]} />
           <div className="card p-4">
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Düzenle</p>

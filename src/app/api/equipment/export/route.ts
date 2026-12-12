@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
-const esc = (v: any) => { const s = v === null || v === undefined ? '' : String(v); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+import { safeCell } from '@/lib/csv';
+const esc = (v: any) => { const s = v === null || v === undefined ? '' : safeCell(String(v)); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 
 /** Equipment CSV: kind=charges&p=YYYY-MM (iç kira) · kind=assets (filo) · kind=docs (belge durumu). Ayraç ";" (Excel TR). */
 export async function GET(req: NextRequest) {

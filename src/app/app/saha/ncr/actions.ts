@@ -338,6 +338,7 @@ export async function advance(f: FormData) {
       await c.supabase.from('ncr').update({ verified_by: c.user.id, verified_at: new Date().toISOString() }).eq('id', id);
     }
     if (to === 'closed') {
+      if (!n!.disposition) fail('Karar verilmeden NCR kapatılamaz: Genel › Karar bölümünden seçin.');
       const by = str(f, 'approved_by') ?? n!.approved_by;
       if (!by) fail('Kapanışı onaylayan kişiyi yazın (müşavir / işveren temsilcisi).');
       await c.supabase.from('ncr').update({ approved_by: by, approved_at: new Date().toISOString(), closed_date: new Date().toISOString().slice(0, 10) }).eq('id', id);
@@ -451,4 +452,32 @@ export async function bulkLocations(f: FormData) {
   }
   revalidatePath(`${NCR_BASE}/qr`); revalidatePath(`${NCR_BASE}/lokasyonlar`);
   redirect(`${NCR_BASE}/qr?p=${project_id}&ok=${encodeURIComponent(`${added} mahal eklendi`)}`);
+}
+
+// ───────── Karar (disposition), yayılmayı durdurma, etkinlik kontrolü (0056) ─────────
+const DISPOSITIONS: [string, string][] = [['use_as_is', 'Olduğu gibi kullan'], ['rework', 'Düzelt (şartnameye getir)'], ['repair', 'Onar (kalıcı sapma)'], ['scrap', 'Hurda / sök'], ['return_to_vendor', 'Tedarikçiye iade']];
+const dispLabel = (k?: string | null) => DISPOSITIONS.find(([x]) => x === k)?.[1] ?? '—';
+
+export async function saveDisposition(f: FormData) {
+  const c = await ctx('edit');
+  const id = str(f, '_id')!;
+  const { data: n } = await c.supabase.from('ncr').select('status, disposition').eq('id', id).single();
+  if (n?.status === 'closed') fail('Kapalı NCR\'ın kararı değiştirilemez.');
+  const patch = { disposition: str(f, 'disposition'), disposition_note: str(f, 'disposition_note'), containment: str(f, 'containment'), updated_at: new Date().toISOString() };
+  const { error } = await c.supabase.from('ncr').update(patch).eq('id', id);
+  if (error) fail(error.message);
+  if (patch.disposition !== n?.disposition) await sys(c, id, `Karar: ${dispLabel(patch.disposition)} · ${who(c)}`);
+  done(id);
+}
+
+export async function saveEffectiveness(f: FormData) {
+  const c = await ctx('edit');
+  const id = str(f, '_id')!;
+  const patch: Record<string, any> = { effectiveness_due: str(f, 'effectiveness_due'), effectiveness_note: str(f, 'effectiveness_note'), updated_at: new Date().toISOString() };
+  const res = str(f, 'effectiveness_result');
+  if (res) patch.effectiveness_result = res;
+  const { error } = await c.supabase.from('ncr').update(patch).eq('id', id);
+  if (error) fail(error.message);
+  if (res) await sys(c, id, `Etkinlik kontrolü: ${res === 'effective' ? 'etkili' : 'etkili değil'} · ${who(c)}`);
+  done(id);
 }

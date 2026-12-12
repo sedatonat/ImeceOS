@@ -13,7 +13,7 @@ body { -webkit-font-smoothing: antialiased; }
   .btn-gold { @apply btn bg-gold text-on-gold hover:bg-gold-soft; }
   .btn-ghost { @apply btn border border-border text-ink hover:bg-surface-2; }
   .btn-danger { @apply btn border border-danger/60 text-danger hover:bg-danger/10; }
-  .input { @apply w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-gold/70; }
+  .input { @apply w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-gold/70; }
   .label { @apply mb-1 block text-[11px] font-medium uppercase tracking-[0.12em] text-muted; }
   .kicker { @apply text-[10px] uppercase tracking-[0.22em] text-muted; }
   .tbl { @apply w-full text-sm; }
@@ -123,8 +123,8 @@ details > summary::-webkit-details-marker { display: none; }
 .pafta-in { animation: pafta-in 220ms var(--ease) both; }
 @media print { .pafta { background-image: none; } .antet::before { display: none; } }
 
-/* Kurul 48 · U-29 RTL: <html dir="rtl"> (Arapça). Yön sınıfları mantıksal (ms/me, ps/pe, start/end, border-s/e, text-start/end).
-   Yön oku ve ölçü/ilerleme yönü aynalanır; kod, sayı ve tarih LTR kalır. */
+/* Kurul 48 · U-29 RTL kuralları. 12.12.2026: Arapça / RTL kaldırıldı, sayfa hep dir="ltr"; bu satırlar etkisiz kalır
+   (yön sınıfları mantıksal yazıldığı için silinmedi). */
 [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
 [dir="rtl"] .code, [dir="rtl"] .num, [dir="rtl"] code, [dir="rtl"] kbd { direction: ltr; unicode-bidi: isolate; }
 [dir="rtl"] .sdot-gold { background: linear-gradient(270deg, currentColor 50%, transparent 50%); }
@@ -138,3 +138,15 @@ details > summary::-webkit-details-marker { display: none; }
 
 /* A form being sent: show it, so nobody taps again. */
 form[aria-busy="true"] button { opacity: .55; cursor: progress; }
+
+/* Blok 3 · Yer tutucu (placeholder) yazısı: tüm paletlerde zemine karşı en az 4,5:1 (en düşük 5,2:1, açık bej).
+   Soluk gri (muted %60) açık temalarda 2,2:1'e düşüyordu. Renk palet token'larından karışım. */
+input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--c-muted)) 75%, rgb(var(--c-ink))); opacity: 1; }
+
+/* Blok 3 · Başlıktaki "Diğer" menüsü: içine düşen bağlantı ve form düğmeleri aynı menü satırı görünümünü alır
+   (onay penceresinin kendi düğmeleri etkilenmesin diye yalnız doğrudan çocuklar). */
+.head-menu > div > a, .head-menu > div > button, .head-menu > div > form > button { display: flex; width: 100%; align-items: center; justify-content: flex-start;
+  gap: .5rem; min-height: 36px; border: 0; border-radius: .5rem; background: transparent; padding: .5rem .75rem; text-align: start; font-size: 13px; font-weight: 400; color: rgb(var(--c-ink)); }
+.head-menu > div > a:hover, .head-menu > div > button:hover, .head-menu > div > form > button:hover { background: rgb(var(--c-surface-2)); }
+.head-menu > div > form > .btn-danger { color: rgb(var(--c-danger)); }
+.head-menu > div > form > button[hidden] { display: none; }

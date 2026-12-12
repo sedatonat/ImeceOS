@@ -5,6 +5,15 @@ import { StatusPill, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { saveDaily, addDailyLine, delDailyLine, setDailyStatus } from '../../actions';
+import ConfirmButton from '@/components/ConfirmButton';
+import { withOk } from '@/lib/fail';
+
+// Kayıt eylemleri saha/actions.ts'te; burada ortak başarı bandı için sarılır (src/lib/fail.ts · withOk).
+const ST_MSG: Record<string, string> = { draft: 'Rapor taslağa alındı.', submitted: 'Rapor gönderildi; onay bekliyor.', approved: 'Rapor onaylandı.' };
+async function saveOk(f: FormData) { 'use server'; await withOk(() => saveDaily(f), 'Rapor kaydedildi.'); }
+async function statusOk(f: FormData) { 'use server'; await withOk(() => setDailyStatus(f), ST_MSG[String(f.get('to'))] ?? 'Durum değişti.'); }
+async function addLineOk(f: FormData) { 'use server'; await withOk(() => addDailyLine(f), 'Kalem eklendi.'); }
+async function delLineOk(f: FormData) { 'use server'; await withOk(() => delDailyLine(f), 'Kalem silindi.'); }
 
 const CAT: Record<string, string> = { progress: 'Yapılan iş (imalat)', material: 'Gelen malzeme', concrete: 'Beton dökümü', equipment_in: 'Sahaya giren/çıkan ekipman', instruction: 'Talimat / saha yazışması', delay: 'Gecikme / engel', other: 'Diğer' };
 
@@ -28,10 +37,10 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
       <PageHead title={`Günlük rapor · ${fmtDate(d)}`} back={{ href: '/app/saha/gunluk', label: 'Günlük raporlar' }} status={<StatusMark s={r.status} label={({ draft: 'Taslak', submitted: 'Gönderildi', approved: 'Onaylı' } as any)[r.status] ?? r.status} />}
         meta={<><span>{(r as any).projects?.job_no} · {(r as any).projects?.name}</span></>}>
         <a href={`/api/yazdir?t=gunluk&id=${r.id}`} className="btn-ghost hidden">Yazdır</a>
-        {['draft', 'submitted', 'approved'].filter((s) => s !== r.status).map((s) => <form key={s} action={setDailyStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="to" value={s} /><button className="btn-ghost">→ {({ draft: 'Taslak', submitted: 'Gönder', approved: 'Onayla' } as any)[s]}</button></form>)}
+        {['draft', 'submitted', 'approved'].filter((s) => s !== r.status).map((s) => <form key={s} action={statusOk}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="to" value={s} /><button className="btn-ghost">→ {({ draft: 'Taslak', submitted: 'Gönder', approved: 'Onayla' } as any)[s]}</button></form>)}
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-2">
-        <form action={saveDaily} className="card grid gap-3 p-4 sm:grid-cols-4">
+        <form action={saveOk} className="card grid gap-3 p-4 sm:grid-cols-4">
           <input type="hidden" name="_id" value={r.id} /><input type="hidden" name="project_id" value={r.project_id} /><input type="hidden" name="report_date" value={d} />
           <label className="text-[12px] text-muted sm:col-span-2">Hava<input name="weather" defaultValue={r.weather ?? ''} className="input mt-1" /></label>
           <label className="text-[12px] text-muted">Min °C<input name="temp_min" defaultValue={r.temp_min ?? ''} className="input mt-1" /></label>
@@ -62,15 +71,18 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
         </div>
         <section className="card p-4 xl:col-span-2">
           <p className="mb-2 font-semibold">Rapor kalemleri</p>
-          <form action={addDailyLine} className="grid gap-2 sm:grid-cols-8">
+          <form action={addLineOk} data-reset className="grid gap-2 sm:grid-cols-8 sm:items-end">
             <input type="hidden" name="report_id" value={r.id} />
-            <select name="category" className="input sm:col-span-2">{Object.entries(CAT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-            <input name="description" required placeholder="Açıklama (örn. B blok 3. kat döşeme betonu)" className="input sm:col-span-2" />
-            <input name="qty" placeholder="Miktar" className="input" /><input name="unit" placeholder="Birim" className="input" /><input name="wps_code" placeholder="WPS" className="input" /><button className="btn-gold">Ekle</button>
+            <label className="block sm:col-span-2"><span className="label">Tür</span><select name="category" className="input">{Object.entries(CAT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="block sm:col-span-2"><span className="label">Açıklama *</span><input name="description" required placeholder="ör. B blok 3. kat döşeme betonu" className="input" /></label>
+            <label className="block"><span className="label">Miktar</span><input name="qty" inputMode="decimal" className="input" /></label>
+            <label className="block"><span className="label">Birim</span><input name="unit" className="input" /></label>
+            <label className="block"><span className="label">WPS</span><input name="wps_code" className="input font-mono" /></label>
+            <button className="btn-gold">Ekle</button>
           </form>
           {Object.entries(CAT).map(([k, l]) => { const L = (lines ?? []).filter((x) => x.category === k); return L.length ? (
             <div key={k} className="mt-3"><p className="kicker">{l}</p>
-              <table className="tbl"><tbody>{L.map((x) => <tr key={x.id}><td>{x.description}</td><td className="text-end">{x.qty !== null ? `${fmtNum(x.qty, 2)} ${x.unit ?? ''}` : ''}</td><td>{x.wps_code}</td><td className="w-10"><form action={delDailyLine}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="report_id" value={r.id} /><button className="text-danger">✕</button></form></td></tr>)}</tbody></table></div>) : null; })}
+              <table className="tbl"><tbody>{L.map((x) => <tr key={x.id}><td>{x.description}</td><td className="text-end">{x.qty !== null ? `${fmtNum(x.qty, 2)} ${x.unit ?? ''}` : ''}</td><td>{x.wps_code}</td><td className="w-10"><form action={delLineOk}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="report_id" value={r.id} /><ConfirmButton className="rounded p-1 text-danger" title="Kalem silinsin mi?" message={<>“{x.description}” rapordan silinir; geri alınamaz.</>} confirmLabel="Sil"><span aria-hidden>✕</span><span className="sr-only">Kalemi sil</span></ConfirmButton></form></td></tr>)}</tbody></table></div>) : null; })}
         </section>
       </div>
     </div>

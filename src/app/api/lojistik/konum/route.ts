@@ -2,13 +2,14 @@
 // ya da AirTag köprüsü bu adrese konum gönderir. Yetki: "x-lg-token" başlığı = LG_INGEST_TOKEN.
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { safeEqual } from '@/app/api/cron/auth';
 
 const SRC: Record<string, string> = { TELEMATICS: 'TEL', GPS_TRACKER: 'GPS', PHONE: 'DRV', AIRTAG: 'TAG' };
 type In = { tracker: string; lat: number; lng: number; ts?: string; speed?: number; accuracy?: number; place?: string };
 
 export async function POST(req: Request) {
   const token = process.env.LG_INGEST_TOKEN;
-  if (!token || req.headers.get('x-lg-token') !== token) return NextResponse.json({ ok: false, error: 'yetkisiz' }, { status: 401 });
+  if (!token || !safeEqual(req.headers.get('x-lg-token') ?? '', token)) return NextResponse.json({ ok: false, error: 'yetkisiz' }, { status: 401 });
   const sb = createAdminClient();
   if (!sb) return NextResponse.json({ ok: false, error: 'SUPABASE_SERVICE_ROLE_KEY tanımlı değil' }, { status: 500 });
   let body: In | In[];

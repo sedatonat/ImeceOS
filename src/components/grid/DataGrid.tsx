@@ -55,7 +55,7 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
         <form method="get" className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm">
           {Object.entries(sp).filter(([k, v]) => v && k !== 'q' && k !== 'p').map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           <Search size={15} className="text-muted" />
-          <input name="q" defaultValue={sp.q ?? ''} placeholder={`${def.title} içinde ara…`} className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted/60" />
+          <input name="q" defaultValue={sp.q ?? ''} placeholder={`${def.title} içinde ara…`} className="w-full bg-transparent py-2 text-sm outline-none" />
         </form>
         <Link href={qs(sp, { fr: showFilters && sp.fr === '1' ? undefined : '1' })} scroll={false} className={`btn-ghost !py-2 ${showFilters ? 'border-gold/60 text-gold' : ''}`}><SlidersHorizontal size={14} />Filtreler{active.length ? ` · ${active.length}` : ''}</Link>
         <details className="relative">
@@ -83,7 +83,7 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
           return href ? <Link key={r.id ?? i} href={href} className="card block p-3 active:bg-surface-2">{body}</Link> : <div key={r.id ?? i} className="card p-3">{body}</div>;
         })}
         {!rows.length && <div className="card"><Empty compact title={chips.length || curSt ? 'Süzgece uyan kayıt yok' : 'Henüz kayıt yok'} action={emptyAction} /></div>}
-        <div className="flex items-center justify-between text-[12px] text-muted"><span>{from}–{to} / {total}</span><span className="seg"><Link href={qs(sp, { p: String(Math.max(1, page - 1)) })}>‹</Link><span className="px-2 py-1">{page}/{pages}</span><Link href={qs(sp, { p: String(Math.min(pages, page + 1)) })}>›</Link></span></div>
+        <div className="flex items-center justify-between text-[12px] text-muted"><span>{from}–{to} / {total}</span><span className="seg"><Link href={qs(sp, { p: String(Math.max(1, page - 1)) })} aria-label="Önceki sayfa">‹</Link><span className="px-2 py-1">{page}/{pages}</span><Link href={qs(sp, { p: String(Math.min(pages, page + 1)) })} aria-label="Sonraki sayfa">›</Link></span></div>
       </div>
 
       <div className="card hidden overflow-hidden sm:block">

@@ -122,6 +122,7 @@ export const APPS: App[] = [
       { title: 'İSG', items: [
         { href: '/app/saha/isg', key: 'I', label: 'Olaylar · ramak kala', icon: 'HardHat' },
         { href: '/app/saha/izin', key: 'Z', label: 'Çalışma izinleri', icon: 'KeyRound' },
+        { href: '/app/saha/izin/risk', key: 'R', label: 'Risk analizleri (JSA)', icon: 'ShieldCheck' },
         { href: '/app/saha/yuruyus', key: 'Y', label: 'Saha yürüyüşü', icon: 'Footprints' },
       ] },
       { title: 'Çevre', items: [{ href: '/app/saha/atik', key: 'A', label: 'Atık çıkışları', icon: 'Layers' }] },
@@ -146,6 +147,7 @@ export const APPS: App[] = [
     groups: () => [
       { items: [{ href: '/app/mod/saha', key: 'B', label: 'Saha özeti', icon: 'LayoutDashboard', exact: true }] },
       { title: 'Saha', items: [
+        { href: '/app/planlama', key: 'İ', label: 'İş programı', icon: 'GanttChart' },
         { href: '/app/saha/gunluk', key: 'G', label: 'Günlük rapor', icon: 'NotebookPen' },
         { href: '/app/saha/puantaj', key: 'P', label: 'Puantaj', icon: 'Clock' },
         { href: '/app/saha/kira', key: 'K', label: 'Kiralamalar', icon: 'Clock' },
@@ -226,10 +228,55 @@ export const APPS: App[] = [
       { title: 'Ayarlar', fold: true, items: [{ href: '/app/dcc/settings', key: 'A', label: 'DCC ayarları (Setup)', icon: 'Settings' }] },
       COMMON,
     ] },
+  { key: 'acc', name: 'Muhasebe', short: 'MH', icon: 'BookOpen', tone: '#e5c07b', home: '/app/muhasebe',
+    desc: 'Tekdüzen hesap planı, yevmiye, mizan, cari, banka-kasa, satış faturası, tahsilat, bilanço.',
+    groups: () => [
+      { items: [{ href: '/app/muhasebe', key: 'B', label: 'Muhasebe özeti', icon: 'LayoutDashboard', exact: true }] },
+      { title: 'Kayıt', items: [
+        { href: '/app/muhasebe/fisler', key: 'F', label: 'Yevmiye fişleri', icon: 'FileText' },
+        { href: '/app/muhasebe/satis', key: 'S', label: 'Satış faturaları', icon: 'ReceiptText' },
+        { href: '/app/muhasebe/tahsilat', key: 'T', label: 'Tahsilat', icon: 'HandCoins' },
+        { href: '/app/muhasebe/banka', key: 'K', label: 'Banka · kasa', icon: 'Landmark' },
+        { href: '/app/muhasebe/cariler', key: 'C', label: 'Cariler', icon: 'Users' },
+      ] },
+      { title: 'Raporlar', items: [
+        { href: '/app/muhasebe/defter', key: 'D', label: 'Büyük defter', icon: 'BookOpen' },
+        { href: '/app/muhasebe/mizan', key: 'M', label: 'Mizan', icon: 'Scale' },
+        { href: '/app/muhasebe/raporlar', key: 'R', label: 'Bilanço · gelir tablosu', icon: 'PieChart' },
+      ] },
+      { title: 'Tanımlar', fold: true, items: [
+        { href: '/app/muhasebe/hesap-plani', key: 'H', label: 'Hesap planı', icon: 'ListTree' },
+        { href: '/app/muhasebe/donemler', key: 'Ö', label: 'Dönemler', icon: 'CalendarCheck' },
+      ] },
+      COMMON,
+    ] },
+  { key: 'edoc', name: 'E-belge', short: 'EB', icon: 'FileCode', tone: '#7dcfff', home: '/app/edoc',
+    desc: 'e-Fatura, e-Arşiv, e-İrsaliye; gönderim kuyruğu ve gelen kutusu.',
+    groups: () => [
+      { title: 'E-belge', items: [
+        { href: '/app/edoc', key: 'B', label: 'Giden belgeler', icon: 'FileCode', exact: true },
+        { href: '/app/edoc?sekme=gelen', key: 'G', label: 'Gelen kutusu', icon: 'Inbox' },
+        { href: '/app/edoc?sekme=ayar', key: 'A', label: 'Sağlayıcı ayarı', icon: 'Settings' },
+      ] },
+      COMMON,
+    ] },
+  { key: 'payroll', name: 'Bordro', short: 'BR', icon: 'Calculator', tone: '#f7768e', home: '/app/bordro',
+    desc: 'Bordro dönemleri, ücret kartı, parametreler, SGK dosyaları.',
+    groups: () => [
+      { title: 'Bordro', items: [
+        { href: '/app/bordro', key: 'B', label: 'Dönemler', icon: 'CalendarDays', exact: true },
+        { href: '/app/bordro/personel', key: 'P', label: 'Personel ücret kartı', icon: 'Users' },
+        { href: '/app/bordro/parametreler', key: 'A', label: 'Parametreler ve hesap', icon: 'Calculator' },
+      ] },
+      COMMON,
+    ] },
   { key: 'hr', name: 'İnsan Kaynakları', short: 'İK', icon: 'Users', tone: '#c3a6ff', home: '/app/ik',
     desc: 'Personel kartları, izin ve belgeler.',
     groups: () => [
-      { title: 'Personel', items: [{ href: '/app/ik', key: 'B', label: 'Personel ve izin', icon: 'Users' }] },
+      { title: 'Personel', items: [
+        { href: '/app/ik', key: 'B', label: 'Personel ve izin', icon: 'Users' },
+        { href: '/app/ik/tatiller', key: 'T', label: 'Resmî tatiller', icon: 'CalendarDays' },
+      ] },
       COMMON,
     ] },
   { key: 'it', name: 'Bilgi İşlem', short: 'BT', icon: 'Database', tone: '#8bd5ca', home: '/app/bt',

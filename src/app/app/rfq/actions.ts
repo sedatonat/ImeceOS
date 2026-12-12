@@ -63,8 +63,9 @@ export async function setBidderPassive(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!;
   const on = str(f, 'on') === '1';
   // Geri alınınca teklif korunur ve tekrar "katılım" istenmez
-  const { data: cur } = await supabase.from('rfq_vendors_r').select('quote_total').eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id')!).single();
-  await supabase.from('rfq_vendors').update({ status: on ? 'declined' : cur?.quote_total !== null && cur?.quote_total !== undefined ? 'quoted' : 'invited', passive_at: on ? new Date().toISOString() : null }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
+  // Whether a quote exists is read from the quotes themselves, so it does not depend on the right to see prices.
+  const { count } = await supabase.from('rfq_quotes').select('id', { count: 'exact', head: true }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id')!);
+  await supabase.from('rfq_vendors').update({ status: on ? 'declined' : (count ?? 0) > 0 ? 'quoted' : 'invited', passive_at: on ? new Date().toISOString() : null }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
   revalidatePath(path(rfq_id));
 }
 
@@ -91,8 +92,9 @@ export async function saveQuotes(f: FormData) {
   if (!rows.length) fail('En az bir kalem fiyatı girin.');
   const { error } = await supabase.from('rfq_quotes').upsert(rows, { onConflict: 'rfq_line_id,vendor_id,round' });
   if (error) fail(error.message);
-  const { error: totalError } = await supabase.from('rfq_vendors').update({ status: 'quoted', currency: str(f, 'currency') ?? 'TRY', lead_days: num(f, 'lead_days'), payment_terms: str(f, 'payment_terms'), validity_date: str(f, 'validity_date'), delivery_terms: str(f, 'delivery_terms'),
-    quote_total: rows.reduce((a, r) => a + Number(r.unit_price), 0) }).eq('rfq_id', rfq_id).eq('vendor_id', vendor_id);
+  // Teklif toplamı = Σ miktar × birim fiyat (her kalemde son tur). Veritabanı rfq_quotes değişince yazar (0053);
+  // burada yazılmaz ki iki hesap ayrışmasın (eskiden birim fiyatların toplamı yazılıyordu).
+  const { error: totalError } = await supabase.from('rfq_vendors').update({ status: 'quoted', currency: str(f, 'currency') ?? 'TRY', lead_days: num(f, 'lead_days'), payment_terms: str(f, 'payment_terms'), validity_date: str(f, 'validity_date'), delivery_terms: str(f, 'delivery_terms') }).eq('rfq_id', rfq_id).eq('vendor_id', vendor_id);
   if (totalError) fail(totalError.message);
   await audit(supabase, user, 'rfq_quote', rfq_id, { vendor_id, round, lines: rows.length });
   revalidatePath(path(rfq_id, 'teklif'));

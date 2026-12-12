@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
-import { verifySvix, parseReplyTo, stripReply, htmlToText, bareEmail } from '@/lib/inbound';
+import { verifySvix, parseReplyTo, replyMatches, senderAuthOk, stripReply, htmlToText, bareEmail, inboundReady } from '@/lib/inbound';
 import { notify, assigneeUsers, followerUsers } from '@/lib/notify';
 import { loadEff } from '@/lib/perms';
 import { NCR_MOD, mediaKind } from '@/lib/ncr';
 
 // Resend Inbound webhook (email.received): NCR bildirim e-postasına verilen yanıt sohbete giriş olur.
-// Eşleşme: alıcı adresi ncr+<ncr-id>.<imza>@INBOUND_EMAIL_DOMAIN (imza doğrulanır) + gönderen adresi aktif
-// bir kullanıcının e-postası + o kullanıcının NCR düzenleme yetkisi. Alıntılanan eski mesaj ve imza atılır.
+// Eşleşme: alıcı adresi ncr+<ncr-id>.<imza>@INBOUND_EMAIL_DOMAIN; imza o NCR ve o adrese bildirim alan kişi
+// için üretilir, gönderen (From) kim ise imza onun için doğrulanır (From taklidi tek başına yetmez).
+// Sağlayıcı SPF / DKIM / DMARC sonucu verdiyse geçmesi zorunlu. Ayrıca gönderen aktif kullanıcı, NCR düzenleme
+// yetkisi ve NCR'ın kuruluşunda üyelik. Alıntılanan eski mesaj ve imza atılır.
 // Webhook gövdesi yalnız üst bilgi taşır; metin ve ekler Resend API'den çekilir.
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -29,16 +31,19 @@ export async function POST(req: Request) {
   const ev = JSON.parse(raw || '{}');
   if (ev?.type !== 'email.received') return ok({ ignored: 'type' });
   const d = ev.data ?? {};
-  const ncrId = parseReplyTo([...(d.to ?? []), ...(d.cc ?? []), ...(d.received_for ?? [])]);
-  if (!ncrId) return ok({ ignored: 'address' });
+  const cands = parseReplyTo([...(d.to ?? []), ...(d.cc ?? []), ...(d.received_for ?? [])]);
+  if (!cands.length) return ok({ ignored: 'address' });
 
   const s = createAdminClient();
-  if (!s || !process.env.RESEND_API_KEY) return new NextResponse('Sunucu anahtarları eksik', { status: 500 });
+  if (!s || !inboundReady()) return new NextResponse('Sunucu anahtarları eksik (INBOUND_SECRET zorunlu)', { status: 500 });
 
   // Gönderen → kullanıcı
   const from = bareEmail(d.from);
   const { data: prof } = await s.from('profiles').select('id, email, role, status, first_name, last_name').ilike('email', from.replace(/[%_\\]/g, '\\$&')).maybeSingle();
   if (!prof || prof.status !== 'active') return ok({ ignored: 'sender' });
+  // Yanıt adresi bu gönderene verilmiş olmalı
+  const ncrId = cands.find((c) => replyMatches(c, prof.id))?.ncrId;
+  if (!ncrId) return ok({ ignored: 'signature' });
   const eff = await loadEff(s, prof.id, prof.role);
   if (!eff.can(NCR_MOD, 'edit')) return ok({ ignored: 'permission' });
 
@@ -48,8 +53,9 @@ export async function POST(req: Request) {
   const { data: member } = await s.from('org_members').select('id').eq('org_id', n.org_id).eq('user_id', prof.id).eq('status', 'active').eq('kind', 'member').maybeSingle();
   if (!member) return ok({ ignored: 'organisation' });
 
-  // Metin
+  // Metin; sağlayıcı gönderen doğrulaması (SPF / DKIM / DMARC) verdiyse geçmeli
   const mail = await resend(`/emails/receiving/${d.email_id}`);
+  if (senderAuthOk(d, mail) === false) return ok({ ignored: 'sender_auth' });
   const body = stripReply(mail.text || htmlToText(mail.html || '')).slice(0, 4000);
   const msgId = d.message_id || d.email_id;
   const meta = { via: 'email', from, message_id: msgId, subject: d.subject ?? null };

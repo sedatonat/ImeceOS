@@ -1,9 +1,8 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
-import { fail } from '@/lib/fail';
+import { fail, ok } from '@/lib/fail';
 import { unitFromCode } from '@/lib/units';
 import { str, num } from '@/lib/form';
 import { buildChain, canAct, roleLabel, toTry } from '@/lib/approval';
@@ -13,17 +12,29 @@ const touch = () => ({ updated_at: new Date().toISOString() });
 
 export async function createMr(f: FormData) {
   const { supabase, user } = await requireActive();
+  // Zorunlu: başlık ve proje (yan karttaki liste bununla aynı). WPS ve ROS önerilir, onaya göndermeden tamamlanabilir.
+  if (!str(f, 'title')) fail('Başlık yazın.');
+  if (!str(f, 'project_id')) fail('Proje seçin.');
   if (str(f, 'urgency') && str(f, 'urgency') !== 'normal' && !str(f, 'urgency_reason')) fail('Acil / kritik talepte gerekçe zorunlu.');
+  const firstDesc = str(f, 'line_description'), firstQty = num(f, 'line_qty');
+  if (firstDesc && !(firstQty && firstQty > 0)) fail('İlk kalem için miktar girin (sıfırdan büyük).');
   const { data, error } = await supabase.from('mr').insert({
     project_id: str(f, 'project_id'), division: str(f, 'division') ?? '200', mr_type: str(f, 'mr_type') ?? 'MR',
     commodity: (str(f, 'commodity') ?? 'GEN').toUpperCase(), title: str(f, 'title'), remarks: str(f, 'remarks'),
     private_note: str(f, 'private_note'), wps_code: str(f, 'wps_code'), ros_date: str(f, 'ros_date'),
     budget_item: str(f, 'budget_item'), category_code: str(f, 'category_code'), originator: str(f, 'originator') ?? user.id,
     urgency: str(f, 'urgency') ?? 'normal', urgency_reason: str(f, 'urgency_reason'),
-  }).select('id, number').single();
-  if (error) fail(error.message);
+  }).select('id, number, rev').single();
+  if (error) fail(error);
+  // İsteğe bağlı ilk kalem: talep tek ekranda üç alanla (tanım, miktar, birim) açılabilsin.
+  let lineMsg = ' Şimdi kalemleri ekleyin.';
+  if (firstDesc && firstQty) {
+    const U = await unitFromCode(supabase, null, str(f, 'line_unit') ?? 'EA', firstQty);
+    const { error: le } = await supabase.from('mr_lines').insert({ mr_id: data.id, rev: data.rev ?? 0, item_no: 1, description: firstDesc, material_type: 'permanent', qty: U.qty, unit: U.unit, entered_qty: U.entered_qty, entered_unit: U.entered_unit, currency: 'TRY', wps_code: str(f, 'wps_code'), ros_date: str(f, 'ros_date') });
+    lineMsg = le ? ` İlk kalem eklenemedi (${le.message}); aşağıdan yeniden ekleyin.` : ' İlk kalem eklendi.';
+  }
   await audit(supabase, user, 'create_mr', data.number);
-  redirect(`/app/talepler/${data.id}`);
+  ok(`Talep ${data.number} oluşturuldu.${lineMsg}`, `/app/talepler/${data.id}`);
 }
 
 /** Başlık düzenleme: başlık, açıklama, özel not, BLIO (onaya bir kez çıktıysa kilitli), ROS, WPS. */
@@ -36,9 +47,10 @@ export async function updateMr(f: FormData) {
   if (!mr.issued_once) patch.budget_item = str(f, 'budget_item');
   else if (str(f, 'budget_item') && str(f, 'budget_item') !== mr.budget_item) fail('BLIO, talep bir kez onaya çıktıktan sonra değiştirilemez.');
   const { error } = await supabase.from('mr').update(patch).eq('id', id);
-  if (error) fail(error.message);
+  if (error) fail(error);
   await audit(supabase, user, 'update_mr', mr.number);
   revalidatePath(`/app/talepler/${id}`);
+  ok('Talep bilgileri kaydedildi.');
 }
 
 async function lineChecks(supabase: any, mr: any, f: FormData) {
@@ -69,9 +81,10 @@ export async function addLine(f: FormData) {
     manufacturer: str(f, 'manufacturer'), system_code: str(f, 'system_code'), size_info: str(f, 'size_info'),
     supplier_part_no: str(f, 'supplier_part_no'), material_info: str(f, 'material_info'),
   });
-  if (error) fail(error.message);
+  if (error) fail(error);
   await supabase.from('mr').update(touch()).eq('id', mr_id);
   revalidatePath(`/app/talepler/${mr_id}`);
+  ok(`Kalem ${item_no} eklendi.`);
 }
 
 export async function removeLine(f: FormData) {
@@ -81,8 +94,10 @@ export async function removeLine(f: FormData) {
   if (mr?.status !== 'draft') fail('Yalnız taslak talepte satır silinir.');
   const { data: ordered } = await supabase.from('po_lines_r').select('id').eq('mr_line_id', id).eq('deleted', false).limit(1);
   if (ordered?.length) fail('Bu satır siparişe bağlanmış; silinemez.');
-  await supabase.from('mr_lines').update({ deleted: true }).eq('id', id);
+  const { error } = await supabase.from('mr_lines').update({ deleted: true }).eq('id', id);
+  if (error) fail(error);
   revalidatePath(`/app/talepler/${mr_id}`);
+  ok('Kalem kaldırıldı.');
 }
 
 export async function issueForApproval(f: FormData) {
@@ -100,10 +115,11 @@ export async function issueForApproval(f: FormData) {
   await supabase.from('mr_approvals').delete().eq('mr_id', id);
   const now = new Date().toISOString();
   const { error } = await supabase.from('mr_approvals').insert(chain.map((role_name, step) => ({ mr_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
-  if (error) fail(error.message);
+  if (error) fail(error);
   await supabase.from('mr').update({ status: chain.length > 1 ? 'waiting' : 'approved', issued_once: true, ...touch() }).eq('id', id);
   await audit(supabase, user, 'issue_mr', mr.number, { total_try: Math.round(total), chain });
   revalidatePath(`/app/talepler/${id}`);
+  ok(chain.length > 1 ? `Talep onaya gönderildi. Sırada: ${roleLabel(chain[1])}.` : 'Talep onaylandı (onay zincirinde başka adım yok).');
 }
 
 export async function decide(f: FormData) {
@@ -123,6 +139,7 @@ export async function decide(f: FormData) {
   const { data: mr } = await supabase.from('mr').update({ status, ...touch() }).eq('id', id).select('number').single();
   await audit(supabase, user, `mr_${decision}`, mr?.number ?? id, { step: next.role_name, via: can.via });
   revalidatePath(`/app/talepler/${id}`);
+  ok(decision === 'approved' ? (status === 'approved' ? 'Onaylandı. Talep artık siparişe hazır.' : 'Onayınız kaydedildi; talep sıradaki onaycıya geçti.') : decision === 'declined' ? 'Talep reddedildi; talep sahibine döndü.' : 'Talep askıya alındı.');
 }
 
 /** Onaylayan ekle: zincirin sonuna (ya da bekleyen adımdan önce) bir rol adımı ekler. */
@@ -134,6 +151,7 @@ export async function addApprover(f: FormData) {
   await supabase.from('mr').update({ status: 'waiting' }).eq('id', id).eq('status', 'approved');
   await audit(supabase, user, 'mr_add_approver', id, { role });
   revalidatePath(`/app/talepler/${id}`);
+  ok(`Onay zincirine eklendi: ${roleLabel(role)}.`);
 }
 
 /** Onayı geri al: yalnız bir sonraki onaycı işlem yapmadıysa. */
@@ -150,6 +168,7 @@ export async function revoke(f: FormData) {
   await supabase.from('mr').update({ status: 'waiting' }).eq('id', id);
   await audit(supabase, user, 'mr_revoke', id, { step: mineLast.role_name });
   revalidatePath(`/app/talepler/${id}`);
+  ok('Onayınız geri alındı.');
 }
 
 /** Talep sahibi, tüm onaylar bitmeden düzenleme için geri alır; zincir sıfırlanır. */
@@ -163,6 +182,7 @@ export async function claimForEdit(f: FormData) {
   await supabase.from('mr').update({ status: 'draft', ...touch() }).eq('id', id);
   await audit(supabase, user, 'mr_claim', id);
   revalidatePath(`/app/talepler/${id}`);
+  ok('Talep düzenleme için geri alındı; onay zinciri sıfırlandı.');
 }
 
 /** Onaylı talebe revizyon: başlık aynı, yeni revizyonun satır listesi boş başlar. */
@@ -175,14 +195,17 @@ export async function revise(f: FormData) {
   await supabase.from('mr').update({ status: 'draft', rev: (mr?.rev ?? 0) + 1, ...touch() }).eq('id', id);
   await audit(supabase, user, 'mr_revise', id, { rev: (mr?.rev ?? 0) + 1 });
   revalidatePath(`/app/talepler/${id}`);
+  ok(`Rev ${(mr?.rev ?? 0) + 1} açıldı. Yeni revizyonun kalemlerini ekleyip onaya gönderin.`);
 }
 
 export async function closeMr(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
-  await supabase.from('mr').update({ status: 'closed', ...touch() }).eq('id', id);
+  const { error } = await supabase.from('mr').update({ status: 'closed', ...touch() }).eq('id', id);
+  if (error) fail(error);
   await audit(supabase, user, 'mr_close', id, { reason: str(f, 'reason') });
   revalidatePath(`/app/talepler/${id}`);
+  ok('Talep kapatıldı.');
 }
 
 /** Blokaj (zorunlu not): talep onaya çıkamaz ve siparişe dönüşemez. */
@@ -193,4 +216,5 @@ export async function toggleBlock(f: FormData) {
   await supabase.from('mr').update({ blocked: on, block_note: on ? str(f, 'block_note') : null, ...touch() }).eq('id', id);
   await audit(supabase, user, on ? 'mr_block' : 'mr_unblock', id, { note: str(f, 'block_note') });
   revalidatePath(`/app/talepler/${id}`);
+  ok(on ? 'Talep bloke edildi.' : 'Blokaj kaldırıldı.');
 }

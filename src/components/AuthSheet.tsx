@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { CONSENTS } from '@/app/gizlilik/metin';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -66,7 +67,8 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
           password,
           options: {
             emailRedirectTo: redirectTo(),
-            data: { first_name: first.trim(), last_name: last.trim(), company: company.trim(), note: note.trim() },
+            // İki onay kutusu: kayıtla birlikte veritabanına (core_consents) sürümüyle yazılır; IP tutulmaz.
+            data: { first_name: first.trim(), last_name: last.trim(), company: company.trim(), note: note.trim(), consents: CONSENTS },
           },
         });
         if (error) throw error;

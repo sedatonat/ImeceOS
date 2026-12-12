@@ -64,19 +64,19 @@ test('an order or request cannot be set to approved without its approval steps',
   await assert.rejects(as(buyer, `update po set status='approved' where id=$1`, [po]), msg);
   // order: preparer's step done, a second step still waiting
   await as(buyer, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [po, buyer]);
-  await as(buyer, `insert into po_approvals(po_id, step, role_name, decision) values ($1,1,'finance','waiting')`, [po]);
+  await as(buyer, `insert into po_approvals(po_id, step, role_name, decision) values ($1,1,'procurement_manager','waiting'),($1,2,'cost_control','waiting')`, [po]);
   await assert.rejects(as(buyer, `update po set status='approved' where id=$1`, [po]), msg);
   await as(buyer, `update po set status='waiting' where id=$1`, [po]);
   await assert.rejects(as(buyer, `update po set status='approved' where id=$1`, [po]), msg);
-  // the last step is approved, then the order follows
-  await as(buyer, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, buyer]);
+  // every step the approval matrix asks for is approved, then the order follows
+  await as(buyer, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step>0`, [po, buyer]);
   await as(buyer, `update po set status='approved' where id=$1`, [po]);
   assert.equal((await one('select status from po where id=$1', [po])).status, 'approved');
-  // request with only the preparer's own step goes straight through; without it it cannot
+  // a request with only the preparer's own step cannot approve itself (0052)
   const mr = (await as(buyer, `insert into mr(originator,project_id,title) values ($2,$1,'x') returning id`, [p, buyer])).rows[0].id;
-  await assert.rejects(as(buyer, `update mr set status='approved' where id=$1`, [mr]), msg);
+  await assert.rejects(as(buyer, `update mr set status='approved' where id=$1`, [mr]));
   await as(buyer, `insert into mr_approvals(mr_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [mr, buyer]);
-  await as(buyer, `update mr set status='approved' where id=$1`, [mr]);
+  await assert.rejects(as(buyer, `update mr set status='approved' where id=$1`, [mr]));
   // the system itself (no user) is not blocked
   const mr2 = (await one(`insert into mr(originator,project_id,title) values ($2,$1,'y') returning id`, [p, buyer])).id;
   await db.query(`update mr set status='approved' where id=$1`, [mr2]);

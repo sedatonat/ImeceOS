@@ -46,9 +46,9 @@ export function ncrMail(o: { title: string; intro: string; n: any; expected?: st
 <div style="background:#0E1219;padding:16px 24px;font-family:Menlo,monospace;letter-spacing:.18em;color:#C9AB76">ImeceOS</div>
 <div style="padding:24px">${crit ? '<span style="display:inline-block;border:1px solid #B33434;color:#B33434;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:bold">Kritik</span>' : ''}
 <h1 style="font-size:20px;line-height:1.3;color:#14171C;margin:12px 0">${esc(o.title)}</h1><p style="font-size:15px;line-height:1.5;color:#374151;margin:0 0 12px">${esc(o.intro)}</p>
-<table style="border-collapse:collapse">${row('NCR no', o.n?.number ?? '')}${row('Başlık', o.n?.title ?? '')}${row('Lokasyon', o.n?.location ?? '')}${row('Önem', sevLabel(o.n?.severity))}${row('Aşama', stageLabel(o.n?.status ?? ''))}${o.n?.due_date ? row('Termin', o.n.due_date) : ''}${o.expected ? row('Sizden beklenen', o.expected) : ''}</table>
-<p style="margin:20px 0 0"><a href="${o.link}" style="background:#83652E;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">NCR’ı aç</a></p></div></div>
-${o.reply ? '<p style="font-size:13px;color:#374151;text-align:center;margin:14px 0 4px">Bu e-postayı <b>yanıtlayarak</b> NCR sohbetine yazabilirsiniz; ekler de sohbete eklenir.</p>' : ''}<p style="font-size:12px;color:#5B6472;text-align:center">Bu bildirimi NCR sürecindeki rolünüz için aldınız. <a href="${site()}/app/hesap/bildirimler" style="color:#83652E">Bildirim tercihleri</a></p></div></body></html>`;
+${o.n ? `<table style="border-collapse:collapse">${row('NCR no', o.n?.number ?? '')}${row('Başlık', o.n?.title ?? '')}${row('Lokasyon', o.n?.location ?? '')}${row('Önem', sevLabel(o.n?.severity))}${row('Aşama', stageLabel(o.n?.status ?? ''))}${o.n?.due_date ? row('Termin', o.n.due_date) : ''}${o.expected ? row('Sizden beklenen', o.expected) : ''}</table>` : ''}
+<p style="margin:20px 0 0"><a href="${o.link}" style="background:#83652E;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">${o.n ? 'NCR’ı aç' : 'Kaydı aç'}</a></p></div></div>
+${o.reply ? '<p style="font-size:13px;color:#374151;text-align:center;margin:14px 0 4px">Bu e-postayı <b>yanıtlayarak</b> NCR sohbetine yazabilirsiniz; ekler de sohbete eklenir.</p>' : ''}<p style="font-size:12px;color:#5B6472;text-align:center">Bu bildirimi ${o.n ? 'NCR sürecindeki' : 'bu kayıttaki'} rolünüz için aldınız. <a href="${site()}/app/hesap/bildirimler" style="color:#83652E">Bildirim tercihleri</a></p></div></body></html>`;
 }
 
 export type Msg = {
@@ -80,12 +80,20 @@ export async function notify(s: SupabaseClient, m: Msg) {
     return { user_id: uid, event: m.event, title: m.title, body: m.body ?? null, link, ncr_id: m.ncr?.id ?? null, critical, dedupe_key: m.dedupe?.(uid) ?? null, email_wanted: email, emailed_at: now ? new Date().toISOString() : null, push_wanted: push };
   });
   if (!rows.length) return 0;
-  const { data: ins } = await s.from('notifications').upsert(rows, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id, user_id, emailed_at, push_wanted');
-  const replyTo = ncrReplyTo(m.ncr?.id);
+  // The notification rows belong to other people, whom the sender cannot read back under RLS: write with the server key when present.
+  // The server key skips the wall's org stamp, so the sender's organisation is written explicitly.
+  let writer: SupabaseClient = s;
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const { data: org } = await s.rpc('current_org');
+    const a = createAdminClient();
+    if (org && a) { writer = a; for (const r of rows as any[]) r.org_id = r.org_id ?? org; }
+  }
+  const { data: ins } = await writer.from('notifications').upsert(rows, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id, user_id, emailed_at, push_wanted');
   const admin = pushReady() ? createAdminClient() : null;
   for (const r of ins ?? []) {
     if (r.emailed_at) {
       const to = profs?.find((p) => p.id === r.user_id)?.email;
+      const replyTo = ncrReplyTo(m.ncr?.id, r.user_id);
       if (to) await sendMail(to, `${critical ? '[Kritik] ' : ''}${m.title}`, ncrMail({ title: m.title, intro: m.body ?? '', n: m.ncr, expected: m.expected, link: site() + link, reply: !!replyTo }), { replyTo });
     }
     if (admin && r.push_wanted && (critical || !quiet.get(r.user_id))) {

@@ -4,7 +4,14 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { saveDaily } from '../actions';
-import { SDot, StatusPill, SectionBar, type Tone } from '@/components/ui';
+import { Field, SDot, StatusPill, SectionBar, type Tone } from '@/components/ui';
+import { withOk } from '@/lib/fail';
+
+/** Yeni rapor: kayıt kendi eylemiyle (saha/actions.ts) yapılır; dönüşte ortak başarı bandı çıkar. */
+async function createDaily(f: FormData) {
+  'use server';
+  await withOk(() => saveDaily(f), 'Günlük rapor oluşturuldu. Yapılan işleri ve kalemleri ekleyip gönderin.');
+}
 
 const DST: Record<string, [string, Tone]> = { draft: ['Taslak', 'muted'], submitted: ['Gönderildi', 'warn'], approved: ['Onaylı', 'ok'] };
 const WD = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
@@ -51,13 +58,18 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
         </section>
       </div>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
-        <form action={saveDaily} className="card space-y-2 p-4">
+        <form action={createDaily} className="card space-y-3 p-4">
           <p className="font-semibold">Yeni günlük rapor</p>
-          <select name="project_id" defaultValue={sel} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
-          <DateField name="report_date" defaultValue={searchParams.d ?? iso(today)} className="input" />
-          <select name="weather" className="input"><option value="">Hava durumu</option>{['Açık', 'Parçalı bulutlu', 'Kapalı', 'Yağmurlu', 'Karlı', 'Sisli', 'Fırtına'].map((w) => <option key={w}>{w}</option>)}</select>
-          <div className="grid grid-cols-3 gap-2"><input name="temp_min" placeholder="Min °C" className="input" /><input name="temp_max" placeholder="Maks °C" className="input" /><input name="wind" placeholder="Rüzgâr" className="input" /></div>
-          <input name="work_stopped_hours" placeholder="Hava/diğer nedenle durulan saat" className="input" />
+          {/* Her alanın görünür etiketi var (yer tutucu etiket yerine geçmez; yazınca kaybolur). */}
+          <Field label="Proje" required><select name="project_id" required defaultValue={sel ?? ''} className="input">{!sel && <option value="" disabled>Proje seçin</option>}{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+          <Field label="Rapor tarihi" required><DateField name="report_date" required defaultValue={searchParams.d ?? iso(today)} className="input" /></Field>
+          <Field label="Hava durumu"><select name="weather" className="input"><option value="">—</option>{['Açık', 'Parçalı bulutlu', 'Kapalı', 'Yağmurlu', 'Karlı', 'Sisli', 'Fırtına'].map((w) => <option key={w}>{w}</option>)}</select></Field>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="En düşük °C"><input name="temp_min" inputMode="decimal" className="input" /></Field>
+            <Field label="En yüksek °C"><input name="temp_max" inputMode="decimal" className="input" /></Field>
+            <Field label="Rüzgâr"><input name="wind" placeholder="ör. 20 km/s KB" className="input" /></Field>
+          </div>
+          <Field label="Duruş (saat)" hint="Hava ya da başka nedenle çalışılamayan süre"><input name="work_stopped_hours" inputMode="decimal" placeholder="0" className="input" /></Field>
           <button className="btn-gold w-full">Oluştur ve detaya geç</button>
           <p className="text-[12px] text-muted">İnsan gücü puantajdan, ekipman kullanım kayıtlarından, İSG olayları ve muayeneler ilgili defterlerden rapora kendiliğinden gelir.</p>
         </form>

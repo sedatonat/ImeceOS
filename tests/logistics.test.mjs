@@ -24,7 +24,7 @@ const wh = (await as(admin, `insert into warehouses(code,name) values ('W1','Mai
 
 test('an approved goods receipt puts the shipment on site', async () => {
   const doc = (await as(clerk, `insert into stock_docs(doc_type, number, warehouse_id, project_id, shipment_id) values ('receipt','R1',$1,$2,$3) returning id`, [wh, p, ship])).rows[0].id;
-  await as(clerk, `update stock_docs set status='approved' where id=$1`, [doc]);
+  await db.query(`update stock_docs set status='approved' where id=$1`, [doc]); // approval steps are tested in security2
   assert.equal((await one('select status from shipments where id=$1', [ship])).status, 'at_site');
 });
 
