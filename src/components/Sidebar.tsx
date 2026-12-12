@@ -29,7 +29,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const [sw, setSw] = useState(false);
   const swRef = useRef<HTMLDivElement>(null);
   // Son girilen modül hatırlanır (ortak sayfalarda menü onda kalır; modül ekranında “devam et”).
-  useEffect(() => { setCookie('app', app.key); setSw(false); }, [app.key]);
+  useEffect(() => { if (app.key !== 'yonetim') setCookie('app', app.key); setSw(false); }, [app.key]);
   useEffect(() => {
     if (!sw) return;
     const close = (e: PointerEvent) => { if (swRef.current && !swRef.current.contains(e.target as Node)) setSw(false); };

@@ -9,6 +9,16 @@ import CommandPalette, { openPalette } from './CommandPalette';
 /** Modül rengi (#rrggbb) → CSS değişkeni için "r g b" (Kurul 48 · katman rengi). */
 const rgb = (hex?: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? ''); if (!m) return undefined; const n = parseInt(m[1], 16); return `${n >> 16} ${(n >> 8) & 255} ${n & 255}`; };
 
+// Yönetim panoları (/app/yonetim) bir modüle ait değildir: kendi menüsü vardır, son girilen modülün menüsü gösterilmez.
+const BOARD: SApp = { key: 'yonetim', name: 'Yönetim', icon: 'LayoutDashboard', tone: '#d3b374', home: '/app/yonetim' };
+const BOARD_MENU: SGroup[] = [{ items: [
+  { href: '/app/yonetim', key: 'P', label: 'Projeler panosu', icon: 'LayoutDashboard' },
+  { href: '/app/projeler', label: 'Proje listesi', icon: 'FolderKanban' },
+  { href: '/app/ozet', label: 'Yönetim özeti', icon: 'BarChart3' },
+  { href: '/app/uyarilar', key: 'U', label: 'Uyarı merkezi', icon: 'BellRing' },
+  { href: '/app/bildirimler', label: 'Bildirimler', icon: 'BellRing' },
+] }];
+
 /**
  * Kabuk (istemci): hangi modülün menüsünün görüneceğine adres çubuğuna bakarak karar verir.
  * Next.js'te layout sayfa geçişlerinde yeniden çizilmez; karar sunucuda verilirse
@@ -33,8 +43,9 @@ export default function ShellFrame({
   const path = usePathname() ?? '';
   const [last, setLast] = useState<string | null>(initialLast ?? null);
   const home = path === '/app' || path === '/app/';
-  const found = home ? undefined : appOfPath(path, last);
-  const app = all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
+  const board = path === '/app/yonetim' || path.startsWith('/app/yonetim/');
+  const found = home || board ? undefined : appOfPath(path, last);
+  const app = board ? BOARD : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
   // Admin gibi modül dışı sayfalarda son girilen modülün menüsü kalır (çerezden).
   useEffect(() => { if (!initialLast) { const c = document.cookie.match(/(?:^|; )app=([^;]+)/)?.[1]; if (c) setLast(c); } }, [initialLast]);
   useEffect(() => { if (!home && found) setLast(found.key); }, [home, found?.key]);
@@ -58,7 +69,7 @@ export default function ShellFrame({
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
-      <Sidebar groups={menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
+      <Sidebar groups={board ? BOARD_MENU : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
       <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}{children}</main>
       <CommandPalette menus={menus} apps={apps} />
     </div>
