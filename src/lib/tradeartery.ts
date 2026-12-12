@@ -1,5 +1,5 @@
 // TradeArtery tedarikçi rehberinden (herkese açık sayfalar) tedarikçi eşitleme.
-// Liste: /tedarikci/data/index.js · ayrıntı: /tedarikci/f/<kimlik>/. Kişisel iletişim bilgisi alınmaz.
+// Liste: /tedarikci/data/index.js · ayrıntı: /tedarikci/f/<kimlik>/. Sayfalardan kişisel iletişim bilgisi alınmaz; dolu iletişim alanının üstüne yazılmaz.
 // Not: testler ve ilk yükleme bu dosyayı doğrudan içe aktarır; göreli (uzantısız) import eklemeyin.
 
 export const SOURCE = 'tradeartery';
@@ -52,11 +52,19 @@ const nameKey = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/[^\p{L}\p{N
 async function allVendors(db: any, orgId: string) {
   const out: any[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('vendors').select('id, name, status, source, source_id, source_hash, source_synced_at').eq('org_id', orgId).order('id').range(from, from + 999);
+    const { data, error } = await db.from('vendors').select('id, name, status, source, source_id, source_hash, source_synced_at, email, phone, legal_name, address, website').eq('org_id', orgId).order('id').range(from, from + 999);
     if (error) throw new Error(error.message);
     out.push(...(data ?? []));
     if (!data || data.length < 1000) return out;
   }
+}
+
+/** Var olan kayda yazılacaklar: boş gelen alan silmez; dolu iletişim bilgisi (ör. Excel'den yüklenen) korunur. */
+export function patchFor(own: Record<string, any>, row: Record<string, any>) {
+  const keep = ['email', 'phone', 'legal_name', 'address', 'website'];
+  const extra = ['website', 'brands', 'materials', 'source', 'source_id', 'source_hash', 'source_synced_at'];
+  return Object.fromEntries(Object.entries(row).filter(([k, v]) =>
+    v !== null && !(Array.isArray(v) && !v.length) && !(keep.includes(k) && own[k]) && (own.status === 'candidate' || extra.includes(k))));
 }
 
 export type SyncResult = { total: number; added: number; updated: number; linked: number; removed: number; failed: number; left: number };
@@ -84,9 +92,8 @@ export async function syncTradeArtery(db: any, orgId: string, { maxNew = 200, re
       try {
         const row = toRow(e, parsePage(await get(`${BASE}/f/${encodeURIComponent(e.i)}/`)));
         const own = bySource.get(e.i) ?? byName.get(nameKey(e.n));
-        const extra = { website: row.website, brands: row.brands, materials: row.materials, source: row.source, source_id: row.source_id, source_hash: row.source_hash, source_synced_at: row.source_synced_at };
         const q = own
-          ? db.from('vendors').update(own.status === 'candidate' ? row : extra).eq('id', own.id)
+          ? db.from('vendors').update(patchFor(own, row)).eq('id', own.id)
           : db.from('vendors').insert({ ...row, org_id: orgId, status: 'candidate' });
         const { error } = await q;
         if (error) throw new Error(error.message);

@@ -21,7 +21,7 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
   if (searchParams.t) q = q.eq('vendor_type', searchParams.t);
   q = searchParams.s ? q.eq('status', searchParams.s) : q.neq('status', 'merged');
   const term = searchParams.q?.replace(/[,()*]/g, ' ');
-  if (term) q = q.or(['name', 'tax_no', 'brands', 'materials'].map((c) => `${c}.ilike.*${term}*`).join(','));
+  if (term) q = q.or(['name', 'tax_no', 'brands', 'materials', 'contact_name', 'email', 'phone'].map((c) => `${c}.ilike.*${term}*`).join(','));
   if (searchParams.c) q = q.contains('category_codes', [searchParams.c.toUpperCase()]);
   const [{ data: vs, count }, { data: pos }, { data: rv }, { data: rt }, { count: mergeReq }] = await Promise.all([
     q, supabase.from('v_po').select('vendor_id, gross_total, currency, status, created_at'), supabase.from('rfq_vendors_r').select('vendor_id, status, quote_total, rfq_id'),
@@ -50,7 +50,7 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
           tabs={[{ k: '', l: 'Tümü', n: searchParams.t ? undefined : total }, ...VTYPE.map(([k, l]) => ({ k, l: String(l).split(' ')[0], n: searchParams.t === k ? total : undefined }))]} />
         <form className="flex flex-wrap items-center gap-2">
           {searchParams.t && <input type="hidden" name="t" value={searchParams.t} />}
-          <span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder="Unvan, vergi no, marka, malzeme" className="w-full bg-transparent py-2 text-sm outline-none" /></span>
+          <span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder="Unvan, yetkili, e-posta, marka, malzeme" className="w-full bg-transparent py-2 text-sm outline-none" /></span>
           <select name="s" defaultValue={searchParams.s ?? ''} className="input !w-44"><option value="">Birleştirilmemiş</option>{VSTATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <input name="c" defaultValue={searchParams.c} placeholder="Kategori kodu" className="input !w-36" />
           <button className="btn-ghost !py-2">Uygula</button>

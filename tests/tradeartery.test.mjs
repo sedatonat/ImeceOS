@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseIndex, parsePage, toRow, corporateEmail, landline } from '../src/lib/tradeartery.ts';
+import { parseIndex, parsePage, toRow, corporateEmail, landline, patchFor } from '../src/lib/tradeartery.ts';
 
 const page = `<h1>Örnek</h1><dl class="kv"><dt>Ticari unvan</dt><dd>OOO &quot;ÖRNEK&quot;</dd><dt>Adres</dt><dd>Sanayi Cad. 1</dd></dl>
 <div class="box contact"><h2>İletişim</h2><a href="http://example.com" rel="nofollow">example.com</a><a href="mailto:ad.soyad@example.com">ad.soyad@example.com</a><a href="mailto:info@example.com">info@example.com</a><a href="tel:+905320000000">+90 532 000 00 00</a><a href="tel:+902120000000">+90 212 000 00 00</a></div><p><a href="mailto:x@example.org">x</a></p>`;
@@ -19,4 +19,10 @@ test('liste satırı tedarikçi kaydına çevrilir', () => {
   assert.deepEqual(r.category_codes, ['ELEKTRIK']);
   assert.equal(r.source_id, 'ornek');
   assert.equal(r.email, null);
+});
+
+test('eşitleme dolu iletişim bilgisinin üstüne yazmaz, boşla silmez', () => {
+  const row = { name: 'A', email: 'info@example.com', phone: null, city: 'B', brands: 'C', category_codes: [] };
+  assert.deepEqual(patchFor({ status: 'candidate', email: 'ad@example.com' }, row), { name: 'A', city: 'B', brands: 'C' });
+  assert.deepEqual(patchFor({ status: 'active' }, row), { brands: 'C' });
 });
