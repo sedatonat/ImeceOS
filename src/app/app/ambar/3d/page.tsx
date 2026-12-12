@@ -14,7 +14,7 @@ export default function Ambar3D() {
           <a href="/api/ambar3d" className="btn-ghost">Tam ekran aç ↗</a>
         </div>
       </div>
-      <iframe src="/api/ambar3d#harita" className="w-full flex-1 bg-white" title="SOPS008XA 3D ambar" allow="fullscreen; clipboard-write" />
+      <iframe src="/api/ambar3d#harita" className="w-full flex-1 bg-white" title="ImeceOS 3D ambar" allow="fullscreen; clipboard-write" />
     </div>
   );
 }

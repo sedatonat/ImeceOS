@@ -34,6 +34,12 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const consentMissing = mode === 'signUp' && !(kvkk && terms);
+  // Apple düğmesi yalnız Supabase'de Apple sağlayıcısı açıksa görünür.
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '' } })
+      .then((r) => r.json()).then((x) => setApple(!!x?.external?.apple)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const d = ref.current;
@@ -138,10 +144,11 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
         <p className="mt-1 text-[12px] text-muted/80">Hesaplar admin onayıyla açılır; misafir girişi yoktur.</p>
 
         <div className="mt-5 grid gap-2">
-          <button type="button" disabled={busy || consentMissing} onClick={() => provider('apple')}
-            className="btn w-full rounded-lg border border-white/15 bg-black text-white hover:bg-black/70">
-            <AppleIcon /> Apple ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}
-          </button>
+          {apple && (
+            <button type="button" disabled={busy || consentMissing} onClick={() => provider('apple')}
+              className="btn w-full rounded-lg border border-white/15 bg-black text-white hover:bg-black/70">
+              <AppleIcon /> Apple ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}
+            </button>)}
           <button type="button" disabled={busy || consentMissing} onClick={() => provider('google')}
             className="btn w-full rounded-lg border border-border bg-white text-[#1f1f1f] hover:bg-white/90">
             <GoogleIcon /> Google ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}

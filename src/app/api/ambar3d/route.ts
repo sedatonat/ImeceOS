@@ -15,7 +15,7 @@ export async function GET() {
   // Uygulamaya dönüş bağlantısı (iframe içinde de tam ekranda da çalışır)
   html = html.replace(
     '<div class="sp"></div>',
-    '<a class="btn" href="/app/ambar" target="_top" aria-label="SOPS008XA ambar modülüne dön">← Ambar</a><div class="sp"></div>',
+    '<a class="btn" href="/app/ambar" target="_top" aria-label="ImeceOS ambar modülüne dön">← Ambar</a><div class="sp"></div>',
   );
   // Tasarımcı yalnız admin'e açık (sayfa rolü buradan okur; varsayılan kilitli, açıldıktan 5 dk sonra yeniden kilitlenir)
   const role = p?.role === 'admin' ? 'admin' : 'user';

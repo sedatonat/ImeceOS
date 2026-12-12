@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { boardAccess } from '@/lib/board-access';
+import { fmtDate } from '@/lib/format';
 import { Suspense } from 'react';
 import { alertCenter } from '@/lib/alerts';
 import { cookies } from 'next/headers';
@@ -12,9 +15,14 @@ import { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tra
 const IC: Record<string, any> = { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database };
 
 /** Modül seçimi: girişten sonra ilk ekran. Firmada açık ve kullanıcının görebildiği modüller; son girilen modül öne çıkar. */
-export default async function Launcher() {
+export default async function Launcher({ searchParams }: { searchParams?: { modul?: string } }) {
   const { supabase, user, profile } = await requireActive();
   const [org, eff] = await Promise.all([orgApps(supabase), loadEff(supabase, user.id, profile.role)]);
+  // Üst yönetim / proje / departman müdürü girişte kendi panosunu görür; modül seçimine ?modul=1 ile gidilir.
+  if (!searchParams?.modul) {
+    const board = (await boardAccess(supabase, user.id, eff.admin)).home;
+    if (board) redirect(board);
+  }
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
   const can = (a: (typeof APPS)[number]) => a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }));
   const list = APPS.filter((a) => org.includes(a.key) && can(a));
@@ -24,7 +32,7 @@ export default async function Launcher() {
   const hi = +h < 12 ? 'Günaydın' : +h < 18 ? 'İyi günler' : 'İyi akşamlar';
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <p className="kicker">Bugün · {new Date().toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <p className="kicker">Bugün · {fmtDate(new Date())}</p>
       <h1 className="mt-1 text-[26px] font-semibold">{hi}, {displayName(profile).split(' ')[0]}.</h1>
       <p className="mt-1 text-sm text-muted">Önce sizi bekleyenler, altında modüller.</p>
       <Suspense fallback={<div className="mt-6 h-[74px] animate-pulse rounded-2xl bg-surface-2/60" />}><Today /></Suspense>

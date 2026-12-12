@@ -1,0 +1,28 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+/**
+ * Pano seviyeleri: 1) Top Management tüm projeler · 2) Proje müdürü kendi projesi · 3) Satın alma müdürü kendi departmanı.
+ * Bu yalnız hangi panonun açılacağını belirler; verinin kendisi RLS ile korunur.
+ */
+const TOP = ['top_management', 'general_manager'];
+const DEPT = ['procurement_manager', 'materials_manager'];
+
+export async function boardAccess(s: SupabaseClient, userId: string, admin: boolean) {
+  const { data } = await s.from('user_roles').select('role_name, project_id').eq('user_id', userId);
+  const rows = (data ?? []) as { role_name: string; project_id: string | null }[];
+  const top = admin || rows.some((r) => TOP.includes(r.role_name));
+  const of = (roles: string[], projectId: string) => rows.some((r) => roles.includes(r.role_name) && (!r.project_id || r.project_id === projectId));
+  return {
+    top,
+    project: (projectId: string) => top || of(['project_manager'], projectId),
+    procurement: (projectId: string) => top || of(['project_manager', ...DEPT], projectId),
+    /** Girişte açılacak pano; yoksa null (modül ekranı). Projesi atanmamış rol yönlendirilmez. */
+    home: (() => {
+      if (rows.some((r) => r.role_name === 'top_management')) return '/app/yonetim';
+      const pm = rows.find((r) => r.role_name === 'project_manager' && r.project_id);
+      if (pm) return `/app/yonetim/${pm.project_id}`;
+      const dm = rows.find((r) => r.role_name === 'procurement_manager' && r.project_id);
+      return dm ? `/app/yonetim/${dm.project_id}/satinalma` : null;
+    })(),
+  };
+}

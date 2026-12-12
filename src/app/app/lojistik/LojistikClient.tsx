@@ -120,7 +120,7 @@ export default function LojistikClient({ data }: { data: LgData }) {
   if (wall) return (
     <div className="flex h-screen flex-col bg-[#0B121C] text-[#F8FAFC]">
       <header className="flex flex-wrap items-center gap-4 px-6 py-3">
-        <div><p className="text-[11px] tracking-[0.18em] text-[#94A3B8]">SOPS008XA · LOJİSTİK KONTROL ODASI</p><h1 className="text-[20px] font-semibold">Duvar ekranı</h1></div>
+        <div><p className="text-[11px] tracking-[0.18em] text-[#94A3B8]">IMECEOS · LOJİSTİK KONTROL ODASI</p><h1 className="text-[20px] font-semibold">Duvar ekranı</h1></div>
         <p className="flex-1 text-[12px] text-[#94A3B8]">Filtreler korunur. Her 8 saniyede bir sorunlu araca otomatik odaklanır.</p>
         <span className="text-[14px] font-semibold">{fmt(now, true)}</span>
         <button onClick={() => { setWall(false); setSel(null); }} className="rounded-lg bg-[#F8FAFC] px-4 py-2 text-[12px] font-semibold text-[#0F172A]">Normal görünüme dön</button>
