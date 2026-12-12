@@ -15,7 +15,7 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
   const [{ data: all }, { data: wps }, { data: vendors }, { count: eqN }] = await Promise.all([
     supabase.from('fin_direct_costs').select('*, vendors(name)').eq('project_id', pid).order('cost_date', { ascending: false }).limit(500),
     supabase.from('wps_nodes').select('code, name').order('code'),
-    supabase.from('vendors').select('id, name').order('name').limit(500),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name').limit(500),
     supabase.from('eq_charges').select('id', { count: 'exact', head: true }).eq('project_id', pid).eq('status', 'POSTED'),
   ]);
   const durum = searchParams.durum ?? 'all';

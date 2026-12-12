@@ -8,7 +8,7 @@ import { requestMerge, decideMerge } from '../actions';
 /** Mükerrer tedarikçi tespiti: aynı vergi no, benzer ad (Kiril–Latin ve şirket türü eki temizlenerek). Birleştirme talep → onay; eski kimlik yeniye yönlenir. */
 export default async function Mukerrer() {
   const { supabase } = await requireActive();
-  const [{ data: vs }, { data: req }] = await Promise.all([supabase.from('vendors').select('id, name, tax_no, country, status, created_at').neq('status', 'merged').order('name'), supabase.from('vendor_merges').select('*, f:from_id(name), t:to_id(name)').order('requested_at', { ascending: false })]);
+  const [{ data: vs }, { data: req }] = await Promise.all([supabase.from('vendors').select('id, name, tax_no, country, status, created_at').not('status', 'in', '(merged,candidate)').order('name'), supabase.from('vendor_merges').select('*, f:from_id(name), t:to_id(name)').order('requested_at', { ascending: false })]);
   const L = vs ?? [];
   const pairs: { a: any; b: any; why: string; s: number }[] = [];
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {

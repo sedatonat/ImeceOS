@@ -142,7 +142,7 @@ async function Orgs({ ro }: { ro: boolean }) {
   const [pj, { data: orgs }, { data: mem }, { data: vendors }, opts] = await Promise.all([
     projects(s), s.from('dc_orgs').select('*').order('is_home', { ascending: false }).order('name'),
     s.from('dc_org_members').select('org_id, user_id, role, profiles(first_name, last_name, email)'),
-    s.from('vendors').select('id, name').order('name').limit(2000), pickerOptions(s, null),
+    s.from('vendors').select('id, name').neq('status', 'candidate').order('name').limit(2000), pickerOptions(s, null),
   ]);
   const users = opts.filter((o) => o.v.startsWith('u:'));
   return (

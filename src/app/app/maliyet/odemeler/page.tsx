@@ -11,7 +11,7 @@ export default async function Odemeler() {
   const { supabase } = await requireActive();
   const [{ data: rows, error }, { data: vendors }, { data: cash }] = await Promise.all([
     supabase.from('v_payables').select('*').gt('open_amount', 0).order('due_date', { nullsFirst: false }).limit(500),
-    supabase.from('vendors').select('id, name'),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate'),
     supabase.from('acc_cash_accounts').select('id, name, kind, currency, is_default').eq('is_active', true).order('is_default', { ascending: false }).order('name'),
   ]);
   const name = new Map((vendors ?? []).map((v) => [v.id, v.name]));

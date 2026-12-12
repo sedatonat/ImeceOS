@@ -29,7 +29,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
   let q: any = supabase.from(r.table).select('*').order(r.order, { ascending: !/date|_at/.test(r.order) }).limit(2000);
   if (sp.p) q = q.eq('project_id', sp.p);
   const [{ data: base }, { data: projects }, { data: vendors }, cur, logs] = await Promise.all([
-    q, supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('vendors').select('id, name').order('name').limit(2000),
+    q, supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name').limit(2000),
     sp.id ? supabase.from(r.table).select('*').eq('id', sp.id).maybeSingle() : Promise.resolve({ data: null }),
     sp.id && r.key === 'ekipman' ? supabase.from('equipment_logs').select('*').eq('equipment_id', sp.id).order('log_date', { ascending: false }).limit(200) : Promise.resolve({ data: null }),
   ]);

@@ -44,7 +44,7 @@ export async function lookups(supabase: SupabaseClient) {
   const [pj, cl, vd, op] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
     supabase.from('eq_classes').select('*').order('sort'),
-    supabase.from('vendors').select('id, name, vendor_type').order('name'),
+    supabase.from('vendors').select('id, name, vendor_type').neq('status', 'candidate').order('name'),
     supabase.from('eq_operators').select('id, name, cert_expires, classes, is_active').eq('is_active', true).order('name'),
   ]);
   const projects = pj.data ?? [], classes = cl.data ?? [];

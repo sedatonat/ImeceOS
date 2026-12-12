@@ -41,7 +41,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
     supabase.from('po_payment_plan').select('*').eq('po_id', po.id).order('due_date'),
     supabase.from('po_approvals').select('*').eq('po_id', po.id).order('step'),
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active'),
-    supabase.from('vendors').select('id, name').eq('status', 'active').order('name'),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate').eq('status', 'active').order('name'),
     supabase.from('budget_items').select('code, name').order('code'),
     tab === 'paket' ? supabase.from('po_pack_items').select('*').eq('po_id', po.id).order('item_no') : Promise.resolve({ data: null }),
     po.blanket_id ? supabase.from('po').select('id, number').eq('id', po.blanket_id).single() : Promise.resolve({ data: null }),

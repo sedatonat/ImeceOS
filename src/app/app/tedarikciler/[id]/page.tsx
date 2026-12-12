@@ -46,6 +46,12 @@ export default async function Vendor({ params }: { params: { id: string } }) {
             <label className="block text-[11px] text-muted sm:col-span-4">Notlar<textarea name="notes" defaultValue={v?.notes ?? ''} className="input mt-1" /></label>
             <div className="flex items-center gap-3 sm:col-span-4"><button className="btn-gold">{isNew ? 'Kontrol et ve kaydet' : 'Kaydet'}</button>{isNew && <label className="text-[12px] text-muted"><input type="checkbox" name="force" value="1" /> Benzer kayıt olsa da yine de ekle</label>}</div>
           </form>
+          {v?.source === 'tradeartery' && <section className="card space-y-1 p-4 text-sm">
+            <p className="font-semibold">Rehber bilgisi · TradeArtery</p>
+            {[['Ticari unvan', v.legal_name], ['Malzeme / hizmet', v.materials], ['Markalar', v.brands], ['Adres', v.address]].filter((x) => x[1]).map(([l, x]) => <p key={String(l)}><span className="text-muted">{l}: </span>{x}</p>)}
+            <p className="flex flex-wrap gap-3 pt-1 text-[12px]">{/^https?:\/\//i.test(v.website ?? '') && <a href={v.website} target="_blank" rel="noopener noreferrer nofollow" className="text-gold">Web sitesi ↗</a>}
+              <a href={`https://tradeartery.com/tedarikci/f/${encodeURIComponent(v.source_id)}/`} target="_blank" rel="noopener noreferrer" className="text-gold">TradeArtery sayfası ↗</a></p>
+          </section>}
           {!isNew && <>
             <section className="card overflow-x-auto p-3"><p className="mb-2 font-semibold">RFQ geçmişi · {rv?.length ?? 0} davet · {quoted.length} teklif · {(rv ?? []).filter((x: any) => won.has(x.rfq_id)).length} kazanma</p>
               <table className="tbl"><thead><tr><th>RFQ</th><th>Başlık</th><th>Davet</th><th>Teklif</th><th>Teknik</th><th>Pasif tarihi</th><th>Sonuç</th></tr></thead>

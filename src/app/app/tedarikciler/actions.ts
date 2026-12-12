@@ -6,6 +6,7 @@ import { fail } from '@/lib/fail';
 import { str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { taxCheck, similarity } from '@/lib/vendors';
+import { syncTradeArtery } from '@/lib/tradeartery';
 
 export async function saveVendor(f: FormData) {
   const { supabase, user } = await requireActive();
@@ -14,8 +15,12 @@ export async function saveVendor(f: FormData) {
   if (!row.name) fail('Unvan zorunlu.');
   const tc = taxCheck(row.country, row.tax_no); if (tc) fail(tc);
   if (!id && str(f, 'force') !== '1') {
-    const { data: all } = await supabase.from('vendors').select('id, name, tax_no').neq('status', 'merged');
-    const dup = (all ?? []).find((v) => (row.tax_no && v.tax_no === row.tax_no) || similarity(v.name, row.name) >= 0.88);
+    const [{ data: own }, { data: same }] = await Promise.all([
+      supabase.from('vendors').select('id, name, tax_no').not('status', 'in', '(merged,candidate)'),
+      supabase.from('vendors').select('id, name, tax_no').eq('status', 'candidate').ilike('name', row.name).limit(1),
+    ]);
+    const all = [...(own ?? []), ...(same ?? [])];
+    const dup = all.find((v) => (row.tax_no && v.tax_no === row.tax_no) || similarity(v.name, row.name) >= 0.88);
     if (dup) fail(`Benzer kayıt var: "${dup.name}"${dup.tax_no ? ` (${dup.tax_no})` : ''}. Aynı firmaysa onu kullanın; farklıysa "yine de ekle" kutusunu işaretleyin.`);
   }
   const { data, error } = id ? await supabase.from('vendors').update(row).eq('id', id).select('id').single() : await supabase.from('vendors').insert(row).select('id').single();
@@ -67,4 +72,16 @@ export async function decideMerge(f: FormData) {
   await supabase.from('vendor_merges').update({ status: 'done', decided_by: user.id, decided_at: new Date().toISOString(), moved }).eq('id', id);
   await audit(supabase, user, 'vendor_merge', id, moved);
   revalidatePath('/app/tedarikciler/mukerrer'); revalidatePath('/app/tedarikciler');
+}
+
+/** TradeArtery rehberiyle eşitle. Yazma yetkisi veritabanındaki kurallarla (RLS) sınırlıdır. */
+export async function syncDirectory() {
+  const { supabase, user } = await requireActive();
+  const { data: org, error } = await supabase.rpc('current_org');
+  if (error || !org) fail('Kuruluş bulunamadı.');
+  let r;
+  try { r = await syncTradeArtery(supabase, org as string); } catch (e: any) { fail(e.message); }
+  await audit(supabase, user, 'vendor_sync', 'tradeartery', r);
+  revalidatePath('/app/tedarikciler');
+  redirect(`/app/tedarikciler?sync=${r!.added}.${r!.updated + r!.linked}.${r!.failed}.${r!.left}`);
 }

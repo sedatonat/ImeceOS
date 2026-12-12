@@ -19,7 +19,7 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
   if (sp.q) q = q.or(`name.ilike.%${sp.q.replace(/[%,()]/g, '')}%,code.ilike.%${sp.q.replace(/[%,()]/g, '')}%,tax_no.ilike.%${sp.q.replace(/[%,()]/g, '')}%`);
   const [{ data: rows, error }, { data: aging }, { data: vendors }] = await Promise.all([
     q, supabase.from('v_acc_aging').select('party_id, side, bucket, open_amount, currency'),
-    sp.yeni ? supabase.from('vendors').select('id, name').order('name') : Promise.resolve({ data: [] as any[] }),
+    sp.yeni ? supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name') : Promise.resolve({ data: [] as any[] }),
   ]);
   const shown = ((rows ?? []) as any[]).filter((r) => sp.bakiye !== '1' || Math.abs(Number(r.balance)) > 0.005);
   const age = new Map<string, Record<string, number>>();

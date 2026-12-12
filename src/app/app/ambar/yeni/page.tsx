@@ -16,7 +16,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
   const [{ data: whs }, { data: projects }, { data: vendors }, { data: sh }] = await Promise.all([
     supabase.from('warehouses').select('id, code, name').eq('is_active', true).order('code'),
     supabase.from('projects').select('id, job_no, name').order('job_no'),
-    supabase.from('vendors').select('id, name').order('name'),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name'),
     supabase.from('shipments').select('id, scn, description, project_id, vendor_id').order('created_at', { ascending: false }).limit(100),
   ]);
   const from = (sh ?? []).find((s) => s.id === searchParams.sevkiyat);

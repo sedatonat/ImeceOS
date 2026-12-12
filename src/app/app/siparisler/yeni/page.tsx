@@ -18,7 +18,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
   const { supabase } = await requireActive();
   const [{ data: projects }, { data: vendors }, { data: divs }, { data: coms }, { data: blios }] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
-    supabase.from('vendors').select('id, name').eq('status', 'active').order('name'),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate').eq('status', 'active').order('name'),
     supabase.from('divisions').select('code, name').order('code'),
     supabase.from('commodity_codes').select('code, name').eq('is_active', true).order('code'),
     supabase.from('budget_items').select('code, name').order('code'),

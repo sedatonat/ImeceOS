@@ -29,7 +29,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
     supabase.from('ncr_costs').select('*, cost_codes(name)').eq('ncr_id', n.id).order('cost_code'),
     supabase.from('ncr_assignees').select('*').eq('ncr_id', n.id).order('created_at'),
     n.plan_id ? supabase.from('site_plans').select('title, rev, storage_path').eq('id', n.plan_id).maybeSingle() : Promise.resolve({ data: null as any }),
-    supabase.from('vendors').select('id, name').order('name').limit(2000),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name').limit(2000),
     supabase.from('attachments').select('id, storage_path, file_name, category').eq('doc_type', 'ncr').eq('doc_id', n.id).order('created_at'),
   ]);
   // Tablet / masaüstü: soldaki NCR listesi (aynı projedeki açıklar)

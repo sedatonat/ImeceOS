@@ -6,7 +6,7 @@ import { rateVendor } from '../actions';
 export default async function Puan() {
   const { supabase } = await requireActive();
   const [{ data: vendors }, { data: rates }, { data: people }] = await Promise.all([
-    supabase.from('vendors').select('id, name').order('name'), supabase.from('vendor_ratings').select('*').order('created_at', { ascending: false }), supabase.from('profiles').select('id, first_name, last_name, email'),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name'), supabase.from('vendor_ratings').select('*').order('created_at', { ascending: false }), supabase.from('profiles').select('id, first_name, last_name, email'),
   ]);
   const avg = (id: string) => { const r = (rates ?? []).filter((x) => x.vendor_id === id); return r.length ? r.reduce((a, b) => a + b.score, 0) / r.length : null; };
   const who = (id: string) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };

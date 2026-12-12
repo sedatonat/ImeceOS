@@ -4,7 +4,7 @@ export const VTYPE: [string, string, string][] = [
   ['service_entry', 'Hizmet · resmî girişli', 'Sahada personeli olan hizmet (montaj, servis)'],
   ['service', 'Hizmet · girişsiz', 'İlaçlama, kiralık araç, kargo gibi'],
 ];
-export const VSTATUS: [string, string, string][] = [['active', 'Aktif', 'text-ok'], ['passive', 'Pasif', 'text-muted'], ['disabled', 'Devre dışı', 'text-warn'], ['blacklist', 'Kara liste', 'text-danger'], ['merged', 'Birleştirildi', 'text-muted']];
+export const VSTATUS: [string, string, string][] = [['active', 'Aktif', 'text-ok'], ['candidate', 'Aday · rehber', 'text-muted'], ['passive', 'Pasif', 'text-muted'], ['disabled', 'Devre dışı', 'text-warn'], ['blacklist', 'Kara liste', 'text-danger'], ['merged', 'Birleştirildi', 'text-muted']];
 export const PASSIVE_REASONS = ['Teknik değerlendirmeyi doldurmadı', 'Teklif vermiyor', 'Kalite sorunu', 'Teslim performansı', 'Tasfiye / iflas (devre dışı)', 'Faaliyet alanı dışı', 'Mükerrer kayıt', 'Diğer'];
 
 const CYR: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };

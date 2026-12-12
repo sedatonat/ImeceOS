@@ -44,7 +44,7 @@ export const F = ({ l, children, className }: { l: string; children: React.React
 export async function lookups(supabase: SupabaseClient) {
   const [pj, vd, lc, pr, sy] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
-    supabase.from('vendors').select('id, name, vendor_type').order('name'),
+    supabase.from('vendors').select('id, name, vendor_type').neq('status', 'candidate').order('name'),
     supabase.from('site_locations').select('id, project_id, parent_id, code, name, kind, qr_token').order('code'),
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name'),
     supabase.from('qc_systems').select('id, project_id, parent_id, code, name, kind, location_ids, status').order('code'),
