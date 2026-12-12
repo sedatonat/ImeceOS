@@ -7,6 +7,7 @@ import { requireActive } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
 import { portfolioData, money, LEVEL } from '@/lib/portfolio';
 import { fmtDateS } from '@/lib/format';
+import Lobby from '@/components/Lobby';
 
 /**
  * Top Management · Projeler: girişte ilk ekran (Top Management rolü). Tüm projelerin durumu, bütçe, karar bekleyenler.
@@ -28,9 +29,15 @@ export default async function Yonetim() {
         <StatGrid>
           <Stat icon={FolderKanban} label="Aktif proje" value={d.sum.active} sub={d.sum.risky + d.sum.critical ? `${d.sum.risky} riskli · ${d.sum.critical} kritik` : 'Hepsi sağlıklı'} tone={d.sum.critical ? 'danger' : d.sum.risky ? 'warn' : 'ok'} />
           <Stat icon={Wallet} label="Toplam bütçe" value={d.sum.budget ? money(d.sum.budget, d.cur) : '—'} sub={d.sum.budget ? 'Onaylı değişiklikler dahil' : 'Bütçe satırı girilmemiş'} />
-          <Stat icon={Building2} label="Gerçekleşen maliyet" value={d.sum.budget ? money(d.sum.spent, d.cur) : '—'} sub={used != null ? `Bütçenin %${used}'i` : 'Fatura verisi yok'} bar={used != null ? { v: Math.min(used, 100), max: 100 } : undefined} tone={used != null && used > 100 ? 'danger' : used != null && used > 90 ? 'warn' : undefined} />
+          <Stat icon={Building2} label="Gerçekleşen maliyet" value={d.sum.budget ? money(d.sum.spent, d.cur) : '—'} sub={used != null ? `Bütçenin %${used}'i` : 'Fatura verisi yok'} href="/app/maliyet/faturalar" bar={used != null ? { v: Math.min(used, 100), max: 100 } : undefined} tone={used != null && used > 100 ? 'danger' : used != null && used > 90 ? 'warn' : undefined} />
           <Stat icon={ShieldAlert} label="Açık NCR" value={d.sum.ncrOpen} sub={d.sum.ncrLate ? `${d.sum.ncrLate} termini geçmiş` : 'Termini geçen yok'} tone={d.sum.ncrLate ? 'danger' : undefined} href="/app/saha/ncr" />
         </StatGrid>
+        {d.rows.length > 1 && (
+          <nav aria-label="Proje seç" className="flex gap-2 overflow-x-auto pb-1">
+            <span className="chip shrink-0 !border-gold/60 !text-ink">Tüm projeler</span>
+            {d.rows.filter((p) => p.active).map((p) => <Link key={p.id} href={`/app/yonetim/${p.id}`} className="chip shrink-0 hover:border-gold">{p.job_no} · {p.name}</Link>)}
+          </nav>)}
+        <Lobby />
         <div className="grid gap-4 xl:grid-cols-[1.8fr_1fr]">
           <Section title="Projeler" sub="Proje adına tıklayınca proje panosu açılır" pad={false} action={<More href="/app/projeler">Ana veri</More>}>
             {d.rows.length === 0 ? <Empty title="Henüz proje yok" text="Ana veri › Projeler bölümünden proje ekleyin." /> : (

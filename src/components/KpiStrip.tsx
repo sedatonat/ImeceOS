@@ -27,7 +27,7 @@ export default async function KpiStrip({ supabase }: { supabase: SupabaseClient 
   return (
     <div className="grid grid-cols-2 gap-2 px-6 pt-4 sm:grid-cols-4 xl:grid-cols-8">
       {tiles.map(([l, v, h, bad]) => (
-        <Link key={l} href={h} className="card p-3 hover:border-layer/60">
+        <Link key={l} href={h} className={`card p-3 hover:border-layer/60 ${bad && v > 0 ? '!border-warn/25 !bg-warn/10' : ''}`}>
           <p className={`text-2xl font-semibold ${bad && v > 0 ? 'text-warn' : ''}`}>{v}</p>
           <p className="text-[11px] text-muted">{l}</p>
         </Link>

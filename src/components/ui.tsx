@@ -18,6 +18,45 @@ const TONE_SOFT: Record<Tone, string> = {
   gold: 'border-gold/40 bg-gold/10 text-gold', info: 'border-accent/40 bg-accent/10 text-accent', muted: 'border-border bg-surface-2/60 text-muted',
 };
 
+// Lobi sayı kutusu zemini
+const TILE: Record<Tone, string> = { ok: '!border-ok/25 !bg-ok/10', warn: '!border-warn/25 !bg-warn/10', danger: '!border-danger/25 !bg-danger/10', gold: '!border-gold/25 !bg-gold/10', info: '!border-accent/25 !bg-accent/10', muted: '' };
+
+/** Halka dağılım: dilimler + ortada toplam + açıklama. */
+export function Donut({ parts, unit }: { parts: { label: string; v: number; tone: Tone }[]; unit?: string }) {
+  const total = parts.reduce((a, p) => a + p.v, 0);
+  const r = 52, c = 2 * Math.PI * r;
+  let at = 0;
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <span className="relative inline-flex h-32 w-32 items-center justify-center">
+        <svg width="128" height="128" className="-rotate-90" aria-hidden>
+          <circle cx="64" cy="64" r={r} fill="none" strokeWidth="16" className="stroke-border" />
+          {parts.map((p) => { const len = total ? (p.v / total) * c : 0; const el = <circle key={p.label} cx="64" cy="64" r={r} fill="none" strokeWidth="16" stroke="currentColor" className={TONE_TXT[p.tone]} strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-at} />; at += len; return el; })}
+        </svg>
+        <span className="absolute text-center"><b className="block text-[24px] font-semibold leading-none tabular-nums">{total}</b>{unit && <span className="text-[11px] text-muted">{unit}</span>}</span>
+      </span>
+      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12px] text-muted">
+        {parts.map((p) => <li key={p.label} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-sm ${TONE_BG[p.tone]}`} />{p.label} <b className="tabular-nums text-ink">{p.v}</b></li>)}
+      </ul>
+    </div>
+  );
+}
+
+/** Dönem sütunları (ör. aylık tutar). */
+export function Columns({ items }: { items: { label: string; v: number; text: string }[] }) {
+  const m = Math.max(1, ...items.map((i) => i.v));
+  return (
+    <ul className="flex h-44 items-end gap-3">
+      {items.map((i) => (
+        <li key={i.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+          <span className="max-w-full truncate text-[11px] tabular-nums text-muted">{i.v ? i.text : ''}</span>
+          <span title={`${i.label}: ${i.text}`} className="w-full max-w-14 rounded-t-md bg-gold/80" style={{ height: `${Math.max(2, (i.v / m) * 72)}%` }} />
+          <span className="text-[11px] text-muted">{i.label}</span>
+        </li>))}
+    </ul>
+  );
+}
+
 /** Durum anahtarından tona: tüm modüllerdeki durum adları tek tabloda. */
 export function toneOf(s?: string | null): Tone {
   const k = String(s ?? '').toLowerCase();
@@ -99,22 +138,21 @@ export function Spark({ values, tone = 'gold', h = 28 }: { values: number[]; ton
 export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spark }: {
   label: string; value: ReactNode; sub?: ReactNode; icon?: any; tone?: Tone; href?: string; ring?: number; bar?: { v: number; max: number; tone?: Tone }; spark?: number[];
 }) {
+  // Sayı kutusu (lobi): tonlu zemin, büyük rakam. Ton yoksa düz kart.
+  const big = tone && tone !== 'muted';
   const body = (
     <>
-      <div className="flex items-start gap-3">
-        {Icon && <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone ? TONE_SOFT[tone] : 'border border-border bg-surface-2 text-muted'}`}><Icon size={17} /></span>}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] text-muted">{label}</p>
-          <p className={`mt-0.5 text-[24px] font-semibold leading-tight tabular-nums ${tone && tone !== 'muted' && tone !== 'gold' ? TONE_TXT[tone] : ''}`}>{value}</p>
-        </div>
+      <p className="flex items-center gap-2 text-[12px] font-medium text-muted">{Icon && <Icon size={15} className="shrink-0" />}<span className="truncate">{label}</span></p>
+      <div className="mt-1 flex items-end justify-between gap-3">
+        <p className={`min-w-0 text-[30px] font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{value}</p>
         {ring !== undefined && <Ring value={ring} tone={tone ?? 'gold'} />}
         {spark && <Spark values={spark} tone={tone ?? 'gold'} />}
       </div>
-      {bar && <div className="mt-3"><Bar value={bar.v} max={bar.max} tone={bar.tone ?? tone ?? 'gold'} /></div>}
-      {sub && <p className="mt-2 truncate text-[12px] text-muted">{sub}</p>}
+      {bar && <div className="mt-2"><Bar value={bar.v} max={bar.max} tone={bar.tone ?? tone ?? 'gold'} /></div>}
+      {sub && <p className="mt-1 truncate text-[12px] text-muted">{sub}</p>}
     </>
   );
-  const cls = 'card block p-4 transition';
+  const cls = `card block p-4 transition ${big ? TILE[tone] : ''}`;
   return href ? <Link href={href} className={`${cls} hover:-translate-y-0.5 hover:border-layer/60`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
@@ -147,11 +185,11 @@ export function Antet({ title, kicker, back, status, meta, cells, sub, actions, 
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className={`${compact ? 'text-[18px]' : 'text-[22px]'} font-semibold leading-tight tracking-[-0.01em]`}>{title}</h1>{status}
           </div>
-          {meta && <div className={`mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted ${c.length ? '2xl:hidden' : ''}`}>{meta}</div>}
+          {meta && <div className={`mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted ${c.length ? 'lg:hidden' : ''}`}>{meta}</div>}
           {sub && <details className="mt-1 max-w-3xl text-[12px] text-muted"><summary className="cursor-pointer select-none hover:text-ink">Bu ekran ne işe yarar?</summary><div className="mt-1">{sub}</div></details>}
         </div>
         {c.length > 0 && (
-          <dl className="hidden rounded-xl border border-border bg-surface px-3 py-2 2xl:flex">
+          <dl className="order-last hidden w-full flex-wrap gap-y-2 rounded-xl border border-border bg-surface px-4 py-3 lg:flex">
             {c.map(([k, v], i) => <div key={i} className="antet-cell"><span>{k}</span><span>{v}</span></div>)}
           </dl>)}
         {actions && <HeadActions>{actions}</HeadActions>}
@@ -232,17 +270,13 @@ export type Step = { label: string; sub?: ReactNode; state: 'done' | 'current' |
 /** Yatay aşama izleyici (sipariş takibi deseni). Telefonda yatay kayar. */
 export function Stepper({ steps }: { steps: Step[] }) {
   return (
-    <ol className="flex overflow-x-auto pb-1">
+    <ol className="flex gap-1 overflow-x-auto pb-1">
       {steps.map((s, i) => {
-        const dot = s.state === 'done' ? 'bg-ok border-ok text-canvas' : s.state === 'current' ? 'border-gold bg-gold/20 text-gold' : s.state === 'bad' ? 'border-danger bg-danger/15 text-danger' : 'border-border bg-surface text-muted';
-        const line = s.state === 'done' ? 'bg-ok' : 'bg-border';
+        const bar = s.state === 'done' ? 'border-ok' : s.state === 'current' ? 'border-gold' : s.state === 'bad' ? 'border-danger' : 'border-border';
         return (
-          <li key={i} className={`relative flex min-w-[112px] flex-1 flex-col items-center px-1 text-center ${s.state === 'skip' ? 'opacity-40' : ''}`}>
-            {i > 0 && <span className={`absolute start-0 right-1/2 top-[13px] h-0.5 ${steps[i - 1].state === 'done' ? 'bg-ok' : 'bg-border'}`} />}
-            {i < steps.length - 1 && <span className={`absolute left-1/2 end-0 top-[13px] h-0.5 ${line}`} />}
-            <span className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-bold ${dot}`}>{s.state === 'done' ? '✓' : s.state === 'bad' ? '!' : i + 1}</span>
-            <span className={`mt-1.5 text-[12px] leading-tight ${s.state === 'current' ? 'font-semibold text-ink' : s.state === 'todo' ? 'text-muted' : ''}`}>{s.label}</span>
-            {s.sub && <span className="mt-0.5 text-[11px] text-muted">{s.sub}</span>}
+          <li key={i} aria-current={s.state === 'current' ? 'step' : undefined} className={`min-w-[104px] flex-1 border-t-4 pt-2 ${bar} ${s.state === 'skip' ? 'opacity-40' : ''}`}>
+            <span className={`block text-[12px] leading-tight ${s.state === 'current' ? 'font-semibold text-ink' : s.state === 'bad' ? 'font-semibold text-danger' : s.state === 'todo' ? 'text-muted' : ''}`}>{s.state === 'done' ? '✓ ' : s.state === 'bad' ? '! ' : ''}{s.label}</span>
+            {s.sub && <span className="mt-0.5 block text-[11px] text-muted">{s.sub}</span>}
           </li>);
       })}
     </ol>

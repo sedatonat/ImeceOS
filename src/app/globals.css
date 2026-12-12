@@ -55,7 +55,7 @@ details > summary::-webkit-details-marker { display: none; }
    paletinden gelir; bu katman yalnız ton ilişkisi, ölçü ve davranış ekler.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 14px;
   --ease: cubic-bezier(.2, .7, .2, 1); --dur: 160ms;
   --row-y: 8px;              /* tablo satır iç boşluğu (yoğunluk) */
   --grid: 24px;              /* pafta ızgarası */
@@ -76,7 +76,7 @@ details > summary::-webkit-details-marker { display: none; }
   .card { border-radius: var(--r-lg); box-shadow: 0 1px 0 rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .04); }
   .btn, .card, .input, .chip, a { transition-timing-function: var(--ease); transition-duration: var(--dur); }
   .tbl td { padding-top: var(--row-y); padding-bottom: var(--row-y); }
-  .tbl th { letter-spacing: .06em; }
+  .tbl th { letter-spacing: 0; text-transform: none; font-size: 12px; }
   
   .code, .num { font-variant-numeric: tabular-nums slashed-zero; }
   .tbl td.code, .tbl td.num, .tbl th.num { white-space: nowrap; }
@@ -84,9 +84,9 @@ details > summary::-webkit-details-marker { display: none; }
   /* U-18 · Antet: sayfa başlığı bir başlık bloğudur. Sol kenarda katman (modül) çizgisi. */
   .antet { position: relative; }
   .antet::before { content: ""; position: absolute; inset-inline-start: 0; top: 14px; bottom: 14px; width: 3px; border-start-end-radius: 3px; border-end-end-radius: 3px; background: rgb(var(--layer, var(--c-gold))); }
-  .antet-cell { @apply flex min-w-0 flex-col border-s border-border/70 px-3 first:border-s-0 first:ps-0; }
+  .antet-cell { @apply flex min-w-0 flex-1 basis-32 flex-col border-s border-border/70 px-4 first:border-s-0 first:ps-0; }
   .antet-cell > span:first-child { @apply font-mono text-[10px] uppercase tracking-[0.14em] text-muted; }
-  .antet-cell > span:last-child { @apply truncate text-[13px] text-ink; }
+  .antet-cell > span:last-child { @apply truncate text-[15px] font-semibold text-ink; }
 
   /* U-22 · Damga: nihai kararlar (onaylandı, reddedildi, kapandı) mühür gibi */
   .damga { @apply inline-flex items-center gap-1.5 rounded-md border-2 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em]; outline: 1px solid currentColor; outline-offset: 1.5px; }

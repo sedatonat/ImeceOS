@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { boardAccess } from '@/lib/board-access';
 import { fmtDate } from '@/lib/format';
+import Lobby, { SHORTCUTS } from '@/components/Lobby';
 import { Suspense } from 'react';
 import { alertCenter } from '@/lib/alerts';
 import { cookies } from 'next/headers';
@@ -37,6 +38,7 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
       <p className="mt-1 text-sm text-muted">Önce sizi bekleyenler, altında modüller.</p>
       <Suspense fallback={<div className="mt-6 h-[74px] animate-pulse rounded-2xl bg-surface-2/60" />}><Today /></Suspense>
       <Suspense fallback={<div className="mt-6 h-[74px] animate-pulse rounded-2xl bg-surface-2/60" />}><Waiting allowed={list.map((a) => a.key)} /></Suspense>
+      <div className="mt-6"><Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface-2/60" />}><Lobby shortcuts={SHORTCUTS.filter(([href]) => { const m = modOfPath(href); return !m || !hidden.includes(m.key); })} /></Suspense></div>
       {lastOk && last && (
         <Link href={last.home} className="mt-6 flex items-center gap-3 rounded-2xl border border-gold/50 bg-surface px-5 py-4 shadow-sm hover:border-gold">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: last.tone, color: '#111' }}>{(() => { const C = IC[last.icon] ?? Database; return <C size={20} />; })()}</span>
