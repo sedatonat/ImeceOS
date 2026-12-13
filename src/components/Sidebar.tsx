@@ -10,7 +10,7 @@ import { DEFAULT_PALETTE } from '@/lib/palettes';
 export type SItem = { href: string; key?: string; label: string; count?: number | null; icon?: string; exact?: boolean };
 export type SGroup = { title?: string; items: SItem[]; fold?: boolean };
 
-const Ico = ({ n }: { n?: string }) => { const C = (n && (I as any)[n]) || Circle; return <C size={15} strokeWidth={1.7} className="shrink-0 opacity-90" />; };
+const Ico = ({ n, s = 15 }: { n?: string; s?: number }) => { const C = (n && (I as any)[n]) || Circle; return <C size={s} strokeWidth={1.7} className="shrink-0 opacity-90" />; };
 const up = (k: string) => k.toLocaleUpperCase('tr-TR');
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax`; };
 
@@ -96,10 +96,10 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const tab = (on: boolean) => `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${on ? 'text-gold' : 'text-muted'}`;
   const bar = (
     <>
-    <div className="sticky top-0 z-40 flex items-center gap-2 border-b border-border bg-side px-4 py-2.5 md:hidden">
+    <div className="side-rail sticky top-0 z-40 flex items-center gap-2 border-b border-border bg-side px-4 py-2.5 md:hidden">
       <Link href={app.home} className="min-w-0 flex-1"><span className="block font-mono text-[9px] tracking-[0.18em] text-muted">ImeceOS</span><span className="block truncate text-[15px] font-semibold">{app.name}</span></Link>
     </div>
-    <nav aria-label="Hızlı menü" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Hızlı menü" className="side-rail fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
       <Link href={app.home} className={tab(path === app.home)}><I.LayoutDashboard size={20} />Ana sayfa</Link>
       <Link href="/app/saha/ncr/tara" className={tab(path.startsWith('/app/saha/ncr/tara'))}><I.QrCode size={20} />QR tara</Link>
       <Link href="/app/bildirimler" className={`relative ${tab(path.startsWith('/app/bildirimler'))}`}><I.Bell size={20} />Bildirimler{notif ? <span className="absolute left-1/2 top-1.5 ml-1.5 min-w-[18px] rounded-full bg-gold px-1 text-center text-[11px] font-bold text-on-gold">{notif}</span> : null}</Link>
@@ -113,7 +113,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
 
   if (!open && !mob) return (
     <>{bar}
-    <aside className="sticky top-0 hidden h-screen w-9 shrink-0 flex-col items-center gap-2 border-r border-border bg-side pt-3 md:flex">
+    <aside className="side-rail sticky top-2 my-2 ml-2 hidden h-[calc(100vh-1rem)] w-10 shrink-0 flex-col items-center gap-2 rounded-2xl bg-side pt-3 md:flex">
       <button onClick={toggle} title="Menüyü aç (/)" aria-label="Menüyü aç" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
       <kbd className="flex h-6 w-6 items-center justify-center rounded border border-border font-mono text-[11px] text-muted">/</kbd>
       {bell}
@@ -123,7 +123,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
 
   return (
     <>{bar}
-    <aside className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} w-full shrink-0 flex-col bg-side md:sticky md:top-0 md:flex md:h-screen md:w-max md:min-w-60 md:border-r md:border-border`}>
+    <aside className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail w-full shrink-0 flex-col bg-side md:sticky md:top-2 md:my-2 md:ml-2 md:flex md:h-[calc(100vh-1rem)] md:w-max md:min-w-60 md:rounded-[26px] md:shadow-xl`}>
       <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-3">
         <Link href="/app/organizasyon" className="flex min-w-0 flex-1 items-center gap-2 px-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -186,9 +186,8 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               {!shut && items.map((it) => {
                 const a = active(it);
                 return (
-                  <Link key={it.href} href={it.href} className={`mb-0.5 flex items-center gap-2 rounded-lg px-2 py-[5px] text-[13.5px] transition ${a ? 'bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface'}`}>
-                    <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border text-[10px] font-medium ${a ? 'border-on-gold/40 text-on-gold' : 'border-border text-muted'}`}>{it.key ?? ''}</span>
-                    <Ico n={it.icon} />
+                  <Link key={it.href} href={it.href} title={it.key ? `Kısayol: ${it.key}` : undefined} className={`mb-1 flex items-center gap-3 rounded-2xl px-3 py-2 text-[13.5px] transition ${a ? 'bg-gold font-semibold text-on-gold shadow-md' : 'text-ink/90 hover:bg-surface'}`}>
+                    <Ico n={it.icon} s={18} />
                     <span className="flex-1 whitespace-nowrap">{it.label}</span>
                     {it.count ? <span className={`rounded-full border px-1.5 text-[10px] ${a ? 'border-on-gold/40' : 'border-border text-muted'}`}>{it.count.toLocaleString('tr-TR')}</span> : null}
                   </Link>);

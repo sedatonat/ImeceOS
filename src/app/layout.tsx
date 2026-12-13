@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'ImeceOS' },
 };
-export const viewport: Viewport = { themeColor: '#0b0f1a', viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#0f3e47', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const c = cookies().get('pal')?.value ?? 'classic';

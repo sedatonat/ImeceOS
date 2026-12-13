@@ -150,3 +150,14 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
 .head-menu > div > a:hover, .head-menu > div > button:hover, .head-menu > div > form > button:hover { background: rgb(var(--c-surface-2)); }
 .head-menu > div > form > .btn-danger { color: rgb(var(--c-danger)); }
 .head-menu > div > form > button[hidden] { display: none; }
+
+/* 13.12.2026 · Yumuşak kabartma: kartlar ve düğmeler zeminden yükselir, yazı alanları içe basıktır. */
+:root[data-palette^="classic"] .card { border-color: rgb(var(--c-border) / .55); border-radius: 18px;
+  box-shadow: 6px 6px 16px rgb(122 101 68 / .13), -5px -5px 14px rgb(255 255 255 / .7); }
+:root[data-palette^="classic"] .btn-gold { box-shadow: 3px 3px 8px rgb(13 60 66 / .28), -2px -2px 6px rgb(255 255 255 / .7); }
+:root[data-palette^="classic"] .btn-ghost { background: rgb(var(--c-surface)); box-shadow: 3px 3px 8px rgb(122 101 68 / .14), -2px -2px 6px rgb(255 255 255 / .75); }
+:root[data-palette^="classic"] .btn-gold:active, :root[data-palette^="classic"] .btn-ghost:active { box-shadow: inset 2px 2px 6px rgb(0 0 0 / .22); }
+:root[data-palette^="classic"] .input { border-radius: 10px; box-shadow: inset 2px 2px 5px rgb(122 101 68 / .12), inset -2px -2px 5px rgb(255 255 255 / .6); }
+:root[data-palette^="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .18); }
+:root[data-palette^="classic"] .seg > .on { background: rgb(var(--c-gold)); color: rgb(var(--c-on-gold)); }
+@media print { :root[data-palette^="classic"] .card { box-shadow: none; } }
