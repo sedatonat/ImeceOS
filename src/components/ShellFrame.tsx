@@ -64,7 +64,8 @@ export default function ShellFrame({
   const org = path === '/app/organization';
   // A page listed in the organisation or board menu (Alert centre, Notifications…) keeps that menu
   // instead of jumping to the module that also lists it. Remembered for reloads.
-  const own = org ? 'org' : board ? 'yonetim' : null;
+  // The module picker (/app) is reached from the organisation menu, so it keeps that menu rather than the last module's.
+  const own = org || home ? 'org' : board ? 'yonetim' : null;
   const [ctx, setCtx] = useState<string | null>(null);
   const listed = (menu: SGroup[]) => menu.some((g) => g.items.some((it) => { const h = it.href.split('?')[0]; return h !== '/app' && (path === h || path.startsWith(h + '/')); }));
   const kept = own ?? (ctx === 'org' && listed(orgMenu()) ? 'org' : ctx === 'yonetim' && listed(boardMenu()) ? 'yonetim' : null);
@@ -73,7 +74,7 @@ export default function ShellFrame({
     if (next && (own || listed(next === 'org' ? orgMenu() : boardMenu()))) { sessionStorage.setItem('ctx', next); setCtx(next); }
     else { sessionStorage.removeItem('ctx'); setCtx(null); }
   }, [path]);
-  const found = home || kept ? undefined : appOfPath(path, last);
+  const found = kept ? undefined : appOfPath(path, last);
   const app: SApp | undefined = kept === 'org' ? { key: 'org', name: orgName || tx('Organisation structure'), icon: 'Network', tone: '#d3b374', home: '/app/organization', brand: true } : kept === 'yonetim' ? boardApp() : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
   // On pages outside any module, such as Admin, the last visited module's menu stays (from the cookie).
   useEffect(() => { if (!initialLast) { const c = document.cookie.match(/(?:^|; )app=([^;]+)/)?.[1]; if (c) setLast(c); } }, [initialLast]);
