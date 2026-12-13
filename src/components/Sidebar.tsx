@@ -121,7 +121,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       <button type="button" onClick={toggle} title="Menüyü aç" aria-label="Menüyü aç" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
       <nav className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto">
         {groups.flatMap((g) => g.items).map((it) => (
-          <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface'}`}><Ico n={it.icon} /></Link>))}
+          <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface'}`}><Ico n={it.icon} /></Link>))}
       </nav>
       {bell}
     </aside></>
@@ -191,7 +191,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               {!shut && items.map((it) => {
                 const a = active(it);
                 return (
-                  <Link key={it.href} href={it.href} title={it.key ? `Kısayol: ${it.key}` : undefined} className={`mb-1 flex items-center gap-3 rounded-2xl px-3 py-2 text-[13.5px] transition ${a ? 'bg-gold font-semibold text-on-gold shadow-md' : 'text-ink/90 hover:bg-surface'}`}>
+                  <Link key={it.href} href={it.href} title={it.key ? `Kısayol: ${it.key}` : undefined} className={`mb-1 flex items-center gap-3 rounded-2xl px-3 py-2 text-[13.5px] transition ${a ? 'rail-on bg-gold font-semibold text-on-gold shadow-md' : 'text-ink/90 hover:bg-surface'}`}>
                     <Ico n={it.icon} s={18} />
                     <span className="flex-1 whitespace-nowrap">{it.label}</span>
                     {it.count ? <span className={`rounded-full border px-1.5 text-[10px] ${a ? 'border-on-gold/40' : 'border-border text-muted'}`}>{it.count.toLocaleString('tr-TR')}</span> : null}
