@@ -69,6 +69,13 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
     return `M${px + BW} ${py}H${from ? px + BW + 10 : trunk}V${BUS}H${to ? x - 10 : trunk}V${y}H${x}`;
   };
   const onPath = new Set(path.map((p) => p.id));
+  // Horizontal view: each level's title is an arrow spanning its column; dashed dividers run between the columns.
+  const edge = cols.map((_, l) => (l === 0 ? 0 : left[l] - 36));
+  const end = left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10;
+  const arrow = (l: number) => {
+    const x0 = l === 0 ? 0 : edge[l] - 5, x1 = (l === cols.length - 1 ? end : edge[l + 1] - 5) - 9;
+    return { mid: (x0 + x1) / 2 + 4, d: `M${x0} 3H${x1}L${x1 + 9} 15L${x1} 27H${x0}${l === 0 ? '' : `L${x0 + 9} 15`}Z` };
+  };
 
   return (
     <div className="grid items-start gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
@@ -79,7 +86,16 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
         </div>
         <div className="overflow-x-auto">
           <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label={tx('Organisation chart')}>
-            {cols.map((_, l) => <text key={l} x={ver ? 8 : left[l]} y={ver ? 22 + top[l] : 18} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)}
+            {ver ? cols.map((_, l) => <text key={l} x={8} y={22 + top[l]} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)
+              : cols.map((_, l) => {
+                const a = arrow(l), on = l === path.length - 1;
+                return (
+                  <g key={l}>
+                    {l > 0 && <path d={`M${edge[l]} 34V${H - 4}`} className="stroke-border" strokeDasharray="2 5" />}
+                    <path d={a.d} className={on ? 'fill-gold' : 'fill-surface-2'} />
+                    <text x={a.mid} y={19} textAnchor="middle" className={`text-[10px] font-semibold tracking-widest ${on ? 'fill-on-gold' : 'fill-ink'}`}>{HEAD[l]}</text>
+                  </g>);
+              })}
             {[...pos].sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id, [x, y]]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
               const [px, py] = pos.get(p)!;
