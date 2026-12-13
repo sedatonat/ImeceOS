@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { myApprovals, myLateTasks, myReminders, myLeavesToDecide, myExpensesToDecide, expiringCertificates, type Mine } from '@/lib/today';
@@ -65,7 +66,7 @@ export default async function Today() {
           <ul className="max-h-[260px] divide-y divide-border overflow-y-auto">
             {tasks.map((t) => (
               <li key={t.key}><Link href={`/app/tasks/i/${t.key}`} className="flex gap-3 px-4 py-2.5 text-[13px] hover:bg-surface-2/60">
-                <span className="text-gold">{t.key}</span><span className="min-w-0 flex-1 truncate">{t.title}</span><span className="num text-danger">{fmtDate(t.due_date)}</span>
+                <span className="num font-medium text-muted">{t.key}</span><span className="min-w-0 flex-1 truncate">{t.title}</span><span className="num flex shrink-0 items-center gap-1.5 text-danger"><AlertTriangle size={13} aria-label="Gecikmiş" />{fmtDate(t.due_date)}</span>
               </Link></li>))}
           </ul>
         </section>)}

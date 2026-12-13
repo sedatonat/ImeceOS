@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } from 'lucide-react';
+import Logo from './Logo';
 const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
 import { openPalette } from './CommandPalette';
 import { DEFAULT_PALETTE } from '@/lib/palettes';
@@ -115,8 +116,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
     <>{bar}
     <aside className="side-rail sticky top-2 my-2 ml-2 hidden h-[calc(100vh-1rem)] w-12 shrink-0 flex-col items-center gap-2 rounded-2xl bg-side py-3 md:flex">
       <Link href={app.home} title={app.name} aria-label={app.name}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="" width={28} height={28} className="rounded-md" />
+        <Logo size={28} className="shrink-0 text-ink" />
       </Link>
       <button type="button" onClick={toggle} title="Menüyü aç" aria-label="Menüyü aç" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
       <nav className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto">
@@ -132,8 +132,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
     <aside className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail w-full shrink-0 flex-col bg-side md:sticky md:top-2 md:my-2 md:ml-2 md:flex md:h-[calc(100vh-1rem)] md:w-max md:min-w-60 md:rounded-[26px] md:shadow-xl`}>
       <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-3">
         <Link href="/app/organizasyon" className="flex min-w-0 flex-1 items-center gap-2 px-1">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" width={28} height={28} className="shrink-0 rounded-md" />
+          <Logo size={28} className="shrink-0 text-ink" />
           <span className="whitespace-nowrap font-mono text-[17px] font-semibold tracking-[0.12em] text-gold">ImeceOS</span>
         </Link>
         <button onClick={toggle} title="Menüyü katla" aria-label="Menüyü katla" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
