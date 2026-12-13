@@ -16,6 +16,30 @@ Sedat Onat
 
 **Durum:** henüz erken aşamada.
 
+## İçinde neler var?
+
+Satın alma talebinden son ödemeye kadar tek platform; modüller açılıp kapatılabilir:
+
+- **Tedarik zinciri:** malzeme talebi, teklif isteme ve karşılaştırma, satın alma siparişi, tedarikçi kaydı, takip (expediting), lojistik haritası, ambar ve stok.
+- **Proje ve saha:** görev yönetimi, planlama, günlük saha raporu, ekipman, İSG, uygunsuzluk raporlu (NCR) kalite kontrol.
+- **Doküman:** gönderim, iş akışı ve tedarikçi doküman listeleriyle doküman kontrolü (DCC).
+- **Para ve insan:** maliyet ve finans, muhasebe, e-belge, insan kaynakları, bordro, bilgi işlem.
+- **Genel bakış:** panolar, raporlar ve KPI'lar, organizasyon şeması, onaylar ve bildirimler.
+
+## İlkeler
+
+- **Önce saha.** Her iş akışı telefonda, şantiyede çalışmalı.
+- **Bir kez gir, zincir boyunca kullan.** Talepten siparişe, sevkiyata, ambara ve hakedişe aynı kalem kodu.
+- **Yetki veritabanında,** varsayılan kapalı; ekran neyi neden görüp göremediğinizi açıklar.
+- **Saat kaydın üzerinde işler, kişinin üzerinde değil.** Personel sıralaması ya da gizli izleme yok.
+- **Veri sizindir.** Tam dışa aktarım, kendi sunucunuzda kurulum, her modül isteğe bağlı.
+
+Tamamı: [docs/FELSEFE.md](docs/FELSEFE.md)
+
+## Altyapı
+
+Next.js, TypeScript, Tailwind ve Supabase (satır düzeyi güvenlikli Postgres). Türkçe ve İngilizce arayüz.
+
 ## Lisans
 
 - **Kod:** [Apache 2.0](LICENSE)

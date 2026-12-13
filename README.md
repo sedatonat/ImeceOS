@@ -16,6 +16,30 @@ Sedat Onat
 
 **Status:** early.
 
+## What's inside
+
+One platform from the purchase request to the final payment, organised as modules you can switch on or off:
+
+- **Supply chain:** material requests, RFQs and bid comparison, purchase orders, supplier register, expediting, logistics map, warehouse and stock.
+- **Projects and site:** task management, planning, daily site reports, equipment, HSE, QA/QC with non-conformance reports (NCR).
+- **Documents:** document control (DCC) with transmittals, workflows and supplier document registers.
+- **Money and people:** cost and finance, accounting, e-documents, HR, payroll, IT.
+- **Overview:** dashboards, reports and KPIs, organisation chart, approvals and notifications.
+
+## Principles
+
+- **Site first.** Every workflow must work on a phone, on site.
+- **Enter once, use along the chain.** The same item code from request to order, delivery, warehouse and payment.
+- **Permissions live in the database,** closed by default, and the screen explains why you can or cannot see something.
+- **Time is measured on records, not on people.** No ranking or hidden monitoring of staff.
+- **Your data is yours.** Full export, self-hosted, every module optional.
+
+Full list: [docs/FELSEFE.md](docs/FELSEFE.md) (in Turkish).
+
+## Built with
+
+Next.js, TypeScript, Tailwind and Supabase (Postgres with row level security). English and Turkish interface.
+
 ## Licence
 
 - **Code:** [Apache 2.0](LICENSE)
