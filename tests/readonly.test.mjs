@@ -29,3 +29,12 @@ test('other accounts are not affected', async () => {
   await db.query(`insert into profiles(id,email,status) values ($1,'w@example.com','active') on conflict (id) do update set status='active'`, [other]);
   await request(other, "insert into it_tickets(title) values ('printer')");
 });
+
+test('a GitHub sign-up becomes an active read-only visitor', async () => {
+  const g = (await one(`insert into auth.users(email, raw_app_meta_data) values ('gh@example.com', '{"provider":"github"}') returning id`)).id;
+  const p = await one('select status, read_only from profiles where id = $1', [g]);
+  assert.equal(p.status, 'active');
+  assert.equal(p.read_only, true);
+  const e = (await one(`insert into auth.users(email) values ('mail@example.com') returning id`)).id;
+  assert.equal((await one('select read_only from profiles where id = $1', [e])).read_only, false);
+});

@@ -10,6 +10,11 @@ const AppleIcon = () => (
     <path fill="currentColor" d="M11.6 9c0-1.9 1.6-2.8 1.6-2.9-.9-1.3-2.2-1.4-2.7-1.5-1.1-.1-2.2.7-2.8.7s-1.5-.7-2.4-.6C4 4.7 2.9 5.4 2.3 6.5 1 8.8 2 12.2 3.3 14c.6.9 1.3 1.9 2.3 1.9.9 0 1.3-.6 2.4-.6s1.4.6 2.4.6 1.6-.9 2.2-1.8c.7-1 1-2 1-2.1-.1 0-2-.8-2-3ZM9.8 3.4c.5-.6.8-1.4.7-2.3-.7 0-1.6.5-2.1 1.1-.5.5-.9 1.4-.8 2.2.8.1 1.7-.4 2.2-1Z" />
   </svg>
 );
+const GitHubIcon = () => (
+  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+    <path fill="currentColor" d="M8 0C3.6 0 0 3.6 0 8c0 3.5 2.3 6.5 5.5 7.6.4.1.5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8.6-.2 1.3-.3 2-.3s1.4.1 2 .3c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.3.5.8.5 1.5v2.2c0 .2.1.5.6.4C13.7 14.5 16 11.5 16 8c0-4.4-3.6-8-8-8Z" />
+  </svg>
+);
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" width="15" height="15" aria-hidden="true">
     <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5Z" />
@@ -93,7 +98,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
     }
   }
 
-  async function provider(name: 'apple' | 'google') {
+  async function provider(name: 'apple' | 'google' | 'github') {
     if (consentMissing) return setError('Kayıt için iki onay kutusunu da işaretleyin.');
     setBusy(true);
     setError(null);
@@ -104,7 +109,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
       const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key ?? '' } });
       const settings = await res.json();
       if (!settings?.external?.[name]) {
-        setError(`${name === 'apple' ? 'Apple' : 'Google'} ile giriş henüz açılmadı. Şimdilik e-posta ve şifreyle kayıt olun.`);
+        setError(`${({ apple: 'Apple', google: 'Google', github: 'GitHub' } as const)[name]} ile giriş henüz açılmadı. Şimdilik e-posta ve şifreyle kayıt olun.`);
         setBusy(false);
         return;
       }
@@ -115,7 +120,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
     if (error) {
       setError(
         error.message.includes('not enabled')
-          ? `${name === 'apple' ? 'Apple' : 'Google'} ile giriş henüz açılmadı. Şimdilik e-posta ile devam edin.`
+          ? `${({ apple: 'Apple', google: 'Google', github: 'GitHub' } as const)[name]} ile giriş henüz açılmadı. Şimdilik e-posta ile devam edin.`
           : translate(error.message),
       );
       setBusy(false);
@@ -155,6 +160,11 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
             className="btn w-full rounded-lg border border-border bg-white text-[#1f1f1f] hover:bg-white/90">
             <GoogleIcon /> Google ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}
           </button>
+          <button type="button" disabled={busy || consentMissing} onClick={() => provider('github')}
+            className="btn w-full rounded-lg border border-white/15 bg-[#24292f] text-white hover:bg-[#24292f]/85">
+            <GitHubIcon /> GitHub ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}
+          </button>
+          {mode === 'signIn' && <p className="text-[11px] text-muted">GitHub ile girenler her şeyi görür, veri ekleyemez (deneme hesabı).</p>}
         </div>
         <div className="my-4 flex items-center gap-3 text-[11px] text-muted"><i className="h-px flex-1 bg-border" />veya e-posta ile<i className="h-px flex-1 bg-border" /></div>
 
