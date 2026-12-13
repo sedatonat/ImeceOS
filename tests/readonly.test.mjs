@@ -38,3 +38,11 @@ test('a GitHub sign-up becomes an active read-only visitor', async () => {
   const e = (await one(`insert into auth.users(email) values ('mail@example.com') returning id`)).id;
   assert.equal((await one('select read_only from profiles where id = $1', [e])).read_only, false);
 });
+
+test('an anonymous browser becomes a read-only visitor without an e-mail', async () => {
+  const a = (await one(`insert into auth.users(email, raw_app_meta_data) values (null, '{"provider":"anonymous"}') returning id`)).id;
+  const p = await one('select status, read_only, email from profiles where id = $1', [a]);
+  assert.equal(p.status, 'active');
+  assert.equal(p.read_only, true);
+  assert.match(p.email, /@imeceos\.invalid$/);
+});
