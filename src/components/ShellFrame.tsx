@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Sidebar, { type SApp, type SGroup } from './Sidebar';
 import { appOfPath } from '@/lib/apps';
-import CommandPalette, { openPalette } from './CommandPalette';
+import CommandPalette from './CommandPalette';
 
 /** Modül rengi (#rrggbb) → CSS değişkeni için "r g b" (Kurul 48 · katman rengi). */
 const rgb = (hex?: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? ''); if (!m) return undefined; const n = parseInt(m[1], 16); return `${n >> 16} ${(n >> 8) & 255} ${n & 255}`; };
@@ -66,23 +66,6 @@ export default function ShellFrame({
   // Admin gibi modül dışı sayfalarda son girilen modülün menüsü kalır (çerezden).
   useEffect(() => { if (!initialLast) { const c = document.cookie.match(/(?:^|; )app=([^;]+)/)?.[1]; if (c) setLast(c); } }, [initialLast]);
   useEffect(() => { if (!home && found) setLast(found.key); }, [home, found?.key]);
-
-  // Modül seçim ekranı: menü yok, yalnız üst çubuk.
-  if (home || !app) return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-canvas/90 px-4 py-2.5 backdrop-blur sm:px-6">
-        <Link href="/app" className="font-mono text-[15px] tracking-[0.18em] text-gold">ImeceOS</Link>
-        <span className="flex-1" />
-        <button onClick={openPalette} className="btn-ghost !py-1 text-[12px]">Sayfa ara <kbd className="ms-1 font-mono text-[10px] text-muted">⌘K</kbd></button>
-        <Link href="/app/hesap" className="hidden text-[13px] text-muted hover:text-ink sm:inline">{user.name} · <span className="text-gold">{user.role}</span></Link>
-        <Link href="/app/bildirimler" className="btn-ghost !py-1 text-[12px]">Bildirimler{notif ? ` · ${notif}` : ''}</Link>
-        {isAdmin && <Link href="/admin" className="btn-ghost !py-1 text-[12px]">Admin{pending ? ` · ${pending}` : ''}</Link>}
-        <form action="/auth/signout" method="post"><button className="text-[12px] text-muted hover:text-danger">Çıkış</button></form>
-      </header>
-      <main className="pafta min-h-[calc(100vh-49px)] min-w-0">{banner}{children}</main>
-      <CommandPalette menus={menus} apps={apps} />
-    </div>
-  );
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>

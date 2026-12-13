@@ -73,7 +73,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       if (typing || e.metaKey || e.ctrlKey || e.altKey) { if (e.key === 'Escape' && t === search.current) { setQ(''); search.current?.blur(); } return; }
       if (e.key === 'Escape') { setMenu(null); return; }
       if (!keysOn) return;
-      if (e.key === '/') { e.preventDefault(); toggle(); return; }
       const href = keys.get(up(e.key));
       if (href) { e.preventDefault(); router.push(href); }
     };
@@ -111,13 +110,20 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
     <Link href="/app/bildirimler" title="Bildirimler" aria-label={`Bildirimler${notif ? ` (${notif} okunmamış)` : ''}`} className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${path.startsWith('/app/bildirimler') ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.Bell size={14} />{notif ? <span className="absolute -right-1.5 -top-1.5 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{notif}</span> : null}</Link>
   );
 
+  // Katlanınca da menü yerinde durur: logo, sayfa ikonları, zil. Yalnız üstteki düğme açıp kapatır.
   if (!open && !mob) return (
     <>{bar}
-    <aside className="side-rail sticky top-2 my-2 ml-2 hidden h-[calc(100vh-1rem)] w-10 shrink-0 flex-col items-center gap-2 rounded-2xl bg-side pt-3 md:flex">
-      <button onClick={toggle} title="Menüyü aç (/)" aria-label="Menüyü aç" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
-      <kbd className="flex h-6 w-6 items-center justify-center rounded border border-border font-mono text-[11px] text-muted">/</kbd>
+    <aside className="side-rail sticky top-2 my-2 ml-2 hidden h-[calc(100vh-1rem)] w-12 shrink-0 flex-col items-center gap-2 rounded-2xl bg-side py-3 md:flex">
+      <Link href={app.home} title={app.name} aria-label={app.name}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.svg" alt="" width={28} height={28} className="rounded-md" />
+      </Link>
+      <button type="button" onClick={toggle} title="Menüyü aç" aria-label="Menüyü aç" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
+      <nav className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto">
+        {groups.flatMap((g) => g.items).map((it) => (
+          <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface'}`}><Ico n={it.icon} /></Link>))}
+      </nav>
       {bell}
-      <span className="mt-2 text-[9px] font-semibold uppercase tracking-[0.3em] text-muted [writing-mode:vertical-rl]">Menü</span>
     </aside></>
   );
 
@@ -130,7 +136,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
           <img src="/icon.svg" alt="" width={28} height={28} className="shrink-0 rounded-md" />
           <span className="whitespace-nowrap font-mono text-[17px] font-semibold tracking-[0.12em] text-gold">ImeceOS</span>
         </Link>
-        <button onClick={toggle} title="Menüyü kapat (/)" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /><span className="font-mono text-[11px]">/</span></button>
+        <button onClick={toggle} title="Menüyü katla" aria-label="Menüyü katla" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
         <button onClick={() => setMob(false)} aria-label="Menüyü kapat" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
       </div>
       <div className="px-3 pb-1">
@@ -202,7 +208,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <div className="flex gap-1"><a href="/api/lang?l=tr" className={`rounded px-2 py-0.5 ${lang === 'tr' ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>Türkçe</a><a href="/api/lang?l=en" className={`rounded px-2 py-0.5 ${lang === 'en' ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>English</a></div>
             <p className="kicker pt-1">Kısayollar</p>
             <label className="flex items-center gap-2"><input type="checkbox" checked={keysOn} onChange={(e) => setKeys(e.target.checked)} className="h-4 w-4 accent-gold" />Tek tuş kısayolları</label>
-            <p className="text-muted">{keysOn ? 'Harf: menüdeki sayfaya git · / menüyü aç-kapa · ' : 'Tek tuş kısayolları kapalı · '}⌘K / Ctrl+K sayfa ya da kayıt no ara · Esc kapat. Yazı alanındayken tek tuşlar çalışmaz.</p>
+            <p className="text-muted">{keysOn ? 'Harf: menüdeki sayfaya git · ' : 'Tek tuş kısayolları kapalı · '}⌘K / Ctrl+K sayfa ya da kayıt no ara · Esc kapat. Yazı alanındayken tek tuşlar çalışmaz.</p>
             <Link href="/app/hesap" className="block text-gold">Rollerim ve vekâletler →</Link>
           </div>)}
         {/* Hesap kartı: baş harfler + ad; yöneticide altında "Yönetim" satırı. */}
