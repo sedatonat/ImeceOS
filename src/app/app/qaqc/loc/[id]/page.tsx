@@ -41,7 +41,7 @@ export default async function LocQuality({ params }: { params: { id: string } })
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`${QC}/inspections/new?loc=${me.id}&p=${me.project_id}`} className="btn-gold"><ScanSearch size={16} />Muayene iste</Link>
           <Link href={`${QC}/punch?new=1&loc=${me.id}`} className="btn-ghost"><ListChecks size={16} />Punch aç</Link>
-          <Link href={`/app/saha/ncr/lok/${me.qr_token}`} className="btn-ghost"><ShieldAlert size={16} />NCR</Link>
+          <Link href={`/app/site/ncr/loc/${me.qr_token}`} className="btn-ghost"><ShieldAlert size={16} />NCR</Link>
         </div>
       </div>
       <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-2">
@@ -65,7 +65,7 @@ export default async function LocQuality({ params }: { params: { id: string } })
         </Section>
         <Section title={`Açık NCR · ${(ncr ?? []).length}`} pad={false}>
           {(ncr ?? []).length ? <ul className="divide-y divide-border/60">{(ncr ?? []).map((n: any) => (
-            <li key={n.id}><Link href={`/app/saha/ncr/${n.id}`} className="flex items-center gap-3 px-4 py-2 text-[13px] hover:text-gold"><span className={`pill ${sevCls(n.severity)}`}>{sevLabel(n.severity)}</span><span className="min-w-0 flex-1 truncate"><b>{n.number}</b> · {n.title}</span><span className="text-[11px] text-muted">{stageLabel(n.status)}</span></Link></li>))}</ul> : <div className="p-4"><Empty t="Açık NCR yok" /></div>}
+            <li key={n.id}><Link href={`/app/site/ncr/${n.id}`} className="flex items-center gap-3 px-4 py-2 text-[13px] hover:text-gold"><span className={`pill ${sevCls(n.severity)}`}>{sevLabel(n.severity)}</span><span className="min-w-0 flex-1 truncate"><b>{n.number}</b> · {n.title}</span><span className="text-[11px] text-muted">{stageLabel(n.status)}</span></Link></li>))}</ul> : <div className="p-4"><Empty t="Açık NCR yok" /></div>}
         </Section>
       </div>
     </div>

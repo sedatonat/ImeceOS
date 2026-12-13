@@ -40,5 +40,5 @@ export async function saveKpiDef(f: FormData) {
   if (changed) await supabase.from('kpi_definition_history').insert({ code, version: cur!.version, formula: cur!.formula, reason: str(f, 'reason') });
   const { error } = await supabase.from('kpi_definitions').update({ name: str(f, 'name'), formula, source: str(f, 'source'), weighting: str(f, 'weighting'), overlap_note: str(f, 'overlap_note'), target_pct: num(f, 'target_pct'), weight: num(f, 'weight') ?? 1, active: f.get('active') === 'on', notes: str(f, 'notes'), version: changed ? cur!.version + 1 : cur!.version, updated_at: new Date().toISOString() }).eq('code', code);
   if (error) fail(error.message);
-  revalidatePath('/app/kpi/sozluk'); revalidatePath('/app/kpi');
+  revalidatePath('/app/kpi/glossary'); revalidatePath('/app/kpi');
 }

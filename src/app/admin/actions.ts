@@ -67,7 +67,7 @@ export async function addAdminEmail(f: FormData) {
   if (!email?.includes('@')) fail('Geçerli e-posta girin.');
   await supabase.from('admin_emails').insert({ email });
   await audit(supabase, user, 'admin_email_add', email);
-  revalidatePath('/admin/ayarlar');
+  revalidatePath('/admin/settings');
 }
 
 export async function removeAdminEmail(f: FormData) {
@@ -75,5 +75,5 @@ export async function removeAdminEmail(f: FormData) {
   const email = str(f, 'email')!;
   await supabase.from('admin_emails').delete().eq('email', email);
   await audit(supabase, user, 'admin_email_remove', email);
-  revalidatePath('/admin/ayarlar');
+  revalidatePath('/admin/settings');
 }

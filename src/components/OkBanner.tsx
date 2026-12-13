@@ -8,7 +8,7 @@ import { CheckCircle2, X } from 'lucide-react';
  * Bu modüller `ok` değerini kendi ekranlarında (kod olarak) gösteriyor; çift bant çıkmasın diye atlanır.
  * Onlar da ortak banda geçtikçe listeden çıkarılır.
  */
-const OWN = ['/app/tasks', '/app/dcc', '/app/qaqc', '/app/equipment', '/app/lojistik/cihazlar', '/app/ekipler', '/app/saha/ncr/qr'];
+const OWN = ['/app/tasks', '/app/dcc', '/app/qaqc', '/app/equipment', '/app/tracking/devices', '/app/teams', '/app/site/ncr/qr'];
 
 export default function OkBanner() {
   const sp = useSearchParams();

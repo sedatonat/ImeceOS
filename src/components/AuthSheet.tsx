@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Captcha, { useCaptchaKey } from './Captcha';
 import { createClient } from '@/lib/supabase/client';
-import { CONSENTS } from '@/app/gizlilik/metin';
+import { CONSENTS } from '@/app/privacy/metin';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -139,7 +139,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
     setBusy(true);
     const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
       captchaToken: captcha,
-      redirectTo: `${window.location.origin}/auth/callback?next=/app/hesap`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/app/account`,
     });
     setBusy(false);
     if (error) setError(translate(error.message, lang));
@@ -173,7 +173,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
             <GitHubIcon /> {mode === 'signIn' ? L('GitHub ile giriş yap', 'Sign in with GitHub') : L('GitHub ile kayıt ol', 'Sign up with GitHub')}
           </button>
           {mode === 'signIn' && (
-            <a href={`/auth/ziyaretci${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} onClick={(e) => { if (needCaptcha()) e.preventDefault(); }} className="btn w-full rounded-lg border border-gold/60 text-gold hover:bg-gold/10">{L('Hesap açmadan gözat', 'Browse without an account')} →</a>)}
+            <a href={`/auth/visitor${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} onClick={(e) => { if (needCaptcha()) e.preventDefault(); }} className="btn w-full rounded-lg border border-gold/60 text-gold hover:bg-gold/10">{L('Hesap açmadan gözat', 'Browse without an account')} →</a>)}
           {mode === 'signIn' && <p className="text-[11px] text-muted">{L('Ziyaretçiler ve GitHub ile girenler her şeyi görür, veri ekleyemez.', 'Visitors and GitHub sign-ins can see everything but cannot add data.')}</p>}
         </div>
         <div className="my-4 flex items-center gap-3 text-[11px] text-muted"><i className="h-px flex-1 bg-border" />{L('veya e-posta ile', 'or with email')}<i className="h-px flex-1 bg-border" /></div>
@@ -196,7 +196,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
         )}
         {mode === 'signUp' && (
           <div className="mt-3 space-y-1.5 text-[12px] text-muted">
-            <label className="flex items-start gap-2"><input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{lang === 'en' ? <>I have read the <a href="/gizlilik" target="_blank" className="underline">privacy notice (in Turkish)</a>.</> : <><a href="/gizlilik" target="_blank" className="underline">KVKK aydınlatma metnini</a> okudum.</>}</span></label>
+            <label className="flex items-start gap-2"><input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{lang === 'en' ? <>I have read the <a href="/privacy" target="_blank" className="underline">privacy notice (in Turkish)</a>.</> : <><a href="/privacy" target="_blank" className="underline">KVKK aydınlatma metnini</a> okudum.</>}</span></label>
             <label className="flex items-start gap-2"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{L('Hesabımın admin onayıyla açılacağını ve kayıtların denetim izine yazılacağını kabul ediyorum.', 'I accept that my account is opened after admin approval and that records are written to the audit trail.')}</span></label>
           </div>
         )}

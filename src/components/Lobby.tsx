@@ -5,7 +5,7 @@ import { Columns, Donut, Empty, Section } from '@/components/ui';
 import { money } from '@/lib/portfolio';
 
 const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-export const SHORTCUTS: [string, string][] = [['/app/talepler/yeni', 'Yeni satın alma talebi'], ['/app/ambar/yeni', 'Ambar belgesi aç'], ['/app/saha/gunluk', 'Günlük saha raporu'], ['/app/maliyet/odemeler', 'Ödeme listesi']];
+export const SHORTCUTS: [string, string][] = [['/app/requisitions/new', 'Yeni satın alma talebi'], ['/app/warehouse/new', 'Ambar belgesi aç'], ['/app/site/daily', 'Günlük saha raporu'], ['/app/cost/payments', 'Ödeme listesi']];
 
 /** Lobi şeridi: aylık fatura tutarı, talep dağılımı, sık kullanılanlar. Veri RLS ile kullanıcının gördüğü kadardır. */
 export default async function Lobby({ shortcuts = SHORTCUTS }: { shortcuts?: [string, string][] }) {
@@ -33,10 +33,10 @@ export default async function Lobby({ shortcuts = SHORTCUTS }: { shortcuts?: [st
   ];
   return (
     <div className="grid gap-4 lg:grid-cols-12">
-      <Section title="Aylık fatura tutarı" sub={cur ? `Son 6 ay · ${cur}, KDV hariç` : 'Son 6 ay'} className="lg:col-span-5" action={<Link href="/app/maliyet/faturalar" className="text-[12px] text-gold">Faturalar →</Link>}>
+      <Section title="Aylık fatura tutarı" sub={cur ? `Son 6 ay · ${cur}, KDV hariç` : 'Son 6 ay'} className="lg:col-span-5" action={<Link href="/app/cost/invoices" className="text-[12px] text-gold">Faturalar →</Link>}>
         {cur ? <Columns items={months} /> : <Empty compact title="Fatura yok" text="Fatura girildikçe aylık tutarlar burada görünür." />}
       </Section>
-      <Section title="Satın alma talepleri" className="lg:col-span-4" action={<Link href="/app/talepler" className="text-[12px] text-gold">Talepler →</Link>}>
+      <Section title="Satın alma talepleri" className="lg:col-span-4" action={<Link href="/app/requisitions" className="text-[12px] text-gold">Talepler →</Link>}>
         {parts.some((p) => p.v) ? <Donut parts={parts} unit="talep" /> : <Empty compact title="Talep yok" text="İlk talep açıldığında dağılım burada görünür." />}
       </Section>
       <Section title="Sık kullanılanlar" className="lg:col-span-3">

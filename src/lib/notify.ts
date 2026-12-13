@@ -48,7 +48,7 @@ export function ncrMail(o: { title: string; intro: string; n: any; expected?: st
 <h1 style="font-size:20px;line-height:1.3;color:#14171C;margin:12px 0">${esc(o.title)}</h1><p style="font-size:15px;line-height:1.5;color:#374151;margin:0 0 12px">${esc(o.intro)}</p>
 ${o.n ? `<table style="border-collapse:collapse">${row('NCR no', o.n?.number ?? '')}${row('Başlık', o.n?.title ?? '')}${row('Lokasyon', o.n?.location ?? '')}${row('Önem', sevLabel(o.n?.severity))}${row('Aşama', stageLabel(o.n?.status ?? ''))}${o.n?.due_date ? row('Termin', o.n.due_date) : ''}${o.expected ? row('Sizden beklenen', o.expected) : ''}</table>` : ''}
 <p style="margin:20px 0 0"><a href="${o.link}" style="background:#83652E;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">${o.n ? 'NCR’ı aç' : 'Kaydı aç'}</a></p></div></div>
-${o.reply ? '<p style="font-size:13px;color:#374151;text-align:center;margin:14px 0 4px">Bu e-postayı <b>yanıtlayarak</b> NCR sohbetine yazabilirsiniz; ekler de sohbete eklenir.</p>' : ''}<p style="font-size:12px;color:#5B6472;text-align:center">Bu bildirimi ${o.n ? 'NCR sürecindeki' : 'bu kayıttaki'} rolünüz için aldınız. <a href="${site()}/app/hesap/bildirimler" style="color:#83652E">Bildirim tercihleri</a></p></div></body></html>`;
+${o.reply ? '<p style="font-size:13px;color:#374151;text-align:center;margin:14px 0 4px">Bu e-postayı <b>yanıtlayarak</b> NCR sohbetine yazabilirsiniz; ekler de sohbete eklenir.</p>' : ''}<p style="font-size:12px;color:#5B6472;text-align:center">Bu bildirimi ${o.n ? 'NCR sürecindeki' : 'bu kayıttaki'} rolünüz için aldınız. <a href="${site()}/app/account/notifications" style="color:#83652E">Bildirim tercihleri</a></p></div></body></html>`;
 }
 
 export type Msg = {
@@ -67,7 +67,7 @@ export async function notify(s: SupabaseClient, m: Msg) {
     s.from('profiles').select('id, email, status').in('id', ids),
   ]);
   const critical = !!m.critical || m.ncr?.severity === 'critical';
-  const link = m.link ?? (m.ncr ? `/app/saha/ncr/${m.ncr.id}` : '/app/bildirimler');
+  const link = m.link ?? (m.ncr ? `/app/site/ncr/${m.ncr.id}` : '/app/notifications');
   const quiet = new Map(ids.map((u) => [u, inQuiet(sets?.find((x) => x.user_id === u))]));
   const rows = ids.filter((u) => profs?.find((p) => p.id === u)?.status === 'active').map((uid) => {
     const cat = m.viaTeam?.has(uid) && CATEGORY[m.event] === 'assigned' ? 'team' : CATEGORY[m.event];

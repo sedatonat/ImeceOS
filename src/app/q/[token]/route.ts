@@ -9,7 +9,7 @@ export async function GET(req: Request, { params }: { params: { token: string } 
   const token = params.token.replace(/[^\w-]/g, '');
   const s = createClient();
   const { data: l } = await s.from('site_locations').select('id, qr_scans').eq('qr_token', token).maybeSingle();
-  if (!l) return NextResponse.redirect(`${origin}/app/saha/ncr/tara?hata=${encodeURIComponent('Bu QR geçersiz ya da yenilenmiş. Yeni etiketi okutun veya lokasyonu arayın.')}`);
+  if (!l) return NextResponse.redirect(`${origin}/app/site/ncr/scan?hata=${encodeURIComponent('Bu QR geçersiz ya da yenilenmiş. Yeni etiketi okutun veya lokasyonu arayın.')}`);
   await s.from('site_locations').update({ qr_scans: (l.qr_scans ?? 0) + 1, qr_last_scan_at: new Date().toISOString() }).eq('id', l.id);
-  return NextResponse.redirect(`${origin}/app/saha/ncr/lok/${token}`);
+  return NextResponse.redirect(`${origin}/app/site/ncr/loc/${token}`);
 }

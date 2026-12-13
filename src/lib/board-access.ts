@@ -18,11 +18,11 @@ export async function boardAccess(s: SupabaseClient, userId: string, admin: bool
     procurement: (projectId: string) => top || of(['project_manager', ...DEPT], projectId),
     /** Girişte açılacak pano; yoksa null (modül ekranı). Projesi atanmamış rol yönlendirilmez. */
     home: (() => {
-      if (rows.some((r) => r.role_name === 'top_management')) return '/app/yonetim';
+      if (rows.some((r) => r.role_name === 'top_management')) return '/app/management';
       const pm = rows.find((r) => r.role_name === 'project_manager' && r.project_id);
-      if (pm) return `/app/yonetim/${pm.project_id}`;
+      if (pm) return `/app/management/${pm.project_id}`;
       const dm = rows.find((r) => r.role_name === 'procurement_manager' && r.project_id);
-      return dm ? `/app/yonetim/${dm.project_id}/satinalma` : null;
+      return dm ? `/app/management/${dm.project_id}/purchasing` : null;
     })(),
   };
 }

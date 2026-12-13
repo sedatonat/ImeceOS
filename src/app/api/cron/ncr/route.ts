@@ -40,7 +40,7 @@ export async function GET(req: Request) {
       if (!p.critical && inQuiet(sets?.find((x) => x.user_id === p.user_id))) continue;
       const to = profs?.find((x) => x.id === p.user_id)?.email;
       const replyTo = ncrReplyTo(p.ncr_id, p.user_id);
-      if (to) await sendMail(to, `${p.critical ? '[Kritik] ' : ''}${p.title}`, ncrMail({ title: p.title, intro: p.body ?? '', n: p.ncr, link: site() + (p.link ?? '/app/bildirimler'), reply: !!replyTo }), { replyTo });
+      if (to) await sendMail(to, `${p.critical ? '[Kritik] ' : ''}${p.title}`, ncrMail({ title: p.title, intro: p.body ?? '', n: p.ncr, link: site() + (p.link ?? '/app/notifications'), reply: !!replyTo }), { replyTo });
       await s.from('notifications').update({ emailed_at: new Date().toISOString() }).eq('id', p.id);
       out.mail++;
     }
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
       for (const p of pp) {
         if (p.read_at) { await s.from('notifications').update({ pushed_at: new Date().toISOString() }).eq('id', p.id); continue; } // zaten görülmüş
         if (!p.critical && inQuiet(sets?.find((x) => x.user_id === p.user_id))) continue;
-        out.push += await pushToUser(p.user_id, { id: p.id, title: p.title, body: p.body ?? '', url: p.link ?? '/app/bildirimler', tag: p.ncr_id ? `ncr-${p.ncr_id}` : undefined, critical: p.critical }, s);
+        out.push += await pushToUser(p.user_id, { id: p.id, title: p.title, body: p.body ?? '', url: p.link ?? '/app/notifications', tag: p.ncr_id ? `ncr-${p.ncr_id}` : undefined, critical: p.critical }, s);
         await s.from('notifications').update({ pushed_at: new Date().toISOString() }).eq('id', p.id);
       }
     }
@@ -117,10 +117,10 @@ export async function GET(req: Request) {
       const mine = (open ?? []).filter((n) => (asg ?? []).some((a) => a.ncr_id === n.id && ((a.kind === 'user' && a.ref === p.id) || (a.kind === 'team' && teams.some((m) => m.team_code === a.ref && m.org_id === n.org_id)))));
       if (!mine.length) continue;
       const late = mine.filter((n) => n.due_date && n.due_date < T.date), today = mine.filter((n) => n.due_date === T.date);
-      const li = (n: any) => `<li style="margin:4px 0"><a href="${site()}/app/saha/ncr/${n.id}" style="color:#83652E">${n.number}</a> · ${n.title} · ${stageLabel(n.status)}${n.due_date ? ` · termin ${n.due_date}` : ''}</li>`;
+      const li = (n: any) => `<li style="margin:4px 0"><a href="${site()}/app/site/ncr/${n.id}" style="color:#83652E">${n.number}</a> · ${n.title} · ${stageLabel(n.status)}${n.due_date ? ` · termin ${n.due_date}` : ''}</li>`;
       const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px"><p style="font-family:Menlo,monospace;letter-spacing:.18em;color:#83652E">ImeceOS</p><h1 style="font-size:20px">Günaydın ${p.first_name ?? ''} · NCR özeti</h1>
         ${late.length ? `<h2 style="font-size:15px;color:#B33434">Gecikenler · ${late.length}</h2><ul>${late.map(li).join('')}</ul>` : ''}${today.length ? `<h2 style="font-size:15px">Bugün termini dolanlar · ${today.length}</h2><ul>${today.map(li).join('')}</ul>` : ''}
-        <h2 style="font-size:15px">Sizde / ekibinizde açık · ${mine.length}</h2><ul>${mine.slice(0, 30).map(li).join('')}</ul><p style="font-size:12px;color:#5B6472"><a href="${site()}/app/hesap/bildirimler" style="color:#83652E">Bildirim tercihleri</a></p></div>`;
+        <h2 style="font-size:15px">Sizde / ekibinizde açık · ${mine.length}</h2><ul>${mine.slice(0, 30).map(li).join('')}</ul><p style="font-size:12px;color:#5B6472"><a href="${site()}/app/account/notifications" style="color:#83652E">Bildirim tercihleri</a></p></div>`;
       if (await sendMail(p.email, `NCR günlük özet · ${mine.length} açık${late.length ? ` · ${late.length} gecikmiş` : ''}`, html)) out.digest++;
       await s.from('notify_settings').upsert({ user_id: p.id, last_digest_on: T.date }, { onConflict: 'user_id' });
     }

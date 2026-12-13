@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const pkg = require('./package.json');
+const legacy = require('./legacy-routes');
 module.exports = {
   reactStrictMode: true,
   env: {
@@ -9,7 +10,11 @@ module.exports = {
   },
   // Şema (private/sema.html) ve 3D ambar (private/ambar3d.html) sayfaları yalnız oturum kontrolünden sonra okunur; pakete dahil edilsin.
   // Ekipman Saha'dan ayrıldı (Kurul 36): eski adres yeni modüle gider.
-  async redirects() { return [{ source: '/app/saha/ekipman', destination: '/app/equipment/assets', permanent: false }]; },
+  async redirects() {
+    const to = (source, destination) => ({ source, destination, permanent: false });
+    return [to('/app/saha/ekipman', '/app/equipment/assets'), ...legacy.pages.map(([a, b]) => to(a, b))];
+  },
+  async rewrites() { return { beforeFiles: legacy.api.map(([source, destination]) => ({ source, destination })) }; },
   // Güvenlik başlıkları. 3D ambar ve şema aynı kökenden iframe ile açılır (SAMEORIGIN). CSP önce yalnız raporlar
   // (Report-Only): ihlal tarayıcı konsoluna düşer, hiçbir şey kırılmaz; temiz görülünce Content-Security-Policy yapılır.
   async headers() {

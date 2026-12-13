@@ -28,7 +28,7 @@ export default async function Personal({ searchParams }: { searchParams: { id?: 
   return (
     <div className="min-w-0">
       <div className="antet bg-canvas border-b border-border px-4 py-4 sm:px-6"><p className="text-[12px] text-muted">Ayarlar / Kişisel ayarlar</p><h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold">Vekâlet (izin · iş devri)</h1>
-        <p className="mt-1 max-w-3xl text-[13px] text-muted">İzindeyken size düşecek onay adımları otomatik olarak vekile atanır. Açık işleriniz ve tekrar kurallarınız devir listesinde görünür. Bildirim tercihleri: <a href="/app/hesap/bildirimler" className="text-gold">Hesabım › Bildirimler</a>.</p></div>
+        <p className="mt-1 max-w-3xl text-[13px] text-muted">İzindeyken size düşecek onay adımları otomatik olarak vekile atanır. Açık işleriniz ve tekrar kurallarınız devir listesinde görünür. Bildirim tercihleri: <a href="/app/account/notifications" className="text-gold">Hesabım › Bildirimler</a>.</p></div>
       <Flash sp={searchParams} />
       <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-4">

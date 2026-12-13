@@ -2,7 +2,7 @@
 // Akış: QR ile lokasyon → sohbet ile kayıt → detay (sohbetin özeti) → genel görünüm (yaşam döngüsü).
 
 export const NCR_MOD = 'saha/ncr';
-export const NCR_BASE = '/app/saha/ncr';
+export const NCR_BASE = '/app/site/ncr';
 
 /** Yaşam döngüsü: her aşamanın sahibi ve geçiş koşulu (koşullar actions.ts'te uygulanır). */
 export const STAGES: { key: string; label: string; owner: string; need?: string }[] = [

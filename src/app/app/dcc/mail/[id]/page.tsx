@@ -13,7 +13,7 @@ import { Tag, Menu, MSubmit, MItem, MSep, Ok } from '../../kit';
 import SelectAll from '../../SelectAll';
 
 const LINK_HREF: Record<string, (r: string) => string> = {
-  po: (r) => `/app/siparisler/${r}`, ncr: (r) => `/app/saha/ncr/${r}`, wps: () => '/app/wps', review: (r) => `${DCC_BASE}/workflows/${r}`,
+  po: (r) => `/app/orders/${r}`, ncr: (r) => `/app/site/ncr/${r}`, wps: () => '/app/wps', review: (r) => `${DCC_BASE}/workflows/${r}`,
   vdr: () => `${DCC_BASE}/supplier/items`, mail: (r) => `${DCC_BASE}/mail/${r}`, document: (r) => `${DCC_BASE}/documents/${r}`, task: () => '/app/tasks', meeting: () => '/app/tasks/meetings',
 };
 
@@ -179,7 +179,7 @@ export default async function MailView({ params, searchParams }: { params: { id:
                     })}</tbody>
                   </table></div>
                 )}
-                {as.length > 0 && <ul className="space-y-1 border-t border-border px-4 py-3 text-[13px]">{as.map((a: any) => <li key={a.id}><a href={`/api/dosya/${a.id}`} className="flex items-center gap-2 hover:underline"><Paperclip size={13} className="text-muted" />{a.file_name}<span className="text-muted">{fileSize(a.size_bytes)}</span></a></li>)}</ul>}
+                {as.length > 0 && <ul className="space-y-1 border-t border-border px-4 py-3 text-[13px]">{as.map((a: any) => <li key={a.id}><a href={`/api/file/${a.id}`} className="flex items-center gap-2 hover:underline"><Paperclip size={13} className="text-muted" />{a.file_name}<span className="text-muted">{fileSize(a.size_bytes)}</span></a></li>)}</ul>}
               </form>
             )}
 

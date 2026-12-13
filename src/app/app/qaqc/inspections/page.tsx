@@ -64,7 +64,7 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
                     <td className="max-w-[160px] truncate text-[12px]">{L.vn[i.vendor_id] ?? '—'}</td>
                     <td className={`whitespace-nowrap text-[12px] ${['SUBMITTED', 'SCHEDULED'].includes(i.status) && dayOf(i.planned_at) < t ? 'text-danger' : ''}`}>{i.planned_at ? `${dayOf(i.planned_at)} ${hm(i.planned_at)}` : '—'}{i.short_notice && <span title="Bildirim süresinden kısa" className="ms-1 text-warn">⚑</span>}</td>
                     <td><Pill tone={INSP_STATUS[i.status]?.tone}>{INSP_STATUS[i.status]?.l}</Pill></td>
-                    <td>{i.result ? <Pill tone={RESULT[i.result].tone}>{RESULT[i.result].l}</Pill> : <span className="text-muted">—</span>}{i.ncr_id && <Link href={`/app/saha/ncr/${i.ncr_id}`} className="ms-1 text-[11px] text-danger">NCR</Link>}</td>
+                    <td>{i.result ? <Pill tone={RESULT[i.result].tone}>{RESULT[i.result].l}</Pill> : <span className="text-muted">—</span>}{i.ncr_id && <Link href={`/app/site/ncr/${i.ncr_id}`} className="ms-1 text-[11px] text-danger">NCR</Link>}</td>
                   </tr>))}</tbody>
               </table>
             </div>

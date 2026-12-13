@@ -98,7 +98,7 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
                 {c && c.status !== 'VOID' && (wetOf(c) || c.wet_attachment_id) && (
                   <div className="mt-2 rounded-lg border border-border/70 p-3 text-[12px]">
                     <p className="font-medium">Islak imzalı tutanak {wetOf(c) ? <span className="text-warn">· zorunlu</span> : <span className="text-muted">· isteğe bağlı</span>}</p>
-                    {c.wet_attachment_id ? <p className="mt-1"><a href={`/api/dosya/${c.wet_attachment_id}`} target="_blank" className="text-gold">Taranmış tutanak</a> <span className="text-muted">· {L.who[c.wet_signed_by] ?? ''} · {String(c.wet_signed_at ?? '').slice(0, 10)}</span></p>
+                    {c.wet_attachment_id ? <p className="mt-1"><a href={`/api/file/${c.wet_attachment_id}`} target="_blank" className="text-gold">Taranmış tutanak</a> <span className="text-muted">· {L.who[c.wet_signed_by] ?? ''} · {String(c.wet_signed_at ?? '').slice(0, 10)}</span></p>
                       : <p className="mt-1 text-muted">Tutanak taraflarca kâğıt üzerinde imzalanıp taranarak yüklenir; yüklenmeden kabul imzası atılamaz.</p>}
                     {c.status === 'SUBMITTED' && (dept || clientSide) && <div className="mt-2"><WetUpload kind="CERT" id={c.id} label={c.wet_attachment_id ? 'Yeni tarama yükle' : 'Tutanağı yükle'} /></div>}
                   </div>)}
@@ -122,7 +122,7 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
             <div className="flex flex-wrap gap-2 text-[12px]">
               <Link href={`${QC}/punch?s=open`} className="btn-ghost">Açık punch</Link>
               <Link href={`${QC}/inspections?tab=open`} className="btn-ghost">Bekleyen muayeneler</Link>
-              <Link href="/app/saha/ncr" className="btn-ghost">NCR</Link>
+              <Link href="/app/site/ncr" className="btn-ghost">NCR</Link>
             </div>
           </div>
         </SidePanel>)}

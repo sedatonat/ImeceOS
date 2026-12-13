@@ -35,11 +35,11 @@ export const BUCKETS: [string, string][] = [['not_due', 'Vadesi gelmedi'], ['0-3
 
 /** Otomatik fişin kaynağı → ekran adresi ve adı. */
 export const SOURCE: Record<string, [string, (id: string) => string]> = {
-  invoices: ['Alış faturası', (id) => `/app/maliyet/faturalar/${id}`],
-  hakedis: ['Taşeron hakedişi', (id) => `/app/maliyet/hakedis/${id}`],
-  fin_payments: ['Ödeme', () => '/app/maliyet/odemeler'],
-  acc_sales_invoices: ['Satış faturası', (id) => `/app/muhasebe/satis/${id}`],
-  acc_receipts: ['Tahsilat', () => '/app/muhasebe/tahsilat'],
+  invoices: ['Alış faturası', (id) => `/app/cost/invoices/${id}`],
+  hakedis: ['Taşeron hakedişi', (id) => `/app/cost/progress-payments/${id}`],
+  fin_payments: ['Ödeme', () => '/app/cost/payments'],
+  acc_sales_invoices: ['Satış faturası', (id) => `/app/accounting/sales/${id}`],
+  acc_receipts: ['Tahsilat', () => '/app/accounting/collections'],
 };
 
 /** Gelir tablosu sırası (Tekdüzen 6 ve 7). */

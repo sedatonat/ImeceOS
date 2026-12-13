@@ -40,7 +40,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
   return (
     <div>
       <PageHead title="KPI merkezi" kicker="Tek skor motoru · adet ve tutar ağırlıklı · ay sonu dondurma · katkı ve simülasyon · itiraz penceresi">
-        <Link href="/app/kpi/sozluk" className="btn-ghost">KPI sözlüğü</Link>
+        <Link href="/app/kpi/glossary" className="btn-ghost">KPI sözlüğü</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         <form className="flex flex-wrap items-center gap-2">

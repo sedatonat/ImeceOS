@@ -154,7 +154,7 @@ export async function createPoFromAward(f: FormData) {
   const { error: e2 } = await supabase.from('po_lines').insert(rows);
   if (e2) fail(e2.message);
   await audit(supabase, user, 'po_from_rfq', po.number, { rfq_id });
-  redirect(`/app/siparisler/${po.id}`);
+  redirect(`/app/orders/${po.id}`);
 }
 
 export async function addMessage(f: FormData) {

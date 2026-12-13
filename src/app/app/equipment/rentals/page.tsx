@@ -31,7 +31,7 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ok
   return (
     <div className="min-w-0">
       <Head kicker="dış kiralama" title="Kiralık ekipman" sub="Kiralık ekipman da filoda bir karttır: belge kilidi, kullanım ve iç kira ona da uygulanır. Projeye yansıyan oran = kira bedeli + ek oran.">
-        <Link href="/app/talepler/yeni" className="btn-ghost">Kiralama MR'ı aç</Link>
+        <Link href="/app/requisitions/new" className="btn-ghost">Kiralama MR'ı aç</Link>
       </Head>
       <Flash sp={sp} />
       <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">

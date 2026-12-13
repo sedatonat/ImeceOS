@@ -138,7 +138,7 @@ export function dccMailHtml(o: { title: string; intro: string; rows: [string, st
 <div style="padding:24px"><h1 style="font-size:20px;line-height:1.3;color:#14171C;margin:0 0 12px">${esc(o.title)}</h1><p style="font-size:15px;line-height:1.5;color:#374151;margin:0 0 12px;white-space:pre-line">${esc(o.intro)}</p>
 <table style="border-collapse:collapse">${o.rows.map(row).join('')}</table>
 <p style="margin:20px 0 0"><a href="${o.link}" style="background:#83652E;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">${esc(o.button ?? 'Aç')}</a></p></div></div>
-<p style="font-size:12px;color:#5B6472;text-align:center"><a href="${site()}/app/hesap/bildirimler" style="color:#83652E">Bildirim tercihleri</a></p></div></body></html>`;
+<p style="font-size:12px;color:#5B6472;text-align:center"><a href="${site()}/app/account/notifications" style="color:#83652E">Bildirim tercihleri</a></p></div></body></html>`;
 }
 
 export type DEv = 'dc_mail' | 'dc_response' | 'dc_due' | 'dc_transmittal' | 'dc_review' | 'dc_review_done' | 'dc_notice' | 'dc_sd_request' | 'dc_sd_submit';

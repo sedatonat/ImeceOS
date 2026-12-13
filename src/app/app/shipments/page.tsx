@@ -1,0 +1,78 @@
+import Link from 'next/link';
+import { Search } from 'lucide-react';
+import { PageHead } from '@/components/Shell';
+import { Empty, Field, Pill, SidePanel, StatusTabs } from '@/components/ui';
+import { requireActive } from '@/lib/session';
+import { fmtNum } from '@/lib/format';
+import { createShipment } from './actions';
+import { SH_STATUS, FLAGS, SH_STEPS } from './meta';
+
+export default async function Sevkiyat({ searchParams }: { searchParams: { po?: string; durum?: string; q?: string; yeni?: string } }) {
+  const { supabase } = await requireActive();
+  let q = supabase.from('shipments').select('*, po(number), vendors(name), voyages(name), consignments(number)').order('created_at', { ascending: false }).limit(300);
+  if (searchParams.durum) q = q.eq('status', searchParams.durum);
+  if (searchParams.q) q = q.or(`scn.ilike.%${searchParams.q}%,description.ilike.%${searchParams.q}%`);
+  const [{ data: list }, { data: pos }, { data: projects }, { data: allSt }] = await Promise.all([
+    q, supabase.from('po').select('id, number, title').neq('status', 'closed').order('created_at', { ascending: false }), supabase.from('projects').select('id, job_no, name'),
+    supabase.from('shipments').select('status').limit(5000),
+  ]);
+  const nSt = (k: string) => (allSt ?? []).filter((x: any) => x.status === k).length;
+  const href = (p: Record<string, string | undefined>) => { const u = new URLSearchParams(); Object.entries({ durum: searchParams.durum, q: searchParams.q, ...p }).forEach(([a, b]) => b && u.set(a, b)); const t = u.toString(); return `/app/shipments${t ? '?' + t : ''}`; };
+  const tone: Record<string, 'gold' | 'info' | 'warn' | 'ok'> = { ready: 'gold', on_way: 'info', at_port: 'warn', at_site: 'ok' };
+  return (
+    <div>
+      <PageHead title="Sevkiyatlar" kicker="SCN: proje no + sıra · sipariş → paket → sefer → ambar girişi">
+        <Link href="/app/shipments/voyages" className="btn-ghost">Seferler</Link>
+        <Link href="/app/tracking" className="btn-ghost">Haritada izle</Link>
+        <Link href="/app/shipments/invoices" className="btn-ghost">Fatura arama</Link>
+        <Link href={href({ yeni: '1' })} scroll={false} className="btn-gold">+ Yeni sevkiyat</Link>
+      </PageHead>
+      <div className="space-y-3 p-4 sm:p-6">
+        <StatusTabs cur={searchParams.durum ?? ''} href={(k) => href({ durum: k || undefined })}
+          tabs={[{ k: '', l: 'Tümü', n: (allSt ?? []).length }, ...Object.entries(SH_STATUS).map(([k, l]) => ({ k, l, n: nSt(k), tone: tone[k] }))]} />
+        <form className="flex items-center gap-2">
+          {searchParams.durum && <input type="hidden" name="durum" value={searchParams.durum} />}
+          <span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder="SCN ya da tanım" className="w-full bg-transparent py-2 text-sm outline-none" /></span>
+          <span className="ms-auto text-[12px] text-muted">{list?.length ?? 0} sevkiyat</span>
+        </form>
+        <div className="card overflow-hidden"><div className="max-h-[calc(100vh-300px)] overflow-auto">
+          <table className="tbl tbl-sticky min-w-full"><thead><tr><th>SCN</th><th>Tanım</th><th>Sipariş · tedarikçi</th><th>Durum</th><th>Sefer / konşimento</th><th className="text-end">Brüt kg</th></tr></thead>
+            <tbody>{(list ?? []).map((s: any) => (
+              <tr key={s.id}>
+                <td className="whitespace-nowrap"><Link href={`/app/shipments/${s.id}`} className="code font-medium text-gold hover:underline">{s.scn}</Link></td>
+                <td className="max-w-[280px] truncate" title={s.description}>{s.description}</td>
+                <td><span className="code block">{s.po?.number ?? '—'}</span><span className="block text-[12px] text-muted">{s.vendors?.name ?? '—'}</span></td>
+                <td><div className="flex flex-col gap-1.5"><Pill tone={tone[s.status] ?? 'muted'}>{SH_STATUS[s.status] ?? s.status}</Pill><Route st={s.status} /></div></td>
+                <td className="text-[12px]">{s.voyages?.name ? <span className="chip">{s.voyages.name}</span> : <span className="text-muted/60">sefere bağlı değil</span>}{s.consignments ? <span className="ms-1 text-muted">{s.consignments.number}</span> : ''}</td>
+                <td className="num">{s.gross_weight ? fmtNum(s.gross_weight) : '—'}</td></tr>))}</tbody></table>
+          {!list?.length && <Empty title={searchParams.q || searchParams.durum ? 'Süzgece uyan sevkiyat yok' : 'Henüz sevkiyat yok'} text="Sevkiyat, siparişin paketlenip yola çıkan parçasıdır; PO detayından da açılabilir." action={<Link href={href({ yeni: '1' })} className="btn-gold">+ Yeni sevkiyat</Link>} />}
+        </div></div>
+      </div>
+      {(searchParams.yeni === '1' || searchParams.po) && (
+        <SidePanel title="Yeni sevkiyat" sub="Numara (SCN) proje no + sıra olarak verilir" close={href({ yeni: undefined, po: undefined })}>
+          <form action={createShipment} className="grid gap-3">
+            <Field label="Sipariş" hint="Seçilirse tedarikçi ve teslim şekli siparişten gelir"><select name="po_id" defaultValue={searchParams.po} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select></Field>
+            <Field label="Proje" required><select name="project_id" className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+            <Field label="Tanım" required><input name="description" required className="input" /></Field>
+            <div className="grid gap-3 sm:grid-cols-2"><Field label="Alt tedarikçi"><input name="sub_supplier" className="input" /></Field><Field label="Teslim şekli"><input name="incoterms" placeholder="siparişten gelir" className="input" /></Field></div>
+            <div><p className="label">Taşıma koşulları</p><div className="grid grid-cols-2 gap-2 text-[13px]">{FLAGS.map(([k, l]) => <label key={k} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2"><input type="checkbox" name={k} className="h-4 w-4 accent-[#c9a227]" />{l}</label>)}</div></div>
+            <div className="sticky bottom-0 -mx-5 flex gap-2 border-t border-border bg-surface px-5 py-3"><button className="btn-gold">Sevkiyatı aç</button></div>
+          </form>
+        </SidePanel>)}
+    </div>
+  );
+}
+
+function Route({ st }: { st: string }) {
+  const at = SH_STEPS.indexOf(st);
+  return (
+    <span className="flex items-center" title={SH_STEPS.map((k) => SH_STATUS[k]).join(' → ')} aria-label={`Güzergâh: ${at + 1}/${SH_STEPS.length}`}>
+      {SH_STEPS.map((k, i) => (
+        <span key={k} className="flex items-center">
+          {i > 0 && <span className={`h-0.5 w-4 ${i <= at ? 'bg-gold' : 'bg-border'}`} />}
+          <span className={`h-2 w-2 rounded-full ${i < at ? 'bg-gold' : i === at ? 'bg-gold ring-2 ring-gold/30' : 'border border-border bg-canvas'}`} />
+        </span>
+      ))}
+    </span>
+  );
+}

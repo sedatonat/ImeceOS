@@ -75,7 +75,7 @@ export default async function QaqcHome() {
           <Stat label="Bugünkü muayeneler" value={todayIns.length} sub={`${waiting.length} bekleyen · ${overdueIns.length} tarihi geçmiş`} icon={ScanSearch} tone={overdueIns.length ? 'danger' : 'gold'} href={`${QC}/inspections?tab=today`} />
           <Stat label="İlk seferde geçme · 30 gün" value={F.rate === null ? '—' : `%${F.rate}`} sub={`${F.pass}/${F.n} · 90 gün %${F90.rate ?? '—'}`} icon={ClipboardCheck} tone={(F.rate ?? 100) < 80 ? 'warn' : 'ok'} spark={spark} />
           <Stat label="Açık punch" value={P.length} sub={`${P.filter((p: any) => p.category === 'A').length} A · ${punchLate.length} gecikmiş`} icon={ListChecks} tone={P.some((p: any) => p.category === 'A') ? 'danger' : 'warn'} href={`${QC}/punch`} />
-          <Stat label="Açık NCR" value={N.length} sub={`${N.filter((n: any) => n.severity === 'critical').length} kritik · ${N.filter((n: any) => n.severity === 'major').length} majör · ${ncrLate.length} gecikmiş`} icon={ShieldAlert} tone={ncrLate.length ? 'danger' : 'warn'} href="/app/saha/ncr" />
+          <Stat label="Açık NCR" value={N.length} sub={`${N.filter((n: any) => n.severity === 'critical').length} kritik · ${N.filter((n: any) => n.severity === 'major').length} majör · ${ncrLate.length} gecikmiş`} icon={ShieldAlert} tone={ncrLate.length ? 'danger' : 'warn'} href="/app/site/ncr" />
           <Stat label="Test" value={testsDue.length} sub={`2 gün içinde · ${testsFail.length} başarısız`} icon={FlaskConical} tone={testsFail.length ? 'danger' : 'gold'} href={`${QC}/tests`} />
           <Stat label="Kalibrasyon" value={(cal.data ?? []).filter((x: any) => x.cal_state !== 'EXPIRING').length} sub={`kilitli · ${(cal.data ?? []).filter((x: any) => x.cal_state === 'EXPIRING').length} bitiyor`} icon={Gauge} tone={(cal.data ?? []).some((x: any) => x.cal_state !== 'EXPIRING') ? 'danger' : 'ok'} href={`${QC}/instruments`} />
         </StatGrid>
@@ -83,7 +83,7 @@ export default async function QaqcHome() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <QuickAction href={`${QC}/inspections/new?kind=WIR`} icon={ScanSearch} label="İş muayenesi (WIR)" sub="ITP faaliyetinden" />
           <QuickAction href={`${QC}/inspections/new?kind=MIR`} icon={ClipboardCheck} label="Malzeme kabul (MIR)" sub="Sipariş kalemine bağlı" tone="info" />
-          <QuickAction href="/app/saha/ncr/tara" icon={QrCode} label="QR okut" sub="Mahaldeki tüm kalite kayıtları" tone="ok" />
+          <QuickAction href="/app/site/ncr/scan" icon={QrCode} label="QR okut" sub="Mahaldeki tüm kalite kayıtları" tone="ok" />
           <QuickAction href={`${QC}/tests?new=1`} icon={FlaskConical} label="Numune / test" sub="Küp seti 7 + 28 gün" tone="warn" />
         </div>
 
@@ -135,9 +135,9 @@ export default async function QaqcHome() {
               <div key={d} className="flex items-center gap-3 text-[13px]"><Ring value={f.rate ?? 0} size={36} stroke={4} tone={(f.rate ?? 100) < 80 ? 'danger' : (f.rate ?? 100) < 90 ? 'warn' : 'ok'} />
                 <span className="flex-1">{discLabel(d)}</span><span className="text-muted">{f.pass}/{f.n}</span></div>))}</div>
           </Section>
-          <Section title="Açık NCR · en eski" action={<Link href="/app/saha/ncr" className="text-[12px] text-gold">NCR →</Link>}>
+          <Section title="Açık NCR · en eski" action={<Link href="/app/site/ncr" className="text-[12px] text-gold">NCR →</Link>}>
             {N.length ? <ul className="divide-y divide-border/60 text-[13px]">{N.sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)).slice(0, 7).map((n: any) => (
-              <Row key={n.id} href={`/app/saha/ncr/${n.id}`} left={<><span className="code">{n.number}</span> · {n.title}</>} right={n.due_date ?? '—'} tone={n.due_date && n.due_date < t ? 'text-danger' : undefined} />))}</ul> : <Empty t="Açık NCR yok" />}
+              <Row key={n.id} href={`/app/site/ncr/${n.id}`} left={<><span className="code">{n.number}</span> · {n.title}</>} right={n.due_date ?? '—'} tone={n.due_date && n.due_date < t ? 'text-danger' : undefined} />))}</ul> : <Empty t="Açık NCR yok" />}
           </Section>
         </div>
 

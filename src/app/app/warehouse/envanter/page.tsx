@@ -1,0 +1,75 @@
+import Link from 'next/link';
+import { Search } from 'lucide-react';
+import { PageHead } from '@/components/Shell';
+import { Bar, Empty, Pill, Stat, StatGrid } from '@/components/ui';
+import { requireActive } from '@/lib/session';
+import { fmtNum } from '@/lib/format';
+import { createInventoryItem, splitInventoryItem } from '../actions';
+
+export default async function Envanter({ searchParams }: { searchParams: { q?: string; stok?: string; v?: string } }) {
+  const { supabase } = await requireActive();
+  let q = supabase.from('inventory_summary').select('*').order('inv_no', { ascending: false }).limit(300);
+  if (searchParams.q) q = q.ilike('description', `%${searchParams.q}%`);
+  if (searchParams.stok === '1') q = q.gt('in_stock', 0);
+  const [{ data: inv }, { data: projects }, { data: pos }, { data: all }] = await Promise.all([q, supabase.from('projects').select('id, job_no'), supabase.from('po').select('id, number'), supabase.from('inventory_summary').select('in_stock, received').limit(20000)]);
+  // Tablonun üstünde özet kartları (Pinterest envanter ekranlarının 8/23'ü): toplam · ambarda · tükendi · gelmedi.
+  const A = all ?? []; const nIn = A.filter((i: any) => Number(i.in_stock) > 0).length, nOut = A.filter((i: any) => !(Number(i.in_stock) > 0) && Number(i.received || 0) > 0).length, nNo = A.length - nIn - nOut;
+  const poNo = (id?: string) => (pos ?? []).find((p) => p.id === id)?.number;
+  // Kurul 44 kalan iş: kart görünümü. Varsayılan: masaüstünde tablo, telefonda kart (U-13); anahtar ikisini de zorlar.
+  const v = searchParams.v;
+  const href = (nv: string) => `/app/warehouse/envanter?${new URLSearchParams({ ...(searchParams.q ? { q: searchParams.q } : {}), ...(searchParams.stok ? { stok: searchParams.stok } : {}), v: nv })}`;
+  const tableCls = v === 'kart' ? 'hidden' : v === 'tablo' ? '' : 'hidden sm:block', cardsCls = v === 'kart' ? '' : v === 'tablo' ? 'hidden' : 'sm:hidden';
+  const flow = (i: any) => [{ v: Number(i.in_stock) || 0, tone: 'ok' as const, label: 'Ambarda' }, { v: Number(i.withdrawn) || 0, tone: 'gold' as const, label: 'Çıkış' }, { v: Number(i.debited) || 0, tone: 'info' as const, label: 'Zimmet' }, { v: Math.max(0, Number(i.qty) - Number(i.received || 0)), tone: 'muted' as const, label: 'Gelmedi' }];
+  const state = (i: any): [string, 'ok' | 'warn' | 'muted'] => Number(i.in_stock) > 0 ? ['Ambarda', 'ok'] : Number(i.received || 0) > 0 ? ['Tükendi', 'warn'] : ['Gelmedi', 'muted'];
+  return (
+    <div>
+      <PageHead title="Envanter" kicker="Sipariş satırından otomatik doğar · bölünebilir · siparişsiz de açılabilir"><Link href="/app/warehouse/belgeler" className="btn-ghost">Belgeler</Link><Link href="/app/warehouse/new?tur=receipt" className="btn-gold">+ Mal kabul</Link></PageHead>
+      <div className="px-4 pt-4 sm:px-6 sm:pt-6"><StatGrid>
+        <Stat label="Toplam kalem" value={fmtNum(A.length, 0)} href="/app/warehouse/envanter" />
+        <Stat label="Ambarda" value={fmtNum(nIn, 0)} tone="ok" href="/app/warehouse/envanter?stok=1" bar={{ v: nIn, max: Math.max(1, A.length), tone: 'ok' }} />
+        <Stat label="Tükendi" value={fmtNum(nOut, 0)} tone={nOut ? 'warn' : undefined} sub="girdi, hepsi çıktı" />
+        <Stat label="Henüz gelmedi" value={fmtNum(nNo, 0)} sub="sipariş var, mal kabul yok" />
+      </StatGrid></div>
+      <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-4">
+        <section className="card overflow-x-auto p-4 lg:col-span-3">
+          <form className="flex flex-wrap items-center gap-2"><span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder="Tanımda ara" className="w-full bg-transparent py-2 text-sm outline-none" /></span><label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px]"><input type="checkbox" name="stok" value="1" defaultChecked={searchParams.stok === '1'} className="h-4 w-4 accent-[#c9a227]" /> Yalnız stokta olanlar</label><button className="btn-ghost !py-2">Uygula</button><span className="ms-auto text-[12px] text-muted">{inv?.length ?? 0} kalem</span></form>
+          <div className="mt-3 flex items-center justify-end gap-2"><span className="text-[12px] text-muted">Görünüm</span><div className="seg"><a href={href('tablo')} className={v === 'tablo' ? 'on' : ''}>Tablo</a><a href={href('kart')} className={v === 'kart' ? 'on' : ''}>Kartlar</a></div></div>
+          <div className={`mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 ${cardsCls}`}>
+            {(inv ?? []).map((i: any) => { const [sl, st] = state(i); return (
+              <Link key={i.id} href={`/app/warehouse/envanter/${i.id}`} className="flex flex-col gap-2 rounded-xl border border-border bg-canvas p-3 transition hover:border-layer/60">
+                <div className="flex items-center justify-between gap-2"><span className="code text-gold">{i.inv_no}</span><Pill tone={st}>{sl}</Pill></div>
+                <p className="line-clamp-2 min-h-[2.5em] text-[13px]">{i.description}</p>
+                <div className="flex items-baseline gap-1.5"><span className={`num text-[22px] font-semibold ${st === 'ok' ? 'text-ok' : 'text-muted'}`}>{fmtNum(i.in_stock, 3)}</span><span className="text-[12px] text-muted">/ {fmtNum(i.qty, 3)} {i.unit}</span></div>
+                <Bar h={5} segments={flow(i)} />
+                <p className="flex justify-between text-[11px] text-muted"><span className="num">↓ {fmtNum(i.received, 3)} · ↑ {fmtNum(i.withdrawn, 3)} · ⇄ {fmtNum(i.debited, 3)}</span><span className="code">{i.po_id ? poNo(i.po_id) : 'Siparişsiz'}</span></p>
+              </Link>); })}
+          </div>
+          <div className={`-mx-4 mt-3 overflow-x-auto ${tableCls}`}><table className="tbl min-w-full"><thead><tr><th>No</th><th>Sipariş</th><th>Tanım</th><th className="text-end">Kalem</th><th>Akış (giriş · çıkış · zimmet)</th><th className="text-end">Ambarda</th><th>Böl</th></tr></thead>
+            <tbody>{(inv ?? []).map((i: any) => (
+              <tr key={i.id}>
+                <td><Link href={`/app/warehouse/envanter/${i.id}`} className="font-mono text-gold">{i.inv_no}</Link></td>
+                <td>{i.po_id ? <Link href={`/app/orders/${i.po_id}?sekme=envanter`} className="font-mono text-[12px] text-gold">{poNo(i.po_id)}</Link> : <span className="text-muted">—</span>}</td>
+                <td>{i.description}</td>
+                <td className="num">{fmtNum(i.qty, 3)} <span className="text-muted">{i.unit}</span></td>
+                <td className="min-w-[180px]"><Bar h={5} segments={flow(i)} /><span className="mt-1 block text-[11px] text-muted tabular-nums">↓ {fmtNum(i.received, 3)} · ↑ {fmtNum(i.withdrawn, 3)} · ⇄ {fmtNum(i.debited, 3)}</span></td>
+                <td className={`num font-semibold ${Number(i.in_stock) > 0 ? 'text-ok' : 'text-muted'}`}>{fmtNum(i.in_stock, 3)}</td>
+                <td><form action={splitInventoryItem} className="flex gap-1"><input type="hidden" name="id" value={i.id} /><input name="qty" placeholder="mik." className="input !w-16 !px-1 !py-0.5 text-[12px]" /><button className="text-[12px] text-gold">Böl</button></form></td>
+              </tr>))}</tbody></table></div>
+          {!inv?.length && <Empty title="Envanter kalemi yok" text="Sipariş satırı eklendiğinde otomatik oluşur; siparişsiz kalemi sağdan ekleyin." />}
+        </section>
+        <section className="card h-fit p-4">
+          <p className="text-[14px] font-semibold">Siparişsiz kalem</p><p className="text-[12px] text-muted">İşveren malı, iade, eski stok</p>
+          <form action={createInventoryItem} className="mt-3 grid gap-2">
+            <input name="description" required placeholder="Tanım" className="input" />
+            <div className="grid grid-cols-2 gap-2"><input name="qty" required placeholder="Miktar" className="input" /><input name="unit" defaultValue="EA" className="input" /></div>
+            <input name="item_code" placeholder="Malzeme kodu" className="input" />
+            <div className="grid grid-cols-2 gap-2"><input name="unit_price" placeholder="Birim fiyat" className="input" /><input name="currency" defaultValue="TRY" className="input" /></div>
+            <select name="project_id" className="input"><option value="">Proje</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select>
+            <textarea name="notes" placeholder="Not" className="input" />
+            <button className="btn-gold">Ekle</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}

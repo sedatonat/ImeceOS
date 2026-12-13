@@ -55,7 +55,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
                 <td className={`text-[12px] tabular-nums ${x.result === 'PENDING' && x.due_on && x.due_on < t ? 'text-danger' : x.result === 'PENDING' && x.due_on === t ? 'text-gold font-semibold' : ''}`}>{x.due_on}</td>
                 <td className="num text-[12px]">{x.spec_min != null ? `≥ ${Number(x.spec_min)}` : ''}{x.spec_max != null ? ` ≤ ${Number(x.spec_max)}` : ''} {x.unit}</td>
                 <td className="num font-semibold">{x.result_value != null ? Number(x.result_value) : '—'}</td>
-                <td><Pill tone={TEST_RESULT[x.result]?.tone}>{TEST_RESULT[x.result]?.l}</Pill>{x.ncr_id && <Link href={`/app/saha/ncr/${x.ncr_id}`} className="ms-1 text-[11px] text-danger">NCR</Link>}</td>
+                <td><Pill tone={TEST_RESULT[x.result]?.tone}>{TEST_RESULT[x.result]?.l}</Pill>{x.ncr_id && <Link href={`/app/site/ncr/${x.ncr_id}`} className="ms-1 text-[11px] text-danger">NCR</Link>}</td>
               </tr>))}</tbody></table></div>) : <Empty t="Bu sekmede test yok" />}
         {cubes.length > 0 && (
           <div className="card p-4"><p className="font-semibold">Küp dayanımı (MPa)</p>
@@ -103,7 +103,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
               <button className="btn-gold w-full">Sonucu kaydet</button>
               <p className="text-[11px] text-muted">Listede yalnız kalibrasyonu geçerli cihazlar var; veritabanı da geçersiz cihazla sonucu reddeder.</p>
             </form>
-            <Props rows={[['Tür', TEST_TYPE[cur.test_type]?.l], ['Şart', cur.spec_text], ['Sınır', `${cur.spec_min ?? '—'} / ${cur.spec_max ?? '—'} ${cur.unit ?? ''}`], ['Sonuç', TEST_RESULT[cur.result]?.l], ['Lab', L.vn[cur.lab_vendor_id]], ['Lokasyon', L.loc[cur.location_id]?.code ?? cur.location_text], ['WPS', cur.wps_code], ['NCR', cur.ncr_id ? <Link href={`/app/saha/ncr/${cur.ncr_id}`} className="text-danger">aç</Link> : null]]} />
+            <Props rows={[['Tür', TEST_TYPE[cur.test_type]?.l], ['Şart', cur.spec_text], ['Sınır', `${cur.spec_min ?? '—'} / ${cur.spec_max ?? '—'} ${cur.unit ?? ''}`], ['Sonuç', TEST_RESULT[cur.result]?.l], ['Lab', L.vn[cur.lab_vendor_id]], ['Lokasyon', L.loc[cur.location_id]?.code ?? cur.location_text], ['WPS', cur.wps_code], ['NCR', cur.ncr_id ? <Link href={`/app/site/ncr/${cur.ncr_id}`} className="text-danger">aç</Link> : null]]} />
           </div>
         </SidePanel>)}
     </div>

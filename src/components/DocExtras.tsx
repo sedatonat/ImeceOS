@@ -7,7 +7,7 @@ import { displayName } from '@/lib/session';
 import {
   uploadAttachment, removeAttachment, addMilestone, completeMilestone, removeMilestone,
   saveClassifications, changeNumber, uploadLines, quickEditLine, snapshotPoRevision, createRelease,
-} from '@/app/app/belge/actions';
+} from '@/app/app/document/actions';
 
 export const MR_TABS: [string, string][] = [
   ['ana', 'Ana'], ['yukle', 'Satır listesi yükle'], ['hizli', 'Hızlı düzenleme'], ['ekler', 'Ekler'], ['sinif', 'Sınıflandırma'],
@@ -43,7 +43,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
       <section className="card m-4 sm:m-6 p-4">
         <p className="kicker">Satır listesi yükle (Excel)</p>
         <ol className="mt-2 list-decimal space-y-1 ps-5 text-[13px] text-muted">
-          <li><a href={`/api/sablon/${t}`} className="text-gold underline">Şablonu indirin</a> (Excel'de açılır) ya da <a href={`/api/satirlar/${t}/${id}`} className="text-gold underline">mevcut kalemleri indirin</a>, üzerine ekleyin.</li>
+          <li><a href={`/api/template/${t}`} className="text-gold underline">Şablonu indirin</a> (Excel'de açılır) ya da <a href={`/api/lines/${t}/${id}`} className="text-gold underline">mevcut kalemleri indirin</a>, üzerine ekleyin.</li>
           <li>Dosyayı seçin ya da Excel'den satırları kopyalayıp aşağıya yapıştırın (ilk satır başlık olabilir).</li>
           <li>Tüm satırlar doğrulanır; hata varsa hiçbiri yüklenmez ve hangi satırda ne sorun olduğu listelenir.</li>
         </ol>
@@ -107,7 +107,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
                 <ul className="divide-y divide-border/60 text-sm">
                   {fs.map((x) => (
                     <li key={x.id} className="flex items-center gap-2 py-2">
-                      <a href={`/api/dosya/${x.id}`} className="flex-1 text-gold hover:underline">{x.file_name}</a>
+                      <a href={`/api/file/${x.id}`} className="flex-1 text-gold hover:underline">{x.file_name}</a>
                       <span className="text-[11px] text-muted">{fmtNum((x.size_bytes ?? 0) / 1024, 0)} KB · {fmtDateTime(x.created_at)}</span>
                       <form action={removeAttachment}><H t={t} id={id} /><input type="hidden" name="id" value={x.id} /><button className="text-[12px] text-danger">Sil</button></form>
                     </li>
@@ -223,7 +223,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     ]);
     const who = (u?: string) => { const p = (people ?? []).find((x) => x.id === u); return p ? displayName(p) : '—'; };
     const views: [string, string][] = [['rev', 'Güncel revizyon geçmişi'], ['tum', 'Tüm revizyonlar kümülatif'], ['add', 'Eklenen satırlar'], ['edit', 'Değişen satırlar'], ['delete', 'Silinen satırlar'], ['satir', 'Satır geçmişi']];
-    const base = t === 'mr' ? `/app/talepler/${id}` : `/app/siparisler/${id}`;
+    const base = t === 'mr' ? `/app/requisitions/${id}` : `/app/orders/${id}`;
     return (
       <section className="card m-4 sm:m-6 p-4">
         <div className="flex flex-wrap gap-1.5">
@@ -258,7 +258,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
         <p className="kicker">Bu talepten açılan sipariş satırları</p>
         <table className="tbl mt-3"><thead><tr><th>Talep #</th><th>Sipariş</th><th>Tedarikçi</th><th>Tanım</th><th className="text-end">Miktar</th><th className="text-end">Fiyat</th></tr></thead>
           <tbody>{(rows ?? []).map((r: any) => (
-            <tr key={r.id}><td className="font-mono">{fmtNum(r.mr_lines?.item_no)}</td><td><Link href={`/app/siparisler/${r.po_id}`} className="text-gold">{r.po?.number}</Link></td><td>{r.po?.vendors?.name ?? '—'}</td><td>{r.description}</td><td className="text-end">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end">{fmtNum(r.unit_price, 4)}</td></tr>
+            <tr key={r.id}><td className="font-mono">{fmtNum(r.mr_lines?.item_no)}</td><td><Link href={`/app/orders/${r.po_id}`} className="text-gold">{r.po?.number}</Link></td><td>{r.po?.vendors?.name ?? '—'}</td><td>{r.description}</td><td className="text-end">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end">{fmtNum(r.unit_price, 4)}</td></tr>
           ))}</tbody></table>
         {!rows?.length && <p className="mt-3 text-sm text-muted">Henüz sipariş yok.</p>}
       </section>
@@ -288,7 +288,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
         <div className="flex items-center justify-between"><p className="kicker">Çerçeve sipariş çekişleri</p>
           {doc.is_blanket && <form action={createRelease}><H t={t} id={id} /><button className="btn-gold">+ Yeni çekiş</button></form>}</div>
         {!doc.is_blanket && <p className="mt-3 text-sm text-muted">Bu sipariş çerçeve değil.</p>}
-        <ul className="mt-3 divide-y divide-border/60 text-sm">{(rel ?? []).map((r) => <li key={r.id} className="flex gap-3 py-2"><Link href={`/app/siparisler/${r.id}`} className="font-mono text-gold">{r.number}</Link><span className="flex-1">{r.title}</span><span className="text-muted">{r.status}</span></li>)}</ul>
+        <ul className="mt-3 divide-y divide-border/60 text-sm">{(rel ?? []).map((r) => <li key={r.id} className="flex gap-3 py-2"><Link href={`/app/orders/${r.id}`} className="font-mono text-gold">{r.number}</Link><span className="flex-1">{r.title}</span><span className="text-muted">{r.status}</span></li>)}</ul>
       </section>
     );
   }
@@ -297,9 +297,9 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: sh } = await supabase.from('shipments').select('id, scn, description, status, gross_weight, voyages(name)').eq('po_id', id).order('seq');
     return (
       <section className="card m-4 sm:m-6 p-4">
-        <div className="flex items-center justify-between"><p className="kicker">Sevkiyatlar</p><Link href={`/app/sevkiyat?po=${id}`} className="btn-ghost">+ Sevkiyat aç</Link></div>
+        <div className="flex items-center justify-between"><p className="kicker">Sevkiyatlar</p><Link href={`/app/shipments?po=${id}`} className="btn-ghost">+ Sevkiyat aç</Link></div>
         <table className="tbl mt-3"><thead><tr><th>SCN</th><th>Tanım</th><th>Durum</th><th>Sefer</th><th className="text-end">Brüt kg</th></tr></thead>
-          <tbody>{(sh ?? []).map((s: any) => <tr key={s.id}><td><Link href={`/app/sevkiyat/${s.id}`} className="font-mono text-gold">{s.scn}</Link></td><td>{s.description}</td><td>{s.status}</td><td>{s.voyages?.name ?? '—'}</td><td className="text-end">{fmtNum(s.gross_weight)}</td></tr>)}</tbody></table>
+          <tbody>{(sh ?? []).map((s: any) => <tr key={s.id}><td><Link href={`/app/shipments/${s.id}`} className="font-mono text-gold">{s.scn}</Link></td><td>{s.description}</td><td>{s.status}</td><td>{s.voyages?.name ?? '—'}</td><td className="text-end">{fmtNum(s.gross_weight)}</td></tr>)}</tbody></table>
         {!sh?.length && <p className="mt-3 text-sm text-muted">Sevkiyat yok.</p>}
       </section>
     );
@@ -322,13 +322,13 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
       <section className="card m-4 sm:m-6 p-4">
         <p className="kicker">Ambar hareketleri</p>
         <table className="tbl mt-3"><thead><tr><th>Belge</th><th>Tür</th><th>Tarih</th><th>Kalem</th><th>Ambar</th><th className="text-end">Miktar</th></tr></thead>
-          <tbody>{(mv ?? []).map((m: any) => <tr key={m.id}><td><Link href={`/app/ambar/${m.stock_docs?.id}`} className="font-mono text-gold">{m.stock_docs?.number}</Link></td><td>{m.stock_docs?.doc_type}</td><td>{fmtDate(m.stock_docs?.doc_date)}</td><td>{m.inventory_items?.inv_no} · {m.inventory_items?.description}</td><td>{m.warehouses?.code}</td><td className={`text-end ${Number(m.qty) < 0 ? 'text-danger' : 'text-ok'}`}>{fmtNum(m.qty, 3)}</td></tr>)}</tbody></table>
+          <tbody>{(mv ?? []).map((m: any) => <tr key={m.id}><td><Link href={`/app/warehouse/${m.stock_docs?.id}`} className="font-mono text-gold">{m.stock_docs?.number}</Link></td><td>{m.stock_docs?.doc_type}</td><td>{fmtDate(m.stock_docs?.doc_date)}</td><td>{m.inventory_items?.inv_no} · {m.inventory_items?.description}</td><td>{m.warehouses?.code}</td><td className={`text-end ${Number(m.qty) < 0 ? 'text-danger' : 'text-ok'}`}>{fmtNum(m.qty, 3)}</td></tr>)}</tbody></table>
         {!mv?.length && <p className="mt-3 text-sm text-muted">Hareket yok.</p>}
       </section>
     );
   }
   if (tab === 'takip' && t === 'po') {
-    const { addExpLog, addVdr, updateVdr } = await import('@/app/app/takip/actions');
+    const { addExpLog, addVdr, updateVdr } = await import('@/app/app/expediting/actions');
     const [{ data: log }, { data: vdr }] = await Promise.all([
       supabase.from('expediting_log').select('*').eq('po_id', id).order('created_at', { ascending: false }),
       supabase.from('vdr_items').select('*').eq('po_id', id).order('code'),
@@ -376,7 +376,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: inv } = ids.length ? await supabase.from('inventory_summary').select('po_line_id, received, withdrawn').in('po_line_id', ids) : { data: [] as any[] };
     return (
       <section className="card m-4 sm:m-6 overflow-x-auto p-4">
-        <div className="flex items-center"><p className="kicker flex-1">Kalem durum raporu · talep → RFQ → sipariş → ambar</p><a href={`/api/satirlar/durum/${id}`} className="text-[12px] text-gold">⤓ Excel</a></div>
+        <div className="flex items-center"><p className="kicker flex-1">Kalem durum raporu · talep → RFQ → sipariş → ambar</p><a href={`/api/lines/durum/${id}`} className="text-[12px] text-gold">⤓ Excel</a></div>
         <table className="tbl mt-3"><thead><tr><th>#</th><th>Rev</th><th>Tanım</th><th className="text-end">Talep</th><th>RFQ</th><th className="text-end">Siparişli</th><th>Sipariş(ler)</th><th className="text-end">Ambara giren</th><th className="text-end">Çıkış</th><th className="text-end">Kalan (sipariş bekleyen)</th><th>ROS</th><th>Durum</th></tr></thead>
           <tbody>{(ls ?? []).map((l: any) => {
             const r = (rl ?? []).filter((x: any) => x.mr_line_id === l.id);

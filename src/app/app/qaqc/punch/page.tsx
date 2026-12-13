@@ -146,14 +146,14 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
             {cur.deduct && cur.backcharge && (cur.hakedis_id ? (
               <form action={deductPunch.bind(null, cur.number)} className="flex items-center gap-2 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-[13px]"><input type="hidden" name="undo" value="1" />
                 <span className="flex-1">Hakedişten düşüldü: {Number(cur.deduct_amount).toLocaleString('tr-TR')} {cur.currency} · {String(cur.deducted_at).slice(0, 10)}</span>
-                <Link href={`/app/maliyet/hakedis/${cur.hakedis_id}`} className="text-[12px] text-gold">Hakediş →</Link><button className="text-[12px] text-muted hover:text-danger">Geri al</button></form>
+                <Link href={`/app/cost/progress-payments/${cur.hakedis_id}`} className="text-[12px] text-gold">Hakediş →</Link><button className="text-[12px] text-muted hover:text-danger">Geri al</button></form>
             ) : (
               <form action={deductPunch.bind(null, cur.number)} className="flex flex-wrap items-end gap-2">
                 <F l="Kesintinin düşüleceği hakediş" className="min-w-[220px] flex-1"><select name="hakedis_id" required className="input"><option value="">—</option>{(hks ?? []).filter((h: any) => !cur.po_id || h.po_id === cur.po_id).map((h: any) => <option key={h.id} value={h.id}>{(pos ?? []).find((o: any) => o.id === h.po_id)?.number ?? 'PO'} · {h.period_no}. hakediş · {h.status === 'draft' ? 'taslak' : 'onay bekliyor'}</option>)}</select></F>
                 <button className="btn-gold">Hakedişe kesinti ekle</button>
                 <p className="w-full text-[11px] text-muted">Tutar hakedişin “diğer kesintiler” kalemine eklenir, nota punch no yazılır; bir punch bir kez düşülür. Onaylanmış hakedişe eklenmez.</p>
               </form>))}
-            {cur.ncr_id ? <Link href={`/app/saha/ncr/${cur.ncr_id}`} className="btn-ghost w-full">Bağlı NCR'ı aç</Link>
+            {cur.ncr_id ? <Link href={`/app/site/ncr/${cur.ncr_id}`} className="btn-ghost w-full">Bağlı NCR'ı aç</Link>
               : <form action={ncrFromPunch.bind(null, cur.number)}><button className="btn-ghost w-full">Tekrarlayan / ciddi: NCR'a yükselt</button></form>}
           </div>
         </SidePanel>)}

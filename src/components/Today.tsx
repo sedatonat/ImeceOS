@@ -5,10 +5,10 @@ import { myApprovals, myLateTasks, myReminders, myLeavesToDecide, myExpensesToDe
 import { finishReminder } from '@/lib/reminder-actions';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { Pill } from '@/components/ui';
-import { decide } from '@/app/app/talepler/actions';
-import { decidePo } from '@/app/app/siparisler/actions';
-import { decideReceipt } from '@/app/app/ambar/actions';
-import { approveExpenseToday, approveLeaveToday } from '@/app/app/ik/today-actions';
+import { decide } from '@/app/app/requisitions/actions';
+import { decidePo } from '@/app/app/orders/actions';
+import { decideReceipt } from '@/app/app/warehouse/actions';
+import { approveExpenseToday, approveLeaveToday } from '@/app/app/hr/today-actions';
 
 const KIND: Record<Mine['kind'], { label: string; action: (f: FormData) => Promise<void>; field: string }> = {
   mr: { label: 'Talep', action: decide, field: 'mr_id' },
@@ -48,7 +48,7 @@ export default async function Today() {
           </ul>
         </section>)}
       {certificates > 0 && (
-        <Link href="/app/ik" className="rounded-2xl border border-border bg-surface px-4 py-3 text-[14px] hover:border-gold"><b className="num">{certificates}</b> personel belgesinin süresi doluyor →</Link>)}
+        <Link href="/app/hr" className="rounded-2xl border border-border bg-surface px-4 py-3 text-[14px] hover:border-gold"><b className="num">{certificates}</b> personel belgesinin süresi doluyor →</Link>)}
       {reminders.length > 0 && (
         <section className="rounded-2xl border border-border bg-surface">
           <p className="border-b border-border px-4 py-3 text-[14px] font-semibold">Hatırlatmalarınız <span className="num text-muted">{reminders.length}</span></p>

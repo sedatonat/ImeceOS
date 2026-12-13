@@ -27,9 +27,9 @@ export default async function HseHome() {
       <div className="space-y-4 px-4 pb-6 sm:px-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Kaza sıklık oranları · {y}</p>
         <StatGrid cols={4}>
-          <Stat label="LTIFR (yıl)" value={f(Y.ltifr)} icon={ShieldCheck} tone={Number(Y.lti) ? 'danger' : 'ok'} sub={`${Y.lti ?? 0} kayıp günlü kaza · milyon adam-saatte`} href="/app/saha/isg?t=lti" />
-          <Stat label="TRIR (yıl)" value={f(Y.trir)} icon={Activity} tone={Number(Y.recordable) ? 'warn' : 'ok'} sub={`${Y.recordable ?? 0} kayda değer olay · 200.000 adam-saatte`} href="/app/saha/isg" />
-          <Stat label="Adam-saat (yıl)" value={fmtNum(Y.man_hours ?? 0, 0)} icon={Timer} sub={`puantajdan · kayıp gün ${Y.lost_days ?? 0}`} href="/app/saha/puantaj" />
+          <Stat label="LTIFR (yıl)" value={f(Y.ltifr)} icon={ShieldCheck} tone={Number(Y.lti) ? 'danger' : 'ok'} sub={`${Y.lti ?? 0} kayıp günlü kaza · milyon adam-saatte`} href="/app/site/isg?t=lti" />
+          <Stat label="TRIR (yıl)" value={f(Y.trir)} icon={Activity} tone={Number(Y.recordable) ? 'warn' : 'ok'} sub={`${Y.recordable ?? 0} kayda değer olay · 200.000 adam-saatte`} href="/app/site/isg" />
+          <Stat label="Adam-saat (yıl)" value={fmtNum(Y.man_hours ?? 0, 0)} icon={Timer} sub={`puantajdan · kayıp gün ${Y.lost_days ?? 0}`} href="/app/site/puantaj" />
           <Stat label="LTIFR (tüm zamanlar)" value={f(A.ltifr)} icon={ShieldCheck} sub={`TRIR ${f(A.trir)} · ${fmtNum(A.man_hours ?? 0, 0)} adam-saat`} />
         </StatGrid>
         {per.some((x) => Number(x.r?.man_hours) > 0 || Number(x.r?.recordable) > 0) && (
@@ -37,7 +37,7 @@ export default async function HseHome() {
             <table className="tbl min-w-full">
               <thead><tr><th>Proje</th><th className="text-end">Adam-saat</th><th className="text-end">LTI</th><th className="text-end">Kayda değer</th><th className="text-end">LTIFR</th><th className="text-end">TRIR</th></tr></thead>
               <tbody>{per.filter((x) => Number(x.r?.man_hours) > 0 || Number(x.r?.recordable) > 0).map(({ p, r }) => (
-                <tr key={p.id}><td><Link href={`/app/projeler/${p.id}`} className="hover:text-gold">{p.job_no} · {p.name}</Link></td><td className="num">{fmtNum(r?.man_hours ?? 0, 0)}</td><td className="num">{r?.lti ?? 0}</td><td className="num">{r?.recordable ?? 0}</td>
+                <tr key={p.id}><td><Link href={`/app/projects/${p.id}`} className="hover:text-gold">{p.job_no} · {p.name}</Link></td><td className="num">{fmtNum(r?.man_hours ?? 0, 0)}</td><td className="num">{r?.lti ?? 0}</td><td className="num">{r?.recordable ?? 0}</td>
                   <td className={`num ${Number(r?.lti) ? 'text-danger' : ''}`}>{f(r?.ltifr)}</td><td className="num">{f(r?.trir)}</td></tr>))}</tbody>
             </table>
           </Section>)}

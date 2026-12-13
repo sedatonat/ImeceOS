@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
-import { CONSENTS } from '@/app/gizlilik/metin';
+import { CONSENTS } from '@/app/privacy/metin';
 import { sendMail, mails } from '@/lib/mail';
 
 // Google / Apple dönüşü, e-posta doğrulama ve şifre sıfırlama bağlantıları buraya gelir.

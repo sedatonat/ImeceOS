@@ -56,7 +56,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
   const active = d.rows.filter((r) => r.active);
 
   const waitItems = (list: Waiting[]) => list.map((w) => ({ label: `${w.kind} · ${w.label}`, sub: [w.project, w.sub].filter(Boolean).join(' · '), right: w.when ? fmtDateS(w.when) : '', href: w.href }));
-  const deliveries = (ids: Set<string>) => ({ title: 'Yaklaşan teslimatlar', empty: 'Teslim tarihi girilmiş sipariş yok.', items: pos.filter((o) => ids.has(o.project_id)).map((o) => ({ label: o.title, sub: [o.number, o.vendors?.name].filter(Boolean).join(' · '), right: fmtDateS(o.delivery_date), tone: (o.delivery_date < today ? 'danger' : undefined) as CardTone | undefined, href: `/app/siparisler/${o.id}` })) });
+  const deliveries = (ids: Set<string>) => ({ title: 'Yaklaşan teslimatlar', empty: 'Teslim tarihi girilmiş sipariş yok.', items: pos.filter((o) => ids.has(o.project_id)).map((o) => ({ label: o.title, sub: [o.number, o.vendors?.name].filter(Boolean).join(' · '), right: fmtDateS(o.delivery_date), tone: (o.delivery_date < today ? 'danger' : undefined) as CardTone | undefined, href: `/app/orders/${o.id}` })) });
   const hidden = (): Pick<OrgNode, 'tone' | 'status' | 'tiles' | 'lists'> => ({ tone: 'muted', status: 'Yetki yok', tiles: [], lists: [] });
 
   /** Firma ve grup: altındaki projelerin toplamı. */
@@ -89,7 +89,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
   const firm = access.top ? total(active) : hidden();
   nodes.push({ id: 'f', parent: null, level: 'Firma', title: orgName || 'Firma', line: `${active.length} aktif proje`, ...firm,
     lists: access.top ? [{ title: 'Gruplar', items: groups.map((g) => childRow(`g:${g}`, g, inGroup(g))) }, ...firm.lists] : [],
-    link: access.top ? { href: '/app/yonetim', label: 'Tüm projeler panosu' } : undefined });
+    link: access.top ? { href: '/app/management', label: 'Tüm projeler panosu' } : undefined });
 
   for (const g of groups) {
     const rows = inGroup(g);
@@ -109,17 +109,17 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
         { key: 'sa', title: 'Satın alma', show: proc, tone: r.poWait ? 'warn' : 'ok', main: `${r.mrOpen} açık talep`,
           tiles: [{ v: String(r.mrOpen), l: 'Açık talep' }, { v: String(rfqOpen), l: 'Açık teklif talebi' }, { v: String(r.poWait), l: 'Onayda sipariş', tone: r.poWait ? 'warn' : undefined }],
           lists: [{ title: 'Karar bekleyenler', empty: 'Onay bekleyen talep ve sipariş yok.', items: waitItems(wait.filter((w) => w.kind !== 'Hakediş')) }, deliveries(ids)],
-          link: { href: `/app/yonetim/${r.id}/satinalma`, label: 'Satın alma panosu' } },
+          link: { href: `/app/management/${r.id}/purchasing`, label: 'Satın alma panosu' } },
         { key: 'lo', title: 'Lojistik', show: full, tone: 'ok', main: `${onWay(ids)} sevkiyat yolda`,
           tiles: [{ v: String(onWay(ids)), l: 'Yolda sevkiyat' }, { v: String(nShip), l: 'Sevkiyat kaydı' }], lists: [deliveries(ids)],
           link: { href: '/app/mod/logistics', label: 'Lojistik modülü' } },
         { key: 'ma', title: 'Maliyet', show: full, tone: (r.usedPct ?? 0) > 100 || invEx ? 'danger' : (r.usedPct ?? 0) > 90 ? 'warn' : 'ok', main: r.usedPct == null ? 'Bütçe yok' : `Bütçe %${r.usedPct}`,
           tiles: [{ v: String(invs.length), l: 'İşlem bekleyen fatura' }, { v: String(invEx), l: 'Uyumsuz fatura', tone: invEx ? 'danger' : undefined }, { v: String(r.hkWait), l: 'Onayda hakediş', tone: r.hkWait ? 'warn' : undefined }],
           lists: [{ title: 'Onay bekleyen hakediş', empty: 'Onay bekleyen hakediş yok.', items: waitItems(wait.filter((w) => w.kind === 'Hakediş')) }],
-          link: { href: '/app/maliyet', label: 'Maliyet modülü' } },
+          link: { href: '/app/cost', label: 'Maliyet modülü' } },
         { key: 'ka', title: 'Kalite', show: full, tone: r.ncrLate ? 'danger' : 'ok', main: `${r.ncrOpen} açık NCR`,
           tiles: [{ v: String(r.ncrOpen), l: 'Açık NCR' }, { v: String(r.ncrLate), l: 'Termini geçmiş', tone: r.ncrLate ? 'danger' : undefined }], lists: [],
-          link: { href: '/app/saha/ncr', label: 'NCR listesi' } },
+          link: { href: '/app/site/ncr', label: 'NCR listesi' } },
       ];
       for (const m of mods.filter((m) => !OWN.includes(m.key))) {
         const project = m.key in PROJECT_MODS;
@@ -133,7 +133,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
       const status = (x: CardTone) => (x === 'ok' ? 'Yolunda' : x === 'warn' ? 'İzle' : x === 'danger' ? 'Dikkat' : 'Modül');
       nodes.push({ id: r.id, parent: `g:${g}`, level: 'Proje', title: r.name, line: r.job_no, ...t,
         lists: full ? [{ title: 'Departmanlar', items: depts.map((x) => ({ node: `${r.id}:${x.key}`, label: x.title, right: x.main, tone: x.tone, sub: status(x.tone) })) }, ...t.lists] : [],
-        link: full ? { href: `/app/yonetim/${r.id}`, label: 'Proje panosu' } : undefined });
+        link: full ? { href: `/app/management/${r.id}`, label: 'Proje panosu' } : undefined });
       for (const x of depts) {
         nodes.push({ id: `${r.id}:${x.key}`, parent: r.id, level: 'Departman', title: x.title,
           ...(x.show ? { line: x.main, tone: x.tone, status: status(x.tone), tiles: x.tiles, lists: x.lists, link: x.link, pct: x.key === 'ma' ? r.usedPct ?? undefined : undefined, budget: x.key === 'ma' ? (t as Partial<OrgNode>).budget : undefined } : { line: 'Yetki yok', ...hidden() }) });

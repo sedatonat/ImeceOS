@@ -19,7 +19,7 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
   const { supabase, user, profile } = await requireActive();
   const [org, eff] = await Promise.all([orgApps(supabase), loadEff(supabase, user.id, profile.role)]);
   // Girişte herkes organizasyon şemasını görür; modül seçimine ?modul=1 ile gidilir.
-  if (!searchParams?.modul) redirect('/app/organizasyon');
+  if (!searchParams?.modul) redirect('/app/organization');
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
   const can = (a: (typeof APPS)[number]) => a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }));
   const list = APPS.filter((a) => org.includes(a.key) && can(a));
@@ -60,7 +60,7 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
           </Link>)}
       </div>
       {!list.length && <p className="mt-6 text-sm text-muted">Görebildiğiniz modül yok. Yöneticinizden rol atamasını isteyin.</p>}
-      {profile.role === 'admin' && off.length > 0 && <p className="mt-6 text-[12px] text-muted">Firmada kapalı: {off.map((a) => a.name).join(', ')} · <Link href="/admin/ayarlar" className="text-gold">Ayarlar › Modüller</Link></p>}
+      {profile.role === 'admin' && off.length > 0 && <p className="mt-6 text-[12px] text-muted">Firmada kapalı: {off.map((a) => a.name).join(', ')} · <Link href="/admin/settings" className="text-gold">Ayarlar › Modüller</Link></p>}
     </div>
   );
 }
@@ -80,7 +80,7 @@ async function Waiting({ allowed }: { allowed: string[] }) {
   if (!per.length) return null;
   return (
     <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
-      <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">Firmada bekleyen işler</p><Link href="/app/uyarilar" className="text-[12px] text-gold">Uyarı merkezi →</Link></div>
+      <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">Firmada bekleyen işler</p><Link href="/app/alerts" className="text-[12px] text-gold">Uyarı merkezi →</Link></div>
       <div className="mt-3 flex flex-wrap gap-2">{per.map((x) => (
         <Link key={x.app!.key} href={x.app!.home} className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[13px] transition hover:border-layer/60">
           <SDot tone={x.red ? 'danger' : 'warn'} />{x.app!.name}<b className="tabular-nums">{x.n}</b></Link>))}</div>

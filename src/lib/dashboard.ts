@@ -111,17 +111,17 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   // Dikkat listesi
   const att: { lvl: 'r' | 'a' | 'b'; t: string; s: string; href: string }[] = [];
   const mrW = mrs.filter((m) => m.status === 'waiting').length, poW = pos.filter((p) => p.status === 'waiting').length;
-  if (mrW) att.push({ lvl: 'a', t: `${mrW} talep onay bekliyor`, s: 'MR onay zinciri', href: '/app/talepler?f_status=waiting' });
-  if (poW) att.push({ lvl: 'a', t: `${poW} sipariş onay bekliyor`, s: 'PO onay zinciri', href: '/app/siparisler?f_status=waiting' });
-  track.filter((p) => p.late).slice(0, 3).forEach((p) => att.push({ lvl: 'r', t: `${p.number} ROS geçti`, s: `${p.vendor ?? ''} · teslim %${Math.round(p.pct * 100)}`, href: `/app/siparisler/${p.id}?sekme=takip` }));
-  invExc.forEach((i) => att.push({ lvl: 'r', t: `Fatura ${i.invoice_no} istisnada`, s: `${i.vendors?.name ?? ''} · miktar/fiyat eşleşmiyor`, href: `/app/maliyet/faturalar/${i.id}` }));
-  hkRows.filter((h) => h.status === 'waiting').forEach((h) => att.push({ lvl: 'a', t: `Hakediş ${h.no} onayda`, s: `${h.po} · ${h.vendor ?? ''}`, href: `/app/maliyet/hakedis/${h.id}` }));
-  ncrOpen.filter((n) => n.due_date && n.due_date < today).forEach((n) => att.push({ lvl: 'r', t: `${n.number} termini geçti`, s: n.title, href: '/app/saha/ncr' }));
-  ptw.filter((p) => p.valid_to && p.valid_to < new Date().toISOString()).forEach((p) => att.push({ lvl: 'r', t: `İzin ${p.number} süresi doldu, açık`, s: 'Vardiya sonunda kapatılmalı', href: '/app/saha/izin' }));
-  if (eqStat.service.length) att.push({ lvl: 'a', t: `Servis zamanı: ${eqStat.service.join(', ')}`, s: 'Sayaç servis değerini geçti', href: '/app/saha/ekipman' });
+  if (mrW) att.push({ lvl: 'a', t: `${mrW} talep onay bekliyor`, s: 'MR onay zinciri', href: '/app/requisitions?f_status=waiting' });
+  if (poW) att.push({ lvl: 'a', t: `${poW} sipariş onay bekliyor`, s: 'PO onay zinciri', href: '/app/orders?f_status=waiting' });
+  track.filter((p) => p.late).slice(0, 3).forEach((p) => att.push({ lvl: 'r', t: `${p.number} ROS geçti`, s: `${p.vendor ?? ''} · teslim %${Math.round(p.pct * 100)}`, href: `/app/orders/${p.id}?sekme=takip` }));
+  invExc.forEach((i) => att.push({ lvl: 'r', t: `Fatura ${i.invoice_no} istisnada`, s: `${i.vendors?.name ?? ''} · miktar/fiyat eşleşmiyor`, href: `/app/cost/invoices/${i.id}` }));
+  hkRows.filter((h) => h.status === 'waiting').forEach((h) => att.push({ lvl: 'a', t: `Hakediş ${h.no} onayda`, s: `${h.po} · ${h.vendor ?? ''}`, href: `/app/cost/progress-payments/${h.id}` }));
+  ncrOpen.filter((n) => n.due_date && n.due_date < today).forEach((n) => att.push({ lvl: 'r', t: `${n.number} termini geçti`, s: n.title, href: '/app/site/ncr' }));
+  ptw.filter((p) => p.valid_to && p.valid_to < new Date().toISOString()).forEach((p) => att.push({ lvl: 'r', t: `İzin ${p.number} süresi doldu, açık`, s: 'Vardiya sonunda kapatılmalı', href: '/app/site/permits' }));
+  if (eqStat.service.length) att.push({ lvl: 'a', t: `Servis zamanı: ${eqStat.service.join(', ')}`, s: 'Sayaç servis değerini geçti', href: '/app/site/ekipman' });
   docs.filter((x) => x.review_code === 'C').forEach((x) => att.push({ lvl: 'a', t: `${x.number} C koduyla döndü`, s: 'Revize edilip tekrar gönderilmeli', href: `/app/dcc/documents/${x.id}` }));
-  if (noBuyer) att.push({ lvl: 'b', t: `${noBuyer} MR kalemi alıcısız`, s: 'Satın almaya atanmalı', href: '/app/talepler/kalemler' });
-  if (overdue > 0) att.push({ lvl: 'r', t: 'Vadesi geçmiş ödeme planı', s: 'Nakit akışında "önce" sütununda', href: '/app/maliyet/nakit' });
+  if (noBuyer) att.push({ lvl: 'b', t: `${noBuyer} MR kalemi alıcısız`, s: 'Satın almaya atanmalı', href: '/app/requisitions/items' });
+  if (overdue > 0) att.push({ lvl: 'r', t: 'Vadesi geçmiş ödeme planı', s: 'Nakit akışında "önce" sütununda', href: '/app/cost/cash-flow' });
   const order = { r: 0, a: 1, b: 2 } as const;
   att.sort((a, b) => order[a.lvl] - order[b.lvl]);
 

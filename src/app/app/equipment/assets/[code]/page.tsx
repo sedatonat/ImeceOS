@@ -157,7 +157,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono">{x.number}</td><td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="px-3 py-2">{x.wps_code ?? '—'} · {x.cost_code ?? '—'}</td>
                   <td className="px-3 py-2">{x.start_date} → {x.end_date ?? '—'}</td><td className="px-3 py-2">{x.actual_start ?? '—'} → {x.actual_end ?? (x.actual_start ? 'devam' : '—')}</td>
                   <td className="px-3 py-2">{rateLabel({ basis: x.charge_basis, hour: x.rate_hour, day: x.rate_day, month: x.rate_month, currency: x.currency })}</td>
-                  <td className="px-3 py-2">{x.trip_code ? <Link className="text-gold" href={`/app/lojistik/gecmis?t=${x.trip_code}`}>{x.trip_code}</Link> : '—'}</td>
+                  <td className="px-3 py-2">{x.trip_code ? <Link className="text-gold" href={`/app/tracking/history?t=${x.trip_code}`}>{x.trip_code}</Link> : '—'}</td>
                   <td className="px-3 py-2"><Pill p={pill(ASG_STATUS, x.status)} /></td>
                   <td className="px-3 py-2"><div className="flex flex-wrap gap-1">{(ASG_NEXT[x.status] ?? []).map(([s, l]) => <form key={s} action={moveAssignment.bind(null, x.id, s, `${backTo}?tab=assign`)}><button className="text-[12px] text-gold">{l}</button></form>)}</div></td></tr>))}</tbody></table>
             {!(asg.data ?? []).length && <p className="p-4 text-[13px] text-muted">Tahsis yok. Proje talebi <Link href="/app/equipment/requests" className="text-gold">Talepler</Link> ekranından karşılanır.</p>}
@@ -264,5 +264,5 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
 async function DocFile({ id }: { id: string }) {
   const { supabase } = await requireActive();
   const { data } = await supabase.from('attachments').select('id, file_name').eq('doc_type', 'eq_document').eq('doc_id', id).limit(1).maybeSingle();
-  return data ? <a href={`/api/dosya/${data.id}`} className="text-gold">{data.file_name}</a> : <span className="text-muted">—</span>;
+  return data ? <a href={`/api/file/${data.id}`} className="text-gold">{data.file_name}</a> : <span className="text-muted">—</span>;
 }

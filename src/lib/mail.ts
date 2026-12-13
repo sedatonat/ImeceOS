@@ -27,6 +27,6 @@ export const mails = {
   }),
   newSignup: (email: string) => ({
     subject: 'ImeceOS: yeni kayıt onay bekliyor',
-    html: `<p>${email} kayıt oldu ve onayınızı bekliyor.</p><p><a href="${site()}/admin/onaylar">Kayıt onaylarına git</a></p>`,
+    html: `<p>${email} kayıt oldu ve onayınızı bekliyor.</p><p><a href="${site()}/admin/approvals">Kayıt onaylarına git</a></p>`,
   }),
 };

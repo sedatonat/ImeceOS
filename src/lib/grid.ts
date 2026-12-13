@@ -4,7 +4,7 @@ export type Col = {
   key: string; label: string;
   type?: 'text' | 'num' | 'date' | 'select' | 'bool';
   options?: [string, string][];       // select: [değer, etiket]
-  href?: string;                      // '/app/talepler/{id}' — {alan} yerine kayıt alanı
+  href?: string;                      // '/app/requisitions/{id}' — {alan} yerine kayıt alanı
   hidden?: boolean; width?: number; digits?: number;
 };
 export type GridDef = {

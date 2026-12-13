@@ -22,7 +22,7 @@ export default function Landing({ error, lang }: { error?: string; lang: 'tr' | 
           ))}
         </svg>
         <b>ImeceOS</b>
-        <nav><span className="hidden sm:inline">{L('Açık ve ücretsiz', 'Free and open')}</span><a href="https://github.com/sedatonat/ImeceOS" target="_blank" rel="noreferrer">GitHub</a><a href="/gizlilik">{L('Gizlilik ve KVKK', 'Privacy')}</a><a href={`/api/lang?l=${other}`} lang={other} aria-label={other === 'tr' ? 'Türkçe' : 'English'} className="dil">{other.toUpperCase()}</a></nav>
+        <nav><span className="hidden sm:inline">{L('Açık ve ücretsiz', 'Free and open')}</span><a href="https://github.com/sedatonat/ImeceOS" target="_blank" rel="noreferrer">GitHub</a><a href="/privacy">{L('Gizlilik ve KVKK', 'Privacy')}</a><a href={`/api/lang?l=${other}`} lang={other} aria-label={other === 'tr' ? 'Türkçe' : 'English'} className="dil">{other.toUpperCase()}</a></nav>
       </header>
 
       <section className="soz">
@@ -30,7 +30,7 @@ export default function Landing({ error, lang }: { error?: string; lang: 'tr' | 
         <p>{L('İnşaat ve EPC firmaları için açık kaynak ERP.', 'Open-source ERP for construction and EPC companies.')}</p>
         {error && <p role="alert">{L('Giriş tamamlanamadı. Lütfen tekrar deneyin.', 'Sign-in could not be completed. Please try again.')}</p>}
         <div className="tus">
-          <a href={`/auth/ziyaretci${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} aria-disabled={!!captchaKey && !captcha} onClick={(e) => { if (captchaKey && !captcha) e.preventDefault(); }} className="b1">{L('Hesap açmadan gözat', 'Browse without an account')}</a>
+          <a href={`/auth/visitor${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} aria-disabled={!!captchaKey && !captcha} onClick={(e) => { if (captchaKey && !captcha) e.preventDefault(); }} className="b1">{L('Hesap açmadan gözat', 'Browse without an account')}</a>
           <button onClick={() => setSheet('signIn')} className="b2">{L('Giriş yap', 'Sign in')}</button>
         </div>
         {captchaKey && <div className="mt-3 w-[300px] max-w-full"><Captcha onToken={setCaptcha} lang={lang} /></div>}

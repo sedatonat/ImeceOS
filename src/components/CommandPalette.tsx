@@ -50,7 +50,7 @@ export default function CommandPalette({ menus, apps }: { menus: Record<string, 
     setBusy(true);
     const ctl = new AbortController();
     const t = window.setTimeout(() => {
-      fetch(`/api/ara?q=${encodeURIComponent(s)}`, { signal: ctl.signal })
+      fetch(`/api/search?q=${encodeURIComponent(s)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? r.json() : { rows: [] }))
         .then((d) => setRecs(d.rows ?? []))
         .catch(() => {})

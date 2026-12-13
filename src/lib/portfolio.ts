@@ -46,9 +46,9 @@ export async function portfolioData(s: SupabaseClient) {
   });
 
   const waiting: Waiting[] = [
-    ...(mr.data ?? []).filter((m: any) => m.status === 'waiting').map((m: any) => ({ key: `mr${m.id}`, kind: 'MR', label: m.number, sub: m.title, project: name.get(m.project_id) ?? '', href: `/app/talepler/${m.id}`, when: m.created_at })),
-    ...(po.data ?? []).map((m: any) => ({ key: `po${m.id}`, kind: 'PO', label: m.number, sub: m.title, project: name.get(m.project_id) ?? '', href: `/app/siparisler/${m.id}`, when: m.created_at })),
-    ...(hk.data ?? []).map((h: any) => ({ key: `hk${h.id}`, kind: 'Hakediş', label: `${h.po?.number ?? ''} · #${h.period_no}`, sub: 'Taşeron ödemesi', project: name.get(h.po?.project_id) ?? '', href: '/app/maliyet/hakedis', when: h.created_at })),
+    ...(mr.data ?? []).filter((m: any) => m.status === 'waiting').map((m: any) => ({ key: `mr${m.id}`, kind: 'MR', label: m.number, sub: m.title, project: name.get(m.project_id) ?? '', href: `/app/requisitions/${m.id}`, when: m.created_at })),
+    ...(po.data ?? []).map((m: any) => ({ key: `po${m.id}`, kind: 'PO', label: m.number, sub: m.title, project: name.get(m.project_id) ?? '', href: `/app/orders/${m.id}`, when: m.created_at })),
+    ...(hk.data ?? []).map((h: any) => ({ key: `hk${h.id}`, kind: 'Hakediş', label: `${h.po?.number ?? ''} · #${h.period_no}`, sub: 'Taşeron ödemesi', project: name.get(h.po?.project_id) ?? '', href: '/app/cost/progress-payments', when: h.created_at })),
   ].sort((a, b) => String(a.when).localeCompare(String(b.when)));
 
   const act = rows.filter((r) => r.active);

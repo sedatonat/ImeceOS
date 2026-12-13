@@ -33,8 +33,8 @@ export const requireActive = cache(async () => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/');
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>();
-  if (!profile || profile.status === 'pending') redirect('/onay-bekliyor');
-  if (profile.status !== 'active') redirect('/hesap-kapali');
+  if (!profile || profile.status === 'pending') redirect('/pending-approval');
+  if (profile.status !== 'active') redirect('/account-closed');
   return { supabase, user, profile };
 });
 

@@ -13,7 +13,7 @@ export default async function RfqList({ searchParams }: { searchParams: Record<s
     <div>
       <PageHead title="Teklif talepleri (RFQ)" kicker="Onaylı MR'dan açılır · teklifçi daveti · teknik + ticari değerlendirme · kalem bazında ödül · ödülden PO">
         <a href="#mrsiz" className="btn-ghost">+ MR'sız RFQ</a>
-        <Link href="/app/talepler?f_status=approved" className="btn-gold">Onaylı MR'dan RFQ aç</Link>
+        <Link href="/app/requisitions?f_status=approved" className="btn-gold">Onaylı MR'dan RFQ aç</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         <DataGrid supabase={supabase} def={GRIDS.rfq} sp={searchParams} />

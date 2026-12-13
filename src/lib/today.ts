@@ -21,13 +21,13 @@ export async function myApprovals(s: SupabaseClient, userId: string, isAdmin: bo
     const n = next(steps);
     if (n && (await may(n.role_name))) out.push({ ...row, role: roleLabel(n.role_name) });
   };
-  for (const d of (mr ?? []) as any[]) await add(d.mr_approvals, { kind: 'mr', id: d.id, number: d.number, title: d.title, since: d.created_at, href: `/app/talepler/${d.id}` });
+  for (const d of (mr ?? []) as any[]) await add(d.mr_approvals, { kind: 'mr', id: d.id, number: d.number, title: d.title, since: d.created_at, href: `/app/requisitions/${d.id}` });
   for (const d of (po ?? []) as any[]) {
     // Görev ayrılığı: kendi açtığı sipariş listede çıkmaz.
     if (!isAdmin && (d.created_by === userId || d.originator === userId)) continue;
-    await add(d.po_approvals, { kind: 'po', id: d.id, number: d.number, title: d.title, since: d.created_at, currency: d.currency, href: `/app/siparisler/${d.id}` });
+    await add(d.po_approvals, { kind: 'po', id: d.id, number: d.number, title: d.title, since: d.created_at, currency: d.currency, href: `/app/orders/${d.id}` });
   }
-  for (const d of (gr ?? []) as any[]) await add(d.stock_doc_approvals, { kind: 'receipt', id: d.id, number: d.number, title: 'Malzeme kabulü', since: d.doc_date, href: `/app/ambar/${d.id}` });
+  for (const d of (gr ?? []) as any[]) await add(d.stock_doc_approvals, { kind: 'receipt', id: d.id, number: d.number, title: 'Malzeme kabulü', since: d.doc_date, href: `/app/warehouse/${d.id}` });
 
   const orders = out.filter((x) => x.kind === 'po').map((x) => x.id);
   if (orders.length) {
@@ -45,8 +45,8 @@ export async function myLateTasks(s: SupabaseClient, userId: string) {
 }
 
 const REC: Record<string, (id: string) => string> = {
-  po: (id) => `/app/siparisler/${id}`, mr: (id) => `/app/talepler/${id}`,
-  vendor: (id) => `/app/tedarikciler/${id}`, tender: (id) => `/app/maliyet/firsatlar?id=${id}`,
+  po: (id) => `/app/orders/${id}`, mr: (id) => `/app/requisitions/${id}`,
+  vendor: (id) => `/app/vendors/${id}`, tender: (id) => `/app/cost/opportunities?id=${id}`,
 };
 
 /** Günü gelmiş ya da geçmiş kendi hatırlatmaları. */
@@ -86,7 +86,7 @@ export async function myLeavesToDecide(s: SupabaseClient, userId: string): Promi
   return ((data ?? []) as any[]).filter((l) => l.hr_employees?.user_id !== userId).map((l) => ({
     kind: 'leave' as const, id: l.id, number: `${l.hr_employees?.first_name ?? ''} ${l.hr_employees?.last_name ?? ''}`.trim() || 'İzin',
     title: `${KIND[l.kind] ?? l.kind} izin · ${d(l.start_date)} – ${d(l.end_date)} · ${String(l.days).replace('.', ',')} iş günü`,
-    role: 'İzin onayı', since: l.created_at, href: '/app/ik?durum=pending',
+    role: 'İzin onayı', since: l.created_at, href: '/app/hr?durum=pending',
   }));
 }
 
@@ -101,6 +101,6 @@ export async function myExpensesToDecide(s: SupabaseClient, userId: string): Pro
   const name = (id: string) => { const p = (ppl ?? []).find((x: any) => x.id === id); return p ? [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email : 'Masraf'; };
   return ((data ?? []) as any[]).map((x) => ({
     kind: 'expense' as const, id: x.id, number: name(x.requested_by), title: x.description, role: 'Masraf onayı', since: x.created_at,
-    amount: Number(x.amount), currency: x.currency, href: '/app/maliyet/masraflar',
+    amount: Number(x.amount), currency: x.currency, href: '/app/cost/expenses',
   }));
 }

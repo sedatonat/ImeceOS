@@ -41,7 +41,7 @@ export default async function PackageView({ params, searchParams: sp }: { params
         <dl className="mt-2 grid gap-x-6 gap-y-1 text-[12px] sm:grid-cols-3">
           <div><dt className="inline text-muted">İsteyen: </dt><dd className="inline">{k.owner?.name}</dd></div>
           <div><dt className="inline text-muted">Tedarikçi: </dt><dd className="inline">{k.supplier?.name}</dd></div>
-          <div><dt className="inline text-muted">Sipariş: </dt><dd className="inline">{k.po ? <Link href={`/app/siparisler/${k.po.id}`} className="text-gold">{k.po.number}</Link> : '—'}</dd></div>
+          <div><dt className="inline text-muted">Sipariş: </dt><dd className="inline">{k.po ? <Link href={`/app/orders/${k.po.id}`} className="text-gold">{k.po.number}</Link> : '—'}</dd></div>
           <div><dt className="inline text-muted">Tedarikçi süresi: </dt><dd className="inline">{k.supplier_days} gün</dd></div>
           <div><dt className="inline text-muted">İnceleme süresi: </dt><dd className="inline">{k.review_days} gün</dd></div>
           <div><dt className="inline text-muted">İnceleme şablonu: </dt><dd className="inline">{k.dc_wf_templates?.name ?? '—'}</dd></div>

@@ -1,7 +1,7 @@
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
-import { saveWpsNode } from '../diger/actions';
+import { saveWpsNode } from '../misc/actions';
 
 // WPS merkezli görünüm: her düğümde talep, sipariş taahhüdü, lojistik maliyet ve modül kayıtları toplanır.
 export default async function Wps() {

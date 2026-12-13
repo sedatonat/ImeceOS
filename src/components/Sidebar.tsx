@@ -86,12 +86,12 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const toggle = () => setOpen((o) => { try { localStorage.setItem('sb3', o ? '0' : '1'); } catch {} return !o; });
   const fold = (t: string) => setClosed((c) => { const n = { ...c, [t]: !c[t] }; try { localStorage.setItem('sbg', JSON.stringify(n)); } catch {} return n; });
   const choose = (p: string) => { document.documentElement.setAttribute('data-palette', p); setCookie('pal', p); setPal(p); };
-  // Etkin satır: adrese uyan en uzun bağlantı (ör. /app/talepler/yeni'de yalnız "Yeni talep" yanar, "MR ara" yanmaz).
+  // Etkin satır: adrese uyan en uzun bağlantı (ör. /app/requisitions/new'de yalnız "Yeni talep" yanar, "MR ara" yanmaz).
   const hit = (it: SItem) => { const h = it.href.split('?')[0]; return it.exact ? path === h : path === h || path.startsWith(h + '/'); };
   const best = groups.flatMap((g) => g.items).filter(hit).sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
   // Organizasyon menüsü: aynı adres, seçili düzey ?sec ile ayrılır.
   const level = !sec ? 'firma' : sec.startsWith('duzey-') ? sec.slice(6) : sec === 'f' ? 'firma' : sec.startsWith('g:') ? 'grup' : sec.includes(':') ? 'departman' : 'proje';
-  const active = (it: SItem) => (it.href.includes('?sec=') ? path === '/app/organizasyon' && it.href.endsWith(`duzey-${level}`) : !!best && it.href === best.href);
+  const active = (it: SItem) => (it.href.includes('?sec=') ? path === '/app/organization' && it.href.endsWith(`duzey-${level}`) : !!best && it.href === best.href);
   const ql = q.trim().toLocaleLowerCase(loc);
 
   // Telefon (<768): üstte ince çubuk — modül adı, QR, bildirim, menü. Menü çekmece olarak açılır.
@@ -104,14 +104,14 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
     </div>
     <nav lang={lang} aria-label={T('Hızlı menü')} className="side-rail fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
       <Link href={app.home} className={tab(path === app.home)}><I.LayoutDashboard size={20} />{T('Ana sayfa')}</Link>
-      <Link href="/app/saha/ncr/tara" className={tab(path.startsWith('/app/saha/ncr/tara'))}><I.QrCode size={20} />{T('QR tara')}</Link>
-      <Link href="/app/bildirimler" className={`relative ${tab(path.startsWith('/app/bildirimler'))}`}><I.Bell size={20} />{T('Bildirimler')}{notif ? <span className="absolute left-1/2 top-1.5 ml-1.5 min-w-[18px] rounded-full bg-gold px-1 text-center text-[11px] font-bold text-on-gold">{notif}</span> : null}</Link>
+      <Link href="/app/site/ncr/scan" className={tab(path.startsWith('/app/site/ncr/scan'))}><I.QrCode size={20} />{T('QR tara')}</Link>
+      <Link href="/app/notifications" className={`relative ${tab(path.startsWith('/app/notifications'))}`}><I.Bell size={20} />{T('Bildirimler')}{notif ? <span className="absolute left-1/2 top-1.5 ml-1.5 min-w-[18px] rounded-full bg-gold px-1 text-center text-[11px] font-bold text-on-gold">{notif}</span> : null}</Link>
       <button onClick={() => setMob(true)} className={tab(mob)}><I.Menu size={20} />{T('Menü')}</button>
     </nav>
     </>
   );
   const bell = (
-    <Link href="/app/bildirimler" title="Bildirimler" aria-label={`Bildirimler${notif ? ` (${notif} okunmamış)` : ''}`} className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${path.startsWith('/app/bildirimler') ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.Bell size={14} />{notif ? <span className="absolute -right-1.5 -top-1.5 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{notif}</span> : null}</Link>
+    <Link href="/app/notifications" title="Bildirimler" aria-label={`Bildirimler${notif ? ` (${notif} okunmamış)` : ''}`} className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${path.startsWith('/app/notifications') ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.Bell size={14} />{notif ? <span className="absolute -right-1.5 -top-1.5 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{notif}</span> : null}</Link>
   );
 
   // Katlanınca da menü yerinde durur: logo, sayfa ikonları, zil. Yalnız üstteki düğme açıp kapatır.
@@ -134,7 +134,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
     <>{bar}
     <aside lang={lang} className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail w-full shrink-0 flex-col bg-side md:sticky md:top-2 md:my-2 md:ml-2 md:flex md:h-[calc(100vh-1rem)] md:w-max md:min-w-60 md:rounded-[26px] md:shadow-xl`}>
       <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-3">
-        <Link href="/app/organizasyon" className="flex min-w-0 flex-1 items-center gap-2 px-1">
+        <Link href="/app/organization" className="flex min-w-0 flex-1 items-center gap-2 px-1">
           <Logo size={28} className="shrink-0 text-ink" />
           <span className="whitespace-nowrap font-mono text-[17px] font-semibold tracking-[0.12em] text-gold">ImeceOS</span>
         </Link>
@@ -209,18 +209,18 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <p className="kicker">{T('Kısayollar')}</p>
             <label className="flex items-center gap-2"><input type="checkbox" checked={keysOn} onChange={(e) => setKeys(e.target.checked)} className="h-4 w-4 accent-gold" />{T('Tek tuş kısayolları')}</label>
             <p className="text-muted">{lang === 'en' ? `${keysOn ? 'Letter: go to the menu page · ' : 'Single-key shortcuts off · '}⌘K / Ctrl+K find a page or record · Esc closes. Single keys are off while typing.` : `${keysOn ? 'Harf: menüdeki sayfaya git · ' : 'Tek tuş kısayolları kapalı · '}⌘K / Ctrl+K sayfa ya da kayıt no ara · Esc kapat. Yazı alanındayken tek tuşlar çalışmaz.`}</p>
-            <Link href="/app/hesap" className="block text-gold">{T('Rollerim ve vekâletler')} →</Link>
+            <Link href="/app/account" className="block text-gold">{T('Rollerim ve vekâletler')} →</Link>
           </div>)}
         {/* Hesap kartı: baş harfler + ad; yöneticide altında "Yönetim" satırı. */}
         <div className="overflow-hidden rounded-[10px] bg-surface">
-          <Link href="/app/hesap" title={T('Hesabım')} className="flex items-center gap-2 p-2 hover:bg-surface-2">
+          <Link href="/app/account" title={T('Hesabım')} className="flex items-center gap-2 p-2 hover:bg-surface-2">
             <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold">{initials(user.name)}</span>
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-semibold">{user.name}</span>
               <span className="block text-[11px] text-gold">{user.role}</span>
             </span>
           </Link>
-          <Link href="/app/bildirimler" aria-current={path.startsWith('/app/bildirimler') ? 'page' : undefined} className="mx-2 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold text-gold">
+          <Link href="/app/notifications" aria-current={path.startsWith('/app/notifications') ? 'page' : undefined} className="mx-2 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold text-gold">
             <I.Bell size={15} aria-hidden="true" /><span>{T('Bildirimler')}</span>
             {notif ? <span aria-label={`${notif} ${T('okunmamış')}`} className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{notif}</span> : null}
             <span aria-hidden="true" className="ms-auto">›</span>
@@ -234,7 +234,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
         </div>
         <div className="mt-1.5 flex divide-x divide-border rounded-[9px] border border-border">
           <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="grid h-[30px] flex-1 place-items-center text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
-          <Link href="/app/hesap" title={T('Profil')} aria-label={T('Profil')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
+          <Link href="/app/account" title={T('Profil')} aria-label={T('Profil')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
           <button type="button" onClick={() => choose(light ? DEFAULT_PALETTE : `${DEFAULT_PALETTE}Light`)} title={T(light ? 'Koyu' : 'Açık')} aria-label={T(light ? 'Koyu' : 'Açık')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface">{light ? <I.Moon size={15} /> : <I.Sun size={15} />}</button>
           <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={T('Ayarlar')} aria-label={T('Ayarlar')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Settings size={15} /></button>
           <form action="/auth/signout" method="post" className="contents"><button title={T('Çıkış')} aria-label={T('Çıkış')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>

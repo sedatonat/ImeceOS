@@ -15,14 +15,14 @@ export default async function KpiStrip({ supabase }: { supabase: SupabaseClient 
   const open = (ml ?? []).filter((l) => Number(l.ordered_qty) < Number(l.qty));
   const pend = (pl ?? []).filter((l) => Number(l.received_qty) < Number(l.qty));
   const tiles: [string, number, string, boolean][] = [
-    ['Alıcısız MR kalemi', open.filter((l) => !l.buyer_name).length, '/app/talepler/kalemler?f_mr_status=approved', true],
-    ['RFQ\'suz, siparişsiz kalem', open.filter((l) => !Number(l.rfq_qty)).length, '/app/raporlar?r=mr-posuz', true],
-    ['Acil / kritik talep', urgent ?? 0, '/app/talepler?f_urgency=urgent', true],
+    ['Alıcısız MR kalemi', open.filter((l) => !l.buyer_name).length, '/app/requisitions/items?f_mr_status=approved', true],
+    ['RFQ\'suz, siparişsiz kalem', open.filter((l) => !Number(l.rfq_qty)).length, '/app/reports?r=mr-posuz', true],
+    ['Acil / kritik talep', urgent ?? 0, '/app/requisitions?f_urgency=urgent', true],
     ['Açık RFQ', rfq ?? 0, '/app/rfq?f_status=open', false],
-    ['Girişi bekleyen PO', new Set(pend.map((l) => l.po_id)).size, '/app/takip', false],
-    ['ROS geçmiş kalem', pend.filter((l) => l.ros_date && l.ros_date < today).length, '/app/takip?risk=high', true],
-    ['MRR onayında giriş', mrrWait ?? 0, '/app/ambar/belgeler?tur=receipt', false],
-    ['Açık UOS&D', uosd ?? 0, '/app/ambar/uosd', true],
+    ['Girişi bekleyen PO', new Set(pend.map((l) => l.po_id)).size, '/app/expediting', false],
+    ['ROS geçmiş kalem', pend.filter((l) => l.ros_date && l.ros_date < today).length, '/app/expediting?risk=high', true],
+    ['MRR onayında giriş', mrrWait ?? 0, '/app/warehouse/belgeler?tur=receipt', false],
+    ['Açık UOS&D', uosd ?? 0, '/app/warehouse/uosd', true],
   ];
   return (
     <div className="grid grid-cols-2 gap-2 px-6 pt-4 sm:grid-cols-4 xl:grid-cols-8">

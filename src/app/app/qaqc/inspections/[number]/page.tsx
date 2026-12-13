@@ -94,7 +94,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
           {(wetNeed || i.wet_attachment_id || party === 'QC') && i.status !== 'CANCELLED' && (
             <Section title="Islak imzalı form" sub={wetNeed ? 'Bu kayıtta zorunlu: dijital sonuçtan sonra tarafların imzaladığı kâğıt form taranıp yüklenmeden kayıt kapanmaz.' : 'Bu kayıtta zorunlu değil; istenirse arşiv için yüklenebilir.'}>
               <div className="space-y-3 text-[13px]">
-                {wetFile ? <p><a href={`/api/dosya/${wetFile.id}`} target="_blank" className="text-gold">{wetFile.file_name}</a> <span className="text-muted">· {L.who[i.wet_signed_by] ?? ''} · {dt(i.wet_signed_at)}</span></p>
+                {wetFile ? <p><a href={`/api/file/${wetFile.id}`} target="_blank" className="text-gold">{wetFile.file_name}</a> <span className="text-muted">· {L.who[i.wet_signed_by] ?? ''} · {dt(i.wet_signed_at)}</span></p>
                   : i.status === 'AWAIT_WET' ? <p className="text-warn">Dijital sonuç {i.result} verildi; ıslak imzalı form bekleniyor. <a href={`/api/qaqc/print/${i.number}`} target="_blank" className="text-gold">Formu yazdır →</a></p>
                   : wetNeed ? <p className="text-muted">Sonuçtan sonra yazdırılan form imzalanıp buraya yüklenir.</p> : null}
                 {['QC', 'CONSULTANT', 'CLIENT', 'THIRD'].includes(party) && (i.result || i.status === 'AWAIT_WET') && <WetUpload kind="INSP" id={i.id} label={wetFile ? 'Yeni tarama yükle' : undefined} />}
@@ -204,9 +204,9 @@ export default async function Inspection({ params, searchParams: sp }: { params:
             ['Tür', KIND[i.kind]?.l], ['Proje', L.pj[i.project_id]?.job_no], ['Alt sistem', L.sys[i.system_id]?.code], ['Firma', L.vn[i.vendor_id]],
             ['WPS', i.wps_code], ['Maliyet kodu', i.cost_code], ['Talep eden', L.who[i.requested_by]], ['Gönderildi', dt(i.submitted_at)],
             ['Çizim', rev.data ? <Link href={`/app/dcc/documents/${rev.data.document?.id}`} className="text-gold">{rev.data.document?.number} rev {rev.data.rev}</Link> : null],
-            ['Sipariş', pol.data ? <Link href={`/app/siparisler/${pol.data.po?.id}`} className="text-gold">{pol.data.po?.number} · {Number(pol.data.item_no)}</Link> : null],
+            ['Sipariş', pol.data ? <Link href={`/app/orders/${pol.data.po?.id}`} className="text-gold">{pol.data.po?.number} · {Number(pol.data.item_no)}</Link> : null],
             ['Miktar', i.qty ? `${Number(i.qty)} ${i.unit ?? ''}` : null],
-            ['NCR', ncr.data ? <Link href={`/app/saha/ncr/${ncr.data.id}`} className="text-danger">{ncr.data.number}</Link> : null],
+            ['NCR', ncr.data ? <Link href={`/app/site/ncr/${ncr.data.id}`} className="text-danger">{ncr.data.number}</Link> : null],
           ]} />
           {(chain.data ?? []).length > 1 && (
             <div className="card p-4"><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Muayene zinciri</p>

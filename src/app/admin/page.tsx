@@ -26,29 +26,29 @@ export default async function AdminHome() {
   return (
     <div>
       <PageHead title="Genel bakış" kicker="Admin · kullanıcılar, kayıtlar, denetim izi">
-        <Link href="/admin/kullanicilar" className="btn-ghost">Kullanıcılar</Link>
-        <Link href="/admin/onaylar" className="btn-gold">Kayıt onayları{pending.count ? ` · ${pending.count}` : ''}</Link>
+        <Link href="/admin/users" className="btn-ghost">Kullanıcılar</Link>
+        <Link href="/admin/approvals" className="btn-gold">Kayıt onayları{pending.count ? ` · ${pending.count}` : ''}</Link>
       </PageHead>
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={4}>
-          <Stat label="Onay bekleyen kayıt" value={pending.count ?? 0} icon={UserPlus} tone={pending.count ? 'warn' : 'ok'} href="/admin/onaylar" sub={pending.count ? 'Firma, departman ve rol vererek onaylayın' : 'Bekleyen yok'} />
-          <Stat label="Aktif kullanıcı" value={active.count ?? 0} icon={Users} href="/admin/kullanicilar" sub={`${new7.count ?? 0} yeni (7 gün)`} />
+          <Stat label="Onay bekleyen kayıt" value={pending.count ?? 0} icon={UserPlus} tone={pending.count ? 'warn' : 'ok'} href="/admin/approvals" sub={pending.count ? 'Firma, departman ve rol vererek onaylayın' : 'Bekleyen yok'} />
+          <Stat label="Aktif kullanıcı" value={active.count ?? 0} icon={Users} href="/admin/users" sub={`${new7.count ?? 0} yeni (7 gün)`} />
           <Stat label="Son 24 saatte görülen" value={seen1.count ?? 0} icon={Activity} ring={Math.round(((seen1.count ?? 0) / tot) * 100)} sub="Aktif kullanıcılara oranı" />
           <Stat label="Askıda / reddedilen" value={`${suspended.count ?? 0} / ${rejected.count ?? 0}`} icon={UserX} />
         </StatGrid>
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <Section title="Son işlemler" sub="Denetim izi · yalnız admin görür" action={<More href="/admin/denetim" />} pad={false}>
+          <Section title="Son işlemler" sub="Denetim izi · yalnız admin görür" action={<More href="/admin/audit" />} pad={false}>
             <ul className="divide-y divide-border/70">{(logs.data ?? []).map((l) => (
               <li key={l.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]"><span className="code shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-gold">{l.action}</span><span className="min-w-0 flex-1 truncate">{l.target}<span className="block truncate text-[11px] text-muted">{l.actor_email}</span></span><span className="shrink-0 text-[11px] text-muted">{fmtDateTime(l.at)}</span></li>))}</ul>
             {!(logs.data ?? []).length && <Empty compact title="Henüz işlem yok" />}
           </Section>
           <div className="space-y-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Kayıt sayıları</p>
-            <QuickAction href="/app/talepler" icon={FilePlus2} label={`${mr.count ?? 0} talep (MR)`} sub="Tüm projeler" />
-            <QuickAction href="/app/siparisler" icon={ShoppingCart} label={`${po.count ?? 0} sipariş (PO)`} sub="Tüm projeler" tone="info" />
+            <QuickAction href="/app/requisitions" icon={FilePlus2} label={`${mr.count ?? 0} talep (MR)`} sub="Tüm projeler" />
+            <QuickAction href="/app/orders" icon={ShoppingCart} label={`${po.count ?? 0} sipariş (PO)`} sub="Tüm projeler" tone="info" />
             <QuickAction href="/app/rfq" icon={FileQuestion} label={`${rfq.count ?? 0} teklif talebi`} sub="Tüm projeler" tone="muted" />
-            <QuickAction href="/admin/ayarlar" icon={Settings} label="Ayarlar" sub="Modüller, admin e-postaları" tone="muted" />
-            <QuickAction href="/admin/kvkk" icon={ShieldCheck} label="KVKK" sub="Başvurular, okuma kaydı, onaylar, saklama süreleri" tone="muted" />
+            <QuickAction href="/admin/settings" icon={Settings} label="Ayarlar" sub="Modüller, admin e-postaları" tone="muted" />
+            <QuickAction href="/admin/data-protection" icon={ShieldCheck} label="KVKK" sub="Başvurular, okuma kaydı, onaylar, saklama süreleri" tone="muted" />
           </div>
         </div>
       </div>

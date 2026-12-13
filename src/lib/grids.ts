@@ -29,7 +29,7 @@ export const GRIDS: Record<string, GridDef> = {
   mr: {
     key: 'mr', title: 'Talepler', source: 'v_mr', defaultSort: 'created_at',
     columns: [
-      { key: 'number', label: 'MR no', href: '/app/talepler/{id}', width: 190 },
+      { key: 'number', label: 'MR no', href: '/app/requisitions/{id}', width: 190 },
       { key: 'title', label: 'Başlık', width: 220 },
       { key: 'status', label: 'Durum', type: 'select', options: MR_STATUS },
       { key: 'rev', label: 'Rev', type: 'num', digits: 0 },
@@ -46,7 +46,7 @@ export const GRIDS: Record<string, GridDef> = {
   mr_lines: {
     key: 'mr_lines', title: 'Talep kalemleri', source: 'v_mr_lines', defaultSort: 'mr_number', scope: 'mr_id',
     columns: [
-      { key: 'mr_number', label: 'MR no', href: '/app/talepler/{mr_id}', width: 190 },
+      { key: 'mr_number', label: 'MR no', href: '/app/requisitions/{mr_id}', width: 190 },
       { key: 'mr_status', label: 'MR durumu', type: 'select', options: MR_STATUS },
       { key: 'item_no', label: '#', type: 'num' },
       { key: 'rev', label: 'Rev', type: 'num', digits: 0 },
@@ -66,7 +66,7 @@ export const GRIDS: Record<string, GridDef> = {
   po: {
     key: 'po', title: 'Siparişler', source: 'v_po', defaultSort: 'created_at',
     columns: [
-      { key: 'number', label: 'PO no', href: '/app/siparisler/{id}', width: 190 },
+      { key: 'number', label: 'PO no', href: '/app/orders/{id}', width: 190 },
       { key: 'po_type', label: 'Tip', type: 'select', options: PO_TYPE },
       { key: 'title', label: 'Başlık', width: 220 },
       { key: 'vendor_name', label: 'Tedarikçi' },
@@ -83,7 +83,7 @@ export const GRIDS: Record<string, GridDef> = {
   po_lines: {
     key: 'po_lines', title: 'Sipariş kalemleri', source: 'v_po_lines', defaultSort: 'po_number', scope: 'po_id',
     columns: [
-      { key: 'po_number', label: 'PO no', href: '/app/siparisler/{po_id}', width: 190 },
+      { key: 'po_number', label: 'PO no', href: '/app/orders/{po_id}', width: 190 },
       { key: 'po_status', label: 'PO durumu', type: 'select', options: PO_STATUS },
       { key: 'vendor_name', label: 'Tedarikçi' },
       { key: 'item_no', label: '#', type: 'num' },

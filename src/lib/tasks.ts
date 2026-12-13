@@ -62,11 +62,11 @@ export const RECORD_TYPES: [string, string][] = [
 export function recordHref(t: string, ref: string): string | null {
   const q = encodeURIComponent(ref);
   switch (t) {
-    case 'MR': return `/app/talepler?q=${q}`;
+    case 'MR': return `/app/requisitions?q=${q}`;
     case 'RFQ': return `/app/rfq?q=${q}`;
-    case 'PO': return `/app/siparisler?q=${q}`;
-    case 'SHP': return `/app/sevkiyat?q=${q}`;
-    case 'NCR': return `/app/saha/ncr?q=${q}`;
+    case 'PO': return `/app/orders?q=${q}`;
+    case 'SHP': return `/app/shipments?q=${q}`;
+    case 'NCR': return `/app/site/ncr?q=${q}`;
     case 'WPS': case 'CC': return `/app/wps?q=${q}`;
     case 'EQ': return `/app/equipment/assets/${q}`;
     case 'DOC': return `/app/dcc/documents?q=${q}`;

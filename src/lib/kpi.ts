@@ -28,7 +28,7 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
     s.from('v_hakedis_lines').select('hakedis_id, po_id, cum_qty, unit_price'),
   ]);
   const amt = (p: any) => Number(p.net_total ?? p.gross_total ?? 0) * rate(p.currency);
-  const href = (p: any) => `/app/siparisler/${p.id}`;
+  const href = (p: any) => `/app/orders/${p.id}`;
   const R = (code: string, items: KItem[]): KRes => ({ code, items, den_count: items.length, num_count: items.filter((i) => i.ok).length, den_amount: items.reduce((a, i) => a + i.amount, 0), num_amount: items.filter((i) => i.ok).reduce((a, i) => a + i.amount, 0) });
   const poItem = (p: any, ok: boolean, why?: string): KItem => ({ ref_type: 'po', ref_id: p.id, label: p.number, sub: `${p.vendor_name ?? ''} · ${p.title ?? ''}`, amount: amt(p), ok, why, href: href(p) });
   const BT: Record<string, string> = { competitive: 'Rekabetçi RFQ', e_auction: 'E-ihale', sole_source: 'Tek kaynak', client_nominated: 'İşveren atadı', framework: 'Çerçeve çekişi', own_initiative: 'Saha grubunun kendi girişimi' };
@@ -43,7 +43,7 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
   }));
   out.TBE = R('TBE', (rv ?? []).filter((x) => x.quote_total !== null || x.status === 'quoted').map((x) => { const p = appr.find((y) => y.rfq_id === x.rfq_id)!; return { ref_type: 'rfq', ref_id: x.rfq_id, label: p?.number ?? 'RFQ', sub: 'teklifçi', amount: 1, ok: !!x.tech_result, why: x.tech_result ? undefined : 'teknik değerlendirme yok', href: `/app/rfq/${x.rfq_id}?sekme=teknik` }; }));
   const invP = (inv ?? []).filter((i) => inP(i.invoice_date));
-  out.ERPONLY = R('ERPONLY', invP.map((i: any) => ({ ref_type: 'invoice', ref_id: i.id, label: i.invoice_no, sub: i.vendors?.name, amount: Number(i.net_amount) * rate(i.currency), ok: !!i.po_id, why: i.po_id ? undefined : 'siparişsiz fatura', href: `/app/maliyet/faturalar/${i.id}` })));
+  out.ERPONLY = R('ERPONLY', invP.map((i: any) => ({ ref_type: 'invoice', ref_id: i.id, label: i.invoice_no, sub: i.vendors?.name, amount: Number(i.net_amount) * rate(i.currency), ok: !!i.po_id, why: i.po_id ? undefined : 'siparişsiz fatura', href: `/app/cost/invoices/${i.id}` })));
   const lastAppr = (id: string) => (ap ?? []).filter((x) => x.po_id === id && x.decision === 'approved' && x.decided_at).map((x) => x.decided_at as string).sort().pop();
   out.IMPOSED = R('IMPOSED', appr.filter((p) => (inv ?? []).some((i) => i.po_id === p.id)).map((p) => {
     const first = (inv ?? []).filter((i) => i.po_id === p.id).map((i) => i.invoice_date).sort()[0]; const a = lastAppr(p.id);
@@ -53,7 +53,7 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
   (match ?? []).forEach((m) => invoicedByLine.set(m.po_line_id, Number(m.invoiced_qty)));
   const mat = (match ?? []).filter((m) => m.material_type !== 'service' && Number(m.invoiced_qty) > 0);
   out.WHS = R('WHS', mat.map((m) => { const p = appr.find((x) => x.id === m.po_id)!; const r = rate(p?.currency); const paid = Number(m.invoiced_qty) * Number(m.po_price) * r; const rec = Math.min(Number(m.received_qty), Number(m.invoiced_qty)) * Number(m.po_price) * r;
-    return { ref_type: 'po_line', ref_id: m.po_line_id, label: m.po_number, sub: m.description, amount: paid, ok: rec >= paid - 0.01, why: rec >= paid - 0.01 ? undefined : `faturalanan ${Number(m.invoiced_qty)} · giren ${Number(m.received_qty)}`, href: `/app/siparisler/${m.po_id}` }; }));
+    return { ref_type: 'po_line', ref_id: m.po_line_id, label: m.po_number, sub: m.description, amount: paid, ok: rec >= paid - 0.01, why: rec >= paid - 0.01 ? undefined : `faturalanan ${Number(m.invoiced_qty)} · giren ${Number(m.received_qty)}`, href: `/app/orders/${m.po_id}` }; }));
   // WHS tutar ağırlıklı: pay = giren tutar
   out.WHS.num_amount = mat.reduce((a, m) => { const p = appr.find((x) => x.id === m.po_id); return a + Math.min(Number(m.received_qty), Number(m.invoiced_qty)) * Number(m.po_price) * rate(p?.currency); }, 0);
   out.BA = R('BA', appr.map((p) => poItem(p, p.bidding_type === 'framework' || !!p.blanket_id || p.is_blanket, undefined)));
@@ -66,6 +66,6 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
   out.SOREC.num_amount = (out.SOREC.items as any[]).reduce((a, i) => a + i._done, 0);
   out.SOREC.num_count = out.SOREC.items.length ? out.SOREC.num_amount / Math.max(out.SOREC.den_amount, 1) * out.SOREC.items.length : 0;
   const mrP = (mrs ?? []).filter((m) => inP(m.created_at) && m.status !== 'draft');
-  out.URG = R('URG', mrP.map((m) => ({ ref_type: 'mr', ref_id: m.id, label: m.number, sub: m.title, amount: 1, ok: (m.urgency ?? 'normal') === 'normal', why: m.urgency !== 'normal' ? `${m.urgency}${m.urgency_reason ? ' · ' + m.urgency_reason : ''}` : undefined, href: `/app/talepler/${m.id}` })));
+  out.URG = R('URG', mrP.map((m) => ({ ref_type: 'mr', ref_id: m.id, label: m.number, sub: m.title, amount: 1, ok: (m.urgency ?? 'normal') === 'normal', why: m.urgency !== 'normal' ? `${m.urgency}${m.urgency_reason ? ' · ' + m.urgency_reason : ''}` : undefined, href: `/app/requisitions/${m.id}` })));
   return out;
 }

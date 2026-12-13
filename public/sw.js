@@ -12,7 +12,7 @@ self.addEventListener('push', (e) => {
     tag: d.tag || undefined,
     renotify: !!d.tag,
     requireInteraction: !!d.critical,
-    data: { url: d.url || '/app/bildirimler', id: d.id || null },
+    data: { url: d.url || '/app/notifications', id: d.id || null },
     lang: 'tr',
     timestamp: Date.now(),
   }));
@@ -22,7 +22,7 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const d = e.notification.data || {};
   // Bildirim kaydı varsa okundu işaretleyen yönlendirme adresinden aç
-  const target = new URL(d.id ? `/app/bildirimler/ac/${d.id}` : d.url || '/app', self.location.origin).href;
+  const target = new URL(d.id ? `/app/notifications/open/${d.id}` : d.url || '/app', self.location.origin).href;
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of all) {
@@ -42,6 +42,6 @@ self.addEventListener('pushsubscriptionchange', (e) => {
     const old = e.oldSubscription;
     const sub = e.newSubscription || (old && await self.registration.pushManager.subscribe(old.options));
     if (!sub) return;
-    await fetch('/api/push/yenile', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ old: old && old.endpoint, sub: sub.toJSON() }) });
+    await fetch('/api/push/refresh', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ old: old && old.endpoint, sub: sub.toJSON() }) });
   })());
 });

@@ -47,8 +47,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const tm = path.startsWith('/app/tasks') || last === 'gorev' ? await tmSidebar(supabase, user.id, profile.role === 'admin') : undefined;
   const m = modOfPath(path);
   const app = path === '/app' ? undefined : appOfPath(path, last);
-  const offApp = !!app && !org.includes(app.key) && !path.startsWith('/app/hesap');
-  const blocked = !!m && hidden.includes(m.key) && !path.startsWith('/app/hesap');
+  const offApp = !!app && !org.includes(app.key) && !path.startsWith('/app/account');
+  const blocked = !!m && hidden.includes(m.key) && !path.startsWith('/app/account');
   return (
     <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled} orgName={orgRow?.name}>
       <NoDoubleSubmit />

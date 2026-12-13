@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { switchOrg } from '@/app/kurulus/actions';
+import { switchOrg } from '@/app/company/actions';
 
 /** Üst şerit: birden çok kuruluşu olana kuruluş seçici, kuruluş yöneticisine yönetim bağlantısı. */
 export default async function OrgBar() {
@@ -29,7 +29,7 @@ export default async function OrgBar() {
           <button className="rounded-lg border border-border px-2 py-1 hover:bg-surface-2">Geç</button>
         </form>
       ) : <span className="text-muted">{name}</span>}
-      {admin && <Link href="/kurulus" className="text-gold hover:underline">Kuruluşu yönet →</Link>}
+      {admin && <Link href="/company" className="text-gold hover:underline">Kuruluşu yönet →</Link>}
     </div>
   );
 }

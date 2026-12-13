@@ -94,7 +94,7 @@ export async function decideRequest(id: string, fd: FormData) {
     // Dış kiralama: Procurement'ta MR açılır (P-01). MR kodu girilmişse bağlanır, yoksa yeni talep ekranına yönlendirilir.
     const { error } = await supabase.from('eq_requests').update({ status: 'APPROVED', source: 'RENT', mr_code: S(fd, 'mr_code'), decision_note: note ?? 'Dış kiralama · MR açılacak' }).eq('id', id);
     if (error) back('/app/equipment/requests', { err: why(error.message) });
-    if (!S(fd, 'mr_code')) redirect('/app/talepler/yeni');
+    if (!S(fd, 'mr_code')) redirect('/app/requisitions/new');
   } else {
     const asset = S(fd, 'asset_id');
     if (!asset) back('/app/equipment/requests', { err: 'Tahsis edilecek ekipmanı seçin' });

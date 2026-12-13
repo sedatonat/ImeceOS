@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const T: [string, string][] = [['/admin/yetki', 'Roller'], ['/admin/yetki/alanlar', 'Alan kataloğu'], ['/admin/yetki/karsilastir', 'Rol karşılaştır'], ['/admin/yetki/etkin', 'Etkin yetki'], ['/admin/yetki/istisnalar', 'Kullanıcı istisnaları']];
+const T: [string, string][] = [['/admin/permissions', 'Roller'], ['/admin/permissions/fields', 'Alan kataloğu'], ['/admin/permissions/compare', 'Rol karşılaştır'], ['/admin/permissions/effective', 'Etkin yetki'], ['/admin/permissions/exceptions', 'Kullanıcı istisnaları']];
 export default function YetkiNav() {
   const p = usePathname();
-  const on = (h: string) => (h === '/admin/yetki' ? p === h || (/^\/admin\/yetki\/[^/]+/.test(p) && !T.slice(1).some(([x]) => p.startsWith(x)) && !p.startsWith('/admin/yetki/alan')) : p.startsWith(h));
+  const on = (h: string) => (h === '/admin/permissions' ? p === h || (/^\/admin\/yetki\/[^/]+/.test(p) && !T.slice(1).some(([x]) => p.startsWith(x)) && !p.startsWith('/admin/permissions/field')) : p.startsWith(h));
   return (
     <div className="flex gap-4 overflow-x-auto border-b border-border bg-canvas px-4 text-[13px] sm:px-6">
       <span className="kicker shrink-0 self-center">Yetki</span>

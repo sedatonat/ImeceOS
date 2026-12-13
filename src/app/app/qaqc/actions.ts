@@ -209,11 +209,11 @@ export async function ncrFromInspection(number: string) {
   const c = await requireActive();
   const { data: i } = await c.supabase.from('qc_inspections').select('*').eq('number', number).single();
   if (!i) back(QC, { err: 'Kayıt yok' });
-  if (i!.ncr_id) redirect(`/app/saha/ncr/${i!.ncr_id}`);
+  if (i!.ncr_id) redirect(`/app/site/ncr/${i!.ncr_id}`);
   const n = await openNcr(c, { project_id: i!.project_id, title: `${i!.title} · uygunsuzluk`, discipline: i!.discipline, location: i!.location_text, location_id: i!.location_id, wps_code: i!.wps_code, severity: 'minor', vendor_id: i!.vendor_id, description: i!.result_note, source: 'INSPECTION', source_ref: number });
   if (!n) back(`${QC}/inspections/${number}`, { err: 'NCR açılamadı.' });
   await c.supabase.from('qc_inspections').update({ ncr_id: (n as any).id }).eq('number', number);
-  redirect(`/app/saha/ncr/${(n as any).id}?sekme=sohbet`);
+  redirect(`/app/site/ncr/${(n as any).id}?sekme=sohbet`);
 }
 
 // ═════════════ Punch ═════════════
@@ -264,7 +264,7 @@ export async function deductPunch(number: string, fd: FormData) {
   const { data, error } = undo ? await c.supabase.rpc('qc_punch_undeduct', { p_number: number }) : await c.supabase.rpc('qc_punch_deduct', { p_number: number, p_hakedis: S(fd, 'hakedis_id') });
   if (error) back(to, { err: why(error.message.replace(/^DED:\s*/, '')) });
   await audit(c.supabase, c.user, undo ? 'qc_punch_undeduct' : 'qc_punch_deduct', number);
-  done(`${QC}/punch`, '/app/maliyet/hakedis');
+  done(`${QC}/punch`, '/app/cost/progress-payments');
   back(to, { ok: String(data) });
 }
 
@@ -272,11 +272,11 @@ export async function ncrFromPunch(number: string) {
   const c = await requireActive();
   const { data: p } = await c.supabase.from('qc_punch').select('*').eq('number', number).single();
   if (!p) back(`${QC}/punch`, { err: 'Kayıt yok' });
-  if (p!.ncr_id) redirect(`/app/saha/ncr/${p!.ncr_id}`);
+  if (p!.ncr_id) redirect(`/app/site/ncr/${p!.ncr_id}`);
   const n = await openNcr(c, { project_id: p!.project_id, title: p!.title, discipline: p!.discipline, location: p!.location_text, location_id: p!.location_id, severity: p!.category === 'A' ? 'major' : 'minor', vendor_id: p!.vendor_id, description: p!.description, root_cause_code: p!.root_cause, source: 'PUNCH', source_ref: number, backcharge: p!.backcharge });
   if (!n) back(`${QC}/punch?id=${number}`, { err: 'NCR açılamadı.' });
   await c.supabase.from('qc_punch').update({ ncr_id: (n as any).id }).eq('number', number);
-  redirect(`/app/saha/ncr/${(n as any).id}?sekme=sohbet`);
+  redirect(`/app/site/ncr/${(n as any).id}?sekme=sohbet`);
 }
 
 // ═════════════ ITP ═════════════

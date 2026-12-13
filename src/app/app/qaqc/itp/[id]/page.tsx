@@ -117,7 +117,7 @@ export default async function Itp({ params, searchParams: sp }: { params: { id: 
                       <Link href={`${QC}/inspections/${c.number}`} title={`${c.number} · ${c.result ? RESULT[c.result].l : c.status}`} className={`block rounded-md py-1.5 text-[11px] font-semibold ${c.result === 'A' ? 'bg-ok/20 text-ok' : c.result === 'B' ? 'bg-ok/10 text-ok' : c.result === 'C' ? 'bg-danger/20 text-danger' : 'bg-warn/15 text-warn'}`}>{c.result ?? (c.status === 'DRAFT' ? 'T' : '…')}{c.attempt > 1 ? `·${c.attempt}` : ''}</Link>
                     ) : <Link href={`${QC}/inspections/new?activity=${a.id}&kind=${a.form_type}&loc=${l.id}&p=${x.project_id}`} className="block rounded-md border border-dashed border-border py-1.5 text-[11px] text-muted/60 hover:border-gold hover:text-gold">+</Link>}</td>); })}
                 </tr>))}</tbody>
-            </table></div> : <div className="p-4"><Empty t="Bu projede lokasyon yok" text="Lokasyon ağacını (blok › kat › mahal) QA/QC › Lokasyonlar ekranından kurun." action={<Link href="/app/saha/ncr/lokasyonlar" className="btn-ghost">Lokasyonlar</Link>} /></div>}
+            </table></div> : <div className="p-4"><Empty t="Bu projede lokasyon yok" text="Lokasyon ağacını (blok › kat › mahal) QA/QC › Lokasyonlar ekranından kurun." action={<Link href="/app/site/ncr/locations" className="btn-ghost">Lokasyonlar</Link>} /></div>}
             <p className="px-4 py-2 text-[11px] text-muted">A yeşil · B açık yeşil · C kırmızı · … bekliyor · ·2 ikinci muayene. Başlamadan önceki (BEFORE) faaliyetler proje genelinde bir kez geçer.</p>
           </Section>
         )}

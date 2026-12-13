@@ -52,7 +52,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { c
             <p className="font-semibold">Departman ekipleri</p>
             <p className="text-muted">Filo, oran, bakım, belge ve iç kira yazma yetkisi bu ekiplerin üyelerinde ve adminlerdedir (O-01: merkez + proje ekibi). Diğer kullanıcılar talep, kullanım, muayene, arıza bildirimi ve alet zimmeti yapar.</p>
             <ul>{(tm.data ?? []).map((x: any) => <li key={x.code}>· <b>{x.code}</b> {x.name} <span className="text-muted">({x.scope === 'central' ? 'merkez' : 'proje'})</span></li>)}</ul>
-            <Link href="/app/ekipler" className="text-gold">Ekip üyelerini düzenle →</Link>
+            <Link href="/app/teams" className="text-gold">Ekip üyelerini düzenle →</Link>
           </section>
         </div>
       </div>

@@ -1,0 +1,50 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { PageHead } from '@/components/Shell';
+import PermMatrix from '@/components/PermMatrix';
+import { requireAdmin, displayName } from '@/lib/session';
+import { ACTS, PMODS } from '@/lib/perms';
+import { saveModulePerms, saveRole, deleteRole } from '../actions';
+
+/** Ekran 4 · Rol detayı: modül × işlem matrisi, rol bilgisi, roldeki kullanıcılar. */
+export default async function RoleModules({ params }: { params: { role: string } }) {
+  const { supabase } = await requireAdmin();
+  const [{ data: role }, { data: mp }, { data: ur }, { data: people }, { data: fp }] = await Promise.all([
+    supabase.from('access_roles').select('*').eq('code', params.role).maybeSingle(), supabase.from('role_module_perms').select('*').eq('role_code', params.role),
+    supabase.from('user_roles').select('user_id').eq('role_name', params.role), supabase.from('profiles').select('id, first_name, last_name, email, title').eq('status', 'active').order('first_name'),
+    supabase.from('role_field_perms').select('module').eq('role_code', params.role),
+  ]);
+  if (!role) notFound();
+  const init: Record<string, string[]> = {};
+  for (const r of mp ?? []) init[r.module] = ACTS.filter(([a]) => (r as any)[`can_${a}`]).map(([a]) => a);
+  const members = (ur ?? []).map((x) => x.user_id);
+  const fieldMods = Array.from(new Set((fp ?? []).map((x) => x.module)));
+  return (
+    <div>
+      <PageHead title={role.name} kicker={`Rol · ${role.code} · ${members.length} kullanıcı · ${(mp ?? []).length} modül`}>
+        <Link href={`/admin/permissions/${role.code}/fields`} className="btn-ghost">Alan yetkileri ({(fp ?? []).length})</Link>
+        <Link href={`/admin/permissions/compare?a=${role.code}`} className="btn-ghost">Karşılaştır</Link>
+      </PageHead>
+      <div className="grid gap-4 p-4 sm:p-6 2xl:grid-cols-[1fr_340px]">
+        <PermMatrix mods={PMODS.map(({ key, label, group }) => ({ key, label: label + (fieldMods.includes(key) ? ' ·  alan kuralı var' : ''), group }))} acts={ACTS} init={init} role={role.code} action={saveModulePerms} />
+        <aside className="space-y-4">
+          <form action={saveRole} className="card space-y-2 p-4">
+            <p className="font-semibold">Rol bilgisi</p>
+            <input type="hidden" name="_old" value={role.code} />
+            <input name="name" defaultValue={role.name} className="input" required />
+            <input name="code" defaultValue={role.code} className="input" required readOnly={role.is_system} />
+            <textarea name="description" defaultValue={role.description ?? ''} rows={2} className="input" placeholder="Açıklama" />
+            <button className="btn-gold w-full">Kaydet</button>
+          </form>
+          <section className="card p-4">
+            <p className="font-semibold">Roldeki kullanıcılar</p>
+            <ul className="mt-2 space-y-1 text-sm">{(people ?? []).filter((p) => members.includes(p.id)).map((p) => <li key={p.id}><Link href={`/admin/users/${p.id}`} className="text-gold">{displayName(p)}</Link> <span className="text-[11px] text-muted">{p.title}</span></li>)}</ul>
+            {!members.length && <p className="mt-2 text-sm text-muted">Henüz kimse yok. Kullanıcı kartından ya da “Rol atamaları” sekmesinden ekleyin.</p>}
+          </section>
+          {!role.is_system && <form action={deleteRole} className="text-end"><input type="hidden" name="code" value={role.code} /><button className="text-[12px] text-danger">Rolü sil</button></form>}
+          <p className="px-1 text-[12px] text-muted">İşlem başlığına tıklamak sütunu, “tümü” satırı açar/kapatır. Oluştur/düzenle/sil seçilen modülde “gör” kendiliğinden açılır.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}

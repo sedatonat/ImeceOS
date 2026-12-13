@@ -22,7 +22,7 @@ export default function RouteStrip({ v, cons }: { v: any; cons: any[] }) {
     <section className="card overflow-hidden">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0 flex-1"><h2 className="text-[14px] font-semibold">Rota</h2><p className="text-[12px] text-muted">{mode || 'Taşıma şekli girilmedi'} · {['Hazırlık', 'Yolda', 'Limanda', 'Sahada'][phase]}{late ? ' · saha ETA geçti' : ''}</p></div>
-        <Link href="/app/lojistik" className="text-[12px] text-gold hover:underline">Canlı haritada izle <span className="flip-rtl inline-block">→</span></Link>
+        <Link href="/app/tracking" className="text-[12px] text-gold hover:underline">Canlı haritada izle <span className="flip-rtl inline-block">→</span></Link>
       </div>
       <div className="overflow-x-auto">
         <div className="relative mx-14 h-[72px] min-w-[420px]" role="img" aria-label={`Rota: ${stops.map((st) => st.n).join(' → ')}`}>

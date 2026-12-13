@@ -3,10 +3,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 // Erişim kuralları (kurul kararı K-02):
 //   /                → herkese açık tanıtım + giriş/kayıt
-//   /onay-bekliyor   → oturumu olan ama onaylanmamış kullanıcı
+//   /pending-approval   → oturumu olan ama onaylanmamış kullanıcı
 //   /app/**, /admin/** → yalnız aktif hesap; /admin ayrıca admin rolü
 // Hesapsız (misafir) giriş yok.
-const PUBLIC = ['/', '/auth', '/gizlilik', '/onay-bekliyor', '/hesap-kapali', '/api/lang', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/lojistik/konum', '/sw.js', '/api/inbound'];
+const PUBLIC = ['/', '/auth', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound'];
 
 export async function updateSession(request: NextRequest) {
   request.headers.set('x-pathname', request.nextUrl.pathname); // yetki koruması için (app layout)
@@ -49,9 +49,9 @@ export async function updateSession(request: NextRequest) {
   const { data: profile } = await supabase.from('profiles').select('status, role, read_only').eq('id', user.id).maybeSingle();
   const status = profile?.status ?? 'pending';
 
-  if (status === 'pending') return path === '/onay-bekliyor' || path.startsWith('/auth') ? response : redirect('/onay-bekliyor');
+  if (status === 'pending') return path === '/pending-approval' || path.startsWith('/auth') ? response : redirect('/pending-approval');
   if (status === 'rejected' || status === 'suspended')
-    return path === '/hesap-kapali' || path.startsWith('/auth') ? response : redirect('/hesap-kapali');
+    return path === '/account-closed' || path.startsWith('/auth') ? response : redirect('/account-closed');
 
   // Salt okunur (ziyaretçi) hesap: yalnız görüntüleme. Sunucu işlemleri de burada durdurulur.
   if (profile?.read_only && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && path !== '/auth/signout')
@@ -59,7 +59,7 @@ export async function updateSession(request: NextRequest) {
 
   // Aktif
   if (path === '/' && safeBack) return NextResponse.redirect(new URL(safeBack, request.url));
-  if (path === '/' || path === '/onay-bekliyor' || path === '/hesap-kapali') return redirect('/app');
+  if (path === '/' || path === '/pending-approval' || path === '/account-closed') return redirect('/app');
   if (path.startsWith('/admin') && profile?.role !== 'admin') return redirect('/app');
   return response;
 }
