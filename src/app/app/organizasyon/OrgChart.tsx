@@ -37,21 +37,35 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
   for (let n: OrgNode | undefined = node; n; n = n.parent ? byId.get(n.parent) : undefined) path.unshift(n);
   const cols = [[nodes[0]], ...path.map((p) => nodes.filter((n) => n.parent === p.id)).filter((c) => c.length)];
 
-  // Kalabalık sütun: yatayda kutular sıklaşır, dikeyde beşerli satırlara bölünür; şema her durumda ekrana sığar.
+  // Kalabalık sütun: yatayda yana yeni sütun açılır (üstteki hattan tekrar dallanır), dikeyde beşerli satırlara bölünür.
   const most = Math.max(...cols.map((c) => c.length));
-  const tight = !ver && most > 8;
-  const PER = 5, ROW = 62;
+  const PER = 5, ROW = 62; // dikey
+  const DOWN = 9, SUB = 200, BUS = 34; // yatay: bir sütundaki kutu, yan sütun aralığı, üst hattın yüksekliği
+  const wide = cols.map((c) => (ver ? 1 : Math.ceil(c.length / DOWN)));
+  const left = cols.map((_, l) => 10 + l * 232 + wide.slice(0, l).reduce((a, k) => a + (k - 1) * SUB, 0));
   const extra = cols.map((c) => (ver ? (Math.ceil(c.length / PER) - 1) * ROW : 0));
   const top = cols.map((_, l) => l * 130 + extra.slice(0, l).reduce((a, x) => a + x, 0));
-  const W = ver ? Math.max(720, Math.min(most, PER) * 160) : 896;
-  const H = ver ? cols.length * 130 + 10 + extra.reduce((a, x) => a + x, 0) : Math.max(480, most * (tight ? 46 : 68) + 30);
   const BW = ver ? 148 : 180;
-  const BH = tight ? 40 : 56;
+  const BH = 56;
+  const W = ver ? Math.max(720, Math.min(most, PER) * 160) : Math.max(896, left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10);
+  const H = ver ? cols.length * 130 + 10 + extra.reduce((a, x) => a + x, 0) : Math.max(480, Math.min(most, DOWN) * 68 + 60);
   const pos = new Map<string, [number, number]>();
+  const col = new Map<string, number>();
   cols.forEach((c, l) => c.forEach((n, i) => {
     const inRow = Math.min(PER, c.length - Math.floor(i / PER) * PER);
-    pos.set(n.id, ver ? [(W * ((i % PER) + 0.5)) / inRow - BW / 2, 62 + top[l] + Math.floor(i / PER) * ROW] : [10 + l * 232, ((H - 30) * (i + 0.5)) / c.length + 28]);
+    col.set(n.id, l);
+    pos.set(n.id, ver ? [(W * ((i % PER) + 0.5)) / inRow - BW / 2, 62 + top[l] + Math.floor(i / PER) * ROW]
+      : wide[l] > 1 ? [left[l] + Math.floor(i / DOWN) * SUB, 78 + (i % DOWN) * 68]
+      : [left[l], ((H - 30) * (i + 0.5)) / c.length + 28]);
   }));
+  // Yatay bağlantı: bölünmüş sütunlarda çizgi kutuların üstündeki hattan geçer.
+  const link = (p: string, id: string) => {
+    const [px, py] = pos.get(p)!, [x, y] = pos.get(id)!;
+    const l = col.get(id)!, from = wide[l - 1] > 1, to = wide[l] > 1;
+    if (!from && !to) return `M${px + BW} ${py}C${(px + BW + x) / 2} ${py} ${(px + BW + x) / 2} ${y} ${x} ${y}`;
+    const trunk = left[l] - 26;
+    return `M${px + BW} ${py}H${from ? px + BW + 10 : trunk}V${BUS}H${to ? x - 10 : trunk}V${y}H${x}`;
+  };
   const onPath = new Set(path.map((p) => p.id));
 
   return (
@@ -62,15 +76,15 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
             <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`rounded-lg px-3 py-1 text-[12px] font-medium ${ver === v ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>{t}</button>))}
         </div>
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label="Organizasyon şeması">
-            {cols.map((_, l) => <text key={l} x={ver ? 8 : 10 + l * 232} y={ver ? 22 + top[l] : 18} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)}
-            {[...pos].map(([id, [x, y]]) => {
+          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label="Organizasyon şeması">
+            {cols.map((_, l) => <text key={l} x={ver ? 8 : left[l]} y={ver ? 22 + top[l] : 18} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)}
+            {[...pos].sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id, [x, y]]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
               const [px, py] = pos.get(p)!;
               const d = ver
                 ? `M${px + BW / 2} ${py + 28}C${px + BW / 2} ${(py + y) / 2} ${x + BW / 2} ${(py + y) / 2} ${x + BW / 2} ${y - 28}`
-                : `M${px + BW} ${py}C${(px + BW + x) / 2} ${py} ${(px + BW + x) / 2} ${y} ${x} ${y}`;
-              return <path key={id} d={d} fill="none" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2 : 1.2} />;
+                : link(p, id);
+              return <path key={id} d={d} fill="none" strokeLinejoin="round" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2 : 1.2} />;
             })}
             {[...pos].map(([id, [x, y]]) => {
               const n = byId.get(id)!;
@@ -78,9 +92,9 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
                 <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${n.level} ${n.title}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
                   <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={12} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={id === node.id ? 2 : 1} />
-                  <circle cx={x + 14} cy={tight ? y - 5 : y - 8} r={4.5} className={FILL[n.tone]} />
-                  <text x={x + 26} y={tight ? y - 1 : y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, ver ? 17 : 22)}</text>
-                  <text x={x + 26} y={tight ? y + 13 : y + 15} className="fill-muted text-[11px]">{cut(n.line, ver ? 20 : 26)}</text>
+                  <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
+                  <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, ver ? 17 : 22)}</text>
+                  <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, ver ? 20 : 26)}</text>
                 </g>);
             })}
           </svg>
