@@ -1,9 +1,28 @@
 # ImeceOS
 
-Free, self-hosted ERP for construction / EPC companies. Apache 2.0.
-İnşaat / EPC firmaları için ücretsiz, kendi sunucunuza kurulan ERP.
+**Open, free ERP for construction and EPC companies.**
+**İnşaat ve EPC firmaları için açık, ücretsiz ERP.**
 
-**Status / Durum:** early. Multi-organisation core is in progress.
+## Neden? · Why?
+
+Satın alma ve tedarik, EPC proje yönetimi, saha, ambar ve kalite alanlarındaki tecrübelerim ışığında, herkesin yararlanabileceği bir yapı kurmayı amaçlıyorum.
+
+Kullanmak zorunda değilsiniz. İsterseniz kopyalayıp (fork) firmanıza kurun, isterseniz yalnız ilham alın. Fikirler tamamen ücretsizdir.
+
+Fikir, eleştiri ve katkılarınızı bekliyorum. Paylaşıma açığım; gelen önerileri hemen işleme alırım. [Bir konu (issue) açmanız yeterli](../../issues/new), yazılım bilmeniz gerekmez.
+
+*Drawing on my experience in procurement and supply chain, EPC project management, site, warehouse and quality, I want to build something everyone can benefit from. You do not have to use it: fork it and run it for your company, or just take inspiration. The ideas are completely free. Ideas, criticism and contributions are welcome and will be acted on quickly; simply [open an issue](../../issues/new).*
+
+Sedat Onat
+
+**Status / Durum:** early / henüz erken aşamada.
+
+## Licence · Lisans
+
+- **Code / Kod:** [Apache 2.0](LICENSE)
+- **Documents and ideas / Belgeler ve fikirler** (this README, `docs/`): [CC BY 4.0](docs/LICENSE.md). Use them freely, with credit. Adımı anarak serbestçe kullanın.
+
+## Belgeler · Documents
 
 - Design / Tasarım: [docs/FELSEFE.md](docs/FELSEFE.md), [docs/TEMEL-TASARIM.md](docs/TEMEL-TASARIM.md)
 - Database / Veritabanı: `supabase/migrations/`
@@ -47,9 +66,3 @@ You need a free [Supabase](https://supabase.com) account (database and sign-in),
 
 - Approving invoices and progress payments needs the "Finans onayı" profile (administrators have it). Fatura ve hakediş onayı bu profili ister.
 - Numbers: `1.250,5` (Turkish) or `1,250.5` (English). An unclear entry such as `1.125` in Turkish is refused rather than guessed. Belirsiz sayı tahmin edilmez, sorulur.
-
-## Not yet built · Henüz yok
-
-Payroll and social security, e-invoice, offline entry, hiding single fields (such as unit price).
-Bordro ve SGK, e-fatura, çevrimdışı giriş, tek alan gizleme (örneğin birim fiyat).
-

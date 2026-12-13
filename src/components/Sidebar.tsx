@@ -16,7 +16,7 @@ const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path
 
 export type SApp = { key: string; name: string; icon: string; tone: string; home: string; group?: string; brand?: boolean };
 
-// "Sedat Onat" → "SO" (Türkçe büyük harf)
+// "Ayşe Kaya" → "AK" (Türkçe büyük harf)
 const initials = (name: string) => {
   const w = name.trim().split(/\s+/).filter(Boolean);
   return (w.length > 1 ? [w[0], w[w.length - 1]] : w).map((x) => Array.from(x)[0] ?? '').join('').toLocaleUpperCase('tr-TR');
