@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#0f3e47', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const c = cookies().get('pal')?.value ?? 'classic';
-  const pal = PALETTES.some((p) => c === p.key || c === p.key + 'Light') ? c : 'classic';
+  const c = cookies().get('pal')?.value ?? 'classicLight';
+  const pal = PALETTES.some((p) => c === p.key || c === p.key + 'Light') ? c : 'classicLight';
   // Kurul 48 · U-25/U-26: yoğunluk ve hareket tercihleri sunucuda da uygulanır (ilk çizimde zıplama olmasın).
   const dens = ['compact', 'normal', 'comfy'].includes(cookies().get('dens')?.value ?? '') ? cookies().get('dens')!.value : 'normal';
   const mot = cookies().get('mot')?.value === 'off' ? 'off' : 'on';

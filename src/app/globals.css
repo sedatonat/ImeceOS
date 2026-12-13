@@ -161,3 +161,8 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
 :root[data-palette^="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .18); }
 :root[data-palette^="classic"] .seg > .on { background: rgb(var(--c-gold)); color: rgb(var(--c-on-gold)); }
 @media print { :root[data-palette^="classic"] .card { box-shadow: none; } }
+/* Koyu: aynı kabartma, koyu gölge ve çok hafif ışık. */
+:root[data-palette="classic"] .card { box-shadow: 6px 6px 16px rgb(0 0 0 / .34), -4px -4px 12px rgb(255 255 255 / .025); }
+:root[data-palette="classic"] .btn-gold, :root[data-palette="classic"] .btn-ghost { box-shadow: 3px 3px 8px rgb(0 0 0 / .34), -2px -2px 6px rgb(255 255 255 / .03); }
+:root[data-palette="classic"] .input { box-shadow: inset 2px 2px 5px rgb(0 0 0 / .35), inset -2px -2px 5px rgb(255 255 255 / .03); }
+:root[data-palette="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .2); }
