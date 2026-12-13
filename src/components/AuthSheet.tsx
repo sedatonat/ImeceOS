@@ -148,7 +148,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
       <form onSubmit={submit} className="p-7">
         <p className="font-mono text-[18px] tracking-[0.18em] text-gold">ImeceOS</p>
         <p className="mt-1 text-sm text-muted">{mode === 'signIn' ? 'Hesabınıza giriş yapın' : 'Yeni hesap oluşturun'}</p>
-        <p className="mt-1 text-[12px] text-muted/80">Hesaplar admin onayıyla açılır; misafir girişi yoktur.</p>
+        <p className="mt-1 text-[12px] text-muted/80">Hesaplar admin onayıyla açılır. Denemek için ziyaretçi olarak girebilirsiniz.</p>
 
         <div className="mt-5 grid gap-2">
           {apple && (
@@ -164,7 +164,9 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
             className="btn w-full rounded-lg border border-white/15 bg-[#24292f] text-white hover:bg-[#24292f]/85">
             <GitHubIcon /> GitHub ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}
           </button>
-          {mode === 'signIn' && <p className="text-[11px] text-muted">GitHub ile girenler her şeyi görür, veri ekleyemez (deneme hesabı).</p>}
+          {mode === 'signIn' && (
+            <a href="/auth/ziyaretci" className="btn w-full rounded-lg border border-gold/60 text-gold hover:bg-gold/10">Ziyaretçi olarak gir</a>)}
+          {mode === 'signIn' && <p className="text-[11px] text-muted">Ziyaretçiler ve GitHub ile girenler her şeyi görür, veri ekleyemez.</p>}
         </div>
         <div className="my-4 flex items-center gap-3 text-[11px] text-muted"><i className="h-px flex-1 bg-border" />veya e-posta ile<i className="h-px flex-1 bg-border" /></div>
 
