@@ -206,12 +206,6 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
           <button type="submit" disabled={busy} className="btn-gold flex-1">{mode === 'signIn' ? 'Giriş yap' : 'Kayıt ol'}</button>
           <button type="button" onClick={onClose} className="btn-ghost">Kapat</button>
         </div>
-        <p className="mt-4 text-center text-[12px] text-muted">
-          {mode === 'signIn' ? 'Hesabınız yok mu? ' : 'Zaten hesabınız var mı? '}
-          <button type="button" className="text-gold hover:underline" onClick={() => { setMode(mode === 'signIn' ? 'signUp' : 'signIn'); setError(null); setNotice(null); }}>
-            {mode === 'signIn' ? 'Kayıt olun' : 'Giriş yapın'}
-          </button>
-        </p>
       </form>
     </dialog>
   );

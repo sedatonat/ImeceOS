@@ -20,7 +20,7 @@ export default function Landing({ error }: { error?: string }) {
           ))}
         </svg>
         <b>ImeceOS</b>
-        <nav><span className="hidden sm:inline">Açık ve ücretsiz</span><a href="/gizlilik">Gizlilik ve KVKK</a></nav>
+        <nav><span className="hidden sm:inline">Açık ve ücretsiz</span><a href="https://github.com/sedatonat/ImeceOS" target="_blank" rel="noreferrer">GitHub</a><a href="/gizlilik">Gizlilik ve KVKK</a></nav>
       </header>
 
       <section className="soz">
@@ -28,8 +28,8 @@ export default function Landing({ error }: { error?: string }) {
         <p>İnşaat ve EPC firmaları için açık kaynak ERP.</p>
         {error && <p role="alert">Giriş tamamlanamadı. Lütfen tekrar deneyin.</p>}
         <div className="tus">
-          <button onClick={() => setSheet('signIn')} className="b1">Giriş yap</button>
-          <a href={`/auth/ziyaretci${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} aria-disabled={!!captchaKey && !captcha} onClick={(e) => { if (captchaKey && !captcha) e.preventDefault(); }} className="b2">Hesap açmadan gözat</a>
+          <a href={`/auth/ziyaretci${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} aria-disabled={!!captchaKey && !captcha} onClick={(e) => { if (captchaKey && !captcha) e.preventDefault(); }} className="b1">Hesap açmadan gözat</a>
+          <button onClick={() => setSheet('signIn')} className="b2">Giriş yap</button>
         </div>
         {captchaKey && <div className="mt-3 w-[300px] max-w-full"><Captcha onToken={setCaptcha} /></div>}
       </section>
