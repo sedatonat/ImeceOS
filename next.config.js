@@ -17,13 +17,13 @@ module.exports = {
     const sbWs = sb.replace(/^http/, 'ws');
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: blob: https:",
       `connect-src 'self' ${sb} ${sbWs} https://tiles.openfreemap.org https://*.openfreemap.org`.replace(/\s+/g, ' ').trim(),
       "worker-src 'self' blob:",
-      "frame-src 'self'",
+      "frame-src 'self' https://challenges.cloudflare.com",
       "frame-ancestors 'self'",
       "object-src 'none'",
       "base-uri 'self'",

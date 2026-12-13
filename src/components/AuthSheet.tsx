@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Captcha, { CAPTCHA_SITE_KEY } from './Captcha';
 import { createClient } from '@/lib/supabase/client';
 import { CONSENTS } from '@/app/gizlilik/metin';
 
@@ -38,6 +39,8 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState<string | undefined>();
+  const needCaptcha = () => (CAPTCHA_SITE_KEY && !captcha ? (setError('Lütfen "insan olduğunuzu doğrulayın" kutusunu tamamlayın.'), true) : false);
   const consentMissing = mode === 'signUp' && !(kvkk && terms);
   // Apple düğmesi yalnız Supabase'de Apple sağlayıcısı açıksa görünür.
   const [apple, setApple] = useState(false);
@@ -71,6 +74,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
     if ((mode === 'signUp' && !email.includes('@')) || !email.trim() || password.length < 8) return setError(mode === 'signUp' ? 'Geçerli bir e-posta ve en az 8 karakterli şifre girin.' : 'E-posta ya da kullanıcı adı ve en az 8 karakterli şifre girin.');
     if (mode === 'signUp' && (!first.trim() || !last.trim())) return setError('Ad ve soyad gerekli.');
     if (consentMissing) return setError('Kayıt için iki onay kutusunu da işaretleyin.');
+    if (needCaptcha()) return;
     setBusy(true);
     const supabase = createClient();
     try {
@@ -80,6 +84,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
           password,
           options: {
             emailRedirectTo: redirectTo(),
+            captchaToken: captcha,
             // İki onay kutusu: kayıtla birlikte veritabanına (core_consents) sürümüyle yazılır; IP tutulmaz.
             data: { first_name: first.trim(), last_name: last.trim(), company: company.trim(), note: note.trim(), consents: CONSENTS },
           },
@@ -87,7 +92,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
         if (error) throw error;
         setNotice('Kaydınız alındı. E-postanıza gelen bağlantıyla adresinizi doğrulayın; ardından hesabınız admin onayına düşer.');
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: login, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: login, password, options: { captchaToken: captcha } });
         if (error) throw error;
         window.location.href = nextPath();
       }
@@ -131,6 +136,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
     if (!email.includes('@')) return setError('Önce e-posta adresinizi yazın.');
     setBusy(true);
     const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
+      captchaToken: captcha,
       redirectTo: `${window.location.origin}/auth/callback?next=/app/hesap`,
     });
     setBusy(false);
@@ -165,7 +171,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
             <GitHubIcon /> GitHub ile {mode === 'signIn' ? 'giriş yap' : 'kayıt ol'}
           </button>
           {mode === 'signIn' && (
-            <a href="/auth/ziyaretci" className="btn w-full rounded-lg border border-gold/60 text-gold hover:bg-gold/10">Hesap açmadan gözat →</a>)}
+            <a href={`/auth/ziyaretci${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} onClick={(e) => { if (needCaptcha()) e.preventDefault(); }} className="btn w-full rounded-lg border border-gold/60 text-gold hover:bg-gold/10">Hesap açmadan gözat →</a>)}
           {mode === 'signIn' && <p className="text-[11px] text-muted">Ziyaretçiler ve GitHub ile girenler her şeyi görür, veri ekleyemez.</p>}
         </div>
         <div className="my-4 flex items-center gap-3 text-[11px] text-muted"><i className="h-px flex-1 bg-border" />veya e-posta ile<i className="h-px flex-1 bg-border" /></div>
@@ -182,6 +188,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
         {mode === 'signUp' && (
           <div className="mt-3"><label className="label" htmlFor="note">Admin’e not (isteğe bağlı)</label><textarea id="note" rows={2} className="input" placeholder="Hangi proje / departman için erişim istiyorsunuz?" value={note} onChange={(e) => setNote(e.target.value)} /></div>
         )}
+        <div className="mt-3"><Captcha onToken={setCaptcha} /></div>
         {mode === 'signIn' && (
           <button type="button" onClick={forgot} disabled={busy} className="mt-2 text-[12px] text-muted underline-offset-2 hover:text-gold hover:underline">Şifremi unuttum</button>
         )}
