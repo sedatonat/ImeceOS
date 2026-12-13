@@ -37,7 +37,7 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
   for (let n: OrgNode | undefined = node; n; n = n.parent ? byId.get(n.parent) : undefined) path.unshift(n);
   const cols = [[nodes[0]], ...path.map((p) => nodes.filter((n) => n.parent === p.id)).filter((c) => c.length)];
 
-  // Kalabalık sütun: yatayda kutular sıklaşır ve sayfa kayar, dikeyde beşerli satırlara bölünür.
+  // Kalabalık sütun: yatayda kutular sıklaşır, dikeyde beşerli satırlara bölünür; şema her durumda ekrana sığar.
   const most = Math.max(...cols.map((c) => c.length));
   const tight = !ver && most > 8;
   const PER = 5, ROW = 62;
@@ -62,7 +62,7 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
             <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`rounded-lg px-3 py-1 text-[12px] font-medium ${ver === v ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>{t}</button>))}
         </div>
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ maxHeight: tight || extra.some((x) => x > 0) ? undefined : `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label="Organizasyon şeması">
+          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label="Organizasyon şeması">
             {cols.map((_, l) => <text key={l} x={ver ? 8 : 10 + l * 232} y={ver ? 22 + top[l] : 18} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)}
             {[...pos].map(([id, [x, y]]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
