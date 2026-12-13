@@ -7,7 +7,7 @@ import { tx } from '../tx';
 //   /pending-approval   → user with a session who is not approved yet
 //   /app/**, /admin/** → active accounts only; /admin also needs the admin role
 // No guest access without an account.
-const PUBLIC = ['/', '/auth', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound'];
+const PUBLIC = ['/', '/auth', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/api/i18n', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound'];
 
 export async function updateSession(request: NextRequest) {
   request.headers.set('x-pathname', request.nextUrl.pathname); // for the permission guard (app layout)

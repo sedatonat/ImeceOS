@@ -29,6 +29,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const lang = getLang(); // client-side tx() reads this from <html lang>
   return (
     <html lang={lang} dir="ltr" data-palette={pal} data-density={dens} data-motion={mot}>
+      {/* Must run before hydration, so a plain blocking script. */}
+      {lang === 'tr' && <head><script src={`/api/i18n?v=${process.env.NEXT_PUBLIC_COMMIT_SHA || process.env.NEXT_PUBLIC_BUILD_TIME}`} /></head>}
       <body className="min-h-screen bg-canvas text-ink">{children}</body>
     </html>
   );
