@@ -1,71 +1,73 @@
-/** QA/QC modülü (Kurul 47) · sabitler ve yardımcılar. Veri modeli: supabase/migrations/0028_qaqc.sql */
+import { tx, uiLocale } from './tx';
+import { LC } from './tx-labels';
+/** QA/QC module (board decision 47) · constants and helpers. Data model: supabase/migrations/0028_qaqc.sql */
 
 export const QC = '/app/qaqc';
 
-export const DISC: [string, string][] = [['CIV', 'İnşaat'], ['STR', 'Betonarme / çelik'], ['ARC', 'Mimari'], ['MEC', 'Mekanik'], ['PIP', 'Borulama'], ['HVAC', 'HVAC'], ['ELE', 'Elektrik'], ['INS', 'Enstrüman'], ['GEN', 'Genel']];
+export const DISC: [string, string][] = LC([['CIV', 'Civil works'], ['STR', 'Reinforced concrete / steel'], ['ARC', 'Architectural'], ['MEC', 'Mechanical'], ['PIP', 'Piping'], ['HVAC', 'HVAC'], ['ELE', 'Electrical'], ['INS', 'Instrument works'], ['GEN', 'General']]);
 export const discLabel = (d?: string | null) => DISC.find(([k]) => k === d)?.[1] ?? d ?? '—';
 
-export const KIND: Record<string, { l: string; short: string; prefix: string; desc: string }> = {
-  WIR: { l: 'İş muayenesi', short: 'WIR', prefix: 'WIR', desc: 'Tamamlanan işin müşavir / Kalite tarafından muayenesi (Work Inspection Request).' },
-  MIR: { l: 'Malzeme kabul', short: 'MIR', prefix: 'MIR', desc: 'Sahaya gelen malzemenin onaylı numune ve sertifikaya göre kabulü (Material Inspection Request).' },
-  TEST: { l: 'Test talebi', short: 'TEST', prefix: 'TRQ', desc: 'Tanıklı test: basınç, küp, NDT, izolasyon, loop (Test request).' },
-  SURV: { l: 'Gözetim', short: 'SURV', prefix: 'SVL', desc: 'Planlı gözetim / kayıt kontrolü (Surveillance).' },
-};
+export const KIND: Record<string, { l: string; short: string; prefix: string; desc: string }> = LC({
+  WIR: { l: 'Work inspection', short: 'WIR', prefix: 'WIR', desc: 'Inspection of completed work by the consultant / Quality (Work Inspection Request).' },
+  MIR: { l: 'Material acceptance', short: 'MIR', prefix: 'MIR', desc: 'Acceptance of material arriving on site against the approved sample and certificate (Material Inspection Request).' },
+  TEST: { l: 'Test request', short: 'TEST', prefix: 'TRQ', desc: 'Witnessed test: pressure, cube, NDT, insulation, loop (Test request).' },
+  SURV: { l: 'Surveillance', short: 'SURV', prefix: 'SVL', desc: 'Planned surveillance / record check.' },
+});
 
-export const INSP_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'gold' | 'ok' | 'danger' | 'info' }> = {
-  DRAFT: { l: 'Taslak', tone: 'muted' }, HOLD_REQUEST: { l: 'Aşım onayında', tone: 'danger' }, SUBMITTED: { l: 'Gönderildi', tone: 'warn' }, SCHEDULED: { l: 'Planlandı', tone: 'gold' },
-  INSPECTED: { l: 'Muayene edildi', tone: 'info' }, AWAIT_WET: { l: 'Islak imza bekleniyor', tone: 'warn' }, CLOSED: { l: 'Kapandı', tone: 'ok' }, CANCELLED: { l: 'İptal', tone: 'muted' },
-};
-export const INSP_FLOW: [string, string][] = [['DRAFT', 'Taslak'], ['SUBMITTED', 'Gönderildi'], ['SCHEDULED', 'Planlandı'], ['INSPECTED', 'Muayene'], ['CLOSED', 'Kapandı']];
-/** Islak imza zorunlu kayıtta akışa "Islak imza" adımı eklenir (Q-23). */
-export const inspFlow = (wet: boolean): [string, string][] => (wet ? [...INSP_FLOW.slice(0, 4), ['AWAIT_WET', 'Islak imza'], INSP_FLOW[4]] : INSP_FLOW);
-/** Islak imzalı form zorunluluğu seçilebilen kayıt türleri (proje ayarı, Q-23). */
-export const WET_KINDS: [string, string][] = [['WIR', 'İş muayenesi (WIR)'], ['MIR', 'Malzeme kabul (MIR)'], ['TEST', 'Tanıklı test'], ['SURV', 'Gözetim'], ['CERT', 'Teslim sertifikası / tutanak']];
-/** Davet (Q-22). */
-export const INVITE_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'ok' | 'danger' }> = {
-  PENDING: { l: 'Kayıt bekleniyor', tone: 'warn' }, ACCEPTED: { l: 'Hesap açıldı', tone: 'ok' }, CANCELLED: { l: 'İptal', tone: 'muted' }, SKIPPED: { l: 'Atlandı', tone: 'danger' },
-};
-/** DCC firma türü → ekranda ad ve QA/QC tarafı. */
-export const ORG_KIND: Record<string, { l: string; party: string }> = {
-  consultant: { l: 'Müşavir', party: 'CONSULTANT' }, client: { l: 'İşveren', party: 'CLIENT' }, authority: { l: 'Resmi kurum / 3. taraf / lab', party: 'THIRD' },
-  contractor: { l: 'Yüklenici', party: 'CONTRACTOR' }, subcontractor: { l: 'Taşeron', party: 'CONTRACTOR' }, vendor: { l: 'Tedarikçi', party: 'CONTRACTOR' },
-  other: { l: 'Diğer', party: 'CONTRACTOR' }, home: { l: 'Ana firma', party: 'QC' },
-};
+export const INSP_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'gold' | 'ok' | 'danger' | 'info' }> = LC({
+  DRAFT: { l: 'Draft', tone: 'muted' }, HOLD_REQUEST: { l: 'Hold override approval', tone: 'danger' }, SUBMITTED: { l: 'Sent', tone: 'warn' }, SCHEDULED: { l: 'Date set', tone: 'gold' },
+  INSPECTED: { l: 'Inspected', tone: 'info' }, AWAIT_WET: { l: 'Waiting for wet signature', tone: 'warn' }, CLOSED: { l: 'Closed out', tone: 'ok' }, CANCELLED: { l: 'Cancelled', tone: 'muted' },
+});
+export const INSP_FLOW: [string, string][] = LC([['DRAFT', 'Draft'], ['SUBMITTED', 'Sent'], ['SCHEDULED', 'Date set'], ['INSPECTED', 'Inspection'], ['CLOSED', 'Closed out']]);
+/** A record requiring a wet signature gets a "Wet signature" step in the flow (Q-23). */
+export const inspFlow = (wet: boolean): [string, string][] => (wet ? [...INSP_FLOW.slice(0, 4), ['AWAIT_WET', tx('Wet signature')], INSP_FLOW[4]] : INSP_FLOW);
+/** Record types where a wet-signed form can be made mandatory (project setting, Q-23). */
+export const WET_KINDS: [string, string][] = LC([['WIR', 'Work inspection (WIR)'], ['MIR', 'Material acceptance (MIR)'], ['TEST', 'Witnessed test'], ['SURV', 'Surveillance'], ['CERT', 'Handover certificate / minutes']]);
+/** Invitation (Q-22). */
+export const INVITE_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'ok' | 'danger' }> = LC({
+  PENDING: { l: 'Awaiting registration', tone: 'warn' }, ACCEPTED: { l: 'Account opened', tone: 'ok' }, CANCELLED: { l: 'Cancelled', tone: 'muted' }, SKIPPED: { l: 'Skipped', tone: 'danger' },
+});
+/** DCC company type → display name and QA/QC party. */
+export const ORG_KIND: Record<string, { l: string; party: string }> = LC({
+  consultant: { l: 'Consultant', party: 'CONSULTANT' }, client: { l: 'Employer', party: 'CLIENT' }, authority: { l: 'Authority / 3rd party / lab', party: 'THIRD' },
+  contractor: { l: 'Contractor', party: 'CONTRACTOR' }, subcontractor: { l: 'Subcontractor', party: 'CONTRACTOR' }, vendor: { l: 'Vendor', party: 'CONTRACTOR' },
+  other: { l: 'Other', party: 'CONTRACTOR' }, home: { l: 'Home company', party: 'QC' },
+});
 
-/** Müşavir kodu (Körfez / Saudi uygulaması: A Approved · B Approved as noted · C Rejected / revise & re-inspect). */
-export const RESULT: Record<string, { l: string; tone: 'ok' | 'warn' | 'danger'; desc: string }> = {
-  A: { l: 'A · Onay', tone: 'ok', desc: 'Kabul; sonraki faaliyete geçilir.' },
-  B: { l: 'B · Notlu onay', tone: 'warn', desc: 'Kabul; notlar punch olarak takip edilir.' },
-  C: { l: 'C · Ret', tone: 'danger', desc: 'Düzeltme ve yeniden muayene gerekir; bekleme noktası kapanmaz.' },
-};
+/** Consultant code (Gulf / Saudi practice: A Approved · B Approved as noted · C Rejected / revise & re-inspect). */
+export const RESULT: Record<string, { l: string; tone: 'ok' | 'warn' | 'danger'; desc: string }> = LC({
+  A: { l: 'A · Approved', tone: 'ok', desc: 'Accepted; proceed to the next activity.' },
+  B: { l: 'B · Approved with notes', tone: 'warn', desc: 'Accepted; comments are tracked as punch items.' },
+  C: { l: 'C · Rejected', tone: 'danger', desc: 'Rectification and re-inspection required; the hold point stays open.' },
+});
 
-/** ITP müdahale kodları (taraf başına). */
-export const POINT: Record<string, { l: string; c: string; desc: string }> = {
-  H: { l: 'H', c: 'bg-danger/15 text-danger border-danger/40', desc: 'Hold · bekleme: onaysız devam edilmez' },
-  W: { l: 'W', c: 'bg-warn/15 text-warn border-warn/40', desc: 'Witness · tanıklık: davet edilir, gelmezse devam' },
-  R: { l: 'R', c: 'bg-accent/15 text-accent border-accent/40', desc: 'Review · kayıt incelemesi' },
-  S: { l: 'S', c: 'bg-surface-2 text-muted border-border', desc: 'Surveillance · gözetim (rastgele)' },
-  P: { l: 'P', c: 'bg-gold/15 text-gold border-gold/40', desc: 'Perform · işi yapar / kaydı hazırlar' },
-  '-': { l: '·', c: 'border-transparent text-muted/50', desc: 'Müdahale yok' },
-};
-/** Taraflar (Q-17): kullanıcının tarafı DCC firma üyeliğinden gelir (qc_party). */
-export const PARTY: Record<string, string> = { QC: 'Kalite (QC)', CONSULTANT: 'Müşavir', CLIENT: 'İşveren', THIRD: '3. taraf / resmi kurum', CONTRACTOR: 'Yüklenici / taşeron' };
-export const DECISION: Record<string, { l: string; tone: 'ok' | 'warn' | 'danger' | 'muted' }> = { A: { l: 'A · Onay', tone: 'ok' }, B: { l: 'B · Notlu onay', tone: 'warn' }, C: { l: 'C · Ret', tone: 'danger' }, NOSHOW: { l: 'Gelmedi (W)', tone: 'muted' } };
-export const PARTIES: [string, string][] = [['p_contractor', 'Yüklenici / taşeron'], ['p_qc', 'Kalite (QC)'], ['p_consultant', 'Müşavir'], ['p_client', 'İşveren'], ['p_third', '3. taraf / lab']];
+/** ITP intervention codes (per party). */
+export const POINT: Record<string, { l: string; c: string; desc: string }> = LC({
+  H: { l: 'H', c: 'bg-danger/15 text-danger border-danger/40', desc: 'Hold · stop: no work without approval' },
+  W: { l: 'W', c: 'bg-warn/15 text-warn border-warn/40', desc: 'Witness · invited; work continues if absent' },
+  R: { l: 'R', c: 'bg-accent/15 text-accent border-accent/40', desc: 'Review · record review' },
+  S: { l: 'S', c: 'bg-surface-2 text-muted border-border', desc: 'Surveillance · random checks' },
+  P: { l: 'P', c: 'bg-gold/15 text-gold border-gold/40', desc: 'Perform · does the work / prepares the record' },
+  '-': { l: '·', c: 'border-transparent text-muted/50', desc: 'No intervention' },
+});
+/** Parties (Q-17): the user's party comes from the DCC company membership (qc_party). */
+export const PARTY: Record<string, string> = LC({ QC: 'Quality (QC)', CONSULTANT: 'Consultant', CLIENT: 'Employer', THIRD: '3rd party / authority', CONTRACTOR: 'Contractor / subcontractor' });
+export const DECISION: Record<string, { l: string; tone: 'ok' | 'warn' | 'danger' | 'muted' }> = LC({ A: { l: 'A · Approved', tone: 'ok' }, B: { l: 'B · Approved with notes', tone: 'warn' }, C: { l: 'C · Rejected', tone: 'danger' }, NOSHOW: { l: 'Did not attend (W)', tone: 'muted' } });
+export const PARTIES: [string, string][] = LC([['p_contractor', 'Contractor / subcontractor'], ['p_qc', 'Quality (QC)'], ['p_consultant', 'Consultant'], ['p_client', 'Employer'], ['p_third', '3rd party / lab']]);
 export const isHold = (a: any) => ['p_qc', 'p_consultant', 'p_client', 'p_third'].some((k) => a?.[k] === 'H');
-export const PHASE: Record<string, string> = { BEFORE: 'Başlamadan önce', DURING: 'Uygulama sırasında', AFTER: 'Tamamlandıktan sonra' };
+export const PHASE: Record<string, string> = LC({ BEFORE: 'Before starting', DURING: 'During execution', AFTER: 'After completion' });
 
-export const ITP_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'ok' | 'danger' }> = {
-  DRAFT: { l: 'Taslak', tone: 'muted' }, SUBMITTED: { l: 'Müşavir onayında', tone: 'warn' }, APPROVED: { l: 'Onaylı (A)', tone: 'ok' },
-  APPROVED_NOTES: { l: 'Notlu onay (B)', tone: 'ok' }, REJECTED: { l: 'Reddedildi (C)', tone: 'danger' }, SUPERSEDED: { l: 'Yerine geçti', tone: 'muted' },
-};
+export const ITP_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'ok' | 'danger' }> = LC({
+  DRAFT: { l: 'Draft', tone: 'muted' }, SUBMITTED: { l: 'With consultant for approval', tone: 'warn' }, APPROVED: { l: 'Approved (A)', tone: 'ok' },
+  APPROVED_NOTES: { l: 'Approved with notes (B)', tone: 'ok' }, REJECTED: { l: 'Rejected with code C', tone: 'danger' }, SUPERSEDED: { l: 'Superseded', tone: 'muted' },
+});
 
-export const FORM_TYPE: Record<string, string> = { WIR: 'İş muayenesi', MIR: 'Malzeme kabul', TEST: 'Test', SURV: 'Gözetim', ITR_A: 'ITR-A (yapım kontrolü)', ITR_B: 'ITR-B (ön devreye alma)', PUNCHWALK: 'Teslim turu (punch walk)' };
-export const ITEM_KIND: Record<string, string> = { check: 'Uygun / değil', number: 'Ölçüm', text: 'Metin', photo: 'Fotoğraf' };
+export const FORM_TYPE: Record<string, string> = LC({ WIR: 'Work inspection', MIR: 'Material acceptance', TEST: 'Test', SURV: 'Surveillance', ITR_A: 'ITR-A (construction check)', ITR_B: 'ITR-B (pre-commissioning)', PUNCHWALK: 'Handover punch walk' });
+export const ITEM_KIND: Record<string, string> = LC({ check: 'Pass / fail', number: 'Measured value', text: 'Text', photo: 'Photo' });
 export type CItem = { t: string; k: 'check' | 'number' | 'text' | 'photo'; min?: number | null; max?: number | null; u?: string | null; crit?: boolean };
 export type Answer = { i: number; v: string; note?: string };
 
-/** Bir cevap maddeyi karşılıyor mu? null = değerlendirilemez (boş / NA / metin). */
+/** Does an answer meet the item? null = cannot be evaluated (empty / NA / text). */
 export function itemFails(it: CItem, a?: Answer): boolean | null {
   if (!a || a.v === '' || a.v === 'na') return null;
   if (it.k === 'check') return a.v === 'nok';
@@ -78,7 +80,7 @@ export function itemFails(it: CItem, a?: Answer): boolean | null {
 }
 export const limits = (it: CItem) => [it.min != null ? `≥ ${it.min}` : '', it.max != null ? `≤ ${it.max}` : ''].filter(Boolean).join(' · ') + (it.u ? ` ${it.u}` : '');
 
-/** "metin | tip | min | max | birim | !" satır sözdizimi (şablon düzenleyici). */
+/** Line syntax "text | type | min | max | unit | !" (template editor). */
 export function parseItems(src: string): CItem[] {
   return src.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
     const [t, k, min, max, u, c] = l.split('|').map((x) => x.trim());
@@ -90,79 +92,79 @@ export function parseItems(src: string): CItem[] {
 export const itemsToText = (items: CItem[]) => items.map((it) => [it.crit ? `! ${it.t}` : it.t, it.k, it.min ?? '', it.max ?? '', it.u ?? ''].join(' | ').replace(/( \| )+$/, '')).join('\n');
 
 // ── Punch ────────────────────────────────────────────────────────────────────
-export const PUNCH_CAT: Record<string, { l: string; c: string; desc: string }> = {
-  A: { l: 'A', c: 'border-danger/60 text-danger', desc: 'Teslim / mekanik tamamlama öncesi kapanmalı (güvenlik, fonksiyon, test)' },
-  B: { l: 'B', c: 'border-warn/60 text-warn', desc: 'Devreye alma / geçici kabul öncesi kapanmalı' },
-  C: { l: 'C', c: 'border-border text-muted', desc: 'Kozmetik; teslimden sonra da kapanabilir' },
-};
-export const PUNCH_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'gold' | 'ok' | 'danger' }> = {
-  DRAFT: { l: 'Taslak', tone: 'muted' }, OPEN: { l: 'İş bekleniyor', tone: 'gold' }, DISPUTED: { l: 'İtiraz', tone: 'danger' },
-  READY: { l: 'Kontrol bekliyor', tone: 'warn' }, NOT_ACCEPTED: { l: 'Kabul edilmedi', tone: 'danger' }, CLOSED: { l: 'Kapandı', tone: 'ok' }, VOID: { l: 'İptal', tone: 'muted' },
-};
+export const PUNCH_CAT: Record<string, { l: string; c: string; desc: string }> = LC({
+  A: { l: 'A', c: 'border-danger/60 text-danger', desc: 'Must be closed before handover / mechanical completion (safety, function, test)' },
+  B: { l: 'B', c: 'border-warn/60 text-warn', desc: 'Must be closed before commissioning / provisional acceptance' },
+  C: { l: 'C', c: 'border-border text-muted', desc: 'Cosmetic; can also be closed after handover' },
+});
+export const PUNCH_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'gold' | 'ok' | 'danger' }> = LC({
+  DRAFT: { l: 'Draft', tone: 'muted' }, OPEN: { l: 'Work pending', tone: 'gold' }, DISPUTED: { l: 'Disputed', tone: 'danger' },
+  READY: { l: 'Awaiting check', tone: 'warn' }, NOT_ACCEPTED: { l: 'Not accepted', tone: 'danger' }, CLOSED: { l: 'Closed out', tone: 'ok' }, VOID: { l: 'Cancelled', tone: 'muted' },
+});
 export const PUNCH_OPEN = ['DRAFT', 'OPEN', 'DISPUTED', 'READY', 'NOT_ACCEPTED'];
-/** Top kimde (Procore "ball in court"). */
-export const ballInCourt = (p: any) => (['OPEN', 'NOT_ACCEPTED'].includes(p.status) ? 'firma' : p.status === 'READY' ? 'onaylayıcı' : p.status === 'DISPUTED' ? 'punch yöneticisi' : p.status === 'DRAFT' ? 'açan' : '—');
-export const PUNCH_NEXT: Record<string, [string, string, string][]> = {
-  DRAFT: [['OPEN', 'Firmaya gönder', 'btn-gold']],
-  OPEN: [['READY', 'Düzeltildi · kontrole hazır', 'btn-gold'], ['DISPUTED', 'İtiraz et', 'btn-ghost']],
-  NOT_ACCEPTED: [['READY', 'Yeniden kontrole hazır', 'btn-gold'], ['DISPUTED', 'İtiraz et', 'btn-ghost']],
-  DISPUTED: [['OPEN', 'İtirazı reddet · firmaya geri', 'btn-ghost'], ['VOID', 'Kabul et · iptal', 'btn-danger']],
-  READY: [['CLOSED', 'Kabul · kapat', 'btn-gold'], ['NOT_ACCEPTED', 'Kabul etme', 'btn-danger']],
-  CLOSED: [['OPEN', 'Yeniden aç', 'btn-ghost']],
-};
+/** Ball in court (Procore). */
+export const ballInCourt = (p: any) => (['OPEN', 'NOT_ACCEPTED'].includes(p.status) ? tx('company') : p.status === 'READY' ? tx('the approver') : p.status === 'DISPUTED' ? tx('punch manager') : p.status === 'DRAFT' ? tx('originator') : '—');
+export const PUNCH_NEXT: Record<string, [string, string, string][]> = LC({
+  DRAFT: [['OPEN', 'Send to the company', 'btn-gold']],
+  OPEN: [['READY', 'Fixed · ready for check', 'btn-gold'], ['DISPUTED', 'Raise dispute', 'btn-ghost']],
+  NOT_ACCEPTED: [['READY', 'Ready for re-check', 'btn-gold'], ['DISPUTED', 'Raise dispute', 'btn-ghost']],
+  DISPUTED: [['OPEN', 'Reject dispute · back to company', 'btn-ghost'], ['VOID', 'Accept · cancel', 'btn-danger']],
+  READY: [['CLOSED', 'Accept · close', 'btn-gold'], ['NOT_ACCEPTED', 'Do not accept', 'btn-danger']],
+  CLOSED: [['OPEN', 'Reopen', 'btn-ghost']],
+});
 
 // ── Test ─────────────────────────────────────────────────────────────────────
-export const TEST_TYPE: Record<string, { l: string; days?: number; spec?: string; unit?: string; min?: number }> = {
-  SLUMP: { l: 'Slump (taze beton)', unit: 'mm' },
-  CUBE7: { l: 'Küp basınç · 7 gün', days: 7, unit: 'MPa' },
-  CUBE28: { l: 'Küp basınç · 28 gün', days: 28, unit: 'MPa', min: 37, spec: 'C30/37 · fck,küp ≥ 37 MPa' },
-  CORE: { l: 'Karot', unit: 'MPa' },
-  COMPACTION: { l: 'Dolgu sıkışma', unit: '%', min: 95, spec: '≥ %95 Proctor' },
-  NDT_RT: { l: 'NDT · radyografi (RT)' }, NDT_UT: { l: 'NDT · ultrasonik (UT)' }, NDT_MT: { l: 'NDT · manyetik parçacık (MT)' }, NDT_PT: { l: 'NDT · penetrant (PT)' },
-  HYDRO: { l: 'Hidrostatik test', unit: 'bar' }, PNEU: { l: 'Pnömatik test', unit: 'bar' },
-  IR_TEST: { l: 'İzolasyon direnci', unit: 'MΩ', min: 100, spec: '≥ 100 MΩ @1000 V' }, LOOP: { l: 'Loop / fonksiyon testi' },
-  PULL: { l: 'Çekme (ankraj)', unit: 'kN' }, OTHER: { l: 'Diğer' },
-};
-export const TEST_RESULT: Record<string, { l: string; tone: 'muted' | 'ok' | 'danger' }> = { PENDING: { l: 'Bekliyor', tone: 'muted' }, PASS: { l: 'Uygun', tone: 'ok' }, FAIL: { l: 'Uygun değil', tone: 'danger' } };
+export const TEST_TYPE: Record<string, { l: string; days?: number; spec?: string; unit?: string; min?: number }> = LC({
+  SLUMP: { l: 'Slump (fresh concrete)', unit: 'mm' },
+  CUBE7: { l: 'Cube strength · 7 days', days: 7, unit: 'MPa' },
+  CUBE28: { l: 'Cube strength · 28 days', days: 28, unit: 'MPa', min: 37, spec: 'C30/37 · fck,cube ≥ 37 MPa' },
+  CORE: { l: 'Core', unit: 'MPa' },
+  COMPACTION: { l: 'Fill compaction', unit: '%', min: 95, spec: '≥ 95% Proctor' },
+  NDT_RT: { l: 'NDT · radiography (RT)' }, NDT_UT: { l: 'NDT · ultrasonic (UT)' }, NDT_MT: { l: 'NDT · magnetic particle (MT)' }, NDT_PT: { l: 'NDT · penetrant (PT)' },
+  HYDRO: { l: 'Hydrostatic test', unit: 'bar' }, PNEU: { l: 'Pneumatic test', unit: 'bar' },
+  IR_TEST: { l: 'Insulation resistance', unit: 'MΩ', min: 100, spec: '≥ 100 MΩ @1000 V' }, LOOP: { l: 'Loop / function test' },
+  PULL: { l: 'Pull-out (anchor)', unit: 'kN' }, OTHER: { l: 'Other' },
+});
+export const TEST_RESULT: Record<string, { l: string; tone: 'muted' | 'ok' | 'danger' }> = LC({ PENDING: { l: 'Pending', tone: 'muted' }, PASS: { l: 'Conforming', tone: 'ok' }, FAIL: { l: 'Not passed', tone: 'danger' } });
 
-// ── Kalibrasyon ──────────────────────────────────────────────────────────────
-export const CAL_STATE: Record<string, { l: string; tone: 'ok' | 'warn' | 'danger' | 'muted' }> = {
-  VALID: { l: 'Geçerli', tone: 'ok' }, EXPIRING: { l: 'Bitiyor', tone: 'warn' }, EXPIRED: { l: 'Süresi geçti · kilitli', tone: 'danger' }, MISSING: { l: 'Kalibrasyon yok', tone: 'danger' }, OUT: { l: 'Kullanım dışı', tone: 'muted' },
-};
-export const INSTR_STATUS: Record<string, string> = { IN_USE: 'Kullanımda', STORE: 'Depoda', AT_CAL: 'Kalibrasyonda', LOST: 'Kayıp', SCRAPPED: 'Hurda' };
+// ── Calibration ──────────────────────────────────────────────────────────────
+export const CAL_STATE: Record<string, { l: string; tone: 'ok' | 'warn' | 'danger' | 'muted' }> = LC({
+  VALID: { l: 'Valid', tone: 'ok' }, EXPIRING: { l: 'Expiring', tone: 'warn' }, EXPIRED: { l: 'Expired · locked', tone: 'danger' }, MISSING: { l: 'No calibration', tone: 'danger' }, OUT: { l: 'Out of service', tone: 'muted' },
+});
+export const INSTR_STATUS: Record<string, string> = LC({ IN_USE: 'In use', STORE: 'In store', AT_CAL: 'Out for calibration', LOST: 'Missing (lost)', SCRAPPED: 'Scrapped' });
 
-// ── Denetim / CAR ────────────────────────────────────────────────────────────
-export const AUDIT_KIND: Record<string, string> = { INTERNAL: 'İç denetim', SUBCON: 'Taşeron denetimi', SUPPLIER: 'Tedarikçi denetimi', CLIENT: 'İşveren denetimi', CERT: 'Belgelendirme denetimi' };
-export const AUDIT_STATUS: Record<string, { l: string; tone: 'muted' | 'gold' | 'warn' | 'ok' }> = { PLANNED: { l: 'Planlandı', tone: 'gold' }, DONE: { l: 'Yapıldı', tone: 'warn' }, REPORTED: { l: 'Raporlandı', tone: 'warn' }, CLOSED: { l: 'Kapandı', tone: 'ok' }, CANCELLED: { l: 'İptal', tone: 'muted' } };
-export const GRADE: Record<string, { l: string; c: string }> = { MAJOR: { l: 'Majör', c: 'border-danger/60 text-danger' }, MINOR: { l: 'Minör', c: 'border-warn/60 text-warn' }, OBS: { l: 'Gözlem', c: 'border-border text-muted' }, OFI: { l: 'İyileştirme fırsatı', c: 'border-accent/50 text-accent' } };
-export const CAR_STATUS: Record<string, { l: string; tone: 'gold' | 'warn' | 'ok' }> = { OPEN: { l: 'Açık', tone: 'gold' }, ACTION: { l: 'Faaliyet', tone: 'warn' }, VERIFY: { l: 'Etkinlik doğrulama', tone: 'warn' }, CLOSED: { l: 'Kapandı', tone: 'ok' } };
+// ── Audit / CAR ────────────────────────────────────────────────────────────
+export const AUDIT_KIND: Record<string, string> = LC({ INTERNAL: 'Internal audit', SUBCON: 'Subcontractor audit', SUPPLIER: 'Vendor audit', CLIENT: 'Employer audit', CERT: 'Certification audit' });
+export const AUDIT_STATUS: Record<string, { l: string; tone: 'muted' | 'gold' | 'warn' | 'ok' }> = LC({ PLANNED: { l: 'Date set', tone: 'gold' }, DONE: { l: 'Carried out', tone: 'warn' }, REPORTED: { l: 'Report issued', tone: 'warn' }, CLOSED: { l: 'Closed out', tone: 'ok' }, CANCELLED: { l: 'Cancelled', tone: 'muted' } });
+export const GRADE: Record<string, { l: string; c: string }> = LC({ MAJOR: { l: 'Major', c: 'border-danger/60 text-danger' }, MINOR: { l: 'Minor', c: 'border-warn/60 text-warn' }, OBS: { l: 'Observation', c: 'border-border text-muted' }, OFI: { l: 'Opportunity for improvement', c: 'border-accent/50 text-accent' } });
+export const CAR_STATUS: Record<string, { l: string; tone: 'gold' | 'warn' | 'ok' }> = LC({ OPEN: { l: 'Open (CAR)', tone: 'gold' }, ACTION: { l: 'In action', tone: 'warn' }, VERIFY: { l: 'Verification of effectiveness', tone: 'warn' }, CLOSED: { l: 'Closed out', tone: 'ok' } });
 export const CAR_NEXT: Record<string, string> = { OPEN: 'ACTION', ACTION: 'VERIFY', VERIFY: 'CLOSED' };
 
 // ── Completions ──────────────────────────────────────────────────────────────
-export const CERT: Record<string, { l: string; desc: string }> = {
-  MC: { l: 'MC · Mekanik tamamlama', desc: 'Açık A punch, sonuçlanmamış muayene ve açık majör/kritik NCR yok.' },
-  RFC: { l: 'RFC · Devreye almaya hazır', desc: 'MC imzalı; açık A/B punch yok.' },
-  RFSU: { l: 'RFSU · İşletmeye almaya hazır', desc: 'RFC imzalı; açık A/B punch yok.' },
-  PHO: { l: 'Kısmi teslim', desc: 'Bina bölümü: açık A/B punch, muayene ve NCR yok.' },
-  PAC: { l: 'Geçici kabul', desc: 'Açık A/B punch yok; C listesi tutanağa eklenir.' },
-  FAC: { l: 'Kesin kabul', desc: 'Geçici kabul imzalı; hiç açık punch yok.' },
-};
-export const CERT_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'ok' | 'danger' }> = { DRAFT: { l: 'Taslak', tone: 'muted' }, SUBMITTED: { l: 'İşveren imzasında', tone: 'warn' }, SIGNED: { l: 'İmzalı', tone: 'ok' }, REJECTED: { l: 'Reddedildi', tone: 'danger' }, VOID: { l: 'İptal', tone: 'muted' } };
-/** Teslim birimi (Q-21): proje bazında seçilir; seçilen lokasyon türündeki her düğüm bir alt sistem olur. */
-export const HANDOVER_UNIT: Record<string, { l: string; kind?: string }> = { BLOCK: { l: 'Blok', kind: 'block' }, FLOOR: { l: 'Kat', kind: 'floor' }, UNIT: { l: 'Daire / bağımsız bölüm', kind: 'unit' }, ZONE: { l: 'Bölge / aks', kind: 'zone' }, SYSTEM: { l: 'Sistem (elle tanımlı)' } };
-export const SYS_KIND: Record<string, string> = { BUILDING: 'Bina', PROCESS: 'Proses', UTILITY: 'Yardımcı tesis', INFRA: 'Altyapı' };
+export const CERT: Record<string, { l: string; desc: string }> = LC({
+  MC: { l: 'MC · Mechanical completion', desc: 'No open A punch, pending inspection or open major/critical NCR.' },
+  RFC: { l: 'RFC · Ready for commissioning', desc: 'MC signed; no open A/B punch.' },
+  RFSU: { l: 'RFSU · Ready for start-up', desc: 'RFC signed; no open A/B punch.' },
+  PHO: { l: 'Partial handover', desc: 'Building section: no open A/B punch, inspection or NCR.' },
+  PAC: { l: 'Provisional acceptance', desc: 'No open A/B punch; the C list is attached to the minutes.' },
+  FAC: { l: 'Final acceptance', desc: 'Provisional acceptance signed; no open punch at all.' },
+});
+export const CERT_STATUS: Record<string, { l: string; tone: 'muted' | 'warn' | 'ok' | 'danger' }> = LC({ DRAFT: { l: 'Draft', tone: 'muted' }, SUBMITTED: { l: 'Awaiting employer signature', tone: 'warn' }, SIGNED: { l: 'Signed', tone: 'ok' }, REJECTED: { l: 'Rejected', tone: 'danger' }, VOID: { l: 'Cancelled', tone: 'muted' } });
+/** Handover unit (Q-21): chosen per project; each node of the chosen location type becomes a subsystem. */
+export const HANDOVER_UNIT: Record<string, { l: string; kind?: string }> = LC({ BLOCK: { l: 'Block (building)', kind: 'block' }, FLOOR: { l: 'Floor', kind: 'floor' }, UNIT: { l: 'Flat / independent unit', kind: 'unit' }, ZONE: { l: 'Zone / axis', kind: 'zone' }, SYSTEM: { l: 'System (defined manually)' } });
+export const SYS_KIND: Record<string, string> = LC({ BUILDING: 'Building', PROCESS: 'Process', UTILITY: 'Utility', INFRA: 'Infrastructure' });
 export const CERT_ORDER: Record<string, string[]> = { BUILDING: ['PHO', 'PAC', 'FAC'], INFRA: ['PHO', 'PAC', 'FAC'], PROCESS: ['MC', 'RFC', 'RFSU', 'PAC', 'FAC'], UTILITY: ['MC', 'RFC', 'RFSU', 'PAC', 'FAC'] };
 
-// ── Ortak ────────────────────────────────────────────────────────────────────
+// ── Shared ────────────────────────────────────────────────────────────────────
 export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 export const addDays = (d: string, n: number) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 export const dayOf = (ts?: string | null) => (ts ? new Date(ts).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) : '');
-export const hm = (ts?: string | null) => (ts ? new Date(ts).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }) : '');
-export const dt = (ts?: string | null) => (ts ? new Date(ts).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+export const hm = (ts?: string | null) => (ts ? new Date(ts).toLocaleTimeString(uiLocale(), { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }) : '');
+export const dt = (ts?: string | null) => (ts ? new Date(ts).toLocaleString(uiLocale(), { timeZone: 'Europe/Istanbul', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : null);
 export const pjName = (p?: any) => (p ? `${p.job_no} · ${String(p.name).replace(/\s*\(demo\)$/, '')}` : '—');
 
-/** İlk seferde geçme oranı (Procore Inspection Item Pass Rate): 1. muayenede A/B alanlar ÷ sonuçlanan 1. muayeneler. */
+/** First time pass rate (Procore Inspection Item Pass Rate): first inspections rated A/B ÷ concluded first inspections. */
 export function ftr(rows: { attempt: number; result: string | null }[]) {
   const first = rows.filter((r) => r.attempt === 1 && r.result);
   const pass = first.filter((r) => r.result === 'A' || r.result === 'B').length;

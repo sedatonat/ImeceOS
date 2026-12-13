@@ -1,11 +1,11 @@
-// Bordro motoru: saf fonksiyonlar (veritabanı ve ağ yok). Testler: tests/payroll-calc.test.mjs.
-// Payroll engine — pure functions. Parameters come from the dated pr_params row; nothing is hard-coded here.
+// Payroll engine: pure functions (no database, no network). Tests: tests/payroll-calc.test.mjs.
+// Parameters come from the dated pr_params row; nothing is hard-coded here.
 //
-// Kurallar (Türkiye, 2022 sonrası):
-//  - SGK işçi payı ve işsizlik işçi payı, prime esas kazanç (taban ile tavan arası) üzerinden.
-//  - Gelir vergisi matrahı = brüt − SGK işçi − işsizlik işçi; yıl içi kümülatif matrahla dilime girer.
-//  - Asgari ücret istisnası: asgari ücretin GV matrahına düşen vergi (kümülatif) ve asgari ücretin damga vergisi.
-//  - Kuruş yuvarlaması her kalemde ayrı yapılır (bordro uygulaması böyledir).
+// Rules (Turkey, 2022 onwards):
+//  - Employee SGK (social security) and unemployment premiums are on premium-bearing earnings (between floor and ceiling).
+//  - Income tax base = gross − employee SGK − employee unemployment; brackets apply to the year-to-date base.
+//  - Minimum wage exemption: the tax on the minimum wage's income tax base (cumulative) and the minimum wage's stamp tax.
+//  - Each item is rounded to the kurus separately (as payroll practice does).
 
 export type TaxBracket = { upto: number | null; rate: number };
 
@@ -26,26 +26,26 @@ export type PayParams = {
 };
 
 export type PayInput = {
-  /** Aylık brüt ücret (30 gün için). */
+  /** Monthly gross wage (for 30 days). */
   gross: number;
-  /** Ayın sırası (1–12): asgari ücret istisnasının kümülatifi için. */
+  /** Month number (1–12): for the cumulative minimum wage exemption. */
   month: number;
-  /** Prim günü; varsayılan 30. */
+  /** Premium days; default 30. */
   days?: number;
-  /** Bu yıl önceki aylardaki kümülatif GV matrahı. */
+  /** Cumulative income tax base of earlier months this year. */
   prevCumTaxBase?: number;
-  /** Önceki aylardaki asgari ücret GV matrahları toplamı; verilmezse (ay−1) × bu ayın asgari ücret matrahı. */
+  /** Sum of minimum wage income tax bases of earlier months; if omitted, (month−1) × this month's minimum wage base. */
   prevCumMwBase?: number;
   overtimeHours?: number;
-  /** Fazla mesai çarpanı; varsayılan 1,5. */
+  /** Overtime multiplier; default 1.5. */
   overtimeFactor?: number;
-  /** Aylık çalışma saati; varsayılan 225. */
+  /** Monthly working hours; default 225. */
   monthlyHours?: number;
-  /** Vergiye ve SGK'ya tabi ek ödemeler (prim, ikramiye). */
+  /** Extra payments subject to tax and SGK (premium, bonus). */
   additions?: number;
-  /** Netten yapılan kesintiler (icra, sendika, vb.). */
+  /** Deductions from net pay (garnishment, union dues, etc.). */
   deductions?: number;
-  /** Daha önce ödenen avans. */
+  /** Advance already paid. */
   advances?: number;
 };
 
@@ -76,7 +76,7 @@ export type PayResult = {
   employer_cost: number;
 };
 
-/** Kuruşa yuvarlar; 260.055 → 260.06 (ikili kayan nokta hatası olmadan). */
+/** Rounds to the kurus; 260.055 → 260.06 (without binary floating point error). */
 export function r2(x: number): number {
   if (!Number.isFinite(x)) return 0;
   const s = Number(x.toPrecision(15));
@@ -84,7 +84,7 @@ export function r2(x: number): number {
   return sign * Number(Math.round(Number(Math.abs(s) + 'e2')) + 'e-2');
 }
 
-/** Kümülatif matrahı `before` olan kişinin `base` kadar ek matrahına düşen gelir vergisi. */
+/** Income tax on an additional `base` for a person whose cumulative base is `before`. */
 export function incomeTax(before: number, base: number, brackets: TaxBracket[]): number {
   if (base <= 0) return 0;
   let tax = 0, lower = 0;
@@ -99,20 +99,20 @@ export function incomeTax(before: number, base: number, brackets: TaxBracket[]):
   return tax;
 }
 
-/** Brüt ücretten SGK primine esas kazanç: taban ile tavan arasında, gün sayısıyla oranlı. */
+/** SGK premium-bearing earnings from gross pay: between floor and ceiling, pro-rated by days. */
 export function sgkBase(totalGross: number, days: number, p: Pick<PayParams, 'sgk_floor' | 'sgk_ceiling'>): number {
   if (days <= 0) return 0;
   const f = days / 30;
   return r2(Math.min(Math.max(totalGross, p.sgk_floor * f), p.sgk_ceiling * f));
 }
 
-/** Asgari ücretin bir aylık GV matrahı (gün sayısıyla oranlı). */
+/** One month's income tax base of the minimum wage (pro-rated by days). */
 export function minWageTaxBase(p: PayParams, days = 30): number {
   const mw = r2(p.min_wage_gross * days / 30);
   return r2(mw - r2(mw * p.sgk_employee_rate) - r2(mw * p.unemp_employee_rate));
 }
 
-/** Brütten nete. */
+/** Gross to net. */
 export function grossToNet(input: PayInput, p: PayParams): PayResult {
   const days = Math.max(0, Math.min(30, input.days ?? 30));
   const f = days / 30;
@@ -150,7 +150,7 @@ export function grossToNet(input: PayInput, p: PayParams): PayResult {
   };
 }
 
-/** Netten brüte: istenen net ücreti (kesinti ve avans öncesi) veren aylık brüt ücret. */
+/** Net to gross: the monthly gross wage that yields the target net pay (before deductions and advances). */
 export function netToGross(targetNet: number, input: Omit<PayInput, 'gross'>, p: PayParams): PayResult {
   const run = (g: number) => grossToNet({ ...input, gross: g }, p);
   let lo = 0, hi = Math.max(targetNet * 3, p.min_wage_gross);
@@ -159,7 +159,7 @@ export function netToGross(targetNet: number, input: Omit<PayInput, 'gross'>, p:
     const mid = (lo + hi) / 2;
     if (run(mid).net_pay < targetNet) lo = mid; else hi = mid;
   }
-  // Kuruş adımında en yakın brütü seç.
+  // Pick the closest gross at kurus steps.
   let best = run(r2(hi)), g = r2(hi);
   for (const c of [g - 0.02, g - 0.01, g, g + 0.01, g + 0.02].map(r2)) {
     const r = run(c);
@@ -168,7 +168,7 @@ export function netToGross(targetNet: number, input: Omit<PayInput, 'gross'>, p:
   return best;
 }
 
-// ───────────── Kıdem ve ihbar ─────────────
+// ───────────── Severance and notice ─────────────
 
 const DAY = 864e5;
 const parse = (d: string) => Date.parse(d + 'T00:00:00Z');
@@ -176,7 +176,7 @@ export const serviceDays = (start: string, end: string) => Math.max(0, Math.roun
 
 export type SeveranceResult = { eligible: boolean; days: number; base: number; capped: boolean; gross: number; stamp_tax: number; net: number };
 
-/** Kıdem tazminatı: her tam yıl için 30 günlük giydirilmiş brüt (tavanla sınırlı), kesir yıl oranlı. Yalnız damga vergisi kesilir. */
+/** Severance pay: 30 days of all-in gross pay per full year (capped), part years pro-rated. Only stamp tax is deducted. */
 export function severancePay(a: { start: string; end: string; gross: number }, p: Pick<PayParams, 'severance_ceiling' | 'stamp_rate'>): SeveranceResult {
   const days = serviceDays(a.start, a.end);
   const eligible = days >= 365;
@@ -187,7 +187,7 @@ export function severancePay(a: { start: string; end: string; gross: number }, p
   return { eligible, days, base, capped, gross, stamp_tax, net: r2(gross - stamp_tax) };
 }
 
-/** İş Kanunu 17. madde: 6 aydan az 2 hafta, 6 ay–1,5 yıl 4 hafta, 1,5–3 yıl 6 hafta, 3 yıldan çok 8 hafta. */
+/** Labour Law article 17: under 6 months 2 weeks, 6 months–1.5 years 4 weeks, 1.5–3 years 6 weeks, over 3 years 8 weeks. */
 export function noticeWeeks(start: string, end: string): number {
   const s = new Date(parse(start)), e = new Date(parse(end));
   const months = (e.getUTCFullYear() - s.getUTCFullYear()) * 12 + (e.getUTCMonth() - s.getUTCMonth()) - (e.getUTCDate() < s.getUTCDate() ? 1 : 0);
@@ -196,7 +196,7 @@ export function noticeWeeks(start: string, end: string): number {
 
 export type NoticeResult = { weeks: number; gross: number; income_tax: number; stamp_tax: number; net: number };
 
-/** İhbar tazminatı: günlük brüt × hafta × 7; SGK primi yok, gelir ve damga vergisi var. */
+/** Notice pay: daily gross × weeks × 7; no SGK premium, income and stamp tax apply. */
 export function noticePay(a: { start: string; end: string; gross: number; prevCumTaxBase?: number }, p: Pick<PayParams, 'tax_brackets' | 'stamp_rate'>): NoticeResult {
   const weeks = noticeWeeks(a.start, a.end);
   const gross = r2((a.gross / 30) * weeks * 7);
@@ -205,9 +205,9 @@ export function noticePay(a: { start: string; end: string; gross: number; prevCu
   return { weeks, gross, income_tax, stamp_tax, net: r2(gross - income_tax - stamp_tax) };
 }
 
-// ───────────── Parametre ve dönem yardımcıları ─────────────
+// ───────────── Parameter and period helpers ─────────────
 
-/** Veritabanı satırını motor parametresine çevirir (numeric alanlar metin gelebilir). */
+/** Turns a database row into engine parameters (numeric fields may arrive as text). */
 export function toParams(row: Record<string, unknown>): PayParams {
   const n = (k: string) => Number(row[k]);
   const br = (Array.isArray(row.tax_brackets) ? row.tax_brackets : JSON.parse(String(row.tax_brackets ?? '[]'))) as { upto: number | string | null; rate: number | string }[];
@@ -221,25 +221,25 @@ export function toParams(row: Record<string, unknown>): PayParams {
   };
 }
 
-/** Bir tarihte geçerli parametre satırı: en geç başlangıç tarihli; aynı tarihte kuruluşun kendi satırı önce. */
+/** Parameter row valid on a date: latest start date; on the same date the organisation's own row first. */
 export function pickParams<T extends { valid_from: string; org_id: string | null }>(rows: T[], onDate: string): T | undefined {
   return rows.filter((r) => r.valid_from <= onDate)
     .sort((a, b) => (a.valid_from === b.valid_from ? (a.org_id ? -1 : 1) - (b.org_id ? -1 : 1) : a.valid_from < b.valid_from ? 1 : -1))[0];
 }
 
-/** "2026-03" → ayın son günü "2026-03-31". */
+/** "2026-03" → last day of the month, "2026-03-31". */
 export function periodEnd(period: string): string {
   const [y, m] = period.split('-').map(Number);
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 
-/** Dönem içinde çalışılan gün (30 gün esası): işe giriş ve çıkış ayında kısmi. */
+/** Days worked in the period (30-day basis): partial in the month of hiring or leaving. */
 export function periodDays(period: string, start: string, end?: string | null): number {
   const first = period + '-01', last = periodEnd(period);
   if (start > last || (end && end < first)) return 0;
   const s = start > first ? Number(start.slice(8, 10)) : 1;
   const e = end && end < last ? Number(end.slice(8, 10)) : Number(last.slice(8, 10));
   const full = s === 1 && (!end || end >= last);
-  // Kısmi ayda takvim günü sayılır (SGK), en çok 30.
+  // A partial month counts calendar days (SGK), at most 30.
   return full ? 30 : Math.max(0, Math.min(30, e - s + 1));
 }

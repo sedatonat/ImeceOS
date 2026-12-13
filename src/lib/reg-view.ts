@@ -1,5 +1,5 @@
-// Saha defterleri için görünüm rolleri: her defterin alanlarından "numara, başlık, tür, tarih, yer, firma" rollerini çıkarır.
-// Böylece 20 defter tek şablonla ama her biri kendi anlamlı sütunlarıyla çizilir.
+// View roles for site logs: picks the "number, title, type, date, place, company" roles out of each log's fields.
+// This way 20 logs share one template but each is drawn with its own meaningful columns.
 import type { Reg, RF } from './registers';
 
 const TITLE = ['title', 'activity', 'name', 'package', 'element', 'material', 'item', 'crew', 'cargo', 'shipment_ref', 'observation', 'description', 'items'];
@@ -28,7 +28,7 @@ export function roles(r: Reg, vis: RF[]): Roles {
   return { num, title, type, sev, date, place, party, person, qty, extra };
 }
 
-/** Kayıt kapalı/sonlanmış sayılır mı (durum akışının son adımları). */
+/** Whether a record counts as closed/finished (last steps of the status flow). */
 export function isClosed(r: Reg, x: any) {
   if (!r.status) return false;
   const v = x[r.status.key];
@@ -38,7 +38,7 @@ export function isClosed(r: Reg, x: any) {
   return flow.length > 1 && v === flow[flow.length - 1];
 }
 
-/** ISO hafta başlangıcı (Pazartesi) — son N hafta sayımı için. */
+/** ISO week start (Monday) — for counting the last N weeks. */
 export function weekBuckets(dates: (string | null | undefined)[], n = 12): number[] {
   const now = new Date();
   const mon = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)));

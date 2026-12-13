@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Empty as KitEmpty, HeadActions, Pill, Antet } from '@/components/ui';
@@ -28,7 +29,7 @@ export function Chips({ items, cur, href }: { items: [string, string, number?][]
 export const Empty = ({ t, text, action }: { t: string; text?: string; action?: React.ReactNode }) => <div className="rounded-xl border border-dashed border-border"><KitEmpty compact title={t} text={text} action={action} /></div>;
 
 export const NotInstalled = () => (
-  <div className="p-10 text-sm text-muted">QA/QC tabloları henüz kurulmadı: <code>supabase/migrations/0028_qaqc.sql</code> çalıştırılmalı (demo için ardından <code>seed_qaqc.sql</code>).</div>
+  <div className="p-10 text-sm text-muted">{tx('QA/QC tables are not installed yet:')}{' '}<code>supabase/migrations/0028_qaqc.sql</code>{' '}{tx('must be run (for demo, afterwards')}{' '}<code>seed_qaqc.sql</code>).</div>
 );
 
 /** H / W / R / S / P rozeti */
@@ -40,7 +41,7 @@ export const F = ({ l, children, className }: { l: string; children: React.React
   <label className={`block ${className ?? ''}`}><span className="label">{l}</span>{children}</label>
 );
 
-/** Ortak sorgular: proje, firma, lokasyon, kişi. */
+/** Shared queries: project, company, location, person. */
 export async function lookups(supabase: SupabaseClient) {
   const [pj, vd, lc, pr, sy] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
@@ -61,13 +62,13 @@ export async function lookups(supabase: SupabaseClient) {
   };
 }
 
-/** Lokasyon seçimi: proje gruplu, kod sırasıyla girintili. */
+/** Location select: grouped by project, indented in code order. */
 export function LocSelect({ locations, projects, name = 'location_id', value, required }: { locations: any[]; projects: any[]; name?: string; value?: string | null; required?: boolean }) {
   const depth = (l: any, by: Record<string, any>) => { let d = 0, p = l.parent_id; while (p && by[p] && d < 5) { d++; p = by[p].parent_id; } return d; };
   const by = Object.fromEntries(locations.map((l) => [l.id, l]));
   return (
     <select name={name} defaultValue={value ?? ''} required={required} className="input">
-      <option value="">— lokasyon seç —</option>
+      <option value="">{tx('— select location —')}</option>
       {projects.map((p) => (
         <optgroup key={p.id} label={`${p.job_no} · ${p.name}`}>
           {locations.filter((l) => l.project_id === p.id).map((l) => <option key={l.id} value={l.id}>{'  '.repeat(depth(l, by))}{l.code} · {l.name}</option>)}

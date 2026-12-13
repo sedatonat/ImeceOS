@@ -1,2 +1,2 @@
-// Kullanımdan kalktı — StepEditor.tsx ile değiştirildi. Bu dosyayı silebilirsiniz.
+// Retired — replaced by StepEditor.tsx. This file can be deleted.
 export {}

@@ -3,14 +3,15 @@ import { createClient } from '@/lib/supabase/server';
 import { runGrid, cellText } from '@/lib/grid';
 import { GRIDS } from '@/lib/grids';
 import { safeCell } from '@/lib/csv';
+import { tx } from '@/lib/tx';
 
 export async function GET(req: NextRequest) {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return new NextResponse('Oturum yok', { status: 401 });
+  if (!user) return new NextResponse(tx('No session'), { status: 401 });
   const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
   const def = GRIDS[sp.g ?? ''];
-  if (!def) return new NextResponse('Izgara yok', { status: 404 });
+  if (!def) return new NextResponse(tx('No grid'), { status: 404 });
   const scoped = sp.scope && def.scope ? { ...def, base: { ...(def.base ?? {}), [def.scope]: sp.scope } } : def;
   const { rows } = await runGrid(supabase, scoped, sp, true);
   const cols = def.columns;

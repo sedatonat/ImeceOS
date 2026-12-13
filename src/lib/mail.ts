@@ -1,4 +1,5 @@
-// Onay e-postaları. RESEND_API_KEY yoksa sessizce atlanır; onay akışı e-postasız da çalışır.
+import { tx } from './tx';
+// Approval e-mails. Silently skipped without RESEND_API_KEY; the approval flow works without e-mail too.
 export async function sendMail(to: string, subject: string, html: string, opt?: { replyTo?: string }): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
@@ -18,15 +19,15 @@ const site = () => process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
 export const mails = {
   approved: (name: string) => ({
-    subject: 'ImeceOS hesabınız onaylandı',
-    html: `<p>Merhaba ${name},</p><p>ImeceOS hesabınız onaylandı. Artık giriş yapabilirsiniz.</p><p><a href="${site()}">${site()}</a></p>`,
+    subject: tx('Your ImeceOS account has been approved'),
+    html: `<p>${tx('Hello {name},', { name })}</p><p>${tx('Your ImeceOS account has been approved. You can now sign in.')}</p><p><a href="${site()}">${site()}</a></p>`,
   }),
   rejected: (name: string, reason?: string | null) => ({
-    subject: 'ImeceOS kayıt başvurunuz',
-    html: `<p>Merhaba ${name},</p><p>Kayıt başvurunuz şu an onaylanmadı.${reason ? ` Gerekçe: ${reason}` : ''}</p>`,
+    subject: tx('Your ImeceOS registration request'),
+    html: `<p>${tx('Hello {name},', { name })}</p><p>${tx('Your registration request has not been approved at this time.')}${reason ? ` ${tx('Reason: {reason}', { reason })}` : ''}</p>`,
   }),
   newSignup: (email: string) => ({
-    subject: 'ImeceOS: yeni kayıt onay bekliyor',
-    html: `<p>${email} kayıt oldu ve onayınızı bekliyor.</p><p><a href="${site()}/admin/approvals">Kayıt onaylarına git</a></p>`,
+    subject: tx('ImeceOS: a new registration awaits approval'),
+    html: `<p>${tx('{email} has registered and is waiting for your approval.', { email })}</p><p><a href="${site()}/admin/approvals">${tx('Go to registration approvals')}</a></p>`,
   }),
 };

@@ -3,7 +3,7 @@ import TopBar from './TopBar';
 
 export const dynamic = 'force-dynamic';
 
-/** Task Management kabuğu: Jira üst çubuğu (arama · + Oluştur · dişli) tüm görev sayfalarında aynı kalır. */
+/** Task Management shell: the Jira top bar (search · + Create · gear) stays on all task pages. */
 export default async function TasksLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile } = await requireActive();
   const [{ data: sp }, { data: ty }, { data: pe }] = await Promise.all([

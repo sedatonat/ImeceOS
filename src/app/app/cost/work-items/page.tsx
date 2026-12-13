@@ -3,9 +3,10 @@ import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { CostNav } from '../nav';
 import { saveWorkItem } from '../actions';
+import { tx } from '@/lib/tx';
 
-/** Ortak iş kalemleri (alt kademeli BOQ): aynı iş her WPS'te aynı kodla girildiğinde proje genelinde toplam metraj,
- *  bütçe, talep ve sipariş miktarı tek satırda okunur. Üst kademe, altındaki tüm kodların toplamıdır. */
+/** Common work items (multi-level BOQ): when the same work is entered with the same code on every WPS, project-wide total quantity,
+ *  budget, requisition and order quantities read on one line. The parent level is the sum of all codes under it. */
 export default async function IsKalemleri({ searchParams }: { searchParams: { p?: string } }) {
   const { supabase } = await requireActive();
   const [{ data: wi }, { data: projects }] = await Promise.all([supabase.from('work_items').select('*').order('code'), supabase.from('projects').select('id, job_no, name').order('job_no')]);
@@ -28,28 +29,28 @@ export default async function IsKalemleri({ searchParams }: { searchParams: { p?
   const depth = (c: string) => c.split('.').length - 1;
   return (
     <div>
-      <PageHead title="Ortak iş kalemleri (BOQ alt kademe)" kicker="Aynı iş her yerde aynı kod · üst kademe = altlarının toplamı · bütçe metrajı ↔ talep ↔ sipariş">
-        <form className="flex gap-2"><select name="p" defaultValue={pid} className="input !w-72"><option value="">Tüm projeler</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost">Göster</button></form>
+      <PageHead title={tx('Common work items (lower BOQ level)')} kicker={tx('Same work has the same code everywhere · parent level = sum of its children · budget quantity ↔ requisition ↔ order')}>
+        <form className="flex gap-2"><select name="p" defaultValue={pid} className="input !w-72"><option value="">{tx('All projects')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
       </PageHead>
       <CostNav at="/app/cost/work-items" />
       <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-4">
         <div className="overflow-x-auto xl:col-span-3">
-          <table className="tbl"><thead><tr><th>Kod</th><th>İş kalemi</th><th>Birim</th><th className="text-end">WPS sayısı</th><th className="text-end">Bütçe metrajı</th><th className="text-end">Bütçe tutarı</th><th className="text-end">Talep miktarı</th><th className="text-end">Sipariş miktarı</th><th className="text-end">Sipariş tutarı</th><th className="text-end">Sipariş / bütçe</th></tr></thead>
+          <table className="tbl"><thead><tr><th>{tx('Code')}</th><th>{tx('Work item')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('WPS count')}</th><th className="text-end">{tx('Budget quantity')}</th><th className="text-end">{tx('Budget amount')}</th><th className="text-end">{tx('Requisition quantity')}</th><th className="text-end">{tx('Order quantity')}</th><th className="text-end">{tx('Order amount')}</th><th className="text-end">{tx('Order / budget')}</th></tr></thead>
             <tbody>{(wi ?? []).map((w: any) => { const r = roll(w.code); const pct = r.bq ? Math.round((r.pq / r.bq) * 100) : null; return (
               <tr key={w.code} className={depth(w.code) === 0 ? 'font-semibold' : ''}><td className="font-mono" style={{ paddingLeft: 8 + depth(w.code) * 16 }}>{w.code}</td><td>{w.name}</td><td>{w.unit ?? '—'}</td><td className="text-end">{r.wps || ''}</td>
                 <td className="text-end">{r.bq ? fmtNum(r.bq, 1) : ''}</td><td className="text-end">{r.ba ? fmtNum(r.ba, 0) : ''}</td><td className="text-end">{r.mq ? fmtNum(r.mq, 1) : ''}</td><td className="text-end">{r.pq ? fmtNum(r.pq, 1) : ''}</td><td className="text-end">{r.pa ? fmtNum(r.pa, 0) : ''}</td>
                 <td className={`text-end ${pct != null && pct > 100 ? 'text-danger' : ''}`}>{pct != null ? `%${pct}` : ''}</td></tr>); })}</tbody></table>
-          <p className="mt-2 text-[12px] text-muted">Birimler karışık olduğunda üst kademe toplamı anlamsızlaşır; bu yüzden iş kaleminin birimi tanımlıysa bütçe satırı aynı birimle girilmek zorundadır.</p>
+          <p className="mt-2 text-[12px] text-muted">{tx('When units are mixed, the parent level total becomes meaningless; so if a work item has a unit, budget lines must be entered in the same unit.')}</p>
         </div>
         <form action={saveWorkItem} className="card h-fit space-y-2 p-4">
-          <p className="font-semibold">İş kalemi ekle / düzenle</p>
-          <input name="code" required placeholder="Kod (18.01.02)" className="input font-mono" />
-          <input name="name" required placeholder="Ad (Epoksi kaplama)" className="input" />
-          <input name="unit" placeholder="Birim (m2)" className="input" />
-          <input name="parent_code" placeholder="Üst kademe (boşsa koddan)" className="input font-mono" />
-          <textarea name="description" rows={2} placeholder="Kapsam notu" className="input" />
-          <button className="btn-gold">Kaydet</button>
-          <p className="text-[11px] text-muted">Üst kademe yoksa önce o eklenir. Talep ve sipariş satırları da aynı kodu taşır; proje genelinde "ne kadar epoksi yapıldı" tek satırdır.</p>
+          <p className="font-semibold">{tx('Add / edit work item')}</p>
+          <input name="code" required placeholder={tx('Code (18.01.02)')} className="input font-mono" />
+          <input name="name" required placeholder={tx('Name (Epoxy coating)')} className="input" />
+          <input name="unit" placeholder={tx('Unit (m2)')} className="input" />
+          <input name="parent_code" placeholder={tx('Parent level (from code if empty)')} className="input font-mono" />
+          <textarea name="description" rows={2} placeholder={tx('Scope note')} className="input" />
+          <button className="btn-gold">{tx('Save')}</button>
+          <p className="text-[11px] text-muted">{tx('If the parent level is missing it is added first. Requisition and order lines carry the same code; "how much epoxy was done" across the project is a single line.')}</p>
         </form>
       </div>
     </div>

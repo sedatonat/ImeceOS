@@ -2,8 +2,8 @@ import webpush from 'web-push';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/server';
 
-// Anlık bildirim (Web Push · VAPID). Android/Windows/Mac tarayıcılarında doğrudan; iPhone/iPad'de
-// iOS 16.4+ ve site "Ana Ekrana Ekle" ile açıldığında çalışır. Anahtarlar yoksa sessizce atlanır.
+// Web Push (VAPID). Works directly in Android/Windows/Mac browsers; on iPhone/iPad it needs
+// iOS 16.4+ and the site opened via "Add to Home Screen". Silently skipped when the keys are missing.
 //   npx web-push generate-vapid-keys  →  NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 
 export const pushReady = () => !!(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -12,14 +12,14 @@ let configured = false;
 function setup() {
   if (configured) return true;
   if (!pushReady()) return false;
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || `mailto:${process.env.NOTIFY_EMAIL || 'bildirim@example.com'}`, process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || `mailto:${process.env.NOTIFY_EMAIL || 'notify@example.com'}`, process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
   configured = true;
   return true;
 }
 
 export type PushMsg = { title: string; body?: string; url?: string; id?: string; tag?: string; critical?: boolean };
 
-/** Kişinin tüm cihazlarına gönderir. Süresi dolmuş (404/410) abonelikleri siler. Gönderilen cihaz sayısını döner. */
+/** Sends to all devices of the person. Deletes expired (404/410) subscriptions. Returns the number of devices reached. */
 export async function pushToUser(userId: string, m: PushMsg, admin?: SupabaseClient | null): Promise<number> {
   if (!setup()) return 0;
   const s = admin ?? createAdminClient();

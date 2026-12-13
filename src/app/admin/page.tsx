@@ -4,6 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, More, QuickAction, Section, Stat, StatGrid } from '@/components/ui';
 import { requireAdmin } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
+import { tx } from '@/lib/tx';
 
 export default async function AdminHome() {
   const { supabase } = await requireAdmin();
@@ -25,30 +26,30 @@ export default async function AdminHome() {
   const tot = (active.count ?? 0) || 1;
   return (
     <div>
-      <PageHead title="Genel bakış" kicker="Admin · kullanıcılar, kayıtlar, denetim izi">
-        <Link href="/admin/users" className="btn-ghost">Kullanıcılar</Link>
-        <Link href="/admin/approvals" className="btn-gold">Kayıt onayları{pending.count ? ` · ${pending.count}` : ''}</Link>
+      <PageHead title={tx('General overview')} kicker={tx('Admin · users, records, audit trail')}>
+        <Link href="/admin/users" className="btn-ghost">{tx('Users')}</Link>
+        <Link href="/admin/approvals" className="btn-gold">{tx('Sign-up approvals{a}', { a: pending.count ? ` · ${pending.count}` : '' })}</Link>
       </PageHead>
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={4}>
-          <Stat label="Onay bekleyen kayıt" value={pending.count ?? 0} icon={UserPlus} tone={pending.count ? 'warn' : 'ok'} href="/admin/approvals" sub={pending.count ? 'Firma, departman ve rol vererek onaylayın' : 'Bekleyen yok'} />
-          <Stat label="Aktif kullanıcı" value={active.count ?? 0} icon={Users} href="/admin/users" sub={`${new7.count ?? 0} yeni (7 gün)`} />
-          <Stat label="Son 24 saatte görülen" value={seen1.count ?? 0} icon={Activity} ring={Math.round(((seen1.count ?? 0) / tot) * 100)} sub="Aktif kullanıcılara oranı" />
-          <Stat label="Askıda / reddedilen" value={`${suspended.count ?? 0} / ${rejected.count ?? 0}`} icon={UserX} />
+          <Stat label={tx('Sign-ups awaiting approval')} value={pending.count ?? 0} icon={UserPlus} tone={pending.count ? 'warn' : 'ok'} href="/admin/approvals" sub={pending.count ? tx('Approve by assigning company, department and role') : tx('None pending')} />
+          <Stat label={tx('Active users')} value={active.count ?? 0} icon={Users} href="/admin/users" sub={tx('{a} new (7 days)', { a: new7.count ?? 0 })} />
+          <Stat label={tx('Seen in the last 24 hours')} value={seen1.count ?? 0} icon={Activity} ring={Math.round(((seen1.count ?? 0) / tot) * 100)} sub={tx('Share of active users')} />
+          <Stat label={tx('Suspended / rejected')} value={`${suspended.count ?? 0} / ${rejected.count ?? 0}`} icon={UserX} />
         </StatGrid>
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <Section title="Son işlemler" sub="Denetim izi · yalnız admin görür" action={<More href="/admin/audit" />} pad={false}>
+          <Section title={tx('Recent actions')} sub={tx('Audit trail · admins only')} action={<More href="/admin/audit" />} pad={false}>
             <ul className="divide-y divide-border/70">{(logs.data ?? []).map((l) => (
               <li key={l.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]"><span className="code shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-gold">{l.action}</span><span className="min-w-0 flex-1 truncate">{l.target}<span className="block truncate text-[11px] text-muted">{l.actor_email}</span></span><span className="shrink-0 text-[11px] text-muted">{fmtDateTime(l.at)}</span></li>))}</ul>
-            {!(logs.data ?? []).length && <Empty compact title="Henüz işlem yok" />}
+            {!(logs.data ?? []).length && <Empty compact title={tx('No actions yet')} />}
           </Section>
           <div className="space-y-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Kayıt sayıları</p>
-            <QuickAction href="/app/requisitions" icon={FilePlus2} label={`${mr.count ?? 0} talep (MR)`} sub="Tüm projeler" />
-            <QuickAction href="/app/orders" icon={ShoppingCart} label={`${po.count ?? 0} sipariş (PO)`} sub="Tüm projeler" tone="info" />
-            <QuickAction href="/app/rfq" icon={FileQuestion} label={`${rfq.count ?? 0} teklif talebi`} sub="Tüm projeler" tone="muted" />
-            <QuickAction href="/admin/settings" icon={Settings} label="Ayarlar" sub="Modüller, admin e-postaları" tone="muted" />
-            <QuickAction href="/admin/data-protection" icon={ShieldCheck} label="KVKK" sub="Başvurular, okuma kaydı, onaylar, saklama süreleri" tone="muted" />
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Record counts')}</p>
+            <QuickAction href="/app/requisitions" icon={FilePlus2} label={tx('{a} requisitions (MR)', { a: mr.count ?? 0 })} sub={tx('All projects')} />
+            <QuickAction href="/app/orders" icon={ShoppingCart} label={tx('{a} orders (PO)', { a: po.count ?? 0 })} sub={tx('All projects')} tone="info" />
+            <QuickAction href="/app/rfq" icon={FileQuestion} label={tx('{a} RFQs', { a: rfq.count ?? 0 })} sub={tx('All projects')} tone="muted" />
+            <QuickAction href="/admin/settings" icon={Settings} label={tx('Settings')} sub={tx('Modules, admin e-mails')} tone="muted" />
+            <QuickAction href="/admin/data-protection" icon={ShieldCheck} label="KVKK" sub={tx('Requests, read log, consents, retention periods')} tone="muted" />
           </div>
         </div>
       </div>

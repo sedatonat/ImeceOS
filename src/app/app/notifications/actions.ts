@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { str } from '@/lib/form';
@@ -26,21 +27,21 @@ export async function savePrefs(f: FormData) {
   revalidatePath('/app/account/notifications');
 }
 
-// ───────── Anlık bildirim (web push) cihaz kaydı ─────────
+// ───────── Push notification (web push) device registration ─────────
 type Sub = { endpoint: string; keys?: { p256dh?: string; auth?: string } };
 const okSub = (x: Sub) => typeof x?.endpoint === 'string' && x.endpoint.startsWith('https://') && !!x.keys?.p256dh && !!x.keys?.auth;
 
-/** Bu cihazı kaydeder. Aynı tarayıcı daha önce başka hesapla kaydedildiyse bu hesaba geçer; bunun için tarayıcının
- *  anahtarları (p256dh, auth) eşleşmeli. Yalnız adresi (endpoint) bilen biri başkasının aboneliğini alamaz (0052). */
+/** Registers this device. If the same browser was registered with another account before, it moves to this one; the browser keys
+ *  (p256dh, auth) must match. Knowing only the address (endpoint) is not enough to take over another subscription (0052). */
 export async function savePushSub(sub: Sub, label: string, ua: string) {
   const { supabase, user } = await requireActive();
-  if (!okSub(sub)) fail('Geçersiz abonelik.');
+  if (!okSub(sub)) fail(tx('Invalid subscription.'));
   const row = { user_id: user.id, endpoint: sub.endpoint, p256dh: sub.keys!.p256dh!, auth: sub.keys!.auth!, label: label.slice(0, 60), user_agent: ua.slice(0, 300), fail_count: 0 };
   const admin = createAdminClient();
   const { error } = admin
     ? await admin.from('push_subscriptions').upsert(row, { onConflict: 'endpoint' })
     : await supabase.from('push_subscriptions').insert(row);
-  if (error?.code === '42501') fail('Bu cihaz kaydı başka bir hesaba ait.');
+  if (error?.code === '42501') fail(tx('This device registration belongs to another account.'));
   if (error && error.code !== '23505') fail(error.message);
   revalidatePath('/app/account/notifications');
 }
@@ -54,10 +55,10 @@ export async function removePushById(f: FormData) {
   await supabase.from('push_subscriptions').delete().eq('user_id', user.id).eq('id', str(f, 'id')!);
   revalidatePath('/app/account/notifications');
 }
-/** Kendine deneme bildirimi: tüm kayıtlı cihazlarına. */
+/** Test notification to yourself: to all your registered devices. */
 export async function testPush() {
   const { user } = await requireActive();
-  if (!pushReady()) return { sent: 0, error: 'Sunucuda VAPID anahtarları tanımlı değil.' };
-  const sent = await pushToUser(user.id, { title: 'ImeceOS · deneme bildirimi', body: 'Anlık bildirimler bu cihazda çalışıyor.', url: '/app/account/notifications', tag: 'test' });
-  return { sent, error: sent ? null : 'Kayıtlı cihaz bulunamadı ya da gönderim reddedildi.' };
+  if (!pushReady()) return { sent: 0, error: tx('VAPID keys are not configured on the server.') };
+  const sent = await pushToUser(user.id, { title: tx('ImeceOS · test notification'), body: tx('Push notifications work on this device.'), url: '/app/account/notifications', tag: 'test' });
+  return { sent, error: sent ? null : tx('No registered device found, or sending was refused.') };
 }

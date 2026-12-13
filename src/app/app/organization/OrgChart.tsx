@@ -1,18 +1,20 @@
 'use client';
+import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Bar, Pill, SDot } from '@/components/ui';
 import type { Item, OrgNode } from '@/lib/orgchart';
 
-const LEVELS = ['Firma', 'Grup', 'Proje', 'Departman'] as const;
-const HEAD = ['FİRMA', 'GRUPLAR', 'PROJELER', 'DEPARTMANLAR'];
+// Node level ids come from lib/orgchart; these are their display labels.
+const LEVELS = L({ Firma: 'Company', Grup: 'Group', Proje: 'Project', Departman: 'Department' });
+const HEAD = L(['COMPANY', 'GROUPS', 'PROJECTS', 'DEPARTMENTS']);
 const FILL = { ok: 'fill-ok', warn: 'fill-warn', danger: 'fill-danger', muted: 'fill-muted' };
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
 export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; initial?: string }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  // Seçim adres çubuğunda tutulur (?sec=…): sol menü ile şema aynı düzeyi gösterir.
+  // The selection is kept in the address bar (?sec=…): the side menu and the chart show the same level.
   const sec = useSearchParams().get('sec') ?? initial;
   const [sel, setSelected] = useState(() => (byId.has(sec) ? sec : 'f'));
   const setSel = (id: string) => { setSelected(id); window.history.replaceState(null, '', `?sec=${encodeURIComponent(id)}`); };
@@ -20,7 +22,7 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
     if (byId.has(sec)) { setSelected(sec); return; }
     const depth = ['duzey-firma', 'duzey-grup', 'duzey-proje', 'duzey-departman'].indexOf(sec);
     if (depth < 0) return;
-    // Menüden düzey seçildi: açık olan daldan yukarı çık ya da ilk alt düğümlerle aşağı in.
+    // A level was picked in the menu: go up from the open branch, or down through the first children.
     setSelected((cur) => {
       const line: string[] = [];
       for (let n = byId.get(cur); n; n = n.parent ? byId.get(n.parent) : undefined) line.unshift(n.id);
@@ -37,10 +39,10 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
   for (let n: OrgNode | undefined = node; n; n = n.parent ? byId.get(n.parent) : undefined) path.unshift(n);
   const cols = [[nodes[0]], ...path.map((p) => nodes.filter((n) => n.parent === p.id)).filter((c) => c.length)];
 
-  // Kalabalık sütun: yatayda yana yeni sütun açılır (üstteki hattan tekrar dallanır), dikeyde beşerli satırlara bölünür.
+  // Crowded column: horizontally a new column opens beside it (branching again from the top rail); vertically it splits into rows of five.
   const most = Math.max(...cols.map((c) => c.length));
-  const PER = 5, ROW = 62; // dikey
-  const DOWN = 9, SUB = 200, BUS = 34; // yatay: bir sütundaki kutu, yan sütun aralığı, üst hattın yüksekliği
+  const PER = 5, ROW = 62; // vertical
+  const DOWN = 9, SUB = 200, BUS = 34; // horizontal: boxes per column, side column spacing, height of the top rail
   const wide = cols.map((c) => (ver ? 1 : Math.ceil(c.length / DOWN)));
   const left = cols.map((_, l) => 10 + l * 232 + wide.slice(0, l).reduce((a, k) => a + (k - 1) * SUB, 0));
   const extra = cols.map((c) => (ver ? (Math.ceil(c.length / PER) - 1) * ROW : 0));
@@ -58,7 +60,7 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
       : wide[l] > 1 ? [left[l] + Math.floor(i / DOWN) * SUB, 78 + (i % DOWN) * 68]
       : [left[l], ((H - 30) * (i + 0.5)) / c.length + 28]);
   }));
-  // Yatay bağlantı: bölünmüş sütunlarda çizgi kutuların üstündeki hattan geçer.
+  // Horizontal link: in split columns the line runs along the rail above the boxes.
   const link = (p: string, id: string) => {
     const [px, py] = pos.get(p)!, [x, y] = pos.get(id)!;
     const l = col.get(id)!, from = wide[l - 1] > 1, to = wide[l] > 1;
@@ -71,12 +73,12 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
   return (
     <div className="grid items-start gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="card min-w-0 p-0">
-        <div className="flex items-center justify-end gap-1 border-b border-border p-2" role="group" aria-label="Şema yönü">
-          {([['Yatay', false], ['Dikey', true]] as const).map(([t, v]) => (
+        <div className="flex items-center justify-end gap-1 border-b border-border p-2" role="group" aria-label={tx('Chart orientation')}>
+          {([[tx('Horizontal'), false], [tx('Vertical'), true]] as const).map(([t, v]) => (
             <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`rounded-lg px-3 py-1 text-[12px] font-medium ${ver === v ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>{t}</button>))}
         </div>
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label="Organizasyon şeması">
+          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label={tx('Organisation chart')}>
             {cols.map((_, l) => <text key={l} x={ver ? 8 : left[l]} y={ver ? 22 + top[l] : 18} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)}
             {[...pos].sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id, [x, y]]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
@@ -89,7 +91,7 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
             {[...pos].map(([id, [x, y]]) => {
               const n = byId.get(id)!;
               return (
-                <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${n.level} ${n.title}`} className="group cursor-pointer outline-none"
+                <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
                   <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={12} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={id === node.id ? 2 : 1} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
@@ -105,14 +107,14 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
   );
 }
 
-/** Seçilen düzeyin pano kartı. */
+/** Dashboard card of the selected level. */
 function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: string) => void }) {
   return (
     <aside aria-live="polite" className="card min-w-0 overflow-hidden p-0 xl:max-h-[calc(100vh-130px)] xl:overflow-y-auto">
       <div className="border-b border-border p-4">
         <p className="flex flex-wrap items-center gap-1 text-[12px] text-muted">
           {path.slice(0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button type="button" onClick={() => go(p.id)} className="text-gold hover:underline">{p.title}</button>›</span>)}
-          <span>{LEVELS.find((l) => l === node.level)}</span>
+          <span>{LEVELS[node.level]}</span>
         </p>
         <div className="mt-2 flex items-center gap-3">
           <div className="min-w-0 flex-1">
@@ -122,7 +124,7 @@ function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: str
         </div>
       </div>
       <div className="space-y-4 p-4">
-        {node.status === 'Yetki yok' && <p className="text-[13px] text-muted">Bu panodaki sayıları görme yetkiniz yok. Gerekiyorsa yöneticinizden isteyin.</p>}
+        {node.status === tx('No access') && <p className="text-[13px] text-muted">{tx('You are not allowed to see the figures on this dashboard. Ask your administrator if needed.')}</p>}
         {node.budget && <Gauge b={node.budget} />}
         {node.tiles.length > 0 && (
           <div className="grid grid-cols-2 gap-2">{node.tiles.map((t) => (
@@ -163,7 +165,7 @@ function Row({ it, go }: { it: Item; go: (id: string) => void }) {
 const TICK = { ok: 'bg-ok', warn: 'bg-warn', danger: 'bg-danger', muted: 'bg-gold' };
 const MASK = 'repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 6px)';
 
-/** Çizgili çubuk: dolu kısım durum renginde, kalanı soluk çizgiler. */
+/** Striped bar: the filled part uses the status colour, the rest faded stripes. */
 function Ticks({ pct, tone = 'muted' }: { pct: number; tone?: keyof typeof TICK }) {
   return (
     <span aria-hidden className="mt-1.5 block h-3 bg-surface-2" style={{ maskImage: MASK, WebkitMaskImage: MASK }}>
@@ -172,36 +174,36 @@ function Ticks({ pct, tone = 'muted' }: { pct: number; tone?: keyof typeof TICK 
   );
 }
 
-/** Yarım halka: bütçe kullanımı; altında gerçekleşen, hedef, kalan. */
+/** Half ring: budget usage; actual, target and remaining below. */
 function Gauge({ b }: { b: NonNullable<OrgNode['budget']> }) {
   const tone = b.pct > 100 ? 'text-danger' : b.pct > 90 ? 'text-warn' : 'text-gold';
   const arc = 'M14 100a86 86 0 0 1 172 0';
   return (
     <div className="rounded-2xl border border-border bg-gradient-to-b from-gold/15 to-transparent p-3">
-      <p className="text-[12px] font-medium text-muted">Bütçe kullanımı</p>
+      <p className="text-[12px] font-medium text-muted">{tx('Budget usage')}</p>
       <div className="relative mx-auto max-w-[250px]">
         <svg viewBox="0 0 200 112" className="block w-full" aria-hidden>
           <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-border" />
           {b.pct > 0 && <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" stroke="currentColor" className={tone} pathLength={100} strokeDasharray={`${Math.min(b.pct, 100)} 200`} />}
         </svg>
-        <div className="absolute inset-x-0 bottom-1 text-center"><b className="block text-[34px] font-semibold leading-none tabular-nums">%{b.pct}</b><span className="text-[11px] text-muted">bütçenin kullanılanı</span></div>
+        <div className="absolute inset-x-0 bottom-1 text-center"><b className="block text-[34px] font-semibold leading-none tabular-nums">%{b.pct}</b><span className="text-[11px] text-muted">{tx('of budget used')}</span></div>
       </div>
       <dl className="mt-2 grid grid-cols-3 gap-2 rounded-xl bg-surface-2/60 p-2.5">
-        {([['Gerçekleşen', b.spent], ['Hedef bütçe', b.total], ['Kalan', b.left]] as const).map(([k, v]) => (
+        {([[tx('Actual'), b.spent], [tx('Target budget'), b.total], [tx('Remaining'), b.left]] as const).map(([k, v]) => (
           <div key={k} className="min-w-0"><dd className="truncate text-[14px] font-semibold tabular-nums" title={v}>{v}</dd><dt className="text-[11px] text-muted">{k}</dt></div>))}
       </dl>
     </div>
   );
 }
 
-/** Alt birimlerin sağlık özeti: Sağlıklı / Riskli / Kritik (durum hapıyla aynı adlar). */
+/** Health summary of sub-units: Healthy / At risk / Critical (same names as the status pill). */
 function Health({ items: all }: { items: Item[] }) {
   const items = all.filter((i) => i.tone !== 'muted');
   if (!items.length) return null;
-  const parts = [['Sağlıklı', 'ok'], ['Riskli', 'warn'], ['Kritik', 'danger']] as const;
+  const parts = [[tx('Healthy'), 'ok'], [tx('At risk'), 'warn'], [tx('Critical'), 'danger']] as const;
   return (
     <div className="rounded-2xl border border-border p-3">
-      <p className="text-[12px] font-medium text-muted">Sağlık özeti</p>
+      <p className="text-[12px] font-medium text-muted">{tx('Health summary')}</p>
       <p className="text-[28px] font-semibold leading-tight tabular-nums">{items.length}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">{parts.map(([label, tone]) => {
         const n = items.filter((i) => i.tone === tone).length;

@@ -1,16 +1,17 @@
 import { createClient } from '@/lib/supabase/server';
 import { csvResponse } from '@/lib/csv';
+import { tx } from '@/lib/tx';
 
-// RFP: tedarikçiye gönderilecek teklif isteme tablosu; fiyat ve teslim sütunları boş.
+// RFP: request-for-quotation table to send to the vendor; price and delivery columns are blank.
 export async function GET(_: Request, { params }: { params: { id: string } }) {
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
-  if (!user) return new Response('Oturum yok', { status: 401 });
+  if (!user) return new Response(tx('No session'), { status: 401 });
   const { data: mr } = await s.from('mr').select('number, title, ros_date').eq('id', params.id).single();
   const { data } = await s.from('mr_lines_r').select('*').eq('mr_id', params.id).eq('deleted', false).order('item_no');
   return csvResponse([
-    ['TEKLİF İSTEME (RFP)', mr?.number, mr?.title], ['Teslim yeri', '', 'İstenen teslim (ROS)', mr?.ros_date], ['Teklif geçerlilik', '', 'Ödeme koşulu', ''], [],
-    ['#', 'Tanım', 'Miktar', 'Birim', 'Tag', 'Çizim no', 'Not', 'Birim fiyat', 'Para', 'Teslim süresi (gün)', 'Marka / menşe', 'Açıklama'],
+    [tx('REQUEST FOR PROPOSAL (RFP)'), mr?.number, mr?.title], [tx('Delivery location'), '', tx('Required delivery (ROS)'), mr?.ros_date], [tx('Quote validity'), '', tx('Payment terms'), ''], [],
+    ['#', tx('Item description'), tx('Qty'), tx('Unit'), 'Tag', tx('Drawing no.'), tx('Note'), tx('Unit price'), tx('Ccy'), tx('Delivery time (days)'), tx('Make / origin'), tx('Description')],
     ...(data ?? []).map((l: any) => [l.item_no, l.description, l.qty, l.unit, l.tag_no, l.drawing_no, l.notes, '', '', '', '', '']),
   ], `${mr?.number ?? 'RFP'}-RFP`);
 }

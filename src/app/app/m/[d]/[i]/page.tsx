@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -26,26 +27,26 @@ export default async function ModulePage({ params, searchParams }: { params: { d
   return (
     <div>
       <PageHead title={it.n} kicker={`${dom.code} · ${it.g}`}>
-        {live && <Link href={live} className="btn-ghost">Derin ekran</Link>}
+        {live && <Link href={live} className="btn-ghost">{tx('Full screen view')}</Link>}
         <Link href={`/app/m/${params.d}`} className="btn-ghost">{dom.name}</Link>
-        <Link href={`${path}?yeni=1`} className="btn-gold">+ Yeni kayıt</Link>
+        <Link href={`${path}?yeni=1`} className="btn-gold">{tx('+ New record')}</Link>
       </PageHead>
       <p className="px-6 pt-4 text-[13px] text-muted">{it.d}</p>
       {searchParams.yeni && (
         <form action={createRecord} className="card m-4 sm:m-6 grid gap-3 p-5 sm:grid-cols-3">
           <input type="hidden" name="module_key" value={key} /><input type="hidden" name="domain" value={params.d} /><input type="hidden" name="path" value={path} />
           <RecordFields fields={fields} projects={projects ?? []} people={people ?? []} />
-          <div className="sm:col-span-3 flex gap-2"><button className="btn-gold">Kaydet</button><Link href={path} className="btn-ghost">Vazgeç</Link></div>
+          <div className="sm:col-span-3 flex gap-2"><button className="btn-gold">{tx('Save')}</button><Link href={path} className="btn-ghost">{tx('Cancel')}</Link></div>
         </form>
       )}
       <div className="px-6 pb-6 pt-4">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Link href={path} className={`rounded-full border px-3 py-1 text-[12px] ${!searchParams.durum ? 'border-gold text-gold' : 'border-border text-muted'}`}>Tümü</Link>
+          <Link href={path} className={`rounded-full border px-3 py-1 text-[12px] ${!searchParams.durum ? 'border-gold text-gold' : 'border-border text-muted'}`}>{tx('All')}</Link>
           {Object.entries(REC_STATUS).map(([k, v]) => <Link key={k} href={`${path}?durum=${k}`} className={`rounded-full border px-3 py-1 text-[12px] ${searchParams.durum === k ? 'border-gold text-gold' : 'border-border text-muted'}`}>{v}</Link>)}
-          <form className="ms-auto"><input name="q" defaultValue={searchParams.q} placeholder="Başlıkta ara" className="input !py-1" /></form>
+          <form className="ms-auto"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search in title')} className="input !py-1" /></form>
         </div>
         <div className="card mt-3 overflow-x-auto p-2">
-          <table className="tbl"><thead><tr><th>#</th><th>Başlık</th>{show.map((f) => <th key={f.key}>{f.label}</th>)}<th>Proje</th><th>WPS</th><th>Sorumlu</th><th>Termin</th><th>Durum</th></tr></thead>
+          <table className="tbl"><thead><tr><th>#</th><th>{tx('Title')}</th>{show.map((f) => <th key={f.key}>{f.label}</th>)}<th>{tx('Project')}</th><th>WPS</th><th>{tx('Responsible')}</th><th>{tx('Due by')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{(recs ?? []).map((r: any) => (
               <tr key={r.id}>
                 <td className="font-mono text-muted">{r.number}</td>
@@ -55,7 +56,7 @@ export default async function ModulePage({ params, searchParams }: { params: { d
                 <td className={r.due_date && r.due_date < today && !['done', 'cancelled'].includes(r.status) ? 'text-danger' : ''}>{fmtDate(r.due_date)}</td>
                 <td>{REC_STATUS[r.status]}</td>
               </tr>))}</tbody></table>
-          {!recs?.length && <p className="p-3 text-sm text-muted">Kayıt yok. "+ Yeni kayıt" ile başlayın.</p>}
+          {!recs?.length && <p className="p-3 text-sm text-muted">{tx('No records. Start with "+ New record".')}</p>}
         </div>
       </div>
     </div>

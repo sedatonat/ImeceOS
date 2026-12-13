@@ -3,15 +3,16 @@ import { PageHead } from '@/components/Shell';
 import DataGrid from '@/components/grid/DataGrid';
 import { requireActive } from '@/lib/session';
 import { GRIDS } from '@/lib/grids';
+import { tx } from '@/lib/tx';
 
-/** MR kalemleri: MR durumuna göre sekmeli. */
+/** MR items: tabbed by MR status. */
 export default async function MrLineSearch({ searchParams }: { searchParams: Record<string, string | undefined> }) {
   const { supabase } = await requireActive();
   return (
     <div>
-      <PageHead title="MR kalemleri" kicker="Procurement · tüm talep kalemleri · alıcı, RFQ ve sipariş miktarıyla">
-        <span className="seg"><Link href="/app/requisitions" className={''}>Talepler</Link><Link href="/app/requisitions/items" className={"on"}>Kalemler</Link></span>
-        <Link href="/app/requisitions/new" className="btn-gold">+ Yeni MR</Link>
+      <PageHead title={tx('MR items')} kicker={tx('Procurement · all requisition items · with buyer, RFQ and ordered quantity')}>
+        <span className="seg"><Link href="/app/requisitions" className={''}>{tx('Requisitions')}</Link><Link href="/app/requisitions/items" className={"on"}>{tx('Items')}</Link></span>
+        <Link href="/app/requisitions/new" className="btn-gold">{tx('+ New MR')}</Link>
       </PageHead>
       <div className="p-4 sm:p-6"><DataGrid supabase={supabase} def={GRIDS.mr_lines} sp={searchParams} statusKey="mr_status" /></div>
     </div>

@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { fail } from '@/lib/fail';
@@ -8,7 +9,7 @@ import { dccAct, docEvent } from '@/lib/dcc-server';
 import { sdSubmitted } from '@/lib/dcc-sd';
 import { DCC_BASE, DCC_MOD, pad } from '@/lib/dcc';
 
-// Kayıt defteri işlemleri (Aconex Documents): ekle / güncelle (supersede), yer tutucu, bilgileri düzenle, kilitle, kullanımdan kaldır, eski sürümü geri al.
+// Document register operations (Aconex Documents): add / update (supersede), placeholder, edit metadata, lock, retire, restore an old version.
 
 const all = (f: FormData, k: string) => f.getAll(k).map((v) => v.toString().trim()).filter(Boolean);
 const refresh = (...p: string[]) => { revalidatePath('/app/dcc', 'layout'); p.forEach((x) => revalidatePath(x)); };
@@ -27,27 +28,27 @@ export type URow = {
   attrs?: Record<string, string>; path?: string; name?: string; size?: number; mime?: string; placeholder?: boolean;
 };
 
-/** Kayda al (Aconex Register / Update): her satır yeni doküman ya da mevcut dokümanın yeni revizyonu / sürümü; dosyasız satır yer tutucudur. */
+/** Register (Aconex Register / Update): each row is a new document or a new revision / version of an existing one; a row without a file is a placeholder. */
 export async function registerDocs(f: FormData) {
   const c = await dccAct(DCC_MOD.docs, 'create');
   const s = c.supabase;
   const project_id = str(f, 'project_id');
-  if (!project_id) fail('Proje seçin.');
+  if (!project_id) fail(tx('Select a project.'));
   let rows: URow[] = [];
-  try { rows = JSON.parse(str(f, 'rows') ?? '[]'); } catch { fail('Satırlar okunamadı.'); }
-  if (!rows.length) fail('En az bir dosya ya da satır ekleyin.');
+  try { rows = JSON.parse(str(f, 'rows') ?? '[]'); } catch { fail(tx('Could not read the rows.')); }
+  if (!rows.length) fail(tx('Add at least one file or row.'));
   const docId = str(f, 'doc_id'), sdItem = str(f, 'sd_item');
   const { data: pj } = await s.from('projects').select('job_no').eq('id', project_id!).single();
   const out: string[] = [];
   const events: any[] = [];
   for (const r of rows) {
-    if (r.path && !r.path.startsWith('dcc/')) fail('Geçersiz dosya yolu.');
-    const missing = [!r.title?.trim() && !docId ? 'başlık' : '', !r.doc_status ? 'durum' : '', !r.rev?.trim() && !r.placeholder ? '' : ''].filter(Boolean);
+    if (r.path && !r.path.startsWith('dcc/')) fail(tx('Invalid file path.'));
+    const missing = [!r.title?.trim() && !docId ? tx('title') : '', !r.doc_status ? tx('status') : '', !r.rev?.trim() && !r.placeholder ? '' : ''].filter(Boolean);
     let doc: any = null;
     if (docId) ({ data: doc } = await s.from('dc_documents').select('id, number, title, locked, locked_by, status').eq('id', docId).single());
     else if (r.number?.trim()) ({ data: doc } = await s.from('dc_documents').select('id, number, title, locked, locked_by, status').eq('project_id', project_id!).eq('owner_org_id', c.org.id).eq('number', r.number.trim().toUpperCase()).maybeSingle());
-    if (doc?.locked && doc.locked_by !== c.user.id) fail(`${doc.number}: doküman kilitli; kilidi koyan kişi açmadan güncellenemez.`);
-    if (missing.length) fail(`${r.number || r.name || 'Satır'}: eksik bilgi (${missing.join(', ')}).`);
+    if (doc?.locked && doc.locked_by !== c.user.id) fail(tx('{number}: document is locked; it cannot be updated until the person who locked it unlocks it.', { number: doc.number }));
+    if (missing.length) fail(tx('{row}: missing information ({list}).', { row: r.number || r.name || tx('Row'), list: missing.join(', ') }));
     if (!doc) {
       const disc = r.discipline || 'GEN', type = r.doc_type || 'DWG';
       const number = r.number?.trim().toUpperCase() || `${pj?.job_no}-${disc}-${type}-${pad(Number((await s.rpc('dc_next', { p_project: project_id, p_org: c.org.id, p_code: `DOC-${disc}-${type}` })).data), 4)}`;
@@ -70,25 +71,25 @@ export async function registerDocs(f: FormData) {
       package_no: r.package_no || null, tag_no: r.tag_no || null, comments: r.comments || null, date_created: r.date_created || null, planned_submission: r.planned_submission || null,
       revision_date: r.revision_date || new Date().toISOString().slice(0, 10), purpose: r.purpose || null, description: r.description || null,
     };
-    // Aynı revizyonun yer tutucusu varsa dosya onun üstüne işlenir
+    // If there is a placeholder of the same revision, the file goes onto it
     const ph = (prev ?? []).find((p) => p.rev === rev && p.placeholder);
     let revId: string;
     if (ph && r.path) {
       const { error } = await s.from('dc_revisions').update({ ...meta, placeholder: false, state: 'current', file_name: r.name ?? null, storage_path: r.path, size_bytes: r.size ?? null, mime: r.mime ?? null }).eq('id', ph.id);
       if (error) fail(`${doc.number} rev ${rev}: ${error.message}`);
       revId = ph.id;
-      events.push({ document_id: doc.id, revision_id: revId, event: 'registered', detail: `rev ${rev} · yer tutucuya dosya yüklendi`, org_id: c.org.id });
+      events.push({ document_id: doc.id, revision_id: revId, event: 'registered', detail: `rev ${rev} · ${tx('file uploaded to placeholder')}`, org_id: c.org.id });
     } else {
       const version = Math.max(0, ...(prev ?? []).filter((p) => p.rev === rev).map((p) => p.version)) + 1;
       const { data: nr, error } = await s.from('dc_revisions').insert({ document_id: doc.id, rev, version, state: 'current', placeholder: !r.path, file_name: r.name ?? null, storage_path: r.path ?? null, size_bytes: r.size ?? null, mime: r.mime ?? null, ...meta }).select('id').single();
       if (error) fail(`${doc.number} rev ${rev}: ${error.message}`);
       revId = nr!.id;
-      events.push({ document_id: doc.id, revision_id: revId, event: !r.path ? 'placeholder' : (prev ?? []).length ? 'superseded' : 'registered', detail: `rev ${rev}${version > 1 ? ` · sürüm ${version}` : ''}`, org_id: c.org.id });
+      events.push({ document_id: doc.id, revision_id: revId, event: !r.path ? 'placeholder' : (prev ?? []).length ? 'superseded' : 'registered', detail: `rev ${rev}${version > 1 ? ` · ${tx('version {n}', { n: version })}` : ''}`, org_id: c.org.id });
     }
     out.push(revId);
   }
   await docEvent(s, events);
-  await audit(s, c.user, 'dc_upload', `${rows.length} doküman`, { project_id });
+  await audit(s, c.user, 'dc_upload', tx('{n} documents', { n: rows.length }), { project_id });
   if (sdItem) await sdSubmitted(c, sdItem, out, str(f, 'comments_out'));
   refresh(`${DCC_BASE}/documents`);
   const next = str(f, 'next');
@@ -100,13 +101,13 @@ export async function registerDocs(f: FormData) {
   redirect(`${DCC_BASE}/documents?ok=${out.length}`);
 }
 
-/** Bilgileri düzenle (Edit metadata): doküman alanları + güncel sürüm bilgileri. Aconex'te değişiklik geçmişe yazılır. */
+/** Edit metadata: document fields + current version fields. As in Aconex the change is written to history. */
 export async function editMeta(f: FormData) {
   const c = await dccAct(DCC_MOD.docs, 'edit');
   const s = c.supabase;
   const id = str(f, 'doc_id')!;
   const { data: d } = await s.from('dc_documents').select('id, locked, locked_by, current_rev_id').eq('id', id).single();
-  if (d?.locked && d.locked_by !== c.user.id) fail('Doküman kilitli.');
+  if (d?.locked && d.locked_by !== c.user.id) fail(tx('The document is locked.'));
   const { error } = await s.from('dc_documents').update({ title: str(f, 'title'), discipline: str(f, 'discipline'), doc_type: str(f, 'doc_type'), wps_code: str(f, 'wps_code'), area: str(f, 'area'), confidential: bool(f, 'confidential'), updated_at: new Date().toISOString() }).eq('id', id);
   if (error) fail(error.message);
   const rev = str(f, 'rev_id') ?? d?.current_rev_id;
@@ -119,12 +120,12 @@ export async function editMeta(f: FormData) {
       package_no: str(f, 'package_no'), tag_no: str(f, 'tag_no'), comments: str(f, 'comments'), revision_date: str(f, 'revision_date') ?? undefined, date_created: str(f, 'date_created'), planned_submission: str(f, 'planned_submission'),
     }).eq('id', rev);
   }
-  await docEvent(s, [{ document_id: id, revision_id: rev, event: 'edited', detail: 'Bilgiler değiştirildi', org_id: c.org.id }]);
+  await docEvent(s, [{ document_id: id, revision_id: rev, event: 'edited', detail: tx('Details changed'), org_id: c.org.id }]);
   refresh(`${DCC_BASE}/documents/${id}`);
   redirect(`${DCC_BASE}/documents/${id}?ok=duzenlendi`);
 }
 
-/** Seçili dokümanlar: kilitle / kilidi aç / kullanımdan kaldır / tekrar kullanıma al. */
+/** Selected documents: lock / unlock / retire / put back in use. */
 export async function bulkDocs(f: FormData) {
   const op = str(f, 'op');
   const c = await dccAct(DCC_MOD.docs, op === 'void' ? 'delete' : 'edit');
@@ -133,7 +134,7 @@ export async function bulkDocs(f: FormData) {
   const docIds = all(f, 'doc_id');
   const { data: rv } = revs.length ? await s.from('dc_revisions').select('document_id').in('id', revs) : { data: [] as any[] };
   const ids = Array.from(new Set([...docIds, ...(rv ?? []).map((r: any) => r.document_id)]));
-  if (!ids.length) fail('Önce kayıt defterinden doküman seçin.');
+  if (!ids.length) fail(tx('First select documents in the register.'));
   const now = new Date().toISOString();
   if (op === 'lock') await s.from('dc_documents').update({ locked: true, locked_by: c.user.id, locked_at: now }).in('id', ids).eq('owner_org_id', c.org.id);
   if (op === 'unlock') { let q = s.from('dc_documents').update({ locked: false, locked_by: null, locked_at: null }).in('id', ids); if (!c.org.is_home) q = q.eq('locked_by', c.user.id); await q; }
@@ -141,39 +142,39 @@ export async function bulkDocs(f: FormData) {
   if (op === 'restore') await s.from('dc_documents').update({ status: 'active', updated_at: now }).in('id', ids).eq('owner_org_id', c.org.id);
   const ev = { lock: 'locked', unlock: 'unlocked', void: 'no_longer_in_use', restore: 'restored' }[op ?? ''];
   if (ev) await docEvent(s, ids.map((d) => ({ document_id: d, event: ev, org_id: c.org.id })));
-  await audit(s, c.user, `dc_doc_${op}`, `${ids.length} doküman`);
+  await audit(s, c.user, `dc_doc_${op}`, tx('{n} documents', { n: ids.length }));
   refresh(`${DCC_BASE}/documents`, ...ids.map((d) => `${DCC_BASE}/documents/${d}`));
 }
 
-/** Eski bir sürümü güncel yap (Aconex "Restore a previous version"). */
+/** Make an old version current (Aconex "Restore a previous version"). */
 export async function restoreVersion(f: FormData) {
   const c = await dccAct(DCC_MOD.docs, 'edit');
   const s = c.supabase;
   const id = str(f, 'rev_id')!;
   const { data: r } = await s.from('dc_revisions').select('document_id, rev, version').eq('id', id).single();
-  if (!r) fail('Sürüm bulunamadı.');
+  if (!r) fail(tx('Version not found.'));
   await s.from('dc_revisions').update({ state: 'superseded' }).eq('document_id', r!.document_id).eq('state', 'current');
   await s.from('dc_revisions').update({ state: 'current' }).eq('id', id);
   await s.from('dc_documents').update({ current_rev_id: id, updated_at: new Date().toISOString() }).eq('id', r!.document_id);
-  await docEvent(s, [{ document_id: r!.document_id, revision_id: id, event: 'version_restored', detail: `rev ${r!.rev} · sürüm ${r!.version}`, org_id: c.org.id }]);
+  await docEvent(s, [{ document_id: r!.document_id, revision_id: id, event: 'version_restored', detail: `rev ${r!.rev} · ${tx('version {n}', { n: r!.version })}`, org_id: c.org.id }]);
   refresh(`${DCC_BASE}/documents/${r!.document_id}`);
 }
 
-/** Otomatik güncelleme transmittal'ı (Aconex "Auto Update Transmitted Documents"): seçili dokümanların eski revizyonunu almış firmalar. */
+/** Auto update transmittal (Aconex "Auto Update Transmitted Documents"): companies that received an old revision of the selected documents. */
 export async function autoUpdateTargets(f: FormData) {
   const c = await dccAct(DCC_MOD.docs, 'view');
   const s = c.supabase;
   const revs = all(f, 'revs');
-  if (!revs.length) fail('Önce doküman seçin.');
+  if (!revs.length) fail(tx('First select documents.'));
   const { data: rv } = await s.from('dc_revisions').select('id, document_id').in('id', revs);
   const docIds = (rv ?? []).map((r) => r.document_id);
   const { data: sh } = await s.from('dc_shares').select('org_id, revision_id, document_id').in('document_id', docIds);
   const orgs = Array.from(new Set((sh ?? []).filter((x) => !revs.includes(x.revision_id) && x.org_id !== c.org.id).map((x) => x.org_id)));
-  if (!orgs.length) fail('Seçili dokümanların eski revizyonunu almış başka firma yok.');
-  redirect(`${DCC_BASE}/mail/new?type=TRN&${revs.map((r) => `revs=${r}`).join('&')}&${orgs.map((o) => `to=o:${o}`).join('&')}&subject=${encodeURIComponent('Güncel revizyonlar (otomatik güncelleme)')}`);
+  if (!orgs.length) fail(tx('No other company has received an old revision of the selected documents.'));
+  redirect(`${DCC_BASE}/mail/new?type=TRN&${revs.map((r) => `revs=${r}`).join('&')}&${orgs.map((o) => `to=o:${o}`).join('&')}&subject=${encodeURIComponent(tx('Current revisions (auto update)'))}`);
 }
 
-/** Yükleme ekranı: doküman numaraları kayıt defterinde var mı (Update etiketi için). */
+/** Upload screen: whether document numbers exist in the register (for the Update label). */
 export async function lookupNumbers(projectId: string, numbers: string[]) {
   const c = await dccAct(DCC_MOD.docs, 'view');
   const ns = Array.from(new Set(numbers.map((n) => n.trim().toUpperCase()).filter(Boolean))).slice(0, 300);

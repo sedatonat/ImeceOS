@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Board, Item, Space, Status, Transition, Workflow, WorkType } from './tasks';
 import { addDays, todayTR } from './tasks';
+import { tx } from './tx';
 
-/** Katalog (durum, akış, geçiş, tip) — her istekte bir kez. */
+/** Catalogue (status, workflow, transition, type) — once per request. */
 export async function loadCatalog(s: SupabaseClient) {
   const [st, wf, tr, ty] = await Promise.all([
     s.from('tm_statuses').select('*').order('sort'),
@@ -29,7 +30,7 @@ export async function loadPeople(s: SupabaseClient) {
   return { people, P: Object.fromEntries(people.map((p) => [p.id, p.name])) as Record<string, string> };
 }
 
-/** Kullanıcının alandaki rolü. Firma admini her alanda yönetici; alan lideri (lead_id) lider. */
+/** The user's role in a space. A company admin is administrator everywhere; the space lead (lead_id) is lead. */
 export async function spaceRole(s: SupabaseClient, space: Space, uid: string, profileRole: string): Promise<string | null> {
   if (profileRole === 'admin') return 'admin';
   const { data } = await s.from('tm_space_members').select('role').eq('space_id', space.id).eq('user_id', uid).maybeSingle();
@@ -39,18 +40,18 @@ export async function spaceRole(s: SupabaseClient, space: Space, uid: string, pr
     const { data: tm } = await s.from('team_members').select('role').eq('team_code', space.team_code).eq('user_id', uid).maybeSingle();
     if (tm) return tm.role === 'lead' ? 'lead' : 'member';
   }
-  return 'member'; // iç kullanıcı üye sayılmasa da alanlara katkı verebilir (Jira "Browse + Create" varsayılanı)
+  return 'member'; // an internal user can contribute to spaces without membership (Jira "Browse + Create" default)
 }
 export const isLeadRole = (r: string | null) => r === 'admin' || r === 'lead';
 
-/** Kişinin bugün geçerli vekili (delegations: iş devri / izin). */
+/** The person's delegate valid today (delegations: handover / leave). */
 async function delegateOf(s: SupabaseClient, uid: string) {
   const t = todayTR();
   const { data } = await s.from('delegations').select('to_user').eq('from_user', uid).eq('status', 'active').lte('start_date', t).gte('end_date', t).limit(1);
   return (data?.[0]?.to_user as string | undefined) ?? null;
 }
 
-/** Onay kuralı → kişi: lead = alan lideri ya da ekip lideri; space_admin = alan yöneticisi. */
+/** Approval rule → person: lead = space lead or team lead; space_admin = space administrator. */
 async function approverFor(s: SupabaseClient, rule: string, space: Space): Promise<string | null> {
   if (rule.startsWith('user:')) return rule.slice(5);
   if (rule === 'lead') {
@@ -78,7 +79,7 @@ export async function history(s: SupabaseClient, itemId: string, field: string, 
 }
 
 export type TrCheck = { t: Transition; ok: boolean; why?: string };
-/** Görev için geçişler + koşul sonucu (condition): görünmeyenler ok=false ve nedeniyle döner. */
+/** Transitions of a task + condition result: unavailable ones return ok=false with the reason. */
 export async function transitionsFor(s: SupabaseClient, cat: Catalog, item: Item, space: Space, uid: string, role: string | null): Promise<TrCheck[]> {
   const wf = cat.T[item.type_code]?.workflow_code ?? 'STANDARD';
   const list = cat.transitions.filter((t) => t.workflow_code === wf && (t.from_status === item.status || (t.from_status === null && t.to_status !== item.status && cat.S[item.status]?.category !== 'DONE')));
@@ -92,42 +93,42 @@ export async function transitionsFor(s: SupabaseClient, cat: Catalog, item: Item
   const mine = item.assignee_id === uid || (co ?? 0) > 0;
   return list.map((t) => {
     for (const c of t.conditions) {
-      if (c === 'assignee_or_lead' && !(mine || lead || !item.assignee_id)) return { t, ok: false, why: 'Yalnız atanan kişi ya da alan lideri' };
-      if (c === 'lead' && !lead) return { t, ok: false, why: 'Yalnız alan lideri / yöneticisi' };
-      if (c === 'current_approver' && !(pend && (pend.approver_id === uid || role === 'admin'))) return { t, ok: false, why: pend ? 'Sıradaki onaylayıcı siz değilsiniz' : 'Bekleyen onay adımı yok' };
+      if (c === 'assignee_or_lead' && !(mine || lead || !item.assignee_id)) return { t, ok: false, why: tx('Only the assignee or the space lead') };
+      if (c === 'lead' && !lead) return { t, ok: false, why: tx('Space lead / administrator only') };
+      if (c === 'current_approver' && !(pend && (pend.approver_id === uid || role === 'admin'))) return { t, ok: false, why: pend ? tx('You are not the next approver') : tx('No pending approval step') };
     }
-    if (role === 'viewer') return { t, ok: false, why: 'İzleyici rolü durum değiştiremez' };
-    if (role === 'contributor' && !mine) return { t, ok: false, why: 'Yalnız size atanan görevler' };
+    if (role === 'viewer') return { t, ok: false, why: tx('The viewer role cannot change the status') };
+    if (role === 'contributor' && !mine) return { t, ok: false, why: tx('Only tasks assigned to you') };
     return { t, ok: true };
   });
 }
 
-/** Geçişi uygular: koşul → doğrulayıcı → onay → durum → sonrası. Hata metni döner ya da null. */
+/** Applies a transition: condition → validator → approval → status → post actions. Returns an error text or null. */
 export async function applyTransition(s: SupabaseClient, cat: Catalog, o: { item: Item; space: Space; uid: string; role: string | null; transitionId: string; comment?: string | null }): Promise<{ err?: string; msg?: string }> {
   const { item, space, uid, role } = o;
   const checks = await transitionsFor(s, cat, item, space, uid, role);
   const c = checks.find((x) => x.t.id === o.transitionId);
-  if (!c) return { err: `Bu durumdan böyle bir geçiş yok (${cat.S[item.status]?.name ?? item.status}).` };
+  if (!c) return { err: tx('There is no such transition from this status ({status}).', { status: cat.S[item.status]?.name ?? item.status }) };
   if (!c.ok) return { err: c.why };
   const t = c.t;
   const note = (o.comment ?? '').trim();
 
   // Validator
   for (const v of t.validators) {
-    if (v === 'comment_required' && !note) return { err: 'Bu geçiş için gerekçe / not yazılmalı.' };
+    if (v === 'comment_required' && !note) return { err: tx('A reason / note is required for this transition.') };
     if (v === 'subtasks_done') {
       const { data: subs } = await s.from('tm_items').select('status').eq('parent_id', item.id);
       const open = (subs ?? []).filter((x: any) => cat.S[x.status]?.category !== 'DONE').length;
-      if (open) return { err: `${open} alt görev henüz bitmedi.` };
+      if (open) return { err: tx('{n} subtasks are not finished yet.', { n: open }) };
     }
     if (v === 'checklist_done') {
       const { count } = await s.from('tm_checklist').select('id', { count: 'exact', head: true }).eq('item_id', item.id).eq('done', false);
-      if (count) return { err: `Checklist'te ${count} madde açık.` };
+      if (count) return { err: tx('{n} checklist items are still open.', { n: count }) };
     }
     if (v === 'wps_cc') {
       const { data: rl } = await s.from('tm_record_links').select('record_type').eq('item_id', item.id).in('record_type', ['WPS', 'CC']);
       const ty = new Set((rl ?? []).map((r: any) => r.record_type));
-      if (!ty.has('WPS') || !ty.has('CC')) return { err: 'WPS ve maliyet kodu bağlanmalı.' };
+      if (!ty.has('WPS') || !ty.has('CC')) return { err: tx('A WPS and a cost code must be linked.') };
     }
   }
 
@@ -135,19 +136,19 @@ export async function applyTransition(s: SupabaseClient, cat: Catalog, o: { item
   let to = t.to_status;
   let msg = t.name;
 
-  // Onay: sıradaki adımı onayla; başka adım varsa durum değişmez
+  // Approval: approve the next step; the status stays while further steps remain
   if (t.conditions.includes('current_approver')) {
     const { data: steps } = await s.from('tm_approvals').select('*').eq('item_id', item.id).eq('decision', 'pending').order('step');
     const cur = steps?.[0];
     if (cur) {
       const approve = cat.S[to]?.category === 'DONE';
       await s.from('tm_approvals').update({ decision: approve ? 'approved' : 'rejected', reason: note || null, decided_at: new Date().toISOString() }).eq('id', cur.id);
-      await history(s, item.id, 'approval', cur.label, approve ? 'onayladı' : 'reddetti');
+      await history(s, item.id, 'approval', cur.label, approve ? tx('approved it') : tx('rejected it'));
       if (approve && (steps?.length ?? 0) > 1) {
         const next = steps![1];
-        await notifyUsers(s, [next.approver_id], uid, { event: 'task_approval', title: `Onayınız bekleniyor: ${item.key}`, body: `${item.title} · ${next.label}`, link });
-        if (note) await s.from('tm_comments').insert({ item_id: item.id, body: `Onay (${cur.label}): ${note}` });
-        return { msg: `${cur.label} onaylandı · sıradaki: ${next.label}` };
+        await notifyUsers(s, [next.approver_id], uid, { event: 'task_approval', title: tx('Your approval is awaited: {key}', { key: item.key }), body: `${item.title} · ${next.label}`, link });
+        if (note) await s.from('tm_comments').insert({ item_id: item.id, body: tx('Approval ({step}): {note}', { step: cur.label, note }) });
+        return { msg: tx('{step} approved · next: {next}', { step: cur.label, next: next.label }) };
       }
       if (!approve) await s.from('tm_approvals').update({ decision: 'void' }).eq('item_id', item.id).eq('decision', 'pending');
     }
@@ -162,7 +163,7 @@ export async function applyTransition(s: SupabaseClient, cat: Catalog, o: { item
   if (posts.includes('resolution_skipped')) { patch.resolution = 'skipped'; patch.resolved_at = new Date().toISOString(); }
   if (posts.includes('clear_resolution')) { patch.resolution = null; patch.resolved_at = null; }
 
-  // Onaya gönder: adımları oluştur (vekâlet uygulanır). Onaylayıcı bulunamazsa adım atlanır; hiç yoksa doğrudan Done.
+  // Send for approval: create the steps (delegation applies). A step without an approver is skipped; with none at all go straight to Done.
   if (posts.includes('start_approvals') && t.approval?.length) {
     await s.from('tm_approvals').update({ decision: 'void' }).eq('item_id', item.id).eq('decision', 'pending');
     const rows: any[] = [];
@@ -175,12 +176,12 @@ export async function applyTransition(s: SupabaseClient, cat: Catalog, o: { item
     }
     if (rows.length) {
       await s.from('tm_approvals').insert(rows);
-      await notifyUsers(s, [rows[0].approver_id], uid, { event: 'task_approval', title: `Onayınız bekleniyor: ${item.key}`, body: `${item.title} · ${rows[0].label}`, link });
-      msg = `Onaya gönderildi · ${rows.map((r) => r.label).join(' → ')}`;
+      await notifyUsers(s, [rows[0].approver_id], uid, { event: 'task_approval', title: tx('Your approval is awaited: {key}', { key: item.key }), body: `${item.title} · ${rows[0].label}`, link });
+      msg = tx('Sent for approval · {chain}', { chain: rows.map((r) => r.label).join(' → ') });
     } else {
       patch.status = to = cat.W[cat.T[item.type_code]?.workflow_code ?? 'STANDARD']?.statuses.includes('DONE') ? 'DONE' : to;
       patch.resolution = 'done'; patch.resolved_at = new Date().toISOString();
-      msg = 'Onaylayıcı tanımlı değil (alan lideri / yöneticisi yok); görev tamamlandı sayıldı.';
+      msg = tx('No approver is defined (no space lead / administrator); the task is counted as completed.');
     }
   }
 
@@ -189,26 +190,26 @@ export async function applyTransition(s: SupabaseClient, cat: Catalog, o: { item
   await history(s, item.id, 'status', cat.S[item.status]?.name ?? item.status, cat.S[to]?.name ?? to);
   if (note) await s.from('tm_comments').insert({ item_id: item.id, body: `${t.name}: ${note}` });
 
-  // Sonrası: bildirimler
+  // Post actions: notifications
   if (posts.includes('notify_lead')) await notifyUsers(s, [space.lead_id], uid, { event: 'task_status', title: `${item.key} ${cat.S[to]?.name}`, body: note || item.title, link });
   if (posts.includes('notify_reporter')) await notifyUsers(s, [item.reporter_id], uid, { event: 'task_status', title: `${item.key} ${cat.S[to]?.name}`, body: note || item.title, link });
-  if (posts.includes('reset_approvals')) await notifyUsers(s, [item.assignee_id], uid, { event: 'task_status', title: `Reddedildi: ${item.key}`, body: note, link });
+  if (posts.includes('reset_approvals')) await notifyUsers(s, [item.assignee_id], uid, { event: 'task_status', title: tx('Rejected: {key}', { key: item.key }), body: note, link });
   const { data: w } = await s.from('tm_watchers').select('user_id').eq('item_id', item.id);
   await notifyUsers(s, [...(w ?? []).map((x: any) => x.user_id), item.reporter_id], uid, { event: 'task_follow', title: `${item.key}: ${cat.S[item.status]?.name} → ${cat.S[to]?.name}`, body: item.title, link });
 
-  // Tekrar eden (tamamlanınca yenisi) — "takvime göre" olanları cron açar
+  // Recurring (next one on completion) — calendar-based ones are opened by cron
   if (cat.S[to]?.category === 'DONE' && item.recurrence_id) {
     const { data: r } = await s.from('tm_recurrences').select('*').eq('id', item.recurrence_id).maybeSingle();
-    if (r?.active && r.mode === 'on_complete') { await spawnFromRecurrence(s, r, todayTR()); msg += ' · sonraki tekrar açıldı'; }
+    if (r?.active && r.mode === 'on_complete') { await spawnFromRecurrence(s, r, todayTR()); msg += tx(' · next occurrence opened'); }
   }
   return { msg };
 }
 
-/** Tekrar kuralından görev aç (checklist dahil). */
+/** Opens a task from a recurrence rule (checklist included). */
 export async function spawnFromRecurrence(s: SupabaseClient, r: any, day: string) {
   const ref = `${r.id}:${day}`;
   const { data: ex } = await s.from('tm_items').select('id').eq('source', 'recurrence').eq('source_ref', ref).maybeSingle();
-  if (ex) return null; // bugün zaten açılmış (sayaç boşa artmasın)
+  if (ex) return null; // already opened today (do not advance the counter for nothing)
   const { data: it, error } = await s.from('tm_items').insert({
     space_id: r.space_id, type_code: r.type_code ?? 'TSK', title: r.title, description: r.description, status: 'TODO', priority: 'normal',
     assignee_id: r.assignee_id, reporter_id: r.created_by ?? null, start_date: day, due_date: addDays(day, r.due_days ?? 0),
@@ -220,22 +221,22 @@ export async function spawnFromRecurrence(s: SupabaseClient, r: any, day: string
   return it;
 }
 
-// ───────── Pano · yıldız · son görüntülenen (0027) ─────────
-/** Alanın panosu (ilk pano). 0027 kurulmamışsa null. */
+// ───────── Board · star · recently viewed (0027) ─────────
+/** The board of a space (first board). null if 0027 is not installed. */
 export async function loadBoard(s: SupabaseClient, spaceId: string): Promise<Board | null> {
   const { data, error } = await s.from('tm_boards').select('*').eq('space_id', spaceId).order('created_at').limit(1);
   if (error) return null;
   return (data?.[0] as Board | undefined) ?? null;
 }
-/** Pano ayarını değiştirebilir mi: site yöneticisi, pano yöneticisi, alan lideri/yöneticisi (Jira: board admin / space admin). */
+/** May the board settings be changed: site admin, board admin, space lead/administrator (Jira: board admin / space admin). */
 export async function canEditBoard(s: SupabaseClient, b: Board, space: Space | null, uid: string, profileRole: string) {
   if (profileRole === 'admin' || b.admins.includes(uid)) return true;
   if (!space) return false;
   return isLeadRole(await spaceRole(s, space, uid, profileRole));
 }
-/** Son görüntülenen (For you › Viewed, sol panel › Recent). Hata yutulur: 0027 yoksa sessiz geçer. */
+/** Recently viewed (For you › Viewed, left panel › Recent). Errors are swallowed: silent without 0027. */
 export async function touchView(s: SupabaseClient, kind: 'space' | 'board' | 'filter' | 'item', ref: string) {
-  try { await s.from('tm_views').upsert({ kind, ref, at: new Date().toISOString() }, { onConflict: 'user_id,kind,ref' }); } catch { /* 0027 yok */ }
+  try { await s.from('tm_views').upsert({ kind, ref, at: new Date().toISOString() }, { onConflict: 'user_id,kind,ref' }); } catch { /* no 0027 */ }
 }
 export async function starredRefs(s: SupabaseClient, kind: string): Promise<string[]> {
   const { data } = await s.from('tm_stars').select('ref').eq('kind', kind);

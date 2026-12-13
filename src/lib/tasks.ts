@@ -1,5 +1,8 @@
-// Task Management (Jira mantığı) · T-01…T-08 · ayrıntı: claude/task-management-jira.md
-// Burada yalnız saf yardımcılar var (istemci ve sunucu ortak). Veritabanı işleri lib/tasks-server.ts'te.
+// Task Management (Jira logic) · T-01…T-08 · details: claude/task-management-jira.md
+// Pure helpers only (shared by client and server). Database work is in lib/tasks-server.ts.
+
+import { tx, L } from './tx';
+import { LC } from './tx-labels';
 
 export type Cat = 'TODO' | 'IN_PROGRESS' | 'DONE';
 export type Status = { code: string; name: string; name_en: string; category: Cat; color: string | null; sort: number };
@@ -21,9 +24,9 @@ export type Item = {
   created_at: string; updated_at: string; resolved_at: string | null; archived_at: string | null;
 };
 
-export const PRIORITY: [Item['priority'], string, string][] = [
-  ['highest', 'En yüksek', 'text-danger'], ['high', 'Yüksek', 'text-warn'], ['normal', 'Normal', 'text-muted'], ['low', 'Düşük', 'text-muted'],
-];
+export const PRIORITY: [Item['priority'], string, string][] = LC([
+  ['highest', 'Highest', 'text-danger'], ['high', 'High', 'text-warn'], ['normal', 'Normal', 'text-muted'], ['low', 'Low', 'text-muted'],
+]);
 export const prioLabel = (p?: string | null) => PRIORITY.find((x) => x[0] === p)?.[1] ?? '—';
 export const prioTone = (p?: string | null) => PRIORITY.find((x) => x[0] === p)?.[2] ?? 'text-muted';
 
@@ -34,31 +37,31 @@ export const statusTone = (s?: Status | null) =>
     : s.color === 'gold' ? 'border-gold/60 text-gold'
     : CAT_TONE[s.category];
 
-export const SPACE_CAT: [Space['category'], string][] = [['central', 'Merkez'], ['project', 'Proje ekibi'], ['site', 'Saha'], ['personal', 'Kişisel']];
-/** Departman kısaltmaları (İngilizce taban, G-07). Space anahtarı: <işno>-<departman> (T-06). */
-export const DEPTS: [string, string][] = [
-  ['PRC', 'Satın alma'], ['LOG', 'Lojistik'], ['WH', 'Ambar'], ['QC', 'Kalite'], ['HSE', 'İSG'], ['DSN', 'Tasarım'], ['PLN', 'Planlama'],
-  ['SITE', 'Saha'], ['CTR', 'Sözleşme'], ['FIN', 'Maliyet · finans'], ['BID', 'Teklif'], ['EQP', 'Makina ekipman'], ['DCC', 'Doküman'], ['PM', 'Proje yönetimi'], ['SCM', 'SCM · genel'],
-];
+export const SPACE_CAT: [Space['category'], string][] = LC([['central', 'Central'], ['project', 'Project team'], ['site', 'Site'], ['personal', 'Personal']]);
+/** Department codes (English base, G-07). Space key: <jobno>-<department> (T-06). */
+export const DEPTS: [string, string][] = LC([
+  ['PRC', 'Procurement'], ['LOG', 'Logistics'], ['WH', 'Warehouse'], ['QC', 'Quality'], ['HSE', 'Health and safety'], ['DSN', 'Design'], ['PLN', 'Planning'],
+  ['SITE', 'Site'], ['CTR', 'Contract management'], ['FIN', 'Cost · finance'], ['BID', 'Bidding'], ['EQP', 'Plant and equipment'], ['DCC', 'Controlled document'], ['PM', 'Project management'], ['SCM', 'SCM · general'],
+]);
 export const deptLabel = (d?: string | null) => DEPTS.find((x) => x[0] === d)?.[1] ?? d ?? '—';
 
-export const SPACE_ROLES: [string, string, string][] = [
-  ['admin', 'Yönetici', 'Alan ayarları, üyeler, iş akışı onayları'],
-  ['lead', 'Lider', 'Atama, yeniden açma, iptal, onay adımı'],
-  ['member', 'Üye', 'Görev açar, düzenler, ilerletir'],
-  ['contributor', 'Katkıda bulunan', 'Yalnız kendine atanan görevi ilerletir'],
-  ['viewer', 'İzleyici', 'Yalnız görür'],
-  ['external', 'Dış taraf', 'Taşeron / tedarikçi / işveren: yalnız kendine bağlı görevler (T-07)'],
-];
+export const SPACE_ROLES: [string, string, string][] = LC([
+  ['admin', 'Administrator', 'Space settings, members, workflow approvals'],
+  ['lead', 'Space lead', 'Assign, reopen, cancel, approval step'],
+  ['member', 'Member', 'Creates, edits and progresses tasks'],
+  ['contributor', 'Contributor', 'Progresses only tasks assigned to them'],
+  ['viewer', 'Viewer', 'View only'],
+  ['external', 'External party', 'Subcontractor / vendor / employer: only tasks linked to them (T-07)'],
+]);
 
-export const LINK_TYPES: [string, string, string][] = [
-  ['blocks', 'engelliyor', 'şunun yüzünden bekliyor'], ['relates', 'ilişkili', 'ilişkili'], ['duplicates', 'mükerrer', 'mükerreri var'], ['clones', 'kopyası', 'kopyalandı'],
-];
-export const RECORD_TYPES: [string, string][] = [
-  ['WPS', 'WPS'], ['CC', 'Maliyet kodu'], ['ITM', 'Malzeme kodu'], ['MR', 'Talep (MR)'], ['RFQ', 'Teklif talebi'], ['PO', 'Sipariş'], ['SHP', 'Sevkiyat'],
-  ['TRP', 'Sefer'], ['NCR', 'NCR'], ['MRR', 'Kabul raporu'], ['VAR', 'Varyasyon'], ['DOC', 'Doküman'], ['ACTV', 'Plan aktivitesi'], ['EQ', 'Ekipman'], ['PRJ', 'Proje'],
-];
-/** Kayıt bağlantısının ERP'deki sayfası (varsa). */
+export const LINK_TYPES: [string, string, string][] = LC([
+  ['blocks', 'blocks', 'is blocked by'], ['relates', 'relates to', 'relates to'], ['duplicates', 'duplicates', 'is duplicated by'], ['clones', 'clones', 'is cloned by'],
+]);
+export const RECORD_TYPES: [string, string][] = LC([
+  ['WPS', 'WPS'], ['CC', 'Cost code'], ['ITM', 'Item code'], ['MR', 'Requisition (MR)'], ['RFQ', 'Request for quotation'], ['PO', 'Order'], ['SHP', 'Shipment'],
+  ['TRP', 'Trip'], ['NCR', 'NCR'], ['MRR', 'Receiving report'], ['VAR', 'Variation'], ['DOC', 'Controlled document'], ['ACTV', 'Plan activity'], ['EQ', 'Equipment'], ['PRJ', 'Project'],
+]);
+/** ERP page of a record link (if any). */
 export function recordHref(t: string, ref: string): string | null {
   const q = encodeURIComponent(ref);
   switch (t) {
@@ -74,55 +77,55 @@ export function recordHref(t: string, ref: string): string | null {
   }
 }
 
-export const CONDITION_TEXT: Record<string, string> = {
-  assignee_or_lead: 'Atanan kişi, alan lideri veya yöneticisi',
-  lead: 'Yalnız alan lideri / yöneticisi',
-  current_approver: 'Yalnız sıradaki onaylayıcı (vekili dahil)',
-  no_approval_needed: 'Bu tipte onay adımı yoksa',
-};
-export const VALIDATOR_TEXT: Record<string, string> = {
-  comment_required: 'Gerekçe / not zorunlu',
-  subtasks_done: 'Tüm alt görevler bitmiş olmalı',
-  checklist_done: 'Checklist tamamlanmış olmalı',
-  wps_cc: 'WPS ve maliyet kodu bağlı olmalı',
-};
-export const POST_TEXT: Record<string, string> = {
-  set_start: 'Başlangıç tarihi boşsa bugün',
-  start_approvals: 'Onay adımlarını başlat, onaylayıcılara bildir',
-  reset_approvals: 'Onay adımlarını sıfırla, atanana bildir',
-  resolution_done: 'Çözüm = Tamamlandı · tekrar eden ise sonrakini aç',
-  resolution_cancelled: 'Çözüm = İptal',
-  resolution_skipped: 'Çözüm = Yapılmadı',
-  clear_resolution: 'Çözümü temizle',
-  notify_lead: 'Alan liderine bildir',
-  notify_reporter: 'Talep sahibine bildir',
-  assign_me: 'Geçişi yapanı ata',
-};
-export const SCREEN_TEXT: Record<string, string> = { hold: 'Bekleme nedeni', reject: 'Gerekçe', resolve: 'Çözüm notu' };
-export const RESOLUTION: Record<string, string> = { done: 'Tamamlandı', cancelled: 'İptal', skipped: 'Yapılmadı', duplicate: 'Mükerrer' };
-export const FREQ: [string, string][] = [['daily', 'Günlük'], ['weekly', 'Haftalık'], ['biweekly', 'İki haftada bir'], ['monthly', 'Aylık'], ['last_workday', 'Ayın son iş günü']];
-export const WEEKDAYS: [string, string][] = [['1', 'Pzt'], ['2', 'Sal'], ['3', 'Çar'], ['4', 'Per'], ['5', 'Cum'], ['6', 'Cmt'], ['7', 'Paz']];
+export const CONDITION_TEXT: Record<string, string> = LC({
+  assignee_or_lead: 'Assignee, space lead or administrator',
+  lead: 'Space lead / administrator only',
+  current_approver: 'Next approver only (including delegate)',
+  no_approval_needed: 'If this type has no approval step',
+});
+export const VALIDATOR_TEXT: Record<string, string> = LC({
+  comment_required: 'Reason / note required',
+  subtasks_done: 'All subtasks must be finished',
+  checklist_done: 'Checklist must be completed',
+  wps_cc: 'WPS and cost code must be linked',
+});
+export const POST_TEXT: Record<string, string> = LC({
+  set_start: 'Today if the start date is empty',
+  start_approvals: 'Start approval steps, notify approvers',
+  reset_approvals: 'Reset approval steps, notify assignee',
+  resolution_done: 'Resolution = Completed · if recurring, open the next one',
+  resolution_cancelled: 'Resolution = Cancelled',
+  resolution_skipped: 'Resolution = Not done',
+  clear_resolution: 'Clear resolution',
+  notify_lead: 'Notify space lead',
+  notify_reporter: 'Notify requester',
+  assign_me: 'Assign the person making the transition',
+});
+export const SCREEN_TEXT: Record<string, string> = LC({ hold: 'Reason for hold', reject: 'Reason', resolve: 'Resolution note' });
+export const RESOLUTION: Record<string, string> = LC({ done: 'Fully complete', cancelled: 'Cancelled', skipped: 'Not done', duplicate: 'Duplicate' });
+export const FREQ: [string, string][] = LC([['daily', 'Daily'], ['weekly', 'Weekly'], ['biweekly', 'Every two weeks'], ['monthly', 'Monthly'], ['last_workday', 'Last working day of the month']]);
+export const WEEKDAYS: [string, string][] = LC([['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['7', 'Sun']]);
 
-// ───────── Tarih ─────────
+// ───────── Date ─────────
 export const todayTR = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 export const addDays = (d: string, n: number) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 export const isLate = (i: Pick<Item, 'due_date' | 'resolved_at'>, t = todayTR()) => !i.resolved_at && !!i.due_date && i.due_date < t;
 export const staleDays = (i: Pick<Item, 'updated_at'>) => Math.floor((Date.now() - Date.parse(i.updated_at)) / 864e5);
-const wd = (d: string) => String(((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7) + 1); // Pzt=1
+const wd = (d: string) => String(((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7) + 1); // Mon=1
 
-/** Tekrar kuralı bu gün görev açar mı? */
+/** Does the recurrence rule open a task on this day? */
 export function recursOn(r: { freq: string; weekdays: string; last_run: string | null; created_at?: string }, d: string): boolean {
   if (r.last_run === d) return false;
   if (r.freq === 'daily') return r.weekdays.includes(wd(d));
   if (r.freq === 'weekly') return r.weekdays.includes(wd(d)) && (!r.last_run || r.last_run <= addDays(d, -6));
   if (r.freq === 'biweekly') return r.weekdays.includes(wd(d)) && (!r.last_run || r.last_run <= addDays(d, -13));
   const work = (x: string) => ['1', '2', '3', '4', '5'].includes(wd(x));
-  if (r.freq === 'monthly') { // ayın ilk iş günü
+  if (r.freq === 'monthly') { // first working day of the month
     let x = d.slice(0, 8) + '01';
     while (!work(x)) x = addDays(x, 1);
     return x === d;
   }
-  if (r.freq === 'last_workday') { // ayın son iş günü
+  if (r.freq === 'last_workday') { // last working day of the month
     let x = addDays(addDays(d.slice(0, 8) + '01', 32).slice(0, 8) + '01', -1);
     while (!work(x)) x = addDays(x, -1);
     return x === d;
@@ -135,11 +138,11 @@ export const freqText = (r: { freq: string; weekdays: string; at_time: string })
   return ['daily', 'weekly', 'biweekly'].includes(r.freq) ? `${f} · ${days} · ${r.at_time}` : `${f} · ${r.at_time}`;
 };
 
-// ───────── TQL (Jira JQL'in sade karşılığı) ─────────
-// Örnek: space = IST01-PRC AND statusCategory != Done AND assignee = currentUser() AND due < endOfWeek() ORDER BY due
-// Alanlar: space, type, status, statusCategory, assignee, reporter, priority, due, created, updated, label, wps, cc, record, text, parent, resolution
-// Operatörler: = != IN NOT IN ~ > < >= <= IS EMPTY IS NOT EMPTY
-// Fonksiyonlar: currentUser() now() startOfWeek() endOfWeek() startOfMonth() endOfMonth() ve -7d / +3d gibi göreli günler
+// ───────── TQL (a simple version of Jira JQL) ─────────
+// Example: space = IST01-PRC AND statusCategory != Done AND assignee = currentUser() AND due < endOfWeek() ORDER BY due
+// Fields: space, type, status, statusCategory, assignee, reporter, priority, due, created, updated, label, wps, cc, record, text, parent, resolution
+// Operators: = != IN NOT IN ~ > < >= <= IS EMPTY IS NOT EMPTY
+// Functions: currentUser() now() startOfWeek() endOfWeek() startOfMonth() endOfMonth() and relative days such as -7d / +3d
 export type Clause = { f: string; op: string; v: string[] };
 export type Tql = { clauses: Clause[]; order?: { f: string; desc: boolean }; error?: string };
 export const TQL_FIELDS = ['space', 'type', 'status', 'statuscategory', 'assignee', 'reporter', 'priority', 'due', 'created', 'updated', 'label', 'wps', 'cc', 'record', 'text', 'parent', 'resolution', 'key'];
@@ -150,14 +153,14 @@ export function parseTql(q: string): Tql {
   let body = src, order: Tql['order'];
   const om = src.match(/\s*ORDER\s+BY\s+([a-zA-Z]+)(\s+(ASC|DESC))?\s*$/i);
   if (om) { body = src.slice(0, om.index); order = { f: om[1].toLowerCase(), desc: (om[3] ?? '').toUpperCase() === 'DESC' }; }
-  if (/\bOR\b/i.test(body)) return { clauses: [], order, error: 'OR henüz desteklenmiyor; IN (a, b) kullanın.' };
+  if (/\bOR\b/i.test(body)) return { clauses: [], order, error: tx('OR is not supported yet; use IN (a, b).') };
   const parts = body.split(/\s+AND\s+/i).map((s) => s.trim()).filter(Boolean);
   const clauses: Clause[] = [];
   for (const p of parts) {
     const m = p.match(/^([a-zA-Z]+)\s*(!=|>=|<=|=|>|<|~|\bNOT\s+IN\b|\bIN\b|\bIS\s+NOT\b|\bIS\b)\s*(.+)$/i);
-    if (!m) return { clauses: [], order, error: `Anlaşılmadı: “${p}”` };
+    if (!m) return { clauses: [], order, error: tx('Not understood: “{part}”', { part: p }) };
     const f = m[1].toLowerCase();
-    if (!TQL_FIELDS.includes(f)) return { clauses: [], order, error: `Bilinmeyen alan: ${m[1]}. Alanlar: ${TQL_FIELDS.join(', ')}` };
+    if (!TQL_FIELDS.includes(f)) return { clauses: [], order, error: tx('Unknown field: {field}. Fields: {list}', { field: m[1], list: TQL_FIELDS.join(', ') }) };
     const op = m[2].toUpperCase().replace(/\s+/g, ' ');
     let raw = m[3].trim();
     let v: string[];
@@ -168,10 +171,10 @@ export function parseTql(q: string): Tql {
   return { clauses, order };
 }
 
-/** Göreli tarih ve fonksiyonları çözer. */
+/** Resolves relative dates and functions. */
 export function resolveDate(v: string, t = todayTR()): string {
   const s = v.toLowerCase();
-  const day = (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7; // Pzt=0
+  const day = (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7; // Mon=0
   if (s === 'now()' || s === 'today()') return t;
   if (s === 'startofweek()') return addDays(t, -day);
   if (s === 'endofweek()') return addDays(t, 6 - day);
@@ -187,7 +190,7 @@ export type Ctx = {
   records: Record<string, { record_type: string; record_ref: string }[]>; keyOf: Record<string, string>;
 };
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR');
-/** Bellekte filtre (görev sayısı on binler mertebesine çıkana kadar yeterli; sonra SQL'e çevrilir). */
+/** In-memory filter (enough until tasks reach tens of thousands; then translate to SQL). */
 export function runTql(items: Item[], q: Tql, c: Ctx): Item[] {
   const t = todayTR();
   const val = (i: Item, f: string): string[] => {
@@ -246,17 +249,17 @@ export function runTql(items: Item[], q: Tql, c: Ctx): Item[] {
   return out;
 }
 
-export const TQL_EXAMPLES: [string, string][] = [
-  ['Bana atanan açık işler', 'assignee = currentUser() AND statusCategory != Done ORDER BY due'],
-  ['Bu hafta biten', 'statusCategory != Done AND due <= endOfWeek() ORDER BY due'],
-  ['Geciken', 'statusCategory != Done AND due < now() ORDER BY due'],
-  ['Onayda bekleyen', 'status = IN_REVIEW'],
-  ['HVAC iş paketi (alt WPS dahil)', 'wps = 03.02.04 AND statusCategory != Done'],
-  ['Bir siparişe bağlı işler', 'record = PO-2026-0418'],
-  ['Toplantı aksiyonları', 'type = ACT AND statusCategory != Done ORDER BY due'],
-];
+export const TQL_EXAMPLES: [string, string][] = L([
+  ['My open tasks', 'assignee = currentUser() AND statusCategory != Done ORDER BY due'],
+  ['Due this week', 'statusCategory != Done AND due <= endOfWeek() ORDER BY due'],
+  ['Overdue tasks', 'statusCategory != Done AND due < now() ORDER BY due'],
+  ['Waiting for approval', 'status = IN_REVIEW'],
+  ['HVAC work package (including sub-WPS)', 'wps = 03.02.04 AND statusCategory != Done'],
+  ['Tasks linked to an order', 'record = PO-2026-0418'],
+  ['Meeting actions', 'type = ACT AND statusCategory != Done ORDER BY due'],
+]);
 
-// ───────── Pano (Jira Board) · 0027 ─────────
+// ───────── Board (Jira) · 0027 ─────────
 export type BoardCol = { name: string; statuses: string[]; min: number | null; max: number | null };
 export type Board = {
   id: string; space_id: string | null; name: string; filter: string; admins: string[]; columns: BoardCol[];
@@ -266,27 +269,27 @@ export type Board = {
   quick_filters: { name: string; tql: string; description?: string }[];
   working_days: { tz: string; days: number[]; off: string[] }; hide_done_days: number; estimation: string;
 };
-/** Board settings sol menüsü (Jira ile aynı sıra). */
-export const BOARD_TABS: [string, string][] = [
-  ['details', 'Ayrıntılar'], ['working-days', 'Çalışma günleri'], ['estimation', 'Tahmin'], ['columns', 'Kolonlar'],
-  ['swimlanes', 'Kulvarlar'], ['card-colors', 'Kart renkleri'], ['card-layout', 'Kart düzeni'], ['quick-filters', 'Hızlı filtreler'],
-];
-export const CONSTRAINTS: [Board['constraint_type'], string][] = [['none', 'Yok'], ['count', 'İş sayısı'], ['count_nosub', 'İş sayısı (alt görevler hariç)']];
-export const SWIMLANES: [Board['swimlane'], string, string][] = [
-  ['query', 'Sorgu', 'Her kulvar bir TQL sorgusu; hiçbirine uymayanlar “Diğer” kulvarında.'],
-  ['story', 'Ana görev', 'Alt görevler ana görevinin altında; alt görevi olmayanlar kendi kulvarında.'],
-  ['assignee', 'Atanan', 'Her kişi bir kulvar; atanmamışlar en altta.'],
-  ['epic', 'Epic', 'Her epic bir kulvar; epic’i olmayanlar en altta.'],
-  ['space', 'Alan', 'Pano birden fazla alanı gösteriyorsa her alan bir kulvar.'],
-  ['none', 'Yok', 'Kulvar yok.'],
-];
-export const CARD_COLORS: [Board['card_color'], string][] = [['type', 'İş tipi'], ['priority', 'Öncelik'], ['assignee', 'Atanan'], ['query', 'Sorgu'], ['none', 'Yok']];
-/** Kartta gösterilebilecek ek alanlar (Card layout: en fazla 3). */
-export const CARD_FIELDS: [string, string][] = [['due', 'Son tarih'], ['priority', 'Öncelik'], ['labels', 'Etiketler'], ['wps', 'WPS'], ['record', 'Bağlı kayıt'], ['reporter', 'Raporlayan'], ['created', 'Oluşturulma'], ['start', 'Başlangıç'], ['estimate', 'Tahmin']];
-export const GROUP_BY: [string, string][] = [['none', 'Yok'], ['assignee', 'Atanan'], ['epic', 'Epic'], ['priority', 'Öncelik'], ['label', 'Etiket'], ['type', 'İş tipi'], ['subtask', 'Alt görev']];
-export const HIDE_DONE: [number, string][] = [[0, 'Hiçbir zaman'], [1, '1 gün'], [7, '1 hafta'], [14, '2 hafta'], [30, '4 hafta'], [60, '8 hafta']];
+/** Board settings left menu (same order as Jira). */
+export const BOARD_TABS: [string, string][] = LC([
+  ['details', 'Board details'], ['working-days', 'Working day setup'], ['estimation', 'Estimation'], ['columns', 'Table columns'],
+  ['swimlanes', 'Swimlanes'], ['card-colors', 'Card colours'], ['card-layout', 'Card layout'], ['quick-filters', 'Quick filters'],
+]);
+export const CONSTRAINTS: [Board['constraint_type'], string][] = LC([['none', 'None'], ['count', 'Issue count'], ['count_nosub', 'Issue count (excluding subtasks)']]);
+export const SWIMLANES: [Board['swimlane'], string, string][] = LC([
+  ['query', 'Query', 'Each swimlane is a TQL query; items matching none go to the “Other” lane.'],
+  ['story', 'Parent task', 'Subtasks under their parent; tasks without subtasks in their own lane.'],
+  ['assignee', 'Assignee', 'One lane per person; unassigned at the bottom.'],
+  ['epic', 'Epic', 'One lane per epic; items without an epic at the bottom.'],
+  ['space', 'Space', 'If the board shows several spaces, one lane per space.'],
+  ['none', 'None', 'No swimlanes.'],
+]);
+export const CARD_COLORS: [Board['card_color'], string][] = LC([['type', 'Work type'], ['priority', 'Priority'], ['assignee', 'Assignee'], ['query', 'Query'], ['none', 'None']]);
+/** Extra fields that can be shown on a card (Card layout: at most 3). */
+export const CARD_FIELDS: [string, string][] = LC([['due', 'Final date'], ['priority', 'Priority'], ['labels', 'Labels'], ['wps', 'WPS'], ['record', 'Linked record'], ['reporter', 'Reporter'], ['created', 'Creation date'], ['start', 'Start'], ['estimate', 'Estimation']]);
+export const GROUP_BY: [string, string][] = LC([['none', 'None'], ['assignee', 'Assignee'], ['epic', 'Epic'], ['priority', 'Priority'], ['label', 'Label'], ['type', 'Work type'], ['subtask', 'Subtask']]);
+export const HIDE_DONE: [number, string][] = LC([[0, 'Never'], [1, '1 day'], [7, '1 week'], [14, '2 weeks'], [30, '4 weeks'], [60, '8 weeks']]);
 export const TYPE_COLOR: Record<string, string> = { INI: '#9d7cd8', EPC: '#bb9af7', TSK: '#7aa2f7', ACT: '#2ac3de', REQ: '#e0af68', APR: '#ff9e64', EXP: '#f7768e', WDN: '#73daca', ISS: '#db4b4b', MLS: '#c0caf5', SUB: '#565f89' };
 export const PRIO_COLOR: Record<string, string> = { highest: '#db4b4b', high: '#ff9e64', normal: '#7aa2f7', low: '#9ece6a' };
 export const hueOf = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 50% 50%)`; };
-/** Kolonun kategorisi: Jira'daki gibi ilk kolon "yeni", son kolon "bitti", aradakiler "devam". */
+/** Column category: as in Jira the first column is "new", the last "done", the rest "in progress". */
 export const colTone = (i: number, n: number) => (i === 0 ? 'TODO' : i === n - 1 ? 'DONE' : 'IN_PROGRESS');

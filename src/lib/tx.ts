@@ -1,0 +1,33 @@
+// UI text. Code holds English; other languages live in src/locales. Works in server and client components,
+// route handlers and server actions without hooks: tx('Save'), tx('{n} records', { n }).
+// Call it while rendering or handling a request, never at module top level (the language is per request).
+import { requestAsyncStorage } from 'next/dist/client/components/request-async-storage.external.js';
+import { TR } from '../locales/tr/index';
+
+export type Lang = 'en' | 'tr';
+
+export function uiLang(): Lang {
+  if (typeof document !== 'undefined') return document.documentElement.lang === 'tr' ? 'tr' : 'en';
+  return requestAsyncStorage?.getStore()?.cookies.get('lang')?.value === 'tr' ? 'tr' : 'en';
+}
+
+export function tx(en: string, vars?: Record<string, string | number | null | undefined>, lang: Lang = uiLang()): string {
+  const s = lang === 'tr' ? TR[en] ?? en : en;
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k] ?? '') : m)) : s;
+}
+
+/** BCP 47 locale for toLocaleString and sorting. */
+export const uiLocale = () => (uiLang() === 'tr' ? 'tr-TR' : 'en-GB');
+
+/** For module-level label constants: write them in English, strings are translated each time they are read. */
+export function L<T>(value: T, words = false): T { // words: lowercase values are labels too
+  // Lowercase one-word strings are ids ('draft', 'none'), not labels: never translate them here.
+  if (typeof value === 'string') return (!words && /^[a-z][a-z0-9_-]*$/.test(value) ? value : tx(value)) as T;
+  if (value === null || typeof value !== 'object') return value;
+  // Same object in, same proxy out, so identity checks and React dependency lists keep working.
+  const cache = words ? wordProxies : labelProxies;
+  let p = cache.get(value as object);
+  if (!p) cache.set(value as object, (p = new Proxy(value as object, { get: (o, k, r) => { const v = Reflect.get(o, k, r); return typeof v === 'function' ? v : L(v, words); } })));
+  return p as T;
+}
+const labelProxies = new WeakMap<object, object>(), wordProxies = new WeakMap<object, object>();

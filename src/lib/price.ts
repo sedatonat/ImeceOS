@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fail } from './fail';
+import { tx } from './tx';
 
-/** Fiyatı göremeyen biri tutarla çalışan bir işlem yapamaz: toplam 0 hesaplanır, onay adımları atlanırdı. */
+/** Someone who cannot see prices cannot do an action that works with amounts: the total would be 0 and approval steps skipped. */
 export async function requirePrice(supabase: SupabaseClient) {
   const { data } = await supabase.rpc('can_see_price');
-  if (data !== true) fail('Bu işlem için "Fiyat ve tutarları gör" yetkisi gerekir.');
+  if (data !== true) fail(tx('You need the "View prices and amounts" permission for this action.'));
 }

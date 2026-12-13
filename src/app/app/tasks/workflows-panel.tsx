@@ -4,8 +4,9 @@ import type { Transition } from '@/lib/tasks';
 import { CONDITION_TEXT, POST_TEXT, SCREEN_TEXT, VALIDATOR_TEXT } from '@/lib/tasks';
 import { loadCatalog } from '@/lib/tasks-server';
 import { NotInstalled } from './ui';
+import { tx } from '@/lib/tx';
 
-/** İş akışları: durumlar + geçişler ve her geçişin kuralları (condition, validator, post-function, ekran, onay adımları). */
+/** Workflows: statuses + transitions and each transition's rules (condition, validator, post-function, screen, approval steps). */
 export default async function WorkflowsPanel({ searchParams, base }: { searchParams: { w?: string; t?: string; ok?: string; err?: string }; base: string }) {
   const { supabase } = await requireActive();
   const cat = await loadCatalog(supabase);
@@ -28,18 +29,18 @@ export default async function WorkflowsPanel({ searchParams, base }: { searchPar
   };
   const tone = (s: string) => (cat.S[s]?.category === 'DONE' ? 'rgb(var(--c-ok))' : cat.S[s]?.color === 'gold' ? 'rgb(var(--c-gold))' : cat.S[s]?.color === 'warn' ? 'rgb(var(--c-warn))' : 'rgb(var(--c-border))');
   const List = ({ title, items, map }: { title: string; items: string[]; map: Record<string, string> }) => (
-    <div><p className="label">{title}</p>{items.length ? <ul className="space-y-1">{items.map((x) => <li key={x} className="rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-[13px]">{map[x] ?? x}</li>)}</ul> : <p className="text-[12px] text-muted">Yok</p>}</div>
+    <div><p className="label">{title}</p>{items.length ? <ul className="space-y-1">{items.map((x) => <li key={x} className="rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-[13px]">{map[x] ?? x}</li>)}</ul> : <p className="text-[12px] text-muted">{tx('None')}</p>}</div>
   );
 
   return (
     <div className="min-w-0">
-      <p className="max-w-3xl text-[13px] text-muted">İş tipi hangi akışı kullanacağını belirler. Bir oka ya da satıra tıklayınca o geçişin kuralları sağda açılır. Kural türleri Jira ile aynı: geçişi kısıtla (kim yapabilir), girdi iste (form), doğrula (ne dolu olmalı), işlem yap (sonra ne olur).</p>
+      <p className="max-w-3xl text-[13px] text-muted">{tx('The work type decides which workflow it uses. Click an arrow or row to see the rules of that transition on the right. Rule types are the same as Jira: restrict (who can), request input (form), validate (what must be filled), perform actions (what happens next).')}</p>
       <div className="flex flex-wrap gap-1.5 pt-4">{cat.workflows.map((w) => <Link key={w.code} href={`${base}&w=${w.code}`} className={w.code === wf.code ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{w.name}</Link>)}</div>
       <div className="grid gap-6 pt-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-3">
-          <p className="text-[13px] text-muted">{wf.note} · başlangıç: <b className="text-ink">{cat.S[wf.initial]?.name}</b> · kullanan tipler: {cat.types.filter((t) => t.workflow_code === wf.code).map((t) => t.code).join(', ')}</p>
+          <p className="text-[13px] text-muted">{wf.note} · {tx('initial:')} <b className="text-ink">{cat.S[wf.initial]?.name}</b> · {tx('used by types:')} {cat.types.filter((t) => t.workflow_code === wf.code).map((t) => t.code).join(', ')}</p>
           <div className="card overflow-x-auto p-2">
-            <svg viewBox={`0 0 ${width} 330`} style={{ minWidth: Math.min(width, 900) }} className="h-auto w-full" role="img" aria-label={`${wf.name} iş akışı`}>
+            <svg viewBox={`0 0 ${width} 330`} style={{ minWidth: Math.min(width, 900) }} className="h-auto w-full" role="img" aria-label={tx('{name} workflow', { name: wf.name })}>
               <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke" /></marker></defs>
               {trs.map((t, i) => { const e = edge(t, i); if (!e) return null; const on = sel?.id === t.id; return (
                 <a key={t.id} href={`${base}&w=${wf.code}&t=${t.id}`}>
@@ -54,21 +55,21 @@ export default async function WorkflowsPanel({ searchParams, base }: { searchPar
                 </g>))}
             </svg>
           </div>
-          {trs.some((t) => !t.from_status) && <p className="text-[12px] text-muted">Her durumdan (global): {trs.filter((t) => !t.from_status).map((t) => <Link key={t.id} href={`${base}&w=${wf.code}&t=${t.id}`} className="ms-2 text-gold">{t.name} → {cat.S[t.to_status]?.name}</Link>)}</p>}
-          <table className="tbl"><thead><tr><th>Geçiş</th><th>Nereden → nereye</th><th>Kısıt</th><th>Doğrulama</th><th>İşlem</th></tr></thead>
+          {trs.some((t) => !t.from_status) && <p className="text-[12px] text-muted">{tx('From any status (global):')} {trs.filter((t) => !t.from_status).map((t) => <Link key={t.id} href={`${base}&w=${wf.code}&t=${t.id}`} className="ms-2 text-gold">{t.name} → {cat.S[t.to_status]?.name}</Link>)}</p>}
+          <table className="tbl"><thead><tr><th>{tx('Transition')}</th><th>{tx('From → to')}</th><th>{tx('Restriction')}</th><th>{tx('Validation')}</th><th>{tx('Action')}</th></tr></thead>
             <tbody>{trs.map((t) => (
-              <tr key={t.id} className={sel?.id === t.id ? 'bg-gold/5' : ''}><td><Link href={`${base}&w=${wf.code}&t=${t.id}`} className="hover:text-gold">{t.name}</Link></td><td className="whitespace-nowrap text-[12px]">{t.from_status ? cat.S[t.from_status]?.name : 'Her durum'} → {cat.S[t.to_status]?.name}</td>
+              <tr key={t.id} className={sel?.id === t.id ? 'bg-gold/5' : ''}><td><Link href={`${base}&w=${wf.code}&t=${t.id}`} className="hover:text-gold">{t.name}</Link></td><td className="whitespace-nowrap text-[12px]">{t.from_status ? cat.S[t.from_status]?.name : tx('Any state')} →  {cat.S[t.to_status]?.name}</td>
                 <td className="text-[12px] text-muted">{t.conditions.map((c) => CONDITION_TEXT[c] ?? c).join(' · ') || '—'}</td><td className="text-[12px] text-muted">{t.validators.map((c) => VALIDATOR_TEXT[c] ?? c).join(' · ') || '—'}</td><td className="text-[12px] text-muted">{t.post.map((c) => POST_TEXT[c] ?? c).join(' · ') || '—'}</td></tr>))}</tbody></table>
         </div>
         {sel && (
           <aside className="card h-fit space-y-4 p-4">
-            <div><p className="text-[12px] text-muted">{sel.from_status ? cat.S[sel.from_status]?.name : 'Her durum'} → {cat.S[sel.to_status]?.name}</p><h3 className="text-[16px] font-semibold">{sel.name}</h3></div>
-            <List title="Geçişi kısıtla · kim yapabilir" items={sel.conditions} map={CONDITION_TEXT} />
-            <List title="Doğrula · geçerken ne dolu olmalı" items={sel.validators} map={VALIDATOR_TEXT} />
-            <List title="İşlem yap · sonra ne olur" items={sel.post} map={POST_TEXT} />
-            <div><p className="label">Girdi iste · form</p><p className="text-[13px]">{sel.screen ? `${SCREEN_TEXT[sel.screen] ?? sel.screen} formu açılır` : 'Form açılmaz'}</p></div>
-            <div><p className="label">Onay adımları</p>{sel.approval?.length ? <ol className="space-y-1">{sel.approval.map((a, i) => <li key={i} className="rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-[13px]">{i + 1}. {a.label} <span className="text-muted">· {a.rule === 'lead' ? 'alan lideri / ekip lideri' : a.rule === 'space_admin' ? 'alan yöneticisi' : a.rule}</span></li>)}</ol> : <p className="text-[12px] text-muted">Yok</p>}
-              {sel.approval?.length ? <p className="mt-2 text-[11px] text-muted">Sıralı: önce 1. adım. Onaylayıcı izindeyse vekâletteki kişiye düşer. Ret gerekçe ister, görev Yapılacak’a döner.</p> : null}</div>
+            <div><p className="text-[12px] text-muted">{sel.from_status ? cat.S[sel.from_status]?.name : tx('Any state')} →  {cat.S[sel.to_status]?.name}</p><h3 className="text-[16px] font-semibold">{sel.name}</h3></div>
+            <List title={tx('Restrict transition · who can')} items={sel.conditions} map={CONDITION_TEXT} />
+            <List title={tx('Validate · what must be filled')} items={sel.validators} map={VALIDATOR_TEXT} />
+            <List title={tx('Perform actions · what happens next')} items={sel.post} map={POST_TEXT} />
+            <div><p className="label">{tx('Request input · form')}</p><p className="text-[13px]">{sel.screen ? tx('The {x} form opens', { x: SCREEN_TEXT[sel.screen] ?? sel.screen }) : tx('No form opens')}</p></div>
+            <div><p className="label">{tx('Approval steps')}</p>{sel.approval?.length ? <ol className="space-y-1">{sel.approval.map((a, i) => <li key={i} className="rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-[13px]">{i + 1}. {a.label} <span className="text-muted">· {a.rule === 'lead' ? tx('space lead / team lead') : a.rule === 'space_admin' ? tx('space admin') : a.rule}</span></li>)}</ol> : <p className="text-[12px] text-muted">{tx('None')}</p>}
+              {sel.approval?.length ? <p className="mt-2 text-[11px] text-muted">{tx('Sequential: step 1 first. If the approver is on leave it goes to the delegate. Rejection needs a reason and the task returns to To do.')}</p> : null}</div>
           </aside>)}
       </div>
     </div>

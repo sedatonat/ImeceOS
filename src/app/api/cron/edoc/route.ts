@@ -2,9 +2,10 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { drainOutbox, enqueueStatusChecks, pullInbox } from '@/lib/edoc/service';
+import { tx } from '@/lib/tx';
 
-// E-belge kuyruğu (10 dakikada bir): yanıt bekleyenlere durum sorgusu ekle, kuyruğu boşalt, gelen kutusunu çek.
-// Yetki: yalnız "Authorization: Bearer <CRON_SECRET>" (Vercel Cron bunu gönderir). Karşılaştırma sabit sürelidir.
+// E-document queue (every 10 minutes): add a status query for those awaiting a reply, drain the queue, pull the inbox.
+// Auth: only "Authorization: Bearer <CRON_SECRET>" (Vercel Cron sends it). The comparison is constant-time.
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
@@ -16,9 +17,9 @@ function authorized(req: Request) {
 }
 
 export async function GET(req: Request) {
-  if (!authorized(req)) return new NextResponse('Yetkisiz', { status: 401 });
+  if (!authorized(req)) return new NextResponse(tx('Unauthorized'), { status: 401 });
   const s = createAdminClient();
-  if (!s) return new NextResponse('SUPABASE_SERVICE_ROLE_KEY eksik', { status: 500 });
+  if (!s) return new NextResponse(tx('SUPABASE_SERVICE_ROLE_KEY missing'), { status: 500 });
   const checks = await enqueueStatusChecks(s);
   const queue = await drainOutbox(s, { limit: 100 });
   const inbox = await pullInbox(s);

@@ -1,7 +1,8 @@
-/** Sayfa geçişinde anında görünen iskelet: menü yerinde kalır, içerik yüklenirken bu görünür. */
+import { tx } from '@/lib/tx';
+/** Skeleton shown instantly on page change: the menu stays, this shows while content loads. */
 export default function Loading() {
   return (
-    <div className="animate-pulse" aria-busy="true" aria-label="Yükleniyor">
+    <div className="animate-pulse" aria-busy="true" aria-label={tx('Loading')}>
       <div className="border-b border-border px-6 py-5">
         <div className="h-3 w-56 rounded bg-surface-2" />
         <div className="mt-2 h-6 w-72 rounded bg-surface-2" />

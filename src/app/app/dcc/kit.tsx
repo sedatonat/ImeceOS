@@ -1,19 +1,20 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { toneCls } from '@/lib/dcc';
 
-// DCC ekran parçaları (Aconex düzeni): başlık şeridi, açılır araç menüleri, durum etiketi.
+// DCC screen parts (Aconex layout): title strip, drop-down tool menus, status tag.
 
 export const Tag = ({ tone, children, title }: { tone?: string | null; children: React.ReactNode; title?: string }) => (
   <span title={title} className={`pill whitespace-nowrap ${toneCls(tone)}`}>{children}</span>
 );
 
-/** Aconex başlık şeridi: "Arama - Kayıt Defteri" + yanında ikincil düğmeler, sağda ana işlem. */
+/** Aconex title strip: "Search - Register" + secondary buttons next to it, main action on the right. */
 export function DHead({ title, sub, left, right }: { title: React.ReactNode; sub?: React.ReactNode; left?: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="antet flex flex-wrap items-center gap-3 border-b border-border bg-canvas px-4 py-3 sm:px-6">
       <div className="min-w-0 ps-1">
-        <p className="kicker">Doküman · DCC</p>
+        <p className="kicker">{tx('Documents · DCC')}</p>
         <h1 className="text-[18px] font-semibold leading-tight tracking-[-0.01em]">{title}</h1>
         {sub && <p className="text-[12px] text-muted">{sub}</p>}
       </div>
@@ -23,7 +24,7 @@ export function DHead({ title, sub, left, right }: { title: React.ReactNode; sub
   );
 }
 
-/** Açılır menü (JS gerektirmez): içinde bağlantı ya da aynı formu gönderen düğmeler olabilir. */
+/** Drop-down menu (no JS needed): may contain links or buttons that submit the same form. */
 export function Menu({ label, children, align = 'left', primary }: { label: React.ReactNode; children: React.ReactNode; align?: 'left' | 'right'; primary?: boolean }) {
   return (
     <details className="group relative">
@@ -37,7 +38,7 @@ export function Menu({ label, children, align = 'left', primary }: { label: Reac
 export const MItem = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <Link href={href} className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface-2">{children}</Link>
 );
-/** Menüden seçili satırlarla formu gönderir (formAction: hedef sayfa ya da sunucu işlemi). */
+/** Submits the form with the selected rows from the menu (formAction: target page or server action). */
 export const MSubmit = ({ formAction, name, value, children, danger }: { formAction?: any; name?: string; value?: string; children: React.ReactNode; danger?: boolean }) => (
   <button formAction={formAction} name={name} value={value} className={`block w-full rounded-lg px-3 py-1.5 text-start text-[13px] hover:bg-surface-2 ${danger ? 'text-danger' : ''}`}>{children}</button>
 );
@@ -47,16 +48,16 @@ export const Btn = ({ href, children, gold }: { href: string; children: React.Re
   <Link href={href} className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[13px] ${gold ? 'border-gold bg-gold font-medium text-on-gold hover:bg-gold-soft' : 'border-border bg-surface hover:bg-surface-2'}`}>{children}</Link>
 );
 
-/** Arama sonuç sayısı + seçim (Aconex: "8 results (0 selected)"). */
+/** Search result count + selection (Aconex: "8 results (0 selected)"). */
 export const Count = ({ n, total, shown }: { n: number; total?: number; shown?: number }) => (
-  <span className="text-[12px] text-muted">{shown && total && total > shown ? `${shown} / ${total} sonuç` : `${n} sonuç`}</span>
+  <span className="text-[12px] text-muted">{shown && total && total > shown ? tx('{n} results', { n: `${shown} / ${total}` }) : tx('{n} results', { n })}</span>
 );
 
 export const Ok = ({ children }: { children: React.ReactNode }) => (
   <p className="mx-4 mt-3 rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-[13px] text-ok sm:mx-6">{children}</p>
 );
 
-/** URL parametrelerini koruyarak değiştirir. */
+/** Changes URL parameters while keeping the others. */
 export function qs(base: Record<string, string | string[] | undefined>, patch: Record<string, string | undefined>) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries({ ...base, ...patch })) {

@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Ring, SidePanel } from '@/components/ui';
@@ -8,8 +9,8 @@ import WetUpload from '../WetUpload';
 
 export const dynamic = 'force-dynamic';
 
-/** Teslim (completions): sistem / alt sistem → sertifika. EPC: MC → RFC → RFSU; bina: kısmi teslim → geçici kabul → kesin kabul.
- *  İmza koşulları veritabanında (qc_system_blockers): açık punch, sonuçlanmamış muayene, açık majör/kritik NCR, önceki sertifika. */
+/** Completions: system / subsystem → certificate. EPC: MC → RFC → RFSU; building: partial handover → provisional acceptance → final acceptance.
+ *  Signature conditions are in the database (qc_system_blockers): open punch, pending inspection, open major/critical NCR, previous certificate. */
 export default async function Completions({ searchParams: sp }: { searchParams: { id?: string; p?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
@@ -46,82 +47,82 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
     <Link href={`${QC}/completions?p=${pid}&id=${s.id}`} scroll={false} className={`card flex flex-wrap items-center gap-4 p-4 transition hover:border-layer/60 ${child ? 'ms-6' : ''}`}>
       <Ring value={st.rate ?? 0} size={42} tone={(st.rate ?? 0) >= 95 ? 'ok' : 'gold'} />
       <div className="min-w-0 flex-1"><p className="flex items-center gap-2"><span className="code">{s.code}</span><span className="chip">{SYS_KIND[s.kind]}</span></p><p className="truncate font-medium">{s.name}</p>
-        <p className="text-[12px] text-muted">{st.ok}/{st.insp} muayene geçti · punch <span className={st.pA ? 'text-danger' : ''}>{st.pA} A</span> · <span className={st.pB ? 'text-warn' : ''}>{st.pB} B</span> · {st.pC} C</p></div>
+        <p className="text-[12px] text-muted">{st.ok}/{st.insp}{' '}{tx('inspections passed · punch')}{' '}<span className={st.pA ? 'text-danger' : ''}>{st.pA} A</span> · <span className={st.pB ? 'text-warn' : ''}>{st.pB} B</span> · {st.pC} C</p></div>
       <div className="flex flex-wrap gap-1.5">{(CERT_ORDER[s.kind] ?? []).map((k) => { const c = certOf(s.id, k), b = block[s.id]?.[k] ?? []; return (
-        <span key={k} title={c?.status === 'SIGNED' ? `İmzalı ${c.signed_on}` : b.length ? b.join(' · ') : 'İmzaya hazır'} className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${c?.status === 'SIGNED' ? 'border-ok/50 bg-ok/10 text-ok' : c?.status === 'SUBMITTED' ? 'border-warn/60 bg-warn/10 text-warn' : b.length ? 'border-border text-muted' : 'border-gold/60 bg-gold/10 text-gold'}`}>{k}{c?.status === 'SIGNED' ? ' ✓' : c?.status === 'SUBMITTED' ? ' ½' : b.length ? '' : ' ●'}</span>); })}</div>
+        <span key={k} title={c?.status === 'SIGNED' ? tx('Signed {v0}', { v0: c.signed_on }) : b.length ? b.join(' · ') : tx('Ready to sign')} className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${c?.status === 'SIGNED' ? 'border-ok/50 bg-ok/10 text-ok' : c?.status === 'SUBMITTED' ? 'border-warn/60 bg-warn/10 text-warn' : b.length ? 'border-border text-muted' : 'border-gold/60 bg-gold/10 text-gold'}`}>{k}{c?.status === 'SIGNED' ? ' ✓' : c?.status === 'SUBMITTED' ? ' ½' : b.length ? '' : ' ●'}</span>); })}</div>
     </Link>); };
 
   return (
     <div className="min-w-0">
-      <Head kicker="teslim · completions" title="Sistemler ve teslim sertifikaları"
-        sub="Proje teslim birimlerine bölünür: EPC'de proses sistemi / alt sistemi, binada blok / kat. Her birimin sertifikası ancak koşullar sağlanınca imzalanır: MC için açık A punch, sonuçlanmamış ya da reddedilmiş muayene ve açık majör/kritik NCR olmamalı; RFC / geçici kabul için B punch da kapanmalı; kesin kabul için hiç punch kalmamalı. Altın ● imzaya hazır, ½ yüklenici imzaladı / işveren imzasında, ✓ imzalı. İki imza dijitaldir: önce Kalite (yüklenici), sonra işveren ya da müşavir kendi kullanıcısıyla." />
+      <Head kicker={tx('handover · completions')} title={tx('Systems and handover certificates')}
+        sub={tx('The project is split into handover units: process system / subsystem in EPC, block / floor in buildings. Each unit\'s certificate is signed only when the conditions are met: for MC there must be no open A punch, no pending or rejected inspection and no open major/critical NCR; for RFC / provisional acceptance B punch must also be closed; for final acceptance no punch may remain. Gold ● ready to sign, ½ contractor signed / awaiting employer signature, ✓ signed. Both signatures are digital: first Quality (contractor), then the employer or consultant with their own user.')} />
       <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
-        <form className="flex gap-2"><select name="p" defaultValue={pid} className="input !w-auto">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost">Göster</button></form>
+        <form className="flex gap-2"><select name="p" defaultValue={pid} className="input !w-auto">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
         <form action={generateUnits} className="card flex flex-wrap items-end gap-3 p-4">
           <input type="hidden" name="project_id" value={pid} />
-          <div className="min-w-[200px]"><span className="label">Teslim birimi (bu proje)</span><select name="handover_unit" defaultValue={unit} className="input">{Object.entries(HANDOVER_UNIT).map(([k, u]) => <option key={k} value={k}>{u.l}</option>)}</select></div>
-          <div className="min-w-[220px]"><span className="label">Sertifika zinciri</span><select name="cert_track" defaultValue={ps?.cert_track ?? 'BUILDING'} className="input"><option value="BUILDING">Kısmi teslim → geçici → kesin kabul</option><option value="PROCESS">MC → RFC → RFSU</option></select></div>
-          <button className="btn-ghost" disabled={!dept}>Kaydet ve lokasyonlardan birimleri oluştur</button>
-          <p className="w-full text-[11px] text-muted">Seçilen türdeki her lokasyon (ör. her daire) bir teslim birimi olur ve bağlı olduğu bloğun altına girer; alt lokasyonlardaki punch, muayene ve NCR o birimin imzasını engeller. Daire için lokasyon türü “Daire / bağımsız bölüm” olmalı (Lokasyonlar · kat planları). Var olan birimlere dokunulmaz.</p>
+          <div className="min-w-[200px]"><span className="label">{tx('Handover unit (this project)')}</span><select name="handover_unit" defaultValue={unit} className="input">{Object.entries(HANDOVER_UNIT).map(([k, u]) => <option key={k} value={k}>{u.l}</option>)}</select></div>
+          <div className="min-w-[220px]"><span className="label">{tx('Certificate chain')}</span><select name="cert_track" defaultValue={ps?.cert_track ?? 'BUILDING'} className="input"><option value="BUILDING">{tx('Partial handover → provisional → final acceptance')}</option><option value="PROCESS">MC → RFC → RFSU</option></select></div>
+          <button className="btn-ghost" disabled={!dept}>{tx('Save and create units from locations')}</button>
+          <p className="w-full text-[11px] text-muted">{tx('Each location of the selected type (e.g. each apartment) becomes a handover unit under its parent block; punch, inspections and NCRs in sub-locations block that unit\'s signature. For apartments the location type must be “Apartment / independent section” (Locations · floor plans). Existing units are not touched.')}</p>
         </form>
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-2">
             {roots.length ? roots.map((s: any) => <div key={s.id} className="space-y-2"><Card s={s} />{systems.filter((c: any) => c.parent_id === s.id).map((c: any) => <Card key={c.id} s={c} child />)}</div>)
-              : <Empty t="Bu projede sistem tanımlı değil" text="Sağdaki formdan blok / kat ya da proses sistemlerini ekleyin." />}
+              : <Empty t={tx('No system is defined for this project')} text={tx('Add blocks / floors or process systems with the form on the right.')} />}
           </div>
           <form action={createSystem} className="card space-y-3 self-start p-4">
-            <p className="font-semibold">Sistem / alt sistem ekle</p>
+            <p className="font-semibold">{tx('Add system / subsystem')}</p>
             <input type="hidden" name="project_id" value={pid} />
             <div className="grid grid-cols-2 gap-2">
-              <F l="Kod"><input name="code" required className="input" placeholder="10-FG-01" /></F>
-              <F l="Tür"><select name="kind" className="input">{Object.entries(SYS_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
+              <F l={tx('Code')}><input name="code" required className="input" placeholder="10-FG-01" /></F>
+              <F l={tx('Type / kind')}><select name="kind" className="input">{Object.entries(SYS_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
             </div>
-            <F l="Ad"><input name="name" required className="input" /></F>
-            <F l="Üst sistem"><select name="parent_id" className="input"><option value="">— (sistem)</option>{roots.map((s: any) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></F>
-            <F l="Disiplin"><select name="discipline" className="input"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
-            <F l="Kapsadığı lokasyonlar"><select name="location_ids" multiple size={6} className="input">{L.locations.filter((l: any) => l.project_id === pid && l.kind !== 'room').map((l: any) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</select></F>
-            <button className="btn-gold w-full" disabled={!dept}>Ekle</button>
+            <F l={tx('Name')}><input name="name" required className="input" /></F>
+            <F l={tx('Parent system')}><select name="parent_id" className="input"><option value="">{tx('— (system)')}</option>{roots.map((s: any) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></F>
+            <F l={tx('Discipline')}><select name="discipline" className="input"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
+            <F l={tx('Locations covered')}><select name="location_ids" multiple size={6} className="input">{L.locations.filter((l: any) => l.project_id === pid && l.kind !== 'room').map((l: any) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</select></F>
+            <button className="btn-gold w-full" disabled={!dept}>{tx('Add')}</button>
           </form>
         </div>
       </div>
 
       {cur && (
-        <SidePanel wide title={<><span className="code me-2">{cur.code}</span>{cur.name}</>} sub={`${SYS_KIND[cur.kind]} · durum ${cur.status}`} close={`${QC}/completions?p=${pid}`}>
+        <SidePanel wide title={<><span className="code me-2">{cur.code}</span>{cur.name}</>} sub={tx('{kind} · status {status}', { kind: SYS_KIND[cur.kind], status: cur.status })} close={`${QC}/completions?p=${pid}`}>
           <div className="space-y-3">
             {(CERT_ORDER[cur.kind] ?? []).map((k) => { const c = certOf(cur.id, k), b = block[cur.id]?.[k] ?? []; return (
               <div key={k} className={`card p-4 ${c?.status === 'SIGNED' ? 'border-ok/50' : ''}`}>
                 <div className="flex flex-wrap items-center gap-2"><p className="flex-1 font-semibold">{CERT[k].l}</p>{c && <span className="code">{c.number}</span>}
-                  {c?.status === 'SIGNED' ? <Pill tone="ok">İmzalı · {c.signed_on}</Pill> : c?.status === 'SUBMITTED' ? <Pill tone="warn">İşveren imzasında</Pill> : b.length ? <Pill tone="danger">Engelli</Pill> : <Pill tone="gold">İmzaya hazır</Pill>}</div>
+                  {c?.status === 'SIGNED' ? <Pill tone="ok">{tx('Signed ·')}{' '}{c.signed_on}</Pill> : c?.status === 'SUBMITTED' ? <Pill tone="warn">{tx('Awaiting employer')}</Pill> : b.length ? <Pill tone="danger">{tx('Blocked')}</Pill> : <Pill tone="gold">{tx('Ready to sign')}</Pill>}</div>
                 <p className="mt-1 text-[12px] text-muted">{CERT[k].desc}</p>
-                {c && <p className="mt-1 text-[12px]"><span className={c.status === 'REJECTED' ? 'text-danger' : 'text-muted'}>{CERT_STATUS[c.status]?.l}</span>{c.contractor_signed_at ? ` · yüklenici ${L.who[c.contractor_user] ?? ''} ${String(c.contractor_signed_at).slice(0, 10)}` : ''}{c.client_signed_at ? ` · ${PARTY[c.client_party] ?? 'işveren'} ${L.who[c.client_user] ?? ''} ${String(c.client_signed_at).slice(0, 10)}` : ''}</p>}
+                {c && <p className="mt-1 text-[12px]"><span className={c.status === 'REJECTED' ? 'text-danger' : 'text-muted'}>{CERT_STATUS[c.status]?.l}</span>{c.contractor_signed_at ? tx(' · contractor {v0} {v1}', { v0: L.who[c.contractor_user] ?? '', v1: String(c.contractor_signed_at).slice(0, 10) }) : ''}{c.client_signed_at ? ` · ${PARTY[c.client_party] ?? tx('employer')} ${L.who[c.client_user] ?? ''} ${String(c.client_signed_at).slice(0, 10)}` : ''}</p>}
                 {c && c.status !== 'VOID' && (wetOf(c) || c.wet_attachment_id) && (
                   <div className="mt-2 rounded-lg border border-border/70 p-3 text-[12px]">
-                    <p className="font-medium">Islak imzalı tutanak {wetOf(c) ? <span className="text-warn">· zorunlu</span> : <span className="text-muted">· isteğe bağlı</span>}</p>
-                    {c.wet_attachment_id ? <p className="mt-1"><a href={`/api/file/${c.wet_attachment_id}`} target="_blank" className="text-gold">Taranmış tutanak</a> <span className="text-muted">· {L.who[c.wet_signed_by] ?? ''} · {String(c.wet_signed_at ?? '').slice(0, 10)}</span></p>
-                      : <p className="mt-1 text-muted">Tutanak taraflarca kâğıt üzerinde imzalanıp taranarak yüklenir; yüklenmeden kabul imzası atılamaz.</p>}
-                    {c.status === 'SUBMITTED' && (dept || clientSide) && <div className="mt-2"><WetUpload kind="CERT" id={c.id} label={c.wet_attachment_id ? 'Yeni tarama yükle' : 'Tutanağı yükle'} /></div>}
+                    <p className="font-medium">{tx('Wet-signed minutes')}{' '}{wetOf(c) ? <span className="text-warn">{tx('· required')}</span> : <span className="text-muted">{tx('· optional')}</span>}</p>
+                    {c.wet_attachment_id ? <p className="mt-1"><a href={`/api/file/${c.wet_attachment_id}`} target="_blank" className="text-gold">{tx('Scanned minutes')}</a> <span className="text-muted">· {L.who[c.wet_signed_by] ?? ''} · {String(c.wet_signed_at ?? '').slice(0, 10)}</span></p>
+                      : <p className="mt-1 text-muted">{tx('The minutes are signed on paper by the parties, scanned and uploaded; the acceptance signature cannot be applied without the upload.')}</p>}
+                    {c.status === 'SUBMITTED' && (dept || clientSide) && <div className="mt-2"><WetUpload kind="CERT" id={c.id} label={c.wet_attachment_id ? tx('Upload new scan') : tx('Upload minutes')} /></div>}
                   </div>)}
                 {c && dept && c.status !== 'SIGNED' && (
                   <form action={setWetRequired} className="mt-2 flex flex-wrap items-center gap-2 text-[12px]"><input type="hidden" name="kind" value="CERT" /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={`${QC}/completions?p=${pid}&id=${cur.id}`} />
-                    <span className="text-muted">Islak imza:</span>
-                    <select name="value" defaultValue={c.wet_sign_required === null ? '' : c.wet_sign_required ? '1' : '0'} className="input !w-auto !py-1 text-[12px]"><option value="">Proje ayarı</option><option value="1">Zorunlu</option><option value="0">Zorunlu değil</option></select>
-                    <button className="text-gold">Uygula</button></form>)}
+                    <span className="text-muted">{tx('Wet signature:')}</span>
+                    <select name="value" defaultValue={c.wet_sign_required === null ? '' : c.wet_sign_required ? '1' : '0'} className="input !w-auto !py-1 text-[12px]"><option value="">{tx('Project setting')}</option><option value="1">{tx('Required')}</option><option value="0">{tx('Not required')}</option></select>
+                    <button className="text-gold">{tx('Apply')}</button></form>)}
                 {c?.status === 'SUBMITTED' ? (clientSide ? (
                   <form action={clientSignCertificate.bind(null, c.id)} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="back" value={`${QC}/completions?p=${pid}&id=${cur.id}`} />
-                    <label className="block min-w-[220px] flex-1"><span className="label">Ret gerekçesi</span><input name="note" className="input" /></label>
-                    <button name="decision" value="sign" className="btn-gold" disabled={b.length > 0 || (wetOf(c) && !c.wet_signed_at)} title={wetOf(c) && !c.wet_signed_at ? 'Önce ıslak imzalı tutanağı yükleyin' : undefined}>Kabul · imzala</button><button name="decision" value="reject" className="btn-danger">Reddet</button>
-                  </form>) : <p className="mt-2 text-[12px] text-warn">İşveren / müşavir imzası bekleniyor (bildirim gönderildi).</p>)
+                    <label className="block min-w-[220px] flex-1"><span className="label">{tx('Rejection reason')}</span><input name="note" className="input" /></label>
+                    <button name="decision" value="sign" className="btn-gold" disabled={b.length > 0 || (wetOf(c) && !c.wet_signed_at)} title={wetOf(c) && !c.wet_signed_at ? tx('Upload the wet-signed minutes first') : undefined}>{tx('Accept · sign')}</button><button name="decision" value="reject" className="btn-danger">{tx('Reject')}</button>
+                  </form>) : <p className="mt-2 text-[12px] text-warn">{tx('Awaiting employer / consultant signature (notification sent).')}</p>)
                 : c?.status !== 'SIGNED' && (b.length ? <ul className="mt-2 space-y-1 text-[13px] text-danger">{b.map((x) => <li key={x}>• {x}</li>)}</ul> : (
                   <form action={signCertificate} className="mt-3 grid gap-2 sm:grid-cols-2"><input type="hidden" name="system_id" value={cur.id} /><input type="hidden" name="kind" value={k} />
-                    <F l="İstisnalar / devreden punch" className="sm:col-span-2"><textarea name="exceptions" defaultValue={c?.exceptions ?? ''} rows={2} className="input" placeholder="C punch listesi ekte…" /></F>
-                    <div className="flex gap-2 sm:col-span-2"><button name="go" value="draft" className="btn-ghost">Taslak</button><button name="go" value="sign" className="btn-gold" disabled={!dept}>Yüklenici olarak imzala · işverene gönder</button></div>
+                    <F l={tx('Exceptions / carried-over punch')} className="sm:col-span-2"><textarea name="exceptions" defaultValue={c?.exceptions ?? ''} rows={2} className="input" placeholder={tx('C punch list attached…')} /></F>
+                    <div className="flex gap-2 sm:col-span-2"><button name="go" value="draft" className="btn-ghost">{tx('Draft')}</button><button name="go" value="sign" className="btn-gold" disabled={!dept}>{tx('Sign as contractor · send to employer')}</button></div>
                   </form>))}
-                {c?.status === 'SIGNED' && c.exceptions && <p className="mt-2 text-[12px]">İstisnalar: {c.exceptions}</p>}
+                {c?.status === 'SIGNED' && c.exceptions && <p className="mt-2 text-[12px]">{tx('Exceptions:')}{' '}{c.exceptions}</p>}
               </div>); })}
             <div className="flex flex-wrap gap-2 text-[12px]">
-              <Link href={`${QC}/punch?s=open`} className="btn-ghost">Açık punch</Link>
-              <Link href={`${QC}/inspections?tab=open`} className="btn-ghost">Bekleyen muayeneler</Link>
+              <Link href={`${QC}/punch?s=open`} className="btn-ghost">{tx('Open punch')}</Link>
+              <Link href={`${QC}/inspections?tab=open`} className="btn-ghost">{tx('Inspections pending')}</Link>
               <Link href="/app/site/ncr" className="btn-ghost">NCR</Link>
             </div>
           </div>

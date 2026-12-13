@@ -1,6 +1,7 @@
-// Gönderim kuyruğu (outbox): her istek bir satırdır; geçici hata → bekleyip yeniden dene, kalıcı hata → belge reddedilir.
+// Send queue (outbox): each request is a row; temporary error → wait and retry, permanent error → the document is rejected.
 // Outbox worker. Pure orchestration over two ports: OutboxStore (database) and EdocProvider (integrator).
 // Same idempotency key never produces a second send: the database key is unique and the provider receives it too.
+import { tx } from '../tx';
 import type { EdocKind, EdocProvider, RemoteStatus } from './port';
 
 export type OutboxOp = 'send' | 'status' | 'cancel' | 'answer';
@@ -31,7 +32,7 @@ export type DocRef = {
 export type DocPatch = { status?: string; provider?: string; provider_ref?: string; answer_note?: string | null; sent_at?: string; answered_at?: string };
 
 export interface OutboxStore {
-  /** Sırası gelmiş satırları "working" yapıp döner (başka işçi aynı satırı almaz). */
+  /** Marks due rows as "working" and returns them (no other worker takes the same row). */
   claim(limit: number, now: Date, orgId?: string): Promise<OutboxItem[]>;
   loadDocument(id: string): Promise<DocRef | null>;
   loadInbox(id: string): Promise<{ id: string; ettn: string } | null>;
@@ -45,7 +46,7 @@ export interface OutboxStore {
 
 export const MAX_ATTEMPTS = 8;
 
-/** 1 dk, 2 dk, 4 dk … en çok 6 saat. */
+/** 1 min, 2 min, 4 min … at most 6 hours. */
 export function backoffMs(attempt: number): number {
   return Math.min(6 * 3600e3, 60e3 * 2 ** Math.max(0, attempt - 1));
 }
@@ -53,7 +54,7 @@ export function backoffMs(attempt: number): number {
 const isRetryable = (e: unknown) => (e && typeof e === 'object' && 'retryable' in e ? Boolean((e as { retryable: unknown }).retryable) : true);
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 500);
 
-/** Uzak durumdan belgenin yeni durumu; geçiş yoksa null. */
+/** New document status from the remote status; null when there is no transition. */
 export function nextStatus(current: string, remote: RemoteStatus): string | null {
   const to: Partial<Record<RemoteStatus, string>> = { sent: 'sent', accepted: 'accepted', rejected: 'rejected', cancelled: 'cancelled' };
   const t = to[remote];
@@ -62,7 +63,7 @@ export function nextStatus(current: string, remote: RemoteStatus): string | null
   return allowed[current]?.includes(t) ? t : null;
 }
 
-/** queued → accepted gibi atlamaları geçerli adımlara böler (queued → sent → accepted). */
+/** Splits jumps such as queued → accepted into valid steps (queued → sent → accepted). */
 async function moveTo(store: OutboxStore, doc: DocRef, remote: RemoteStatus, base: DocPatch, now: Date) {
   let cur = doc.status;
   if (cur === 'queued' && (remote === 'accepted' || remote === 'cancelled')) {
@@ -107,7 +108,7 @@ export async function processOutbox(
         out.dead++;
         if (item.op === 'send' && item.document_id && !isRetryable(e)) {
           const doc = await store.loadDocument(item.document_id);
-          if (doc?.status === 'queued') await store.patchDocument(doc.id, { status: 'rejected', answer_note: `Sağlayıcı kabul etmedi: ${m}`, answered_at: now().toISOString() });
+          if (doc?.status === 'queued') await store.patchDocument(doc.id, { status: 'rejected', answer_note: tx('The provider did not accept it: {error}', { error: m }), answered_at: now().toISOString() });
         }
       }
       await store.log(item.org_id, { document_id: item.document_id, inbox_id: item.inbox_id, kind: 'error', detail: `${item.op}: ${m}` });
@@ -119,7 +120,7 @@ export async function processOutbox(
 async function runOne(store: OutboxStore, p: EdocProvider, item: OutboxItem, now: Date): Promise<string> {
   if (item.op === 'answer') {
     const inbox = item.inbox_id ? await store.loadInbox(item.inbox_id) : null;
-    if (!inbox) return 'gelen belge yok';
+    if (!inbox) return tx('no incoming document');
     const accept = item.payload.accept === true;
     const note = typeof item.payload.note === 'string' ? item.payload.note : null;
     const r = await p.answer(inbox.ettn, accept, note ?? undefined);
@@ -130,11 +131,11 @@ async function runOne(store: OutboxStore, p: EdocProvider, item: OutboxItem, now
   }
 
   const doc = item.document_id ? await store.loadDocument(item.document_id) : null;
-  if (!doc) return 'belge yok';
+  if (!doc) return tx('no document');
 
   if (item.op === 'send') {
-    if (doc.status !== 'queued') return `zaten ${doc.status}`;
-    if (!doc.xml || !doc.number) throw Object.assign(new Error('XML ya da numara yok.'), { retryable: false });
+    if (doc.status !== 'queued') return tx('already {status}', { status: doc.status });
+    if (!doc.xml || !doc.number) throw Object.assign(new Error(tx('XML or number is missing.')), { retryable: false });
     const r = await p.send({ kind: doc.kind, ettn: doc.ettn, number: doc.number, xml: doc.xml, receiverId: doc.receiver_vkn, idempotencyKey: item.idempotency_key });
     const s = await moveTo(store, doc, r.status === 'processing' ? 'sent' : r.status, { provider: p.name, provider_ref: r.providerRef, answer_note: r.message ?? null }, now);
     await store.log(item.org_id, { document_id: doc.id, kind: 'sent', detail: r.message ?? s });
@@ -142,18 +143,18 @@ async function runOne(store: OutboxStore, p: EdocProvider, item: OutboxItem, now
   }
 
   if (item.op === 'status') {
-    if (!['queued', 'sent'].includes(doc.status)) return `durum ${doc.status}`;
-    if (doc.status === 'queued' && !doc.provider_ref) return 'gönderim bekleniyor';
+    if (!['queued', 'sent'].includes(doc.status)) return tx('status {status}', { status: doc.status });
+    if (doc.status === 'queued' && !doc.provider_ref) return tx('waiting to be sent');
     const r = await p.status(doc.kind, doc.ettn, doc.provider_ref ?? undefined);
-    if (r.status === 'error') throw Object.assign(new Error(r.message ?? 'Durum sorgusu başarısız.'), { retryable: true });
+    if (r.status === 'error') throw Object.assign(new Error(r.message ?? tx('Status check failed.')), { retryable: true });
     const s = await moveTo(store, doc, r.status, r.message ? { answer_note: r.message } : {}, now);
     await store.log(item.org_id, { document_id: doc.id, kind: 'status', detail: r.message ?? s });
     return s;
   }
 
   // cancel
-  if (!['sent', 'accepted'].includes(doc.status)) return `iptal edilemez (${doc.status})`;
-  const reason = typeof item.payload.reason === 'string' && item.payload.reason.trim() ? item.payload.reason : 'Kullanıcı iptali';
+  if (!['sent', 'accepted'].includes(doc.status)) return tx('cannot be cancelled ({status})', { status: doc.status });
+  const reason = typeof item.payload.reason === 'string' && item.payload.reason.trim() ? item.payload.reason : tx('Cancelled by user');
   const r = await p.cancel(doc.kind, doc.ettn, reason);
   const s = await moveTo(store, doc, r.status, r.message ? { answer_note: r.message } : {}, now);
   await store.log(item.org_id, { document_id: doc.id, kind: 'cancel', detail: r.message ?? s });

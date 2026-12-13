@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { rateFn, under, hakedisCalc } from './cost';
+import { tx } from './tx';
 
-/** Dashboard verisi: projedeki tüm modüllerden tek seferde derlenen özet (TRY). */
+/** Dashboard data: one summary (TRY) compiled in one pass from every module of the project. */
 export async function dashboardData(supabase: SupabaseClient, pid: string, job: string) {
   const rate = await rateFn(supabase);
   const today = new Date().toISOString().slice(0, 10);
@@ -25,7 +26,7 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
     supabase.from('inspection_requests').select('number, activity, result, requested_date').eq('project_id', pid), // 14
     supabase.from('hse_events').select('number, event_type, event_date, lost_days, status').eq('project_id', pid).order('event_date', { ascending: false }), // 15
     supabase.from('work_permits').select('number, permit_type, status, valid_to').eq('project_id', pid).eq('status', 'open'), // 16
-    supabase.from('dc_documents').select('id, number, title, cur:dc_revisions!dc_documents_current_rev_fk(purpose, review_code)').eq('project_id', pid).eq('status', 'active'), // 17 · DCC güncel revizyon
+    supabase.from('dc_documents').select('id, number, title, cur:dc_revisions!dc_documents_current_rev_fk(purpose, review_code)').eq('project_id', pid).eq('status', 'active'), // 17 · DCC current revision
     supabase.from('daily_reports').select('id, report_date, status, weather, work_stopped_hours').eq('project_id', pid).order('report_date', { ascending: false }).limit(1), // 18
     supabase.from('inventory_summary').select('in_stock, received, po_id').limit(5000), // 19
     supabase.from('uosd').select('id', { count: 'exact', head: true }).eq('status', 'open'), // 20
@@ -37,12 +38,12 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   const docs = dcDocs.map((d: any) => ({ id: d.id, number: d.number, title: d.title, status: d.cur?.purpose, review_code: d.cur?.review_code }));
   const uosd = (q[20] as any).count ?? 0;
 
-  // Maliyet
+  // Cost
   const appr = pol.filter((l) => l.po_status === 'approved');
   const lastHk = new Map<string, any>();
   for (const h of hks.filter((x) => x.status === 'approved' || x.status === 'paid')) if (!lastHk.has(h.po_id) || lastHk.get(h.po_id).period_no < h.period_no) lastHk.set(h.po_id, h);
   const top = (w?: string | null) => (w || '—').split('.')[0];
-  // yaprak (tam WPS kodu) düzeyinde hesapla, sonra ana WPS'e topla — maliyet raporuyla aynı sonuç
+  // compute at leaf (full WPS code) level, then roll up to the main WPS, so the result matches the cost report
   const W: Record<string, { b: number; c: number; a: number }> = {};
   const add = (w: string | null, k: 'b' | 'c' | 'a', v: number) => { const t = w || '—'; W[t] ??= { b: 0, c: 0, a: 0 }; W[t][k] += v; };
   bl.forEach((b) => add(b.wps_code, 'b', (Number(b.original_amount) + Number(b.approved_changes)) * rate(b.currency)));
@@ -57,7 +58,7 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   const wps = Object.entries(R).map(([code, v]) => ({ code, name: wpsName.get(code) ?? '', ...v, varc: v.b - v.eac })).sort((a, b) => a.code.localeCompare(b.code));
   const T = wps.reduce((a, r) => ({ b: a.b + r.b, c: a.c + r.c, a: a.a + r.a, eac: a.eac + r.eac }), { b: 0, c: 0, a: invActual, eac: 0 });
 
-  // Nakit (6 ay)
+  // Cash (6 months)
   const months: string[] = []; const m0 = new Date(); m0.setDate(1);
   for (let i = 0; i < 6; i++) { const x = new Date(m0); x.setMonth(m0.getMonth() + i); months.push(x.toISOString().slice(0, 7)); }
   const cash = months.map((m) => ({ m, plan: plan.filter((p) => (p.due_date ?? '').slice(0, 7) === m).reduce((a, p) => a + Number(p.amount) * rate(p.po.currency), 0), due: inv.filter((i) => i.status !== 'paid' && (i.due_date ?? '').slice(0, 7) === m).reduce((a, i) => a + (Number(i.net_amount) + Number(i.vat_amount)) * rate(i.currency), 0) }));
@@ -65,28 +66,28 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   const next30 = plan.filter((p) => p.due_date && p.due_date >= today && p.due_date <= d30).reduce((a, p) => a + Number(p.amount) * rate(p.po.currency), 0)
     + inv.filter((i) => i.status !== 'paid' && i.due_date && i.due_date <= d30).reduce((a, i) => a + (Number(i.net_amount) + Number(i.vat_amount)) * rate(i.currency), 0);
 
-  // Satın alma hunisi
+  // Procurement funnel
   const mrIds = new Set(mrs.map((m) => m.id));
   const lines = mrl.filter((l) => mrIds.has(l.mr_id) && l.mr_status === 'approved');
   const funnel = [
-    { k: 'Onaylı MR kalemi', n: lines.length },
-    { k: 'Teklife çıkan', n: lines.filter((l) => Number(l.rfq_qty) > 0 || Number(l.ordered_qty) > 0).length },
-    { k: 'Siparişi verilen', n: lines.filter((l) => Number(l.ordered_qty) >= Number(l.qty)).length },
-    { k: 'Teslim alınan PO kalemi', n: appr.filter((l) => Number(l.received_qty) >= Number(l.qty)).length, of: appr.length },
+    { k: tx('Approved MR items'), n: lines.length },
+    { k: tx('Sent out for quotes'), n: lines.filter((l) => Number(l.rfq_qty) > 0 || Number(l.ordered_qty) > 0).length },
+    { k: tx('Order placed'), n: lines.filter((l) => Number(l.ordered_qty) >= Number(l.qty)).length },
+    { k: tx('PO lines received'), n: appr.filter((l) => Number(l.received_qty) >= Number(l.qty)).length, of: appr.length },
   ];
   const noBuyer = lines.filter((l) => !l.buyer_name && Number(l.ordered_qty) < Number(l.qty)).length;
 
-  // Takip
+  // Expediting
   const byPo = new Map<string, any>();
   appr.forEach((l) => { const p = byPo.get(l.po_id) ?? { id: l.po_id, number: l.po_number, vendor: l.vendor_name, q: 0, r: 0, ros: null as string | null, val: 0 }; p.q += Number(l.qty); p.r += Math.min(Number(l.received_qty), Number(l.qty)); p.val += Number(l.amount) * rate(l.currency); if (l.ros_date && (!p.ros || l.ros_date < p.ros)) p.ros = l.ros_date; byPo.set(l.po_id, p); });
   const track = Array.from(byPo.values()).map((p) => ({ ...p, pct: p.q ? p.r / p.q : 0, late: p.ros && p.ros < today && p.r < p.q, days: p.ros ? Math.round((Date.parse(p.ros) - Date.parse(today)) / 864e5) : null })).filter((p) => p.pct < 1).sort((a, b) => (a.days ?? 999) - (b.days ?? 999));
 
-  // Ambar
+  // Warehouse
   const poSet = new Set(appr.map((l) => l.po_id));
   const stockItems = invs.filter((s) => poSet.has(s.po_id));
   const received = stockItems.reduce((a, s) => a + Number(s.received), 0);
 
-  // Hakediş / fatura
+  // Progress payments / invoices
   const hkRows = hks.map((h) => {
     const L = hkl.filter((l) => l.hakedis_id === h.id);
     const cum = L.reduce((a, l) => a + Number(l.cum_qty) * Number(l.unit_price), 0), prev = L.reduce((a, l) => a + Number(l.prev_qty) * Number(l.unit_price), 0);
@@ -95,33 +96,33 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   const invExc = inv.filter((i) => i.status === 'exception');
   const invOpen = inv.filter((i) => ['received', 'matched', 'exception', 'approved'].includes(i.status));
 
-  // Saha
+  // Site
   const days: string[] = []; for (let i = 13; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
   const mh = days.map((d) => ({ d, v: ts.filter((t) => t.work_date === d).reduce((a, t) => a + t.headcount * (Number(t.hours) + Number(t.overtime_hours)), 0), hc: ts.filter((t) => t.work_date === d).reduce((a, t) => a + t.headcount, 0) }));
   const lastDay = [...mh].reverse().find((x) => x.v > 0);
   const eqStat = { working: eq.filter((e) => e.status === 'working').length, idle: eq.filter((e) => e.status === 'idle').length, down: eq.filter((e) => ['breakdown', 'service'].includes(e.status)).length, service: eq.filter((e) => e.next_service_hours && Number(e.hour_meter) >= Number(e.next_service_hours)).map((e) => e.code) };
 
-  // Kalite & İSG
+  // Quality & HSE
   const ncrOpen = ncr.filter((n) => !['closed', 'void'].includes(n.status));
   const lti = hse.filter((h) => h.event_type === 'lti');
   const lastLti = lti[0]?.event_date ?? null;
   const safeDays = lastLti ? Math.round((Date.parse(today) - Date.parse(lastLti)) / 864e5) : null;
   const hseCount = (k: string) => hse.filter((h) => h.event_type === k).length;
 
-  // Dikkat listesi
+  // Attention list
   const att: { lvl: 'r' | 'a' | 'b'; t: string; s: string; href: string }[] = [];
   const mrW = mrs.filter((m) => m.status === 'waiting').length, poW = pos.filter((p) => p.status === 'waiting').length;
-  if (mrW) att.push({ lvl: 'a', t: `${mrW} talep onay bekliyor`, s: 'MR onay zinciri', href: '/app/requisitions?f_status=waiting' });
-  if (poW) att.push({ lvl: 'a', t: `${poW} sipariş onay bekliyor`, s: 'PO onay zinciri', href: '/app/orders?f_status=waiting' });
-  track.filter((p) => p.late).slice(0, 3).forEach((p) => att.push({ lvl: 'r', t: `${p.number} ROS geçti`, s: `${p.vendor ?? ''} · teslim %${Math.round(p.pct * 100)}`, href: `/app/orders/${p.id}?sekme=takip` }));
-  invExc.forEach((i) => att.push({ lvl: 'r', t: `Fatura ${i.invoice_no} istisnada`, s: `${i.vendors?.name ?? ''} · miktar/fiyat eşleşmiyor`, href: `/app/cost/invoices/${i.id}` }));
-  hkRows.filter((h) => h.status === 'waiting').forEach((h) => att.push({ lvl: 'a', t: `Hakediş ${h.no} onayda`, s: `${h.po} · ${h.vendor ?? ''}`, href: `/app/cost/progress-payments/${h.id}` }));
-  ncrOpen.filter((n) => n.due_date && n.due_date < today).forEach((n) => att.push({ lvl: 'r', t: `${n.number} termini geçti`, s: n.title, href: '/app/site/ncr' }));
-  ptw.filter((p) => p.valid_to && p.valid_to < new Date().toISOString()).forEach((p) => att.push({ lvl: 'r', t: `İzin ${p.number} süresi doldu, açık`, s: 'Vardiya sonunda kapatılmalı', href: '/app/site/permits' }));
-  if (eqStat.service.length) att.push({ lvl: 'a', t: `Servis zamanı: ${eqStat.service.join(', ')}`, s: 'Sayaç servis değerini geçti', href: '/app/site/ekipman' });
-  docs.filter((x) => x.review_code === 'C').forEach((x) => att.push({ lvl: 'a', t: `${x.number} C koduyla döndü`, s: 'Revize edilip tekrar gönderilmeli', href: `/app/dcc/documents/${x.id}` }));
-  if (noBuyer) att.push({ lvl: 'b', t: `${noBuyer} MR kalemi alıcısız`, s: 'Satın almaya atanmalı', href: '/app/requisitions/items' });
-  if (overdue > 0) att.push({ lvl: 'r', t: 'Vadesi geçmiş ödeme planı', s: 'Nakit akışında "önce" sütununda', href: '/app/cost/cash-flow' });
+  if (mrW) att.push({ lvl: 'a', t: tx('{n} requisitions awaiting approval', { n: mrW }), s: tx('MR approval chain'), href: '/app/requisitions?f_status=waiting' });
+  if (poW) att.push({ lvl: 'a', t: tx('{n} orders awaiting approval', { n: poW }), s: tx('PO approval chain'), href: '/app/orders?f_status=waiting' });
+  track.filter((p) => p.late).slice(0, 3).forEach((p) => att.push({ lvl: 'r', t: tx('{number} ROS passed', { number: p.number }), s: `${p.vendor ?? ''} · ${tx('delivered {n}%', { n: Math.round(p.pct * 100) })}`, href: `/app/orders/${p.id}?sekme=takip` }));
+  invExc.forEach((i) => att.push({ lvl: 'r', t: tx('Invoice {no} in exception', { no: i.invoice_no }), s: `${i.vendors?.name ?? ''} · ${tx('quantity/price mismatch')}`, href: `/app/cost/invoices/${i.id}` }));
+  hkRows.filter((h) => h.status === 'waiting').forEach((h) => att.push({ lvl: 'a', t: tx('Progress payment {no} in approval', { no: h.no }), s: `${h.po} · ${h.vendor ?? ''}`, href: `/app/cost/progress-payments/${h.id}` }));
+  ncrOpen.filter((n) => n.due_date && n.due_date < today).forEach((n) => att.push({ lvl: 'r', t: tx('{number} is past due', { number: n.number }), s: n.title, href: '/app/site/ncr' }));
+  ptw.filter((p) => p.valid_to && p.valid_to < new Date().toISOString()).forEach((p) => att.push({ lvl: 'r', t: tx('Permit {number} expired, still open', { number: p.number }), s: tx('Must be closed at end of shift'), href: '/app/site/permits' }));
+  if (eqStat.service.length) att.push({ lvl: 'a', t: tx('Service due: {codes}', { codes: eqStat.service.join(', ') }), s: tx('Meter passed the service value'), href: '/app/site/ekipman' });
+  docs.filter((x) => x.review_code === 'C').forEach((x) => att.push({ lvl: 'a', t: tx('{number} returned with code C', { number: x.number }), s: tx('Must be revised and resubmitted'), href: `/app/dcc/documents/${x.id}` }));
+  if (noBuyer) att.push({ lvl: 'b', t: tx('{n} MR items without a buyer', { n: noBuyer }), s: tx('Must be assigned to purchasing'), href: '/app/requisitions/items' });
+  if (overdue > 0) att.push({ lvl: 'r', t: tx('Overdue payment plan'), s: tx('In the "earlier" column of the cash flow'), href: '/app/cost/cash-flow' });
   const order = { r: 0, a: 1, b: 2 } as const;
   att.sort((a, b) => order[a.lvl] - order[b.lvl]);
 

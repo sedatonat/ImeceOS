@@ -1,3 +1,3 @@
 import { notFound } from 'next/navigation';
-// Kurul 48 vitrini kaldırıldı (istenmedi). Dosya silinene kadar sayfa 404 döner.
+// The Round 48 showcase was removed (not wanted). The page returns 404 until the file is deleted.
 export default function Tasarim() { notFound(); }

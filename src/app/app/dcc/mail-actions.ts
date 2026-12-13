@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { fail } from '@/lib/fail';
@@ -8,13 +9,13 @@ import { dccAct, docEvent } from '@/lib/dcc-server';
 import { createMail, type MailInput, type DFile } from '@/lib/dcc-mail';
 import { DCC_BASE, DCC_MOD } from '@/lib/dcc';
 
-// Yazışma işlemleri (Aconex Mail): gönder, taslak, gelen yazı kaydı, kapat (close-out), okundu/okunmadı, kayıtlı arama.
+// Mail operations (Aconex Mail): send, draft, register incoming mail, close out, read/unread, saved search.
 
 const all = (f: FormData, k: string) => f.getAll(k).map((v) => v.toString().trim()).filter(Boolean);
 const refresh = (...p: string[]) => { revalidatePath('/app/dcc', 'layout'); p.forEach((x) => revalidatePath(x)); };
 const files = (f: FormData): DFile[] => { try { const v = JSON.parse(str(f, 'files') ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x?.path === 'string' && x.path.startsWith('dcc/')) : []; } catch { return []; } };
 
-/** Yazı formunda doküman arama: kayıt defterindeki güncel revizyonlar (benim firmamın + bana transmittal ile gelenler). */
+/** Document search in the mail form: current revisions in the register (my company's + those received by transmittal). */
 export async function searchRevs(projectId: string, q: string) {
   const c = await dccAct(DCC_MOD.mail, 'view');
   const t = q.replace(/[%_,()*]/g, ' ').trim();
@@ -29,11 +30,11 @@ export async function searchRevs(projectId: string, q: string) {
   }).filter(Boolean) as { id: string; label: string; number: string; rev: string; title: string; status: string }[];
 }
 
-/** Yeni yazı / cevap / iletme / gelen yazı kaydı. */
+/** New mail / reply / forward / register incoming mail. */
 export async function sendMail(f: FormData) {
   const c = await dccAct(DCC_MOD.mail, 'create');
   const project_id = str(f, 'project_id');
-  if (!project_id) fail('Proje seçin.');
+  if (!project_id) fail(tx('Select a project.'));
   const attributes: Record<string, string> = {};
   for (const k of ['mail_attr1', 'mail_attr2', 'mail_attr3', 'mail_attr4']) { const v = str(f, k); if (v) attributes[k] = v; }
   const details: Record<string, string> = {};
@@ -59,7 +60,7 @@ export async function sendMail(f: FormData) {
     await c.supabase.from('attachments').delete().eq('doc_type', 'dc_mail').eq('doc_id', draft);
     await c.supabase.from('dc_mail').delete().eq('id', draft).eq('status', 'draft');
   }
-  // Transmittal ile giden dokümanlar olay günlüğüne
+  // Documents sent by transmittal go to the event log
   if (intent === 'sent' && all(f, 'revs').length) {
     const { data: rv } = await c.supabase.from('dc_revisions').select('id, document_id').in('id', all(f, 'revs'));
     await docEvent(c.supabase, (rv ?? []).map((x) => ({ document_id: x.document_id, revision_id: x.id, event: 'transmitted', detail: r.number, org_id: c.org.id })));
@@ -77,7 +78,7 @@ export async function deleteDraft(f: FormData) {
   redirect(`${DCC_BASE}/mail?box=draft`);
 }
 
-/** Close-out: gönderen firma "başka işlem gerekmez" der; tüm alıcıların durumu Kapatıldı olur. */
+/** Close-out: the sending company says "no further action"; every recipient's status becomes Closed. */
 export async function closeOut(f: FormData) {
   const c = await dccAct(DCC_MOD.mail, 'edit');
   const id = str(f, 'mail_id')!;
@@ -88,7 +89,7 @@ export async function closeOut(f: FormData) {
   refresh(`${DCC_BASE}/mail/${id}`, `${DCC_BASE}/mail`);
 }
 
-/** Alıcı cevabı sistem dışında verdi / işlem tamam (kendi satırını kapatır). */
+/** The recipient replied outside the system / action done (closes their own row). */
 export async function markResponded(f: FormData) {
   const c = await dccAct(DCC_MOD.mail, 'edit');
   const id = str(f, 'mail_id')!;
@@ -103,11 +104,11 @@ export async function markUnread(f: FormData) {
   redirect(`${DCC_BASE}/mail`);
 }
 
-/** Arama listesinde seçili yazılar: okundu / okunmadı / kapat. */
+/** Selected mail in the search list: read / unread / close. */
 export async function bulkMail(f: FormData) {
   const c = await dccAct(DCC_MOD.mail, 'view');
   const ids = all(f, 'sel');
-  if (!ids.length) fail('Önce listeden yazı seçin.');
+  if (!ids.length) fail(tx('First select mail in the list.'));
   const op = str(f, 'op');
   if (op === 'read') await c.supabase.from('dc_mail_recipients').update({ read_at: new Date().toISOString() }).in('mail_id', ids).eq('user_id', c.user.id).is('read_at', null);
   if (op === 'unread') await c.supabase.from('dc_mail_recipients').update({ read_at: null }).in('mail_id', ids).eq('user_id', c.user.id);
@@ -118,12 +119,12 @@ export async function bulkMail(f: FormData) {
   refresh(`${DCC_BASE}/mail`);
 }
 
-/** Kayıtlı arama (Save Search As…). */
+/** Saved search (Save Search As…). */
 export async function saveSearch(f: FormData) {
   const c = await dccAct(DCC_MOD.mail, 'view');
   const name = str(f, 'name');
   const module = str(f, 'module') ?? 'documents';
-  if (!name) fail('Arama adı yazın.');
+  if (!name) fail(tx('Enter a search name.'));
   const { error } = await c.supabase.from('dc_saved_searches').insert({ name, module, query: str(f, 'query') ?? '' });
   if (error) fail(error.message);
   refresh(`${DCC_BASE}/${module === 'workflows' ? 'workflows' : module}`);
@@ -134,7 +135,7 @@ export async function deleteSearch(f: FormData) {
   refresh(`${DCC_BASE}/documents`, `${DCC_BASE}/mail`, `${DCC_BASE}/workflows`);
 }
 
-/** Dağıtım kuralları (Aconex distribution rules): seçili dokümanların disiplin / türüne göre önerilen alıcılar. */
+/** Distribution rules (Aconex): recipients suggested by the discipline / type of the selected documents. */
 export async function distFor(projectId: string, revIds: string[]) {
   const c = await dccAct(DCC_MOD.mail, 'view');
   const { data: rules } = await c.supabase.from('dc_dist_rules').select('discipline, doc_type, org_id, user_id, action').eq('project_id', projectId);

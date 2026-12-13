@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -7,7 +8,7 @@ import { addUsage, addUsageBulk } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
-/** Günlük kullanım: çalışma / bekleme / arıza saati, sayaç, yakıt, operatör. İç kira bu kayıtlardan hesaplanır. */
+/** Daily usage: work / standby / breakdown hours, meter, fuel, operator. Internal rent is calculated from these records. */
 export default async function Usage({ searchParams: sp }: { searchParams: { p?: string; d?: string; asset?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
@@ -27,9 +28,9 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
 
   return (
     <div className="min-w-0">
-      <Head kicker="günlük kullanım" title="Günlük kullanım (ekipman puantajı)" sub="Arıza saati projeye yansımaz, departmanın kullanılabilirlik oranına yazılır. Bekleme saati (sahada hazır, iş yok) bekleme ücretiyle yansır. Telematik bağlıysa saatler otomatik gelir; burada düzeltilir.">
-        <Link href={`?p=${p}&d=${addDays(d, -1)}`} className="btn-ghost">← Önceki gün</Link>
-        <Link href={`?p=${p}&d=${addDays(d, 1)}`} className="btn-ghost">Sonraki gün →</Link>
+      <Head kicker={tx('daily usage')} title={tx('Daily usage (equipment timesheet)')} sub={tx('Breakdown hours are not charged to the project; they count against the department availability rate. Standby hours (ready on site, no work) are charged at the standby rate. With telematics connected, hours arrive automatically and are corrected here.')}>
+        <Link href={`?p=${p}&d=${addDays(d, -1)}`} className="btn-ghost">← {tx('Previous day')}</Link>
+        <Link href={`?p=${p}&d=${addDays(d, 1)}`} className="btn-ghost">{tx('Next day')} →</Link>
       </Head>
       <Flash sp={sp} />
       <div className="space-y-5 p-4 sm:p-6">
@@ -37,35 +38,35 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
           <form action={addUsage} className="card grid gap-2 p-4 md:grid-cols-4 xl:grid-cols-8">
             <input type="hidden" name="asset_id" value={single.id} />
             <p className="font-semibold md:col-span-4 xl:col-span-8">{single.code} · {single.name}</p>
-            <Field l="Tarih"><DateField name="work_date" defaultValue={d} className="input" /></Field>
-            <Field l="Çalışma sa"><input name="work_hours" className="input" /></Field><Field l="Bekleme sa"><input name="standby_hours" className="input" /></Field><Field l="Arıza sa"><input name="breakdown_hours" className="input" /></Field>
-            <Field l="Sayaç"><input name="meter_end" className="input" placeholder={String(single.hour_meter ?? '')} /></Field><Field l="Yakıt lt"><input name="fuel_lt" className="input" /></Field>
-            <Field l="Operatör"><select name="operator_id" className="input"><option value="">—</option>{L.operators.filter((o: any) => (o.classes ?? []).includes(single.class_code)).map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></Field>
-            <Field l="Maliyet kodu (boş: tahsisten)"><input name="cost_code" className="input" /></Field>
-            <Field l="Not" className="md:col-span-3 xl:col-span-6"><input name="note" className="input" /></Field>
-            <label className="flex items-end gap-2 pb-2 text-[12px]"><input type="checkbox" name="report_breakdown" /> Arıza varsa iş emri aç</label>
-            <button className="btn-gold self-end">Kaydet</button>
+            <Field l={tx('Date')}><DateField name="work_date" defaultValue={d} className="input" /></Field>
+            <Field l={tx('Work h')}><input name="work_hours" className="input" /></Field><Field l={tx('Standby h')}><input name="standby_hours" className="input" /></Field><Field l={tx('Breakdown h')}><input name="breakdown_hours" className="input" /></Field>
+            <Field l={tx('Meter')}><input name="meter_end" className="input" placeholder={String(single.hour_meter ?? '')} /></Field><Field l={tx('Fuel lt')}><input name="fuel_lt" className="input" /></Field>
+            <Field l={tx('Operator')}><select name="operator_id" className="input"><option value="">—</option>{L.operators.filter((o: any) => (o.classes ?? []).includes(single.class_code)).map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></Field>
+            <Field l={tx('Cost code (empty: from assignment)')}><input name="cost_code" className="input" /></Field>
+            <Field l={tx('Note')} className="md:col-span-3 xl:col-span-6"><input name="note" className="input" /></Field>
+            <label className="flex items-end gap-2 pb-2 text-[12px]"><input type="checkbox" name="report_breakdown" /> {tx('Open a work order if broken down')}</label>
+            <button className="btn-gold self-end">{tx('Save')}</button>
           </form>
         )}
 
         <form className="flex flex-wrap items-end gap-2">
-          <Field l="Proje"><select name="p" defaultValue={p} className="input">{L.projects.map((x: any) => <option key={x.id} value={x.id}>{pjName(x)}</option>)}</select></Field>
-          <Field l="Tarih"><DateField name="d" defaultValue={d} className="input" /></Field>
-          <button className="btn-ghost">Aç</button>
+          <Field l={tx('Project')}><select name="p" defaultValue={p} className="input">{L.projects.map((x: any) => <option key={x.id} value={x.id}>{pjName(x)}</option>)}</select></Field>
+          <Field l={tx('Date')}><DateField name="d" defaultValue={d} className="input" /></Field>
+          <button className="btn-ghost">{tx('View record')}</button>
         </form>
 
         <form action={addUsageBulk} className="space-y-2">
           <input type="hidden" name="project_id" value={p} /><input type="hidden" name="work_date" value={d} />
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[1000px] text-[12px]">
-              <thead className="bg-surface-2 text-start text-muted"><tr>{['Ekipman', 'Sayaç', 'Çalışma sa', 'Bekleme sa', 'Arıza sa', 'Yakıt lt', 'Gün sonu sayaç', 'Operatör', 'Durum'].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+              <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Equipment'), tx('Meter'), tx('Work h'), tx('Standby h'), tx('Breakdown h'), tx('Fuel lt'), tx('End-of-day meter'), tx('Operator'), tx('Status')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{machines.map((a: any) => {
                 const u = have[a.id];
                 return (
                   <tr key={a.id} className={`border-t border-border/70 ${u ? 'bg-ok/5' : ''}`}>
-                    <td className="px-3 py-1.5"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=usage`}>{a.code}</Link> {a.name} {locked.has(a.id) && <span className="pill border-danger/60 text-danger">Kilitli</span>}</td>
+                    <td className="px-3 py-1.5"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=usage`}>{a.code}</Link> {a.name} {locked.has(a.id) && <span className="pill border-danger/60 text-danger">{tx('Locked')}</span>}</td>
                     <td className="px-3 py-1.5">{num(a.hour_meter, 0)}</td>
-                    {u ? <><td className="px-3 py-1.5">{num(u.work_hours)}</td><td className="px-3 py-1.5">{num(u.standby_hours)}</td><td className="px-3 py-1.5">{num(u.breakdown_hours)}</td><td className="px-3 py-1.5">{num(u.fuel_lt)}</td><td className="px-3 py-1.5">{num(u.meter_end, 0)}</td><td className="px-3 py-1.5">{u.operator_name ?? '—'}</td><td className="px-3 py-1.5 text-ok">girildi · {u.source}</td></>
+                    {u ? <><td className="px-3 py-1.5">{num(u.work_hours)}</td><td className="px-3 py-1.5">{num(u.standby_hours)}</td><td className="px-3 py-1.5">{num(u.breakdown_hours)}</td><td className="px-3 py-1.5">{num(u.fuel_lt)}</td><td className="px-3 py-1.5">{num(u.meter_end, 0)}</td><td className="px-3 py-1.5">{u.operator_name ?? '—'}</td><td className="px-3 py-1.5 text-ok">{tx('entered')} · {u.source}</td></>
                       : <>
                         <td className="px-2 py-1"><input type="hidden" name="asset" value={a.id} /><input name={`w_${a.id}`} className="input !py-1" inputMode="decimal" /></td>
                         <td className="px-2 py-1"><input name={`s_${a.id}`} className="input !py-1" inputMode="decimal" /></td>
@@ -73,17 +74,17 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
                         <td className="px-2 py-1"><input name={`f_${a.id}`} className="input !py-1" inputMode="decimal" /></td>
                         <td className="px-2 py-1"><input name={`m_${a.id}`} className="input !py-1" inputMode="decimal" /></td>
                         <td className="px-2 py-1"><select name={`o_${a.id}`} className="input !py-1"><option value="">—</option>{L.operators.filter((o: any) => (o.classes ?? []).includes(a.class_code)).map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></td>
-                        <td className="px-3 py-1.5 text-warn">eksik</td></>}
+                        <td className="px-3 py-1.5 text-warn">{tx('none on file')}</td></>}
                   </tr>);
               })}</tbody>
             </table>
           </div>
-          {machines.length ? <div className="flex items-center justify-between"><p className="text-[12px] text-muted">{machines.length - Object.keys(have).length} ekipmanın {d} kaydı eksik.</p><button className="btn-gold">Doldurulan satırları kaydet</button></div> : <Empty t="Bu projede sahada ekipman yok." />}
+          {machines.length ? <div className="flex items-center justify-between"><p className="text-[12px] text-muted">{tx('{n} equipment items have no record for {d}.', { n: machines.length - Object.keys(have).length, d })}</p><button className="btn-gold">{tx('Save filled rows')}</button></div> : <Empty t={tx('No equipment on site on this project.')} />}
         </form>
 
         <section className="card p-4">
-          <p className="font-semibold">Son 7 gün · tüm projeler</p>
-          <div className="mt-2 overflow-x-auto"><table className="tbl min-w-[860px] text-[12px]"><thead><tr><th>Tarih</th><th>Ekipman</th><th>Proje</th><th>Çalışma</th><th>Bekleme</th><th>Arıza</th><th>Yakıt</th><th>Operatör</th><th>WPS · maliyet kodu</th><th>Kaynak</th></tr></thead>
+          <p className="font-semibold">{tx('Last 7 days · all projects')}</p>
+          <div className="mt-2 overflow-x-auto"><table className="tbl min-w-[860px] text-[12px]"><thead><tr><th>{tx('Date')}</th><th>{tx('Equipment')}</th><th>{tx('Project')}</th><th>{tx('Work')}</th><th>{tx('Standby')}</th><th>{tx('Breakdown')}</th><th>{tx('Fuel used')}</th><th>{tx('Operator')}</th><th>{tx('WPS · cost code')}</th><th>{tx('Source')}</th></tr></thead>
             <tbody>{(recent.data ?? []).map((u: any) => <tr key={u.id}><td>{u.work_date}</td><td className="font-mono">{u.eq_assets?.code}</td><td>{L.pj[u.project_id]?.job_no ?? '—'}</td><td>{num(u.work_hours)}</td><td>{num(u.standby_hours)}</td><td className={Number(u.breakdown_hours) ? 'text-danger' : ''}>{num(u.breakdown_hours)}</td><td>{num(u.fuel_lt)}</td><td>{u.operator_name ?? '—'}</td><td>{u.wps_code ?? '—'} · {u.cost_code ?? '—'}</td><td className="text-muted">{u.source}</td></tr>)}</tbody></table></div>
         </section>
       </div>

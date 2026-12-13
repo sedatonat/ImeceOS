@@ -4,11 +4,12 @@ import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { computeKpis } from '@/lib/kpi';
+import { tx } from '@/lib/tx';
 
 export async function freezeMonth(f: FormData) {
   const { supabase } = await requireActive();
   const pid = str(f, 'project_id')!, period = str(f, 'period')!;
-  if (period === 'all') fail('Dondurma bir ay için yapılır.');
+  if (period === 'all') fail(tx('Freezing is done for one month.'));
   const { data: prj } = await supabase.from('projects').select('job_no').eq('id', pid).single();
   const { data: defs } = await supabase.from('kpi_definitions').select('code, version');
   const k = await computeKpis(supabase, pid, prj!.job_no, period);
@@ -31,12 +32,12 @@ export async function decideKpiNote(f: FormData) {
 }
 export async function saveKpiDef(f: FormData) {
   const { supabase, profile } = await requireActive();
-  if (profile.role !== 'admin' && profile.role !== 'manager') fail('KPI tanımını yönetici değiştirebilir.');
+  if (profile.role !== 'admin' && profile.role !== 'manager') fail(tx('An admin can change the KPI definition.'));
   const code = str(f, 'code')!;
   const { data: cur } = await supabase.from('kpi_definitions').select('formula, version').eq('code', code).single();
   const formula = str(f, 'formula')!;
   const changed = cur && cur.formula !== formula;
-  if (changed && !str(f, 'reason')) fail('Formül değişikliği için gerekçe yazın (sürüm geçmişine girer).');
+  if (changed && !str(f, 'reason')) fail(tx('Enter a reason for a formula change (goes into the version history).'));
   if (changed) await supabase.from('kpi_definition_history').insert({ code, version: cur!.version, formula: cur!.formula, reason: str(f, 'reason') });
   const { error } = await supabase.from('kpi_definitions').update({ name: str(f, 'name'), formula, source: str(f, 'source'), weighting: str(f, 'weighting'), overlap_note: str(f, 'overlap_note'), target_pct: num(f, 'target_pct'), weight: num(f, 'weight') ?? 1, active: f.get('active') === 'on', notes: str(f, 'notes'), version: changed ? cur!.version + 1 : cur!.version, updated_at: new Date().toISOString() }).eq('code', code);
   if (error) fail(error.message);

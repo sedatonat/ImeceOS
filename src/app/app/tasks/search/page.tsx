@@ -5,10 +5,11 @@ import { TQL_EXAMPLES, TQL_FIELDS, isLate, parseTql, prioLabel, runTql } from '@
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { deleteFilter, saveFilterV2 } from '../actions';
 import { Avatar, Due, Empty, Flash, KeyLink, NotInstalled, StatusPill, TypeBadge } from '../ui';
+import { tx } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
-/** Sorgu (Jira JQL karşılığı TQL) + kayıtlı filtreler. Liste görünümü de buradan beslenir. */
+/** Query (TQL, the Jira JQL counterpart) + saved filters. The list view is fed from here too. */
 export default async function Search({ searchParams }: { searchParams: { q?: string; text?: string; filter?: string; ok?: string; err?: string; csv?: string } }) {
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
@@ -36,29 +37,29 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
   return (
     <div className="min-w-0">
       <div className="antet bg-canvas border-b border-border px-4 py-4 sm:px-6">
-        <p className="text-[12px] text-muted"><Link href="/app/tasks/filters" className="hover:text-ink">Filtreler</Link> /</p>
-        <h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold">{fsel?.name ?? 'Tüm işler'}</h1>
-        <p className="mt-1 max-w-4xl text-[12px] text-muted">TQL (Jira JQL karşılığı): <code>alan operatör değer</code>, <code>AND</code>, <code>ORDER BY</code>. Alanlar: {TQL_FIELDS.join(', ')}. Fonksiyonlar: currentUser(), now(), endOfWeek(), -7d.</p>
+        <p className="text-[12px] text-muted"><Link href="/app/tasks/filters" className="hover:text-ink">{tx('Filters')}</Link> /</p>
+        <h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold">{fsel?.name ?? tx('All items')}</h1>
+        <p className="mt-1 max-w-4xl text-[12px] text-muted">{tx('TQL (Jira JQL counterpart):')} <code>{tx('field operator value')}</code>, <code>AND</code>, <code>ORDER BY</code>. {tx('Fields:')} {TQL_FIELDS.join(', ')}. {tx('Functions:')} currentUser(), now(), endOfWeek(), -7d.</p>
       </div>
       <Flash sp={searchParams} />
       <div className="space-y-4 p-4 sm:p-6">
         <form className="flex flex-wrap gap-2">
-          <input name="q" defaultValue={q} className="input min-w-[320px] flex-1 font-mono text-[13px]" aria-label="TQL sorgusu" />
-          <button className="btn-gold">Ara</button>
+          <input name="q" defaultValue={q} className="input min-w-[320px] flex-1 font-mono text-[13px]" aria-label={tx('TQL query')} />
+          <button className="btn-gold">{tx('Search')}</button>
         </form>
         {tql.error && <p className="rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-[13px]">{tql.error}</p>}
         <div className="flex flex-wrap gap-1.5 text-[12px]">
           {TQL_EXAMPLES.map(([l, x]) => <Link key={l} href={`?q=${encodeURIComponent(x)}`} className="btn-ghost !px-3 !py-1 !text-[12px]">{l}</Link>)}
-          {(flt ?? []).map((f: any) => <span key={f.id} className="inline-flex items-center gap-1"><Link href={`?q=${encodeURIComponent(f.tql)}`} className="btn-ghost !px-3 !py-1 !text-[12px] !border-gold/60">★ {f.name}{f.shared ? ' · paylaşılan' : ''}</Link>
+          {(flt ?? []).map((f: any) => <span key={f.id} className="inline-flex items-center gap-1"><Link href={`?q=${encodeURIComponent(f.tql)}`} className="btn-ghost !px-3 !py-1 !text-[12px] !border-gold/60">★ {f.name}{f.shared ? ` · ${tx('shared')}` : ''}</Link>
             {f.owner_id === user.id && <form action={deleteFilter}><input type="hidden" name="id" value={f.id} /><button className="text-[11px] text-muted">✕</button></form>}</span>)}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[13px] text-muted">{rows.length} görev{rows.length > shown.length ? ` · ilk ${shown.length} gösteriliyor` : ''}</p>
-          <form action={saveFilterV2} className="flex flex-wrap items-center gap-2"><input type="hidden" name="tql" value={q} /><input type="hidden" name="back" value={`/app/tasks/search?q=${encodeURIComponent(q)}`} /><input type="hidden" name="star" value="on" /><input name="name" placeholder="Filtre adı" className="input w-44" /><label className="flex items-center gap-1 text-[12px] text-muted"><input type="checkbox" name="shared" /> paylaş</label><button className="btn-ghost !py-1.5">Filtreyi kaydet</button></form>
+          <p className="text-[13px] text-muted">{tx('{n} tasks', { n: rows.length })}{rows.length > shown.length ? ` · ${tx('showing the first {n}', { n: shown.length })}` : ''}</p>
+          <form action={saveFilterV2} className="flex flex-wrap items-center gap-2"><input type="hidden" name="tql" value={q} /><input type="hidden" name="back" value={`/app/tasks/search?q=${encodeURIComponent(q)}`} /><input type="hidden" name="star" value="on" /><input name="name" placeholder={tx('Filter name')} className="input w-44" /><label className="flex items-center gap-1 text-[12px] text-muted"><input type="checkbox" name="shared" /> {tx('share')}</label><button className="btn-ghost !py-1.5">{tx('Save filter')}</button></form>
         </div>
         {shown.length ? (
           <div className="overflow-x-auto"><table className="tbl min-w-[900px]">
-            <thead><tr><th>Tip</th><th>Anahtar</th><th>Özet</th><th>Durum</th><th>Atanan</th><th>Öncelik</th><th>Termin</th><th>Alan</th><th>Güncellendi</th></tr></thead>
+            <thead><tr><th>{tx('Item type')}</th><th>{tx('Key')}</th><th>{tx('Summary')}</th><th>{tx('Status')}</th><th>{tx('Assigned to')}</th><th>{tx('Priority')}</th><th>{tx('Due')}</th><th>{tx('Space')}</th><th>{tx('Last updated')}</th></tr></thead>
             <tbody>{shown.map((i) => (
               <tr key={i.id} className={isLate(i) ? 'bg-danger/5' : ''}>
                 <td><TypeBadge t={i.type_code} /></td><td><KeyLink k={i.key} /></td>
@@ -69,7 +70,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
                 <td><Link href={`/app/tasks/s/${spaces[i.space_id]?.key}`} className="font-mono text-[12px] text-muted hover:text-gold">{spaces[i.space_id]?.key}</Link></td>
                 <td className="text-[12px] text-muted">{i.updated_at.slice(0, 10)}</td>
               </tr>))}</tbody></table></div>
-        ) : !tql.error && <Empty t="Sorguya uyan görev yok." />}
+        ) : !tql.error && <Empty t={tx('No tasks match the query.')} />}
       </div>
     </div>
   );

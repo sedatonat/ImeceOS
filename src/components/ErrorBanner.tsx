@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
+import { tx } from '@/lib/tx';
 
 export default function ErrorBanner() {
   const sp = useSearchParams();
@@ -12,27 +13,27 @@ export default function ErrorBanner() {
   const close = () => { const p = new URLSearchParams(sp.toString()); p.delete('hata'); router.replace(p.toString() ? `${path}?${p}` : path, { scroll: false }); };
   return (
     <div role="alert" className="sticky top-0 z-30 flex items-start gap-3 border-b border-danger/50 bg-danger/15 px-4 py-3 text-sm text-danger sm:px-6">
-      <span className="font-semibold">İşlem yapılmadı:</span><span className="flex-1 text-ink">{msg}</span>
-      <button type="button" onClick={close} aria-label="Hata mesajını kapat" className="rounded p-1 text-muted hover:text-ink"><X size={16} aria-hidden /></button>
+      <span className="font-semibold">{tx('Action not completed:')}</span><span className="flex-1 text-ink">{msg}</span>
+      <button type="button" onClick={close} aria-label={tx('Close error message')} className="rounded p-1 text-muted hover:text-ink"><X size={16} aria-hidden /></button>
     </div>
   );
 }
 
 /*
- * FormKeeper: gönderilen formun alanlarını tarayıcı oturumunda (sessionStorage) tutar.
- * Sayfa ?hata= ile dönerse alanlar geri dolar (katlı <details> açılır); ?ok= ile dönerse taslak silinir
- * ve form `data-reset` taşıyorsa boşaltılır. Parola, dosya ve gizli alanlar saklanmaz. `data-nodraft` ile kapatılır.
- * Ek olarak `data-autosubmit` işaretli alan değişince formunu gönderir (istemci bileşeni yazmadan "seç ve yükle").
- * Ayrıntı: src/lib/fail.ts başındaki açıklama.
+ * FormKeeper: keeps the fields of a submitted form in the browser session (sessionStorage).
+ * If the page returns with ?hata= the fields are refilled (folded <details> open); with ?ok= the draft is deleted
+ * and the form is cleared if it carries `data-reset`. Passwords, files and hidden fields are not stored. `data-nodraft` turns it off.
+ * A field marked `data-autosubmit` also submits its form on change ("pick and upload" without a client component).
+ * Details: the comment at the top of src/lib/fail.ts.
  */
 const KEY = 'imece:draft';
-type Field = [number, string, string]; // [alan sırası, ad, değer] — onay kutusu için '1' / ''
+type Field = [number, string, string]; // [field index, name, value] — '1' / '' for a checkbox
 type Draft = { path: string; sig: string; at: number; fields: Field[] };
 type El = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const SKIP = new Set(['hidden', 'password', 'file', 'submit', 'button', 'reset', 'image']);
 const elems = (f: HTMLFormElement) => Array.from(f.elements).filter((e): e is El => e instanceof HTMLInputElement || e instanceof HTMLSelectElement || e instanceof HTMLTextAreaElement);
-/** Formun kimliği: alan adları + gizli alan değerleri (aynı sayfadaki satır formlarını birbirinden ayırır). */
+/** Form identity: field names + hidden field values (tells apart the row forms on one page). */
 const sigOf = (f: HTMLFormElement) => elems(f).map((e) => (e.type === 'hidden' ? `${e.name}=${e.value}` : e.name || e.type)).join('|');
 const keepable = (e: El) => !SKIP.has(e.type) && !e.disabled && !(e.name ?? '').startsWith('$ACTION') && !(!e.name && (e.type === 'date' || e.getAttribute('aria-hidden') === 'true'));
 
@@ -43,7 +44,7 @@ function setValue(e: El, v: string) {
     const proto = e instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : e instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
     Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(e, v);
   }
-  // React'in denetlediği alanlar (ör. tarih kutusu) değeri olaydan okur.
+  // React-controlled fields (e.g. the date box) read the value from the event.
   e.dispatchEvent(new Event('input', { bubbles: true }));
   e.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -58,7 +59,7 @@ export function FormKeeper() {
     const onSubmit = (ev: Event) => {
       const f = ev.target;
       if (!(f instanceof HTMLFormElement) || f.hasAttribute('data-nodraft')) return;
-      if (f.method === 'get' && !f.getAttribute('action')?.startsWith('javascript:')) return; // arama / süzgeç formları
+      if (f.method === 'get' && !f.getAttribute('action')?.startsWith('javascript:')) return; // search / filter forms
       const fields: Field[] = [];
       elems(f).forEach((e, i) => {
         if (!keepable(e)) return;
@@ -69,7 +70,7 @@ export function FormKeeper() {
       const d: Draft = { path: location.pathname, sig: sigOf(f), at: Date.now(), fields };
       try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch {}
     };
-    // `data-autosubmit` alanı (ör. tablodaki "Fiş ekle" dosya seçicisi) seçim yapılınca formunu gönderir.
+    // A `data-autosubmit` field (e.g. the "add receipt" file picker in a table) submits its form once something is picked.
     const onChange = (ev: Event) => {
       const e = ev.target;
       if (e instanceof HTMLInputElement && e.hasAttribute('data-autosubmit') && e.form && (e.type !== 'file' || e.files?.length)) e.form.requestSubmit();
@@ -94,7 +95,7 @@ export function FormKeeper() {
       } else if (p.get('ok')) {
         drop();
         if (form?.hasAttribute('data-reset')) form.reset();
-      } else if (Date.now() - d.at > 15_000) drop(); // başka bir gezinme: eski taslak kalmasın
+      } else if (Date.now() - d.at > 15_000) drop(); // some other navigation: do not keep a stale draft
     }, 0);
     return () => window.clearTimeout(t);
   }, [path, qs]);

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-/** Kayıt içi sekmeler: alt çizgili, telefonda yatay kayar (U-09). */
+/** In-record tabs: underlined, scroll horizontally on phones (U-09). */
 export default function Tabs({ base, tabs, cur, keep }: { base: string; tabs: [string, string][]; cur: string; keep?: Record<string, string | undefined> }) {
   const q = (k: string) => {
     const p = new URLSearchParams();

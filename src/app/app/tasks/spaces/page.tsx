@@ -5,10 +5,11 @@ import { DEPTS, SPACE_CAT, deptLabel, todayTR } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { createSpace, toggleStar } from '../actions';
 import { Empty, Field, Flash, NotInstalled } from '../ui';
+import { tx } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
-/** Alanlar (Jira "Spaces"): proje × departman (T-06). Merkez alanı: departman kodu (PRC); proje alanı: <işno>-<departman> (IST01-PRC). */
+/** Spaces (Jira): project × department (T-06). Central space: department code (PRC); project space: <jobno>-<department> (IST01-PRC). */
 export default async function Spaces({ searchParams }: { searchParams: { ok?: string; err?: string; q?: string; new?: string } }) {
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
@@ -34,34 +35,34 @@ export default async function Spaces({ searchParams }: { searchParams: { ok?: st
   return (
     <div className="min-w-0 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="tracking-[-0.01em] me-auto text-[22px] font-semibold">Alanlar</h1>
-        <Link href="/app/tasks/spaces?new=1" className="btn-gold">Alan oluştur</Link>
+        <h1 className="tracking-[-0.01em] me-auto text-[22px] font-semibold">{tx('Spaces')}</h1>
+        <Link href="/app/tasks/spaces?new=1" className="btn-gold">{tx('Create space')}</Link>
       </div>
       <Flash sp={searchParams} />
-      <form className="mt-4 flex flex-wrap gap-2"><input name="q" defaultValue={searchParams.q ?? ''} placeholder="Alanlarda ara" className="input w-64" /><button className="btn-ghost">Ara</button></form>
-      <p className="mt-3 text-[13px] text-muted">{rows.length} alan</p>
+      <form className="mt-4 flex flex-wrap gap-2"><input name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('Search spaces')} className="input w-64" /><button className="btn-ghost">{tx('Search')}</button></form>
+      <p className="mt-3 text-[13px] text-muted">{tx('{n} spaces', { n: rows.length })}</p>
       <div className={`mt-2 grid gap-6 ${searchParams.new ? 'xl:grid-cols-[1fr_360px]' : ''}`}>
         <div className="overflow-x-auto">
-          {rows.length ? <table className="tbl min-w-[760px]"><thead><tr><th className="w-8" /><th>Ad</th><th>Anahtar</th><th>Kategori</th><th>Proje</th><th>Departman</th><th>Lider</th><th className="text-end">Açık</th><th className="text-end">Geciken</th></tr></thead>
+          {rows.length ? <table className="tbl min-w-[760px]"><thead><tr><th className="w-8" /><th>{tx('Name')}</th><th>{tx('Key')}</th><th>{tx('Category')}</th><th>{tx('Project')}</th><th>{tx('Department')}</th><th>{tx('Team lead')}</th><th className="text-end">{tx('Open')}</th><th className="text-end">{tx('Overdue count')}</th></tr></thead>
             <tbody>{rows.map((s) => { const x = stat(s.id); return (
               <tr key={s.id}>
-                <td><form action={toggleStar}><input type="hidden" name="kind" value="space" /><input type="hidden" name="ref" value={s.key} /><input type="hidden" name="back" value={here} /><button title={starred.has(s.key) ? 'Yıldızı kaldır' : 'Yıldızla'} className={starred.has(s.key) ? 'text-gold' : 'text-muted hover:text-ink'}>{starred.has(s.key) ? '★' : '☆'}</button></form></td>
+                <td><form action={toggleStar}><input type="hidden" name="kind" value="space" /><input type="hidden" name="ref" value={s.key} /><input type="hidden" name="back" value={here} /><button title={starred.has(s.key) ? tx('Remove star') : tx('Star')} className={starred.has(s.key) ? 'text-gold' : 'text-muted hover:text-ink'}>{starred.has(s.key) ? '★' : '☆'}</button></form></td>
                 <td><Link href={`/app/tasks/s/${s.key}`} className="font-medium hover:text-gold">{s.name}</Link></td><td className="font-mono text-[12px]">{s.key}</td>
                 <td>{SPACE_CAT.find((c) => c[0] === s.category)?.[1]}</td><td className="text-muted">{s.project_id ? PJ[s.project_id]?.job_no ?? '—' : '—'}</td><td>{deptLabel(s.department)}</td><td className="text-muted">{P[s.lead_id ?? ''] ?? '—'}</td>
-                <td className="text-end">{x.open}</td><td className={`text-end ${x.late ? 'text-danger' : ''}`}>{x.late}</td></tr>); })}</tbody></table> : <Empty t="Alan bulunamadı." />}
+                <td className="text-end">{x.open}</td><td className={`text-end ${x.late ? 'text-danger' : ''}`}>{x.late}</td></tr>); })}</tbody></table> : <Empty t={tx('No space found.')} />}
         </div>
         {searchParams.new && <form action={createSpace} className="card h-fit space-y-3 p-4">
-          <p className="font-semibold">Alan oluştur</p>
-          <Field l="Proje (boşsa merkez)"><select name="project_id" className="input"><option value="">— Merkez —</option>{(pj ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
-          <Field l="Departman *"><select name="department" className="input">{DEPTS.map(([k, l]) => <option key={k} value={k}>{k} · {l}</option>)}</select></Field>
-          <Field l="Anahtar (boşsa otomatik: <işno>-<departman>)"><input name="key" className="input font-mono uppercase" placeholder="IST01-PRC" /></Field>
-          <Field l="Ad *"><input name="name" className="input" placeholder="İstanbul · Satın alma" /></Field>
-          <Field l="Lider"><select name="lead_id" className="input"><option value="">Ben</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-          <Field l="Ekip (onay ve atama için, isteğe bağlı)"><select name="team_code" className="input"><option value="">—</option>{(tm ?? []).map((x: any) => <option key={x.code} value={x.code}>{x.code} · {x.name}</option>)}</select></Field>
-          <Field l="Kategori"><select name="category" className="input"><option value="">Otomatik (projeliyse proje ekibi)</option>{SPACE_CAT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-          <Field l="Açıklama"><textarea name="description" rows={2} className="input" /></Field>
-          <button className="btn-gold w-full">Oluştur</button>
-          <Link href="/app/tasks/spaces" className="block text-center text-[12px] text-muted underline">Vazgeç</Link>
+          <p className="font-semibold">{tx('Create space')}</p>
+          <Field l={tx('Project (empty means central)')}><select name="project_id" className="input"><option value="">{tx('— Central —')}</option>{(pj ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+          <Field l={`${tx('Department')} *`}><select name="department" className="input">{DEPTS.map(([k, l]) => <option key={k} value={k}>{k} · {l}</option>)}</select></Field>
+          <Field l={tx('Key (empty for automatic: <jobno>-<department>)')}><input name="key" className="input font-mono uppercase" placeholder="IST01-PRC" /></Field>
+          <Field l={`${tx('Name')} *`}><input name="name" className="input" placeholder={tx('Istanbul · Procurement')} /></Field>
+          <Field l={tx('Team lead')}><select name="lead_id" className="input"><option value="">{tx('Me')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+          <Field l={tx('Team (for approval and assignment, optional)')}><select name="team_code" className="input"><option value="">—</option>{(tm ?? []).map((x: any) => <option key={x.code} value={x.code}>{x.code} · {x.name}</option>)}</select></Field>
+          <Field l={tx('Category')}><select name="category" className="input"><option value="">{tx('Automatic (project team if it has a project)')}</option>{SPACE_CAT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field l={tx('Description')}><textarea name="description" rows={2} className="input" /></Field>
+          <button className="btn-gold w-full">{tx('Create new')}</button>
+          <Link href="/app/tasks/spaces" className="block text-center text-[12px] text-muted underline">{tx('Cancel')}</Link>
         </form>}
       </div>
     </div>

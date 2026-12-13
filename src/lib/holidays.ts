@@ -1,13 +1,15 @@
+import { L } from './tx';
+
 /**
- * Resmî tatil ve iş günü (Blok 7). Asıl hesap veritabanında (`hr_working_days`, `hr_leave_days` tetikleyicisi);
- * bu dosya formdaki ön izleme ve ekran metinleri için aynı kuralı uygular.
- * Kural: Pazar hiç sayılmaz; Cumartesi kuruluş ayarına göre; tam gün tatil sayılmaz; yarım gün (arife) 0,5 sayılır.
+ * Public holidays and working days (Block 7). The real calculation is in the database (`hr_working_days`, the
+ * `hr_leave_days` trigger); this file applies the same rule for the form preview and on-screen texts.
+ * Rule: Sunday never counts; Saturday follows the organisation setting; a full holiday does not count; a half day (eve) counts 0.5.
  */
 export type Holiday = { day: string; name: string; half_day: boolean; needs_check?: boolean };
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Başlangıç ve bitiş dahil iş günü. Tarihler yyyy-aa-gg. Geçersiz aralıkta 0. */
+/** Working days, start and end included. Dates are yyyy-mm-dd. 0 for an invalid range. */
 export function workingDays(start: string, end: string, holidays: Holiday[], saturdayWorkday = true): number {
   if (!start || !end || end < start) return 0;
   const off = new Map(holidays.map((h) => [h.day, h.half_day]));
@@ -21,5 +23,5 @@ export function workingDays(start: string, end: string, holidays: Holiday[], sat
   return n;
 }
 
-export const WEEKDAY = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+export const WEEKDAY = L(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
 export const weekday = (day: string) => WEEKDAY[new Date(`${day}T00:00:00Z`).getUTCDay()];

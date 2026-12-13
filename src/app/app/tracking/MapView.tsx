@@ -1,6 +1,6 @@
 'use client';
-// K34-10: Harita sağlayıcısı soyut katmanda. Varsayılan MapLibre + OpenFreeMap (anahtarsız).
-// NEXT_PUBLIC_MAP_STYLE_LIGHT / _DARK ile başka bir stil (ör. MapTiler, Google'a geçişte ara katman) verilebilir.
+// K34-10: the map provider sits behind an abstraction. Default is MapLibre + OpenFreeMap (no key).
+// NEXT_PUBLIC_MAP_STYLE_LIGHT / _DARK can supply another style (e.g. MapTiler, or an interim layer when moving to Google).
 import { useEffect, useRef } from 'react';
 import maplibregl, { type Map as MlMap, type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';

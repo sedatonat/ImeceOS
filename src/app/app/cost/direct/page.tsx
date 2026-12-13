@@ -7,8 +7,9 @@ import { fmtDate } from '@/lib/format';
 import { COST_TYPES, ctName, DC_TYPE_TR, loadProjects, STATUS_TR } from '@/lib/finance';
 import { CostNav, Help, N0, ProjectBar } from '../nav';
 import { importAccounting, importEquipmentCharges, saveDirectCost, setDirectCostStatus } from '../fin-actions';
+import { tx } from '@/lib/tx';
 
-/** Doğrudan maliyet (Procore Direct Costs): sözleşmesiz maliyet — bordro, masraf, kasa, iç kira, yevmiye düzeltmesi. */
+/** Direct costs (Procore Direct Costs): cost without a contract — payroll, expense, cash, internal hire, journal adjustment. */
 export default async function Dogrudan({ searchParams }: { searchParams: { p?: string; durum?: string; tur?: string; mesaj?: string } }) {
   const { supabase, user } = await requireActive();
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
@@ -25,56 +26,56 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
   const imported = (all ?? []).filter((d) => d.source === 'equipment').length;
   return (
     <div>
-      <PageHead title="Doğrudan maliyet" kicker="Sözleşmesiz maliyet · bordro, masraf, kasa, ekipman iç kirası, yevmiye düzeltmesi · WPS × maliyet türü">
-        <form action={importEquipmentCharges}><input type="hidden" name="project_id" value={pid} /><button className="btn-ghost" title={`Equipment'ta kesinleşmiş ${eqN ?? 0} iç kira kaydı; ${imported} tanesi alındı`}><Download size={15} /> İç kirayı al ({Math.max((eqN ?? 0) - imported, 0)})</button></form>
+      <PageHead title={tx('Direct cost')} kicker={tx('Cost without contract · payroll, expense, cash, internal equipment hire, journal adjustment · WPS × cost type')}>
+        <form action={importEquipmentCharges}><input type="hidden" name="project_id" value={pid} /><button className="btn-ghost" title={tx('{a} internal hire records finalised in Equipment; {imported} of them imported', { a: eqN ?? 0, imported })}><Download size={15} /> {tx('Import internal hire ({a})', { a: Math.max((eqN ?? 0) - imported, 0) })}</button></form>
       </PageHead>
       <CostNav at="/app/cost/direct" p={pid} />
       <div className="space-y-4 p-4 sm:p-6">
         {searchParams.mesaj && <p className="card border-ok/40 p-3 text-[13px] text-ok">{searchParams.mesaj}</p>}
         <ProjectBar projects={projects} pid={pid} keep={{ durum }}>
-          <select name="tur" defaultValue={searchParams.tur ?? ''} className="input !w-48"><option value="">Tüm türler</option>{Object.entries(DC_TYPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <select name="tur" defaultValue={searchParams.tur ?? ''} className="input !w-48"><option value="">{tx('All types')}</option>{Object.entries(DC_TYPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         </ProjectBar>
-        <Section title="Muhasebeden aktar (işçilik / bordro, yevmiye)" sub="İşçilik maliyeti muhasebeden gelir (C-15) · Excel'den kopyalayıp yapıştırın · aynı fiş no ikinci kez alınmaz">
+        <Section title={tx('Import from accounting (labour / payroll, journal)')} sub={tx('Labour cost comes from accounting (C-15) · copy and paste from Excel · the same entry number is not imported twice')}>
           <form action={importAccounting} className="grid gap-2">
             <input type="hidden" name="project_id" value={pid} />
-            <textarea name="rows" rows={5} className="input font-mono text-[12px]" placeholder={'tarih;fiş no;WPS;tür;açıklama;tutar;PB\n2026-10-31;MUH-2026-10-0412;01;LAB;Ekim şantiye bordrosu;935.000,00;TRY\n2026-10-31;MUH-2026-10-0413;03.01;LAB;Ekim kalıp ekibi (kendi personel);412.500,00;TRY'} />
-            <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted"><button className="btn-gold">Aktar</button><span>Sütunlar sekme ya da noktalı virgülle ayrılır; tarih YYYY-AA-GG ya da GG.AA.YYYY; tür LAB ise bordro, diğerleri yevmiye düzeltmesi olarak alınır. Aktarılan satırlar muhasebede kesinleştiği için onaylı gelir.</span></div>
+            <textarea name="rows" rows={5} className="input font-mono text-[12px]" placeholder={tx('date;entry no;WPS;type;description;amount;currency\n2026-10-31;MUH-2026-10-0412;01;LAB;October site payroll;935.000,00;TRY\n2026-10-31;MUH-2026-10-0413;03.01;LAB;October formwork crew (own staff);412.500,00;TRY')} />
+            <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted"><button className="btn-gold">{tx('Import')}</button><span>{tx('Columns are separated by tab or semicolon; date as YYYY-MM-DD or DD.MM.YYYY; type LAB is taken as payroll, others as journal adjustment. Imported lines are already posted in accounting, so they arrive approved.')}</span></div>
           </form>
         </Section>
-        <Section title="Yeni doğrudan maliyet (elle)" sub="Masraf, kasa, diğer · işçilik elle girilmez · onaylanınca raporda H ve K kolonlarına düşer · kapalı döneme tarih verilemez">
+        <Section title={tx('New direct cost (manual)')} sub={tx('Expense, cash, other · labour is not entered manually · once approved it shows in columns H and K of the report · cannot be dated in a closed period')}>
           <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
           <form action={saveDirectCost} className="grid gap-2 sm:grid-cols-8">
             <input type="hidden" name="project_id" value={pid} />
             <DateField name="cost_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
             <select name="dc_type" defaultValue="EXPENSE" className="input">{Object.entries(DC_TYPE_TR).filter(([k]) => k !== 'PAYROLL').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-            <input name="wps_code" list="wps" required placeholder="WPS *" className="input font-mono" />
-            <select name="cost_type" className="input"><option value="">Maliyet türü</option>{COST_TYPES.filter(([c]) => c !== 'LAB').map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select>
-            <input name="description" required placeholder="Açıklama *" className="input sm:col-span-2" />
-            <input name="amount" required placeholder="Tutar *" className="input text-end" />
+            <input name="wps_code" list="wps" required placeholder={tx('WPS *')} className="input font-mono" />
+            <select name="cost_type" className="input"><option value="">{tx('Cost type')}</option>{COST_TYPES.filter(([c]) => c !== 'LAB').map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select>
+            <input name="description" required placeholder={tx('Description *')} className="input sm:col-span-2" />
+            <input name="amount" required placeholder={tx('Amount *')} className="input text-end" />
             <input name="currency" defaultValue="TRY" className="input" />
-            <select name="vendor_id" className="input sm:col-span-3"><option value="">Firma (isteğe bağlı)</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
-            <button className="btn-gold sm:col-span-1">Kaydet</button>
+            <select name="vendor_id" className="input sm:col-span-3"><option value="">{tx('Company (optional)')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+            <button className="btn-gold sm:col-span-1">{tx('Save')}</button>
           </form>
         </Section>
-        <StatusTabs cur={durum} href={(k) => `/app/cost/direct?p=${pid}&durum=${k}${searchParams.tur ? `&tur=${searchParams.tur}` : ''}`} tabs={[{ k: 'all', l: 'Tümü', n: all?.length }, { k: 'pending', l: 'Onay bekliyor', n: cnt('pending'), tone: 'warn' }, { k: 'approved', l: 'Onaylı', n: cnt('approved'), tone: 'ok' }, { k: 'rejected', l: 'Reddedildi', n: cnt('rejected'), tone: 'danger' }]} />
+        <StatusTabs cur={durum} href={(k) => `/app/cost/direct?p=${pid}&durum=${k}${searchParams.tur ? `&tur=${searchParams.tur}` : ''}`} tabs={[{ k: 'all', l: tx('All'), n: all?.length }, { k: 'pending', l: tx('Pending approval'), n: cnt('pending'), tone: 'warn' }, { k: 'approved', l: tx('Approved'), n: cnt('approved'), tone: 'ok' }, { k: 'rejected', l: tx('Rejected'), n: cnt('rejected'), tone: 'danger' }]} />
         <form action={setDirectCostStatus} className="card overflow-x-auto">
           <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2 text-[12px]">
-            <span className="text-muted">Seçilenleri:</span>
-            <button name="to" value="approved" className="btn-gold !py-1 text-[12px]">Onayla</button>
-            <button name="to" value="rejected" className="btn-danger !py-1 text-[12px]">Reddet</button>
-            <span className="ms-auto text-muted">Listede TRY toplam <b className="tabular-nums text-ink">{N0(tot)}</b></span>
+            <span className="text-muted">{tx('Selected:')}</span>
+            <button name="to" value="approved" className="btn-gold !py-1 text-[12px]">{tx('Approve')}</button>
+            <button name="to" value="rejected" className="btn-danger !py-1 text-[12px]">{tx('Reject')}</button>
+            <span className="ms-auto text-muted">{tx('TRY total in list')} <b className="tabular-nums text-ink">{N0(tot)}</b></span>
           </div>
-          <table className="tbl tbl-sticky min-w-full"><thead><tr><th className="w-8"></th><th>No</th><th>Tarih</th><th>Tür</th><th>WPS</th><th>Maliyet türü</th><th>Açıklama</th><th>Firma</th><th className="text-end">Tutar</th><th>PB</th><th>Durum</th></tr></thead>
+          <table className="tbl tbl-sticky min-w-full"><thead><tr><th className="w-8"></th><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Type')}</th><th>WPS</th><th>{tx('Cost type')}</th><th>{tx('Description')}</th><th>{tx('Company')}</th><th className="text-end">{tx('Amount')}</th><th>PB</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{list.map((d) => <tr key={d.id}>
-              <td>{d.status === 'pending' && <input type="checkbox" name="ids" value={d.id} disabled={d.created_by === user.id} title={d.created_by === user.id ? 'Hazırlayan onaylayamaz' : ''} />}</td>
+              <td>{d.status === 'pending' && <input type="checkbox" name="ids" value={d.id} disabled={d.created_by === user.id} title={d.created_by === user.id ? tx('The preparer cannot approve') : ''} />}</td>
               <td className="code">{d.number}</td><td>{fmtDate(d.cost_date)}</td><td className="text-[12px]">{DC_TYPE_TR[d.dc_type]}{d.source === 'equipment' && <span className="ms-1 chip">EQ</span>}{d.source === 'accounting' && <span className="ms-1 chip" title={d.import_batch ?? ''}>MUH</span>}</td><td className="code">{d.wps_code}</td><td className="text-[12px]">{ctName(d.cost_type)}</td>
               <td>{d.description}</td><td className="text-[12px]">{(d as any).vendors?.name ?? '—'}</td><td className="text-end tabular-nums">{N0(Number(d.amount))}</td><td>{d.currency}</td><td><StatusPill s={d.status} label={STATUS_TR[d.status]} /></td></tr>)}</tbody></table>
-          {!list.length && <Empty title="Doğrudan maliyet yok" text="Sözleşmeye bağlı olmayan maliyetleri buradan girin; Equipment iç kirasını tek tıkla alın." />}
+          {!list.length && <Empty title={tx('No direct costs')} text={tx('Enter costs not tied to a contract here; import Equipment internal hire with one click.')} />}
         </form>
         <Help>
-          <p><b>İşçilik</b> (bordro) maliyeti muhasebeden aktarılır, elle girilmez (C-15); her satır fiş numarasıyla izlenir ve aynı fiş ikinci kez alınamaz. Muhasebeye geri yevmiye aktarımı şimdilik yok.</p>
-          <p>Procore'daki <b>Direct Costs</b> karşılığıdır: sipariş ya da sözleşmesi olmayan her maliyet (bordro, masraf fişi, kasa, ekipman iç kirası, muhasebe düzeltmesi). Onaylanana kadar raporda görünmez.</p>
-          <p><b>İç kirayı al</b>: Makina Ekipman'da kesinleşmiş (POSTED) iç kira kayıtları WPS'iyle birlikte EQP maliyet türünde, onaylı olarak alınır; aynı kayıt ikinci kez alınmaz (C-06). Görevler ayrılığı: kaydı giren onaylayamaz (C-14).</p>
+          <p><b>{tx('Labour')}</b> {tx('(payroll) cost is imported from accounting, not entered manually (C-15); each line is tracked by entry number and the same entry cannot be imported twice. There is no posting back to accounting for now.')}</p>
+          <p>Procore'daki <b>{tx('Direct Costs')}</b> {tx('equivalent: every cost without an order or contract (payroll, expense slip, cash, internal equipment hire, accounting adjustment). It does not appear in the report until approved.')}</p>
+          <p><b>{tx('Import internal hire')}</b>{tx(': finalised (POSTED) internal hire records in Equipment are imported with their WPS as cost type EQP, approved; the same record is not imported twice (C-06). Segregation of duties: the person who entered a record cannot approve it (C-14).')}</p>
         </Help>
       </div>
     </div>

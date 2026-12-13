@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { fail } from '@/lib/fail';
@@ -7,7 +8,7 @@ import { dccAct, expand } from '@/lib/dcc-server';
 import { startWorkflow, submitDocSteps, reassignDocSteps, skipDocSteps, terminateDocs, terminateWorkflow, delegateDocSteps, type WStep } from '@/lib/dcc-wf';
 import { DCC_BASE, DCC_MOD } from '@/lib/dcc';
 
-// İş akışı işlemleri (Aconex Workflows): başlat, incele ve gönder, devret, başlatan araçları, şablonlar, yorum listesi.
+// Workflow operations (Aconex Workflows): start, review and submit, delegate, initiator tools, templates, comment sheet.
 
 const all = (f: FormData, k: string) => f.getAll(k).map((v) => v.toString().trim()).filter(Boolean);
 const refresh = (...p: string[]) => { revalidatePath('/app/dcc', 'layout'); p.forEach((x) => revalidatePath(x)); };
@@ -17,7 +18,7 @@ const stepsOf = (f: FormData): WStep[] => {
   for (let i = 1; i <= n; i++) {
     const who = all(f, `s${i}_who`);
     if (!who.length) continue;
-    out.push({ name: str(f, `s${i}_name`) ?? `Adım ${i}`, stage: num(f, `s${i}_stage`) ?? i, days: Math.max(1, num(f, `s${i}_days`) ?? 5), participants: who, cc: all(f, `s${i}_cc`) });
+    out.push({ name: str(f, `s${i}_name`) ?? tx('Step {n}', { n: i }), stage: num(f, `s${i}_stage`) ?? i, days: Math.max(1, num(f, `s${i}_days`) ?? 5), participants: who, cc: all(f, `s${i}_cc`) });
   }
   return out;
 };
@@ -35,11 +36,11 @@ export async function startWf(f: FormData) {
   redirect(`${DCC_BASE}/workflows/${w.id}?ok=basladi`);
 }
 
-/** Document Review › Submit Selected Documents: seçili dokümanlar, her birinin sonucu ve yorumu. */
+/** Document Review › Submit Selected Documents: selected documents, each with its outcome and comment. */
 export async function submitReview(f: FormData) {
   const c = await dccAct(DCC_MOD.workflows, 'edit');
   const ids = all(f, 'sel');
-  if (!ids.length) fail('Göndermek için doküman seçin (onay kutusu).');
+  if (!ids.length) fail(tx('Select documents to submit (checkbox).'));
   const bulk = str(f, 'bulk_outcome');
   const items = ids.map((id) => ({ id, outcome: str(f, `o_${id}`) ?? bulk ?? '', comment: str(f, `c_${id}`) ?? str(f, 'bulk_comment') }));
   await submitDocSteps(c, items);
@@ -51,13 +52,13 @@ export async function submitReview(f: FormData) {
 export async function delegate(f: FormData) {
   const c = await dccAct(DCC_MOD.workflows, 'edit');
   const to = (str(f, 'to') ?? '').replace(/^u:/, '');
-  if (!to) fail('Devredilecek kişiyi seçin.');
+  if (!to) fail(tx('Select the person to delegate to.'));
   await delegateDocSteps(c, all(f, 'sel'), to);
   refresh(`${DCC_BASE}/workflows`, `${DCC_BASE}/tasks`);
   redirect(`${DCC_BASE}/tasks?ok=devredildi`);
 }
 
-/** Başlatan araçları (Initiator Tools): yeniden ata · adımı atla · dokümanı çıkar · iş akışını sonlandır. */
+/** Initiator Tools: reassign · skip step · remove document · terminate workflow. */
 export async function initiatorTool(f: FormData) {
   const c = await dccAct(DCC_MOD.workflows, 'edit');
   const tool = str(f, 'tool');
@@ -66,7 +67,7 @@ export async function initiatorTool(f: FormData) {
   const sel = all(f, 'sel');
   if (op === 'terminate') { await terminateWorkflow(c, wf, str(f, 'reason')); }
   else {
-    if (!sel.length) fail('Önce listeden doküman-adım satırı seçin.');
+    if (!sel.length) fail(tx('First select document-step rows in the list.'));
     if (op === 'reassign') await reassignDocSteps(c, sel, Array.from((await expand(c.supabase, all(f, 'to'))).keys()));
     if (op === 'skip') await skipDocSteps(c, sel);
     if (op === 'terminate_doc') {
@@ -77,15 +78,15 @@ export async function initiatorTool(f: FormData) {
   refresh(`${DCC_BASE}/workflows/${wf}`, `${DCC_BASE}/workflows`);
 }
 
-// ───────── Şablonlar ─────────
+// ───────── Templates ─────────
 export async function saveTemplate(f: FormData) {
   const c = await dccAct(DCC_MOD.settings, 'edit');
   const id = str(f, 'id');
   const steps = stepsOf(f);
   const name = str(f, 'name');
-  if (!name) fail('Şablon adı yazın.');
+  if (!name) fail(tx('Enter a template name.'));
   const status = str(f, 'intent') === 'activate' ? 'active' : str(f, 'intent') === 'draft' ? 'draft' : (str(f, 'status') ?? 'draft');
-  if (status === 'active' && !steps.length) fail('Etkinleştirmek için en az bir adım ve katılımcı gerekli.');
+  if (status === 'active' && !steps.length) fail(tx('At least one step and participant are needed to activate.'));
   const row = {
     name, project_id: str(f, 'project_id'), note: str(f, 'note'), status, steps: steps.map((x) => ({ ...x, reviewers: x.participants, mode: 'any' })),
     outcome_rule: str(f, 'outcome_rule') === 'lowest' ? 'lowest' : 'final', parallel_rule: str(f, 'parallel_rule') === 'any' ? 'any' : 'all',
@@ -105,18 +106,18 @@ export async function templateOp(f: FormData) {
   if (op === 'delete') await c.supabase.from('dc_wf_templates').delete().eq('id', id);
   if (op === 'copy') {
     const { data: t } = await c.supabase.from('dc_wf_templates').select('*').eq('id', id).single();
-    if (t) { const { id: _x, created_at: _y, ...rest } = t as any; await c.supabase.from('dc_wf_templates').insert({ ...rest, name: `${t.name} (kopya)`, status: 'draft' }); }
+    if (t) { const { id: _x, created_at: _y, ...rest } = t as any; await c.supabase.from('dc_wf_templates').insert({ ...rest, name: tx('{name} (copy)', { name: t.name }), status: 'draft' }); }
   }
   if (op === 'draft' || op === 'active') await c.supabase.from('dc_wf_templates').update({ status: op }).eq('id', id);
   refresh(`${DCC_BASE}/workflows/templates`);
 }
 
-// ───────── Yorum listesi (Comment Resolution Sheet) ─────────
+// ───────── Comment Resolution Sheet ─────────
 export async function addComment(f: FormData) {
   const c = await dccAct(DCC_MOD.workflows, 'edit');
   const id = str(f, 'review_id')!;
   const comment = str(f, 'comment');
-  if (!comment) fail('Yorum yazın.');
+  if (!comment) fail(tx('Enter a comment.'));
   const { error } = await c.supabase.from('dc_review_comments').insert({ review_id: id, revision_id: str(f, 'revision_id'), ref: str(f, 'ref'), comment, severity: str(f, 'severity') ?? 'minor' });
   if (error) fail(error.message);
   refresh(`${DCC_BASE}/workflows/${id}`);

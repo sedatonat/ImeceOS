@@ -6,12 +6,13 @@ import { fmtDate } from '@/lib/format';
 import { grossToNet, netToGross, noticePay, pickParams, severancePay, toParams } from '@/lib/payroll';
 import { saveEmployer, saveParams } from '../actions';
 import { PayNav, tl } from '../nav';
+import { tx } from '@/lib/tx';
 
 const pct = (v: unknown, d = 2) => Number((Number(v) * 100).toFixed(d));
 
 type SP = { tarih?: string; duzenle?: string; tutar?: string; yon?: string; ay?: string; giris?: string; cikis?: string };
 
-/** Tarihli bordro parametreleri, işveren bilgisi ve hesap makinesi (brüt↔net, kıdem, ihbar). */
+/** Dated payroll parameters, employer details and calculator (gross↔net, severance, notice). */
 export default async function Params({ searchParams }: { searchParams: SP }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
@@ -27,7 +28,7 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
   const edit = searchParams.duzenle ? (rows ?? []).find((r) => r.id === searchParams.duzenle) : undefined;
   const brs = (edit?.tax_brackets ?? cur?.tax_brackets ?? []) as { upto: number | null; rate: number }[];
 
-  // Hesap makinesi (GET formu)
+  // Calculator (GET form)
   const P = cur ? toParams(cur) : null;
   const amount = Number((searchParams.tutar ?? '').replace(/\./g, '').replace(',', '.'));
   const month = Number(searchParams.ay ?? today.slice(5, 7));
@@ -36,93 +37,93 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
 
   return (
     <div>
-      <PageHead title="Bordro parametreleri" kicker="Tarihli · sorumlusu belli · ekrandan değişir" />
+      <PageHead title={tx('Payroll parameters')} kicker={tx('Dated · owner identified · editable on screen')} />
       <PayNav at="/app/payroll/parameters" />
       <div className="space-y-4 p-4 sm:p-6">
-        <p className="rounded-lg border border-warn px-3 py-2 text-[13px] text-warn">Hazır satırlar <b>örnektir</b>. Bordro sorumlusu değerleri Resmî Gazete, GİB ve SGK duyurularından doğrulamalı ve kuruluşu için “Kopyala ve düzenle” ile kendi satırını kaydetmelidir.</p>
-        <Section title="Parametre satırları" pad={false}>
+        <p className="rounded-lg border border-warn px-3 py-2 text-[13px] text-warn">{tx('The preset rows are')} <b>{tx('examples')}</b>{tx('. The payroll officer must verify the values against Official Gazette, GİB and SGK announcements and save their own row for the organization with “Copy and edit”.')}</p>
+        <Section title={tx('Parameter rows')} pad={false}>
           <div className="overflow-x-auto">
             <table className="tbl">
-              <thead><tr><th>Geçerlilik</th><th>Kaynak</th><th className="num">Asgari ücret</th><th className="num">SGK taban / tavan</th><th className="num">SGK işçi / işsizlik</th><th className="num">İşveren SGK − teşvik / işsizlik</th><th>GV dilimleri</th><th className="num">Kıdem tavanı</th><th>Sorumlu</th><th /></tr></thead>
+              <thead><tr><th>{tx('Validity')}</th><th>{tx('Source')}</th><th className="num">{tx('Minimum wage')}</th><th className="num">{tx('SGK floor / ceiling')}</th><th className="num">{tx('SGK employee / unemployment')}</th><th className="num">{tx('Employer SGK − incentive / unemployment')}</th><th>{tx('Income tax brackets')}</th><th className="num">{tx('Severance ceiling')}</th><th>{tx('Responsible')}</th><th /></tr></thead>
               <tbody>{(rows ?? []).map((r) => (
                 <tr key={r.id} className={cur?.id === r.id ? 'bg-surface-2' : ''}>
                   <td>{fmtDate(r.valid_from)}</td>
-                  <td>{r.org_id ? <Pill tone="ok">Kuruluşun</Pill> : <Pill tone="warn">Örnek</Pill>}</td>
+                  <td>{r.org_id ? <Pill tone="ok">{tx('Organization\'s')}</Pill> : <Pill tone="warn">{tx('Example')}</Pill>}</td>
                   <td className="num">{tl(r.min_wage_gross)}</td>
                   <td className="num">{tl(r.sgk_floor)} / {tl(r.sgk_ceiling)}</td>
                   <td className="num">%{pct(r.sgk_employee_rate)} / %{pct(r.unemp_employee_rate)}</td>
                   <td className="num">%{pct(r.sgk_employer_rate)} − {pct(r.employer_incentive_rate)} / %{pct(r.unemp_employer_rate)}</td>
-                  <td className="text-[12px]">{(r.tax_brackets as any[]).map((b) => `${b.upto ? tl(b.upto) : 'üstü'} %${pct(b.rate, 0)}`).join(' · ')}</td>
+                  <td className="text-[12px]">{(r.tax_brackets as any[]).map((b) => `${b.upto ? tl(b.upto) : tx('and above')} %${pct(b.rate, 0)}`).join(' · ')}</td>
                   <td className="num">{tl(r.severance_ceiling)}</td>
-                  <td className="text-[12px]">{r.responsible ?? '—'}{r.verified_at ? ' · doğrulandı' : ''}</td>
-                  <td>{canManage && <Link href={`/app/payroll/parameters?duzenle=${r.id}`} className="text-gold hover:underline text-[12px]">{r.org_id ? 'Düzenle' : 'Kopyala ve düzenle'}</Link>}</td>
+                  <td className="text-[12px]">{r.responsible ?? '—'}{r.verified_at ? tx(' · verified') : ''}</td>
+                  <td>{canManage && <Link href={`/app/payroll/parameters?duzenle=${r.id}`} className="text-gold hover:underline text-[12px]">{r.org_id ? tx('Edit') : tx('Copy and edit')}</Link>}</td>
                 </tr>))}</tbody>
             </table>
           </div>
         </Section>
 
         {canManage && (
-          <Section title={edit ? `Parametre · ${edit.org_id ? 'düzenle' : 'kuruluş için kopya'}` : 'Yeni tarihli parametre'} sub="Damga vergisi binde; oranlar yüzde. Son dilimin üst sınırı boş bırakılır.">
+          <Section title={edit ? tx('Parameter · {a}', { a: edit.org_id ? tx('edit') : tx('copy for organization') }) : tx('New dated parameter')} sub={tx('Stamp tax per mille; rates in percent. Leave the upper limit of the last bracket empty.')}>
             <form action={saveParams} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4" key={edit?.id ?? 'yeni'}>
-              <Field label="Geçerlilik başlangıcı" required><input name="valid_from" type="date" required defaultValue={edit?.valid_from ?? ''} className="input" /></Field>
-              <Field label="Asgari ücret (brüt)" required><input name="min_wage_gross" inputMode="decimal" defaultValue={edit?.min_wage_gross ?? ''} className="input" /></Field>
-              <Field label="SGK tabanı"><input name="sgk_floor" inputMode="decimal" defaultValue={edit?.sgk_floor ?? ''} className="input" /></Field>
-              <Field label="SGK tavanı"><input name="sgk_ceiling" inputMode="decimal" defaultValue={edit?.sgk_ceiling ?? ''} className="input" /></Field>
-              <Field label="SGK işçi %"><input name="sgk_employee_rate" inputMode="decimal" defaultValue={edit ? pct(edit.sgk_employee_rate) : 14} className="input" /></Field>
-              <Field label="İşsizlik işçi %"><input name="unemp_employee_rate" inputMode="decimal" defaultValue={edit ? pct(edit.unemp_employee_rate) : 1} className="input" /></Field>
-              <Field label="SGK işveren %"><input name="sgk_employer_rate" inputMode="decimal" defaultValue={edit ? pct(edit.sgk_employer_rate) : 20.75} className="input" /></Field>
-              <Field label="Hazine teşviki (puan)"><input name="employer_incentive_rate" inputMode="decimal" defaultValue={edit ? pct(edit.employer_incentive_rate) : 5} className="input" /></Field>
-              <Field label="İşsizlik işveren %"><input name="unemp_employer_rate" inputMode="decimal" defaultValue={edit ? pct(edit.unemp_employer_rate) : 2} className="input" /></Field>
-              <Field label="Damga vergisi (binde)"><input name="stamp_rate" inputMode="decimal" defaultValue={edit ? Number((Number(edit.stamp_rate) * 1000).toFixed(3)) : 7.59} className="input" /></Field>
-              <Field label="Kıdem tazminatı tavanı"><input name="severance_ceiling" inputMode="decimal" defaultValue={edit?.severance_ceiling ?? ''} className="input" /></Field>
-              <Field label="Asgari ücret istisnası"><span className="flex gap-4 py-2 text-[13px]"><label><input type="checkbox" name="mw_tax_exempt" defaultChecked={edit?.mw_tax_exempt ?? true} /> GV</label><label><input type="checkbox" name="mw_stamp_exempt" defaultChecked={edit?.mw_stamp_exempt ?? true} /> Damga</label></span></Field>
+              <Field label={tx('Effective from')} required><input name="valid_from" type="date" required defaultValue={edit?.valid_from ?? ''} className="input" /></Field>
+              <Field label={tx('Minimum wage (gross)')} required><input name="min_wage_gross" inputMode="decimal" defaultValue={edit?.min_wage_gross ?? ''} className="input" /></Field>
+              <Field label={tx('SGK floor')}><input name="sgk_floor" inputMode="decimal" defaultValue={edit?.sgk_floor ?? ''} className="input" /></Field>
+              <Field label={tx('SGK ceiling')}><input name="sgk_ceiling" inputMode="decimal" defaultValue={edit?.sgk_ceiling ?? ''} className="input" /></Field>
+              <Field label={tx('SGK employee %')}><input name="sgk_employee_rate" inputMode="decimal" defaultValue={edit ? pct(edit.sgk_employee_rate) : 14} className="input" /></Field>
+              <Field label={tx('Unemployment employee %')}><input name="unemp_employee_rate" inputMode="decimal" defaultValue={edit ? pct(edit.unemp_employee_rate) : 1} className="input" /></Field>
+              <Field label={tx('SGK employer %')}><input name="sgk_employer_rate" inputMode="decimal" defaultValue={edit ? pct(edit.sgk_employer_rate) : 20.75} className="input" /></Field>
+              <Field label={tx('Treasury incentive (points)')}><input name="employer_incentive_rate" inputMode="decimal" defaultValue={edit ? pct(edit.employer_incentive_rate) : 5} className="input" /></Field>
+              <Field label={tx('Unemployment employer %')}><input name="unemp_employer_rate" inputMode="decimal" defaultValue={edit ? pct(edit.unemp_employer_rate) : 2} className="input" /></Field>
+              <Field label={tx('Stamp tax (per mille)')}><input name="stamp_rate" inputMode="decimal" defaultValue={edit ? Number((Number(edit.stamp_rate) * 1000).toFixed(3)) : 7.59} className="input" /></Field>
+              <Field label={tx('Severance pay ceiling')}><input name="severance_ceiling" inputMode="decimal" defaultValue={edit?.severance_ceiling ?? ''} className="input" /></Field>
+              <Field label={tx('Minimum wage exemption')}><span className="flex gap-4 py-2 text-[13px]"><label><input type="checkbox" name="mw_tax_exempt" defaultChecked={edit?.mw_tax_exempt ?? true} /> GV</label><label><input type="checkbox" name="mw_stamp_exempt" defaultChecked={edit?.mw_stamp_exempt ?? true} /> {tx('Stamp')}</label></span></Field>
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <Field key={i} label={`${i + 1}. dilim: üst sınır / %`}>
-                  <span className="flex gap-2"><input name={`br_upto_${i}`} inputMode="decimal" defaultValue={brs[i]?.upto ?? ''} placeholder={i === brs.length - 1 ? 'boş' : ''} className="input" /><input name={`br_rate_${i}`} inputMode="decimal" defaultValue={brs[i] ? pct(brs[i].rate, 0) : ''} className="input !w-20" /></span>
+                <Field key={i} label={tx('Bracket {a}: upper limit / %', { a: i + 1 })}>
+                  <span className="flex gap-2"><input name={`br_upto_${i}`} inputMode="decimal" defaultValue={brs[i]?.upto ?? ''} placeholder={i === brs.length - 1 ? tx('empty') : ''} className="input" /><input name={`br_rate_${i}`} inputMode="decimal" defaultValue={brs[i] ? pct(brs[i].rate, 0) : ''} className="input !w-20" /></span>
                 </Field>))}
-              <Field label="Sorumlu kişi" required><input name="responsible" required defaultValue={edit?.org_id ? edit.responsible ?? '' : ''} className="input" /></Field>
-              <Field label="Doğrulama"><label className="flex items-center gap-2 py-2 text-[13px]"><input type="checkbox" name="verified" defaultChecked={!!edit?.verified_at && !!edit.org_id} /> Resmî kaynaktan doğruladım</label></Field>
-              <Field label="Not / kaynak" wide><input name="note" defaultValue={edit?.note ?? ''} className="input" /></Field>
-              <button className="btn-gold sm:col-span-3 lg:col-span-4">Kaydet</button>
+              <Field label={tx('Responsible person')} required><input name="responsible" required defaultValue={edit?.org_id ? edit.responsible ?? '' : ''} className="input" /></Field>
+              <Field label={tx('Verification')}><label className="flex items-center gap-2 py-2 text-[13px]"><input type="checkbox" name="verified" defaultChecked={!!edit?.verified_at && !!edit.org_id} /> {tx('I verified it from the official source')}</label></Field>
+              <Field label={tx('Note / source')} wide><input name="note" defaultValue={edit?.note ?? ''} className="input" /></Field>
+              <button className="btn-gold sm:col-span-3 lg:col-span-4">{tx('Save')}</button>
             </form>
           </Section>
         )}
 
-        <Section title="İşveren bilgisi" sub="SGK dosyaları ve fazla mesai için">
+        <Section title={tx('Employer details')} sub={tx('For SGK files and overtime')}>
           <form action={saveEmployer} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <Field label="İşveren unvanı"><input name="employer_name" defaultValue={employer?.employer_name ?? ''} className="input" disabled={!canManage} /></Field>
-            <Field label="SGK işyeri sicil no" hint="20–30 hane"><input name="sgk_workplace_no" defaultValue={employer?.sgk_workplace_no ?? ''} inputMode="numeric" className="input" disabled={!canManage} /></Field>
-            <Field label="Vergi no"><input name="tax_no" defaultValue={employer?.tax_no ?? ''} inputMode="numeric" className="input" disabled={!canManage} /></Field>
-            <Field label="Aylık çalışma saati"><input name="monthly_hours" defaultValue={employer?.monthly_hours ?? 225} inputMode="decimal" className="input" disabled={!canManage} /></Field>
-            <Field label="Fazla mesai çarpanı"><input name="overtime_factor" defaultValue={employer?.overtime_factor ?? 1.5} inputMode="decimal" className="input" disabled={!canManage} /></Field>
-            {canManage && <button className="btn-ghost sm:col-span-3 lg:col-span-5">Kaydet</button>}
+            <Field label={tx('Employer legal name')}><input name="employer_name" defaultValue={employer?.employer_name ?? ''} className="input" disabled={!canManage} /></Field>
+            <Field label={tx('SGK workplace registration no.')} hint={tx('20–30 digits')}><input name="sgk_workplace_no" defaultValue={employer?.sgk_workplace_no ?? ''} inputMode="numeric" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Tax no.')}><input name="tax_no" defaultValue={employer?.tax_no ?? ''} inputMode="numeric" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Monthly working hours')}><input name="monthly_hours" defaultValue={employer?.monthly_hours ?? 225} inputMode="decimal" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Overtime multiplier')}><input name="overtime_factor" defaultValue={employer?.overtime_factor ?? 1.5} inputMode="decimal" className="input" disabled={!canManage} /></Field>
+            {canManage && <button className="btn-ghost sm:col-span-3 lg:col-span-5">{tx('Save')}</button>}
           </form>
         </Section>
 
-        <Section title="Hesap makinesi" sub={cur ? `${fmtDate(cur.valid_from)} parametresiyle (${cur.org_id ? 'kuruluşun' : 'örnek'})` : 'Bu tarih için parametre yok'}>
+        <Section title={tx('Calculator')} sub={cur ? tx('With parameter of {valid_from} ({b})', { valid_from: fmtDate(cur.valid_from), b: cur.org_id ? tx('organization\'s') : tx('example') }) : tx('No parameter for this date')}>
           <form className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:items-end">
-            <Field label="Tutar"><input name="tutar" defaultValue={searchParams.tutar ?? ''} inputMode="decimal" className="input" /></Field>
-            <Field label="Yön"><select name="yon" defaultValue={searchParams.yon ?? 'brut'} className="input"><option value="brut">Brütten nete</option><option value="net">Netten brüte</option></select></Field>
-            <Field label="Ay"><input name="ay" defaultValue={month} inputMode="numeric" className="input" /></Field>
-            <Field label="Tarih (parametre)"><input name="tarih" type="date" defaultValue={onDate} className="input" /></Field>
-            <Field label="İşe giriş (kıdem/ihbar)"><input name="giris" type="date" defaultValue={searchParams.giris ?? ''} className="input" /></Field>
-            <Field label="Çıkış"><input name="cikis" type="date" defaultValue={searchParams.cikis ?? ''} className="input" /></Field>
-            <button className="btn-ghost">Hesapla</button>
+            <Field label={tx('Amount')}><input name="tutar" defaultValue={searchParams.tutar ?? ''} inputMode="decimal" className="input" /></Field>
+            <Field label={tx('Direction')}><select name="yon" defaultValue={searchParams.yon ?? 'brut'} className="input"><option value="brut">{tx('Gross to net')}</option><option value="net">{tx('Net to gross')}</option></select></Field>
+            <Field label={tx('Month')}><input name="ay" defaultValue={month} inputMode="numeric" className="input" /></Field>
+            <Field label={tx('Date (parameter)')}><input name="tarih" type="date" defaultValue={onDate} className="input" /></Field>
+            <Field label={tx('Hire date (severance/notice)')}><input name="giris" type="date" defaultValue={searchParams.giris ?? ''} className="input" /></Field>
+            <Field label={tx('Outflow')}><input name="cikis" type="date" defaultValue={searchParams.cikis ?? ''} className="input" /></Field>
+            <button className="btn-ghost">{tx('Calculate')}</button>
           </form>
           {calc && (
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              <Props title="Aylık ücret" rows={[
-                ['Brüt', tl(calc.total_gross)], ['SGK işçi / işsizlik', `${tl(calc.sgk_employee)} / ${tl(calc.unemp_employee)}`],
-                ['Gelir vergisi (istisna sonrası)', `${tl(calc.income_tax)} (istisna ${tl(calc.income_tax_exempt)})`], ['Damga vergisi', `${tl(calc.stamp_tax)} (istisna ${tl(calc.stamp_exempt)})`],
-                ['Net', tl(calc.net_pay)], ['İşveren SGK / işsizlik', `${tl(calc.sgk_employer)} / ${tl(calc.unemp_employer)}`], ['İşveren maliyeti', tl(calc.employer_cost)],
+              <Props title={tx('Monthly salary')} rows={[
+                [tx('Gross'), tl(calc.total_gross)], [tx('SGK employee / unemployment'), `${tl(calc.sgk_employee)} / ${tl(calc.unemp_employee)}`],
+                [tx('Income tax (after exemption)'), tx('{income_tax} (exemption {income_tax_exempt})', { income_tax: tl(calc.income_tax), income_tax_exempt: tl(calc.income_tax_exempt) })], [tx('Stamp tax'), tx('{stamp_tax} (exemption {stamp_exempt})', { stamp_tax: tl(calc.stamp_tax), stamp_exempt: tl(calc.stamp_exempt) })],
+                [tx('Net'), tl(calc.net_pay)], [tx('Employer SGK / unemployment'), `${tl(calc.sgk_employer)} / ${tl(calc.unemp_employer)}`], [tx('Employer cost'), tl(calc.employer_cost)],
               ]} />
-              {sev && <Props title="Kıdem ve ihbar" rows={[
-                ['Hizmet süresi', `${sev.k.days} gün`], ['Kıdem tazminatı', sev.k.eligible ? `${tl(sev.k.gross)} brüt · damga ${tl(sev.k.stamp_tax)} · net ${tl(sev.k.net)}${sev.k.capped ? ' (tavandan)' : ''}` : '1 yıldan az: hak yok'],
-                ['İhbar süresi', `${sev.i.weeks} hafta`], ['İhbar tazminatı', `${tl(sev.i.gross)} brüt · GV ${tl(sev.i.income_tax)} · damga ${tl(sev.i.stamp_tax)} · net ${tl(sev.i.net)}`],
+              {sev && <Props title={tx('Severance and notice')} rows={[
+                [tx('Length of service'), tx('{days} days', { days: sev.k.days })], [tx('Severance pay'), sev.k.eligible ? tx('{gross} gross · stamp {stamp_tax} · net {net}{d}', { gross: tl(sev.k.gross), stamp_tax: tl(sev.k.stamp_tax), net: tl(sev.k.net), d: sev.k.capped ? ' (tavandan)' : '' }) : tx('less than 1 year: not eligible')],
+                [tx('Notice period'), tx('{weeks} weeks', { weeks: sev.i.weeks })], [tx('Payment in lieu of notice'), tx('{gross} gross · income tax {income_tax} · stamp {stamp_tax} · net {net}', { gross: tl(sev.i.gross), income_tax: tl(sev.i.income_tax), stamp_tax: tl(sev.i.stamp_tax), net: tl(sev.i.net) })],
               ]} />}
             </div>
           )}
-          <p className="mt-3 text-[12px] text-muted">Kıdemde ücrete düzenli yan ödemeler (yemek, yol, ikramiye) eklenmelidir; ihbar vergisi yıl içi kümülatif matrah sıfır varsayılarak hesaplanır.</p>
+          <p className="mt-3 text-[12px] text-muted">{tx('Regular fringe benefits (meals, travel, bonus) should be added to the salary for severance; notice tax is calculated assuming a zero year-to-date cumulative base.')}</p>
         </Section>
       </div>
     </div>

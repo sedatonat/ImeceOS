@@ -1,3 +1,4 @@
+import { tx, L } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -7,14 +8,16 @@ import { saveDaily } from '../actions';
 import { Field, SDot, StatusPill, SectionBar, type Tone } from '@/components/ui';
 import { withOk } from '@/lib/fail';
 
-/** Yeni rapor: kayıt kendi eylemiyle (saha/actions.ts) yapılır; dönüşte ortak başarı bandı çıkar. */
+/** New report: saved with its own action (site/actions.ts); the common success banner shows on return. */
 async function createDaily(f: FormData) {
   'use server';
-  await withOk(() => saveDaily(f), 'Günlük rapor oluşturuldu. Yapılan işleri ve kalemleri ekleyip gönderin.');
+  await withOk(() => saveDaily(f), tx('Daily report created. Add the work done and items, then send it.'));
 }
 
-const DST: Record<string, [string, Tone]> = { draft: ['Taslak', 'muted'], submitted: ['Gönderildi', 'warn'], approved: ['Onaylı', 'ok'] };
-const WD = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+// Keys are the stored values; only the labels are translated.
+const WEATHER: Record<string, string> = L({ 'Açık': 'Sunny', 'Parçalı bulutlu': 'Partly cloudy', 'Kapalı': 'Overcast', 'Yağmurlu': 'Rainy', 'Karlı': 'Snowy', 'Sisli': 'Foggy', 'Fırtına': 'Storm' });
+const DST: Record<string, [string, Tone]> = L({ draft: ['Draft', 'muted'], submitted: ['Sent off', 'warn'], approved: ['Signed off', 'ok'] });
+const WD = L(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
 
 export default async function Gunluk({ searchParams }: { searchParams: { p?: string; d?: string } }) {
   const { supabase } = await requireActive();
@@ -22,7 +25,7 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
   if (searchParams.p) q = q.eq('project_id', searchParams.p);
   const [{ data: rows }, { data: projects }, { data: ts }] = await Promise.all([q, supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('timesheets').select('project_id, work_date, headcount, hours, overtime_hours').limit(5000)]);
   const mh = (p: string, d: string) => (ts ?? []).filter((t) => t.project_id === p && t.work_date === d).reduce((a, t) => a + t.headcount * (Number(t.hours) + Number(t.overtime_hours)), 0);
-  // Kurul 44 kalan iş: takvim şeridi — seçili projede son 21 gün; rapor yoksa (pazar hariç) "eksik".
+  // Board item 44 remainder: calendar strip — last 21 days in the selected project; "missing" if there is no report (except Sunday).
   const sel = searchParams.p ?? projects?.[0]?.id;
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Istanbul' }));
@@ -32,11 +35,11 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
   const hc = (p: string, d: string) => (ts ?? []).filter((t) => t.project_id === p && t.work_date === d).reduce((a, t) => a + t.headcount, 0);
   return (
     <div>
-      <PageHead title="Günlük saha raporu" kicker="Hava · insan gücü · ekipman · yapılan iş · gecikme · olay · ziyaretçi · yarın planı" />
+      <PageHead title={tx('Daily site report')} kicker={tx('Weather · manpower · equipment · work done · delay · incident · visitor · tomorrow\'s plan')} />
       <div className="px-4 pt-4 sm:px-6 sm:pt-6">
         <section className="card overflow-hidden">
-          <SectionBar title="Son 21 gün" sub={missing ? `${missing} iş gününde rapor eksik · güne tıkla: raporu aç ya da o tarihle oluştur` : 'Tüm iş günlerinin raporu var'}
-            action={<form className="flex items-center gap-2"><select name="p" defaultValue={sel} className="input !w-56 !py-1 text-[12px]">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost !py-1 text-[12px]">Göster</button></form>} />
+          <SectionBar title={tx('Last 21 days')} sub={missing ? tx('Report missing on {v0} working days · click a day: open the report or create one with that date', { v0: missing }) : tx('All working days have a report')}
+            action={<form className="flex items-center gap-2"><select name="p" defaultValue={sel} className="input !w-56 !py-1 text-[12px]">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost !py-1 text-[12px]">{tx('Show')}</button></form>} />
           <div className="flex gap-1.5 overflow-x-auto p-3">
             {days.map((d) => {
               const k = iso(d), r: any = byDay.get(k), sun = d.getDay() === 0, fut = k > iso(today), isToday = k === iso(today);
@@ -44,7 +47,7 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
               const href = r ? `/app/site/daily/${r.id}` : `/app/site/daily?p=${sel ?? ''}&d=${k}`;
               const tone: Tone = st ? st[1] : sun || fut || isToday ? 'muted' : 'danger';
               return (
-                <a key={k} href={href} title={`${fmtDate(k)} · ${st ? st[0] : sun ? 'Pazar' : fut ? '' : 'Rapor yok'}`}
+                <a key={k} href={href} title={`${fmtDate(k)} · ${st ? st[0] : sun ? tx('Sunday') : fut ? '' : tx('No report')}`}
                   className={`flex w-12 shrink-0 flex-col items-center gap-1 rounded-xl border py-2 text-center transition hover:border-layer/60 ${isToday ? 'border-layer bg-surface' : 'border-border'} ${sun ? 'opacity-50' : ''}`}>
                   <span className="font-mono text-[10px] uppercase text-muted">{WD[d.getDay()]}</span>
                   <span className="num text-[15px] font-semibold">{d.getDate()}</span>
@@ -53,30 +56,30 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
             })}
           </div>
           <div className="flex flex-wrap gap-4 border-t border-border px-4 py-2 text-[11px] text-muted">
-            {(['ok', 'warn', 'muted', 'danger'] as Tone[]).map((t) => <span key={t} className="flex items-center gap-1.5"><SDot tone={t} />{t === 'ok' ? 'Onaylı' : t === 'warn' ? 'Gönderildi' : t === 'muted' ? 'Taslak / pazar / bugün' : 'Eksik'}</span>)}
+            {(['ok', 'warn', 'muted', 'danger'] as Tone[]).map((t) => <span key={t} className="flex items-center gap-1.5"><SDot tone={t} />{t === 'ok' ? tx('Signed off') : t === 'warn' ? tx('Sent off') : t === 'muted' ? tx('Draft / Sunday / today') : tx('Missing')}</span>)}
           </div>
         </section>
       </div>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={createDaily} className="card space-y-3 p-4">
-          <p className="font-semibold">Yeni günlük rapor</p>
-          {/* Her alanın görünür etiketi var (yer tutucu etiket yerine geçmez; yazınca kaybolur). */}
-          <Field label="Proje" required><select name="project_id" required defaultValue={sel ?? ''} className="input">{!sel && <option value="" disabled>Proje seçin</option>}{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
-          <Field label="Rapor tarihi" required><DateField name="report_date" required defaultValue={searchParams.d ?? iso(today)} className="input" /></Field>
-          <Field label="Hava durumu"><select name="weather" className="input"><option value="">—</option>{['Açık', 'Parçalı bulutlu', 'Kapalı', 'Yağmurlu', 'Karlı', 'Sisli', 'Fırtına'].map((w) => <option key={w}>{w}</option>)}</select></Field>
+          <p className="font-semibold">{tx('New daily report')}</p>
+          {/* Every field has a visible label (a placeholder does not replace a label; it disappears when typing). */}
+          <Field label={tx('Project')} required><select name="project_id" required defaultValue={sel ?? ''} className="input">{!sel && <option value="" disabled>{tx('Choose a project')}</option>}{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+          <Field label={tx('Report date')} required><DateField name="report_date" required defaultValue={searchParams.d ?? iso(today)} className="input" /></Field>
+          <Field label={tx('Weather conditions')}><select name="weather" className="input"><option value="">—</option>{Object.entries(WEATHER).map(([w, l]) => <option key={w} value={w}>{l}</option>)}</select></Field>
           <div className="grid grid-cols-3 gap-2">
-            <Field label="En düşük °C"><input name="temp_min" inputMode="decimal" className="input" /></Field>
-            <Field label="En yüksek °C"><input name="temp_max" inputMode="decimal" className="input" /></Field>
-            <Field label="Rüzgâr"><input name="wind" placeholder="ör. 20 km/s KB" className="input" /></Field>
+            <Field label={tx('Lowest °C')}><input name="temp_min" inputMode="decimal" className="input" /></Field>
+            <Field label={tx('Highest °C')}><input name="temp_max" inputMode="decimal" className="input" /></Field>
+            <Field label={tx('Wind')}><input name="wind" placeholder={tx('e.g. 20 km/h NW')} className="input" /></Field>
           </div>
-          <Field label="Duruş (saat)" hint="Hava ya da başka nedenle çalışılamayan süre"><input name="work_stopped_hours" inputMode="decimal" placeholder="0" className="input" /></Field>
-          <button className="btn-gold w-full">Oluştur ve detaya geç</button>
-          <p className="text-[12px] text-muted">İnsan gücü puantajdan, ekipman kullanım kayıtlarından, İSG olayları ve muayeneler ilgili defterlerden rapora kendiliğinden gelir.</p>
+          <Field label={tx('Stoppage (hours)')} hint={tx('Time not worked due to weather or other reasons')}><input name="work_stopped_hours" inputMode="decimal" placeholder="0" className="input" /></Field>
+          <button className="btn-gold w-full">{tx('Create and go to detail')}</button>
+          <p className="text-[12px] text-muted">{tx('Manpower comes from timesheets, equipment from usage records, HSE incidents and inspections from their registers into the report automatically.')}</p>
         </form>
         <section className="card overflow-x-auto p-3 lg:col-span-2">
-          <table className="tbl"><thead><tr><th>Tarih</th><th>Proje</th><th>Hava</th><th className="text-end">Kişi</th><th className="text-end">Adam-saat</th><th className="text-end">Duruş s.</th><th>Durum</th></tr></thead>
-            <tbody>{(rows ?? []).map((r: any) => <tr key={r.id}><td><Link href={`/app/site/daily/${r.id}`} className="text-gold">{fmtDate(r.report_date)}</Link></td><td>{r.projects?.job_no}</td><td>{r.weather}</td><td className="text-end">{hc(r.project_id, r.report_date)}</td><td className="text-end">{fmtNum(mh(r.project_id, r.report_date), 0)}</td><td className="text-end">{fmtNum(r.work_stopped_hours, 1)}</td><td><StatusPill s={r.status} label={DST[r.status]?.[0] ?? r.status} /></td></tr>)}</tbody></table>
-          {!rows?.length && <p className="p-3 text-sm text-muted">Henüz rapor yok.</p>}
+          <table className="tbl"><thead><tr><th>{tx('Date')}</th><th>{tx('Project')}</th><th>{tx('Weather')}</th><th className="text-end">{tx('Headcount')}</th><th className="text-end">{tx('Man-hours')}</th><th className="text-end">{tx('Stop h')}</th><th>{tx('Status')}</th></tr></thead>
+            <tbody>{(rows ?? []).map((r: any) => <tr key={r.id}><td><Link href={`/app/site/daily/${r.id}`} className="text-gold">{fmtDate(r.report_date)}</Link></td><td>{r.projects?.job_no}</td><td>{WEATHER[r.weather] ?? r.weather}</td><td className="text-end">{hc(r.project_id, r.report_date)}</td><td className="text-end">{fmtNum(mh(r.project_id, r.report_date), 0)}</td><td className="text-end">{fmtNum(r.work_stopped_hours, 1)}</td><td><StatusPill s={r.status} label={DST[r.status]?.[0] ?? r.status} /></td></tr>)}</tbody></table>
+          {!rows?.length && <p className="p-3 text-sm text-muted">{tx('No reports yet.')}</p>}
         </section>
       </div>
     </div>

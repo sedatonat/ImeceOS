@@ -4,8 +4,9 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Pill, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { alertCenter } from '@/lib/alerts';
+import { tx } from '@/lib/tx';
 
-/** Uyarı merkezi: "insanlar unutuyor" sorununa — her süreç için tek sayı; tıklayınca liste. */
+/** Alert center: for the "people forget" problem, one number per process; click for the list. */
 export default async function Uyarilar({ searchParams }: { searchParams: { u?: string } }) {
   const { supabase } = await requireActive();
   const A = await alertCenter(supabase);
@@ -17,13 +18,13 @@ export default async function Uyarilar({ searchParams }: { searchParams: { u?: s
   const nBy = (l: 'r' | 'a' | 'b') => A.filter((a) => a.level === l).reduce((x, a) => x + a.rows.length, 0);
   return (
     <div>
-      <PageHead title="Uyarı merkezi" kicker="Her süreç için tek sayı · tıklayınca liste · sorumlusu yazılı" />
+      <PageHead title={tx('Alert center')} kicker={tx('One number per process · click for the list · owner shown')} />
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid cols={4}>
-          <Stat label="Toplam bekleyen" value={total} icon={BellRing} tone={total ? 'warn' : 'ok'} />
-          <Stat label="Kırmızı · süresi geçmiş" value={nBy('r')} icon={AlertOctagon} tone={nBy('r') ? 'danger' : 'ok'} />
-          <Stat label="Turuncu · yaklaşan" value={nBy('a')} icon={AlertTriangle} tone={nBy('a') ? 'warn' : 'ok'} />
-          <Stat label="Bilgi" value={nBy('b')} icon={Info} />
+          <Stat label={tx('Total pending')} value={total} icon={BellRing} tone={total ? 'warn' : 'ok'} />
+          <Stat label={tx('Red · overdue')} value={nBy('r')} icon={AlertOctagon} tone={nBy('r') ? 'danger' : 'ok'} />
+          <Stat label={tx('Amber · due soon')} value={nBy('a')} icon={AlertTriangle} tone={nBy('a') ? 'warn' : 'ok'} />
+          <Stat label={tx('Info')} value={nBy('b')} icon={Info} />
         </StatGrid>
         <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
           <div className="space-y-3">{groups.map((g) => (
@@ -35,8 +36,8 @@ export default async function Uyarilar({ searchParams }: { searchParams: { u?: s
             </div>))}</div>
           <section className="card h-fit overflow-hidden lg:sticky lg:top-4">
             <header className="border-b border-border px-4 py-3">
-              <div className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${sel.rows.length ? C[sel.level] : 'bg-ok'}`} /><p className="text-[16px] font-semibold">{sel.title}</p><span className="flex-1" /><span className="text-[12px] text-muted">{sel.rows.length} kayıt</span></div>
-              <p className="mt-1 text-[12px] text-muted">{sel.why} · <span className="text-ink">Sorumlu: {sel.owner}</span></p>
+              <div className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${sel.rows.length ? C[sel.level] : 'bg-ok'}`} /><p className="text-[16px] font-semibold">{sel.title}</p><span className="flex-1" /><span className="text-[12px] text-muted">{tx('{n} records', { n: sel.rows.length })}</span></div>
+              <p className="mt-1 text-[12px] text-muted">{sel.why} · <span className="text-ink">{tx('Owner: {name}', { name: sel.owner })}</span></p>
             </header>
             {sel.rows.length ? (
               <ul className="max-h-[calc(100vh-320px)] divide-y divide-border/70 overflow-y-auto">{sel.rows.map((r, i) => (
@@ -44,7 +45,7 @@ export default async function Uyarilar({ searchParams }: { searchParams: { u?: s
                   <span className="min-w-0 flex-1"><span className="code block truncate text-gold">{r.label}</span><span className="block truncate text-[12px] text-muted">{r.sub}</span></span>
                   {r.when && <span className="shrink-0 text-[11px] text-muted">{r.when}</span>}<ChevronRight size={15} className="text-muted" />
                 </Link></li>))}</ul>
-            ) : <Empty compact icon={CheckCircle2} title="Bekleyen kayıt yok" text="Bu süreçte unutulan iş görünmüyor." />}
+            ) : <Empty compact icon={CheckCircle2} title={tx('No pending records')} text={tx('Nothing forgotten in this process.')} />}
           </section>
         </div>
       </div>

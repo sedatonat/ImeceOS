@@ -1,49 +1,50 @@
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { isRedirectError, getURLFromRedirectError } from 'next/dist/client/components/redirect';
+import { tx, L } from './tx';
 
 /*
- * Hata ve başarı deseni (Blok 3 · kullanım kolaylığı)
+ * Error and success pattern (Block 3 · ease of use)
  *
- * Sunucu eylemi bir işi yapamazsa `fail(…)` çağırır: kullanıcı geldiği sayfaya `?hata=` ile döner,
- * sayfanın üstünde kırmızı bant çıkar. `fail` ham veritabanı hatasını (benzersizlik, yabancı anahtar,
- * check, not null, RLS "row-level security", tarih/sayı biçimi) `humanError` ile sade Türkçeye çevirir;
- * kendi `raise exception` metinlerimiz ve zaten Türkçe yazılmış mesajlar olduğu gibi geçer. Bu yüzden
- * eylemlerde `fail(error.message)` ya da doğrudan `fail(error)` yazmak yeterlidir.
- * İş başarılıysa eylem `ok('Kaydedildi')` ile biter: kullanıcı `?ok=` ile döner, kabuktaki ortak
- * `OkBanner` yeşil bandı gösterir. Dokunamadığımız (başka dosyadaki) bir eylemi sarmak için
- * `withOk(() => eylem(f), 'mesaj')` kullanılır: eylem kendi yönlendirmesini yaparsa adresine `ok`
- * eklenir, `hata` ile dönerse dokunulmaz. Form verisi kaybolmaz: kabuktaki `FormKeeper`
- * (ErrorBanner.tsx) gönderilen formun alanlarını tarayıcı oturumunda (sessionStorage) tutar; sayfa
- * `?hata=` ile dönerse alanları geri doldurur, `?ok=` ile dönerse taslağı siler ve `data-reset`
- * işaretli formu boşaltır. Parola, dosya ve gizli alanlar saklanmaz; bir formu dışarıda bırakmak
- * için `data-nodraft` eklenir.
+ * When a server action cannot do its job it calls `fail(…)`: the user returns to the page they came from
+ * with `?hata=` and a red banner appears at the top. `fail` turns a raw database error (uniqueness, foreign
+ * key, check, not null, RLS "row-level security", date/number format) into a plain sentence with
+ * `humanError`; our own `raise exception` texts and already readable messages pass through unchanged, so
+ * writing `fail(error.message)` or `fail(error)` in actions is enough.
+ * On success the action ends with `ok(tx('Saved'))`: the user returns with `?ok=` and the shared `OkBanner`
+ * in the shell shows the green banner. To wrap an action we cannot touch (in another file) use
+ * `withOk(() => action(f), 'message')`: if the action redirects by itself, `ok` is added to that address; if
+ * it returns with `hata`, it is left alone. Form data is not lost: `FormKeeper` in the shell
+ * (ErrorBanner.tsx) keeps the fields of a submitted form in the browser session (sessionStorage); if the
+ * page returns with `?hata=` the fields are refilled, if it returns with `?ok=` the draft is deleted and a
+ * form marked `data-reset` is cleared. Password, file and hidden fields are not stored; add `data-nodraft`
+ * to leave a form out.
  */
 
 type DbErr = { message?: string; code?: string; details?: string | null; hint?: string | null };
 
-/** Bilinen kısıt adları → kullanıcının anlayacağı cümle. Yeni kısıt eklendikçe buraya yazılır. */
+/** Known constraint names → a sentence the user understands. Add new constraints here. Translated where used. */
 const CHECKS: [RegExp, string][] = [
-  [/amount/i, 'Tutar sıfırdan büyük olmalı.'],
-  [/qty|quantity/i, 'Miktar sıfırdan büyük olmalı.'],
-  [/description/i, 'Açıklama boş bırakılamaz.'],
-  [/date|_on_/i, 'Tarih kurala uymuyor (ör. bitiş başlangıçtan önce olamaz).'],
-  [/status/i, 'Bu durum değeri geçerli değil.'],
-  [/category|type/i, 'Seçilen tür geçerli değil.'],
+  [/amount/i, 'The amount must be greater than zero.'],
+  [/qty|quantity/i, 'The quantity must be greater than zero.'],
+  [/description/i, 'The description cannot be left empty.'],
+  [/date|_on_/i, 'The date breaks a rule (e.g. the finish cannot be before the start).'],
+  [/status/i, 'This status value is not valid.'],
+  [/category|type/i, 'The selected type is not valid.'],
 ];
 
-const FIELD: Record<string, string> = {
-  number: 'numara', code: 'kod', job_no: 'iş numarası', tax_no: 'vergi numarası', email: 'e-posta', name: 'ad',
-  title: 'başlık', project_id: 'proje', vendor_id: 'tedarikçi', report_date: 'tarih', item_no: 'kalem numarası',
-};
+const FIELD: Record<string, string> = L({
+  number: 'number', code: 'code', job_no: 'job number', tax_no: 'tax number', email: 'email', name: 'name',
+  title: 'title', project_id: 'project', vendor_id: 'vendor', report_date: 'date', item_no: 'item number',
+}, true);
 const fieldName = (c?: string) => (c ? FIELD[c] ?? c.replace(/_/g, ' ') : '');
 
 /**
- * Ham veritabanı / ağ hatasını sade Türkçeye çevirir. Tanınmayan metin aynen döner
- * (kendi `raise exception` mesajlarımız ve zaten Türkçe yazılmış uyarılar böylece korunur).
+ * Turns a raw database / network error into a plain sentence. Unrecognized text is returned as is
+ * (so our own `raise exception` messages and already readable warnings are kept).
  */
 export function humanError(e: unknown): string {
-  if (e == null) return 'İşlem yapılamadı.';
+  if (e == null) return tx('The operation could not be completed.');
   const err: DbErr = typeof e === 'string' ? { message: e } : e instanceof Error ? { message: e.message } : (e as DbErr);
   const m = String(err.message ?? '').trim();
   const code = err.code ?? '';
@@ -56,35 +57,35 @@ export function humanError(e: unknown): string {
       const vals = k[2].split(',').map((s) => s.trim());
       const i = cols.length - 1, col = cols[i] === 'org_id' && i > 0 ? cols[i - 1] : cols[i];
       const v = vals[cols.indexOf(col)] ?? '';
-      return `Bu ${fieldName(col)} zaten kullanılıyor${v && v.length < 60 ? ` (${v})` : ''}. Farklı bir değer girin ya da mevcut kaydı açın.`;
+      return tx('This {field} is already in use{value}. Enter a different value or open the existing record.', { field: fieldName(col), value: v && v.length < 60 ? ` (${v})` : '' });
     }
-    return 'Aynı bilgilerle bir kayıt zaten var. Farklı bir değer girin ya da mevcut kaydı açın.';
+    return tx('A record with the same details already exists. Enter a different value or open the existing record.');
   }
   if (code === '23503' || /violates foreign key constraint/i.test(m)) {
-    if (/update or delete on table/i.test(m) || /is still referenced/i.test(det)) return 'Bu kayıt başka kayıtlarda kullanılıyor; silinemez. Önce bağlı kayıtları kaldırın ya da kaydı pasife alın.';
-    return 'Seçilen bağlı kayıt bulunamadı (silinmiş ya da başka kuruluşa ait olabilir). Listeden yeniden seçin.';
+    if (/update or delete on table/i.test(m) || /is still referenced/i.test(det)) return tx('This record is used by other records and cannot be deleted. Remove the linked records first or deactivate it.');
+    return tx('The selected linked record was not found (it may be deleted or belong to another organization). Select it again from the list.');
   }
   if (code === '23514' || /violates check constraint/i.test(m)) {
     const c = /constraint "([^"]+)"/.exec(m)?.[1] ?? '';
     const hit = CHECKS.find(([re]) => re.test(c));
-    return hit ? hit[1] : 'Girilen değerlerden biri kurala uymuyor. Tutar, miktar ve tarih alanlarını kontrol edin.';
+    return hit ? tx(hit[1]) : tx('One of the entered values breaks a rule. Check the amount, quantity and date fields.');
   }
   if (code === '23502' || /null value in column/i.test(m)) {
     const c = /column "([^"]+)"/.exec(m)?.[1];
-    return `Zorunlu alan boş${c ? `: ${fieldName(c)}` : ''}.`;
+    return c ? tx('Required field is empty: {field}.', { field: fieldName(c) }) : tx('Required field is empty.');
   }
-  if (code === '42501' || /row-level security|permission denied for/i.test(m)) return 'Bu işlem için yetkiniz yok. Gerekiyorsa yöneticinizden rolünüze eklemesini isteyin.';
-  if (code === 'PGRST116' || /JSON object requested, multiple \(or no\) rows/i.test(m)) return 'Kayıt bulunamadı ya da görme yetkiniz yok.';
-  if (code === '22P02' || /invalid input syntax/i.test(m)) return 'Bir alanın biçimi geçersiz (sayı, tarih ya da seçim). Alanları kontrol edin.';
-  if (code === '22007' || code === '22008' || /date\/time field value out of range|invalid input value for enum/i.test(m)) return 'Tarih ya da seçim değeri geçersiz.';
-  if (code === '22003' || /numeric field overflow/i.test(m)) return 'Sayı çok büyük; değeri kontrol edin.';
-  if (/JWT expired|invalid JWT|Auth session missing/i.test(m)) return 'Oturumunuzun süresi doldu. Sayfayı yenileyip yeniden giriş yapın.';
-  if (/^(TypeError: )?fetch failed|ECONNREFUSED|ETIMEDOUT/i.test(m)) return 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin; girdiğiniz bilgiler korunur.';
-  if (/payload too large|body exceeded/i.test(m)) return 'Dosya çok büyük. Daha küçük bir dosya seçin.';
-  return m || 'İşlem yapılamadı.';
+  if (code === '42501' || /row-level security|permission denied for/i.test(m)) return tx('You are not authorized for this action. If you need it, ask your administrator to add it to your role.');
+  if (code === 'PGRST116' || /JSON object requested, multiple \(or no\) rows/i.test(m)) return tx('Record not found, or you are not allowed to see it.');
+  if (code === '22P02' || /invalid input syntax/i.test(m)) return tx('A field has an invalid format (number, date or choice). Check the fields.');
+  if (code === '22007' || code === '22008' || /date\/time field value out of range|invalid input value for enum/i.test(m)) return tx('The date or choice value is invalid.');
+  if (code === '22003' || /numeric field overflow/i.test(m)) return tx('The number is too large; check the value.');
+  if (/JWT expired|invalid JWT|Auth session missing/i.test(m)) return tx('Your session has expired. Refresh the page and sign in again.');
+  if (/^(TypeError: )?fetch failed|ECONNREFUSED|ETIMEDOUT/i.test(m)) return tx('The server could not be reached. Check your connection and try again; what you entered is kept.');
+  if (/payload too large|body exceeded/i.test(m)) return tx('The file is too large. Choose a smaller file.');
+  return m || tx('The operation could not be completed.');
 }
 
-/** Geldiği sayfanın yolu (+ sorgu), `hata` ve `ok` temizlenmiş. */
+/** Path (+ query) of the page the request came from, with `hata` and `ok` removed by withParam. */
 function backUrl(): string {
   const ref = headers().get('referer') || '/app';
   let u: URL;
@@ -98,19 +99,19 @@ const withParam = (to: string, k: 'ok' | 'hata', msg: string) => {
   return u.pathname + u.search;
 };
 
-/** Kullanıcıya gösterilecek hata: geldiği sayfaya ?hata= ile geri döner. Ham veritabanı hatası anlaşılır Türkçeye çevrilir. */
+/** Error to show the user: returns to the originating page with ?hata=. A raw database error is turned into a readable sentence. */
 export function fail(msg: unknown): never {
   redirect(withParam(backUrl(), 'hata', humanError(msg)));
 }
 
-/** Başarı: `to` (yoksa geldiği sayfa) adresine ?ok= ile döner; kabuktaki yeşil bant mesajı gösterir. */
+/** Success: returns to `to` (or the originating page) with ?ok=; the green banner in the shell shows the message. */
 export function ok(msg: string, to?: string): never {
   redirect(withParam(to ?? backUrl(), 'ok', msg));
 }
 
 /**
- * Başka dosyadaki bir eylemi başarı mesajıyla sarar. Eylem kendisi yönlendirirse (ör. yeni kaydın sayfası)
- * o adrese `ok` eklenir; `?hata=` ile dönerse ya da başka bir hata fırlatırsa dokunulmaz.
+ * Wraps an action from another file with a success message. If the action redirects itself (e.g. to the new record)
+ * `ok` is added to that address; if it returns with `?hata=` or throws another error it is left alone.
  */
 export async function withOk(run: () => Promise<unknown>, msg: string, to?: string): Promise<never> {
   try {

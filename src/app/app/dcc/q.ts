@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { displayName } from '@/lib/session';
 import { needsResponse, today } from '@/lib/dcc';
 
-// DCC sayfalarının ortak sorguları (sunucu).
+// Shared queries of the DCC pages (server).
 export const MAIL_SEL = 'id, number, mail_type, subject, status, response_type, due_date, purpose, confidential, broadcast, pinned_until, sent_at, created_at, closed_at, from_user, from_org, thread_id, parent_id, project_id, registered, details, reply_type, external_ref, external_date, attributes, projects(job_no, name), dc_orgs(code, name), sender:profiles!dc_mail_from_user_fkey(first_name, last_name, email), rcp:dc_mail_recipients!dc_mail_recipients_mail_id_fkey(kind, user_id, org_id, read_at, responded_at), dc_mail_docs(count)';
 
 export const senderName = (m: any) => (m.sender ? displayName(m.sender) : m.dc_orgs?.name ?? '—');
@@ -13,7 +13,7 @@ export async function projects(s: SupabaseClient) {
   return (data ?? []).map((p) => ({ id: p.id, label: `${p.job_no} · ${p.name}` }));
 }
 
-/** Kişinin bekleyen işleri (menü sayıları ve özet). */
+/** The person's pending items (menu counts and summary). */
 export async function myCounts(s: SupabaseClient, userId: string) {
   const head = { count: 'exact' as const, head: true };
   const [unread, out, tasks, drafts, wf] = await Promise.all([

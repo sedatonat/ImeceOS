@@ -1,72 +1,74 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { REGS } from './registers';
-import { MASTERS } from './master';
+import { REGS, REG_DEFS } from './registers';
+import { MASTERS, MASTER_DEFS } from './master';
+import { tx, L, uiLocale } from './tx';
 
-/** Yetki kataloğu: uygulamadaki modüller (ekran grupları), işlemler ve alan erişim düzeyleri. */
+/** Permission catalogue: the app's modules (screen groups), actions and field access levels. */
 export type PMod = { key: string; label: string; group: string; prefix: string; tables: string[] };
 export type Act = 'view' | 'create' | 'edit' | 'delete' | 'approve' | 'export';
 export type Acc = 'hidden' | 'read' | 'write';
 
-export const ACTS: [Act, string, string][] = [
-  ['view', 'Gör', 'Modüle girer, listeleri ve kayıtları görür'],
-  ['create', 'Oluştur', 'Yeni kayıt açar'],
-  ['edit', 'Düzenle', 'Mevcut kaydı değiştirir, durum ilerletir'],
-  ['delete', 'Sil', 'Kaydı siler / iptal eder'],
-  ['approve', 'Onayla', 'Onay adımında karar verir'],
-  ['export', 'Dışa aktar', 'Excel / PDF / etiket çıktısı alır'],
-];
-export const ACCS: [Acc, string][] = [['hidden', 'Gizli'], ['read', 'Sadece görür'], ['write', 'Görür + yazar']];
-export const accLabel = (a?: string | null) => ACCS.find(([k]) => k === a)?.[1] ?? 'Modülden';
+export const ACTS = L<[Act, string, string][]>([
+  ['view', 'See', 'Opens the module, sees lists and records'],
+  ['create', 'Create', 'Creates new records'],
+  ['edit', 'Edit', 'Changes existing records, advances status'],
+  ['delete', 'Delete', 'Deletes / cancels records'],
+  ['approve', 'Approve', 'Decides at approval steps'],
+  ['export', 'Export', 'Takes Excel / PDF / label output'],
+]);
+export const ACCS = L<[Acc, string][]>([['hidden', 'Hidden'], ['read', 'Read only'], ['write', 'View + write']]);
+export const accLabel = (a?: string | null) => ACCS.find(([k]) => k === a)?.[1] ?? tx('From module');
 
 const CORE: PMod[] = [
-  { key: 'dashboard', label: 'Yönetim özeti', group: 'Genel', prefix: '/app/overview', tables: [] },
-  { key: 'talepler', label: 'Malzeme / hizmet talepleri (MR)', group: 'Satın alma', prefix: '/app/requisitions', tables: ['mr', 'mr_lines'] },
-  { key: 'rfq', label: 'Teklif talepleri (RFQ)', group: 'Satın alma', prefix: '/app/rfq', tables: ['rfq', 'rfq_lines', 'rfq_quotes', 'rfq_vendors'] },
-  { key: 'siparisler', label: 'Siparişler (PO / SO / SC)', group: 'Satın alma', prefix: '/app/orders', tables: ['po', 'po_lines', 'po_payment_plan'] },
-  { key: 'takip', label: 'Takip · takvim (expediting)', group: 'Satın alma', prefix: '/app/expediting', tables: ['proc_schedule', 'expediting_log', 'vdr_items'] },
-  { key: 'koordinasyon', label: 'Koordinasyon panosu', group: 'Takip', prefix: '/app/expediting/coordination', tables: ['coord_items', 'coord_notes'] },
-  { key: 'rutin', label: 'Rutin görevler · iş devri', group: 'Takip', prefix: '/app/routines', tables: ['routine_templates', 'routine_runs', 'delegations'] },
-  { key: 'tasks', label: 'Görev yönetimi (Task Management)', group: 'Takip', prefix: '/app/tasks', tables: ['tm_spaces', 'tm_space_members', 'tm_items', 'tm_checklist', 'tm_comments', 'tm_approvals', 'tm_recurrences', 'tm_meetings', 'tm_record_links', 'tm_links'] },
-  { key: 'sevkiyat', label: 'Sevkiyat · lojistik', group: 'Lojistik', prefix: '/app/shipments', tables: ['shipments', 'voyages', 'containers', 'customs', 'logistics_costs'] },
-  { key: 'lojistik', label: 'Araç takibi · şoför', group: 'Lojistik', prefix: '/app/tracking', tables: ['lg_trip', 'lg_consignment', 'lg_driver_report', 'lg_position_event', 'lg_transport_contract'] },
-  { key: 'ambar', label: 'Ambar · stok · transfer', group: 'Ambar', prefix: '/app/warehouse', tables: ['stock_docs', 'stock_moves', 'inventory_items', 'uosd', 'cycle_counts', 'min_stock', 'warehouses'] },
-  { key: 'maliyet', label: 'Maliyet raporu', group: 'Maliyet', prefix: '/app/cost', tables: ['cost_forecasts', 'cost_allocations'] },
-  { key: 'butce', label: 'Bütçe · iş kalemleri', group: 'Maliyet', prefix: '/app/cost/budget', tables: ['budget_lines', 'work_items'] },
-  { key: 'faturalar', label: 'Faturalar · eşleşme', group: 'Maliyet', prefix: '/app/cost/invoices', tables: ['invoices', 'invoice_lines'] },
-  { key: 'hakedis', label: 'Hakedişler', group: 'Maliyet', prefix: '/app/cost/progress-payments', tables: ['hakedis', 'hakedis_lines'] },
-  { key: 'nakit', label: 'Nakit akışı', group: 'Maliyet', prefix: '/app/cost/cash-flow', tables: ['po_payment_plan'] },
-  { key: 'equipment', label: 'Makina ekipman (filo, sevk, iç kira)', group: 'Makina Ekipman', prefix: '/app/equipment', tables: ['eq_assets', 'eq_requests', 'eq_assignments', 'eq_rentals', 'eq_charges', 'eq_classes', 'eq_operators'] },
-  { key: 'equipment-saha', label: 'Ekipman kullanımı · muayene · alet zimmeti', group: 'Makina Ekipman', prefix: '/app/equipment/usage', tables: ['eq_usage', 'eq_inspections', 'eq_tool_checkouts'] },
-  { key: 'equipment-bakim', label: 'Ekipman bakım · belgeler', group: 'Makina Ekipman', prefix: '/app/equipment/maintenance', tables: ['eq_work_orders', 'eq_pm_plans', 'eq_documents'] },
-  { key: 'gunluk', label: 'Günlük saha raporu', group: 'Saha', prefix: '/app/site/daily', tables: ['daily_reports', 'daily_report_lines'] },
-  { key: 'uyarilar', label: 'Uyarı merkezi', group: 'Analiz', prefix: '/app/alerts', tables: [] },
-  { key: 'kpi', label: 'KPI merkezi', group: 'Analiz', prefix: '/app/kpi', tables: ['kpi_definitions', 'kpi_notes'] },
-  { key: 'raporlar', label: 'Raporlar', group: 'Analiz', prefix: '/app/reports', tables: [] },
-  { key: 'geribildirim', label: 'Geri bildirim · yol haritası', group: 'Analiz', prefix: '/app/feedback', tables: ['feedback', 'feedback_comments'] },
-  { key: 'kurlar', label: 'Döviz kurları', group: 'Diğer', prefix: '/app/misc/rates', tables: ['exchange_rates'] },
-  { key: 'puan', label: 'Tedarikçi puanı', group: 'Diğer', prefix: '/app/misc/rating', tables: ['vendor_ratings'] },
-  { key: 'anaveri', label: 'Ana veri tabloları', group: 'Ana veri', prefix: '/app/master-data', tables: MASTERS.map((m) => m.table) },
-  { key: 'projeler', label: 'Projeler', group: 'Ana veri', prefix: '/app/projects', tables: ['projects', 'milestones'] },
-  { key: 'tedarikciler', label: 'Tedarikçiler · taşeronlar', group: 'Ana veri', prefix: '/app/vendors', tables: ['vendors'] },
-  { key: 'wps', label: 'WPS ve maliyet kodları', group: 'Ana veri', prefix: '/app/wps', tables: ['wps_nodes', 'cost_codes'] },
-  { key: 'ekipler', label: 'Ekipler', group: 'Ana veri', prefix: '/app/teams', tables: ['teams', 'team_members'] },
-  { key: 'moduller', label: 'Modül haritası · şemalar', group: 'Ana veri', prefix: '/app/m', tables: ['module_records'] },
-  { key: 'dcc', label: 'DCC özeti', group: 'Doküman', prefix: '/app/dcc', tables: [] },
-  { key: 'dcc/mail', label: 'Yazışma · transmittal · duyuru', group: 'Doküman', prefix: '/app/dcc/mail', tables: ['dc_mail', 'dc_mail_recipients', 'dc_mail_docs', 'dc_mail_links'] },
-  { key: 'dcc/documents', label: 'Doküman kayıt defteri', group: 'Doküman', prefix: '/app/dcc/documents', tables: ['dc_documents', 'dc_revisions', 'dc_shares', 'dc_doc_events'] },
-  { key: 'dcc/reviews', label: 'İş akışları (Workflows)', group: 'Doküman', prefix: '/app/dcc/workflows', tables: ['dc_reviews', 'dc_review_steps', 'dc_review_tasks', 'dc_review_comments', 'dc_wf_doc_steps'] },
-  { key: 'dcc/supplier', label: 'Tedarikçi dokümanları (paketler)', group: 'Doküman', prefix: '/app/dcc/supplier', tables: ['vdr_items', 'dc_sd_packages', 'dc_sd_history'] },
-  { key: 'dcc/settings', label: 'DCC ayarları · firmalar · dağıtım', group: 'Doküman', prefix: '/app/dcc/settings', tables: ['dc_orgs', 'dc_org_members', 'dc_project_orgs', 'dc_dist_rules', 'dc_wf_templates', 'dc_lists', 'dc_mail_types', 'dc_review_sets'] },
+  { key: 'dashboard', label: 'Management summary', group: 'General', prefix: '/app/overview', tables: [] },
+  { key: 'talepler', label: 'Material / service requisitions (MR)', group: 'Procurement', prefix: '/app/requisitions', tables: ['mr', 'mr_lines'] },
+  { key: 'rfq', label: 'Requests for quotation (RFQ)', group: 'Procurement', prefix: '/app/rfq', tables: ['rfq', 'rfq_lines', 'rfq_quotes', 'rfq_vendors'] },
+  { key: 'siparisler', label: 'Orders (PO / SO / SC)', group: 'Procurement', prefix: '/app/orders', tables: ['po', 'po_lines', 'po_payment_plan'] },
+  { key: 'takip', label: 'Expediting · schedule', group: 'Procurement', prefix: '/app/expediting', tables: ['proc_schedule', 'expediting_log', 'vdr_items'] },
+  { key: 'koordinasyon', label: 'Coordination board', group: 'Follow-up', prefix: '/app/expediting/coordination', tables: ['coord_items', 'coord_notes'] },
+  { key: 'rutin', label: 'Routine tasks · handover', group: 'Follow-up', prefix: '/app/routines', tables: ['routine_templates', 'routine_runs', 'delegations'] },
+  { key: 'tasks', label: 'Task management', group: 'Follow-up', prefix: '/app/tasks', tables: ['tm_spaces', 'tm_space_members', 'tm_items', 'tm_checklist', 'tm_comments', 'tm_approvals', 'tm_recurrences', 'tm_meetings', 'tm_record_links', 'tm_links'] },
+  { key: 'sevkiyat', label: 'Shipments · logistics', group: 'Logistics', prefix: '/app/shipments', tables: ['shipments', 'voyages', 'containers', 'customs', 'logistics_costs'] },
+  { key: 'lojistik', label: 'Truck tracking · driver', group: 'Logistics', prefix: '/app/tracking', tables: ['lg_trip', 'lg_consignment', 'lg_driver_report', 'lg_position_event', 'lg_transport_contract'] },
+  { key: 'ambar', label: 'Warehouse · stock · transfer', group: 'Warehouse', prefix: '/app/warehouse', tables: ['stock_docs', 'stock_moves', 'inventory_items', 'uosd', 'cycle_counts', 'min_stock', 'warehouses'] },
+  { key: 'maliyet', label: 'Cost report', group: 'Cost', prefix: '/app/cost', tables: ['cost_forecasts', 'cost_allocations'] },
+  { key: 'butce', label: 'Budget · work items', group: 'Cost', prefix: '/app/cost/budget', tables: ['budget_lines', 'work_items'] },
+  { key: 'faturalar', label: 'Invoices · matching', group: 'Cost', prefix: '/app/cost/invoices', tables: ['invoices', 'invoice_lines'] },
+  { key: 'hakedis', label: 'Progress payments', group: 'Cost', prefix: '/app/cost/progress-payments', tables: ['hakedis', 'hakedis_lines'] },
+  { key: 'nakit', label: 'Cash flow', group: 'Cost', prefix: '/app/cost/cash-flow', tables: ['po_payment_plan'] },
+  { key: 'equipment', label: 'Plant and equipment (fleet, dispatch, internal rental)', group: 'Plant & Equipment', prefix: '/app/equipment', tables: ['eq_assets', 'eq_requests', 'eq_assignments', 'eq_rentals', 'eq_charges', 'eq_classes', 'eq_operators'] },
+  { key: 'equipment-saha', label: 'Equipment usage · inspection · tool custody', group: 'Plant & Equipment', prefix: '/app/equipment/usage', tables: ['eq_usage', 'eq_inspections', 'eq_tool_checkouts'] },
+  { key: 'equipment-bakim', label: 'Equipment maintenance · documents', group: 'Plant & Equipment', prefix: '/app/equipment/maintenance', tables: ['eq_work_orders', 'eq_pm_plans', 'eq_documents'] },
+  { key: 'gunluk', label: 'Daily site report', group: 'Site', prefix: '/app/site/daily', tables: ['daily_reports', 'daily_report_lines'] },
+  { key: 'uyarilar', label: 'Alert centre', group: 'Analysis', prefix: '/app/alerts', tables: [] },
+  { key: 'kpi', label: 'KPI centre', group: 'Analysis', prefix: '/app/kpi', tables: ['kpi_definitions', 'kpi_notes'] },
+  { key: 'raporlar', label: 'Reports', group: 'Analysis', prefix: '/app/reports', tables: [] },
+  { key: 'geribildirim', label: 'Feedback · roadmap', group: 'Analysis', prefix: '/app/feedback', tables: ['feedback', 'feedback_comments'] },
+  { key: 'kurlar', label: 'Exchange rates', group: 'Other', prefix: '/app/misc/rates', tables: ['exchange_rates'] },
+  { key: 'puan', label: 'Vendor rating', group: 'Other', prefix: '/app/misc/rating', tables: ['vendor_ratings'] },
+  { key: 'anaveri', label: 'Master data tables', group: 'Master data', prefix: '/app/master-data', tables: MASTER_DEFS.map((m) => m.table) },
+  { key: 'projeler', label: 'Projects', group: 'Master data', prefix: '/app/projects', tables: ['projects', 'milestones'] },
+  { key: 'tedarikciler', label: 'Vendors · subcontractors', group: 'Master data', prefix: '/app/vendors', tables: ['vendors'] },
+  { key: 'wps', label: 'WPS and cost codes', group: 'Master data', prefix: '/app/wps', tables: ['wps_nodes', 'cost_codes'] },
+  { key: 'ekipler', label: 'Teams', group: 'Master data', prefix: '/app/teams', tables: ['teams', 'team_members'] },
+  { key: 'moduller', label: 'Module map · schemas', group: 'Master data', prefix: '/app/m', tables: ['module_records'] },
+  { key: 'dcc', label: 'DCC summary', group: 'Documentation', prefix: '/app/dcc', tables: [] },
+  { key: 'dcc/mail', label: 'Correspondence · transmittal · announcement', group: 'Documentation', prefix: '/app/dcc/mail', tables: ['dc_mail', 'dc_mail_recipients', 'dc_mail_docs', 'dc_mail_links'] },
+  { key: 'dcc/documents', label: 'Document registry', group: 'Documentation', prefix: '/app/dcc/documents', tables: ['dc_documents', 'dc_revisions', 'dc_shares', 'dc_doc_events'] },
+  { key: 'dcc/reviews', label: 'Document workflows', group: 'Documentation', prefix: '/app/dcc/workflows', tables: ['dc_reviews', 'dc_review_steps', 'dc_review_tasks', 'dc_review_comments', 'dc_wf_doc_steps'] },
+  { key: 'dcc/supplier', label: 'Vendor documents (packages)', group: 'Documentation', prefix: '/app/dcc/supplier', tables: ['vdr_items', 'dc_sd_packages', 'dc_sd_history'] },
+  { key: 'dcc/settings', label: 'DCC settings · companies · distribution', group: 'Documentation', prefix: '/app/dcc/settings', tables: ['dc_orgs', 'dc_org_members', 'dc_project_orgs', 'dc_dist_rules', 'dc_wf_templates', 'dc_lists', 'dc_mail_types', 'dc_review_sets'] },
 ];
-const REG_GROUP: Record<string, string> = { Kalite: 'Kalite', 'İSG': 'İSG', 'Doküman': 'Doküman', Saha: 'Saha' };
+const REG_GROUP: Record<string, string> = { Quality: 'Quality', 'Health & safety': 'Health & safety', Documentation: 'Documentation', Site: 'Site' };
 
-export const PMODS: PMod[] = [
+const PMOD_DEFS: PMod[] = [
   ...CORE,
-  ...REGS.filter((r) => !CORE.some((c) => c.prefix === `/app/site/${r.key}`)).map((r) => ({ key: `saha/${r.key}`, label: r.title.replace(/\s*\(.*\)$/, ''), group: REG_GROUP[r.group] ?? (['beton', 'atik', 'hurda', 'tup', 'iklim', 'taseron', 'kira'].includes(r.key) ? 'Ambar' : 'Saha'), prefix: `/app/site/${r.key}`, tables: [r.table] })),
+  ...REG_DEFS.filter((r) => !CORE.some((c) => c.prefix === `/app/site/${r.key}`)).map((r) => ({ key: `saha/${r.key}`, label: r.title.replace(/\s*\(.*\)$/, ''), group: REG_GROUP[r.group] ?? (['beton', 'atik', 'hurda', 'tup', 'iklim', 'taseron', 'kira'].includes(r.key) ? 'Warehouse' : 'Site'), prefix: `/app/site/${r.key}`, tables: [r.table] })),
 ];
-export const PGROUPS = Array.from(new Set(PMODS.map((m) => m.group)));
+export const PMODS: PMod[] = L(PMOD_DEFS);
+export const PGROUPS = L(Array.from(new Set(PMOD_DEFS.map((m) => m.group))));
 export const modByKey = (k: string) => PMODS.find((m) => m.key === k);
-/** Yolun ait olduğu modül: en uzun eşleşen önek. */
+/** Module a path belongs to: longest matching prefix. */
 export function modOfPath(path: string): PMod | undefined {
   let best: PMod | undefined;
   for (const m of PMODS) {
@@ -76,30 +78,30 @@ export function modOfPath(path: string): PMod | undefined {
   return best;
 }
 
-// ---- Alan kataloğu ----
+// ---- Field catalogue ----
 export type PField = { key: string; label: string; table: string; type: string; sensitive?: boolean };
 const SKIP = new Set(['id', 'created_at', 'updated_at', 'created_by', 'updated_by']);
-const LABELS: Record<string, string> = {
-  number: 'Numara', title: 'Başlık', description: 'Açıklama', status: 'Durum', project_id: 'Proje', vendor_id: 'Tedarikçi / firma', qty: 'Miktar', unit: 'Birim',
-  unit_price: 'Birim fiyat', price: 'Fiyat', amount: 'Tutar', total: 'Toplam', currency: 'Para birimi', discount: 'İskonto', vat_rate: 'KDV oranı', notes: 'Notlar',
-  stock_code: 'Stok kodu', work_code: 'İş kalemi (BOQ)', cost_code: 'Maliyet kodu', wps_code: 'WPS', budget_item: 'BLIO', required_date: 'İhtiyaç tarihi', due_date: 'Termin',
-  delivery_date: 'Teslim tarihi', promised_date: 'Söz verilen tarih', incoterm: 'Teslim şekli', payment_terms: 'Ödeme şartı', buyer_id: 'Alıcı', requester_id: 'Talep eden',
-  warehouse_id: 'Depo', location: 'Yer', pallets: 'Palet sayısı', gate_arrived_at: 'Kapıya geldi', gate_entered_at: 'İçeri alındı', free_minutes: 'Ücretsiz bekleme',
-  supply_risk: 'Tedarik riski', profit_impact: 'Kâr etkisi', lead_weeks: 'Tedarik süresi (hf)', name: 'Ad', code: 'Kod', email: 'E-posta', phone: 'Telefon', tax_no: 'Vergi no',
-  iban: 'Banka hesabı', address: 'Adres', contact: 'İlgili kişi', rating: 'Puan', entered_qty: 'Girilen miktar', entered_unit: 'Girilen birim', line_no: 'Kalem no',
-  rate: 'Kur / ücret', planned_amount: 'Planlanan tutar', actual_amount: 'Gerçekleşen tutar', budget: 'Bütçe', committed: 'Taahhüt', forecast: 'Tahmin', retention: 'Teminat kesintisi',
-  advance: 'Avans', invoice_no: 'Fatura no', po_id: 'Sipariş', mr_id: 'Talep', rfq_id: 'RFQ',
-};
+const LABELS = L<Record<string, string>>({
+  number: 'Number', title: 'Title', description: 'Description', status: 'Status', project_id: 'Project', vendor_id: 'Vendor / company', qty: 'Qty', unit: 'Unit',
+  unit_price: 'Unit price', price: 'Price', amount: 'Amount', total: 'Total', currency: 'Currency', discount: 'Discount', vat_rate: 'VAT rate', notes: 'Notes',
+  stock_code: 'Stock code', work_code: 'Work item (BOQ)', cost_code: 'Cost code', wps_code: 'WPS', budget_item: 'BLIO', required_date: 'Need date', due_date: 'Target date',
+  delivery_date: 'Delivery date', promised_date: 'Promised date', incoterm: 'Delivery terms', payment_terms: 'Payment term', buyer_id: 'Buyer', requester_id: 'Requested by',
+  warehouse_id: 'Store', location: 'Place', pallets: 'Pallet count', gate_arrived_at: 'Arrived at gate', gate_entered_at: 'Admitted', free_minutes: 'Free waiting',
+  supply_risk: 'Supply risk', profit_impact: 'Profit impact', lead_weeks: 'Lead time (wk)', name: 'Name', code: 'Code', email: 'E-mail', phone: 'Phone', tax_no: 'Tax no.',
+  iban: 'Bank account', address: 'Address', contact: 'Contact person', rating: 'Rating', entered_qty: 'Entered quantity', entered_unit: 'Entered unit', line_no: 'Item no.',
+  rate: 'Rate / fee', planned_amount: 'Planned amount', actual_amount: 'Realised amount', budget: 'Budget', committed: 'Commitment', forecast: 'Forecast value', retention: 'Retention deduction',
+  advance: 'Advance', invoice_no: 'Invoice no.', po_id: 'Purchase order', mr_id: 'Requisition', rfq_id: 'RFQ',
+});
 const SENSITIVE = /price|amount|total|rate|cost|budget|committed|forecast|retention|advance|discount|iban|tax_no|salary|payment/;
-const human = (c: string) => LABELS[c] ?? c.replace(/_id$/, '').replace(/_/g, ' ').replace(/^./, (x) => x.toLocaleUpperCase('tr'));
+const human = (c: string) => LABELS[c] ?? c.replace(/_id$/, '').replace(/_/g, ' ').replace(/^./, (x) => x.toLocaleUpperCase(uiLocale()));
 
-/** Modülün alan listesi: tanımlı form alanları + tablolarının diğer kolonları. */
+/** A module's field list: defined form fields + the other columns of its tables. */
 export function fieldsOf(m: PMod, cols: { table_name: string; column_name: string; data_type: string }[]): PField[] {
   const out: PField[] = [];
   const seen = new Set<string>();
   const push = (f: PField) => { if (seen.has(f.key) || SKIP.has(f.key)) return; seen.add(f.key); out.push({ ...f, sensitive: SENSITIVE.test(f.key) }); };
   const reg = m.key.startsWith('saha/') ? REGS.find((r) => `saha/${r.key}` === m.key) : undefined;
-  if (reg) { reg.fields.forEach((f) => push({ key: f.key, label: f.label, table: reg.table, type: f.type ?? (f.options || f.ref ? 'select' : 'text') })); if (reg.status) push({ key: reg.status.key, label: 'Durum', table: reg.table, type: 'select' }); }
+  if (reg) { reg.fields.forEach((f) => push({ key: f.key, label: f.label, table: reg.table, type: f.type ?? (f.options || f.ref ? 'select' : 'text') })); if (reg.status) push({ key: reg.status.key, label: tx('Status'), table: reg.table, type: 'select' }); }
   if (m.key === 'anaveri') MASTERS.forEach((t) => t.fields.forEach((f) => push({ key: `${t.table}.${f.key}`, label: `${t.title} · ${f.label}`, table: t.table, type: f.type ?? 'text' })));
   for (const t of m.tables) for (const c of cols.filter((x) => x.table_name === t)) {
     const key = m.tables.length > 1 && t !== m.tables[0] ? `${t}.${c.column_name}` : c.column_name;
@@ -109,7 +111,7 @@ export function fieldsOf(m: PMod, cols: { table_name: string; column_name: strin
   return out;
 }
 
-// ---- Etkin yetki ----
+// ---- Effective permission ----
 export type Flags = Record<Act, boolean>;
 const ALL: Flags = { view: true, create: true, edit: true, delete: true, approve: true, export: true };
 const NONE: Flags = { view: false, create: false, edit: false, delete: false, approve: false, export: false };
@@ -140,7 +142,7 @@ export function compute({ roles, mp, fp, ov, admin }: Data): Eff {
     if (!restricted) return 'write';
     const mo = ovs.find((x) => x.module === m && !x.field);
     if (mo) return mo.access;
-    // Her rol kendi modül yetkisini alan kuralıyla daraltır; roller arasında en geniş olan geçer.
+    // Each role narrows its own module permission with field rules; the widest among roles wins.
     let best: Acc = 'hidden';
     for (const r of myMp.filter((x) => x.module === m && x.can_view)) {
       let a: Acc = r.can_edit || r.can_create ? 'write' : 'read';
@@ -151,17 +153,17 @@ export function compute({ roles, mp, fp, ov, admin }: Data): Eff {
     return best;
   };
   const why = (m: string, key?: string) => {
-    if (admin) return 'Admin hesabı';
-    if (!restricted) return 'Kısıt tanımlı rolü yok → tam erişim';
+    if (admin) return tx('Admin account');
+    if (!restricted) return tx('No role with restrictions → full access');
     if (key) {
-      if (ovs.find((x) => x.module === m && x.field === key)) return 'Kullanıcı istisnası';
+      if (ovs.find((x) => x.module === m && x.field === key)) return tx('User exception');
       const r = fp.filter((x) => roles.includes(x.role_code) && x.module === m && x.field === key);
-      if (r.length) return `Alan kuralı: ${r.map((x) => `${x.role_code}=${accLabel(x.access)}`).join(', ')}`;
-      return 'Modül yetkisinden';
+      if (r.length) return tx('Field rule: {rules}', { rules: r.map((x) => `${x.role_code}=${accLabel(x.access)}`).join(', ') });
+      return tx('From module permission');
     }
-    if (ovs.find((x) => x.module === m && !x.field)) return 'Kullanıcı istisnası (modül)';
+    if (ovs.find((x) => x.module === m && !x.field)) return tx('User exception (module)');
     const r = myMp.filter((x) => x.module === m).map((x) => x.role_code);
-    return r.length ? `Rol: ${r.join(', ')}` : 'Hiçbir rolde yok';
+    return r.length ? tx('Role: {roles}', { roles: r.join(', ') }) : tx('Not in any role');
   };
   return { admin, restricted, roles, mod, field, why, can: (m, a) => mod(m)[a] };
 }

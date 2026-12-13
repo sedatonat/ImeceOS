@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { orgPath } from '@/lib/storage-path';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -10,14 +11,14 @@ const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(
 const N = (fd: FormData, k: string) => readNumber(String(fd.get(k) ?? ''));
 const B = (fd: FormData, k: string) => fd.get(k) === 'on' || fd.get(k) === '1';
 const back = (to: string, q: Record<string, string>) => redirect(`${to}${to.includes('?') ? '&' : '?'}${new URLSearchParams(q)}`);
-/** RLS reddi ya da kilit tetikleyicisi mesajını kullanıcı diline çevirir. */
-const why = (m: string) => (/row-level security/i.test(m) ? 'Bu işlem yalnız Makina Ekipman departmanına açık (EQP ekip üyeliği gerekir).' : m.replace(/^.*?: /, ''));
+/** Turns an RLS rejection or lock trigger message into the user's language. */
+const why = (m: string) => (/row-level security/i.test(m) ? tx('This action is limited to the Plant & Equipment department (EQP team membership required).') : m.replace(/^.*?: /, ''));
 
-// ───────── Ekipman ─────────
+// ───────── Equipment ─────────
 export async function createAsset(fd: FormData) {
   const { supabase } = await requireActive();
   const cls = S(fd, 'class_code');
-  if (!cls || !S(fd, 'name')) back('/app/equipment/assets/new', { err: 'Sınıf ve tanım zorunlu' });
+  if (!cls || !S(fd, 'name')) back('/app/equipment/assets/new', { err: tx('Class and description are required') });
   let code = S(fd, 'code');
   if (!code) {
     const { count } = await supabase.from('eq_assets').select('id', { count: 'exact', head: true }).eq('class_code', cls!);
@@ -31,7 +32,7 @@ export async function createAsset(fd: FormData) {
   });
   if (error) back('/app/equipment/assets/new', { err: why(error.message) });
   revalidatePath('/app/equipment');
-  redirect(`/app/equipment/assets/${code}?ok=${encodeURIComponent('Ekipman açıldı. Zorunlu belgeleri yükleyin; eksikken sevk edilemez.')}`);
+  redirect(`/app/equipment/assets/${code}?ok=${encodeURIComponent(tx('Equipment created. Upload the required documents; it cannot be dispatched while any are missing.'))}`);
 }
 
 export async function updateAsset(code: string, fd: FormData) {
@@ -44,10 +45,10 @@ export async function updateAsset(code: string, fd: FormData) {
   const to = `/app/equipment/assets/${code}?tab=${S(fd, 'tab') ?? 'info'}`;
   if (error) back(to, { err: why(error.message) });
   revalidatePath(`/app/equipment/assets/${code}`);
-  back(to, { ok: 'Kaydedildi' });
+  back(to, { ok: tx('Saved') });
 }
 
-// ───────── Belgeler ─────────
+// ───────── Documents ─────────
 export async function addDocument(fd: FormData) {
   const { supabase } = await requireActive();
   const asset = S(fd, 'asset_id'), operator = S(fd, 'operator_id'), to = S(fd, 'back') ?? '/app/equipment/documents';
@@ -55,7 +56,7 @@ export async function addDocument(fd: FormData) {
     asset_id: asset, operator_id: operator, doc_type: S(fd, 'doc_type'), number: S(fd, 'number'), issuer: S(fd, 'issuer'),
     issued_on: S(fd, 'issued_on'), expires_on: S(fd, 'expires_on'), dcc_document_id: S(fd, 'dcc_document_id'), note: S(fd, 'note'),
   }).select('id').single();
-  if (error || !doc) back(to, { err: why(error?.message ?? 'Kaydedilemedi') });
+  if (error || !doc) back(to, { err: why(error?.message ?? tx('Could not save')) });
   const f = fd.get('file');
   if (f && typeof f === 'object' && 'size' in f && (f as File).size > 0) {
     const file = f as File, path = await orgPath(supabase, `equipment/${asset ?? operator}/${doc!.id}-${file.name.replace(/[^\w.\-]+/g, '_')}`);
@@ -66,10 +67,10 @@ export async function addDocument(fd: FormData) {
     }
   }
   revalidatePath('/app/equipment');
-  back(to, { ok: 'Belge kaydedildi' });
+  back(to, { ok: tx('Document saved') });
 }
 
-// ───────── Proje talebi → karar → tahsis ─────────
+// ───────── Project request → decision → assignment ─────────
 export async function createRequest(fd: FormData) {
   const { supabase, profile } = await requireActive();
   const { error } = await supabase.from('eq_requests').insert({
@@ -80,7 +81,7 @@ export async function createRequest(fd: FormData) {
   });
   if (error) back('/app/equipment/requests', { err: why(error.message) });
   revalidatePath('/app/equipment/requests');
-  back('/app/equipment/requests', { ok: 'Talep Makina Ekipman departmanına iletildi' });
+  back('/app/equipment/requests', { ok: tx('Requisition sent to the Plant & Equipment department') });
 }
 
 export async function decideRequest(id: string, fd: FormData) {
@@ -91,16 +92,16 @@ export async function decideRequest(id: string, fd: FormData) {
     const { error } = await supabase.from('eq_requests').update({ status: 'REJECTED', decision_note: note }).eq('id', id);
     if (error) back('/app/equipment/requests', { err: why(error.message) });
   } else if (decision === 'RENT') {
-    // Dış kiralama: Procurement'ta MR açılır (P-01). MR kodu girilmişse bağlanır, yoksa yeni talep ekranına yönlendirilir.
-    const { error } = await supabase.from('eq_requests').update({ status: 'APPROVED', source: 'RENT', mr_code: S(fd, 'mr_code'), decision_note: note ?? 'Dış kiralama · MR açılacak' }).eq('id', id);
+    // External rental: an MR is opened in Procurement (P-01). If an MR code was entered it is linked, otherwise redirect to the new requisition screen.
+    const { error } = await supabase.from('eq_requests').update({ status: 'APPROVED', source: 'RENT', mr_code: S(fd, 'mr_code'), decision_note: note ?? tx('External rental · MR to be opened') }).eq('id', id);
     if (error) back('/app/equipment/requests', { err: why(error.message) });
     if (!S(fd, 'mr_code')) redirect('/app/requisitions/new');
   } else {
     const asset = S(fd, 'asset_id');
-    if (!asset) back('/app/equipment/requests', { err: 'Tahsis edilecek ekipmanı seçin' });
+    if (!asset) back('/app/equipment/requests', { err: tx('Select the equipment to assign') });
     const { data: rq } = await supabase.from('eq_requests').select('*').eq('id', id).single();
     const { data: a } = await supabase.from('eq_assets').select('*, eq_classes(*)').eq('id', asset!).single();
-    if (!rq || !a) back('/app/equipment/requests', { err: 'Kayıt bulunamadı' });
+    if (!rq || !a) back('/app/equipment/requests', { err: tx('Record was not found') });
     const c = (a as any).eq_classes ?? {};
     const { data: rent } = a!.rental_id ? await supabase.from('eq_rentals').select('*').eq('id', a!.rental_id).single() : { data: null as any };
     const mk = (v: any) => (v === null || v === undefined ? null : Math.round(Number(v) * (1 + Number(rent?.markup_pct ?? 0) / 100) * 100) / 100);
@@ -117,7 +118,7 @@ export async function decideRequest(id: string, fd: FormData) {
     await supabase.from('eq_requests').update({ status: (count ?? 0) >= rq!.qty ? 'FULFILLED' : 'PARTIAL', source: 'OWN', decision_note: note }).eq('id', id);
   }
   revalidatePath('/app/equipment/requests');
-  back('/app/equipment/requests', { ok: 'Karar kaydedildi' });
+  back('/app/equipment/requests', { ok: tx('Decision saved') });
 }
 
 export async function cancelRequest(id: string) {
@@ -126,7 +127,7 @@ export async function cancelRequest(id: string) {
   revalidatePath('/app/equipment/requests');
 }
 
-/** Tahsis durumu: kilitli ekipman MOBILIZING / ON_SITE'a geçemez (veritabanı tetikleyicisi). */
+/** Assignment status: locked equipment cannot move to MOBILIZING / ON_SITE (database trigger). */
 export async function moveAssignment(id: string, status: string, backTo: string) {
   const { supabase } = await requireActive();
   const patch: Record<string, any> = { status };
@@ -135,10 +136,10 @@ export async function moveAssignment(id: string, status: string, backTo: string)
   const { error } = await supabase.from('eq_assignments').update(patch).eq('id', id);
   if (error) back(backTo, { err: why(error.message) });
   revalidatePath('/app/equipment');
-  back(backTo, { ok: 'Tahsis güncellendi' });
+  back(backTo, { ok: tx('Assignment updated') });
 }
 
-// ───────── Günlük kullanım ─────────
+// ───────── Daily usage ─────────
 export async function addUsage(fd: FormData) {
   const { supabase } = await requireActive();
   const to = S(fd, 'back') ?? '/app/equipment/usage';
@@ -148,32 +149,32 @@ export async function addUsage(fd: FormData) {
     operator_id: S(fd, 'operator_id'), operator_name: S(fd, 'operator_name'), wps_code: S(fd, 'wps_code'), cost_code: S(fd, 'cost_code'), note: S(fd, 'note'),
     source: S(fd, 'source') ?? 'MANUAL',
   };
-  if (!row.asset_id) back(to, { err: 'Ekipman seçin' });
-  if (row.work_hours + row.standby_hours + row.breakdown_hours > 24) back(to, { err: 'Bir günde toplam 24 saatten fazla girilemez' });
-  // Operatör belgesi kontrolü (uyarı): süresi geçmiş ya da sınıfa yetkisiz operatör
+  if (!row.asset_id) back(to, { err: tx('Select equipment') });
+  if (row.work_hours + row.standby_hours + row.breakdown_hours > 24) back(to, { err: tx('You cannot enter more than 24 hours in total for one day') });
+  // Operator certificate check (warning): expired, or not authorised for the class
   let warn = '';
   if (row.operator_id) {
     const [{ data: o }, { data: a }] = await Promise.all([supabase.from('eq_operators').select('name, cert_expires, classes').eq('id', row.operator_id).single(), supabase.from('eq_assets').select('class_code').eq('id', row.asset_id!).single()]);
-    if (o?.cert_expires && o.cert_expires < row.work_date) warn = `${o.name}: operatör belgesinin süresi ${o.cert_expires} tarihinde doldu.`;
-    else if (o && a && !(o.classes ?? []).includes(a.class_code)) warn = `${o.name} bu sınıf (${a.class_code}) için kayıtlı değil.`;
+    if (o?.cert_expires && o.cert_expires < row.work_date) warn = tx('{name}: operator certificate expired on {date}.', { name: o.name, date: o.cert_expires });
+    else if (o && a && !(o.classes ?? []).includes(a.class_code)) warn = tx('{name} is not registered for this class ({cls}).', { name: o.name, cls: a.class_code });
   }
   const { error } = await supabase.from('eq_usage').insert(row);
-  if (error) back(to, { err: /duplicate|unique/i.test(error.message) ? 'Bu ekipman için o gün ve maliyet koduyla kayıt zaten var' : why(error.message) });
+  if (error) back(to, { err: /duplicate|unique/i.test(error.message) ? tx('A record with that day and cost code already exists for this equipment') : why(error.message) });
   if (row.breakdown_hours > 0 && B(fd, 'report_breakdown')) {
-    await supabase.from('eq_work_orders').insert({ asset_id: row.asset_id, kind: 'BREAKDOWN', title: row.note ?? 'Kullanım kaydından arıza bildirimi', status: 'REQUESTED', priority: 'HIGH', requested_by: row.operator_name });
+    await supabase.from('eq_work_orders').insert({ asset_id: row.asset_id, kind: 'BREAKDOWN', title: row.note ?? tx('Breakdown reported from usage log'), status: 'REQUESTED', priority: 'HIGH', requested_by: row.operator_name });
   }
   revalidatePath('/app/equipment');
-  back(to, warn ? { ok: 'Kullanım kaydedildi', warn } : { ok: 'Kullanım kaydedildi' });
+  back(to, warn ? { ok: tx('Usage saved'), warn } : { ok: tx('Usage saved') });
 }
 
-// ───────── İç kira ─────────
+// ───────── Internal charges ─────────
 export async function runCharges(fd: FormData) {
   const { supabase } = await requireActive();
   const p = S(fd, 'period') ?? periodOf(today());
   const { data, error } = await supabase.rpc('eq_charge_run', { p_period: p });
   if (error) back(`/app/equipment/charges?p=${p}`, { err: why(error.message) });
   revalidatePath('/app/equipment/charges');
-  back(`/app/equipment/charges?p=${p}`, { ok: `${data ?? 0} taslak satır hesaplandı` });
+  back(`/app/equipment/charges?p=${p}`, { ok: tx('{n} draft lines calculated', { n: data ?? 0 }) });
 }
 export async function postCharges(fd: FormData) {
   const { supabase } = await requireActive();
@@ -181,23 +182,23 @@ export async function postCharges(fd: FormData) {
   const { data, error } = await supabase.rpc('eq_charge_post', { p_period: p });
   if (error) back(`/app/equipment/charges?p=${p}`, { err: why(error.message) });
   revalidatePath('/app/equipment/charges');
-  back(`/app/equipment/charges?p=${p}`, { ok: `${data ?? 0} satır kesinleşti; proje maliyetine işlendi` });
+  back(`/app/equipment/charges?p=${p}`, { ok: tx('{n} lines finalised; posted to project cost', { n: data ?? 0 }) });
 }
 
-// ───────── Bakım ─────────
+// ───────── Maintenance ─────────
 export async function createWorkOrder(fd: FormData) {
   const { supabase, profile } = await requireActive();
   const to = S(fd, 'back') ?? '/app/equipment/maintenance';
-  const field = B(fd, 'field'); // sahadan arıza bildirimi: REQUESTED
+  const field = B(fd, 'field'); // breakdown report from site: REQUESTED
   const { data: a } = await supabase.from('eq_assets').select('project_id, hour_meter').eq('id', S(fd, 'asset_id')!).maybeSingle();
   const { data, error } = await supabase.from('eq_work_orders').insert({
-    asset_id: S(fd, 'asset_id'), project_id: a?.project_id ?? null, kind: S(fd, 'kind') ?? 'CM', pm_plan_id: S(fd, 'pm_plan_id'), title: S(fd, 'title') ?? 'İş emri',
+    asset_id: S(fd, 'asset_id'), project_id: a?.project_id ?? null, kind: S(fd, 'kind') ?? 'CM', pm_plan_id: S(fd, 'pm_plan_id'), title: S(fd, 'title') ?? tx('Work order'),
     description: S(fd, 'description'), priority: S(fd, 'priority') ?? 'MED', status: field ? 'REQUESTED' : 'OPEN', mechanic: S(fd, 'mechanic'),
     requested_by: S(fd, 'requested_by') ?? ([profile.first_name, profile.last_name].filter(Boolean).join(' ') || profile.email), meter_at: N(fd, 'meter_at') ?? a?.hour_meter ?? null,
   }).select('number').single();
   if (error) back(to, { err: why(error.message) });
   revalidatePath('/app/equipment');
-  back(to, { ok: `${data?.number} açıldı` });
+  back(to, { ok: tx('{code} opened', { code: data?.number }) });
 }
 
 export async function updateWorkOrder(number: string, fd: FormData) {
@@ -217,10 +218,10 @@ export async function updateWorkOrder(number: string, fd: FormData) {
   const to = `/app/equipment/maintenance/${number}`;
   if (error) back(to, { err: why(error.message) });
   revalidatePath('/app/equipment');
-  back(to, { ok: 'İş emri güncellendi' });
+  back(to, { ok: tx('Work order updated') });
 }
 
-// ───────── Muayene ─────────
+// ───────── Inspections ─────────
 export async function addInspection(fd: FormData) {
   const { supabase } = await requireActive();
   const asset = S(fd, 'asset_id')!;
@@ -234,22 +235,22 @@ export async function addInspection(fd: FormData) {
     asset_id: asset, project_id: a?.project_id ?? null, kind, insp_date: S(fd, 'insp_date') ?? today(), inspector: S(fd, 'inspector'), company: S(fd, 'company'),
     result, items, meter: N(fd, 'meter') ?? a?.hour_meter ?? null, report_no: S(fd, 'report_no'), next_due: S(fd, 'next_due'), note: S(fd, 'note'),
   }).select('id, number').single();
-  if (error || !ins) back(to, { err: why(error?.message ?? 'Kaydedilemedi') });
-  // RET → arıza bildirimi (iş emri), ekipman kilitlenir (eq_asset_compliance.last_insp_fail)
+  if (error || !ins) back(to, { err: why(error?.message ?? tx('Could not save')) });
+  // Failed → breakdown report (work order), equipment gets locked (eq_asset_compliance.last_insp_fail)
   if (result === 'FAIL') {
     const bad = items.filter((x) => !x.ok).map((x) => `${x.item}${x.note ? ': ' + x.note : ''}`).join(' · ');
-    const { data: wo } = await supabase.from('eq_work_orders').insert({ asset_id: asset, project_id: a?.project_id ?? null, kind: 'INSPECTION', inspection_id: ins!.id, title: `${ins!.number} RET`, description: bad || S(fd, 'note'), priority: 'CRIT', status: 'REQUESTED', requested_by: S(fd, 'inspector') }).select('id').single();
+    const { data: wo } = await supabase.from('eq_work_orders').insert({ asset_id: asset, project_id: a?.project_id ?? null, kind: 'INSPECTION', inspection_id: ins!.id, title: tx('{code} FAILED', { code: ins!.number }), description: bad || S(fd, 'note'), priority: 'CRIT', status: 'REQUESTED', requested_by: S(fd, 'inspector') }).select('id').single();
     if (wo) await supabase.from('eq_inspections').update({ work_order_id: wo.id }).eq('id', ins!.id);
   }
-  // Periyodik kontrol: rapor aynı zamanda belge (kilidi açar)
+  // Periodic check: the report is also a document (releases the lock)
   if (kind === 'PERIODIC' && result !== 'FAIL') {
     await supabase.from('eq_documents').insert({ asset_id: asset, doc_type: 'PERIODIC', number: S(fd, 'report_no'), issuer: S(fd, 'company'), issued_on: S(fd, 'insp_date') ?? today(), expires_on: S(fd, 'next_due') });
   }
   revalidatePath('/app/equipment');
-  back(to, result === 'FAIL' ? { warn: `${ins!.number} RET: ekipman kilitlendi, iş emri açıldı. Uygun muayene girilene kadar kullanılamaz.` } : { ok: `${ins!.number} kaydedildi` });
+  back(to, result === 'FAIL' ? { warn: tx('{code} FAILED: equipment locked, work order opened. It cannot be used until a passing inspection is entered.', { code: ins!.number }) } : { ok: tx('{code} saved', { code: ins!.number }) });
 }
 
-// ───────── Operatörler ─────────
+// ───────── Operators ─────────
 export async function addOperator(fd: FormData) {
   const { supabase } = await requireActive();
   const { data, error } = await supabase.from('eq_operators').insert({
@@ -259,7 +260,7 @@ export async function addOperator(fd: FormData) {
   if (error) back('/app/equipment/operators', { err: why(error.message) });
   if (S(fd, 'cert_no')) await supabase.from('eq_documents').insert({ operator_id: data!.id, doc_type: 'OPERATOR_CERT', number: S(fd, 'cert_no'), expires_on: S(fd, 'cert_expires') });
   revalidatePath('/app/equipment/operators');
-  back('/app/equipment/operators', { ok: 'Operatör eklendi' });
+  back('/app/equipment/operators', { ok: tx('Operator added') });
 }
 export async function toggleOperator(id: string, active: boolean) {
   const { supabase } = await requireActive();
@@ -267,38 +268,38 @@ export async function toggleOperator(id: string, active: boolean) {
   revalidatePath('/app/equipment/operators');
 }
 
-// ───────── Küçük alet zimmeti ─────────
+// ───────── Small tool custody ─────────
 export async function checkoutTool(fd: FormData) {
   const { supabase } = await requireActive();
   const asset = S(fd, 'asset_id');
   const { data: lock } = await supabase.from('eq_asset_compliance').select('locked, expired, missing').eq('asset_id', asset!).maybeSingle();
-  if (lock?.locked) back('/app/equipment/tools', { err: 'Bu alet kilitli (kalibrasyon / belge süresi geçmiş). Zimmetlenemez.' });
-  const { error } = await supabase.from('eq_tool_checkouts').insert({ asset_id: asset, to_kind: S(fd, 'to_kind') ?? 'PERSON', to_name: S(fd, 'to_name'), project_id: S(fd, 'project_id'), due_back: S(fd, 'due_back'), out_condition: S(fd, 'out_condition') ?? 'İyi', note: S(fd, 'note') });
-  if (error) back('/app/equipment/tools', { err: /eq_tool_one_out|duplicate/i.test(error.message) ? 'Bu alet zaten zimmette; önce iade alın.' : why(error.message) });
+  if (lock?.locked) back('/app/equipment/tools', { err: tx('This tool is locked (calibration / document expired). It cannot be issued.') });
+  const { error } = await supabase.from('eq_tool_checkouts').insert({ asset_id: asset, to_kind: S(fd, 'to_kind') ?? 'PERSON', to_name: S(fd, 'to_name'), project_id: S(fd, 'project_id'), due_back: S(fd, 'due_back'), out_condition: S(fd, 'out_condition') ?? tx('Good'), note: S(fd, 'note') });
+  if (error) back('/app/equipment/tools', { err: /eq_tool_one_out|duplicate/i.test(error.message) ? tx('This tool is already issued; take it back first.') : why(error.message) });
   await supabase.from('eq_assets').update({ status: 'ASSIGNED', project_id: S(fd, 'project_id') }).eq('id', asset!);
   revalidatePath('/app/equipment/tools');
-  back('/app/equipment/tools', { ok: 'Zimmetlendi' });
+  back('/app/equipment/tools', { ok: tx('Tool issued') });
 }
 export async function returnTool(id: string, fd: FormData) {
   const { supabase } = await requireActive();
   const st = S(fd, 'status') ?? 'RETURNED';
   const { data: t } = await supabase.from('eq_tool_checkouts').update({ status: st, back_at: new Date().toISOString(), back_condition: S(fd, 'back_condition') }).eq('id', id).select('asset_id').single();
   if (t) await supabase.from('eq_assets').update({ status: st === 'LOST' ? 'DISPOSED' : st === 'DAMAGED' ? 'SERVICE' : 'AVAILABLE', project_id: null }).eq('id', t.asset_id);
-  if (t && st === 'DAMAGED') await supabase.from('eq_work_orders').insert({ asset_id: t.asset_id, kind: 'CM', title: 'İadede hasar', description: S(fd, 'back_condition'), status: 'REQUESTED', priority: 'MED' });
+  if (t && st === 'DAMAGED') await supabase.from('eq_work_orders').insert({ asset_id: t.asset_id, kind: 'CM', title: tx('Damaged on return'), description: S(fd, 'back_condition'), status: 'REQUESTED', priority: 'MED' });
   revalidatePath('/app/equipment/tools');
-  back('/app/equipment/tools', { ok: 'İade kaydedildi' });
+  back('/app/equipment/tools', { ok: tx('Return saved') });
 }
 
-// ───────── Dış kiralama ─────────
+// ───────── External rental ─────────
 export async function addRental(fd: FormData) {
   const { supabase } = await requireActive();
   const { data: r, error } = await supabase.from('eq_rentals').insert({
-    vendor_id: S(fd, 'vendor_id'), project_id: S(fd, 'project_id'), class_code: S(fd, 'class_code'), description: S(fd, 'description') ?? 'Kiralık ekipman', wet: B(fd, 'wet'),
+    vendor_id: S(fd, 'vendor_id'), project_id: S(fd, 'project_id'), class_code: S(fd, 'class_code'), description: S(fd, 'description') ?? tx('Rented equipment'), wet: B(fd, 'wet'),
     mr_code: S(fd, 'mr_code'), po_code: S(fd, 'po_code'), rate_basis: S(fd, 'rate_basis') ?? 'MONTH', rate: N(fd, 'rate') ?? 0, currency: S(fd, 'currency') ?? 'EUR',
     min_days: N(fd, 'min_days') ?? 0, markup_pct: N(fd, 'markup_pct') ?? 0, on_hire: S(fd, 'on_hire'), planned_off_hire: S(fd, 'planned_off_hire'), status: S(fd, 'on_hire') ? 'ON_HIRE' : 'PLANNED', note: S(fd, 'note'),
   }).select('id, number, class_code, description, vendor_id, wet').single();
-  if (error || !r) back('/app/equipment/rentals', { err: why(error?.message ?? 'Kaydedilemedi') });
-  // Kiralık ekipman kartı da açılır (filoda görünür, belge kilidi ona da uygulanır)
+  if (error || !r) back('/app/equipment/rentals', { err: why(error?.message ?? tx('Could not save')) });
+  // A card for the rented equipment is opened too (shows in the fleet, the document lock applies to it)
   if (B(fd, 'make_asset') && r!.class_code) {
     const { count } = await supabase.from('eq_assets').select('id', { count: 'exact', head: true }).eq('class_code', r!.class_code);
     const code = `EQ-${r!.class_code}-${String((count ?? 0) + 1).padStart(4, '0')}`;
@@ -306,7 +307,7 @@ export async function addRental(fd: FormData) {
     if (a) await supabase.from('eq_rentals').update({ asset_id: a.id }).eq('id', r!.id);
   }
   revalidatePath('/app/equipment/rentals');
-  back('/app/equipment/rentals', { ok: `${r!.number} kaydedildi` });
+  back('/app/equipment/rentals', { ok: tx('{code} saved', { code: r!.number }) });
 }
 export async function offHire(id: string, fd: FormData) {
   const { supabase } = await requireActive();
@@ -316,10 +317,10 @@ export async function offHire(id: string, fd: FormData) {
   const { error } = await supabase.from('eq_rentals').update(patch).eq('id', id);
   if (error) back('/app/equipment/rentals', { err: why(error.message) });
   revalidatePath('/app/equipment/rentals');
-  back('/app/equipment/rentals', { ok: st === 'OFF_HIRED' ? 'İade edildi; kira durdu' : 'Tedarikçiye iade talebi kaydedildi' });
+  back('/app/equipment/rentals', { ok: st === 'OFF_HIRED' ? tx('Returned; rental stopped') : tx('Off-hire request to vendor saved') });
 }
 
-// ───────── Ayarlar ─────────
+// ───────── Settings ─────────
 export async function saveClass(code: string, fd: FormData) {
   const { supabase } = await requireActive();
   const list = (k: string) => String(fd.get(k) ?? '').split(/\n|,/).map((x) => x.trim()).filter(Boolean);
@@ -330,7 +331,7 @@ export async function saveClass(code: string, fd: FormData) {
   }).eq('code', code);
   if (error) back(`/app/equipment/settings?c=${code}`, { err: why(error.message) });
   revalidatePath('/app/equipment');
-  back(`/app/equipment/settings?c=${code}`, { ok: `${code} kaydedildi. Yeni oranlar yalnız yeni tahsislere uygulanır.` });
+  back(`/app/equipment/settings?c=${code}`, { ok: tx('{code} saved. New rates apply only to new assignments.', { code }) });
 }
 export async function saveSettings(fd: FormData) {
   const { supabase } = await requireActive();
@@ -342,10 +343,10 @@ export async function saveSettings(fd: FormData) {
   const { error } = await supabase.from('eq_settings').upsert(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })), { onConflict: 'org_id,key' });
   if (error) back('/app/equipment/settings', { err: why(error.message) });
   revalidatePath('/app/equipment');
-  back('/app/equipment/settings', { ok: 'Ayarlar kaydedildi' });
+  back('/app/equipment/settings', { ok: tx('Settings saved') });
 }
 
-/** Toplu günlük kullanım (HCSS HeavyJob puantajı gibi): bir projenin sahadaki tüm ekipmanı tek formda. */
+/** Bulk daily usage (like an HCSS HeavyJob timesheet): all of a project's equipment on site in one form. */
 export async function addUsageBulk(fd: FormData) {
   const { supabase } = await requireActive();
   const date = S(fd, 'work_date') ?? today(), to = `/app/equipment/usage?p=${S(fd, 'project_id') ?? ''}&d=${date}`;
@@ -354,13 +355,13 @@ export async function addUsageBulk(fd: FormData) {
     asset_id: id, work_date: date, work_hours: N(fd, `w_${id}`) ?? 0, standby_hours: N(fd, `s_${id}`) ?? 0, breakdown_hours: N(fd, `b_${id}`) ?? 0,
     fuel_lt: N(fd, `f_${id}`) ?? 0, meter_end: N(fd, `m_${id}`), operator_id: S(fd, `o_${id}`), source: 'MANUAL',
   })).filter((r) => r.work_hours || r.standby_hours || r.breakdown_hours || r.fuel_lt || r.meter_end);
-  if (!rows.length) back(to, { err: 'Doldurulmuş satır yok' });
+  if (!rows.length) back(to, { err: tx('No filled rows') });
   let ok = 0; const bad: string[] = [];
   for (const r of rows) {
-    if (r.work_hours + r.standby_hours + r.breakdown_hours > 24) { bad.push(`${r.asset_id.slice(0, 6)}: 24 saat aşıldı`); continue; }
+    if (r.work_hours + r.standby_hours + r.breakdown_hours > 24) { bad.push(tx('{id}: over 24 hours', { id: r.asset_id.slice(0, 6) })); continue; }
     const { error } = await supabase.from('eq_usage').insert(r);
-    if (error) bad.push(/duplicate|unique/i.test(error.message) ? 'aynı gün kaydı var' : why(error.message)); else ok++;
+    if (error) bad.push(/duplicate|unique/i.test(error.message) ? tx('record for the same day exists') : why(error.message)); else ok++;
   }
   revalidatePath('/app/equipment');
-  back(to, bad.length ? { ok: `${ok} satır kaydedildi`, warn: `${bad.length} satır atlandı: ${Array.from(new Set(bad)).join(' · ')}` } : { ok: `${ok} satır kaydedildi` });
+  back(to, bad.length ? { ok: tx('{n} lines saved', { n: ok }), warn: tx('{n} lines skipped: {list}', { n: bad.length, list: Array.from(new Set(bad)).join(' · ') }) } : { ok: tx('{n} lines saved', { n: ok }) });
 }

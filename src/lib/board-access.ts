@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /**
- * Pano seviyeleri: 1) Top Management tüm projeler · 2) Proje müdürü kendi projesi · 3) Satın alma müdürü kendi departmanı.
- * Bu yalnız hangi panonun açılacağını belirler; verinin kendisi RLS ile korunur.
+ * Dashboard levels: 1) Top Management all projects · 2) Project manager own project · 3) Procurement manager own department.
+ * This only decides which dashboard opens; the data itself is protected by RLS.
  */
 const TOP = ['top_management', 'general_manager'];
 const DEPT = ['procurement_manager', 'materials_manager'];
@@ -16,7 +16,7 @@ export async function boardAccess(s: SupabaseClient, userId: string, admin: bool
     top,
     project: (projectId: string) => top || of(['project_manager'], projectId),
     procurement: (projectId: string) => top || of(['project_manager', ...DEPT], projectId),
-    /** Girişte açılacak pano; yoksa null (modül ekranı). Projesi atanmamış rol yönlendirilmez. */
+    /** Dashboard to open at sign-in; null if none (module screen). A role without a project is not redirected. */
     home: (() => {
       if (rows.some((r) => r.role_name === 'top_management')) return '/app/management';
       const pm = rows.find((r) => r.role_name === 'project_manager' && r.project_id);

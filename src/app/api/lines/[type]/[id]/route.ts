@@ -1,13 +1,14 @@
 import { createClient } from '@/lib/supabase/server';
 import { csvResponse, LINE_HEAD } from '@/lib/csv';
+import { tx } from '@/lib/tx';
 
 export async function GET(_: Request, { params }: { params: { type: string; id: string } }) {
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
-  if (!user) return new Response('Oturum yok', { status: 401 });
+  if (!user) return new Response(tx('No session'), { status: 401 });
   if (params.type === 'durum') {
     const { data } = await s.from('v_mr_lines').select('*').eq('mr_id', params.id).order('item_no');
-    return csvResponse([['MR', '#', 'Rev', 'Tanım', 'Miktar', 'Birim', 'RFQ', 'Siparişli', 'Kalan', 'Silindi'], ...(data ?? []).map((l: any) => [l.mr_number, l.item_no, l.rev, l.description, l.qty, l.unit, l.rfq_qty, l.ordered_qty, l.deleted ? 0 : l.qty - l.ordered_qty, l.deleted ? 'Evet' : ''])], 'ImeceOS-kalem-durum');
+    return csvResponse([['MR', '#', tx('Rev'), tx('Item description'), tx('Qty'), tx('Unit'), 'RFQ', tx('Ordered'), tx('Remaining'), tx('Deleted')], ...(data ?? []).map((l: any) => [l.mr_number, l.item_no, l.rev, l.description, l.qty, l.unit, l.rfq_qty, l.ordered_qty, l.deleted ? 0 : l.qty - l.ordered_qty, l.deleted ? tx('Yes') : ''])], tx('ImeceOS-item-status'));
   }
   const t = params.type === 'po' ? 'po' : 'mr';
   const { data: doc } = await s.from(t).select('number, currency').eq('id', params.id).single();

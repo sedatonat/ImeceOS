@@ -2,10 +2,10 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 
-/** Modül kodu ↔ menü anahtarı (yalnız ambar farklı). */
+/** Module code ↔ menu key (only the warehouse differs). */
 export const appOfModule = (code: string) => (code === 'warehouse' ? 'wms' : code);
 
-/** Çalışılan kuruluş ve kullanıcının oradaki yönetim yetkileri. Aynı istekte bir kez okunur. */
+/** The organisation being worked in and the user's admin rights there. Read once per request. */
 export const requireOrg = cache(async () => {
   const ctx = await requireActive();
   const s = ctx.supabase;

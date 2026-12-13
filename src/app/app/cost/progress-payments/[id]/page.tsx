@@ -7,8 +7,9 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { hakedisCalc } from '@/lib/cost';
 import { CostNav } from '../../nav';
 import { saveHakedis, setHakedisStatus } from '../../actions';
+import { tx, L } from '@/lib/tx';
 
-const ST: Record<string, string> = { draft: 'Taslak', waiting: 'Onayda', approved: 'Onaylı', paid: 'Ödendi' };
+const ST: Record<string, string> = L({ draft: 'Draft', waiting: 'In approval', approved: 'Approved', paid: 'Paid' });
 
 export default async function Hakedis({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
@@ -18,7 +19,7 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
     supabase.from('v_hakedis_lines').select('*').eq('hakedis_id', h.id).order('item_no'),
     supabase.from('hakedis').select('id, period_no, retention_pct, vat_pct, advance_deduction, price_escalation, other_deductions').eq('po_id', h.po_id).lte('period_no', h.period_no).order('period_no'),
   ]);
-  // önceki dönemin ödenecek kümülatifi
+  // cumulative payable of the previous period
   const cumEx = (n: number) => (all ?? []).filter((x) => x.period_no <= n).reduce((a, x) => ({ esc: a.esc + Number(x.price_escalation), adv: a.adv + Number(x.advance_deduction), oth: a.oth + Number(x.other_deductions) }), { esc: 0, adv: 0, oth: 0 });
   let prevPayableCum = 0;
   const prevH = (all ?? []).find((x) => x.period_no === h.period_no - 1);
@@ -32,37 +33,37 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
   const N = (v: number) => fmtNum(v, 2);
   return (
     <div>
-      <PageHead title={`Hakediş ${h.period_no} · ${(h as any).po?.number}`} back={{ href: '/app/cost/progress-payments', label: 'Hakedişler' }} status={<StatusMark s={h.status} label={ST[h.status]} />}
-        meta={<><span className="font-medium text-ink">{(h as any).po?.vendors?.name ?? ''}</span><span>{(h as any).po?.title ?? ''}</span><span>Dönem sonu {fmtDate(h.period_end)}</span></>}>
-        {h.status === 'draft' && <form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="waiting" /><button className="btn-gold">Onaya gönder</button></form>}
-        {h.status === 'waiting' && <><form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">Onayla</button></form><form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">Düzeltmeye geri gönder</button></form></>}
-        {h.status === 'approved' && <form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="paid" /><button className="btn-gold">Ödendi</button></form>}
+      <PageHead title={tx('Progress payment {period_no} · {number}', { period_no: h.period_no, number: (h as any).po?.number })} back={{ href: '/app/cost/progress-payments', label: tx('Progress payments') }} status={<StatusMark s={h.status} label={ST[h.status]} />}
+        meta={<><span className="font-medium text-ink">{(h as any).po?.vendors?.name ?? ''}</span><span>{(h as any).po?.title ?? ''}</span><span>{tx('Period end {period_end}', { period_end: fmtDate(h.period_end) })}</span></>}>
+        {h.status === 'draft' && <form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="waiting" /><button className="btn-gold">{tx('Send for approval')}</button></form>}
+        {h.status === 'waiting' && <><form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">{tx('Approve')}</button></form><form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Send back for correction')}</button></form></>}
+        {h.status === 'approved' && <form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="paid" /><button className="btn-gold">{tx('Paid')}</button></form>}
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={flowSteps(Object.entries(ST) as [string, string][], h.status)} /></div>
       <CostNav at="/app/cost/progress-payments" />
       <form action={saveHakedis} className="space-y-4 p-4 sm:p-6">
         <input type="hidden" name="id" value={h.id} />
         <div className="card overflow-x-auto p-2">
-          <table className="tbl"><thead><tr><th>#</th><th>İş kalemi</th><th>Birim</th><th className="text-end">Sözleşme miktarı</th><th className="text-end">Birim fiyat</th><th className="text-end">Önceki kümülatif</th><th className="text-end">Kümülatif (bu hakediş)</th><th className="text-end">Bu dönem</th><th className="text-end">İlerleme %</th><th className="text-end">Kümülatif tutar</th></tr></thead>
+          <table className="tbl"><thead><tr><th>#</th><th>{tx('Work item')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Contract quantity')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('Previous cumulative')}</th><th className="text-end">{tx('Cumulative (this progress payment)')}</th><th className="text-end">{tx('This period')}</th><th className="text-end">{tx('Progress %')}</th><th className="text-end">{tx('Cumulative amount')}</th></tr></thead>
             <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td>{l.item_no}</td><td>{l.description}</td><td>{l.unit}</td><td className="text-end">{fmtNum(l.contract_qty, 2)}</td><td className="text-end">{N(l.unit_price)}</td><td className="text-end">{fmtNum(l.prev_qty, 2)}</td>
               <td className="text-end">{draft ? <input name={`q_${l.id}`} defaultValue={l.cum_qty} className="input !w-28 !py-1 text-end" /> : fmtNum(l.cum_qty, 2)}</td>
               <td className="text-end">{fmtNum(Number(l.cum_qty) - Number(l.prev_qty), 2)}</td><td className="text-end">{Number(l.contract_qty) ? fmtNum((Number(l.cum_qty) / Number(l.contract_qty)) * 100, 0) : '—'}%</td><td className="text-end">{N(Number(l.cum_qty) * Number(l.unit_price))}</td></tr>)}</tbody></table>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="card grid gap-2 p-4 sm:grid-cols-2">
-            <p className="font-semibold sm:col-span-2">Dönem ve kesintiler (bu döneme ait)</p>
-            {[['period_start', 'Dönem başı', 'date'], ['period_end', 'Dönem sonu', 'date'], ['retention_pct', 'Teminat kesintisi %'], ['vat_pct', 'KDV %'], ['advance_deduction', 'Avans mahsubu (bu dönem)'], ['price_escalation', 'Fiyat farkı (bu dönem)'], ['other_deductions', 'Diğer kesinti (ceza, malzeme, İSG…)'], ['deduction_note', 'Kesinti açıklaması']].map(([k, l, t]) => (
+            <p className="font-semibold sm:col-span-2">{tx('Period and deductions (for this period)')}</p>
+            {[['period_start', tx('Period start'), 'date'], ['period_end', tx('Period end'), 'date'], ['retention_pct', tx('Retention deduction %')], ['vat_pct', tx('VAT %')], ['advance_deduction', tx('Advance recovery (this period)')], ['price_escalation', tx('Price escalation (this period)')], ['other_deductions', tx('Other deduction (penalty, materials, HSE…)')], ['deduction_note', tx('Deduction description')]].map(([k, l, t]) => (
               <label key={k} className="text-[12px] text-muted">{l}<input name={k} type={t === 'date' ? 'date' : 'text'} defaultValue={(h as any)[k] ?? ''} disabled={!draft} className="input mt-1" /></label>))}
-            <label className="text-[12px] text-muted sm:col-span-2">Notlar<textarea name="notes" defaultValue={h.notes ?? ''} disabled={!draft} className="input mt-1" /></label>
-            {draft && <button className="btn-gold sm:col-span-2">Kaydet ve hesapla</button>}
+            <label className="text-[12px] text-muted sm:col-span-2">{tx('Notes')}<textarea name="notes" defaultValue={h.notes ?? ''} disabled={!draft} className="input mt-1" /></label>
+            {draft && <button className="btn-gold sm:col-span-2">{tx('Save and calculate')}</button>}
           </div>
           <div className="card p-4">
-            <p className="mb-2 font-semibold">Hakediş özeti ({cur})</p>
+            <p className="mb-2 font-semibold">{tx('Progress payment summary (')}{cur})</p>
             <table className="tbl"><tbody>
-              {[['Kümülatif imalat tutarı', c.cumGross], ['Önceki kümülatif imalat', c.prevGross], ['Bu dönem imalat', c.periodGross], ['+ Fiyat farkı (kümülatif)', cumEx(h.period_no).esc], ['+ KDV (kümülatif)', c.vat], ['− Teminat kesintisi (kümülatif)', c.retention], ['− Avans mahsubu (kümülatif)', cumEx(h.period_no).adv], ['− Diğer kesintiler (kümülatif)', cumEx(h.period_no).oth], ['= Kümülatif ödenecek', c.payableCum], ['− Önceki hakedişlerde ödenecek', prevPayableCum]].map(([l, v]) => <tr key={l as string}><td>{l}</td><td className="text-end">{N(v as number)}</td></tr>)}
-              <tr className="text-lg font-semibold"><td>Bu hakediş ödenecek</td><td className="text-end text-gold">{N(c.payable)}</td></tr>
+              {[[tx('Cumulative work amount'), c.cumGross], [tx('Previous cumulative work'), c.prevGross], [tx('Work this period'), c.periodGross], [tx('+ Price escalation (cumulative)'), cumEx(h.period_no).esc], [tx('+ VAT (cumulative)'), c.vat], [tx('− Retention (cumulative)'), c.retention], [tx('− Advance recovery (cumulative)'), cumEx(h.period_no).adv], [tx('− Other deductions (cumulative)'), cumEx(h.period_no).oth], [tx('= Cumulative payable'), c.payableCum], [tx('− Payable in previous progress payments'), prevPayableCum]].map(([l, v]) => <tr key={l as string}><td>{l}</td><td className="text-end">{N(v as number)}</td></tr>)}
+              <tr className="text-lg font-semibold"><td>{tx('Payable on this progress payment')}</td><td className="text-end text-gold">{N(c.payable)}</td></tr>
             </tbody></table>
-            <p className="mt-2 text-[12px] text-muted">Kümülatif miktar önceki hakedişin altına inemez ve sözleşme miktarını %10’dan fazla aşamaz. Hazırlayan kişi onaylayamaz (görevler ayrılığı).</p>
+            <p className="mt-2 text-[12px] text-muted">{tx('Cumulative quantity cannot go below the previous progress payment or exceed the contract quantity by more than 10%. The preparer cannot approve (segregation of duties).')}</p>
           </div>
         </div>
       </form>

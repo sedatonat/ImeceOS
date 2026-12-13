@@ -1,10 +1,11 @@
 'use client';
 import { useMemo, useState } from 'react';
+import { tx } from '@/lib/tx';
 
 type M = { key: string; label: string; group: string };
 type A = [string, string, string];
 
-/** Modül × işlem matrisi; satır, sütun ve grup bazında toplu işaretleme. Form alanları p:<modül>:<işlem>. */
+/** Module × action matrix; bulk ticking by row, column and group. Form fields are p:<module>:<action>. */
 export default function PermMatrix({ mods, acts, init, role, action }: { mods: M[]; acts: A[]; init: Record<string, string[]>; role: string; action: (f: FormData) => void }) {
   const [st, setSt] = useState<Record<string, Set<string>>>(() => Object.fromEntries(mods.map((m) => [m.key, new Set(init[m.key] ?? [])])));
   const [q, setQ] = useState('');
@@ -17,28 +18,28 @@ export default function PermMatrix({ mods, acts, init, role, action }: { mods: M
     <form action={action} className="card overflow-x-auto p-3">
       <input type="hidden" name="role" value={role} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Modül ara…" className="input !w-56" />
-        <span className="text-[12px] text-muted">{count} modül açık</span>
-        <button type="button" onClick={() => set(mods.map((m) => m.key), ['view'], true)} className="btn-ghost !py-1 text-[12px]">Hepsini görsün</button>
-        <button type="button" onClick={() => set(mods.map((m) => m.key), all, false)} className="btn-ghost !py-1 text-[12px]">Hepsini kapat</button>
-        <button className="btn-gold ms-auto">Kaydet</button>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search modules…')} className="input !w-56" />
+        <span className="text-[12px] text-muted">{tx('{n} modules on', { n: count })}</span>
+        <button type="button" onClick={() => set(mods.map((m) => m.key), ['view'], true)} className="btn-ghost !py-1 text-[12px]">{tx('View all')}</button>
+        <button type="button" onClick={() => set(mods.map((m) => m.key), all, false)} className="btn-ghost !py-1 text-[12px]">{tx('Turn all off')}</button>
+        <button className="btn-gold ms-auto">{tx('Save')}</button>
       </div>
       <table className="tbl">
-        <thead><tr><th>Modül</th>{acts.map(([a, l, d]) => <th key={a} title={d} className="text-center"><button type="button" onClick={() => set(shown.map((m) => m.key), [a], !shown.every((m) => st[m.key].has(a)))} className="hover:text-gold">{l}</button></th>)}<th className="text-center">Satır</th></tr></thead>
+        <thead><tr><th>{tx('Module')}</th>{acts.map(([a, l, d]) => <th key={a} title={d} className="text-center"><button type="button" onClick={() => set(shown.map((m) => m.key), [a], !shown.every((m) => st[m.key].has(a)))} className="hover:text-gold">{l}</button></th>)}<th className="text-center">{tx('Row')}</th></tr></thead>
         {groups.map((g) => {
           const gm = shown.filter((m) => m.group === g);
           if (!gm.length) return null;
           return (
             <tbody key={g}>
               <tr><td colSpan={acts.length + 2} className="!pt-4"><span className="kicker text-gold">{g}</span>
-                <button type="button" onClick={() => set(gm.map((m) => m.key), all, true)} className="ms-3 text-[11px] text-muted hover:text-gold">tam yetki</button>
-                <button type="button" onClick={() => set(gm.map((m) => m.key), ['view', 'export'], true)} className="ms-2 text-[11px] text-muted hover:text-gold">salt okur</button>
-                <button type="button" onClick={() => set(gm.map((m) => m.key), all, false)} className="ms-2 text-[11px] text-muted hover:text-danger">kapat</button></td></tr>
+                <button type="button" onClick={() => set(gm.map((m) => m.key), all, true)} className="ms-3 text-[11px] text-muted hover:text-gold">{tx('full access')}</button>
+                <button type="button" onClick={() => set(gm.map((m) => m.key), ['view', 'export'], true)} className="ms-2 text-[11px] text-muted hover:text-gold">{tx('read only')}</button>
+                <button type="button" onClick={() => set(gm.map((m) => m.key), all, false)} className="ms-2 text-[11px] text-muted hover:text-danger">{tx('turn off')}</button></td></tr>
               {gm.map((m) => (
                 <tr key={m.key} className={st[m.key].size ? '' : 'text-muted'}>
                   <td>{m.label}</td>
                   {acts.map(([a]) => <td key={a} className="text-center"><input type="checkbox" name={`p:${m.key}:${a}`} value="1" checked={st[m.key].has(a)} onChange={(e) => set([m.key], [a], e.target.checked)} className="h-4 w-4 accent-[rgb(var(--c-gold))]" /></td>)}
-                  <td className="text-center text-[11px]"><button type="button" onClick={() => set([m.key], all, st[m.key].size < all.length)} className="hover:text-gold">{st[m.key].size === all.length ? 'hiç' : 'tümü'}</button></td>
+                  <td className="text-center text-[11px]"><button type="button" onClick={() => set([m.key], all, st[m.key].size < all.length)} className="hover:text-gold">{st[m.key].size === all.length ? tx('select none') : tx('select all')}</button></td>
                 </tr>))}
             </tbody>);
         })}

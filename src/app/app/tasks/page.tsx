@@ -4,12 +4,13 @@ import type { Item, Space } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import ApprovalsPanel from './approvals-panel';
 import { Empty, Flash, NotInstalled, Row } from './ui';
+import { tx, L } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
-const TABS: [string, string][] = [['assigned', 'Bana atanan'], ['approvals', 'Onaylarım'], ['worked', 'Üzerinde çalıştıklarım'], ['watching', 'Takip ettiklerim'], ['viewed', 'Görüntülenen'], ['starred', 'Yıldızlı']];
+const TABS: [string, string][] = L([['assigned', 'Assigned to me'], ['approvals', 'My approvals'], ['worked', 'Worked on'], ['watching', 'Watched by me'], ['viewed', 'Viewed'], ['starred', 'Starred']]);
 
-/** Sana özel (Jira "For you"): önerilen alanlar + sekmeler. Liste statüye göre gruplanır. */
+/** For you (Jira "For you"): suggested spaces + tabs. The list is grouped by status. */
 export default async function ForYou({ searchParams }: { searchParams: { tab?: string; ok?: string; err?: string } }) {
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
@@ -26,7 +27,7 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
   const spaces = (sp.data ?? []) as Space[];
   const SP = Object.fromEntries(spaces.map((s) => [s.id, s]));
   const stars = st.data ?? [], views = vw.data ?? [];
-  // Önerilen alanlar: yıldızlılar, sonra son ziyaret, sonra en çok işimin olduğu alanlar
+    // Suggested spaces: starred, then recently visited, then those where I have the most work
   const mineCount: Record<string, number> = {};
   for (const r of sv.data ?? []) mineCount[r.space_id] = (mineCount[r.space_id] ?? 0) + 1;
   const recKeys = Array.from(new Set([
@@ -61,7 +62,7 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
     const { data } = keys.length ? await supabase.from('tm_items').select('*').in('key', keys) : { data: [] as any[] };
     items = keys.map((k: string) => (data ?? []).find((x: any) => x.key === k)).filter(Boolean) as Item[];
     const vs = views.filter((x: any) => x.kind === 'space').map((x: any) => spaces.find((s) => s.key === x.ref)).filter(Boolean) as Space[];
-    if (vs.length) extra = <div className="mb-4"><p className="label">Alanlar</p><div className="flex flex-wrap gap-2">{vs.map((s) => <Link key={s.id} href={`/app/tasks/s/${s.key}`} className="btn-ghost !py-1.5"><span className="font-mono text-[12px]">{s.key}</span> {s.name}</Link>)}</div></div>;
+    if (vs.length) extra = <div className="mb-4"><p className="label">{tx('Spaces')}</p><div className="flex flex-wrap gap-2">{vs.map((s) => <Link key={s.id} href={`/app/tasks/s/${s.key}`} className="btn-ghost !py-1.5"><span className="font-mono text-[12px]">{s.key}</span> {s.name}</Link>)}</div></div>;
   } else if (tab === 'starred') {
     const ik = stars.filter((x: any) => x.kind === 'item').map((x: any) => x.ref);
     const { data } = ik.length ? await supabase.from('tm_items').select('*').in('key', ik) : { data: [] as any[] };
@@ -71,29 +72,29 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
     const { data: fl } = fi.length ? await supabase.from('tm_filters').select('id, name, tql').in('id', fi) : { data: [] as any[] };
     extra = (
       <div className="mb-4 grid gap-4 md:grid-cols-2">
-        <div><p className="label">Alanlar</p>{ss.length ? <ul className="space-y-1">{ss.map((s) => <li key={s.id}><Link href={`/app/tasks/s/${s.key}`} className="hover:text-gold"><span className="font-mono text-[12px] text-muted">{s.key}</span> {s.name}</Link></li>)}</ul> : <p className="text-[13px] text-muted">Alan başlığındaki ☆ ile yıldızlayın.</p>}</div>
-        <div><p className="label">Filtreler</p>{(fl ?? []).length ? <ul className="space-y-1">{(fl ?? []).map((f: any) => <li key={f.id}><Link href={`/app/tasks/search?filter=${f.id}`} className="hover:text-gold">{f.name}</Link></li>)}</ul> : <p className="text-[13px] text-muted">Filtreler sayfasında ☆ ile yıldızlayın.</p>}</div>
+        <div><p className="label">{tx('Spaces')}</p>{ss.length ? <ul className="space-y-1">{ss.map((s) => <li key={s.id}><Link href={`/app/tasks/s/${s.key}`} className="hover:text-gold"><span className="font-mono text-[12px] text-muted">{s.key}</span> {s.name}</Link></li>)}</ul> : <p className="text-[13px] text-muted">{tx('Star with the ☆ in the space header.')}</p>}</div>
+        <div><p className="label">{tx('Filters')}</p>{(fl ?? []).length ? <ul className="space-y-1">{(fl ?? []).map((f: any) => <li key={f.id}><Link href={`/app/tasks/search?filter=${f.id}`} className="hover:text-gold">{f.name}</Link></li>)}</ul> : <p className="text-[13px] text-muted">{tx('Star with the ☆ on the Filters page.')}</p>}</div>
       </div>);
   }
-  // Statüye göre grupla (Jira For you listesi)
+    // Group by status (Jira For you list)
   const groups = cat.statuses.map((s) => ({ s, list: items.filter((i) => i.status === s.code) })).filter((g) => g.list.length);
 
   return (
     <div className="min-w-0 px-4 py-5 sm:px-6">
       <Flash sp={searchParams} />
       <div className="mx-auto max-w-5xl">
-        <div className="flex items-baseline justify-between"><h2 className="text-[16px] font-semibold">Önerilen alanlar</h2><Link href="/app/tasks/spaces" className="text-[13px] text-gold">Tüm alanlar</Link></div>
+        <div className="flex items-baseline justify-between"><h2 className="text-[16px] font-semibold">{tx('Suggested spaces')}</h2><Link href="/app/tasks/spaces" className="text-[13px] text-gold">{tx('All spaces')}</Link></div>
         {rec.length ? (
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {rec.map((s) => (
               <Link key={s.id} href={`/app/tasks/s/${s.key}`} className="card block p-4 hover:border-layer/60">
                 <span className="flex h-8 w-8 items-center justify-center rounded-md bg-surface-2 font-mono text-[13px] font-bold text-gold">{s.key.split('-').pop()?.slice(0, 2)}</span>
-                <p className="mt-2 truncate font-semibold">{s.name}</p><p className="text-[12px] text-muted">{s.key} · {mineCount[s.id] ? `${mineCount[s.id]} açık işim` : 'alan'}</p>
+                <p className="mt-2 truncate font-semibold">{s.name}</p><p className="text-[12px] text-muted">{s.key} · {mineCount[s.id] ? tx('{n} open items of mine', { n: mineCount[s.id] }) : tx('space')}</p>
               </Link>))}
-          </div>) : <div className="mt-3"><Empty t="Henüz alan yok. Tüm alanlar sayfasından proje × departman alanı açın." /></div>}
+          </div>) : <div className="mt-3"><Empty t={tx('No spaces yet. Create a project × department space from the All spaces page.')} /></div>}
 
         <div className="mt-8 flex flex-wrap items-center gap-2">
-          <h2 className="me-auto text-[16px] font-semibold">Sana özel</h2>
+          <h2 className="me-auto text-[16px] font-semibold">{tx('For you')}</h2>
           <div className="flex flex-wrap gap-0.5 rounded-lg border border-border bg-surface p-0.5 text-[13px]">
             {TABS.map(([k, l]) => <Link key={k} href={`/app/tasks?tab=${k}`} className={`rounded-md px-2.5 py-1 ${tab === k ? 'bg-surface-2 font-semibold text-ink' : 'text-muted hover:text-ink'}`}>{l}{k === 'approvals' && apc.count ? <span className="ms-1 rounded bg-gold px-1 text-[10px] text-on-gold">{apc.count}</span> : null}</Link>)}
           </div>
@@ -106,7 +107,7 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
                 <section key={g.s.code} className="mb-5">
                   <p className="mb-1 text-[13px] font-semibold">{g.s.name} <span className="font-normal text-muted">{g.list.length}</span></p>
                   <ul className="divide-y divide-border/60 rounded-lg border border-border bg-surface px-3">{g.list.map((i) => <Row key={i.id} i={i} s={cat.S[i.status]} who={P[i.assignee_id ?? '']} space={SP[i.space_id]?.key} />)}</ul>
-                </section>)) : !extra && <Empty t={tab === 'assigned' ? 'Size atanmış açık iş yok.' : tab === 'worked' ? 'Henüz üzerinde çalıştığınız iş yok.' : tab === 'watching' ? 'Takip ettiğiniz açık iş yok (iş detayında “Takip et”).' : tab === 'viewed' ? 'Henüz iş görüntülemediniz.' : 'Yıldızlı iş yok.'} />}
+                </section>)) : !extra && <Empty t={tab === 'assigned' ? tx('No open items assigned to you.') : tab === 'worked' ? tx('You have not worked on any item yet.') : tab === 'watching' ? tx('You are not watching any open item (“Watch” on the item page).') : tab === 'viewed' ? tx('You have not viewed any item yet.') : tx('No starred items.')} />}
             </>)}
         </div>
       </div>

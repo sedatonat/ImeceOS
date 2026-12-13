@@ -4,6 +4,7 @@ import { requireAdmin, displayName } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { sendMail, mails } from '@/lib/mail';
 import { fail } from '@/lib/fail';
+import { tx } from '@/lib/tx';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 
@@ -45,7 +46,7 @@ export async function setStatus(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const id = str(f, 'id')!;
   const status = str(f, 'status')!;
-  if (id === user.id) fail('Kendi hesabınızın durumunu değiştiremezsiniz.');
+  if (id === user.id) fail(tx('You cannot change the status of your own account.'));
   const { data: p } = await supabase.from('profiles').update({ status, decided_by: user.id, decided_at: new Date().toISOString() }).eq('id', id).select('email').single();
   await audit(supabase, user, status === 'suspended' ? 'suspend' : 'reactivate', p?.email ?? id);
   refresh();
@@ -55,7 +56,7 @@ export async function setRole(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const id = str(f, 'id')!;
   const role = str(f, 'role')!;
-  if (id === user.id && role !== 'admin') fail('Kendi admin rolünüzü kaldıramazsınız.');
+  if (id === user.id && role !== 'admin') fail(tx('You cannot remove your own admin role.'));
   const { data: p } = await supabase.from('profiles').update({ role }).eq('id', id).select('email').single();
   await audit(supabase, user, 'role', p?.email ?? id, { role });
   refresh();
@@ -64,7 +65,7 @@ export async function setRole(f: FormData) {
 export async function addAdminEmail(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const email = str(f, 'email')?.toLowerCase();
-  if (!email?.includes('@')) fail('Geçerli e-posta girin.');
+  if (!email?.includes('@')) fail(tx('Enter a valid e-mail.'));
   await supabase.from('admin_emails').insert({ email });
   await audit(supabase, user, 'admin_email_add', email);
   revalidatePath('/admin/settings');

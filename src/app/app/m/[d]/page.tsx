@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -12,7 +13,7 @@ export default async function Alan({ params }: { params: { d: string } }) {
   let idx = -1;
   return (
     <div>
-      <PageHead title={dom.name} kicker={`${dom.code} · ${dom.desc}`}><Link href="/app/m" className="btn-ghost">Tüm alanlar</Link></PageHead>
+      <PageHead title={dom.name} kicker={`${dom.code} · ${dom.desc}`}><Link href="/app/m" className="btn-ghost">{tx('All areas')}</Link></PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         {dom.groups.map((g) => (
           <section key={g.g} className="card p-4">
@@ -30,7 +31,7 @@ export default async function Alan({ params }: { params: { d: string } }) {
                       <p className="text-[14px] font-medium">{it.n}</p>
                       <p className="mt-1 line-clamp-2 text-[12px] text-muted">{it.d}</p>
                     </Link>
-                    <p className="mt-2 flex items-center gap-2 text-[11px] text-muted">{rs.length} kayıt{open ? ` · ${open} açık` : ''}{live && <Link href={live} className="ms-auto pill border-ok/50 text-ok">Derin ekran →</Link>}</p>
+                    <p className="mt-2 flex items-center gap-2 text-[11px] text-muted">{tx('{n} records', { n: rs.length })}{open ? ` · ${tx('{n} open', { n: open })}` : ''}{live && <Link href={live} className="ms-auto pill border-ok/50 text-ok">{tx('Full screen view →')}</Link>}</p>
                   </div>
                 );
               })}

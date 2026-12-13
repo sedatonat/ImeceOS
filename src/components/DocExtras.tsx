@@ -1,5 +1,6 @@
 import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
+import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
@@ -9,26 +10,27 @@ import {
   saveClassifications, changeNumber, uploadLines, quickEditLine, snapshotPoRevision, createRelease,
 } from '@/app/app/document/actions';
 
-export const MR_TABS: [string, string][] = [
-  ['ana', 'Ana'], ['yukle', 'Satır listesi yükle'], ['hizli', 'Hızlı düzenleme'], ['ekler', 'Ekler'], ['sinif', 'Sınıflandırma'],
-  ['numara', 'Numara değiştir'], ['kilometre', 'Kilometre taşları'], ['gecmis', 'Geçmiş'], ['siparis', 'Sipariş satırları'],
-];
-export const PO_TABS: [string, string][] = [
-  ['ana', 'Ana'], ['yukle', 'Satır listesi yükle'], ['hizli', 'Hızlı düzenleme'], ['ekler', 'Ekler'], ['sinif', 'Sınıflandırma'],
-  ['numara', 'Numara değiştir'], ['kilometre', 'Kilometre taşları'], ['revizyon', 'Revizyonlar'], ['cekis', 'Çerçeve çekişleri'],
-  ['sevkiyat', 'Sevkiyatlar'], ['envanter', 'Envanter'], ['hareket', 'Ambar hareketleri'], ['gecmis', 'Geçmiş'],
-];
+export const MR_TABS: [string, string][] = L([
+  ['ana', 'Main'], ['yukle', 'Upload item list'], ['hizli', 'Quick edit'], ['ekler', 'Attachments'], ['sinif', 'Classification'],
+  ['numara', 'Change number'], ['kilometre', 'Milestones'], ['gecmis', 'History'], ['siparis', 'Order lines'],
+]);
+export const PO_TABS: [string, string][] = L([
+  ['ana', 'Main'], ['yukle', 'Upload item list'], ['hizli', 'Quick edit'], ['ekler', 'Attachments'], ['sinif', 'Classification'],
+  ['numara', 'Change number'], ['kilometre', 'Milestones'], ['revizyon', 'Revisions'], ['cekis', 'Blanket releases'],
+  ['sevkiyat', 'Shipments'], ['envanter', 'Inventory'], ['hareket', 'Warehouse transactions'], ['gecmis', 'History'],
+]);
 
-const CATS_MR: [string, string][] = [['general', 'Genel ekler'], ['bid_tab', 'Teklif tablosu (bid tab)'], ['hard_copy', 'Islak imzalı onaylar'], ['technical', 'Teknik şartname / çizim']];
-const CATS_PO: [string, string][] = [['invoice', 'Fatura & irsaliye'], ['proforma', 'Proforma fatura'], ['material_approval', 'Malzeme onayı (MAS)'], ['bid_tab', 'Teklif tablosu (bid tab)'], ['hard_copy', 'Islak imzalı onaylar'], ['agreement', 'Sözleşmeler / ek protokoller'], ['vendor_doc', 'Tedarikçi dokümanı (VDR)'], ['general', 'Genel (diğer)']];
-const CLS: [string, string, string][] = [
-  ['cls_area_expediting', 'Bölge takibi (area expediting)', 'Tedarikçi bölgesindeki takip ekibi izler'],
-  ['cls_expediting', 'Takip (expediting)', 'Üretim ve teslim takibi yapılır'],
-  ['cls_inspection', 'Muayene', 'Sevk öncesi muayene gerekir; sevkiyatta muayene / feragat kaydı istenir'],
-  ['cls_sds', 'SDS', 'Güvenlik bilgi formu ile gelir; gümrükte SDS evrakı istenir'],
-  ['cls_supplier_quality', 'Tedarikçi kalitesi', 'Tedarikçi kalite planı ve denetimi uygulanır'],
+// Functions, not constants: tx() must run per request, and the keys must stay untranslated.
+const catsMr = (): [string, string][] => [['general', tx('General attachments')], ['bid_tab', tx('Bid tab')], ['hard_copy', tx('Wet-signed approvals')], ['technical', tx('Technical specification / drawing')]];
+const catsPo = (): [string, string][] => [['invoice', tx('Invoice & delivery note')], ['proforma', tx('Proforma invoice')], ['material_approval', tx('Material approval (MAS)')], ['bid_tab', tx('Bid tab')], ['hard_copy', tx('Wet-signed approvals')], ['agreement', tx('Contracts / addenda')], ['vendor_doc', tx('Vendor document (VDR)')], ['general', tx('General (other)')]];
+const classes = (): [string, string, string][] => [
+  ['cls_area_expediting', tx('Area expediting'), tx('Followed by the expediting team in the vendor’s area')],
+  ['cls_expediting', tx('Expediting'), tx('Production and delivery are followed up')],
+  ['cls_inspection', tx('Inspection'), tx('Pre-shipment inspection required; the shipment asks for an inspection / waiver record')],
+  ['cls_sds', 'SDS', tx('Arrives with a safety data sheet; customs asks for the SDS')],
+  ['cls_supplier_quality', tx('Vendor quality'), tx('Vendor quality plan and audit apply')],
 ];
-const OP: Record<string, string> = { add: 'Eklendi', edit: 'Değişti', delete: 'Silindi' };
+const ops = (): Record<string, string> => ({ add: tx('Added'), edit: tx('Changed'), delete: tx('Deleted') });
 const FIELDS = ['item_no', 'description', 'qty', 'unit', 'unit_price', 'est_unit_price', 'cost_code', 'wps_code', 'tag_no', 'drawing_no', 'manufacturer', 'supplier_part_no', 'deleted'];
 
 const H = ({ t, id }: { t: string; id: string }) => (<><input type="hidden" name="doc_type" value={t} /><input type="hidden" name="doc_id" value={id} /></>);
@@ -41,25 +43,25 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
   if (tab === 'yukle') {
     return (
       <section className="card m-4 sm:m-6 p-4">
-        <p className="kicker">Satır listesi yükle (Excel)</p>
+        <p className="kicker">{tx('Upload item list (Excel)')}</p>
         <ol className="mt-2 list-decimal space-y-1 ps-5 text-[13px] text-muted">
-          <li><a href={`/api/template/${t}`} className="text-gold underline">Şablonu indirin</a> (Excel'de açılır) ya da <a href={`/api/lines/${t}/${id}`} className="text-gold underline">mevcut kalemleri indirin</a>, üzerine ekleyin.</li>
-          <li>Dosyayı seçin ya da Excel'den satırları kopyalayıp aşağıya yapıştırın (ilk satır başlık olabilir).</li>
-          <li>Tüm satırlar doğrulanır; hata varsa hiçbiri yüklenmez ve hangi satırda ne sorun olduğu listelenir.</li>
+          <li><a href={`/api/template/${t}`} className="text-gold underline">{tx('Download the template')}</a> {tx('(opens in Excel) or')} <a href={`/api/lines/${t}/${id}`} className="text-gold underline">{tx('download the current items')}</a>{tx(', and add to them.')}</li>
+          <li>{tx('Pick a file, or copy rows from Excel and paste them below (the first row may be a header).')}</li>
+          <li>{tx('All rows are validated; if there is an error none is loaded and the problem rows are listed.')}</li>
         </ol>
-        <p className="mt-2 font-mono text-[11px]">Kalem no · Tanım · Miktar · Birim · Malzeme tipi · Stok kodu · Maliyet kodu · WPS · {t === 'mr' ? 'Tah. birim fiyat' : 'Birim fiyat'} · Para · ROS · Tag · Çizim no · Üretici · Not</p>
+        <p className="mt-2 font-mono text-[11px]">{tx('Item no · Description · Quantity · Unit · Material type · Stock code · Cost code · WPS')} · {t === 'mr' ? tx('Est. unit price') : tx('Unit price')} · {tx('Currency · ROS · Tag · Drawing no · Manufacturer · Note')}</p>
         {editable ? (
           <form action={uploadLines} className="mt-3 grid gap-3">
             <H t={t} id={id} />
-            <textarea name="text" rows={8} className="input font-mono text-[12px]" placeholder={'1\tÇimento CEM I 42.5 R\t120\tTON\tpermanent\tCEM.CEM1-425\t03-100\t03\t3200\tTRY\t2026-12-15'} />
+            <textarea name="text" rows={8} className="input font-mono text-[12px]" placeholder={tx('1\tCement CEM I 42.5 R')+'\t120\tTON\tpermanent\tCEM.CEM1-425\t03-100\t03\t3200\tTRY\t2026-12-15'} />
             <div className="flex flex-wrap items-center gap-3">
               <input type="file" name="file" accept=".csv,.txt,.tsv" className="text-sm" />
-              <label className="flex items-center gap-1.5 text-sm"><input type="radio" name="mode" value="replace" defaultChecked /> Mevcut kalemleri değiştir</label>
-              <label className="flex items-center gap-1.5 text-sm"><input type="radio" name="mode" value="append" /> Sona ekle</label>
-              <button className="btn-gold">Doğrula ve yükle</button>
+              <label className="flex items-center gap-1.5 text-sm"><input type="radio" name="mode" value="replace" defaultChecked /> {tx('Replace current items')}</label>
+              <label className="flex items-center gap-1.5 text-sm"><input type="radio" name="mode" value="append" /> {tx('Append to the end')}</label>
+              <button className="btn-gold">{tx('Validate and upload')}</button>
             </div>
           </form>
-        ) : <p className="mt-3 text-sm text-warn">Belge taslak değil; yükleme için revizyon açın.</p>}
+        ) : <p className="mt-3 text-sm text-warn">{tx('The document is not a draft; open a revision to upload.')}</p>}
       </section>
     );
   }
@@ -68,8 +70,8 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: lines } = await supabase.from(`${lineTable}_r`).select('*').eq(`${t}_id`, id).eq('deleted', false).order('item_no');
     return (
       <section className="card m-4 sm:m-6 overflow-x-auto p-4">
-        <p className="kicker">Hızlı düzenleme</p>
-        <p className="mt-1 text-[13px] text-muted">Her değişiklik geçmişe yazılır.{!editable && ' Belge taslak değil; yalnız görüntüleme.'}</p>
+        <p className="kicker">{tx('Quick edit')}</p>
+        <p className="mt-1 text-[13px] text-muted">{tx('Every change is written to the history.')}{!editable && ` ${tx('The document is not a draft; view only.')}`}</p>
         <div className="mt-3 space-y-2">
           {(lines ?? []).map((l) => (
             <form key={l.id} action={quickEditLine} className="grid items-end gap-1.5 rounded-lg border border-border/60 p-2 text-[12px] sm:grid-cols-12">
@@ -78,12 +80,12 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
               <input name="description" defaultValue={l.description} className="input sm:col-span-3" disabled={!editable} />
               <input name="qty" defaultValue={numberInput(l.qty)} className="input" disabled={!editable} />
               <input name="unit" defaultValue={l.unit} className="input" disabled={!editable} />
-              <input name="unit_price" defaultValue={t === 'po' ? l.unit_price : l.est_unit_price ?? ''} placeholder="fiyat" className="input" disabled={!editable} />
-              <input name="cost_code" defaultValue={l.cost_code ?? ''} placeholder="maliyet" className="input" disabled={!editable} />
+              <input name="unit_price" defaultValue={t === 'po' ? l.unit_price : l.est_unit_price ?? ''} placeholder={tx('price')} className="input" disabled={!editable} />
+              <input name="cost_code" defaultValue={l.cost_code ?? ''} placeholder={tx('cost')} className="input" disabled={!editable} />
               <input name="wps_code" defaultValue={l.wps_code ?? ''} placeholder="WPS" className="input" disabled={!editable} />
-              <input name="tag_no" defaultValue={l.tag_no ?? ''} placeholder="etiket" className="input" disabled={!editable} />
-              <input name="manufacturer" defaultValue={l.manufacturer ?? ''} placeholder="üretici" className="input" disabled={!editable} />
-              {editable && <button className="btn-ghost !px-2 !py-1">Kaydet</button>}
+              <input name="tag_no" defaultValue={l.tag_no ?? ''} placeholder={tx('tag (item)')} className="input" disabled={!editable} />
+              <input name="manufacturer" defaultValue={l.manufacturer ?? ''} placeholder={tx('manufacturer')} className="input" disabled={!editable} />
+              {editable && <button className="btn-ghost !px-2 !py-1">{tx('Save')}</button>}
             </form>
           ))}
         </div>
@@ -92,12 +94,12 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
   }
 
   if (tab === 'ekler') {
-    const CATS = t === 'mr' ? CATS_MR : CATS_PO;
+    const CATS = t === 'mr' ? catsMr() : catsPo();
     const { data: files } = await supabase.from('attachments').select('*').eq('doc_type', t).eq('doc_id', id).order('created_at', { ascending: false });
     return (
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card p-4 lg:col-span-2">
-          <p className="kicker">Ekler · {files?.length ?? 0}</p>
+          <p className="kicker">{tx('Attachments')} · {files?.length ?? 0}</p>
           {CATS.map(([c, l]) => {
             const fs = (files ?? []).filter((x) => x.category === c);
             if (!fs.length) return null;
@@ -109,23 +111,23 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
                     <li key={x.id} className="flex items-center gap-2 py-2">
                       <a href={`/api/file/${x.id}`} className="flex-1 text-gold hover:underline">{x.file_name}</a>
                       <span className="text-[11px] text-muted">{fmtNum((x.size_bytes ?? 0) / 1024, 0)} KB · {fmtDateTime(x.created_at)}</span>
-                      <form action={removeAttachment}><H t={t} id={id} /><input type="hidden" name="id" value={x.id} /><button className="text-[12px] text-danger">Sil</button></form>
+                      <form action={removeAttachment}><H t={t} id={id} /><input type="hidden" name="id" value={x.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>
                     </li>
                   ))}
                 </ul>
               </div>
             );
           })}
-          {!files?.length && <p className="mt-3 text-sm text-muted">Henüz ek yok.</p>}
+          {!files?.length && <p className="mt-3 text-sm text-muted">{tx('No attachments yet.')}</p>}
         </section>
         <section className="card p-4">
-          <p className="kicker">Dosya ekle</p>
+          <p className="kicker">{tx('Add file')}</p>
           <form action={uploadAttachment} className="mt-3 grid gap-2">
             <H t={t} id={id} />
             <select name="category" className="input">{CATS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
             <input type="file" name="file" required className="text-sm" />
-            <button className="btn-gold">Yükle</button>
-            <p className="text-[11px] text-muted">En çok 10 MB. Dosyalar özel depoda tutulur; bağlantı 60 saniye geçerlidir.</p>
+            <button className="btn-gold">{tx('Upload')}</button>
+            <p className="text-[11px] text-muted">{tx('Up to 10 MB. Files are kept in private storage; the link is valid for 60 seconds.')}</p>
           </form>
         </section>
       </div>
@@ -135,16 +137,16 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
   if (tab === 'sinif') {
     return (
       <section className="card m-4 sm:m-6 p-4">
-        <p className="kicker">Sipariş sınıflandırmaları</p>
+        <p className="kicker">{tx('Order classifications')}</p>
         <form action={saveClassifications} className="mt-3 grid gap-2">
           <H t={t} id={id} />
-          {CLS.map(([k, l, d]) => (
+          {classes().map(([k, l, d]) => (
             <label key={k} className="flex items-start gap-3 rounded-lg border border-border/60 p-3 text-sm">
               <input type="checkbox" name={k} defaultChecked={!!doc[k]} className="mt-1 accent-[#c9a227]" />
               <span><span className="font-medium">{l}</span><span className="block text-[12px] text-muted">{d}</span></span>
             </label>
           ))}
-          <div><button className="btn-gold">Kaydet</button></div>
+          <div><button className="btn-gold">{tx('Save')}</button></div>
         </form>
       </section>
     );
@@ -153,20 +155,20 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
   if (tab === 'numara') {
     return (
       <section className="card m-4 sm:m-6 max-w-xl p-4">
-        <p className="kicker">Numara değiştir</p>
-        <p className="mt-1 text-sm">Şu an: <span className="font-mono text-gold">{doc.number}</span></p>
+        <p className="kicker">{tx('Change number')}</p>
+        <p className="mt-1 text-sm">{tx('Current:')} <span className="font-mono text-gold">{doc.number}</span></p>
         <form action={changeNumber} className="mt-3 grid gap-2 sm:grid-cols-3">
           <H t={t} id={id} />
           {t === 'mr' ? (<>
-            <div><label className="label">Tür</label><select name="mr_type" defaultValue={doc.mr_type} className="input"><option>MR</option><option>SR</option><option>SC</option><option>EQ</option></select></div>
-            <div><label className="label">Bölüm</label><input name="division" defaultValue={doc.division} className="input" /></div>
-            <div><label className="label">Emtia</label><input name="commodity" defaultValue={doc.commodity} className="input" /></div>
+            <div><label className="label">{tx('Type of document')}</label><select name="mr_type" defaultValue={doc.mr_type} className="input"><option>MR</option><option>SR</option><option>SC</option><option>EQ</option></select></div>
+            <div><label className="label">{tx('Division')}</label><input name="division" defaultValue={doc.division} className="input" /></div>
+            <div><label className="label">{tx('Commodity')}</label><input name="commodity" defaultValue={doc.commodity} className="input" /></div>
           </>) : (<>
-            <div className="sm:col-span-3"><label className="label">Yeni numara</label><input name="number" defaultValue={doc.number} className="input font-mono" /></div>
-            <div><label className="label">Bölüm</label><input name="division" defaultValue={doc.division ?? ''} className="input" /></div>
-            <div><label className="label">Emtia</label><input name="commodity" defaultValue={doc.commodity ?? ''} className="input" /></div>
+            <div className="sm:col-span-3"><label className="label">{tx('New number')}</label><input name="number" defaultValue={doc.number} className="input font-mono" /></div>
+            <div><label className="label">{tx('Division')}</label><input name="division" defaultValue={doc.division ?? ''} className="input" /></div>
+            <div><label className="label">{tx('Commodity')}</label><input name="commodity" defaultValue={doc.commodity ?? ''} className="input" /></div>
           </>)}
-          <div className="sm:col-span-3"><button className="btn-gold">Numarayı değiştir</button><span className="ms-3 text-[12px] text-muted">Değişiklik denetim izine yazılır.</span></div>
+          <div className="sm:col-span-3"><button className="btn-gold">{tx('Change the number')}</button><span className="ms-3 text-[12px] text-muted">{tx('The change is written to the audit trail.')}</span></div>
         </form>
       </section>
     );
@@ -178,30 +180,30 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     return (
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card p-4 lg:col-span-2">
-          <p className="kicker">Kilometre taşları</p>
-          <table className="tbl mt-3"><thead><tr><th>Başlık</th><th>Plan</th><th>Gerçek</th><th>Durum</th><th /></tr></thead>
+          <p className="kicker">{tx('Milestones')}</p>
+          <table className="tbl mt-3"><thead><tr><th>{tx('Title')}</th><th>{tx('Plan')}</th><th>{tx('Actual date')}</th><th>{tx('Status')}</th><th /></tr></thead>
             <tbody>{(ms ?? []).map((m) => {
               const late = !m.actual_date && m.planned_date && m.planned_date < today;
               return (
                 <tr key={m.id}>
                   <td>{m.title}<span className="block text-[11px] text-muted">{m.notes}</span></td>
                   <td>{fmtDate(m.planned_date)}</td><td>{fmtDate(m.actual_date)}</td>
-                  <td>{m.actual_date ? <span className="pill border-ok/50 text-ok">Tamam</span> : late ? <span className="pill border-danger/50 text-danger">Gecikti</span> : <span className="pill border-border text-muted">Bekliyor</span>}</td>
+                  <td>{m.actual_date ? <span className="pill border-ok/50 text-ok">{tx('Milestone done')}</span> : late ? <span className="pill border-danger/50 text-danger">{tx('Delayed')}</span> : <span className="pill border-border text-muted">{tx('Still waiting')}</span>}</td>
                   <td className="whitespace-nowrap">
-                    {!m.actual_date && <form action={completeMilestone} className="inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><button className="text-[12px] text-ok">Tamamla</button></form>}
-                    <form action={removeMilestone} className="ms-2 inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><button className="text-[12px] text-danger">Sil</button></form>
+                    {!m.actual_date && <form action={completeMilestone} className="inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><button className="text-[12px] text-ok">{tx('Mark complete')}</button></form>}
+                    <form action={removeMilestone} className="ms-2 inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>
                   </td>
                 </tr>);
             })}</tbody></table>
-          {!ms?.length && <p className="mt-3 text-sm text-muted">Kilometre taşı yok. Ör. çizim onayı, üretim başlangıcı, FAT, sevk.</p>}
+          {!ms?.length && <p className="mt-3 text-sm text-muted">{tx('No milestones. E.g. drawing approval, production start, FAT, dispatch.')}</p>}
         </section>
         <section className="card p-4">
-          <p className="kicker">Ekle</p>
+          <p className="kicker">{tx('Add')}</p>
           <form action={addMilestone} className="mt-3 grid gap-2"><H t={t} id={id} />
-            <input name="title" required placeholder="ör. Fabrika kabul testi (FAT)" className="input" />
+            <input name="title" required placeholder={tx('e.g. Factory acceptance test (FAT)')} className="input" />
             <DateField name="planned_date" className="input" />
-            <textarea name="notes" placeholder="Not" className="input" />
-            <button className="btn-gold">+ Kilometre taşı</button>
+            <textarea name="notes" placeholder={tx('Note')} className="input" />
+            <button className="btn-gold">{tx('+ Milestone')}</button>
           </form>
         </section>
       </div>
@@ -222,7 +224,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
       supabase.from(lineTable).select('id, item_no, description').eq(`${t}_id`, id).order('item_no'),
     ]);
     const who = (u?: string) => { const p = (people ?? []).find((x) => x.id === u); return p ? displayName(p) : '—'; };
-    const views: [string, string][] = [['rev', 'Güncel revizyon geçmişi'], ['tum', 'Tüm revizyonlar kümülatif'], ['add', 'Eklenen satırlar'], ['edit', 'Değişen satırlar'], ['delete', 'Silinen satırlar'], ['satir', 'Satır geçmişi']];
+    const views: [string, string][] = [['rev', tx('Current revision history')], ['tum', tx('All revisions, cumulative')], ['add', tx('Added lines')], ['edit', tx('Changed lines')], ['delete', tx('Deleted lines')], ['satir', tx('Line history')]];
     const base = t === 'mr' ? `/app/requisitions/${id}` : `/app/orders/${id}`;
     return (
       <section className="card m-4 sm:m-6 p-4">
@@ -232,21 +234,21 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
         {v === 'satir' && (
           <form className="mt-3 flex gap-2"><input type="hidden" name="sekme" value="gecmis" /><input type="hidden" name="gecmis" value="satir" />
             <select name="satir" defaultValue={sp.satir} className="input max-w-md">{(lines ?? []).map((l) => <option key={l.id} value={l.id}>{fmtNum(l.item_no)} · {l.description}</option>)}</select>
-            <button className="btn-ghost">Göster</button></form>
+            <button className="btn-ghost">{tx('Show')}</button></form>
         )}
-        <table className="tbl mt-3"><thead><tr><th>Zaman</th><th>Kişi</th><th>İşlem</th><th>Satır</th><th>Değişen alanlar</th></tr></thead>
+        <table className="tbl mt-3"><thead><tr><th>{tx('Date and time')}</th><th>{tx('Person')}</th><th>{tx('Action')}</th><th>{tx('Row')}</th><th>{tx('Changed fields')}</th></tr></thead>
           <tbody>{(hist ?? []).map((h) => {
             const a = h.after ?? {}, b = h.before ?? {};
             const changed = h.op === 'edit' ? FIELDS.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])) : [];
             return (
               <tr key={h.id}>
                 <td className="whitespace-nowrap text-[12px]">{fmtDateTime(h.at)}</td><td className="text-[12px]">{who(h.actor)}</td>
-                <td><span className={`pill ${h.op === 'delete' ? 'border-danger/50 text-danger' : h.op === 'add' ? 'border-ok/50 text-ok' : 'border-warn/50 text-warn'}`}>{OP[h.op] ?? h.op}</span></td>
+                <td><span className={`pill ${h.op === 'delete' ? 'border-danger/50 text-danger' : h.op === 'add' ? 'border-ok/50 text-ok' : 'border-warn/50 text-warn'}`}>{ops()[h.op] ?? h.op}</span></td>
                 <td className="text-[12px]"><span className="font-mono">{fmtNum((a.item_no ?? b.item_no))}</span> {a.description ?? b.description}</td>
                 <td className="text-[12px]">{changed.map((k) => <span key={k} className="me-2 inline-block"><span className="text-muted">{k}:</span> <span className="line-through opacity-60">{String(b[k] ?? '—')}</span> → {String(a[k] ?? '—')}</span>)}</td>
               </tr>);
           })}</tbody></table>
-        {!hist?.length && <p className="mt-3 text-sm text-muted">Kayıt yok.</p>}
+        {!hist?.length && <p className="mt-3 text-sm text-muted">{tx('No records.')}</p>}
       </section>
     );
   }
@@ -255,12 +257,12 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: rows } = await supabase.from('po_lines_r').select('id, item_no, description, qty, unit, unit_price, po_id, po(number, status, vendors(name)), mr_lines!inner(mr_id, item_no)').eq('mr_lines.mr_id', id);
     return (
       <section className="card m-4 sm:m-6 p-4">
-        <p className="kicker">Bu talepten açılan sipariş satırları</p>
-        <table className="tbl mt-3"><thead><tr><th>Talep #</th><th>Sipariş</th><th>Tedarikçi</th><th>Tanım</th><th className="text-end">Miktar</th><th className="text-end">Fiyat</th></tr></thead>
+        <p className="kicker">{tx('Order lines opened from this requisition')}</p>
+        <table className="tbl mt-3"><thead><tr><th>{tx('Requisition #')}</th><th>{tx('Order')}</th><th>{tx('Vendor')}</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Price')}</th></tr></thead>
           <tbody>{(rows ?? []).map((r: any) => (
             <tr key={r.id}><td className="font-mono">{fmtNum(r.mr_lines?.item_no)}</td><td><Link href={`/app/orders/${r.po_id}`} className="text-gold">{r.po?.number}</Link></td><td>{r.po?.vendors?.name ?? '—'}</td><td>{r.description}</td><td className="text-end">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end">{fmtNum(r.unit_price, 4)}</td></tr>
           ))}</tbody></table>
-        {!rows?.length && <p className="mt-3 text-sm text-muted">Henüz sipariş yok.</p>}
+        {!rows?.length && <p className="mt-3 text-sm text-muted">{tx('No orders yet.')}</p>}
       </section>
     );
   }
@@ -269,14 +271,14 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: revs } = await supabase.from('po_revisions').select('*').eq('po_id', id).order('rev', { ascending: false });
     return (
       <section className="card m-4 sm:m-6 p-4">
-        <div className="flex items-center justify-between"><p className="kicker">Revizyonlar · şu an Rev {doc.rev}</p>
-          {doc.status === 'approved' && <form action={snapshotPoRevision}><H t={t} id={id} /><button className="btn-ghost">Revizyon aç (Rev {doc.rev + 1})</button></form>}</div>
-        <table className="tbl mt-3"><thead><tr><th>Rev</th><th>Tarih</th><th className="text-end">Satır</th><th className="text-end">Net tutar</th><th>Durum</th></tr></thead>
+        <div className="flex items-center justify-between"><p className="kicker">{tx('Revisions · current Rev {rev}', { rev: doc.rev })}</p>
+          {doc.status === 'approved' && <form action={snapshotPoRevision}><H t={t} id={id} /><button className="btn-ghost">{tx('Open revision (Rev {rev})', { rev: doc.rev + 1 })}</button></form>}</div>
+        <table className="tbl mt-3"><thead><tr><th>Rev</th><th>{tx('Date')}</th><th className="text-end">{tx('Row')}</th><th className="text-end">{tx('Net amount')}</th><th>{tx('Status')}</th></tr></thead>
           <tbody>{(revs ?? []).map((r) => {
             const ls = (r.snapshot?.lines ?? []).filter((l: any) => !l.deleted);
             return <tr key={r.id}><td className="font-mono">{r.rev}</td><td>{fmtDateTime(r.created_at)}</td><td className="text-end">{ls.length}</td><td className="text-end">{fmtNum(ls.reduce((s: number, l: any) => s + Number(l.qty) * Number(l.unit_price), 0))} {r.snapshot?.po?.currency}</td><td>{r.snapshot?.po?.status}</td></tr>;
           })}</tbody></table>
-        {!revs?.length && <p className="mt-3 text-sm text-muted">Önceki revizyon yok. Onaylı siparişte "Revizyon aç" o anki hâli saklar.</p>}
+        {!revs?.length && <p className="mt-3 text-sm text-muted">{tx('No earlier revision. On an approved order “Open revision” keeps the current state.')}</p>}
       </section>
     );
   }
@@ -285,9 +287,9 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: rel } = await supabase.from('po').select('id, number, title, status, created_at').eq('blanket_id', id).order('created_at');
     return (
       <section className="card m-4 sm:m-6 p-4">
-        <div className="flex items-center justify-between"><p className="kicker">Çerçeve sipariş çekişleri</p>
-          {doc.is_blanket && <form action={createRelease}><H t={t} id={id} /><button className="btn-gold">+ Yeni çekiş</button></form>}</div>
-        {!doc.is_blanket && <p className="mt-3 text-sm text-muted">Bu sipariş çerçeve değil.</p>}
+        <div className="flex items-center justify-between"><p className="kicker">{tx('Blanket order releases')}</p>
+          {doc.is_blanket && <form action={createRelease}><H t={t} id={id} /><button className="btn-gold">{tx('+ New release')}</button></form>}</div>
+        {!doc.is_blanket && <p className="mt-3 text-sm text-muted">{tx('This order is not a blanket order.')}</p>}
         <ul className="mt-3 divide-y divide-border/60 text-sm">{(rel ?? []).map((r) => <li key={r.id} className="flex gap-3 py-2"><Link href={`/app/orders/${r.id}`} className="font-mono text-gold">{r.number}</Link><span className="flex-1">{r.title}</span><span className="text-muted">{r.status}</span></li>)}</ul>
       </section>
     );
@@ -297,10 +299,10 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: sh } = await supabase.from('shipments').select('id, scn, description, status, gross_weight, voyages(name)').eq('po_id', id).order('seq');
     return (
       <section className="card m-4 sm:m-6 p-4">
-        <div className="flex items-center justify-between"><p className="kicker">Sevkiyatlar</p><Link href={`/app/shipments?po=${id}`} className="btn-ghost">+ Sevkiyat aç</Link></div>
-        <table className="tbl mt-3"><thead><tr><th>SCN</th><th>Tanım</th><th>Durum</th><th>Sefer</th><th className="text-end">Brüt kg</th></tr></thead>
+        <div className="flex items-center justify-between"><p className="kicker">{tx('Shipments')}</p><Link href={`/app/shipments?po=${id}`} className="btn-ghost">{tx('+ Open shipment')}</Link></div>
+        <table className="tbl mt-3"><thead><tr><th>SCN</th><th>{tx('Item description')}</th><th>{tx('Status')}</th><th>{tx('Voyage')}</th><th className="text-end">{tx('Gross kg')}</th></tr></thead>
           <tbody>{(sh ?? []).map((s: any) => <tr key={s.id}><td><Link href={`/app/shipments/${s.id}`} className="font-mono text-gold">{s.scn}</Link></td><td>{s.description}</td><td>{s.status}</td><td>{s.voyages?.name ?? '—'}</td><td className="text-end">{fmtNum(s.gross_weight)}</td></tr>)}</tbody></table>
-        {!sh?.length && <p className="mt-3 text-sm text-muted">Sevkiyat yok.</p>}
+        {!sh?.length && <p className="mt-3 text-sm text-muted">{tx('No shipments.')}</p>}
       </section>
     );
   }
@@ -309,8 +311,8 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: inv } = await supabase.from('inventory_summary').select('*').eq('po_id', id).order('inv_no');
     return (
       <section className="card m-4 sm:m-6 overflow-x-auto p-4">
-        <p className="kicker">Envanter kalemleri (sipariş satırlarından otomatik)</p>
-        <table className="tbl mt-3"><thead><tr><th>Env. no</th><th>Tanım</th><th className="text-end">Sipariş</th><th className="text-end">Giriş</th><th className="text-end">Çıkış</th><th className="text-end">Zimmet</th><th className="text-end">İade</th><th className="text-end">Ambarda</th></tr></thead>
+        <p className="kicker">{tx('Inventory items (automatic from order lines)')}</p>
+        <table className="tbl mt-3"><thead><tr><th>{tx('Inv. no')}</th><th>{tx('Item description')}</th><th className="text-end">{tx('Order')}</th><th className="text-end">{tx('Received qty')}</th><th className="text-end">{tx('Issued qty')}</th><th className="text-end">{tx('Custody')}</th><th className="text-end">{tx('Returned')}</th><th className="text-end">{tx('In warehouse')}</th></tr></thead>
           <tbody>{(inv ?? []).map((i: any) => <tr key={i.id}><td className="font-mono">{i.inv_no}</td><td>{i.description}</td><td className="text-end">{fmtNum(i.qty, 3)} {i.unit}</td><td className="text-end">{fmtNum(i.received, 3)}</td><td className="text-end">{fmtNum(i.withdrawn, 3)}</td><td className="text-end">{fmtNum(i.debited, 3)}</td><td className="text-end">{fmtNum(i.returned, 3)}</td><td className="text-end font-medium">{fmtNum(i.in_stock, 3)}</td></tr>)}</tbody></table>
       </section>
     );
@@ -320,10 +322,10 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: mv } = await supabase.from('stock_moves').select('id, qty, created_at, inventory_items!inner(po_id, description, inv_no), stock_docs(id, number, doc_type, doc_date), warehouses(code)').eq('inventory_items.po_id', id).order('created_at', { ascending: false });
     return (
       <section className="card m-4 sm:m-6 p-4">
-        <p className="kicker">Ambar hareketleri</p>
-        <table className="tbl mt-3"><thead><tr><th>Belge</th><th>Tür</th><th>Tarih</th><th>Kalem</th><th>Ambar</th><th className="text-end">Miktar</th></tr></thead>
+        <p className="kicker">{tx('Warehouse transactions')}</p>
+        <table className="tbl mt-3"><thead><tr><th>{tx('Warehouse document')}</th><th>{tx('Type of document')}</th><th>{tx('Date')}</th><th>{tx('Stock item')}</th><th>{tx('Warehouse')}</th><th className="text-end">{tx('Qty')}</th></tr></thead>
           <tbody>{(mv ?? []).map((m: any) => <tr key={m.id}><td><Link href={`/app/warehouse/${m.stock_docs?.id}`} className="font-mono text-gold">{m.stock_docs?.number}</Link></td><td>{m.stock_docs?.doc_type}</td><td>{fmtDate(m.stock_docs?.doc_date)}</td><td>{m.inventory_items?.inv_no} · {m.inventory_items?.description}</td><td>{m.warehouses?.code}</td><td className={`text-end ${Number(m.qty) < 0 ? 'text-danger' : 'text-ok'}`}>{fmtNum(m.qty, 3)}</td></tr>)}</tbody></table>
-        {!mv?.length && <p className="mt-3 text-sm text-muted">Hareket yok.</p>}
+        {!mv?.length && <p className="mt-3 text-sm text-muted">{tx('No transactions.')}</p>}
       </section>
     );
   }
@@ -337,30 +339,30 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     return (
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
         <section className="card p-4">
-          <p className="kicker">Takip günlüğü (expediting) · tedarikçiyle tüm görüşmeler</p>
+          <p className="kicker">{tx('Expediting log · all contact with the vendor')}</p>
           <form action={addExpLog} className="mt-2 grid gap-2 sm:grid-cols-4"><input type="hidden" name="po_id" value={id} />
-            <select name="kind" className="input"><option value="call">Telefon</option><option value="email">E-posta</option><option value="visit">Fabrika ziyareti</option><option value="note">Not</option></select>
-            <select name="risk" className="input"><option value="">Risk yok</option><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek (ROS tehlikede)</option></select>
-            <DateField name="next_action_date" title="Sonraki takip" className="input" />
-            <button className="btn-ghost">Kaydet</button>
-            <textarea name="body" required rows={2} placeholder="Görüşme özeti, üretim durumu, yeni ETA…" className="input sm:col-span-4" /></form>
-          <ul className="mt-3 space-y-2 text-sm">{(log ?? []).map((l: any) => <li key={l.id} className="rounded-lg bg-surface-2/60 p-2"><p className="text-[11px] text-muted">{fmtDateTime(l.created_at)} · {l.kind}{l.risk ? ` · risk ${l.risk}` : ''}{l.next_action_date ? ` · sonraki takip ${fmtDate(l.next_action_date)}` : ''}</p><p>{l.body}</p></li>)}</ul>
+            <select name="kind" className="input"><option value="call">{tx('Phone')}</option><option value="email">{tx('Email')}</option><option value="visit">{tx('Factory visit')}</option><option value="note">{tx('Note')}</option></select>
+            <select name="risk" className="input"><option value="">{tx('No risk')}</option><option value="low">{tx('Low')}</option><option value="medium">{tx('Medium')}</option><option value="high">{tx('High (ROS at risk)')}</option></select>
+            <DateField name="next_action_date" title={tx('Next follow-up')} className="input" />
+            <button className="btn-ghost">{tx('Save')}</button>
+            <textarea name="body" required rows={2} placeholder={tx('Summary of the contact, production status, new ETA…')} className="input sm:col-span-4" /></form>
+          <ul className="mt-3 space-y-2 text-sm">{(log ?? []).map((l: any) => <li key={l.id} className="rounded-lg bg-surface-2/60 p-2"><p className="text-[11px] text-muted">{fmtDateTime(l.created_at)} · {l.kind}{l.risk ? ` · risk ${l.risk}` : ''}{l.next_action_date ? ` · ${tx('Next follow-up')} ${fmtDate(l.next_action_date)}` : ''}</p><p>{l.body}</p></li>)}</ul>
         </section>
         <section className="card overflow-x-auto p-4">
-          <p className="kicker">Tedarikçi doküman listesi (VDR)</p>
+          <p className="kicker">{tx('Vendor document list (VDR)')}</p>
           <form action={addVdr} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="po_id" value={id} />
-            <select name="set" className="input !w-48"><option value="">Tek doküman</option><option value="equipment">Set: ekipman</option><option value="material">Set: malzeme</option><option value="service">Set: hizmet / taşeron</option></select>
-            <input name="code" placeholder="Kod" className="input !w-20" /><input name="title" placeholder="Başlık" className="input !w-44" /><DateField name="due_date" className="input !w-36" /><button className="btn-ghost">Ekle</button></form>
-          <table className="tbl mt-2"><thead><tr><th>Kod</th><th>Doküman</th><th>Termin</th><th>Gönderim</th><th>Rev</th><th>İnceleme</th><th /></tr></thead>
+            <select name="set" className="input !w-48"><option value="">{tx('Single document')}</option><option value="equipment">{tx('Set: equipment')}</option><option value="material">{tx('Set: material')}</option><option value="service">{tx('Set: service / subcontractor')}</option></select>
+            <input name="code" placeholder={tx('Code')} className="input !w-20" /><input name="title" placeholder={tx('Title')} className="input !w-44" /><DateField name="due_date" className="input !w-36" /><button className="btn-ghost">{tx('Add')}</button></form>
+          <table className="tbl mt-2"><thead><tr><th>{tx('Code')}</th><th>{tx('Vendor document name')}</th><th>{tx('Target date')}</th><th>{tx('Submitted')}</th><th>Rev</th><th>{tx('Review status')}</th><th /></tr></thead>
             <tbody>{(vdr ?? []).map((v: any) => (
               <tr key={v.id} className={!v.submitted_date && v.due_date && v.due_date < today ? 'text-danger' : ''}>
                 <td className="font-mono">{v.code}</td><td>{v.title}</td><td>{fmtDate(v.due_date)}</td>
                 <td><DateField form={'v' + v.id} name="submitted_date" defaultValue={v.submitted_date ?? ''} className="input !w-32 !py-0.5" /></td>
                 <td><input form={'v' + v.id} name="rev" defaultValue={v.rev ?? ''} className="input !w-12 !py-0.5" /></td>
-                <td><select form={'v' + v.id} name="review_code" defaultValue={v.review_code ?? ''} className="input !w-36 !py-0.5"><option value="">—</option><option value="A">A · onaylı</option><option value="B">B · yorumlu onay</option><option value="C">C · ret, tekrar</option><option value="D">D · bilgi için</option></select></td>
-                <td><form id={'v' + v.id} action={updateVdr}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="po_id" value={id} /><button className="text-[12px] text-gold">Kaydet</button></form></td>
+                <td><select form={'v' + v.id} name="review_code" defaultValue={v.review_code ?? ''} className="input !w-36 !py-0.5"><option value="">—</option><option value="A">{tx('A · approved')}</option><option value="B">{tx('B · approved with comments')}</option><option value="C">{tx('C · rejected, resubmit')}</option><option value="D">{tx('D · for information')}</option></select></td>
+                <td><form id={'v' + v.id} action={updateVdr}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="po_id" value={id} /><button className="text-[12px] text-gold">{tx('Save')}</button></form></td>
               </tr>))}</tbody></table>
-          {!vdr?.length && <p className="mt-2 text-sm text-muted">Doküman beklentisi tanımlanmadı.</p>}
+          {!vdr?.length && <p className="mt-2 text-sm text-muted">{tx('No expected documents defined.')}</p>}
         </section>
       </div>
     );
@@ -376,8 +378,8 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const { data: inv } = ids.length ? await supabase.from('inventory_summary').select('po_line_id, received, withdrawn').in('po_line_id', ids) : { data: [] as any[] };
     return (
       <section className="card m-4 sm:m-6 overflow-x-auto p-4">
-        <div className="flex items-center"><p className="kicker flex-1">Kalem durum raporu · talep → RFQ → sipariş → ambar</p><a href={`/api/lines/durum/${id}`} className="text-[12px] text-gold">⤓ Excel</a></div>
-        <table className="tbl mt-3"><thead><tr><th>#</th><th>Rev</th><th>Tanım</th><th className="text-end">Talep</th><th>RFQ</th><th className="text-end">Siparişli</th><th>Sipariş(ler)</th><th className="text-end">Ambara giren</th><th className="text-end">Çıkış</th><th className="text-end">Kalan (sipariş bekleyen)</th><th>ROS</th><th>Durum</th></tr></thead>
+        <div className="flex items-center"><p className="kicker flex-1">{tx('Item status report · requisition → RFQ → order → warehouse')}</p><a href={`/api/lines/durum/${id}`} className="text-[12px] text-gold">⤓ Excel</a></div>
+        <table className="tbl mt-3"><thead><tr><th>#</th><th>Rev</th><th>{tx('Item description')}</th><th className="text-end">{tx('Requisitioned')}</th><th>RFQ</th><th className="text-end">{tx('Ordered')}</th><th>{tx('Order(s)')}</th><th className="text-end">{tx('Received into warehouse')}</th><th className="text-end">{tx('Issued qty')}</th><th className="text-end">{tx('Remaining (awaiting order)')}</th><th>ROS</th><th>{tx('Status')}</th></tr></thead>
           <tbody>{(ls ?? []).map((l: any) => {
             const r = (rl ?? []).filter((x: any) => x.mr_line_id === l.id);
             const p = (pl ?? []).filter((x: any) => x.mr_line_id === l.id && !x.deleted);
@@ -385,7 +387,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
             const rec = (inv ?? []).filter((x: any) => p.some((y: any) => y.id === x.po_line_id)).reduce((a: number, x: any) => a + Number(x.received), 0);
             const wd = (inv ?? []).filter((x: any) => p.some((y: any) => y.id === x.po_line_id)).reduce((a: number, x: any) => a + Number(x.withdrawn), 0);
             const rem = l.deleted ? 0 : Number(l.qty) - ord;
-            const st = l.deleted ? 'Silindi' : rec >= Number(l.qty) ? 'Teslim alındı' : rec > 0 ? 'Kısmi teslim' : ord >= Number(l.qty) ? 'Siparişte' : ord > 0 ? 'Kısmi sipariş' : r.length ? 'Teklifte' : 'Sipariş bekliyor';
+            const st = l.deleted ? tx('Deleted') : rec >= Number(l.qty) ? tx('Received in full') : rec > 0 ? tx('Partly received') : ord >= Number(l.qty) ? tx('On order') : ord > 0 ? tx('Partly ordered') : r.length ? tx('Out for quotation') : tx('Awaiting order');
             return <tr key={l.id} className={l.deleted ? 'line-through opacity-60' : ''}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.rev}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)} {l.unit}</td>
               <td className="text-[11px]">{r.map((x: any) => x.rfq?.number).join(', ') || '—'}</td><td className="text-end">{fmtNum(ord, 3)}</td><td className="text-[11px]">{p.map((x: any) => x.po?.number).join(', ') || '—'}</td>
               <td className="text-end">{fmtNum(rec, 3)}</td><td className="text-end">{fmtNum(wd, 3)}</td><td className={`text-end ${rem > 0 ? 'text-warn' : ''}`}>{fmtNum(rem, 3)}</td><td>{fmtDate(l.ros_date)}</td><td className="text-[12px]">{st}</td></tr>;

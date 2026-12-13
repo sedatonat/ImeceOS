@@ -3,14 +3,14 @@ import { ROLES } from './master';
 
 export const roleLabel = (k: string) => ROLES.find(([a]) => a === k)?.[1] ?? k;
 
-/** Onay matrisinden zinciri kur: adım 0 her zaman belge sahibi; tutar eşiğini aşan adımlar eklenir. */
+/** Builds the chain from the approval matrix: step 0 is always the originator; steps whose amount threshold is exceeded are added. */
 export async function buildChain(supabase: SupabaseClient, docType: 'mr' | 'po', amountTry: number) {
   const { data } = await supabase.from('approval_matrix').select('step, role_name, min_amount').eq('doc_type', docType).eq('is_active', true).order('step');
   const steps = (data ?? []).filter((s) => amountTry >= Number(s.min_amount ?? 0)).map((s) => s.role_name);
   return ['originator', ...steps];
 }
 
-/** Bu kullanıcı bu rol adına onay verebilir mi? Rol sahibi, vekili ya da (rolde kimse yoksa) admin. */
+/** May this user approve for this role? A role holder, their delegate or (when nobody holds the role) an admin. */
 export async function canAct(supabase: SupabaseClient, userId: string, isAdmin: boolean, role: string) {
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: holders }, { data: dels }] = await Promise.all([
@@ -25,7 +25,7 @@ export async function canAct(supabase: SupabaseClient, userId: string, isAdmin: 
   return { ok: false as const, holders: h };
 }
 
-/** TRY karşılığı: son kurla. */
+/** TRY equivalent at the latest rate. */
 export async function toTry(supabase: SupabaseClient, amount: number, currency?: string | null) {
   if (!currency || currency === 'TRY') return amount;
   const { data } = await supabase.from('exchange_rates').select('rate_try').eq('currency', currency).order('rate_date', { ascending: false }).limit(1).maybeSingle();

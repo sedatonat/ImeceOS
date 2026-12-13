@@ -7,8 +7,9 @@ import { requireActive, displayName } from '@/lib/session';
 import { boardAccess } from '@/lib/board-access';
 import { money } from '@/lib/portfolio';
 import { fmtDateS, STATUS } from '@/lib/format';
+import { tx } from '@/lib/tx';
 
-/** Departman müdürü panosu (3. seviye) · Satın alma: bir projenin MR, teklif, sipariş durumu ve ekibin iş yükü. */
+/** Department manager board (level 3) · Procurement: a project's MR, quote and order status and the team workload. */
 export default async function SatinalmaPanosu({ params }: { params: { id: string } }) {
   const { supabase, user, profile } = await requireActive();
   const access = await boardAccess(supabase, user.id, profile.role === 'admin');
@@ -30,7 +31,7 @@ export default async function SatinalmaPanosu({ params }: { params: { id: string
   const late = pos.filter((o) => o.status === 'approved' && o.delivery_date && o.delivery_date < today);
   const total = (o: any) => (o.po_lines ?? []).filter((l: any) => !l.deleted).reduce((a: number, l: any) => a + (Number(l.qty) || 0) * (Number(l.unit_price) || 0), 0);
 
-  // İş yükü: kişi başına üzerindeki açık kayıt (MR + teklif talebi + açık sipariş).
+  // Workload: open records per person (MR + RFQ + open order).
   const load = new Map<string, number>();
   for (const id of [...mrOpen.map((m) => m.originator), ...rfqs.map((r) => r.buyer ?? r.created_by), ...pos.map((o) => o.originator ?? o.created_by)]) if (id) load.set(id, (load.get(id) ?? 0) + 1);
   const who = new Map((people.data ?? []).map((u: any) => [u.id, displayName(u)]));
@@ -43,27 +44,27 @@ export default async function SatinalmaPanosu({ params }: { params: { id: string
 
   return (
     <div>
-      <PageHead title="Satın alma" kicker={`Departman · ${p.job_no} ${p.name}`} sub="Talepler, teklifler, siparişler ve ekibin iş yükü.">
-        {access.project(p.id) && <Link href={`/app/management/${p.id}`} className="btn-ghost">← Proje panosu</Link>}
+      <PageHead title={tx('Procurement')} kicker={`${tx('Department')} · ${p.job_no} ${p.name}`} sub={tx('Requisitions, quotes, orders and team workload.')}>
+        {access.project(p.id) && <Link href={`/app/management/${p.id}`} className="btn-ghost">{tx('← Project board')}</Link>}
         <Link href="/app/mod/procurement" className="btn-ghost">Procurement</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         {(projects.data ?? []).filter((x) => access.procurement(x.id)).length > 1 && (
-          <nav aria-label="Proje seç" className="flex flex-wrap gap-2">
+          <nav aria-label={tx('Choose project')} className="flex flex-wrap gap-2">
             {(projects.data ?? []).filter((x) => access.procurement(x.id)).map((x) => (
               <Link key={x.id} href={`/app/management/${x.id}/purchasing`} aria-current={x.id === p.id ? 'page' : undefined}
                 className={`rounded-full border px-3 py-1 text-[12px] ${x.id === p.id ? 'border-gold text-gold' : 'border-border text-muted hover:text-ink'}`}>{x.job_no} · {x.name}</Link>))}
           </nav>)}
         <StatGrid>
-          <Stat icon={FileText} label="Açık MR" value={mrOpen.length} sub={`${mrs.filter((m) => m.status === 'waiting').length} onayda`} href="/app/requisitions" />
-          <Stat icon={FileQuestion} label="Açık teklif talebi" value={rfqs.length} sub={rfqs.filter((r) => r.due_date && r.due_date < today).length ? `${rfqs.filter((r) => r.due_date && r.due_date < today).length} süresi geçmiş` : 'Süresi geçen yok'} href="/app/rfq" />
-          <Stat icon={ShoppingCart} label="Açık sipariş" value={pos.length} sub={`${pos.filter((o) => o.status === 'waiting').length} onayda`} href="/app/orders" />
-          <Stat icon={Clock} label="Geciken teslimat" value={late.length} sub={late.length ? 'Teslim tarihi geçti' : 'Geciken yok'} tone={late.length ? 'danger' : 'ok'} href="/app/expediting" />
+          <Stat icon={FileText} label={tx('Open MRs')} value={mrOpen.length} sub={tx('{n} in approval', { n: mrs.filter((m) => m.status === 'waiting').length })} href="/app/requisitions" />
+          <Stat icon={FileQuestion} label={tx('Open quote requests')} value={rfqs.length} sub={rfqs.filter((r) => r.due_date && r.due_date < today).length ? tx('{n} expired', { n: rfqs.filter((r) => r.due_date && r.due_date < today).length }) : tx('None expired')} href="/app/rfq" />
+          <Stat icon={ShoppingCart} label={tx('Open orders')} value={pos.length} sub={tx('{n} in approval', { n: pos.filter((o) => o.status === 'waiting').length })} href="/app/orders" />
+          <Stat icon={Clock} label={tx('Late deliveries')} value={late.length} sub={late.length ? tx('Delivery date passed') : tx('None late')} tone={late.length ? 'danger' : 'ok'} href="/app/expediting" />
         </StatGrid>
-        <Section title="Siparişler" sub={`${pos.length} açık sipariş`} pad={false} action={<More href="/app/orders">Tümü</More>}>
-          {pos.length === 0 ? <Empty title="Açık sipariş yok" text="Bu projede kapanmamış sipariş bulunmuyor." /> : (
+        <Section title={tx('Orders')} sub={tx('{n} open orders', { n: pos.length })} pad={false} action={<More href="/app/orders">{tx('All')}</More>}>
+          {pos.length === 0 ? <Empty title={tx('No open orders')} text={tx('There are no unclosed orders in this project.')} /> : (
             <div className="overflow-x-auto"><table className="tbl">
-              <thead><tr><th>Sipariş</th><th>Tedarikçi</th><th>Tutar</th><th>Teslim</th><th>Durum</th></tr></thead>
+              <thead><tr><th>{tx('Order')}</th><th>{tx('Vendor')}</th><th>{tx('Amount')}</th><th>{tx('Delivery')}</th><th>{tx('Status')}</th></tr></thead>
               <tbody>{pos.slice(0, 10).map((o) => (
                 <tr key={o.id}>
                   <td><Link href={`/app/orders/${o.id}`} className="hover:underline"><span className="font-mono text-[11px] text-muted">{o.number}</span><div className="font-medium">{o.title}</div></Link></td>
@@ -75,8 +76,8 @@ export default async function SatinalmaPanosu({ params }: { params: { id: string
             </table></div>)}
         </Section>
         <div className="grid gap-4 xl:grid-cols-2">
-          <Section title="Onay bekleyenler" sub={`${waiting.length} kayıt`} pad={false}>
-            {waiting.length === 0 ? <Empty compact title="Bekleyen onay yok" /> : (
+          <Section title={tx('Awaiting approval list')} sub={tx('{n} records', { n: waiting.length })} pad={false}>
+            {waiting.length === 0 ? <Empty compact title={tx('No pending approvals')} /> : (
               <ul className="divide-y divide-border/70">{waiting.slice(0, 8).map((w) => (
                 <li key={w.key}><Link href={w.href} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2/60">
                   <span className="rounded border border-border px-1.5 font-mono text-[10px] text-muted">{w.kind}</span>
@@ -84,11 +85,11 @@ export default async function SatinalmaPanosu({ params }: { params: { id: string
                   <span className="shrink-0 text-[11px] text-muted">{fmtDateS(w.when)}</span>
                 </Link></li>))}</ul>)}
           </Section>
-          <Section title="Ekibin iş yükü" sub="Kişi başına açık MR, teklif ve sipariş">
-            {team.length === 0 ? <Empty compact title="Açık iş yok" /> : (
+          <Section title={tx('Team workload')} sub={tx('Open MRs, quotes and orders per person')}>
+            {team.length === 0 ? <Empty compact title={tx('No open work')} /> : (
               <ul className="space-y-2.5">{team.map(([id, n]) => (
                 <li key={id} className="grid grid-cols-[150px_1fr_30px] items-center gap-3">
-                  <span className="truncate text-[13px]">{who.get(id) ?? 'Bilinmiyor'}</span>
+                  <span className="truncate text-[13px]">{who.get(id) ?? tx('Unknown')}</span>
                   <Bar value={n} max={team[0][1]} />
                   <span className="num text-end text-[12px]">{n}</span>
                 </li>))}</ul>)}

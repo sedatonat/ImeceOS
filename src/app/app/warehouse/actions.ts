@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -10,7 +11,7 @@ import { fail } from '@/lib/fail';
 async function canPost(supabase: any, userId: string, role: string, warehouseId: string | null) {
   if (!warehouseId || role === 'admin') return;
   const { data } = await supabase.from('warehouse_users').select('user_id').eq('warehouse_id', warehouseId);
-  if (data?.length && !data.some((r: any) => r.user_id === userId)) fail('Bu ambarda işlem yetkiniz yok (ambar yetkisi).');
+  if (data?.length && !data.some((r: any) => r.user_id === userId)) fail(tx('You are not authorised for this warehouse (warehouse permission).'));
 }
 
 export async function createWarehouse(f: FormData) {
@@ -42,15 +43,15 @@ export async function createInventoryItem(f: FormData) {
   if (error) fail(error.message);
   revalidatePath('/app/warehouse/envanter');
 }
-/** Envanter kalemini böl: bir kısmını yeni kaleme ayırır (ör. farklı lokasyon / seri). */
+/** Split an inventory item: moves part of it to a new item (e.g. different location / serial). */
 export async function splitInventoryItem(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!, part = num(f, 'qty')!;
   const { data: it } = await supabase.from('inventory_items_r').select('*').eq('id', id).single();
-  if (!it || part <= 0 || part >= Number(it.qty)) fail('Bölünecek miktar 0 ile kalem miktarı arasında olmalı.');
+  if (!it || part <= 0 || part >= Number(it.qty)) fail(tx('The quantity to split must be between 0 and the item quantity.'));
   const { id: _, inv_no, created_at, ...rest } = it;
   { const { error: dbErr } = await supabase.from('inventory_items').update({ qty: Number(it.qty) - part }).eq('id', id); if (dbErr) fail(dbErr.message); }
-  { const { error: dbErr } = await supabase.from('inventory_items').insert({ ...rest, qty: part, order_no: Number(it.order_no) + 0.01, notes: `Bölündü: ${inv_no}` }); if (dbErr) fail(dbErr.message); }
+  { const { error: dbErr } = await supabase.from('inventory_items').insert({ ...rest, qty: part, order_no: Number(it.order_no) + 0.01, notes: tx('Split from: {n}', { n: inv_no }) }); if (dbErr) fail(dbErr.message); }
   revalidatePath('/app/warehouse/envanter');
 }
 
@@ -58,12 +59,12 @@ export async function createStockDoc(f: FormData) {
   const { supabase, user, profile } = await requireActive();
   const type = str(f, 'doc_type')!;
   const meta = DOC[type];
-  if (!meta) fail('Belge türü geçersiz.');
+  if (!meta) fail(tx('Invalid document type.'));
   const wh = str(f, 'warehouse_id');
   await canPost(supabase, user.id, profile.role, wh);
   const doc_date = str(f, 'doc_date') ?? new Date().toISOString().slice(0, 10);
-  if (doc_date < new Date().toISOString().slice(0, 10) && !str(f, 'date_reason')) fail('Geriye tarihli belge için gerekçe yazın.');
-  if (type === 'transfer' && (!str(f, 'to_warehouse_id') || str(f, 'to_warehouse_id') === wh)) fail('Transfer için farklı bir hedef ambar seçin.');
+  if (doc_date < new Date().toISOString().slice(0, 10) && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.'));
+  if (type === 'transfer' && (!str(f, 'to_warehouse_id') || str(f, 'to_warehouse_id') === wh)) fail(tx('Select a different destination warehouse for the transfer.'));
   const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', type);
   const number = `${meta.prefix}-${String((count ?? 0) + 1).padStart(5, '0')}`;
   const rec: any = { doc_type: type, number, doc_date, warehouse_id: wh, to_warehouse_id: str(f, 'to_warehouse_id'), project_id: str(f, 'project_id'), vendor_id: str(f, 'vendor_id'), shipment_id: str(f, 'shipment_id'), invoice_no: str(f, 'invoice_no'), truck_no: str(f, 'truck_no'), delivery_note_no: str(f, 'delivery_note_no'), work_order: str(f, 'work_order'), equipment_code: str(f, 'equipment_code'), requested_by: str(f, 'requested_by'), notes: str(f, 'notes'), date_reason: str(f, 'date_reason') };
@@ -89,34 +90,34 @@ export async function addMove(f: FormData) {
   const { supabase, user, profile } = await requireActive();
   const doc_id = str(f, 'doc_id')!;
   const { data: doc } = await supabase.from('stock_docs').select('*').eq('id', doc_id).single();
-  if (!doc) fail('Belge yok.');
+  if (!doc) fail(tx('Document not found.'));
   await canPost(supabase, user.id, profile.role, doc.warehouse_id);
   const item = str(f, 'inventory_item_id')!;
   const qty = Math.abs(num(f, 'qty') ?? 0);
-  if (!qty) fail('Miktar girin.');
+  if (!qty) fail(tx('Enter a quantity.'));
   const base: Record<string, any> = { doc_id, inventory_item_id: item, location_id: str(f, 'location_id'), serial_no: str(f, 'serial_no'), section: str(f, 'section'), expiry_date: str(f, 'expiry_date'), notes: str(f, 'notes') };
   const t = doc.doc_type as string;
   if (['withdrawal', 'debit', 'transfer', 'vendor_return'].includes(t) && !base.location_id) {
-    // Lokasyon seçilmediyse kalemin bu ambarda en çok bulunduğu lokasyondan düş.
+    // If no location is selected, deduct from the location in this warehouse holding the most of the item.
     const { data: rows } = await supabase.from('stock_balance').select('location_id, qty').eq('inventory_item_id', item).eq('warehouse_id', doc.warehouse_id).order('qty', { ascending: false }).limit(1);
     base.location_id = rows?.[0]?.location_id ?? null;
   }
   if (['withdrawal', 'debit', 'transfer', 'vendor_return'].includes(t)) {
     const b = await balance(supabase, item, doc.warehouse_id);
-    if (qty > b) fail(`Ambarda yeterli stok yok (mevcut ${b}).`);
+    if (qty > b) fail(tx('Not enough stock in the warehouse (available {n}).', { n: b }));
   }
   if (t === 'receipt') {
     const { data: it } = await supabase.from('inventory_summary').select('qty, received, po_id').eq('id', item).single();
-    if (it?.po_id && Number(it.received) + qty > Number(it.qty)) fail(`Sipariş miktarını aşıyor: sipariş ${Number(it.qty)}, alınan ${Number(it.received)}. Fazla gelen için UOS&D açın.`);
+    if (it?.po_id && Number(it.received) + qty > Number(it.qty)) fail(tx('Exceeds the order quantity: ordered {o}, received {r}. Open a UOS&D for the excess.', { o: Number(it.qty), r: Number(it.received) }));
   }
   if (t === 'return') {
     const ref = str(f, 'ref_move_id');
-    if (!ref) fail('İade için hangi çıkış / zimmete karşı olduğunu seçin.');
+    if (!ref) fail(tx('Select which issue / custody the return is against.'));
     const { data: out } = await supabase.from('stock_moves').select('qty, location_id').eq('id', ref).single();
     if (!base.location_id) base.location_id = out?.location_id ?? null;
     const { data: back } = await supabase.from('stock_moves').select('qty').eq('ref_move_id', ref);
     const left = -Number(out?.qty ?? 0) - (back ?? []).reduce((s, r) => s + Number(r.qty), 0);
-    if (qty > left) fail(`Bu çıkıştan en çok ${left} iade alınabilir.`);
+    if (qty > left) fail(tx('At most {n} can be returned from this issue.', { n: left }));
     { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty, ref_move_id: ref }); if (dbErr) fail(dbErr.message); }
   } else if (t === 'transfer') {
     const { data: o } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: -qty }).select('id').single();
@@ -153,13 +154,13 @@ export async function setUosdStatus(f: FormData) {
   revalidatePath(`/app/warehouse/uosd/${str(f, 'id')}`);
 }
 
-/** Çoklu giriş: seçilen envanter kalemleri, kalem başına miktar / lokasyon / seri ile tek seferde. */
+/** Bulk receipt: selected inventory items with quantity / location / serial per item, in one go. */
 export async function receiveSelected(f: FormData) {
   const { supabase, user, profile } = await requireActive();
   const doc_id = str(f, 'doc_id')!;
   const { data: doc } = await supabase.from('stock_docs').select('*').eq('id', doc_id).single();
-  if (!doc) fail('Belge yok.');
-  if (doc.status !== 'draft') fail('Onaya çıkmış giriş belgesine kalem eklenemez.');
+  if (!doc) fail(tx('Document not found.'));
+  if (doc.status !== 'draft') fail(tx('Items cannot be added to a receipt that is out for approval.'));
   await canPost(supabase, user.id, profile.role, doc.warehouse_id);
   const ids = f.getAll('item').map(String);
   const rows: any[] = [];
@@ -167,28 +168,28 @@ export async function receiveSelected(f: FormData) {
     const qty = num(f, 'q_' + id);
     if (!qty) continue;
     const { data: it } = await supabase.from('inventory_summary').select('qty, received, po_id, description').eq('id', id).single();
-    if (it?.po_id && Number(it.received) + qty > Number(it.qty) + 1e-9) fail(`${it.description}: sipariş ${Number(it.qty)}, alınan ${Number(it.received)}. Fazla gelen için UOS&D açın.`);
+    if (it?.po_id && Number(it.received) + qty > Number(it.qty) + 1e-9) fail(tx('{item}: ordered {o}, received {r}. Open a UOS&D for the excess.', { item: it.description, o: Number(it.qty), r: Number(it.received) }));
     rows.push({ doc_id, inventory_item_id: id, warehouse_id: doc.warehouse_id, location_id: str(f, 'l_' + id), qty, serial_no: str(f, 's_' + id), section: str(f, 'b_' + id), expiry_date: str(f, 'e_' + id) });
   }
-  if (!rows.length) fail('Miktar girilmiş kalem yok.');
+  if (!rows.length) fail(tx('No items with a quantity.'));
   const { error } = await supabase.from('stock_moves').insert(rows);
   if (error) fail(error.message);
   await audit(supabase, user, 'receive_items', doc.number, { count: rows.length });
   redirect(`/app/warehouse/${doc_id}`);
 }
 
-/** MRR onayı: ambar → sorumlu birim / alıcı → QC (onay matrisi "receipt"). Onaylanana kadar giriş kesinleşmez. */
+/** MRR approval: warehouse → responsible unit / buyer → QC (approval matrix "receipt"). The receipt is not final until approved. */
 export async function issueReceipt(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
   const { count } = await supabase.from('stock_moves').select('id', { count: 'exact', head: true }).eq('doc_id', id);
-  if (!count) fail('Kalemsiz giriş onaya çıkamaz.');
-  // Kalıcı (permanent) malzemede teslim fotoğrafı zorunlu; sarfta irsaliye kopyası yeterli
+  if (!count) fail(tx('A receipt with no items cannot be submitted for approval.'));
+  // A delivery photo is mandatory for permanent material; for consumables a delivery note copy is enough
   const { data: mv } = await supabase.from('stock_moves').select('inventory_items(description, po_lines(material_type))').eq('doc_id', id);
   const perm = (mv ?? []).filter((m: any) => (m.inventory_items?.po_lines?.material_type ?? 'permanent') === 'permanent');
   if (perm.length) {
     const { count: ph } = await supabase.from('attachments').select('id', { count: 'exact', head: true }).eq('doc_type', 'stock_doc').eq('doc_id', id).eq('category', 'delivery_photo');
-    if (!ph) fail(`Kalıcı malzeme girişinde teslim fotoğrafı zorunlu (${perm.length} kalem, örn. ${(perm[0] as any).inventory_items?.description}). Belgenin "Ekler" bölümüne "Teslim fotoğrafı" yükleyin.`);
+    if (!ph) fail(tx('A delivery photo is mandatory for permanent material receipts ({n} items, e.g. {item}). Upload a "Delivery photo" in the document\'s "Attachments" section.', { n: perm.length, item: (perm[0] as any).inventory_items?.description }));
   }
   const { data: m } = await supabase.from('approval_matrix').select('step, role_name').eq('doc_type', 'receipt').eq('is_active', true).order('step');
   const chain = ['originator', ...(m ?? []).map((x) => x.role_name)];
@@ -202,27 +203,27 @@ export async function issueReceipt(f: FormData) {
 export async function decideReceipt(f: FormData) {
   const { supabase, user, profile } = await requireActive();
   const id = str(f, 'id')!, decision = str(f, 'decision')!;
-  if (decision !== 'approved' && !str(f, 'remarks')) fail('Ret için gerekçe yazın (eksik belge, hasar, uygunsuzluk…).');
+  if (decision !== 'approved' && !str(f, 'remarks')) fail(tx('Enter a reason for rejection (missing document, damage, non-conformance…).'));
   const { data: steps } = await supabase.from('stock_doc_approvals').select('*').eq('doc_id', id).order('step');
   const next = (steps ?? []).find((s) => s.decision === 'waiting');
-  if (!next) fail('Bekleyen adım yok.');
+  if (!next) fail(tx('No pending step.'));
   const { canAct, roleLabel } = await import('@/lib/approval');
   const can = await canAct(supabase, user.id, profile.role === 'admin', next.role_name);
-  if (!can.ok) fail(`Bu adım "${roleLabel(next.role_name)}" rolünün.`);
+  if (!can.ok) fail(tx('This step belongs to the "{role}" role.', { role: roleLabel(next.role_name) }));
   await supabase.from('stock_doc_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: str(f, 'remarks') }).eq('id', next.id);
   const last = next.step === Math.max(...(steps ?? []).map((s) => s.step));
-  // Ret: belge taslağa döner, ambar düzeltir (geri döngü)
+  // Rejection: the document returns to draft, the warehouse corrects it (loop back)
   await supabase.from('stock_docs').update({ status: decision === 'approved' ? (last ? 'approved' : 'waiting') : 'draft' }).eq('id', id);
   if (decision !== 'approved') await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
   await audit(supabase, user, `mrr_${decision}`, id, { step: next.role_name, remarks: str(f, 'remarks') });
   revalidatePath(`/app/warehouse/${id}`);
 }
 
-/** Transfer sihirbazı onayı: her kalem için çıkış ambarından düş, hedef ambar/lokasyona ekle. */
+/** Transfer wizard confirmation: for each item deduct from the source warehouse, add to the destination warehouse/location. */
 export async function completeTransfer(f: FormData) {
   const { supabase, user, profile } = await requireActive();
   const from = str(f, 'from')!, to = str(f, 'to')!;
-  if (from === to) fail('Çıkış ve hedef ambar aynı olamaz.');
+  if (from === to) fail(tx('Source and destination warehouse cannot be the same.'));
   await canPost(supabase, user.id, profile.role, from);
   const keys = f.getAll('k').map(String);
   const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', 'transfer');
@@ -235,7 +236,7 @@ export async function completeTransfer(f: FormData) {
     if (!qty) continue;
     const { data: bal } = await supabase.from('stock_moves').select('qty').eq('inventory_item_id', item).eq('warehouse_id', from).filter('location_id', loc ? 'eq' : 'is', loc || null);
     const have = (bal ?? []).reduce((a, r) => a + Number(r.qty), 0);
-    if (qty > have + 1e-9) fail(`Stok yetersiz (mevcut ${have}).`);
+    if (qty > have + 1e-9) fail(tx('Insufficient stock (available {n}).', { n: have }));
     const { data: o } = await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: from, location_id: loc || null, qty: -qty, notes: str(f, 'n_' + k) }).select('id').single();
     await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: to, location_id: str(f, 'tl_' + k), qty, ref_move_id: o!.id, notes: str(f, 'n_' + k) });
   }
@@ -243,12 +244,12 @@ export async function completeTransfer(f: FormData) {
   redirect(`/app/warehouse/${doc.id}?etiket=1`);
 }
 
-/** Haftalık sayım: ambardaki stok satırlarından rastgele örnek (varsayılan 40), sayılan miktar, lokasyon ve etiket kontrolü. */
+/** Weekly count: random sample of stock lines in the warehouse (default 40), counted quantity, location and label check. */
 export async function createCount(f: FormData) {
   const { supabase, user } = await requireActive();
   const wh = str(f, 'warehouse_id')!, n = num(f, 'sample') ?? 40;
   const { data: stock } = await supabase.from('stock_balance').select('inventory_item_id, location_id, qty').eq('warehouse_id', wh).gt('qty', 0);
-  if (!stock?.length) fail('Ambarda stok yok.');
+  if (!stock?.length) fail(tx('No stock in the warehouse.'));
   const sample = [...stock].sort(() => Math.random() - 0.5).slice(0, n);
   const { count } = await supabase.from('cycle_counts').select('id', { count: 'exact', head: true });
   const { data: c, error } = await supabase.from('cycle_counts').insert({ warehouse_id: wh, number: `CNT-${String((count ?? 0) + 1).padStart(5, '0')}`, counted_by: str(f, 'counted_by'), target_pct: num(f, 'target_pct') ?? 85 }).select('id').single();
@@ -264,21 +265,21 @@ export async function saveCount(f: FormData) {
   for (const it of items ?? []) {
     await supabase.from('cycle_count_items').update({ counted_qty: num(f, 'c_' + it.id), location_ok: f.get('lo_' + it.id) === 'on', label_ok: f.get('la_' + it.id) === 'on', notes: str(f, 'n_' + it.id) }).eq('id', it.id);
   }
-  // "Kaydet ve kapat" sayımı onaya gönderir; kapanış (ve fark düzeltmesi) ayrı kişinin onayıyla olur.
+  // "Save and close" submits the count for approval; closing (and difference adjustment) needs approval by a different person.
   if (str(f, 'close') === '1') {
     const { error } = await supabase.from('cycle_counts').update({ status: 'counted' }).eq('id', id);
     if (error) fail(error.message);
   }
   revalidatePath('/app/warehouse/sayim');
 }
-/** Sayım onayı: sayımı açan / sayan dışında bir kişi onaylar. Onayda veritabanı farklar için onaylı düzeltme belgesi (ADJ) yazar; geri gönderilirse sayım yeniden açılır. */
+/** Count approval: someone other than the opener / counter approves. On approval the database writes an approved adjustment document (ADJ) for differences; if returned the count reopens. */
 export async function decideCount(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'count_id')!;
   const ok = str(f, 'decision') === 'approved';
   const { data: c } = await supabase.from('cycle_counts').select('status, created_by, submitted_by').eq('id', id).single();
-  if (c?.status !== 'counted') fail('Yalnız onaya gönderilmiş sayım onaylanır / geri gönderilir.');
-  if (ok && (c?.created_by === user.id || c?.submitted_by === user.id)) fail('Görevler ayrılığı: sayımı açan / sayan kişi onaylayamaz.');
+  if (c?.status !== 'counted') fail(tx('Only a count submitted for approval can be approved / returned.'));
+  if (ok && (c?.created_by === user.id || c?.submitted_by === user.id)) fail(tx('Segregation of duties: whoever opened / counted cannot approve.'));
   const { error } = await supabase.from('cycle_counts').update({ status: ok ? 'closed' : 'open' }).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, ok ? 'count_approve' : 'count_return', id);
@@ -288,32 +289,32 @@ export async function saveMinStock(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
   const row: any = { warehouse_id: str(f, 'warehouse_id'), stock_code: str(f, 'stock_code'), description: str(f, 'description'), unit: str(f, 'unit') ?? 'EA', min_qty: num(f, 'min_qty'), reorder_qty: num(f, 'reorder_qty'), lead_days: num(f, 'lead_days') ?? 14, daily_usage: num(f, 'daily_usage') ?? 0, policy: str(f, 'policy') ?? 'fixed', cover_days: num(f, 'cover_days') ?? 30, material_group: str(f, 'material_group'), auto_mr: f.get('auto_mr') === 'on' };
-  if (id) row.status = 'draft'; // parametre değişince maliyet onayı yeniden gerekir
+  if (id) row.status = 'draft'; // cost approval is needed again when parameters change
   const { error } = id ? await supabase.from('min_stock').update(row).eq('id', id) : await supabase.from('min_stock').insert(row);
   if (error) fail(error.message);
   revalidatePath('/app/warehouse/minimum');
 }
-/** Maliyet birimi onayı: finansal kontrolden sonra kural işleme alınır. Tanımlayan onaylayamaz. */
+/** Cost unit approval: the rule takes effect after financial control. Its author cannot approve. */
 export async function approveMinStock(f: FormData) {
   const { supabase, user } = await requireActive();
   const { data: r } = await supabase.from('min_stock').select('requested_by').eq('id', str(f, 'id')!).single();
-  if (r?.requested_by === user.id) fail('Görevler ayrılığı: kuralı tanımlayan onaylayamaz (maliyet birimi onaylar).');
+  if (r?.requested_by === user.id) fail(tx('Segregation of duties: whoever defined the rule cannot approve it (the cost unit approves).'));
   const { error } = await supabase.from('min_stock').update({ status: str(f, 'to') === 'approved' ? 'approved' : 'draft', approved_by: user.id, approved_at: new Date().toISOString() }).eq('id', str(f, 'id')!);
   if (error) fail(error.message);
   revalidatePath('/app/warehouse/minimum');
 }
-/** Yeniden sipariş noktasının altındaki onaylı kuralları malzeme grubuna göre toplayıp taslak MR açar. */
+/** Collects approved rules below the reorder point by material group and opens a draft MR. */
 export async function createReorderMr(f: FormData) {
   const { supabase, user } = await requireActive();
   const wid = str(f, 'warehouse_id')!;
   const ids = f.getAll('rid').map(String);
-  if (!ids.length) fail('MR için en az bir kalem seçin.');
+  if (!ids.length) fail(tx('Select at least one item for the MR.'));
   const [{ data: wh }, { data: rules }] = await Promise.all([supabase.from('warehouses').select('project_id, code').eq('id', wid).single(), supabase.from('min_stock').select('*').in('id', ids)]);
-  if (!wh?.project_id) fail('Ambarın projesi tanımlı değil.');
-  if ((rules ?? []).some((r) => r.status !== 'approved')) fail('Yalnızca maliyet onaylı kurallardan MR açılır.');
-  const { data: mr, error } = await supabase.from('mr').insert({ project_id: wh!.project_id, originator: user.id, division: '200', mr_type: 'MR', commodity: 'GEN', title: `Minimum stok yenileme · ${wh!.code} · ${new Date().toISOString().slice(0, 10)}`, remarks: 'Minimum stok modülünden oluşturuldu', urgency: 'normal' }).select('id').single();
+  if (!wh?.project_id) fail(tx('The warehouse has no project defined.'));
+  if ((rules ?? []).some((r) => r.status !== 'approved')) fail(tx('An MR can only be opened from cost-approved rules.'));
+  const { data: mr, error } = await supabase.from('mr').insert({ project_id: wh!.project_id, originator: user.id, division: '200', mr_type: 'MR', commodity: 'GEN', title: `${tx('Minimum stock replenishment')} · ${wh!.code} · ${new Date().toISOString().slice(0, 10)}`, remarks: tx('Created from the minimum stock module'), urgency: 'normal' }).select('id').single();
   if (error) fail(error.message);
-  const lines = (rules ?? []).map((r, i) => ({ mr_id: mr!.id, item_no: i + 1, description: r.description, stock_code: r.stock_code, unit: r.unit, qty: Number(f.get('q_' + r.id) ?? r.reorder_qty ?? 0) || Number(r.reorder_qty ?? 1), material_type: 'consumable', notes: r.material_group ? `Malzeme grubu: ${r.material_group}` : null }));
+  const lines = (rules ?? []).map((r, i) => ({ mr_id: mr!.id, item_no: i + 1, description: r.description, stock_code: r.stock_code, unit: r.unit, qty: Number(f.get('q_' + r.id) ?? r.reorder_qty ?? 0) || Number(r.reorder_qty ?? 1), material_type: 'consumable', notes: r.material_group ? tx('Material group: {g}', { g: r.material_group }) : null }));
   const { error: e2 } = await supabase.from('mr_lines').insert(lines);
   if (e2) fail(e2.message);
   await supabase.from('min_stock').update({ last_mr_id: mr!.id }).in('id', ids);
@@ -324,7 +325,7 @@ export async function deleteMinStock(f: FormData) {
   await supabase.from('min_stock').delete().eq('id', str(f, 'id')!);
   revalidatePath('/app/warehouse/minimum');
 }
-/** Envanter kalemini PO kalemine bağla / ayır. Bağlanınca tedarikçi PO'dan gelir. */
+/** Attach / detach an inventory item to a PO line. When attached the vendor comes from the PO. */
 export async function linkInventory(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!, pl = str(f, 'po_line_id');
@@ -341,18 +342,18 @@ export async function updateInventory(f: FormData) {
   const { data: s } = await supabase.from('inventory_summary').select('received').eq('id', id).single();
   const patch: any = { description: str(f, 'description'), weight_coef: num(f, 'weight_coef') ?? 1, stock_code: str(f, 'stock_code'), item_code: str(f, 'item_code'), tag_no: str(f, 'tag_no'), notes: str(f, 'notes'), info1: str(f, 'info1'), info2: str(f, 'info2') };
   if (!Number(s?.received)) patch.qty = num(f, 'qty');
-  else if (num(f, 'qty') !== null && num(f, 'qty') !== undefined) { /* girişten sonra miktar kilitli */ }
+  else if (num(f, 'qty') !== null && num(f, 'qty') !== undefined) { /* quantity is locked after receipt */ }
   const { error } = await supabase.from('inventory_items').update(patch).eq('id', id);
   if (error) fail(error.message);
   revalidatePath(`/app/warehouse/envanter/${id}`);
 }
 
-/** Kapıda bekleme: tedarikçi aracının kapıya geliş ve içeri alınma saati (bekleme faturasına karşı kanıt). */
+/** Waiting at the gate: arrival and entry time of the vendor truck (evidence against demurrage invoices). */
 export async function setGateTimes(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
   const a = str(f, 'gate_arrived_at'), e = str(f, 'gate_entered_at');
-  if (a && e && e < a) fail('İçeri alınma, kapıya gelişten önce olamaz.');
+  if (a && e && e < a) fail(tx('Entry cannot be before arrival at the gate.'));
   // The box holds Turkish local time (UTC+3, no daylight saving).
   const tr = (v: string | null) => (v ? `${v}+03:00` : null);
   const { error } = await supabase.from('stock_docs').update({ gate_arrived_at: tr(a), gate_entered_at: tr(e), free_minutes: num(f, 'free_minutes'), truck_no: str(f, 'truck_no') ?? undefined }).eq('id', id);

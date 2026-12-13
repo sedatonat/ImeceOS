@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { tx, L as labels, uiLocale } from '@/lib/tx';
 
-const L: [string, string][] = [
-  ['/app/cost/general', 'Genel bakış'], ['/app/cost', 'Maliyet raporu'], ['/app/cost/budget', 'Bütçe'], ['/app/cost/forecast', 'Tahmin'],
-  ['/app/cost/changes', 'Değişiklikler'], ['/app/cost/contracts', 'Sözleşmeler'], ['/app/cost/client-payments', 'İşveren hakedişi'],
-  ['/app/cost/progress-payments', 'Taşeron hakedişi'], ['/app/cost/invoices', "Faturalar · 3'lü eşleşme"], ['/app/cost/payments', 'Ödemeler'], ['/app/cost/direct', 'Doğrudan maliyet'],
-  ['/app/cost/cvr', 'CVR · dönem'], ['/app/cost/cash-flow', 'Nakit akışı'],
-];
-/** Maliyet modülü alt gezinmesi: alt çizgili sekme, telefonda yatay kayar. Proje seçimi (?p=) sekmeler arasında korunur. */
+const L: [string, string][] = labels([
+  ['/app/cost/general', 'Overview'], ['/app/cost', 'Cost report'], ['/app/cost/budget', 'Budget'], ['/app/cost/forecast', 'Forecast value'],
+  ['/app/cost/changes', 'Changes'], ['/app/cost/contracts', 'Contracts'], ['/app/cost/client-payments', 'Client progress payment'],
+  ['/app/cost/progress-payments', 'Subcontractor progress payments'], ['/app/cost/invoices', 'Invoices · 3-way match'], ['/app/cost/payments', 'Payments'], ['/app/cost/direct', 'Direct cost'],
+  ['/app/cost/cvr', 'CVR · period'], ['/app/cost/cash-flow', 'Cash flow'],
+]);
+/** Cost module sub-navigation: underlined tabs, scrolls horizontally on phones. Project selection (?p=) is kept between tabs. */
 export function CostNav({ at, p, pb, kur }: { at: string; p?: string; pb?: string; kur?: string }) {
   const q = (h: string) => { const u = new URLSearchParams(); if (p) u.set('p', p); if (pb && pb !== 'proje') u.set('pb', pb); if (kur) u.set('kur', kur); const s = u.toString(); return s ? `${h}?${s}` : h; };
   return (
@@ -17,31 +18,31 @@ export function CostNav({ at, p, pb, kur }: { at: string; p?: string; pb?: strin
   );
 }
 
-/** Proje seçici + sayfaya özel süzgeçler (GET formu). */
+/** Project picker + page-specific filters (GET form). */
 export type CurSel = { cur: string; projectCur: string; companyCur: string; pb: string; kur?: string };
 export function ProjectBar({ projects, pid, children, keep, cur }: { projects: { id: string; job_no: string; name: string }[]; pid: string; children?: ReactNode; keep?: Record<string, string | undefined>; cur?: CurSel }) {
   return (
     <form className="flex flex-wrap items-center gap-2">
       <select name="p" defaultValue={pid} className="input !w-72">{projects.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
-      {cur && <select name="pb" defaultValue={cur.pb} className="input !w-52" title="Raporlama para birimi (C-17)"><option value="proje">Proje PB · {cur.projectCur}</option><option value="firma">Firma raporlama · {cur.companyCur}</option><option value="TRY">TRY</option></select>}
-      {cur?.kur && <select name="kur" defaultValue={cur.kur} className="input !w-52" title="Kapalı dönem ve aylık görüntü rakamlarının çevrileceği kur (C-20)"><option value="guncel">Geçmiş dönem · bugünkü kur</option><option value="donem">Geçmiş dönem · dönem sonu kuru</option></select>}
+      {cur && <select name="pb" defaultValue={cur.pb} className="input !w-52" title={tx('Reporting currency (C-17)')}><option value="proje">{tx('Project currency · {projectCur}', { projectCur: cur.projectCur })}</option><option value="firma">{tx('Company reporting · {companyCur}', { companyCur: cur.companyCur })}</option><option value="TRY">TRY</option></select>}
+      {cur?.kur && <select name="kur" defaultValue={cur.kur} className="input !w-52" title={tx('Rate used to convert closed period and monthly snapshot figures (C-20)')}><option value="guncel">{tx('Past period · today\'s rate')}</option><option value="donem">{tx('Past period · period-end rate')}</option></select>}
       {Object.entries(keep ?? {}).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
       {children}
-      <button className="btn-ghost">Göster</button>
+      <button className="btn-ghost">{tx('Show')}</button>
     </form>
   );
 }
 
-/** "Bu ekran ne işe yarar?" açılırı (U-12). */
+/** "What is this screen for?" disclosure (U-12). */
 export function Help({ children }: { children: ReactNode }) {
   return (
     <details className="text-[12px] text-muted">
-      <summary className="cursor-pointer select-none hover:text-ink">Bu ekran ne işe yarar?</summary>
+      <summary className="cursor-pointer select-none hover:text-ink">{tx('What is this screen for?')}</summary>
       <div className="mt-2 max-w-4xl space-y-1.5 rounded-xl border border-border bg-surface-2/50 p-3 leading-relaxed">{children}</div>
     </details>
   );
 }
 
-export const N0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v).toLocaleString('tr-TR'));
+export const N0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v).toLocaleString(uiLocale()));
 export const Nz = (v?: number | null) => (!v || Math.abs(v) < 0.5 ? '—' : N0(v));
-export const P0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : `%${(v * 100).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`);
+export const P0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : `%${(v * 100).toLocaleString(uiLocale(), { maximumFractionDigits: 0 })}`);

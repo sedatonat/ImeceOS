@@ -4,21 +4,21 @@ import { fmtDate } from '@/lib/format';
 import { LEAVE_KIND } from '@/lib/leave';
 
 /*
- * İK ve masraf bildirimleri: alıcıyı kullanıcının oturumuyla (yetki kurallarıyla) buluruz, kaydı notify() yazar.
- * notify() başkası adına satırı "upsert + select" ile yazar; bildirim tablosu yalnız sahibine okunur, bu yüzden
- * kullanıcı oturumuyla başkasına bildirim düşmez. Sunucu anahtarı tanımlıysa yazmayı onunla yaparız.
- * Bildirim hiçbir zaman asıl işlemi bozmaz.
+ * HR and expense notifications: recipients are found with the user's session (authorization rules), notify() writes the record.
+ * notify() writes a row on someone else's behalf with "upsert + select"; the notification table is readable only by its owner, so
+ * a user session cannot drop a notification on someone else. If a server key is defined we write with it.
+ * A notification never breaks the main operation.
  */
 // notify() writes with the server key itself and stamps the sender's organisation (src/lib/notify.ts).
 const writer = (s: SupabaseClient) => s;
-async function safe(run: () => Promise<unknown>) { try { await run(); } catch { /* bildirim işlemi durdurmaz */ } }
+async function safe(run: () => Promise<unknown>) { try { await run(); } catch { /* a notification does not stop the operation */ } }
 
 async function holders(s: SupabaseClient, key: string) {
   const { data } = await s.rpc('core_holders_of', { p_key: key });
   return ((data ?? []) as { user_id: string }[]).map((x) => x.user_id);
 }
 
-/** Yeni izin talebi → izin onaylayabilenler (talep edenin kendisi hariç). */
+/** New leave request → those who can approve leave (excluding the requester). */
 export async function leaveAsked(s: SupabaseClient, actorId: string, leave: { id: string; kind: string; start_date: string; end_date: string; days: number }, who: string, ownerUserId?: string | null) {
   await safe(async () => {
     const ids = (await holders(s, 'hr.leaves.decide')).filter((u) => u !== ownerUserId);
@@ -27,14 +27,14 @@ export async function leaveAsked(s: SupabaseClient, actorId: string, leave: { id
   });
 }
 
-/** İzin sonucu → izni isteyen kişi. */
+/** Leave result → the person who requested the leave. */
 export async function leaveDecided(s: SupabaseClient, actorId: string, leave: { id: string; status: string; start_date: string; end_date: string }, userId?: string | null) {
   if (!userId) return;
   await safe(() => notify(writer(s), { event: 'closed', userIds: [userId], actorId, link: '/app/hr', title: `İzin talebiniz ${leave.status === 'approved' ? 'onaylandı' : 'reddedildi'}`,
     body: `${fmtDate(leave.start_date)} – ${fmtDate(leave.end_date)}`, dedupe: (u) => `leave-done:${leave.id}:${u}` }));
 }
 
-/** Yeni masraf → masrafı onaylayabilenler (isteyen hariç). */
+/** New expense → those who can approve the expense (excluding the requester). */
 export async function expenseAsked(s: SupabaseClient, actorId: string, claim: { id: string; description: string; amount: number; currency: string }, who: string) {
   await safe(async () => {
     const ids = (await holders(s, 'maliyet.expenses.decide')).filter((u) => u !== actorId);
@@ -43,7 +43,7 @@ export async function expenseAsked(s: SupabaseClient, actorId: string, claim: { 
   });
 }
 
-/** Masraf sonucu → masrafı isteyen kişi. */
+/** Expense result → the person who requested the expense. */
 export async function expenseDecided(s: SupabaseClient, actorId: string, claim: { id: string; status: string; description: string; amount: number; currency: string; requested_by: string }) {
   await safe(() => notify(writer(s), { event: 'closed', userIds: [claim.requested_by], actorId, link: '/app/cost/expenses', title: `Masraf talebiniz ${claim.status === 'approved' ? 'onaylandı' : 'reddedildi'}`,
     body: `${claim.description} · ${claim.amount} ${claim.currency}`, dedupe: (u) => `exp-done:${claim.id}:${claim.status}:${u}` }));

@@ -5,8 +5,9 @@ import FieldPerms from '@/components/FieldPerms';
 import { requireAdmin } from '@/lib/session';
 import { PMODS, PGROUPS, fieldsOf, modByKey } from '@/lib/perms';
 import { saveFieldPerms } from '../../actions';
+import { tx } from '@/lib/tx';
 
-/** Ekran 5 · Rolün alan yetkileri: modül seç → alanları listeden seçip gizli / okur / yazar yap. */
+/** Screen 5 · Field permissions of a role: pick a module → set fields from the list to hidden / read / write. */
 export default async function RoleFields({ params, searchParams }: { params: { role: string }; searchParams: { m?: string } }) {
   const { supabase } = await requireAdmin();
   const [{ data: role }, { data: mp }, { data: fp }, { data: cols }] = await Promise.all([
@@ -24,8 +25,8 @@ export default async function RoleFields({ params, searchParams }: { params: { r
   const cnt = (k: string) => (fp ?? []).filter((x) => x.module === k).length;
   return (
     <div>
-      <PageHead title={`${role.name} · alan yetkileri`} kicker={`Rol · ${role.code} · ${(fp ?? []).length} alan kuralı`}>
-        <Link href={`/admin/permissions/${role.code}`} className="btn-ghost">← Modül yetkileri</Link>
+      <PageHead title={tx('{name} · field permissions', { name: role.name })} kicker={tx('Role · {code} · {length} field rules', { code: role.code, length: (fp ?? []).length })}>
+        <Link href={`/admin/permissions/${role.code}`} className="btn-ghost">{tx('← Module permissions')}</Link>
       </PageHead>
       <div className="flex flex-col gap-4 p-6 xl:flex-row">
         <nav className="space-y-3 xl:w-64">
@@ -37,8 +38,8 @@ export default async function RoleFields({ params, searchParams }: { params: { r
             </div>))}
         </nav>
         <div className="min-w-0 flex-1 space-y-3">
-          <div className="flex flex-wrap items-baseline gap-3"><p className="text-lg font-semibold">{m.label}</p><span className="text-[12px] text-muted">{fields.length} alan · tablolar: {m.tables.join(', ')}</span>
-            {base === 'hidden' && <span className="text-[12px] text-danger">Rol bu modülü göremiyor; alan kuralı etkisiz kalır.</span>}</div>
+          <div className="flex flex-wrap items-baseline gap-3"><p className="text-lg font-semibold">{m.label}</p><span className="text-[12px] text-muted">{tx('{length} fields · tables: {a}', { length: fields.length, a: m.tables.join(', ') })}</span>
+            {base === 'hidden' && <span className="text-[12px] text-danger">{tx('The role cannot see this module; field rules have no effect.')}</span>}</div>
           <FieldPerms key={m.key} fields={fields} init={init} base={base} role={role.code} module={m.key} action={saveFieldPerms} />
         </div>
       </div>

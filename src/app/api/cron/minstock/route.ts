@@ -2,18 +2,19 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { minStockPlan } from '@/lib/minstock';
 import { cronAuthorized } from '../auth';
+import { tx } from '@/lib/tx';
 
-// Minimum stok (günde bir): "Otomatik MR" işaretli, maliyet onaylı kurallardan yeniden sipariş noktasının altına
-// düşenler için ambar başına bir taslak MR açılır. Yoldaki ve zaten talep edilen miktar düşüldüğü için (v_min_stock)
-// aynı malzeme ikinci kez istenmez. Taslağı kuralı onaylayan kişi açmış sayılır; onaya o gönderir.
-// Yetki: yalnız "Authorization: Bearer <CRON_SECRET>".
+// Minimum stock (daily): for rules marked "Auto MR" and cost-approved, one draft MR per warehouse is opened
+// for items below the reorder point. Stock on the way and already requested is deducted (v_min_stock),
+// so the same material is not requested twice. The draft counts as opened by the rule's approver, who sends it to approval.
+// Auth: only "Authorization: Bearer <CRON_SECRET>".
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  if (!cronAuthorized(req)) return new NextResponse('Yetkisiz', { status: 401 });
+  if (!cronAuthorized(req)) return new NextResponse(tx('Unauthorized'), { status: 401 });
   const s = createAdminClient();
-  if (!s) return new NextResponse('SUPABASE_SERVICE_ROLE_KEY eksik', { status: 500 });
+  if (!s) return new NextResponse(tx('SUPABASE_SERVICE_ROLE_KEY missing'), { status: 500 });
 
   const { data: rules, error } = await s.from('min_stock')
     .select('id, org_id, warehouse_id, stock_code, description, unit, min_qty, reorder_qty, lead_days, daily_usage, policy, cover_days, material_group, approved_by, requested_by')
@@ -35,15 +36,15 @@ export async function GET(req: Request) {
   for (const [wid, list] of Array.from(due.entries())) {
     const { data: wh } = await s.from('warehouses').select('org_id, project_id, code').eq('id', wid).maybeSingle();
     const owner = list[0].rule.approved_by ?? list[0].rule.requested_by;
-    if (!wh?.project_id || !owner) { out.push({ warehouse: wid, error: 'ambarın projesi ya da kural sahibi yok' }); continue; }
+    if (!wh?.project_id || !owner) { out.push({ warehouse: wid, error: tx('the warehouse has no project or the rule has no owner') }); continue; }
     const { data: mr, error: e1 } = await s.from('mr').insert({
       org_id: wh.org_id, project_id: wh.project_id, originator: owner, division: '200', mr_type: 'MR', commodity: 'GEN',
-      title: `Minimum stok yenileme · ${wh.code} · ${today}`, remarks: 'Minimum stok zamanlanmış işiyle otomatik açıldı', urgency: 'normal',
+      title: tx('Minimum stock replenishment · {code} · {today}', { code: wh.code, today }), remarks: tx('Opened automatically by the minimum stock scheduled job'), urgency: 'normal',
     }).select('id, number').single();
     if (e1 || !mr) { out.push({ warehouse: wid, error: e1?.message }); continue; }
     const { error: e2 } = await s.from('mr_lines').insert(list.map(({ rule, q }, i) => ({
       org_id: wh.org_id, mr_id: mr.id, item_no: i + 1, description: rule.description, stock_code: rule.stock_code, unit: rule.unit, qty: q,
-      material_type: 'consumable', notes: rule.material_group ? `Malzeme grubu: ${rule.material_group}` : null,
+      material_type: 'consumable', notes: rule.material_group ? tx('Material group: {material_group}', { material_group: rule.material_group }) : null,
     })));
     if (e2) { out.push({ warehouse: wid, mr: mr.number, error: e2.message }); continue; }
     await s.from('min_stock').update({ last_mr_id: mr.id }).in('id', list.map((x) => x.rule.id));

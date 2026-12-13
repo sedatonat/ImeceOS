@@ -4,11 +4,12 @@ import { Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import ModHome from '../[app]/page';
+import { tx } from '@/lib/tx';
 
 /**
- * HSE özeti: ortak modül ana sayfası + kaza sıklık oranları.
- * LTIFR = kayıp günlü kaza × 1.000.000 / adam-saat · TRIR = (kayıp günlü + tıbbi müdahale) × 200.000 / adam-saat.
- * Adam-saat puantajdan (ekip sayısı × (normal + fazla mesai saati)); olaylar İSG olay defterinden.
+  * HSE summary: shared module home page + accident frequency rates.
+  * LTIFR = lost-time accidents × 1,000,000 / man-hours · TRIR = (lost-time + medical treatment) × 200,000 / man-hours.
+  * Man-hours come from timesheets (crew count × (normal + overtime hours)); events from the HSE incident register.
  */
 export default async function HseHome() {
   const { supabase } = await requireActive();
@@ -25,23 +26,23 @@ export default async function HseHome() {
     <>
       <ModHome params={{ app: 'hse' }} />
       <div className="space-y-4 px-4 pb-6 sm:px-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Kaza sıklık oranları · {y}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Accident frequency rates')} · {y}</p>
         <StatGrid cols={4}>
-          <Stat label="LTIFR (yıl)" value={f(Y.ltifr)} icon={ShieldCheck} tone={Number(Y.lti) ? 'danger' : 'ok'} sub={`${Y.lti ?? 0} kayıp günlü kaza · milyon adam-saatte`} href="/app/site/isg?t=lti" />
-          <Stat label="TRIR (yıl)" value={f(Y.trir)} icon={Activity} tone={Number(Y.recordable) ? 'warn' : 'ok'} sub={`${Y.recordable ?? 0} kayda değer olay · 200.000 adam-saatte`} href="/app/site/isg" />
-          <Stat label="Adam-saat (yıl)" value={fmtNum(Y.man_hours ?? 0, 0)} icon={Timer} sub={`puantajdan · kayıp gün ${Y.lost_days ?? 0}`} href="/app/site/puantaj" />
-          <Stat label="LTIFR (tüm zamanlar)" value={f(A.ltifr)} icon={ShieldCheck} sub={`TRIR ${f(A.trir)} · ${fmtNum(A.man_hours ?? 0, 0)} adam-saat`} />
+          <Stat label={tx('LTIFR (year)')} value={f(Y.ltifr)} icon={ShieldCheck} tone={Number(Y.lti) ? 'danger' : 'ok'} sub={tx('{n} lost-time accidents · per million man-hours', { n: Y.lti ?? 0 })} href="/app/site/isg?t=lti" />
+          <Stat label={tx('TRIR (year)')} value={f(Y.trir)} icon={Activity} tone={Number(Y.recordable) ? 'warn' : 'ok'} sub={tx('{n} recordable incidents · per 200,000 man-hours', { n: Y.recordable ?? 0 })} href="/app/site/isg" />
+          <Stat label={tx('Man-hours (year)')} value={fmtNum(Y.man_hours ?? 0, 0)} icon={Timer} sub={tx('from timesheets · lost days {n}', { n: Y.lost_days ?? 0 })} href="/app/site/puantaj" />
+          <Stat label={tx('LTIFR (all time)')} value={f(A.ltifr)} icon={ShieldCheck} sub={tx('TRIR {r} · {h} man-hours', { r: f(A.trir), h: fmtNum(A.man_hours ?? 0, 0) })} />
         </StatGrid>
         {per.some((x) => Number(x.r?.man_hours) > 0 || Number(x.r?.recordable) > 0) && (
-          <Section title="Projelere göre (yıl)" pad={false}>
+          <Section title={tx('By project (year)')} pad={false}>
             <table className="tbl min-w-full">
-              <thead><tr><th>Proje</th><th className="text-end">Adam-saat</th><th className="text-end">LTI</th><th className="text-end">Kayda değer</th><th className="text-end">LTIFR</th><th className="text-end">TRIR</th></tr></thead>
+              <thead><tr><th>{tx('Project')}</th><th className="text-end">{tx('Man-hours')}</th><th className="text-end">LTI</th><th className="text-end">{tx('Recordable')}</th><th className="text-end">LTIFR</th><th className="text-end">TRIR</th></tr></thead>
               <tbody>{per.filter((x) => Number(x.r?.man_hours) > 0 || Number(x.r?.recordable) > 0).map(({ p, r }) => (
                 <tr key={p.id}><td><Link href={`/app/projects/${p.id}`} className="hover:text-gold">{p.job_no} · {p.name}</Link></td><td className="num">{fmtNum(r?.man_hours ?? 0, 0)}</td><td className="num">{r?.lti ?? 0}</td><td className="num">{r?.recordable ?? 0}</td>
                   <td className={`num ${Number(r?.lti) ? 'text-danger' : ''}`}>{f(r?.ltifr)}</td><td className="num">{f(r?.trir)}</td></tr>))}</tbody>
             </table>
           </Section>)}
-        <p className="text-[12px] text-muted">Puantajı eksik projede oran olduğundan yüksek çıkar. Kayda değer olay: kayıp günlü kaza ve tıbbi müdahale (ilk yardım ve ramak kala sayılmaz).</p>
+        <p className="text-[12px] text-muted">{tx('Projects with missing timesheets show inflated rates. Recordable incident: lost-time accident and medical treatment (first aid and near misses do not count).')}</p>
       </div>
     </>
   );

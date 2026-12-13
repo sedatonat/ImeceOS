@@ -6,6 +6,7 @@ import { Check, ChevronDown, Filter, Layers, MoreHorizontal, RefreshCw, Search, 
 import type { Transition } from '@/lib/tasks';
 import { CARD_FIELDS, GROUP_BY, TYPE_COLOR, prioLabel } from '@/lib/tasks';
 import { boardMove, boardRank } from '../../actions';
+import { tx, uiLocale } from '@/lib/tx';
 
 export type Card = {
   key: string; title: string; type: string; status: string; priority: string; due: string | null; late: boolean; rank: number;
@@ -19,12 +20,12 @@ type BoardMeta = { id: string; name: string; constraint: string; swimlane: strin
 const ini = (n: string) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toLocaleUpperCase('tr-TR');
 const hue = (n: string) => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 45% 42%)`; };
 function Av({ n, size = 24, ring }: { n: string | null; size?: number; ring?: boolean }) {
-  if (!n) return <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-border text-[10px] text-muted" style={{ width: size, height: size }} title="Atanmamış">?</span>;
+  if (!n) return <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-border text-[10px] text-muted" style={{ width: size, height: size }} title={tx('Unassigned')}>?</span>;
   return <span title={n} className={`inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${ring ? 'ring-2 ring-gold ring-offset-1 ring-offset-canvas' : ''}`} style={{ width: size, height: size, background: hue(n) }}>{ini(n)}</span>;
 }
-const dd = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' });
+const dd = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(uiLocale(),  { day: '2-digit', month: 'short', year: 'numeric' });
 
-/** Menü: dışarı tıklayınca kapanır. */
+/** Menu: closes on outside click. */
 function useOutside(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -62,12 +63,12 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
   const closeMenu = useMemo(() => () => setMenu(null), []);
   const menuRef = useOutside(!!menu, closeMenu);
 
-  // Kişisel görünüm (Jira View settings ve Group kullanıcıya özeldir): tarayıcıda saklanır.
+    // Personal view (Jira View settings and Group are per user): stored in the browser.
   const vk = `tm-view:${board.id}`;
   useEffect(() => { try { const v = JSON.parse(localStorage.getItem(vk) || 'null'); if (v) setView(v); } catch {} }, [vk]);
   const saveView = (v: View) => { setView(v); try { localStorage.setItem(vk, JSON.stringify(v)); } catch {} };
   const fields = view.fields ?? board.fields;
-  // Group: URL'de (?group=), seçilmemişse panonun kulvar ayarı geçerli
+    // Group: in the URL (?group=); if not chosen, the board's swimlane setting applies
   const grp = group ?? (board.swimlane === 'none' ? 'none' : `lane:${board.swimlane}`);
   const setGroup = (g: string) => { const p = new URLSearchParams(sp?.toString()); if (g === '') p.delete('group'); else p.set('group', g); setMenu(null); router.replace(`${path}${p.toString() ? `?${p}` : ''}`); };
 
@@ -104,26 +105,26 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
       return;
     }
     const tr = pick(c, col);
-    if (!tr) { say(`Geçiş yok: ${statusName[c.status] ?? c.status} → ${col.name}. İş akışında bu statüden bu kolona ok tanımlı değil.`, true); return; }
+    if (!tr) { say(tx('No transition: {from} → {to}. The workflow has no arrow from this status to this column.', { from: statusName[c.status] ?? c.status, to: col.name }), true); return; }
     if (tr.screen || tr.validators.includes('comment_required')) { setNote(''); setAsk({ card: c, tr }); return; }
     run(c, tr, null);
   };
 
-  // Süzgeç: arama · kişi avatarları · hızlı filtreler (Jira'da hepsi VE ile birleşir)
+    // Filtering: search · person avatars · quick filters (all combined with AND, as in Jira)
   const shown = cards.filter((c) => (!text || c.text.includes(text.toLocaleLowerCase('tr-TR')))
     && (!who.length || who.some((w) => (w === '-' ? !c.whoId : c.whoId === w)))
     && qf.every((n) => c.qf.includes(n)));
 
   const laneOf = (c: Card): string => {
     switch (grp) {
-      case 'assignee': case 'lane:assignee': return c.who ?? '￿Atanmamış';
-      case 'epic': case 'lane:epic': return c.epic ?? '￿Epic yok';
+      case 'assignee': case 'lane:assignee': return c.who ?? `￿${tx('Unassigned')}`;
+      case 'epic': case 'lane:epic': return c.epic ?? `￿${tx('No epic')}`;
       case 'priority': return `${['highest', 'high', 'normal', 'low'].indexOf(c.priority)}${prioLabel(c.priority)}`;
-      case 'label': return c.labels[0] ?? '￿Etiket yok';
+      case 'label': return c.labels[0] ?? `￿${tx('No label')}`;
       case 'type': return c.type;
       case 'subtask': case 'lane:story': return c.sub && c.parent ? c.parent : `${c.key} · ${c.title}`;
       case 'lane:space': return c.space;
-      case 'lane:query': return c.lane >= 0 ? `${String(c.lane).padStart(3, '0')}${board.laneNames[c.lane]}` : '￿Diğer';
+      case 'lane:query': return c.lane >= 0 ? `${String(c.lane).padStart(3, '0')}${board.laneNames[c.lane]}` : `￿${tx('Other')}`;
       default: return '';
     }
   };
@@ -147,10 +148,10 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
       case 'labels': return c.labels.length ? <span key={f} className="flex gap-1">{c.labels.slice(0, 3).map((l) => <span key={l} className="rounded bg-surface px-1">{l}</span>)}</span> : null;
       case 'wps': return c.wps ? <span key={f} className="rounded border border-border px-1 font-mono">{c.wps}</span> : null;
       case 'record': return c.record ? <span key={f} className="rounded border border-gold/60 px-1 font-mono text-gold">{c.record}</span> : null;
-      case 'reporter': return c.reporter ? <span key={f}>Raporlayan: {c.reporter}</span> : null;
+      case 'reporter': return c.reporter ? <span key={f}>{tx('Reporter:')} {c.reporter}</span> : null;
       case 'created': return <span key={f}>{dd(c.created)}</span>;
-      case 'start': return c.start ? <span key={f}>Başl. {dd(c.start)}</span> : null;
-      case 'estimate': return c.estimate ? <span key={f}>{Math.round(c.estimate / 60 * 10) / 10} sa</span> : null;
+      case 'start': return c.start ? <span key={f}>{tx('Start {d}', { d: dd(c.start) })}</span> : null;
+      case 'estimate': return c.estimate ? <span key={f}>{tx('{n} h', { n: Math.round(c.estimate / 60 * 10) / 10 })}</span> : null;
     }
     return null;
   };
@@ -163,13 +164,13 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
       style={c.color ? { borderLeft: `4px solid ${c.color}` } : undefined}>
       <p className={`font-medium leading-snug ${ci === doneCol ? 'text-muted line-through decoration-1' : ''}`}>{c.title}</p>
       {c.parent && c.sub && <p className="truncate text-[11px] text-muted">↳ {c.parent}</p>}
-      {c.blocked && <p className="text-[11px] text-danger">⛓ bekliyor: {c.blocked}</p>}
+      {c.blocked && <p className="text-[11px] text-danger">⛓ {tx('waiting on:')} {c.blocked}</p>}
       {fields.length > 0 && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">{fields.map((f) => fieldView(c, f))}</div>}
-      {c.subs && <div className="flex items-center gap-1.5 text-[11px] text-muted"><span>Alt görevler</span><span className="rounded bg-surface px-1">{c.subs[0]}/{c.subs[1]}</span><span className="h-1 flex-1 overflow-hidden rounded bg-border"><span className="block h-full bg-ok" style={{ width: `${(c.subs[0] / c.subs[1]) * 100}%` }} /></span></div>}
+      {c.subs && <div className="flex items-center gap-1.5 text-[11px] text-muted"><span>{tx('Subtasks')}</span><span className="rounded bg-surface px-1">{c.subs[0]}/{c.subs[1]}</span><span className="h-1 flex-1 overflow-hidden rounded bg-border"><span className="block h-full bg-ok" style={{ width: `${(c.subs[0] / c.subs[1]) * 100}%` }} /></span></div>}
       <div className="flex items-center gap-1.5 text-[11px] text-muted">
         <span className="inline-flex h-4 w-4 items-center justify-center rounded-sm text-[8px] font-bold text-black" style={{ background: TYPE_COLOR[c.type] ?? '#888' }} title={c.type}>{c.type.slice(0, 1)}</span>
         <Link href={`/app/tasks/i/${c.key}`} className="font-mono hover:text-gold">{c.key}</Link>
-        {board.days && c.days > 0 && <span title={`${c.days} gündür bu kolonda`} className="ms-1 flex gap-[2px]">{Array.from({ length: Math.min(c.days, 8) }).map((_, n) => <span key={n} className={`h-1 w-1 rounded-full ${c.days > 7 ? 'bg-danger' : c.days > 3 ? 'bg-warn' : 'bg-muted'}`} />)}</span>}
+        {board.days && c.days > 0 && <span title={tx('In this column for {n} days', { n: c.days })} className="ms-1 flex gap-[2px]">{Array.from({ length: Math.min(c.days, 8) }).map((_, n) => <span key={n} className={`h-1 w-1 rounded-full ${c.days > 7 ? 'bg-danger' : c.days > 3 ? 'bg-warn' : 'bg-muted'}`} />)}</span>}
         <span className="ms-auto" /><Av n={c.who} />
       </div>
     </article>
@@ -180,54 +181,54 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
 
   return (
     <div className={`px-4 pb-6 pt-3 sm:px-6 ${pending ? 'opacity-90' : ''}`}>
-      {/* Araç çubuğu: Jira ile aynı sıra */}
+      {/* Toolbar: same order as Jira */}
       <div ref={menuRef} className="relative mb-3 flex flex-wrap items-center gap-2">
         <label className="flex w-44 items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-muted focus-within:border-gold/70">
-          <Search size={13} /><input value={text} onChange={(e) => setText(e.target.value)} placeholder="Panoda ara" className="w-full bg-transparent text-[13px] text-ink outline-none" />
-          {text && <button onClick={() => setText('')} aria-label="Temizle"><X size={12} /></button>}
+          <Search size={13} /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={tx('Search the board')} className="w-full bg-transparent text-[13px] text-ink outline-none" />
+          {text && <button onClick={() => setText('')} aria-label={tx('Clear search')}><X size={12} /></button>}
         </label>
         <div className="flex items-center -space-x-1">
           {people.slice(0, 6).map((p) => <button key={p.id} onClick={() => setWho((w) => (w.includes(p.id) ? w.filter((x) => x !== p.id) : [...w, p.id]))} title={p.name}><Av n={p.id === me ? `${p.name}` : p.name} size={26} ring={who.includes(p.id)} /></button>)}
           {people.length > 6 && <button onClick={() => setMenu('filter')} className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full border border-border bg-surface px-1 text-[11px] text-muted">+{people.length - 6}</button>}
         </div>
-        <button onClick={() => setMenu(menu === 'filter' ? null : 'filter')} className={btn(activeFilters > 0 || menu === 'filter')}><Filter size={13} />Filtre{activeFilters ? ` · ${activeFilters}` : ''}<ChevronDown size={12} /></button>
-        <button onClick={() => setMenu(menu === 'group' ? null : 'group')} className={btn(grp !== 'none' || menu === 'group')}><Layers size={13} />Grupla{grp !== 'none' ? `: ${GROUP_BY.find((g) => g[0] === grp)?.[1] ?? 'Pano kulvarı'}` : ''}<ChevronDown size={12} /></button>
+        <button onClick={() => setMenu(menu === 'filter' ? null : 'filter')} className={btn(activeFilters > 0 || menu === 'filter')}><Filter size={13} />{tx('Filter view')}{activeFilters ? ` · ${activeFilters}` : ''}<ChevronDown size={12} /></button>
+        <button onClick={() => setMenu(menu === 'group' ? null : 'group')} className={btn(grp !== 'none' || menu === 'group')}><Layers size={13} />{tx('Group by')}{grp !== 'none' ? `: ${GROUP_BY.find((g) => g[0] === grp)?.[1] ?? tx('Board swimlane')}` : ''}<ChevronDown size={12} /></button>
         <span className="flex-1" />
-        <button onClick={() => setPanel(!panel)} title="Görünüm ayarları" className={`flex h-8 w-8 items-center justify-center rounded-md border ${panel ? 'border-gold/70 text-gold' : 'border-border text-muted hover:text-ink'}`}><SlidersHorizontal size={14} /></button>
-        <button onClick={() => router.refresh()} title="Yenile" className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted hover:text-ink"><RefreshCw size={14} /></button>
-        <button onClick={() => setMenu(menu === 'more' ? null : 'more')} title="Pano işlemleri" className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted hover:text-ink"><MoreHorizontal size={15} /></button>
+        <button onClick={() => setPanel(!panel)} title={tx('View settings')} className={`flex h-8 w-8 items-center justify-center rounded-md border ${panel ? 'border-gold/70 text-gold' : 'border-border text-muted hover:text-ink'}`}><SlidersHorizontal size={14} /></button>
+        <button onClick={() => router.refresh()} title={tx('Refresh')} className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted hover:text-ink"><RefreshCw size={14} /></button>
+        <button onClick={() => setMenu(menu === 'more' ? null : 'more')} title={tx('Board actions')} className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted hover:text-ink"><MoreHorizontal size={15} /></button>
 
         {menu === 'filter' && (
           <div className="absolute start-0 top-full z-40 mt-1 w-80 rounded-xl border border-border bg-surface p-2 text-[13px] shadow-2xl">
-            <p className="px-1 pb-1 text-[10px] uppercase tracking-[0.16em] text-muted">Hızlı filtreler</p>
+            <p className="px-1 pb-1 text-[10px] uppercase tracking-[0.16em] text-muted">{tx('Quick filters')}</p>
             {quick.length ? quick.map((f, n) => (
               <button key={n} onClick={() => setQf((x) => (x.includes(n) ? x.filter((y) => y !== n) : [...x, n]))} className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-surface-2">
                 <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${qf.includes(n) ? 'border-gold bg-gold text-on-gold' : 'border-border'}`}>{qf.includes(n) && <Check size={11} />}</span>
                 <span><span className="block">{f.name}</span><span className="block text-[11px] text-muted">{f.description}</span></span>
-              </button>)) : <p className="px-2 py-1 text-[12px] text-muted">Tanımlı hızlı filtre yok.</p>}
-            <p className="mt-1 border-t border-border px-1 pb-1 pt-2 text-[10px] uppercase tracking-[0.16em] text-muted">Atanan</p>
+              </button>)) : <p className="px-2 py-1 text-[12px] text-muted">{tx('No quick filters defined.')}</p>}
+            <p className="mt-1 border-t border-border px-1 pb-1 pt-2 text-[10px] uppercase tracking-[0.16em] text-muted">{tx('Assigned to')}</p>
             <div className="max-h-48 overflow-y-auto">
-              {[{ id: '-', name: 'Atanmamış' }, ...people].map((p) => (
+              {[{ id: '-', name: tx('Unassigned') }, ...people].map((p) => (
                 <button key={p.id} onClick={() => setWho((w) => (w.includes(p.id) ? w.filter((x) => x !== p.id) : [...w, p.id]))} className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-start hover:bg-surface-2">
                   <span className={`flex h-4 w-4 items-center justify-center rounded border ${who.includes(p.id) ? 'border-gold bg-gold text-on-gold' : 'border-border'}`}>{who.includes(p.id) && <Check size={11} />}</span>
                   <Av n={p.id === '-' ? null : p.name} size={20} />{p.name}
                 </button>))}
             </div>
-            {canEdit && <Link href={`/app/tasks/s/${k}/board/settings?tab=quick-filters`} className="mt-1 block border-t border-border px-2 pt-2 text-[12px] text-gold">Hızlı filtreleri düzenle</Link>}
-            {activeFilters > 0 && <button onClick={() => { setWho([]); setQf([]); }} className="mt-1 block px-2 text-[12px] text-muted underline">Filtreleri temizle</button>}
+            {canEdit && <Link href={`/app/tasks/s/${k}/board/settings?tab=quick-filters`} className="mt-1 block border-t border-border px-2 pt-2 text-[12px] text-gold">{tx('Edit quick filters')}</Link>}
+            {activeFilters > 0 && <button onClick={() => { setWho([]); setQf([]); }} className="mt-1 block px-2 text-[12px] text-muted underline">{tx('Reset all filters')}</button>}
           </div>)}
         {menu === 'group' && (
           <div className="absolute start-48 top-full z-40 mt-1 w-56 rounded-xl border border-border bg-surface p-1.5 text-[13px] shadow-2xl">
-            <button onClick={() => setGroup('')} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-start hover:bg-surface-2">Pano kulvarı ({board.swimlane === 'none' ? 'yok' : board.swimlane}){!group && <Check size={13} />}</button>
+            <button onClick={() => setGroup('')} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-start hover:bg-surface-2">{tx('Board swimlane')} ({board.swimlane === 'none' ? tx('no swimlane') : board.swimlane}){!group && <Check size={13} />}</button>
             {GROUP_BY.map(([g, l]) => <button key={g} onClick={() => setGroup(g)} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-start hover:bg-surface-2">{l}{group === g && <Check size={13} />}</button>)}
-            <p className="border-t border-border px-2 pt-1.5 text-[11px] text-muted">Gruplama yalnız sizin görünümünüzü değiştirir.</p>
+            <p className="border-t border-border px-2 pt-1.5 text-[11px] text-muted">{tx('Grouping only changes your own view.')}</p>
           </div>)}
         {menu === 'more' && (
           <div className="absolute end-0 top-full z-40 mt-1 w-56 rounded-xl border border-border bg-surface p-1.5 text-[13px] shadow-2xl">
-            <Link href={`/app/tasks/s/${k}/board/settings?tab=columns`} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">Kolonları yapılandır</Link>
-            <Link href={`/app/tasks/s/${k}/board/settings`} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">Pano ayarları</Link>
-            {admin && <Link href="/app/tasks/admin?tab=workflows" className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">İş akışlarını yönet</Link>}
-            {!canEdit && <p className="px-2 pt-1 text-[11px] text-muted">Pano ayarları salt okunur (pano yöneticisi değilsiniz).</p>}
+            <Link href={`/app/tasks/s/${k}/board/settings?tab=columns`} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">{tx('Configure columns')}</Link>
+            <Link href={`/app/tasks/s/${k}/board/settings`} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">{tx('Board settings')}</Link>
+            {admin && <Link href="/app/tasks/admin?tab=workflows" className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">{tx('Manage workflows')}</Link>}
+            {!canEdit && <p className="px-2 pt-1 text-[11px] text-muted">{tx('Board settings are read-only (you are not a board admin).')}</p>}
           </div>)}
       </div>
 
@@ -269,22 +270,22 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
                   </div>)}
               </div>);
           })}
-          {!shown.length && <p className="py-10 text-center text-[13px] text-muted">{cards.length ? 'Filtreye uyan iş yok.' : 'Bu panoda iş yok. Üst çubuktaki “Oluştur” ile başlayın.'}</p>}
-          <p className="mt-2 text-[11px] text-muted">{board.hideDone ? `Bitmiş işler ${board.hideDone} gün sonra panodan düşer.` : 'Bitmiş işler panoda kalır.'} Kolonlara eşlenmemiş statüdeki işler görünmez.</p>
+          {!shown.length && <p className="py-10 text-center text-[13px] text-muted">{cards.length ? tx('No items match the filter.') : tx('No items on this board. Start with “Create” in the top bar.')}</p>}
+          <p className="mt-2 text-[11px] text-muted">{board.hideDone ? tx('Done items drop off the board after {n} days.', { n: board.hideDone }) : tx('Done items stay on the board.')} {tx('Items in statuses not mapped to a column are hidden.')}</p>
         </div>
 
         {panel && (
           <aside className="w-72 shrink-0 self-start rounded-xl border border-border bg-surface p-4 text-[13px]">
-            <div className="mb-3 flex items-center justify-between"><p className="font-semibold">Görünüm ayarları</p><button onClick={() => setPanel(false)} aria-label="Kapat"><X size={15} /></button></div>
-            <p className="label">Kolon genişliği</p>
-            <div className="mb-3 grid grid-cols-2 gap-1">{([['fixed', 'Sabit'], ['flex', 'Esnek']] as const).map(([v, l]) => <button key={v} onClick={() => saveView({ ...view, size: v })} className={`rounded-md border px-2 py-1.5 ${view.size === v ? 'border-gold bg-gold/10 text-gold' : 'border-border'}`}>{l}</button>)}</div>
-            <p className="label">Kaydırma</p>
-            <div className="mb-3 grid grid-cols-2 gap-1">{([['col', 'Kolon içinde'], ['board', 'Tüm pano']] as const).map(([v, l]) => <button key={v} onClick={() => saveView({ ...view, scroll: v })} className={`rounded-md border px-2 py-1.5 ${view.scroll === v ? 'border-gold bg-gold/10 text-gold' : 'border-border'}`}>{l}</button>)}</div>
-            <p className="label">Kartta gösterilen alanlar</p>
+            <div className="mb-3 flex items-center justify-between"><p className="font-semibold">{tx('View settings')}</p><button onClick={() => setPanel(false)} aria-label={tx('Close')}><X size={15} /></button></div>
+            <p className="label">{tx('Column width')}</p>
+            <div className="mb-3 grid grid-cols-2 gap-1">{([['fixed', tx('Fixed')], ['flex', tx('Flexible')]] as const).map(([v, l]) => <button key={v} onClick={() => saveView({ ...view, size: v })} className={`rounded-md border px-2 py-1.5 ${view.size === v ? 'border-gold bg-gold/10 text-gold' : 'border-border'}`}>{l}</button>)}</div>
+            <p className="label">{tx('Scrolling')}</p>
+            <div className="mb-3 grid grid-cols-2 gap-1">{([['col', tx('Within column')], ['board', tx('Whole board')]] as const).map(([v, l]) => <button key={v} onClick={() => saveView({ ...view, scroll: v })} className={`rounded-md border px-2 py-1.5 ${view.scroll === v ? 'border-gold bg-gold/10 text-gold' : 'border-border'}`}>{l}</button>)}</div>
+            <p className="label">{tx('Fields shown on cards')}</p>
             <div className="space-y-1">{CARD_FIELDS.map(([f, l]) => (
               <label key={f} className="flex items-center gap-2"><input type="checkbox" checked={fields.includes(f)} onChange={() => saveView({ ...view, fields: fields.includes(f) ? fields.filter((x) => x !== f) : [...fields, f] })} />{l}</label>))}</div>
-            <button onClick={() => saveView({ size: 'fixed', scroll: 'col', fields: null })} className="mt-3 text-[12px] text-muted underline">Pano varsayılanına dön</button>
-            <p className="mt-3 border-t border-border pt-2 text-[11px] text-muted">Bu ayarlar yalnız sizin görünümünüzü değiştirir. Herkes için geçerli kart düzeni Pano ayarları › Kart düzeni’ndedir.</p>
+            <button onClick={() => saveView({ size: 'fixed', scroll: 'col', fields: null })} className="mt-3 text-[12px] text-muted underline">{tx('Reset to board default')}</button>
+            <p className="mt-3 border-t border-border pt-2 text-[11px] text-muted">{tx('These settings only change your own view. The card layout for everyone is in Board settings › Card layout.')}</p>
           </aside>)}
       </div>
 
@@ -293,9 +294,9 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
           <form className="card w-full max-w-md p-5" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; const a = ask; setAsk(null); run(a.card, a.tr, note.trim()); }}>
             <p className="kicker">{ask.card.key}</p>
             <h3 className="mt-1 text-[17px] font-semibold">{ask.tr.name} → {statusName[ask.tr.to_status]}</h3>
-            <label className="mt-3 block"><span className="label">{ask.tr.screen === 'hold' ? 'Bekleme nedeni' : ask.tr.screen === 'resolve' ? 'Çözüm notu' : 'Gerekçe'} *</span>
+            <label className="mt-3 block"><span className="label">{ask.tr.screen === 'hold' ? tx('Hold reason') : ask.tr.screen === 'resolve' ? tx('Resolution note') : tx('Reason')} *</span>
               <textarea autoFocus required rows={3} value={note} onChange={(e) => setNote(e.target.value)} className="input" /></label>
-            <div className="mt-4 flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setAsk(null)}>Vazgeç</button><button className="btn-gold">{ask.tr.name}</button></div>
+            <div className="mt-4 flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setAsk(null)}>{tx('Cancel')}</button><button className="btn-gold">{ask.tr.name}</button></div>
           </form>
         </div>)}
       {toast && <div role="status" className={`fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2.5 text-[13px] shadow-lg ${toast.bad ? 'bg-danger text-white' : 'bg-ink text-canvas'}`}>{toast.t}</div>}

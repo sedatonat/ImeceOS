@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -24,20 +25,20 @@ export default async function RecordPage({ params }: { params: { d: string; i: s
   return (
     <div>
       <PageHead title={rec.title} kicker={`${dom.code} · ${it.n} · #${rec.number} · ${REC_STATUS[rec.status]}`}>
-        <Link href={base} className="btn-ghost">Listeye dön</Link>
-        <form action={deleteRecord}><input type="hidden" name="id" value={rec.id} /><input type="hidden" name="back" value={base} /><button className="btn-danger">Sil</button></form>
+        <Link href={base} className="btn-ghost">{tx('Back to list')}</Link>
+        <form action={deleteRecord}><input type="hidden" name="id" value={rec.id} /><input type="hidden" name="back" value={base} /><button className="btn-danger">{tx('Delete')}</button></form>
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={updateRecord} className="card grid gap-3 p-5 sm:grid-cols-3 lg:col-span-2">
           <input type="hidden" name="id" value={rec.id} /><input type="hidden" name="path" value={path} />
           <RecordFields fields={fieldsOf(it)} rec={rec} projects={projects ?? []} people={people ?? []} />
-          <div className="sm:col-span-3 flex items-center gap-3"><button className="btn-gold">Kaydet</button><span className="text-[12px] text-muted">Oluşturan {who(rec.created_by)} · {fmtDateTime(rec.created_at)} · son değişiklik {fmtDateTime(rec.updated_at)}</span></div>
+          <div className="sm:col-span-3 flex items-center gap-3"><button className="btn-gold">{tx('Save')}</button><span className="text-[12px] text-muted">{tx('Created by')} {who(rec.created_by)} · {fmtDateTime(rec.created_at)} · {tx('last change')} {fmtDateTime(rec.updated_at)}</span></div>
         </form>
         <div className="space-y-4">
-          <section className="card p-4"><p className="kicker">Yorumlar</p>
+          <section className="card p-4"><p className="kicker">{tx('Comments')}</p>
             <ul className="mt-2 space-y-2 text-sm">{(comments ?? []).map((c) => <li key={c.id} className="rounded-lg bg-surface-2 p-2"><p>{c.body}</p><p className="mt-1 text-[11px] text-muted">{who(c.author)} · {fmtDateTime(c.created_at)}</p></li>)}</ul>
-            <form action={addComment} className="mt-2 grid gap-2"><input type="hidden" name="record_id" value={rec.id} /><input type="hidden" name="path" value={path} /><textarea name="body" required placeholder="Yorum yaz" className="input" /><button className="btn-ghost">Gönder</button></form></section>
-          <section className="card p-4"><p className="kicker">Geçmiş</p>
+            <form action={addComment} className="mt-2 grid gap-2"><input type="hidden" name="record_id" value={rec.id} /><input type="hidden" name="path" value={path} /><textarea name="body" required placeholder={tx('Write a comment')} className="input" /><button className="btn-ghost">{tx('Send')}</button></form></section>
+          <section className="card p-4"><p className="kicker">{tx('History')}</p>
             <ul className="mt-2 space-y-1 text-[12px]">{(log ?? []).map((l, k) => <li key={k}><span className="text-muted">{fmtDateTime(l.at)}</span> · {l.actor_email} · {l.action}{l.detail?.status ? ` → ${REC_STATUS[l.detail.status] ?? l.detail.status}` : ''}</li>)}</ul></section>
         </div>
       </div>

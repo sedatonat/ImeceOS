@@ -1,11 +1,12 @@
 'use client';
+import { tx } from '@/lib/tx';
 import { useMemo, useRef, useState } from 'react';
 import { X, Building2, User, Users } from 'lucide-react';
 
 export type Opt = { v: string; label: string; sub?: string; group?: string };
 
-/** Kişi / firma / ekip seçici: yazarak arar, seçilenler çip olur, form'a gizli alan olarak gider (u:… o:… t:…). */
-export default function Picker({ name, options, initial = [], placeholder = 'Kişi, firma ya da ekip ara…', single = false, label, id, onChange }: { name: string; options: Opt[]; initial?: string[]; placeholder?: string; single?: boolean; label?: string; id?: string; onChange?: (v: string[]) => void }) {
+/** Person / company / team picker: search by typing, selections become chips and are submitted as hidden fields (u:… o:… t:…). */
+export default function Picker({ name, options, initial = [], placeholder = tx('Search person, company or team…'), single = false, label, id, onChange }: { name: string; options: Opt[]; initial?: string[]; placeholder?: string; single?: boolean; label?: string; id?: string; onChange?: (v: string[]) => void }) {
   const [sel, setSel0] = useState<string[]>(initial.filter((v) => options.some((o) => o.v === v)));
   const setSel = (f: (s: string[]) => string[]) => setSel0((s) => { const n = f(s); onChange?.(n); return n; });
   const [q, setQ] = useState('');
@@ -30,7 +31,7 @@ export default function Picker({ name, options, initial = [], placeholder = 'Ki�
           return (
             <span key={v} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px]" title={o?.sub}>
               {icon(v)}{o?.label ?? v}
-              <button type="button" aria-label={`${o?.label} kaldır`} onClick={() => del(v)} className="text-muted hover:text-danger"><X size={12} /></button>
+              <button type="button" aria-label={tx('Remove {name}', { name: o?.label })} onClick={() => del(v)} className="text-muted hover:text-danger"><X size={12} /></button>
             </span>
           );
         })}

@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { shellCounts } from '@/lib/counts';
 import { loadEff, modOfPath, PMODS } from '@/lib/perms';
 import { APPS, appOfPath, orgApps } from '@/lib/apps-server';
+import { tx } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,13 +38,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [counts, eff, org] = await Promise.all([shellCounts(supabase, profile.role === 'admin', user.id), loadEff(supabase, user.id, profile.role), orgApps(supabase), supabase.rpc('touch_last_seen')]);
   const { data: seesPrice } = await supabase.rpc('can_see_price');
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
-  // Kullanıcının girebileceği modüller: firmada açık + menüsünde görebildiği en az bir sayfa var.
+    // Modules the user can enter: enabled for the company + at least one page visible in the menu.
   const enabled = APPS.filter((a) => org.includes(a.key) && a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }))).map((a) => a.key);
   const path = headers().get('x-pathname') ?? '';
   const { data: orgId } = await supabase.rpc('current_org');
   const { data: orgRow } = orgId ? await supabase.from('organizations').select('name').eq('id', orgId).maybeSingle() : { data: null };
   const last = cookies().get('app')?.value ?? null;
-  // Task Management sol paneli: yıldızlı ve son ziyaret edilen alanlar, yıldızlı filtreler (Jira: Spaces › Starred / Recent).
+    // Task Management sidebar: starred and recently visited spaces, starred filters (Jira: Spaces › Starred / Recent).
   const tm = path.startsWith('/app/tasks') || last === 'gorev' ? await tmSidebar(supabase, user.id, profile.role === 'admin') : undefined;
   const m = modOfPath(path);
   const app = path === '/app' ? undefined : appOfPath(path, last);
@@ -52,13 +53,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled} orgName={orgRow?.name}>
       <NoDoubleSubmit />
-      {seesPrice === false && <p className="border-b border-warn px-4 py-1.5 text-[12px] text-warn">Fiyat ve tutarları görme yetkiniz yok: tutar alanları boş ya da 0 görünür.</p>}
+      {seesPrice === false && <p className="border-b border-warn px-4 py-1.5 text-[12px] text-warn">{tx('You do not have permission to see prices and amounts: amount fields show empty or 0.')}</p>}
       {offApp || blocked ? (
         <div className="p-10">
-          <p className="kicker">Yetki</p>
-          <h1 className="mt-1 text-[22px] font-semibold">{offApp ? 'Bu modül firmanızda açık değil' : 'Bu sayfaya erişiminiz yok'}</h1>
-          <p className="mt-2 max-w-xl text-sm text-muted">{offApp ? `“${app!.name}” modülü kuruluşunuzda kapalı. Açılması için kuruluş yöneticinize başvurun (Kuruluş › Modüller).` : `“${m!.label}” rolünüzde tanımlı değil. Yetki gerekiyorsa yöneticinizden rolünüze eklemesini isteyin.`}</p>
-          <a href="/app" className="mt-4 inline-block text-gold">Modül seçimine dön →</a>
+          <p className="kicker">{tx('Permission')}</p>
+          <h1 className="mt-1 text-[22px] font-semibold">{offApp ? tx('This module is not enabled for your company') : tx('You do not have access to this page')}</h1>
+          <p className="mt-2 max-w-xl text-sm text-muted">{offApp ? tx('The “{name}” module is disabled in your organization. Ask your organization admin to enable it (Organization › Modules).', { name: app!.name }) : tx('“{name}” is not included in your role. If you need access, ask your administrator to add it to your role.', { name: m!.label })}</p>
+          <a href="/app" className="mt-4 inline-block text-gold">{tx('Back to module selection →')}</a>
         </div>
       ) : children}
     </Shell>

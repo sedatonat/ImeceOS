@@ -1,7 +1,8 @@
 'use client';
+import { tx } from '@/lib/tx';
 import { useEffect, useRef, useState } from 'react';
 
-/** Listede seçili kutu sayısı + tümünü seç. Aynı formdaki name="…" onay kutularını yönetir. */
+/** Number of checked boxes in a list + select all. Manages the name="…" checkboxes of the same form. */
 export default function SelectAll({ name }: { name: string }) {
   const ref = useRef<HTMLLabelElement>(null);
   const [n, setN] = useState(0);
@@ -15,8 +16,8 @@ export default function SelectAll({ name }: { name: string }) {
   }, []);
   return (
     <label ref={ref} className="flex items-center gap-2 text-[13px]">
-      <input type="checkbox" aria-label="Tümünü seç" onChange={(e) => { boxes().forEach((b) => { b.checked = e.target.checked; }); setN(e.target.checked ? boxes().length : 0); }} />
-      {n ? <b>{n} seçili</b> : <span className="text-muted">Seç</span>}
+      <input type="checkbox" aria-label={tx('Select all')} onChange={(e) => { boxes().forEach((b) => { b.checked = e.target.checked; }); setN(e.target.checked ? boxes().length : 0); }} />
+      {n ? <b>{tx('{n} selected', { n })}</b> : <span className="text-muted">{tx('Select')}</span>}
     </label>
   );
 }

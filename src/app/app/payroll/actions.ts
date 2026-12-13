@@ -6,15 +6,16 @@ import { str, num } from '@/lib/form';
 import { fail } from '@/lib/fail';
 import { calculateRun } from '@/lib/payroll-server';
 import { isValidTckn } from '@/lib/edoc/ubl';
+import { tx } from '@/lib/tx';
 
-const why = (m: string) => (/row-level security|not allowed/.test(m) ? 'Bunun için yetkiniz yok.'
-  : /duplicate key/.test(m) ? 'Bu kayıt zaten var (aynı dönem ya da aynı başlangıç tarihi).'
-  : /check constraint/.test(m) ? 'Alanları kontrol edin (TCKN 11 hane, IBAN TR + 24 hane, meslek kodu 1234.56).' : m);
+const why = (m: string) => (/row-level security|not allowed/.test(m) ? tx('You do not have permission for this.')
+  : /duplicate key/.test(m) ? tx('This record already exists (same period or same start date).')
+  : /check constraint/.test(m) ? tx('Check the fields (national ID 11 digits, IBAN TR + 24 digits, occupation code 1234.56).') : m);
 
 export async function openRun(f: FormData) {
   const { supabase } = await requireActive();
   const period = str(f, 'period');
-  if (!period || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) fail('Dönem YYYY-AA biçiminde olmalı.');
+  if (!period || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) fail(tx('The period must be in YYYY-MM format.'));
   const { data, error } = await supabase.from('pr_runs').insert({ period }).select('id').single();
   if (error) fail(why(error.message));
   redirect(`/app/payroll/${data.id}`);
@@ -33,24 +34,24 @@ export async function approveRun(f: FormData) {
   const id = str(f, 'id')!;
   const { data, error } = await supabase.from('pr_runs').update({ status: 'approved' }).eq('id', id).eq('status', 'calculated').select('id');
   if (error) fail(why(error.message));
-  if (!data?.length) fail('Dönem hesaplanmış durumda değil ya da yetkiniz yok.');
+  if (!data?.length) fail(tx('The period is not in calculated status or you do not have permission.'));
   revalidatePath(`/app/payroll/${id}`);
 }
 
 export async function deleteRun(f: FormData) {
   const { supabase } = await requireActive();
   const { data, error } = await supabase.from('pr_runs').delete().eq('id', str(f, 'id')!).neq('status', 'approved').select('id');
-  if (error || !data?.length) fail(why(error?.message ?? 'Onaylı dönem silinemez.'));
+  if (error || !data?.length) fail(why(error?.message ?? tx('An approved period cannot be deleted.')));
   redirect('/app/payroll');
 }
 
-/** Kişinin bu dönemdeki girdileri (fazla mesai, ek ödeme, kesinti, avans, gün); ardından dönem yeniden hesaplanır. */
+/** The person's inputs for this period (overtime, extra payment, deduction, advance, days); then the period is recalculated. */
 export async function saveLineInputs(f: FormData) {
   const { supabase } = await requireActive();
   const run = str(f, 'run_id')!, line = str(f, 'id')!;
   const { data: r } = await supabase.from('pr_runs').select('status').eq('id', run).maybeSingle();
-  if (!r) fail('Dönem bulunamadı.');
-  if (r.status === 'approved') fail('Onaylı bordro değiştirilemez.');
+  if (!r) fail(tx('Period not found.'));
+  if (r.status === 'approved') fail(tx('An approved payroll cannot be changed.'));
   if (r.status === 'calculated') {
     const { error } = await supabase.from('pr_runs').update({ status: 'draft' }).eq('id', run);
     if (error) fail(why(error.message));
@@ -71,15 +72,15 @@ export async function saveLineInputs(f: FormData) {
 export async function savePayCard(f: FormData) {
   const { supabase } = await requireActive();
   const tckn = (str(f, 'tckn') ?? '').replace(/\D/g, '') || null;
-  if (tckn && !isValidTckn(tckn)) fail('TCKN kontrol hanesi tutmuyor.');
+  if (tckn && !isValidTckn(tckn)) fail(tx('The national ID check digit does not match.'));
   const iban = (str(f, 'iban') ?? '').replace(/\s/g, '').toUpperCase() || null;
   const wage = num(f, 'wage');
-  if (!wage || !(wage > 0)) fail('Ücret gerekli.');
+  if (!wage || !(wage > 0)) fail(tx('Salary is required.'));
   const row = {
     employee_id: str(f, 'employee_id'), valid_from: str(f, 'valid_from'), wage_kind: str(f, 'wage_kind') === 'net' ? 'net' : 'gross', wage,
     tckn, sgk_no: str(f, 'sgk_no'), occupation_code: str(f, 'occupation_code'), iban, sgk_doc_type: str(f, 'sgk_doc_type') ?? '01', note: str(f, 'note'),
   };
-  if (!row.valid_from) fail('Geçerlilik başlangıcı gerekli.');
+  if (!row.valid_from) fail(tx('Effective start date is required.'));
   const { error } = await supabase.from('hr_employee_pay').upsert(row, { onConflict: 'org_id,employee_id,valid_from' });
   if (error) fail(why(error.message));
   revalidatePath('/app/payroll/employees');
@@ -87,7 +88,7 @@ export async function savePayCard(f: FormData) {
 
 const rate = (f: FormData, k: string) => { const v = num(f, k); return v == null ? null : v / 100; };
 
-/** Parametre: kuruluşun kendi tarihli satırı (hazır satır değiştirilmez, kopyalanır). */
+/** Parameter: the organization's own dated row (the preset row is not changed, it is copied). */
 export async function saveParams(f: FormData) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
@@ -97,8 +98,8 @@ export async function saveParams(f: FormData) {
     if (r == null) continue;
     brackets.push({ upto: num(f, `br_upto_${i}`), rate: r / 100 });
   }
-  if (!brackets.length || brackets[brackets.length - 1].upto != null) fail('Gelir vergisi dilimleri: son dilimin üst sınırı boş olmalı.');
-  for (let i = 1; i < brackets.length; i++) if ((brackets[i].upto ?? Infinity) <= (brackets[i - 1].upto ?? 0)) fail('Dilim sınırları artan olmalı.');
+  if (!brackets.length || brackets[brackets.length - 1].upto != null) fail(tx('Income tax brackets: the upper limit of the last bracket must be empty.'));
+  for (let i = 1; i < brackets.length; i++) if ((brackets[i].upto ?? Infinity) <= (brackets[i - 1].upto ?? 0)) fail(tx('Bracket limits must be increasing.'));
   const row: Record<string, unknown> = {
     org_id: org, valid_from: str(f, 'valid_from'), min_wage_gross: num(f, 'min_wage_gross'), sgk_floor: num(f, 'sgk_floor'), sgk_ceiling: num(f, 'sgk_ceiling'),
     sgk_employee_rate: rate(f, 'sgk_employee_rate'), unemp_employee_rate: rate(f, 'unemp_employee_rate'), sgk_employer_rate: rate(f, 'sgk_employer_rate'),
@@ -107,7 +108,7 @@ export async function saveParams(f: FormData) {
     severance_ceiling: num(f, 'severance_ceiling'), note: str(f, 'note'), responsible: str(f, 'responsible'),
     ...(f.get('verified') === 'on' ? { verified_at: new Date().toISOString(), verified_by: (await supabase.auth.getUser()).data.user?.id } : { verified_at: null, verified_by: null }),
   };
-  if (Object.entries(row).some(([k, v]) => v == null && !['note', 'verified_at', 'verified_by'].includes(k))) fail('Tüm oran ve tutarlar dolu olmalı; sorumlu kişinin adı yazılmalı.');
+  if (Object.entries(row).some(([k, v]) => v == null && !['note', 'verified_at', 'verified_by'].includes(k))) fail(tx('All rates and amounts must be filled; enter the responsible person\'s name.'));
   const { error } = await supabase.from('pr_params').upsert(row, { onConflict: 'org_id,valid_from' });
   if (error) fail(why(error.message));
   revalidatePath('/app/payroll/parameters');

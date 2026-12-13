@@ -7,6 +7,7 @@ import { fail } from '@/lib/fail';
 import { unitFromCode } from '@/lib/units';
 import { readNumber } from '@/lib/form-number';
 import { requirePrice } from '@/lib/price';
+import { tx } from '@/lib/tx';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 const num = (v: string | null) => readNumber(v);
@@ -34,12 +35,12 @@ export async function createPo(f: FormData) {
     retention_pct: num(str(f, 'retention_pct')) ?? 0,
     advance_pct: num(str(f, 'advance_pct')) ?? 0,
   }).select('id, number').single();
-  if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail('Tek kaynak / işveren atamalı / saha girişimi alımda gerekçe zorunlu.');
+  if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail(tx('A justification is required for single source / client nominated / site initiative procurement.'));
   if (error) fail(error.message);
 
   if (mr_id) {
     await requirePrice(supabase);
-    // Seçilen talep satırları; kalan miktarı aşamaz (Tur 32)
+    // Selected requisition lines; cannot exceed the remaining quantity (Round 32)
     const { data: bal } = await supabase.from('mr_line_balance').select('*').eq('mr_id', mr_id);
     const { data: lines } = await supabase.from('mr_lines_r').select('*').eq('mr_id', mr_id).eq('deleted', false);
     const rows: any[] = [];
@@ -67,8 +68,8 @@ export async function addPoLine(f: FormData) {
   const { supabase } = await requireActive();
   const po_id = str(f, 'po_id')!;
   const { data: po } = await supabase.from('po').select('status, blanket_id').eq('id', po_id).single();
-  if (po?.status !== 'draft') fail('Yalnız taslak siparişe kalem eklenir.');
-  if (po.blanket_id) fail('Çekiş siparişine yalnız çerçeve sipariş kalemlerinden eklenir (Ödül sekmesi).');
+  if (po?.status !== 'draft') fail(tx('Items can only be added to a draft order.'));
+  if (po.blanket_id) fail(tx('A release order only takes items from blanket order items (Award tab).'));
   const { data: last } = await supabase.from('po_lines_r').select('item_no').eq('po_id', po_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
   const U = await unitFromCode(supabase, str(f, 'stock_code'), str(f, 'unit') ?? 'EA', num(str(f, 'qty')));
   await supabase.from('po_lines').insert({
@@ -83,7 +84,7 @@ export async function addPoLine(f: FormData) {
 export async function removePoLine(f: FormData) {
   const { supabase } = await requireActive();
   const { data: rec } = await supabase.from('inventory_summary').select('received').eq('po_line_id', str(f, 'id')).maybeSingle();
-  if (Number(rec?.received ?? 0) > 0) fail('Ambara girişi yapılmış kalem silinemez.');
+  if (Number(rec?.received ?? 0) > 0) fail(tx('An item already received into the warehouse cannot be deleted.'));
   await supabase.from('po_lines').update({ deleted: true }).eq('id', str(f, 'id'));
   revalidatePath(`/app/orders/${str(f, 'po_id')}`);
 }
@@ -115,16 +116,16 @@ export async function setPoStatus(f: FormData) {
       supabase.from('po_lines_r').select('qty, unit_price, vat_pct').eq('po_id', id).eq('deleted', false),
       supabase.from('po_payment_plan').select('amount').eq('po_id', id),
     ]);
-    if (!lines?.length) fail('Onaya çıkmak için en az bir satır gerekir.');
+    if (!lines?.length) fail(tx('At least one line is required to send for approval.'));
     const total = lines.reduce((s, l) => s + Number(l.qty) * Number(l.unit_price) * (1 + Number(l.vat_pct) / 100), 0);
     const planned = (plan ?? []).reduce((s, p) => s + Number(p.amount), 0);
-    if (Math.abs(total - planned) > 0.01) fail(`Ödeme planı toplamı (${planned.toFixed(2)}) sipariş toplamına (${total.toFixed(2)}) eşit değil.`);
+    if (Math.abs(total - planned) > 0.01) fail(tx('The payment plan total ({a}) does not equal the order total ({b}).', { a: planned.toFixed(2), b: total.toFixed(2) }));
   }
-  if (status === 'approved' && po?.created_by === user.id && profile.role !== 'admin') fail('Kendi açtığınız siparişi onaylayamazsınız.');
-  // Açık teslim (onay bekleyen giriş, gelmemiş miktar) ya da açık fatura varken sipariş kapanmaz; kural veritabanında da var (0053).
+  if (status === 'approved' && po?.created_by === user.id && profile.role !== 'admin') fail(tx('You cannot approve an order you created.'));
+  // The order is not closed while a delivery is open (receipt awaiting approval, quantity not arrived) or an invoice is open; the rule is also in the database (0053).
   if (status === 'closed' && po?.status !== 'closed') {
     const { data: open } = await supabase.rpc('po_close_blockers', { p_po: id });
-    if ((open as string[] | null)?.length) fail(`Sipariş kapatılamaz: ${(open as string[]).join('; ')}.`);
+    if ((open as string[] | null)?.length) fail(tx('The order cannot be closed: {a}.', { a: (open as string[]).join('; ') }));
   }
   const patch: any = { status };
   if (status === 'draft' && po?.status === 'approved') patch.rev = (po.rev ?? 0) + 1; // revizyon
@@ -135,30 +136,30 @@ export async function setPoStatus(f: FormData) {
 }
 
 
-/** PO onaya çıkar: ≥1 kalem, ödeme planı = KDV dahil toplam; zincir onay matrisinden (tutar eşiğiyle). */
+/** PO goes to approval: ≥1 item, payment plan = total incl. VAT; chain from the approval matrix (by amount threshold). */
 export async function issuePo(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
   const { data: po } = await supabase.from('po').select('number, currency, originator, created_by, bidding_type, sole_reason, vendor_id, is_blanket, rfq_id, rev').eq('id', id).single();
   await requirePrice(supabase);
-  if (!po?.vendor_id) fail('Tedarikçi seçilmeden onaya çıkılamaz.');
-  // Çerçeve anlaşma politikası (saha kuralı): RFQ'suz çerçeve anlaşma olmaz; revizyonda fiyat değişmez, yalnız süre ve kalem ekleme/çıkarma
-  if (po.is_blanket && !po.rfq_id) fail('Çerçeve anlaşma RFQ\'ya bağlı olmalı (fiyat kontrolü). Önce RFQ ile fiyat alın veya RFQ\'dan çerçeve anlaşma oluşturun.');
+  if (!po?.vendor_id) fail(tx('Cannot send for approval without a vendor.'));
+  // Blanket agreement policy (site rule): no blanket without an RFQ; in a revision the price does not change, only duration and adding/removing items
+  if (po.is_blanket && !po.rfq_id) fail(tx('A blanket agreement must be linked to an RFQ (price control). Get prices with an RFQ first, or create the blanket agreement from the RFQ.'));
   if (po.is_blanket && Number(po.rev) > 0) {
     const { data: hist } = await supabase.from('line_history').select('op, before, after').eq('doc_type', 'po').eq('doc_id', id).eq('op', 'edit').gte('rev', 1);
     const changed = (hist ?? []).some((h: any) => h.before && h.after && Number(h.before.unit_price) !== Number(h.after.unit_price) && !h.before.deleted);
-    if (changed) fail('Çerçeve anlaşma revizyonunda birim fiyat değiştirilemez. Fiyat değişecekse yeni RFQ ve yeni çerçeve anlaşma açın.');
+    if (changed) fail(tx('Unit price cannot be changed in a blanket agreement revision. If the price changes, open a new RFQ and a new blanket agreement.'));
   }
   const [{ data: lines }, { data: plan }] = await Promise.all([
     supabase.from('po_lines_r').select('qty, unit_price, vat_pct').eq('po_id', id).eq('deleted', false),
     supabase.from('po_payment_plan').select('amount').eq('po_id', id),
   ]);
-  if (!lines?.length) fail('Onaya çıkmak için en az bir kalem gerekir.');
-  if (lines.some((l) => Number(l.unit_price) <= 0)) fail('Birim fiyatı sıfır olan kalem var. Fiyatı sıfırlanmış "gölge" sipariş açılamaz; fiyat değişiyorsa çerçeve anlaşma ve çekiş siparişi kullanın.');
-  if (['sole_source', 'client_nominated', 'own_initiative'].includes(po.bidding_type ?? '') && !po.sole_reason) fail('Tek kaynak / işveren atamalı / saha girişimi alımda gerekçe zorunlu; gerekçe onay özetinde proje müdürüne gösterilir.');
+  if (!lines?.length) fail(tx('At least one item is required to send for approval.'));
+  if (lines.some((l) => Number(l.unit_price) <= 0)) fail(tx('There is an item with zero unit price. A "shadow" order with zeroed prices cannot be opened; if the price varies use a blanket agreement and release orders.'));
+  if (['sole_source', 'client_nominated', 'own_initiative'].includes(po.bidding_type ?? '') && !po.sole_reason) fail(tx('A justification is required for single source / client nominated / site initiative procurement; it is shown to the project manager in the approval summary.'));
   const total = lines.reduce((s2, l) => s2 + Number(l.qty) * Number(l.unit_price) * (1 + Number(l.vat_pct) / 100), 0);
   const planned = (plan ?? []).reduce((s2, p) => s2 + Number(p.amount), 0);
-  if (Math.abs(total - planned) > 0.01) fail(`Ödeme planı toplamı (${planned.toFixed(2)}) sipariş toplamına (${total.toFixed(2)}) eşit değil.`);
+  if (Math.abs(total - planned) > 0.01) fail(tx('The payment plan total ({a}) does not equal the order total ({b}).', { a: planned.toFixed(2), b: total.toFixed(2) }));
   const { buildChain, toTry } = await import('@/lib/approval');
   const chain = await buildChain(supabase, 'po', await toTry(supabase, total, po.currency));
   await supabase.from('po_approvals').delete().eq('po_id', id);
@@ -173,16 +174,16 @@ export async function decidePo(f: FormData) {
   const { supabase, user, profile } = await requireActive();
   const id = str(f, 'po_id')!;
   const decision = str(f, 'decision')!;
-  if (decision !== 'approved' && !str(f, 'remarks')) fail('Ret veya askıda gerekçe zorunlu.');
+  if (decision !== 'approved' && !str(f, 'remarks')) fail(tx('A reason is required to reject or hold.'));
   const { data: steps } = await supabase.from('po_approvals').select('*').eq('po_id', id).order('step');
   const next = (steps ?? []).find((s2) => s2.decision === 'waiting' || s2.decision === 'suspended');
-  if (!next) fail('Bekleyen onay adımı yok.');
+  if (!next) fail(tx('No pending approval step.'));
   const { canAct, roleLabel } = await import('@/lib/approval');
   const { data: po } = await supabase.from('po').select('created_by, originator, number').eq('id', id).single();
-  if ((po?.created_by === user.id || po?.originator === user.id) && next.step > 0 && profile.role !== 'admin') fail('Kendi açtığınız siparişi onaylayamazsınız (görev ayrılığı).');
+  if ((po?.created_by === user.id || po?.originator === user.id) && next.step > 0 && profile.role !== 'admin') fail(tx('You cannot approve an order you created (separation of duties).'));
   const can = await canAct(supabase, user.id, profile.role === 'admin', next.role_name);
-  if (!can.ok) fail(`Bu adım "${roleLabel(next.role_name)}" rolünün. Rolünüz ya da vekâletiniz yok.`);
-  await supabase.from('po_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: [str(f, 'remarks'), can.via === 'delegation' ? '(vekâleten)' : null].filter(Boolean).join(' ') }).eq('id', next.id);
+  if (!can.ok) fail(tx('This step belongs to the "{a}" role. You do not have the role or a delegation.', { a: roleLabel(next.role_name) }));
+  await supabase.from('po_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: [str(f, 'remarks'), can.via === 'delegation' ? tx('(by delegation)') : null].filter(Boolean).join(' ') }).eq('id', next.id);
   const last = next.step === Math.max(...(steps ?? []).map((s2) => s2.step));
   await supabase.from('po').update({ status: decision === 'approved' ? (last ? 'approved' : 'waiting') : decision === 'declined' ? 'declined' : 'waiting' }).eq('id', id);
   await audit(supabase, user, `po_${decision}`, po?.number ?? id, { step: next.role_name, via: can.via });
@@ -195,7 +196,7 @@ export async function revokePo(f: FormData) {
   const { data: steps } = await supabase.from('po_approvals').select('*').eq('po_id', id).order('step');
   const done = (steps ?? []).filter((s2) => s2.decision !== 'waiting');
   const mine = done[done.length - 1];
-  if (!mine || mine.approver !== user.id || mine.step === 0) fail('Geri alınacak onayınız yok ya da sonraki onaycı işlem yaptı.');
+  if (!mine || mine.approver !== user.id || mine.step === 0) fail(tx('You have no approval to withdraw, or the next approver has already acted.'));
   await supabase.from('po_approvals').update({ decision: 'waiting', approver: null, decided_at: null }).eq('id', mine.id);
   await supabase.from('po').update({ status: 'waiting' }).eq('id', id);
   revalidatePath(`/app/orders/${id}`);
@@ -205,39 +206,39 @@ export async function updatePoHeader(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
   const { data: po } = await supabase.from('po').select('status, number').eq('id', id).single();
-  if (po?.status !== 'draft') fail('Onaylı / onaydaki sipariş değiştirilemez; revizyon açın.');
-  if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail('Tek kaynak / işveren atamalı / saha girişimi alımda gerekçe zorunlu.');
+  if (po?.status !== 'draft') fail(tx('An approved / in-approval order cannot be changed; open a revision.'));
+  if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail(tx('A justification is required for single source / client nominated / site initiative procurement.'));
   const { error } = await supabase.from('po').update({ title: str(f, 'title'), remarks: str(f, 'remarks'), vendor_id: str(f, 'vendor_id'), currency: str(f, 'currency'), incoterms: str(f, 'incoterms'), budget_item: str(f, 'budget_item'), bidding_type: str(f, 'bidding_type'), sole_reason: str(f, 'sole_reason'), delivery_place: str(f, 'delivery_place'), delivery_date: str(f, 'delivery_date'), retention_pct: num(str(f, 'retention_pct')) ?? 0, advance_pct: num(str(f, 'advance_pct')) ?? 0, print_template: str(f, 'print_template') }).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, 'update_po', po.number);
   revalidatePath(`/app/orders/${id}`);
 }
 
-/** Ödül: seçilen MR kalemlerinden (ya da çerçeve sipariş kalemlerinden) kalem başına bilgilerle PO kalemi oluşturur. */
+/** Award: creates PO items from the selected MR items (or blanket order items) with details per item. */
 export async function addAwardLines(f: FormData) {
   const { supabase, user } = await requireActive();
   const po_id = str(f, 'po_id')!;
   const { data: po } = await supabase.from('po').select('status, blanket_id, number').eq('id', po_id).single();
-  if (po?.status !== 'draft') fail('Yalnız taslak siparişe kalem eklenir.');
+  if (po?.status !== 'draft') fail(tx('Items can only be added to a draft order.'));
   await requirePrice(supabase);
   const ids = f.getAll('line').map(String);
-  if (!ids.length) fail('Kalem seçilmedi.');
+  if (!ids.length) fail(tx('No item selected.'));
   const { data: last } = await supabase.from('po_lines_r').select('item_no').eq('po_id', po_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
   let n = Math.floor(Number(last?.item_no ?? 0));
   const rows: any[] = [];
   for (const lid of ids) {
     const qty = num(str(f, `qty_${lid}`));
-    if (!qty || qty <= 0) fail('Miktar girin.');
+    if (!qty || qty <= 0) fail(tx('Enter a quantity.'));
     if (po.blanket_id) {
       const { data: bl } = await supabase.from('po_lines_r').select('*').eq('id', lid).single();
       const { data: used } = await supabase.from('po_lines_r').select('qty').eq('blanket_line_id', lid).eq('deleted', false);
       const left = Number(bl.qty) - (used ?? []).reduce((a, u) => a + Number(u.qty), 0);
-      if (qty > left + 1e-9) fail(`Çerçeve kalem ${bl.item_no}: tüm çekişlerin toplamı çerçeve miktarını aşamaz (kalan ${left}).`);
+      if (qty > left + 1e-9) fail(tx('Blanket item {item_no}: the total of all releases cannot exceed the blanket quantity (remaining {left}).', { item_no: bl.item_no, left }));
       rows.push({ po_id, blanket_line_id: lid, mr_line_id: bl.mr_line_id, item_no: num(str(f, `no_${lid}`)) ?? ++n, description: bl.description, qty, unit: bl.unit, unit_price: bl.unit_price, vat_pct: bl.vat_pct, cost_code: bl.cost_code, wps_code: bl.wps_code, ros_date: str(f, `ros_${lid}`) ?? bl.ros_date, stock_code: bl.stock_code, material_type: bl.material_type });
     } else {
       const { data: ml } = await supabase.from('v_mr_lines').select('*').eq('id', lid).single();
-      if (ml.mr_status !== 'approved') fail(`MR ${ml.mr_number} onaylı değil.`);
-      if (qty > Number(ml.qty) - Number(ml.ordered_qty) + 1e-9) fail(`${ml.mr_number} #${ml.item_no}: kalan miktar ${Number(ml.qty) - Number(ml.ordered_qty)}.`);
+      if (ml.mr_status !== 'approved') fail(tx('MR {mr_number} is not approved.', { mr_number: ml.mr_number }));
+      if (qty > Number(ml.qty) - Number(ml.ordered_qty) + 1e-9) fail(tx('{mr_number} #{item_no}: remaining quantity {a}.', { mr_number: ml.mr_number, item_no: ml.item_no, a: Number(ml.qty) - Number(ml.ordered_qty) }));
       const { data: full } = await supabase.from('mr_lines_r').select('*').eq('id', lid).single();
       rows.push({ po_id, mr_line_id: lid, item_no: num(str(f, `no_${lid}`)) ?? ++n, description: str(f, `desc_${lid}`) ?? full.description, qty, unit: full.unit, unit_price: num(str(f, `price_${lid}`)) ?? 0, vat_pct: num(str(f, `vat_${lid}`)) ?? 20, cost_code: str(f, `cc_${lid}`) ?? full.cost_code, wps_code: full.wps_code, ros_date: str(f, `ros_${lid}`) ?? full.ros_date, buyer: str(f, `buyer_${lid}`) ?? full.buyer, stock_code: full.stock_code, work_code: full.work_code, material_type: str(f, `mt_${lid}`) ?? full.material_type, tag_no: full.tag_no, drawing_no: full.drawing_no, manufacturer: full.manufacturer, supplier_part_no: full.supplier_part_no, system_code: full.system_code, size_info: full.size_info, material_info: full.material_info, notes: str(f, `note_${lid}`) });
     }
@@ -248,7 +249,7 @@ export async function addAwardLines(f: FormData) {
   redirect(`/app/orders/${po_id}`);
 }
 
-/** PO paket kalemi düzenle / böl: ağırlık katsayısı maliyet dağıtımında kullanılır. */
+/** Edit / split a PO package item: the weight factor is used in cost allocation. */
 export async function savePackItem(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
@@ -262,7 +263,7 @@ export async function splitPackItem(f: FormData) {
   const parts = (str(f, 'parts') ?? '').split(/[;+\s]+/).map((x) => Number(x.replace(',', '.'))).filter((x) => x > 0);
   const { data: it } = await supabase.from('po_pack_items').select('*').eq('id', id).single();
   const sum = parts.reduce((a, b) => a + b, 0);
-  if (!parts.length || sum >= Number(it.qty)) fail(`Parçaların toplamı (${sum}) kalem miktarından (${it.qty}) küçük olmalı; kalan, ilk kalemde kalır.`);
+  if (!parts.length || sum >= Number(it.qty)) fail(tx('The sum of the parts ({sum}) must be less than the item quantity ({qty}); the remainder stays in the first item.', { sum, qty: it.qty }));
   const { id: _, created_at, ...rest } = it;
   await supabase.from('po_pack_items').update({ qty: Number(it.qty) - sum, weight_coef: Number(it.weight_coef) * (Number(it.qty) - sum) / Number(it.qty) }).eq('id', id);
   await supabase.from('po_pack_items').insert(parts.map((q, i) => ({ ...rest, qty: q, item_no: Number(it.item_no) + (i + 1) / 100, weight_coef: Number(it.weight_coef) * q / Number(it.qty) })));

@@ -3,7 +3,7 @@ import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 
-/** Alan görünümleri (Özet, Liste, Takvim, Zaman çizelgesi, Raporlar) için ortak yükleme. */
+/** Shared loading for space views (Summary, List, Calendar, Timeline, Reports). */
 export async function spaceData(rawKey: string, opts: { open?: boolean } = {}) {
   const { supabase, user, profile } = await requireActive();
   const cat = await loadCatalog(supabase);

@@ -9,8 +9,9 @@ import { billingCalc, billingOpts, escalationCalc, STATUS_TR, type EscW } from '
 import { CostNav, N0 } from '../../nav';
 import { saveClientBilling, setClientBillingStatus } from '../../fin-actions';
 import BillingLink from '@/app/app/accounting/BillingLink';
+import { tx, L } from '@/lib/tx';
 
-const FLOW: [string, string][] = [['draft', 'Taslak'], ['submitted', 'İşverene sunuldu'], ['certified', 'İşveren onayladı'], ['paid', 'Tahsil edildi'], ['rejected', 'Reddedildi']];
+const FLOW: [string, string][] = L([['draft', 'Draft'], ['submitted', 'Submitted to client'], ['certified', 'Client approved'], ['paid', 'Collected'], ['rejected', 'Rejected']]);
 
 export default async function IPA({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
@@ -32,63 +33,63 @@ export default async function IPA({ params }: { params: { id: string } }) {
   const no = `IPA-${String(b.period_no).padStart(2, '0')}`;
   return (
     <div>
-      <PageHead title={`${no} · ${k?.title ?? 'İşveren hakedişi'}`} back={{ href: `/app/cost/client-payments?p=${k?.project_id}`, label: 'İşveren hakedişi' }} status={<StatusMark s={b.status} label={STATUS_TR[b.status]} />} meta={<><span>Dönem sonu {fmtDate(b.period_end)}</span><span>{k?.client_name}</span><span>{k?.currency}</span></>}>
-        {b.status === 'draft' && <form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="submitted" /><button className="btn-gold">İşverene sun</button></form>}
-        {['submitted', 'rejected'].includes(b.status) && <form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">Taslağa al</button></form>}
+      <PageHead title={`${no} · ${k?.title ?? tx('Client progress payment')}`} back={{ href: `/app/cost/client-payments?p=${k?.project_id}`, label: tx('Client progress payment') }} status={<StatusMark s={b.status} label={STATUS_TR[b.status]} />} meta={<><span>{tx('Period end {period_end}', { period_end: fmtDate(b.period_end) })}</span><span>{k?.client_name}</span><span>{k?.currency}</span></>}>
+        {b.status === 'draft' && <form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="submitted" /><button className="btn-gold">{tx('Submit to client')}</button></form>}
+        {['submitted', 'rejected'].includes(b.status) && <form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form>}
       </PageHead>
       <CostNav at="/app/cost/client-payments" p={k?.project_id} />
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={flowSteps(FLOW, b.status)} /></div>
       <form action={saveClientBilling} className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <input type="hidden" name="id" value={b.id} />
-        <Section title="Hakediş planı satırları" sub={edit ? 'Kümülatif tamamlanma %\'sini girin · önceki hakedişin altına inemez' : 'Kilitli (taslak değil)'} pad={false}>
-          <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>Kod</th><th>Açıklama</th><th>WPS</th><th className="text-end">Sözleşme</th><th className="text-end">Önceki %</th><th className="text-end">Kümülatif %</th><th className="text-end">Kümülatif tutar</th><th className="text-end">Bu dönem</th></tr></thead>
+        <Section title={tx('Progress payment schedule lines')} sub={edit ? tx('Enter cumulative completion % · cannot go below the previous progress payment') : tx('Locked (not a draft)')} pad={false}>
+          <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Description')}</th><th>WPS</th><th className="text-end">{tx('Contract')}</th><th className="text-end">{tx('Previous %')}</th><th className="text-end">{tx('Cumulative %')}</th><th className="text-end">{tx('Cumulative amount')}</th><th className="text-end">{tx('This period')}</th></tr></thead>
             <tbody>{lines.map((l) => <tr key={l.id}>
               <td className="code">{l.s?.code}{l.s?.co_id && <span className="ms-1 chip">PCO</span>}</td><td>{l.s?.description}</td><td className="code">{l.s?.wps_code ?? '—'}</td><td className="text-end tabular-nums">{N0(l.amount)}</td>
               <td className="text-end tabular-nums text-muted">%{l.prev_pct}</td>
               <td className="text-end">{edit ? <input name={`p_${l.id}`} defaultValue={l.cum_pct} className="input !w-24 !py-1 text-end" /> : <span className="tabular-nums">%{l.cum_pct}</span>}</td>
               <td className="text-end tabular-nums">{N0((l.amount * l.cum_pct) / 100)}</td><td className="text-end tabular-nums font-semibold">{N0((l.amount * (l.cum_pct - l.prev_pct)) / 100)}</td></tr>)}</tbody>
-            <tfoot><tr className="font-semibold"><td colSpan={3}>Toplam</td><td className="text-end tabular-nums">{N0(lines.reduce((a, l) => a + l.amount, 0))}</td><td /><td /><td className="text-end tabular-nums">{N0(c.cumGross)}</td><td className="text-end tabular-nums">{N0(c.periodGross)}</td></tr></tfoot></table></div>
+            <tfoot><tr className="font-semibold"><td colSpan={3}>{tx('Total')}</td><td className="text-end tabular-nums">{N0(lines.reduce((a, l) => a + l.amount, 0))}</td><td /><td /><td className="text-end tabular-nums">{N0(c.cumGross)}</td><td className="text-end tabular-nums">{N0(c.periodGross)}</td></tr></tfoot></table></div>
         </Section>
         <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
           <div className="card p-4">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Hesap</p>
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('GL account')}</p>
             <dl className="grid grid-cols-[1fr_auto] gap-y-1.5 text-[13px]">
-              <dt>Kümülatif brüt</dt><dd className="text-end tabular-nums">{N0(c.cumGross)}</dd>
-              <dt>Önceki brüt</dt><dd className="text-end tabular-nums">− {N0(c.prevGross)}</dd>
-              <dt className="font-semibold">Bu dönem brüt</dt><dd className="text-end font-semibold tabular-nums">{N0(c.periodGross)}</dd>
-              {k?.escalation_enabled && <><dt>Fiyat farkı{esc.pn ? ` (Pn ${esc.pn.toFixed(4)})` : ''}{b.escalation_manual ? ' · elle' : ''}</dt><dd className="text-end tabular-nums">+ {N0(c.escalation)}</dd><dt className="font-semibold">Matrah</dt><dd className="text-end font-semibold tabular-nums">{N0(c.base)}</dd></>}
-              <dt>Teminat %{b.retention_pct}</dt><dd className="text-end tabular-nums">− {N0(c.retention)}</dd>
-              <dt>Avans mahsubu</dt><dd className="text-end tabular-nums">− {N0(Number(b.advance_recovery))}</dd>
-              {wh > 0 && <><dt>Stopaj %{wh}</dt><dd className="text-end tabular-nums">− {N0(c.withholding)}</dd></>}
-              <dt>Diğer kesinti</dt><dd className="text-end tabular-nums">− {N0(Number(b.other_deductions))}</dd>
-              <dt>KDV %{b.vat_pct}</dt><dd className="text-end tabular-nums">+ {N0(c.vat)}</dd>
-              {opts.vatWhRatio > 0 && <><dt>KDV tevkifatı {k.vat_wh_num}/{k.vat_wh_den} (işverence ödenir)</dt><dd className="text-end tabular-nums">− {N0(c.vatWithheld)}</dd></>}
-              <dt className="border-t border-border pt-1.5 font-semibold">Ödenecek</dt><dd className="border-t border-border pt-1.5 text-end text-[16px] font-semibold tabular-nums text-gold">{N0(c.payable)}</dd>
-              <dt className="text-muted">Toplam tutulan teminat</dt><dd className="text-end tabular-nums text-muted">{N0(c.retentionCum)}</dd>
+              <dt>{tx('Cumulative gross')}</dt><dd className="text-end tabular-nums">{N0(c.cumGross)}</dd>
+              <dt>{tx('Previous gross')}</dt><dd className="text-end tabular-nums">− {N0(c.prevGross)}</dd>
+              <dt className="font-semibold">{tx('Gross this period')}</dt><dd className="text-end font-semibold tabular-nums">{N0(c.periodGross)}</dd>
+              {k?.escalation_enabled && <><dt>{tx('Price escalation{a}{b}', { a: esc.pn ? tx(' (Pn {a})', { a: esc.pn.toFixed(4) }) : '', b: b.escalation_manual ? tx(' · manual') : '' })}</dt><dd className="text-end tabular-nums">+ {N0(c.escalation)}</dd><dt className="font-semibold">{tx('Tax base')}</dt><dd className="text-end font-semibold tabular-nums">{N0(c.base)}</dd></>}
+              <dt>{tx('Retention %')}{b.retention_pct}</dt><dd className="text-end tabular-nums">− {N0(c.retention)}</dd>
+              <dt>{tx('Advance recovery')}</dt><dd className="text-end tabular-nums">− {N0(Number(b.advance_recovery))}</dd>
+              {wh > 0 && <><dt>{tx('Withholding tax {wh}%', { wh })}</dt><dd className="text-end tabular-nums">− {N0(c.withholding)}</dd></>}
+              <dt>{tx('Other deduction')}</dt><dd className="text-end tabular-nums">− {N0(Number(b.other_deductions))}</dd>
+              <dt>{tx('VAT %')}{b.vat_pct}</dt><dd className="text-end tabular-nums">+ {N0(c.vat)}</dd>
+              {opts.vatWhRatio > 0 && <><dt>{tx('VAT withholding')} {k.vat_wh_num}/{k.vat_wh_den} {tx('(paid by client)')}</dt><dd className="text-end tabular-nums">− {N0(c.vatWithheld)}</dd></>}
+              <dt className="border-t border-border pt-1.5 font-semibold">{tx('Payable')}</dt><dd className="border-t border-border pt-1.5 text-end text-[16px] font-semibold tabular-nums text-gold">{N0(c.payable)}</dd>
+              <dt className="text-muted">{tx('Total retention held')}</dt><dd className="text-end tabular-nums text-muted">{N0(c.retentionCum)}</dd>
             </dl>
           </div>
           {edit ? (
             <div className="card grid gap-2 p-4">
-              <label className="text-[11px] text-muted">Dönem sonu<DateField name="period_end" defaultValue={b.period_end} className="input" /></label>
-              <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">Teminat %<input name="retention_pct" defaultValue={b.retention_pct} className="input" /></label><label className="text-[11px] text-muted">KDV %<input name="vat_pct" defaultValue={b.vat_pct} className="input" /></label></div>
-              <label className="text-[11px] text-muted">Avans mahsubu (bu dönem)<input name="advance_recovery" defaultValue={b.advance_recovery} className="input" /></label>
-              <label className="text-[11px] text-muted">Diğer kesinti (bu dönem)<input name="other_deductions" defaultValue={b.other_deductions} className="input" /></label>
+              <label className="text-[11px] text-muted">{tx('Period end')}<DateField name="period_end" defaultValue={b.period_end} className="input" /></label>
+              <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">{tx('Retention %')}<input name="retention_pct" defaultValue={b.retention_pct} className="input" /></label><label className="text-[11px] text-muted">{tx('VAT %')}<input name="vat_pct" defaultValue={b.vat_pct} className="input" /></label></div>
+              <label className="text-[11px] text-muted">{tx('Advance recovery (this period)')}<input name="advance_recovery" defaultValue={b.advance_recovery} className="input" /></label>
+              <label className="text-[11px] text-muted">{tx('Other deduction (this period)')}<input name="other_deductions" defaultValue={b.other_deductions} className="input" /></label>
               {k?.escalation_enabled && <div className="grid gap-1.5 rounded-xl border border-border p-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Fiyat farkı · dönem endeksleri</p>
-                {weights.map((w) => <label key={w.code} className="grid grid-cols-[1fr_110px] items-center gap-2 text-[12px]"><span>{w.name} <span className="text-muted">({w.weight} · temel {w.base})</span></span><input name={`idx_${w.code}`} defaultValue={idx[w.code] ?? ''} placeholder="endeks" className="input !py-1 text-end" /></label>)}
-                {!esc.ok && !b.escalation_manual && <p className="text-[11px] text-warn">Tüm endeksler girilince hesaplanır.</p>}
-                <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="escalation_manual" defaultChecked={!!b.escalation_manual} /> Tutarı elle gir</label>
-                <input name="escalation_amount" defaultValue={b.escalation_manual ? b.escalation_amount : ''} placeholder="Elle fiyat farkı" className="input !py-1 text-end" />
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{tx('Price escalation · period indices')}</p>
+                {weights.map((w) => <label key={w.code} className="grid grid-cols-[1fr_110px] items-center gap-2 text-[12px]"><span>{w.name} <span className="text-muted">{tx('({weight} · base {base})', { weight: w.weight, base: w.base })}</span></span><input name={`idx_${w.code}`} defaultValue={idx[w.code] ?? ''} placeholder="endeks" className="input !py-1 text-end" /></label>)}
+                {!esc.ok && !b.escalation_manual && <p className="text-[11px] text-warn">{tx('Calculated once all indices are entered.')}</p>}
+                <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="escalation_manual" defaultChecked={!!b.escalation_manual} /> {tx('Enter amount manually')}</label>
+                <input name="escalation_amount" defaultValue={b.escalation_manual ? b.escalation_amount : ''} placeholder={tx('Manual price escalation')} className="input !py-1 text-end" />
               </div>}
-              <textarea name="notes" defaultValue={b.notes ?? ''} placeholder="Not" rows={2} className="input" />
-              <button className="btn-gold">Kaydet</button>
+              <textarea name="notes" defaultValue={b.notes ?? ''} placeholder={tx('Note')} rows={2} className="input" />
+              <button className="btn-gold">{tx('Save')}</button>
             </div>
-          ) : <Props title="Kayıt" rows={[['Onaylanan', b.certified_amount ? N0(Number(b.certified_amount)) : '—'], ['Onay tarihi', fmtDate(b.certified_at)], ['Vade', fmtDate(b.due_date)], ['Tahsilat', b.paid_date ? `${fmtDate(b.paid_date)} · ${N0(Number(b.paid_amount))}` : '—'], ['Not', b.notes ?? '—']]} />}
+          ) : <Props title={tx('Records')} rows={[[tx('Certified amount'), b.certified_amount ? N0(Number(b.certified_amount)) : '—'], [tx('Approval date'), fmtDate(b.certified_at)], [tx('Due date'), fmtDate(b.due_date)], [tx('Collection'), b.paid_date ? `${fmtDate(b.paid_date)} · ${N0(Number(b.paid_amount))}` : '—'], [tx('Note'), b.notes ?? '—']]} />}
         </aside>
       </form>
-      {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">İşveren onayı (certified)</p><label className="text-[11px] text-muted">Onaylanan ödenecek tutar<input name="certified_amount" defaultValue={Math.round(c.payable)} className="input" /></label><label className="text-[11px] text-muted">Vade (boşsa dönem sonu + {k?.payment_days ?? 30} gün)<DateField name="due_date" className="input" /></label><button className="btn-gold">Onaylandı olarak işaretle</button></form>}
-      {b.status === 'submitted' && <form action={setClientBillingStatus} className="mx-4 mb-6 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">İşveren reddetti</button></form>}
-      {b.status === 'certified' && <p className="card mx-4 mb-6 p-4 text-[13px] sm:mx-6"><b>Tahsilat</b> · Önce yukarıdaki Muhasebe kutusundan satış faturası kesin, sonra tahsilatı <Link href="/app/accounting/collections" className="text-gold">Muhasebe › Tahsilat</Link> ekranından girin. Fatura tamamen tahsil edilince bu hakediş kendiliğinden “Tahsil edildi” olur ve muhasebe fişi yazılır.</p>}
+      {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">{tx('Client approval (certified)')}</p><label className="text-[11px] text-muted">{tx('Certified payable amount')}<input name="certified_amount" defaultValue={Math.round(c.payable)} className="input" /></label><label className="text-[11px] text-muted">{tx('Due date (if empty, period end +')} {k?.payment_days ?? 30} {tx('days)')}<DateField name="due_date" className="input" /></label><button className="btn-gold">{tx('Mark as approved')}</button></form>}
+      {b.status === 'submitted' && <form action={setClientBillingStatus} className="mx-4 mb-6 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Client rejected')}</button></form>}
+      {b.status === 'certified' && <p className="card mx-4 mb-6 p-4 text-[13px] sm:mx-6"><b>{tx('Collection')}</b> {tx('· First issue the sales invoice from the Accounting box above, then enter the collection')} <Link href="/app/accounting/collections" className="text-gold">{tx('on the Accounting › Collections')}</Link> {tx('screen. When the invoice is fully collected, this progress payment becomes “Collected” automatically and the accounting entry is written.')}</p>}
       <BillingLink billing={b} contract={k} />
     </div>
   );

@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -8,7 +9,7 @@ const KINDS = ['TELEMATICS', 'GPS_TRACKER', 'PHONE', 'AIRTAG'];
 export async function addTracker(fd: FormData) {
   const { supabase } = await requireActive();
   const kind = String(fd.get('kind') ?? ''), label = String(fd.get('label') ?? '').trim(), trip = String(fd.get('trip') ?? '') || null;
-  if (!KINDS.includes(kind) || !label) redirect('/app/tracking/devices?err=' + encodeURIComponent('Cihaz tipi ve adı zorunlu'));
+  if (!KINDS.includes(kind) || !label) redirect('/app/tracking/devices?err=' + encodeURIComponent(tx('Device type and name are required')));
   let vehicle: string | null = null;
   if (trip) { const { data } = await supabase.from('lg_trip').select('vehicle_id').eq('code', trip).maybeSingle(); vehicle = data?.vehicle_id ?? null; }
   const { count } = await supabase.from('lg_tracker').select('code', { count: 'exact', head: true });

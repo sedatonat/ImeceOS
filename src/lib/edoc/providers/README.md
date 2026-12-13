@@ -1,84 +1,84 @@
-# E-belge sağlayıcısı ekleme rehberi
+# Adding an e-document provider
 
-ImeceOS e-fatura, e-arşiv ve e-irsaliyeyi **sağlayıcıdan bağımsız** üretir. GİB'e gönderim bir özel entegratör
-(sağlayıcı) üzerinden olur. Bu klasör sağlayıcı bağdaştırıcılarını tutar. Şu an yalnız `mock` (deneme) var:
-tam akışı taklit eder, GİB'e hiçbir şey göndermez.
+ImeceOS produces e-invoices, e-archive invoices and e-despatch notes **independently of any provider**. Sending to GİB
+(the Turkish Revenue Administration) goes through a private integrator (the provider). This folder holds the provider
+adapters. For now there is only `mock` (test): it imitates the full flow and sends nothing to GİB.
 
-## Katmanlar
+## Layers
 
-| Dosya | Görev |
+| File | Role |
 |---|---|
-| `../port.ts` | `EdocProvider` arayüzü: `send`, `status`, `fetchInbox`, `cancel`, `answer`, `queryTaxpayer` |
-| `../ubl.ts` | UBL-TR 1.2 XML (imzasız). İmzayı (XAdES, mali mühür) entegratör atar |
-| `../queue.ts` | Gönderim kuyruğu: tekrar deneme, kalıcı hata, idempotency anahtarı |
-| `../service.ts` | Veritabanı deposu + sağlayıcı + kuyruğu birbirine bağlar |
-| `index.ts` | Sağlayıcı kaydı ve anahtar okuma |
-| `mock.ts` | Deneme sağlayıcısı (örnek uygulama) |
+| `../port.ts` | `EdocProvider` interface: `send`, `status`, `fetchInbox`, `cancel`, `answer`, `queryTaxpayer` |
+| `../ubl.ts` | UBL-TR 1.2 XML (unsigned). The integrator applies the signature (XAdES, fiscal seal) |
+| `../queue.ts` | Send queue: retries, permanent errors, idempotency key |
+| `../service.ts` | Wires together the database store, the provider and the queue |
+| `index.ts` | Provider registry and secret reading |
+| `mock.ts` | Test provider (sample implementation) |
 
-## Anahtarlar nerede durur?
+## Where do the secrets live?
 
-Veritabanında **hiçbir anahtar yok**. Kuruluş ayarında (`edoc_settings`) yalnız bir ön ek yazılır, ör. `EDOC_FIRMA`.
-Sunucu bu ön ekle şu ortam değişkenlerini okur:
+The database holds **no secrets**. The organisation settings (`edoc_settings`) hold only a prefix, e.g. `EDOC_COMPANY`.
+The server reads these environment variables with that prefix:
 
-| Değişken | Zorunlu | Açıklama |
+| Variable | Required | Description |
 |---|---|---|
-| `EDOC_FIRMA_ORG_ID` | evet | Bu anahtarların ait olduğu kuruluşun kimliği (`organizations.id`). Başka kuruluş bu ön eki yazsa da kullanamaz |
-| `EDOC_FIRMA_USERNAME` | evet | Entegratör kullanıcı adı |
-| `EDOC_FIRMA_PASSWORD` | evet | Entegratör parolası ya da API anahtarı |
-| `EDOC_FIRMA_URL` | canlıda | Canlı servis adresi |
-| `EDOC_FIRMA_TEST_URL` | test modunda | Test servis adresi |
-| `EDOC_FIRMA_X_...` | hayır | Sağlayıcıya özel ek alanlar (ör. `EDOC_FIRMA_X_BRANCH`); bağdaştırıcıya `extra` olarak gelir |
+| `EDOC_COMPANY_ORG_ID` | yes | Id of the organisation these secrets belong to (`organizations.id`). Another organisation cannot use them even if it enters this prefix |
+| `EDOC_COMPANY_USERNAME` | yes | Integrator user name |
+| `EDOC_COMPANY_PASSWORD` | yes | Integrator password or API key |
+| `EDOC_COMPANY_URL` | in production | Live service address |
+| `EDOC_COMPANY_TEST_URL` | in test mode | Test service address |
+| `EDOC_COMPANY_X_...` | no | Extra provider-specific fields (e.g. `EDOC_COMPANY_X_BRANCH`); passed to the adapter as `extra` |
 
-Vercel'de: Project › Settings › Environment Variables. Kendi sunucunuzda: `.env.local` ya da servis tanımı.
-Değişiklikten sonra uygulama yeniden başlatılır.
+On Vercel: Project › Settings › Environment Variables. On your own server: `.env.local` or the service definition.
+Restart the application after a change.
 
-## Adım adım yeni sağlayıcı
+## A new provider, step by step
 
-1. **Sözleşme ve erişim.** Entegratörle sözleşme, test hesabı, API belgesi; canlı için mali mühür ya da e-imza
-   entegratöre tanımlanmış olmalı. GİB portalında entegratör seçimi yapılmış olmalı.
-2. **Dosya.** `providers/<kod>.ts` oluşturun (kod küçük harf, ör. `foo`). `mock.ts` örnek alınır:
+1. **Contract and access.** Contract with the integrator, test account, API documentation; for production the fiscal seal
+   or e-signature must be registered with the integrator. The integrator must have been selected on the GİB portal.
+2. **File.** Create `providers/<code>.ts` (lower-case code, e.g. `foo`). Use `mock.ts` as the example:
    ```ts
    import { EdocError, type EdocProvider, type ProviderCredentials } from '../port';
    export function createFooProvider(c: ProviderCredentials, testMode: boolean): EdocProvider {
      return {
        name: 'foo', testMode,
-       async send(req) { /* req.xml'i entegratörün imzalama + gönderme uç noktasına yolla */ },
-       async status(kind, ettn, ref) { /* durum sorgusu */ },
-       async fetchInbox(since) { /* gelen belgeler */ },
-       async cancel(kind, ettn, reason) { /* e-arşiv iptali / e-fatura iptal-itiraz */ },
-       async answer(ettn, accept, note) { /* ticari fatura kabul/red */ },
-       async queryTaxpayer(id) { /* GİB kayıtlı kullanıcı listesi sorgusu */ },
+       async send(req) { /* post req.xml to the integrator's sign + send endpoint */ },
+       async status(kind, ettn, ref) { /* status query */ },
+       async fetchInbox(since) { /* incoming documents */ },
+       async cancel(kind, ettn, reason) { /* e-archive cancellation / e-invoice cancel-objection */ },
+       async answer(ettn, accept, note) { /* accept/reject a commercial invoice */ },
+       async queryTaxpayer(id) { /* query GİB's registered user list */ },
      };
    }
    ```
-3. **Durum eşleme.** Entegratörün durum kodlarını `RemoteStatus` değerlerine çevirin:
-   `processing` (işleniyor) · `sent` (alıcıya ulaştı / GİB'e iletildi) · `accepted` · `rejected` · `cancelled` · `error`.
-4. **Hata sınıfı.** Ağ hatası, zaman aşımı, 5xx, hız sınırı → `throw new EdocError(mesaj, true)` (kuyruk bekleyip yeniden dener:
-   1, 2, 4 … dakika, en çok 8 deneme). Şema hatası, geçersiz VKN, yetki hatası → `new EdocError(mesaj, false)` (belge "reddedildi" olur).
-5. **İdempotency.** `send` aynı `idempotencyKey` ile ikinci kez çağrılırsa yeni belge göndermemeli. Entegratör destekliyorsa
-   anahtarı başlıkta gönderin; desteklemiyorsa önce ETTN ile durum sorup belge varsa onu döndürün.
-6. **Kayıt.** `providers/index.ts` içinde:
-   - `PROVIDERS` listesine `{ code: 'foo', label: 'Foo Bilişim', needsKeys: true }`
-   - `FACTORIES` içine `foo: (s, c) => createFooProvider(c, s.test_mode)`
-7. **Test.** `tests/edoc-payroll.test.mjs` içindeki deneme sağlayıcısı testlerinin aynısını, entegratörün yanıtlarını
-   taklit eden sahte `fetch` ile yazın. Gerçek ağa test sırasında istek atılmaz.
-8. **Ortam değişkenleri** (yukarıdaki tablo) sunucuya girilir.
-9. **Ekran.** `/app/edoc` › Ayarlar: sağlayıcı `foo`, ön ek `EDOC_FIRMA`, **test modu açık**. Bir deneme faturası gönderip
-   durumunu yenileyin. Sorun yoksa test modunu kapatın.
+3. **Status mapping.** Map the integrator's status codes to `RemoteStatus` values:
+   `processing` · `sent` (reached the buyer / handed to GİB) · `accepted` · `rejected` · `cancelled` · `error`.
+4. **Error class.** Network error, timeout, 5xx, rate limit → `throw new EdocError(message, true)` (the queue waits and retries:
+   1, 2, 4 … minutes, at most 8 attempts). Schema error, invalid VKN, authorisation error → `new EdocError(message, false)` (the document becomes "rejected").
+5. **Idempotency.** A second `send` call with the same `idempotencyKey` must not send a new document. If the integrator
+   supports it, send the key in a header; if not, query the status by ETTN first and return the document if it exists.
+6. **Registration.** In `providers/index.ts`:
+   - add `{ code: 'foo', label: 'Foo IT', needsKeys: true }` to the `PROVIDERS` list
+   - add `foo: (s, c) => createFooProvider(c, s.test_mode)` to `FACTORIES`
+7. **Tests.** Write the same tests as the mock provider ones in `tests/edoc-payroll.test.mjs`, with a fake `fetch` that
+   imitates the integrator's responses. Tests never touch the real network.
+8. **Environment variables** (table above) are set on the server.
+9. **Screen.** `/app/edoc` › Settings: provider `foo`, prefix `EDOC_COMPANY`, **test mode on**. Send a test invoice and
+   refresh its status. If all is well, turn test mode off.
 
-## Gönderim akışı
+## Send flow
 
 ```
-taslak ──(Gönder: numara al, XML üret, doğrula)──▶ kuyrukta ──(kuyruk işçisi: send)──▶ gönderildi
-gönderildi ──(durum sorgusu)──▶ kabul | red        gönderildi/kabul ──(İptal)──▶ iptal
+draft ──(Send: reserve number, build XML, validate)──▶ queued ──(queue worker: send)──▶ sent
+sent ──(status query)──▶ accepted | rejected        sent/accepted ──(Cancel)──▶ cancelled
 ```
 
-- Kuyruk işçisi `/api/cron/edoc` (10 dakikada bir) ve ekrandaki "Şimdi işle" düğmesi.
-- Kalıcı hata alan gönderim belgeyi "reddedildi" yapar; aynı kaynaktan yeni taslak açılabilir.
-- Geçici hatada 8 deneme biterse belge "kuyrukta" kalır; "Gönder" yeniden denemeyi başlatır.
+- The queue worker is `/api/cron/edoc` (every 10 minutes) and the "Process now" button on screen.
+- A send that fails permanently marks the document "rejected"; a new draft can be opened from the same source.
+- When 8 attempts run out on temporary errors the document stays "queued"; "Send" starts retrying again.
 
-## Bilinen sınırlar
+## Known limits
 
-- XML imzasızdır; imzayı entegratör atar (çoğu entegratörün "imzala ve gönder" servisi vardır).
-- e-Arşiv günlük raporu ve e-defter (berat) bu katmanda yok.
-- GİB doğrudan entegrasyonu (entegratörsüz) desteklenmez.
+- The XML is unsigned; the integrator signs it (most integrators have a "sign and send" service).
+- The e-Archive daily report and e-ledger certificates are not part of this layer.
+- Direct GİB integration (without an integrator) is not supported.

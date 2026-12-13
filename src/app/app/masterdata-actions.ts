@@ -3,13 +3,14 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail } from '@/lib/fail';
+import { tx } from '@/lib/tx';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 
 export async function addProject(f: FormData) {
   const { supabase, user } = await requireActive();
   const { error } = await supabase.from('projects').insert({ job_no: str(f, 'job_no'), name: str(f, 'name'), country: str(f, 'country'), ...(str(f, 'group_name') ? { group_name: str(f, 'group_name') } : {}) });
-  if (error) fail(error.message.includes('duplicate') ? 'Bu iş numarası zaten var.' : error.message);
+  if (error) fail(error.message.includes('duplicate') ? tx('This job number already exists.') : error.message);
   await audit(supabase, user, 'create_project', str(f, 'job_no') ?? '');
   revalidatePath('/app/projects');
 }
@@ -37,7 +38,7 @@ export async function addVendor(f: FormData) {
     name: str(f, 'name'), vendor_type: str(f, 'vendor_type') ?? 'supplier', tax_no: str(f, 'tax_no'),
     country: str(f, 'country'), email: str(f, 'email'), phone: str(f, 'phone'),
   });
-  if (error) fail(error.message.includes('duplicate') ? 'Bu vergi numarasıyla kayıtlı tedarikçi var (mükerrer engeli).' : error.message);
+  if (error) fail(error.message.includes('duplicate') ? tx('A vendor with this tax number already exists (duplicate block).') : error.message);
   await audit(supabase, user, 'create_vendor', str(f, 'name') ?? '');
   revalidatePath('/app/vendors');
 }

@@ -11,8 +11,9 @@ import { saveNotice } from '../actions';
 import DateField from '@/components/DateField';
 import { Pill } from '@/components/ui';
 import { noticeState } from '@/lib/schedule';
+import { tx, L } from '@/lib/tx';
 
-const CLAIM: [string, string][] = [['none', 'Hak talebi yok'], ['notified', 'Bildirildi'], ['submitted', 'Ayrıntılı talep verildi'], ['under_review', 'İncelemede'], ['agreed', 'Uzlaşıldı'], ['rejected', 'Reddedildi'], ['disputed', 'Uyuşmazlık']];
+const CLAIM: [string, string][] = L([['none', 'No claim'], ['notified', 'Notified'], ['submitted', 'Detailed claim submitted'], ['under_review', 'Under review'], ['agreed', 'Settled'], ['rejected', 'Rejected'], ['disputed', 'Dispute']]);
 
 export default async function Olay({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
@@ -32,25 +33,25 @@ export default async function Olay({ params }: { params: { id: string } }) {
   const anyPco = (pcos ?? []).length > 0, anyCco = (ccos ?? []).length > 0;
   const pcoOk = (pcos ?? []).some((c) => c.status === 'approved'), ccoOk = (ccos ?? []).some((c) => c.status === 'approved');
   const steps: Step[] = [
-    { label: 'Olay açıldı', state: 'done', sub: fmtDate(e.created_at) },
-    { label: 'Kaba tahmin (ROM)', state: lines.length ? 'done' : 'current' },
-    { label: e.scope === 'in' ? 'İşverene gitmez' : 'İşveren PCO', state: e.scope === 'in' ? 'skip' : pcoOk ? 'done' : anyPco ? 'current' : 'todo' },
-    { label: 'Taşeron CCO / BCH', state: ccoOk || (bchs ?? []).some((b) => b.status === 'approved') ? 'done' : anyCco || (bchs ?? []).length ? 'current' : 'todo' },
-    { label: e.status === 'void' ? 'İptal' : 'Kapandı', state: e.status === 'closed' ? 'done' : e.status === 'void' ? 'bad' : 'todo' },
+    { label: tx('Event opened'), state: 'done', sub: fmtDate(e.created_at) },
+    { label: tx('Rough estimate (ROM)'), state: lines.length ? 'done' : 'current' },
+    { label: e.scope === 'in' ? tx('Not sent to client') : tx('Client PCO'), state: e.scope === 'in' ? 'skip' : pcoOk ? 'done' : anyPco ? 'current' : 'todo' },
+    { label: tx('Subcontractor CCO / BCH'), state: ccoOk || (bchs ?? []).some((b) => b.status === 'approved') ? 'done' : anyCco || (bchs ?? []).length ? 'current' : 'todo' },
+    { label: e.status === 'void' ? tx('Cancelled') : tx('Closed out'), state: e.status === 'closed' ? 'done' : e.status === 'void' ? 'bad' : 'todo' },
   ];
   const back = `/app/cost/changes?p=${e.project_id}`;
   return (
     <div>
-      <PageHead title={e.title} back={{ href: back, label: 'Değişiklikler' }} kicker={e.number} status={<StatusMark s={e.status} label={STATUS_TR[e.status]} />} meta={<><span>{ORIGIN_TR[e.origin]}{e.origin_ref ? ` · ${e.origin_ref}` : ''}</span><span>{SCOPE_TR[e.scope]}</span><span>{CE_TYPE_TR[e.ce_type]}</span></>}>
-        {e.status === 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="closed" /><button className="btn-ghost">Olayı kapat</button></form>}
-        {e.status === 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="void" /><button className="btn-ghost">İptal et</button></form>}
-        {e.status !== 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="open" /><button className="btn-ghost">Yeniden aç</button></form>}
+      <PageHead title={e.title} back={{ href: back, label: tx('Changes') }} kicker={e.number} status={<StatusMark s={e.status} label={STATUS_TR[e.status]} />} meta={<><span>{ORIGIN_TR[e.origin]}{e.origin_ref ? ` · ${e.origin_ref}` : ''}</span><span>{SCOPE_TR[e.scope]}</span><span>{CE_TYPE_TR[e.ce_type]}</span></>}>
+        {e.status === 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="closed" /><button className="btn-ghost">{tx('Close event')}</button></form>}
+        {e.status === 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="void" /><button className="btn-ghost">{tx('Cancel record')}</button></form>}
+        {e.status !== 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="open" /><button className="btn-ghost">{tx('Reopen')}</button></form>}
       </PageHead>
       <CostNav at="/app/cost/changes" p={e.project_id} />
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={steps} /></div>
       <div className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
-          <Section title="Satırlar · kaba tahmin (ROM)" sub="Her satır bir WPS'e ve isteğe bağlı bir sözleşmeye bağlanır" pad={false}>
+          <Section title={tx('Lines · rough estimate (ROM)')} sub={tx('Each line is tied to a WPS and optionally a contract')} pad={false}>
             <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
             <div className="divide-y divide-border/60">
               {lines.map((l) => (
@@ -59,38 +60,38 @@ export default async function Olay({ params }: { params: { id: string } }) {
                   <input name="wps_code" defaultValue={l.wps_code} list="wps" className="input !py-1 font-mono text-[12px]" />
                   <select name="cost_type" defaultValue={l.cost_type ?? ''} className="input !py-1 text-[12px]"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
                   <input name="description" defaultValue={l.description ?? ''} className="input !py-1 text-[12px]" />
-                  <select name="po_id" defaultValue={l.po_id ?? ''} className="input !py-1 text-[12px]"><option value="">— sözleşme yok —</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
-                  <input name="rom_cost" defaultValue={l.rom_cost} className="input !py-1 text-end text-[12px]" title="ROM maliyet" />
-                  <input name="rom_revenue" defaultValue={l.rom_revenue} className="input !py-1 text-end text-[12px]" title="ROM gelir" />
-                  <span className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">Kaydet</button><button name="delete" value="1" className="text-[12px] text-danger">Sil</button></span>
+                  <select name="po_id" defaultValue={l.po_id ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('— no contract —')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
+                  <input name="rom_cost" defaultValue={l.rom_cost} className="input !py-1 text-end text-[12px]" title={tx('ROM cost')} />
+                  <input name="rom_revenue" defaultValue={l.rom_revenue} className="input !py-1 text-end text-[12px]" title={tx('ROM revenue')} />
+                  <span className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><button name="delete" value="1" className="text-[12px] text-danger">{tx('Delete')}</button></span>
                 </form>))}
               <form action={saveEventLine} className="grid grid-cols-2 items-center gap-1.5 bg-surface-2/40 px-3 py-2 sm:grid-cols-[110px_90px_2fr_1.4fr_1fr_1fr_auto]">
                 <input type="hidden" name="event_id" value={e.id} />
-                <input name="wps_code" list="wps" placeholder="WPS *" className="input !py-1 font-mono text-[12px]" />
-                <select name="cost_type" className="input !py-1 text-[12px]"><option value="">Tür</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
-                <input name="description" placeholder="Açıklama" className="input !py-1 text-[12px]" />
-                <select name="po_id" className="input !py-1 text-[12px]"><option value="">— sözleşme yok —</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
-                <input name="rom_cost" placeholder="ROM maliyet" className="input !py-1 text-end text-[12px]" /><input name="rom_revenue" placeholder="ROM gelir" className="input !py-1 text-end text-[12px]" />
-                <button className="btn-gold !py-1 text-[12px]">Ekle</button>
+                <input name="wps_code" list="wps" placeholder={tx('WPS *')} className="input !py-1 font-mono text-[12px]" />
+                <select name="cost_type" className="input !py-1 text-[12px]"><option value="">{tx('Type')}</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
+                <input name="description" placeholder={tx('Description')} className="input !py-1 text-[12px]" />
+                <select name="po_id" className="input !py-1 text-[12px]"><option value="">{tx('— no contract —')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
+                <input name="rom_cost" placeholder={tx('ROM cost')} className="input !py-1 text-end text-[12px]" /><input name="rom_revenue" placeholder={tx('ROM revenue')} className="input !py-1 text-end text-[12px]" />
+                <button className="btn-gold !py-1 text-[12px]">{tx('Add')}</button>
               </form>
             </div>
-            <div className="flex justify-end gap-6 px-4 py-2 text-[13px]"><span>ROM maliyet <b className="tabular-nums">{N0(rc)}</b></span><span>ROM gelir <b className="tabular-nums">{N0(rr)}</b></span>{e.scope === 'out' && <span>Marj <b className={`tabular-nums ${rr - rc < 0 ? 'text-danger' : 'text-ok'}`}>{N0(rr - rc)}</b></span>}</div>
+            <div className="flex justify-end gap-6 px-4 py-2 text-[13px]"><span>{tx('ROM cost')} <b className="tabular-nums">{N0(rc)}</b></span><span>{tx('ROM revenue')} <b className="tabular-nums">{N0(rr)}</b></span>{e.scope === 'out' && <span>{tx('Margin')} <b className={`tabular-nums ${rr - rc < 0 ? 'text-danger' : 'text-ok'}`}>{N0(rr - rc)}</b></span>}</div>
           </Section>
 
           <div className="grid gap-5 lg:grid-cols-3">
-            <Section title="İşveren tarafı (PCO)" sub="Gelir + bütçe">
+            <Section title={tx('Client side (PCO)')} sub={tx('Revenue + budget')}>
               {(pcos ?? []).map((c) => <Link key={c.id} href={`/app/cost/contracts?p=${e.project_id}&co=${c.id}`} className="mb-2 flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px] hover:border-layer/60"><span className="code text-gold">{c.number}</span><span className="flex-1 truncate">{N0(s(c.fin_prime_co_lines ?? [], 'revenue_amount'))}</span><StatusPill s={c.status} label={STATUS_TR[c.status]} /></Link>)}
-              {e.scope === 'in' ? <p className="text-[12px] text-muted">Kapsam içi olay işverene fiyatlanmaz.</p> : (kont ?? []).length ? (
-                <form action={createPcoFromEvent} className="mt-2 flex gap-2"><input type="hidden" name="event_id" value={e.id} /><select name="contract_id" className="input !py-1.5 text-[12px]">{(kont ?? []).map((k) => <option key={k.id} value={k.id}>{k.number} · {k.title}</option>)}</select><button className="btn-gold !py-1.5 text-[12px]">PCO oluştur</button></form>
-              ) : <p className="text-[12px] text-muted">Önce <a href={`/app/cost/contracts?p=${e.project_id}`} className="text-gold underline">işveren sözleşmesi</a> tanımlayın.</p>}
+              {e.scope === 'in' ? <p className="text-[12px] text-muted">{tx('An in-scope event is not priced to the client.')}</p> : (kont ?? []).length ? (
+                <form action={createPcoFromEvent} className="mt-2 flex gap-2"><input type="hidden" name="event_id" value={e.id} /><select name="contract_id" className="input !py-1.5 text-[12px]">{(kont ?? []).map((k) => <option key={k.id} value={k.id}>{k.number} · {k.title}</option>)}</select><button className="btn-gold !py-1.5 text-[12px]">{tx('Create PCO')}</button></form>
+              ) : <p className="text-[12px] text-muted">{tx('Earlier')} <a href={`/app/cost/contracts?p=${e.project_id}`} className="text-gold underline">{tx('client contract')}</a> {tx('define.')}</p>}
             </Section>
-            <Section title="Taşeron / tedarikçi (CCO)" sub="Taahhüde eklenir">
+            <Section title={tx('Subcontractor / vendor (CCO)')} sub={tx('Added to commitment')}>
               {(ccos ?? []).map((c: any) => <Link key={c.id} href={`/app/cost/contracts?p=${e.project_id}&sekme=taahhut&cco=${c.id}`} className="mb-2 flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px] hover:border-layer/60"><span className="code text-gold">{c.number}</span><span className="flex-1 truncate">{c.po?.number} · {N0(s(c.fin_commitment_co_lines ?? [], 'amount'))}</span><StatusPill s={c.status} label={STATUS_TR[c.status]} /></Link>)}
-              {(pos ?? []).length ? <form action={createCcoFromEvent} className="mt-2 flex gap-2"><input type="hidden" name="event_id" value={e.id} /><select name="po_id" defaultValue={lines.find((l) => l.po_id)?.po_id ?? ''} className="input !py-1.5 text-[12px]"><option value="">Sözleşme seç</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select><button className="btn-gold !py-1.5 text-[12px]">CCO oluştur</button></form> : <p className="text-[12px] text-muted">Projede onaylı sözleşme yok.</p>}
+              {(pos ?? []).length ? <form action={createCcoFromEvent} className="mt-2 flex gap-2"><input type="hidden" name="event_id" value={e.id} /><select name="po_id" defaultValue={lines.find((l) => l.po_id)?.po_id ?? ''} className="input !py-1.5 text-[12px]"><option value="">{tx('Select contract')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select><button className="btn-gold !py-1.5 text-[12px]">{tx('Create CCO')}</button></form> : <p className="text-[12px] text-muted">{tx('The project has no approved contract.')}</p>}
             </Section>
-            <Section title="Bütçe (BCH)" sub="Yedek akçeden ya da kapsam">
+            <Section title={tx('Budget (BCH)')} sub={tx('From contingency or scope')}>
               {(bchs ?? []).map((b) => <Link key={b.id} href={`/app/cost/budget?p=${e.project_id}&sekme=degisiklik`} className="mb-2 flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px] hover:border-layer/60"><span className="code text-gold">{b.number}</span><span className="flex-1 truncate">{Nz(s((b.fin_budget_change_lines ?? []).filter((x: any) => Number(x.amount) > 0), 'amount'))}</span><StatusPill s={b.status} label={STATUS_TR[b.status]} /></Link>)}
-              <form action={createBchFromEvent} className="mt-2"><input type="hidden" name="event_id" value={e.id} /><button className="btn-ghost !py-1.5 text-[12px]">BCH oluştur</button></form>
+              <form action={createBchFromEvent} className="mt-2"><input type="hidden" name="event_id" value={e.id} /><button className="btn-ghost !py-1.5 text-[12px]">{tx('Create BCH')}</button></form>
             </Section>
           </div>
         </div>
@@ -101,36 +102,36 @@ export default async function Olay({ params }: { params: { id: string } }) {
             const red = e.status === 'open' && (n.state === 'late' || n.state === 'soon');
             return (
               <div className={`card p-4 ${red ? 'border-2 border-danger' : ''}`}>
-                <div className="mb-3 flex items-center justify-between gap-2"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Bildirim ve süre (FIDIC 20.2)</p>
-                  {n.state === 'late' ? <Pill tone="danger">{-n.left!} gün geçti</Pill> : n.state === 'soon' ? <Pill tone="danger">{n.left} gün kaldı</Pill> : n.state === 'given' ? <Pill tone="ok">süresinde bildirildi</Pill> : n.state === 'given_late' ? <Pill tone="warn">geç bildirildi</Pill> : n.state === 'ok' ? <Pill tone="muted">{n.left} gün var</Pill> : null}</div>
-                {n.due && <p className={`mb-2 text-[13px] ${red ? 'font-semibold text-danger' : ''}`}>Son bildirim tarihi: {fmtDate(n.due)}</p>}
+                <div className="mb-3 flex items-center justify-between gap-2"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Notice and time limit (FIDIC 20.2)')}</p>
+                  {n.state === 'late' ? <Pill tone="danger">{tx('{a} days overdue', { a: -n.left! })}</Pill> : n.state === 'soon' ? <Pill tone="danger">{tx('{left} days left', { left: n.left })}</Pill> : n.state === 'given' ? <Pill tone="ok">{tx('notified on time')}</Pill> : n.state === 'given_late' ? <Pill tone="warn">{tx('notified late')}</Pill> : n.state === 'ok' ? <Pill tone="muted">{tx('{left} days available', { left: n.left })}</Pill> : null}</div>
+                {n.due && <p className={`mb-2 text-[13px] ${red ? 'font-semibold text-danger' : ''}`}>{tx('Latest notice date: {due}', { due: fmtDate(n.due) })}</p>}
                 <form action={saveNotice} className="grid grid-cols-2 gap-2">
                   <input type="hidden" name="id" value={e.id} />
-                  <label className="text-[12px] text-muted">Farkına varma<DateField name="aware_date" defaultValue={e.aware_date ?? ''} className="input mt-1" /></label>
-                  <label className="text-[12px] text-muted">Bildirim süresi (gün)<input name="notice_days" defaultValue={e.notice_days ?? 28} inputMode="numeric" className="input mt-1" /></label>
-                  <label className="text-[12px] text-muted">Bildirim tarihi<DateField name="notice_date" defaultValue={e.notice_date ?? ''} className="input mt-1" /></label>
-                  <label className="text-[12px] text-muted">Hak talebi<select name="claim_status" defaultValue={e.claim_status ?? 'none'} className="input mt-1">{CLAIM.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-                  <label className="text-[12px] text-muted">Süre uzatımı talebi (gün)<input name="eot_days" defaultValue={e.eot_days ?? ''} inputMode="numeric" className="input mt-1" /></label>
-                  <label className="text-[12px] text-muted">Verilen süre (gün)<input name="eot_granted_days" defaultValue={e.eot_granted_days ?? ''} inputMode="numeric" className="input mt-1" /></label>
-                  <button className="btn-ghost col-span-2">Kaydet</button>
+                  <label className="text-[12px] text-muted">{tx('Awareness')}<DateField name="aware_date" defaultValue={e.aware_date ?? ''} className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">{tx('Notice period (days)')}<input name="notice_days" defaultValue={e.notice_days ?? 28} inputMode="numeric" className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">{tx('Notice date')}<DateField name="notice_date" defaultValue={e.notice_date ?? ''} className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">{tx('Claim')}<select name="claim_status" defaultValue={e.claim_status ?? 'none'} className="input mt-1">{CLAIM.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                  <label className="text-[12px] text-muted">{tx('Extension of time claimed (days)')}<input name="eot_days" defaultValue={e.eot_days ?? ''} inputMode="numeric" className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">{tx('Days granted')}<input name="eot_granted_days" defaultValue={e.eot_granted_days ?? ''} inputMode="numeric" className="input mt-1" /></label>
+                  <button className="btn-ghost col-span-2">{tx('Save')}</button>
                 </form>
-                <p className="mt-2 text-[11px] text-muted">Yüklenici, olayın farkına vardığı günden itibaren 28 gün içinde bildirmezse süre ve ek ödeme hakkını kaybedebilir. Süre sözleşmeye göre değiştirilebilir.</p>
+                <p className="mt-2 text-[11px] text-muted">{tx('If the contractor does not give notice within 28 days of becoming aware of the event, the right to extra time and payment may be lost. The period can be changed to match the contract.')}</p>
               </div>);
           })()}
-          <Props title="Olay" rows={[['No', <span key="n" className="code">{e.number}</span>], ['Kaynak', ORIGIN_TR[e.origin]], ['Referans', e.origin_ref ?? '—'], ['Kapsam', SCOPE_TR[e.scope]], ['Tip', CE_TYPE_TR[e.ce_type]], ['Açılış', fmtDate(e.created_at)], ['Açıklama', e.description ?? '—']]} />
+          <Props title={tx('Event')} rows={[[tx('No.'), <span key="n" className="code">{e.number}</span>], [tx('Source'), ORIGIN_TR[e.origin]], [tx('Reference'), e.origin_ref ?? '—'], [tx('Scope'), SCOPE_TR[e.scope]], [tx('Kind'), CE_TYPE_TR[e.ce_type]], [tx('Opened'), fmtDate(e.created_at)], [tx('Description'), e.description ?? '—']]} />
           <div className="card p-4">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Düzenle</p>
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Edit')}</p>
             <form action={updateChangeEvent} className="grid gap-2">
               <input type="hidden" name="id" value={e.id} />
               <input name="title" defaultValue={e.title} className="input" />
               <select name="scope" defaultValue={e.scope} className="input">{Object.entries(SCOPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               <select name="ce_type" defaultValue={e.ce_type} className="input">{Object.entries(CE_TYPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <input name="origin_ref" defaultValue={e.origin_ref ?? ''} placeholder="Referans" className="input" />
+              <input name="origin_ref" defaultValue={e.origin_ref ?? ''} placeholder={tx('Reference')} className="input" />
               <textarea name="description" defaultValue={e.description ?? ''} rows={3} className="input" />
-              <button className="btn-ghost">Kaydet</button>
+              <button className="btn-ghost">{tx('Save')}</button>
             </form>
           </div>
-          {!lines.length && <div className="card"><Empty compact title="Satır yok" text="WPS ve kaba tahmin satırı ekleyin." /></div>}
+          {!lines.length && <div className="card"><Empty compact title={tx('No lines')} text={tx('Add WPS and rough estimate lines.')} /></div>}
         </aside>
       </div>
     </div>

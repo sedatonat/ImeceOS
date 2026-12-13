@@ -1,15 +1,16 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { tx } from '../tx';
 
-// Erişim kuralları (kurul kararı K-02):
-//   /                → herkese açık tanıtım + giriş/kayıt
-//   /pending-approval   → oturumu olan ama onaylanmamış kullanıcı
-//   /app/**, /admin/** → yalnız aktif hesap; /admin ayrıca admin rolü
-// Hesapsız (misafir) giriş yok.
+// Access rules (board decision K-02):
+//   /                → public landing page + sign in / sign up
+//   /pending-approval   → user with a session who is not approved yet
+//   /app/**, /admin/** → active accounts only; /admin also needs the admin role
+// No guest access without an account.
 const PUBLIC = ['/', '/auth', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound'];
 
 export async function updateSession(request: NextRequest) {
-  request.headers.set('x-pathname', request.nextUrl.pathname); // yetki koruması için (app layout)
+  request.headers.set('x-pathname', request.nextUrl.pathname); // for the permission guard (app layout)
   let response = NextResponse.next({ request });
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return response;
 
@@ -39,13 +40,13 @@ export async function updateSession(request: NextRequest) {
     url.search = next ? `?next=${encodeURIComponent(next)}` : '';
     return NextResponse.redirect(url);
   };
-  // Girişten sonra dönülecek sayfa (ör. sahada okutulan QR → /q/<kod>)
+  // Page to return to after sign in (e.g. a QR scanned on site → /q/<code>)
   const back = request.nextUrl.searchParams.get('next');
   const safeBack = back && back.startsWith('/') && !back.startsWith('//') ? back : null;
 
   if (!user) return isPublic ? response : redirect('/', path.startsWith('/app') || path.startsWith('/q/') ? path + request.nextUrl.search : undefined);
 
-  // Oturum var: profil durumuna göre yönlendir
+  // Signed in: redirect according to profile status
   const { data: profile } = await supabase.from('profiles').select('status, role, read_only').eq('id', user.id).maybeSingle();
   const status = profile?.status ?? 'pending';
 
@@ -53,11 +54,11 @@ export async function updateSession(request: NextRequest) {
   if (status === 'rejected' || status === 'suspended')
     return path === '/account-closed' || path.startsWith('/auth') ? response : redirect('/account-closed');
 
-  // Salt okunur (ziyaretçi) hesap: yalnız görüntüleme. Sunucu işlemleri de burada durdurulur.
+  // Read-only (visitor) account: viewing only. Server actions are stopped here too.
   if (profile?.read_only && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && path !== '/auth/signout')
-    return new NextResponse('Bu hesap salt okunur; veri eklenemez.', { status: 403 });
+    return new NextResponse(tx('This account is read-only; data cannot be added.', undefined, request.cookies.get('lang')?.value === 'tr' ? 'tr' : 'en'), { status: 403 });
 
-  // Aktif
+  // Active
   if (path === '/' && safeBack) return NextResponse.redirect(new URL(safeBack, request.url));
   if (path === '/' || path === '/pending-approval' || path === '/account-closed') return redirect('/app');
   if (path.startsWith('/admin') && profile?.role !== 'admin') return redirect('/app');

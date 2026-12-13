@@ -5,12 +5,13 @@ import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, balanceText, money, range } from '@/lib/accounting';
 import { AccNav, NoAccess, RangeBar } from '../nav';
+import { tx } from '@/lib/tx';
 
-/** Büyük defter (hesap ekstresi): seçilen hesap ve alt hesapları, isteğe bağlı cari süzgeciyle; devir ve yürüyen bakiye. */
+/** General ledger (account statement): the chosen account and sub-accounts, optional party filter; opening and running balance. */
 export default async function Defter({ searchParams: sp }: { searchParams: { hesap?: string; cari?: string; bas?: string; bit?: string } }) {
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
-  if (!P.view) return <div><PageHead title="Büyük defter" /><NoAccess /></div>;
+  if (!P.view) return <div><PageHead title={tx('General ledger')} /><NoAccess /></div>;
   const { from, to } = range(sp);
   const [{ data: accounts }, { data: parties }] = await Promise.all([
     supabase.from('acc_accounts').select('code, name').order('code'),
@@ -25,21 +26,21 @@ export default async function Defter({ searchParams: sp }: { searchParams: { hes
   const d = list.slice(1).reduce((a, r) => a + Number(r.debit), 0), c = list.slice(1).reduce((a, r) => a + Number(r.credit), 0);
   return (
     <div>
-      <PageHead title={acc ? `${acc.code} · ${acc.name}` : pName ?? 'Büyük defter'} kicker="Muhasebe · hesap ekstresi" sub="Ana hesap kodu (ör. 102) yazılırsa alt hesapları (102.01, 102.02 …) birlikte gelir. Bakiye: B borç, A alacak." />
+      <PageHead title={acc ? `${acc.code} · ${acc.name}` : pName ?? tx('General ledger')} kicker={tx('Accounting · account statement')} sub={tx('Typing a main account code (e.g. 102) brings its sub-accounts (102.01, 102.02 …) with it. Balance: B debit, A credit.')} />
       <AccNav at="/app/accounting/ledger" />
       <div className="space-y-3 p-4 sm:p-6">
         <RangeBar from={from} to={to}>
-          <label className="text-[11px] text-muted">Hesap
-            <input name="hesap" list="acc-codes" defaultValue={code ?? ''} className="input !w-44" placeholder="ör. 320" />
+          <label className="text-[11px] text-muted">{tx('GL account')}
+            <input name="hesap" list="acc-codes" defaultValue={code ?? ''} className="input !w-44" placeholder={tx('e.g. 320')} />
             <datalist id="acc-codes">{(accounts ?? []).map((a: any) => <option key={a.code} value={a.code}>{a.name}</option>)}</datalist>
           </label>
-          <label className="text-[11px] text-muted">Cari<select name="cari" defaultValue={party ?? ''} className="input !w-56"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></label>
+          <label className="text-[11px] text-muted">{tx('Account')}<select name="cari" defaultValue={party ?? ''} className="input !w-56"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></label>
         </RangeBar>
-        {error && <p className="text-sm text-danger">Defter okunamadı: {error.message}</p>}
-        {!code && !party ? <Empty title="Hesap ya da cari seçin" text="Mizandan bir hesaba tıklayarak da gelebilirsiniz." /> : (
+        {error && <p className="text-sm text-danger">{tx('Could not read the ledger: {message}', { message: error.message })}</p>}
+        {!code && !party ? <Empty title={tx('Select a GL account or party')} text={tx('You can also get here by clicking an account in the trial balance.')} /> : (
           <div className="card overflow-x-auto">
             <table className="tbl min-w-full">
-              <thead><tr><th>Tarih</th><th>Fiş</th><th>Hesap</th><th>Cari</th><th>Açıklama</th><th className="text-end">Borç</th><th className="text-end">Alacak</th><th className="text-end">Bakiye</th></tr></thead>
+              <thead><tr><th>{tx('Date')}</th><th>{tx('Entry')}</th><th>{tx('GL account')}</th><th>{tx('Account')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Debit')}</th><th className="text-end">{tx('Credit')}</th><th className="text-end">{tx('Balance')}</th></tr></thead>
               <tbody>{list.map((r, i) => (
                 <tr key={i} className={i === 0 ? 'bg-surface-2/40 font-medium' : ''}>
                   <td className="whitespace-nowrap">{fmtDate(r.entry_date)}</td>
@@ -49,7 +50,7 @@ export default async function Defter({ searchParams: sp }: { searchParams: { hes
                   <td className="text-end tabular-nums">{money(r.debit, true)}</td><td className="text-end tabular-nums">{money(r.credit, true)}</td>
                   <td className="text-end tabular-nums">{balanceText(Number(r.balance))}</td>
                 </tr>))}</tbody>
-              {list.length > 0 && <tfoot><tr className="font-semibold"><td colSpan={5}>Aralık toplamı</td><td className="text-end tabular-nums">{money(d)}</td><td className="text-end tabular-nums">{money(c)}</td><td className="text-end tabular-nums">{balanceText(Number(list.at(-1).balance))}</td></tr></tfoot>}
+              {list.length > 0 && <tfoot><tr className="font-semibold"><td colSpan={5}>{tx('Range total')}</td><td className="text-end tabular-nums">{money(d)}</td><td className="text-end tabular-nums">{money(c)}</td><td className="text-end tabular-nums">{balanceText(Number(list.at(-1).balance))}</td></tr></tfoot>}
             </table>
           </div>)}
       </div>

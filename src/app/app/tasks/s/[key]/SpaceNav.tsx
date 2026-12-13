@@ -3,14 +3,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BarChart3, CalendarDays, Columns3, GanttChart, Globe, List, ListTodo, MoreHorizontal } from 'lucide-react';
+import { tx } from '@/lib/tx';
 
-/** Alan sekmeleri (Jira: Summary · Board · List · Calendar · Timeline · Reports …) ve alan ••• menüsü. */
+/** Space tabs (Jira: Summary · Board · List · Calendar · Timeline · Reports …) and the space ••• menu. */
 export function SpaceTabs({ k }: { k: string }) {
   const path = usePathname() ?? '';
   const base = `/app/tasks/s/${k}`;
   const tabs: [string, string, any][] = [
-    ['summary', 'Özet', Globe], ['', 'Pano', Columns3], ['list', 'Liste', List], ['calendar', 'Takvim', CalendarDays],
-    ['timeline', 'Zaman çizelgesi', GanttChart], ['reports', 'Raporlar', BarChart3], ['meetings', 'Toplantılar', ListTodo],
+    ['summary', tx('Summary'), Globe], ['', tx('Board'), Columns3], ['list', tx('List'), List], ['calendar', tx('Calendar'), CalendarDays],
+    ['timeline', tx('Timeline'), GanttChart], ['reports', tx('Reports'), BarChart3], ['meetings', tx('Meetings'), ListTodo],
   ];
   const at = (t: string) => (t === '' ? path === base || path.startsWith(`${base}/board`) : path.startsWith(`${base}/${t}`));
   return (
@@ -34,12 +35,12 @@ export function SpaceMore({ k, canAdmin }: { k: string; canAdmin: boolean }) {
   }, [open]);
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen(!open)} aria-label="Alan işlemleri" className="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-ink"><MoreHorizontal size={16} /></button>
+      <button onClick={() => setOpen(!open)} aria-label={tx('Space actions')} className="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-ink"><MoreHorizontal size={16} /></button>
       {open && (
         <div className="absolute start-0 top-full z-40 mt-1 w-56 rounded-xl border border-border bg-surface p-1.5 text-[13px] shadow-2xl">
-          <Link href={`/app/tasks/s/${k}/settings`} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">Alan ayarları</Link>
-          <Link href={`/app/tasks/s/${k}/board/settings`} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">Pano ayarları</Link>
-          {!canAdmin && <p className="px-2 pt-1 text-[11px] text-muted">Değişiklik için alan lideri / yöneticisi gerekir; ayarlar salt okunur açılır.</p>}
+          <Link href={`/app/tasks/s/${k}/settings`} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">{tx('Space settings')}</Link>
+          <Link href={`/app/tasks/s/${k}/board/settings`} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">{tx('Board settings')}</Link>
+          {!canAdmin && <p className="px-2 pt-1 text-[11px] text-muted">{tx('Changes need the space lead / admin; settings open read-only.')}</p>}
         </div>)}
     </div>
   );

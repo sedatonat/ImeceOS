@@ -5,13 +5,14 @@ import { PRIO_COLOR, TYPE_COLOR, addDays, hueOf, isLate, parseTql, runTql, today
 import { canEditBoard, loadBoard, loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { Flash, NotInstalled } from '../../ui';
 import Board, { type Card, type Col } from './Board';
+import { tx } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Alan panosu (Jira Kanban board).
- * Pano = TQL filtresi + kolon/statü eşlemesi + kolon kısıtı (WIP) + kulvar + kart ayarları + hızlı filtreler (Board settings).
- * Kart başka kolona sürüklenince o kolondaki statülerden birine tanımlı geçiş aranır; iş akışı kuralları sunucuda çalışır.
+  * Space board (Jira Kanban board).
+  * Board = TQL filter + column/status mapping + column constraint (WIP) + swimlane + card settings + quick filters (Board settings).
+  * Dragging a card to another column looks for a transition to one of that column's statuses; workflow rules run on the server.
  */
 export default async function SpaceBoard({ params, searchParams }: { params: { key: string }; searchParams: { group?: string; ok?: string; err?: string } }) {
   const { supabase, user, profile } = await requireActive();
@@ -21,10 +22,10 @@ export default async function SpaceBoard({ params, searchParams }: { params: { k
   if (!space) notFound();
   const sp = space as Space;
   const board = await loadBoard(supabase, sp.id);
-  if (!board) return <div className="p-10 text-sm text-muted">Pano tabloları henüz kurulmadı: <code>supabase/migrations/0027_tasks_boards.sql</code> çalıştırılmalı.</div>;
+  if (!board) return <div className="p-10 text-sm text-muted">{tx('Board tables are not installed yet; run this file:')} <code>supabase/migrations/0027_tasks_boards.sql</code></div>;
   const t = todayTR();
 
-  // Panonun filtresi (TQL). Alan koşulu varsa yalnız o alanlar okunur.
+    // The board's filter (TQL). With a space condition only those spaces are read.
   const q = parseTql(board.filter || `space = ${sp.key}`);
   const spaceClause = q.clauses.find((c) => c.f === 'space' && (c.op === '=' || c.op === 'IN'));
   const { data: allSpaces } = await supabase.from('tm_spaces').select('*');
@@ -54,7 +55,7 @@ export default async function SpaceBoard({ params, searchParams }: { params: { k
   const laneSets = board.swimlane === 'query' ? board.swimlane_queries.map((x) => match(x.tql)) : [];
   const colorSets = board.card_color === 'query' ? board.card_colors.map((x) => ({ s: match(x.tql), c: x.color })) : [];
 
-  // Panoda gösterilecek iş tipleri: epic ve üstü panoda kart olmaz (Jira Kanban'da da epic paneli ayrıdır)
+    // Work types shown on the board: epics and above are not cards (Jira Kanban also has a separate epic panel)
   const mapped = new Set(board.columns.flatMap((c) => c.statuses));
   const visible = all.filter((i) => cat.T[i.type_code]?.level !== undefined ? (cat.T[i.type_code]!.level <= 0) : true).filter((i) => mapped.has(i.status));
   const epicOf = (i: Item): Item | null => {

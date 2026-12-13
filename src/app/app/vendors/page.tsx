@@ -8,11 +8,12 @@ import { fmtNum, fmtDate } from '@/lib/format';
 import { VTYPE, VSTATUS } from '@/lib/vendors';
 import { rateFn } from '@/lib/cost';
 import { syncDirectory } from './actions';
+import { tx } from '@/lib/tx';
 
 export const maxDuration = 60;
 const PAGE = 100;
 
-/** Tedarikçi ve taşeron listesi: tip ayrımı (4), durum (5), sipariş hacmi, RFQ davet/teklif/kazanma, puan. */
+/** Vendor and subcontractor list: type (4), status (5), order volume, RFQ invitations/quotes/wins, score. */
 export default async function Vendors({ searchParams }: { searchParams: { q?: string; t?: string; s?: string; c?: string; p?: string; sync?: string } }) {
   const { supabase } = await requireActive();
   const rate = await rateFn(supabase);
@@ -39,40 +40,40 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
   const sync = searchParams.sync?.split('.').map(Number);
   return (
     <div>
-      <PageHead title="Tedarikçi ve taşeron kartı" kicker="Tip ayrımı · durum ve gerekçe · mükerrer kontrolü · RFQ davet/teklif/kazanma · sipariş hacmi">
-        <Link href="/app/vendors/duplicates" className="btn-ghost">Mükerrer kontrol{mergeReq ? ` · ${mergeReq} talep` : ''}</Link>
-        <form action={syncDirectory}><button className="btn-ghost">TradeArtery’den eşitle</button></form>
-        <Link href="/app/vendors/new" className="btn-gold">+ Yeni tedarikçi</Link>
+      <PageHead title={tx('Vendor and subcontractor card')} kicker={tx('Type · status and reason · duplicate check · RFQ invitations/quotes/wins · order volume')}>
+        <Link href="/app/vendors/duplicates" className="btn-ghost">{tx('Duplicate check{a}', { a: mergeReq ? tx(' · {mergeReq} requests', { mergeReq }) : '' })}</Link>
+        <form action={syncDirectory}><button className="btn-ghost">{tx('Sync from TradeArtery')}</button></form>
+        <Link href="/app/vendors/new" className="btn-gold">{tx('+ New vendor')}</Link>
       </PageHead>
       <div className="space-y-3 p-4 sm:p-6">
-        {sync && <p className="card px-4 py-2 text-sm">Eşitleme bitti: {sync[0]} yeni, {sync[1]} güncellendi{sync[2] ? `, ${sync[2]} okunamadı` : ''}{sync[3] ? `, ${sync[3]} sırada (yeniden eşitleyin)` : ''}.</p>}
+        {sync && <p className="card px-4 py-2 text-sm">{tx('Sync finished: {a} new, {b} updated{c}{d}.', { a: sync[0], b: sync[1], c: sync[2] ? tx(', {a} could not be read', { a: sync[2] }) : '', d: sync[3] ? tx(', {a} queued (sync again)', { a: sync[3] }) : '' })}</p>}
         <StatusTabs cur={searchParams.t ?? ''} href={(k) => { const u = new URLSearchParams(); Object.entries({ ...searchParams, t: k || undefined }).forEach(([a, b]) => b && u.set(a, b)); return '?' + u.toString(); }}
-          tabs={[{ k: '', l: 'Tümü', n: searchParams.t ? undefined : total }, ...VTYPE.map(([k, l]) => ({ k, l: String(l).split(' ')[0], n: searchParams.t === k ? total : undefined }))]} />
+          tabs={[{ k: '', l: tx('All'), n: searchParams.t ? undefined : total }, ...VTYPE.map(([k, l]) => ({ k, l: String(l).split(' ')[0], n: searchParams.t === k ? total : undefined }))]} />
         <form className="flex flex-wrap items-center gap-2">
           {searchParams.t && <input type="hidden" name="t" value={searchParams.t} />}
-          <span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder="Unvan, yetkili, e-posta, marka, malzeme" className="w-full bg-transparent py-2 text-sm outline-none" /></span>
-          <select name="s" defaultValue={searchParams.s ?? ''} className="input !w-44"><option value="">Birleştirilmemiş</option>{VSTATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          <input name="c" defaultValue={searchParams.c} placeholder="Kategori kodu" className="input !w-36" />
-          <button className="btn-ghost !py-2">Uygula</button>
-          <span className="ms-auto text-[12px] text-muted">{total} firma</span>
+          <span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder={tx('Legal name, contact, e-mail, brand, material')} className="w-full bg-transparent py-2 text-sm outline-none" /></span>
+          <select name="s" defaultValue={searchParams.s ?? ''} className="input !w-44"><option value="">{tx('Unmerged')}</option>{VSTATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <input name="c" defaultValue={searchParams.c} placeholder={tx('Category code')} className="input !w-36" />
+          <button className="btn-ghost !py-2">{tx('Apply')}</button>
+          <span className="ms-auto text-[12px] text-muted">{tx('{total} companies', { total })}</span>
         </form>
         <div className="card overflow-hidden">
           <div className="max-h-[calc(100vh-300px)] overflow-auto">
-          <table className="tbl tbl-sticky min-w-full"><thead><tr><th>Firma</th><th>Kategoriler</th><th>RFQ başarısı</th><th className="text-end">PO</th><th className="text-end">PO tutarı (TRY)</th><th>Son PO</th><th className="text-end">Puan</th><th>Durum</th></tr></thead>
+          <table className="tbl tbl-sticky min-w-full"><thead><tr><th>{tx('Company')}</th><th>{tx('Categories')}</th><th>{tx('RFQ success')}</th><th className="text-end">PO</th><th className="text-end">{tx('PO amount (TRY)')}</th><th>{tx('Last PO')}</th><th className="text-end">{tx('Rating')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{(vs ?? []).map((v: any) => { const s = stat(v.id); const st = VSTATUS.find((x) => x[0] === v.status); const win = s.quoted ? Math.round((s.won / s.quoted) * 100) : null; return (
               <tr key={v.id}>
-                <td><Link href={`/app/vendors/${v.id}`} className="flex items-center gap-2.5"><Avatar name={v.name} /><span className="min-w-0"><span className="block max-w-[280px] truncate font-medium text-ink hover:text-gold">{v.name}</span><span className="block text-[11px] text-muted">{VTYPE.find((x) => x[0] === v.vendor_type)?.[1] ?? v.vendor_type}{[v.city, v.country].filter(Boolean).length ? ` · ${[v.city, v.country].filter(Boolean).join(', ')}` : ''}{v.tax_no ? ` · VKN ${v.tax_no}` : ''}</span></span></Link></td>
+                <td><Link href={`/app/vendors/${v.id}`} className="flex items-center gap-2.5"><Avatar name={v.name} /><span className="min-w-0"><span className="block max-w-[280px] truncate font-medium text-ink hover:text-gold">{v.name}</span><span className="block text-[11px] text-muted">{VTYPE.find((x) => x[0] === v.vendor_type)?.[1] ?? v.vendor_type}{[v.city, v.country].filter(Boolean).length ? ` · ${[v.city, v.country].filter(Boolean).join(', ')}` : ''}{v.tax_no ? ` · ${tx('Tax ID')} ${v.tax_no}` : ''}</span></span></Link></td>
                 <td><span className="flex max-w-[200px] flex-wrap gap-1">{(v.category_codes ?? []).slice(0, 4).map((c: string) => <span key={c} className="chip code">{c}</span>)}{(v.category_codes ?? []).length > 4 && <span className="chip">+{(v.category_codes ?? []).length - 4}</span>}</span></td>
-                <td className="min-w-[150px]">{s.inv ? <span className="flex items-center gap-2"><span className="w-16"><Bar value={win ?? 0} tone={win !== null && win >= 30 ? 'ok' : 'gold'} /></span><span className="text-[11px] text-muted tabular-nums">{s.won}/{s.quoted} · {s.inv} davet</span></span> : <span className="text-[12px] text-muted/60">davet yok</span>}</td>
+                <td className="min-w-[150px]">{s.inv ? <span className="flex items-center gap-2"><span className="w-16"><Bar value={win ?? 0} tone={win !== null && win >= 30 ? 'ok' : 'gold'} /></span><span className="text-[11px] text-muted tabular-nums">{tx('{won}/{quoted} · {inv} invitations', { won: s.won, quoted: s.quoted, inv: s.inv })}</span></span> : <span className="text-[12px] text-muted/60">{tx('no invitations')}</span>}</td>
                 <td className="num">{s.po || '—'}</td><td className="num code">{s.amt ? fmtNum(s.amt, 0) : '—'}</td><td className="text-[12px] text-muted">{s.last ? fmtDate(s.last) : '—'}</td>
                 <td className="num">{s.score === null ? <span className="text-muted/60">—</span> : <Pill tone={s.score >= 4 ? 'ok' : s.score >= 3 ? 'gold' : 'warn'} dot={false}>{fmtNum(s.score, 1)}</Pill>}</td>
                 <td title={v.status_reason ?? ''}><StatusPill s={v.status} label={st?.[1]} /></td></tr>); })}</tbody></table>
-          {!vs?.length && <Empty title="Firma bulunamadı" text="Süzgeçleri değiştirin ya da yeni tedarikçi ekleyin." action={<Link href="/app/vendors/new" className="btn-gold">+ Yeni tedarikçi</Link>} />}
+          {!vs?.length && <Empty title={tx('No companies found')} text={tx('Change the filters or add a new vendor.')} action={<Link href="/app/vendors/new" className="btn-gold">{tx('+ New vendor')}</Link>} />}
           </div>
-          {total > PAGE && <nav aria-label="Sayfalar" className="flex items-center justify-end gap-3 border-t border-border px-4 py-2 text-[12px]">
-            {page > 1 && <Link href={link(page - 1)} className="text-gold">← Önceki</Link>}
+          {total > PAGE && <nav aria-label={tx('Pages')} className="flex items-center justify-end gap-3 border-t border-border px-4 py-2 text-[12px]">
+            {page > 1 && <Link href={link(page - 1)} className="text-gold">{tx('← Previous')}</Link>}
             <span className="text-muted tabular-nums">{page} / {Math.ceil(total / PAGE)}</span>
-            {page * PAGE < total && <Link href={link(page + 1)} className="text-gold">Sonraki →</Link>}
+            {page * PAGE < total && <Link href={link(page + 1)} className="text-gold">{tx('Next →')}</Link>}
           </nav>}
         </div>
       </div>

@@ -4,15 +4,16 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
+import { tx } from '@/lib/tx';
 
 export async function saveBudgetLine(f: FormData) {
   const { supabase } = await requireActive();
   const row = { project_id: str(f, 'project_id'), wps_code: str(f, 'wps_code'), cost_code: str(f, 'cost_code'), budget_item: str(f, 'budget_item'), cost_type: str(f, 'cost_type'), description: str(f, 'description'), original_amount: num(f, 'original_amount') ?? 0, approved_changes: num(f, 'approved_changes') ?? 0, currency: str(f, 'currency') ?? 'TRY', work_code: str(f, 'work_code'), qty: num(f, 'qty'), unit: str(f, 'unit') };
-  if (row.work_code) { const { data: w } = await supabase.from('work_items').select('unit').eq('code', row.work_code).maybeSingle(); if (!w) fail(`Ortak iş kalemi tanımlı değil: ${row.work_code}. Maliyet → Ortak iş kalemleri'nden ekleyin.`); if (w.unit && !row.unit) row.unit = w.unit; if (w.unit && row.unit && row.unit !== w.unit) fail(`${row.work_code} birimi ${w.unit}; bütçe satırı da ${w.unit} ile girilmeli.`); }
-  if (!row.project_id || !row.wps_code) fail('Proje ve WPS zorunlu.');
+  if (row.work_code) { const { data: w } = await supabase.from('work_items').select('unit').eq('code', row.work_code).maybeSingle(); if (!w) fail(tx('Common work item not defined: {work_code}. Add it under Cost → Common work items.', { work_code: row.work_code })); if (w.unit && !row.unit) row.unit = w.unit; if (w.unit && row.unit && row.unit !== w.unit) fail(tx('The unit of {work_code} is {unit}; the budget line must also be entered in {unit3}.', { work_code: row.work_code, unit: w.unit, unit3: w.unit })); }
+  if (!row.project_id || !row.wps_code) fail(tx('Project and WPS are required.'));
   const id = str(f, 'id');
   const { error } = id ? await supabase.from('budget_lines').update(row).eq('id', id) : await supabase.from('budget_lines').insert(row);
-  if (error) fail(error.message.includes('kilitli') ? 'Bütçe kilitli: değişiklikleri Bütçe değişikliği (BCH) ile yapın.' : error.message);
+  if (error) fail(error.message.includes('kilitli') ? tx('Budget is locked: make changes with a Budget change (BCH).') : error.message);
   revalidatePath('/app/cost/budget'); revalidatePath('/app/cost');
 }
 export async function deleteBudgetLine(f: FormData) {
@@ -28,17 +29,17 @@ export async function saveForecast(f: FormData) {
   revalidatePath('/app/cost');
 }
 
-// Fatura: PO'dan oluştur, kalemleri 3'lü eşleştir (PO · ambar girişi · fatura)
+// Invoice: create from PO, 3-way match the lines (PO · goods receipt · invoice)
 export async function createInvoice(f: FormData) {
   const { supabase } = await requireActive();
   const po_id = str(f, 'po_id');
-  if (!po_id) fail('Sipariş seçin.');
+  if (!po_id) fail(tx('Select an order.'));
   const { data: po } = await supabase.from('v_po').select('id, vendor_id, currency, status, job_no').eq('id', po_id!).single();
-  if (!po || po.status !== 'approved') fail('Fatura yalnızca onaylı siparişe girilir.');
+  if (!po || po.status !== 'approved') fail(tx('An invoice can only be entered against an approved order.'));
   const { data: prj } = await supabase.from('projects').select('id').eq('job_no', po!.job_no).maybeSingle();
   const { data, error } = await supabase.from('invoices').insert({ po_id, vendor_id: po!.vendor_id, project_id: prj?.id ?? null, currency: po!.currency, invoice_no: str(f, 'invoice_no'), invoice_date: str(f, 'invoice_date'), due_date: str(f, 'due_date'), notes: str(f, 'notes') }).select('id').single();
-  if (error) fail(error.code === '23505' ? 'Bu tedarikçide aynı fatura numarası zaten kayıtlı (mükerrer fatura).' : error.message);
-  // açık miktar = ambara giren − faturalanan
+  if (error) fail(error.code === '23505' ? tx('The same invoice number is already recorded for this vendor (duplicate invoice).') : error.message);
+  // open quantity = received into warehouse − invoiced
   const { data: m } = await supabase.from('v_match').select('*').eq('po_id', po_id!);
   const rows = (m ?? []).map((x) => ({ invoice_id: data!.id, po_line_id: x.po_line_id, description: x.description, qty: Math.max(Number(x.received_qty) - Number(x.invoiced_qty), 0), unit_price: x.po_price })).filter((x) => x.qty > 0);
   if (rows.length) await supabase.from('invoice_lines').insert(rows);
@@ -55,8 +56,8 @@ async function recalcInvoice(supabase: any, id: string) {
     const amt = Number(l.qty) * Number(l.unit_price);
     net += amt; vat += (amt * Number((pl ?? []).find((p: any) => p.id === l.po_line_id)?.vat_pct ?? 20)) / 100;
     if (!x) { exc = true; continue; }
-    if (Number(x.invoiced_qty) > Number(x.received_qty) + 1e-6) exc = true;           // faturalanan > teslim alınan
-    if (Math.abs(Number(l.unit_price) - Number(x.po_price)) > Number(x.po_price) * 0.01) exc = true; // fiyat toleransı %1
+    if (Number(x.invoiced_qty) > Number(x.received_qty) + 1e-6) exc = true;           // invoiced > received
+    if (Math.abs(Number(l.unit_price) - Number(x.po_price)) > Number(x.po_price) * 0.01) exc = true; // price tolerance 1%
   }
   const status = ['approved', 'paid'].includes(inv.status) ? inv.status : exc ? 'exception' : (lines ?? []).length ? 'matched' : 'received';
   await supabase.from('invoices').update({ net_amount: net, vat_amount: vat, status }).eq('id', id);
@@ -66,7 +67,7 @@ export async function saveInvoiceLine(f: FormData) {
   const id = str(f, 'invoice_id')!;
   const lid = str(f, 'id');
   const { data: inv } = await supabase.from('invoices').select('status').eq('id', id).single();
-  if (inv && ['approved', 'paid'].includes(inv.status)) fail('Onaylı faturada kalem değiştirilemez.');
+  if (inv && ['approved', 'paid'].includes(inv.status)) fail(tx('Lines of an approved invoice cannot be changed.'));
   const row = { qty: num(f, 'qty') ?? 0, unit_price: num(f, 'unit_price') ?? 0 };
   const { error } = lid ? (row.qty === 0 ? await supabase.from('invoice_lines').delete().eq('id', lid) : await supabase.from('invoice_lines').update(row).eq('id', lid))
     : await supabase.from('invoice_lines').insert({ invoice_id: id, po_line_id: str(f, 'po_line_id'), description: str(f, 'description'), ...row });
@@ -77,12 +78,12 @@ export async function saveInvoiceLine(f: FormData) {
 export async function setInvoiceStatus(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!, to = str(f, 'to')!;
-  // Onaydan önce 3'lü eşleşme yeniden hesaplanır: yalnız onaylı giriş "alındı" sayılır, tedarikçiye iade düşülür (v_match, 0053).
+  // The 3-way match is recalculated before approval: only approved receipts count as "received", returns to vendor are deducted (v_match, 0053).
   const { data: before } = await supabase.from('invoices').select('status').eq('id', id).single();
   if (to === 'approved' && before && !['approved', 'paid'].includes(before.status)) await recalcInvoice(supabase, id);
   const { data: inv } = await supabase.from('invoices').select('status, created_by').eq('id', id).single();
-  if (to === 'approved' && inv?.created_by === user.id) fail('Görevler ayrılığı: faturayı açan kişi onaylayamaz.');
-  if (to === 'approved' && inv?.status === 'exception' && !str(f, 'reason')) fail('İstisnalı faturayı onaylamak için gerekçe yazın (teslim alınandan fazla faturalanmış ya da fiyat farkı var).');
+  if (to === 'approved' && inv?.created_by === user.id) fail(tx('Segregation of duties: the person who created the invoice cannot approve it.'));
+  if (to === 'approved' && inv?.status === 'exception' && !str(f, 'reason')) fail(tx('Enter a reason to approve an invoice with exceptions (invoiced more than received, or price variance).'));
   const patch: any = { status: to };
   if (to === 'paid') patch.paid_date = str(f, 'paid_date') ?? new Date().toISOString().slice(0, 10);
   if (str(f, 'reason')) patch.notes = `Onay gerekçesi: ${str(f, 'reason')}`;
@@ -92,14 +93,14 @@ export async function setInvoiceStatus(f: FormData) {
   revalidatePath(`/app/cost/invoices/${id}`); revalidatePath('/app/cost/invoices');
 }
 
-// Hakediş (taşeron / hizmet sözleşmesi ilerleme ödemesi)
+// Progress payment (subcontract / service contract interim payment)
 export async function createHakedis(f: FormData) {
   const { supabase } = await requireActive();
   const po_id = str(f, 'po_id')!;
   const { data: po } = await supabase.from('po').select('status, retention_pct').eq('id', po_id).single();
-  if (!po || po.status !== 'approved') fail('Hakediş yalnızca onaylı sözleşmeye/siparişe yapılır.');
+  if (!po || po.status !== 'approved') fail(tx('A progress payment can only be made on an approved contract/order.'));
   const { data: last } = await supabase.from('hakedis').select('id, period_no, status, vat_pct').eq('po_id', po_id).order('period_no', { ascending: false }).limit(1).maybeSingle();
-  if (last && last.status === 'draft') fail(`${last.period_no} no'lu hakediş hâlâ taslak; önce onaya gönderin.`);
+  if (last && last.status === 'draft') fail(tx('Progress payment no. {period_no} is still a draft; send it for approval first.', { period_no: last.period_no }));
   const { data, error } = await supabase.from('hakedis').insert({ po_id, period_no: (last?.period_no ?? 0) + 1, period_start: str(f, 'period_start'), period_end: str(f, 'period_end'), retention_pct: po!.retention_pct ?? 0, vat_pct: last?.vat_pct ?? 20 }).select('id').single();
   if (error) fail(error.message);
   const { data: pl } = await supabase.from('po_lines_r').select('id').eq('po_id', po_id).eq('deleted', false);
@@ -111,15 +112,15 @@ export async function saveHakedis(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
   const { data: h } = await supabase.from('hakedis').select('status').eq('id', id).single();
-  if (h?.status !== 'draft') fail('Yalnızca taslak hakediş düzenlenir.');
+  if (h?.status !== 'draft') fail(tx('Only a draft progress payment can be changed.'));
   const { error } = await supabase.from('hakedis').update({ period_start: str(f, 'period_start'), period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_deduction: num(f, 'advance_deduction') ?? 0, price_escalation: num(f, 'price_escalation') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0, deduction_note: str(f, 'deduction_note'), vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
   if (error) fail(error.message);
   const { data: lines } = await supabase.from('v_hakedis_lines').select('id, contract_qty, prev_qty, item_no').eq('hakedis_id', id);
   for (const l of lines ?? []) {
     const v = num(f, `q_${l.id}`);
     if (v === null) continue;
-    if (v < Number(l.prev_qty)) fail(`Kalem ${l.item_no}: kümülatif miktar önceki hakedişin altına inemez.`);
-    if (v > Number(l.contract_qty) * 1.1) fail(`Kalem ${l.item_no}: sözleşme miktarının %10 üstü; önce sözleşme revizyonu (keşif artışı) yapın.`);
+    if (v < Number(l.prev_qty)) fail(tx('Line {item_no}: cumulative quantity cannot go below the previous progress payment.', { item_no: l.item_no }));
+    if (v > Number(l.contract_qty) * 1.1) fail(tx('Line {item_no}: more than 10% over the contract quantity; revise the contract (quantity increase) first.', { item_no: l.item_no }));
     await supabase.from('hakedis_lines').update({ cum_qty: v }).eq('id', l.id);
   }
   revalidatePath(`/app/cost/progress-payments/${id}`);
@@ -128,30 +129,30 @@ export async function setHakedisStatus(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!, to = str(f, 'to')!;
   const { data: h } = await supabase.from('hakedis').select('status, created_by').eq('id', id).single();
-  if (to === 'approved' && h?.created_by === user.id) fail('Görevler ayrılığı: hakedişi hazırlayan onaylayamaz.');
+  if (to === 'approved' && h?.created_by === user.id) fail(tx('Segregation of duties: the preparer cannot approve the progress payment.'));
   const { error } = await supabase.from('hakedis').update({ status: to }).eq('id', id);
   if (error) fail(error.message);
   revalidatePath(`/app/cost/progress-payments/${id}`); revalidatePath('/app/cost/progress-payments');
 }
 
-/** Ortak iş kalemi (alt kademeli BOQ kodu): üst kod varsa önce o tanımlı olmalı; kod üst kodla başlamalı. */
+/** Common work item (multi-level BOQ code): the parent code, if any, must be defined first; the code starts with the parent code. */
 export async function saveWorkItem(f: FormData) {
   const { supabase } = await requireActive();
   const code = str(f, 'code')?.trim(), parent = str(f, 'parent_code');
-  if (!code || !str(f, 'name')) fail('Kod ve ad zorunlu.');
+  if (!code || !str(f, 'name')) fail(tx('Code and name are required.'));
   const p = parent ?? (code.includes('.') ? code.slice(0, code.lastIndexOf('.')) : null);
-  if (p) { const { data: pp } = await supabase.from('work_items').select('code').eq('code', p).maybeSingle(); if (!pp) fail(`Üst kademe ${p} önce tanımlanmalı.`); if (!code.startsWith(p + '.')) fail(`Kod üst kademeyle başlamalı: ${p}.xx`); }
+  if (p) { const { data: pp } = await supabase.from('work_items').select('code').eq('code', p).maybeSingle(); if (!pp) fail(tx('Parent level {a} must be defined first.', { a: p })); if (!code.startsWith(p + '.')) fail(tx('The code must start with the parent level: {a}.xx', { a: p })); }
   const { error } = await supabase.from('work_items').upsert({ code, parent_code: p, name: str(f, 'name'), unit: str(f, 'unit'), description: str(f, 'description') });
   if (error) fail(error.message);
   revalidatePath('/app/cost/work-items');
 }
 
-/** Ödeme (kısmi de olur). Yetki, açık tutar ve durum veritabanında denetlenir. */
+/** Payment (may be partial). Permission, open amount and status are checked in the database. */
 export async function addPayment(f: FormData) {
   const { supabase } = await requireActive();
   const amount = num(f, 'amount');
-  if (!amount || amount <= 0) fail('Ödeme tutarını yazın.');
+  if (!amount || amount <= 0) fail(tx('Enter the payment amount.'));
   const { error } = await supabase.from('fin_payments').insert({ invoice_id: str(f, 'invoice_id'), hakedis_id: str(f, 'hakedis_id'), paid_on: str(f, 'paid_on') ?? new Date().toISOString().slice(0, 10), amount, cash_account_id: str(f, 'cash_account_id') });
-  if (error) fail(/row-level security/.test(error.message) ? 'Ödeme kaydetme yetkiniz yok (Finans onayı profili gerekir).' : error.message);
+  if (error) fail(/row-level security/.test(error.message) ? tx('You do not have permission to record payments (Finance approval profile required).') : error.message);
   revalidatePath('/app/cost/payments');
 }

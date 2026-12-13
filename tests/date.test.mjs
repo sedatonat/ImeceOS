@@ -1,6 +1,7 @@
+import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isoToText, textToIso } from '../src/lib/date-text.ts';
+const { isoToText, textToIso } = await import('../src/lib/date-text.ts');
 
 test('dates are written day.month.year and sent as ISO', () => {
   assert.equal(isoToText('1996-01-24'), '24.01.1996');

@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { tx, L, uiLocale } from './tx';
 
 /**
- * Muhasebe çekirdeği (0054): yardımcılar ve sabitler.
- * Kurallar veritabanında (borç = alacak, dönem kilidi, kesin fiş değişmez, yetki); burada yalnız okuma kolaylığı var.
+ * Accounting core (0054): helpers and constants.
+ * Rules live in the database (debit = credit, period lock, posted entries are immutable, permissions); this is only read convenience.
  */
 
 export type AccPerms = {
@@ -10,7 +11,7 @@ export type AccPerms = {
   payer: boolean;
 };
 
-/** Kullanıcının bu kuruluştaki muhasebe yetkileri (tek istekte okunur). */
+/** The user's accounting permissions in this organisation (read in one request). */
 export async function accPerms(supabase: SupabaseClient): Promise<AccPerms> {
   const { data: org } = await supabase.rpc('current_org');
   const keys = ['acc.books.view', 'acc.journal.post', 'acc.setup.manage', 'acc.party.manage', 'acc.sales_invoice.post', 'acc.receipt.post',
@@ -20,52 +21,52 @@ export async function accPerms(supabase: SupabaseClient): Promise<AccPerms> {
   return { org: (org as string) ?? null, view, post, setup, party, sales, receipt, close, reopen, payer };
 }
 
-export const KIND_TR: Record<string, string> = {
-  asset: 'Varlık', liability: 'Yabancı kaynak', equity: 'Özkaynak', income: 'Gelir', expense: 'Gider', cost: 'Maliyet', memo: 'Nazım',
-};
-export const PARTY_MODE_TR: Record<string, string> = { none: 'Cari yok', optional: 'Cari seçilebilir', required: 'Cari zorunlu' };
-export const PARTY_KIND_TR: Record<string, string> = {
-  customer: 'Müşteri', supplier: 'Tedarikçi', subcontractor: 'Taşeron', employee: 'Personel', other: 'Diğer',
-};
-export const JOURNAL_KIND_TR: Record<string, string> = { manual: 'Elle', auto: 'Otomatik', reversal: 'Ters kayıt', opening: 'Açılış', closing: 'Yıl sonu kapanışı' };
-export const JOURNAL_STATUS_TR: Record<string, string> = { draft: 'Taslak', posted: 'Kesin' };
-export const SALES_STATUS_TR: Record<string, string> = { draft: 'Taslak', issued: 'Kesildi', paid: 'Tahsil edildi', cancelled: 'İptal' };
-export const RECEIPT_KIND_TR: Record<string, string> = { invoice: 'Fatura tahsilatı', advance: 'Avans', on_account: 'Hesaba (faturasız)' };
-export const BUCKETS: [string, string][] = [['not_due', 'Vadesi gelmedi'], ['0-30', '0–30 gün'], ['31-60', '31–60 gün'], ['61-90', '61–90 gün'], ['90+', '90+ gün']];
+export const KIND_TR: Record<string, string> = L({
+  asset: 'Asset', liability: 'Liability', equity: 'Equity (account class)', income: 'Income', expense: 'Expense account', cost: 'Cost', memo: 'Memorandum',
+});
+export const PARTY_MODE_TR: Record<string, string> = L({ none: 'No party account', optional: 'Party optional', required: 'Party required' });
+export const PARTY_KIND_TR: Record<string, string> = L({
+  customer: 'Customer', supplier: 'Vendor', subcontractor: 'Subcontractor', employee: 'Employee', other: 'Other',
+});
+export const JOURNAL_KIND_TR: Record<string, string> = L({ manual: 'Manual', auto: 'Automatic', reversal: 'Reversal', opening: 'Year opening', closing: 'Year-end closing' });
+export const JOURNAL_STATUS_TR: Record<string, string> = L({ draft: 'Draft', posted: 'Posted' });
+export const SALES_STATUS_TR: Record<string, string> = L({ draft: 'Draft', issued: 'Issued', paid: 'Collected', cancelled: 'Canceled' });
+export const RECEIPT_KIND_TR: Record<string, string> = L({ invoice: 'Invoice collection', advance: 'Advance', on_account: 'On account (no invoice)' });
+export const BUCKETS: [string, string][] = L([['not_due', 'Not yet due'], ['0-30', '0–30 days'], ['31-60', '31–60 days'], ['61-90', '61–90 days'], ['90+', '90+ days']]);
 
-/** Otomatik fişin kaynağı → ekran adresi ve adı. */
-export const SOURCE: Record<string, [string, (id: string) => string]> = {
-  invoices: ['Alış faturası', (id) => `/app/cost/invoices/${id}`],
-  hakedis: ['Taşeron hakedişi', (id) => `/app/cost/progress-payments/${id}`],
-  fin_payments: ['Ödeme', () => '/app/cost/payments'],
-  acc_sales_invoices: ['Satış faturası', (id) => `/app/accounting/sales/${id}`],
-  acc_receipts: ['Tahsilat', () => '/app/accounting/collections'],
-};
+/** Source of an automatic entry → screen address and name. */
+export const SOURCE: Record<string, [string, (id: string) => string]> = L({
+  invoices: ['Purchase invoice', (id: string) => `/app/cost/invoices/${id}`],
+  hakedis: ['Subcontractor progress payment', (id: string) => `/app/cost/progress-payments/${id}`],
+  fin_payments: ['Payment', () => '/app/cost/payments'],
+  acc_sales_invoices: ['Sales invoice', (id: string) => `/app/accounting/sales/${id}`],
+  acc_receipts: ['Collection', () => '/app/accounting/collections'],
+});
 
-/** Gelir tablosu sırası (Tekdüzen 6 ve 7). */
+/** Income statement order (classes 6 and 7 of the Turkish Uniform Chart of Accounts). */
 export const IS_ORDER = ['60', '61', '62', '63', '64', '65', '66', '67', '68', '69', '71', '72', '73', '74', '75', '76', '77', '78'];
 
-// ── Tarih: dönem süzgeçleri ───────────────────────────────────────────────────
+// ── Dates: period filters ───────────────────────────────────────────────────
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 export const monthStart = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 export const yearStart = (d = new Date()) => `${d.getFullYear()}-01-01`;
 export const isoOk = (s?: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
-/** ?bas=…&bit=… süzgeci; yoksa yıl başı → bugün. */
+/** ?bas=…&bit=… filter; without it, start of year → today. */
 export const range = (sp: { bas?: string; bit?: string }, from = yearStart()) => ({ from: isoOk(sp.bas) ?? from, to: isoOk(sp.bit) ?? todayIso() });
 
-/** Tutar: iki hane, Türkçe biçim. Sıfır → boş. */
+/** Amount: two decimals, in the UI locale. Zero → empty when blankZero. */
 export const money = (v?: number | string | null, blankZero = false) => {
   const n = Number(v ?? 0);
   if (blankZero && Math.abs(n) < 0.005) return '';
-  return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
-/** Borç / alacak bakiyesi: "1.234,00 B" ya da "1.234,00 A". */
-export const balanceText = (v: number) => (Math.abs(v) < 0.005 ? '0,00' : `${money(Math.abs(v))} ${v > 0 ? 'B' : 'A'}`);
+/** Debit / credit balance: "1,234.00 Dr" or "1,234.00 Cr". */
+export const balanceText = (v: number) => (Math.abs(v) < 0.005 ? money(0) : tx(v > 0 ? '{amount} Dr' : '{amount} Cr', { amount: money(Math.abs(v)) }));
 
-/** Veritabanı hatasını kullanıcıya: satır kuralı → "yetkiniz yok", gerisi zaten Türkçe. */
-export function dbMessage(e: { message: string; code?: string } | null | undefined, what = 'bu işlem') {
+/** Database error for the user: row-level rule → "not allowed", the rest is already a readable message. */
+export function dbMessage(e: { message: string; code?: string } | null | undefined, what = tx('this action')) {
   if (!e) return '';
-  if (/row-level security|42501|permission denied/.test(e.message + (e.code ?? ''))) return `Yetkiniz yok: ${what}.`;
-  if (/duplicate key|23505/.test(e.message + (e.code ?? ''))) return 'Bu kayıt zaten var (aynı kod ya da numara).';
+  if (/row-level security|42501|permission denied/.test(e.message + (e.code ?? ''))) return tx('Not allowed: {what}.', { what });
+  if (/duplicate key|23505/.test(e.message + (e.code ?? ''))) return tx('This record already exists (same code or number).');
   return e.message.replace(/^error:\s*/i, '');
 }

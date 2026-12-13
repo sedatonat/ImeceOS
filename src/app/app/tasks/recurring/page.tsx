@@ -1,4 +1,4 @@
 import { redirect } from 'next/navigation';
 
-/** Tekrar eden görevler artık alan ayarlarında (Otomasyon); tüm alanların listesi yönetici ayarlarında. */
+/** Recurring tasks now live in space settings (Automation); the list of all spaces is in admin settings. */
 export default function Recurring() { redirect('/app/tasks/admin?tab=automation'); }

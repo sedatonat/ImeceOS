@@ -1,10 +1,10 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 
-// E-posta yanıtı → NCR sohbeti.
-// Bildirim e-postasının Reply-To adresi: ncr+<ncr-id>.<imza>@<INBOUND_EMAIL_DOMAIN>
-// İmza NCR'a VE e-postayı alan kişiye bağlıdır: HMAC(INBOUND_SECRET, ncr-id + kullanıcı-id). Gelen yanıtta
-// gönderen (From) kim ise imza onun için yeniden hesaplanır; başkasının adına yazılan (From taklidi) yanıt,
-// o kişiye gönderilmiş adresi bilmeden eşleşmez. Anahtar yalnız INBOUND_SECRET (başka anahtara düşülmez).
+// E-mail reply → NCR chat.
+// Reply-To of a notification e-mail: ncr+<ncr-id>.<signature>@<INBOUND_EMAIL_DOMAIN>
+// The signature is bound to the NCR AND to the recipient: HMAC(INBOUND_SECRET, ncr-id + user-id). For an incoming reply
+// it is recomputed for whoever the sender (From) is; a reply written in someone else's name (spoofed From)
+// does not match without knowing the address sent to that person. The key is INBOUND_SECRET only (no fallback).
 
 const domain = () => process.env.INBOUND_EMAIL_DOMAIN?.trim().replace(/^@/, '') || '';
 const key = () => process.env.INBOUND_SECRET || '';
@@ -12,13 +12,13 @@ export const inboundReady = () => !!(domain() && key() && process.env.RESEND_WEB
 
 const sig = (ncrId: string, userId: string) => createHmac('sha256', key()).update(`ncr:${ncrId}:user:${userId}`).digest('hex').slice(0, 16);
 
-/** Bildirim e-postasına konacak yanıt adresi (alıcıya özel); kurulum ya da alıcı yoksa undefined. */
+/** Reply address for a notification e-mail (per recipient); undefined without setup or recipient. */
 export function ncrReplyTo(ncrId?: string | null, userId?: string | null) {
   if (!ncrId || !userId || !domain() || !key()) return undefined;
   return `ncr+${ncrId}.${sig(ncrId, userId)}@${domain()}`;
 }
 
-/** Alıcı adreslerinden NCR yanıt adreslerini çıkarır (imza henüz doğrulanmamış). */
+/** Extracts NCR reply addresses from the recipient addresses (signature not yet verified). */
 export function parseReplyTo(addrs: string[]): { ncrId: string; sig: string }[] {
   const out: { ncrId: string; sig: string }[] = [];
   for (const raw of addrs) {
@@ -30,7 +30,7 @@ export function parseReplyTo(addrs: string[]): { ncrId: string; sig: string }[] 
   return out;
 }
 
-/** İmza bu NCR ve bu gönderen kullanıcı için mi? (sabit zamanlı) */
+/** Is the signature for this NCR and this sending user? (constant time) */
 export function replyMatches(r: { ncrId: string; sig: string }, userId: string) {
   if (!key()) return false;
   const want = Buffer.from(sig(r.ncrId, userId)), got = Buffer.from(r.sig);
@@ -38,8 +38,8 @@ export function replyMatches(r: { ncrId: string; sig: string }, userId: string) 
 }
 
 /**
- * Sağlayıcının SPF / DKIM / DMARC sonucu (varsa) geçmeli. Sonuç hiç yoksa null döner (karar imzaya kalır).
- * Kaynak: webhook ya da API'deki `authentication-results` başlığı veya spf / dkim / dmarc alanları.
+ * The provider's SPF / DKIM / DMARC result (if any) must pass. Returns null when there is none (the signature decides).
+ * Source: the `authentication-results` header of the webhook or API, or the spf / dkim / dmarc fields.
  */
 export function senderAuthOk(...sources: any[]): boolean | null {
   const found: string[] = [];
@@ -61,11 +61,11 @@ export function senderAuthOk(...sources: any[]): boolean | null {
   return /dkim=pass/.test(all) || /spf=pass/.test(all);
 }
 
-/** Resend (Svix) webhook imzası: HMAC-SHA256( `${id}.${timestamp}.${gövde}` ), anahtar whsec_ sonrası base64. */
+/** Resend (Svix) webhook signature: HMAC-SHA256( `${id}.${timestamp}.${body}` ), key is the base64 after whsec_. */
 export function verifySvix(body: string, h: Headers, secret = process.env.RESEND_WEBHOOK_SECRET || '') {
   const id = h.get('svix-id'), ts = h.get('svix-timestamp'), sigs = h.get('svix-signature');
   if (!secret || !id || !ts || !sigs) return false;
-  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false; // 5 dk tolerans (tekrar oynatma koruması)
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false; // 5 min tolerance (replay protection)
   const k = Buffer.from(secret.startsWith('whsec_') ? secret.slice(6) : secret, 'base64');
   const exp = Buffer.from(createHmac('sha256', k).update(`${id}.${ts}.${body}`).digest('base64'));
   return sigs.split(' ').some((p) => {
@@ -79,24 +79,24 @@ const decode = (s: string) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').r
 export function htmlToText(html: string) {
   return decode(html
     .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<blockquote[\s\S]*?<\/blockquote>/gi, '\n> alıntı\n')     // alıntı bloğu (Gmail/Apple Mail)
+    .replace(/<blockquote[\s\S]*?<\/blockquote>/gi, '\n> quote\n')       // quoted block (Gmail/Apple Mail)
     .replace(/<div[^>]*class="?gmail_quote[\s\S]*$/i, '')
     .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h\d)>/gi, '\n')
     .replace(/<[^>]+>/g, ''));
 }
 
-/** Yanıttaki alıntılanmış eski mesajı, imzayı ve mobil "gönderildi" satırını atar. */
+/** Drops the quoted old message, the signature and the mobile "sent from" line from a reply. */
 export function stripReply(text: string) {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const stop = [
-    /^\s*>/,                                                  // > alıntı
+    /^\s*>/,                                                  // > quote
     /^\s*On .+wrote:\s*$/i,                // Gmail EN
     /^.+tarihinde .+(yazdı|şunu yazdı)\s*:?\s*$/i,             // Gmail / Apple TR
     /^\s*Le .+a écrit\s*:\s*$/i, /^\s*Am .+schrieb.+:\s*$/i,
     /^\s*-{2,}\s*(Original Message|Orijinal İleti|Özgün İleti|Forwarded message|İletilen ileti)/i,
-    /^\s*_{8,}\s*$/,                                          // Outlook ayıracı
-    /^\s*(From|Kimden|Gönderen)\s*:\s*.+/i,                   // Outlook başlık bloğu
-    /^\s*--\s*$/,                                             // imza
+    /^\s*_{8,}\s*$/,                                          // Outlook separator
+    /^\s*(From|Kimden|Gönderen)\s*:\s*.+/i,                   // Outlook header block
+    /^\s*--\s*$/,                                             // signature
     /^\s*(Sent from|iPhone'umdan gönderildi|iPad'imden gönderildi|Get Outlook for)/i,
   ];
   const out: string[] = [];
@@ -107,5 +107,5 @@ export function stripReply(text: string) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** "Ad Soyad <a@b.com>" → a@b.com */
+/** "Full Name <a@b.com>" → a@b.com */
 export const bareEmail = (s?: string | null) => ((s ?? '').match(/<([^>]+)>/)?.[1] ?? s ?? '').trim().toLowerCase();

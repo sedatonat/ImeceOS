@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import { PageHead } from '@/components/Shell';
 import { requireActive, displayName } from '@/lib/session';
 import { createWarehouse, addLocation, toggleWarehouseUser } from '../actions';
@@ -13,7 +14,7 @@ export default async function Depolar() {
   ]);
   return (
     <div>
-      <PageHead title="Ambarlar ve lokasyonlar" kicker="Ambar yetkisi: bir ambara kişi atanırsa yalnız o kişiler (ve admin) işlem yapar" />
+      <PageHead title={tx('Warehouses and locations')} kicker={tx('Warehouse permission: if people are assigned to a warehouse, only they (and admins) can post')} />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {(whs ?? []).map((w: any) => {
@@ -21,10 +22,10 @@ export default async function Depolar() {
             return (
               <section key={w.id} className="card p-4">
                 <p className="font-medium"><span className="font-mono text-gold">{w.code}</span> · {w.name} <span className="text-[12px] text-muted">({w.kind}{w.projects ? ` · ${w.projects.job_no}` : ''})</span></p>
-                <p className="mt-2 text-[12px] text-muted">Lokasyonlar</p>
+                <p className="mt-2 text-[12px] text-muted">{tx('Locations')}</p>
                 <div className="mt-1 flex flex-wrap gap-1">{(locs ?? []).filter((l) => l.warehouse_id === w.id).map((l) => <span key={l.id} className="pill border-border font-mono">{l.code}</span>)}</div>
-                <form action={addLocation} className="mt-2 flex gap-2"><input type="hidden" name="warehouse_id" value={w.id} /><input name="codes" placeholder="A-02, A-03, RAF-1" className="input" /><button className="btn-ghost">Ekle</button></form>
-                <p className="mt-3 text-[12px] text-muted">Yetkili kişiler {users.length ? '' : '(atanmamış: tüm aktif kullanıcılar)'}</p>
+                <form action={addLocation} className="mt-2 flex gap-2"><input type="hidden" name="warehouse_id" value={w.id} /><input name="codes" placeholder={tx('A-02, A-03, RACK-1')} className="input" /><button className="btn-ghost">{tx('Add')}</button></form>
+                <p className="mt-3 text-[12px] text-muted">{tx('Authorised people')} {users.length ? '' : tx('(none assigned: all active users)')}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {(people ?? []).map((p) => {
                     const on = users.includes(p.id);
@@ -36,13 +37,13 @@ export default async function Depolar() {
           })}
         </div>
         <section className="card h-fit p-4">
-          <p className="kicker">Yeni ambar</p>
+          <p className="kicker">{tx('New warehouse')}</p>
           <form action={createWarehouse} className="mt-3 grid gap-2">
-            <input name="code" required placeholder="Kod (ör. SAHA-2)" className="input" />
-            <input name="name" required placeholder="Ad" className="input" />
-            <select name="kind" className="input"><option value="closed">Kapalı ambar</option><option value="open">Açık saha</option><option value="container">Konteyner</option><option value="central">Merkez ambar</option></select>
-            <select name="project_id" className="input"><option value="">Proje (opsiyonel)</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
-            <button className="btn-gold">Oluştur</button>
+            <input name="code" required placeholder={tx('Code (e.g. SITE-2)')} className="input" />
+            <input name="name" required placeholder={tx('Name')} className="input" />
+            <select name="kind" className="input"><option value="closed">{tx('Closed warehouse')}</option><option value="open">{tx('Open yard')}</option><option value="container">{tx('Container')}</option><option value="central">{tx('Central warehouse')}</option></select>
+            <select name="project_id" className="input"><option value="">{tx('Project (optional)')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
+            <button className="btn-gold">{tx('Create')}</button>
           </form>
         </section>
       </div>

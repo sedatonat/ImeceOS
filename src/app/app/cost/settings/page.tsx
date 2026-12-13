@@ -5,8 +5,9 @@ import { fmtDateTime } from '@/lib/format';
 import { COST_TYPES, loadProjects } from '@/lib/finance';
 import { CostNav, ProjectBar } from '../nav';
 import { saveCompanyCurrency, saveFinSettings } from '../fin-actions';
+import { tx, uiLocale } from '@/lib/tx';
 
-/** Proje finans ayarları: raporlama para birimi, yedek akçe WPS'i, varsayılan teminat/avans/KDV, bütçe kilidi durumu; maliyet türleri. */
+/** Project finance settings: reporting currency, contingency WPS, default retention/advance/VAT, budget lock state; cost types. */
 export default async function Ayarlar({ searchParams }: { searchParams: { p?: string } }) {
   const { supabase, profile } = await requireActive();
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
@@ -22,38 +23,38 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
   const noRate = (c?: string | null) => !!c && c !== 'TRY' && !last.has(c);
   return (
     <div>
-      <PageHead title="Finans ayarları" kicker="Proje başına · yedek akçe · varsayılan kesintiler · maliyet türleri" />
+      <PageHead title={tx('Finance settings')} kicker={tx('Per project · contingency · default deductions · cost types')} />
       <CostNav at="/app/cost/settings" p={pid} />
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} />
         <form action={saveFinSettings} className="card px-5">
           <input type="hidden" name="project_id" value={pid} />
           <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
-          <FormSection n={1} title="Genel" hint="Raporlar varsayılan olarak proje para biriminde açılır; her raporda firma raporlama para birimine ya da TRY'ye geçilebilir (C-17). Çevirme son girilen kurla yapılır.">
-            <Field label="Proje para birimi" hint={noRate(st?.currency) ? 'Bu para biriminin kuru girilmemiş; raporlar TRY gösterir.' : undefined}><select name="currency" defaultValue={st?.currency ?? 'TRY'} className="input">{curs.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
-            <Field label="İşveren"><input name="client_name" defaultValue={st?.client_name ?? ''} className="input" /></Field>
+          <FormSection n={1} title={tx('General')} hint={tx('Reports open in the project currency by default; each report can be switched to the company reporting currency or TRY (C-17). Conversion uses the latest entered rate.')}>
+            <Field label={tx('Project currency')} hint={noRate(st?.currency) ? tx('No rate entered for this currency; reports show TRY.') : undefined}><select name="currency" defaultValue={st?.currency ?? 'TRY'} className="input">{curs.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
+            <Field label={tx('Client')}><input name="client_name" defaultValue={st?.client_name ?? ''} className="input" /></Field>
           </FormSection>
-          <FormSection n={2} title="Yedek akçe" hint="Kapsam içi değişiklik olayından üretilen bütçe değişikliği, maliyeti bu WPS'ten düşer (transfer, toplam 0).">
-            <Field label="Yedek akçe WPS'i"><input name="contingency_wps" list="wps" defaultValue={st?.contingency_wps ?? ''} className="input font-mono" /></Field>
-            <Field label="Bütçe kilidi">{st?.budget_locked ? <Pill tone="ok">Kilitli · {fmtDateTime(st.locked_at)}</Pill> : <Pill tone="warn">Açık</Pill>}</Field>
+          <FormSection n={2} title={tx('Contingency')} hint={tx('A budget change generated from an in-scope change event takes the cost from this WPS (transfer, total 0).')}>
+            <Field label={tx('Contingency WPS')}><input name="contingency_wps" list="wps" defaultValue={st?.contingency_wps ?? ''} className="input font-mono" /></Field>
+            <Field label={tx('Budget lock')}>{st?.budget_locked ? <Pill tone="ok">{tx('Locked · {locked_at}', { locked_at: fmtDateTime(st.locked_at) })}</Pill> : <Pill tone="warn">{tx('Open')}</Pill>}</Field>
           </FormSection>
-          <FormSection n={3} title="Varsayılan kesintiler" hint="Yeni işveren sözleşmesinde öneri olarak kullanılır." cols={3}>
-            <Field label="Teminat %"><input name="retention_pct" defaultValue={st?.retention_pct ?? 5} className="input" /></Field>
-            <Field label="Avans %"><input name="advance_pct" defaultValue={st?.advance_pct ?? 0} className="input" /></Field>
-            <Field label="KDV %"><input name="vat_pct" defaultValue={st?.vat_pct ?? 20} className="input" /></Field>
+          <FormSection n={3} title={tx('Default deductions')} hint={tx('Used as a suggestion on a new client contract.')} cols={3}>
+            <Field label={tx('Retention %')}><input name="retention_pct" defaultValue={st?.retention_pct ?? 5} className="input" /></Field>
+            <Field label={tx('Advance %')}><input name="advance_pct" defaultValue={st?.advance_pct ?? 0} className="input" /></Field>
+            <Field label={tx('VAT %')}><input name="vat_pct" defaultValue={st?.vat_pct ?? 20} className="input" /></Field>
           </FormSection>
-          <div className="py-4"><button className="btn-gold">Kaydet</button></div>
+          <div className="py-4"><button className="btn-gold">{tx('Save')}</button></div>
         </form>
-        <Section title="Firma raporlama para birimi ve kur yöntemi (C-17, C-20)" sub="Tüm projeler için ortak · kapalı dönem (CVR) ve aylık tahmin görüntüleri seçilen yöntemle çevrilir; her raporda değiştirilebilir">
+        <Section title={tx('Company reporting currency and rate method (C-17, C-20)')} sub={tx('Shared by all projects · closed period (CVR) and monthly forecast snapshots are converted with the chosen method; can be changed on each report')}>
           <form action={saveCompanyCurrency} className="flex flex-wrap items-end gap-2">
-            <label className="text-[11px] text-muted">Para birimi<select name="reporting_currency" defaultValue={co?.reporting_currency ?? 'EUR'} className="input !w-32" disabled={profile.role !== 'admin'}>{curs.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
-            <label className="text-[11px] text-muted">Geçmiş dönem rakamları (varsayılan)<select name="fx_mode" defaultValue={co?.fx_mode ?? 'current'} className="input !w-56" disabled={profile.role !== 'admin'}><option value="current">Bugünkü kurla</option><option value="period">Dönem sonu kuruyla</option></select></label>
-            <button className="btn-ghost" disabled={profile.role !== 'admin'}>Kaydet{profile.role !== 'admin' ? ' (admin)' : ''}</button>
-            <span className="text-[12px] text-muted">{co?.reporting_currency && last.has(co.reporting_currency) ? `Son kur: 1 ${co.reporting_currency} = ${Number(last.get(co.reporting_currency).rate_try).toLocaleString('tr-TR')} TRY (${last.get(co.reporting_currency).rate_date})` : 'Kur girilmemiş: Tanımlar → Döviz kurları'}</span>
+            <label className="text-[11px] text-muted">{tx('Currency')}<select name="reporting_currency" defaultValue={co?.reporting_currency ?? 'EUR'} className="input !w-32" disabled={profile.role !== 'admin'}>{curs.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+            <label className="text-[11px] text-muted">{tx('Past period figures (default)')}<select name="fx_mode" defaultValue={co?.fx_mode ?? 'current'} className="input !w-56" disabled={profile.role !== 'admin'}><option value="current">{tx('At today\'s rate')}</option><option value="period">{tx('At period-end rate')}</option></select></label>
+            <button className="btn-ghost" disabled={profile.role !== 'admin'}>{tx('Save{a}', { a: profile.role !== 'admin' ? ' (admin)' : '' })}</button>
+            <span className="text-[12px] text-muted">{co?.reporting_currency && last.has(co.reporting_currency) ? tx('Latest rate: 1 {reporting_currency} = {b} TRY ({rate_date})', { reporting_currency: co.reporting_currency, b: Number(last.get(co.reporting_currency).rate_try).toLocaleString(uiLocale()), rate_date: last.get(co.reporting_currency).rate_date }) : tx('No rate entered: Definitions → Exchange rates')}</span>
           </form>
         </Section>
-        <Section title="Maliyet türleri (C-02)" sub="Kod İngilizce tabandan, ad çeviridir · PO tipinden türetme: SC → SUB, SO → SRV, diğer → MAT" pad={false}>
-          <table className="tbl min-w-full"><thead><tr><th>Kod</th><th>Türkçe</th><th>English</th></tr></thead>
+        <Section title={tx('Cost types (C-02)')} sub={tx('The code is from the English base, the name is its translation · derived from PO type: SC → SUB, SO → SRV, other → MAT')} pad={false}>
+          <table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Turkish')}</th><th>English</th></tr></thead>
             <tbody>{(ct?.length ? ct : COST_TYPES.map(([code, name]) => ({ code, name, name_en: '' }))).map((c: any) => <tr key={c.code}><td className="code text-gold">{c.code}</td><td>{c.name}</td><td className="text-muted">{c.name_en}</td></tr>)}</tbody></table>
         </Section>
       </div>

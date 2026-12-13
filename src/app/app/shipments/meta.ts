@@ -1,5 +1,6 @@
-export const SH_STATUS: Record<string, string> = { ready: 'Sevke hazır', on_way: 'Yolda', at_port: 'Limanda', at_site: 'Sahada' };
-export const FLAGS: [string, string][] = [['special_packing', 'Özel ambalaj'], ['vibration', 'Titreşime hassas'], ['temperature', 'Sıcaklık kontrollü'], ['humidity', 'Neme hassas'], ['stackable', 'İstiflenebilir']];
+import { L } from '@/lib/tx';
+export const SH_STATUS: Record<string, string> = L({ ready: 'Ready to ship', on_way: 'On the way', at_port: 'At port', at_site: 'On site' });
+export const FLAGS: [string, string][] = L([['special_packing', 'Special packing'], ['vibration', 'Vibration sensitive'], ['temperature', 'Temperature controlled'], ['humidity', 'Humidity sensitive'], ['stackable', 'Stackable']]);
 
-// Yol çizgisi: hazır → yolda → liman → saha (Pinterest lojistik ekranlarında sevkiyat satırında güzergâh adımları).
+// Route line: ready → on the way → port → site (route steps in the shipment row, as on Pinterest logistics screens).
 export const SH_STEPS = ['ready', 'on_way', 'at_port', 'at_site'];

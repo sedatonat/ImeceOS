@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { orgPath } from '@/lib/storage-path';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -14,7 +15,7 @@ const back = (f: FormData) => revalidatePath(base(str(f, 'doc_type')!) + str(f, 
 export async function uploadAttachment(f: FormData) {
   const { supabase, user } = await requireActive();
   const file = f.get('file') as File | null;
-  if (!file || !file.size) fail('Dosya seçin.');
+  if (!file || !file.size) fail(tx('Select a file.'));
   const doc_type = str(f, 'doc_type')!, doc_id = str(f, 'doc_id')!;
   const path = await orgPath(supabase, `${doc_type}/${doc_id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`);
   const up = await supabase.storage.from('attachments').upload(path, file, { contentType: file.type || 'application/octet-stream' });
@@ -60,7 +61,7 @@ export async function saveClassifications(f: FormData) {
   back(f);
 }
 
-/** Numara değiştir: bölüm / tür / emtia değişince sıra numarası yeniden verilir. */
+/** Change number: when division / type / commodity change the sequence number is reassigned. */
 export async function changeNumber(f: FormData) {
   const { supabase, user } = await requireActive();
   const t = str(f, 'doc_type')!, id = str(f, 'doc_id')!;
@@ -80,10 +81,7 @@ export async function changeNumber(f: FormData) {
   back(f);
 }
 
-/**
- * Satır listesi yükle: şablon sütunları; tüm satırlar doğrulanır, hata varsa hiçbiri yüklenmez.
- * Mod "değiştir": güncel revizyondaki mevcut kalemler silinmiş işaretlenir (siparişe bağlı olanlar korunur).
- */
+/** Upload line list: template columns; every row is validated and nothing is loaded if there is an error. "Replace" mode: existing items of the current revision are marked deleted (those linked to an order are kept). */
 export async function uploadLines(f: FormData) {
   const { supabase, user } = await requireActive();
   const t = str(f, 'doc_type')!, id = str(f, 'doc_id')!;
@@ -94,10 +92,10 @@ export async function uploadLines(f: FormData) {
   const sep = text.includes('\t') ? '\t' : text.split('\n')[0].includes(';') ? ';' : ',';
   let rows = text.split(/\r?\n/).map((r) => r.split(sep).map((c) => c.replace(/^"|"$/g, '').trim())).filter((r) => r.some(Boolean));
   if (rows.length && isNaN(Number((rows[0][2] ?? '').replace(',', '.')))) rows = rows.slice(1);
-  if (!rows.length) fail('Yüklenecek satır bulunamadı.');
+  if (!rows.length) fail(tx('No rows to upload were found.'));
   const table = t === 'mr' ? 'mr_lines' : 'po_lines';
   const { data: doc } = await supabase.from(t).select('status, rev, budget_item').eq('id', id).single();
-  if (doc?.status !== 'draft') fail('Satır yalnız taslak belgeye yüklenir.');
+  if (doc?.status !== 'draft') fail(tx('Rows can only be uploaded to a draft document.'));
   const [{ data: units }, { data: stock }, { data: bcc }] = await Promise.all([
     supabase.from('units').select('code'), supabase.from('stock_codes').select('code, unit, status'),
     doc.budget_item ? supabase.from('budget_cost_codes').select('cost_code').eq('budget_code', doc.budget_item) : Promise.resolve({ data: null }),
@@ -112,20 +110,20 @@ export async function uploadLines(f: FormData) {
     const line = i + 1; const [no, desc, qty, unit, mtype, sc, cc, wps, price, cur, ros, tag, drw, man, note] = r;
     const e: string[] = [];
     const q = n2(qty);
-    if (!desc) e.push('tanım boş');
-    if (q === null || isNaN(q) || q <= 0) e.push('miktar geçersiz');
-    const u = (unit || 'EA').toUpperCase(); if (!U.has(u)) e.push(`birim tanımsız (${u})`);
-    const mt = (mtype || 'permanent').toLowerCase(); if (!types.includes(mt)) e.push(`malzeme tipi geçersiz (${mtype})`);
-    if (sc) { const s = S.get(sc); if (!s) e.push(`stok kodu yok (${sc})`); else if (s.status === 'closed') e.push(`stok kodu kapalı (${sc})`); else if (s.unit && s.unit !== u) e.push(`birim stok koduyla uyumsuz (${u}≠${s.unit})`); }
-    if (cc && bcc && !bcc.some((x: any) => x.cost_code === cc)) e.push(`maliyet kodu BLIO'ya bağlı değil (${cc})`);
-    if (ros && !/^\d{4}-\d{2}-\d{2}$/.test(ros)) e.push('ROS tarihi YYYY-AA-GG olmalı');
-    const p = n2(price); if (price && (p === null || isNaN(p))) e.push('fiyat geçersiz');
-    if (e.length) { errors.push(`Satır ${line}: ${e.join(', ')}`); return; }
+    if (!desc) e.push(tx('description is empty'));
+    if (q === null || isNaN(q) || q <= 0) e.push(tx('invalid quantity'));
+    const u = (unit || 'EA').toUpperCase(); if (!U.has(u)) e.push(tx('unit not defined ({unit})', { unit: u }));
+    const mt = (mtype || 'permanent').toLowerCase(); if (!types.includes(mt)) e.push(tx('invalid material type ({type})', { type: mtype }));
+    if (sc) { const s = S.get(sc); if (!s) e.push(tx('stock code does not exist ({code})', { code: sc })); else if (s.status === 'closed') e.push(tx('stock code is closed ({code})', { code: sc })); else if (s.unit && s.unit !== u) e.push(tx('unit does not match the stock code ({a}≠{b})', { a: u, b: s.unit })); }
+    if (cc && bcc && !bcc.some((x: any) => x.cost_code === cc)) e.push(tx('cost code is not linked to the BLIO ({code})', { code: cc }));
+    if (ros && !/^\d{4}-\d{2}-\d{2}$/.test(ros)) e.push(tx('ROS date must be YYYY-MM-DD'));
+    const p = n2(price); if (price && (p === null || isNaN(p))) e.push(tx('invalid price'));
+    if (e.length) { errors.push(tx('Row {n}: {errors}', { n: line, errors: e.join(', ') })); return; }
     const item_no = n2(no) ?? ++auto;
     const common: any = { [`${t}_id`]: id, item_no, description: desc, qty: q, unit: u, stock_code: sc || null, cost_code: cc || null, wps_code: wps || null, ros_date: ros || null, tag_no: tag || null, drawing_no: drw || null, manufacturer: man || null, notes: note || null, material_type: mt };
     recs.push(t === 'mr' ? { ...common, rev: doc.rev, est_unit_price: p, currency: (cur || 'TRY').toUpperCase(), item_code: sc || null } : { ...common, unit_price: p ?? 0 });
   });
-  if (errors.length) fail(`${errors.length} satırda hata, hiçbiri yüklenmedi. ${errors.slice(0, 8).join(' | ')}${errors.length > 8 ? ' …' : ''}`);
+  if (errors.length) fail(`${tx('Errors in {n} rows, nothing was loaded.', { n: errors.length })} ${errors.slice(0, 8).join(' | ')}${errors.length > 8 ? ' …' : ''}`);
   if (f.get('mode') !== 'append') {
     let q: any = supabase.from(table).update({ deleted: true }).eq(`${t}_id`, id).eq('deleted', false);
     if (t === 'mr') q = q.eq('rev', doc.rev);
@@ -138,7 +136,7 @@ export async function uploadLines(f: FormData) {
   back(f);
 }
 
-/** Hızlı düzenleme: bir satırın sık değişen alanları. */
+/** Quick edit: the frequently changed fields of a line. */
 export async function quickEditLine(f: FormData) {
   const { supabase } = await requireActive();
   const t = str(f, 'doc_type')!;
@@ -160,7 +158,7 @@ export async function quickEditLine(f: FormData) {
   back(f);
 }
 
-/** PO revizyonu: mevcut durumun anlık görüntüsünü saklar, rev +1, taslağa döner. */
+/** PO revision: stores a snapshot of the current state, rev +1, back to draft. */
 export async function snapshotPoRevision(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'doc_id')!;
@@ -176,7 +174,7 @@ export async function snapshotPoRevision(f: FormData) {
   back(f);
 }
 
-/** Çerçeve sipariş çekişi: çerçeveden yeni bir alt PO açar. */
+/** Blanket order release: opens a new child PO from the blanket. */
 export async function createRelease(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'doc_id')!;
@@ -184,7 +182,7 @@ export async function createRelease(f: FormData) {
   const { count } = await supabase.from('po').select('id', { count: 'exact', head: true }).eq('blanket_id', id);
   const { data, error } = await supabase.from('po').insert({
     project_id: po.project_id, vendor_id: po.vendor_id, currency: po.currency, incoterms: po.incoterms,
-    title: `${po.title} · çekiş ${(count ?? 0) + 1}`, blanket_id: id, number: `${po.number}-R${String((count ?? 0) + 1).padStart(2, '0')}`,
+    title: `${po.title} · ${tx('release {n}', { n: (count ?? 0) + 1 })}`, blanket_id: id, number: `${po.number}-R${String((count ?? 0) + 1).padStart(2, '0')}`,
   }).select('id').single();
   if (error) fail(error.message);
   await audit(supabase, user, 'blanket_release', po.number);

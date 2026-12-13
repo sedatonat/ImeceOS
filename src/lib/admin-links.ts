@@ -1,2 +1,4 @@
-/** Yönetim bölümleri: sol menüde hesap adının altında ve admin sayfalarında sekme olarak durur. */
-export const ADMIN_LINKS: [string, string][] = [['/admin', 'Genel bakış'], ['/company', 'Kuruluşu yönet'], ['/admin/approvals', 'Kayıt onayları'], ['/admin/users', 'Kullanıcılar'], ['/admin/roles', 'Rol atamaları'], ['/admin/permissions', 'Yetkiler'], ['/admin/notifications', 'Bildirim kuralları'], ['/admin/audit', 'Denetim izi'], ['/admin/data-protection', 'KVKK'], ['/admin/settings', 'Ayarlar']];
+import { L } from './tx';
+
+/** Admin sections: listed under the account name in the side menu and as tabs on admin pages. */
+export const ADMIN_LINKS = L<[string, string][]>([['/admin', 'General overview'], ['/company', 'Manage organisation'], ['/admin/approvals', 'Registration approvals'], ['/admin/users', 'Users'], ['/admin/roles', 'Role assignments'], ['/admin/permissions', 'Permission settings'], ['/admin/notifications', 'Notification rules'], ['/admin/audit', 'Audit trail'], ['/admin/data-protection', 'Data protection'], ['/admin/settings', 'Settings']]);

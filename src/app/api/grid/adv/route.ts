@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-// Gelişmiş arama formunu ?adv=base64(kurallar) parametresine çevirip ızgaraya geri yollar.
+// Turns the advanced search form into the ?adv=base64(rules) parameter and sends it back to the grid.
 export function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const rules = [] as { c: string; o: string; v: string }[];

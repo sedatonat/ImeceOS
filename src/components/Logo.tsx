@@ -1,4 +1,4 @@
-/** İmece halkası (sekiz kişi): zeminsiz; rengi bulunduğu yerin yazı rengidir (koyu zeminde beyaz, açıkta siyah). */
+/** Imece ring (eight people): no background; takes the surrounding text colour (white on dark, black on light). */
 export default function Logo({ size = 28, className = '' }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" fill="currentColor" aria-hidden="true" className={className}>

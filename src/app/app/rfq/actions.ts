@@ -6,15 +6,16 @@ import { audit } from '@/lib/audit';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { requirePrice } from '@/lib/price';
+import { tx } from '@/lib/tx';
 
 const path = (id: string, tab?: string) => `/app/rfq/${id}${tab ? '?sekme=' + tab : ''}`;
 
-/** Onaylı MR'dan RFQ: sipariş bekleyen kalan miktarlarla kalemler kopyalanır, kategoriye göre tedarikçi önerilir. */
+/** RFQ from an approved MR: items are copied with remaining quantities awaiting order, vendors are suggested by category. */
 export async function createRfqFromMr(f: FormData) {
   const { supabase, user } = await requireActive();
   const mr_id = str(f, 'mr_id');
   const { data: mr } = await supabase.from('mr').select('title, status, project_id, category_code').eq('id', mr_id).single();
-  if (mr?.status !== 'approved') fail('Teklif talebi yalnız onaylı talepten açılır.');
+  if (mr?.status !== 'approved') fail(tx('An RFQ can only be opened from an approved requisition.'));
   const { data: rfq, error } = await supabase.from('rfq').insert({ mr_id, title: mr.title, project_id: mr.project_id, category_code: mr.category_code, buyer: user.id }).select('id, number').single();
   if (error) fail(error.message);
   const { data: lines } = await supabase.from('v_mr_lines').select('id, item_no, description, qty, unit, ordered_qty, deleted').eq('mr_id', mr_id);
@@ -44,15 +45,15 @@ export async function updateRfq(f: FormData) {
   revalidatePath(path(id));
 }
 
-/** Toplu teklifçi ekleme: seçilen tüm tedarikçiler (kategori önerisinden). */
+/** Bulk bidder add: all selected vendors (from the category suggestion). */
 export async function inviteMany(f: FormData) {
   const { supabase, user } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
   const ids = f.getAll('vendor_id').map(String).filter(Boolean);
-  if (!ids.length) fail('Tedarikçi seçin.');
+  if (!ids.length) fail(tx('Select a vendor.'));
   const { data: v } = await supabase.from('vendors').select('id, status').in('id', ids);
   const bad = (v ?? []).filter((x) => x.status !== 'active');
-  if (bad.length) fail('Pasif veya kara listedeki tedarikçi davet edilemez.');
+  if (bad.length) fail(tx('An inactive or blacklisted vendor cannot be invited.'));
   const { error } = await supabase.from('rfq_vendors').upsert(ids.map((vendor_id) => ({ rfq_id, vendor_id })), { onConflict: 'rfq_id,vendor_id', ignoreDuplicates: true });
   if (error) fail(error.message);
   await audit(supabase, user, 'rfq_invite', rfq_id, { count: ids.length });
@@ -62,7 +63,7 @@ export async function setBidderPassive(f: FormData) {
   const { supabase } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
   const on = str(f, 'on') === '1';
-  // Geri alınınca teklif korunur ve tekrar "katılım" istenmez
+  // When undone the quote is kept and "participation" is not asked again
   // Whether a quote exists is read from the quotes themselves, so it does not depend on the right to see prices.
   const { count } = await supabase.from('rfq_quotes').select('id', { count: 'exact', head: true }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id')!);
   await supabase.from('rfq_vendors').update({ status: on ? 'declined' : (count ?? 0) > 0 ? 'quoted' : 'invited', passive_at: on ? new Date().toISOString() : null }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
@@ -78,22 +79,22 @@ export async function addRfqLine(f: FormData) {
   revalidatePath(path(rfq_id, 'kalem'));
 }
 
-/** Teklif girişi: bir tedarikçinin tüm kalem fiyatları tek formda; tur (round) numarasıyla. */
+/** Quote entry: all item prices of one vendor in a single form; with a round number. */
 export async function saveQuotes(f: FormData) {
   const { supabase, user } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!, vendor_id = str(f, 'vendor_id')!, round = num(f, 'round') ?? 1;
   const [{ data: bidder }, { data: rq }] = await Promise.all([supabase.from('rfq_vendors_r').select('tech_result').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).single(), supabase.from('rfq_r').select('tbe_required').eq('id', rfq_id).single()]);
-  if (bidder?.tech_result === 'rejected') fail('Teknik değerlendirmede reddedilen tedarikçiye fiyat girilemez.');
-  if (rq?.tbe_required && (!bidder?.tech_result || bidder.tech_result === 'pending')) fail('Bu RFQ\'da teknik değerlendirme şartı açık: teknik değerlendirmesi tamamlanmamış tedarikçinin fiyatı girilemez. (Teknik sekmesi → sonuç girin; şart RFQ ana sekmesinden kapatılabilir.)');
+  if (bidder?.tech_result === 'rejected') fail(tx('No price can be entered for a vendor rejected in technical evaluation.'));
+  if (rq?.tbe_required && (!bidder?.tech_result || bidder.tech_result === 'pending')) fail(tx('Technical evaluation is required for this RFQ: no price can be entered for a vendor whose evaluation is not complete. (Technical tab → enter the result; the rule can be switched off on the RFQ main tab.)'));
   const { data: lines } = await supabase.from('rfq_lines').select('id').eq('rfq_id', rfq_id);
-  // 0 fiyat ile "teklif yok" ayrımı: boş = teklif yok; 0 yalnızca "bedelsiz" işaretliyse kabul
-  for (const l of lines ?? []) { const v = num(f, 'p_' + l.id); if (v === 0 && f.get('free_' + l.id) !== 'on') fail('Birim fiyat 0 girildi. Teklif yoksa boş bırakın; gerçekten bedelsizse satırdaki "bedelsiz" kutusunu işaretleyin.'); if (v !== null && v < 0) fail('Birim fiyat negatif olamaz.'); }
+  // Telling a 0 price from "no quote": blank = no quote; 0 is accepted only when "free of charge" is ticked
+  for (const l of lines ?? []) { const v = num(f, 'p_' + l.id); if (v === 0 && f.get('free_' + l.id) !== 'on') fail(tx('Unit price was entered as 0. Leave it blank if there is no quote; if it really is free, tick the "free of charge" box on the line.')); if (v !== null && v < 0) fail(tx('Unit price cannot be negative.')); }
   const rows = (lines ?? []).map((l) => ({ rfq_id, rfq_line_id: l.id, vendor_id, round, unit_price: num(f, 'p_' + l.id), currency: str(f, 'currency') ?? 'TRY', lead_days: num(f, 'lead_days'), compliant: f.get('nc_' + l.id) !== 'on', remarks: str(f, 'r_' + l.id) })).filter((r) => r.unit_price !== null);
-  if (!rows.length) fail('En az bir kalem fiyatı girin.');
+  if (!rows.length) fail(tx('Enter at least one item price.'));
   const { error } = await supabase.from('rfq_quotes').upsert(rows, { onConflict: 'rfq_line_id,vendor_id,round' });
   if (error) fail(error.message);
-  // Teklif toplamı = Σ miktar × birim fiyat (her kalemde son tur). Veritabanı rfq_quotes değişince yazar (0053);
-  // burada yazılmaz ki iki hesap ayrışmasın (eskiden birim fiyatların toplamı yazılıyordu).
+  // Quote total = Σ quantity × unit price (last round per item). The database writes it when rfq_quotes changes (0053);
+  // it is not written here so the two calculations cannot diverge (the sum of unit prices used to be written).
   const { error: totalError } = await supabase.from('rfq_vendors').update({ status: 'quoted', currency: str(f, 'currency') ?? 'TRY', lead_days: num(f, 'lead_days'), payment_terms: str(f, 'payment_terms'), validity_date: str(f, 'validity_date'), delivery_terms: str(f, 'delivery_terms') }).eq('rfq_id', rfq_id).eq('vendor_id', vendor_id);
   if (totalError) fail(totalError.message);
   await audit(supabase, user, 'rfq_quote', rfq_id, { vendor_id, round, lines: rows.length });
@@ -104,13 +105,13 @@ export async function saveTech(f: FormData) {
   const { supabase, user } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
   const r = str(f, 'tech_result');
-  if (r === 'rejected' && !str(f, 'tech_notes')) fail('Teknik ret için gerekçe yazın.');
+  if (r === 'rejected' && !str(f, 'tech_notes')) fail(tx('Write a reason for a technical rejection.'));
   await supabase.from('rfq_vendors').update({ tech_result: r, tech_notes: str(f, 'tech_notes') }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
   await audit(supabase, user, 'rfq_tech', rfq_id, { vendor: str(f, 'vendor_id'), r });
   revalidatePath(path(rfq_id, 'teknik'));
 }
 
-/** Ödül: kalem bazında (bölünmüş ödül desteklenir). "En düşük" kısayolu her kalemi en düşük uygun teklife verir. */
+/** Award: per item (split awards supported). The "lowest" shortcut gives each item to the lowest acceptable quote. */
 export async function saveAwards(f: FormData) {
   const { supabase, user } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
@@ -126,7 +127,7 @@ export async function saveAwards(f: FormData) {
     } else {
       for (const k of f.keys()) if (k.startsWith(`a_${l.id}_`)) { const q = num(f, k); if (q) rows.push({ rfq_line_id: l.id, vendor_id: k.split('_')[2], qty: q }); }
       const sum = rows.filter((r) => r.rfq_line_id === l.id).reduce((a, r) => a + r.qty, 0);
-      if (sum > Number(l.qty) + 1e-9) fail('Bir kalemde ödül toplamı RFQ miktarını aşıyor.');
+      if (sum > Number(l.qty) + 1e-9) fail(tx('The award total of an item exceeds the RFQ quantity.'));
     }
   }
   await supabase.from('rfq_awards').delete().in('rfq_line_id', (lines ?? []).map((l) => l.id));
@@ -136,14 +137,14 @@ export async function saveAwards(f: FormData) {
   revalidatePath(path(rfq_id, 'odul'));
 }
 
-/** Ödülden PO: kazanan her tedarikçi için ayrı taslak PO; kalemler MR satırına bağlı, fiyatlar teklif tablosundan. */
+/** PO from award: a separate draft PO per winning vendor; items linked to MR lines, prices from the bid tab. */
 export async function createPoFromAward(f: FormData) {
   const { supabase, user } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!, vendor_id = str(f, 'vendor_id')!;
   await requirePrice(supabase);
   const { data: rfq } = await supabase.from('rfq_r').select('*, mr(division, commodity, budget_item, project_id)').eq('id', rfq_id).single();
   const { data: aw } = await supabase.from('rfq_awards').select('qty, rfq_lines(id, item_no, description, unit, mr_line_id)').eq('vendor_id', vendor_id).in('rfq_line_id', ((await supabase.from('rfq_lines').select('id').eq('rfq_id', rfq_id)).data ?? []).map((x) => x.id));
-  if (!aw?.length) fail('Bu tedarikçiye ödül yok.');
+  if (!aw?.length) fail(tx('No award for this vendor.'));
   const { data: qs } = await supabase.from('rfq_quotes').select('rfq_line_id, unit_price, currency, round').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).order('round', { ascending: false });
   const price = (lid: string) => qs?.find((q) => q.rfq_line_id === lid);
   const project_id = rfq.project_id ?? rfq.mr?.project_id;
@@ -161,17 +162,17 @@ export async function addMessage(f: FormData) {
   const { supabase } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
   const { data: r } = await supabase.from('rfq_r').select('qa_deadline, status').eq('id', rfq_id).single();
-  if (str(f, 'kind') === 'question' && r?.qa_deadline && r.qa_deadline < new Date().toISOString().slice(0, 10)) fail('Soru-cevap süresi doldu; yeni soru kaydedilemez.');
+  if (str(f, 'kind') === 'question' && r?.qa_deadline && r.qa_deadline < new Date().toISOString().slice(0, 10)) fail(tx('The Q&A period has ended; a new question cannot be recorded.'));
   const { error } = await supabase.from('rfq_messages').insert({ rfq_id, vendor_id: str(f, 'vendor_id'), kind: str(f, 'kind') ?? 'note', body: str(f, 'body') });
   if (error) fail(error.message);
   revalidatePath(path(rfq_id, 'iletisim'));
 }
 
-/** İptal: gerekçe kodu ve not zorunlu (denetimde sorulur). */
+/** Cancel: reason code and note are required (asked in audits). */
 export async function cancelRfq(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
-  if (!str(f, 'cancel_code') || !str(f, 'cancel_reason')) fail('İptal için gerekçe kodu ve açıklama zorunlu.');
+  if (!str(f, 'cancel_code') || !str(f, 'cancel_reason')) fail(tx('A reason code and description are required to cancel.'));
   await supabase.from('rfq').update({ status: 'cancelled', cancel_code: str(f, 'cancel_code'), cancel_reason: str(f, 'cancel_reason') }).eq('id', id);
   await audit(supabase, user, 'rfq_cancel', id, { code: str(f, 'cancel_code') });
   revalidatePath(path(id));

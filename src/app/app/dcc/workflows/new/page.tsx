@@ -1,10 +1,11 @@
+import { tx } from '@/lib/tx';
 import { dccPage, pickerOptions } from '@/lib/dcc-server';
 import { loadCfg } from '@/lib/dcc-config';
 import { DCC_BASE } from '@/lib/dcc';
 import { DHead, Btn, arr } from '../../kit';
 import WfStart from '../../WfStart';
 
-/** İş akışı başlat (Aconex Start a Workflow): kayıt defterinden, transmittal’dan ya da tedarikçi sunumundan gelen dokümanlarla. */
+/** Start a workflow (Aconex Start a Workflow): with documents coming from the register, a transmittal or a supplier submission. */
 export default async function NewWorkflow({ searchParams: sp }: { searchParams: { revs?: string | string[]; sd?: string; template?: string; parent?: string; step?: string } }) {
   const { supabase: s, org } = await dccPage();
   let revIds = arr(sp.revs);
@@ -29,7 +30,7 @@ export default async function NewWorkflow({ searchParams: sp }: { searchParams: 
   if (!ctx.return_to && owners.length === 1 && owners[0] !== org.id) ctx.return_to = owners[0];
   return (
     <div>
-      <DHead title="İş akışı başlat" sub={`${org.name} · dokümanlar şablondaki adımlardan sırayla geçer; her adımın termini ve her dokümanın sonucu ayrı izlenir`} right={<Btn href={`${DCC_BASE}/workflows/templates`}>Şablonlar</Btn>} />
+      <DHead title={tx('Start workflow')} sub={tx('{org} · documents go through the template steps in order; each step\'s due date and each document\'s outcome are tracked separately', { org: org.name })} right={<Btn href={`${DCC_BASE}/workflows/templates`}>{tx('Templates')}</Btn>} />
       <WfStart docs={docs} templates={(tpls ?? []).filter((t: any) => !t.project_id || t.project_id === project) as any} options={opts} sets={cfg.sets.map((x) => ({ id: x.id, name: x.name }))}
         reasons={cfg.list('reason_for_issue')} orgs={(orgs ?? []).map((o) => ({ id: o.id, label: `${o.code} · ${o.name}` }))} ctx={ctx} />
     </div>

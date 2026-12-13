@@ -1,6 +1,7 @@
 import { PageHead } from '@/components/Shell';
 import { requireAdmin, displayName } from '@/lib/session';
 import { toggleRole } from './actions';
+import { tx } from '@/lib/tx';
 
 export default async function Roller() {
   const { supabase } = await requireAdmin();
@@ -11,10 +12,10 @@ export default async function Roller() {
   const ROLES: [string, string][] = (ar ?? []).map((r) => [r.code, r.name]);
   return (
     <div>
-      <PageHead title="Rol atamaları" kicker="Onay matrisindeki roller · bir rolde kimse yoksa adımı yöneticiler onaylar · vekâletler kullanıcı ayarlarından" />
+      <PageHead title={tx('Role assignments')} kicker={tx('Roles in the approval matrix · if a role has no one, administrators approve the step · delegations are in user settings')} />
       <div className="card m-4 sm:m-6 overflow-x-auto p-2">
         <table className="tbl">
-          <thead><tr><th>Kullanıcı</th>{ROLES.map(([k, l]) => <th key={k} className="!px-1 text-center text-[10px]">{l}</th>)}</tr></thead>
+          <thead><tr><th>{tx('User')}</th>{ROLES.map(([k, l]) => <th key={k} className="!px-1 text-center text-[10px]">{l}</th>)}</tr></thead>
           <tbody>{(people ?? []).map((p) => (
             <tr key={p.id}><td className="whitespace-nowrap">{displayName(p)}<span className="block text-[11px] text-muted">{p.title}</span></td>
               {ROLES.map(([k]) => { const on = (ur ?? []).some((x) => x.user_id === p.id && x.role_name === k); return (
@@ -22,9 +23,9 @@ export default async function Roller() {
             </tr>))}</tbody>
         </table>
       </div>
-      <section className="card mx-6 mb-6 p-4"><p className="kicker">Aktif vekâletler</p>
-        <ul className="mt-2 text-sm">{(dl ?? []).map((d) => { const a = people?.find((x) => x.id === d.from_user), b = people?.find((x) => x.id === d.to_user); return <li key={d.id}>{a ? displayName(a) : '?'} → {b ? displayName(b) : '?'} · {d.role_name ?? 'tüm roller'} · {d.start_date} – {d.end_date} {d.reason && `· ${d.reason}`}</li>; })}</ul>
-        {!dl?.length && <p className="mt-2 text-sm text-muted">Yok.</p>}</section>
+      <section className="card mx-6 mb-6 p-4"><p className="kicker">{tx('Active delegations')}</p>
+        <ul className="mt-2 text-sm">{(dl ?? []).map((d) => { const a = people?.find((x) => x.id === d.from_user), b = people?.find((x) => x.id === d.to_user); return <li key={d.id}>{a ? displayName(a) : '?'} → {b ? displayName(b) : '?'} · {d.role_name ?? tx('all roles')} · {d.start_date} – {d.end_date} {d.reason && `· ${d.reason}`}</li>; })}</ul>
+        {!dl?.length && <p className="mt-2 text-sm text-muted">{tx('None.')}</p>}</section>
     </div>
   );
 }

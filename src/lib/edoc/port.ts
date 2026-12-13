@@ -1,10 +1,10 @@
-// E-belge sağlayıcı portu (hexagonal: dışa açılan kapı). Uygulama yalnız bu arayüzü bilir;
-// deneme sağlayıcısı (providers/mock.ts) ve gerçek entegratör bağdaştırıcıları bunu uygular.
+// e-document provider port (hexagonal). The application knows only this interface;
+// the mock provider (providers/mock.ts) and real integrator adapters implement it.
 // Outbound port for e-document providers (GİB special integrators). No framework imports here.
 
 export type EdocKind = 'efatura' | 'earsiv' | 'eirsaliye';
 
-/** Sağlayıcıdan gelen belge durumu, uygulamanın durum adlarına çevrilmiş hâli. */
+/** Document status from the provider, mapped to the application's status names. */
 export type RemoteStatus = 'processing' | 'sent' | 'accepted' | 'rejected' | 'cancelled' | 'error';
 
 export type SendRequest = {
@@ -13,9 +13,9 @@ export type SendRequest = {
   number: string;
   xml: string;
   receiverId: string;
-  /** Alıcının GİB posta kutusu etiketi (e-fatura). Boşsa sağlayıcı varsayılanı seçer. */
+  /** The buyer's GİB mailbox alias (e-invoice). When empty the provider picks the default. */
   receiverAlias?: string;
-  /** Aynı isteğin ikinci kez gönderilmesini sağlayıcı tarafında da engeller. */
+  /** Also prevents the provider from sending the same request twice. */
   idempotencyKey: string;
 };
 
@@ -38,32 +38,32 @@ export type InboxItem = {
 
 export type TaxpayerInfo = {
   id: string;
-  /** e-fatura kayıtlı kullanıcısı mı? Değilse e-arşiv kesilir. */
+  /** Registered e-invoice user? If not, an e-archive invoice is issued. */
   isEinvoiceUser: boolean;
   isEdespatchUser: boolean;
   title?: string;
-  /** GİB posta kutusu etiketleri (urn:mail:...). */
+  /** GİB mailbox aliases (urn:mail:...). */
   aliases: string[];
 };
 
 export interface EdocProvider {
   readonly name: string;
   readonly testMode: boolean;
-  /** Belgeyi gönderir. Aynı idempotencyKey ile ikinci çağrı aynı sonucu döner. */
+  /** Sends the document. A second call with the same idempotencyKey returns the same result. */
   send(req: SendRequest): Promise<SendResult>;
-  /** Gönderilmiş belgenin güncel durumu. */
+  /** Current status of a sent document. */
   status(kind: EdocKind, ettn: string, providerRef?: string): Promise<StatusResult>;
-  /** Gelen kutusundaki yeni belgeler (since sonrası). */
+  /** New documents in the inbox (after since). */
   fetchInbox(since?: string): Promise<InboxItem[]>;
-  /** e-Arşiv iptali ya da e-faturada iptal/itiraz talebi. */
+  /** e-Archive cancellation, or a cancel/objection request for an e-invoice. */
   cancel(kind: EdocKind, ettn: string, reason: string): Promise<StatusResult>;
-  /** Gelen ticari faturaya kabul / red yanıtı. */
+  /** Accept / reject reply to an incoming commercial invoice. */
   answer(ettn: string, accept: boolean, note?: string): Promise<StatusResult>;
-  /** Mükellef sorgusu: e-fatura / e-irsaliye kullanıcısı mı? */
+  /** Taxpayer query: e-invoice / e-despatch user? */
   queryTaxpayer(id: string): Promise<TaxpayerInfo>;
 }
 
-/** Sağlayıcı hatası: retryable ise kuyruk sonra yeniden dener; değilse belge reddedilmiş sayılır. */
+/** Provider error: if retryable the queue tries again later; otherwise the document counts as rejected. */
 export class EdocError extends Error {
   retryable: boolean;
   code?: string;
@@ -75,7 +75,7 @@ export class EdocError extends Error {
   }
 }
 
-/** Kuruluşun e-belge ayarı (edoc_settings satırı). Anahtar yok: yalnız ortam değişkeni ön eki. */
+/** The organisation's e-document settings (edoc_settings row). No secrets: only the environment variable prefix. */
 export type EdocSettings = {
   org_id: string;
   provider: string;
@@ -92,5 +92,5 @@ export type EdocSettings = {
   despatch_prefix: string;
 };
 
-/** Gerçek sağlayıcının sunucu ortamından okuduğu bilgiler. */
+/** What a real provider reads from the server environment. */
 export type ProviderCredentials = { url: string; username: string; password: string; extra: Record<string, string> };

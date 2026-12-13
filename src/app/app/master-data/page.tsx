@@ -3,6 +3,7 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { MASTERS } from '@/lib/master';
 import { saveMaster, deleteMaster } from './actions';
+import { tx } from '@/lib/tx';
 
 export default async function AnaVeri({ searchParams }: { searchParams: { t?: string; q?: string } }) {
   const { supabase } = await requireActive();
@@ -22,7 +23,7 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
   };
   return (
     <div>
-      <PageHead title="Ana veri" kicker="Numaralandırma, malzeme kataloğu, maliyet ve yetki tabloları" />
+      <PageHead title={tx('Master data')} kicker={tx('Numbering, material catalog, cost and permission tables')} />
       <div className="flex flex-col gap-4 p-6 lg:flex-row">
         <nav className="space-y-3 lg:w-56">
           {groups.map((g) => (
@@ -30,21 +31,21 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
               {MASTERS.filter((x) => x.group === g).map((x) => <Link key={x.key} href={`?t=${x.key}`} className={`mt-1 block rounded-lg px-3 py-1.5 text-[13px] ${x.key === m.key ? 'bg-gold text-on-gold' : 'hover:bg-surface'}`}>{x.title}</Link>)}
             </div>
           ))}
-          <div><p className="kicker">Diğer</p>
-            <Link href="/app/vendors" className="mt-1 block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">Tedarikçiler</Link>
-            <Link href="/app/projects" className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">Projeler</Link>
+          <div><p className="kicker">{tx('Other')}</p>
+            <Link href="/app/vendors" className="mt-1 block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">{tx('Vendors')}</Link>
+            <Link href="/app/projects" className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">{tx('Projects')}</Link>
             <Link href="/app/wps" className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">WPS</Link>
-            <Link href="/admin/roles" className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">Rol atamaları</Link></div>
+            <Link href="/admin/roles" className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">{tx('Role assignments')}</Link></div>
         </nav>
         <section className="card flex-1 overflow-x-auto p-4">
           <div className="flex flex-wrap items-center gap-2"><div className="flex-1"><p className="text-lg font-semibold">{m.title}</p><p className="text-[12px] text-muted">{m.desc}</p></div>
-            <form><input type="hidden" name="t" value={m.key} /><input name="q" defaultValue={searchParams.q} placeholder="Ara" className="input !py-1" /></form></div>
+            <form><input type="hidden" name="t" value={m.key} /><input name="q" defaultValue={searchParams.q} placeholder={tx('Search')} className="input !py-1" /></form></div>
           <table className="tbl mt-3">
             <thead><tr>{m.fields.map((fd) => <th key={fd.key}>{fd.label}{fd.required ? ' *' : ''}</th>)}<th /></tr></thead>
             <tbody>
               <tr className="bg-surface-2/40">
                 {m.fields.map((fd) => <td key={fd.key}><F fd={fd} form="yeni" /></td>)}
-                <td><button form="yeni" className="btn-gold !py-1">Ekle</button></td>
+                <td><button form="yeni" className="btn-gold !py-1">{tx('Add')}</button></td>
               </tr>
               {(rows ?? []).map((r: any, i: number) => {
                 const fid = `r${i}`;
@@ -52,8 +53,8 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
                   <tr key={i}>
                     {m.fields.map((fd) => <td key={fd.key}>{m.pk.includes(fd.key) && fd.key !== 'id' ? <><input type="hidden" form={fid} name={fd.key} value={r[fd.key] ?? ''} /><span className="font-mono">{r[fd.key]}</span></> : <F fd={fd} v={r[fd.key]} form={fid} />}</td>)}
                     <td className="whitespace-nowrap">
-                      <form id={fid} action={saveMaster} className="inline"><input type="hidden" name="_m" value={m.key} />{m.pk.includes('id') && <input type="hidden" name="_id" value={r.id} />}<button className="text-[12px] text-gold">Kaydet</button></form>
-                      <form action={deleteMaster} className="ms-2 inline"><input type="hidden" name="_m" value={m.key} />{m.pk.map((k) => <input key={k} type="hidden" name={'_pk_' + k} value={r[k]} />)}<button className="text-[12px] text-danger">Sil</button></form>
+                      <form id={fid} action={saveMaster} className="inline"><input type="hidden" name="_m" value={m.key} />{m.pk.includes('id') && <input type="hidden" name="_id" value={r.id} />}<button className="text-[12px] text-gold">{tx('Save')}</button></form>
+                      <form action={deleteMaster} className="ms-2 inline"><input type="hidden" name="_m" value={m.key} />{m.pk.map((k) => <input key={k} type="hidden" name={'_pk_' + k} value={r[k]} />)}<button className="text-[12px] text-danger">{tx('Delete')}</button></form>
                     </td>
                   </tr>
                 );
@@ -61,7 +62,7 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
             </tbody>
           </table>
           <form id="yeni" action={saveMaster}><input type="hidden" name="_m" value={m.key} /></form>
-          <p className="mt-2 text-[11px] text-muted">{rows?.length ?? 0} kayıt. Satırdaki alanları değiştirip Kaydet'e basın.</p>
+          <p className="mt-2 text-[11px] text-muted">{tx('{n} records. Edit the fields in a row and press Save.', { n: rows?.length ?? 0 })}</p>
         </section>
       </div>
     </div>

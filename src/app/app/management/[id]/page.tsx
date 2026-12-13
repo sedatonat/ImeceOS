@@ -7,8 +7,9 @@ import { requireActive } from '@/lib/session';
 import { boardAccess } from '@/lib/board-access';
 import { portfolioData, money, LEVEL } from '@/lib/portfolio';
 import { fmtDateS } from '@/lib/format';
+import { tx } from '@/lib/tx';
 
-/** Proje müdürü panosu (2. seviye): tek projenin bütçesi, departman durumu, yaklaşan teslimatlar, karar bekleyenler. */
+/** Project manager board (level 2): one project's budget, department status, upcoming deliveries, pending decisions. */
 export default async function ProjePanosu({ params }: { params: { id: string } }) {
   const { supabase, user, profile } = await requireActive();
   const access = await boardAccess(supabase, user.id, profile.role === 'admin');
@@ -37,44 +38,44 @@ export default async function ProjePanosu({ params }: { params: { id: string } }
   const invEx = invWait.filter((i) => i.status === 'exception').length;
   const waiting = d.waiting.filter((w) => w.project === p.job_no);
   const depts = [
-    { name: 'Satın alma', href: `/app/management/${p.id}/purchasing`, main: `${p.mrOpen} açık MR`, sub: `${rfq.count ?? 0} açık teklif talebi · ${p.poWait} PO onayda`, tone: p.poWait ? 'warn' : 'ok' },
-    { name: 'Lojistik', href: '/app/mod/logistics', main: `${onWay} sevkiyat yolda`, sub: `${ships.length} sevkiyat kaydı`, tone: 'ok' },
-    { name: 'Maliyet', href: '/app/cost', main: p.usedPct != null ? `Bütçenin %${p.usedPct}'i` : 'Bütçe girilmemiş', sub: `${invWait.length} fatura işlem bekliyor${invEx ? ` · ${invEx} uyumsuz` : ''}`, tone: (p.usedPct ?? 0) > 100 || invEx ? 'danger' : (p.usedPct ?? 0) > 90 ? 'warn' : 'ok' },
-    { name: 'Kalite', href: '/app/site/ncr', main: `${p.ncrOpen} açık NCR`, sub: p.ncrLate ? `${p.ncrLate} termini geçmiş` : 'Termini geçen yok', tone: p.ncrLate ? 'danger' : 'ok' },
+    { name: tx('Procurement'), href: `/app/management/${p.id}/purchasing`, main: tx('{n} open MRs', { n: p.mrOpen }), sub: tx('{r} open RFQs · {p} POs in approval', { r: rfq.count ?? 0, p: p.poWait }), tone: p.poWait ? 'warn' : 'ok' },
+    { name: tx('Logistics'), href: '/app/mod/logistics', main: tx('{n} shipments on the way', { n: onWay }), sub: tx('{n} shipment records', { n: ships.length }), tone: 'ok' },
+    { name: tx('Cost'), href: '/app/cost', main: p.usedPct != null ? tx('{p}% of budget', { p: p.usedPct }) : tx('No budget entered'), sub: `${tx('{n} invoices awaiting action', { n: invWait.length })}${invEx ? ` · ${tx('{n} mismatched', { n: invEx })}` : ''}`, tone: (p.usedPct ?? 0) > 100 || invEx ? 'danger' : (p.usedPct ?? 0) > 90 ? 'warn' : 'ok' },
+    { name: tx('Quality'), href: '/app/site/ncr', main: tx('{n} open NCRs', { n: p.ncrOpen }), sub: p.ncrLate ? tx('{n} past due', { n: p.ncrLate }) : tx('None past due'), tone: p.ncrLate ? 'danger' : 'ok' },
   ] as const;
   return (
     <div>
-      <PageHead title={p.name} kicker={`Proje müdürü · ${p.job_no}`} sub="Projenin bütçesi, departmanların durumu ve karar bekleyenler.">
-        {access.top && <Link href="/app/management" className="btn-ghost">← Tüm projeler</Link>}
-        <Link href="/app?modul=1" className="btn-ghost">Modüller</Link>
+      <PageHead title={p.name} kicker={`${tx('Project manager')} · ${p.job_no}`} sub={tx('Project budget, department status and pending decisions.')}>
+        {access.top && <Link href="/app/management" className="btn-ghost">{tx('← All projects')}</Link>}
+        <Link href="/app?modul=1" className="btn-ghost">{tx('Modules')}</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
-          <Stat icon={Wallet} label="Bütçe kullanımı" value={p.usedPct != null ? `%${p.usedPct}` : '—'} sub={p.budget ? `${money(p.spent, d.cur)} / ${money(p.budget, d.cur)}` : 'Bütçe satırı girilmemiş'} bar={p.usedPct != null ? { v: Math.min(p.usedPct, 100), max: 100 } : undefined} tone={LEVEL[p.level].tone} />
-          <Stat icon={ShoppingCart} label="Açık MR" value={p.mrOpen} sub="Taslak ve onaydaki talepler" href={`/app/management/${p.id}/purchasing`} />
-          <Stat icon={ClipboardCheck} label="Onay bekleyen" value={p.poWait + p.hkWait} sub={`${p.poWait} sipariş · ${p.hkWait} hakediş`} tone={p.poWait + p.hkWait ? 'warn' : undefined} />
-          <Stat icon={ShieldAlert} label="Açık NCR" value={p.ncrOpen} sub={p.ncrLate ? `${p.ncrLate} termini geçmiş` : 'Termini geçen yok'} tone={p.ncrLate ? 'danger' : undefined} href="/app/site/ncr" />
+          <Stat icon={Wallet} label={tx('Budget use')} value={p.usedPct != null ? tx('{p}%', { p: p.usedPct }) : '—'} sub={p.budget ? `${money(p.spent, d.cur)} / ${money(p.budget, d.cur)}` : tx('No budget lines entered')} bar={p.usedPct != null ? { v: Math.min(p.usedPct, 100), max: 100 } : undefined} tone={LEVEL[p.level].tone} />
+          <Stat icon={ShoppingCart} label={tx('Open MRs')} value={p.mrOpen} sub={tx('Draft and in-approval requisitions')} href={`/app/management/${p.id}/purchasing`} />
+          <Stat icon={ClipboardCheck} label={tx('Awaiting approval')} value={p.poWait + p.hkWait} sub={tx('{p} orders · {h} progress payments', { p: p.poWait, h: p.hkWait })} tone={p.poWait + p.hkWait ? 'warn' : undefined} />
+          <Stat icon={ShieldAlert} label={tx('NCRs still open')} value={p.ncrOpen} sub={p.ncrLate ? tx('{n} past due', { n: p.ncrLate }) : tx('None past due')} tone={p.ncrLate ? 'danger' : undefined} href="/app/site/ncr" />
         </StatGrid>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {depts.map((x) => (
             <Link key={x.name} href={x.href} className="card block p-4 transition hover:-translate-y-0.5 hover:border-layer/60">
-              <div className="flex items-center justify-between gap-2"><h2 className="text-[13px] font-semibold">{x.name}</h2><Pill tone={x.tone}>{x.tone === 'ok' ? 'Yolunda' : x.tone === 'warn' ? 'İzle' : 'Dikkat'}</Pill></div>
+              <div className="flex items-center justify-between gap-2"><h2 className="text-[13px] font-semibold">{x.name}</h2><Pill tone={x.tone}>{x.tone === 'ok' ? tx('On track') : x.tone === 'warn' ? tx('Watch') : tx('Attention')}</Pill></div>
               <p className="mt-2 text-[18px] font-semibold tabular-nums">{x.main}</p>
               <p className="mt-1 truncate text-[12px] text-muted">{x.sub}</p>
             </Link>))}
         </div>
         <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-          <Section title="Yaklaşan teslimatlar" sub="Onaylı siparişler, teslim tarihine göre" pad={false} action={<More href="/app/expediting/calendar">Takvim</More>}>
-            {(po.data ?? []).length === 0 ? <Empty compact title="Teslim tarihi girilmiş sipariş yok" text="Sipariş kartında teslim tarihi girildiğinde burada görünür." /> : (
+          <Section title={tx('Upcoming deliveries')} sub={tx('Approved orders, by delivery date')} pad={false} action={<More href="/app/expediting/calendar">{tx('Calendar')}</More>}>
+            {(po.data ?? []).length === 0 ? <Empty compact title={tx('No orders with a delivery date')} text={tx('Appears here once a delivery date is entered on the order.')} /> : (
               <ul className="divide-y divide-border/70">{(po.data as any[]).map((o) => (
                 <li key={o.id}><Link href={`/app/orders/${o.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2/60">
                   <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{o.title}</span><span className="block truncate text-[12px] text-muted">{o.number}{o.vendors?.name ? ` · ${o.vendors.name}` : ''}</span></span>
-                  {o.delivery_date < today && <Pill tone="danger">Gecikmiş</Pill>}
+                  {o.delivery_date < today && <Pill tone="danger">{tx('Past delivery')}</Pill>}
                   <span className="shrink-0 text-[12px] text-muted">{fmtDateS(o.delivery_date)}</span>
                 </Link></li>))}</ul>)}
           </Section>
-          <Section title="Karar bekleyenler" sub={`${waiting.length} kayıt`} pad={false}>
-            {waiting.length === 0 ? <Empty compact title="Bekleyen karar yok" text="Bu projede onay bekleyen MR, PO ve hakediş yok." /> : (
+          <Section title={tx('Pending decisions')} sub={tx('{n} records', { n: waiting.length })} pad={false}>
+            {waiting.length === 0 ? <Empty compact title={tx('No pending decisions')} text={tx('No MR, PO or progress payment awaiting approval in this project.')} /> : (
               <ul className="divide-y divide-border/70">{waiting.slice(0, 8).map((w) => (
                 <li key={w.key}><Link href={w.href} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2/60">
                   <span className="rounded border border-border px-1.5 font-mono text-[10px] text-muted">{w.kind}</span>
@@ -83,8 +84,8 @@ export default async function ProjePanosu({ params }: { params: { id: string } }
                 </Link></li>))}</ul>)}
           </Section>
         </div>
-        <Section title="Bütçe dağılımı" sub="WPS koduna göre en büyük kalemler" action={<More href="/app/cost/budget">Bütçe</More>}>
-          {wps.length === 0 ? <Empty compact title="Bütçe satırı yok" text="Maliyet › Bütçe bölümünden girilir." /> : (
+        <Section title={tx('Budget breakdown')} sub={tx('Largest items by WPS code')} action={<More href="/app/cost/budget">{tx('Budget')}</More>}>
+          {wps.length === 0 ? <Empty compact title={tx('No budget lines')} text={tx('Entered under Cost › Budget.')} /> : (
             <ul className="space-y-2.5">{wps.map(([code, amount]) => (
               <li key={code} className="grid grid-cols-[110px_1fr_110px] items-center gap-3">
                 <span className="truncate font-mono text-[12px] text-muted">{code}</span>

@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { dccPage, curProject } from '@/lib/dcc-server';
@@ -5,7 +6,7 @@ import { fmtDate } from '@/lib/format';
 import { DCC_BASE, SD_ST, SD_PKG, today } from '@/lib/dcc';
 import { DHead, Tag, Btn, Ok } from '../kit';
 
-/** Tedarikçi doküman paketleri (Aconex Supplier Documents › Active Packages): paket başına ilerleme özeti. */
+/** Supplier document packages (Aconex Supplier Documents › Active Packages): progress summary per package. */
 export default async function Packages({ searchParams: sp }: { searchParams: { status?: string; ok?: string } }) {
   const { supabase: s, org } = await dccPage();
   if (!org.is_home) redirect(`${DCC_BASE}/supplier/items`);
@@ -18,13 +19,13 @@ export default async function Packages({ searchParams: sp }: { searchParams: { s
   const t = today();
   return (
     <div>
-      <DHead title="Tedarikçi dokümanları · Paketler" sub={`${org.name} · tedarikçiden istenen dokümanlar paket paket izlenir: Başlamadı → Sunum bekleniyor → Sunuldu → Tamamlandı`} right={<><Btn href={`${DCC_BASE}/supplier/items`}>Tüm kalemler</Btn><Btn href={`${DCC_BASE}/supplier/new`} gold>Yeni paket</Btn></>} />
-      {sp.ok && <Ok>Kaydedildi.</Ok>}
+      <DHead title={tx('Supplier documents · Packages')} sub={tx('{org} · documents requested from vendors are tracked package by package: Not started → Submission required → Submitted → Completed', { org: org.name })} right={<><Btn href={`${DCC_BASE}/supplier/items`}>{tx('All requested items')}</Btn><Btn href={`${DCC_BASE}/supplier/new`} gold>{tx('New vendor package')}</Btn></>} />
+      {sp.ok && <Ok>{tx('Saved.')}</Ok>}
       <div className="space-y-3 p-4 sm:p-6">
-        <nav className="flex gap-1 border-b border-border">{[['active', 'Aktif'], ['draft', 'Taslak'], ['closed', 'Kapalı'], ['all', 'Tümü']].map(([k, l]) => <Link key={k} href={`?status=${k}`} className={`border-b-2 px-4 py-2 text-[14px] ${k === status ? 'border-gold font-semibold' : 'border-transparent text-muted'}`}>{l}</Link>)}</nav>
+        <nav className="flex gap-1 border-b border-border">{[['active', tx('Active')], ['draft', tx('Draft')], ['closed', tx('Closed')], ['all', tx('All')]].map(([k, l]) => <Link key={k} href={`?status=${k}`} className={`border-b-2 px-4 py-2 text-[14px] ${k === status ? 'border-gold font-semibold' : 'border-transparent text-muted'}`}>{l}</Link>)}</nav>
         <div className="card overflow-x-auto">
           <table className="tbl min-w-[1000px]">
-            <thead><tr><th>Paket no</th><th>Açıklama</th><th>Tedarikçi</th><th>Sipariş</th><th>Durum</th><th className="w-[260px]">İlerleme</th><th>Geciken</th><th>Süre (tedarikçi / inceleme)</th></tr></thead>
+            <thead><tr><th>{tx('Package no.')}</th><th>{tx('Description')}</th><th>{tx('Vendor')}</th><th>{tx('Purchase order')}</th><th>{tx('Status')}</th><th className="w-[260px]">{tx('Progress')}</th><th>{tx('Overdue')}</th><th>{tx('Period (vendor / review)')}</th></tr></thead>
             <tbody>{(pk ?? []).map((k: any) => {
               const it = (k.vdr_items ?? []) as any[];
               const n = (st: string) => it.filter((x) => x.submission_status === st).length;
@@ -38,18 +39,18 @@ export default async function Packages({ searchParams: sp }: { searchParams: { s
                   <td><Tag tone={SD_PKG[k.status]?.tone}>{SD_PKG[k.status]?.label}</Tag></td>
                   <td>
                     <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2">{Object.entries(SD_ST).map(([st, v]) => n(st) ? <div key={st} className={v.bar} style={{ width: `${(n(st) / Math.max(1, it.length)) * 100}%` }} title={`${v.label}: ${n(st)}`} /> : null)}</div>
-                    <p className="mt-1 text-[11px] text-muted">{it.length} doküman · {n('completed')} tamam · {n('submitted')} incelemede · {n('submission_required')} bekleniyor</p>
+                    <p className="mt-1 text-[11px] text-muted">{tx('{n} documents · {done} done · {review} in review · {due} awaited', { n: it.length, done: n('completed'), review: n('submitted'), due: n('submission_required') })}</p>
                   </td>
                   <td className={late ? 'font-semibold text-danger' : 'text-muted'}>{late || '—'}</td>
-                  <td className="text-[13px]">{k.supplier_days} g / {k.review_days} g</td>
+                  <td className="text-[13px]">{tx('{n} d', { n: k.supplier_days })} / {tx('{n} d', { n: k.review_days })}</td>
                 </tr>
               );
             })}</tbody>
           </table>
-          {!(pk ?? []).length && <p className="py-10 text-center text-sm text-muted">Bu durumda paket yok. <Link href={`${DCC_BASE}/supplier/new`} className="text-gold">Yeni paket oluşturun</Link>.</p>}
+          {!(pk ?? []).length && <p className="py-10 text-center text-sm text-muted">{tx('No packages in this status.')} <Link href={`${DCC_BASE}/supplier/new`} className="text-gold">{tx('Create a new package')}</Link>.</p>}
         </div>
-        {(loose ?? 0) > 0 && <p className="text-[12px] text-muted">Pakete bağlı olmayan {loose} eski VDRL kalemi var: paket oluştururken “Sipariş no” girip “Siparişin VDRL kalemlerini ekle” ile pakete alın.</p>}
-        <p className="text-[12px] text-muted">Akış: paketi oluşturun → etkinleştirin → istenen dokümanları ekleyin → “İste” ile tedarikçiye talep gider → tedarikçi “Görevlerim”den sunar → siz iş akışıyla incelersiniz → red sonucu tedarikçiden yeniden sunum ister, diğer sonuçlar kalemi tamamlar.</p>
+        {(loose ?? 0) > 0 && <p className="text-[12px] text-muted">{tx('There are {n} old VDRL items not linked to a package: when creating a package enter the “Order no.” and add them with “Add the order\'s VDRL items”.', { n: loose })}</p>}
+        <p className="text-[12px] text-muted">{tx('Flow: create the package → activate it → add the requested documents → “Request” sends the request to the vendor → the vendor submits from “My tasks” → you review with a workflow → a rejection asks the vendor to resubmit, other outcomes complete the item.')}</p>
       </div>
     </div>
   );

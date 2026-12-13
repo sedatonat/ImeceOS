@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { tx, L, uiLocale } from './tx';
 
-/** Top Management panosu: tüm projelerin tek bakışlık özeti. Veri RLS ile kullanıcının görebildiği kadardır. */
+/** Top Management board: all projects at a glance. Data is limited by RLS to what the user may see. */
 export type ProjectRow = {
   id: string; job_no: string; name: string; active: boolean;
   budget: number; spent: number; usedPct: number | null;
@@ -22,7 +23,7 @@ export async function portfolioData(s: SupabaseClient) {
     s.from('hakedis').select('id, period_no, created_at, po(number, project_id)').eq('status', 'waiting'),
     s.from('ncr').select('id, project_id, status, due_date').not('status', 'in', '(closed,void)'),
   ]);
-  // Karışık para birimini toplamamak için en çok kullanılan para birimi esas alınır.
+  // The most used currency is taken as the basis so that mixed currencies are not summed.
   const cnt = new Map<string, number>();
   for (const b of bl.data ?? []) cnt.set(b.currency ?? '—', (cnt.get(b.currency ?? '—') ?? 0) + 1);
   const cur = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
@@ -48,7 +49,7 @@ export async function portfolioData(s: SupabaseClient) {
   const waiting: Waiting[] = [
     ...(mr.data ?? []).filter((m: any) => m.status === 'waiting').map((m: any) => ({ key: `mr${m.id}`, kind: 'MR', label: m.number, sub: m.title, project: name.get(m.project_id) ?? '', href: `/app/requisitions/${m.id}`, when: m.created_at })),
     ...(po.data ?? []).map((m: any) => ({ key: `po${m.id}`, kind: 'PO', label: m.number, sub: m.title, project: name.get(m.project_id) ?? '', href: `/app/orders/${m.id}`, when: m.created_at })),
-    ...(hk.data ?? []).map((h: any) => ({ key: `hk${h.id}`, kind: 'Hakediş', label: `${h.po?.number ?? ''} · #${h.period_no}`, sub: 'Taşeron ödemesi', project: name.get(h.po?.project_id) ?? '', href: '/app/cost/progress-payments', when: h.created_at })),
+    ...(hk.data ?? []).map((h: any) => ({ key: `hk${h.id}`, kind: tx('Progress payment'), label: `${h.po?.number ?? ''} · #${h.period_no}`, sub: tx('Subcontractor payment'), project: name.get(h.po?.project_id) ?? '', href: '/app/cost/progress-payments', when: h.created_at })),
   ].sort((a, b) => String(a.when).localeCompare(String(b.when)));
 
   const act = rows.filter((r) => r.active);
@@ -62,10 +63,10 @@ export async function portfolioData(s: SupabaseClient) {
   };
 }
 
-/** Pano para gösterimi: 1,2 Mr · 3,4 Mn · 500 B */
+/** Board money format: 1.2 bn · 3.4 M · 500 K */
 export const money = (v: number, cur: string | null) => {
   const a = Math.abs(v); const c = cur ? ` ${cur}` : '';
-  const f = (n: number, d: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: d });
-  return a >= 1e9 ? `${f(v / 1e9, 2)} Mr${c}` : a >= 1e6 ? `${f(v / 1e6, 1)} Mn${c}` : a >= 1e3 ? `${f(v / 1e3, 0)} B${c}` : `${f(v, 0)}${c}`;
+  const f = (n: number, d: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: d });
+  return (a >= 1e9 ? tx('{n} bn', { n: f(v / 1e9, 2) }) : a >= 1e6 ? tx('{n} M', { n: f(v / 1e6, 1) }) : a >= 1e3 ? tx('{n} K', { n: f(v / 1e3, 0) }) : f(v, 0)) + c;
 };
-export const LEVEL = { ok: { tone: 'ok', label: 'Sağlıklı' }, warn: { tone: 'warn', label: 'Riskli' }, danger: { tone: 'danger', label: 'Kritik' } } as const;
+export const LEVEL = L({ ok: { tone: 'ok', label: 'Healthy' }, warn: { tone: 'warn', label: 'At risk' }, danger: { tone: 'danger', label: 'Critical' } } as const);

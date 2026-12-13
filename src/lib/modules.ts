@@ -1,21 +1,27 @@
 import raw from './modules.json';
+import { tx, L, uiLocale } from './tx';
 
-export type Item = { n: string; d: string };
+// `id` is the stored module name (module_records.module_key) and stays as first written; `n` and `d` are the display text.
+export type Item = { id: string; n: string; d: string };
 export type Dom = { code: string; name: string; desc: string; groups: { g: string; items: Item[] }[] };
-export type Field = { key: string; label: string; options?: string[]; kind: 'text' | 'select' | 'date' | 'number' };
+// `options` are the values saved in the record; `optionLabels` (same order) are what to show.
+export type Field = { key: string; label: string; options?: string[]; optionLabels?: string[]; kind: 'text' | 'select' | 'date' | 'number' };
 
-export const DOMS = raw as Dom[];
+const RAW = raw as Dom[];
+export const DOMS = L(RAW);
 export const flat = (d: Dom) => d.groups.flatMap((g) => g.items.map((it) => ({ ...it, g: g.g })));
-export const moduleKey = (d: Dom, it: Item) => `${d.code}/${it.n}`;
-export const TOTAL = DOMS.reduce((s, d) => s + flat(d).length, 0);
+export const moduleKey = (d: Dom, it: Item) => `${d.code}/${it.id}`;
+export const TOTAL = RAW.reduce((s, d) => s + flat(d).length, 0);
+const ITEMS = RAW.flatMap(flat);
 
-// Derin uygulanan modüller: kendi ekranına gider.
+// Modules built in depth go to their own screen. Keys and patterns match the stored module names.
 export const LIVE: Record<string, string> = {
   'Talep (malzeme / hizmet)': '/app/requisitions', 'RFQ ve doküman ekleri': '/app/rfq', 'Teklif karşılaştırma tablosu': '/app/rfq',
   'Satın alma siparişi (PO)': '/app/orders', 'Tedarikçi ve taşeron kartı': '/app/vendors', 'Onay ve iş akışı motoru': '/app/requisitions',
   'Denetim izi': '/admin/audit', 'Kimlik ve yetki': '/admin/users', 'Siparişi verilmemiş talep izleme': '/app/reports?r=mr-bakiye',
 };
-export const liveFor = (n: string) => {
+export const liveFor = (name: string) => {
+  const n = ITEMS.find((i) => i.n === name)?.id ?? name;
   if (LIVE[n]) return LIVE[n];
   const s = n.toLocaleLowerCase('tr-TR');
   if (/rutin|tekrarlayan görev|vardiya kontrol/.test(s)) return '/app/routines';
@@ -57,9 +63,9 @@ export const liveFor = (n: string) => {
   return null;
 };
 
-/** Modül açıklamasından form alanları türetir: "a, b (x, y), c × d" → alanlar; parantez içi virgüllü ise seçim listesi. */
-export function fieldsOf(it: Item): Field[] {
-  const src = it.d.split(/;/)[0];
+/** Splits a module description ("a, b (x, y), c × d") into its parts; a bracket with commas is an option list. */
+function partsOf(d: string) {
+  const src = d.split(/;/)[0];
   const parts: string[] = [];
   let depth = 0, cur = '';
   for (const ch of src) {
@@ -68,17 +74,26 @@ export function fieldsOf(it: Item): Field[] {
     if (depth === 0 && /[,×+·/]/.test(ch)) { parts.push(cur); cur = ''; } else cur += ch;
   }
   parts.push(cur);
-  const out: Field[] = [];
-  parts.map((p) => p.trim()).filter(Boolean).forEach((p, i) => {
+  return parts.map((p) => p.trim()).filter(Boolean).map((p) => {
     const m = p.match(/^(.*?)\s*\((.*)\)\s*$/);
-    let label = (m ? m[1] : p).replace(/^(ve|ile)\s+/i, '').trim();
+    const label = (m ? m[1] : p).replace(/^(ve|ile|and|with)\s+/i, '').trim();
     const opts = m && m[2].includes(',') ? m[2].split(',').map((x) => x.trim()).filter(Boolean) : undefined;
-    if (!label || label.split(/\s+/).length > 6) return;
-    label = label.charAt(0).toLocaleUpperCase('tr-TR') + label.slice(1);
-    const kind: Field['kind'] = opts ? 'select' : /tarih|vade|süre sonu|bitiş|başlangıç/i.test(label) ? 'date' : /tutar|miktar|adet|oran|puan|bedel|maliyet|saat|gün|yüzde/i.test(label) ? 'number' : 'text';
-    out.push({ key: `f${i}`, label: label.slice(0, 48), options: opts, kind });
+    return { label, opts };
   });
-  return out.slice(0, 8).length ? out.slice(0, 8) : [{ key: 'f0', label: 'Ayrıntı', kind: 'text' }];
+}
+const cap = (s: string, locale: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
+
+/** Derives the form fields from a module description. Keys, types and stored options always come from the Turkish text, so saved records read the same in every language. */
+export function fieldsOf(it: Item): Field[] {
+  const en = ITEMS.find((i) => i.id === it.id)?.d ?? it.d;
+  const shown = partsOf(tx(en));
+  const out: Field[] = [];
+  partsOf(tx(en, undefined, 'tr')).forEach(({ label, opts }, i) => {
+    if (!label || label.split(/\s+/).length > 6) return;
+    const kind: Field['kind'] = opts ? 'select' : /tarih|vade|süre sonu|bitiş|başlangıç/i.test(label) ? 'date' : /tutar|miktar|adet|oran|puan|bedel|maliyet|saat|gün|yüzde/i.test(label) ? 'number' : 'text';
+    out.push({ key: `f${i}`, label: cap(shown[i]?.label || label, uiLocale()).slice(0, 48), options: opts, optionLabels: shown[i]?.opts, kind });
+  });
+  return out.length ? out.slice(0, 8) : [{ key: 'f0', label: tx('Particulars'), kind: 'text' }];
 }
 
-export const REC_STATUS: Record<string, string> = { open: 'Açık', in_progress: 'Sürüyor', waiting: 'Onay bekliyor', done: 'Tamamlandı', cancelled: 'İptal' };
+export const REC_STATUS = L<Record<string, string>>({ open: 'Still open', in_progress: 'Work ongoing', waiting: 'Pending sign-off', done: 'Marked complete', cancelled: 'Cancelled' });

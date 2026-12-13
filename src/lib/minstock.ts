@@ -1,7 +1,7 @@
 /**
- * Minimum stok önerisi. Stok pozisyonu = eldeki + yoldaki (onaylı siparişte açık kalan) + açık talep
- * (siparişe dönmemiş talep + onaylanmamış sipariş). Karar ve önerilen miktar pozisyona göre verilir;
- * böylece yolda olan ya da zaten talep edilen malzeme ikinci kez istenmez.
+ * Minimum stock suggestion. Stock position = on hand + on the way (still open on approved orders) + open requests
+ * (requisitions not yet ordered + unapproved orders). Decision and suggested quantity follow the position,
+ * so material that is on the way or already requested is not asked for twice.
  */
 export type MinRule = { min_qty: number | string | null; reorder_qty?: number | string | null; lead_days: number | string; daily_usage: number | string; policy?: string | null; cover_days?: number | string | null };
 export type MinNums = { on_hand?: number | string | null; on_order?: number | string | null; open_req?: number | string | null };

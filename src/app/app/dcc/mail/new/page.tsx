@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import { dccPage, pickerOptions, curProject } from '@/lib/dcc-server';
 import { loadCfg, ATTR_KEYS } from '@/lib/dcc-config';
 import { fmtDateTime } from '@/lib/format';
@@ -8,7 +9,7 @@ import { arr } from '../../kit';
 
 const strip = (s: string) => s.replace(/^((RE|FW|CVP|İLT|YNT):\s*)+/i, '');
 
-/** Yeni yazı · cevap (Reply / Reply All) · ilet (Forward) · taslak · transmittal (kayıt defterinden) · gelen yazı kaydı (Register). */
+/** New mail · reply (Reply / Reply All) · forward · draft · transmittal (from the register) · register incoming mail. */
 export default async function NewMail({ searchParams: sp }: { searchParams: { type?: string; project?: string; revs?: string | string[]; reply?: string; all?: string; fwd?: string; draft?: string; to?: string | string[]; subject?: string; register?: string; sel?: string | string[] } }) {
   const { supabase: s, user, org } = await dccPage();
   const init: ComposeInit = { mail_type: sp.type, project_id: sp.project || curProject() || undefined, to: arr(sp.to), subject: sp.subject, registered: sp.register === '1' };
@@ -35,9 +36,9 @@ export default async function NewMail({ searchParams: sp }: { searchParams: { ty
         const others = sp.all ? (m.rcp ?? []).filter((r: any) => r.kind === 'to' && r.user_id && r.user_id !== user.id).map((r: any) => `u:${r.user_id}`) : [];
         const ccs = sp.all ? (m.rcp ?? []).filter((r: any) => r.kind === 'cc' && r.user_id && r.user_id !== user.id).map((r: any) => `u:${r.user_id}`) : [];
         const mineOpen = (m.rcp ?? []).some((r: any) => r.kind === 'to' && !r.responded_at && (r.user_id === user.id || r.org_id === org.id));
-        Object.assign(init, { parent_id: m.id, reply_type: 'reply', mail_type: cfg0.mtype(m.mail_type)?.reply_type ?? 'RES', subject: `CVP: ${strip(m.subject)}`, to: Array.from(new Set([...back, ...others])), cc: ccs, quote, parent_label: `Cevaplanan yazı · ${m.number}`, is_response: needsResponse(m.response_type) && mineOpen, response_type: '' });
+        Object.assign(init, { parent_id: m.id, reply_type: 'reply', mail_type: cfg0.mtype(m.mail_type)?.reply_type ?? 'RES', subject: `${tx('RE:')} ${strip(m.subject)}`, to: Array.from(new Set([...back, ...others])), cc: ccs, quote, parent_label: tx('Mail being replied to · {number}', { number: m.number }), is_response: needsResponse(m.response_type) && mineOpen, response_type: '' });
       } else {
-        Object.assign(init, { parent_id: m.id, reply_type: 'forward', mail_type: m.mail_type, subject: `İLT: ${strip(m.subject)}`, quote, parent_label: `İletilen yazı · ${m.number}`, purpose: m.purpose ?? undefined, details: m.details ?? {} });
+        Object.assign(init, { parent_id: m.id, reply_type: 'forward', mail_type: m.mail_type, subject: `${tx('FW:')} ${strip(m.subject)}`, quote, parent_label: tx('Forwarded mail · {number}', { number: m.number }), purpose: m.purpose ?? undefined, details: m.details ?? {} });
         revIds = (m.dc_mail_docs ?? []).map((d: any) => d.revision_id);
         const { data: at } = await s.from('attachments').select('storage_path, file_name, size_bytes').eq('doc_type', 'dc_mail').eq('doc_id', m.id);
         init.files = (at ?? []).map((a) => ({ path: a.storage_path, name: a.file_name, size: a.size_bytes ?? undefined }));
@@ -45,7 +46,7 @@ export default async function NewMail({ searchParams: sp }: { searchParams: { ty
     }
   }
 
-  // Kayıt defterinden seçilen dokümanlar → transmittal
+  // Documents selected in the register → transmittal
   if (revIds.length) {
     const { data: rv } = await s.from('dc_revisions').select('id, rev, doc_status, purpose, revision_date, dc_documents!dc_revisions_document_id_fkey(project_id, number, title, discipline, doc_type)').in('id', revIds);
     init.docs = (rv ?? []).map((r: any) => ({ id: r.id, number: r.dc_documents?.number, rev: r.rev, title: r.dc_documents?.title, status: r.doc_status ?? '', date: r.revision_date }));
@@ -53,7 +54,7 @@ export default async function NewMail({ searchParams: sp }: { searchParams: { ty
     if (first) init.project_id = first.project_id;
     if (!base) {
       init.mail_type = init.mail_type ?? 'TRN';
-      if (!init.subject) init.subject = (rv ?? []).length === 1 ? `${first?.number} rev ${rv![0].rev} · ${first?.title}` : `${(rv ?? []).length} doküman · ${Array.from(new Set((rv ?? []).map((r: any) => r.dc_documents?.discipline).filter(Boolean))).join(', ')}`;
+      if (!init.subject) init.subject = (rv ?? []).length === 1 ? `${first?.number} rev ${rv![0].rev} · ${first?.title}` : `${tx('{n} documents', { n: (rv ?? []).length })} · ${Array.from(new Set((rv ?? []).map((r: any) => r.dc_documents?.discipline).filter(Boolean))).join(', ')}`;
       init.purpose = (rv ?? [])[0]?.purpose ?? undefined;
       if (!init.to?.length && init.project_id) {
         const { data: rules } = await s.from('dc_dist_rules').select('discipline, doc_type, org_id, user_id, action').eq('project_id', init.project_id);

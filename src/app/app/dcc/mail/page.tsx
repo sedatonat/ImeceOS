@@ -1,3 +1,4 @@
+import { tx, L } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { Paperclip, Lock, Megaphone, FileText } from 'lucide-react';
@@ -10,14 +11,14 @@ import { DHead, Tag, Menu, MSubmit, MItem, Btn, Ok, qs, arr } from '../kit';
 import SelectAll from '../SelectAll';
 import { bulkMail } from '../mail-actions';
 
-const BOXES: [string, string][] = [['all', 'Tümü'], ['inbox', 'Gelen'], ['sent', 'Gönderilen'], ['draft', 'Taslak']];
-const COLS: [string, string][] = [['no', 'Yazı no'], ['subject', 'Konu'], ['date', 'Tarih'], ['from', 'Gönderen'], ['from_org', 'Gönderen firma'], ['to', 'Alıcı firmalar'], ['type', 'Tür'], ['reason', 'Gönderim nedeni'], ['due', 'Cevap tarihi'], ['status', 'Durum'], ['ref', 'Zincir (referans)'], ['project', 'Proje']];
+const BOXES = L<[string, string][]>([['all', 'All'], ['inbox', 'Received mail'], ['sent', 'Outgoing'], ['draft', 'Draft']]);
+const COLS = L<[string, string][]>([['no', 'Mail no.'], ['subject', 'Subject'], ['date', 'Date'], ['from', 'Sender'], ['from_org', 'Sender company'], ['to', 'Recipient companies'], ['type', 'Type'], ['reason', 'Reason for issue'], ['due', 'Response date'], ['status', 'Status'], ['ref', 'Thread (reference)'], ['project', 'Project']]);
 const DEF = ['no', 'subject', 'date', 'from', 'from_org', 'type', 'due', 'status'];
 const PER = 50;
 
 type SP = { f?: string; box?: string; mine?: string; unread?: string; rt?: string; q?: string; adv?: string; type?: string; st?: string; org?: string; d1?: string; d2?: string; reason?: string; conf?: string; cols?: string | string[]; sort?: string; page?: string; ok?: string };
 
-/** Yazışma arama ekranı (Aconex Mail › Search): Tümü / Gelen / Gönderilen / Taslak sekmeleri, "Yalnız benim yazılarım", alıcı türü, gelişmiş arama, sütun seçimi. */
+/** Mail search screen (Aconex Mail › Search): All / Received / Sent / Draft tabs, "Only my mail", recipient type, advanced search, column choice. */
 export default async function MailSearch({ searchParams: sp }: { searchParams: SP }) {
   const { supabase: s, user, org } = await dccPage();
   const p = curProject();
@@ -29,7 +30,7 @@ export default async function MailSearch({ searchParams: sp }: { searchParams: S
   const page = Math.max(1, Number(sp.page) || 1);
   const t = today();
 
-  // Gelen: alıcısı ben (ya da firmam) olan yazılar — alıcı tablosuyla iç birleşim
+  // Received: mail where I (or my company) am a recipient — inner join with the recipient table
   const ME = 'me:dc_mail_recipients!dc_mail_recipients_mail_id_fkey!inner(user_id, org_id, kind, read_at)';
   const MEL = 'me:dc_mail_recipients!dc_mail_recipients_mail_id_fkey(user_id)';
   let q: any;
@@ -75,11 +76,11 @@ export default async function MailSearch({ searchParams: sp }: { searchParams: S
 
   return (
     <div>
-      <DHead title="Yazışma · Arama" sub={`${org.name} · ${box === 'inbox' ? 'firmanıza gelen' : box === 'sent' ? 'firmanızdan giden' : box === 'draft' ? 'kaydedilmiş taslaklar' : 'gelen ve giden'} yazılar · gönderilen yazı değiştirilemez, geri alınamaz`}
-        right={<><Btn href={`${DCC_BASE}/mail/new?register=1`}>Gelen yazıyı kaydet</Btn><Btn href={`${DCC_BASE}/mail/new`} gold>Yeni yazı</Btn></>} />
-      {sp.ok === 'taslak' && <Ok>Taslak kaydedildi. Firmanızdaki herkes görebilir, düzenleyebilir.</Ok>}
+      <DHead title={tx('Mail · Search')} sub={`${org.name} · ${box === 'inbox' ? tx('mail received by your company') : box === 'sent' ? tx('mail sent by your company') : box === 'draft' ? tx('saved draft mail') : tx('received and sent mail')} · ${tx('sent mail cannot be changed or recalled')}`}
+        right={<><Btn href={`${DCC_BASE}/mail/new?register=1`}>{tx('Register incoming mail')}</Btn><Btn href={`${DCC_BASE}/mail/new`} gold>{tx('New mail')}</Btn></>} />
+      {sp.ok === 'taslak' && <Ok>{tx('Draft saved. Everyone in your company can view and edit it.')}</Ok>}
       <div className="space-y-3 p-4 sm:p-6">
-        <nav className="flex gap-1 border-b border-border" aria-label="Kutular">
+        <nav className="flex gap-1 border-b border-border" aria-label={tx('Mailboxes')}>
           {BOXES.map(([k, l]) => <Link key={k} href={qs({}, { box: k, cols: sp.cols as any })} className={`border-b-2 px-4 py-2 text-[14px] ${k === box ? 'border-gold font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}
         </nav>
 
@@ -87,56 +88,56 @@ export default async function MailSearch({ searchParams: sp }: { searchParams: S
           <input type="hidden" name="box" value={box} />
           {cols.map((c) => <input key={c} type="hidden" name="cols" value={c} />)}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-            <label className="flex items-center gap-1.5"><input type="checkbox" name="mine" value="1" defaultChecked={mine} />Yalnız benim yazılarım</label>
-            {box !== 'sent' && box !== 'draft' && <label className="flex items-center gap-1.5"><input type="checkbox" name="unread" value="1" defaultChecked={sp.unread === '1'} />Okunmamışlar</label>}
+            <label className="flex items-center gap-1.5"><input type="checkbox" name="mine" value="1" defaultChecked={mine} />{tx('Only my mail')}</label>
+            {box !== 'sent' && box !== 'draft' && <label className="flex items-center gap-1.5"><input type="checkbox" name="unread" value="1" defaultChecked={sp.unread === '1'} />{tx('Unread only')}</label>}
             {box !== 'sent' && box !== 'draft' && (
-              <fieldset className="flex items-center gap-2"><legend className="sr-only">Alıcı türü</legend><span className="text-muted">Alıcı türü</span>
-                {[['any', 'Hepsi'], ['to', 'Kime'], ['cc', 'Bilgi']].map(([k, l]) => <label key={k} className="flex items-center gap-1"><input type="radio" name="rt" value={k} defaultChecked={rt === k} />{l}</label>)}
+              <fieldset className="flex items-center gap-2"><legend className="sr-only">{tx('Recipient type')}</legend><span className="text-muted">{tx('Recipient type')}</span>
+                {[['any', tx('Any')], ['to', tx('To')], ['cc', tx('Information')]].map(([k, l]) => <label key={k} className="flex items-center gap-1"><input type="radio" name="rt" value={k} defaultChecked={rt === k} />{l}</label>)}
               </fieldset>
             )}
             <input type="hidden" name="f" value="1" />
           </div>
           <div className="flex gap-2">
-            <label htmlFor="m-q" className="sr-only">Ara</label>
-            <input id="m-q" name="q" defaultValue={sp.q} placeholder="Yazı no, konu ya da metin" className="input h-9 flex-1" />
-            <button className="btn-gold h-9 rounded-md px-5 py-1">Ara</button>
+            <label htmlFor="m-q" className="sr-only">{tx('Search')}</label>
+            <input id="m-q" name="q" defaultValue={sp.q} placeholder={tx('Mail no., subject or body')} className="input h-9 flex-1" />
+            <button className="btn-gold h-9 rounded-md px-5 py-1">{tx('Search')}</button>
           </div>
           <details open={sp.adv === '1' || !!(sp.type || sp.st || sp.org || sp.d1 || sp.d2 || sp.reason)}>
-            <summary className="cursor-pointer text-[13px] text-gold">Gelişmiş arama</summary>
+            <summary className="cursor-pointer text-[13px] text-gold">{tx('Advanced search')}</summary>
             <input type="hidden" name="adv" value="1" />
             <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <div><label htmlFor="m-t" className="label">Tür</label><select id="m-t" name="type" defaultValue={sp.type ?? ''} className="input h-9 py-1"><option value="">Tümü</option>{cfg.allTypes.map((m) => <option key={m.code} value={m.code}>{m.label}</option>)}</select></div>
-              <div><label htmlFor="m-st" className="label">Durum</label><select id="m-st" name="st" defaultValue={sp.st ?? ''} className="input h-9 py-1"><option value="">Tümü</option><option value="outstanding">Bekliyor</option><option value="overdue">Gecikti</option><option value="closed">Kapatıldı</option></select></div>
-              <div><label htmlFor="m-o" className="label">Gönderen firma</label><select id="m-o" name="org" defaultValue={sp.org ?? ''} className="input h-9 py-1"><option value="">Tümü</option>{(orgs ?? []).map((o) => <option key={o.id} value={o.id}>{o.code} · {o.name}</option>)}</select></div>
-              <div><label htmlFor="m-r" className="label">Gönderim nedeni</label><select id="m-r" name="reason" defaultValue={sp.reason ?? ''} className="input h-9 py-1"><option value="">Tümü</option>{cfg.list('reason_for_issue').map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</select></div>
-              <div><label htmlFor="m-d1" className="label">Tarihten</label><DateField id="m-d1" name="d1" defaultValue={sp.d1} className="input h-9 py-1" /></div>
-              <div><label htmlFor="m-d2" className="label">Tarihe</label><DateField id="m-d2" name="d2" defaultValue={sp.d2} className="input h-9 py-1" /></div>
-              <label className="flex items-end gap-1.5 pb-2 text-[13px]"><input type="checkbox" name="conf" value="1" defaultChecked={sp.conf === '1'} />Yalnız gizli yazılar</label>
-              <div className="flex items-end"><Link href={qs({}, { box })} className="text-[13px] text-muted hover:text-ink">Süzgeçleri temizle</Link></div>
+              <div><label htmlFor="m-t" className="label">{tx('Type')}</label><select id="m-t" name="type" defaultValue={sp.type ?? ''} className="input h-9 py-1"><option value="">{tx('All')}</option>{cfg.allTypes.map((m) => <option key={m.code} value={m.code}>{m.label}</option>)}</select></div>
+              <div><label htmlFor="m-st" className="label">{tx('Status')}</label><select id="m-st" name="st" defaultValue={sp.st ?? ''} className="input h-9 py-1"><option value="">{tx('All')}</option><option value="outstanding">{tx('Awaiting')}</option><option value="overdue">{tx('Late (mail filter)')}</option><option value="closed">{tx('Mail closed out')}</option></select></div>
+              <div><label htmlFor="m-o" className="label">{tx('Sender company')}</label><select id="m-o" name="org" defaultValue={sp.org ?? ''} className="input h-9 py-1"><option value="">{tx('All')}</option>{(orgs ?? []).map((o) => <option key={o.id} value={o.id}>{o.code} · {o.name}</option>)}</select></div>
+              <div><label htmlFor="m-r" className="label">{tx('Reason for issue')}</label><select id="m-r" name="reason" defaultValue={sp.reason ?? ''} className="input h-9 py-1"><option value="">{tx('All')}</option>{cfg.list('reason_for_issue').map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</select></div>
+              <div><label htmlFor="m-d1" className="label">{tx('From date')}</label><DateField id="m-d1" name="d1" defaultValue={sp.d1} className="input h-9 py-1" /></div>
+              <div><label htmlFor="m-d2" className="label">{tx('To date')}</label><DateField id="m-d2" name="d2" defaultValue={sp.d2} className="input h-9 py-1" /></div>
+              <label className="flex items-end gap-1.5 pb-2 text-[13px]"><input type="checkbox" name="conf" value="1" defaultChecked={sp.conf === '1'} />{tx('Confidential mail only')}</label>
+              <div className="flex items-end"><Link href={qs({}, { box })} className="text-[13px] text-muted hover:text-ink">{tx('Clear filters')}</Link></div>
             </div>
           </details>
         </form>
 
         <form>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Btn href={`${DCC_BASE}/mail/new`}>Yeni yazı</Btn>
-            <Menu label="Araçlar">
-              <MSubmit formAction={bulkMail} name="op" value="read">Okundu işaretle</MSubmit>
-              <MSubmit formAction={bulkMail} name="op" value="unread">Okunmadı işaretle</MSubmit>
-              <MSubmit formAction={bulkMail} name="op" value="close">Seçilenleri kapat (Close Out)</MSubmit>
+            <Btn href={`${DCC_BASE}/mail/new`}>{tx('New mail')}</Btn>
+            <Menu label={tx('Tools')}>
+              <MSubmit formAction={bulkMail} name="op" value="read">{tx('Mark as read')}</MSubmit>
+              <MSubmit formAction={bulkMail} name="op" value="unread">{tx('Mark as unread')}</MSubmit>
+              <MSubmit formAction={bulkMail} name="op" value="close">{tx('Close selected (Close Out)')}</MSubmit>
             </Menu>
-            <Menu label="Raporlar"><MItem href={exportHref}>Yazışma kütüğü (Excel / CSV)</MItem></Menu>
-            <Menu label="Sütunlar">
+            <Menu label={tx('Reports')}><MItem href={exportHref}>{tx('Mail log (Excel / CSV)')}</MItem></Menu>
+            <Menu label={tx('Columns')}>
               <div className="grid gap-1 p-2">
                 {COLS.map(([k, l]) => <Link key={k} href={qs(base, { cols: undefined }) + (has(k) ? cols.filter((c) => c !== k) : [...cols, k]).map((c) => `&cols=${c}`).join('')} className="flex items-center gap-2 rounded px-2 py-1 text-[13px] hover:bg-surface-2"><input type="checkbox" readOnly checked={has(k)} tabIndex={-1} aria-hidden />{l}</Link>)}
               </div>
             </Menu>
             <SelectAll name="sel" />
-            <span className="ms-auto text-[12px] text-muted">{count ?? 0} yazı{(count ?? 0) > PER ? ` · sayfa ${page}` : ''}</span>
+            <span className="ms-auto text-[12px] text-muted">{tx('{n} mail', { n: count ?? 0 })}{(count ?? 0) > PER ? ` · ${tx('page {n}', { n: page })}` : ''}</span>
           </div>
           <div className="card overflow-x-auto">
             <table className="tbl min-w-[980px]">
-              <thead><tr><th className="w-8" /><th className="w-6" />{th('no', 'Yazı no', 'no')}{th('subject', 'Konu', 'subject')}{th('date', 'Tarih', 'date')}{th('from', 'Gönderen')}{th('from_org', 'Gönderen firma')}{th('to', 'Alıcı firmalar')}{th('type', 'Tür')}{th('reason', 'Gönderim nedeni')}{th('due', 'Cevap tarihi', 'due')}{th('status', 'Durum')}{th('ref', 'Zincir')}{th('project', 'Proje')}</tr></thead>
+              <thead><tr><th className="w-8" /><th className="w-6" />{th('no', tx('Mail no.'), 'no')}{th('subject', tx('Subject'), 'subject')}{th('date', tx('Date'), 'date')}{th('from', tx('Sender'))}{th('from_org', tx('Sender company'))}{th('to', tx('Recipient companies'))}{th('type', tx('Type'))}{th('reason', tx('Reason for issue'))}{th('due', tx('Response date'), 'due')}{th('status', tx('Status'))}{th('ref', tx('Thread'))}{th('project', tx('Project'))}</tr></thead>
               <tbody>
                 {rows.map((m) => {
                   const my = (m.rcp ?? []).find((r: any) => r.user_id === user.id);
@@ -149,36 +150,36 @@ export default async function MailSearch({ searchParams: sp }: { searchParams: S
                   const toOrgs = Array.from(new Set((m.rcp ?? []).filter((r: any) => r.kind === 'to').map((r: any) => oc(r.org_id)))).join(', ');
                   return (
                     <tr key={m.id} className={unread ? 'font-semibold' : ''}>
-                      <td><input type="checkbox" name="sel" value={m.id} aria-label={`${m.number} seç`} /></td>
-                      <td className="text-muted">{docs ? <span title={`${docs} doküman`}><FileText size={13} /></span> : null}{m.confidential && <Lock size={12} />}</td>
-                      {has('no') && <td className="whitespace-nowrap"><Link href={href} className="text-gold">{m.status === 'draft' ? 'Taslak' : m.number}</Link></td>}
-                      {has('subject') && <td className="max-w-[360px]"><Link href={href} className="block truncate hover:underline">{m.mail_type === 'NOT' && m.pinned_until >= t && <Megaphone size={12} className="me-1 inline text-gold" />}{m.reply_type === 'reply' ? 'Cvp: ' : m.reply_type === 'forward' ? 'İlt: ' : ''}{m.subject}</Link></td>}
+                      <td><input type="checkbox" name="sel" value={m.id} aria-label={tx('Select {name}', { name: m.number })} /></td>
+                      <td className="text-muted">{docs ? <span title={tx('{n} documents', { n: docs })}><FileText size={13} /></span> : null}{m.confidential && <Lock size={12} />}</td>
+                      {has('no') && <td className="whitespace-nowrap"><Link href={href} className="text-gold">{m.status === 'draft' ? tx('Draft') : m.number}</Link></td>}
+                      {has('subject') && <td className="max-w-[360px]"><Link href={href} className="block truncate hover:underline">{m.mail_type === 'NOT' && m.pinned_until >= t && <Megaphone size={12} className="me-1 inline text-gold" />}{m.reply_type === 'reply' ? `${tx('Re:')} ` : m.reply_type === 'forward' ? `${tx('Fwd:')} ` : ''}{m.subject}</Link></td>}
                       {has('date') && <td className="whitespace-nowrap text-[13px] font-normal">{fmtDate(m.sent_at ?? m.created_at)}</td>}
-                      {has('from') && <td className="whitespace-nowrap text-[13px] font-normal">{m.registered ? (m.details?.ext_from ?? 'Dış gönderen') : senderName(m)}</td>}
-                      {has('from_org') && <td className="whitespace-nowrap text-[13px] font-normal">{m.registered ? <span className="text-muted">kayıt: {m.dc_orgs?.code}</span> : m.dc_orgs?.name}</td>}
+                      {has('from') && <td className="whitespace-nowrap text-[13px] font-normal">{m.registered ? (m.details?.ext_from ?? tx('External sender')) : senderName(m)}</td>}
+                      {has('from_org') && <td className="whitespace-nowrap text-[13px] font-normal">{m.registered ? <span className="text-muted">{tx('registered by:')} {m.dc_orgs?.code}</span> : m.dc_orgs?.name}</td>}
                       {has('to') && <td className="text-[13px] font-normal">{toOrgs}</td>}
                       {has('type') && <td className="whitespace-nowrap text-[13px] font-normal">{cfg.mtype(m.mail_type)?.label ?? m.mail_type}</td>}
                       {has('reason') && <td className="text-[13px] font-normal">{m.purpose ? cfg.lbl('reason_for_issue', m.purpose) : ''}</td>}
                       {has('due') && <td className={`whitespace-nowrap text-[13px] font-normal ${stKey === 'overdue' ? 'text-danger' : ''}`}>{fmtDate(m.due_date)}</td>}
                       {has('status') && <td className="font-normal"><Tag tone={st.tone} title={st.en}>{st.label}</Tag></td>}
-                      {has('ref') && <td className="text-[12px] font-normal text-muted">{m.thread_id === m.id ? '—' : 'zincirde'}</td>}
+                      {has('ref') && <td className="text-[12px] font-normal text-muted">{m.thread_id === m.id ? '—' : tx('in thread')}</td>}
                       {has('project') && <td className="text-[12px] font-normal">{m.projects?.job_no}</td>}
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            {!rows.length && <p className="py-10 text-center text-sm text-muted">Aramaya uyan yazı yok.</p>}
+            {!rows.length && <p className="py-10 text-center text-sm text-muted">{tx('No mail matches the search.')}</p>}
           </div>
         </form>
         {(count ?? 0) > PER && (
           <div className="flex items-center justify-end gap-2 text-[13px]">
-            {page > 1 && <Link href={qs(base, { page: String(page - 1) })} className="btn-ghost h-8 py-1">← Önceki</Link>}
-            <span>Sayfa {page} / {Math.ceil((count ?? 0) / PER)}</span>
-            {page * PER < (count ?? 0) && <Link href={qs(base, { page: String(page + 1) })} className="btn-ghost h-8 py-1">Sonraki →</Link>}
+            {page > 1 && <Link href={qs(base, { page: String(page - 1) })} className="btn-ghost h-8 py-1">{tx('← Previous')}</Link>}
+            <span>{tx('Page')} {page} / {Math.ceil((count ?? 0) / PER)}</span>
+            {page * PER < (count ?? 0) && <Link href={qs(base, { page: String(page + 1) })} className="btn-ghost h-8 py-1">{tx('Next →')}</Link>}
           </div>
         )}
-        <p className="text-[12px] text-muted"><Paperclip size={11} className="inline" /> “Yalnız benim yazılarım” kapalıyken {org.name} firmasına gelen ve giden tüm yazılar görünür (gizli olanlar hariç). Durum: Bekliyor · Gecikti · Kısmi · Cevaplandı · Kapatıldı; cevap tarihi yoksa ya da Bilgi (Cc) alıcısıysanız “Gerekmiyor”.</p>
+        <p className="text-[12px] text-muted"><Paperclip size={11} className="inline" /> {tx('With “Only my mail” off, all mail received and sent by {org} is shown (except confidential). Status: Waiting · Overdue · Partial · Responded · Closed; “Not required” if there is no response date or you are a Cc recipient.', { org: org.name })}</p>
       </div>
     </div>
   );

@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import Captcha, { useCaptchaKey } from './Captcha';
 import { createClient } from '@/lib/supabase/client';
 import { CONSENTS } from '@/app/privacy/metin';
+import { tx } from '@/lib/tx';
 
 type Mode = 'signIn' | 'signUp';
+const PROVIDERS = { apple: 'Apple', google: 'Google', github: 'GitHub' } as const;
 
 const AppleIcon = () => (
   <svg viewBox="0 0 14 17" width="13" height="16" aria-hidden="true">
@@ -26,7 +28,6 @@ const GoogleIcon = () => (
 );
 
 export default function AuthSheet({ open, initialMode, onClose, lang }: { open: boolean; initialMode: Mode; onClose: () => void; lang: 'tr' | 'en' }) {
-  const L = (tr: string, en: string) => (lang === 'en' ? en : tr);
   const ref = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Mode>(initialMode);
   const [first, setFirst] = useState('');
@@ -42,9 +43,9 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
   const [notice, setNotice] = useState<string | null>(null);
   const [captcha, setCaptcha] = useState<string | undefined>();
   const captchaKey = useCaptchaKey();
-  const needCaptcha = () => (captchaKey && !captcha ? (setError(L('Lütfen "insan olduğunuzu doğrulayın" kutusunu tamamlayın.', 'Please complete the "verify you are human" box.')), true) : false);
+  const needCaptcha = () => (captchaKey && !captcha ? (setError(tx('Please complete the "verify you are human" box.')), true) : false);
   const consentMissing = mode === 'signUp' && !(kvkk && terms);
-  // Apple düğmesi yalnız Supabase'de Apple sağlayıcısı açıksa görünür.
+  // The Apple button only shows when the Apple provider is enabled in Supabase.
   const [apple, setApple] = useState(false);
   useEffect(() => {
     fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '' } })
@@ -63,7 +64,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
     if (!open && d.open) d.close();
   }, [open, initialMode]);
 
-  // ?next=/q/<kod> gibi dönüş adresi varsa girişten sonra oraya gidilir (sahada okutulan QR).
+  // A return address such as ?next=/q/<code> is followed after sign-in (QR scanned on site).
   const nextPath = () => { const n = new URLSearchParams(window.location.search).get('next'); return n && n.startsWith('/') && !n.startsWith('//') ? n : '/app'; };
   const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath())}`;
 
@@ -71,11 +72,11 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
     e.preventDefault();
     setError(null);
     setNotice(null);
-    // Girişte e-posta yerine kullanıcı adı da yazılabilir (ör. ziyaretçi hesabı): ad@imeceos.invalid olarak aranır.
+    // Sign-in also accepts a user name instead of an email (e.g. a visitor account): looked up as name@imeceos.invalid.
     const login = email.includes('@') ? email.trim() : `${email.trim().toLocaleLowerCase('tr-TR')}@imeceos.invalid`;
-    if ((mode === 'signUp' && !email.includes('@')) || !email.trim() || password.length < 8) return setError(mode === 'signUp' ? L('Geçerli bir e-posta ve en az 8 karakterli şifre girin.', 'Enter a valid email and a password of at least 8 characters.') : L('E-posta ya da kullanıcı adı ve en az 8 karakterli şifre girin.', 'Enter your email or username and a password of at least 8 characters.'));
-    if (mode === 'signUp' && (!first.trim() || !last.trim())) return setError(L('Ad ve soyad gerekli.', 'First and last name are required.'));
-    if (consentMissing) return setError(L('Kayıt için iki onay kutusunu da işaretleyin.', 'Tick both consent boxes to sign up.'));
+    if ((mode === 'signUp' && !email.includes('@')) || !email.trim() || password.length < 8) return setError(mode === 'signUp' ? tx('Enter a valid email and a password of at least 8 characters.') : tx('Enter your email or username and a password of at least 8 characters.'));
+    if (mode === 'signUp' && (!first.trim() || !last.trim())) return setError(tx('First and last name are required.'));
+    if (consentMissing) return setError(tx('Tick both consent boxes to sign up.'));
     if (needCaptcha()) return;
     setBusy(true);
     const supabase = createClient();
@@ -87,63 +88,63 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
           options: {
             emailRedirectTo: redirectTo(),
             captchaToken: captcha,
-            // İki onay kutusu: kayıtla birlikte veritabanına (core_consents) sürümüyle yazılır; IP tutulmaz.
+            // Two consent boxes: written to the database (core_consents) with their version on sign-up; no IP is kept.
             data: { first_name: first.trim(), last_name: last.trim(), company: company.trim(), note: note.trim(), consents: CONSENTS },
           },
         });
         if (error) throw error;
-        setNotice(L('Kaydınız alındı. E-postanıza gelen bağlantıyla adresinizi doğrulayın; ardından hesabınız admin onayına düşer.', 'Your sign-up was received. Confirm your address with the link in your email; an admin then approves the account.'));
+        setNotice(tx('Your sign-up was received. Confirm your address with the link in your email; an admin then approves the account.'));
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: login, password, options: { captchaToken: captcha } });
         if (error) throw error;
         window.location.href = nextPath();
       }
     } catch (err) {
-      setError(translate(err instanceof Error ? err.message : String(err), lang));
+      setError(translate(err instanceof Error ? err.message : String(err)));
     } finally {
       setBusy(false);
     }
   }
 
   async function provider(name: 'apple' | 'google' | 'github') {
-    if (consentMissing) return setError(L('Kayıt için iki onay kutusunu da işaretleyin.', 'Tick both consent boxes to sign up.'));
+    if (consentMissing) return setError(tx('Tick both consent boxes to sign up.'));
     setBusy(true);
     setError(null);
-    // Sağlayıcı Supabase'de açık değilse yönlendirmeden önce söyle (ham JSON hata sayfası görünmesin)
+    // If the provider is not enabled in Supabase, say so before redirecting (avoid a raw JSON error page)
     try {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key ?? '' } });
       const settings = await res.json();
       if (!settings?.external?.[name]) {
-        setError(L(`${({ apple: 'Apple', google: 'Google', github: 'GitHub' } as const)[name]} ile giriş henüz açılmadı. Şimdilik e-posta ve şifreyle kayıt olun.`, `Sign-in with ${name} is not enabled yet. Use email and password for now.`));
+        setError(tx('Sign-in with {name} is not enabled yet. Use email and password for now.', { name: PROVIDERS[name] }));
         setBusy(false);
         return;
       }
     } catch {
-      /* ayar okunamazsa yine de dene */
+      /* try anyway if the settings cannot be read */
     }
     const { error } = await createClient().auth.signInWithOAuth({ provider: name, options: { redirectTo: redirectTo() + (mode === 'signUp' ? '&onay=1' : '') } });
     if (error) {
       setError(
         error.message.includes('not enabled')
-          ? L(`${({ apple: 'Apple', google: 'Google', github: 'GitHub' } as const)[name]} ile giriş henüz açılmadı. Şimdilik e-posta ile devam edin.`, `Sign-in with ${name} is not enabled yet. Use email for now.`)
-          : translate(error.message, lang),
+          ? tx('Sign-in with {name} is not enabled yet. Use email for now.', { name: PROVIDERS[name] })
+          : translate(error.message),
       );
       setBusy(false);
     }
   }
 
   async function forgot() {
-    if (!email.includes('@')) return setError(L('Önce e-posta adresinizi yazın.', 'Type your email address first.'));
+    if (!email.includes('@')) return setError(tx('Type your email address first.'));
     setBusy(true);
     const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
       captchaToken: captcha,
       redirectTo: `${window.location.origin}/auth/callback?next=/app/account`,
     });
     setBusy(false);
-    if (error) setError(translate(error.message, lang));
-    else setNotice(L('Şifre sıfırlama bağlantısı e-postanıza gönderildi.', 'A password reset link was sent to your email.'));
+    if (error) setError(translate(error.message));
+    else setNotice(tx('A password reset link was sent to your email.'));
   }
 
   return (
@@ -155,68 +156,67 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
     >
       <form onSubmit={submit} className="p-7">
         <p className="font-mono text-[18px] tracking-[0.18em] text-gold">ImeceOS</p>
-        <p className="mt-1 text-sm text-muted">{mode === 'signIn' ? L('Hesabınıza giriş yapın', 'Sign in to your account') : L('Yeni hesap oluşturun', 'Create a new account')}</p>
-        <p className="mt-1 text-[12px] text-muted/80">{L('Hesaplar admin onayıyla açılır. Denemek için hesap açmadan gözatabilirsiniz.', 'Accounts are opened after admin approval. To try it, browse without an account.')}</p>
+        <p className="mt-1 text-sm text-muted">{mode === 'signIn' ? tx('Sign in to your account') : tx('Create a new account')}</p>
+        <p className="mt-1 text-[12px] text-muted/80">{tx('Accounts are opened after admin approval. To try it, browse without an account.')}</p>
 
         <div className="mt-5 grid gap-2">
           {apple && (
             <button type="button" disabled={busy || consentMissing} onClick={() => provider('apple')}
               className="btn w-full rounded-lg border border-white/15 bg-black text-white hover:bg-black/70">
-              <AppleIcon /> {mode === 'signIn' ? L('Apple ile giriş yap', 'Sign in with Apple') : L('Apple ile kayıt ol', 'Sign up with Apple')}
+              <AppleIcon /> {mode === 'signIn' ? tx('Sign in using Apple') : tx('Sign up with Apple')}
             </button>)}
           <button type="button" disabled={busy || consentMissing} onClick={() => provider('google')}
             className="btn w-full rounded-lg border border-border bg-white text-[#1f1f1f] hover:bg-white/90">
-            <GoogleIcon /> {mode === 'signIn' ? L('Google ile giriş yap', 'Sign in with Google') : L('Google ile kayıt ol', 'Sign up with Google')}
+            <GoogleIcon /> {mode === 'signIn' ? tx('Sign in using Google') : tx('Sign up with Google')}
           </button>
           <button type="button" disabled={busy || consentMissing} onClick={() => provider('github')}
             className="btn w-full rounded-lg border border-white/15 bg-[#24292f] text-white hover:bg-[#24292f]/85">
-            <GitHubIcon /> {mode === 'signIn' ? L('GitHub ile giriş yap', 'Sign in with GitHub') : L('GitHub ile kayıt ol', 'Sign up with GitHub')}
+            <GitHubIcon /> {mode === 'signIn' ? tx('Sign in with GitHub') : tx('Sign up with GitHub')}
           </button>
           {mode === 'signIn' && (
-            <a href={`/auth/visitor${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} onClick={(e) => { if (needCaptcha()) e.preventDefault(); }} className="btn w-full rounded-lg border border-gold/60 text-gold hover:bg-gold/10">{L('Hesap açmadan gözat', 'Browse without an account')} →</a>)}
-          {mode === 'signIn' && <p className="text-[11px] text-muted">{L('Ziyaretçiler ve GitHub ile girenler her şeyi görür, veri ekleyemez.', 'Visitors and GitHub sign-ins can see everything but cannot add data.')}</p>}
+            <a href={`/auth/visitor${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} onClick={(e) => { if (needCaptcha()) e.preventDefault(); }} className="btn w-full rounded-lg border border-gold/60 text-gold hover:bg-gold/10">{tx('Browse without an account')} →</a>)}
+          {mode === 'signIn' && <p className="text-[11px] text-muted">{tx('Visitors and GitHub sign-ins can see everything but cannot add data.')}</p>}
         </div>
-        <div className="my-4 flex items-center gap-3 text-[11px] text-muted"><i className="h-px flex-1 bg-border" />{L('veya e-posta ile', 'or with email')}<i className="h-px flex-1 bg-border" /></div>
+        <div className="my-4 flex items-center gap-3 text-[11px] text-muted"><i className="h-px flex-1 bg-border" />{tx('or with email')}<i className="h-px flex-1 bg-border" /></div>
 
         {mode === 'signUp' && (
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="label" htmlFor="first">{L('Ad', 'First name')}</label><input id="first" className="input" autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} /></div>
-            <div><label className="label" htmlFor="last">{L('Soyad', 'Last name')}</label><input id="last" className="input" autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} /></div>
-            <div className="col-span-2"><label className="label" htmlFor="company">{L('Firma (isteğe bağlı)', 'Company (optional)')}</label><input id="company" className="input" autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} /></div>
+            <div><label className="label" htmlFor="first">{tx('First name')}</label><input id="first" className="input" autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} /></div>
+            <div><label className="label" htmlFor="last">{tx('Last name')}</label><input id="last" className="input" autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} /></div>
+            <div className="col-span-2"><label className="label" htmlFor="company">{tx('Company (optional)')}</label><input id="company" className="input" autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} /></div>
           </div>
         )}
-        <div className="mt-3"><label className="label" htmlFor="email">{mode === 'signUp' ? L('E-posta', 'Email') : L('E-posta ya da kullanıcı adı', 'Email or username')}</label><input id="email" type={mode === 'signUp' ? 'email' : 'text'} autoCapitalize="none" className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        <div className="mt-3"><label className="label" htmlFor="password">{L('Şifre', 'Password')}</label><input id="password" type="password" className="input" autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+        <div className="mt-3"><label className="label" htmlFor="email">{mode === 'signUp' ? tx('Email') : tx('Email or username')}</label><input id="email" type={mode === 'signUp' ? 'email' : 'text'} autoCapitalize="none" className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div className="mt-3"><label className="label" htmlFor="password">{tx('Password')}</label><input id="password" type="password" className="input" autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         {mode === 'signUp' && (
-          <div className="mt-3"><label className="label" htmlFor="note">{L('Admin’e not (isteğe bağlı)', 'Note to admin (optional)')}</label><textarea id="note" rows={2} className="input" placeholder={L('Hangi proje / departman için erişim istiyorsunuz?', 'Which project / department do you need access to?')} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <div className="mt-3"><label className="label" htmlFor="note">{tx('Note to admin (optional)')}</label><textarea id="note" rows={2} className="input" placeholder={tx('Which project / department do you need access to?')} value={note} onChange={(e) => setNote(e.target.value)} /></div>
         )}
         <div className="mt-3"><Captcha onToken={setCaptcha} lang={lang} /></div>
         {mode === 'signIn' && (
-          <button type="button" onClick={forgot} disabled={busy} className="mt-2 text-[12px] text-muted underline-offset-2 hover:text-gold hover:underline">{L('Şifremi unuttum', 'Forgot password')}</button>
+          <button type="button" onClick={forgot} disabled={busy} className="mt-2 text-[12px] text-muted underline-offset-2 hover:text-gold hover:underline">{tx('Forgot password')}</button>
         )}
         {mode === 'signUp' && (
           <div className="mt-3 space-y-1.5 text-[12px] text-muted">
-            <label className="flex items-start gap-2"><input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{lang === 'en' ? <>I have read the <a href="/privacy" target="_blank" className="underline">privacy notice (in Turkish)</a>.</> : <><a href="/privacy" target="_blank" className="underline">KVKK aydınlatma metnini</a> okudum.</>}</span></label>
-            <label className="flex items-start gap-2"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{L('Hesabımın admin onayıyla açılacağını ve kayıtların denetim izine yazılacağını kabul ediyorum.', 'I accept that my account is opened after admin approval and that records are written to the audit trail.')}</span></label>
+            <label className="flex items-start gap-2"><input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{tx('I have read the {link}.').split('{link}')[0]}<a href="/privacy" target="_blank" className="underline">{tx('privacy notice (in Turkish)')}</a>{tx('I have read the {link}.').split('{link}')[1]}</span></label>
+            <label className="flex items-start gap-2"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{tx('I accept that my account is opened after admin approval and that records are written to the audit trail.')}</span></label>
           </div>
         )}
         {notice && <p className="mt-3 rounded-lg border border-ok/40 bg-ok/10 p-2 text-[12px] text-ok">{notice}</p>}
         {error && <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 p-2 text-[12px] text-danger">{error}</p>}
 
         <div className="mt-5 flex gap-2">
-          <button type="submit" disabled={busy} className="btn-gold flex-1">{mode === 'signIn' ? L('Giriş yap', 'Sign in') : L('Kayıt ol', 'Sign up')}</button>
-          <button type="button" onClick={onClose} className="btn-ghost">{L('Kapat', 'Close')}</button>
+          <button type="submit" disabled={busy} className="btn-gold flex-1">{mode === 'signIn' ? tx('Sign in') : tx('Sign up')}</button>
+          <button type="button" onClick={onClose} className="btn-ghost">{tx('Close')}</button>
         </div>
       </form>
     </dialog>
   );
 }
 
-function translate(m: string, lang: 'tr' | 'en') {
-  const L = (tr: string, en: string) => (lang === 'en' ? en : tr);
-  if (/Invalid login credentials/i.test(m)) return L('E-posta ya da şifre hatalı.', 'Wrong email or password.');
-  if (/Email not confirmed/i.test(m)) return L('E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzu kontrol edin.', 'Your email is not confirmed yet. Check your inbox.');
-  if (/already registered/i.test(m)) return L('Bu e-posta ile zaten bir hesap var. Giriş yapın.', 'An account with this email already exists. Sign in.');
-  if (/rate limit/i.test(m)) return L('Çok sık deneme yapıldı. Birkaç dakika sonra tekrar deneyin.', 'Too many attempts. Try again in a few minutes.');
+function translate(m: string) {
+  if (/Invalid login credentials/i.test(m)) return tx('Wrong email or password.');
+  if (/Email not confirmed/i.test(m)) return tx('Your email is not confirmed yet. Check your inbox.');
+  if (/already registered/i.test(m)) return tx('An account with this email already exists. Sign in.');
+  if (/rate limit/i.test(m)) return tx('Too many attempts. Try again in a few minutes.');
   return m;
 }

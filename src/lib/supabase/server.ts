@@ -16,7 +16,7 @@ export function createClient() {
           try {
             list.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
           } catch {
-            /* Server Component içinden çağrıldıysa middleware tazeler */
+            /* When called from a Server Component the middleware refreshes it */
           }
         },
       },
@@ -24,7 +24,7 @@ export function createClient() {
   );
 }
 
-/** Yalnız sunucu: admin işlemleri (kullanıcı onayı, e-posta) için. Anahtar yoksa null döner. */
+/** Server only: for admin operations (user approval, email). Returns null if the key is missing. */
 export function createAdminClient() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) return null;

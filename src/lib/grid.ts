@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { tx, L, uiLocale } from './tx';
+import { LC } from './tx-labels';
 
 export type Col = {
   key: string; label: string;
   type?: 'text' | 'num' | 'date' | 'select' | 'bool';
-  options?: [string, string][];       // select: [değer, etiket]
-  href?: string;                      // '/app/requisitions/{id}' — {alan} yerine kayıt alanı
+  options?: [string, string][];       // select: [value, label]
+  href?: string;                      // '/app/requisitions/{id}' — {field} is replaced with the record field
   hidden?: boolean; width?: number; digits?: number;
 };
 export type GridDef = {
@@ -12,11 +14,11 @@ export type GridDef = {
   defaultSort?: string; defaultDir?: 'asc' | 'desc'; base?: Record<string, string>; scope?: string;
 };
 export type Params = Record<string, string | undefined>;
-export const OPS: [string, string][] = [['cs', 'içerir'], ['eq', 'eşittir'], ['ne', 'eşit değil'], ['gt', 'büyüktür'], ['lt', 'küçüktür'], ['bw', 'ile başlar'], ['nu', 'boş'], ['nn', 'boş değil']];
+export const OPS = LC<[string, string][]>([['cs', 'contains'], ['eq', 'equals'], ['ne', 'not equal to'], ['gt', 'greater than'], ['lt', 'less than'], ['bw', 'starts with'], ['nu', 'is empty'], ['nn', 'is not empty']]);
 
-/** ızgara kuralları: metin içerir, sayı ve tarih "büyüktür", sayısal kimlik eşit, seçim eşit; gelişmiş arama VE/VEYA. */
+/** Grid rules: text "contains", number and date "greater than", numeric id equals, select equals; advanced search AND/OR. */
 export function applyGrid(q: any, def: GridDef, sp: Params) {
-  // Hızlı arama (araç çubuğu): metin kolonlarında "içerir", VEYA ile.
+  // Quick search (toolbar): "contains" over text columns, joined with OR.
   if (sp.q?.trim()) {
     const t = sp.q.trim().replace(/[,()*]/g, ' ');
     const txt = def.columns.filter((c) => !c.type || c.type === 'text').map((c) => `${c.key}.ilike.*${t}*`);
@@ -63,7 +65,7 @@ function ruleExpr(r: Rule) {
   return null;
 }
 
-/** Durum sekmeleri için sayılar: diğer tüm süzgeçler geçerli, yalnız durum süzgeci hariç. */
+/** Counts for the status tabs: all other filters apply, only the status filter is left out. */
 export async function gridCounts(supabase: SupabaseClient, def: GridDef, sp: Params, key: string, values: string[]) {
   const base = Object.fromEntries(Object.entries(sp).filter(([k]) => k !== 'f_' + key));
   const one = async (v?: string) => {
@@ -88,9 +90,9 @@ export async function runGrid(supabase: SupabaseClient, def: GridDef, sp: Params
 
 export function cellText(c: Col, v: any) {
   if (v === null || v === undefined || v === '') return '';
-  if (c.type === 'num') return Number(v).toLocaleString('tr-TR', { maximumFractionDigits: c.digits ?? 2 });
-  if (c.type === 'date') return new Date(v).toLocaleDateString('tr-TR');
-  if (c.type === 'bool') return v ? 'Evet' : 'Hayır';
+  if (c.type === 'num') return Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: c.digits ?? 2 });
+  if (c.type === 'date') return new Date(v).toLocaleDateString(uiLocale());
+  if (c.type === 'bool') return v ? tx('Yes') : tx('No');
   if (c.type === 'select') return c.options?.find(([k]) => k === String(v))?.[1] ?? String(v);
   return String(v);
 }

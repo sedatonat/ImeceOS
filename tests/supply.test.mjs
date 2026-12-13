@@ -1,9 +1,10 @@
 // Blok 2 · Supply accuracy (0053): quote totals, final stock, three-way match, cycle count, minimum stock, closing orders.
+import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freshDb } from './db.mjs';
-import { minStockPlan } from '../src/lib/minstock.ts';
+const { minStockPlan } = await import('../src/lib/minstock.ts');
 
 const db = await freshDb({ upTo: '0053' }); // this block's migration and everything before it
 const one = async (sql, p) => (await db.query(sql, p)).rows[0];

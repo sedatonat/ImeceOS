@@ -22,7 +22,7 @@ body { -webkit-font-smoothing: antialiased; }
   .pill { @apply inline-flex items-center rounded-full border px-2 py-0.5 text-[11px]; }
 }
 
-/* UX Kurulu Tur 44 — ortak cila */
+/* UX Board round 44 — shared polish */
 @layer components {
   .card { @apply shadow-[0_1px_0_rgb(0_0_0/0.04)]; }
   .tbl tbody tr { @apply transition-colors; }
@@ -37,7 +37,7 @@ body { -webkit-font-smoothing: antialiased; }
 }
 details > summary::-webkit-details-marker { display: none; }
 .input:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid rgb(var(--c-gold) / 0.6); outline-offset: 2px; }
-/* U-13: dokunmatik ekranda 44 px dokunma hedefi, iOS'ta odakta yakınlaştırmayı önlemek için 16 px yazı */
+/* U-13: 44 px touch target on touch screens; 16 px text so iOS does not zoom on focus */
 @media (pointer: coarse) {
   .input, .btn, .btn-gold, .btn-ghost, .btn-danger { min-height: 44px; }
   .input { font-size: 16px; }
@@ -49,22 +49,22 @@ details > summary::-webkit-details-marker { display: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Kurul 48 · "PAFTA" tasarım dili (KURUL-48-TASARIM-DILI.md, U-17…U-28)
-   Fikir: her ekran bir mühendislik paftasıdır — antet (başlık bloğu), katman rengi
-   (modül), ölçü çizgisi (ilerleme), damga (karar), ızgara (zemin). Renkler ImeceOS
-   paletinden gelir; bu katman yalnız ton ilişkisi, ölçü ve davranış ekler.
+   Board 48 · "PAFTA" (drawing sheet) design language (KURUL-48-TASARIM-DILI.md, U-17…U-28)
+   Idea: every screen is an engineering drawing — title block, layer colour (module),
+   dimension line (progress), stamp (decision), grid (background). Colours come from
+   the ImeceOS palette; this layer only adds tone relations, sizing and behaviour.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
   --r-sm: 8px; --r-md: 12px; --r-lg: 14px;
   --ease: cubic-bezier(.2, .7, .2, 1); --dur: 160ms;
-  --row-y: 8px;              /* tablo satır iç boşluğu (yoğunluk) */
-  --grid: 24px;              /* pafta ızgarası */
+  --row-y: 8px;              /* table row padding (density) */
+  --grid: 24px;              /* sheet grid */
   --grid-dot: rgb(var(--c-border) / .32);
 }
 :root[data-density="compact"] { --row-y: 4px; }
 :root[data-density="comfy"] { --row-y: 12px; }
 
-/* U-17 · Pafta zemini: çalışma alanında çok soluk nokta ızgarası (konum duygusu, sıkıcı boşluğa doku) */
+/* U-17 · Sheet background: very faint dot grid in the work area (sense of place, texture for dull emptiness) */
 .pafta {
   background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
   background-size: var(--grid) var(--grid);
@@ -72,7 +72,7 @@ details > summary::-webkit-details-marker { display: none; }
 }
 
 @layer components {
-  /* Kartlar: ince çizgi + çok hafif yükselti; zemin ızgarasının üstünde "kâğıt" gibi durur */
+  /* Cards: thin border + very slight elevation; they sit on the background grid like paper */
   .card { border-radius: var(--r-lg); box-shadow: 0 1px 0 rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .04); }
   .btn, .card, .input, .chip, a { transition-timing-function: var(--ease); transition-duration: var(--dur); }
   .tbl td { padding-top: var(--row-y); padding-bottom: var(--row-y); }
@@ -81,17 +81,17 @@ details > summary::-webkit-details-marker { display: none; }
   .code, .num { font-variant-numeric: tabular-nums slashed-zero; }
   .tbl td.code, .tbl td.num, .tbl th.num { white-space: nowrap; }
 
-  /* U-18 · Antet: sayfa başlığı bir başlık bloğudur. Sol kenarda katman (modül) çizgisi. */
+  /* U-18 · Antet: the page header is a title block. Layer (module) line on the left edge. */
   .antet { position: relative; }
   .antet::before { content: ""; position: absolute; inset-inline-start: 0; top: 14px; bottom: 14px; width: 3px; border-start-end-radius: 3px; border-end-end-radius: 3px; background: rgb(var(--layer, var(--c-gold))); }
   .antet-cell { @apply flex min-w-0 flex-1 basis-32 flex-col border-s border-border/70 px-4 first:border-s-0 first:ps-0; }
   .antet-cell > span:first-child { @apply font-mono text-[10px] uppercase tracking-[0.14em] text-muted; }
   .antet-cell > span:last-child { @apply truncate text-[15px] font-semibold text-ink; }
 
-  /* U-22 · Damga: nihai kararlar (onaylandı, reddedildi, kapandı) mühür gibi */
+  /* U-22 · Stamp: final decisions (approved, rejected, closed) look like a seal */
   .damga { @apply inline-flex items-center gap-1.5 rounded-md border-2 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em]; outline: 1px solid currentColor; outline-offset: 1.5px; }
 
-  /* U-20 · Biçim kodlu durum noktası: renk + biçim (renk körlüğüne dayanıklı) */
+  /* U-20 · Shape-coded status dot: colour + shape (safe for colour blindness) */
   .sdot { display: inline-block; width: 7px; height: 7px; flex-shrink: 0; background: currentColor; }
   .sdot-ok { border-radius: 9999px; }
   .sdot-gold { border-radius: 9999px; background: linear-gradient(90deg, currentColor 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px currentColor; }
@@ -100,20 +100,20 @@ details > summary::-webkit-details-marker { display: none; }
   .sdot-info { transform: rotate(45deg) scale(.85); border-radius: 1px; }
   .sdot-muted { border-radius: 9999px; background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 
-  /* U-21 · Ölçü çizgisi: ilerleme çubuklarında %25/50/75 işaretleri */
+  /* U-21 · Dimension line: 25/50/75% ticks on progress bars */
   .olcu { position: relative; }
   .olcu::after { content: ""; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(90deg, transparent calc(25% - .5px), rgb(var(--c-canvas) / .9) calc(25% - .5px), rgb(var(--c-canvas) / .9) calc(25% + .5px), transparent calc(25% + .5px),
       transparent calc(50% - .5px), rgb(var(--c-canvas) / .9) calc(50% - .5px), rgb(var(--c-canvas) / .9) calc(50% + .5px), transparent calc(50% + .5px),
       transparent calc(75% - .5px), rgb(var(--c-canvas) / .9) calc(75% - .5px), rgb(var(--c-canvas) / .9) calc(75% + .5px), transparent calc(75% + .5px)); }
 
-  /* Kenar rayı (U-24) */
+  /* Side rail (U-24) */
   .rail-btn { @apply relative flex h-10 w-10 items-center justify-center rounded-xl text-muted transition hover:bg-surface hover:text-ink; }
   .rail-btn.on { @apply bg-surface text-ink; box-shadow: inset 0 0 0 1px rgb(var(--c-border)); }
   .rail-btn.on::before { content: ""; position: absolute; inset-inline-start: -8px; top: 10px; bottom: 10px; width: 3px; border-start-end-radius: 3px; border-end-end-radius: 3px; background: var(--tone, rgb(var(--c-gold))); }
 }
 
-/* U-26 · Hareket: tek eğri, kısa süre; "hareketi azalt" tercihinde tamamen kapalı */
+/* U-26 · Motion: one curve, short duration; fully off with "reduce motion" */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
   .hover\:-translate-y-0\.5:hover { transform: none !important; }
@@ -123,14 +123,14 @@ details > summary::-webkit-details-marker { display: none; }
 .pafta-in { animation: pafta-in 220ms var(--ease) both; }
 @media print { .pafta { background-image: none; } .antet::before { display: none; } }
 
-/* Kurul 48 · U-29 RTL kuralları. 12.12.2026: Arapça / RTL kaldırıldı, sayfa hep dir="ltr"; bu satırlar etkisiz kalır
-   (yön sınıfları mantıksal yazıldığı için silinmedi). */
+/* Board 48 · U-29 RTL rules. 12.12.2026: Arabic / RTL removed, the page is always dir="ltr"; these lines have no effect
+   (kept because the direction classes are written logically). */
 [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
 [dir="rtl"] .code, [dir="rtl"] .num, [dir="rtl"] code, [dir="rtl"] kbd { direction: ltr; unicode-bidi: isolate; }
 [dir="rtl"] .sdot-gold { background: linear-gradient(270deg, currentColor 50%, transparent 50%); }
 [dir="rtl"] .olcu::after { transform: scaleX(-1); }
 
-/* Tur 48c: Pinterest kanıtı (342 pin) desteklemedi → nötr. Düz zemin, yuvarlak durum noktası, ölçü işareti ve antet çizgisi yok. */
+/* Round 48c: the Pinterest evidence (342 pins) did not support it → neutral. Flat background, round status dot, no ticks or title-block line. */
 .pafta { background-image: none !important; }
 .antet::before { display: none !important; }
 .olcu::after { display: none !important; }
@@ -139,19 +139,19 @@ details > summary::-webkit-details-marker { display: none; }
 /* A form being sent: show it, so nobody taps again. */
 form[aria-busy="true"] button { opacity: .55; cursor: progress; }
 
-/* Blok 3 · Yer tutucu (placeholder) yazısı: tüm paletlerde zemine karşı en az 4,5:1 (en düşük 5,2:1, açık bej).
-   Soluk gri (muted %60) açık temalarda 2,2:1'e düşüyordu. Renk palet token'larından karışım. */
+/* Block 3 · Placeholder text: at least 4.5:1 against the background in every palette (lowest 5.2:1, light beige).
+   Faint grey (muted 60%) dropped to 2.2:1 in light themes. Colour is mixed from the palette tokens. */
 input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--c-muted)) 75%, rgb(var(--c-ink))); opacity: 1; }
 
-/* Blok 3 · Başlıktaki "Diğer" menüsü: içine düşen bağlantı ve form düğmeleri aynı menü satırı görünümünü alır
-   (onay penceresinin kendi düğmeleri etkilenmesin diye yalnız doğrudan çocuklar). */
+/* Block 3 · The "More" menu in the header: links and form buttons inside it share the same menu-row look
+   (direct children only, so a confirmation window's own buttons are not affected). */
 .head-menu > div > a, .head-menu > div > button, .head-menu > div > form > button { display: flex; width: 100%; align-items: center; justify-content: flex-start;
   gap: .5rem; min-height: 36px; border: 0; border-radius: .5rem; background: transparent; padding: .5rem .75rem; text-align: start; font-size: 13px; font-weight: 400; color: rgb(var(--c-ink)); }
 .head-menu > div > a:hover, .head-menu > div > button:hover, .head-menu > div > form > button:hover { background: rgb(var(--c-surface-2)); }
 .head-menu > div > form > .btn-danger { color: rgb(var(--c-danger)); }
 .head-menu > div > form > button[hidden] { display: none; }
 
-/* 13.12.2026 · Yumuşak kabartma: kartlar ve düğmeler zeminden yükselir, yazı alanları içe basıktır. */
+/* 13.12.2026 · Soft relief: cards and buttons rise from the background, text fields are pressed in. */
 :root[data-palette^="classic"] .card { border-color: rgb(var(--c-border) / .55); border-radius: 18px;
   box-shadow: 6px 6px 16px rgb(122 101 68 / .13), -5px -5px 14px rgb(255 255 255 / .7); }
 :root[data-palette^="classic"] .btn-gold { box-shadow: 3px 3px 8px rgb(13 60 66 / .28), -2px -2px 6px rgb(255 255 255 / .7); }
@@ -161,11 +161,11 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
 :root[data-palette^="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .18); }
 :root[data-palette^="classic"] .seg > .on { background: rgb(var(--c-gold)); color: rgb(var(--c-on-gold)); }
 @media print { :root[data-palette^="classic"] .card { box-shadow: none; } }
-/* Koyu: aynı kabartma, koyu gölge ve çok hafif ışık. */
+/* Dark: same relief, dark shadow and very faint light. */
 :root[data-palette="classic"] .card { box-shadow: 6px 6px 16px rgb(0 0 0 / .34), -4px -4px 12px rgb(255 255 255 / .025); }
 :root[data-palette="classic"] .btn-gold, :root[data-palette="classic"] .btn-ghost { box-shadow: 3px 3px 8px rgb(0 0 0 / .34), -2px -2px 6px rgb(255 255 255 / .03); }
 :root[data-palette="classic"] .input { box-shadow: inset 2px 2px 5px rgb(0 0 0 / .35), inset -2px -2px 5px rgb(255 255 255 / .03); }
 :root[data-palette="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .2); }
-/* Koyu: menüde seçili satır sade (soluk pas + sol çizgi), parlak pas ana düğmeye kalır; tablo satırları daha belirgin. */
+/* Dark: the selected menu row is quiet (faint rust + left line), bright rust is left to the main button; table rows more visible. */
 :root[data-palette="classic"] .side-rail .rail-on { background: rgb(var(--c-gold) / .16); color: rgb(var(--c-gold-soft)); box-shadow: inset 3px 0 0 rgb(var(--c-gold)); }
 :root[data-palette="classic"] .tbl td { border-color: rgb(var(--c-border)); }

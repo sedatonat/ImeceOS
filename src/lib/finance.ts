@@ -1,26 +1,27 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { rateFn, under } from '@/lib/cost';
+import { tx, L, uiLocale } from './tx';
 
 /**
- * Maliyet & Finans hesap motoru (Kurul 46). Procore Standard Budget kolon zinciri WPS'e uygulanır:
- * A orijinal · B bütçe değişikliği · C onaylı işveren değişikliği · D revize = A+B+C · E bekleyen bütçe değişikliği · F öngörülen bütçe = D+E
- * G taahhüt · H doğrudan maliyet · I bekleyen maliyet değişikliği · J öngörülen maliyet = G+H+I · K gerçekleşen
- * L FTC (tahmin yöntemine göre) · M EAC = J+L · N öngörülen fazla/eksik = F−M. Tutarlar seçilen para biriminde (proje · firma raporlama · TRY), son kurla.
+ * Cost & Finance calculation engine (Board 46). The Procore Standard Budget column chain applied to the WPS:
+ * A original · B budget change · C approved client change · D revised = A+B+C · E pending budget change · F projected budget = D+E
+ * G commitment · H direct cost · I pending cost change · J projected cost = G+H+I · K actual
+ * L FTC (by forecast method) · M EAC = J+L · N projected over/under = F−M. Amounts are in the selected currency (project · company reporting · TRY), at the latest rate.
  */
 
-export const COST_TYPES: [string, string][] = [['LAB', 'İşçilik'], ['MAT', 'Malzeme'], ['EQP', 'Ekipman'], ['SUB', 'Taşeron'], ['SRV', 'Hizmet'], ['OVH', 'Genel gider'], ['OTH', 'Diğer']];
+export const COST_TYPES: [string, string][] = L([['LAB', 'Labour'], ['MAT', 'Material'], ['EQP', 'Equipment'], ['SUB', 'Subcontractor'], ['SRV', 'Services'], ['OVH', 'Overhead'], ['OTH', 'Other']]);
 export const ctName = (c?: string | null) => COST_TYPES.find((x) => x[0] === c)?.[1] ?? '—';
-/** PO tipinden maliyet türü: SC taşeron, SO hizmet, diğer malzeme (C-02). */
+/** Cost type from the PO type: SC subcontractor, SO service, otherwise material (C-02). */
 export const ctFromPo = (poType?: string | null, own?: string | null) => own || (poType === 'SC' ? 'SUB' : poType === 'SO' ? 'SRV' : 'MAT');
 
-export const METHODS: [string, string, string][] = [
-  ['auto', 'Otomatik', 'FTC = öngörülen bütçe − öngörülen maliyet (en az 0)'],
-  ['committed', 'Taahhüt', 'Kalan iş taahhüt edildi; FTC = 0, EAC = öngörülen maliyet'],
-  ['performance', 'Performans', 'EAC = gerçekleşen ÷ fiziki tamamlanma %'],
-  ['manual_etc', 'Elle ETC', 'Kalan maliyeti elle gir'],
-  ['manual_eac', 'Elle EAC', 'Tamamlanma maliyetini elle gir'],
-];
-export const CURVES: [string, string][] = [['linear', 'Doğrusal'], ['front', 'Öne yüklü'], ['back', 'Arkaya yüklü'], ['bell', 'Çan'], ['manual', 'Elle']];
+export const METHODS: [string, string, string][] = L([
+  ['auto', 'Automatic', 'FTC = projected budget − projected cost (at least 0)'],
+  ['committed', 'Commitment', 'Remaining work is committed; FTC = 0, EAC = projected cost'],
+  ['performance', 'Performance', 'EAC = actual ÷ physical completion %'],
+  ['manual_etc', 'Manual ETC', 'Enter the remaining cost by hand'],
+  ['manual_eac', 'Manual EAC', 'Enter the cost at completion by hand'],
+]);
+export const CURVES: [string, string][] = L([['linear', 'Linear'], ['front', 'Front-loaded'], ['back', 'Back-loaded'], ['bell', 'Bell'], ['manual', 'Manual']]);
 
 export type Leaf = { ob: number; bc: number; aco: number; pbc: number; com: number; dc: number; pcc: number; act: number };
 export type Fc = { wps_code: string; method: string; pct_complete: number | null; manual_value: number | null; curve: string; start_month: string | null; end_month: string | null; spread: Record<string, number>; note: string | null; legacy?: boolean };
@@ -31,9 +32,9 @@ export const ym = (d?: string | Date | null) => (d ? (typeof d === 'string' ? d.
 export const thisMonth = () => new Date().toISOString().slice(0, 7);
 export function addMonths(m: string, n: number) { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); }
 export function monthRange(a: string, b: string) { const out: string[] = []; let m = a; for (let i = 0; m <= b && i < 240; i++) { out.push(m); m = addMonths(m, 1); } return out; }
-export const monthLabel = (m: string) => { const [y, mo] = m.split('-'); return `${['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][Number(mo) - 1]} ${y.slice(2)}`; };
+export const monthLabel = (m: string) => { const [y, mo] = m.split('-'); return `${new Date(Date.UTC(2000, Number(mo) - 1, 1)).toLocaleDateString(uiLocale() === 'tr-TR' ? 'tr-TR' : 'en-US', { month: 'short', timeZone: 'UTC' })} ${y.slice(2)}`; };
 
-/** Tutarı aylara eğriyle dağıtır (Procore Advanced Forecasting eğrileri). */
+/** Spreads an amount over months along a curve (Procore Advanced Forecasting curves). */
 export function spread(total: number, months: string[], curve: string, manual?: Record<string, number>): Record<string, number> {
   const out: Record<string, number> = {};
   if (!months.length) return out;
@@ -45,7 +46,7 @@ export function spread(total: number, months: string[], curve: string, manual?: 
   return out;
 }
 
-/** WPS satırı için FTC (C-07). */
+/** FTC for a WPS row (C-07). */
 export function ftcOf(l: Leaf, fc?: Fc | null) {
   const pb = l.ob + l.bc + l.aco + l.pbc, pc = l.com + l.dc + l.pcc;
   const auto = Math.max(pb - pc, 0);
@@ -67,8 +68,8 @@ export async function loadProjects(supabase: SupabaseClient, p?: string) {
   return { projects: projects ?? [], pid, project };
 }
 
-/** Projenin tüm maliyet kaynaklarını okur ve WPS yaprağında toplar. ct verilirse yalnız o maliyet türü. */
-/** Para birimi seçimi (C-17): proje para birimi (varsayılan), firma raporlama para birimi ya da TRY. */
+/** Reads all cost sources of the project and totals them per WPS leaf. With ct, only that cost type. */
+/** Currency choice (C-17): project currency (default), company reporting currency or TRY. */
 export async function resolveCur(supabase: SupabaseClient, pid: string, pb?: string | null, kur?: string | null) {
   const [{ data: st }, { data: co }] = await Promise.all([
     supabase.from('fin_settings').select('currency').eq('project_id', pid).maybeSingle(),
@@ -76,21 +77,21 @@ export async function resolveCur(supabase: SupabaseClient, pid: string, pb?: str
   ]);
   const projectCur = st?.currency || 'TRY', companyCur = co?.reporting_currency || 'EUR';
   const cur = pb === 'firma' ? companyCur : pb === 'TRY' ? 'TRY' : projectCur;
-  // C-20: kapalı dönem / görüntü rakamları için kur yöntemi — seçilmezse firma varsayılanı
+  // C-20: rate method for closed period / snapshot figures; company default when not chosen
   const fxMode = kur === 'donem' ? 'period' : kur === 'guncel' ? 'current' : (co?.fx_mode === 'period' ? 'period' : 'current');
   return { cur, projectCur, companyCur, pb: pb === 'firma' || pb === 'TRY' ? pb : 'proje', fxMode, kur: fxMode === 'period' ? 'donem' : 'guncel' };
 }
 const monthEnd = (period: string) => { const [y, m] = period.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
-/** TRY tabanlı saklanan dönem rakamını hedefe çevirir: yöntem 'period' ise dönem sonundaki (ya da öncesindeki son) kurla, değilse bugünkü kurla (C-20). */
+/** Converts a stored TRY-based period figure to the target: with method 'period' at the period-end rate (or the last one before it), otherwise at today's rate (C-20). */
 export async function fxHistory(supabase: SupabaseClient, cur: string, mode: string) {
   const now = await fxTo(supabase, cur);
-  if (mode !== 'period' || cur === 'TRY') return { at: (v: number, _p?: string | null) => now.fromTry(v), note: mode === 'period' ? 'dönem sonu kuru' : 'bugünkü kur' };
+  if (mode !== 'period' || cur === 'TRY') return { at: (v: number, _p?: string | null) => now.fromTry(v), note: mode === 'period' ? tx('period-end rate') : tx("today's rate") };
   const { data } = await supabase.from('exchange_rates').select('rate_try, rate_date').eq('currency', cur).order('rate_date', { ascending: true });
   const rows = (data ?? []).map((r) => ({ d: String(r.rate_date), v: Number(r.rate_try) })).filter((r) => r.v > 0);
   const rateAt = (d: string) => { let x: number | null = null; for (const r of rows) { if (r.d <= d) x = r.v; else break; } return x ?? rows[0]?.v ?? null; };
-  return { at: (v: number, p?: string | null) => { const k = p ? rateAt(monthEnd(p)) : null; return k ? v / k : now.fromTry(v); }, note: 'dönem sonu kuru' };
+  return { at: (v: number, p?: string | null) => { const k = p ? rateAt(monthEnd(p)) : null; return k ? v / k : now.fromTry(v); }, note: tx('period-end rate') };
 }
-/** Hedef para birimine çevirici: kaynak → TRY → hedef (son kurlar). Hedefin kuru yoksa TRY'ye düşer. */
+/** Converter to the target currency: source → TRY → target (latest rates). Falls back to TRY when the target has no rate. */
 export async function fxTo(supabase: SupabaseClient, cur?: string | null) {
   const base = await rateFn(supabase);
   const t = !cur || cur === 'TRY' ? 1 : base(cur);
@@ -135,7 +136,7 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
   for (const l of poLines) if (ok(lineType.get(l.id))) { const v = Number(l.qty) * Number(l.unit_price) * rate(l.po?.currency); if (l.po?.status === 'approved' || l.po?.status === 'closed') add(l.wps_code, 'com', v); else if (l.po?.status === 'waiting') add(l.wps_code, 'pcc', v); }
   for (const l of (ccol.data ?? []) as any[]) { const t = l.cost_type ?? ctFromPo(l.fin_commitment_cos?.po?.po_type); if (!ok(t)) continue; const v = Number(l.amount) * rate(l.fin_commitment_cos?.po?.currency); const s = l.fin_commitment_cos?.status; if (s === 'approved') add(l.wps_code, 'com', v); else if (s === 'pending') add(l.wps_code, 'pcc', v); }
   for (const d of dcs.data ?? []) if (d.status === 'approved' && ok(d.cost_type)) { const v = Number(d.amount) * rate(d.currency); add(d.wps_code, 'dc', v); add(d.wps_code, 'act', v); addM(ym(d.cost_date), v); }
-  // gerçekleşen: hakedişli sözleşmede son onaylı hakedişin kümülatifi; diğerlerinde onaylı fatura (C-05)
+  // actual: for contracts with progress payments, the cumulative of the last approved one; otherwise approved invoices (C-05)
   const lastHk = new Map<string, any>();
   for (const h of (hks.data ?? []) as any[]) if (!lastHk.has(h.po_id) || lastHk.get(h.po_id).period_no < h.period_no) lastHk.set(h.po_id, h);
   const hkMonth = new Map<string, string | null>((hks.data ?? []).map((h: any) => [h.id, ym(h.period_end)]));
@@ -153,10 +154,10 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
     if (hkMonth.has(l.hakedis_id)) addM(hkMonth.get(l.hakedis_id)!, (Number(l.cum_qty) - Number(l.prev_qty)) * Number(l.unit_price) * r);
   }
 
-  // tahmin: fin_forecast; yoksa eski cost_forecasts kaydı elle ETC sayılır
+  // forecast: fin_forecast; otherwise the old cost_forecasts record counts as a manual ETC
   const fc = new Map<string, Fc>();
   for (const f of (fcs.data ?? []) as any[]) fc.set(f.wps_code, { ...f, spread: f.spread ?? {} });
-  for (const f of legacy.data ?? []) if (!fc.has(f.wps_code)) fc.set(f.wps_code, { wps_code: f.wps_code, method: 'manual_etc', manual_value: Number(f.etc_amount), pct_complete: null, curve: 'linear', start_month: null, end_month: null, spread: {}, note: 'Eski ETC kaydı', legacy: true });
+  for (const f of legacy.data ?? []) if (!fc.has(f.wps_code)) fc.set(f.wps_code, { wps_code: f.wps_code, method: 'manual_etc', manual_value: Number(f.etc_amount), pct_complete: null, curve: 'linear', start_month: null, end_month: null, spread: {}, note: tx('Old ETC record'), legacy: true });
   for (const k of Array.from(fc.keys())) leaf[k] ??= z();
 
   const name = new Map<string, string>((nodes.data ?? []).map((n) => [n.code, n.name]));
@@ -166,7 +167,7 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
 
 export type CostData = Awaited<ReturnType<typeof loadCost>>;
 
-/** Yaprakları WPS hiyerarşisine toplar. depth: gösterilecek en derin seviye. */
+/** Rolls the leaves up the WPS hierarchy. depth: deepest level to show. */
 export function rollup(d: CostData, depth = 9): Row[] {
   const keys = Object.keys(d.leaf);
   const lf = new Map(keys.map((k) => { const l = d.leaf[k]; const ftc = ftcOf(l, d.fc.get(k)); return [k, { ...l, ftc }]; }));
@@ -178,7 +179,7 @@ export function rollup(d: CostData, depth = 9): Row[] {
   }).filter((r) => r.ob || r.bc || r.aco || r.pbc || r.com || r.dc || r.pcc || r.act || r.ftc);
 }
 
-/** Üst seviye satırlar (başka bir satırın altında olmayanlar) toplamı. */
+/** Total of the top-level rows (those not under another row). */
 export function totals(rows: Row[]) {
   const top = rows.filter((r) => !rows.some((o) => o.code !== r.code && under(r.code, o.code)));
   const T = { ob: 0, bc: 0, aco: 0, pbc: 0, rb: 0, pb: 0, com: 0, dc: 0, pcc: 0, pc: 0, act: 0, ftc: 0, eac: 0, over: 0 };
@@ -186,7 +187,7 @@ export function totals(rows: Row[]) {
   return T;
 }
 
-/** Yaprak bazında tahmin satırları: dağıtım ayı varsayılanı bu ay … +11. */
+/** Forecast rows per leaf: the default spread runs from this month to +11. */
 export function leafRows(d: CostData) {
   return Object.keys(d.leaf).sort().map((k) => {
     const l = d.leaf[k]; const f = d.fc.get(k) ?? null;
@@ -195,7 +196,7 @@ export function leafRows(d: CostData) {
   });
 }
 
-/** S-eğrisi: baz (revize bütçe dağılımı), gerçekleşen kümülatif, tahmin (gerçekleşen + FTC dağılımı). */
+/** S-curve: baseline (revised budget spread), cumulative actual, forecast (actual + FTC spread). */
 export function sCurve(d: CostData) {
   const now = thisMonth();
   const rows = leafRows(d);
@@ -223,7 +224,7 @@ export function sCurve(d: CostData) {
   });
 }
 
-/** İşveren sözleşmesi, hakediş ve WIP (C-10, C-11). */
+/** Client contract, progress payments and WIP (C-10, C-11). */
 export async function loadRevenue(supabase: SupabaseClient, pid: string, cur?: string | null) {
   const rate = (await fxTo(supabase, cur)).rate;
   const { data: contracts } = await supabase.from('fin_prime_contracts').select('*').eq('project_id', pid).order('number');
@@ -252,7 +253,7 @@ export async function loadRevenue(supabase: SupabaseClient, pid: string, cur?: s
   return { contracts: contracts ?? [], sov: sov.data ?? [], cos: cos.data ?? [], bills: bills.data ?? [], original, approvedCo, pendingCo, escalation, revised: original + approvedCo + escalation, projectedRevenue: original + approvedCo + escalation + pendingCo, billed: billed + escalation, billedWork: billed, billedAt, received, gross, coSum };
 }
 
-/** WIP: tamamlanma % (maliyet/maliyet), kazanılmış hasılat, fazla/eksik faturalama, öngörülen marj. */
+/** WIP: completion % (cost-to-cost), earned revenue, over/under billing, projected margin. */
 export function wip(T: { act: number; eac: number }, rev: { revised: number; billed: number }) {
   const pct = T.eac > 0 ? Math.min(T.act / T.eac, 1) : 0;
   const earned = rev.revised * pct;
@@ -260,10 +261,10 @@ export function wip(T: { act: number; eac: number }, rev: { revised: number; bil
   return { pct, earned, overUnder: rev.billed - earned, margin, marginPct: rev.revised ? margin / rev.revised : 0, profitToDate: earned - T.act };
 }
 
-/** Sözleşmeden hakediş seçenekleri: stopaj % ve KDV tevkifat oranı (C-16, C-19). */
+/** Progress payment options from the contract: withholding tax % and VAT withholding ratio (C-16, C-19). */
 export const billingOpts = (k: any) => ({ withholdingPct: k?.withholding_enabled ? Number(k.withholding_pct) : 0, vatWhRatio: k?.vat_wh_enabled && Number(k.vat_wh_den) ? Number(k.vat_wh_num) / Number(k.vat_wh_den) : 0 });
 
-/** Fiyat farkı (C-16): F = An × B × (Pn − 1), Pn = Σ ağırlık × (dönem endeksi ÷ temel endeks). */
+/** Price escalation (C-16): F = An × B × (Pn − 1), Pn = Σ weight × (period index ÷ base index). */
 export type EscW = { code: string; name: string; weight: number; base: number };
 export function escalationCalc(periodGross: number, b: number, weights: EscW[], indices: Record<string, number>) {
   const ok = weights.length > 0 && weights.every((w) => Number(w.base) > 0 && Number(indices?.[w.code]) > 0);
@@ -272,8 +273,8 @@ export function escalationCalc(periodGross: number, b: number, weights: EscW[], 
   return { pn, amount: periodGross * Number(b) * (pn - 1), ok: true };
 }
 
-/** İşveren hakedişi hesabı: kümülatif % × SOV tutarı; bu dönem = kümülatif − önceki.
- *  Matrah = bu dönem iş + fiyat farkı; teminat ve stopaj matrahtan; KDV (matrah − avans mahsubu) üzerinden. */
+/** Client progress payment: cumulative % × SOV amount; this period = cumulative − previous.
+ *  Base = this period's work + escalation; retention and withholding tax come off the base; VAT is on (base − advance recovery). */
 export function billingCalc(lines: { amount: number; cum_pct: number; prev_pct: number }[], b: { retention_pct: number; vat_pct: number; advance_recovery: number; other_deductions: number; escalation_amount?: number | null }, opt: { withholdingPct?: number; vatWhRatio?: number } = {}) {
   const cumGross = lines.reduce((a, l) => a + (l.amount * l.cum_pct) / 100, 0);
   const prevGross = lines.reduce((a, l) => a + (l.amount * l.prev_pct) / 100, 0);
@@ -283,21 +284,24 @@ export function billingCalc(lines: { amount: number; cum_pct: number; prev_pct: 
   const retention = (base * Number(b.retention_pct)) / 100;
   const withholding = (base * Number(opt.withholdingPct ?? 0)) / 100;
   const vat = ((base - Number(b.advance_recovery)) * Number(b.vat_pct)) / 100;
-  const vatWithheld = vat * Number(opt.vatWhRatio ?? 0);   // C-19: KDV tevkifatı (işveren vergi dairesine öder)
+  const vatWithheld = vat * Number(opt.vatWhRatio ?? 0);   // C-19: VAT withholding (the client pays it to the tax office)
   const payable = base - retention - withholding - Number(b.advance_recovery) - Number(b.other_deductions) + vat - vatWithheld;
   return { cumGross, prevGross, periodGross, escalation, base, retention, withholding, vat, vatWithheld, payable, retentionCum: (cumGross * Number(b.retention_pct)) / 100 };
 }
 
-export const STATUS_TR: Record<string, string> = {
-  draft: 'Taslak', pending: 'Onay bekliyor', submitted: 'İşverene sunuldu', approved: 'Onaylı', rejected: 'Reddedildi', void: 'İptal',
-  open: 'Açık', closed: 'Kapalı', certified: 'Onaylandı (certified)', paid: 'Tahsil edildi', waiting: 'Onay bekliyor',
-};
-export const SCOPE_TR: Record<string, string> = { in: 'Kapsam içi', out: 'Kapsam dışı', tbd: 'Belirsiz' };
-export const ORIGIN_TR: Record<string, string> = { RFI: 'Bilgi talebi (RFI)', SI: 'Saha talimatı', NCR: 'Uygunsuzluk (NCR)', VOR: 'Değişiklik talebi (VOR)', DESIGN: 'Tasarım değişikliği', SITE: 'Saha koşulu', CLIENT: 'İşveren isteği', OTHER: 'Diğer' };
-export const CE_TYPE_TR: Record<string, string> = { owner_change: 'İşveren değişikliği', allowance: 'Karşılık (allowance)', contingency: 'Yedek akçe', transfer: 'İç transfer', cost_only: 'Yalnız maliyet' };
-export const BCH_KIND_TR: Record<string, string> = { transfer: 'Transfer (toplam 0)', contingency: 'Yedek akçe kullanımı', scope: 'Kapsam değişikliği', other: 'Diğer' };
-export const DC_TYPE_TR: Record<string, string> = { PAYROLL: 'Bordro / işçilik (muhasebeden)', EXPENSE: 'Masraf', PETTY: 'Kasa', EQUIP: 'Ekipman iç kira', JOURNAL: 'Yevmiye düzeltmesi', OTHER: 'Diğer' };
+export const STATUS_TR: Record<string, string> = L({
+  draft: 'Draft', pending: 'Pending approval', submitted: 'Submitted to client', approved: 'Approved', rejected: 'Rejected', void: 'Canceled',
+  open: 'Open', closed: 'Closed', certified: 'Approved (certified)', paid: 'Collected', waiting: 'Pending approval',
+});
+export const SCOPE_TR: Record<string, string> = L({ in: 'In scope', out: 'Out of scope', tbd: 'Undetermined' });
+export const ORIGIN_TR: Record<string, string> = L({ RFI: 'Request for information (RFI)', SI: 'Site instruction', NCR: 'Nonconformance (NCR)', VOR: 'Variation order request (VOR)', DESIGN: 'Design change', SITE: 'Site condition', CLIENT: 'Client request', OTHER: 'Other' });
+export const CE_TYPE_TR: Record<string, string> = L({ owner_change: 'Client change', allowance: 'Allowance', contingency: 'Contingency', transfer: 'Internal transfer', cost_only: 'Cost only' });
+export const BCH_KIND_TR: Record<string, string> = L({ transfer: 'Transfer (total 0)', contingency: 'Contingency drawdown', scope: 'Scope change', other: 'Other' });
+export const DC_TYPE_TR: Record<string, string> = L({ PAYROLL: 'Payroll / labour (from accounting)', EXPENSE: 'Expense', PETTY: 'Petty cash', EQUIP: 'Internal equipment hire', JOURNAL: 'Journal adjustment', OTHER: 'Other' });
+// Only the label is translated: L() would also translate the 'cost' / 'value' side codes.
+const adj = (label: string, sign: 1 | -1, side: 'cost' | 'value') =>
+  Object.defineProperty<[string, 1 | -1, 'cost' | 'value']>([label, sign, side], 0, { get: () => tx(label), enumerable: true });
 export const ADJ_TR: Record<string, [string, 1 | -1, 'cost' | 'value']> = {
-  ACCRUAL: ['Tahakkuk (faturası gelmemiş maliyet)', 1, 'cost'], PROVISION: ['Karşılık (gelecek zarar / risk)', 1, 'cost'], PREPAY: ['Peşin ödeme (henüz maliyet değil)', -1, 'cost'],
-  UNCERT_VALUE: ['Onaylanmamış iş değeri', 1, 'value'], OVERMEASURE: ['Fazla ölçüm', -1, 'value'], VAR_VALUE: ['Onaylanmamış değişiklik değeri', 1, 'value'],
+  ACCRUAL: adj('Accrual (cost not yet invoiced)', 1, 'cost'), PROVISION: adj('Provision (future loss / risk)', 1, 'cost'), PREPAY: adj('Prepayment (not yet a cost)', -1, 'cost'),
+  UNCERT_VALUE: adj('Uncertified work value', 1, 'value'), OVERMEASURE: adj('Over-measurement', -1, 'value'), VAR_VALUE: adj('Unapproved variation value', 1, 'value'),
 };

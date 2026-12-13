@@ -1,10 +1,11 @@
+import { tx } from '@/lib/tx';
 import { createClient } from '@/lib/supabase/server';
 import { requireActive } from '@/lib/session';
 import { myOrg, curProject } from '@/lib/dcc-server';
 import { myCounts, projects } from './q';
 import ModuleBar from './ModuleBar';
 
-// DCC çerçevesi: Aconex modül menüsü + proje seçici. Tablolar kurulmadıysa kurulum adımını gösterir.
+// DCC frame: Aconex module menu + project picker. If the tables are not set up it shows the setup step.
 export default async function DccLayout({ children }: { children: React.ReactNode }) {
   const s = createClient();
   const { error } = await s.from('dc_orgs').select('id', { count: 'exact', head: true });
@@ -12,10 +13,10 @@ export default async function DccLayout({ children }: { children: React.ReactNod
     const missing = /does not exist|schema cache|PGRST205|42P01/i.test(`${error.code} ${error.message}`);
     return (
       <div className="p-10">
-        <p className="kicker">DCC kurulumu</p>
-        <h1 className="mt-2 text-xl font-semibold">{missing ? 'DCC tabloları veritabanında yok.' : 'DCC tabloları okunamadı.'}</h1>
+        <p className="kicker">{tx('DCC setup')}</p>
+        <h1 className="mt-2 text-xl font-semibold">{missing ? tx('The DCC tables are not in the database.') : tx('The DCC tables could not be read.')}</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">
-          {missing ? 'Supabase › SQL Editor’de supabase/migrations/0022_dcc.sql ve 0027_dcc_aconex.sql dosyalarını sırayla çalıştırın, sonra bu sayfayı yenileyin.' : 'Veritabanı bir hata döndürdü. Ayrıntı aşağıda; yöneticiye iletin.'}
+          {missing ? tx('In Supabase › SQL Editor run supabase/migrations/0022_dcc.sql and 0027_dcc_aconex.sql in order, then reload this page.') : tx('The database returned an error. Details below; pass them to your administrator.')}
         </p>
         <pre className="mt-4 max-w-2xl whitespace-pre-wrap rounded-lg bg-surface-2 p-3 text-[12px] text-muted">{error.code} · {error.message}</pre>
       </div>

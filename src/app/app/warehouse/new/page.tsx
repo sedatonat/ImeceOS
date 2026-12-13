@@ -1,3 +1,4 @@
+import { tx, uiLocale } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -7,7 +8,7 @@ import { DOC } from '../meta';
 import { createStockDoc } from '../actions';
 import { withOk } from '@/lib/fail';
 
-async function createOk(f: FormData) { 'use server'; await withOk(() => createStockDoc(f), 'Ambar belgesi açıldı.'); }
+async function createOk(f: FormData) { 'use server'; await withOk(() => createStockDoc(f), tx('Warehouse document created.')); }
 
 export default async function YeniBelge({ searchParams }: { searchParams: { tur?: string; sevkiyat?: string } }) {
   const { supabase } = await requireActive();
@@ -22,12 +23,12 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
   const from = (sh ?? []).find((s) => s.id === searchParams.sevkiyat);
   const W = (n: string, l: string) => <Field label={l} required><select name={n} required className="input">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></Field>;
   const I = (n: string, l: string, p = '') => <Field label={l}><input name={n} placeholder={p} className="input" /></Field>;
-  const who = { receipt: 'Teslim alan', withdrawal: 'Veren', debit: 'Zimmetleyen', return: 'İade eden', transfer: 'Transfer eden', vendor_return: 'İade eden' }[t]!;
+  const who = { receipt: tx('Received by'), withdrawal: tx('Issued by'), debit: tx('Custody given by'), return: tx('Returned by'), transfer: tx('Transferred by'), vendor_return: tx('Returned by') }[t]!;
   return (
     <div>
-      <PageHead title={`Yeni ${m.label.toLocaleLowerCase('tr-TR')}`} back={{ href: '/app/warehouse', label: 'Ambar' }} kicker={`${m.prefix} · ${m.desc}`} />
+      <PageHead title={tx('New {doc}', { doc: m.label.toLocaleLowerCase(uiLocale()) })} back={{ href: '/app/warehouse', label: tx('Warehouse') }} kicker={`${m.prefix} · ${m.desc}`} />
       <div className="mx-auto max-w-4xl px-4 pt-4 sm:px-6">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Belge türü</p>
+        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Document type')}</p>
         <div className="flex gap-1.5 overflow-x-auto pb-2">{Object.entries(DOC).map(([k, v]) => (
           <Link key={k} href={k === 'transfer' ? '/app/warehouse/transfer' : `/app/warehouse/new?tur=${k}${searchParams.sevkiyat ? `&sevkiyat=${searchParams.sevkiyat}` : ''}`} scroll={false}
             className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] transition ${k === t ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{v.label}</Link>))}</div>
@@ -35,41 +36,41 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
       <form action={createOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-4 sm:px-6">
         <div className="min-w-0">
         <input type="hidden" name="doc_type" value={t} />
-        <FormSection n={1} title="Nereden, nereye?" hint={t === 'transfer' ? 'Transfer çıkış ambarından düşer, hedef ambarda onayla girer.' : 'Belge seçilen ambarın stoğunu etkiler.'}>
-          {W('warehouse_id', t === 'transfer' ? 'Çıkış ambarı' : 'Ambar')}
-          {t === 'transfer' && W('to_warehouse_id', 'Hedef ambar')}
-          <Field label="Proje"><select name="project_id" defaultValue={from?.project_id ?? undefined} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+        <FormSection n={1} title={tx('From where, to where?')} hint={t === 'transfer' ? tx('A transfer is deducted from the source warehouse and enters the destination on approval.') : tx('The document affects the stock of the selected warehouse.')}>
+          {W('warehouse_id', t === 'transfer' ? tx('Source warehouse') : tx('Warehouse'))}
+          {t === 'transfer' && W('to_warehouse_id', tx('Destination warehouse'))}
+          <Field label={tx('Project')}><select name="project_id" defaultValue={from?.project_id ?? undefined} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
         </FormSection>
-        <FormSection n={2} title="Ne zaman, kim?" hint="Geçmiş tarihli belgede gerekçe zorunludur (denetim izi).">
-          <Field label="Belge tarihi"><DateField name="doc_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
-          {I('date_reason', 'Geriye tarih gerekçesi', 'yalnız geçmiş tarihte')}
+        <FormSection n={2} title={tx('When, who?')} hint={tx('A reason is mandatory for a back-dated document (audit trail).')}>
+          <Field label={tx('Document date')}><DateField name="doc_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
+          {I('date_reason', tx('Back-dating reason'), tx('only for past dates'))}
           {I('person', who)}
-          {['withdrawal', 'debit'].includes(t) && I('requested_by', t === 'debit' ? 'Zimmetlenen kişi' : 'Talep eden')}
-          {['withdrawal', 'debit'].includes(t) && I('work_order', 'İş emri')}
-          {t === 'debit' && I('equipment_code', 'Ekipman / demirbaş kodu')}
+          {['withdrawal', 'debit'].includes(t) && I('requested_by', t === 'debit' ? tx('Custodian') : tx('Requested by'))}
+          {['withdrawal', 'debit'].includes(t) && I('work_order', tx('Work order'))}
+          {t === 'debit' && I('equipment_code', tx('Equipment / asset code'))}
         </FormSection>
         {['receipt', 'vendor_return'].includes(t) && (
-          <FormSection n={3} title="Tedarikçi ve evrak" hint={t === 'receipt' ? 'Sevkiyat seçilirse satırlar sevkiyat paketlerinden önerilir.' : 'İade irsaliyesi bilgileri.'}>
-            <Field label="Tedarikçi" wide><select name="vendor_id" defaultValue={from?.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
-            {t === 'receipt' && <Field label="Sevkiyat (SCN)" wide><select name="shipment_id" defaultValue={searchParams.sevkiyat} className="input"><option value="">—</option>{(sh ?? []).map((s) => <option key={s.id} value={s.id}>{s.scn} · {s.description}</option>)}</select></Field>}
-            {I('invoice_no', 'Fatura no')}{I('delivery_note_no', 'İrsaliye no')}{I('truck_no', 'Araç plakası')}
+          <FormSection n={3} title={tx('Vendor and paperwork')} hint={t === 'receipt' ? tx('If a shipment is selected, lines are suggested from its packages.') : tx('Return delivery note details.')}>
+            <Field label={tx('Vendor')} wide><select name="vendor_id" defaultValue={from?.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+            {t === 'receipt' && <Field label={tx('Shipment (SCN)')} wide><select name="shipment_id" defaultValue={searchParams.sevkiyat} className="input"><option value="">—</option>{(sh ?? []).map((s) => <option key={s.id} value={s.id}>{s.scn} · {s.description}</option>)}</select></Field>}
+            {I('invoice_no', tx('Invoice no.'))}{I('delivery_note_no', tx('Delivery note no.'))}{I('truck_no', tx('Truck plate'))}
           </FormSection>)}
-        <FormSection title="Not" cols={1}><textarea name="notes" rows={2} className="input" /></FormSection>
+        <FormSection title={tx('Note')} cols={1}><textarea name="notes" rows={2} className="input" /></FormSection>
         </div>
         <aside className="hidden lg:block">
           <div className="sticky top-6 space-y-4">
             <div className="card p-4">
-              <p className="text-[13px] font-semibold">Sonraki adımlar</p>
+              <p className="text-[13px] font-semibold">{tx('Next steps')}</p>
               <ol className="mt-3 space-y-3 text-[13px]">
-                {[['Belge', 'Şimdi: tür, ambar, tarih'],['Satırlar', 'Kalem ve miktarlar'],['Onay', 'Gerekiyorsa ambar şefi'],['Stok', 'Bakiye güncellenir']].map(([t, d], i) => (
+                {[[tx('Document'), tx('Now: type, warehouse, date')],[tx('Document lines'), tx('Items and quantities')],[tx('Approval'), tx('Warehouse chief if required')],[tx('Stock'), tx('Balance is updated')]].map(([t, d], i) => (
                   <li key={t} className="flex gap-3"><span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${i === 0 ? 'bg-gold text-on-gold' : 'border border-border text-muted'}`}>{i + 1}</span><span><span className="block font-medium">{t}</span><span className="block text-[12px] text-muted">{d}</span></span></li>))}
               </ol>
             </div>
-            <div className="card p-4 text-[12px] text-muted"><p className="mb-2 text-[13px] font-semibold text-ink">Zorunlu bilgiler</p><ul className="list-disc space-y-1 ps-4"><li>Belge türü ve ambar</li><li>Tarih</li><li>Mal kabulde sipariş (PO)</li></ul></div>
+            <div className="card p-4 text-[12px] text-muted"><p className="mb-2 text-[13px] font-semibold text-ink">{tx('Required information')}</p><ul className="list-disc space-y-1 ps-4"><li>{tx('Document type and warehouse')}</li><li>{tx('Date')}</li><li>{tx('Order (PO) on goods receipt')}</li></ul></div>
           </div>
         </aside>
         <div className="lg:col-span-2">
-        <FormBar note="Belge taslak açılır; satırları sonraki ekranda eklersiniz."><a href="/app/warehouse" className="btn-ghost">Vazgeç</a><button className="btn-gold">Belgeyi aç ve satır ekle →</button></FormBar>
+        <FormBar note={tx('The document is created as draft; you add lines on the next screen.')}><a href="/app/warehouse" className="btn-ghost">{tx('Cancel')}</a><button className="btn-gold">{tx('Create document and add lines →')}</button></FormBar>
         </div>
       </form>
     </div>

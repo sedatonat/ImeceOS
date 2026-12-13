@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -45,7 +46,7 @@ export async function removePack(f: FormData) {
   { const { error: dbErr } = await supabase.from('packs').delete().eq('id', str(f, 'id')!); if (dbErr) fail(dbErr.message); }
   revalidatePath(`/app/shipments/${str(f, 'shipment_id')}`);
 }
-/** Paket kalemi: PO paket kalemlerinden seçilir; bir PO paket kaleminin tüm paketlerdeki toplamı miktarını aşamaz. */
+/** Pack item: chosen from PO pack items; the total of a PO pack item across all packs cannot exceed its quantity. */
 export async function addPackItem(f: FormData) {
   const { supabase } = await requireActive();
   const pk = str(f, 'po_pack_item_id')!, qty = num(f, 'qty') ?? 0;
@@ -54,11 +55,11 @@ export async function addPackItem(f: FormData) {
     supabase.from('pack_items').select('qty').eq('po_pack_item_id', pk),
   ]);
   const left = Number(pi?.qty ?? 0) - (packed ?? []).reduce((s2, r) => s2 + Number(r.qty), 0);
-  if (qty <= 0 || qty > left + 1e-9) fail(`Paketlenebilecek kalan miktar ${left}.`);
+  if (qty <= 0 || qty > left + 1e-9) fail(tx('Remaining quantity that can be packed: {n}.', { n: left }));
   { const { error: dbErr } = await supabase.from('pack_items').insert({ pack_id: str(f, 'pack_id'), po_line_id: pi!.po_line_id, po_pack_item_id: pk, qty }); if (dbErr) fail(dbErr.message); }
   revalidatePath(`/app/shipments/${str(f, 'shipment_id')}`);
 }
-/** Sevkiyat sekmesinden yeni sefer oluştur ve sevkiyatı bağla ya da seferden çıkar. */
+/** From the shipment tab: create a voyage and attach the shipment, or remove it from the voyage. */
 export async function voyageFromShipment(f: FormData) {
   const { supabase } = await requireActive();
   const sid = str(f, 'shipment_id')!;
@@ -88,7 +89,7 @@ export async function addCost(f: FormData) {
   await audit(supabase, user, 'logistics_cost', rec.invoice_no!, { amount: rec.amount });
   revalidatePath(level === 'voyage' ? `/app/shipments/voyages/${rec.voyage_id}` : `/app/shipments/${rec.shipment_id}`);
 }
-/** Sefer maliyetini seferdeki sevkiyatlara dağıt: brüt ağırlık (yoksa eşit) oranında. */
+/** Distribute a voyage cost over its shipments: pro rata by gross weight (equally if none). */
 export async function distributeVoyageCost(f: FormData) {
   const { supabase } = await requireActive();
   const cost_id = str(f, 'cost_id')!, voyage_id = str(f, 'voyage_id')!, basis = str(f, 'basis') ?? 'weight';
@@ -97,7 +98,7 @@ export async function distributeVoyageCost(f: FormData) {
     supabase.from('shipments').select('id, gross_weight, consignment_id').eq('voyage_id', voyage_id),
   ]);
   const pool = (sh ?? []).filter((s) => !c?.consignment_id || s.consignment_id === c.consignment_id);
-  if (!pool.length) fail('Seferde sevkiyat yok.');
+  if (!pool.length) fail(tx('No shipments on this voyage.'));
   const tw = pool.reduce((s, x) => s + Number(x.gross_weight ?? 0), 0);
   const total = Number(c!.amount);
   let acc = 0;

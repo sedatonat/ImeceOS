@@ -1,6 +1,8 @@
-// TradeArtery tedarikçi rehberinden (herkese açık sayfalar) tedarikçi eşitleme.
-// Liste: /tedarikci/data/index.js · ayrıntı: /tedarikci/f/<kimlik>/. Sayfalardan kişisel iletişim bilgisi alınmaz; dolu iletişim alanının üstüne yazılmaz.
-// Not: testler ve ilk yükleme bu dosyayı doğrudan içe aktarır; göreli (uzantısız) import eklemeyin.
+// Vendor sync from the TradeArtery vendor directory (public pages).
+// List: /tedarikci/data/index.js · detail: /tedarikci/f/<id>/. No personal contact data is taken from the pages; a filled contact field is never overwritten.
+// The Turkish path, mailbox names and page labels below are what the source site uses (matching data).
+// Note: tests and the first load import this file directly (with tests/load.mjs).
+import { tx } from './tx';
 
 export const SOURCE = 'tradeartery';
 export const BASE = 'https://tradeartery.com/tedarikci';
@@ -15,9 +17,9 @@ const ENT: Record<string, string> = { amp: '&', quot: '"', lt: '<', gt: '>', '#x
 const text = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&(#x27|#39|amp|quot|lt|gt|nbsp);/g, (_, k) => ENT[k]).replace(/\s+/g, ' ').trim();
 
 const BOXES = ['info', 'sales', 'contact', 'office', 'mail', 'admin', 'support', 'hello', 'export', 'import', 'iletisim', 'bilgi', 'satis', 'pazarlama', 'ihracat', 'ithalat', 'muhasebe', 'genel', 'kurumsal', 'destek', 'order', 'purchasing', 'service', 'servis', 'post', 'sekreter', 'santral', 'merkez', 'teklif', 'uretim', 'fabrika', 'marketing', 'company', 'firma', 'sirket', 'teknik', 'musteri'];
-/** Yalnız kurumsal posta kutusu; kişi adı taşıyan adres alınmaz. */
+/** Corporate mailbox only; addresses carrying a person's name are not taken. */
 export const corporateEmail = (e: string) => (e.includes('@') && BOXES.some((k) => e.split('@')[0].toLowerCase().startsWith(k)) ? e : null);
-/** TR cep numarası alınmaz; santral ve sabit hat kalır. */
+/** Turkish mobile numbers are not taken; switchboard and landline stay. */
 export const landline = (p: string) => { const d = p.replace(/\D/g, '').replace(/^(90|0)/, ''); return !(d.length === 10 && d.startsWith('5')); };
 
 export function parsePage(html: string) {
@@ -30,7 +32,7 @@ export function parsePage(html: string) {
   return { website: links.find((l) => /^https?:/i.test(l)) ?? null, email, phone, legal_name: kv.get('Ticari unvan') ?? null, address: kv.get('Adres') ?? null };
 }
 
-/** Liste satırındaki alanların parmak izi: değiştiyse ayrıntı sayfası yeniden okunur. */
+/** Fingerprint of the list row fields: if it changed, the detail page is read again. */
 export const hashOf = (e: Entry) => [e.n, e.c, e.l, e.y, e.t, e.m, e.b].map((x) => x ?? '').join('|');
 
 export function toRow(e: Entry, d: ReturnType<typeof parsePage>) {
@@ -59,7 +61,7 @@ async function allVendors(db: any, orgId: string) {
   }
 }
 
-/** Var olan kayda yazılacaklar: boş gelen alan silmez; dolu iletişim bilgisi (ör. Excel'den yüklenen) korunur. */
+/** What to write to an existing record: an empty value deletes nothing; filled contact data (e.g. loaded from Excel) is kept. */
 export function patchFor(own: Record<string, any>, row: Record<string, any>) {
   const keep = ['email', 'phone', 'legal_name', 'address', 'website'];
   const extra = ['website', 'brands', 'materials', 'source', 'source_id', 'source_hash', 'source_synced_at'];
@@ -70,12 +72,12 @@ export function patchFor(own: Record<string, any>, row: Record<string, any>) {
 export type SyncResult = { total: number; added: number; updated: number; linked: number; removed: number; failed: number; left: number };
 
 /**
- * Bir kuruluşun tedarikçilerini rehberle eşitler. Her çalışmada en çok `maxNew` yeni ve `refresh` eski kayıt okunur.
- * Etkinleştirilmiş (aday olmayan) kayıtların elle girilmiş bilgisine dokunulmaz; yalnız rehber alanları güncellenir.
+ * Syncs an organization's vendors with the directory. Each run reads at most `maxNew` new and `refresh` old records.
+ * Manually entered data of activated (non-candidate) records is untouched; only directory fields are updated.
  */
 export async function syncTradeArtery(db: any, orgId: string, { maxNew = 200, refresh = 80 } = {}): Promise<SyncResult> {
   const list = parseIndex(await get(`${BASE}/data/index.js`));
-  if (!list.length) throw new Error('TradeArtery listesi boş geldi; eşitleme yapılmadı.');
+  if (!list.length) throw new Error(tx('The TradeArtery list came back empty; no sync was done.'));
   const have = await allVendors(db, orgId);
   const bySource = new Map(have.filter((v) => v.source === SOURCE).map((v) => [v.source_id, v]));
   const byName = new Map(have.filter((v) => !v.source && v.status !== 'merged').map((v) => [nameKey(v.name), v]));
@@ -101,11 +103,11 @@ export async function syncTradeArtery(db: any, orgId: string, { maxNew = 200, re
       } catch { res.failed++; }
     }));
   }
-  // Rehberden kaldırılan adaylar pasife alınır. Liste beklenenden çok küçükse (bozuk yayın) dokunulmaz.
+  // Candidates removed from the directory are made passive. If the list is far smaller than expected (broken publish) nothing is touched.
   const ids = new Set(list.map((e) => e.i));
   const gone = have.filter((v) => v.source === SOURCE && v.status === 'candidate' && !ids.has(v.source_id));
   if (gone.length && gone.length < bySource.size * 0.2) {
-    const { error } = await db.from('vendors').update({ status: 'passive', status_reason: 'TradeArtery rehberinden kaldırıldı', status_date: new Date().toISOString().slice(0, 10) }).in('id', gone.map((v) => v.id));
+    const { error } = await db.from('vendors').update({ status: 'passive', status_reason: tx('Removed from the TradeArtery directory'), status_date: new Date().toISOString().slice(0, 10) }).in('id', gone.map((v) => v.id));
     if (!error) res.removed = gone.length;
   }
   return res;

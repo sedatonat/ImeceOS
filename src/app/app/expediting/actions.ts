@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
+import { tx } from '@/lib/tx';
 
 export async function addExpLog(f: FormData) {
   const { supabase } = await requireActive();
@@ -15,9 +16,9 @@ export async function addVdr(f: FormData) {
   const po_id = str(f, 'po_id');
   const set = str(f, 'set');
   const SETS: Record<string, [string, string][]> = {
-    equipment: [['DS', 'Veri sayfası (datasheet)'], ['GA', 'Genel yerleşim çizimi'], ['ITP', 'Muayene ve test planı'], ['CAL', 'Hesap raporu'], ['MAN', 'Montaj ve işletme kılavuzu'], ['CERT', 'Malzeme sertifikaları'], ['FAT', 'Fabrika kabul test raporu'], ['SP', 'Yedek parça listesi']],
-    material: [['TDS', 'Teknik föy'], ['CERT', 'Uygunluk / malzeme sertifikası'], ['SDS', 'Güvenlik bilgi formu'], ['TEST', 'Test raporu']],
-    service: [['MS', 'Yöntem açıklaması (method statement)'], ['RA', 'Risk değerlendirmesi'], ['PROG', 'İş programı'], ['QP', 'Kalite planı']],
+    equipment: [['DS', tx('Datasheet')], ['GA', tx('General arrangement drawing')], ['ITP', tx('Inspection and test plan')], ['CAL', tx('Calculation report')], ['MAN', tx('Installation and operation manual')], ['CERT', tx('Material certificates')], ['FAT', tx('Factory acceptance test report')], ['SP', tx('Spare parts list')]],
+    material: [['TDS', tx('Technical data sheet')], ['CERT', tx('Conformity / material certificate')], ['SDS', tx('Safety data sheet')], ['TEST', tx('Test report')]],
+    service: [['MS', tx('Method statement')], ['RA', tx('Risk assessment')], ['PROG', tx('Work programme')], ['QP', tx('Quality plan')]],
   };
   const rows = set && SETS[set] ? SETS[set].map(([code, title]) => ({ po_id, code, title, due_date: str(f, 'due_date') })) : [{ po_id, code: str(f, 'code'), title: str(f, 'title'), due_date: str(f, 'due_date') }];
   const { error } = await supabase.from('vdr_items').insert(rows);

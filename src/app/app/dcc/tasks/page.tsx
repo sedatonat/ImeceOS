@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { Megaphone, Mail, GitBranch, PackageCheck, FileEdit, Send } from 'lucide-react';
 import { dccPage, curProject } from '@/lib/dcc-server';
@@ -7,7 +8,7 @@ import { MAIL_SEL, senderName, myCounts, isOpen } from '../q';
 import { DHead, Tag, Btn } from '../kit';
 import { Stat, StatGrid } from '@/components/ui';
 
-/** Görevlerim (Aconex Tasks › My Tasks): cevap beklenen yazılar, incelemem gereken dokümanlar, tedarikçi doküman işleri. */
+/** My Tasks (Aconex Tasks › My Tasks): mail awaiting reply, documents to review, supplier document tasks. */
 export default async function MyTasks() {
   const { supabase: s, user, org } = await dccPage();
   const p = curProject();
@@ -26,7 +27,7 @@ export default async function MyTasks() {
   if (mq && p) mq = mq.eq('project_id', p);
   const { data: mails } = mq ? await mq : { data: [] as any[] };
 
-  // İş akışı: iş akışı + adım başına grupla (Aconex "Documents awaiting your review")
+  // Workflow: group per workflow + step (Aconex "Documents awaiting your review")
   const groups = new Map<string, { wf: any; step: any; n: number; due: string | null; in: string | null; step_id: string }>();
   for (const x of (steps ?? []) as any[]) {
     if (p && x.dc_reviews?.project_id !== p) continue;
@@ -35,7 +36,7 @@ export default async function MyTasks() {
     g.n++; if (x.date_due && (!g.due || x.date_due < g.due)) g.due = x.date_due;
     groups.set(k, g);
   }
-  // Tedarikçi: tedarikçi tarafı sunum bekleyenler, sahibi tarafı sunulanlar (incelemesi başlamamış)
+  // Supplier: awaiting submission on the supplier side; submitted (review not started) on the owner side
   const sdRows = ((sd ?? []) as any[]).filter((x) => (!p || x.dc_sd_packages.project_id === p));
   const toSubmit = sdRows.filter((x) => x.submission_status === 'submission_required' && x.dc_sd_packages.supplied_by === org.id);
   const toReview = sdRows.filter((x) => x.submission_status === 'submitted' && x.dc_sd_packages.owner_org === org.id && !x.review_id);
@@ -60,29 +61,29 @@ export default async function MyTasks() {
 
   return (
     <div>
-      <DHead title="Görevlerim" sub={`${org.name} · Aconex “My Tasks”: sizden cevap, inceleme ya da sunum bekleyen her şey`} right={<><Btn href={`${DCC_BASE}/documents/upload`}>Doküman ekle</Btn><Btn href={`${DCC_BASE}/mail/new`} gold>Yeni yazı</Btn></>} />
+      <DHead title={tx('My tasks')} sub={`${org.name} · ${tx('Aconex “My Tasks”: everything waiting for your reply, review or submission')}`} right={<><Btn href={`${DCC_BASE}/documents/upload`}>{tx('Add document')}</Btn><Btn href={`${DCC_BASE}/mail/new`} gold>{tx('New mail')}</Btn></>} />
       <div className="space-y-4 p-4 sm:p-6">
-        {/* Kurul 44 kalan iş: Tile → Stat (ortak gösterge kartı, ikon + biçim kodlu ton) */}
+        {/* Tile → Stat (shared indicator card, icon + tone coded by format) */}
         <StatGrid cols={5}>
-          <Stat href={`${DCC_BASE}/mail?box=inbox&unread=1`} label="Okunmamış yazı" value={cnt.unread} icon={Mail} />
-          <Stat href="#mail" label="Benden cevap beklenen" value={(mails ?? []).length} icon={Send} sub={`${(mails ?? []).filter((m: any) => m.due_date < t).length} gecikmiş`} tone={(mails ?? []).some((m: any) => m.due_date < t) ? 'danger' : undefined} />
-          <Stat href="#wf" label="İncelemem gereken doküman" value={(steps ?? []).length} icon={GitBranch} sub={`${cnt.tasksLate} gecikmiş`} tone={cnt.tasksLate > 0 ? 'danger' : undefined} />
-          <Stat href="#sd" label={org.is_home ? 'İncelenecek tedarikçi sunumu' : 'Benden istenen doküman'} value={org.is_home ? toReview.length : toSubmit.length} icon={PackageCheck} />
-          <Stat href="#waiting" label="Firmamızın beklediği cevap" value={waiting.length} icon={FileEdit} sub={`${waiting.filter((m) => m.due_date < t).length} gecikmiş`} tone={waiting.some((m) => m.due_date < t) ? 'warn' : undefined} />
+          <Stat href={`${DCC_BASE}/mail?box=inbox&unread=1`} label={tx('Unread mail')} value={cnt.unread} icon={Mail} />
+          <Stat href="#mail" label={tx('Awaiting my reply')} value={(mails ?? []).length} icon={Send} sub={tx('{n} late records', { n: (mails ?? []).filter((m: any) => m.due_date < t).length })} tone={(mails ?? []).some((m: any) => m.due_date < t) ? 'danger' : undefined} />
+          <Stat href="#wf" label={tx('Documents for my review')} value={(steps ?? []).length} icon={GitBranch} sub={tx('{n} late records', { n: cnt.tasksLate })} tone={cnt.tasksLate > 0 ? 'danger' : undefined} />
+          <Stat href="#sd" label={org.is_home ? tx('Supplier submissions to review') : tx('Documents requested from me')} value={org.is_home ? toReview.length : toSubmit.length} icon={PackageCheck} />
+          <Stat href="#waiting" label={tx('Replies our company awaits')} value={waiting.length} icon={FileEdit} sub={tx('{n} late records', { n: waiting.filter((m) => m.due_date < t).length })} tone={waiting.some((m) => m.due_date < t) ? 'warn' : undefined} />
         </StatGrid>
 
         {(notices ?? []).length > 0 && (
           <section className="card overflow-hidden border-gold/50">
-            <p className="flex items-center gap-2 border-b border-border px-4 py-2.5 font-semibold"><Megaphone size={15} className="text-gold" />Duyuru panosu</p>
+            <p className="flex items-center gap-2 border-b border-border px-4 py-2.5 font-semibold"><Megaphone size={15} className="text-gold" />{tx('Notice board')}</p>
             <ul className="divide-y divide-border">{(notices ?? []).map((n: any) => (
               <li key={n.id} className="px-4 py-3"><Link href={`${DCC_BASE}/mail/${n.id}`} className="font-medium hover:underline">{n.subject}</Link><p className="line-clamp-2 text-[13px] text-muted">{n.body}</p><p className="text-[11px] text-muted">{n.number} · {n.dc_orgs?.name} · {fmtDate(n.sent_at)}</p></li>
             ))}</ul>
           </section>
         )}
 
-        <Sec id="mail" icon={<Mail size={15} />} title="Cevap beklenen yazılar (Mail · Outstanding)" n={(mails ?? []).length} empty="Sizden cevap bekleyen yazı yok.">
+        <Sec id="mail" icon={<Mail size={15} />} title={tx('Mail awaiting reply (Mail · Outstanding)')} n={(mails ?? []).length} empty={tx('No mail is waiting for your reply.')}>
           <div className="overflow-x-auto"><table className="tbl min-w-[860px]">
-            <thead><tr><th>Yazı no</th><th>Konu</th><th>Gönderen</th><th>Tür</th><th>Cevap tarihi</th><th>Durum</th></tr></thead>
+            <thead><tr><th>{tx('Mail no.')}</th><th>{tx('Subject')}</th><th>{tx('Sender')}</th><th>{tx('Type')}</th><th>{tx('Response date')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{(mails ?? []).map((m: any) => {
               const st = MAIL_ST[aconexRcp((m.rcp ?? []).find((r: any) => r.user_id === user.id) ?? { kind: 'to' }, m)];
               return (
@@ -91,7 +92,7 @@ export default async function MyTasks() {
                   <td className="max-w-[380px] truncate"><Link href={`${DCC_BASE}/mail/${m.id}`} className="hover:underline">{m.subject}</Link></td>
                   <td className="whitespace-nowrap text-[13px]">{senderName(m)}<div className="text-[11px] text-muted">{m.dc_orgs?.name}</div></td>
                   <td className="text-[13px]">{mailTypeLabel(m.mail_type)}</td>
-                  <td className={`whitespace-nowrap text-[13px] ${m.due_date < t ? 'font-semibold text-danger' : ''}`}>{fmtDate(m.due_date)}{m.due_date < t && <div className="text-[11px]">{daysLate(m.due_date)} gün gecikti</div>}</td>
+                  <td className={`whitespace-nowrap text-[13px] ${m.due_date < t ? 'font-semibold text-danger' : ''}`}>{fmtDate(m.due_date)}{m.due_date < t && <div className="text-[11px]">{tx('{n} days late', { n: daysLate(m.due_date) })}</div>}</td>
                   <td><Tag tone={st.tone}>{st.label}</Tag></td>
                 </tr>
               );
@@ -99,9 +100,9 @@ export default async function MyTasks() {
           </table></div>
         </Sec>
 
-        <Sec id="wf" icon={<GitBranch size={15} />} title="İncelemem gereken dokümanlar (Workflows)" n={groups.size} empty="Size atanmış inceleme adımı yok.">
+        <Sec id="wf" icon={<GitBranch size={15} />} title={tx('Documents to review (Workflows)')} n={groups.size} empty={tx('No review step is assigned to you.')}>
           <div className="overflow-x-auto"><table className="tbl min-w-[860px]">
-            <thead><tr><th>İş akışı</th><th>Adım</th><th>Başlatan</th><th>Doküman</th><th>Giriş</th><th>Termin</th><th /></tr></thead>
+            <thead><tr><th>{tx('Workflow')}</th><th>{tx('Step')}</th><th>{tx('Initiator')}</th><th>{tx('Controlled document')}</th><th>{tx('In')}</th><th>{tx('Due by')}</th><th /></tr></thead>
             <tbody>{Array.from(groups.values()).map((g) => (
               <tr key={`${g.wf?.id}:${g.step_id}`}>
                 <td className="whitespace-nowrap"><Link href={`${DCC_BASE}/workflows/${g.wf?.id}`} className="text-gold">{g.wf?.number}</Link><div className="max-w-[300px] truncate text-[12px] text-muted">{g.wf?.title}</div></td>
@@ -109,36 +110,36 @@ export default async function MyTasks() {
                 <td className="text-[13px]">{g.wf?.dc_orgs?.name}</td>
                 <td className="text-[13px]">{g.n}</td>
                 <td className="whitespace-nowrap text-[13px]">{fmtDate(g.in)}</td>
-                <td className={`whitespace-nowrap text-[13px] ${g.due && g.due < t ? 'font-semibold text-danger' : ''}`}>{fmtDate(g.due)}{g.due && g.due < t && <div className="text-[11px]">{daysLate(g.due)} gün gecikti</div>}</td>
-                <td><Link href={`${DCC_BASE}/workflows/${g.wf?.id}/review?step=${g.step_id}`} className="btn-gold h-8 px-3 py-1 text-[12px]">İncele</Link></td>
+                <td className={`whitespace-nowrap text-[13px] ${g.due && g.due < t ? 'font-semibold text-danger' : ''}`}>{fmtDate(g.due)}{g.due && g.due < t && <div className="text-[11px]">{tx('{n} days late', { n: daysLate(g.due) })}</div>}</td>
+                <td><Link href={`${DCC_BASE}/workflows/${g.wf?.id}/review?step=${g.step_id}`} className="btn-gold h-8 px-3 py-1 text-[12px]">{tx('Review now')}</Link></td>
               </tr>
             ))}</tbody>
           </table></div>
         </Sec>
 
-        <Sec id="sd" icon={<PackageCheck size={15} />} title={org.is_home ? 'Tedarikçi sunumları · inceleme bekliyor' : 'Tedarikçi dokümanları · sunum bekleniyor (Submission Required)'} n={org.is_home ? toReview.length : toSubmit.length} empty="Bekleyen tedarikçi doküman işi yok.">
+        <Sec id="sd" icon={<PackageCheck size={15} />} title={org.is_home ? tx('Supplier submissions · awaiting review') : tx('Supplier documents · submission required')} n={org.is_home ? toReview.length : toSubmit.length} empty={tx('No pending supplier document tasks.')}>
           <div className="overflow-x-auto"><table className="tbl min-w-[760px]">
-            <thead><tr><th>Paket</th><th>{org.is_home ? 'Tedarikçi' : 'İsteyen'}</th><th>Doküman</th><th>{org.is_home ? 'Durum' : 'En erken termin'}</th><th /></tr></thead>
+            <thead><tr><th>{tx('Package')}</th><th>{org.is_home ? tx('Supplier') : tx('Requesting company (vendor tasks)')}</th><th>{tx('Controlled document')}</th><th>{org.is_home ? tx('Status') : tx('Earliest due date')}</th><th /></tr></thead>
             <tbody>{byPkg(org.is_home ? toReview : toSubmit).map((g) => (
               <tr key={g.pkg.id}>
                 <td><Link href={`${DCC_BASE}/supplier/${g.pkg.id}`} className="text-gold">{g.pkg.number}</Link><div className="text-[12px] text-muted">{g.pkg.description}</div></td>
                 <td className="text-[13px]">{org.is_home ? g.pkg.supplier?.name : g.pkg.owner?.name}</td>
-                <td className="text-[13px]">{g.n}{g.late ? <span className="ms-1 text-danger">({g.late} gecikmiş)</span> : null}</td>
+                <td className="text-[13px]">{g.n}{g.late ? <span className="ms-1 text-danger">({tx('{n} late records', { n: g.late })})</span> : null}</td>
                 <td className="text-[13px]">{org.is_home ? <Tag tone={SD_ST.submitted.tone}>{SD_ST.submitted.label}</Tag> : fmtDate(g.first)}</td>
-                <td><Link href={`${DCC_BASE}/supplier/${g.pkg.id}?st=${org.is_home ? 'submitted' : 'submission_required'}`} className="btn-gold h-8 px-3 py-1 text-[12px]">{org.is_home ? 'İncelemeye al' : 'Sun'}</Link></td>
+                <td><Link href={`${DCC_BASE}/supplier/${g.pkg.id}?st=${org.is_home ? 'submitted' : 'submission_required'}`} className="btn-gold h-8 px-3 py-1 text-[12px]">{org.is_home ? tx('Take into review') : tx('Submit document')}</Link></td>
               </tr>
             ))}</tbody>
           </table></div>
         </Sec>
 
-        <Sec id="waiting" icon={<Send size={15} />} title="Firmamızın cevap beklediği yazılar" n={waiting.length} empty="Firmanızın cevap beklediği açık yazı yok.">
+        <Sec id="waiting" icon={<Send size={15} />} title={tx('Mail our company awaits a reply to')} n={waiting.length} empty={tx('No open mail is waiting for a reply to your company.')}>
           <div className="overflow-x-auto"><table className="tbl min-w-[760px]">
-            <thead><tr><th>Yazı no</th><th>Konu</th><th>Bekleyen firma</th><th>Cevap tarihi</th></tr></thead>
+            <thead><tr><th>{tx('Mail no.')}</th><th>{tx('Subject')}</th><th>{tx('Waiting on')}</th><th>{tx('Response date')}</th></tr></thead>
             <tbody>{waiting.slice(0, 50).map((m: any) => (
               <tr key={m.id}>
                 <td className="whitespace-nowrap"><Link href={`${DCC_BASE}/mail/${m.id}`} className="text-gold">{m.number}</Link></td>
                 <td className="max-w-[380px] truncate">{m.subject}</td>
-                <td className="text-[13px]">{(m.rcp ?? []).filter((r: any) => r.kind === 'to' && !r.responded_at).length} alıcı</td>
+                <td className="text-[13px]">{(m.rcp ?? []).filter((r: any) => r.kind === 'to' && !r.responded_at).length} {tx('recipients')}</td>
                 <td className={`whitespace-nowrap text-[13px] ${m.due_date < t ? 'font-semibold text-danger' : ''}`}>{fmtDate(m.due_date)}</td>
               </tr>
             ))}</tbody>
@@ -147,7 +148,7 @@ export default async function MyTasks() {
 
         {(drafts ?? []).length > 0 && (
           <section className="card overflow-hidden">
-            <p className="flex items-center gap-2 border-b border-border px-4 py-2.5 font-semibold"><FileEdit size={15} />Taslaklarım</p>
+            <p className="flex items-center gap-2 border-b border-border px-4 py-2.5 font-semibold"><FileEdit size={15} />{tx('My drafts')}</p>
             <ul className="divide-y divide-border">{(drafts ?? []).map((d: any) => (
               <li key={d.id} className="flex items-center gap-3 px-4 py-2 text-[13px]"><Link href={`${DCC_BASE}/mail/new?draft=${d.id}`} className="text-gold">{mailTypeLabel(d.mail_type)}</Link><span className="flex-1 truncate">{d.subject}</span><span className="text-muted">{fmtDateTime(d.created_at)}</span></li>
             ))}</ul>

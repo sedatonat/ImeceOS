@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { tx } from './tx';
 
-/** Dosyalar kuruluşun klasörüne yazılır: `<kuruluş>/<yol>`. Depo kuralı (0037) başka klasöre izin vermez. */
+/** Files are written to the organization's folder: `<organization>/<path>`. The storage rule (0037) allows no other folder. */
 export async function orgPath(sb: SupabaseClient, path: string): Promise<string> {
   const { data, error } = await sb.rpc('current_org');
-  if (error || !data) throw new Error('Kuruluş bulunamadı; dosya yüklenemedi.');
+  if (error || !data) throw new Error(tx('Organization not found; the file could not be uploaded.'));
   return `${data}/${path}`;
 }

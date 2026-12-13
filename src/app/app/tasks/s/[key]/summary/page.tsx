@@ -3,10 +3,11 @@ import { addDays, todayTR, PRIORITY, TYPE_COLOR } from '@/lib/tasks';
 import { fmtDateTime } from '@/lib/format';
 import { Avatar, NotInstalled } from '../../../ui';
 import { spaceData } from '../data';
+import { tx } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
-/** Alan özeti (Jira: Summary): son 7 gün, statü dağılımı, öncelik, iş tipleri, son hareketler. */
+/** Space summary (Jira): last 7 days, status distribution, priority, work types, recent activity. */
 export default async function SpaceSummary({ params }: { params: { key: string } }) {
   const { supabase, cat, sp, items, P } = await spaceData(params.key);
   if (!cat.ok) return <NotInstalled />;
@@ -26,30 +27,30 @@ export default async function SpaceSummary({ params }: { params: { key: string }
   return (
     <div className="mx-auto max-w-6xl space-y-4 px-4 py-5 sm:px-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[[`${done7} tamamlandı`, 'son 7 günde', q('statusCategory = Done AND updated >= -7d')], [`${upd7} güncellendi`, 'son 7 günde', q('updated >= -7d')], [`${new7} oluşturuldu`, 'son 7 günde', q('created >= -7d')], [`${soon} yakında bitecek`, 'önümüzdeki 7 günde', q('statusCategory != Done AND due <= +7d AND due >= now()')]].map(([a, b, h]) => (
+        {[[tx('{n} completed', { n: done7 }), tx('in the last 7 days'),  q('statusCategory = Done AND updated >= -7d')], [tx('{n} updated', { n: upd7 }), tx('in the last 7 days'),  q('updated >= -7d')], [tx('{n} created', { n: new7 }), tx('in the last 7 days'),  q('created >= -7d')], [tx('{n} due soon', { n: soon }), tx('in the next 7 days'),  q('statusCategory != Done AND due <= +7d AND due >= now()')]].map(([a, b, h]) => (
           <Link key={a} href={h} className="card block p-4 hover:border-gold/60"><p className="font-semibold">{a}</p><p className="text-[12px] text-muted">{b}</p></Link>))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-4">
-          <p className="font-semibold">Statü dağılımı</p><p className="text-[12px] text-muted">İşlerin statülere göre anlık görünümü. <Link href={`/app/tasks/s/${sp.key}/list`} className="text-gold">Tüm işler</Link></p>
+          <p className="font-semibold">{tx('Status distribution')}</p><p className="text-[12px] text-muted">{tx('Current view of items by status.')} <Link href={`/app/tasks/s/${sp.key}/list`} className="text-gold">{tx('All items')}</Link></p>
           <div className="mt-3 flex h-3 overflow-hidden rounded">{byStatus.map((x) => <span key={x.s.code} className={tone(x.s.category)} style={{ width: `${(x.n / total) * 100}%`, opacity: 0.55 + 0.45 * (x.n / total) }} title={`${x.s.name}: ${x.n}`} />)}</div>
           <ul className="mt-3 space-y-1 text-[13px]">{byStatus.map((x) => <li key={x.s.code} className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-sm ${tone(x.s.category)}`} />{x.s.name}<span className="ml-auto text-muted">{x.n}</span></li>)}</ul>
-          <p className="mt-2 text-[12px] text-muted">Toplam {items.length} iş</p>
+          <p className="mt-2 text-[12px] text-muted">{tx('{n} items in total', { n: items.length })}</p>
         </section>
         <section className="card p-4">
-          <p className="font-semibold">Son hareketler</p><p className="text-[12px] text-muted">Bu alandaki işlerde kim ne değiştirdi.</p>
+          <p className="font-semibold">{tx('Recent activity')}</p><p className="text-[12px] text-muted">{tx('Who changed what on the items in this space.')}</p>
           <ul className="mt-3 space-y-2 text-[13px]">{(hist ?? []).map((h: any, n: number) => { const i = K[h.item_id]; return (
             <li key={n} className="flex items-start gap-2"><Avatar name={P[h.actor_id ?? ''] ?? null} size={20} />
-              <span className="min-w-0 flex-1"><b className="font-medium">{P[h.actor_id ?? ''] ?? 'Sistem'}</b> {h.field === 'status' ? <>statüyü <b className="font-medium">{cat.S[h.new_value]?.name ?? h.new_value}</b> yaptı</> : h.field === 'created' ? 'oluşturdu' : <>{h.field} alanını değiştirdi</>} · {i && <Link href={`/app/tasks/i/${i.key}`} className="text-gold">{i.key}</Link>} {i?.title}<span className="block text-[11px] text-muted">{fmtDateTime(h.at)}</span></span></li>); })}
-            {!(hist ?? []).length && <li className="text-muted">Henüz hareket yok.</li>}</ul>
+              <span className="min-w-0 flex-1"><b className="font-medium">{P[h.actor_id ?? ''] ?? tx('System')}</b> {h.field === 'status' ? <>{tx('set the status to {s}').split('{s}')[0]}<b className="font-medium">{cat.S[h.new_value]?.name ?? h.new_value}</b>{tx('set the status to {s}').split('{s}')[1]}</> : h.field === 'created' ? tx('created it') : <>{tx('changed the {f} field', { f: h.field })}</>} · {i && <Link href={`/app/tasks/i/${i.key}`} className="text-gold">{i.key}</Link>} {i?.title}<span className="block text-[11px] text-muted">{fmtDateTime(h.at)}</span></span></li>); })}
+            {!(hist ?? []).length && <li className="text-muted">{tx('No activity yet.')}</li>}</ul>
         </section>
         <section className="card p-4">
-          <p className="font-semibold">Öncelik dağılımı</p>
+          <p className="font-semibold">{tx('Priority distribution')}</p>
           <div className="mt-3 flex h-36 items-end gap-4">{PRIORITY.map(([k, l]) => { const n = items.filter((i) => i.priority === k).length; const mx = Math.max(1, ...PRIORITY.map(([kk]) => items.filter((i) => i.priority === kk).length)); return (
             <div key={k} className="flex flex-1 flex-col items-center gap-1"><span className="text-[11px] text-muted">{n}</span><span className="w-full rounded-t bg-accent/70" style={{ height: `${(n / mx) * 100}px` }} /><span className="text-[12px]">{l}</span></div>); })}</div>
         </section>
         <section className="card p-4">
-          <p className="font-semibold">İş tipleri</p>
+          <p className="font-semibold">{tx('Work types')}</p>
           <ul className="mt-3 space-y-2 text-[13px]">{cat.types.map((ty) => ({ ty, n: items.filter((i) => i.type_code === ty.code).length })).filter((x) => x.n).map((x) => (
             <li key={x.ty.code} className="grid grid-cols-[140px_1fr_40px] items-center gap-2"><span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: TYPE_COLOR[x.ty.code] ?? '#888' }} />{x.ty.name}</span>
               <span className="h-2 rounded bg-surface-2"><span className="block h-2 rounded bg-gold/70" style={{ width: `${(x.n / total) * 100}%` }} /></span><span className="text-right text-muted">{Math.round((x.n / total) * 100)}%</span></li>))}</ul>

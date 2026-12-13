@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import { dccPage, curProject } from '@/lib/dcc-server';
 import { loadCfg, ATTR_KEYS } from '@/lib/dcc-config';
 import { DCC_BASE } from '@/lib/dcc';
@@ -13,11 +14,11 @@ const nextRev = (revs: string[]) => {
   return '';
 };
 
-/** Doküman ekle / güncelle (Aconex Add/Update Documents): yeni doküman, seçili dokümana yeni revizyon (?doc= ya da ?revs=), yer tutucu (?placeholder=1), tedarikçi sunumu (?sd=). */
+/** Add / update documents (Aconex Add/Update Documents): new document, new revision of the selected document (?doc= or ?revs=), placeholder (?placeholder=1), supplier submission (?sd=). */
 export default async function UploadPage({ searchParams: sp }: { searchParams: { project?: string; doc?: string; revs?: string | string[]; sd?: string; placeholder?: string } }) {
   const { supabase: s, org } = await dccPage();
   const init: UploadInit = { project_id: sp.project || curProject() || undefined, placeholder: sp.placeholder === '1' };
-  let title = sp.placeholder === '1' ? 'Yer tutucu ekle' : 'Doküman ekle';
+  let title = sp.placeholder === '1' ? tx('Add a placeholder') : tx('Add document');
   let docId = sp.doc;
   if (!docId && sp.revs) {
     const r = Array.isArray(sp.revs) ? sp.revs[0] : sp.revs;
@@ -29,7 +30,7 @@ export default async function UploadPage({ searchParams: sp }: { searchParams: {
     if (d && d.owner_org_id === org.id) {
       const cur = (d.dc_revisions ?? []).find((r: any) => r.id === d.current_rev_id);
       init.doc = { id: d.id, number: d.number, title: d.title, discipline: d.discipline, doc_type: d.doc_type, status: cur?.doc_status ?? null, next: nextRev(Array.from(new Set((d.dc_revisions ?? []).map((r: any) => r.rev)))) };
-      init.project_id = d.project_id; title = `Güncelle · ${d.number}`;
+      init.project_id = d.project_id; title = tx('Update · {number}', { number: d.number });
     }
   }
   if (sp.sd) {
@@ -37,7 +38,7 @@ export default async function UploadPage({ searchParams: sp }: { searchParams: {
     if (v) {
       const pkg: any = (v as any).dc_sd_packages;
       init.sd = { id: v.id, code: v.code, title: v.title, number: (v as any).dc_documents?.number ?? null, discipline: v.discipline, doc_type: v.doc_type, project_id: v.project_id ?? pkg?.project_id, next: v.rev ? nextRev([v.rev]) : '', pkg: pkg?.number ?? '' };
-      title = `Tedarikçi dokümanı sun · ${pkg?.number} · ${v.code}`;
+      title = tx('Submit supplier document · {pkg} · {code}', { pkg: pkg?.number, code: v.code });
     }
   }
   const cfg = await loadCfg(s, init.project_id ?? null);
@@ -45,8 +46,8 @@ export default async function UploadPage({ searchParams: sp }: { searchParams: {
   for (const k of ['doc_status', 'discipline', 'doc_type', 'category', 'print_size', 'reason_for_issue']) lists[k] = cfg.list(k);
   return (
     <div>
-      <DHead title={title} sub={`${org.name} kayıt defterine · aynı doküman no = yeni revizyon (eskisi “yerine geçti” olur)`} right={<Btn href={`${DCC_BASE}/documents`}>Kayıt defteri</Btn>} />
-      {init.sd && <p className="mx-4 mt-3 rounded-lg bg-surface-2 px-3 py-2 text-[13px] sm:mx-6">Kayda aldığınız dosya, paketi isteyen firmaya transmittal ile onay için gönderilir ve kalemin durumu “Sunuldu” olur.</p>}
+      <DHead title={title} sub={tx('Into the {org} register · same document no. = new revision (the old one becomes “superseded”)', { org: org.name })} right={<Btn href={`${DCC_BASE}/documents`}>{tx('Document register')}</Btn>} />
+      {init.sd && <p className="mx-4 mt-3 rounded-lg bg-surface-2 px-3 py-2 text-[13px] sm:mx-6">{tx('The file you register is sent by transmittal for approval to the company that requested the package, and the item status becomes “Submitted”.')}</p>}
       <Upload projects={await projects(s)} init={init} lists={lists} attrs={ATTR_KEYS.doc.map((k) => ({ key: k, label: cfg.attr(k) }))} />
     </div>
   );

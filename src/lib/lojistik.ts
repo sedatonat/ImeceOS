@@ -1,5 +1,6 @@
-// K34 · Lojistik araç takibi: veri tipi, yükleyici ve ortak hesaplar (sunucu + istemci).
+// K34 · Logistics vehicle tracking: data types, loader and shared calculations (server + client).
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { L } from './tx';
 
 export type LgPoint = { n: string; lat: number; lng: number; border: string | null };
 export type LgCons = {
@@ -31,10 +32,10 @@ export type LgData = {
   contracts: any[]; chain: Record<string, any>; trips: LgTrip[];
 };
 
-export const WPS_NAME: Record<string, string> = {
-  '03.02': 'Betonarme', '05.01': 'Çelik Konstrüksiyon', '08.03': 'Borulama', '09.01': 'Sabit Mekanik Ekipman', '09.02': 'Döner Ekipman', '10.02': 'Elektrik Dağıtım',
-  '10.04': 'Kablo ve Tava', '11.01': 'Enstrümantasyon', '12.01': 'Yalıtım', '14.01': 'Geçici Tesis ve Kamp', '02.03': 'Yol Üstyapı', '06.01': 'Prekast Elemanlar',
-};
+export const WPS_NAME: Record<string, string> = L({
+  '03.02': 'Reinforced concrete', '05.01': 'Steel structure', '08.03': 'Piping', '09.01': 'Static mechanical equipment', '09.02': 'Rotating equipment', '10.02': 'Power distribution',
+  '10.04': 'Cable and tray', '11.01': 'Instrumentation', '12.01': 'Insulation', '14.01': 'Temporary facilities and camp', '02.03': 'Road pavement', '06.01': 'Precast elements',
+});
 
 const ts = (s: string | null) => (s ? s.replace(' ', 'T').slice(0, 16) : '');
 
@@ -52,7 +53,7 @@ async function all(sb: SupabaseClient | any, table: string, select = '*', order?
   return out;
 }
 
-/** Tüm lojistik verisini tek seferde toplar. Tablolar yoksa null döner (migration henüz çalışmamış). */
+/** Collects all logistics data in one pass. Returns null if the tables do not exist (migration not run yet). */
 export async function loadLojistik(sb: SupabaseClient): Promise<LgData | null> {
   const probe = await sb.from('lg_trip').select('code', { head: true, count: 'exact' });
   if (probe.error) return null;
@@ -102,7 +103,7 @@ export const toLocalIst = (s: string | null) => { if (!s) return ''; const d = n
 export const mapTracker = (k: any): LgTracker => ({ code: k.code, kind: k.kind, label: k.label, serial: k.serial, provider: k.provider, vehicle_id: k.vehicle_id, trip_code: k.trip_code, cargo_ref: k.cargo_ref, poll_minutes: k.poll_minutes, last_fetch: toLocalIst(k.last_fetch), active: k.active, note: k.note });
 async function trackersOrEmpty(sb: SupabaseClient) { const r = await sb.from('lg_tracker').select('*').limit(5000); return r.error ? [] : (r.data ?? []); }
 
-/** Bir seferin tüm konum kayıtları (tüm cihazlar), zamana göre. */
+/** All position records of a trip (all devices), ordered by time. */
 export async function loadHistory(sb: SupabaseClient, trip: string): Promise<LgEvent[]> {
   const rows = await all(sb.from('lg_position_event').select('ts,lat,lng,place,source,speed_kmh,event_type,tracker_code,accuracy_m').eq('trip_code', trip) as any, '', 'ts');
   return rows.map((e: any) => ({ ts: toLocalIst(e.ts), lat: +e.lat, lng: +e.lng, place: e.place, src: e.source, speed: e.speed_kmh == null ? null : +e.speed_kmh, type: e.event_type, tracker: e.tracker_code, acc: e.accuracy_m == null ? null : +e.accuracy_m }));

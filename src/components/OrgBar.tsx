@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { switchOrg } from '@/app/company/actions';
+import { tx } from '@/lib/tx';
 
-/** Üst şerit: birden çok kuruluşu olana kuruluş seçici, kuruluş yöneticisine yönetim bağlantısı. */
+/** Top strip: organisation switcher for members of several, management link for organisation admins. */
 export default async function OrgBar() {
   const s = createClient();
   const [{ data: { user } }, { data: current }] = await Promise.all([s.auth.getUser(), s.rpc('current_org')]);
@@ -12,7 +13,7 @@ export default async function OrgBar() {
     s.rpc('is_org_admin', { p_org: current }),
     s.from('profiles').select('role').eq('id', user.id).maybeSingle(),
   ]);
-  // Kurulum yöneticisinde bağlantı sol menüde, hesap adının altında.
+  // For the installation admin the link is in the side menu, under the account name.
   const admin = !!orgAdmin && prof?.role !== 'admin';
   const ids = (mine ?? []).map((m) => m.org_id);
   if (ids.length < 2 && !admin) return null;
@@ -22,14 +23,14 @@ export default async function OrgBar() {
     <div className="flex flex-wrap items-center justify-end gap-2 border-b border-border/60 px-4 py-1.5 text-[12px] sm:px-6">
       {(orgs ?? []).length > 1 ? (
         <form action={switchOrg} className="flex items-center gap-2">
-          <span className="text-muted">Kuruluş</span>
-          <select name="org" defaultValue={current} key={current} className="rounded-lg border border-border bg-canvas px-2 py-1" aria-label="Kuruluş">
+          <span className="text-muted">{tx('Organisation (tenant)')}</span>
+          <select name="org" defaultValue={current} key={current} className="rounded-lg border border-border bg-canvas px-2 py-1" aria-label={tx('Organisation (tenant)')}>
             {(orgs ?? []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
-          <button className="rounded-lg border border-border px-2 py-1 hover:bg-surface-2">Geç</button>
+          <button className="rounded-lg border border-border px-2 py-1 hover:bg-surface-2">{tx('Switch')}</button>
         </form>
       ) : <span className="text-muted">{name}</span>}
-      {admin && <Link href="/company" className="text-gold hover:underline">Kuruluşu yönet →</Link>}
+      {admin && <Link href="/company" className="text-gold hover:underline">{tx('Manage organisation')} →</Link>}
     </div>
   );
 }

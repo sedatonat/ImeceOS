@@ -3,6 +3,7 @@ import { Section } from '@/components/ui';
 import { requireOrg, appOfModule } from '@/lib/org';
 import { APPS } from '@/lib/apps';
 import { saveModules } from '../actions';
+import { tx } from '@/lib/tx';
 
 export default async function Modules() {
   const { supabase, orgId, orgName, can } = await requireOrg();
@@ -14,9 +15,9 @@ export default async function Modules() {
   const list = (mods ?? []).sort((a, b) => order.indexOf(appOfModule(a.code)) - order.indexOf(appOfModule(b.code)));
   return (
     <div>
-      <PageHead title="Modüller" kicker={orgName} />
+      <PageHead title={tx('Modules')} kicker={orgName} />
       <form action={saveModules} className="space-y-4 p-4 sm:p-6">
-        <Section title="Kuruluşun kullandığı modüller" sub="Kapalı modül menüde görünmez ve sayfaları açılmaz; kayıtları silinmez" action={can.modules ? <button className="btn-gold">Kaydet</button> : undefined}>
+        <Section title={tx('Modules used by the organisation')} sub={tx('A disabled module is hidden from the menu and its pages do not open; records are not deleted')} action={can.modules ? <button className="btn-gold">{tx('Save')}</button> : undefined}>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((m) => {
               const app = APPS.find((a) => a.key === appOfModule(m.code));
@@ -28,7 +29,7 @@ export default async function Modules() {
                     <span><span className="flex items-center gap-2 font-medium"><span className="h-2.5 w-2.5 rounded-full" style={{ background: app?.tone }} />{m.name_tr}</span><span className="block text-[12px] text-muted">{app?.desc}</span></span>
                   </label>
                   <label className="mt-2 flex items-center gap-2 ps-6 text-[12px] text-muted">
-                    <input type="checkbox" name={`detail:${m.code}`} value="on" defaultChecked={row?.level === 'detailed'} disabled={!can.modules} />Ayrıntılı kullanım (ileride)
+                    <input type="checkbox" name={`detail:${m.code}`} value="on" defaultChecked={row?.level === 'detailed'} disabled={!can.modules} />{tx('Detailed usage (later)')}
                   </label>
                 </div>);
             })}

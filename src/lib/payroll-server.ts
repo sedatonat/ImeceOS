@@ -1,7 +1,8 @@
-// Bordro dönemi hesabı: veritabanından okur, saf motoru (payroll.ts) çalıştırır, satırları yazar.
-// Kullanıcının oturumuyla çalışır: satır kuralları (payroll.runs.calculate, payroll.pay.view) geçerlidir.
+// Payroll run calculation: reads from the database, runs the pure engine (payroll.ts) and writes the lines.
+// Runs with the user's session: row rules (payroll.runs.calculate, payroll.pay.view) apply.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { grossToNet, netToGross, periodDays, periodEnd, pickParams, r2, toParams, type PayResult } from './payroll';
+import { tx } from './tx';
 
 export type LineInput = { overtime_hours: number; additions: number; deductions: number; advances: number; days?: number | null; missing_days_reason?: string | null };
 
@@ -10,7 +11,7 @@ export async function loadParamsFor(s: SupabaseClient, onDate: string) {
   return pickParams((data ?? []) as any[], onDate) ?? null;
 }
 
-/** Her personelin dönem sonunda geçerli ücret kartı. */
+/** Each employee's pay card valid at the end of the period. */
 export async function payCards(s: SupabaseClient, onDate: string) {
   const { data } = await s.from('hr_employee_pay').select('*').lte('valid_from', onDate).order('valid_from', { ascending: false });
   const m = new Map<string, any>();
@@ -20,11 +21,11 @@ export async function payCards(s: SupabaseClient, onDate: string) {
 
 export async function calculateRun(s: SupabaseClient, runId: string): Promise<{ ok: true; n: number } | { ok: false; error: string }> {
   const { data: run } = await s.from('pr_runs').select('*').eq('id', runId).maybeSingle();
-  if (!run) return { ok: false, error: 'Dönem bulunamadı ya da yetkiniz yok.' };
-  if (run.status === 'approved') return { ok: false, error: 'Onaylı bordro yeniden hesaplanamaz.' };
+  if (!run) return { ok: false, error: tx('Period not found, or you do not have access.') };
+  if (run.status === 'approved') return { ok: false, error: tx('An approved payroll cannot be recalculated.') };
   const end = periodEnd(run.period), start = run.period + '-01', year = run.period.slice(0, 4), month = Number(run.period.slice(5, 7));
   const prow = await loadParamsFor(s, end);
-  if (!prow) return { ok: false, error: `${run.period} için bordro parametresi yok (Bordro › Parametreler).` };
+  if (!prow) return { ok: false, error: tx('No payroll parameters for {period} (Payroll › Parameters).', { period: run.period }) };
   const P = toParams(prow);
   const [{ data: settings }, { data: emps }, cards, { data: old }, { data: prev }] = await Promise.all([
     s.from('pr_settings').select('*').maybeSingle(),
@@ -33,8 +34,8 @@ export async function calculateRun(s: SupabaseClient, runId: string): Promise<{ 
     s.from('pr_lines').select('employee_id, overtime_hours, additions, deductions, advances, days, missing_days_reason, detail').eq('run_id', runId),
     s.from('pr_lines').select('employee_id, cum_tax_base, cum_mw_base, pr_runs!inner(period, status)').eq('pr_runs.status', 'approved').gte('pr_runs.period', `${year}-01`).lt('pr_runs.period', run.period),
   ]);
-  if (!cards.size) return { ok: false, error: 'Ücret kartı olan personel yok (Bordro › Personel ücret kartı) ya da ücret görme yetkiniz yok.' };
-  // Önceki onaylı aylardan kümülatif matrah: en son ayın değeri.
+  if (!cards.size) return { ok: false, error: tx('No employee has a pay card (Payroll › Employee pay card), or you may not view pay.') };
+  // Cumulative tax base from earlier approved months: the latest month's value.
   const cum = new Map<string, { tax: number; mw: number; period: string }>();
   for (const l of (prev ?? []) as any[]) {
     const p = l.pr_runs?.period as string;
@@ -55,7 +56,7 @@ export async function calculateRun(s: SupabaseClient, runId: string): Promise<{ 
       overtimeHours: Number(inp?.overtime_hours ?? 0), overtimeFactor: Number(settings?.overtime_factor ?? 1.5), monthlyHours: Number(settings?.monthly_hours ?? 225),
       additions: Number(inp?.additions ?? 0), deductions: Number(inp?.deductions ?? 0), advances: Number(inp?.advances ?? 0),
     };
-    // Net ücretli kartta: tam ay netini veren brüt bulunur, sonra gün ve eklerle hesaplanır.
+    // For a net-wage card: find the gross that yields the full-month net, then calculate with days and extras.
     const gross = card.wage_kind === 'net' ? netToGross(Number(card.wage), { month, prevCumTaxBase: base.prevCumTaxBase, prevCumMwBase: base.prevCumMwBase }, P).gross : Number(card.wage);
     const r: PayResult = grossToNet({ ...base, gross }, P);
     const sd = e.start_date >= start ? Number(e.start_date.slice(8, 10)) : null;
@@ -70,7 +71,7 @@ export async function calculateRun(s: SupabaseClient, runId: string): Promise<{ 
       detail: { wage_kind: card.wage_kind, wage: Number(card.wage), start_day: sd, end_day: ed, days_manual: !!inp?.detail?.days_manual, income_tax_calc: r.income_tax_calc, stamp_calc: r.stamp_calc, params_from: prow.valid_from },
     });
   }
-  if (!lines.length) return { ok: false, error: 'Bu dönemde çalışan, ücret kartı olan personel yok.' };
+  if (!lines.length) return { ok: false, error: tx('No employee with a pay card worked in this period.') };
   if (run.status === 'calculated') {
     const { error } = await s.from('pr_runs').update({ status: 'draft' }).eq('id', runId);
     if (error) return { ok: false, error: error.message };

@@ -1,12 +1,13 @@
 'use client';
+import { tx } from '@/lib/tx';
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <div className="p-10">
-      <p className="kicker">Beklenmeyen hata</p>
-      <h1 className="mt-2 text-xl font-semibold">Bu ekran açılamadı.</h1>
-      <p className="mt-2 text-sm text-muted">İşlem kaydedilmemiş olabilir. Sayfayı yenileyip tekrar deneyin; sürerse yöneticiye bildirin.</p>
-      {error?.digest && <p className="mt-2 text-[12px] text-muted">Hata kodu: <code>{error.digest}</code> (Vercel › Logs’ta bu kodla aranır)</p>}
-      <div className="mt-4 flex gap-2"><button onClick={reset} className="btn-gold">Tekrar dene</button><a href="/app" className="btn-ghost">Modül seçimine dön</a></div>
+      <p className="kicker">{tx('Unexpected error')}</p>
+      <h1 className="mt-2 text-xl font-semibold">{tx('This screen could not be opened.')}</h1>
+      <p className="mt-2 text-sm text-muted">{tx('The action may not have been saved. Refresh the page and try again; if it persists, tell your administrator.')}</p>
+      {error?.digest && <p className="mt-2 text-[12px] text-muted">{tx('Error code:')} <code>{error.digest}</code> {tx('(search Vercel › Logs with this code)')}</p>}
+      <div className="mt-4 flex gap-2"><button onClick={reset} className="btn-gold">{tx('Try again')}</button><a href="/app" className="btn-ghost">{tx('Back to module selection')}</a></div>
     </div>
   );
 }

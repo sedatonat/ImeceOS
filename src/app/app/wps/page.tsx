@@ -2,8 +2,9 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { saveWpsNode } from '../misc/actions';
+import { tx } from '@/lib/tx';
 
-// WPS merkezli görünüm: her düğümde talep, sipariş taahhüdü, lojistik maliyet ve modül kayıtları toplanır.
+// WPS-centred view: requisitions, order commitment, logistics cost and module records are gathered on each node.
 export default async function Wps() {
   const { supabase } = await requireActive();
   const [{ data: nodes }, { data: mr }, { data: pol }, { data: cc }, { data: lc }, { data: recs }, { data: rates }] = await Promise.all([
@@ -28,15 +29,15 @@ export default async function Wps() {
   }));
   return (
     <div>
-      <PageHead title="WPS ve maliyet" kicker="İş paketi yapısı · alt düğümler üst düğümde toplanır · tutarlar son kurla TRY" />
+      <PageHead title={tx('WPS and cost')} kicker={tx('Work package structure · child nodes roll up into parents · amounts in TRY at latest rate')} />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-4">
         <section className="card overflow-x-auto p-2 lg:col-span-3">
-          <table className="tbl"><thead><tr><th>WPS</th><th>Ad</th><th className="text-end">Talep</th><th className="text-end">Sipariş taahhüdü</th><th className="text-end">Lojistik</th><th className="text-end">Modül kaydı</th></tr></thead>
+          <table className="tbl"><thead><tr><th>WPS</th><th>{tx('Name')}</th><th className="text-end">{tx('Requisition')}</th><th className="text-end">{tx('Order commitment')}</th><th className="text-end">{tx('Logistics')}</th><th className="text-end">{tx('Module records')}</th></tr></thead>
             <tbody>{rows.map((r) => <tr key={r.code}><td className="font-mono" style={{ paddingLeft: 12 + r.depth * 16 }}>{r.code}</td><td className={r.depth ? '' : 'font-medium'}>{r.name}</td><td className="text-end">{r.mr || '—'}</td><td className="text-end">{r.po ? fmtNum(r.po) : '—'}</td><td className="text-end">{r.log ? fmtNum(r.log) : '—'}</td><td className="text-end">{r.rec || '—'}</td></tr>)}</tbody></table>
         </section>
-        <section className="card h-fit p-4"><p className="kicker">WPS düğümü</p>
-          <form action={saveWpsNode} className="mt-3 grid gap-2"><input name="code" required placeholder="05.02.01" className="input font-mono" /><input name="name" required placeholder="Ad" className="input" /><input name="parent_code" placeholder="Üst (boşsa koddan)" className="input font-mono" /><button className="btn-gold">Kaydet</button></form>
-          <p className="mt-3 text-[11px] text-muted">WPS kodu sabit standart numaradır; talep, sipariş satırı, maliyet kodu ve modül kayıtları bu koda bağlanır.</p></section>
+        <section className="card h-fit p-4"><p className="kicker">{tx('WPS node')}</p>
+          <form action={saveWpsNode} className="mt-3 grid gap-2"><input name="code" required placeholder="05.02.01" className="input font-mono" /><input name="name" required placeholder={tx('Name')} className="input" /><input name="parent_code" placeholder={tx('Parent (from code if empty)')} className="input font-mono" /><button className="btn-gold">{tx('Save')}</button></form>
+          <p className="mt-3 text-[11px] text-muted">{tx('The WPS code is a fixed standard number; requisitions, order lines, cost codes and module records link to this code.')}</p></section>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -8,8 +9,8 @@ import { addDocument } from '../actions';
 export const dynamic = 'force-dynamic';
 
 /**
- * Ekipman belge kontrolü: ekipman × zorunlu belge matrisi. Eksik ya da süresi geçmiş zorunlu belge ekipmanı kilitler (sevk edilemez).
- * Resmi dağıtım (işverene / müşavire sunum, transmittal, revizyon) DCC'de yapılır; belge DCC kaydına bağlanır.
+ * Equipment document control: equipment × mandatory document matrix. A missing or expired mandatory document locks the equipment (cannot be dispatched).
+ * Formal distribution (submission to client / engineer, transmittal, revision) happens in DCC; the document is linked to the DCC record.
  */
 export default async function Documents({ searchParams: sp }: { searchParams: { f?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
@@ -32,17 +33,17 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
   const opsBad = (od.data ?? []).filter((o: any) => o.cert_expires && o.cert_expires < t);
   return (
     <div className="min-w-0">
-      <Head kicker="belge kontrolü" title="Belgeler ve uygunluk" sub="Zorunlu belgeler ekipman sınıfında tanımlanır (Ayarlar). Kırmızı hücre ekipmanı kilitler. İşveren mobilizasyon öncesi sertifika isterse belge DCC'den transmittal ile gönderilir.">
+      <Head kicker={tx('document control')} title={tx('Documents and compliance')} sub={tx('Mandatory documents are defined on the equipment class (Settings). A red cell locks the equipment. If the client wants certificates before mobilisation, the document is sent from DCC by transmittal.')}>
         <a href="/api/equipment/export?kind=docs" className="btn-ghost">CSV</a>
-        <Link href="/app/dcc/documents/upload" className="btn-ghost">DCC'ye yükle</Link>
+        <Link href="/app/dcc/documents/upload" className="btn-ghost">{tx('Upload to DCC')}</Link>
       </Head>
       <Flash sp={sp} />
       <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_320px]">
         <section className="min-w-0 space-y-3">
-          <div className="flex flex-wrap gap-1.5">{[['all', 'Tümü'], ['locked', `Kilitli · ${(cp.data ?? []).filter((c: any) => c.locked).length}`], ['onsite', 'Kilitli ve sahada'], ['expiring', 'Bitiyor (uyarı süresi)']].map(([k, l]) => <Link key={k} href={`?f=${k}`} className={f === k ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{l}</Link>)}</div>
+          <div className="flex flex-wrap gap-1.5">{[['all', tx('All')], ['locked', `${tx('Locked')} · ${(cp.data ?? []).filter((c: any) => c.locked).length}`], ['onsite', tx('Locked and on site')], ['expiring', tx('Expiring (warning window)')]].map(([k, l]) => <Link key={k} href={`?f=${k}`} className={f === k ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{l}</Link>)}</div>
           {assets.length ? <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[980px] text-[11px]">
-              <thead className="bg-surface-2 text-start text-muted"><tr><th className="px-3 py-2 font-medium">Ekipman</th><th className="px-3 py-2 font-medium">Durum</th>{types.map((t) => <th key={t} className="px-2 py-2 font-medium">{DOC_TYPE[t]}</th>)}<th className="px-3 py-2 font-medium">Sonuç</th></tr></thead>
+              <thead className="bg-surface-2 text-start text-muted"><tr><th className="px-3 py-2 font-medium">{tx('Equipment')}</th><th className="px-3 py-2 font-medium">{tx('Status')}</th>{types.map((t) => <th key={t} className="px-2 py-2 font-medium">{DOC_TYPE[t]}</th>)}<th className="px-3 py-2 font-medium">{tx('Result')}</th></tr></thead>
               <tbody>{assets.map((a: any) => {
                 const req: string[] = L.cls[a.class_code]?.required_docs ?? [];
                 return (
@@ -50,25 +51,25 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
                     <td className="px-3 py-1.5"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=docs`}>{a.code}</Link> <span className="text-muted">{a.name}</span></td>
                     <td className="px-3 py-1.5"><Pill p={pill(STATUS as any, a.status) as any} /></td>
                     {types.map((t) => { const d = D[a.id]?.[t]; if (!req.includes(t) && !d) return <td key={t} className="px-2 py-1.5 text-muted">·</td>;
-                      const s = d?.state ?? 'MISSING'; return <td key={t} className="px-2 py-1.5"><span className={`pill ${DOC_STATE[s].c}`}>{s === 'MISSING' ? 'yok' : d.expires_on ?? 'süresiz'}</span></td>; })}
-                    <td className="px-3 py-1.5">{comp[a.id]?.locked ? <span className="pill border-danger/60 text-danger">Kilitli{comp[a.id]?.last_insp_fail ? ' · RET' : ''}</span> : <span className="pill border-ok/50 text-ok">Uygun</span>}</td>
+                      const s = d?.state ?? 'MISSING'; return <td key={t} className="px-2 py-1.5"><span className={`pill ${DOC_STATE[s].c}`}>{s === 'MISSING' ? tx('none on file') : d.expires_on ?? tx('no expiry')}</span></td>; })}
+                    <td className="px-3 py-1.5">{comp[a.id]?.locked ? <span className="pill border-danger/60 text-danger">{tx('Locked')}{comp[a.id]?.last_insp_fail ? ` · ${tx('FAILED')}` : ''}</span> : <span className="pill border-ok/50 text-ok">{tx('OK')}</span>}</td>
                   </tr>);
               })}</tbody>
-            </table></div> : <Empty t="Süzgece uyan ekipman yok." />}
+            </table></div> : <Empty t={tx('No equipment matches the filter.')} />}
           <section className="card p-4">
-            <p className="font-semibold">Operatör belgeleri</p>
-            <p className="mt-1 text-[13px]">{opsBad.length ? <span className="text-danger">{opsBad.length} operatörün belgesi süresi geçmiş: {opsBad.map((o: any) => o.name).join(', ')}. Bu operatörlerle girilen kullanım kaydı uyarı verir.</span> : <span className="text-ok">Tüm aktif operatörlerin belgesi geçerli.</span>} <Link href="/app/equipment/operators" className="text-gold">Operatörler →</Link></p>
+            <p className="font-semibold">{tx('Operator certificates')}</p>
+            <p className="mt-1 text-[13px]">{opsBad.length ? <span className="text-danger">{tx('Expired certificates for {n} operators: {names}. Usage entered with these operators raises a warning.', { n: opsBad.length, names: opsBad.map((o: any) => o.name).join(', ') })}</span> : <span className="text-ok">{tx('All active operators have valid certificates.')}</span>} <Link href="/app/equipment/operators" className="text-gold">{tx('Operators')} →</Link></p>
           </section>
         </section>
         <form action={addDocument} className="card h-fit space-y-2 p-4">
           <input type="hidden" name="back" value="/app/equipment/documents" />
-          <p className="font-semibold">Belge ekle</p>
-          <Field l="Ekipman"><select name="asset_id" required className="input">{(as.data ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.code} · {a.name}{comp[a.id]?.locked ? ' · KİLİTLİ' : ''}</option>)}</select></Field>
-          <Field l="Tür"><select name="doc_type" className="input">{Object.entries(DOC_TYPE).filter(([k]) => k !== 'OPERATOR_CERT').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-          <div className="grid grid-cols-2 gap-2"><Field l="No"><input name="number" className="input" /></Field><Field l="Veren"><input name="issuer" className="input" /></Field>
-            <Field l="Düzenleme"><DateField name="issued_on" className="input" /></Field><Field l="Bitiş"><DateField name="expires_on" className="input" /></Field></div>
-          <Field l="Dosya"><input type="file" name="file" accept=".pdf,image/*" className="input" /></Field>
-          <button className="btn-gold w-full">Kaydet</button>
+          <p className="font-semibold">{tx('Attach document')}</p>
+          <Field l={tx('Equipment')}><select name="asset_id" required className="input">{(as.data ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.code} · {a.name}{comp[a.id]?.locked ? ` · ${tx('LOCKED')}` : ''}</option>)}</select></Field>
+          <Field l={tx('Type')}><select name="doc_type" className="input">{Object.entries(DOC_TYPE).filter(([k]) => k !== 'OPERATOR_CERT').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <div className="grid grid-cols-2 gap-2"><Field l={tx('No.')}><input name="number" className="input" /></Field><Field l={tx('Issuer')}><input name="issuer" className="input" /></Field>
+            <Field l={tx('Date of issue')}><DateField name="issued_on" className="input" /></Field><Field l={tx('Expiry')}><DateField name="expires_on" className="input" /></Field></div>
+          <Field l={tx('File')}><input type="file" name="file" accept=".pdf,image/*" className="input" /></Field>
+          <button className="btn-gold w-full">{tx('Save')}</button>
         </form>
       </div>
     </div>

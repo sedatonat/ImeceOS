@@ -1,4 +1,4 @@
-// Reads a typed number. Türkçe: 1.234,56 · English: 1,234.56.
+// Reads a typed number. Turkish: 1.234,56 · English: 1,234.56.
 // Returns null for empty input and NaN when the meaning cannot be known (never guess money).
 export function parseNumber(raw: string | null | undefined, lang: 'tr' | 'en' = 'tr'): number | null {
   const v = (raw ?? '').replace(/\s/g, '');

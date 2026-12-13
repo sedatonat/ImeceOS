@@ -1,10 +1,11 @@
 'use client';
+import { tx } from '@/lib/tx';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-/** Lokasyon QR'ı içinde "/app/site/ncr/loc/<token>" adresi vardır.
- *  Telefonun kendi kamerası okuyunca doğrudan bu sayfayı açar; burada da tarayıcının yerleşik QR okuyucusu (BarcodeDetector) kullanılır.
- *  Desteklemeyen tarayıcıda (ör. eski iOS Safari) kod elle yazılır veya telefon kamerasıyla okutulur. */
+/** The location QR contains the address "/app/site/ncr/loc/<token>".
+ *  The phone's own camera opens this page directly when it reads it; here the browser's built-in QR reader (BarcodeDetector) is also used.
+ *  In unsupported browsers (e.g. old iOS Safari) the code is typed by hand or scanned with the phone camera. */
 export default function QrScanner() {
   const router = useRouter();
   const vid = useRef<HTMLVideoElement>(null);
@@ -42,9 +43,9 @@ export default function QrScanner() {
       <div aria-hidden className="pointer-events-none absolute inset-10 rounded-2xl border-4 border-gold/80" />
       {state !== 'on' && (
         <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-[14px] text-white/90">
-          {state === 'idle' && 'Kamera açılıyor…'}
-          {state === 'none' && 'Bu tarayıcı QR okumayı desteklemiyor. Telefonun kamera uygulamasıyla etiketi okutun ya da aşağıya kodu yazın.'}
-          {state === 'denied' && 'Kameraya izin verilmedi. Tarayıcı ayarlarından izin verin ya da kodu aşağıya yazın.'}
+          {state === 'idle' && tx('Opening camera…')}
+          {state === 'none' && tx('This browser does not support QR reading. Scan the label with the phone\'s camera app or type the code below.')}
+          {state === 'denied' && tx('Camera permission denied. Allow it in browser settings or type the code below.')}
         </div>
       )}
     </div>

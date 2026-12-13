@@ -2,16 +2,17 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { SOURCE, syncTradeArtery } from '@/lib/tradeartery';
 import { cronAuthorized } from '../auth';
+import { tx } from '@/lib/tx';
 
-// TradeArtery tedarikçi eşitleme (günde bir). Yalnız daha önce rehberden kayıt almış kuruluşlar eşitlenir.
-// Yetki: yalnız "Authorization: Bearer <CRON_SECRET>".
+// TradeArtery vendor sync (daily). Only organisations that have already imported from the directory are synced.
+// Auth: only "Authorization: Bearer <CRON_SECRET>".
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  if (!cronAuthorized(req)) return new NextResponse('Yetkisiz', { status: 401 });
+  if (!cronAuthorized(req)) return new NextResponse(tx('Unauthorized'), { status: 401 });
   const s = createAdminClient();
-  if (!s) return new NextResponse('SUPABASE_SERVICE_ROLE_KEY eksik', { status: 500 });
+  if (!s) return new NextResponse(tx('SUPABASE_SERVICE_ROLE_KEY missing'), { status: 500 });
   const { data: orgs, error } = await s.from('organizations').select('id');
   if (error) return new NextResponse(error.message, { status: 500 });
   const out: Record<string, unknown>[] = [];

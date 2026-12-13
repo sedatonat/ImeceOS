@@ -5,8 +5,9 @@ import { requireActive } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { openRun } from './actions';
 import { PayNav, RUN_ST, tl } from './nav';
+import { tx } from '@/lib/tx';
 
-/** Bordro dönemleri: aç, hesapla, onayla. Onaylı dönem değiştirilemez. */
+/** Payroll periods: open, calculate, approve. An approved period cannot be changed. */
 export default async function Payroll({ searchParams }: { searchParams: { durum?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
@@ -20,27 +21,27 @@ export default async function Payroll({ searchParams }: { searchParams: { durum?
   const next = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' }).slice(0, 7);
   return (
     <div>
-      <PageHead title="Bordro" kicker="Dönemler · brüt-net · SGK" />
+      <PageHead title={tx('Payroll')} kicker={tx('Periods · gross-net · SGK')} />
       <PayNav at="/app/payroll" />
       <div className="space-y-4 p-4 sm:p-6">
         {!canView ? (
-          <Empty title="Bordroyu görme yetkiniz yok" text="Kuruluş yöneticisi size “Bordro” profilini vermeli. Standart profil bordro ve ücret bilgisi içermez." />
+          <Empty title={tx('You do not have permission to view payroll')} text={tx('Your organization admin must grant you the “Payroll” profile. The standard profile has no payroll or salary data.')} />
         ) : (
           <>
             {canCalc && (
-              <Section title="Yeni dönem">
+              <Section title={tx('New period')}>
                 <form action={openRun} className="flex flex-wrap items-end gap-3">
-                  <Field label="Dönem (YYYY-AA)" required><input name="period" type="month" defaultValue={next} required className="input" /></Field>
-                  <button className="btn-gold">Dönem aç</button>
+                  <Field label={tx('Period (YYYY-MM)')} required><input name="period" type="month" defaultValue={next} required className="input" /></Field>
+                  <button className="btn-gold">{tx('Open the period')}</button>
                 </form>
               </Section>
             )}
             <StatusTabs cur={durum} href={(k) => `/app/payroll?durum=${k}`} tabs={[
-              { k: 'hepsi', l: 'Hepsi' }, { k: 'draft', l: 'Taslak', n: (runs ?? []).filter((r) => r.status === 'draft').length },
-              { k: 'calculated', l: 'Onay bekliyor', n: (runs ?? []).filter((r) => r.status === 'calculated').length, tone: 'warn' }, { k: 'approved', l: 'Onaylı', tone: 'ok' }]} />
+              { k: 'hepsi', l: tx('Everything') }, { k: 'draft', l: tx('Draft'), n: (runs ?? []).filter((r) => r.status === 'draft').length },
+              { k: 'calculated', l: tx('Pending approval'), n: (runs ?? []).filter((r) => r.status === 'calculated').length, tone: 'warn' }, { k: 'approved', l: tx('Approved'), tone: 'ok' }]} />
             <div className="card overflow-x-auto">
               <table className="tbl">
-                <thead><tr><th>Dönem</th><th>Durum</th><th className="num">Kişi</th><th className="num">Brüt</th><th className="num">Net ödenecek</th><th className="num">İşveren maliyeti</th><th>Son işlem</th></tr></thead>
+                <thead><tr><th>{tx('Period')}</th><th>{tx('Status')}</th><th className="num">{tx('People')}</th><th className="num">{tx('Gross')}</th><th className="num">{tx('Net payable')}</th><th className="num">{tx('Employer cost')}</th><th>{tx('Last action')}</th></tr></thead>
                 <tbody>{list.map((r) => (
                   <tr key={r.id}>
                     <td className="code"><Link href={`/app/payroll/${r.id}`} className="text-gold hover:underline">{r.period}</Link></td>
@@ -52,7 +53,7 @@ export default async function Payroll({ searchParams }: { searchParams: { durum?
                     <td className="text-muted">{fmtDateTime(r.approved_at ?? r.calculated_at)}</td>
                   </tr>))}</tbody>
               </table>
-              {!list.length && <Empty compact title="Bordro dönemi yok" />}
+              {!list.length && <Empty compact title={tx('No payroll periods')} />}
             </div>
           </>
         )}

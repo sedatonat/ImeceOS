@@ -1,7 +1,8 @@
 // Block 6 · project and site: critical path, loops, NCR disposition, permit needs an approved risk assessment, wall.
+import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpm, findCycle, parseCsvSchedule, parseMsProjectXml, parseXer, parsePredecessors, sCurve, earnedValue, safetyRates, noticeState, plannedPct } from '../src/lib/schedule.ts';
+const { cpm, findCycle, parseCsvSchedule, parseMsProjectXml, parseXer, parsePredecessors, sCurve, earnedValue, safetyRates, noticeState, plannedPct } = await import('../src/lib/schedule.ts');
 import { freshDb } from './db.mjs';
 
 // ───────────── Pure functions ─────────────
@@ -35,7 +36,7 @@ test('a loop is refused by the calculation', () => {
   const acts = [{ id: 'A', code: 'A10', duration: 1 }, { id: 'B', code: 'A20', duration: 1 }, { id: 'C', code: 'A30', duration: 1 }];
   const links = [{ pred: 'A', succ: 'B' }, { pred: 'B', succ: 'C' }, { pred: 'C', succ: 'A' }];
   assert.ok(findCycle(['A', 'B', 'C'], links));
-  assert.throws(() => cpm(acts, links), /döngüsü/);
+  assert.throws(() => cpm(acts, links), /Dependency cycle/);
 });
 
 test('imports: CSV, MS Project XML, P6 XER', () => {

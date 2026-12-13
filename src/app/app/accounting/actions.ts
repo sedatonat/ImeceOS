@@ -5,17 +5,18 @@ import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num, bool } from '@/lib/form';
 import { dbMessage } from '@/lib/accounting';
+import { tx } from '@/lib/tx';
 
 const R = (...p: string[]) => p.forEach((x) => revalidatePath(x));
 const must = (e: any, what: string) => { if (e) fail(dbMessage(e, what)); };
 
-// ───────── Yevmiye fişi ─────────
+// ───────── Journal entry ─────────
 export async function createJournal(f: FormData) {
   const { supabase } = await requireActive();
   const { data, error } = await supabase.from('acc_journals')
     .insert({ entry_date: str(f, 'entry_date'), description: str(f, 'description'), kind: str(f, 'kind') === 'opening' ? 'opening' : 'manual' })
     .select('id').single();
-  must(error, 'fiş aç');
+  must(error, tx('open entry'));
   redirect(`/app/accounting/entries/${data!.id}`);
 }
 
@@ -23,25 +24,25 @@ export async function addJournalLine(f: FormData) {
   const { supabase } = await requireActive();
   const journal_id = str(f, 'journal_id')!;
   const d = num(f, 'debit') ?? 0, c = num(f, 'credit') ?? 0;
-  if (Number.isNaN(d) || Number.isNaN(c)) fail('Tutar okunamadı; örnek: 1.234,56');
-  if ((d > 0) === (c > 0)) fail('Satırda ya borç ya alacak yazılır (biri sıfır).');
+  if (Number.isNaN(d) || Number.isNaN(c)) fail(tx('Could not read the amount; example: 1.234,56'));
+  if ((d > 0) === (c > 0)) fail(tx('A line takes either a debit or a credit (one of them zero).'));
   const code = str(f, 'account_code');
   const { data: a } = await supabase.from('acc_accounts').select('id').eq('code', code ?? '').maybeSingle();
-  if (!a) fail(`Hesap bulunamadı: ${code ?? '—'}`);
+  if (!a) fail(tx('Account not found: {a}', { a: code ?? '—' }));
   const cur = str(f, 'currency') ?? 'TRY';
   const { error } = await supabase.from('acc_journal_lines').insert({
     journal_id, account_id: a!.id, party_id: str(f, 'party_id'), project_id: str(f, 'project_id'), wps_code: str(f, 'wps_code'),
     description: str(f, 'description'), debit: d, credit: c, currency: cur,
     fx_rate: cur === 'TRY' ? 1 : num(f, 'fx_rate') ?? 1, amount_fc: cur === 'TRY' ? null : num(f, 'amount_fc'),
   });
-  must(error, 'fiş satırı');
+  must(error, tx('entry line'));
   R(`/app/accounting/entries/${journal_id}`);
 }
 
 export async function deleteJournalLine(f: FormData) {
   const { supabase } = await requireActive();
   const { error } = await supabase.from('acc_journal_lines').delete().eq('id', str(f, 'id')!);
-  must(error, 'fiş satırı sil');
+  must(error, tx('delete entry line'));
   R(`/app/accounting/entries/${str(f, 'journal_id')}`);
 }
 
@@ -49,70 +50,70 @@ export async function postJournal(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
   const { error } = await supabase.from('acc_journals').update({ status: 'posted' }).eq('id', id);
-  must(error, 'fiş kesinleştir');
+  must(error, tx('post entry'));
   R(`/app/accounting/entries/${id}`, '/app/accounting/entries', '/app/accounting');
 }
 
 export async function deleteJournal(f: FormData) {
   const { supabase } = await requireActive();
   const { error } = await supabase.from('acc_journals').delete().eq('id', str(f, 'id')!).eq('status', 'draft');
-  must(error, 'taslak fiş sil');
+  must(error, tx('delete draft entry'));
   redirect('/app/accounting/entries');
 }
 
 export async function reverseJournal(f: FormData) {
   const { supabase } = await requireActive();
   const { data, error } = await supabase.rpc('acc_reverse_journal', { p_id: str(f, 'id'), p_date: str(f, 'date'), p_note: str(f, 'note') });
-  must(error, 'ters kayıt');
+  must(error, tx('reversal entry'));
   redirect(`/app/accounting/entries/${data}`);
 }
 
-// ───────── Hesap planı ve kurallar ─────────
+// ───────── Chart of accounts and rules ─────────
 export async function saveAccount(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
   const row: any = { name: str(f, 'name'), party_mode: str(f, 'party_mode') ?? 'none', is_active: id ? bool(f, 'is_active') : true };
   if (!id) { row.code = str(f, 'code'); row.allow_sub = true; }
   const { error } = id ? await supabase.from('acc_accounts').update(row).eq('id', id) : await supabase.from('acc_accounts').insert(row);
-  must(error, 'hesap planı');
+  must(error, tx('chart of accounts'));
   R('/app/accounting/chart-of-accounts');
 }
 
 export async function saveRule(f: FormData) {
   const { supabase } = await requireActive();
   const { data: a } = await supabase.from('acc_accounts').select('id').eq('code', str(f, 'account_code') ?? '').maybeSingle();
-  if (!a) fail(`Hesap bulunamadı: ${str(f, 'account_code') ?? '—'}`);
+  if (!a) fail(tx('Account not found: {a}', { a: str(f, 'account_code') ?? '—' }));
   const { error } = await supabase.from('acc_posting_rules').update({ account_id: a!.id }).eq('rule_key', str(f, 'rule_key')!);
-  must(error, 'kayıt kuralı');
+  must(error, tx('posting rule'));
   R('/app/accounting/chart-of-accounts');
 }
 
 export async function installChart() {
   const { supabase } = await requireActive();
-  must((await supabase.rpc('acc_install_chart')).error, 'hesap planı');
+  must((await supabase.rpc('acc_install_chart')).error, tx('chart of accounts'));
   R('/app/accounting/chart-of-accounts');
 }
 
 export async function postMissing() {
   const { supabase } = await requireActive();
   const { data, error } = await supabase.rpc('acc_post_missing');
-  must(error, 'eksik fişler');
+  must(error, tx('missing entries'));
   const t = ((data ?? []) as any[]).reduce((a, r) => ({ p: a.p + r.posted, s: a.s + r.skipped }), { p: 0, s: 0 });
   R('/app/accounting', '/app/accounting/entries');
-  redirect(`/app/accounting/chart-of-accounts?ok=${encodeURIComponent(`${t.p} kayıt fişlendi${t.s ? `, ${t.s} kayıt atlandı (kapalı dönem ya da eksik kur)` : ''}.`)}`);
+  redirect(`/app/accounting/chart-of-accounts?ok=${encodeURIComponent(tx('{a} records posted{b}.', { a: t.p, b: t.s ? tx(', {a} records skipped (closed period or missing rate)', { a: t.s }) : '' }))}`);
 }
 
-// ───────── Dönem ─────────
+// ───────── Period ─────────
 export async function openYear(f: FormData) {
   const { supabase } = await requireActive();
-  must((await supabase.rpc('acc_open_year', { p_year: num(f, 'year') })).error, 'mali yıl aç');
+  must((await supabase.rpc('acc_open_year', { p_year: num(f, 'year') })).error, tx('open fiscal year'));
   R('/app/accounting/periods');
 }
 
 export async function closeYear(f: FormData) {
   const { supabase } = await requireActive();
   const { data, error } = await supabase.rpc('acc_close_year', { p_year: num(f, 'year') });
-  must(error, 'yıl sonu kapanışı');
+  must(error, tx('year-end closing'));
   redirect(`/app/accounting/entries/${data}`);
 }
 
@@ -121,12 +122,12 @@ export async function setPeriod(f: FormData) {
   const t = str(f, 'table') === 'year' ? 'acc_fiscal_years' : 'acc_periods';
   const to = str(f, 'to') === 'open' ? 'open' : 'closed';
   const { data, error } = await supabase.from(t).update({ status: to, ...(to === 'open' ? { reopen_reason: str(f, 'reason') } : {}) }).eq('id', str(f, 'id')!).select('id');
-  must(error, to === 'open' ? 'dönemi yeniden aç' : 'dönem kapat');
-  if (!data?.length) fail('Yetkiniz yok: dönem.');
+  must(error, to === 'open' ? tx('reopen period') : tx('close period'));
+  if (!data?.length) fail(tx('No permission: period.'));
   R('/app/accounting/periods');
 }
 
-// ───────── Cari ─────────
+// ───────── Account ─────────
 export async function saveParty(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
@@ -135,22 +136,22 @@ export async function saveParty(f: FormData) {
     email: str(f, 'email'), phone: str(f, 'phone'), iban: str(f, 'iban'), payment_days: num(f, 'payment_days'), vendor_id: str(f, 'vendor_id'),
     note: str(f, 'note'), ...(id ? { is_active: bool(f, 'is_active') } : { code: str(f, 'code') }),
   };
-  if (!row.name) fail('Cari adı zorunlu.');
+  if (!row.name) fail(tx('Account name is required.'));
   const { data, error } = id ? await supabase.from('acc_parties').update(row).eq('id', id).select('id').single() : await supabase.from('acc_parties').insert(row).select('id').single();
-  must(error, 'cari kart');
+  must(error, tx('account card'));
   R('/app/accounting/accounts');
   redirect(`/app/accounting/accounts/${data!.id}`);
 }
 
-/** İşveren sözleşmesine cari bağla (serbest metin işveren adı silinmez). */
+/** Link an account to the client contract (the free-text client name is not deleted). */
 export async function setContractParty(f: FormData) {
   const { supabase } = await requireActive();
   const { error } = await supabase.from('fin_prime_contracts').update({ party_id: str(f, 'party_id') }).eq('id', str(f, 'contract_id')!);
-  must(error, 'sözleşmeye cari bağla');
+  must(error, tx('link account to contract'));
   R(`/app/cost/client-payments/${str(f, 'billing_id')}`);
 }
 
-// ───────── Banka / kasa ─────────
+// ───────── Bank / cash ─────────
 export async function saveCashAccount(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
@@ -158,16 +159,16 @@ export async function saveCashAccount(f: FormData) {
   if (!id) { row.kind = str(f, 'kind') === 'cash' ? 'cash' : 'bank'; row.currency = str(f, 'currency') ?? 'TRY'; }
   else row.is_active = bool(f, 'is_active');
   const { error } = id ? await supabase.from('acc_cash_accounts').update(row).eq('id', id) : await supabase.from('acc_cash_accounts').insert(row);
-  must(error, 'banka / kasa hesabı');
+  must(error, tx('bank / cash account'));
   R('/app/accounting/bank', '/app/accounting');
 }
 
-// ───────── Satış faturası ─────────
+// ───────── Sales invoice ─────────
 export async function saveSalesInvoice(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
   const net = num(f, 'net_amount') ?? 0, pct = num(f, 'vat_pct') ?? 20;
-  if (Number.isNaN(net) || net <= 0) fail('Fatura tutarını (KDV hariç) yazın.');
+  if (Number.isNaN(net) || net <= 0) fail(tx('Enter the invoice amount (excl. VAT).'));
   const vat = Math.round(net * pct) / 100;
   const whRatio = num(f, 'vat_wh_ratio') ?? 0;
   const row = {
@@ -177,9 +178,9 @@ export async function saveSalesInvoice(f: FormData) {
     advance_recovery: num(f, 'advance_recovery') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0,
     ...(id ? {} : { status: str(f, 'issue') ? 'issued' : 'draft' }),
   };
-  if (!row.party_id) fail('Cari seçin.');
+  if (!row.party_id) fail(tx('Select an account.'));
   const { data, error } = id ? await supabase.from('acc_sales_invoices').update(row).eq('id', id).select('id').single() : await supabase.from('acc_sales_invoices').insert(row).select('id').single();
-  must(error, 'satış faturası');
+  must(error, tx('sales invoice'));
   R('/app/accounting/sales');
   redirect(`/app/accounting/sales/${data!.id}`);
 }
@@ -189,38 +190,38 @@ export async function setSalesStatus(f: FormData) {
   const id = str(f, 'id')!, to = str(f, 'to');
   const patch = to === 'cancelled' ? { status: 'cancelled', cancel_reason: str(f, 'reason') } : { status: 'issued' };
   const { error } = await supabase.from('acc_sales_invoices').update(patch).eq('id', id);
-  must(error, 'satış faturası');
+  must(error, tx('sales invoice'));
   R(`/app/accounting/sales/${id}`, '/app/accounting/sales');
 }
 
 export async function deleteSalesDraft(f: FormData) {
   const { supabase } = await requireActive();
-  must((await supabase.from('acc_sales_invoices').delete().eq('id', str(f, 'id')!).eq('status', 'draft')).error, 'taslak fatura sil');
+  must((await supabase.from('acc_sales_invoices').delete().eq('id', str(f, 'id')!).eq('status', 'draft')).error, tx('delete draft invoice'));
   redirect('/app/accounting/sales');
 }
 
-/** İşveren hakedişinden satış faturası (işveren onayladıktan sonra). */
+/** Sales invoice from a client progress payment (after client approval). */
 export async function invoiceFromBilling(f: FormData) {
   const { supabase } = await requireActive();
   const { data, error } = await supabase.rpc('acc_invoice_from_billing', { p_billing: str(f, 'billing_id'), p_date: str(f, 'date') });
-  must(error, 'satış faturası');
+  must(error, tx('sales invoice'));
   R(`/app/cost/client-payments/${str(f, 'billing_id')}`, '/app/accounting/sales');
   redirect(`/app/accounting/sales/${data}`);
 }
 
-// ───────── Tahsilat ─────────
+// ───────── Collection ─────────
 export async function addReceipt(f: FormData) {
   const { supabase } = await requireActive();
   const amount = num(f, 'amount');
-  if (!amount || Number.isNaN(amount) || amount <= 0) fail('Tahsilat tutarını yazın.');
+  if (!amount || Number.isNaN(amount) || amount <= 0) fail(tx('Enter the collection amount.'));
   const inv = str(f, 'sales_invoice_id');
   let party = str(f, 'party_id'), currency = str(f, 'currency') ?? 'TRY';
   if (inv) {
     const { data: s } = await supabase.from('acc_sales_invoices').select('party_id, currency').eq('id', inv).maybeSingle();
-    if (!s) fail('Fatura bulunamadı.');
+    if (!s) fail(tx('Invoice not found.'));
     party = s!.party_id; currency = s!.currency;
   }
-  if (!party) fail('Cari seçin.');
+  if (!party) fail(tx('Select an account.'));
   const { error } = await supabase.from('acc_receipts').insert({
     kind: inv ? 'invoice' : str(f, 'kind') === 'advance' ? 'advance' : 'on_account', party_id: party, sales_invoice_id: inv,
     cash_account_id: str(f, 'cash_account_id'), received_on: str(f, 'received_on'), amount, currency, note: str(f, 'note'),
@@ -233,6 +234,6 @@ export async function addReceipt(f: FormData) {
 export async function cancelReceipt(f: FormData) {
   const { supabase } = await requireActive();
   const { error } = await supabase.from('acc_receipts').update({ status: 'cancelled', cancel_reason: str(f, 'reason') }).eq('id', str(f, 'id')!);
-  must(error, 'tahsilat iptal');
+  must(error, tx('collection cancel'));
   R('/app/accounting/collections', '/app/accounting/sales');
 }

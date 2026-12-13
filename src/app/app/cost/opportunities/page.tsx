@@ -7,10 +7,11 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { saveTender } from './actions';
+import { tx, L } from '@/lib/tx';
 
-const STAGES: [string, string][] = [['lead', 'Duyum'], ['preparing', 'Teklif hazırlanıyor'], ['submitted', 'Teklif verildi'], ['won', 'Kazanıldı'], ['lost', 'Kaybedildi']];
+const STAGES: [string, string][] = L([['lead', 'Lead'], ['preparing', 'Preparing bid'], ['submitted', 'Bid submitted'], ['won', 'Won'], ['lost', 'Lost']]);
 
-/** İhale ve iş fırsatları: aşama aşama pano. Toplamlar para birimine göre ayrı gösterilir, kur çevrilmez. */
+/** Tenders and opportunities: board by stage. Totals are shown separately per currency, no conversion. */
 export default async function Tenders({ searchParams }: { searchParams: { id?: string; q?: string } }) {
   const { supabase } = await requireActive();
   const [{ data }, { data: sees }] = await Promise.all([
@@ -25,12 +26,12 @@ export default async function Tenders({ searchParams }: { searchParams: { id?: s
 
   return (
     <div>
-      <PageHead title="İhale ve iş fırsatları" kicker="Maliyet & Finans">
-        <Link href="/app/cost/opportunities?id=yeni" scroll={false} className="btn-gold">+ Yeni fırsat</Link>
+      <PageHead title={tx('Tenders and opportunities')} kicker={tx('Cost & Finance')}>
+        <Link href="/app/cost/opportunities?id=yeni" scroll={false} className="btn-gold">{tx('+ New opportunity')}</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
-        <form className="flex gap-2"><input name="q" defaultValue={searchParams.q} placeholder="İş adı ya da işveren ara" className="input max-w-xs" /><button className="btn-ghost">Ara</button></form>
-        {sees === false && <Empty title="Bu sayfa için fiyat yetkisi gerekir" text="Teklif tutarları içerdiği için “Fiyat ve tutarları gör” yetkisi olmayanlara kapalıdır." />}
+        <form className="flex gap-2"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search job name or client')} className="input max-w-xs" /><button className="btn-ghost">{tx('Search')}</button></form>
+        {sees === false && <Empty title={tx('This page requires price permission')} text={tx('Because it contains bid amounts, it is closed to those without the “See prices and amounts” permission.')} />}
         {sees !== false && (
           <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
             {STAGES.map(([k, label]) => { const xs = list.filter((t) => t.stage === k); return (
@@ -43,7 +44,7 @@ export default async function Tenders({ searchParams }: { searchParams: { id?: s
                       <span className="block text-[13px] font-medium">{t.title}</span>
                       <span className="block text-[12px] text-muted">{t.client}</span>
                       <span className="mt-1 flex justify-between text-[12px]"><span className="num">{t.amount === null ? '—' : `${fmtNum(t.amount, 0)} ${t.currency}`}</span>{k !== 'won' && k !== 'lost' && <span className="text-muted">%{t.probability}</span>}</span>
-                      {t.due_date && <span className={`block text-[11px] ${late ? 'text-danger' : 'text-muted'}`}>Son teklif: {fmtDate(t.due_date)}</span>}
+                      {t.due_date && <span className={`block text-[11px] ${late ? 'text-danger' : 'text-muted'}`}>{tx('Bid deadline: {due_date}', { due_date: fmtDate(t.due_date) })}</span>}
                     </Link>); })}
                 </div>
               </section>); })}
@@ -51,20 +52,20 @@ export default async function Tenders({ searchParams }: { searchParams: { id?: s
       </div>
 
       {sel && sees !== false && (
-        <SidePanel title={sel.id ? sel.title : 'Yeni fırsat'} close="/app/cost/opportunities">
+        <SidePanel title={sel.id ? sel.title : tx('New opportunity')} close="/app/cost/opportunities">
           <form action={saveTender} className="grid gap-3 sm:grid-cols-2" key={sel.id ?? 'yeni'}>
             {sel.id && <input type="hidden" name="id" value={sel.id} />}
-            <Field label="İşin adı" wide required><input name="title" defaultValue={sel.title} required className="input" /></Field>
-            <Field label="İşveren" required><input name="client" defaultValue={sel.client} required className="input" /></Field>
-            <Field label="İlgili kişi"><input name="contact" defaultValue={sel.contact ?? ''} className="input" /></Field>
-            <Field label="Aşama"><select name="stage" defaultValue={sel.stage ?? 'lead'} className="input">{STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-            <Field label="Son teklif tarihi"><DateField name="due_date" defaultValue={sel.due_date ?? ''} /></Field>
-            <Field label="Teklif tutarı"><input name="amount" inputMode="decimal" defaultValue={numberInput(sel.amount)} className="input" /></Field>
-            <Field label="Para birimi"><select name="currency" defaultValue={sel.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
-            <Field label="Kazanma olasılığı (%)"><input name="probability" inputMode="numeric" defaultValue={sel.probability ?? 50} className="input" /></Field>
-            <Field label="Kaybedildiyse nedeni"><input name="lost_reason" defaultValue={sel.lost_reason ?? ''} className="input" /></Field>
-            <Field label="Not" wide><textarea name="note" defaultValue={sel.note ?? ''} rows={3} className="input" /></Field>
-            <button className="btn-gold sm:col-span-2">Kaydet</button>
+            <Field label={tx('Job name')} wide required><input name="title" defaultValue={sel.title} required className="input" /></Field>
+            <Field label={tx('Client')} required><input name="client" defaultValue={sel.client} required className="input" /></Field>
+            <Field label={tx('Contact person')}><input name="contact" defaultValue={sel.contact ?? ''} className="input" /></Field>
+            <Field label={tx('Stage')}><select name="stage" defaultValue={sel.stage ?? 'lead'} className="input">{STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('Bid due date')}><DateField name="due_date" defaultValue={sel.due_date ?? ''} /></Field>
+            <Field label={tx('Bid amount')}><input name="amount" inputMode="decimal" defaultValue={numberInput(sel.amount)} className="input" /></Field>
+            <Field label={tx('Currency')}><select name="currency" defaultValue={sel.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
+            <Field label={tx('Win probability (%)')}><input name="probability" inputMode="numeric" defaultValue={sel.probability ?? 50} className="input" /></Field>
+            <Field label={tx('Reason if lost')}><input name="lost_reason" defaultValue={sel.lost_reason ?? ''} className="input" /></Field>
+            <Field label={tx('Note')} wide><textarea name="note" defaultValue={sel.note ?? ''} rows={3} className="input" /></Field>
+            <button className="btn-gold sm:col-span-2">{tx('Save')}</button>
           </form>
           {sel.id && <div className="mt-4"><Reminders type="tender" id={sel.id} /></div>}
         </SidePanel>)}

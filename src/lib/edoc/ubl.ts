@@ -1,18 +1,21 @@
-// UBL-TR 1.2 XML üretimi: e-fatura, e-arşiv fatura, e-irsaliye. Saf fonksiyonlar (testler: tests/edoc-payroll.test.mjs).
-// UBL-TR 1.2 generator. Input is a source-independent invoice object: a client billing (hakediş), a sales invoice
-// (Blok 4) or a manual entry all map into InvoiceData first (see sources.ts).
+// UBL-TR 1.2 XML generator: e-invoice, e-archive invoice, e-despatch. Pure functions (tests: tests/edoc-payroll.test.mjs).
+// Input is a source-independent invoice object: a client billing (progress payment), a sales invoice
+// (Block 4) or a manual entry all map into InvoiceData first (see sources.ts).
+// Turkish words inside the generated XML are part of the GİB (Turkish Revenue Administration) format.
 //
-// İmza (XAdES, mali mühür) burada atılmaz: entegratör imzalar. ext:UBLExtensions ve cac:Signature yer tutucudur.
+// No signature (XAdES, fiscal seal) is applied here: the integrator signs. ext:UBLExtensions and cac:Signature are placeholders.
+
+import { tx } from '../tx';
 
 export type DocKind = 'efatura' | 'earsiv' | 'eirsaliye';
 export type Scenario = 'TEMEL' | 'TICARI';
 export type InvoiceTypeCode = 'SATIS' | 'TEVKIFAT' | 'ISTISNA' | 'IADE';
 
 export type Party = {
-  /** VKN (10 hane) ya da TCKN (11 hane). */
+  /** VKN (tax number, 10 digits) or TCKN (national id, 11 digits). */
   id: string;
   name: string;
-  /** TCKN'li kişide ad ve soyad zorunludur. */
+  /** First and family name are required for a person identified by TCKN. */
   firstName?: string;
   familyName?: string;
   taxOffice?: string;
@@ -26,16 +29,16 @@ export type Party = {
 export type InvoiceLine = {
   name: string;
   qty: number;
-  /** UN/ECE birim kodu: C62 adet, MTR metre, KGM kg, MTK m², MTQ m³, HUR saat, DAY gün. */
+  /** UN/ECE unit code: C62 each, MTR metre, KGM kg, MTK m², MTQ m³, HUR hour, DAY day. */
   unit: string;
   unitPrice: number;
   discount?: number;
-  /** KDV oranı, yüzde (0, 1, 10, 20). */
+  /** VAT (KDV) rate, percent (0, 1, 10, 20). */
   vatRate: number;
-  /** KDV tevkifat kodu (ör. 601 yapım işleri) ve oranı yüzde olarak (4/10 → 40). */
+  /** VAT withholding code (e.g. 601 construction works) and its rate in percent (4/10 → 40). */
   withholdingCode?: string;
   withholdingRate?: number;
-  /** KDV istisna kodu (ör. 301, 351) ve açıklaması; KDV oranı 0 ise zorunlu. */
+  /** VAT exemption code (e.g. 301, 351) and reason; required when the VAT rate is 0. */
   exemptionCode?: string;
   exemptionReason?: string;
 };
@@ -49,16 +52,16 @@ export type InvoiceData = {
   issueDate: string;
   issueTime?: string;
   currency: string;
-  /** Döviz faturasında TCMB kuru (1 döviz = x TRY). */
+  /** TCMB rate on a foreign currency invoice (1 unit = x TRY). */
   fxRate?: number;
   supplier: Party;
   customer: Party;
   lines: InvoiceLine[];
   notes?: string[];
-  /** İade faturasında iade edilen faturanın numarası ve tarihi. */
+  /** On a return invoice, the number and date of the returned invoice. */
   returnRef?: { number: string; issueDate: string };
   orderRef?: { id: string; issueDate: string };
-  /** e-arşivde gönderim şekli: ELEKTRONIK ya da KAGIT. */
+  /** Delivery method on e-archive: ELEKTRONIK (electronic) or KAGIT (paper). */
   deliveryType?: 'ELEKTRONIK' | 'KAGIT';
 };
 
@@ -90,9 +93,9 @@ const amt = (x: number) => r2(x).toFixed(2);
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 const q = (x: number) => String(Number(x.toPrecision(12)));
 
-// ───────────── Kimlik numarası denetimi ─────────────
+// ───────────── Identity number checks ─────────────
 
-/** VKN (vergi kimlik no) kontrol hanesi. */
+/** VKN (tax number) check digit. */
 export function isValidVkn(v: string): boolean {
   if (!/^[0-9]{10}$/.test(v)) return false;
   const d = v.split('').map(Number);
@@ -106,7 +109,7 @@ export function isValidVkn(v: string): boolean {
   return (10 - (sum % 10)) % 10 === d[9];
 }
 
-/** TCKN kontrol haneleri. */
+/** TCKN check digits. */
 export function isValidTckn(v: string): boolean {
   if (!/^[1-9][0-9]{10}$/.test(v)) return false;
   const d = v.split('').map(Number);
@@ -117,7 +120,7 @@ export function isValidTckn(v: string): boolean {
 
 export const isValidTaxId = (v: string) => (v.length === 10 ? isValidVkn(v) : isValidTckn(v));
 
-// ───────────── Toplamlar ─────────────
+// ───────────── Totals ─────────────
 
 export type LineCalc = { ext: number; discount: number; vat: number; withheld: number };
 export type TaxGroup = { rate: number; taxable: number; tax: number; exemptionCode?: string; exemptionReason?: string };
@@ -166,55 +169,55 @@ export function computeTotals(d: Pick<InvoiceData, 'lines'>): Totals {
   };
 }
 
-// ───────────── Doğrulama ─────────────
+// ───────────── Validation ─────────────
 
 export function validateInvoice(d: InvoiceData): string[] {
   const e: string[] = [];
-  if (!/^[A-Z0-9]{3}[0-9]{13}$/.test(d.number)) e.push('Fatura numarası 3 harf + yıl + 9 hane olmalı (ör. IME2026000000001).');
-  if (d.number.slice(3, 7) !== d.issueDate.slice(0, 4)) e.push('Fatura numarasındaki yıl, düzenleme tarihiyle aynı olmalı.');
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.ettn)) e.push('ETTN geçerli bir UUID olmalı.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.issueDate)) e.push('Düzenleme tarihi YYYY-AA-GG olmalı.');
-  for (const [who, p] of [['Satıcı', d.supplier], ['Alıcı', d.customer]] as const) {
-    if (!isValidTaxId(p.id)) e.push(`${who} VKN/TCKN geçersiz.`);
-    if (!p.name?.trim()) e.push(`${who} unvanı boş.`);
-    if (p.id.length === 11 && (!p.firstName || !p.familyName)) e.push(`${who} TCKN'li: ad ve soyad gerekli.`);
+  if (!/^[A-Z0-9]{3}[0-9]{13}$/.test(d.number)) e.push(tx('The invoice number must be 3 letters + year + 9 digits (e.g. IME2026000000001).'));
+  if (d.number.slice(3, 7) !== d.issueDate.slice(0, 4)) e.push(tx('The year in the invoice number must match the issue date.'));
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.ettn)) e.push(tx('ETTN must be a valid UUID.'));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.issueDate)) e.push(tx('The issue date must be YYYY-MM-DD.'));
+  for (const [who, p] of [[tx('Seller'), d.supplier], [tx('Buyer'), d.customer]] as const) {
+    if (!isValidTaxId(p.id)) e.push(tx('{who}: invalid VKN/TCKN.', { who }));
+    if (!p.name?.trim()) e.push(tx('{who}: legal name is empty.', { who }));
+    if (p.id.length === 11 && (!p.firstName || !p.familyName)) e.push(tx('{who} is identified by TCKN: first and family name are required.', { who }));
   }
-  if (d.kind === 'efatura' && d.supplier.id.length === 10 && !d.supplier.taxOffice) e.push('Satıcının vergi dairesi gerekli.');
-  if (d.kind === 'earsiv' && d.scenario !== 'TEMEL') e.push('e-Arşiv faturada senaryo TEMEL olmalı (profil EARSIVFATURA).');
-  if (d.currency !== 'TRY' && !(d.fxRate && d.fxRate > 0)) e.push('Döviz faturasında kur gerekli.');
-  if (!d.lines.length) e.push('En az bir satır gerekli.');
+  if (d.kind === 'efatura' && d.supplier.id.length === 10 && !d.supplier.taxOffice) e.push(tx("The seller's tax office is required."));
+  if (d.kind === 'earsiv' && d.scenario !== 'TEMEL') e.push(tx('On an e-Archive invoice the scenario must be TEMEL (profile EARSIVFATURA).'));
+  if (d.currency !== 'TRY' && !(d.fxRate && d.fxRate > 0)) e.push(tx('An exchange rate is required on a foreign currency invoice.'));
+  if (!d.lines.length) e.push(tx('At least one line is required.'));
   d.lines.forEach((l, i) => {
     const n = i + 1;
-    if (!l.name?.trim()) e.push(`Satır ${n}: mal/hizmet adı boş.`);
-    if (!(l.qty > 0)) e.push(`Satır ${n}: miktar sıfırdan büyük olmalı.`);
-    if (!(l.unitPrice >= 0)) e.push(`Satır ${n}: birim fiyat negatif olamaz.`);
-    if (![0, 1, 8, 10, 18, 20].includes(l.vatRate)) e.push(`Satır ${n}: KDV oranı tanınmıyor (${l.vatRate}).`);
-    if (l.vatRate === 0 && !l.exemptionCode) e.push(`Satır ${n}: KDV %0 ise istisna kodu gerekli.`);
-    if (l.withholdingCode && !(l.withholdingRate && l.withholdingRate > 0 && l.withholdingRate <= 100)) e.push(`Satır ${n}: tevkifat oranı 1–100 arası olmalı.`);
+    if (!l.name?.trim()) e.push(tx('Line {n}: goods/service name is empty.', { n }));
+    if (!(l.qty > 0)) e.push(tx('Line {n}: quantity must be greater than zero.', { n }));
+    if (!(l.unitPrice >= 0)) e.push(tx('Line {n}: unit price cannot be negative.', { n }));
+    if (![0, 1, 8, 10, 18, 20].includes(l.vatRate)) e.push(tx('Line {n}: VAT rate not recognised ({rate}).', { n, rate: l.vatRate }));
+    if (l.vatRate === 0 && !l.exemptionCode) e.push(tx('Line {n}: an exemption code is required at 0% VAT.', { n }));
+    if (l.withholdingCode && !(l.withholdingRate && l.withholdingRate > 0 && l.withholdingRate <= 100)) e.push(tx('Line {n}: the withholding rate must be between 1 and 100.', { n }));
   });
   const hasWh = d.lines.some((l) => l.withholdingCode);
-  if (hasWh && d.typeCode !== 'TEVKIFAT') e.push('Tevkifatlı satır varsa fatura tipi TEVKIFAT olmalı.');
-  if (!hasWh && d.typeCode === 'TEVKIFAT') e.push('TEVKIFAT tipinde en az bir satırda tevkifat kodu olmalı.');
-  if (d.typeCode === 'ISTISNA' && !d.lines.some((l) => l.exemptionCode)) e.push('ISTISNA tipinde istisna kodu gerekli.');
-  if (d.typeCode === 'IADE' && !d.returnRef) e.push('İade faturasında iade edilen fatura bilgisi gerekli.');
+  if (hasWh && d.typeCode !== 'TEVKIFAT') e.push(tx('With a withholding line the invoice type must be TEVKIFAT.'));
+  if (!hasWh && d.typeCode === 'TEVKIFAT') e.push(tx('Type TEVKIFAT needs a withholding code on at least one line.'));
+  if (d.typeCode === 'ISTISNA' && !d.lines.some((l) => l.exemptionCode)) e.push(tx('Type ISTISNA needs an exemption code.'));
+  if (d.typeCode === 'IADE' && !d.returnRef) e.push(tx('A return invoice needs the details of the returned invoice.'));
   return e;
 }
 
 export function validateDespatch(d: DespatchData): string[] {
   const e: string[] = [];
-  if (!/^[A-Z0-9]{3}[0-9]{13}$/.test(d.number)) e.push('İrsaliye numarası 3 harf + yıl + 9 hane olmalı.');
-  for (const [who, p] of [['Gönderen', d.supplier], ['Alıcı', d.customer]] as const) {
-    if (!isValidTaxId(p.id)) e.push(`${who} VKN/TCKN geçersiz.`);
-    if (!p.name?.trim()) e.push(`${who} unvanı boş.`);
+  if (!/^[A-Z0-9]{3}[0-9]{13}$/.test(d.number)) e.push(tx('The despatch note number must be 3 letters + year + 9 digits.'));
+  for (const [who, p] of [[tx('Sender'), d.supplier], [tx('Buyer'), d.customer]] as const) {
+    if (!isValidTaxId(p.id)) e.push(tx('{who}: invalid VKN/TCKN.', { who }));
+    if (!p.name?.trim()) e.push(tx('{who}: legal name is empty.', { who }));
   }
-  if (!d.plate && !d.carrier) e.push('Araç plakası ya da taşıyıcı firma gerekli.');
-  if (d.driver && !isValidTckn(d.driver.tckn)) e.push('Şoför TCKN geçersiz.');
-  if (!d.lines.length) e.push('En az bir satır gerekli.');
-  d.lines.forEach((l, i) => { if (!(l.qty > 0)) e.push(`Satır ${i + 1}: miktar sıfırdan büyük olmalı.`); });
+  if (!d.plate && !d.carrier) e.push(tx('A vehicle plate or a carrier company is required.'));
+  if (d.driver && !isValidTckn(d.driver.tckn)) e.push(tx("The driver's TCKN is invalid."));
+  if (!d.lines.length) e.push(tx('At least one line is required.'));
+  d.lines.forEach((l, i) => { if (!(l.qty > 0)) e.push(tx('Line {n}: quantity must be greater than zero.', { n: i + 1 })); });
   return e;
 }
 
-// ───────────── XML parçaları ─────────────
+// ───────────── XML fragments ─────────────
 
 const NS_INV = 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
 const NS_DESP = 'urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2';
@@ -251,7 +254,7 @@ export function profileId(d: Pick<InvoiceData, 'kind' | 'scenario'>): string {
   return d.kind === 'earsiv' ? 'EARSIVFATURA' : d.scenario === 'TICARI' ? 'TICARIFATURA' : 'TEMELFATURA';
 }
 
-/** UBL-TR 1.2 fatura XML'i. Önce validateInvoice çağrılmalı. */
+/** UBL-TR 1.2 invoice XML. Call validateInvoice first. */
 export function buildInvoiceXml(d: InvoiceData): string {
   const t = computeTotals(d);
   const cur = d.currency;
@@ -295,7 +298,7 @@ export function buildInvoiceXml(d: InvoiceData): string {
     + lines + `</Invoice>`;
 }
 
-/** UBL-TR 1.2 e-irsaliye XML'i (TEMELIRSALIYE, SEVK). */
+/** UBL-TR 1.2 e-despatch XML (TEMELIRSALIYE, SEVK). */
 export function buildDespatchXml(d: DespatchData): string {
   const addr = d.deliveryAddress ?? d.customer;
   const driver = d.driver ? `<cac:DriverPerson>${tag('cbc:FirstName', d.driver.firstName)}${tag('cbc:FamilyName', d.driver.familyName)}${tag('cbc:Title', 'Şoför')}${tag('cbc:NationalityID', d.driver.tckn)}</cac:DriverPerson>` : '';

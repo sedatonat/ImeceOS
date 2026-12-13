@@ -2,9 +2,10 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { fetchTcmb, saveTcmbRates } from '@/lib/fx-tcmb';
+import { tx } from '@/lib/tx';
 
-// TCMB kuru (iş günleri 15:45 sonrası): today.xml okunur, döviz alış kurları exchange_rates tablosuna yazılır.
-// Yetki: yalnız "Authorization: Bearer <CRON_SECRET>". Karşılaştırma sabit sürelidir.
+// TCMB rates (business days after 15:45): today.xml is read, forex buying rates are written to exchange_rates.
+// Auth: only "Authorization: Bearer <CRON_SECRET>". The comparison is constant-time.
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
@@ -16,9 +17,9 @@ function authorized(req: Request) {
 }
 
 export async function GET(req: Request) {
-  if (!authorized(req)) return new NextResponse('Yetkisiz', { status: 401 });
+  if (!authorized(req)) return new NextResponse(tx('Unauthorized'), { status: 401 });
   const s = createAdminClient();
-  if (!s) return new NextResponse('SUPABASE_SERVICE_ROLE_KEY eksik', { status: 500 });
+  if (!s) return new NextResponse(tx('SUPABASE_SERVICE_ROLE_KEY missing'), { status: 500 });
   try {
     const b = await fetchTcmb();
     const r = await saveTcmbRates(s, b);

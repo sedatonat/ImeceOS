@@ -26,8 +26,8 @@ export function displayName(p: Pick<Profile, 'first_name' | 'last_name' | 'email
   return n || p.email;
 }
 
-/** Aktif kullanıcıyı ve profilini döner; değilse uygun sayfaya yollar. */
-/** Aynı istekte layout ve sayfa tek sorgu paylaşır (React cache). */
+/** Returns the active user and profile; otherwise redirects to the right page. */
+/** Layout and page share one query within a request (React cache). */
 export const requireActive = cache(async () => {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();

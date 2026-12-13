@@ -4,28 +4,30 @@ import { sevLabel, stageLabel } from '@/lib/ncr';
 import { pushToUser, pushReady } from '@/lib/push';
 import { ncrReplyTo } from '@/lib/inbound';
 import { createAdminClient } from '@/lib/supabase/server';
+import { tx } from './tx';
+import { LC } from './tx-labels';
 
-// NCR bildirimleri: uygulama içi kayıt her zaman; e-posta ve anlık (web push) olay kuralı + kişisel tercih + sessiz saat ile.
-// Sessiz saatte bekleyen e-posta ve anlık bildirimler cron ile (saatte bir) gönderilir. Kritik NCR beklemez.
+// NCR notifications: in-app record always; e-mail and web push per event rule + personal preference + quiet hours.
+// E-mails and pushes held during quiet hours are sent by cron (hourly). A critical NCR does not wait.
 
 export type Ev = 'assigned' | 'mention' | 'entry' | 'stage' | 'pending' | 'due' | 'overdue' | 'approval' | 'closed';
 export const CATEGORY: Record<Ev, 'assigned' | 'mention' | 'due' | 'follow'> = {
   assigned: 'assigned', pending: 'assigned', approval: 'assigned', mention: 'mention', due: 'due', overdue: 'due', entry: 'follow', stage: 'follow', closed: 'follow',
 };
-export const PREF_CATS: { key: 'assigned' | 'mention' | 'due' | 'follow' | 'team'; label: string; desc: string; email: boolean; push: boolean }[] = [
-  { key: 'assigned', label: 'Bana atananlar', desc: 'NCR açıldı, atandı, sizde bekleyen iş, kapanış onayı', email: true, push: true },
-  { key: 'mention', label: 'Bahsedilmeler (@)', desc: 'Sohbette adınız geçince', email: true, push: true },
-  { key: 'due', label: 'Termin ve gecikme', desc: '2 gün kala, 1 gün kala, geciktiğinde', email: true, push: true },
-  { key: 'follow', label: 'Takip ettiklerim', desc: 'Yeni giriş, aşama değişikliği, kapanış', email: false, push: false },
-  { key: 'team', label: 'Ekibimin NCR’ları', desc: 'Ekibe atanan ama size atanmamış', email: false, push: false },
-];
-/** Gecikme eskalasyonu (gün). Kritik NCR'da süreler yarıya iner (yukarı yuvarlanır). */
-export const ESCALATION: { days: number; label: string; to: string }[] = [
-  { days: 0, label: 'Termin günü', to: 'Sorumlu kişi / ekip' },
-  { days: 1, label: '+1 gün', to: 'Ekip lideri (izindeyse vekil)' },
-  { days: 3, label: '+3 gün', to: 'Projenin Kalite ekibi lideri' },
-  { days: 7, label: '+7 gün', to: 'Projenin Proje yönetimi ekibi lideri + merkez Kalite lideri' },
-];
+export const PREF_CATS: { key: 'assigned' | 'mention' | 'due' | 'follow' | 'team'; label: string; desc: string; email: boolean; push: boolean }[] = LC([
+  { key: 'assigned', label: 'Items assigned to me', desc: 'NCR opened, assigned, work waiting for you, closure approval', email: true, push: true },
+  { key: 'mention', label: 'Mentions (@)', desc: 'When your name is mentioned in the chat', email: true, push: true },
+  { key: 'due', label: 'Due dates and delays', desc: '2 days before, 1 day before, when overdue', email: true, push: true },
+  { key: 'follow', label: 'Following', desc: 'New entry, stage change, closure', email: false, push: false },
+  { key: 'team', label: 'My team’s NCRs', desc: 'Assigned to the team but not to you', email: false, push: false },
+]);
+/** Overdue escalation (days). For a critical NCR the periods are halved (rounded up). */
+export const ESCALATION: { days: number; label: string; to: string }[] = LC([
+  { days: 0, label: 'Due day', to: 'Responsible person / team' },
+  { days: 1, label: '+1 day', to: 'Team lead (deputy if on leave)' },
+  { days: 3, label: '+3 days', to: 'Lead of the project Quality team' },
+  { days: 7, label: '+7 days', to: 'Lead of the project Project Management team + head office Quality lead' },
+]);
 export const escDays = (d: number, critical: boolean) => (critical ? Math.ceil(d / 2) : d);
 
 const site = () => process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -44,11 +46,11 @@ export function ncrMail(o: { title: string; intro: string; n: any; expected?: st
   return `<!doctype html><html><body style="margin:0;background:#EEF0F3;font-family:Arial,sans-serif"><div style="max-width:600px;margin:0 auto;padding:24px">
 <div style="background:#fff;border:1px solid #D6DAE0;border-radius:14px;overflow:hidden">
 <div style="background:#0E1219;padding:16px 24px;font-family:Menlo,monospace;letter-spacing:.18em;color:#C9AB76">ImeceOS</div>
-<div style="padding:24px">${crit ? '<span style="display:inline-block;border:1px solid #B33434;color:#B33434;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:bold">Kritik</span>' : ''}
+<div style="padding:24px">${crit ? `<span style="display:inline-block;border:1px solid #B33434;color:#B33434;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:bold">${tx('Critical')}</span>` : ''}
 <h1 style="font-size:20px;line-height:1.3;color:#14171C;margin:12px 0">${esc(o.title)}</h1><p style="font-size:15px;line-height:1.5;color:#374151;margin:0 0 12px">${esc(o.intro)}</p>
-${o.n ? `<table style="border-collapse:collapse">${row('NCR no', o.n?.number ?? '')}${row('Başlık', o.n?.title ?? '')}${row('Lokasyon', o.n?.location ?? '')}${row('Önem', sevLabel(o.n?.severity))}${row('Aşama', stageLabel(o.n?.status ?? ''))}${o.n?.due_date ? row('Termin', o.n.due_date) : ''}${o.expected ? row('Sizden beklenen', o.expected) : ''}</table>` : ''}
-<p style="margin:20px 0 0"><a href="${o.link}" style="background:#83652E;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">${o.n ? 'NCR’ı aç' : 'Kaydı aç'}</a></p></div></div>
-${o.reply ? '<p style="font-size:13px;color:#374151;text-align:center;margin:14px 0 4px">Bu e-postayı <b>yanıtlayarak</b> NCR sohbetine yazabilirsiniz; ekler de sohbete eklenir.</p>' : ''}<p style="font-size:12px;color:#5B6472;text-align:center">Bu bildirimi ${o.n ? 'NCR sürecindeki' : 'bu kayıttaki'} rolünüz için aldınız. <a href="${site()}/app/account/notifications" style="color:#83652E">Bildirim tercihleri</a></p></div></body></html>`;
+${o.n ? `<table style="border-collapse:collapse">${row(tx('NCR no.'), o.n?.number ?? '')}${row(tx('Title'), o.n?.title ?? '')}${row(tx('Location'), o.n?.location ?? '')}${row(tx('Severity'), sevLabel(o.n?.severity))}${row(tx('Stage'), stageLabel(o.n?.status ?? ''))}${o.n?.due_date ? row(tx('Due by'), o.n.due_date) : ''}${o.expected ? row(tx('Expected from you'), o.expected) : ''}</table>` : ''}
+<p style="margin:20px 0 0"><a href="${o.link}" style="background:#83652E;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">${o.n ? tx('Open the NCR') : tx('Open the record')}</a></p></div></div>
+${o.reply ? `<p style="font-size:13px;color:#374151;text-align:center;margin:14px 0 4px">${tx('You can write to the NCR chat by <b>replying</b> to this email; attachments are added to the chat too.')}</p>` : ''}<p style="font-size:12px;color:#5B6472;text-align:center">${o.n ? tx('You received this notification because of your role in the NCR process.') : tx('You received this notification because of your role on this record.')} <a href="${site()}/app/account/notifications" style="color:#83652E">${tx('Notification preferences')}</a></p></div></body></html>`;
 }
 
 export type Msg = {
@@ -56,7 +58,7 @@ export type Msg = {
   dedupe?: (uid: string) => string; actorId?: string; viaTeam?: Set<string>; expected?: string;
 };
 
-/** Alıcı başına bildirim kaydı açar; e-postayı hemen gönderir ya da sessiz saat bitince cron'a bırakır. */
+/** Creates a notification per recipient; sends the e-mail now or leaves it to cron after quiet hours. */
 export async function notify(s: SupabaseClient, m: Msg) {
   const ids = Array.from(new Set(m.userIds.filter(Boolean))).filter((u) => u !== m.actorId);
   if (!ids.length) return 0;
@@ -94,7 +96,7 @@ export async function notify(s: SupabaseClient, m: Msg) {
     if (r.emailed_at) {
       const to = profs?.find((p) => p.id === r.user_id)?.email;
       const replyTo = ncrReplyTo(m.ncr?.id, r.user_id);
-      if (to) await sendMail(to, `${critical ? '[Kritik] ' : ''}${m.title}`, ncrMail({ title: m.title, intro: m.body ?? '', n: m.ncr, expected: m.expected, link: site() + link, reply: !!replyTo }), { replyTo });
+      if (to) await sendMail(to, `${critical ? `[${tx('Critical')}] ` : ''}${m.title}`, ncrMail({ title: m.title, intro: m.body ?? '', n: m.ncr, expected: m.expected, link: site() + link, reply: !!replyTo }), { replyTo });
     }
     if (admin && r.push_wanted && (critical || !quiet.get(r.user_id))) {
       await pushToUser(r.user_id, { id: r.id, title: `${critical ? '⚠ ' : ''}${m.title}`, body: m.body ?? '', url: link, tag: m.ncr?.id ? `ncr-${m.ncr.id}` : undefined, critical }, admin);
@@ -104,9 +106,9 @@ export async function notify(s: SupabaseClient, m: Msg) {
   return ins?.length ?? 0;
 }
 
-// ───────── Alıcılar ─────────
+// ───────── Recipients ─────────
 const todayStr = () => today();
-/** Ekip üyeleri. mode 'route': ekibin yönlendirme kuralı (lider önce → lider + geçerli vekil). */
+/** Team members. mode 'route': the team's routing rule (lead first → lead + valid deputy). */
 export async function teamUsers(s: SupabaseClient, codes: string[], mode: 'all' | 'route' | 'lead' = 'route') {
   if (!codes.length) return [] as string[];
   const [{ data: teams }, { data: mem }] = await Promise.all([
@@ -122,7 +124,7 @@ export async function teamUsers(s: SupabaseClient, codes: string[], mode: 'all' 
   }
   return Array.from(new Set(out));
 }
-/** NCR sorumlularını kişiye çevirir: kişi, ekip (yönlendirme kuralıyla), firma (şirket adı eşleşen kullanıcılar). */
+/** Turns NCR assignees into people: person, team (routing rule), company (users with matching company name). */
 export async function assigneeUsers(s: SupabaseClient, ncrId: string, roles: string[] = ['responsible']) {
   const { data: asg } = await s.from('ncr_assignees').select('kind, ref, role').eq('ncr_id', ncrId).in('role', roles);
   const users = (asg ?? []).filter((a) => a.kind === 'user').map((a) => a.ref);
@@ -148,7 +150,7 @@ export async function followerUsers(s: SupabaseClient, ncrId: string) {
   ]);
   return Array.from(new Set([n?.created_by, ...(e ?? []).map((x) => x.created_by), ...(w ?? []).map((x) => x.ref)].filter(Boolean))) as string[];
 }
-/** Sırayla ata: ekipte açık NCR'ı en az olan üye. */
+/** Round robin: the team member with the fewest open NCRs. */
 export async function roundRobinPick(s: SupabaseClient, teamCode: string) {
   const { data: mem } = await s.from('team_members').select('user_id').eq('team_code', teamCode).in('role', ['lead', 'member']);
   if (!mem?.length) return null;

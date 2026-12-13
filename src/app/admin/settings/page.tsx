@@ -2,6 +2,7 @@ import { PageHead } from '@/components/Shell';
 import { requireAdmin } from '@/lib/session';
 import { addAdminEmail, removeAdminEmail } from '../actions';
 import Link from 'next/link';
+import { tx } from '@/lib/tx';
 
 export default async function Settings() {
   const { supabase } = await requireAdmin();
@@ -19,39 +20,39 @@ export default async function Settings() {
   );
   return (
     <div>
-      <PageHead title="Ayarlar" kicker="Admin" />
+      <PageHead title={tx('Settings')} kicker="Admin" />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
         <section className="card p-4 lg:col-span-2">
-          <p className="kicker">Modüller</p>
-          <p className="mt-1 text-[12px] text-muted">Modüller artık kuruluş başına açılıp kapatılıyor. <Link href="/company/modules" className="text-gold hover:underline">Kuruluş › Modüller →</Link></p>
+          <p className="kicker">{tx('Modules')}</p>
+          <p className="mt-1 text-[12px] text-muted">{tx('Modules are now switched on and off per organisation.')}{' '}<Link href="/company/modules" className="text-gold hover:underline">{tx('Organisation › Modules →')}</Link></p>
         </section>
         <section className="card p-4">
-          <p className="kicker">Giriş yöntemleri</p>
+          <p className="kicker">{tx('Sign-in methods')}</p>
           <ul className="mt-2 divide-y divide-border/60 text-sm">
-            <Row ok title="E-posta ve şifre" text="Açık. Kayıtta e-posta doğrulaması istenir, sonra hesap admin onayına düşer." />
-            <Row ok={null} title="Google ile giriş" text="Google Cloud’da OAuth istemcisi oluşturup Supabase › Authentication › Sign In / Providers › Google’a girin." />
-            <Row ok={null} title="Apple ile giriş" text="Apple Developer’da Services ID ve anahtar oluşturup Supabase › Sign In / Providers › Apple’a girin." />
-            <Row ok={false} title="Misafir girişi" text="Kapalı (kurul kararı). Hesapsız hiçbir sayfa açılmaz." />
+            <Row ok title={tx('E-mail and password')} text={tx('On. Sign-up requires e-mail verification, then the account goes to admin approval.')} />
+            <Row ok={null} title={tx('Sign in with Google')} text={tx('Create an OAuth client in Google Cloud and enter it in Supabase › Authentication › Sign In / Providers › Google.')} />
+            <Row ok={null} title={tx('Sign in with Apple')} text={tx('Create a Services ID and key in Apple Developer and enter them in Supabase › Sign In / Providers › Apple.')} />
+            <Row ok={false} title={tx('Guest access')} text={tx('Off (board decision). No page opens without an account.')} />
           </ul>
         </section>
         <section className="card p-4">
-          <p className="kicker">Sunucu ayarları</p>
+          <p className="kicker">{tx('Server settings')}</p>
           <ul className="mt-2 divide-y divide-border/60 text-sm">
-            <Row ok={env.resend} title="Onay e-postaları (Resend)" text={env.resend ? 'Açık: onay ve ret e-postaları gider.' : 'Kapalı: onay yine çalışır, yalnız kullanıcıya e-posta gitmez. RESEND_API_KEY ekleyin.'} />
-            <Row ok={env.service} title="Sunucu anahtarı" text={env.service ? 'Tanımlı.' : 'Tanımlı değil; şu an gerekmiyor (onaylar admin oturumuyla yapılır).'} />
-            <Row ok title="Site adresi" text={env.site} />
+            <Row ok={env.resend} title={tx('Approval e-mails (Resend)')} text={env.resend ? tx('On: approval and rejection e-mails are sent.') : tx('Off: approval still works, the user just gets no e-mail. Add RESEND_API_KEY.')} />
+            <Row ok={env.service} title={tx('Server key')} text={env.service ? tx('Set.') : tx('Not set; not needed for now (approvals are done with the admin session).')} />
+            <Row ok title={tx('Site address')} text={env.site} />
           </ul>
         </section>
         <section className="card p-4 lg:col-span-2">
-          <p className="kicker">Otomatik admin e-postaları</p>
-          <p className="mt-1 text-[12px] text-muted">Bu adreslerle kayıt olan hesap onay beklemeden admin olarak açılır.</p>
+          <p className="kicker">{tx('Automatic admin e-mails')}</p>
+          <p className="mt-1 text-[12px] text-muted">{tx('An account that signs up with one of these addresses is opened as admin without waiting for approval.')}</p>
           <ul className="mt-3 divide-y divide-border/60 text-sm">
             {(admins ?? []).map((a) => (
               <li key={a.email} className="flex items-center justify-between py-2"><span>{a.email}</span>
-                <form action={removeAdminEmail}><input type="hidden" name="email" value={a.email} /><button className="text-[12px] text-danger">Kaldır</button></form></li>
+                <form action={removeAdminEmail}><input type="hidden" name="email" value={a.email} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form></li>
             ))}
           </ul>
-          <form action={addAdminEmail} className="mt-3 flex gap-2"><input name="email" placeholder="ornek@firma.com" className="input w-72" /><button className="btn-ghost">+ Ekle</button></form>
+          <form action={addAdminEmail} className="mt-3 flex gap-2"><input name="email" placeholder={tx('sample@company.com')} className="input w-72" /><button className="btn-ghost">{tx('+ Add')}</button></form>
         </section>
       </div>
     </div>

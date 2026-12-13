@@ -3,15 +3,16 @@ import type { ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 import { Empty } from '@/components/ui';
 import DateField from '@/components/DateField';
+import { tx, L as labels } from '@/lib/tx';
 
-const L: [string, string][] = [
-  ['/app/accounting', 'Özet'], ['/app/accounting/entries', 'Fişler'], ['/app/accounting/ledger', 'Büyük defter'], ['/app/accounting/trial-balance', 'Mizan'],
-  ['/app/accounting/accounts', 'Cariler'], ['/app/accounting/sales', 'Satış faturaları'], ['/app/accounting/collections', 'Tahsilat'],
-  ['/app/accounting/bank', 'Banka · kasa'], ['/app/accounting/reports', 'Bilanço · gelir tablosu'], ['/app/accounting/chart-of-accounts', 'Hesap planı'],
-  ['/app/accounting/periods', 'Dönemler'],
-];
+const L: [string, string][] = labels([
+  ['/app/accounting', 'Summary'], ['/app/accounting/entries', 'Entries'], ['/app/accounting/ledger', 'General ledger'], ['/app/accounting/trial-balance', 'Trial balance'],
+  ['/app/accounting/accounts', 'Accounts'], ['/app/accounting/sales', 'Sales invoices'], ['/app/accounting/collections', 'Collection'],
+  ['/app/accounting/bank', 'Bank · cash'], ['/app/accounting/reports', 'Balance sheet · income statement'], ['/app/accounting/chart-of-accounts', 'Chart of accounts'],
+  ['/app/accounting/periods', 'Periods'],
+]);
 
-/** Muhasebe alt gezinmesi: alt çizgili sekme, telefonda yatay kayar. */
+/** Accounting sub-navigation: underlined tabs, scrolls horizontally on phones. */
 export function AccNav({ at }: { at: string }) {
   return (
     <nav className="flex gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
@@ -20,19 +21,19 @@ export function AccNav({ at }: { at: string }) {
   );
 }
 
-/** Yetki yoksa ne olduğunu ve kimden isteneceğini söyler. */
-export function NoAccess({ what = 'muhasebe kayıtlarını görme' }: { what?: string }) {
-  return <div className="p-4 sm:p-6"><Empty icon={Lock} title="Bu ekran için yetkiniz yok" text={<>Gereken yetki: {what}. Kuruluş yöneticiniz size <b>Muhasebe</b> profilini verebilir.</>} /></div>;
+/** Without permission, says what it is and whom to ask. */
+export function NoAccess({ what = tx('view accounting records') }: { what?: string }) {
+  return <div className="p-4 sm:p-6"><Empty icon={Lock} title={tx('You do not have permission for this screen')} text={<>{tx('Required permission: {what}. Your organization admin can', { what })} <b>{tx('Accounting')}</b> {tx('grant you the profile.')}</>} /></div>;
 }
 
-/** Tarih aralığı süzgeci (GET formu). */
+/** Date range filter (GET form). */
 export function RangeBar({ from, to, children }: { from: string; to: string; children?: ReactNode }) {
   return (
     <form className="flex flex-wrap items-end gap-2">
-      <label className="text-[11px] text-muted">Başlangıç<DateField name="bas" defaultValue={from} className="input !w-40" /></label>
-      <label className="text-[11px] text-muted">Bitiş<DateField name="bit" defaultValue={to} className="input !w-40" /></label>
+      <label className="text-[11px] text-muted">{tx('Start')}<DateField name="bas" defaultValue={from} className="input !w-40" /></label>
+      <label className="text-[11px] text-muted">{tx('End')}<DateField name="bit" defaultValue={to} className="input !w-40" /></label>
       {children}
-      <button className="btn-ghost">Göster</button>
+      <button className="btn-ghost">{tx('Show')}</button>
     </form>
   );
 }

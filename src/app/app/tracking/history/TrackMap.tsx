@@ -1,5 +1,5 @@
 'use client';
-// Geçmiş izi haritası: güzergâh çizgisi, duruşlar (büyüklük = süre), AirTag noktaları, zaman imleci.
+// Track history map: route line, stops (size = duration), AirTag points, time cursor.
 import { useEffect, useRef } from 'react';
 import maplibregl, { type Map as MlMap, type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';

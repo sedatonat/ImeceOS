@@ -2,8 +2,9 @@ import { PageHead } from '@/components/Shell';
 import { requireAdmin } from '@/lib/session';
 import { ESCALATION } from '@/lib/notify';
 import { saveRules } from './actions';
+import { tx } from '@/lib/tx';
 
-/** NCR bildirim kuralları: olay × kanal. Kişiler kendi tercihlerinde kanalı kapatabilir. */
+/** NCR notification rules: event × channel. People can switch a channel off in their own preferences. */
 export default async function Kurallar() {
   const { supabase } = await requireAdmin();
   const { data: rules } = await supabase.from('notify_rules').select('*').order('sort');
@@ -12,34 +13,34 @@ export default async function Kurallar() {
   const Box = ({ name, on, label }: { name: string; on: boolean; label: string }) => <input type="checkbox" name={name} defaultChecked={on} aria-label={label} className="h-5 w-5 accent-[rgb(var(--c-gold))]" />;
   return (
     <div>
-      <PageHead title="Bildirim kuralları" kicker="NCR · tüm projeler · uygulama içi bildirim her zaman açık" />
+      <PageHead title={tx('Notification rules')} kicker={tx('NCR · all projects · in-app notification is always on')} />
       <div className="grid gap-4 p-4 md:p-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <form action={saveRules} className="card overflow-x-auto p-3">
           <table className="tbl min-w-[720px]">
-            <thead><tr><th>Olay</th><th>Kime</th><th>Ne zaman</th><th className="text-center">E-posta</th><th className="text-center">Anlık</th><th className="text-center">Günlük özet</th></tr></thead>
+            <thead><tr><th>{tx('Event')}</th><th>{tx('To whom')}</th><th>{tx('When')}</th><th className="text-center">{tx('E-mail')}</th><th className="text-center">{tx('Instant')}</th><th className="text-center">{tx('Daily summary')}</th></tr></thead>
             <tbody>{(rules ?? []).map((r) => (
               <tr key={r.event}><td>{r.label}</td><td className="text-[13px] text-muted">{r.recipients}</td><td className="text-[13px] text-muted">{r.timing}</td>
                 <td className="text-center"><Box name={`${r.event}_email`} on={r.email} label={`${r.label} e-posta`} /></td>
-                <td className="text-center"><Box name={`${r.event}_push`} on={r.push} label={`${r.label} anlık`} /></td>
-                <td className="text-center"><Box name={`${r.event}_digest`} on={r.digest} label={`${r.label} günlük özet`} /></td></tr>))}</tbody>
+                <td className="text-center"><Box name={`${r.event}_push`} on={r.push} label={tx('{label} instant', { label: r.label })} /></td>
+                <td className="text-center"><Box name={`${r.event}_digest`} on={r.digest} label={tx('{label} daily summary', { label: r.label })} /></td></tr>))}</tbody>
           </table>
-          {!rules?.length && <p className="p-3 text-[13px] text-warn">Kural tablosu boş: 0014 migration’ını çalıştırın.</p>}
-          <div className="flex items-center justify-between gap-3 p-2"><p className="text-[12px] text-muted">Kritik NCR açılışı kişisel tercihten bağımsız e-postayla gider.</p><button className="btn-gold">Kaydet</button></div>
+          {!rules?.length && <p className="p-3 text-[13px] text-warn">{tx('The rule table is empty: run migration 0014.')}</p>}
+          <div className="flex items-center justify-between gap-3 p-2"><p className="text-[12px] text-muted">{tx('A critical NCR opening is e-mailed regardless of personal preference.')}</p><button className="btn-gold">{tx('Save')}</button></div>
         </form>
         <div className="space-y-4">
           <section className="card p-4">
-            <p className="kicker">Gecikme eskalasyonu</p>
+            <p className="kicker">{tx('Delay escalation')}</p>
             <ol className="mt-3 space-y-3">{ESCALATION.map((e, i) => <li key={i} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-warn text-[11px] font-bold text-warn">{i + 1}</span><span><span className="block text-[14px] font-semibold">{e.label}</span><span className="block text-[12px] text-muted">{e.to}</span></span></li>)}</ol>
-            <p className="mt-3 border-t border-border pt-3 text-[12px] text-muted">Kritik NCR’da süreler yarıya iner (1 · 2 · 4 gün). Proje ekipleri departman adıyla bulunur: “Kalite”, “Proje yönetimi”.</p>
+            <p className="mt-3 border-t border-border pt-3 text-[12px] text-muted">{tx('For critical NCRs the periods are halved (1 · 2 · 4 days). Project teams are found by department name: “Kalite”, “Proje yönetimi”.')}</p>
           </section>
           <section className="card space-y-1 p-4 text-[13px]">
-            <p className="kicker mb-2">Zamanlanmış görev ve e-posta</p>
-            <p className={cron ? 'text-ok' : 'text-warn'}>{cron ? '●' : '▲'} CRON_SECRET {cron ? 'tanımlı' : 'eksik: hatırlatma, eskalasyon ve özet çalışmaz'}</p>
-            <p className={svc ? 'text-ok' : 'text-warn'}>{svc ? '●' : '▲'} SUPABASE_SERVICE_ROLE_KEY {svc ? 'tanımlı' : 'eksik'}</p>
-            <p className={mail ? 'text-ok' : 'text-warn'}>{mail ? '●' : '▲'} RESEND_API_KEY {mail ? 'tanımlı' : 'eksik: e-posta gitmez, uygulama içi çalışır'}</p>
-            <p className={vapid ? 'text-ok' : 'text-warn'}>{vapid ? '●' : '▲'} VAPID anahtarları {vapid ? 'tanımlı · anlık bildirim açık' : 'eksik: anlık bildirim gitmez (npx web-push generate-vapid-keys)'}</p>
-            <p className={inDom && whs ? 'text-ok' : 'text-warn'}>{inDom && whs ? '●' : '▲'} E-posta yanıtı {inDom && whs ? `açık · ncr+…@${inDom} → /api/inbound/email` : 'kapalı: INBOUND_EMAIL_DOMAIN ve RESEND_WEBHOOK_SECRET gerekli'}</p>
-            <p className="pt-1 text-muted">Görev saatte bir çalışır: termin hatırlatması (2 ve 1 gün kala), gecikme ve eskalasyon (09:00), lider 24 saatte okumazsa tüm ekibe, sessiz saatte bekleyen e-posta ve anlık bildirimler, günlük özet (08:30).</p>
+            <p className="kicker mb-2">{tx('Scheduled job and e-mail')}</p>
+            <p className={cron ? 'text-ok' : 'text-warn'}>{tx('{a} CRON_SECRET {b}', { a: cron ? '●' : '▲', b: cron ? tx('set') : tx('missing: reminders, escalation and summary do not run') })}</p>
+            <p className={svc ? 'text-ok' : 'text-warn'}>{tx('{a} SUPABASE_SERVICE_ROLE_KEY {b}', { a: svc ? '●' : '▲', b: svc ? tx('set') : tx('missing') })}</p>
+            <p className={mail ? 'text-ok' : 'text-warn'}>{tx('{a} RESEND_API_KEY {b}', { a: mail ? '●' : '▲', b: mail ? tx('set') : tx('missing: no e-mail is sent, in-app works') })}</p>
+            <p className={vapid ? 'text-ok' : 'text-warn'}>{tx('{a} VAPID keys {b}', { a: vapid ? '●' : '▲', b: vapid ? tx('set · push notifications on') : tx('missing: push notifications are not sent (npx web-push generate-vapid-keys)') })}</p>
+            <p className={inDom && whs ? 'text-ok' : 'text-warn'}>{tx('{a} E-mail reply {b}', { a: inDom && whs ? '●' : '▲', b: inDom && whs ? tx('on · ncr+…@{inDom} → /api/inbound/email', { inDom }) : tx('off: INBOUND_EMAIL_DOMAIN and RESEND_WEBHOOK_SECRET are required') })}</p>
+            <p className="pt-1 text-muted">{tx('The job runs hourly: due date reminders (2 and 1 days before), delay and escalation (09:00), to the whole team if the lead has not read it within 24 hours, e-mail and push notifications held during quiet hours, daily summary (08:30).')}</p>
           </section>
         </div>
       </div>

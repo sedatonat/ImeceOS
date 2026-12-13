@@ -7,12 +7,13 @@ import { fmtDate } from '@/lib/format';
 import { accPerms, balanceText, BUCKETS, money, PARTY_KIND_TR, range } from '@/lib/accounting';
 import { AccNav, NoAccess, RangeBar } from '../../nav';
 import { saveParty } from '../../actions';
+import { tx } from '@/lib/tx';
 
-/** Cari kart ve ekstre: devir, hareketler, yürüyen bakiye; açık kalemler yaşlarıyla. */
+/** Account card and statement: opening, movements, running balance; open items with their ages. */
 export default async function Cari({ params, searchParams: sp }: { params: { id: string }; searchParams: { bas?: string; bit?: string; duzenle?: string } }) {
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
-  if (!P.view && !P.party) return <div><PageHead title="Cari" /><NoAccess /></div>;
+  if (!P.view && !P.party) return <div><PageHead title={tx('Account')} /><NoAccess /></div>;
   const { data: p } = await supabase.from('acc_parties').select('*').eq('id', params.id).maybeSingle();
   if (!p) notFound();
   const { from, to } = range(sp);
@@ -25,47 +26,47 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
   const edit = sp.duzenle === '1' && P.party;
   return (
     <div>
-      <PageHead title={p.name} back={{ href: '/app/accounting/accounts', label: 'Cariler' }}
-        meta={<><span className="code">{p.code}</span><span>{PARTY_KIND_TR[p.kind]}</span>{p.tax_no && <span>VKN {p.tax_no}</span>}{vendor && <Link href={`/app/vendors/${vendor.id}`} className="text-gold">Tedarikçi kaydı →</Link>}{!p.is_active && <span className="text-danger">Pasif</span>}</>}>
-        {P.party && !edit && <Link href={`/app/accounting/accounts/${p.id}?duzenle=1`} className="btn-ghost">Kartı düzenle</Link>}
-        {P.receipt && <Link href={`/app/accounting/collections?cari=${p.id}`} className="btn-ghost">Tahsilat gir</Link>}
+      <PageHead title={p.name} back={{ href: '/app/accounting/accounts', label: tx('Accounts') }}
+        meta={<><span className="code">{p.code}</span><span>{PARTY_KIND_TR[p.kind]}</span>{p.tax_no && <span>VKN {p.tax_no}</span>}{vendor && <Link href={`/app/vendors/${vendor.id}`} className="text-gold">{tx('Vendor record →')}</Link>}{!p.is_active && <span className="text-danger">{tx('Inactive')}</span>}</>}>
+        {P.party && !edit && <Link href={`/app/accounting/accounts/${p.id}?duzenle=1`} className="btn-ghost">{tx('Edit card')}</Link>}
+        {P.receipt && <Link href={`/app/accounting/collections?cari=${p.id}`} className="btn-ghost">{tx('Enter collection')}</Link>}
       </PageHead>
       <AccNav at="/app/accounting/accounts" />
       <div className="space-y-4 p-4 sm:p-6">
         {edit && (
-          <Section title="Cari kart">
+          <Section title={tx('Account card')}>
             <form action={saveParty} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <input type="hidden" name="id" value={p.id} />
               {p.vendor_id && <input type="hidden" name="vendor_id" value={p.vendor_id} />}
-              <Field label="Ad / unvan" required><input name="name" required defaultValue={p.name} className="input" /></Field>
-              <Field label="Tür"><select name="kind" defaultValue={p.kind} className="input">{Object.entries(PARTY_KIND_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-              <Field label="Vergi no / TCKN"><input name="tax_no" defaultValue={p.tax_no ?? ''} className="input" /></Field>
-              <Field label="Vergi dairesi"><input name="tax_office" defaultValue={p.tax_office ?? ''} className="input" /></Field>
-              <Field label="Vade (gün)"><input name="payment_days" defaultValue={p.payment_days ?? ''} className="input" /></Field>
+              <Field label={tx('Name / title')} required><input name="name" required defaultValue={p.name} className="input" /></Field>
+              <Field label={tx('Type')}><select name="kind" defaultValue={p.kind} className="input">{Object.entries(PARTY_KIND_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+              <Field label={tx('Tax no. / national ID')}><input name="tax_no" defaultValue={p.tax_no ?? ''} className="input" /></Field>
+              <Field label={tx('Tax office')}><input name="tax_office" defaultValue={p.tax_office ?? ''} className="input" /></Field>
+              <Field label={tx('Payment term (days)')}><input name="payment_days" defaultValue={p.payment_days ?? ''} className="input" /></Field>
               <Field label="IBAN"><input name="iban" defaultValue={p.iban ?? ''} className="input" /></Field>
               <Field label="E-posta"><input name="email" defaultValue={p.email ?? ''} className="input" /></Field>
-              <Field label="Telefon"><input name="phone" defaultValue={p.phone ?? ''} className="input" /></Field>
-              <Field label="Adres" wide><input name="address" defaultValue={p.address ?? ''} className="input" /></Field>
-              <Field label="Not" wide><input name="note" defaultValue={p.note ?? ''} className="input" /></Field>
-              <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" defaultChecked={p.is_active} /> Aktif</label>
-              <div className="flex gap-2 sm:col-span-2 lg:col-span-4"><button className="btn-gold">Kaydet</button><Link href={`/app/accounting/accounts/${p.id}`} className="btn-ghost">Vazgeç</Link></div>
+              <Field label={tx('Phone')}><input name="phone" defaultValue={p.phone ?? ''} className="input" /></Field>
+              <Field label={tx('Address')} wide><input name="address" defaultValue={p.address ?? ''} className="input" /></Field>
+              <Field label={tx('Note')} wide><input name="note" defaultValue={p.note ?? ''} className="input" /></Field>
+              <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" defaultChecked={p.is_active} /> {tx('Active')}</label>
+              <div className="flex gap-2 sm:col-span-2 lg:col-span-4"><button className="btn-gold">{tx('Save')}</button><Link href={`/app/accounting/accounts/${p.id}`} className="btn-ghost">{tx('Cancel')}</Link></div>
             </form>
           </Section>)}
 
-        <Section title="Açık kalemler" sub="Vadeye göre yaş" pad={false}>
+        <Section title={tx('Open items')} sub={tx('Aging by due date')} pad={false}>
           {(open ?? []).length ? (
-            <table className="tbl min-w-full"><thead><tr><th>Belge</th><th>Tarih</th><th>Vade</th><th>Yaş</th><th className="text-end">Açık tutar</th></tr></thead>
+            <table className="tbl min-w-full"><thead><tr><th>{tx('Document')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th>{tx('Age')}</th><th className="text-end">{tx('Open amount')}</th></tr></thead>
               <tbody>{(open ?? []).map((o: any) => <tr key={o.doc_id}>
-                <td>{o.doc_type === 'sales_invoice' ? <Link href={`/app/accounting/sales/${o.doc_id}`} className="text-gold">{o.ref}</Link> : <Link href={`/app/cost/${o.doc_type === 'invoice' ? 'invoices' : 'progress-payments'}/${o.doc_id}`} className="text-gold">{o.ref}</Link>} <span className="text-muted">{o.side === 'receivable' ? 'alacak' : 'borç'}</span></td>
+                <td>{o.doc_type === 'sales_invoice' ? <Link href={`/app/accounting/sales/${o.doc_id}`} className="text-gold">{o.ref}</Link> : <Link href={`/app/cost/${o.doc_type === 'invoice' ? 'invoices' : 'progress-payments'}/${o.doc_id}`} className="text-gold">{o.ref}</Link>} <span className="text-muted">{o.side === 'receivable' ? tx('credit') : tx('debit')}</span></td>
                 <td>{fmtDate(o.doc_date)}</td><td>{fmtDate(o.due_date)}</td>
                 <td className={o.bucket === '90+' ? 'text-danger' : o.bucket === 'not_due' ? 'text-muted' : ''}>{BUCKETS.find(([k]) => k === o.bucket)?.[1]}</td>
                 <td className="text-end tabular-nums">{money(o.open_amount)} {o.currency}</td></tr>)}</tbody></table>
-          ) : <Empty compact title="Açık kalem yok" />}
+          ) : <Empty compact title={tx('No open items')} />}
         </Section>
 
-        {P.view && <Section title="Cari ekstre" action={<RangeBar from={from} to={to} />} pad={false}>
+        {P.view && <Section title={tx('Account statement')} action={<RangeBar from={from} to={to} />} pad={false}>
           <div className="overflow-x-auto"><table className="tbl min-w-full">
-            <thead><tr><th>Tarih</th><th>Fiş</th><th>Hesap</th><th>Açıklama</th><th className="text-end">Borç</th><th className="text-end">Alacak</th><th className="text-end">Bakiye</th></tr></thead>
+            <thead><tr><th>{tx('Date')}</th><th>{tx('Entry')}</th><th>{tx('GL account')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Debit')}</th><th className="text-end">{tx('Credit')}</th><th className="text-end">{tx('Balance')}</th></tr></thead>
             <tbody>{list.map((r, i) => <tr key={i} className={i === 0 ? 'bg-surface-2/40 font-medium' : ''}>
               <td className="whitespace-nowrap">{fmtDate(r.entry_date)}</td>
               <td>{r.journal_id ? <Link href={`/app/accounting/entries/${r.journal_id}`} className="code text-gold">{r.number}</Link> : ''}</td>

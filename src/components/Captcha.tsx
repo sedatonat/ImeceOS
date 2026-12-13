@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { uiLang } from '@/lib/tx';
 
-// Cloudflare Turnstile (bot koruması). Site anahtarı herkese açıktır; gizli anahtar yalnız Supabase'dedir.
-// Anahtar tanımlı değilse hiçbir şey göstermez ve giriş doğrulamasız çalışır.
-// imeceos.app'in site anahtarı yalnız o alan adında kullanılır; kendi kurulumunuzda NEXT_PUBLIC_TURNSTILE_SITE_KEY verin.
+// Cloudflare Turnstile (bot protection). The site key is public; the secret key lives only in Supabase.
+// With no key defined nothing is shown and sign-in works without verification.
+// The imeceos.app site key is used only on that domain; set NEXT_PUBLIC_TURNSTILE_SITE_KEY on your own install.
 export function useCaptchaKey() {
   const [key, setKey] = useState(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '');
   useEffect(() => { if (!key && /(^|\.)imeceos\.app$/.test(window.location.hostname)) setKey('0x4AAAAAAGtSOT8TCcTRWdTd'); }, [key]);
@@ -12,7 +13,7 @@ export function useCaptchaKey() {
 
 declare global { interface Window { turnstile?: any; onTurnstileLoad?: () => void } }
 
-export default function Captcha({ onToken, compact = false, lang = 'tr' }: { onToken: (t: string | undefined) => void; compact?: boolean; lang?: string }) {
+export default function Captcha({ onToken, compact = false, lang = uiLang() }: { onToken: (t: string | undefined) => void; compact?: boolean; lang?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const key = useCaptchaKey();
   useEffect(() => {

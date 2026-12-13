@@ -1,6 +1,7 @@
+import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNumber, numberInput } from '../src/lib/number.ts';
+const { parseNumber, numberInput } = await import('../src/lib/number.ts');
 
 test('thousands separators are not read as decimals', () => {
   for (const [text, tr, en] of [['1250', 1250, 1250], ['1.250', 1250, 1.25], ['1,250', 1.25, 1250],

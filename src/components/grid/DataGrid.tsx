@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { Download, Search, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import { runGrid, gridCounts, cellText, parseRules, OPS, type GridDef, type Params } from '@/lib/grid';
 import { Empty, FilterChips, Pill, StatusTabs, toneOf } from '@/components/ui';
+import { tx, uiLocale } from '@/lib/tx';
 
 const qs = (sp: Params, patch: Record<string, string | undefined>) => {
   const p = new URLSearchParams();
@@ -13,10 +14,10 @@ const qs = (sp: Params, patch: Record<string, string | undefined>) => {
 };
 
 /**
- * Liste ızgarası (UX Kurulu Tur 44 · U-07):
- * üstte durum sekmeleri + sayılar, hızlı arama, kaldırılabilir filtre çipleri;
- * kolon filtre satırı "Filtreler" ile açılır; başlık yapışkan; durum kolonları renkli hap.
- * davranışları korunur: kolona tıkla sırala, gelişmiş arama (VE/VEYA), sayfa boyu, CSV.
+ * List grid (UX Board round 44 · U-07):
+ * status tabs + counts on top, quick search, removable filter chips;
+ * the column filter row opens with "Filters"; sticky header; status columns as coloured pills.
+ * Behaviour kept: click a column to sort, advanced search (AND/OR), page size, CSV.
  */
 export default async function DataGrid({ supabase, def, sp, gridId, statusKey, emptyAction }: { supabase: SupabaseClient; def: GridDef; sp: Params; gridId?: string; statusKey?: string | false; emptyAction?: React.ReactNode }) {
   const stCol = statusKey === false ? undefined : def.columns.find((c) => c.key === (statusKey ?? 'status') && c.type === 'select' && c.options?.length);
@@ -35,12 +36,12 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
   exportQs.set('g', def.key);
   if (def.scope && def.base?.[def.scope]) exportQs.set('scope', def.base[def.scope]);
 
-  // Aktif süzgeçler → çip (durum sekmede görünür, çipe girmez)
+  // Active filters → chips (status shows in the tabs, not as a chip)
   const active = cols.filter((c) => sp['f_' + c.key] && c.key !== stCol?.key);
   const chips = [
-    ...(sp.q ? [{ label: <>Arama: <b>{sp.q}</b></>, href: qs(sp, { q: undefined, p: undefined }) }] : []),
+    ...(sp.q ? [{ label: <>{tx('Search:')} <b>{sp.q}</b></>, href: qs(sp, { q: undefined, p: undefined }) }] : []),
     ...active.map((c) => ({ label: <>{c.label}: <b>{cellText(c, sp['f_' + c.key]) || sp['f_' + c.key]}</b></>, href: qs(sp, { ['f_' + c.key]: undefined, p: undefined }) })),
-    ...(rules.length ? [{ label: <>Gelişmiş: <b>{rules.length} kural</b></>, href: qs(sp, { adv: undefined, advop: undefined, p: undefined }) }] : []),
+    ...(rules.length ? [{ label: <>{tx('Advanced:')} <b>{tx('{n} rules', { n: rules.length })}</b></>, href: qs(sp, { adv: undefined, advop: undefined, p: undefined }) }] : []),
   ];
   const showFilters = sp.fr === '1' || active.length > 0;
   const curSt = sp['f_' + (stCol?.key ?? '')] ?? '';
@@ -49,26 +50,26 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
     <div className="space-y-3" id={gridId}>
       {stCol && counts && (
         <StatusTabs cur={curSt} href={(k) => qs(sp, { ['f_' + stCol.key]: k || undefined, p: undefined })}
-          tabs={[{ k: '', l: 'Tümü', n: counts.all }, ...stCol.options!.map(([k, l]) => ({ k, l, n: counts.by[k], tone: toneOf(k) }))]} />)}
+          tabs={[{ k: '', l: tx('All'), n: counts.all }, ...stCol.options!.map(([k, l]) => ({ k, l, n: counts.by[k], tone: toneOf(k) }))]} />)}
 
       <div className="flex flex-wrap items-center gap-2">
         <form method="get" className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm">
           {Object.entries(sp).filter(([k, v]) => v && k !== 'q' && k !== 'p').map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           <Search size={15} className="text-muted" />
-          <input name="q" defaultValue={sp.q ?? ''} placeholder={`${def.title} içinde ara…`} className="w-full bg-transparent py-2 text-sm outline-none" />
+          <input name="q" defaultValue={sp.q ?? ''} placeholder={tx('Search in {title}…', { title: def.title })} className="w-full bg-transparent py-2 text-sm outline-none" />
         </form>
-        <Link href={qs(sp, { fr: showFilters && sp.fr === '1' ? undefined : '1' })} scroll={false} className={`btn-ghost !py-2 ${showFilters ? 'border-gold/60 text-gold' : ''}`}><SlidersHorizontal size={14} />Filtreler{active.length ? ` · ${active.length}` : ''}</Link>
+        <Link href={qs(sp, { fr: showFilters && sp.fr === '1' ? undefined : '1' })} scroll={false} className={`btn-ghost !py-2 ${showFilters ? 'border-gold/60 text-gold' : ''}`}><SlidersHorizontal size={14} />{tx('Filters')}{active.length ? ` · ${active.length}` : ''}</Link>
         <details className="relative">
-          <summary className={`btn-ghost cursor-pointer list-none !py-2 ${rules.length ? 'border-gold/60 text-gold' : ''}`}>Gelişmiş{rules.length ? ` · ${rules.length}` : ''}</summary>
+          <summary className={`btn-ghost cursor-pointer list-none !py-2 ${rules.length ? 'border-gold/60 text-gold' : ''}`}>{tx('Advanced')}{rules.length ? ` · ${rules.length}` : ''}</summary>
           <AdvForm def={def} sp={sp} />
         </details>
         <span className="flex-1" />
-        <span className="text-[12px] text-muted tabular-nums">{total.toLocaleString('tr-TR')} kayıt</span>
-        <a href={`/api/grid?${exportQs}`} className="btn-ghost !py-2" title="Görünen süzgeçlerle Excel (CSV)"><Download size={14} />CSV</a>
+        <span className="text-[12px] text-muted tabular-nums">{tx('{n} records', { n: total.toLocaleString(uiLocale()) })}</span>
+        <a href={`/api/grid?${exportQs}`} className="btn-ghost !py-2" title={tx('Excel (CSV) with the visible filters')}><Download size={14} />CSV</a>
       </div>
       <FilterChips chips={chips} clear={chips.length > 1 ? qs(keep, {}) : undefined} />
 
-      {/* Telefon: kart listesi (U-13) */}
+      {/* Phone: card list (U-13) */}
       <div className="space-y-2 sm:hidden">
         {rows.map((r, i) => {
           const c0 = cols[0], c1 = cols.find((c, k) => k > 0 && (!c.type || c.type === 'text'));
@@ -82,8 +83,8 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
           </>);
           return href ? <Link key={r.id ?? i} href={href} className="card block p-3 active:bg-surface-2">{body}</Link> : <div key={r.id ?? i} className="card p-3">{body}</div>;
         })}
-        {!rows.length && <div className="card"><Empty compact title={chips.length || curSt ? 'Süzgece uyan kayıt yok' : 'Henüz kayıt yok'} action={emptyAction} /></div>}
-        <div className="flex items-center justify-between text-[12px] text-muted"><span>{from}–{to} / {total}</span><span className="seg"><Link href={qs(sp, { p: String(Math.max(1, page - 1)) })} aria-label="Önceki sayfa">‹</Link><span className="px-2 py-1">{page}/{pages}</span><Link href={qs(sp, { p: String(Math.min(pages, page + 1)) })} aria-label="Sonraki sayfa">›</Link></span></div>
+        {!rows.length && <div className="card"><Empty compact title={chips.length || curSt ? tx('No records match the filter') : tx('No records yet')} action={emptyAction} /></div>}
+        <div className="flex items-center justify-between text-[12px] text-muted"><span>{from}–{to} / {total}</span><span className="seg"><Link href={qs(sp, { p: String(Math.max(1, page - 1)) })} aria-label={tx('Previous page')}>‹</Link><span className="px-2 py-1">{page}/{pages}</span><Link href={qs(sp, { p: String(Math.min(pages, page + 1)) })} aria-label={tx('Next page')}>›</Link></span></div>
       </div>
 
       <div className="card hidden overflow-hidden sm:block">
@@ -108,12 +109,12 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
                     <th key={c.key} className="!bg-surface-2 !py-1">
                       {c.type === 'select' || c.type === 'bool' ? (
                         <select name={'f_' + c.key} defaultValue={sp['f_' + c.key] ?? ''} className="input !px-1 !py-0.5 text-[11px] font-normal normal-case">
-                          <option value="">Tümü</option>
-                          {(c.type === 'bool' ? [['true', 'Evet'], ['false', 'Hayır']] : c.options ?? []).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                          <option value="">{tx('All')}</option>
+                          {(c.type === 'bool' ? [['true', tx('Yes')], ['false', tx('No')]] : c.options ?? []).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
                       ) : (
                         c.type === 'date' ? <DateField name={'f_' + c.key} defaultValue={sp['f_' + c.key] ?? ''} className="input !px-1 !py-0.5 text-[11px] font-normal normal-case" /> : <input name={'f_' + c.key} type="text" defaultValue={sp['f_' + c.key] ?? ''}
-                          placeholder={c.type === 'num' ? '≥' : 'içerir'} className="input !px-1 !py-0.5 text-[11px] font-normal normal-case" />
+                          placeholder={c.type === 'num' ? '≥' : tx('contains')} className="input !px-1 !py-0.5 text-[11px] font-normal normal-case" />
                       )}
                     </th>
                   ))}
@@ -137,19 +138,19 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
               ))}
             </tbody>
           </table>
-          {!rows.length && <Empty title={error ? 'Liste yüklenemedi' : chips.length || curSt ? 'Süzgece uyan kayıt yok' : 'Henüz kayıt yok'} text={error ? error : chips.length || curSt ? 'Süzgeçleri gevşetin ya da temizleyin.' : undefined}
-            action={chips.length || curSt ? <Link href={qs(keep, {})} className="btn-ghost"><RotateCcw size={14} />Süzgeçleri temizle</Link> : emptyAction} />}
-          <button className="hidden">Filtrele</button>
+          {!rows.length && <Empty title={error ? tx('The list could not be loaded') : chips.length || curSt ? tx('No records match the filter') : tx('No records yet')} text={error ? error : chips.length || curSt ? tx('Loosen or clear the filters.') : undefined}
+            action={chips.length || curSt ? <Link href={qs(keep, {})} className="btn-ghost"><RotateCcw size={14} />{tx('Remove all filters')}</Link> : emptyAction} />}
+          <button className="hidden">{tx('Apply filters')}</button>
         </form>
         <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2 text-[12px] text-muted">
-          <span className="tabular-nums">{from.toLocaleString('tr-TR')}–{to.toLocaleString('tr-TR')} / {total.toLocaleString('tr-TR')}</span>
+          <span className="tabular-nums">{from.toLocaleString(uiLocale())}–{to.toLocaleString(uiLocale())} / {total.toLocaleString(uiLocale())}</span>
           <span className="flex-1" />
-          <span>Satır</span>
+          <span>{tx('Row')}</span>
           <span className="seg">{[20, 50, 100, 250].map((n) => <Link key={n} href={qs(sp, { n: String(n), p: '1' })} scroll={false} className={size === n ? 'on' : ''}>{n}</Link>)}</span>
           <span className="seg">
-            <Link href={qs(sp, { p: String(Math.max(1, page - 1)) })} scroll={false} aria-label="Önceki sayfa">‹</Link>
+            <Link href={qs(sp, { p: String(Math.max(1, page - 1)) })} scroll={false} aria-label={tx('Previous page')}>‹</Link>
             <span className="px-2 py-1 tabular-nums">{page} / {pages}</span>
-            <Link href={qs(sp, { p: String(Math.min(pages, page + 1)) })} scroll={false} aria-label="Sonraki sayfa">›</Link>
+            <Link href={qs(sp, { p: String(Math.min(pages, page + 1)) })} scroll={false} aria-label={tx('Next page')}>›</Link>
           </span>
         </div>
       </div>
@@ -164,8 +165,8 @@ function AdvForm({ def, sp }: { def: GridDef; sp: Params }) {
   return (
     <form action="/api/grid/adv" method="get" className="absolute start-0 top-11 z-30 w-[min(560px,90vw)] rounded-xl border border-border bg-surface p-3 shadow-xl">
       <input type="hidden" name="back" value={'?' + new URLSearchParams(Object.entries(keep).filter(([, v]) => v) as [string, string][]).toString()} />
-      <div className="mb-2 flex items-center gap-2 text-[13px] text-ink"><span>Kurallar</span>
-        <select name="advop" defaultValue={sp.advop ?? 'and'} className="input !w-auto !py-0.5"><option value="and">Hepsi (VE)</option><option value="or">Herhangi biri (VEYA)</option></select></div>
+      <div className="mb-2 flex items-center gap-2 text-[13px] text-ink"><span>{tx('Rules')}</span>
+        <select name="advop" defaultValue={sp.advop ?? 'and'} className="input !w-auto !py-0.5"><option value="and">{tx('All (AND)')}</option><option value="or">{tx('Any (OR)')}</option></select></div>
       {rows.map((r, i) => (
         <div key={i} className="mb-1 grid grid-cols-[1fr_110px_1fr] gap-1">
           <select name={`r_c${i}`} defaultValue={r.c} className="input !py-0.5"><option value="">—</option>{def.columns.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
@@ -173,7 +174,7 @@ function AdvForm({ def, sp }: { def: GridDef; sp: Params }) {
           <input name={`r_v${i}`} defaultValue={r.v} className="input !py-0.5" />
         </div>
       ))}
-      <button className="btn-gold mt-1 !py-1">Bul</button>
+      <button className="btn-gold mt-1 !py-1">{tx('Find')}</button>
     </form>
   );
 }

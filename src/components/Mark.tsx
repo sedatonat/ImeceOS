@@ -1,6 +1,6 @@
 /**
- * ImeceOS işareti (Kurul 48 · marka): pafta antedinden türetilmiş kare — sağ altta başlık bloğu,
- * solda WPS dalı. Ürün adı değişse de işaret kalır; renk currentColor (palete uyar).
+ * ImeceOS mark (Board 48 · brand): a square derived from a drawing title block — title block bottom right,
+ * WPS branch on the left. The mark stays even if the product name changes; colour is currentColor (follows the palette).
  */
 export default function Mark({ size = 24, className = '' }: { size?: number; className?: string }) {
   return (

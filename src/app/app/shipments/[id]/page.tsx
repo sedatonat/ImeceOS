@@ -1,3 +1,4 @@
+import { tx, L } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -10,6 +11,9 @@ import { updateShipment, addPack, removePack, addPackItem, addInspection, addCos
 import DocExtras from '@/components/DocExtras';
 import { SH_STATUS, FLAGS } from '../meta';
 import CostForm from '../CostForm';
+
+/** Keys are the values stored in the database. */
+const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre-shipment inspection', 'Fabrika kabul testi (FAT)': 'Factory acceptance test (FAT)', 'Ara muayene': 'Interim inspection', 'Saha kabul (SAT)': 'Site acceptance (SAT)', 'Feragat': 'Waiver' });
 
 export default async function ShipmentDetail({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
   const { supabase } = await requireActive();
@@ -31,40 +35,40 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
   const needInsp = s.po?.cls_inspection && !(insp ?? []).some((i) => i.actual_date || i.waiver_no);
   return (
     <div>
-      <PageHead title={s.description} back={{ href: '/app/shipments', label: 'Sevkiyatlar' }}
-        status={<><Pill tone={s.status === 'at_site' ? 'ok' : s.status === 'ready' ? 'gold' : 'info'}>{SH_STATUS[s.status] ?? s.status}</Pill>{needInsp && <Pill tone="warn">Muayene bekliyor</Pill>}</>}
-        cells={[['Sevkiyat', <span key="n" className="code">{s.scn}</span>], ['Proje', s.projects?.job_no ?? '—'], ['Tedarikçi', s.vendors?.name ?? '—'], ['Sipariş', s.po?.number ?? '—'], ['Durum', SH_STATUS[s.status] ?? s.status]]}
-        meta={<><span className="code text-ink">{s.scn}</span><span>{s.projects?.job_no}</span><span>{s.vendors?.name ?? 'Tedarikçi yok'}</span>{s.po && <Link href={`/app/orders/${s.po.id}`} className="text-gold hover:underline">{s.po.number}</Link>}{s.voyages && <Link href={`/app/shipments/voyages/${s.voyages.id}`} className="text-gold hover:underline">{s.voyages.name}</Link>}<span className="tabular-nums">{(packs ?? []).length} paket · {fmtNum(totalWeight, 0)} kg · {fmtNum(totalVol, 1)} m³</span></>}>
-        <Link href={`/app/warehouse/new?tur=receipt&sevkiyat=${s.id}`} className="btn-gold">Ambar girişi aç</Link>
+      <PageHead title={s.description} back={{ href: '/app/shipments', label: tx('Shipments') }}
+        status={<><Pill tone={s.status === 'at_site' ? 'ok' : s.status === 'ready' ? 'gold' : 'info'}>{SH_STATUS[s.status] ?? s.status}</Pill>{needInsp && <Pill tone="warn">{tx('Inspection pending')}</Pill>}</>}
+        cells={[[tx('Shipment'), <span key="n" className="code">{s.scn}</span>], [tx('Project'), s.projects?.job_no ?? '—'], [tx('Vendor'), s.vendors?.name ?? '—'], [tx('Order'), s.po?.number ?? '—'], [tx('Status'), SH_STATUS[s.status] ?? s.status]]}
+        meta={<><span className="code text-ink">{s.scn}</span><span>{s.projects?.job_no}</span><span>{s.vendors?.name ?? tx('No vendor')}</span>{s.po && <Link href={`/app/orders/${s.po.id}`} className="text-gold hover:underline">{s.po.number}</Link>}{s.voyages && <Link href={`/app/shipments/voyages/${s.voyages.id}`} className="text-gold hover:underline">{s.voyages.name}</Link>}<span className="tabular-nums">{tx('{n} packages', { n: (packs ?? []).length })} · {fmtNum(totalWeight, 0)} kg · {fmtNum(totalVol, 1)} m³</span></>}>
+        <Link href={`/app/warehouse/new?tur=receipt&sevkiyat=${s.id}`} className="btn-gold">{tx('Open warehouse receipt')}</Link>
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={[
-        { label: 'Paketleme', sub: `${(packs ?? []).length} paket`, state: (packs ?? []).length ? 'done' : 'current' },
-        { label: 'Muayene', sub: s.po?.cls_inspection ? ((insp ?? []).some((i) => i.actual_date || i.waiver_no) ? 'yapıldı' : 'bekliyor') : 'gerekmiyor', state: !s.po?.cls_inspection ? 'skip' : needInsp ? 'current' : 'done' },
+        { label: tx('Packing'), sub: tx('{n} packages', { n: (packs ?? []).length }), state: (packs ?? []).length ? 'done' : 'current' },
+        { label: tx('Inspection'), sub: s.po?.cls_inspection ? ((insp ?? []).some((i) => i.actual_date || i.waiver_no) ? tx('complete') : tx('pending')) : tx('not required'), state: !s.po?.cls_inspection ? 'skip' : needInsp ? 'current' : 'done' },
         ...(['ready', 'on_way', 'at_port', 'at_site'] as const).map((k, i, arr) => ({ label: SH_STATUS[k], state: (arr.indexOf(s.status) > i ? 'done' : arr.indexOf(s.status) === i ? (k === 'at_site' ? 'done' : 'current') : 'todo') as Step['state'] })),
-        { label: 'Ambar girişi', sub: (receipts ?? []).length ? (receipts ?? []).map((r) => r.number).join(', ') : undefined, state: (receipts ?? []).length ? 'done' : 'todo' },
+        { label: tx('Goods receipt'), sub: (receipts ?? []).length ? (receipts ?? []).map((r) => r.number).join(', ') : undefined, state: (receipts ?? []).length ? 'done' : 'todo' },
       ]} /></div>
-      <Tabs base={`/app/shipments/${s.id}`} cur={tab} tabs={[['ana', 'Ana'], ['sefer', 'Sefer'], ['paket', `Paketler ve paket kalemleri (${packs?.length ?? 0})`], ['muayene', 'Muayene / feragat'], ['maliyet', 'Maliyetler'], ['ekler', 'Ekler']]} />
-      {needInsp && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-warn/50 bg-warn/10 px-3 py-2 text-sm text-warn">Siparişte muayene sınıflandırması var: sevk öncesi muayene ya da feragat kaydı girilmeli.</p>}
+      <Tabs base={`/app/shipments/${s.id}`} cur={tab} tabs={[['ana', tx('Main')], ['sefer', tx('Voyage')], ['paket', `${tx('Packages and package items')} (${packs?.length ?? 0})`], ['muayene', tx('Inspection / waiver')], ['maliyet', tx('Costs')], ['ekler', tx('Attachments')]]} />
+      {needInsp && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-warn/50 bg-warn/10 px-3 py-2 text-sm text-warn">{tx('The order has an inspection classification: a pre-shipment inspection or waiver record must be entered.')}</p>}
 
       {tab === 'ana' && (
         <form action={updateShipment} className="card m-4 sm:m-6 grid gap-3 p-5 sm:grid-cols-3">
           <input type="hidden" name="id" value={s.id} />
-          <div className="sm:col-span-2"><label className="label">Tanım</label><input name="description" defaultValue={s.description} className="input" /></div>
-          <div><label className="label">Durum</label><select name="status" defaultValue={s.status} className="input">{Object.entries(SH_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-          <div><label className="label">Teslim şekli</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>
-          <div><label className="label">Alt tedarikçi</label><input name="sub_supplier" defaultValue={s.sub_supplier ?? ''} className="input" /></div>
-          <div><label className="label">Gönderici bilgisi</label><input name="shipper_info" defaultValue={s.shipper_info ?? ''} className="input" /></div>
-          <div><label className="label">Net kg</label><input name="net_weight" defaultValue={s.net_weight ?? ''} className="input" /></div>
-          <div><label className="label">Brüt kg {totalWeight ? <span className="normal-case text-gold">(paketler {fmtNum(totalWeight)})</span> : null}</label><input name="gross_weight" defaultValue={s.gross_weight ?? (totalWeight || '')} className="input" /></div>
-          <div><label className="label">Hacim</label><p className="py-2 text-sm">{fmtNum(totalVol, 3)} m³</p></div>
-          <div><label className="label">Liman masrafını ödeyen</label><input name="port_charge_payer" defaultValue={s.port_charge_payer ?? ''} className="input" /></div>
-          <div><label className="label">İç nakliyeyi ödeyen</label><input name="inland_payer" defaultValue={s.inland_payer ?? ''} className="input" /></div>
-          <div><label className="label">Sefer</label><select name="voyage_id" defaultValue={s.voyage_id ?? ''} className="input"><option value="">—</option>{(voyages ?? []).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.description}</option>)}</select></div>
-          <div><label className="label">Konşimento</label><select name="consignment_id" defaultValue={s.consignment_id ?? ''} className="input"><option value="">—</option>{(cons ?? []).filter((c) => !s.voyage_id || c.voyage_id === s.voyage_id).map((c) => <option key={c.id} value={c.id}>{c.number}</option>)}</select></div>
-          <div className="sm:col-span-2"><label className="label">Not</label><input name="remarks" defaultValue={s.remarks ?? ''} className="input" /></div>
+          <div className="sm:col-span-2"><label className="label">{tx('Item name')}</label><input name="description" defaultValue={s.description} className="input" /></div>
+          <div><label className="label">{tx('Status')}</label><select name="status" defaultValue={s.status} className="input">{Object.entries(SH_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div><label className="label">{tx('Delivery term')}</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>
+          <div><label className="label">{tx('Sub-vendor')}</label><input name="sub_supplier" defaultValue={s.sub_supplier ?? ''} className="input" /></div>
+          <div><label className="label">{tx('Shipper details')}</label><input name="shipper_info" defaultValue={s.shipper_info ?? ''} className="input" /></div>
+          <div><label className="label">{tx('Net kg')}</label><input name="net_weight" defaultValue={s.net_weight ?? ''} className="input" /></div>
+          <div><label className="label">{tx('Gross kg')} {totalWeight ? <span className="normal-case text-gold">({tx('packages total')} {fmtNum(totalWeight)})</span> : null}</label><input name="gross_weight" defaultValue={s.gross_weight ?? (totalWeight || '')} className="input" /></div>
+          <div><label className="label">{tx('Volume')}</label><p className="py-2 text-sm">{fmtNum(totalVol, 3)} m³</p></div>
+          <div><label className="label">{tx('Port charges paid by')}</label><input name="port_charge_payer" defaultValue={s.port_charge_payer ?? ''} className="input" /></div>
+          <div><label className="label">{tx('Inland haulage paid by')}</label><input name="inland_payer" defaultValue={s.inland_payer ?? ''} className="input" /></div>
+          <div><label className="label">{tx('Voyage')}</label><select name="voyage_id" defaultValue={s.voyage_id ?? ''} className="input"><option value="">—</option>{(voyages ?? []).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.description}</option>)}</select></div>
+          <div><label className="label">{tx('Bill of lading')}</label><select name="consignment_id" defaultValue={s.consignment_id ?? ''} className="input"><option value="">—</option>{(cons ?? []).filter((c) => !s.voyage_id || c.voyage_id === s.voyage_id).map((c) => <option key={c.id} value={c.id}>{c.number}</option>)}</select></div>
+          <div className="sm:col-span-2"><label className="label">{tx('Note')}</label><input name="remarks" defaultValue={s.remarks ?? ''} className="input" /></div>
           <div className="flex flex-wrap gap-3 text-[13px] sm:col-span-3">{FLAGS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" name={k} defaultChecked={!!(s as any)[k]} />{l}</label>)}</div>
-          <div className="sm:col-span-3 flex items-center gap-3"><button className="btn-gold">Kaydet</button>
-            {receipts?.length ? <span className="text-[12px] text-muted">Ambar girişleri: {receipts.map((r) => <Link key={r.id} href={`/app/warehouse/${r.id}`} className="me-2 font-mono text-gold">{r.number}</Link>)}</span> : null}</div>
+          <div className="sm:col-span-3 flex items-center gap-3"><button className="btn-gold">{tx('Save')}</button>
+            {receipts?.length ? <span className="text-[12px] text-muted">{tx('Warehouse receipts')}: {receipts.map((r) => <Link key={r.id} href={`/app/warehouse/${r.id}`} className="me-2 font-mono text-gold">{r.number}</Link>)}</span> : null}</div>
         </form>
       )}
 
@@ -73,25 +77,25 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <div className="space-y-3 lg:col-span-2">
             {(packs ?? []).map((p: any) => (
               <section key={p.id} className="card p-4">
-                <div className="flex items-center gap-3"><p className="font-mono text-gold">{p.pack_no}</p><p className="text-[12px] text-muted">{({ package: 'Koli', crate: 'Sandık', pallet: 'Palet', bundle: 'Demet', loose: 'Dökme' } as Record<string, string>)[p.pack_type] ?? p.pack_type} · {fmtNum(p.gross_weight)} kg · {fmtNum(p.length_cm)}×{fmtNum(p.width_cm)}×{fmtNum(p.height_cm)} cm · {fmtNum(p.volume_m3, 3)} m³{p.containers ? ` · ${p.containers.container_no}` : ''}</p>
-                  <form action={removePack} className="ms-auto"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="shipment_id" value={s.id} /><button className="text-[12px] text-danger">Sil</button></form></div>
+                <div className="flex items-center gap-3"><p className="font-mono text-gold">{p.pack_no}</p><p className="text-[12px] text-muted">{({ package: tx('Box'), crate: tx('Crate'), pallet: tx('Pallet'), bundle: tx('Bundle'), loose: tx('Loose') } as Record<string, string>)[p.pack_type] ?? p.pack_type} · {fmtNum(p.gross_weight)} kg · {fmtNum(p.length_cm)}×{fmtNum(p.width_cm)}×{fmtNum(p.height_cm)} cm · {fmtNum(p.volume_m3, 3)} m³{p.containers ? ` · ${p.containers.container_no}` : ''}</p>
+                  <form action={removePack} className="ms-auto"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="shipment_id" value={s.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form></div>
                 <ul className="mt-2 text-sm">{p.pack_items.map((i: any) => <li key={i.id} className="flex gap-2"><span className="font-mono text-muted">{fmtNum(i.po_pack_items?.item_no)}</span><span className="flex-1">{i.po_pack_items?.description}</span><span>{fmtNum(i.qty, 3)} {i.po_pack_items?.unit}</span></li>)}</ul>
                 {s.po_id && <form action={addPackItem} className="mt-2 flex gap-2"><input type="hidden" name="pack_id" value={p.id} /><input type="hidden" name="shipment_id" value={s.id} />
-                  <select name="po_pack_item_id" className="input">{(lines ?? []).map((l: any) => { const left = Number(l.qty) - (l.pack_items ?? []).reduce((a: number, x: any) => a + Number(x.qty), 0); return <option key={l.id} value={l.id} disabled={left <= 0}>{fmtNum(l.item_no)} · {l.description} (kalan {fmtNum(left, 3)})</option>; })}</select>
-                  <input name="qty" placeholder="Miktar" className="input !w-28" /><button className="btn-ghost">+</button></form>}
+                  <select name="po_pack_item_id" className="input">{(lines ?? []).map((l: any) => { const left = Number(l.qty) - (l.pack_items ?? []).reduce((a: number, x: any) => a + Number(x.qty), 0); return <option key={l.id} value={l.id} disabled={left <= 0}>{fmtNum(l.item_no)} · {l.description} ({tx('remaining')} {fmtNum(left, 3)})</option>; })}</select>
+                  <input name="qty" placeholder={tx('Qty.')} className="input !w-28" /><button className="btn-ghost">+</button></form>}
               </section>
             ))}
-            {!packs?.length && <p className="text-sm text-muted">Paket yok.</p>}
+            {!packs?.length && <p className="text-sm text-muted">{tx('No packages.')}</p>}
           </div>
           <section className="card h-fit p-4">
-            <p className="kicker">Yeni paket</p>
+            <p className="kicker">{tx('New package')}</p>
             <form action={addPack} className="mt-3 grid gap-2"><input type="hidden" name="shipment_id" value={s.id} />
-              <input name="pack_no" required placeholder="Paket no" defaultValue={`P-${String((packs?.length ?? 0) + 1).padStart(3, '0')}`} className="input" />
-              <select name="pack_type" className="input"><option value="package">Koli</option><option value="crate">Sandık</option><option value="pallet">Palet</option><option value="bundle">Demet</option><option value="loose">Dökme</option></select>
-              <input name="gross_weight" placeholder="Brüt kg" className="input" />
-              <div className="grid grid-cols-3 gap-1"><input name="length_cm" placeholder="Boy cm" className="input" /><input name="width_cm" placeholder="En cm" className="input" /><input name="height_cm" placeholder="Yük. cm" className="input" /></div>
-              <input name="storage_cond" placeholder="Depolama koşulu" className="input" />
-              <button className="btn-gold">Ekle</button></form>
+              <input name="pack_no" required placeholder={tx('Package no.')} defaultValue={`P-${String((packs?.length ?? 0) + 1).padStart(3, '0')}`} className="input" />
+              <select name="pack_type" className="input"><option value="package">{tx('Box')}</option><option value="crate">{tx('Crate')}</option><option value="pallet">{tx('Pallet')}</option><option value="bundle">{tx('Bundle')}</option><option value="loose">{tx('Loose')}</option></select>
+              <input name="gross_weight" placeholder={tx('Gross kg')} className="input" />
+              <div className="grid grid-cols-3 gap-1"><input name="length_cm" placeholder={tx('Length cm')} className="input" /><input name="width_cm" placeholder={tx('Width cm')} className="input" /><input name="height_cm" placeholder={tx('Height cm')} className="input" /></div>
+              <input name="storage_cond" placeholder={tx('Storage condition')} className="input" />
+              <button className="btn-gold">{tx('Add')}</button></form>
           </section>
         </div>
       )}
@@ -100,46 +104,46 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
       {tab === 'sefer' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
           <section className="card p-4 text-sm">
-            <p className="kicker">Sefer</p>
+            <p className="kicker">{tx('Voyage')}</p>
             {s.voyages ? (<>
-              <p className="mt-2"><Link href={`/app/shipments/voyages/${s.voyages.id}`} className="font-mono text-gold">{s.voyages.name}</Link> · konşimento {s.consignments?.number ?? '—'}</p>
-              <form action={voyageFromShipment} className="mt-2"><input type="hidden" name="shipment_id" value={s.id} /><input type="hidden" name="detach" value="1" /><button className="text-[12px] text-danger">Sevkiyatı seferden çıkar</button></form>
-            </>) : <p className="mt-2 text-muted">Bu sevkiyat bir sefere bağlı değil.</p>}
+              <p className="mt-2"><Link href={`/app/shipments/voyages/${s.voyages.id}`} className="font-mono text-gold">{s.voyages.name}</Link> · {tx('bill of lading')} {s.consignments?.number ?? '—'}</p>
+              <form action={voyageFromShipment} className="mt-2"><input type="hidden" name="shipment_id" value={s.id} /><input type="hidden" name="detach" value="1" /><button className="text-[12px] text-danger">{tx('Remove shipment from voyage')}</button></form>
+            </>) : <p className="mt-2 text-muted">{tx('This shipment is not on a voyage.')}</p>}
             {!s.voyages && (
               <form action={voyageFromShipment} className="mt-3 space-y-2"><input type="hidden" name="shipment_id" value={s.id} />
-                <p className="kicker">Mevcut sefere bağla</p>
+                <p className="kicker">{tx('Attach to an existing voyage')}</p>
                 <select name="voyage_id" className="input">{(voyages ?? []).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.description}</option>)}</select>
-                <button className="btn-ghost">Bağla</button></form>
+                <button className="btn-ghost">{tx('Attach')}</button></form>
             )}
           </section>
           {!s.voyages && (
             <form action={voyageFromShipment} className="card space-y-2 p-4"><input type="hidden" name="shipment_id" value={s.id} />
-              <p className="kicker">Yeni sefer oluştur ve sevkiyatı bağla</p>
+              <p className="kicker">{tx('Create a new voyage and attach the shipment')}</p>
               <input name="description" required defaultValue={s.description} className="input" />
-              <div className="grid grid-cols-2 gap-2"><input name="origin_country" placeholder="Çıkış ülkesi" className="input" /><input name="origin_city" placeholder="Çıkış şehri" className="input" /><input name="dest_country" placeholder="Varış ülkesi" className="input" /><input name="dest_city" placeholder="Varış şehri" className="input" /></div>
-              <textarea name="remarks" placeholder="Not" className="input" />
-              <button className="btn-gold">Sefer oluştur ve sevkiyatı bağla</button></form>
+              <div className="grid grid-cols-2 gap-2"><input name="origin_country" placeholder={tx('Country of origin')} className="input" /><input name="origin_city" placeholder={tx('City of origin')} className="input" /><input name="dest_country" placeholder={tx('Country of destination')} className="input" /><input name="dest_city" placeholder={tx('City of destination')} className="input" /></div>
+              <textarea name="remarks" placeholder={tx('Note')} className="input" />
+              <button className="btn-gold">{tx('Create voyage and attach shipment')}</button></form>
           )}
         </div>
       )}
       {tab === 'muayene' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-4 lg:col-span-2">
-            <table className="tbl"><thead><tr><th>Tür</th><th>No</th><th>Muayene eden</th><th>Tahmini</th><th>Gerçek</th><th>Rapor</th><th>Sonuç</th><th>Feragat</th></tr></thead>
-              <tbody>{(insp ?? []).map((i) => <tr key={i.id}><td>{i.inspection_type}</td><td>{i.inspection_no ?? '—'}</td><td>{[i.inspector, i.location].filter(Boolean).join(' · ') || '—'}</td><td>{fmtDate(i.forecast_date)}</td><td>{fmtDate(i.actual_date)}</td><td>{fmtDate(i.report_date)}</td><td className={i.result === 'failed' ? 'text-danger' : i.result === 'passed' ? 'text-ok' : ''}>{({ pending: 'Bekliyor', passed: 'Geçti', failed: 'Kaldı', waived: 'Feragat' } as any)[i.result ?? 'pending']}</td><td>{i.waiver_no ? `${i.waiver_no} · ${fmtDate(i.waiver_date)}` : '—'}</td></tr>)}</tbody></table>
-            {!insp?.length && <p className="mt-3 text-sm text-muted">Kayıt yok.</p>}
+            <table className="tbl"><thead><tr><th>{tx('Type')}</th><th>{tx('No.')}</th><th>{tx('Inspecting party')}</th><th>{tx('Estimated date')}</th><th>{tx('Actuals')}</th><th>{tx('Inspection report')}</th><th>{tx('Result')}</th><th>{tx('Waiver')}</th></tr></thead>
+              <tbody>{(insp ?? []).map((i) => <tr key={i.id}><td>{INSPECTION_TYPE[i.inspection_type] ?? i.inspection_type}</td><td>{i.inspection_no ?? '—'}</td><td>{[i.inspector, i.location].filter(Boolean).join(' · ') || '—'}</td><td>{fmtDate(i.forecast_date)}</td><td>{fmtDate(i.actual_date)}</td><td>{fmtDate(i.report_date)}</td><td className={i.result === 'failed' ? 'text-danger' : i.result === 'passed' ? 'text-ok' : ''}>{({ pending: tx('Pending'), passed: tx('Passed'), failed: tx('Failed result'), waived: tx('Waiver') } as any)[i.result ?? 'pending']}</td><td>{i.waiver_no ? `${i.waiver_no} · ${fmtDate(i.waiver_date)}` : '—'}</td></tr>)}</tbody></table>
+            {!insp?.length && <p className="mt-3 text-sm text-muted">{tx('No records.')}</p>}
           </section>
-          <section className="card h-fit p-4"><p className="kicker">Muayene / feragat ekle</p>
+          <section className="card h-fit p-4"><p className="kicker">{tx('Add inspection / waiver')}</p>
             <form action={addInspection} className="mt-3 grid gap-2"><input type="hidden" name="shipment_id" value={s.id} />
-              <select name="inspection_type" className="input"><option>Sevk öncesi muayene</option><option>Fabrika kabul testi (FAT)</option><option>Ara muayene</option><option>Saha kabul (SAT)</option><option>Feragat</option></select>
-              <input name="inspection_no" placeholder="Muayene no" className="input" />
-              <div className="grid grid-cols-2 gap-1"><input name="inspector" placeholder="Muayene eden / kurum" className="input" /><input name="location" placeholder="Yer (fabrika)" className="input" /></div>
-              <select name="result" className="input"><option value="pending">Sonuç bekleniyor</option><option value="passed">Geçti · sevke uygun</option><option value="failed">Kaldı · düzeltme gerekli</option><option value="waived">Feragat edildi</option></select>
-              <label className="text-[11px] text-muted">Tahmini / gerçek / rapor tarihi</label>
+              <select name="inspection_type" className="input">{Object.entries(INSPECTION_TYPE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <input name="inspection_no" placeholder={tx('Inspection no.')} className="input" />
+              <div className="grid grid-cols-2 gap-1"><input name="inspector" placeholder={tx('Inspector / body')} className="input" /><input name="location" placeholder={tx('Location (factory)')} className="input" /></div>
+              <select name="result" className="input"><option value="pending">{tx('Result pending')}</option><option value="passed">{tx('Passed · fit to ship')}</option><option value="failed">{tx('Failed · correction needed')}</option><option value="waived">{tx('Waived')}</option></select>
+              <label className="text-[11px] text-muted">{tx('Forecast / actual / report date')}</label>
               <div className="grid grid-cols-3 gap-1"><DateField name="forecast_date" className="input" /><DateField name="actual_date" className="input" /><DateField name="report_date" className="input" /></div>
-              <div className="grid grid-cols-2 gap-1"><input name="waiver_no" placeholder="Feragat no" className="input" /><DateField name="waiver_date" className="input" /></div>
-              <textarea name="remarks" placeholder="Not" className="input" />
-              <button className="btn-gold">Ekle</button></form>
+              <div className="grid grid-cols-2 gap-1"><input name="waiver_no" placeholder={tx('Waiver no.')} className="input" /><DateField name="waiver_date" className="input" /></div>
+              <textarea name="remarks" placeholder={tx('Note')} className="input" />
+              <button className="btn-gold">{tx('Add')}</button></form>
           </section>
         </div>
       )}
@@ -147,13 +151,13 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
       {tab === 'maliyet' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-4 lg:col-span-2">
-            <p className="kicker">Bu sevkiyata düşen lojistik maliyetleri</p>
-            <table className="tbl mt-2"><thead><tr><th>Fatura</th><th>Firma</th><th>Düzey</th><th className="text-end">Pay</th></tr></thead>
-              <tbody>{(alloc ?? []).map((a: any, i: number) => <tr key={i}><td>{a.logistics_costs?.invoice_no}</td><td>{a.logistics_costs?.company}</td><td>{a.logistics_costs?.level === 'voyage' ? 'Sefer (dağıtılmış)' : 'Sevkiyat'}</td><td className="text-end">{fmtNum(a.amount)} {a.logistics_costs?.currency}</td></tr>)}</tbody></table>
-            {!alloc?.length && <p className="mt-3 text-sm text-muted">Maliyet yok.</p>}
-            <p className="mt-3 text-[12px] text-muted">Sevkiyat düzeyi faturalar: {(costs ?? []).length}</p>
+            <p className="kicker">{tx('Logistics costs allocated to this shipment')}</p>
+            <table className="tbl mt-2"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Invoicing company')}</th><th>{tx('Cost level')}</th><th className="text-end">{tx('Share')}</th></tr></thead>
+              <tbody>{(alloc ?? []).map((a: any, i: number) => <tr key={i}><td>{a.logistics_costs?.invoice_no}</td><td>{a.logistics_costs?.company}</td><td>{a.logistics_costs?.level === 'voyage' ? tx('Voyage (distributed)') : tx('Shipment')}</td><td className="text-end">{fmtNum(a.amount)} {a.logistics_costs?.currency}</td></tr>)}</tbody></table>
+            {!alloc?.length && <p className="mt-3 text-sm text-muted">{tx('No costs.')}</p>}
+            <p className="mt-3 text-[12px] text-muted">{tx('Shipment-level invoices')}: {(costs ?? []).length}</p>
           </section>
-          <section className="card h-fit p-4"><p className="kicker">Sevkiyat maliyeti ekle</p>
+          <section className="card h-fit p-4"><p className="kicker">{tx('Add shipment cost')}</p>
             <CostForm level="shipment" hidden={{ shipment_id: s.id }} action={addCost} /></section>
         </div>
       )}

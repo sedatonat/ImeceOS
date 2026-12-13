@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
 /**
- * Komut paleti (⌘K) kayıt araması: MR, PO ve NCR numarasıyla kayda gider.
- * Okuma kullanıcının kendi oturumuyla yapılır; RLS görmediği kaydı döndürmez.
+ * Command palette (⌘K) record search: jump to a record by MR, PO or NCR number.
+ * Reading uses the user's own session; RLS never returns records they cannot see.
  */
 export async function GET(req: NextRequest) {
   const supabase = createClient();

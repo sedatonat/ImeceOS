@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Empty as KitEmpty, Antet, SDot } from '@/components/ui';
@@ -34,12 +35,12 @@ export function Chips({ items, cur, param, base = '' }: { items: [string, string
 
 export const Empty = ({ t }: { t: string }) => <div className="rounded-xl border border-dashed border-border"><KitEmpty compact title={t} /></div>;
 
-/** Göç çalışmadıysa ekran boş hata vermesin. */
+/** Avoid a blank error screen if the migration has not run. */
 export const NotInstalled = () => (
-  <div className="p-10 text-sm text-muted">Makina Ekipman tabloları henüz kurulmadı: <code>supabase/migrations/0023_equipment.sql</code> çalıştırılmalı (demo için ardından <code>seed_equipment.sql</code>).</div>
+  <div className="p-10 text-sm text-muted">{tx('The Plant & Equipment tables are not installed yet. Run:')} <code>supabase/migrations/0023_equipment.sql</code> {tx('(then for the demo:')} <code>seed_equipment.sql</code>).</div>
 );
 
-/** Ortak sorgular */
+/** Shared queries */
 export async function lookups(supabase: SupabaseClient) {
   const [pj, cl, vd, op] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),

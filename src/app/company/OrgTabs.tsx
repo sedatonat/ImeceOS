@@ -1,14 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { tx } from '@/lib/tx';
 
 export default function OrgTabs({ name, users, events, work }: { name: string; users: boolean; events: boolean; work: boolean }) {
   const path = usePathname();
-  const tabs = [['/company', 'Genel'], ['/company/units', 'Birimler'], ['/company/modules', 'Modüller'],
-    ...(users ? [['/company/members', 'Üyeler']] : []), ['/company/profiles', 'Yetki profilleri'], ...(work ? [['/company/jobs', 'İş takibi']] : []), ...(events ? [['/company/history', 'Geçmiş']] : [])];
+  const tabs = [['/company', tx('General')], ['/company/units', tx('Units')], ['/company/modules', tx('Modules')],
+    ...(users ? [['/company/members', tx('Members')]] : []), ['/company/profiles', tx('Permission profiles')], ...(work ? [['/company/jobs', tx('Work tracking')]] : []), ...(events ? [['/company/history', tx('History')]] : [])];
   return (
     <div className="flex items-center gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
-      <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted hover:text-ink" title="Modül seçimine dön">‹</Link>
+      <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted hover:text-ink" title={tx('Back to module selection')}>‹</Link>
       <span className="me-3 max-w-[220px] shrink-0 truncate text-[14px] font-semibold">{name}</span>
       {tabs.map(([h, l]) => {
         const on = h === '/company' ? path === h : path.startsWith(h);

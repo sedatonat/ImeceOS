@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type Loc = { id: string; project_id: string; parent_id: string | null; code: string; name: string; kind: string; qr_token: string };
 
-/** Lokasyonun üst zinciri (Blok › Kat › Mahal) ve en yakın güncel kat planı. */
+/** Parent chain of the location (Block › Floor › Room) and the nearest current floor plan. */
 export async function locContext(s: SupabaseClient, locId: string) {
   const { data: me } = await s.from('site_locations').select('*').eq('id', locId).maybeSingle<Loc>();
   if (!me) return null;

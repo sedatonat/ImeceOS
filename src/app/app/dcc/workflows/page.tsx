@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { Search, Eye } from 'lucide-react';
@@ -13,7 +14,7 @@ import { initiatorTool } from '../wf-actions';
 
 type SP = { mine?: string; initiated?: string; wst?: string; sst?: string; tpl?: string; outcome?: string; wfno?: string; docno?: string; who?: string; name?: string; step?: string; df?: string; d1?: string; d2?: string; q?: string; group?: string; sort?: string; ok?: string };
 
-/** İş akışı arama (Aconex Workflows › Search): ölçütler, “Yalnız benim görevlerim”, iş akışına göre gruplama, başlatan araçları. */
+/** Workflow search (Aconex Workflows › Search): criteria, “Only my tasks”, grouping by workflow, initiator tools. */
 export default async function WorkflowSearch({ searchParams: sp }: { searchParams: SP }) {
   const { supabase: s, user, org } = await dccPage();
   const p = curProject();
@@ -43,7 +44,7 @@ export default async function WorkflowSearch({ searchParams: sp }: { searchParam
   let rows: any[] = raw ?? [];
   if (sp.docno) { const x = sp.docno.toLowerCase(); rows = rows.filter((r) => r.dc_revisions?.dc_documents?.number?.toLowerCase().includes(x)); }
   if (sp.q) { const x = sp.q.toLowerCase(); rows = rows.filter((r) => [r.dc_reviews?.number, r.dc_reviews?.title, r.dc_revisions?.dc_documents?.number, r.dc_revisions?.dc_documents?.title, r.dc_review_steps?.name, r.comment].some((v) => String(v ?? '').toLowerCase().includes(x))); }
-  // Kişi adları
+  // Person names
   const uids = Array.from(new Set(rows.flatMap((r) => r.assignees ?? [])));
   const [{ data: profs }, { data: mem }, { data: home }] = await Promise.all([
     uids.length ? s.from('profiles').select('id, first_name, last_name, email').in('id', uids) : Promise.resolve({ data: [] as any[] }),
@@ -59,45 +60,45 @@ export default async function WorkflowSearch({ searchParams: sp }: { searchParam
 
   return (
     <div>
-      <DHead title="İş akışları · Arama" sub={`${org.name} · her satır bir dokümanın bir adımdaki durumudur (Workflow doc step)`}
-        right={<><Btn href={`${DCC_BASE}/workflows/templates`}>Şablonlar</Btn><Btn href={`${DCC_BASE}/documents`} gold>İş akışı başlat (kayıt defterinden)</Btn></>} />
-      {sp.ok && <Ok>İşlem tamam.</Ok>}
+      <DHead title={tx('Workflows · Search')} sub={tx('{org} · each row is the status of one document at one step (Workflow doc step)', { org: org.name })}
+        right={<><Btn href={`${DCC_BASE}/workflows/templates`}>{tx('Templates')}</Btn><Btn href={`${DCC_BASE}/documents`} gold>{tx('Start workflow (from the register)')}</Btn></>} />
+      {sp.ok && <Ok>{tx('Operation completed.')}</Ok>}
       <div className="space-y-3 p-4 sm:p-6">
         <form className="card bg-surface-2/40 p-4">
           <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
             {([
-              ['wst', 'İş akışı durumu', <select key="wst" id="f-wst" name="wst" defaultValue={sp.wst ?? ''} className="input h-9 py-1"><option value="">Tümü</option>{Object.entries(WF_ST).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>],
-              ['sst', 'Adım durumu', <select key="sst" id="f-sst" name="sst" defaultValue={sp.sst ?? ''} className="input h-9 py-1"><option value="">Tümü</option>{Object.entries(STEP_ST).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>],
-              ['tpl', 'Şablon', <select key="tpl" id="f-tpl" name="tpl" defaultValue={sp.tpl ?? ''} className="input h-9 py-1"><option value="">Tümü</option>{(tpls ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>],
-              ['outcome', 'Adım sonucu', <select key="oc" id="f-outcome" name="outcome" defaultValue={sp.outcome ?? ''} className="input h-9 py-1"><option value="">Tümü</option><option value="pending">Bekliyor (Pending)</option>{allOutcomes.map((l) => <option key={l.code} value={l.code}>{l.code} · {l.label}</option>)}</select>],
-              ['wfno', 'İş akışı no', <input key="wfno" id="f-wfno" name="wfno" defaultValue={sp.wfno} className="input h-9 py-1" />],
-              ['docno', 'Doküman no', <input key="docno" id="f-docno" name="docno" defaultValue={sp.docno} className="input h-9 py-1" />],
-              ['name', 'İş akışı adı', <input key="name" id="f-name" name="name" defaultValue={sp.name} className="input h-9 py-1" />],
-              ['step', 'Adım adı', <input key="step" id="f-step" name="step" defaultValue={sp.step} className="input h-9 py-1" />],
+              ['wst', tx('Workflow status'), <select key="wst" id="f-wst" name="wst" defaultValue={sp.wst ?? ''} className="input h-9 py-1"><option value="">{tx('All')}</option>{Object.entries(WF_ST).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>],
+              ['sst', tx('Step status'), <select key="sst" id="f-sst" name="sst" defaultValue={sp.sst ?? ''} className="input h-9 py-1"><option value="">{tx('All')}</option>{Object.entries(STEP_ST).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>],
+              ['tpl', tx('Template'), <select key="tpl" id="f-tpl" name="tpl" defaultValue={sp.tpl ?? ''} className="input h-9 py-1"><option value="">{tx('All')}</option>{(tpls ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>],
+              ['outcome', tx('Step outcome'), <select key="oc" id="f-outcome" name="outcome" defaultValue={sp.outcome ?? ''} className="input h-9 py-1"><option value="">{tx('All')}</option><option value="pending">{tx('Waiting (Pending)')}</option>{allOutcomes.map((l) => <option key={l.code} value={l.code}>{l.code} · {l.label}</option>)}</select>],
+              ['wfno', tx('Workflow no.'), <input key="wfno" id="f-wfno" name="wfno" defaultValue={sp.wfno} className="input h-9 py-1" />],
+              ['docno', tx('Document no.'), <input key="docno" id="f-docno" name="docno" defaultValue={sp.docno} className="input h-9 py-1" />],
+              ['name', tx('Workflow name'), <input key="name" id="f-name" name="name" defaultValue={sp.name} className="input h-9 py-1" />],
+              ['step', tx('Step name'), <input key="step" id="f-step" name="step" defaultValue={sp.step} className="input h-9 py-1" />],
             ] as [string, string, React.ReactNode][]).map(([k, l, el]) => (
               <div key={k} className="grid items-center gap-2 sm:grid-cols-[130px_1fr]"><label htmlFor={`f-${k}`} className="text-[13px] text-muted">{l}</label>{el}</div>
             ))}
-            <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr]"><span className="text-[13px] text-muted">Atanan</span><Picker name="who" options={opts.filter((o: any) => o.v.startsWith('u:'))} initial={sp.who ? [sp.who] : []} single placeholder="Kişi ara" /></div>
-            <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr]"><label htmlFor="f-df" className="text-[13px] text-muted">Tarih aralığı</label>
-              <div className="flex gap-1"><select id="f-df" name="df" defaultValue={sp.df ?? 'due'} className="input h-9 w-28 py-1"><option value="due">Termin</option><option value="in">Giriş</option><option value="done">Tamamlanma</option></select>
-                <DateField aria-label="Başlangıç" name="d1" defaultValue={sp.d1} className="input h-9 py-1" /><DateField aria-label="Bitiş" name="d2" defaultValue={sp.d2} className="input h-9 py-1" /></div></div>
-            <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr] md:col-span-2"><label htmlFor="f-q" className="text-[13px] text-muted">Genel arama</label><input id="f-q" name="q" defaultValue={sp.q} className="input h-9 py-1" placeholder="No, ad, doküman, yorum…" /></div>
+            <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr]"><span className="text-[13px] text-muted">{tx('Assigned to')}</span><Picker name="who" options={opts.filter((o: any) => o.v.startsWith('u:'))} initial={sp.who ? [sp.who] : []} single placeholder={tx('Search people')} /></div>
+            <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr]"><label htmlFor="f-df" className="text-[13px] text-muted">{tx('Date range filter')}</label>
+              <div className="flex gap-1"><select id="f-df" name="df" defaultValue={sp.df ?? 'due'} className="input h-9 w-28 py-1"><option value="due">{tx('Due by')}</option><option value="in">{tx('Date received in step')}</option><option value="done">{tx('Completion')}</option></select>
+                <DateField aria-label={tx('Start')} name="d1" defaultValue={sp.d1} className="input h-9 py-1" /><DateField aria-label={tx('End')} name="d2" defaultValue={sp.d2} className="input h-9 py-1" /></div></div>
+            <div className="grid items-center gap-2 sm:grid-cols-[130px_1fr] md:col-span-2"><label htmlFor="f-q" className="text-[13px] text-muted">{tx('General search')}</label><input id="f-q" name="q" defaultValue={sp.q} className="input h-9 py-1" placeholder={tx('No., name, document, comment…')} /></div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-[13px]">
-            <label className="flex items-center gap-1.5"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === '1'} />Yalnız benim görevlerim</label>
-            <label className="flex items-center gap-1.5"><input type="checkbox" name="initiated" value="1" defaultChecked={sp.initiated === '1'} />Başlattıklarım</label>
-            <label htmlFor="f-g" className="ms-2 text-muted">Grupla</label><select id="f-g" name="group" defaultValue={group} className="input h-8 w-40 py-0"><option value="wf">İş akışı no</option><option value="doc">Doküman</option><option value="none">Gruplama yok</option></select>
-            <label htmlFor="f-s" className="text-muted">Sırala</label><select id="f-s" name="sort" defaultValue={sp.sort ?? 'due'} className="input h-8 w-36 py-0"><option value="due">Termin</option><option value="in">Giriş tarihi</option></select>
-            <Link href="?" className="ms-auto text-muted hover:text-ink">Temizle</Link>
-            <button className="flex h-8 items-center gap-1 rounded-md bg-ink px-5 font-semibold text-canvas"><Search size={13} />Ara</button>
+            <label className="flex items-center gap-1.5"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === '1'} />{tx('Only my tasks')}</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" name="initiated" value="1" defaultChecked={sp.initiated === '1'} />{tx('Initiated by me')}</label>
+            <label htmlFor="f-g" className="ms-2 text-muted">{tx('Group by')}</label><select id="f-g" name="group" defaultValue={group} className="input h-8 w-40 py-0"><option value="wf">{tx('Workflow no.')}</option><option value="doc">{tx('Controlled document')}</option><option value="none">{tx('No grouping')}</option></select>
+            <label htmlFor="f-s" className="text-muted">{tx('Sort')}</label><select id="f-s" name="sort" defaultValue={sp.sort ?? 'due'} className="input h-8 w-36 py-0"><option value="due">{tx('Due by')}</option><option value="in">{tx('Date in')}</option></select>
+            <Link href="?" className="ms-auto text-muted hover:text-ink">{tx('Clear')}</Link>
+            <button className="flex h-8 items-center gap-1 rounded-md bg-ink px-5 font-semibold text-canvas"><Search size={13} />{tx('Search')}</button>
           </div>
         </form>
 
         <form>
-          <div className="mb-2 flex items-center gap-2"><SelectAll name="sel" /><span className="ms-auto text-[12px] text-muted">{rows.length} doküman-adım · {new Set(rows.map((r) => r.review_id)).size} iş akışı</span></div>
+          <div className="mb-2 flex items-center gap-2"><SelectAll name="sel" /><span className="ms-auto text-[12px] text-muted">{tx('{a} document-steps · {b} workflows', { a: rows.length, b: new Set(rows.map((r) => r.review_id)).size })}</span></div>
           <div className="card overflow-x-auto">
             <table className="tbl min-w-[1100px]">
-              <thead><tr><th className="w-8" /><th>Doküman no</th><th>Rev</th><th>Adım</th><th>İşlem</th><th>Atanan</th><th>Adım sonucu</th><th>Adım durumu</th><th>Giriş</th><th>Termin</th><th>Gecikme</th></tr></thead>
+              <thead><tr><th className="w-8" /><th>{tx('Document no.')}</th><th>Rev</th><th>{tx('Step')}</th><th>{tx('Action')}</th><th>{tx('Assigned to')}</th><th>{tx('Step outcome')}</th><th>{tx('Step status')}</th><th>{tx('Date received in step')}</th><th>{tx('Due by')}</th><th>{tx('Delay')}</th></tr></thead>
               {Array.from(groups.entries()).map(([k, rs]) => {
                 const w = rs[0].dc_reviews;
                 const set = cfg.set(w?.review_set_id);
@@ -109,18 +110,18 @@ export default async function WorkflowSearch({ searchParams: sp }: { searchParam
                         <td colSpan={11} className="py-1.5">
                           <div className="flex flex-wrap items-center gap-3 text-[13px]">
                             {group === 'wf' && initiator && w?.status === 'active' && (
-                              <Menu label="Başlatan araçları">
-                                <MSubmit formAction={initiatorTool} name="tool" value={`skip:${w.id}`}>Seçili adımları atla</MSubmit>
-                                <MSubmit formAction={initiatorTool} name="tool" value={`terminate_doc:${w.id}`}>Seçili dokümanları iş akışından çıkar</MSubmit>
-                                <Link href={`${DCC_BASE}/workflows/${w.id}?tab=tools`} className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface-2">Yeniden ata · sonlandır…</Link>
+                              <Menu label={tx('Initiator tools')}>
+                                <MSubmit formAction={initiatorTool} name="tool" value={`skip:${w.id}`}>{tx('Skip selected steps')}</MSubmit>
+                                <MSubmit formAction={initiatorTool} name="tool" value={`terminate_doc:${w.id}`}>{tx('Remove selected documents from workflow')}</MSubmit>
+                                <Link href={`${DCC_BASE}/workflows/${w.id}?tab=tools`} className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface-2">{tx('Reassign · terminate…')}</Link>
                               </Menu>
                             )}
                             {group === 'wf' ? <>
-                              <span><span className="text-muted">İş akışı no:</span> <Link href={`${DCC_BASE}/workflows/${w?.id}`} className="font-semibold text-gold">{w?.number}</Link></span>
-                              <span className="truncate"><span className="text-muted">Ad:</span> {w?.title}</span>
+                              <span><span className="text-muted">{tx('Workflow no.')}:</span> <Link href={`${DCC_BASE}/workflows/${w?.id}`} className="font-semibold text-gold">{w?.number}</Link></span>
+                              <span className="truncate"><span className="text-muted">{tx('Name')}:</span> {w?.title}</span>
                               <Tag tone={WF_ST[w?.status]?.tone}>{WF_ST[w?.status]?.label}</Tag>
                               <span className="text-muted">{w?.dc_wf_templates?.name} · {w?.dc_orgs?.code}</span>
-                            </> : <span><span className="text-muted">Doküman:</span> <b>{rs[0].dc_revisions?.dc_documents?.number}</b> rev {rs[0].dc_revisions?.rev} · {rs[0].dc_revisions?.dc_documents?.title}</span>}
+                            </> : <span><span className="text-muted">{tx('Controlled document')}:</span> <b>{rs[0].dc_revisions?.dc_documents?.number}</b> rev {rs[0].dc_revisions?.rev} · {rs[0].dc_revisions?.dc_documents?.title}</span>}
                           </div>
                         </td>
                       </tr>
@@ -132,17 +133,17 @@ export default async function WorkflowSearch({ searchParams: sp }: { searchParam
                       const late = r.status === 'in_progress' && r.date_due && r.date_due < t ? daysLate(r.date_due) : r.completed_at && r.date_due && r.completed_at.slice(0, 10) > r.date_due ? daysLate(r.date_due) - daysLate(r.completed_at.slice(0, 10)) : 0;
                       return (
                         <tr key={r.id}>
-                          <td><input type="checkbox" name="sel" value={r.id} aria-label="Seç" /></td>
+                          <td><input type="checkbox" name="sel" value={r.id} aria-label={tx('Select')} /></td>
                           <td className="whitespace-nowrap font-mono text-[12px]"><Link href={`${DCC_BASE}/documents/${r.dc_revisions?.dc_documents?.id}`} className="hover:text-gold">{r.dc_revisions?.dc_documents?.number}</Link>{group !== 'wf' && <div className="font-sans text-[11px] text-muted">{r.dc_reviews?.number}</div>}</td>
                           <td>{r.dc_revisions?.rev}</td>
                           <td className="text-[13px]">{r.dc_review_steps?.name}</td>
-                          <td>{mine ? <Link href={`${DCC_BASE}/workflows/${r.review_id}/review?step=${r.step_id}`} className="inline-flex items-center gap-1 rounded-md bg-gold px-2 py-0.5 text-[12px] font-medium text-on-gold">İncele</Link> : <Link href={`${DCC_BASE}/workflows/${r.review_id}`} aria-label="Görüntüle" className="text-muted hover:text-ink"><Eye size={14} /></Link>}</td>
+                          <td>{mine ? <Link href={`${DCC_BASE}/workflows/${r.review_id}/review?step=${r.step_id}`} className="inline-flex items-center gap-1 rounded-md bg-gold px-2 py-0.5 text-[12px] font-medium text-on-gold">{tx('Review now')}</Link> : <Link href={`${DCC_BASE}/workflows/${r.review_id}`} aria-label={tx('Show this workflow')} className="text-muted hover:text-ink"><Eye size={14} /></Link>}</td>
                           <td className="text-[12px] leading-tight">{(r.assignees ?? []).slice(0, 3).map((u: string) => <div key={u}>{pname(u)}</div>)}{(r.assignees ?? []).length > 3 && <div className="text-muted">+{r.assignees.length - 3}</div>}</td>
-                          <td>{oc ? <Tag tone={oc.color}>{oc.code} · {oc.label}</Tag> : r.status === 'in_progress' || r.status === 'not_started' ? <span className="text-[13px] text-muted">Bekliyor</span> : '—'}</td>
+                          <td>{oc ? <Tag tone={oc.color}>{oc.code} · {oc.label}</Tag> : r.status === 'in_progress' || r.status === 'not_started' ? <span className="text-[13px] text-muted">{tx('Awaiting')}</span> : '—'}</td>
                           <td><Tag tone={st.tone}>{st.label}</Tag></td>
                           <td className="whitespace-nowrap text-[13px]">{fmtDate(r.date_in)}</td>
                           <td className={`whitespace-nowrap text-[13px] ${stepSt(r) === 'overdue' ? 'font-semibold text-danger' : ''}`}>{fmtDate(r.date_due)}</td>
-                          <td className={`text-[13px] ${late > 0 ? 'text-danger' : 'text-muted'}`}>{late > 0 ? `${late} g` : '—'}</td>
+                          <td className={`text-[13px] ${late > 0 ? 'text-danger' : 'text-muted'}`}>{late > 0 ? tx('{n} d', { n: late }) : '—'}</td>
                         </tr>
                       );
                     })}
@@ -150,7 +151,7 @@ export default async function WorkflowSearch({ searchParams: sp }: { searchParam
                 );
               })}
             </table>
-            {!rows.length && <p className="py-12 text-center text-sm text-muted">Ölçütlere uyan iş akışı yok.</p>}
+            {!rows.length && <p className="py-12 text-center text-sm text-muted">{tx('No workflows match the criteria.')}</p>}
           </div>
         </form>
       </div>

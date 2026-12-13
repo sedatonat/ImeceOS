@@ -1,10 +1,11 @@
 // E-belge (UBL-TR, deneme sağlayıcısı, gönderim kuyruğu) ve bordro tablolarının veritabanı kuralları.
+import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb } from './db.mjs';
-import { buildDespatchXml, buildInvoiceXml, computeTotals, isValidTckn, isValidVkn, validateDespatch, validateInvoice } from '../src/lib/edoc/ubl.ts';
-import { createMockProvider } from '../src/lib/edoc/providers/mock.ts';
-import { backoffMs, MAX_ATTEMPTS, nextStatus, processOutbox } from '../src/lib/edoc/queue.ts';
+const { buildDespatchXml, buildInvoiceXml, computeTotals, isValidTckn, isValidVkn, validateDespatch, validateInvoice } = await import('../src/lib/edoc/ubl.ts');
+const { createMockProvider } = await import('../src/lib/edoc/providers/mock.ts');
+const { backoffMs, MAX_ATTEMPTS, nextStatus, processOutbox } = await import('../src/lib/edoc/queue.ts');
 
 /** Kontrol hanesi tutan VKN üretir. */
 const vkn = (nine) => { for (let d = 0; d < 10; d++) if (isValidVkn(nine + d)) return nine + d; throw new Error('no vkn'); };
@@ -95,7 +96,7 @@ test('e-arşiv, döviz, istisna ve hatalı veri', () => {
   assert.deepEqual(validateInvoice(ex), []);
   assert.match(buildInvoiceXml(ex), /<cbc:TaxExemptionReasonCode>301</);
   const errs = validateInvoice(invoice({ number: 'IME2025000000001', currency: 'EUR', typeCode: 'SATIS', customer: { id: TCKN, name: 'X' }, lines: [{ name: '', qty: 0, unit: 'C62', unitPrice: 1, vatRate: 0 }] }));
-  for (const re of [/yıl/, /kur gerekli/, /ad ve soyad/, /mal\/hizmet adı/, /miktar/, /istisna kodu/]) assert.ok(errs.some((e) => re.test(e)), `${re} bekleniyordu: ${errs}`);
+  for (const re of [/year/, /exchange rate is required/, /first and family name/, /goods\/service name/, /quantity/, /exemption code/]) assert.ok(errs.some((e) => re.test(e)), `${re} bekleniyordu: ${errs}`);
   assert.ok(validateInvoice(invoice({ typeCode: 'SATIS' })).some((e) => /TEVKIFAT/.test(e)));
 });
 
@@ -109,7 +110,7 @@ test('e-irsaliye XML: TEMELIRSALIYE, plaka, şoför, satırlar', () => {
   for (const re of [/<DespatchAdvice xmlns="urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2"/, /<cbc:ProfileID>TEMELIRSALIYE</, /<cbc:DespatchAdviceTypeCode>SEVK</,
     /schemeID="PLAKA">34ABC123</, /<cbc:NationalityID>10000000146</, /<cbc:ActualDespatchDate>2026-12-12</, /<cbc:DeliveredQuantity unitCode="TNE">2\.5</]) assert.match(x, re);
   assert.equal([...x.matchAll(/<cac:DespatchLine>/g)].length, 2);
-  assert.ok(validateDespatch({ ...d, plate: undefined }).some((e) => /plaka/.test(e)));
+  assert.ok(validateDespatch({ ...d, plate: undefined }).some((e) => /plate/.test(e)));
 });
 
 // ───────────── Deneme sağlayıcısı ve kuyruk ─────────────
@@ -126,7 +127,7 @@ test('deneme sağlayıcısı: mükellef sorgusu, idempotent gönderim, durum, ip
   assert.equal((await p.status('efatura', req.ettn, a.providerRef)).status, 'sent');
   now += 61e3;
   assert.equal((await p.status('efatura', req.ettn, a.providerRef)).status, 'accepted');
-  await assert.rejects(p.send({ ...req, idempotencyKey: 'k2', receiverId: TCKN }), (e) => e.retryable === false && /e-arşiv/.test(e.message));
+  await assert.rejects(p.send({ ...req, idempotencyKey: 'k2', receiverId: TCKN }), (e) => e.retryable === false && /e-Archive/.test(e.message));
   await assert.rejects(p.send({ ...req, idempotencyKey: 'k3', ettn: '00000000-0000-4000-8000-000000000000' }), (e) => e.retryable === false);
   assert.equal((await p.cancel('earsiv', req.ettn, 'Hatalı tutar')).status, 'cancelled');
   assert.equal((await p.answer('x', false, 'Eksik teslim')).status, 'rejected');

@@ -1,10 +1,11 @@
 // Blok 1 · Güvenlik (0052): review board findings stay closed.
+import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb } from './db.mjs';
-import { safeCell, csvEsc } from '../src/lib/csv.ts';
-import { ncrReplyTo, parseReplyTo, replyMatches, senderAuthOk } from '../src/lib/inbound.ts';
-import { cronAuthorized, safeEqual } from '../src/app/api/cron/auth.ts';
+const { safeCell, csvEsc } = await import('../src/lib/csv.ts');
+const { ncrReplyTo, parseReplyTo, replyMatches, senderAuthOk } = await import('../src/lib/inbound.ts');
+const { cronAuthorized, safeEqual } = await import('../src/app/api/cron/auth.ts');
 
 const db = await freshDb();
 const one = async (sql, p) => (await db.query(sql, p)).rows[0];

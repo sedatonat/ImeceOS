@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { ChevronRight, Inbox, X } from 'lucide-react';
+import { tx, uiLocale } from '@/lib/tx';
 
 /**
- * ImeceOS ortak arayüz kiti (UX Kurulu Tur 44, kararlar U-05…U-16).
- * Sunucu bileşenleri: istemci JS'i gerekmez. Tüm sayfalar aynı dili konuşsun diye
- * durum hapı, gösterge kartı, halka, aşama izleyici, özellik rayı, zaman çizgisi,
- * boş durum, durum sekmeleri ve sağdan açılan panel burada.
+ * ImeceOS shared UI kit (UX Board round 44, decisions U-05…U-16).
+ * Server components: no client JS needed. So that all pages speak the same language,
+ * the status pill, stat card, ring, stepper, property rail, timeline,
+ * empty state, status tabs and right-hand side panel live here.
  */
 
-// ── Ton: her durum tek bir anlam rengine düşer (U-08) ─────────────────────────
+// ── Tone: every status maps to one meaning colour (U-08) ──────────────────────
 export type Tone = 'ok' | 'warn' | 'danger' | 'gold' | 'info' | 'muted';
 const TONE_TXT: Record<Tone, string> = { ok: 'text-ok', warn: 'text-warn', danger: 'text-danger', gold: 'text-gold', info: 'text-accent', muted: 'text-muted' };
 const TONE_BG: Record<Tone, string> = { ok: 'bg-ok', warn: 'bg-warn', danger: 'bg-danger', gold: 'bg-gold', info: 'bg-accent', muted: 'bg-muted' };
@@ -18,10 +19,10 @@ const TONE_SOFT: Record<Tone, string> = {
   gold: 'border-gold/40 bg-gold/10 text-gold', info: 'border-accent/40 bg-accent/10 text-accent', muted: 'border-border bg-surface-2/60 text-muted',
 };
 
-// Lobi sayı kutusu zemini
+// Background of the lobby number tile
 const TILE: Record<Tone, string> = { ok: '!border-ok/25 !bg-ok/10', warn: '!border-warn/25 !bg-warn/10', danger: '!border-danger/25 !bg-danger/10', gold: '!border-gold/25 !bg-gold/10', info: '!border-accent/25 !bg-accent/10', muted: '' };
 
-/** Halka dağılım: dilimler + ortada toplam + açıklama. */
+/** Donut breakdown: slices + total in the middle + legend. */
 export function Donut({ parts, unit }: { parts: { label: string; v: number; tone: Tone }[]; unit?: string }) {
   const total = parts.reduce((a, p) => a + p.v, 0);
   const r = 52, c = 2 * Math.PI * r;
@@ -42,7 +43,7 @@ export function Donut({ parts, unit }: { parts: { label: string; v: number; tone
   );
 }
 
-/** Dönem sütunları (ör. aylık tutar). */
+/** Period columns (e.g. monthly amount). */
 export function Columns({ items }: { items: { label: string; v: number; text: string }[] }) {
   const m = Math.max(1, ...items.map((i) => i.v));
   return (
@@ -57,7 +58,7 @@ export function Columns({ items }: { items: { label: string; v: number; text: st
   );
 }
 
-/** Durum anahtarından tona: tüm modüllerdeki durum adları tek tabloda. */
+/** Status key to tone: status names of all modules in one table. */
 export function toneOf(s?: string | null): Tone {
   const k = String(s ?? '').toLowerCase();
   if (!k) return 'muted';
@@ -70,8 +71,8 @@ export function toneOf(s?: string | null): Tone {
 }
 
 /**
- * Biçim kodlu durum noktası (Kurul 48 · U-20). Renk + biçim: tamam ●, işlemde ◐, bekliyor ▲, ret/gecikme ■, bilgi ◆, taslak ○.
- * Renk körü kullanıcı ve güneş altındaki soluk ekran durumu yalnız renkten okumak zorunda kalmaz.
+ * Shape-coded status dot (Board 48 · U-20). Colour + shape: ok ●, in progress ◐, waiting ▲, rejected/late ■, info ◆, draft ○.
+ * A colour-blind user, or a washed-out screen in sunlight, need not read status from colour alone.
  */
 export const SDot = ({ tone = 'muted', className = '' }: { tone?: Tone; className?: string }) => <span aria-hidden className={`sdot sdot-${tone} ${TONE_TXT[tone]} ${className}`} />;
 
@@ -83,22 +84,22 @@ export function Pill({ tone = 'muted', children, dot = true, title }: { tone?: T
   );
 }
 
-/** Damga (U-22): nihai karar mühür gibi görünür — onaylandı, reddedildi, kapandı, iptal. Başlıkta durum hapı yerine. */
+/** Stamp (U-22): a final decision looks like a seal — approved, rejected, closed, cancelled. Replaces the status pill in headers. */
 export function Damga({ tone = 'ok', children, title }: { tone?: Tone; children: ReactNode; title?: string }) {
-  // Tur 48c: mühür biçimi kaldırıldı (kanıt yok) → standart durum hapı
+  // Round 48c: the seal shape was removed (no evidence) → standard status pill
   return <Pill tone={tone} title={title}>{children}</Pill>;
 }
-/** Durumu nihai ise damga, değilse hap olarak gösterir. */
+/** Shows a stamp for a final status, otherwise a pill. */
 export const StatusMark = ({ s, label }: { s?: string | null; label?: string }) => {
   const k = String(s ?? '').toLowerCase();
   const final = /^(closed|approved|accepted|paid|signed|completed|resolved|rejected|declined|cancelled|void|awarded|delivered)$/.test(k);
   return final ? <Damga tone={toneOf(s)}>{label ?? s}</Damga> : <StatusPill s={s} label={label} />;
 };
-/** Durum değeri + etiketi → hap. */
+/** Status value + label → pill. */
 export const StatusPill = ({ s, label }: { s?: string | null; label?: string }) => <Pill tone={toneOf(s)}>{label ?? s ?? '—'}</Pill>;
 
-// ── Gösterge ──────────────────────────────────────────────────────────────────
-/** Halka gösterge (0–100). Pinterest/inşaat panolarındaki ilerleme halkası. */
+// ── Indicators ────────────────────────────────────────────────────────────────
+/** Ring gauge (0–100). The progress ring of construction dashboards. */
 export function Ring({ value, size = 44, stroke = 5, tone = 'gold', label }: { value: number; size?: number; stroke?: number; tone?: Tone; label?: ReactNode }) {
   const v = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
@@ -113,7 +114,7 @@ export function Ring({ value, size = 44, stroke = 5, tone = 'gold', label }: { v
   );
 }
 
-/** Yatay oran çubuğu; parçalı kullanım için segments. */
+/** Horizontal ratio bar; use segments for a split bar. */
 export function Bar({ value, max = 100, tone = 'gold', segments, h = 6, ticks }: { value?: number; max?: number; tone?: Tone; segments?: { v: number; tone: Tone; label?: string }[]; h?: number; ticks?: boolean }) {
   const total = segments ? segments.reduce((a, s) => a + s.v, 0) || 1 : Math.max(max, 1);
   const parts = segments ?? [{ v: Math.max(0, Math.min(value ?? 0, max)), tone }];
@@ -124,7 +125,7 @@ export function Bar({ value, max = 100, tone = 'gold', segments, h = 6, ticks }:
   );
 }
 
-/** Mini sütun grafiği (son N gün vb.). */
+/** Mini column chart (last N days etc.). */
 export function Spark({ values, tone = 'gold', h = 28 }: { values: number[]; tone?: Tone; h?: number }) {
   const m = Math.max(1, ...values);
   return (
@@ -134,11 +135,11 @@ export function Spark({ values, tone = 'gold', h = 28 }: { values: number[]; ton
   );
 }
 
-/** Gösterge kartı: ikon, değer, alt yazı, isteğe bağlı halka/çubuk. Tıklanınca ilgili süzülmüş listeye gider. */
+/** Stat card: icon, value, caption, optional ring/bar. Clicking opens the matching filtered list. */
 export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spark }: {
   label: string; value: ReactNode; sub?: ReactNode; icon?: any; tone?: Tone; href?: string; ring?: number; bar?: { v: number; max: number; tone?: Tone }; spark?: number[];
 }) {
-  // Sayı kutusu (lobi): tonlu zemin, büyük rakam. Ton yoksa düz kart.
+  // Number tile (lobby): tinted background, big figure. Plain card without a tone.
   const big = tone && tone !== 'muted';
   const body = (
     <>
@@ -160,12 +161,12 @@ export const StatGrid = ({ children, cols = 4 }: { children: ReactNode; cols?: 3
   <div className={`grid gap-3 sm:grid-cols-2 ${cols === 3 ? 'xl:grid-cols-3' : cols === 5 ? 'xl:grid-cols-5' : cols === 6 ? 'lg:grid-cols-3 2xl:grid-cols-6' : 'xl:grid-cols-4'}`}>{children}</div>
 );
 
-// ── Yerleşim ──────────────────────────────────────────────────────────────────
+// ── Layout ────────────────────────────────────────────────────────────────────
 /**
- * Antet (Kurul 48 · U-18): her sayfanın başlık bloğu, mühendislik paftasının antedi gibi.
- * Sol kenarda modül katman rengi; üstte mono yol (← geri · bölüm); başlık + durum; meta satırı;
- * isteğe bağlı antet hücreleri (Proje · Sahip · Rev · Tarih); açıklama "Bu ekran ne işe yarar?" açılırında (U-12).
- * PageHead ve modül başlıkları (Equipment, QA/QC, Task, DCC) bunu kullanır.
+ * Antet (Board 48 · U-18): the title block of every page, like that of an engineering drawing.
+ * Module layer colour on the left; mono path on top (← back · section); title + status; meta row;
+ * optional title-block cells (Project · Owner · Rev · Date); description in the "What is this screen for?" disclosure (U-12).
+ * PageHead and the module headers (Equipment, QA/QC, Task, DCC) use it.
  */
 export function Antet({ title, kicker, back, status, meta, cells, sub, actions, compact }: {
   title: ReactNode; kicker?: ReactNode; back?: { href: string; label: string }; status?: ReactNode; meta?: ReactNode;
@@ -186,7 +187,7 @@ export function Antet({ title, kicker, back, status, meta, cells, sub, actions, 
             <h1 className={`${compact ? 'text-[18px]' : 'text-[22px]'} font-semibold leading-tight tracking-[-0.01em]`}>{title}</h1>{status}
           </div>
           {meta && <div className={`mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted ${c.length ? 'lg:hidden' : ''}`}>{meta}</div>}
-          {sub && <details className="mt-1 max-w-3xl text-[12px] text-muted"><summary className="cursor-pointer select-none hover:text-ink">Bu ekran ne işe yarar?</summary><div className="mt-1">{sub}</div></details>}
+          {sub && <details className="mt-1 max-w-3xl text-[12px] text-muted"><summary className="cursor-pointer select-none hover:text-ink">{tx('What is this screen for?')}</summary><div className="mt-1">{sub}</div></details>}
         </div>
         {c.length > 0 && (
           <dl className="order-last hidden w-full flex-wrap gap-y-2 rounded-xl border border-border bg-surface px-4 py-3 lg:flex">
@@ -198,7 +199,7 @@ export function Antet({ title, kicker, back, status, meta, cells, sub, actions, 
   );
 }
 
-/** Başlıklı kart bölümü. */
+/** Card section with a header. */
 export function Section({ title, sub, action, children, className = '', pad = true, n }: { title?: ReactNode; sub?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean; n?: number }) {
   return (
     <section className={`card ${className}`}>
@@ -212,26 +213,26 @@ export function Section({ title, sub, action, children, className = '', pad = tr
   );
 }
 
-/** Bölüm kartı başlık şeridi (Kurul 44 kalan iş: yetki ve admin ekranlarında bölüm kartı düzeni). */
+/** Header bar of a section card (Board 44 leftover: section-card layout on permission and admin screens). */
 export const SectionBar = ({ title, sub, n, action }: { title: ReactNode; sub?: ReactNode; n?: number; action?: ReactNode }) => (
   <div className="flex items-center gap-3 border-b border-border px-4 py-3">
     <div className="min-w-0 flex-1"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{title}{n !== undefined && <span className="rounded-full bg-surface-2 px-1.5 font-mono text-[10px] font-normal text-muted">{n}</span>}</h2>{sub && <p className="truncate text-[12px] text-muted">{sub}</p>}</div>{action}
   </div>
 );
 
-/** 3'lü eşleşme rozeti (Kurul 44 kalan iş): PO · mal kabul (GR) · fatura; her halka biçim kodlu. */
+/** Three-way match badge (Board 44 leftover): PO · goods receipt (GR) · invoice; each link is shape-coded. */
 export function MatchBadge({ po, gr, inv }: { po: Tone; gr: Tone; inv: Tone }) {
   const b = (l: string, t: Tone, tip: string) => <span title={tip} className={`inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] ${t === 'ok' ? 'text-ok' : t === 'danger' ? 'text-danger' : t === 'warn' ? 'text-warn' : 'text-muted'}`}><SDot tone={t} />{l}</span>;
-  return <span className="inline-flex divide-x divide-border rounded-md border border-border rtl:divide-x-reverse">{b('PO', po, 'Sipariş kalemi')}{b('GR', gr, 'Mal kabul: faturalanan ≤ ambara giren')}{b('INV', inv, 'Fatura fiyatı PO fiyatına ±%1')}</span>;
+  return <span className="inline-flex divide-x divide-border rounded-md border border-border rtl:divide-x-reverse">{b('PO', po, tx('Order item'))}{b('GR', gr, tx('Goods receipt: invoiced ≤ received into warehouse'))}{b('INV', inv, tx('Invoice price within ±1% of PO price'))}</span>;
 }
 
-/** Kart başlığındaki "Tümü →" bağlantısı. */
-export const More = ({ href, children = 'Tümü' }: { href: string; children?: ReactNode }) => (
+/** The "All →" link in a card header. */
+export const More = ({ href, children = tx('All') }: { href: string; children?: ReactNode }) => (
   <Link href={href} className="inline-flex items-center gap-0.5 text-[12px] text-gold hover:underline">{children}<ChevronRight size={13} className="flip-rtl" /></Link>
 );
 
-/** Boş durum: neden boş, ne yapılır (U-11). */
-export function Empty({ title = 'Kayıt yok', text, action, icon: Icon = Inbox, compact }: { title?: string; text?: ReactNode; action?: ReactNode; icon?: any; compact?: boolean }) {
+/** Empty state: why it is empty and what to do (U-11). */
+export function Empty({ title = tx('No records'), text, action, icon: Icon = Inbox, compact }: { title?: string; text?: ReactNode; action?: ReactNode; icon?: any; compact?: boolean }) {
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-6' : 'py-12'}`}>
       <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border bg-surface-2 text-muted"><Icon size={20} /></span>
@@ -242,7 +243,7 @@ export function Empty({ title = 'Kayıt yok', text, action, icon: Icon = Inbox, 
   );
 }
 
-/** Kayıt detayı: solda içerik, sağda yapışkan özellik rayı (U-09). Telefonda ray alta iner. */
+/** Record detail: content left, sticky property rail right (U-09). On phones the rail drops below. */
 export function DetailLayout({ main, rail }: { main: ReactNode; rail: ReactNode }) {
   return (
     <div className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -252,7 +253,7 @@ export function DetailLayout({ main, rail }: { main: ReactNode; rail: ReactNode 
   );
 }
 
-/** Özellik listesi (Linear/Procore tarzı sağ ray). */
+/** Property list (Linear/Procore style right rail). */
 export function Props({ rows, title }: { rows: [ReactNode, ReactNode][]; title?: string }) {
   return (
     <div className="card p-4">
@@ -265,9 +266,9 @@ export function Props({ rows, title }: { rows: [ReactNode, ReactNode][]; title?:
   );
 }
 
-// ── Süreç ─────────────────────────────────────────────────────────────────────
+// ── Process ───────────────────────────────────────────────────────────────────
 export type Step = { label: string; sub?: ReactNode; state: 'done' | 'current' | 'todo' | 'bad' | 'skip' };
-/** Yatay aşama izleyici (sipariş takibi deseni). Telefonda yatay kayar. */
+/** Horizontal stepper (order tracking pattern). Scrolls horizontally on phones. */
 export function Stepper({ steps }: { steps: Step[] }) {
   return (
     <ol className="flex gap-1 overflow-x-auto pb-1">
@@ -283,7 +284,7 @@ export function Stepper({ steps }: { steps: Step[] }) {
   );
 }
 
-/** Durum akışından aşama listesi: mevcut durumdan öncekiler tamam, sonrakiler bekliyor; iptal/ret kırmızı. */
+/** Step list from a status flow: those before the current status are done, later ones wait; cancelled/rejected are red. */
 export function flowSteps(flow: [string, string][], cur?: string | null, opts: { bad?: string[]; skip?: string[] } = {}): Step[] {
   const bad = new Set(opts.bad ?? ['declined', 'rejected', 'cancelled', 'void', 'disputed']);
   const main = flow.filter(([k]) => !bad.has(k) && !(opts.skip ?? []).includes(k));
@@ -294,8 +295,8 @@ export function flowSteps(flow: [string, string][], cur?: string | null, opts: {
   return steps;
 }
 
-/** Dikey olay zaman çizgisi (etkinlik akışı). */
-export function Timeline({ items, empty = 'Henüz hareket yok.' }: { items: { when?: ReactNode; who?: ReactNode; text: ReactNode; tone?: Tone }[]; empty?: string }) {
+/** Vertical event timeline (activity feed). */
+export function Timeline({ items, empty = tx('No activity yet.') }: { items: { when?: ReactNode; who?: ReactNode; text: ReactNode; tone?: Tone }[]; empty?: string }) {
   if (!items.length) return <p className="text-[12px] text-muted">{empty}</p>;
   return (
     <ol className="relative space-y-3 border-s border-border ps-4">
@@ -309,36 +310,36 @@ export function Timeline({ items, empty = 'Henüz hareket yok.' }: { items: { wh
   );
 }
 
-// ── Gezinme ───────────────────────────────────────────────────────────────────
-/** Durum sekmeleri + sayılar (sipariş yönetimi deseni, U-07). */
+// ── Navigation ────────────────────────────────────────────────────────────────
+/** Status tabs + counts (order management pattern, U-07). */
 export function StatusTabs({ tabs, cur, href }: { tabs: { k: string; l: string; n?: number | null; tone?: Tone }[]; cur: string; href: (k: string) => string }) {
   return (
-    <nav aria-label="Durum" className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label={tx('Status')} className="flex gap-1 overflow-x-auto border-b border-border">
       {tabs.map((t) => {
         const on = t.k === cur;
         return (
           <Link key={t.k} href={href(t.k)} scroll={false} aria-current={on ? 'page' : undefined} className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-[13px] transition ${on ? 'border-layer font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
             {t.tone && <SDot tone={t.tone} />}{t.l}
-            {t.n !== undefined && t.n !== null && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? 'bg-gold text-on-gold' : 'bg-surface-2 text-muted'}`}>{t.n.toLocaleString('tr-TR')}</span>}
+            {t.n !== undefined && t.n !== null && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? 'bg-gold text-on-gold' : 'bg-surface-2 text-muted'}`}>{t.n.toLocaleString(uiLocale())}</span>}
           </Link>);
       })}
     </nav>
   );
 }
 
-/** Kaldırılabilir aktif filtre çipleri. */
+/** Removable chips of the active filters. */
 export function FilterChips({ chips, clear }: { chips: { label: ReactNode; href: string }[]; clear?: string }) {
   if (!chips.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {chips.map((c, i) => (
         <Link key={i} href={c.href} scroll={false} className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[12px] text-ink hover:border-gold">{c.label}<X size={12} className="text-muted" /></Link>))}
-      {clear && <Link href={clear} scroll={false} className="text-[12px] text-muted hover:text-ink">Temizle</Link>}
+      {clear && <Link href={clear} scroll={false} className="text-[12px] text-muted hover:text-ink">{tx('Clear')}</Link>}
     </div>
   );
 }
 
-/** Hızlı işlem karosu (modül ana sayfası). */
+/** Quick action tile (module home page). */
 export function QuickAction({ href, icon: Icon, label, sub, tone = 'gold' }: { href: string; icon: any; label: string; sub?: string; tone?: Tone }) {
   return (
     <Link href={href} className="group flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 transition hover:-translate-y-0.5 hover:border-layer/60">
@@ -348,7 +349,7 @@ export function QuickAction({ href, icon: Icon, label, sub, tone = 'gold' }: { h
   );
 }
 
-/** "Sizi bekleyenler" satırı (U-05). */
+/** "Waiting for you" row (U-05). */
 export function ActionRow({ href, title, n, tone = 'warn', sub }: { href: string; title: ReactNode; n: number; tone?: Tone; sub?: ReactNode }) {
   return (
     <Link href={href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-surface-2">
@@ -361,18 +362,18 @@ export function ActionRow({ href, title, n, tone = 'warn', sub }: { href: string
 }
 
 /**
- * Sağdan açılan panel (master-detail). Sunucuda çizilir; adres çubuğundaki ?id= ile açılır,
- * "close" bağlantısı parametreyi kaldırır. Telefonda tam ekran.
+ * Right-hand side panel (master-detail). Rendered on the server; opened by ?id= in the address bar,
+ * the "close" link removes the parameter. Full screen on phones.
  */
 export function SidePanel({ title, sub, close, children, actions, wide }: { title: ReactNode; sub?: ReactNode; close: string; children: ReactNode; actions?: ReactNode; wide?: boolean }) {
   return (
     <>
-      <Link href={close} scroll={false} aria-label="Paneli kapat" className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]" />
+      <Link href={close} scroll={false} aria-label={tx('Close panel')} className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]" />
       <aside className={`fixed inset-y-0 end-0 z-50 flex w-full flex-col border-s border-border bg-surface shadow-2xl ${wide ? 'sm:w-[760px]' : 'sm:w-[560px]'}`}>
         <header className="flex items-start gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0 flex-1"><div className="text-[17px] font-semibold leading-tight">{title}</div>{sub && <div className="mt-1 text-[12px] text-muted">{sub}</div>}</div>
           {actions}
-          <Link href={close} scroll={false} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Kapat"><X size={18} /></Link>
+          <Link href={close} scroll={false} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label={tx('Close')}><X size={18} /></Link>
         </header>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
       </aside>
@@ -381,10 +382,10 @@ export function SidePanel({ title, sub, close, children, actions, wide }: { titl
 }
 
 /**
- * Başlık eylemleri: en çok bir ana düğme + iki ikincil düğme görünür, gerisi "Diğer" menüsüne (U-06).
- * Ana düğme: `btn-gold` sınıfı taşıyan bağlantı / düğme ya da içinde `btn-gold` düğmesi olan form; birden
- * çoksa ilki ana sayılır, ötekiler ikincil sıraya girer. Bağlantılar da formlar da menüye düşebilir.
- * Sıra önemlidir: sayfalar en sık kullanılan ikincil işi önce yazar. PageHead bunu kullanır.
+ * Header actions: at most one primary + two secondary buttons are visible, the rest go into the "More" menu (U-06).
+ * Primary: a link / button with the `btn-gold` class, or a form containing a `btn-gold` button; with several,
+ * the first counts as primary and the others queue as secondary. Both links and forms can fall into the menu.
+ * Order matters: pages list the most used secondary action first. PageHead uses this.
  */
 const flat = (n: ReactNode): ReactElement<any>[] =>
   (Children.toArray(n).filter(isValidElement) as ReactElement<any>[]).flatMap((el) => (el.type === Fragment ? flat(el.props.children) : [el]));
@@ -403,7 +404,7 @@ export function HeadActions({ children, visible = 2 }: { children: ReactNode; vi
       {shown.map((el, i) => <Fragment key={`s${i}`}>{el}</Fragment>)}
       {hidden.length > 0 && (
         <details className="relative">
-          <summary className="btn-ghost cursor-pointer list-none select-none">Diğer · {hidden.length}</summary>
+          <summary className="btn-ghost cursor-pointer list-none select-none">{tx('More')} · {hidden.length}</summary>
           <div className="head-menu absolute end-0 z-30 mt-1 min-w-[220px] rounded-xl border border-border bg-surface p-1 shadow-xl">
             {hidden.map((el, i) => <div key={i}>{el}</div>)}
           </div>
@@ -413,8 +414,8 @@ export function HeadActions({ children, visible = 2 }: { children: ReactNode; vi
   );
 }
 
-/** Onay zinciri: dikey adımlar (MR, PO, fatura, hakediş, DCC inceleme). */
-export function ApprovalTrail({ steps, empty = 'Henüz onaya çıkmadı.' }: { steps: { id: string; role: ReactNode; state: 'ok' | 'bad' | 'cur' | 'todo'; who?: ReactNode; note?: ReactNode }[]; empty?: string }) {
+/** Approval chain: vertical steps (MR, PO, invoice, progress payment, DCC review). */
+export function ApprovalTrail({ steps, empty = tx('Not sent for approval yet.') }: { steps: { id: string; role: ReactNode; state: 'ok' | 'bad' | 'cur' | 'todo'; who?: ReactNode; note?: ReactNode }[]; empty?: string }) {
   if (!steps.length) return <p className="mt-3 text-[12px] text-muted">{empty}</p>;
   return (
     <ol className="mt-4">
@@ -426,7 +427,7 @@ export function ApprovalTrail({ steps, empty = 'Henüz onaya çıkmadı.' }: { s
             <span className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-bold ${dot}`}>{s.state === 'ok' ? '✓' : s.state === 'bad' ? '!' : i + 1}</span>
             <span className="min-w-0 flex-1">
               <span className={`block text-[13px] ${s.state === 'cur' ? 'font-semibold' : ''}`}>{s.role}</span>
-              <span className="block text-[11px] text-muted">{s.who ?? (s.state === 'cur' ? 'Sırada · karar bekleniyor' : 'Bekliyor')}</span>
+              <span className="block text-[11px] text-muted">{s.who ?? (s.state === 'cur' ? tx('Next in line · awaiting decision') : tx('Still waiting'))}</span>
               {s.note && <span className="mt-1 block rounded-lg bg-surface-2 px-2 py-1 text-[12px]">“{s.note}”</span>}
             </span>
           </li>);
@@ -435,8 +436,8 @@ export function ApprovalTrail({ steps, empty = 'Henüz onaya çıkmadı.' }: { s
   );
 }
 
-// ── Formlar (U-16) ────────────────────────────────────────────────────────────
-/** Numaralı form bölümü: solda başlık ve açıklama, sağda alanlar (Stripe/Linear ayar deseni). */
+// ── Forms (U-16) ─────────────────────────────────────────────────────────────
+/** Numbered form section: title and description left, fields right (Stripe/Linear settings pattern). */
 export function FormSection({ n, title, hint, children, cols = 2 }: { n?: number; title: ReactNode; hint?: ReactNode; children: ReactNode; cols?: 1 | 2 | 3 }) {
   return (
     <section className="grid gap-4 border-b border-border/70 py-6 first:pt-0 last:border-0 md:grid-cols-[220px_minmax(0,1fr)]">
@@ -448,7 +449,7 @@ export function FormSection({ n, title, hint, children, cols = 2 }: { n?: number
     </section>
   );
 }
-/** Etiketli alan sarmalayıcı. */
+/** Labelled field wrapper. */
 export function Field({ label, hint, children, wide, required }: { label: ReactNode; hint?: ReactNode; children: ReactNode; wide?: boolean; required?: boolean }) {
   return (
     <label className={`block ${wide ? 'sm:col-span-full' : ''}`}>
@@ -458,7 +459,7 @@ export function Field({ label, hint, children, wide, required }: { label: ReactN
     </label>
   );
 }
-/** Yapışkan alt eylem çubuğu. Telefonda alt menünün (56 px + çentik payı) üstünde durur; Kaydet örtülmez. */
+/** Sticky bottom action bar. On phones it sits above the bottom menu (56 px + safe area) so the save button is not covered. */
 export function FormBar({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
     <div className="sticky bottom-[calc(56px_+_env(safe-area-inset-bottom))] z-20 md:bottom-0 -mx-4 mt-2 flex flex-wrap items-center gap-2 border-t border-border bg-canvas/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
@@ -467,7 +468,7 @@ export function FormBar({ children, note }: { children: ReactNode; note?: ReactN
     </div>
   );
 }
-/** Sihirbaz adım göstergesi (yatay, numaralı). */
+/** Wizard step indicator (horizontal, numbered). */
 export function WizardSteps({ steps, cur }: { steps: string[]; cur: number }) {
   return <Stepper steps={steps.map((l, i) => ({ label: l, state: i < cur ? 'done' : i === cur ? 'current' : 'todo' }))} />;
 }

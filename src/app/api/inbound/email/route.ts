@@ -4,13 +4,14 @@ import { verifySvix, parseReplyTo, replyMatches, senderAuthOk, stripReply, htmlT
 import { notify, assigneeUsers, followerUsers } from '@/lib/notify';
 import { loadEff } from '@/lib/perms';
 import { NCR_MOD, mediaKind } from '@/lib/ncr';
+import { tx } from '@/lib/tx';
 
-// Resend Inbound webhook (email.received): NCR bildirim e-postasına verilen yanıt sohbete giriş olur.
-// Eşleşme: alıcı adresi ncr+<ncr-id>.<imza>@INBOUND_EMAIL_DOMAIN; imza o NCR ve o adrese bildirim alan kişi
-// için üretilir, gönderen (From) kim ise imza onun için doğrulanır (From taklidi tek başına yetmez).
-// Sağlayıcı SPF / DKIM / DMARC sonucu verdiyse geçmesi zorunlu. Ayrıca gönderen aktif kullanıcı, NCR düzenleme
-// yetkisi ve NCR'ın kuruluşunda üyelik. Alıntılanan eski mesaj ve imza atılır.
-// Webhook gövdesi yalnız üst bilgi taşır; metin ve ekler Resend API'den çekilir.
+// Resend Inbound webhook (email.received): a reply to an NCR notification e-mail becomes a chat entry.
+// Matching: recipient address ncr+<ncr-id>.<signature>@INBOUND_EMAIL_DOMAIN; the signature is generated for
+// that NCR and the person notified at that address, and is verified for whoever the sender (From) is (spoofing From is not enough).
+// If the provider gives SPF / DKIM / DMARC results they must pass. The sender must also be an active user with NCR
+// edit permission and membership of the NCR's organisation. The quoted old message and signature are dropped.
+// The webhook body carries only headers; text and attachments are fetched from the Resend API.
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
@@ -23,11 +24,11 @@ async function resend(path: string) {
   if (!r.ok) throw new Error(`Resend ${path} → ${r.status}`);
   return r.json();
 }
-const safeName = (n: string) => (n || 'dosya').normalize('NFKD').replace(/[^\w.\-]+/g, '_').slice(-80);
+const safeName = (n: string) => (n || tx('file')).normalize('NFKD').replace(/[^\w.\-]+/g, '_').slice(-80);
 
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (!verifySvix(raw, req.headers)) return new NextResponse('İmza geçersiz', { status: 401 });
+  if (!verifySvix(raw, req.headers)) return new NextResponse(tx('Invalid signature'), { status: 401 });
   const ev = JSON.parse(raw || '{}');
   if (ev?.type !== 'email.received') return ok({ ignored: 'type' });
   const d = ev.data ?? {};
@@ -35,13 +36,13 @@ export async function POST(req: Request) {
   if (!cands.length) return ok({ ignored: 'address' });
 
   const s = createAdminClient();
-  if (!s || !inboundReady()) return new NextResponse('Sunucu anahtarları eksik (INBOUND_SECRET zorunlu)', { status: 500 });
+  if (!s || !inboundReady()) return new NextResponse(tx('Server keys missing (INBOUND_SECRET is required)'), { status: 500 });
 
-  // Gönderen → kullanıcı
+  // Sender → user
   const from = bareEmail(d.from);
   const { data: prof } = await s.from('profiles').select('id, email, role, status, first_name, last_name').ilike('email', from.replace(/[%_\\]/g, '\\$&')).maybeSingle();
   if (!prof || prof.status !== 'active') return ok({ ignored: 'sender' });
-  // Yanıt adresi bu gönderene verilmiş olmalı
+  // The reply address must have been issued to this sender
   const ncrId = cands.find((c) => replyMatches(c, prof.id))?.ncrId;
   if (!ncrId) return ok({ ignored: 'signature' });
   const eff = await loadEff(s, prof.id, prof.role);
@@ -49,11 +50,11 @@ export async function POST(req: Request) {
 
   const { data: n } = await s.from('ncr').select('id, number, title, location, severity, status, due_date, org_id').eq('id', ncrId).maybeSingle();
   if (!n) return ok({ ignored: 'ncr' });
-  // Gönderen kaydın kuruluşunda üye olmalı (servis anahtarı satır kurallarını atlar).
+  // The sender must be a member of the record's organisation (the service key bypasses row rules).
   const { data: member } = await s.from('org_members').select('id').eq('org_id', n.org_id).eq('user_id', prof.id).eq('status', 'active').eq('kind', 'member').maybeSingle();
   if (!member) return ok({ ignored: 'organisation' });
 
-  // Metin; sağlayıcı gönderen doğrulaması (SPF / DKIM / DMARC) verdiyse geçmeli
+  // Text; must pass if the provider gives sender verification (SPF / DKIM / DMARC)
   const mail = await resend(`/emails/receiving/${d.email_id}`);
   if (senderAuthOk(d, mail) === false) return ok({ ignored: 'sender_auth' });
   const body = stripReply(mail.text || htmlToText(mail.html || '')).slice(0, 4000);
@@ -67,12 +68,12 @@ export async function POST(req: Request) {
     if (error) throw new Error(error.message);
     entries++;
   } else if ((d.attachments ?? []).length) {
-    // Yalnız ek gönderilmişse de tekrar işlenmesin diye boş iz bırak
-    const { error } = await s.from('ncr_entries').insert({ ncr_id: n.id, kind: 'system', body: `${prof.first_name ?? from} e-postayla ek gönderdi`, meta, created_by: prof.id });
+    // Leave an empty trace even if only attachments were sent, so it is not processed again
+    const { error } = await s.from('ncr_entries').insert({ ncr_id: n.id, kind: 'system', body: tx('{a} sent an attachment by e-mail', { a: prof.first_name ?? from }), meta, created_by: prof.id });
     if (error?.code === '23505') return ok({ duplicate: true });
   }
 
-  // Ekler (imza logosu gibi küçük satır içi görseller atlanır)
+  // Attachments (small inline images such as signature logos are skipped)
   if ((d.attachments ?? []).length) {
     const list = await resend(`/emails/receiving/${d.email_id}/attachments?limit=${MAX_FILES * 2}`);
     const files = (list.data ?? []).filter((a: any) => !(a.content_disposition === 'inline' && (a.size ?? 0) < 20000) && (a.size ?? 0) <= MAX_FILE).slice(0, MAX_FILES);
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
         const { data: att } = await s.from('attachments').insert({ doc_type: 'ncr', doc_id: n.id, category: 'evidence', file_name: a.filename || 'dosya', storage_path: path, size_bytes: buf.length, uploaded_by: prof.id }).select('id').single();
         await s.from('ncr_entries').insert({ ncr_id: n.id, kind: mediaKind(mime), attachment_id: att?.id ?? null, meta: { mime, category: 'evidence', via: 'email_file', from }, created_by: prof.id });
         entries++;
-      } catch { /* tek ek hatası tüm yanıtı düşürmesin */ }
+      } catch { /* a single attachment error must not fail the whole reply */ }
     }
   }
   if (!entries) return ok({ ignored: 'empty' });
@@ -98,7 +99,7 @@ export async function POST(req: Request) {
     const name = [prof.first_name, prof.last_name].filter(Boolean).join(' ') || prof.email;
     const [a, f] = await Promise.all([assigneeUsers(s, n.id), followerUsers(s, n.id)]);
     const slot = Math.floor(Date.now() / 900000);
-    await notify(s, { event: 'entry', ncr: n, userIds: [...a.ids, ...f], actorId: prof.id, title: `${n.number} · sohbette yeni giriş (e-posta)`, body: `${name}: ${(body || 'ek gönderdi').slice(0, 160)}`, dedupe: (u) => `entry:${n.id}:${u}:${slot}` });
+    await notify(s, { event: 'entry', ncr: n, userIds: [...a.ids, ...f], actorId: prof.id, title: tx('{number} · new chat entry (e-mail)', { number: n.number }), body: `${name}: ${(body || tx('sent an attachment')).slice(0, 160)}`, dedupe: (u) => `entry:${n.id}:${u}:${slot}` });
   }
   return ok({ ncr: n.number, entries });
 }

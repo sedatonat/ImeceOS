@@ -4,17 +4,18 @@ import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDateTime } from '@/lib/format';
 import { computeKpis, pct } from '@/lib/kpi';
 import { freezeMonth, addKpiNote, decideKpiNote } from './actions';
+import { tx, L } from '@/lib/tx';
 
-const REASONS: [string, string][] = [['client', 'İşveren dayatması / atanmış tedarikçi'], ['sanction', 'Yaptırım'], ['maf', 'Onaylı ürün (MAF), alternatif yok'], ['urgent', 'Acil alım'], ['dominant', 'Pazarda tek / baskın tedarikçi'], ['registration', 'Üretici proje kaydı'], ['price', 'Fiyat farkı / bütçe'], ['data', 'Veri hatası'], ['other', 'Diğer']];
+const REASONS: [string, string][] = L([['client', 'Client-imposed / nominated vendor'], ['sanction', 'Sanctions'], ['maf', 'Approved product (MAF), no alternative'], ['urgent', 'Urgent purchase'], ['dominant', 'Single / dominant vendor in the market'], ['registration', 'Manufacturer project registration'], ['price', 'Price difference / budget'], ['data', 'Data error'], ['other', 'Other']]);
 const N = (v: number | null, d = 1) => (v === null ? '—' : `${fmtNum(v, d)}%`);
-const M = (v: number) => (Math.abs(v) >= 1e6 ? `${fmtNum(v / 1e6, 1)} Mn` : fmtNum(v, 0));
+const M = (v: number) => (Math.abs(v) >= 1e6 ? tx('{a} M', { a: fmtNum(v / 1e6, 1) }) : fmtNum(v, 0));
 
-/** KPI merkezi: canlı skor (adet ve tutar ağırlıklı yan yana), bileşik skor, ay sonu dondurma ve fark, katkı listesi, "düzelirse" simülasyonu, itiraz/açıklama. */
+/** KPI center: live score (count and amount weighted side by side), composite score, month-end freeze and difference, contribution list, "if fixed" simulation, objection/explanation. */
 export default async function Kpi({ searchParams }: { searchParams: { p?: string; ay?: string; k?: string } }) {
   const { supabase, profile } = await requireActive();
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');
   const prj = projects?.find((p) => p.id === searchParams.p) ?? projects?.[0];
-  if (!prj) return <div className="p-4 sm:p-6 text-sm text-muted">Proje yok.</div>;
+  if (!prj) return <div className="p-4 sm:p-6 text-sm text-muted">{tx('No projects.')}</div>;
   const months: string[] = []; const d0 = new Date(); d0.setDate(1);
   for (let i = 0; i < 12; i++) { const d = new Date(d0); d.setMonth(d0.getMonth() - i); months.push(d.toISOString().slice(0, 7)); }
   const period = searchParams.ay ?? 'all';
@@ -39,27 +40,27 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
 
   return (
     <div>
-      <PageHead title="KPI merkezi" kicker="Tek skor motoru · adet ve tutar ağırlıklı · ay sonu dondurma · katkı ve simülasyon · itiraz penceresi">
-        <Link href="/app/kpi/glossary" className="btn-ghost">KPI sözlüğü</Link>
+      <PageHead title={tx('KPI center')} kicker={tx('Single score engine · count and amount weighted · month-end freeze · contribution and simulation · objection window')}>
+        <Link href="/app/kpi/glossary" className="btn-ghost">{tx('KPI glossary')}</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         <form className="flex flex-wrap items-center gap-2">
           <select name="p" defaultValue={prj.id} className="input !w-72">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
-          <select name="ay" defaultValue={period} className="input !w-44"><option value="all">Proje başından</option>{months.map((m) => <option key={m} value={m}>{m}</option>)}</select>
-          <button className="btn-ghost">Göster</button>
+          <select name="ay" defaultValue={period} className="input !w-44"><option value="all">{tx('From project start')}</option>{months.map((m) => <option key={m} value={m}>{m}</option>)}</select>
+          <button className="btn-ghost">{tx('Show')}</button>
         </form>
-        {period !== 'all' && <form action={freezeMonth} className="flex items-center gap-2"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><button className="btn-gold">{frozenAt ? 'Yeniden dondur' : `${period} ayını dondur`}</button><span className="text-[11px] text-muted">Dondurulan değerler bülten ve sıralamada kullanılır; sonradan değişen kayıtlar ayrıca listelenir.</span></form>}
+        {period !== 'all' && <form action={freezeMonth} className="flex items-center gap-2"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><button className="btn-gold">{frozenAt ? tx('Re-freeze') : tx('Freeze month {period}', { period })}</button><span className="text-[11px] text-muted">{tx('Frozen values are used in the bulletin and ranking; records changed later are listed separately.')}</span></form>}
         <div className="grid gap-3 md:grid-cols-[220px_1fr]">
           <div className="card flex flex-col items-center justify-center p-4 text-center">
-            <p className="kicker">Bileşik KPI skoru</p><p className={`mt-1 font-mono text-[40px] font-semibold ${composite === null ? 'text-muted' : composite >= 80 ? 'text-ok' : composite >= 65 ? 'text-warn' : 'text-danger'}`}>{composite === null ? '—' : fmtNum(composite, 1)}</p>
-            <p className="text-[11px] text-muted">{scored.length} kriter · ağırlıklı ortalama</p>
-            <p className="mt-2 text-[11px] text-muted">{frozenAt ? `Dondurulmuş: ${fmtDateTime(frozenAt)}` : period === 'all' ? 'Canlı (dondurulmaz)' : 'Bu ay henüz dondurulmadı'}</p>
+            <p className="kicker">{tx('Composite KPI score')}</p><p className={`mt-1 font-mono text-[40px] font-semibold ${composite === null ? 'text-muted' : composite >= 80 ? 'text-ok' : composite >= 65 ? 'text-warn' : 'text-danger'}`}>{composite === null ? '—' : fmtNum(composite, 1)}</p>
+            <p className="text-[11px] text-muted">{tx('{length} criteria · weighted average', { length: scored.length })}</p>
+            <p className="mt-2 text-[11px] text-muted">{frozenAt ? tx('Frozen: {frozenAt}', { frozenAt: fmtDateTime(frozenAt) }) : period === 'all' ? tx('Live (not frozen)') : tx('Not yet frozen this month')}</p>
           </div>
           <div className="card overflow-x-auto p-2">
-            <table className="tbl"><thead><tr><th>Kriter</th><th className="text-end">Adet ağırlıklı</th><th className="text-end">Tutar ağırlıklı</th><th className="text-end">Skor</th><th className="text-end">Hedef</th><th className="text-end">Dondurulan</th><th className="text-end">Fark</th><th className="text-end">Ağırlık</th></tr></thead>
+            <table className="tbl"><thead><tr><th>{tx('Criterion')}</th><th className="text-end">{tx('Count weighted')}</th><th className="text-end">{tx('Amount weighted')}</th><th className="text-end">{tx('Score')}</th><th className="text-end">{tx('Target')}</th><th className="text-end">{tx('Frozen value')}</th><th className="text-end">{tx('Difference')}</th><th className="text-end">{tx('Weight')}</th></tr></thead>
               <tbody>{rows.map(({ d, s, ss, r }) => (
                 <tr key={d.code} className={sel?.d.code === d.code ? 'bg-surface-2' : ''}>
-                  <td><Link href={qs({ k: d.code })} className="text-gold">{d.name}</Link> <span className="font-mono text-[10px] text-muted">{d.code} · v{d.version}</span>{d.overlap_note && <span className="ms-1 text-[10px] text-warn" title={d.overlap_note}>⚠ çakışma</span>}</td>
+                  <td><Link href={qs({ k: d.code })} className="text-gold">{d.name}</Link> <span className="font-mono text-[10px] text-muted">{d.code} · v{d.version}</span>{d.overlap_note && <span className="ms-1 text-[10px] text-warn" title={d.overlap_note}>{tx('⚠ overlap')}</span>}</td>
                   <td className="text-end font-mono">{r ? `${N(pct(r.num_count, r.den_count))}` : '—'} <span className="text-[10px] text-muted">{r ? `${fmtNum(r.num_count, 0)}/${r.den_count}` : ''}</span></td>
                   <td className="text-end font-mono">{r ? N(pct(r.num_amount, r.den_amount)) : '—'}</td>
                   <td className={`text-end font-mono font-semibold ${color(s, d.target_pct)}`}>{N(s)}</td>
@@ -67,35 +68,35 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                   <td className="text-end font-mono text-muted">{N(ss)}</td>
                   <td className={`text-end font-mono ${s !== null && ss !== null && Math.abs(s - ss) > 0.05 ? 'text-warn' : 'text-muted'}`}>{s !== null && ss !== null ? `${s - ss > 0 ? '+' : ''}${fmtNum(s - ss, 1)}` : '—'}</td>
                   <td className="text-end font-mono">{fmtNum(d.weight, 1)}</td></tr>))}</tbody></table>
-            <p className="p-2 text-[11px] text-muted">Tutar ağırlıklı skorda tek büyük alım onlarca küçük alımı ezebilir; bu yüzden ikisi yan yana. "Ters" kriterlerde (izlenebilirlik, dayatılmış onay, acil talep) yüksek skor iyidir.</p>
+            <p className="p-2 text-[11px] text-muted">{tx('In the amount-weighted score one large purchase can outweigh dozens of small ones; so the two are side by side. In "inverse" criteria (traceability, imposed approval, urgent requisition) a high score is good.')}</p>
           </div>
         </div>
         {sel && (
           <div className="grid gap-3 lg:grid-cols-2">
             <section className="card p-4">
               <p className="kicker">{sel.d.code} · {sel.d.family}</p><p className="text-lg font-semibold">{sel.d.name}</p>
-              <p className="mt-1 text-[13px]">{sel.d.formula}</p><p className="mt-1 text-[11px] text-muted">Kaynak: {sel.d.source}{sel.d.overlap_note ? ` · Çakışma: ${sel.d.overlap_note}` : ''}</p>
-              <p className="mt-3 font-semibold">Skoru düşüren kayıtlar · düzelirse ne olur?</p>
-              <table className="tbl mt-1"><thead><tr><th>Kayıt</th><th>Neden</th><th className="text-end">Tutar</th><th className="text-end">Düzelirse</th><th></th></tr></thead>
+              <p className="mt-1 text-[13px]">{sel.d.formula}</p><p className="mt-1 text-[11px] text-muted">{tx('Source:')} {sel.d.source}{sel.d.overlap_note ? tx(' · Overlap: {overlap_note}', { overlap_note: sel.d.overlap_note }) : ''}</p>
+              <p className="mt-3 font-semibold">{tx('Records lowering the score · what if fixed?')}</p>
+              <table className="tbl mt-1"><thead><tr><th>{tx('Records')}</th><th>{tx('Cause')}</th><th className="text-end">{tx('Amount')}</th><th className="text-end">{tx('If fixed')}</th><th></th></tr></thead>
                 <tbody>{bad.slice(0, 15).map((i) => { const r = sel.r!; const ifC = pct(r.num_count + 1, r.den_count), ifA = pct(r.num_amount + i.amount, r.den_amount); return (
                   <tr key={i.ref_id + i.label}><td><Link href={i.href} className="font-mono text-[12px] text-gold">{i.label}</Link><p className="max-w-[220px] truncate text-[11px] text-muted">{i.sub}</p></td><td className="text-[12px]">{i.why}</td><td className="text-end font-mono">{M(i.amount)}</td>
                     <td className="text-end font-mono text-[12px] text-ok">{N(ifC)} / {N(ifA)}</td>
-                    <td><details><summary className="cursor-pointer text-[11px] text-gold">açıkla</summary>
+                    <td><details><summary className="cursor-pointer text-[11px] text-gold">{tx('explain')}</summary>
                       <form action={addKpiNote} className="mt-1 w-64 space-y-1"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><input type="hidden" name="kpi_code" value={sel.d.code} /><input type="hidden" name="ref_type" value={i.ref_type} /><input type="hidden" name="ref_id" value={i.ref_id} /><input type="hidden" name="ref_label" value={i.label} />
-                        <select name="kind" className="input !py-1 text-[12px]"><option value="explanation">Açıklama</option><option value="dispute">İtiraz (skordan çıkarılsın)</option></select>
+                        <select name="kind" className="input !py-1 text-[12px]"><option value="explanation">{tx('Description')}</option><option value="dispute">{tx('Objection (exclude from score)')}</option></select>
                         <select name="reason_code" className="input !py-1 text-[12px]">{REASONS.map(([k2, l]) => <option key={k2} value={k2}>{l}</option>)}</select>
-                        <textarea name="body" required className="input !py-1 text-[12px]" placeholder="Not" /><button className="btn-gold !py-1 text-[12px]">Kaydet</button></form></details></td></tr>); })}</tbody></table>
-              {!bad.length && <p className="text-sm text-ok">Bu kriterde skoru düşüren kayıt yok.</p>}
+                        <textarea name="body" required className="input !py-1 text-[12px]" placeholder={tx('Note')} /><button className="btn-gold !py-1 text-[12px]">{tx('Save')}</button></form></details></td></tr>); })}</tbody></table>
+              {!bad.length && <p className="text-sm text-ok">{tx('No record lowers the score on this criterion.')}</p>}
             </section>
             <section className="space-y-3">
-              {frozenAt && <div className="card p-4"><p className="font-semibold">Dondurmadan sonra değişen kayıtlar · {changedSince.length}</p><p className="text-[11px] text-muted">Geç gelen onay, fatura bağı veya düzeltme skoru değiştirdiyse burada görünür; bülten dondurulan değerle çıkar.</p>
-                <ul className="mt-2 text-[12px]">{changedSince.slice(0, 10).map((i) => <li key={i.ref_id} className="flex justify-between border-b border-border/60 py-1"><Link href={i.href} className="font-mono text-gold">{i.label}</Link><span className={i.ok ? 'text-ok' : 'text-danger'}>{i.ok ? 'artık uygun' : 'artık uygun değil'}</span></li>)}</ul></div>}
-              <div className="card p-4"><p className="font-semibold">Açıklamalar ve itirazlar · {notes?.length ?? 0}</p>
+              {frozenAt && <div className="card p-4"><p className="font-semibold">{tx('Records changed after freezing · {length}', { length: changedSince.length })}</p><p className="text-[11px] text-muted">{tx('If a late approval, invoice link or correction changed the score, it shows here; the bulletin is issued with the frozen value.')}</p>
+                <ul className="mt-2 text-[12px]">{changedSince.slice(0, 10).map((i) => <li key={i.ref_id} className="flex justify-between border-b border-border/60 py-1"><Link href={i.href} className="font-mono text-gold">{i.label}</Link><span className={i.ok ? 'text-ok' : 'text-danger'}>{i.ok ? tx('now compliant') : tx('no longer compliant')}</span></li>)}</ul></div>}
+              <div className="card p-4"><p className="font-semibold">{tx('Explanations and objections · {a}', { a: notes?.length ?? 0 })}</p>
                 <ul className="mt-2 space-y-2 text-[12px]">{(notes ?? []).map((n) => (
-                  <li key={n.id} className="rounded-lg border border-border p-2"><div className="flex items-center gap-2"><span className="font-mono text-gold">{n.kpi_code}</span><b>{n.ref_label}</b><span className="text-muted">· {REASONS.find((r) => r[0] === n.reason_code)?.[1]}</span><span className={`ms-auto pill ${n.status === 'accepted' ? 'border-ok text-ok' : n.status === 'rejected' ? 'border-danger text-danger' : 'border-border text-muted'}`}>{n.kind === 'dispute' ? 'itiraz' : 'açıklama'} · {({ open: 'açık', accepted: 'kabul', rejected: 'ret' } as any)[n.status]}</span></div>
+                  <li key={n.id} className="rounded-lg border border-border p-2"><div className="flex items-center gap-2"><span className="font-mono text-gold">{n.kpi_code}</span><b>{n.ref_label}</b><span className="text-muted">· {REASONS.find((r) => r[0] === n.reason_code)?.[1]}</span><span className={`ms-auto pill ${n.status === 'accepted' ? 'border-ok text-ok' : n.status === 'rejected' ? 'border-danger text-danger' : 'border-border text-muted'}`}>{n.kind === 'dispute' ? 'itiraz' : tx('explanation')} · {({ open: tx('open'), accepted: 'kabul', rejected: 'ret' } as any)[n.status]}</span></div>
                     <p className="mt-1">{n.body}</p>
-                    {n.status === 'open' && ['admin', 'manager'].includes(profile.role) && <div className="mt-1 flex gap-2">{['accepted', 'rejected'].map((t) => <form key={t} action={decideKpiNote}><input type="hidden" name="id" value={n.id} /><input type="hidden" name="to" value={t} /><button className="text-[11px] text-gold">{t === 'accepted' ? 'Kabul et' : 'Reddet'}</button></form>)}</div>}</li>))}</ul>
-                {!notes?.length && <p className="text-[12px] text-muted">Bu dönem için not yok.</p>}</div>
+                    {n.status === 'open' && ['admin', 'manager'].includes(profile.role) && <div className="mt-1 flex gap-2">{['accepted', 'rejected'].map((t) => <form key={t} action={decideKpiNote}><input type="hidden" name="id" value={n.id} /><input type="hidden" name="to" value={t} /><button className="text-[11px] text-gold">{t === 'accepted' ? tx('Accept') : tx('Reject')}</button></form>)}</div>}</li>))}</ul>
+                {!notes?.length && <p className="text-[12px] text-muted">{tx('No notes for this period.')}</p>}</div>
             </section>
           </div>)}
       </div>

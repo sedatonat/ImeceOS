@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
@@ -10,18 +11,18 @@ import { drainOutbox, issueDocument, loadSettings, pullInbox } from '@/lib/edoc/
 import { despatchFromShipment, invoiceFromBilling, invoiceFromSalesInvoice, senderParty } from '@/lib/edoc/sources';
 import { isValidTaxId, isValidTckn, type Party } from '@/lib/edoc/ubl';
 
-const why = (m: string) => (/row-level security|not allowed/.test(m) ? 'Bunun için yetkiniz yok.'
-  : /one_per_source|duplicate key/.test(m) ? 'Bu kayıt için açık bir e-belge zaten var.'
-  : /check constraint/.test(m) ? 'Alanları kontrol edin (VKN 10, TCKN 11 hane; ön ek EDOC_ ile başlar).' : m);
+const why = (m: string) => (/row-level security|not allowed/.test(m) ? tx('You are not authorised for this.')
+  : /one_per_source|duplicate key/.test(m) ? tx('This record already has an open e-document.')
+  : /check constraint/.test(m) ? tx('Check the fields (tax no. 10 digits, national ID 11 digits; prefix starts with EDOC_).') : m);
 
 async function ctx() {
   const c = await requireActive();
   const { data: org } = await c.supabase.rpc('current_org');
-  if (!org) fail('Çalışılan kuruluş seçili değil.');
+  if (!org) fail(tx('No working organisation is selected.'));
   return { ...c, org: org as string };
 }
 
-/** Kuyruğu bu kuruluş için hemen işler (servis anahtarı yoksa zamanlanmış iş işler). */
+/** Processes the queue for this organisation immediately (without a service key the scheduled job does it). */
 async function drainNow(org: string) {
   const admin = createAdminClient();
   if (admin) await drainOutbox(admin, { orgId: org, limit: 20 });
@@ -29,14 +30,14 @@ async function drainNow(org: string) {
 
 function party(f: FormData, p = 'c_'): Party {
   const id = (str(f, p + 'id') ?? '').replace(/\D/g, '');
-  if (!isValidTaxId(id)) fail('Alıcı VKN (10 hane) ya da TCKN (11 hane) geçersiz.');
+  if (!isValidTaxId(id)) fail(tx('Invalid receiver tax no. (10 digits) or national ID (11 digits).'));
   const out: Party = { id, name: str(f, p + 'name') ?? '', taxOffice: str(f, p + 'tax_office') ?? undefined, street: str(f, p + 'street') ?? undefined, district: str(f, p + 'district') ?? undefined, city: str(f, p + 'city') ?? undefined, country: 'Türkiye', email: str(f, p + 'email') ?? undefined };
   if (id.length === 11) {
     out.firstName = str(f, p + 'first_name') ?? undefined; out.familyName = str(f, p + 'family_name') ?? undefined;
-    if (!out.firstName || !out.familyName) fail('TCKN\'li alıcıda ad ve soyad gerekli.');
+    if (!out.firstName || !out.familyName) fail(tx('First and last name are required for a receiver with a national ID.'));
     if (!out.name) out.name = `${out.firstName} ${out.familyName}`;
   }
-  if (!out.name) fail('Alıcı unvanı gerekli.');
+  if (!out.name) fail(tx('Receiver title is required.'));
   return out;
 }
 
@@ -45,7 +46,7 @@ export async function saveSettings(f: FormData) {
   const provider = str(f, 'provider') ?? 'mock';
   const env_prefix = str(f, 'env_prefix')?.toUpperCase() ?? null;
   const sender_vkn = (str(f, 'sender_vkn') ?? '').replace(/\D/g, '') || null;
-  if (sender_vkn && !isValidTaxId(sender_vkn)) fail('Firma VKN/TCKN geçersiz.');
+  if (sender_vkn && !isValidTaxId(sender_vkn)) fail(tx('Invalid company tax no. / national ID.'));
   const row = {
     org_id: org, provider, test_mode: bool(f, 'test_mode'), env_prefix, sender_vkn, sender_name: str(f, 'sender_name'), tax_office: str(f, 'tax_office'),
     street: str(f, 'street'), district: str(f, 'district'), city: str(f, 'city'), responsible: str(f, 'responsible'),
@@ -57,13 +58,13 @@ export async function saveSettings(f: FormData) {
   revalidatePath('/app/edoc');
 }
 
-/** Alıcı e-fatura kullanıcısıysa e-fatura, değilse e-arşiv. */
+/** e-Fatura if the receiver is an e-invoice user, otherwise e-Arşiv. */
 async function kindFor(supabase: any, org: string, receiver: string): Promise<'efatura' | 'earsiv'> {
   try {
     const info = await providerFor(await loadSettings(supabase, org), org).queryTaxpayer(receiver);
     return info.isEinvoiceUser ? 'efatura' : 'earsiv';
   } catch (e) {
-    fail(`Mükellef sorgusu yapılamadı: ${e instanceof Error ? e.message : e}`);
+    fail(tx('Taxpayer lookup failed: {error}', { error: e instanceof Error ? e.message : String(e) }));
   }
 }
 
@@ -98,7 +99,7 @@ export async function draftFromSales(f: FormData) {
   });
   if (error) fail(why(error.message));
   revalidatePath('/app/edoc');
-  redirect('/app/edoc?ok=' + encodeURIComponent('E-fatura taslağı açıldı'));
+  redirect('/app/edoc?ok=' + encodeURIComponent(tx('e-Invoice draft created')));
 }
 
 export async function draftManual(f: FormData) {
@@ -107,7 +108,7 @@ export async function draftManual(f: FormData) {
   const settings = await loadSettings(supabase, org);
   const qty = num(f, 'qty') ?? 1, price = num(f, 'price');
   const vat = num(f, 'vat') ?? 20, wh = str(f, 'wh_code'), exemption = str(f, 'exemption');
-  if (!(qty > 0) || price == null || !(price >= 0)) fail('Miktar ve birim fiyatı kontrol edin.');
+  if (!(qty > 0) || price == null || !(price >= 0)) fail(tx('Check the quantity and unit price.'));
   const whRate = wh ? num(f, 'wh_rate') ?? 40 : undefined;
   const typeCode = wh ? 'TEVKIFAT' : vat === 0 ? 'ISTISNA' : 'SATIS';
   const kind = await kindFor(supabase, org, customer.id);
@@ -131,7 +132,7 @@ export async function draftFromShipment(f: FormData) {
   const customer = party(f);
   const settings = await loadSettings(supabase, org);
   const tckn = (str(f, 'driver_tckn') ?? '').replace(/\D/g, '');
-  if (tckn && !isValidTckn(tckn)) fail('Şoför TCKN geçersiz.');
+  if (tckn && !isValidTckn(tckn)) fail(tx('Invalid driver national ID.'));
   const driver = tckn ? { firstName: str(f, 'driver_first') ?? '', familyName: str(f, 'driver_last') ?? '', tckn } : undefined;
   let src: Awaited<ReturnType<typeof despatchFromShipment>>;
   try { src = await despatchFromShipment(supabase, { shipmentId: str(f, 'shipment_id') ?? '', customer, plate: str(f, 'plate')?.toUpperCase().replace(/\s/g, '') ?? undefined, driver }, settings); }
@@ -171,7 +172,7 @@ export async function cancelDoc(f: FormData) {
 export async function deleteDraft(f: FormData) {
   const { supabase } = await ctx();
   const { data, error } = await supabase.from('edoc_documents').delete().eq('id', str(f, 'id')!).select('id');
-  if (error || !data?.length) fail(why(error?.message ?? 'Numara almış taslak silinemez.'));
+  if (error || !data?.length) fail(why(error?.message ?? tx('A numbered draft cannot be deleted.')));
   revalidatePath('/app/edoc');
 }
 
@@ -185,9 +186,9 @@ export async function answerInbox(f: FormData) {
 
 export async function processNow() {
   const { supabase, org } = await ctx();
-  if (!(await supabase.rpc('has_perm', { p_org: org, p_key: 'edoc.documents.view' })).data) fail('Bunun için yetkiniz yok.');
+  if (!(await supabase.rpc('has_perm', { p_org: org, p_key: 'edoc.documents.view' })).data) fail(tx('You are not authorised for this.'));
   const admin = createAdminClient();
-  if (!admin) fail('Sunucuda servis anahtarı yok; kuyruk zamanlanmış işle işlenir.');
+  if (!admin) fail(tx('No service key on the server; the queue is processed by the scheduled job.'));
   await drainOutbox(admin, { orgId: org, limit: 50 });
   await pullInbox(admin, org);
   revalidatePath('/app/edoc');

@@ -1,4 +1,5 @@
 'use server';
+import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -7,7 +8,7 @@ import { str } from '@/lib/form';
 
 export async function createFeedback(f: FormData) {
   const { supabase } = await requireActive();
-  if (!str(f, 'title') || !str(f, 'module')) fail('Modül ve başlık zorunlu.');
+  if (!str(f, 'title') || !str(f, 'module')) fail(tx('Module and title are required.'));
   const { data, error } = await supabase.from('feedback').insert({ module: str(f, 'module'), kind: str(f, 'kind') ?? 'idea', title: str(f, 'title'), body: str(f, 'body'), page_url: str(f, 'page_url'), priority: str(f, 'priority') ?? 'normal' }).select('id').single();
   if (error) fail(error.message);
   await supabase.from('feedback_votes').insert({ feedback_id: data!.id });
@@ -30,10 +31,10 @@ export async function addComment(f: FormData) {
 }
 export async function updateFeedback(f: FormData) {
   const { supabase, profile } = await requireActive();
-  if (!['admin', 'manager'].includes(profile.role)) fail('Durumu ürün sahibi (yönetici) değiştirir.');
+  if (!['admin', 'manager'].includes(profile.role)) fail(tx('The product owner (manager) changes the status.'));
   const id = str(f, 'id')!;
   const status = str(f, 'status');
-  if (status === 'released' && !str(f, 'release_note')) fail('Yayınlandı durumu için sürüm notu yazın; talep edene bu not gider.');
+  if (status === 'released' && !str(f, 'release_note')) fail(tx('Write a release note for the Released status; it is sent to the requester.'));
   const { error } = await supabase.from('feedback').update({ status, priority: str(f, 'priority'), release_version: str(f, 'release_version'), release_note: str(f, 'release_note'), updated_at: new Date().toISOString() }).eq('id', id);
   if (error) fail(error.message);
   revalidatePath(`/app/feedback/${id}`); revalidatePath('/app/feedback');

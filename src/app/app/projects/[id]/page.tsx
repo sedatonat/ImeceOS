@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AlertTriangle, CalendarClock, FilePlus2, KeyRound, PackageCheck, Route, ShieldAlert, ShieldCheck, ShoppingCart, TrendingUp } from 'lucide-react';
@@ -7,7 +8,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { actualProject, cpm, isLate, plannedProject } from '@/lib/schedule';
 
-/** Proje kartı: satın alma özeti + program ilerlemesi, kritik yolda geciken, açık NCR, açık izin, LTIFR. */
+/** Project card: procurement summary + schedule progress, overdue on critical path, open NCRs, open permits, LTIFR. */
 export default async function ProjectCard({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
   const { data: p } = await supabase.from('projects').select('*').eq('id', params.id).maybeSingle();
@@ -29,7 +30,7 @@ export default async function ProjectCard({ params }: { params: { id: string } }
   const A = acts ?? [];
   const P = A.map((a) => ({ id: a.id, weight: a.weight, start: a.start_date, finish: a.finish_date, bl_start: a.bl_start, bl_finish: a.bl_finish, progress: a.progress }));
   let critical = new Set<string>(), finish: string | null = null;
-  try { const r = cpm(A.map((a) => ({ id: a.id, code: a.code, start: a.start_date, finish: a.finish_date, duration: a.duration })), (links ?? []).map((l) => ({ pred: l.pred_id, succ: l.succ_id, type: l.link_type, lag: l.lag_days }))); critical = new Set(r.critical); finish = A.length ? r.finish : null; } catch { /* döngü: program ekranı uyarır */ }
+  try { const r = cpm(A.map((a) => ({ id: a.id, code: a.code, start: a.start_date, finish: a.finish_date, duration: a.duration })), (links ?? []).map((l) => ({ pred: l.pred_id, succ: l.succ_id, type: l.link_type, lag: l.lag_days }))); critical = new Set(r.critical); finish = A.length ? r.finish : null; } catch { /* loop: the schedule screen warns */ }
   const late = A.filter((a) => isLate({ start: a.start_date, finish: a.finish_date, progress: a.progress }, today));
   const lateCrit = late.filter((a) => critical.has(a.id)).length;
   const actual = actualProject(P), planned = plannedProject(P, today);
@@ -45,27 +46,27 @@ export default async function ProjectCard({ params }: { params: { id: string } }
 
   return (
     <div>
-      <PageHead title={`${p.job_no} · ${p.name}`} kicker="Proje kartı" back={{ href: '/app/projects', label: 'Projeler' }} status={<StatusPill s={p.is_active ? 'active' : 'closed'} label={p.is_active ? 'Aktif' : 'Kapalı'} />}
-        meta={<><span>{p.country ?? ''}</span><span>Açılış {fmtDate(p.created_at)}</span>{sch && <span>Program: {sch.name}{sch.baseline_no ? ` · BL${sch.baseline_no}` : ''}</span>}</>}>
-        <Link href={`/app/planning?p=${p.id}`} className="btn-gold">İş programı</Link>
+      <PageHead title={`${p.job_no} · ${p.name}`} kicker={tx('Project card')} back={{ href: '/app/projects', label: tx('Projects') }} status={<StatusPill s={p.is_active ? 'active' : 'closed'} label={p.is_active ? tx('Active') : tx('Closed')} />}
+        meta={<><span>{p.country ?? ''}</span><span>{tx('Opened')} {fmtDate(p.created_at)}</span>{sch && <span>{tx('Linked schedule')}: {sch.name}{sch.baseline_no ? ` · BL${sch.baseline_no}` : ''}</span>}</>}>
+        <Link href={`/app/planning?p=${p.id}`} className="btn-gold">{tx('Work schedule')}</Link>
       </PageHead>
       <div className="space-y-5 p-4 sm:p-6">
-        <Section title="Satın alma" sub="Talep, sipariş ve sevkiyat" pad={true}>
+        <Section title={tx('Procurement')} sub={tx('Requisition, order and shipment')} pad={true}>
           <StatGrid cols={4}>
-            <Stat label="Açık talep (MR)" value={openMr} icon={FilePlus2} sub={`${waitMr} onay bekliyor`} tone={waitMr ? 'warn' : undefined} href="/app/requisitions" />
-            <Stat label="Süren sipariş (PO)" value={livePo} icon={ShoppingCart} sub={`toplam ${(pos ?? []).length}`} href="/app/orders" />
-            <Stat label="Sahaya ulaşan sevkiyat" value={`${atSite}/${(shs ?? []).length}`} icon={PackageCheck} ring={(shs ?? []).length ? (atSite / (shs ?? []).length) * 100 : undefined} href="/app/shipments" />
+            <Stat label={tx('Open requisitions (MR)')} value={openMr} icon={FilePlus2} sub={tx('{n} awaiting approval', { n: waitMr })} tone={waitMr ? 'warn' : undefined} href="/app/requisitions" />
+            <Stat label={tx('Orders in progress (PO)')} value={livePo} icon={ShoppingCart} sub={tx('total {n}', { n: (pos ?? []).length })} href="/app/orders" />
+            <Stat label={tx('Shipments at site')} value={`${atSite}/${(shs ?? []).length}`} icon={PackageCheck} ring={(shs ?? []).length ? (atSite / (shs ?? []).length) * 100 : undefined} href="/app/shipments" />
           </StatGrid>
         </Section>
-        <Section title="Program ve saha" sub={sch ? `${A.length} aktivite · ağırlıklı ilerleme · ${finish ? `program bitişi ${fmtDate(finish)}` : 'tarih yok'}` : 'Bu projede iş programı yok'}>
+        <Section title={tx('Schedule and site')} sub={sch ? tx('{n} activities · weighted progress · {finish}', { n: A.length, finish: finish ? tx('schedule finish {date}', { date: fmtDate(finish) }) : tx('no date') }) : tx('This project has no work schedule')}>
           <StatGrid cols={4}>
-            <Stat label="Program ilerlemesi" value={sch ? `%${fmtNum(actual, 1)}` : '—'} icon={TrendingUp} ring={sch ? actual : undefined} tone={sch && actual + 0.05 < planned ? 'warn' : 'gold'} sub={sch ? `planlanan %${fmtNum(planned, 1)} · fark ${fmtNum(actual - planned, 1)} puan` : 'programı açın ya da içe aktarın'} href={`/app/planning?p=${p.id}&sekme=ilerleme`} />
-            <Stat label="Kritik yolda geciken" value={sch ? lateCrit : '—'} icon={Route} tone={lateCrit ? 'danger' : 'ok'} sub={sch ? `toplam geciken aktivite ${late.length}` : undefined} href={`/app/planning?p=${p.id}&f=late`} />
-            <Stat label="Açık NCR" value={openNcr.length} icon={ShieldAlert} tone={openNcr.some((n) => n.severity === 'critical') ? 'danger' : lateNcr ? 'warn' : undefined} sub={`${lateNcr} termini geçmiş${effDue ? ` · ${effDue} etkinlik kontrolü bekliyor` : ''}`} href="/app/site/ncr" />
-            <Stat label="Açık çalışma izni" value={(pmts ?? []).length} icon={KeyRound} tone={pmLate ? 'danger' : undefined} sub={pmLate ? `${pmLate} süresi geçmiş` : 'süresi geçen yok'} href={`/app/site/permits?p=${p.id}&s=open`} />
-            <Stat label="LTIFR" value={R.ltifr === null || R.ltifr === undefined ? '—' : fmtNum(R.ltifr, 2)} icon={ShieldCheck} tone={Number(R.lti) ? 'danger' : 'ok'} sub={`TRIR ${R.trir == null ? '—' : fmtNum(R.trir, 2)} · ${fmtNum(R.man_hours ?? 0, 0)} adam-saat`} href="/app/mod/hse" />
-            <Stat label="Kayıp günlü kaza" value={R.lti ?? 0} icon={AlertTriangle} tone={Number(R.lti) ? 'danger' : 'ok'} sub={`kayıp gün ${R.lost_days ?? 0}`} href="/app/site/isg?t=lti" />
-            <Stat label="Planlanan (bugün)" value={sch ? `%${fmtNum(planned, 1)}` : '—'} icon={CalendarClock} sub={sch?.baseline_no ? 'baz plana göre' : 'güncel tarihlere göre'} />
+            <Stat label={tx('Schedule progress')} value={sch ? `%${fmtNum(actual, 1)}` : '—'} icon={TrendingUp} ring={sch ? actual : undefined} tone={sch && actual + 0.05 < planned ? 'warn' : 'gold'} sub={sch ? tx('planned %{p} · difference {d} points', { p: fmtNum(planned, 1), d: fmtNum(actual - planned, 1) }) : tx('open the schedule or import one')} href={`/app/planning?p=${p.id}&sekme=ilerleme`} />
+            <Stat label={tx('Overdue on critical path')} value={sch ? lateCrit : '—'} icon={Route} tone={lateCrit ? 'danger' : 'ok'} sub={sch ? tx('overdue activities in total {n}', { n: late.length }) : undefined} href={`/app/planning?p=${p.id}&f=late`} />
+            <Stat label={tx('Open NCRs')} value={openNcr.length} icon={ShieldAlert} tone={openNcr.some((n) => n.severity === 'critical') ? 'danger' : lateNcr ? 'warn' : undefined} sub={tx('{n} past due', { n: lateNcr }) + (effDue ? ` · ${tx('{n} awaiting effectiveness check', { n: effDue })}` : '')} href="/app/site/ncr" />
+            <Stat label={tx('Open work permits')} value={(pmts ?? []).length} icon={KeyRound} tone={pmLate ? 'danger' : undefined} sub={pmLate ? tx('{n} expired', { n: pmLate }) : tx('none expired')} href={`/app/site/permits?p=${p.id}&s=open`} />
+            <Stat label="LTIFR" value={R.ltifr === null || R.ltifr === undefined ? '—' : fmtNum(R.ltifr, 2)} icon={ShieldCheck} tone={Number(R.lti) ? 'danger' : 'ok'} sub={`TRIR ${R.trir == null ? '—' : fmtNum(R.trir, 2)} · ${fmtNum(R.man_hours ?? 0, 0)} ${tx('man-hours')}`} href="/app/mod/hse" />
+            <Stat label={tx('Lost time incidents')} value={R.lti ?? 0} icon={AlertTriangle} tone={Number(R.lti) ? 'danger' : 'ok'} sub={tx('lost days {n}', { n: R.lost_days ?? 0 })} href="/app/site/isg?t=lti" />
+            <Stat label={tx('Planned (today)')} value={sch ? `%${fmtNum(planned, 1)}` : '—'} icon={CalendarClock} sub={sch?.baseline_no ? tx('against baseline') : tx('against current dates')} />
           </StatGrid>
         </Section>
       </div>

@@ -8,14 +8,15 @@ import { fmtDate } from '@/lib/format';
 import { accPerms, money, SALES_STATUS_TR, todayIso } from '@/lib/accounting';
 import { AccNav, NoAccess } from '../nav';
 import { saveSalesInvoice } from '../actions';
+import { tx } from '@/lib/tx';
 
 type SP = { durum?: string; q?: string; yeni?: string };
 
-/** Satış faturaları: işveren hakedişinden ya da elle. Kesilen fatura 120 / 600 / 391 fişini kendiliğinden yazar. */
+/** Sales invoices: from a client progress payment or manual. An issued invoice writes the 120 / 600 / 391 entry automatically. */
 export default async function Satis({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
-  if (!P.view && !P.sales) return <div><PageHead title="Satış faturaları" /><NoAccess /></div>;
+  if (!P.view && !P.sales) return <div><PageHead title={tx('Sales invoices')} /><NoAccess /></div>;
   const durum = sp.durum && SALES_STATUS_TR[sp.durum] ? sp.durum : '';
   let q = supabase.from('acc_sales_invoices').select('*, acc_parties(name), projects(job_no)').order('invoice_date', { ascending: false }).order('number', { ascending: false }).limit(500);
   if (durum) q = q.eq('status', durum);
@@ -29,42 +30,42 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
   const link = (patch: Partial<SP>) => { const u = new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][]); return `/app/accounting/sales?${u}`; };
   return (
     <div>
-      <PageHead title="Satış faturaları" kicker="Muhasebe · 120 / 600 / 391"
-        sub="İşveren hakedişinden kesmek için hakediş ekranında (işveren onayından sonra) 'Satış faturası kes' düğmesini kullanın; teminat, stopaj, KDV tevkifatı ve avans mahsubu oradan gelir.">
-        <Link href="/app/cost/client-payments" className="btn-ghost">İşveren hakedişleri</Link>
-        {P.sales && <Link href={link({ yeni: '1' })} className="btn-gold">Yeni satış faturası</Link>}
+      <PageHead title={tx('Sales invoices')} kicker={tx('Accounting · 120 / 600 / 391')}
+        sub={tx('To issue from a client progress payment, use the \'Issue sales invoice\' button on the progress payment screen (after client approval); retention, withholding tax, VAT withholding and advance recovery come from there.')}>
+        <Link href="/app/cost/client-payments" className="btn-ghost">{tx('Client progress payments')}</Link>
+        {P.sales && <Link href={link({ yeni: '1' })} className="btn-gold">{tx('New sales invoice')}</Link>}
       </PageHead>
       <AccNav at="/app/accounting/sales" />
       <div className="space-y-3 p-4 sm:p-6">
         {sp.yeni && P.sales && (
-          <Section title="Yeni satış faturası (elle)" action={<Link href={link({ yeni: undefined })} className="text-[12px] text-muted hover:text-ink">Kapat</Link>}>
+          <Section title={tx('New sales invoice (manual)')} action={<Link href={link({ yeni: undefined })} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
             <form action={saveSalesInvoice} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-              <Field label="Cari" required><select name="party_id" required className="input"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></Field>
-              <Field label="Proje"><select name="project_id" className="input"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
-              <Field label="Fatura tarihi" required><DateField name="invoice_date" defaultValue={todayIso()} required /></Field>
-              <Field label="Vade"><DateField name="due_date" /></Field>
-              <Field label="Açıklama" required wide><input name="description" required className="input" placeholder="ör. Ek iş bedeli" /></Field>
-              <Field label="Tutar (KDV hariç)" required><input name="net_amount" required inputMode="decimal" className="input text-end" /></Field>
-              <Field label="KDV %"><input name="vat_pct" defaultValue="20" inputMode="decimal" className="input text-end" /></Field>
-              <Field label="KDV tevkifatı"><select name="vat_wh_ratio" className="input"><option value="0">Yok</option><option value="0.4">4/10 (yapım işi)</option><option value="0.5">5/10</option><option value="0.7">7/10</option><option value="0.9">9/10</option></select></Field>
-              <Field label="Para birimi"><select name="currency" className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
-              <Field label="Teminat kesintisi"><input name="retention" inputMode="decimal" className="input text-end" /></Field>
-              <Field label="Stopaj"><input name="withholding" inputMode="decimal" className="input text-end" /></Field>
-              <Field label="Avans mahsubu"><input name="advance_recovery" inputMode="decimal" className="input text-end" /></Field>
-              <Field label="Diğer kesinti"><input name="other_deductions" inputMode="decimal" className="input text-end" /></Field>
-              <div className="flex gap-2 sm:col-span-2 lg:col-span-4"><button className="btn-ghost">Taslak kaydet</button><button name="issue" value="1" className="btn-gold">Kes ve fişle</button></div>
+              <Field label={tx('Account')} required><select name="party_id" required className="input"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></Field>
+              <Field label={tx('Project')}><select name="project_id" className="input"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+              <Field label={tx('Invoice date')} required><DateField name="invoice_date" defaultValue={todayIso()} required /></Field>
+              <Field label={tx('Due date')}><DateField name="due_date" /></Field>
+              <Field label={tx('Description')} required wide><input name="description" required className="input" placeholder={tx('e.g. Extra work fee')} /></Field>
+              <Field label={tx('Amount (excl. VAT)')} required><input name="net_amount" required inputMode="decimal" className="input text-end" /></Field>
+              <Field label={tx('VAT %')}><input name="vat_pct" defaultValue="20" inputMode="decimal" className="input text-end" /></Field>
+              <Field label={tx('VAT withholding')}><select name="vat_wh_ratio" className="input"><option value="0">{tx('None')}</option><option value="0.4">{tx('4/10 (construction work)')}</option><option value="0.5">5/10</option><option value="0.7">7/10</option><option value="0.9">9/10</option></select></Field>
+              <Field label={tx('Currency')}><select name="currency" className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
+              <Field label={tx('Retention deduction')}><input name="retention" inputMode="decimal" className="input text-end" /></Field>
+              <Field label={tx('Withholding tax')}><input name="withholding" inputMode="decimal" className="input text-end" /></Field>
+              <Field label={tx('Advance recovery')}><input name="advance_recovery" inputMode="decimal" className="input text-end" /></Field>
+              <Field label={tx('Other deduction')}><input name="other_deductions" inputMode="decimal" className="input text-end" /></Field>
+              <div className="flex gap-2 sm:col-span-2 lg:col-span-4"><button className="btn-ghost">{tx('Save draft')}</button><button name="issue" value="1" className="btn-gold">{tx('Issue and post')}</button></div>
             </form>
           </Section>)}
-        <StatusTabs cur={durum} href={(k) => link({ durum: k || undefined })} tabs={[{ k: '', l: 'Tümü' }, ...Object.entries(SALES_STATUS_TR).map(([k, l]) => ({ k, l, n: n(k), tone: k === 'issued' ? 'warn' as const : k === 'paid' ? 'ok' as const : undefined }))]} />
+        <StatusTabs cur={durum} href={(k) => link({ durum: k || undefined })} tabs={[{ k: '', l: tx('All') }, ...Object.entries(SALES_STATUS_TR).map(([k, l]) => ({ k, l, n: n(k), tone: k === 'issued' ? 'warn' as const : k === 'paid' ? 'ok' as const : undefined }))]} />
         <form className="flex max-w-sm items-center gap-2 rounded-lg border border-border bg-canvas px-2.5">
           {durum && <input type="hidden" name="durum" value={durum} />}
-          <Search size={15} className="text-muted" /><input name="q" defaultValue={sp.q ?? ''} placeholder="Fatura no ya da açıklama…" className="w-full bg-transparent py-2 text-sm outline-none" />
+          <Search size={15} className="text-muted" /><input name="q" defaultValue={sp.q ?? ''} placeholder={tx('Invoice no. or description…')} className="w-full bg-transparent py-2 text-sm outline-none" />
         </form>
-        <FilterChips chips={sp.q ? [{ label: <>Arama: <b>{sp.q}</b></>, href: link({ q: undefined }) }] : []} clear="/app/accounting/sales" />
-        {error && <p className="text-sm text-danger">Liste okunamadı: {error.message}</p>}
+        <FilterChips chips={sp.q ? [{ label: <>{tx('Search:')} <b>{sp.q}</b></>, href: link({ q: undefined }) }] : []} clear="/app/accounting/sales" />
+        {error && <p className="text-sm text-danger">{tx('Could not read the list: {message}', { message: error.message })}</p>}
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
-            <thead><tr><th>No</th><th>Tarih</th><th>Vade</th><th>Cari</th><th>Proje</th><th>Açıklama</th><th className="text-end">KDV hariç</th><th className="text-end">Tahsil edilecek</th><th>Durum</th></tr></thead>
+            <thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th>{tx('Account')}</th><th>{tx('Project')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Excl. VAT')}</th><th className="text-end">{tx('To be collected')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{(rows ?? []).map((r: any) => (
               <tr key={r.id}>
                 <td><Link href={`/app/accounting/sales/${r.id}`} className="code text-gold">{r.number}</Link></td>
@@ -76,7 +77,7 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
                 <td><StatusPill s={r.status === 'issued' ? 'pending' : r.status} label={SALES_STATUS_TR[r.status]} /></td>
               </tr>))}</tbody>
           </table>
-          {!(rows ?? []).length && <Empty compact title="Satış faturası yok" />}
+          {!(rows ?? []).length && <Empty compact title={tx('No sales invoices')} />}
         </div>
       </div>
     </div>

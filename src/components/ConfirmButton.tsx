@@ -1,19 +1,20 @@
 'use client';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { tx } from '@/lib/tx';
 
 /**
- * Geri dönüşsüz işlem düğmesi (kapat, iptal, sil, reddet…): basınca küçük bir onay penceresi açılır,
- * "Evet" denince bulunduğu formu gönderir. Formun dışına konmaz; `name`/`value` gönderen düğme gibi iletilir.
- * `reason` verilirse pencerede gerekçe kutusu çıkar ve o adla forma eklenir (ör. kapatma gerekçesi).
+ * Button for irreversible actions (close, cancel, delete, reject…): opens a small confirmation window
+ * and submits the surrounding form on "Yes". Never place it outside a form; `name`/`value` are sent like a submitter's.
+ * With `reason` the window shows a reason box, added to the form under that name (e.g. closing reason).
  */
 export default function ConfirmButton({
   children, className = 'btn-danger', title, message, confirmLabel, name, value, reason,
 }: {
   children: ReactNode;
   className?: string;
-  /** Pencere başlığı, ör. "Talep kapatılsın mı?" */
+  /** Window title, e.g. "Close the requisition?" */
   title: string;
-  /** Ne olacağını ve geri alınıp alınamayacağını söyleyen cümle. */
+  /** A sentence saying what will happen and whether it can be undone. */
   message?: ReactNode;
   confirmLabel?: string;
   name?: string;
@@ -44,7 +45,7 @@ export default function ConfirmButton({
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog">{children}</button>
-      {/* Asıl gönderen düğme görünmez; name/value onunla gider. */}
+      {/* The real submitter is hidden; name/value go with it. */}
       <button ref={submit} type="submit" name={name} value={value} hidden tabIndex={-1} aria-hidden />
       {reason && <input type="hidden" name={reason.name} value={why} />}
       <dialog ref={dlg} aria-labelledby={`${id}-t`} aria-describedby={message ? `${id}-m` : undefined} onClose={() => setOpen(false)} onCancel={() => setOpen(false)}
@@ -59,8 +60,8 @@ export default function ConfirmButton({
             </label>)}
         </div>
         <div className="flex justify-end gap-2 border-t border-border bg-canvas/60 px-5 py-3">
-          <button type="button" className="btn-ghost" onClick={() => setOpen(false)} autoFocus={!reason}>Vazgeç</button>
-          <button type="button" className="btn-danger" onClick={go} disabled={!!reason?.required && !why.trim()}>{confirmLabel ?? 'Evet, devam et'}</button>
+          <button type="button" className="btn-ghost" onClick={() => setOpen(false)} autoFocus={!reason}>{tx('Cancel')}</button>
+          <button type="button" className="btn-danger" onClick={go} disabled={!!reason?.required && !why.trim()}>{confirmLabel ?? tx('Yes, continue')}</button>
         </div>
       </dialog>
     </>

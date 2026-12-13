@@ -1,9 +1,10 @@
 // Bordro motoru, SGK dosyaları ve TCMB kuru: saf hesaplar, bilinen örneklerle. Ağ ve veritabanı yok.
+import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { grossToNet, incomeTax, netToGross, noticePay, noticeWeeks, periodDays, pickParams, r2, severancePay, toParams } from '../src/lib/payroll.ts';
-import { buildAphbXml, buildExitNoticeXml, buildHireNoticeXml } from '../src/lib/sgk.ts';
-import { fetchTcmb, parseTcmbXml, saveTcmbRates, toRateRows } from '../src/lib/fx-tcmb.ts';
+const { grossToNet, incomeTax, netToGross, noticePay, noticeWeeks, periodDays, pickParams, r2, severancePay, toParams } = await import('../src/lib/payroll.ts');
+const { buildAphbXml, buildExitNoticeXml, buildHireNoticeXml } = await import('../src/lib/sgk.ts');
+const { fetchTcmb, parseTcmbXml, saveTcmbRates, toRateRows } = await import('../src/lib/fx-tcmb.ts');
 
 // 2025 parametreleri (migration 0055'teki örnek satırla aynı).
 const P2025 = {
@@ -157,7 +158,7 @@ test('APHB: dönem, satırlar, toplamlar; 30 günden az ise neden ister', () => 
   assert.match(a.xml, /<YIL>2026<\/YIL><AY>03<\/AY>/);
   assert.match(a.xml, /<GIRISGUN>15<\/GIRISGUN>/);
   assert.match(a.xml, /<PEKTOPLAM>67616\.00<\/PEKTOPLAM>/);
-  assert.match(a.xml, /kesin şema değildir/);
+  assert.match(a.xml, /not the exact schema/);
   const b = buildAphbXml(W, '2026-03', [{ person: ali, days: 20, earnings: 20000 }]);
   assert.equal(b.errors.length, 1);
 });
@@ -185,7 +186,7 @@ test('TCMB today.xml: tarih, birim bölme, döviz alış', () => {
   assert.equal(b.rates.find((r) => r.code === 'JPY').forexBuying, 0.270501, '100 yen birimi bölünür');
   assert.equal(b.rates.find((r) => r.code === 'XDR').forexSelling, null);
   assert.deepEqual(toRateRows(b, ['USD', 'EUR']), [{ rate_date: '2026-12-11', currency: 'USD', rate_try: 42.1234 }, { rate_date: '2026-12-11', currency: 'EUR', rate_try: 49.5012 }]);
-  assert.throws(() => parseTcmbXml('<html>bakım</html>'), /tanınmadı/);
+  assert.throws(() => parseTcmbXml('<html>bakım</html>'), /not recognised/);
 });
 
 test('TCMB: indirme taklit edilir, kurlar paylaşılan tabloya upsert edilir', async () => {

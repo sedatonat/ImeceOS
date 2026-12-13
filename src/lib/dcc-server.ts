@@ -6,54 +6,55 @@ import { fail } from '@/lib/fail';
 import { sendMail } from '@/lib/mail';
 import { inQuiet, teamUsers } from '@/lib/notify';
 import { pad } from '@/lib/dcc';
+import { tx } from './tx';
 
-// DCC sunucu yardımcıları: kullanıcının firması, alıcı çözümleme, numara, bildirim.
+// DCC server helpers: the user's company, recipient resolution, numbering, notification.
 
 export type Org = { id: string; code: string; name: string; kind: string; is_home: boolean; vendor_id: string | null };
 export type Ctx = Awaited<ReturnType<typeof requireActive>> & { org: Org; role: string };
 
-/** Kullanıcının firması: üyeliği varsa o firma, yoksa ana firma (ilk açılışta ana firma kaydı oluşturulur). */
+/** The user's company: their membership if any, otherwise the home company (its record is created on first use). */
 export async function myOrg(s: SupabaseClient, userId: string): Promise<{ org: Org; role: string }> {
   const { data: m } = await s.from('dc_org_members').select('role, dc_orgs(id, code, name, kind, is_home, vendor_id)').eq('user_id', userId).maybeSingle();
   if (m?.dc_orgs) return { org: m.dc_orgs as any, role: m.role };
   let { data: h } = await s.from('dc_orgs').select('id, code, name, kind, is_home, vendor_id').eq('is_home', true).maybeSingle();
   if (!h) { await s.rpc('dc_ensure_home'); ({ data: h } = await s.from('dc_orgs').select('id, code, name, kind, is_home, vendor_id').eq('is_home', true).maybeSingle()); }
-  if (!h) throw new Error('DCC ana firma kaydı okunamadı: supabase/migrations/0022_dcc.sql çalıştırılmamış olabilir.');
+  if (!h) throw new Error(tx('Could not read the DCC home company record: supabase/migrations/0022_dcc.sql may not have been run.'));
   return { org: h as any, role: 'member' };
 }
 
-/** Seçili proje (Aconex proje seçici; çerez). Boş = tüm projeler. */
+/** Selected project (Aconex project picker; cookie). Empty = all projects. */
 export const curProject = () => cookies().get('dcc_p')?.value ?? '';
 
-/** Doküman olay günlüğü (Event Log). */
+/** Document event log. */
 export async function docEvent(s: SupabaseClient, rows: { document_id: string; revision_id?: string | null; event: string; detail?: string | null; org_id?: string | null }[]) {
   if (rows.length) await s.from('dc_doc_events').insert(rows.map((r) => ({ ...r, revision_id: r.revision_id ?? null, detail: r.detail ?? null })));
 }
 
-/** Sayfa bağlamı: oturum + firma. */
+/** Page context: session + company. */
 export async function dccPage() {
   const c = await requireActive();
   const o = await myOrg(c.supabase, c.user.id);
   return { ...c, ...o };
 }
-/** İşlem bağlamı: yetki kontrolüyle. */
+/** Action context: with permission check. */
 export async function dccAct(mod: string, act: Act): Promise<Ctx> {
   const c = await requireActive();
   const eff = await loadEff(c.supabase, c.user.id, c.profile.role);
-  if (!eff.can(mod, act)) fail('Bu işlem için yetkiniz yok.');
+  if (!eff.can(mod, act)) fail(tx('You do not have permission for this action.'));
   const o = await myOrg(c.supabase, c.user.id);
   return { ...c, ...o };
 }
 export const who = (c: Ctx) => displayName(c.profile);
 
-/** Firma + proje + tür başına sıradaki numara. */
+/** Next number per company + project + type. */
 export async function nextNo(s: SupabaseClient, project: string, org: Org, code: string, width = 6) {
   const { data, error } = await s.rpc('dc_next', { p_project: project, p_org: org.id, p_code: code });
   if (error) fail(error.message);
   return `${org.code}-${code}-${pad(Number(data), width)}`;
 }
 
-/** Kullanıcı → firma eşlemesi (üyeliği olmayan ana firmadadır). */
+/** User → company map (users without membership belong to the home company). */
 export async function orgOfUsers(s: SupabaseClient, ids: string[]) {
   const map = new Map<string, string>();
   if (!ids.length) return map;
@@ -66,7 +67,7 @@ export async function orgOfUsers(s: SupabaseClient, ids: string[]) {
   return map;
 }
 
-/** Firmanın yazı alacak kişileri: doküman kontrolcüleri / yöneticileri, yoksa tüm üyeler. Ana firmada üye yoksa admin'ler. */
+/** People who receive a company's mail: document controllers / admins, otherwise all members. Admins if the home company has no members. */
 export async function orgUsers(s: SupabaseClient, orgId: string, all = false) {
   const { data: mem } = await s.from('dc_org_members').select('user_id, role, profiles!inner(status)').eq('org_id', orgId).eq('profiles.status', 'active');
   const ms = mem ?? [];
@@ -78,7 +79,7 @@ export async function orgUsers(s: SupabaseClient, orgId: string, all = false) {
   return (adm ?? []).map((p) => p.id);
 }
 
-/** Projedeki tüm firmaların kullanıcıları (duyuru). Ana firmada üyeliği olmayan aktif kullanıcılar da dahil. */
+/** Users of all companies on the project (announcement). Includes active users without membership in the home company. */
 export async function projectUsers(s: SupabaseClient, projectId: string) {
   const { data: po } = await s.from('dc_project_orgs').select('org_id').eq('project_id', projectId);
   const orgIds = (po ?? []).map((x) => x.org_id);
@@ -89,20 +90,20 @@ export async function projectUsers(s: SupabaseClient, projectId: string) {
   return Array.from(new Set([...(mem ?? []).map((m: any) => m.user_id), ...(free ?? []).filter((p) => !taken.has(p.id)).map((p) => p.id)]));
 }
 
-/** Seçici değerleri kişiye çevirir: u:<kullanıcı> · o:<firma> · t:<ekip>. */
+/** Turns picker values into people: u:<user> · o:<company> · t:<team>. */
 export async function expand(s: SupabaseClient, vals: string[]) {
-  const out = new Map<string, string>(); // user → via etiketi
+  const out = new Map<string, string>(); // user → via label
   for (const v of vals) {
     const [k, ref] = [v.slice(0, 1), v.slice(2)];
     if (!ref) continue;
     if (k === 'u') out.set(ref, out.get(ref) ?? '');
-    if (k === 'o') { const { data: o } = await s.from('dc_orgs').select('name').eq('id', ref).maybeSingle(); for (const u of await orgUsers(s, ref)) if (!out.has(u)) out.set(u, o?.name ?? 'Firma'); }
+    if (k === 'o') { const { data: o } = await s.from('dc_orgs').select('name').eq('id', ref).maybeSingle(); for (const u of await orgUsers(s, ref)) if (!out.has(u)) out.set(u, o?.name ?? tx('Company')); }
     if (k === 't') { const { data: t } = await s.from('teams').select('name').eq('code', ref).maybeSingle(); for (const u of await teamUsers(s, [ref], 'all')) if (!out.has(u)) out.set(u, t?.name ?? ref); }
   }
   return out;
 }
 
-/** Seçici seçenekleri: kişiler (firmasıyla), firmalar, ekipler. */
+/** Picker options: people (with company), companies, teams. */
 export async function pickerOptions(s: SupabaseClient, projectId?: string | null) {
   const [{ data: profs }, { data: orgs }, { data: mem }, { data: teams }, { data: po }] = await Promise.all([
     s.from('profiles').select('id, first_name, last_name, email, title').eq('status', 'active').order('first_name').limit(2000),
@@ -117,17 +118,17 @@ export async function pickerOptions(s: SupabaseClient, projectId?: string | null
   const users = (profs ?? []).map((p) => {
     const m = (mem ?? []).find((x) => x.user_id === p.id);
     const oid = m?.org_id ?? home?.id;
-    return { v: `u:${p.id}`, label: displayName(p), sub: [orgName(oid), m?.role === 'controller' ? 'Doküman kontrol' : p.title].filter(Boolean).join(' · '), group: 'Kişiler', org: oid };
+    return { v: `u:${p.id}`, label: displayName(p), sub: [orgName(oid), m?.role === 'controller' ? tx('Document control') : p.title].filter(Boolean).join(' · '), group: tx('Persons'), org: oid };
   }).filter((u) => !u.org || inProject(u.org));
   return [
-    ...(orgs ?? []).filter((o) => inProject(o.id)).map((o) => ({ v: `o:${o.id}`, label: o.name, sub: `Firma · ${o.code}`, group: 'Firmalar' })),
+    ...(orgs ?? []).filter((o) => inProject(o.id)).map((o) => ({ v: `o:${o.id}`, label: o.name, sub: `${tx('Company')} · ${o.code}`, group: tx('Companies') })),
     ...users,
-    ...(teams ?? []).map((t) => ({ v: `t:${t.code}`, label: t.name, sub: `Ekip · ${t.code}`, group: 'Ekipler' })),
+    ...(teams ?? []).map((t) => ({ v: `t:${t.code}`, label: t.name, sub: `${tx('Team')} · ${t.code}`, group: tx('Teams') })),
   ];
 }
 export type PickOpt = Awaited<ReturnType<typeof pickerOptions>>[number];
 
-// ───────── Bildirim ─────────
+// ───────── Notification ─────────
 const site = () => process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 const esc = (x: any) => String(x ?? '').replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' } as any)[c]);
 export function dccMailHtml(o: { title: string; intro: string; rows: [string, string][]; link: string; button?: string }) {
@@ -137,14 +138,14 @@ export function dccMailHtml(o: { title: string; intro: string; rows: [string, st
 <div style="background:#0E1219;padding:16px 24px;font-family:Menlo,monospace;letter-spacing:.18em;color:#C9AB76">ImeceOS · DCC</div>
 <div style="padding:24px"><h1 style="font-size:20px;line-height:1.3;color:#14171C;margin:0 0 12px">${esc(o.title)}</h1><p style="font-size:15px;line-height:1.5;color:#374151;margin:0 0 12px;white-space:pre-line">${esc(o.intro)}</p>
 <table style="border-collapse:collapse">${o.rows.map(row).join('')}</table>
-<p style="margin:20px 0 0"><a href="${o.link}" style="background:#83652E;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">${esc(o.button ?? 'Aç')}</a></p></div></div>
-<p style="font-size:12px;color:#5B6472;text-align:center"><a href="${site()}/app/account/notifications" style="color:#83652E">Bildirim tercihleri</a></p></div></body></html>`;
+<p style="margin:20px 0 0"><a href="${o.link}" style="background:#83652E;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">${esc(o.button ?? tx('Open in app'))}</a></p></div></div>
+<p style="font-size:12px;color:#5B6472;text-align:center"><a href="${site()}/app/account/notifications" style="color:#83652E">${tx('Notification preferences')}</a></p></div></body></html>`;
 }
 
 export type DEv = 'dc_mail' | 'dc_response' | 'dc_due' | 'dc_transmittal' | 'dc_review' | 'dc_review_done' | 'dc_notice' | 'dc_sd_request' | 'dc_sd_submit';
 const CAT: Record<DEv, 'assigned' | 'due' | 'follow'> = { dc_mail: 'assigned', dc_response: 'follow', dc_due: 'due', dc_transmittal: 'assigned', dc_review: 'assigned', dc_review_done: 'follow', dc_notice: 'follow', dc_sd_request: 'assigned', dc_sd_submit: 'follow' };
 
-/** Uygulama içi bildirim her zaman; e-posta olay kuralı + kişisel tercih + sessiz saatle. */
+/** In-app notification always; e-mail per event rule + personal preference + quiet hours. */
 export async function dccNotify(s: SupabaseClient, m: { event: DEv; userIds: string[]; title: string; body?: string; link: string; rows?: [string, string][]; actorId?: string; critical?: boolean; dedupe?: (u: string) => string }) {
   const ids = Array.from(new Set(m.userIds.filter(Boolean))).filter((u) => u !== m.actorId);
   if (!ids.length) return 0;

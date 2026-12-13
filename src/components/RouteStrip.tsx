@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { fmtDate } from '@/lib/format';
+import { tx } from '@/lib/tx';
 
 /**
- * Mini rota (Kurul 44 kalan iş): seferde koordinat yok, bu yüzden şematik hat — çıkış → limanlar → saha.
- * Gidilen yol düz katman rengi, kalan kesikli; aşama konşimentoların gerçekleşen tarihlerinden (en geride kalan esas).
+ * Mini route (Board 44 leftover): voyages have no coordinates, so a schematic line — origin → ports → site.
+ * Travelled part is solid layer colour, the rest dashed; the stage comes from the actual dates of the consignments (the one furthest behind counts).
  */
 export default function RouteStrip({ v, cons }: { v: any; cons: any[] }) {
   const place = (a?: string | null, b?: string | null) => [a, b].filter(Boolean).join(', ') || '?';
@@ -11,21 +12,21 @@ export default function RouteStrip({ v, cons }: { v: any; cons: any[] }) {
   const stops = [{ n: place(v.origin_city, v.origin_country), k: 'o' }, ...mid.slice(0, 3).map((n) => ({ n, k: 'p' })), { n: place(v.dest_city, v.dest_country), k: 'd' }];
   const first = (k: string) => cons.map((c) => c[k]).filter(Boolean).sort()[0];
   const all = (k: string) => cons.length > 0 && cons.every((c) => c[k]);
-  // 0 hazırlık · 1 yolda (tümü ATD) · 2 limanda (tümü liman ATA) · 3 sahada (tümü saha ATA)
+  // 0 preparing · 1 in transit (all ATD) · 2 at port (all port ATA) · 3 on site (all site ATA)
   const phase = all('ata') ? 3 : all('ata_port') ? 2 : all('atd') ? 1 : 0;
   const n = stops.length, pct = (i: number) => (i * 100) / (n - 1);
   const at = phase === 0 ? 0 : phase === 3 ? n - 1 : phase === 2 ? Math.max(1, n - 2) : 0.5;
   const mode = cons[0]?.transport_mode ?? '';
-  const dates: [string, string | undefined][] = [['ETD', first('etd')], ['ATD', first('atd')], ['Liman ETA', first('eta_port')], ['Liman ATA', first('ata_port')], ['Saha ETA', first('eta')], ['Saha ATA', first('ata')]];
+  const dates: [string, string | undefined][] = [['ETD', first('etd')], ['ATD', first('atd')], [tx('Port ETA'), first('eta_port')], [tx('Port ATA'), first('ata_port')], [tx('Site ETA'), first('eta')], [tx('Site ATA'), first('ata')]];
   const late = !all('ata') && first('eta') && first('eta') < new Date().toISOString().slice(0, 10);
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-        <div className="min-w-0 flex-1"><h2 className="text-[14px] font-semibold">Rota</h2><p className="text-[12px] text-muted">{mode || 'Taşıma şekli girilmedi'} · {['Hazırlık', 'Yolda', 'Limanda', 'Sahada'][phase]}{late ? ' · saha ETA geçti' : ''}</p></div>
-        <Link href="/app/tracking" className="text-[12px] text-gold hover:underline">Canlı haritada izle <span className="flip-rtl inline-block">→</span></Link>
+        <div className="min-w-0 flex-1"><h2 className="text-[14px] font-semibold">{tx('Route')}</h2><p className="text-[12px] text-muted">{mode || tx('No transport mode entered')} · {[tx('Preparing'), tx('In transit'), tx('At port'), tx('On site')][phase]}{late ? ` · ${tx('site ETA passed')}` : ''}</p></div>
+        <Link href="/app/tracking" className="text-[12px] text-gold hover:underline">{tx('Follow on the live map')} <span className="flip-rtl inline-block">→</span></Link>
       </div>
       <div className="overflow-x-auto">
-        <div className="relative mx-14 h-[72px] min-w-[420px]" role="img" aria-label={`Rota: ${stops.map((st) => st.n).join(' → ')}`}>
+        <div className="relative mx-14 h-[72px] min-w-[420px]" role="img" aria-label={tx('Route: {stops}', { stops: stops.map((st) => st.n).join(' → ') })}>
           <span aria-hidden className="absolute inset-x-0 top-[26px] border-t-[3px] border-dashed border-border" />
           <span aria-hidden className="absolute start-0 top-[26px] h-[3px] rounded-full bg-layer" style={{ width: `${pct(at)}%` }} />
           {stops.map((st, i) => {

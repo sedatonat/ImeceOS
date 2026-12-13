@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
-/** Bildirime tıklanınca: okundu işaretle, ilgili sayfaya git. */
+/** On notification click: mark as read, go to the related page. */
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();

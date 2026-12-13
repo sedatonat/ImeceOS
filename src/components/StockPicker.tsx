@@ -1,7 +1,8 @@
 'use client';
 import { useRef } from 'react';
+import { tx } from '@/lib/tx';
 
-/** Stok kodu otomatik öneri: kod ya da tanım yazınca eşleşir; seçilince birim ve (boşsa) tanım dolar. */
+/** Stock code autocomplete: matches by code or description; picking one fills the unit and, if empty, the description. */
 export default function StockPicker({ codes, name = 'stock_code', defaultValue }: { codes: { code: string; description: string; unit: string | null }[]; name?: string; defaultValue?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const onChange = () => {
@@ -16,7 +17,7 @@ export default function StockPicker({ codes, name = 'stock_code', defaultValue }
   };
   return (
     <>
-      <input ref={ref} name={name} list={`dl-${name}`} defaultValue={defaultValue} onChange={onChange} placeholder="kod veya tanım" className="input font-mono" autoComplete="off" />
+      <input ref={ref} name={name} list={`dl-${name}`} defaultValue={defaultValue} onChange={onChange} placeholder={tx('code or description')} className="input font-mono" autoComplete="off" />
       <datalist id={`dl-${name}`}>{codes.map((c) => <option key={c.code} value={c.code}>{c.description}{c.unit ? ` (${c.unit})` : ''}</option>)}</datalist>
     </>
   );

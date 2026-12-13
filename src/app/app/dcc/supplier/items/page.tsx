@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { dccPage, curProject } from '@/lib/dcc-server';
 import { loadCfg, outcomeOf } from '@/lib/dcc-config';
@@ -5,7 +6,7 @@ import { fmtDate } from '@/lib/format';
 import { DCC_BASE, SD_ST, today, daysLate, like } from '@/lib/dcc';
 import { DHead, Tag, Btn, Ok } from '../../kit';
 
-/** Tedarikçi dokümanları arama (Aconex Supplier Documents › Search): tüm paketlerdeki kalemler; tedarikçi için “Sunum bekleyenler”. */
+/** Supplier document search (Aconex Supplier Documents › Search): items across all packages; for the vendor, “Awaiting submission”. */
 export default async function SdItems({ searchParams: sp }: { searchParams: { st?: string; q?: string; pkg?: string; ok?: string } }) {
   const { supabase: s, org } = await dccPage();
   const p = curProject();
@@ -20,17 +21,17 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
   const t = today();
   return (
     <div>
-      <DHead title="Tedarikçi dokümanları · Arama" sub={org.is_home ? 'Tüm paketlerdeki istenen dokümanlar' : `${org.name} firmasından istenen dokümanlar: “Sun” ile dosyayı yükleyin, istek sahibine transmittal gider`} right={org.is_home ? <Btn href={`${DCC_BASE}/supplier`}>Paketler</Btn> : undefined} />
-      {sp.ok && <Ok>Doküman sunuldu; isteyen firmaya transmittal gönderildi.</Ok>}
+      <DHead title={tx('Supplier documents · Search')} sub={org.is_home ? tx('Requested documents in all packages') : tx('Documents requested from {org}: upload the file with “Submit”, a transmittal goes to the requester', { org: org.name })} right={org.is_home ? <Btn href={`${DCC_BASE}/supplier`}>{tx('Packages')}</Btn> : undefined} />
+      {sp.ok && <Ok>{tx('Document submitted; a transmittal was sent to the requesting company.')}</Ok>}
       <div className="space-y-3 p-4 sm:p-6">
         <form className="flex flex-wrap gap-2">
-          <label htmlFor="i-q" className="sr-only">Ara</label><input id="i-q" name="q" defaultValue={sp.q} placeholder="Kod ya da doküman adı" className="input h-9 w-64 py-1" />
-          <label htmlFor="i-st" className="sr-only">Durum</label><select id="i-st" name="st" defaultValue={sp.st ?? ''} className="input h-9 w-56 py-1"><option value="">Tüm durumlar</option>{Object.entries(SD_ST).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
-          <button className="btn-ghost h-9 py-1">Ara</button>
+          <label htmlFor="i-q" className="sr-only">{tx('Search')}</label><input id="i-q" name="q" defaultValue={sp.q} placeholder={tx('Code or document name')} className="input h-9 w-64 py-1" />
+          <label htmlFor="i-st" className="sr-only">{tx('Status')}</label><select id="i-st" name="st" defaultValue={sp.st ?? ''} className="input h-9 w-56 py-1"><option value="">{tx('All statuses')}</option>{Object.entries(SD_ST).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
+          <button className="btn-ghost h-9 py-1">{tx('Search')}</button>
         </form>
         <div className="card overflow-x-auto">
           <table className="tbl min-w-[1000px]">
-            <thead><tr><th>Paket</th><th>{org.is_home ? 'Tedarikçi' : 'İsteyen'}</th><th>Kod</th><th>Doküman</th><th>Durum</th><th>İstenen tarih</th><th>Son sunum</th><th>Sunum</th><th>Son sonuç</th><th /></tr></thead>
+            <thead><tr><th>{tx('Package')}</th><th>{org.is_home ? tx('Vendor') : tx('Requesting company')}</th><th>{tx('Code')}</th><th>{tx('Controlled document')}</th><th>{tx('Status')}</th><th>{tx('Required date')}</th><th>{tx('Last submission')}</th><th>{tx('Submissions')}</th><th>{tx('Last outcome')}</th><th /></tr></thead>
             <tbody>{(rows ?? []).map((x: any) => {
               const st = SD_ST[x.submission_status];
               const late = x.submission_status === 'submission_required' && x.required_date && x.required_date < t;
@@ -43,17 +44,17 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
                   <td className="font-mono text-[12px]">{x.code}</td>
                   <td className="max-w-[300px] text-[13px]">{x.title}<div className="text-[11px] text-muted">{cfg.lbl('doc_type', x.doc_type)}</div></td>
                   <td><Tag tone={st?.tone}>{st?.label}</Tag></td>
-                  <td className={`whitespace-nowrap text-[13px] ${late ? 'font-semibold text-danger' : ''}`}>{fmtDate(x.required_date)}{late && <div className="text-[11px]">{daysLate(x.required_date)} gün gecikti</div>}</td>
+                  <td className={`whitespace-nowrap text-[13px] ${late ? 'font-semibold text-danger' : ''}`}>{fmtDate(x.required_date)}{late && <div className="text-[11px]">{tx('{n} days late', { n: daysLate(x.required_date) })}</div>}</td>
                   <td className="whitespace-nowrap text-[13px]">{fmtDate(x.last_submitted_at)}</td>
                   <td className="text-center">{x.submissions ?? 0}</td>
                   <td>{oc ? <Tag tone={oc.color}>{oc.code} · {oc.label}</Tag> : ''}</td>
-                  <td>{!org.is_home && x.submission_status === 'submission_required' ? <Link href={`${DCC_BASE}/documents/upload?sd=${x.id}`} className="rounded-md bg-gold px-3 py-1 text-[12px] font-medium text-on-gold">Sun</Link>
-                    : org.is_home && x.submission_status === 'submitted' && !x.review_id ? <Link href={`${DCC_BASE}/workflows/new?sd=${x.id}`} className="rounded-md bg-gold px-3 py-1 text-[12px] font-medium text-on-gold">İncelemeye al</Link> : null}</td>
+                  <td>{!org.is_home && x.submission_status === 'submission_required' ? <Link href={`${DCC_BASE}/documents/upload?sd=${x.id}`} className="rounded-md bg-gold px-3 py-1 text-[12px] font-medium text-on-gold">{tx('Submit document')}</Link>
+                    : org.is_home && x.submission_status === 'submitted' && !x.review_id ? <Link href={`${DCC_BASE}/workflows/new?sd=${x.id}`} className="rounded-md bg-gold px-3 py-1 text-[12px] font-medium text-on-gold">{tx('Take into review')}</Link> : null}</td>
                 </tr>
               );
             })}</tbody>
           </table>
-          {!(rows ?? []).length && <p className="py-10 text-center text-sm text-muted">Kalem yok.</p>}
+          {!(rows ?? []).length && <p className="py-10 text-center text-sm text-muted">{tx('No items.')}</p>}
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { audit } from '@/lib/audit';
 import { ACTS, PMODS } from '@/lib/perms';
+import { tx } from '@/lib/tx';
 
 const s = (f: FormData, k: string) => { const v = f.get(k)?.toString().trim(); return v ? v : null; };
 const done = (...paths: string[]) => { paths.forEach((p) => revalidatePath(p)); revalidatePath('/admin/permissions', 'layout'); };
@@ -13,11 +14,11 @@ export async function saveRole(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const code = s(f, 'code')?.toLowerCase().replace(/[^a-z0-9_]/g, '_');
   const name = s(f, 'name');
-  if (!code || !name) fail('Kod ve ad zorunlu.');
+  if (!code || !name) fail(tx('Code and name are required.'));
   const old = s(f, '_old');
   const row = { code, name, description: s(f, 'description') };
   const { error } = old ? await supabase.from('access_roles').update(row).eq('code', old) : await supabase.from('access_roles').insert(row);
-  if (error) fail(error.code === '23505' ? 'Bu kod zaten var.' : error.message);
+  if (error) fail(error.code === '23505' ? tx('This code already exists.') : error.message);
   if (old && old !== code) await supabase.from('user_roles').update({ role_name: code }).eq('role_name', old);
   const from = s(f, 'copy_from');
   if (!old && from) {
@@ -34,7 +35,7 @@ export async function deleteRole(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const code = s(f, 'code')!;
   const { data: r } = await supabase.from('access_roles').select('is_system').eq('code', code).single();
-  if (r?.is_system) fail('Sistem rolü (onay matrisinde kullanılır) silinemez; yetkilerini boşaltabilirsiniz.');
+  if (r?.is_system) fail(tx('A system role (used in the approval matrix) cannot be deleted; you can clear its permissions.'));
   await supabase.from('user_roles').delete().eq('role_name', code);
   const { error } = await supabase.from('access_roles').delete().eq('code', code);
   if (error) fail(error.message);
@@ -43,14 +44,14 @@ export async function deleteRole(f: FormData) {
   redirect('/admin/permissions');
 }
 
-/** Modül matrisi: formdaki p:<modül>:<işlem> kutularından rolün tüm modül satırlarını yeniden yazar. */
+/** Module matrix: rewrites all module rows of the role from the p:<module>:<action> boxes in the form. */
 export async function saveModulePerms(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const role = s(f, 'role')!;
   const rows = PMODS.map((m) => {
     const r: any = { role_code: role, module: m.key };
     for (const [a] of ACTS) r[`can_${a}`] = f.get(`p:${m.key}:${a}`) === '1';
-    if (!r.can_view && ACTS.some(([a]) => r[`can_${a}`])) r.can_view = true; // yazan görür
+    if (!r.can_view && ACTS.some(([a]) => r[`can_${a}`])) r.can_view = true; // who can write can view
     return r;
   }).filter((r) => ACTS.some(([a]) => r[`can_${a}`]));
   await supabase.from('role_module_perms').delete().eq('role_code', role);
@@ -59,7 +60,7 @@ export async function saveModulePerms(f: FormData) {
   done(`/admin/permissions/${role}`);
 }
 
-/** Alan yetkileri: f:<alan> = '' (modülden) | hidden | read | write. Bir rol + modül için yeniden yazar. */
+/** Field permissions: f:<field> = '' (from module) | hidden | read | write. Rewritten per role + module. */
 export async function saveFieldPerms(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const role = s(f, 'role')!, mod = s(f, 'module')!;
@@ -71,7 +72,7 @@ export async function saveFieldPerms(f: FormData) {
   done(`/admin/permissions/${role}/fields`);
 }
 
-/** Tek alan için tüm rollerin erişimini yazar (alan detayı ekranı). */
+/** Writes the access of all roles for a single field (field detail screen). */
 export async function saveFieldAcrossRoles(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const mod = s(f, 'module')!, field = s(f, 'field')!;
@@ -83,7 +84,7 @@ export async function saveFieldAcrossRoles(f: FormData) {
   done('/admin/permissions/field');
 }
 
-/** Kullanıcının erişim rollerini (user_roles) formdaki kutulara göre yeniden yazar. */
+/** Rewrites the user's access roles (user_roles) from the boxes in the form. */
 export async function setUserRoles(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const uid = s(f, 'user_id')!;
@@ -97,7 +98,7 @@ export async function setUserRoles(f: FormData) {
 export async function addOverride(f: FormData) {
   const { supabase, user } = await requireAdmin();
   const row = { user_id: s(f, 'user_id'), module: s(f, 'module'), field: s(f, 'field') ?? '', access: s(f, 'access'), note: s(f, 'note'), expires_on: s(f, 'expires_on') };
-  if (!row.user_id || !row.module || !row.access) fail('Kullanıcı, modül ve erişim zorunlu.');
+  if (!row.user_id || !row.module || !row.access) fail(tx('User, module and access are required.'));
   const { error } = await supabase.from('user_perm_overrides').upsert(row);
   if (error) fail(error.message);
   await audit(supabase, user, 'perm_override_add', row.user_id!, row);

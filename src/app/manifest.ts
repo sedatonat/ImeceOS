@@ -1,17 +1,18 @@
 import type { MetadataRoute } from 'next';
+import { tx, uiLang } from '@/lib/tx';
 
-// Ana ekrana eklenebilir web uygulaması (PWA): telefonda ve tablette tam ekran açılır.
+// Web app that can be added to the home screen (PWA): opens full screen on phone and tablet.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'ImeceOS',
     short_name: 'ImeceOS',
-    description: 'İnşaat ve EPC firmaları için tek platform',
+    description: tx('One platform for construction and EPC companies'),
     start_url: '/app',
     scope: '/',
     display: 'standalone',
     background_color: '#0E1219',
     theme_color: '#0E1219',
-    lang: 'tr',
+    lang: uiLang(),
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
   };
 }

@@ -1,4 +1,5 @@
 'use client';
+import { tx } from '@/lib/tx';
 import { orgPath } from '@/lib/storage-path';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -7,7 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { addEntry, registerMedia } from './actions';
 import { CMD_HINTS } from '@/lib/ncr';
 
-/** Dosyayı doğrudan depoya yükler (sunucu işlemi boyut sınırına takılmaz), ardından kaydı açar. */
+/** Uploads the file directly to storage (not limited by the server action size limit), then opens the record. */
 export async function uploadNcrFile(ncrId: string, file: Blob, name: string, extra: Record<string, string> = {}) {
   const sb = createClient();
   const safe = name.replace(/[^\w.\-]+/g, '_');
@@ -20,7 +21,7 @@ export async function uploadNcrFile(ncrId: string, file: Blob, name: string, ext
   await registerMedia(f);
 }
 
-/** Ses kaydı: basıp başlat, tekrar basıp bitir. Tarayıcının desteklediği biçimi kullanır (Safari mp4, Chrome webm). */
+/** Voice recording: press to start, press again to stop. Uses the format the browser supports (Safari mp4, Chrome webm). */
 function useRecorder(onDone: (b: Blob, sec: number) => void) {
   const rec = useRef<MediaRecorder | null>(null);
   const start = useRef(0);
@@ -45,12 +46,12 @@ export default function Composer({ ncrId, category = 'evidence', compact = false
   const [text, setText] = useState('');
   const photo = useRef<HTMLInputElement>(null), video = useRef<HTMLInputElement>(null), file = useRef<HTMLInputElement>(null);
   const send = (b: Blob, name: string, extra: Record<string, string> = {}) => start(async () => {
-    setMsg('Yükleniyor…');
+    setMsg(tx('Uploading…'));
     try { await uploadNcrFile(ncrId, b, name, { category, ...extra }); setMsg(null); router.refresh(); }
-    catch (e: any) { setMsg(`Yüklenemedi: ${e?.message ?? e}`); }
+    catch (e: any) { setMsg(tx('Could not upload: {v0}', { v0: e?.message ?? e })); }
   });
   const onFiles = (fl: FileList | null) => { Array.from(fl ?? []).forEach((f) => send(f, f.name)); };
-  const mic = useRecorder((b, sec) => send(b, `ses-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${b.type.includes('mp4') ? 'm4a' : 'webm'}`, { seconds: String(sec) }));
+  const mic = useRecorder((b, sec) => send(b, `audio-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${b.type.includes('mp4') ? 'm4a' : 'webm'}`, { seconds: String(sec) }));
   const Btn = ({ onClick, label, children, hot }: { onClick: () => void; label: string; children: React.ReactNode; hot?: boolean }) => (
     <button type="button" onClick={onClick} aria-label={label} title={label} disabled={busy} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${hot ? 'bg-danger text-white' : 'bg-surface-2 text-ink hover:bg-border'} disabled:opacity-50`}>{children}</button>
   );
@@ -66,27 +67,27 @@ export default function Composer({ ncrId, category = 'evidence', compact = false
       )}
       {msg && <p className="px-3 pt-2 text-[12px] text-muted">{msg}</p>}
       <div className="flex items-center gap-2 p-3">
-        <Btn onClick={() => photo.current?.click()} label="Fotoğraf çek"><Camera size={19} /></Btn>
-        <Btn onClick={() => video.current?.click()} label="Video çek"><Video size={19} /></Btn>
-        <Btn onClick={() => mic.toggle().catch((e) => setMsg(`Mikrofon açılamadı: ${e?.message ?? e}`))} label={mic.on ? 'Kaydı bitir' : 'Ses kaydı'} hot={mic.on}>{mic.on ? <Square size={17} /> : <Mic size={19} />}</Btn>
-        {!compact && <Btn onClick={() => file.current?.click()} label="Dosya ekle"><Paperclip size={18} /></Btn>}
-        {!compact && planHref && <a href={planHref} aria-label="Kat planında işaretle" title="Kat planında işaretle" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink hover:bg-border"><MapPin size={18} /></a>}
+        <Btn onClick={() => photo.current?.click()} label={tx('Take photo')}><Camera size={19} /></Btn>
+        <Btn onClick={() => video.current?.click()} label={tx('Record video')}><Video size={19} /></Btn>
+        <Btn onClick={() => mic.toggle().catch((e) => setMsg(tx('Could not open the microphone: {v0}', { v0: e?.message ?? e })))} label={mic.on ? tx('Stop recording') : tx('Voice recording')} hot={mic.on}>{mic.on ? <Square size={17} /> : <Mic size={19} />}</Btn>
+        {!compact && <Btn onClick={() => file.current?.click()} label={tx('Add file')}><Paperclip size={18} /></Btn>}
+        {!compact && planHref && <a href={planHref} aria-label={tx('Mark on floor plan')} title={tx('Mark on floor plan')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink hover:bg-border"><MapPin size={18} /></a>}
         {!compact && (
           <form action={(f) => start(async () => {
             // The typed note stays in the box until the server has it.
             try {
               const r = await addEntry(f);
-              if (r?.error) return setMsg(`Not kaydedilemedi: ${r.error}`);
+              if (r?.error) return setMsg(tx('Note could not be saved: {v0}', { v0: r.error }));
               setText(''); setMsg(''); router.refresh();
-            } catch { setMsg('Bağlantı yok, not gönderilemedi. Yazdığınız duruyor; tekrar deneyin.'); }
+            } catch { setMsg(tx('No connection, the note was not sent. What you typed is still there; try again.')); }
           })} className="flex min-w-0 flex-1 items-center gap-2">
             <input type="hidden" name="ncr_id" value={ncrId} />
-            <label htmlFor="ncr-composer" className="sr-only">Not yaz</label>
-            <input id="ncr-composer" name="body" value={text} onChange={(e) => setText(e.target.value)} placeholder="Not yaz · / ile bağla · /ata ile ata · @ ile bahset" autoComplete="off" className="input h-11 min-w-0 flex-1 rounded-full" />
-            <button aria-label="Gönder" disabled={busy || !text.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold text-on-gold disabled:opacity-40"><Send size={18} /></button>
+            <label htmlFor="ncr-composer" className="sr-only">{tx('Write a note')}</label>
+            <input id="ncr-composer" name="body" value={text} onChange={(e) => setText(e.target.value)} placeholder={tx('Write a note · / to link · /assign to assign · @ to mention')} autoComplete="off" className="input h-11 min-w-0 flex-1 rounded-full" />
+            <button aria-label={tx('Send')} disabled={busy || !text.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold text-on-gold disabled:opacity-40"><Send size={18} /></button>
           </form>
         )}
-        {compact && <span className="text-[12px] text-muted">{mic.on ? 'Kaydediliyor… bitirmek için tekrar bas' : 'Kanıt ekle: foto, video veya ses'}</span>}
+        {compact && <span className="text-[12px] text-muted">{mic.on ? tx('Saving… press again to finish') : tx('Add evidence: photo, video or audio')}</span>}
       </div>
     </div>
   );

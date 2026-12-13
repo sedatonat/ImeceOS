@@ -5,10 +5,11 @@ import { createMail } from '@/lib/dcc-mail';
 import { loadCfg, lowest, isReject, outcomeOf, type RSet } from '@/lib/dcc-config';
 import { sdReviewed } from '@/lib/dcc-sd';
 import { DCC_BASE, today, addDays } from '@/lib/dcc';
+import { tx } from './tx';
 
-// İş akışı motoru (Aconex Workflows): şablon → adımlar (aşama = paralel grup) → doküman × adım satırları.
-// Kurallar: iş akışı sonucu "son adımın sonucu" ya da "en düşük adım sonucu"; paralel adımlar "hepsi" ya da "biri" bitince;
-// red (setin son etiketi) sonrası: devam et · başlatana dön · sonlandır. Her doküman kendi hızında ilerler.
+// Workflow engine (Aconex Workflows): template → steps (stage = parallel group) → document × step rows.
+// Rules: the workflow outcome is the "last step outcome" or the "lowest step outcome"; parallel steps finish when "all" or "any" are done;
+// after a rejection (last label of the set): continue · return to initiator · terminate. Each document moves at its own pace.
 
 export type WStep = { name: string; stage: number; days: number; participants: string[]; cc?: string[] };
 export type WStart = {
@@ -27,20 +28,20 @@ async function setFor(c: Ctx, w: { project_id: string; review_set_id?: string | 
   return cfg.set(w.review_set_id);
 }
 
-/** İş akışını başlatır; ilk aşamanın adımlarını açar. */
+/** Starts the workflow; opens the steps of the first stage. */
 export async function startWorkflow(c: Ctx, x: WStart) {
   const s = c.supabase;
   const revs = uniq(x.revs);
-  if (!revs.length) fail('İş akışına doküman ekleyin.');
+  if (!revs.length) fail(tx('Add documents to the workflow.'));
   const steps = x.steps.filter((st) => st.participants.length);
-  if (!steps.length) fail('En az bir adım ve inceleyici gerekli.');
+  if (!steps.length) fail(tx('At least one step and one reviewer are required.'));
   const { data: rv } = await s.from('dc_revisions').select('id, rev, document_id, dc_documents!dc_revisions_document_id_fkey(project_id, number, title, locked)').in('id', revs);
-  if (!rv?.length) fail('Dokümanlar bulunamadı.');
+  if (!rv?.length) fail(tx('Documents not found.'));
   const project_id = (rv![0] as any).dc_documents.project_id;
   const { data: busy } = await s.from('dc_wf_doc_steps').select('revision_id, dc_reviews!inner(number, status)').in('revision_id', revs).in('status', ['in_progress', 'not_started']).eq('dc_reviews.status', 'active').limit(1);
-  if (busy?.length && !x.parent) fail(`Seçili revizyonlardan biri zaten ${(busy[0] as any).dc_reviews?.number} iş akışında.`);
+  if (busy?.length && !x.parent) fail(tx('One of the selected revisions is already in workflow {number}.', { number: (busy[0] as any).dc_reviews?.number }));
   const total = totalDays(steps);
-  const name = x.name?.trim() || (rv!.length === 1 ? `${(rv![0] as any).dc_documents.number} rev ${rv![0].rev} · ${(rv![0] as any).dc_documents.title}` : `${rv!.length} doküman`);
+  const name = x.name?.trim() || (rv!.length === 1 ? `${(rv![0] as any).dc_documents.number} rev ${rv![0].rev} · ${(rv![0] as any).dc_documents.title}` : tx('{n} documents', { n: rv!.length }));
   const number = await nextNo(s, project_id, c.org, 'WF');
   const due = addDays(today(), total);
   const { data: w, error } = await s.from('dc_reviews').insert({
@@ -51,12 +52,12 @@ export async function startWorkflow(c: Ctx, x: WStart) {
   }).select('id, number, title, project_id, review_set_id').single();
   if (error) fail(error.message);
   await s.from('dc_review_docs').insert(revs.map((r) => ({ review_id: w!.id, revision_id: r })));
-  const { data: st, error: e2 } = await s.from('dc_review_steps').insert(steps.map((v, i) => ({ review_id: w!.id, seq: i + 1, stage: v.stage, name: v.name || `Adım ${i + 1}`, mode: 'any', days: v.days || 1, reviewers: v.participants, cc: v.cc ?? [] }))).select('id, seq, stage, name, days, reviewers').order('seq');
+  const { data: st, error: e2 } = await s.from('dc_review_steps').insert(steps.map((v, i) => ({ review_id: w!.id, seq: i + 1, stage: v.stage, name: v.name || tx('Step {n}', { n: i + 1 }), mode: 'any', days: v.days || 1, reviewers: v.participants, cc: v.cc ?? [] }))).select('id, seq, stage, name, days, reviewers').order('seq');
   if (e2) fail(e2.message);
-  // Katılımcılar baştan çözülür (görünürlük ve görev listesi için)
+  // Participants are resolved up front (for visibility and the task list)
   const people = new Map<string, string[]>();
   for (const x2 of st ?? []) people.set(x2.id, Array.from((await expand(s, x2.reviewers as string[])).keys()));
-  for (const x2 of st ?? []) if (!people.get(x2.id)?.length) fail(`“${x2.name}” adımında kullanıcı bulunamadı (firmanın kullanıcısı ya da ekibin üyesi yok).`);
+  for (const x2 of st ?? []) if (!people.get(x2.id)?.length) fail(tx('No user found in step “{step}” (the company has no user or the team has no member).', { step: x2.name }));
   const rows = revs.flatMap((r) => (st ?? []).map((x2) => ({ review_id: w!.id, step_id: x2.id, revision_id: r, status: 'not_started', assignees: people.get(x2.id) ?? [] })));
   const { error: e3 } = await s.from('dc_wf_doc_steps').insert(rows);
   if (e3) fail(e3.message);
@@ -71,7 +72,7 @@ export async function startWorkflow(c: Ctx, x: WStart) {
   return w!;
 }
 
-/** Adımları seçili dokümanlar için açar: termin, görev, bildirim. */
+/** Opens steps for the selected documents: due date, task, notification. */
 async function openSteps(c: Ctx, w: { id: string; number: string; title: string }, stepIds: string[], revs: string[]) {
   const s = c.supabase;
   if (!stepIds.length || !revs.length) return;
@@ -89,21 +90,21 @@ async function openSteps(c: Ctx, w: { id: string; number: string; title: string 
   }
   for (const [sid, us] of Array.from(notify.entries())) {
     const st = (steps ?? []).find((x) => x.id === sid)!;
-    await dccNotify(s, { event: 'dc_review', userIds: Array.from(us), actorId: c.user.id, title: `İnceleme · ${w.number} : ${st.name}`, body: `${w.title}\n${revs.length} doküman · ${addDays(today(), st.days || 1)} tarihine kadar inceleyin.`, link: `${DCC_BASE}/workflows/${w.id}/review?step=${sid}`, rows: [['İş akışı', w.number], ['Adım', st.name], ['Termin', addDays(today(), st.days || 1)]] });
+    await dccNotify(s, { event: 'dc_review', userIds: Array.from(us), actorId: c.user.id, title: tx('Review · {number} : {step}', { number: w.number, step: st.name }), body: `${w.title}\n${tx('{n} documents · review by {date}.', { n: revs.length, date: addDays(today(), st.days || 1) })}`, link: `${DCC_BASE}/workflows/${w.id}/review?step=${sid}`, rows: [[tx('Workflow'), w.number], [tx('Step'), st.name], [tx('Due by'), addDays(today(), st.days || 1)]] });
   }
 }
 
-/** İnceleyici kararları (Document Review › Submit Selected Documents). */
+/** Reviewer decisions (Document Review › Submit Selected Documents). */
 export async function submitDocSteps(c: Ctx, items: { id: string; outcome: string; comment?: string | null }[]) {
   const s = c.supabase;
-  if (!items.length) fail('Göndermek için doküman seçin.');
+  if (!items.length) fail(tx('Select documents to submit.'));
   const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, revision_id, status, assignees').in('id', items.map((i) => i.id));
   const reviews = new Set<string>();
   for (const it of items) {
     const d = (ds ?? []).find((x) => x.id === it.id);
-    if (!d || d.status !== 'in_progress') fail('Seçili dokümanlardan biri bu adımda artık açık değil.');
-    if (!(d!.assignees as string[]).includes(c.user.id) && !c.org.is_home) fail('Bu adım size atanmamış.');
-    if (!it.outcome) fail('Her doküman için inceleme sonucu seçin.');
+    if (!d || d.status !== 'in_progress') fail(tx('One of the selected documents is no longer open in this step.'));
+    if (!(d!.assignees as string[]).includes(c.user.id) && !c.org.is_home) fail(tx('This step is not assigned to you.'));
+    if (!it.outcome) fail(tx('Select a review outcome for every document.'));
     const { error } = await s.from('dc_wf_doc_steps').update({ status: 'completed', outcome: it.outcome, comment: it.comment || null, completed_at: new Date().toISOString(), completed_by: c.user.id }).eq('id', it.id).eq('status', 'in_progress');
     if (error) fail(error.message);
     reviews.add(d!.review_id);
@@ -116,7 +117,7 @@ export async function submitDocSteps(c: Ctx, items: { id: string; outcome: strin
   }
 }
 
-/** Kişinin bu iş akışındaki açık görevlerinden işi kalmayanları kapatır. */
+/** Closes the person's open tasks in this workflow that have no work left. */
 async function closeTasks(c: Ctx, reviewId: string) {
   const s = c.supabase;
   const [{ data: tasks }, { data: open }] = await Promise.all([
@@ -133,7 +134,7 @@ async function closeTasks(c: Ctx, reviewId: string) {
   }
 }
 
-/** Bir dokümanı iş akışında ilerletir. */
+/** Moves one document forward in the workflow. */
 export async function advanceDoc(c: Ctx, reviewId: string, revisionId: string) {
   const s = c.supabase;
   const [{ data: w }, { data: steps }, { data: ds }] = await Promise.all([
@@ -149,7 +150,7 @@ export async function advanceDoc(c: Ctx, reviewId: string, revisionId: string) {
   const open = rows.filter((d) => d.status === 'in_progress' || d.status === 'not_started');
   if (rejected && open.length && (w.outcome_rule === 'lowest' || w.on_reject !== 'continue')) {
     await s.from('dc_wf_doc_steps').update({ status: 'terminated' }).in('id', open.map((d) => d.id));
-    return finalizeDoc(c, w, revisionId, rejected.outcome!, set, w.on_reject === 'return' ? 'Reddedildi; başlatana döndü' : null);
+    return finalizeDoc(c, w, revisionId, rejected.outcome!, set, w.on_reject === 'return' ? tx('Rejected; returned to the initiator') : null);
   }
   const inProg = rows.filter((d) => d.status === 'in_progress');
   if (inProg.length) {
@@ -175,10 +176,10 @@ async function finalizeDoc(c: Ctx, w: { id: string; number: string }, revisionId
   const lab = outcomeOf(set, outcome);
   await s.from('dc_revisions').update({ review_code: outcome, review_status: outcome ? 'reviewed' : 'none', ...(set?.auto_doc_status && lab?.doc_status ? { doc_status: lab.doc_status } : {}) }).eq('id', revisionId);
   const { data: r } = await s.from('dc_revisions').select('document_id').eq('id', revisionId).single();
-  if (r) await docEvent(s, [{ document_id: r.document_id, revision_id: revisionId, event: 'reviewed', detail: `${w.number} · ${lab ? `${lab.code} ${lab.label}` : 'sonuçsuz'}${note ? ` · ${note}` : ''}`, org_id: c.org.id }]);
+  if (r) await docEvent(s, [{ document_id: r.document_id, revision_id: revisionId, event: 'reviewed', detail: `${w.number} · ${lab ? `${lab.code} ${lab.label}` : tx('no outcome')}${note ? ` · ${note}` : ''}`, org_id: c.org.id }]);
 }
 
-/** Tüm dokümanlar bittiyse iş akışını kapatır: genel sonuç, bildirim, son transmittal, tedarikçi kaydı, üst iş akışı. */
+/** Closes the workflow when all documents are done: overall outcome, notification, final transmittal, vendor record, parent workflow. */
 export async function finishIfDone(c: Ctx, reviewId: string) {
   const s = c.supabase;
   const { count } = await s.from('dc_wf_doc_steps').select('id', { count: 'exact', head: true }).eq('review_id', reviewId).in('status', ['in_progress', 'not_started']);
@@ -191,40 +192,40 @@ export async function finishIfDone(c: Ctx, reviewId: string) {
   await s.from('dc_reviews').update({ status: 'completed', outcome: overall, completed_at: new Date().toISOString() }).eq('id', reviewId);
   await s.from('dc_review_tasks').update({ status: 'skipped' }).eq('review_id', reviewId).eq('status', 'pending');
   const lab = outcomeOf(set, overall);
-  if (w.initiator) await dccNotify(s, { event: 'dc_review_done', userIds: [w.initiator], title: `İş akışı tamamlandı · ${w.number}${lab ? ` · ${lab.label}` : ''}`, body: w.title, link: `${DCC_BASE}/workflows/${w.id}`, rows: [['İş akışı', w.number], ['Sonuç', lab ? `${lab.code} · ${lab.label}` : '—']] });
-  // Son transmittal (Aconex "final transmittal"): başlatana, ek Cc listesine ve sonucu alacak firmaya
-  const lines = (docs ?? []).map((d: any) => `• ${d.dc_revisions?.dc_documents?.number} rev ${d.dc_revisions?.rev} — ${outcomeOf(set, d.outcome)?.label ?? 'sonuçsuz'}`).join('\n');
+  if (w.initiator) await dccNotify(s, { event: 'dc_review_done', userIds: [w.initiator], title: `${tx('Workflow completed · {number}', { number: w.number })}${lab ? ` · ${lab.label}` : ''}`, body: w.title, link: `${DCC_BASE}/workflows/${w.id}`, rows: [[tx('Workflow'), w.number], [tx('Outcome'), lab ? `${lab.code} · ${lab.label}` : '—']] });
+  // Final transmittal (Aconex): to the initiator, the extra Cc list and the company receiving the outcome
+  const lines = (docs ?? []).map((d: any) => `• ${d.dc_revisions?.dc_documents?.number} rev ${d.dc_revisions?.rev} — ${outcomeOf(set, d.outcome)?.label ?? tx('no outcome')}`).join('\n');
   const to = uniq([...(w.initiator && w.initiator !== c.user.id ? [`u:${w.initiator}`] : []), ...(w.return_to_org && w.return_to_org !== c.org.id ? [`o:${w.return_to_org}`] : [])]);
   const cc = ((w.final_cc ?? []) as string[]).filter((v) => v !== `u:${c.user.id}`);
   if (to.length || cc.length) {
     const reject = isReject(set, overall);
     await createMail(c, {
-      project_id: w.project_id, mail_type: 'TRN', subject: `İş akışı sonucu · ${w.number} · ${w.title}`, purpose: reject ? 'IFR' : 'IFI',
-      body: `${w.number} iş akışı tamamlanmıştır.\n\nGenel sonuç: ${lab ? `${lab.code} · ${lab.label}` : '—'}\n\n${lines}${reject ? '\n\nReddedilen dokümanlar revize edilip yeniden sunulmalıdır.' : ''}`,
+      project_id: w.project_id, mail_type: 'TRN', subject: tx('Workflow outcome · {number} · {title}', { number: w.number, title: w.title }), purpose: reject ? 'IFR' : 'IFI',
+      body: `${tx('Workflow {number} has been completed.', { number: w.number })}\n\n${tx('Overall outcome')}: ${lab ? `${lab.code} · ${lab.label}` : '—'}\n\n${lines}${reject ? `\n\n${tx('Rejected documents must be revised and resubmitted.')}` : ''}`,
       to, cc, revs: (docs ?? []).map((d) => d.revision_id), links: [{ type: 'review', ref: w.id, label: w.number }],
       response_type: reject && w.return_to_org ? 'action' : null, due_date: reject && w.return_to_org ? addDays(today(), 14) : null,
     }).catch(() => null);
   }
   const item = w.sd_item_id ?? w.vdr_item_id;
   if (item) await sdReviewed(c, item, overall, isReject(set, overall), w.id);
-  // Alt iş akışı: üst adımdaki dokümana sonucu yaz
-  if (w.parent_doc_step_id) await s.from('dc_wf_doc_steps').update({ comment: `Alt iş akışı ${w.number} sonucu: ${lab?.label ?? '—'}` }).eq('id', w.parent_doc_step_id);
+  // Sub-workflow: write the outcome to the document on the parent step
+  if (w.parent_doc_step_id) await s.from('dc_wf_doc_steps').update({ comment: tx('Outcome of sub-workflow {number}: {outcome}', { number: w.number, outcome: lab?.label ?? '—' }) }).eq('id', w.parent_doc_step_id);
 }
 
-// ───────── Başlatan araçları (Initiator Tools) ─────────
+// ───────── Initiator tools ─────────
 export async function reassignDocSteps(c: Ctx, ids: string[], users: string[]) {
   const s = c.supabase;
-  if (!users.length) fail('Kişi seçin.');
+  if (!users.length) fail(tx('Select a person.'));
   const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, status, dc_reviews(number, title, initiator_org)').in('id', ids);
   for (const d of ds ?? []) {
-    if ((d as any).dc_reviews?.initiator_org !== c.org.id && !c.org.is_home) fail('Yalnız başlatan firma yeniden atayabilir.');
+    if ((d as any).dc_reviews?.initiator_org !== c.org.id && !c.org.is_home) fail(tx('Only the initiating company can reassign.'));
     if (d.status !== 'in_progress' && d.status !== 'not_started') continue;
     await s.from('dc_wf_doc_steps').update({ assignees: users }).eq('id', d.id);
     if (d.status === 'in_progress') {
       const { data: have } = await s.from('dc_review_tasks').select('user_id').eq('step_id', d.step_id).eq('status', 'pending');
       const add = users.filter((u) => !(have ?? []).some((h) => h.user_id === u));
-      if (add.length) await s.from('dc_review_tasks').insert(add.map((u) => ({ review_id: d.review_id, step_id: d.step_id, user_id: u, via: 'Yeniden atama' })));
-      await dccNotify(s, { event: 'dc_review', userIds: users, actorId: c.user.id, title: `İnceleme size atandı · ${(d as any).dc_reviews?.number}`, body: (d as any).dc_reviews?.title, link: `${DCC_BASE}/workflows/${d.review_id}/review?step=${d.step_id}` });
+      if (add.length) await s.from('dc_review_tasks').insert(add.map((u) => ({ review_id: d.review_id, step_id: d.step_id, user_id: u, via: tx('Reassignment') })));
+      await dccNotify(s, { event: 'dc_review', userIds: users, actorId: c.user.id, title: tx('A review was assigned to you · {number}', { number: (d as any).dc_reviews?.number }), body: (d as any).dc_reviews?.title, link: `${DCC_BASE}/workflows/${d.review_id}/review?step=${d.step_id}` });
     }
   }
   for (const rid of uniq((ds ?? []).map((d) => d.review_id))) await closeTasks(c, rid);
@@ -232,7 +233,7 @@ export async function reassignDocSteps(c: Ctx, ids: string[], users: string[]) {
 export async function skipDocSteps(c: Ctx, ids: string[]) {
   const s = c.supabase;
   const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, revision_id, status').in('id', ids).in('status', ['in_progress', 'not_started']);
-  await s.from('dc_wf_doc_steps').update({ status: 'skipped', completed_at: new Date().toISOString(), completed_by: c.user.id, comment: `${who(c)} tarafından atlandı` }).in('id', (ds ?? []).map((d) => d.id));
+  await s.from('dc_wf_doc_steps').update({ status: 'skipped', completed_at: new Date().toISOString(), completed_by: c.user.id, comment: tx('Skipped by {who}', { who: who(c) }) }).in('id', (ds ?? []).map((d) => d.id));
   for (const d of ds ?? []) await advanceDoc(c, d.review_id, d.revision_id);
   for (const rid of uniq((ds ?? []).map((d) => d.review_id))) { await closeTasks(c, rid); await finishIfDone(c, rid); }
 }
@@ -246,7 +247,7 @@ export async function terminateDocs(c: Ctx, reviewId: string, revs: string[]) {
 export async function terminateWorkflow(c: Ctx, reviewId: string, reason?: string | null) {
   const s = c.supabase;
   const { data: w } = await s.from('dc_reviews').select('id, initiator_org').eq('id', reviewId).single();
-  if (w?.initiator_org !== c.org.id && !c.org.is_home) fail('Yalnız başlatan firma sonlandırabilir.');
+  if (w?.initiator_org !== c.org.id && !c.org.is_home) fail(tx('Only the initiating company can terminate.'));
   await s.from('dc_wf_doc_steps').update({ status: 'terminated' }).eq('review_id', reviewId).in('status', ['in_progress', 'not_started']);
   await s.from('dc_reviews').update({ status: 'terminated', completed_at: new Date().toISOString(), notes: reason ?? null }).eq('id', reviewId);
   await s.from('dc_review_tasks').update({ status: 'skipped' }).eq('review_id', reviewId).eq('status', 'pending');
@@ -255,16 +256,16 @@ export async function terminateWorkflow(c: Ctx, reviewId: string, reason?: strin
   await s.from('dc_review_steps').update({ status: 'skipped' }).eq('review_id', reviewId).in('status', ['pending', 'active']);
   await audit(s, c.user, 'dc_wf_terminate', reviewId);
 }
-/** İnceleyici dokümanı başkasına devreder (Delegate). */
+/** Reviewer delegates the document to someone else. */
 export async function delegateDocSteps(c: Ctx, ids: string[], to: string) {
   const s = c.supabase;
   const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, status, assignees, dc_reviews(number, title)').in('id', ids).eq('status', 'in_progress');
   for (const d of ds ?? []) {
-    if (!(d.assignees as string[]).includes(c.user.id)) fail('Yalnız size atanmış dokümanları devredebilirsiniz.');
+    if (!(d.assignees as string[]).includes(c.user.id)) fail(tx('You can only delegate documents assigned to you.'));
     await s.from('dc_wf_doc_steps').update({ assignees: uniq([...(d.assignees as string[]).filter((u) => u !== c.user.id), to]), delegated_from: c.user.id }).eq('id', d.id);
     const { data: have } = await s.from('dc_review_tasks').select('id').eq('step_id', d.step_id).eq('user_id', to).eq('status', 'pending').maybeSingle();
-    if (!have) await s.from('dc_review_tasks').insert({ review_id: d.review_id, step_id: d.step_id, user_id: to, via: `${who(c)} devretti` });
+    if (!have) await s.from('dc_review_tasks').insert({ review_id: d.review_id, step_id: d.step_id, user_id: to, via: tx('Delegated by {who}', { who: who(c) }) });
   }
-  if (ds?.length) await dccNotify(s, { event: 'dc_review', userIds: [to], actorId: c.user.id, title: `İnceleme size devredildi · ${(ds[0] as any).dc_reviews?.number}`, body: `${who(c)} · ${ds.length} doküman`, link: `${DCC_BASE}/workflows/${ds[0].review_id}/review?step=${ds[0].step_id}` });
+  if (ds?.length) await dccNotify(s, { event: 'dc_review', userIds: [to], actorId: c.user.id, title: tx('A review was delegated to you · {number}', { number: (ds[0] as any).dc_reviews?.number }), body: `${who(c)} · ${tx('{n} documents', { n: ds.length })}`, link: `${DCC_BASE}/workflows/${ds[0].review_id}/review?step=${ds[0].step_id}` });
   for (const rid of uniq((ds ?? []).map((d) => d.review_id))) await closeTasks(c, rid);
 }

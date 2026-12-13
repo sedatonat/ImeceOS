@@ -1,3 +1,4 @@
+import { tx } from '@/lib/tx';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { StatusPill, StatusMark } from '@/components/ui';
@@ -18,25 +19,25 @@ export default async function UosdDetail({ params }: { params: { id: string } })
   ]);
   return (
     <div>
-      <PageHead title={u.number} back={{ href: '/app/warehouse/uosd', label: 'UOS&D' }} status={<StatusMark s={u.status} label={u.status === 'open' ? 'Açık' : 'Kapalı'} />}
-        meta={<><span>{u.stock_docs?.number ?? 'Girişsiz'}</span><span>Açan {u.opened_by}</span><span>{fmtDate(u.opening_date)}</span></>}>
-        <form action={setUosdStatus}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="status" value={u.status === 'open' ? 'closed' : 'open'} /><button className="btn-ghost">{u.status === 'open' ? 'Kapat' : 'Yeniden aç'}</button></form>
+      <PageHead title={u.number} back={{ href: '/app/warehouse/uosd', label: 'UOS&D' }} status={<StatusMark s={u.status} label={u.status === 'open' ? tx('Open (status)') : tx('Closed')} />}
+        meta={<><span>{u.stock_docs?.number ?? tx('No receipt')}</span><span>{tx('Opened by')} {u.opened_by}</span><span>{fmtDate(u.opening_date)}</span></>}>
+        <form action={setUosdStatus}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="status" value={u.status === 'open' ? 'closed' : 'open'} /><button className="btn-ghost">{u.status === 'open' ? tx('Close') : tx('Reopen')}</button></form>
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card p-4 lg:col-span-2">
-          <table className="tbl"><thead><tr><th>Env.</th><th>Tanım</th><th>Tür</th><th className="text-end">Miktar</th><th>Not</th></tr></thead>
+          <table className="tbl"><thead><tr><th>{tx('Inv.')}</th><th>{tx('Item name')}</th><th>{tx('Type')}</th><th className="text-end">{tx('Qty.')}</th><th>{tx('Note')}</th></tr></thead>
             <tbody>{(items ?? []).map((i: any) => <tr key={i.id}><td className="font-mono">{i.inventory_items?.inv_no}</td><td>{i.inventory_items?.description}</td><td>{UOSD[i.uosd_type]}</td><td className="text-end">{fmtNum(i.qty, 3)} {i.inventory_items?.unit}</td><td className="text-[12px]">{i.notes}</td></tr>)}</tbody></table>
-          {!items?.length && <p className="mt-3 text-sm text-muted">Kalem yok.</p>}
+          {!items?.length && <p className="mt-3 text-sm text-muted">{tx('No items.')}</p>}
         </section>
         <section className="card h-fit p-4">
-          <p className="kicker">Kalem ekle</p>
+          <p className="kicker">{tx('Add item')}</p>
           <form action={addUosdItem} className="mt-3 grid gap-2">
             <input type="hidden" name="uosd_id" value={u.id} />
             <select name="inventory_item_id" required className="input">{(inv ?? []).map((x: any, k: number) => <option key={k} value={x.inventory_item_id}>{x.inventory_items?.inv_no ?? x.inv_no} · {x.inventory_items?.description ?? x.description}</option>)}</select>
             <select name="uosd_type" className="input">{Object.entries(UOSD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-            <input name="qty" required placeholder="Miktar" className="input" />
-            <textarea name="notes" placeholder="Açıklama" className="input" />
-            <button className="btn-gold">Ekle</button>
+            <input name="qty" required placeholder={tx('Qty.')} className="input" />
+            <textarea name="notes" placeholder={tx('Description')} className="input" />
+            <button className="btn-gold">{tx('Add')}</button>
           </form>
         </section>
       </div>

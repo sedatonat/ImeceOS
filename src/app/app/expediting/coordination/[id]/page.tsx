@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 
-/** T-08: koordinasyon kartı görev olarak aktarıldı (tm_items.source = 'coord'); eski bağlantı yeni göreve gider. */
+/** T-08: the coordination card was moved to tasks (tm_items.source = 'coord'); the old link goes to the new task. */
 export default async function Moved({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
   const { data } = await supabase.from('tm_items').select('key').eq('source', 'coord').eq('source_ref', params.id).maybeSingle();

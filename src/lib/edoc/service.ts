@@ -1,6 +1,7 @@
-// E-belge kullanım senaryoları ve bağlama noktası (composition root): veritabanı deposu + sağlayıcı + kuyruk.
+// e-document use cases and composition root: database store + provider + queue.
 // Use cases: issue a draft (number → XML → queue), drain the outbox, poll statuses, pull the inbox.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { tx } from '../tx';
 import type { EdocSettings } from './port';
 import { providerFor } from './providers';
 import { processOutbox, type DocRef, type OutboxItem, type OutboxStore } from './queue';
@@ -8,7 +9,7 @@ import { buildDespatchXml, buildInvoiceXml, computeTotals, validateDespatch, val
 
 const LOCK_MS = 10 * 60e3;
 
-/** Supabase üzerinde OutboxStore (service role istemcisiyle). */
+/** OutboxStore on Supabase (with the service role client). */
 export function supabaseStore(s: SupabaseClient): OutboxStore {
   return {
     async claim(limit, now, orgId) {
@@ -62,7 +63,7 @@ export async function loadSettings(s: SupabaseClient, orgId: string): Promise<Ed
   return (data as EdocSettings | null) ?? null;
 }
 
-/** Kuyruğu boşaltır. orgId verilirse yalnız o kuruluşun satırları (ekrandaki "şimdi gönder"). */
+/** Drains the queue. With orgId only that organisation's rows ("send now" on screen). */
 export async function drainOutbox(admin: SupabaseClient, opts: { orgId?: string; limit?: number } = {}) {
   const cache = new Map<string, EdocSettings | null>();
   return processOutbox(supabaseStore(admin), async (org) => {
@@ -71,7 +72,7 @@ export async function drainOutbox(admin: SupabaseClient, opts: { orgId?: string;
   }, { limit: opts.limit ?? 50, orgId: opts.orgId });
 }
 
-/** Gönderilmiş ve yanıt bekleyen belgeler için saatte bir durum sorgusu kuyruğa eklenir. */
+/** Queues an hourly status check for documents that are sent and awaiting a reply. */
 export async function enqueueStatusChecks(admin: SupabaseClient) {
   const hour = new Date().toISOString().slice(0, 13).replace(/[-T]/g, '');
   const { data } = await admin.from('edoc_documents').select('id, org_id').eq('status', 'sent').limit(2000);
@@ -80,7 +81,7 @@ export async function enqueueStatusChecks(admin: SupabaseClient) {
   return rows.length;
 }
 
-/** Gelen kutusu: ayarı olan her kuruluş için sağlayıcıdan yeni belgeleri çeker. */
+/** Inbox: pulls new documents from the provider for every organisation that has settings. */
 export async function pullInbox(admin: SupabaseClient, orgId?: string) {
   let q = admin.from('edoc_settings').select('*');
   if (orgId) q = q.eq('org_id', orgId);
@@ -103,18 +104,18 @@ export async function pullInbox(admin: SupabaseClient, orgId?: string) {
 }
 
 /**
- * Taslağı gönderime hazırlar (kullanıcının oturumuyla, satır kuralları geçerli):
- * numara al → XML üret → doğrula → kaydet → kuyruğa koy. Hata varsa belge taslak kalır.
+ * Prepares a draft for sending (with the user's session, row rules apply):
+ * reserve number → build XML → validate → save → queue. On error the document stays a draft.
  */
 export async function issueDocument(s: SupabaseClient, docId: string): Promise<{ ok: true } | { ok: false; errors: string[] }> {
   const { data: d } = await s.from('edoc_documents').select('*').eq('id', docId).maybeSingle();
-  if (!d) return { ok: false, errors: ['Belge bulunamadı ya da yetkiniz yok.'] };
-  if (d.status !== 'draft') return { ok: false, errors: ['Belge taslak değil.'] };
-  // Numara almadan önce doğrula: geçersiz taslak numara aralığında boşluk bırakmasın.
+  if (!d) return { ok: false, errors: [tx('Document not found, or you do not have access.')] };
+  if (d.status !== 'draft') return { ok: false, errors: [tx('The document is not a draft.')] };
+  // Validate before reserving a number, so an invalid draft leaves no gap in the numbering.
   const pre = buildXml(d, d.number ?? `${'AAA'}${String(d.issue_date).slice(0, 4)}000000001`);
   if (pre.errors.length) return { ok: false, errors: pre.errors };
   const { data: number, error: ne } = await s.rpc('edoc_reserve_number', { p_doc: docId });
-  if (ne || !number) return { ok: false, errors: [ne?.message ?? 'Numara alınamadı.'] };
+  if (ne || !number) return { ok: false, errors: [ne?.message ?? tx('Could not reserve a number.')] };
   const built = buildXml(d, number as string);
   if (built.errors.length) return { ok: false, errors: built.errors };
   const { error: ue } = await s.from('edoc_documents').update({ xml: built.xml, line_total: built.totals.line, tax_total: built.totals.tax, withheld_total: built.totals.withheld, payable_amount: built.totals.payable }).eq('id', docId);
@@ -126,7 +127,7 @@ export async function issueDocument(s: SupabaseClient, docId: string): Promise<{
 
 type DocRow = { kind: string; scenario: string; type_code: string; ettn: string; issue_date: string; currency: string; fx_rate: number | null; data: any };
 
-/** Kayıttaki veri nesnesinden XML ve toplamlar. */
+/** XML and totals from the data object on the record. */
 export function buildXml(d: DocRow, number: string) {
   if (d.kind === 'eirsaliye') {
     const x: DespatchData = { ...(d.data as DespatchData), ettn: d.ettn, number, issueDate: d.issue_date };
