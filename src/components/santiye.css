@@ -1,4 +1,4 @@
-/* Ana sayfa: taş ve pas, kule vinç ve fabrika. Renkler yalnız bu bloktaki token'lardan. */
+/* Landing page: stone and rust, tower crane and factory. Colours come only from the tokens in this block. */
 .santiye {
   --bg:#d9d5cc; --ink:#23221f; --line:rgb(46 50 48 / .09); --acc:#963f1e; --on:#ffffff; --cam:#f0a680;
   --uzak:#cbc6bb; --orta:#a9a399; --acik:#4a504d; --koyu:#2e3230; --serityazi:#f0ede6; --duman:rgb(120 110 100 / .28); --focus:#1d5fb8;
@@ -44,5 +44,5 @@
   .santiye ol.serit { grid-template-columns:repeat(3,minmax(0,1fr)); height:74px; }
 }
 
-/* Dil düğmesi: çerçevesiz, yalnız geçilecek dil yazar. */
-.santiye .ust nav a.dil { font-weight:800; }
+/* Language button: no border, shows only the language you would switch to. */
+.santiye .ust nav a.dil { font-weight:800; color:var(--acc); }
