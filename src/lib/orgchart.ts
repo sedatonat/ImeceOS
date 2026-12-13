@@ -18,7 +18,11 @@ export type OrgNode = {
 
 type Po = { id: string; number: string; title: string; delivery_date: string; project_id: string; vendors: { name: string } | null };
 
-export async function orgChart(s: SupabaseClient, orgName: string, access: Awaited<ReturnType<typeof boardAccess>>) {
+/** Şemada kendi sayıları olan dört departmanın modül anahtarları; diğer modüller `mods` ile gelir. */
+const OWN = ['procurement', 'logistics', 'maliyet', 'qaqc'];
+export type Mod = { key: string; name: string; desc: string; home: string };
+
+export async function orgChart(s: SupabaseClient, orgName: string, access: Awaited<ReturnType<typeof boardAccess>>, mods: Mod[] = []) {
   const today = new Date().toISOString().slice(0, 10);
   // group_name ayrı sorulur: kolon henüz eklenmemişse şema yine açılır, projeler "Grupsuz" görünür.
   const [d, gr, po, shp, rfq, inv] = await Promise.all([
@@ -102,8 +106,12 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
           tiles: [{ v: String(r.ncrOpen), l: 'Açık NCR' }, { v: String(r.ncrLate), l: 'Termini geçmiş', tone: r.ncrLate ? 'danger' : undefined }], lists: [],
           link: { href: '/app/saha/ncr', label: 'NCR listesi' } },
       ];
+      for (const m of mods.filter((m) => !OWN.includes(m.key)))
+        depts.push({ key: m.key, title: m.name, show: true, tone: 'muted', main: 'Modülü aç', tiles: [],
+          lists: [{ title: 'Modül', empty: `${m.desc} Bu modülün proje özeti henüz hazırlanmadı.`, items: [] }],
+          link: { href: m.home, label: `${m.name} modülü` } });
       const t = full ? total([r]) : hidden();
-      const status = (x: CardTone) => (x === 'ok' ? 'Yolunda' : x === 'warn' ? 'İzle' : 'Dikkat');
+      const status = (x: CardTone) => (x === 'ok' ? 'Yolunda' : x === 'warn' ? 'İzle' : x === 'danger' ? 'Dikkat' : 'Modül');
       nodes.push({ id: r.id, parent: `g:${g}`, level: 'Proje', title: r.name, line: r.job_no, ...t,
         lists: full ? [{ title: 'Departmanlar', items: depts.map((x) => ({ node: `${r.id}:${x.key}`, label: x.title, right: x.main, tone: x.tone, sub: status(x.tone) })) }, ...t.lists] : [],
         link: full ? { href: `/app/yonetim/${r.id}`, label: 'Proje panosu' } : undefined });
