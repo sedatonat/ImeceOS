@@ -1,59 +1,59 @@
 # SOPS008XA · DCC (Document Control Centre)
 
-Doküman kontrol merkezi: projenin **resmi yazışma, duyuru ve doküman dağıtım noktası**. Model: Oracle Aconex (Mail, Document Register, Transmittal, Workflows, Supplier Documents) + Trimble Viewpoint For Projects (CDE, onay akışları, dağıtım). Eski tek tabloluk “Doküman kayıt defteri (DCC)” bu modülle değiştirildi; eski satırlar `0022_dcc.sql` ile aktarılır.
+The document control centre: the project's **official point for correspondence, announcements and document distribution**. Model: Oracle Aconex (Mail, Document Register, Transmittal, Workflows, Supplier Documents) + Trimble Viewpoint For Projects (CDE, approval flows, distribution). The old single-table "document register (DCC)" was replaced by this module; old rows are carried over by `0022_dcc.sql`.
 
-## Kararlar
-| ID | Karar |
+## Decisions
+| ID | Decision |
 |---|---|
-| D-01 | Aconex + Trimble model alınır. Modül adı **DCC**, adres `/app/dcc` (İngilizce yol, G-07). |
-| D-02 | **Çok firmalı CDE**: işveren, müşavir, taşeron, tedarikçi kendi kullanıcısıyla girer. Her firmanın kendi kayıt defteri ve yazışma kutusu var; başka firma bir dokümanı yalnız **transmittal ile gönderilince** görür. Hiçbir firmaya bağlı olmayan kullanıcı **ana firmadadır**. Görünürlük veritabanında (RLS) uygulanır. |
-| D-03 | Yazışma türleri (11): TRN transmittal · RFI bilgi talebi · TQ teknik sorgu · SI saha talimatı · LET resmi yazı · NOT duyuru · MOM toplantı tutanağı · VOR değişiklik talebi · SUB onay sunumu · RES cevap · GEN genel. Tür, cevap beklentisini ve süresini önerir. |
-| D-04 | Cevap takibi alıcı bazındadır (Aconex mantığı): Kime alıcıları için bekliyor / gecikti / cevaplandı; Cc için okundu / okunmadı. Cevap yazısı “üst yazının cevabıdır” işaretliyse süreci kapatır. Gönderen firma süreci elle kapatabilir. |
-| D-05 | Numara: yazışma `FİRMA-TÜR-000001`, doküman `İŞNO-DİSİPLİN-TÜR-0001`, iş akışı `FİRMA-WF-000001`. Sayaç proje + firma + tür başına, eşzamanlı güvenli (`dc_next`). |
-| D-06 | Kayıt defterinde her doküman tek satır, güncel revizyonla. Aynı no ile yüklenen dosya yeni revizyon; aynı no + aynı rev yeni **sürüm** (rev 01.2). Eski revizyon “yerine geçti” olur. Revizyon durumları: WIP · güncel · yerine geçti · iptal. |
-| D-07 | Yayın amacı IFR / IFA / IFC / IFI / IFT / AB; inceleme kodu A / B / C / D. C kodlu doküman sahada uygulanmaz. |
-| D-08 | **Dağıtım izi**: hangi firmaya hangi revizyonun hangi transmittal ile gittiği tutulur; eski revizyonda kalan firmalara tek tıkla güncel revizyon gönderilir. |
-| D-09 | **Dağıtım matrisi**: disiplin × tür → firma / kişi, İşlem (Kime) / Bilgi (Cc). Transmittal hazırlanırken alıcıları önerir. |
-| D-10 | **İnceleme iş akışı**: en çok 4 adım; her adımda kişi / ekip / firma; “herkes karar verir” ya da “ilk karar yeter”; gün sayısı. Doküman başına farklı kod verilebilir. Sonuç = son adımın en kötü kodu (C > B > A). Yorum listesi (CRS): yorum → hazırlayan cevabı → kapatma, CSV. Şablon olarak kaydedilir. |
-| D-11 | **Tedarikçi dokümanları (VDRL)** mevcut `vdr_items` genişletilerek PO'ya bağlanır. Tedarikçi yükleyince otomatik transmittal ile ana firmaya sunulur; inceleme bitince sonuç kodu ve dokümanlar tedarikçiye otomatik transmittal ile döner; C'de revize sunum, sunum sayısı artar. Standart 7 kalemlik liste tek tıkla eklenir. |
-| D-12 | **Duyuru**: NOT türü, “projedeki tüm firmalara” seçeneği, panoda bitiş tarihine kadar sabitlenir (DCC özetinde). |
+| D-01 | The Aconex + Trimble model is adopted. Module name **DCC**, address `/app/dcc` (English path, G-07). |
+| D-02 | **Multi-company CDE**: client, consultant, subcontractor and supplier sign in with their own users. Each company has its own document register and mailbox; another company sees a document only **when it is sent by transmittal**. A user not linked to any company is in the **main company**. Visibility is enforced in the database (RLS). |
+| D-03 | Mail types (11): TRN transmittal · RFI request for information · TQ technical query · SI site instruction · LET formal letter · NOT announcement · MOM minutes of meeting · VOR variation request · SUB submittal for approval · RES response · GEN general. The type suggests whether a response is expected and by when. |
+| D-04 | Responses are tracked per recipient (Aconex logic): for To recipients awaiting / late / answered; for Cc read / unread. A reply marked "this is the response to the parent mail" closes the thread. The sending company can close it by hand. |
+| D-05 | Numbering: mail `COMPANY-TYPE-000001`, document `JOBNO-DISCIPLINE-TYPE-0001`, workflow `COMPANY-WF-000001`. Counter per project + company + type, safe under concurrency (`dc_next`). |
+| D-06 | One row per document in the register, with the current revision. A file uploaded with the same no. is a new revision; same no. + same rev is a new **version** (rev 01.2). The old revision becomes "superseded". Revision states: WIP · current · superseded · cancelled. |
+| D-07 | Issue purpose IFR / IFA / IFC / IFI / IFT / AB; review code A / B / C / D. A code C document is not used on site. |
+| D-08 | **Distribution trail**: which revision went to which company with which transmittal is kept; companies still on an old revision are sent the current one in one click. |
+| D-09 | **Distribution matrix**: discipline × type → company / person, Action (To) / Information (Cc). Suggests recipients when a transmittal is prepared. |
+| D-10 | **Review workflow**: at most 4 steps; in each step a person / team / company; "everyone decides" or "first decision is enough"; number of days. A different code can be given per document. Result = the worst code of the last step (C > B > A). Comment sheet (CRS): comment → originator's reply → close, CSV. Can be saved as a template. |
+| D-11 | **Supplier documents (VDRL)**: the existing `vdr_items` is extended and linked to the PO. When the supplier uploads, it is submitted to the main company by automatic transmittal; when review ends, the result code and documents return to the supplier by automatic transmittal; on C a revised submission is made and the submission count goes up. The standard 7-item list is added in one click. |
+| D-12 | **Announcement**: type NOT, option "to all companies in the project", pinned to the board (in the DCC summary) until its end date. |
 
-## Ekranlar
-| Adres | Ekran |
+## Screens
+| Address | Screen |
 |---|---|
-| `/app/dcc` | Özet: okunmamış, benden cevap bekleyen, inceleme görevlerim, firmamızın beklediği, haftalık gelen revizyon, geciken VDRL; duyuru panosu; son gelen yazılar; RFI/TQ ortalama cevap süresi; firma bazında bekleyen / geciken cevap tabloları (iki yönlü). |
-| `/app/dcc/mail` | Yazışma kutusu: Gelen · Benden cevap bekleyen · Cevap beklediğim · Gönderilen · Taslaklar · Duyurular · Firma kutusu · Gecikmiş. Süzgeç: proje, tür, tarih, arama. Yazışma kütüğü CSV. |
-| `/app/dcc/mail/new` | Yazı: kişi / firma / ekip seçici (Kime, Cc, Bcc), tür → cevap + süre önerisi, gönderim amacı, kayıt defterinden doküman ekleme (arama), ekler, sınıflandırma (disiplin, WPS, maliyet kodu), PO / NCR / WPS bağlantısı, gizli, duyuru. `?reply= &all=1 ?fwd= ?draft= ?revs=` |
-| `/app/dcc/mail/[id]` | Yazı ve zinciri; alıcı bazında okundu / cevap durumu; dokümanlar (rev, durum, kod, indirme); ekler; bağlantılar; Cevapla / Tümünü cevapla / İlet / Transmittal formu (yazdırılabilir, alındı imzalı) / süreci kapat / cevap verildi. |
-| `/app/dcc/documents` | Kayıt defteri: Kayıt defterimiz · Gelen dokümanlar · Tümü. Gösterge kartları, süzgeç (disiplin, tür, amaç, kod, tüm revizyonlar, iptaller), toplu seçim → Transmittal / İncelemeye gönder, MDR CSV. |
-| `/app/dcc/documents/upload` | Toplu yükleme (sürükle-bırak); dosya adından no + rev; boş no otomatik; dosyasız satır (planlanan doküman); “işle ve transmittal hazırla / incelemeye gönder”. `?doc=` yeni revizyon, `?vdr=` tedarikçi sunumu. |
-| `/app/dcc/documents/[id]` | Doküman kartı: revizyonlar (yayınla / iptal), dağıtım izi, yazışmalar, incelemeler ve yorumlar, bilgiler. |
-| `/app/dcc/reviews` | Görevlerim · Süren · Tamamlanan · Tümü; adım ilerleme çubuğu, gecikme. |
-| `/app/dcc/reviews/new` | İş akışı başlat: şablon ya da elle 4 adım, sonuç dönecek firma, şablon olarak kaydet. |
-| `/app/dcc/reviews/[id]` | Adım zaman çizelgesi, karar formu (A/B/C/D, doküman başına kod, yorum), devretme, PDF önizleme, CRS, durdurma, sonucu gönder. |
-| `/app/dcc/supplier` | VDRL: sipariş başına kalemler, planlanan / sunulan / rev / sunum sayısı / kod / durum, gecikme; kalem ve standart liste ekleme; Sun · İncele. Tedarikçi firma yalnız kendi kalemlerini görür. |
-| `/app/dcc/settings` | Firmalar ve üyeler (rol: üye / doküman kontrolcüsü / firma yöneticisi), siparişlerden firma oluştur, proje katılımcıları, dağıtım matrisi, iş akışı şablonları, tür ve kod sözlüğü. |
-| `/api/dcc/print/[id]` | Yazı / transmittal kapak formu (HTML, yazdır). |
-| `/api/dcc/export` | `kind=register` MDR · `kind=mail` yazışma kütüğü · `kind=crs&review=` yorum listesi. |
-| `/api/dcc/file/[rev]` | Revizyon dosyası (imzalı bağlantı; `?inline=1` önizleme). |
-| `/api/cron/dcc` | Günlük: cevap süresi 2 gün kala / geçen yazılar (alıcı + gönderen), geciken inceleme adımları (inceleyici + başlatan), pazartesi geciken VDRL (tedarikçi kontrolcüleri). |
+| `/app/dcc` | Summary: unread, awaiting my reply, my review tasks, awaited by our company, revisions received this week, late VDRL; announcement board; latest incoming mail; average RFI/TQ response time; pending / late response tables by company (both directions). |
+| `/app/dcc/mail` | Mailbox: Inbox · Awaiting my reply · Replies I am waiting for · Sent · Drafts · Announcements · Company box · Late. Filters: project, type, date, search. Mail log CSV. |
+| `/app/dcc/mail/new` | Compose: person / company / team picker (To, Cc, Bcc), type → response + due date suggestion, reason for issue, add documents from the register (search), attachments, classification (discipline, WPS, cost code), PO / NCR / WPS link, confidential, announcement. `?reply= &all=1 ?fwd= ?draft= ?revs=` |
+| `/app/dcc/mail/[id]` | Mail and its thread; read / response status per recipient; documents (rev, status, code, download); attachments; links; Reply / Reply all / Forward / Transmittal form (printable, with signed receipt) / close thread / response given. |
+| `/app/dcc/documents` | Register: Our register · Inbound documents · All. Indicator cards, filters (discipline, type, purpose, code, all revisions, cancelled), bulk selection → Transmittal / Send for review, MDR CSV. |
+| `/app/dcc/documents/upload` | Bulk upload (drag and drop); no. + rev from the file name; empty no. filled automatically; row without file (planned document); "process and prepare transmittal / send for review". `?doc=` new revision, `?vdr=` supplier submission. |
+| `/app/dcc/documents/[id]` | Document card: revisions (publish / cancel), distribution trail, mail, reviews and comments, details. |
+| `/app/dcc/reviews` | My tasks · In progress · Completed · All; step progress bar, delay. |
+| `/app/dcc/reviews/new` | Start a workflow: template or 4 steps by hand, company the result returns to, save as template. |
+| `/app/dcc/reviews/[id]` | Step timeline, decision form (A/B/C/D, code per document, comment), hand over, PDF preview, CRS, stop, send result. |
+| `/app/dcc/supplier` | VDRL: items per order, planned / submitted / rev / submission count / code / status, delay; add item and standard list; Submit · Review. A supplier company sees only its own items. |
+| `/app/dcc/settings` | Companies and members (role: member / document controller / company administrator), create companies from orders, project participants, distribution matrix, workflow templates, type and code dictionary. |
+| `/api/dcc/print/[id]` | Mail / transmittal cover form (HTML, print). |
+| `/api/dcc/export` | `kind=register` MDR · `kind=mail` mail log · `kind=crs&review=` comment sheet. |
+| `/api/dcc/file/[rev]` | Revision file (signed link; `?inline=1` preview). |
+| `/api/cron/dcc` | Daily: mail 2 days before / past its response date (recipient + sender), late review steps (reviewer + initiator), late VDRL on Mondays (supplier controllers). |
 
-## Veri modeli (`supabase/migrations/0022_dcc.sql`)
-`dc_orgs` · `dc_org_members` · `dc_project_orgs` · `dc_counters` · `dc_documents` · `dc_revisions` · `dc_shares` · `dc_mail` · `dc_mail_recipients` · `dc_mail_docs` · `dc_mail_links` · `dc_dist_rules` · `dc_wf_templates` · `dc_reviews` · `dc_review_docs` · `dc_review_steps` · `dc_review_tasks` · `dc_review_comments` · `vdr_items` (+11 kolon).
-Fonksiyonlar: `dc_ensure_home`, `dc_my_orgs`, `dc_is_home`, `dc_next`, `dc_import_legacy`, görünürlük yardımcıları. Ekler mevcut `attachments` tablosu ve deposunda (`dcc/…` yolu).
+## Data model (`supabase/migrations/0022_dcc.sql`)
+`dc_orgs` · `dc_org_members` · `dc_project_orgs` · `dc_counters` · `dc_documents` · `dc_revisions` · `dc_shares` · `dc_mail` · `dc_mail_recipients` · `dc_mail_docs` · `dc_mail_links` · `dc_dist_rules` · `dc_wf_templates` · `dc_reviews` · `dc_review_docs` · `dc_review_steps` · `dc_review_tasks` · `dc_review_comments` · `vdr_items` (+11 columns).
+Functions: `dc_ensure_home`, `dc_my_orgs`, `dc_is_home`, `dc_next`, `dc_import_legacy`, visibility helpers. Attachments use the existing `attachments` table and storage (`dcc/…` path).
 
-## Kurulum
-1. `supabase/migrations/0022_dcc.sql` çalıştırılır (eski `documents_register` satırları aktarılır; tekrar çalıştırılabilir).
-2. Demo: `seed_demo.sql` sonra `seed_dcc.sql` (6 firma, 12 doküman, 11 yazı, 2 iş akışı, 8 VDRL kalemi). İlk kullanıcı ana firmada kalır; sonraki 3 kullanıcı sırayla müşavir, mekanik taşeron, işveren olur → farklı firma gözüyle denemek için.
-3. DCC › Ayarlar: ana firmanın kod ve adını düzeltin, dış firmaları ve üyelerini ekleyin, proje katılımcılarını ve dağıtım matrisini tanımlayın.
-4. Zamanlanmış görev: Vercel'de `vercel.json` (`/api/cron/dcc`, her gün 08:10 TR). On-prem: sistem cron'u `curl -H "Authorization: Bearer $CRON_SECRET" https://erp.firma.com/api/cron/dcc`.
+## Setup
+1. Run `supabase/migrations/0022_dcc.sql` (old `documents_register` rows are carried over; safe to re-run).
+2. Demo: `seed_demo.sql` then `seed_dcc.sql` (6 companies, 12 documents, 11 mail items, 2 workflows, 8 VDRL items). The first user stays in the main company; the next 3 users become consultant, mechanical subcontractor and client in that order → to try it through different companies' eyes.
+3. DCC › Settings: correct the main company's code and name, add external companies and their members, define project participants and the distribution matrix.
+4. Scheduled job: on Vercel `vercel.json` (`/api/cron/dcc`, daily 08:10 Turkey time). On-prem: system cron `curl -H "Authorization: Bearer $CRON_SECRET" https://erp.example.com/api/cron/dcc`.
 
-## Doğrulama (24.11.2026)
-Postgres 16 üzerinde tüm göçler sıfırdan + iki seed çalıştırıldı; RLS farklı firma kullanıcılarıyla denendi: müşavir yalnız kendisine gönderilen 2 dokümanı, işveren 1'ini, taşeron yalnız kendi 2 dokümanını görür; taslak alıcıya görünmez, gönderilince görünür; gizli yazıyı alıcı görür, alıcı firmanın diğer üyesi görmez; başka firma adına yazı / doküman açılamaz; dış firma ayar tablosuna yazamaz. `tsc` ve `next build` temiz.
+## Verification (24.11.2026)
+All migrations from scratch + two seeds were run on Postgres 16; RLS was tried with users of different companies: the consultant sees only the 2 documents sent to them, the client 1, the subcontractor only its own 2; a draft is invisible to the recipient and visible once sent; a recipient sees confidential mail, another member of the recipient company does not; no mail / document can be opened in another company's name; an external company cannot write to the settings table. `tsc` and `next build` clean.
 
-## Bilinen sınırlar · sonraki adımlar
-- PDF üzerinde işaretleme (bulut, ok, damga) yok; yorumlar sayfa / madde referanslı CRS olarak tutulur, PDF önizleme var. Sonraki adım: pdf.js ile pafta üzerinde pin + damga (NCR'daki kat planı pininin aynısı).
-- Ekler `attachments` deposunda “aktif kullanıcı okur” kuralıyla durur; dosya yolunu bilen başka firma kullanıcısı teorik olarak indirebilir. Sonraki adım: depo kuralını `dc_shares` ile daraltmak.
-- Bcc alıcıları yalnız ekranda gizlenir (veritabanında alıcı satırı okunabilir).
-- Aconex “Packages” (paket gönderim), “Tender” (ihale transmittalı alıcıları birbirini görmeden), Outlook eklentisi, e-postadan gelen yazının sisteme alınması: sonraki sürüm.
-- Doküman numaralama kuralı proje başına yapılandırılamıyor (sabit `İŞNO-DİSİPLİN-TÜR-SIRA`).
+## Known limits · next steps
+- No markup on PDFs (cloud, arrow, stamp); comments are kept as a CRS with page / clause references, and there is PDF preview. Next step: pin + stamp on drawings with pdf.js (the same as the floor plan pin in NCR).
+- Attachments sit in the `attachments` storage under the "active users can read" rule; a user of another company who knows the file path could in theory download it. Next step: narrow the storage rule with `dc_shares`.
+- Bcc recipients are hidden only on screen (the recipient row is readable in the database).
+- Aconex "Packages", "Tender" (tender transmittal where recipients do not see each other), Outlook add-in, bringing in mail received by e-mail: next version.
+- The document numbering rule cannot be configured per project (fixed `JOBNO-DISCIPLINE-TYPE-SEQUENCE`).

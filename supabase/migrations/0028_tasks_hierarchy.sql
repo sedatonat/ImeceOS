@@ -1,13 +1,13 @@
--- 0028 · Task Management: iş tipi hiyerarşisi (Jira: Work type hierarchy)
--- Seviye adları düzenlenir, iş tipleri seviyelere atanır, epic üstüne yeni seviye eklenir.
--- Kural (Jira ile aynı): bir iş yalnız bir üst seviyedeki işin altına bağlanır. -1 alt görev, 0 standart iş, 1 epic sabittir.
+-- 0028 · Task Management: work type hierarchy (Jira: Work type hierarchy)
+-- Level names are editable, work types are assigned to levels, new levels are added above epic.
+-- Rule (same as Jira): an item links only under an item one level higher. -1 subtask, 0 standard item, 1 epic are fixed.
 create table if not exists public.tm_levels (
   level int primary key check (level >= -1),
   name text not null
 );
 insert into public.tm_levels(level, name) values (-1, 'Alt görev'), (0, 'Standart iş'), (1, 'Epic'), (2, 'Girişim')
 on conflict (level) do nothing;
--- İş tipinde kullanılan ama tanımsız seviye kalmasın
+-- Leave no level used by a work type but undefined
 insert into public.tm_levels(level, name)
 select distinct t.level, 'Seviye ' || t.level from public.tm_work_types t
 where not exists (select 1 from public.tm_levels l where l.level = t.level);
@@ -22,7 +22,7 @@ do $$ begin
   end if;
 end $$;
 
--- Bağlama kuralı veritabanında da: üst iş tam bir üst seviyede olmalı
+-- Linking rule in the database too: the parent must be exactly one level higher
 create or replace function public.tm_parent_level_check() returns trigger language plpgsql as $$
 declare cl int; pl int;
 begin

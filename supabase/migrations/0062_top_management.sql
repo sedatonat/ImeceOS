@@ -1,4 +1,4 @@
--- Top Management rolü: girişte tüm projelerin panosu (Projeler) açılır.
+-- Top Management role: the all-projects board (Projects) opens at sign-in.
 insert into public.access_roles (code, name, description, is_system) values
   ('top_management', 'Top Management', 'Üst yönetim: tüm projeleri görür; girişte Projeler panosu açılır.', true)
 on conflict (code) do nothing;

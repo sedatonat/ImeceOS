@@ -1,12 +1,12 @@
--- SOPS008XA · Parti 1: ilk MR ve PO sekmeleri
+-- SOPS008XA · Batch 1: first MR and PO tabs
 
--- Sipariş sınıflandırma bayrakları (MR ve PO)
+-- Order classification flags (MR and PO)
 alter table public.mr add column if not exists cls_area_expediting boolean not null default false;
 alter table public.mr add column if not exists cls_expediting boolean not null default false;
 alter table public.mr add column if not exists cls_inspection boolean not null default false;
 alter table public.mr add column if not exists cls_sds boolean not null default false;
 alter table public.mr add column if not exists cls_supplier_quality boolean not null default false;
-alter table public.mr add column if not exists budget_item text;           -- bütçe kalemi (BLIO); onaya çıkınca kilitli
+alter table public.mr add column if not exists budget_item text;           -- budget line item (BLIO); locked once sent for approval
 alter table public.po add column if not exists cls_area_expediting boolean not null default false;
 alter table public.po add column if not exists cls_expediting boolean not null default false;
 alter table public.po add column if not exists cls_inspection boolean not null default false;
@@ -17,7 +17,7 @@ alter table public.po add column if not exists division text not null default '2
 alter table public.po add column if not exists commodity text not null default 'GEN';
 alter table public.po add column if not exists print_template text default 'standard';
 
--- Satır ek alanları (satır formu)
+-- Extra line fields (line form)
 alter table public.mr_lines add column if not exists buyer uuid references auth.users(id);
 alter table public.mr_lines add column if not exists manufacturer text;
 alter table public.mr_lines add column if not exists system_code text;
@@ -30,7 +30,7 @@ alter table public.po_lines add column if not exists manufacturer text;
 alter table public.po_lines add column if not exists supplier_part_no text;
 alter table public.po_lines add column if not exists notes text;
 
--- Satır değişiklik geçmişi (revizyon içi ve kümülatif geçmiş görünümleri)
+-- Line change history (in-revision and cumulative history views)
 create table if not exists public.line_history (
   id         bigserial primary key,
   at         timestamptz not null default now(),
@@ -69,7 +69,7 @@ create trigger mr_lines_track after insert or update or delete on public.mr_line
 drop trigger if exists po_lines_track on public.po_lines;
 create trigger po_lines_track after insert or update or delete on public.po_lines for each row execute function public.track_line();
 
--- Kilometre taşları (MR ve PO)
+-- Milestones (MR and PO)
 create table if not exists public.milestones (
   id          uuid primary key default gen_random_uuid(),
   doc_type    text not null,           -- mr | po
@@ -82,7 +82,7 @@ create table if not exists public.milestones (
 );
 create index if not exists milestones_doc on public.milestones(doc_type, doc_id);
 
--- Ekler (kategorili: genel, teklif tablosu, ıslak imzalı onay, malzeme onayı, fatura ve irsaliye, sözleşme)
+-- Attachments (categorised: general, bid tabulation, wet-signed approval, material approval, invoice and delivery note, contract)
 create table if not exists public.attachments (
   id          uuid primary key default gen_random_uuid(),
   doc_type    text not null,
@@ -96,7 +96,7 @@ create table if not exists public.attachments (
 );
 create index if not exists attachments_doc on public.attachments(doc_type, doc_id);
 
--- PO revizyon anlık görüntüleri
+-- PO revision snapshots
 create table if not exists public.po_revisions (
   id        uuid primary key default gen_random_uuid(),
   po_id     uuid not null references public.po(id) on delete cascade,
@@ -123,7 +123,7 @@ begin
   end loop;
 end $$;
 
--- Ek dosyalar için özel depolama alanı
+-- Dedicated storage bucket for attachment files
 insert into storage.buckets (id, name, public) values ('attachments','attachments', false) on conflict do nothing;
 drop policy if exists "ekler: aktif okur" on storage.objects;
 drop policy if exists "ekler: aktif yükler" on storage.objects;

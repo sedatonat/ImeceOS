@@ -1,5 +1,5 @@
-/* ImeceOS servis çalışanı: anlık bildirimleri (web push) gösterir, tıklanınca ilgili sayfayı açar.
-   Önbellekleme yapmaz; uygulama her zaman sunucudan güncel gelir. */
+/* ImeceOS service worker: shows push notifications (web push) and opens the related page on click.
+   No caching; the app always comes fresh from the server. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -21,7 +21,7 @@ self.addEventListener('push', (e) => {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const d = e.notification.data || {};
-  // Bildirim kaydı varsa okundu işaretleyen yönlendirme adresinden aç
+  // If there is a notification record, open through the redirect address that marks it as read
   const target = new URL(d.id ? `/app/notifications/open/${d.id}` : d.url || '/app', self.location.origin).href;
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -36,7 +36,7 @@ self.addEventListener('notificationclick', (e) => {
   })());
 });
 
-// Tarayıcı aboneliği yenilerse sunucuya bildir
+// Tell the server if the browser renews the subscription
 self.addEventListener('pushsubscriptionchange', (e) => {
   e.waitUntil((async () => {
     const old = e.oldSubscription;

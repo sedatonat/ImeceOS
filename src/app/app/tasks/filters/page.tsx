@@ -1,3 +1,4 @@
+import { dbMessage } from '@/lib/db-message';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { TQL_EXAMPLES } from '@/lib/tasks';
@@ -42,7 +43,7 @@ export default async function Filters({ searchParams }: { searchParams: { q?: st
           <tbody>{rows.map((f: any) => (
             <tr key={f.id}>
               <td><form action={toggleStar}><input type="hidden" name="kind" value="filter" /><input type="hidden" name="ref" value={f.id} /><input type="hidden" name="back" value="/app/tasks/filters" /><button className={star.has(f.id) ? 'text-gold' : 'text-muted hover:text-ink'} title={star.has(f.id) ? tx('Remove star') : tx('Star')}>{star.has(f.id) ? '★' : '☆'}</button></form></td>
-              <td><Link href={`/app/tasks/search?filter=${f.id}`} className="font-medium text-gold">{f.name}</Link>{f.description && <span className="block text-[11px] text-muted">{f.description}</span>}</td>
+              <td><Link href={`/app/tasks/search?filter=${f.id}`} className="font-medium text-gold">{dbMessage(f.name)}</Link>{f.description && <span className="block text-[11px] text-muted">{dbMessage(f.description)}</span>}</td>
               <td className="text-[13px]">{P[f.owner_id] ?? '—'}</td><td className="text-[13px]">{f.shared ? tx('My organization') : tx('Private')}</td>
               <td className="max-w-md truncate font-mono text-[12px] text-muted">{f.tql}</td>
               <td className="text-end">{f.owner_id === user.id && <form action={deleteFilter}><input type="hidden" name="id" value={f.id} /><input type="hidden" name="back" value="/app/tasks/filters" /><button className="text-[12px] text-muted underline">{tx('delete')}</button></form>}</td></tr>))}</tbody></table>

@@ -1,4 +1,4 @@
--- 0052: Blok 1 · Güvenlik (security review board findings).
+-- 0052: Block 1 · Security (security review board findings).
 --   1. Approval chain length comes from approval_matrix on the server; a preparer can no longer drop the
 --      waiting steps and approve with the lone "originator" step. Deleting a step needs the decide right
 --      while the record is in approval; leaving "approved" (back to waiting / draft) resets the steps.
@@ -276,7 +276,7 @@ drop trigger if exists zz_leave_lock on public.hr_leaves;
 create trigger zz_leave_lock before update on public.hr_leaves for each row execute function public.hr_leave_lock();
 
 -- The employee's own cancel goes through this function (the "decide" rule keeps excluding one's own leave).
--- The button comes with Blok 7: supabase.rpc('hr_cancel_leave', { p_id }).
+-- The button comes with Block 7: supabase.rpc('hr_cancel_leave', { p_id }).
 create or replace function public.hr_cancel_leave(p_id uuid) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare v_emp uuid; v_status text;

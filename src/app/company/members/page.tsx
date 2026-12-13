@@ -7,7 +7,7 @@ import { displayName } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { addMember, addOverride, giveProfile, removeOverride, saveMember, takeProfile } from '../actions';
 import { tree } from '../tree';
-import { tx, L } from '@/lib/tx';
+import { tx, L, localName } from '@/lib/tx';
 
 const WHY: Record<string, string> = L({
   from_profile: 'from profile', granted_to_person: 'added to person', denied_to_person: 'removed from person',
@@ -43,19 +43,19 @@ export default async function Members({ searchParams }: { searchParams: { id?: s
 
   const sel = (members ?? []).find((m) => m.id === searchParams.id);
   let effective: { key: string; name: string; allowed: boolean; reason: string; detail: string | null }[] = [];
-  let overrides: any[] = [], perms: { key: string; name_tr: string }[] = [];
+  let overrides: any[] = [], perms: { key: string; name_en: string; name_tr: string }[] = [];
   if (sel) {
     const [{ data: p }, { data: o }] = await Promise.all([
-      supabase.from('permissions').select('key, name_tr').order('key'),
+      supabase.from('permissions').select('key, name_en, name_tr').order('key'),
       supabase.from('member_overrides').select('id, permission, effect, reason, expires_on, unit_id, project_id').eq('member_id', sel.id),
     ]);
     perms = p ?? []; overrides = o ?? [];
     if (can.access) {
       const { data } = await supabase.rpc('explain_all', { p_org: orgId, p_user: sel.user_id });
-      effective = ((data ?? []) as any[]).map((r) => ({ key: r.key, name: r.name_tr, allowed: r.allowed, reason: r.reason, detail: r.detail }));
+      effective = ((data ?? []) as any[]).map((r) => ({ key: r.key, name: localName(perms.find((p) => p.key === r.key) ?? r), allowed: r.allowed, reason: r.reason, detail: r.detail }));
     }
   }
-  const permName = (k: string) => perms.find((p) => p.key === k)?.name_tr ?? k;
+  const permName = (k: string) => localName(perms.find((p) => p.key === k) ?? {}) || k;
   const scopeSelect = (
     <select name="scope" className="input" aria-label={tx('Scope')} defaultValue="">
       <option value="">{tx('Whole organisation')}</option>
@@ -142,7 +142,7 @@ export default async function Members({ searchParams }: { searchParams: { id?: s
               {can.accessEdit && (
                 <form action={addOverride} className="grid gap-2 sm:grid-cols-2">
                   <input type="hidden" name="member_id" value={sel.id} />
-                  <select name="permission" className="input" aria-label={tx('Permission')}>{perms.map((p) => <option key={p.key} value={p.key}>{p.name_tr}</option>)}</select>
+                  <select name="permission" className="input" aria-label={tx('Permission')}>{perms.map((p) => <option key={p.key} value={p.key}>{localName(p)}</option>)}</select>
                   <select name="effect" className="input" aria-label={tx('Action')}><option value="grant">{tx('Add')}</option><option value="deny">{tx('Remove')}</option></select>
                   {scopeSelect}
                   <DateField name="expires_on" className="input" aria-label={tx('Expiry date (optional)')} />

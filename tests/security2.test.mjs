@@ -1,4 +1,4 @@
-// Blok 1 · Güvenlik (0052): review board findings stay closed.
+// Block 1 · Security (0052): review board findings stay closed.
 import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
--- SOPS008XA · P3: MRR onay akışı, sayım, minimum stok, envanter stok kodu, sevkiyat paket kalemi
+-- SOPS008XA · P3: MRR approval flow, stock count, minimum stock, inventory stock code, shipment package item
 
 alter table public.stock_docs add column if not exists status text not null default 'draft';   -- draft | waiting | approved | declined
 alter table public.inventory_items add column if not exists stock_code text;

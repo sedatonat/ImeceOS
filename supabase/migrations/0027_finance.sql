@@ -1,1 +1,1 @@
--- Bu dosya 0030_finance.sql olarak yeniden numaralandı (0027_tasks_boards.sql ile çakışmasın diye). Silinebilir; içerik boş.
+-- This file was renumbered to 0030_finance.sql (to avoid a clash with 0027_tasks_boards.sql). Can be deleted; content is empty.

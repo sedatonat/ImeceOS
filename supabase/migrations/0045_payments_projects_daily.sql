@@ -1,5 +1,5 @@
 -- 0045 · Payments (also partial), closed projects, locked daily reports.
--- Ödeme listesi ve kısmi ödeme, proje kapatma, onaylı günlük rapor kilidi.
+--
 
 create table public.fin_payments (
   id         uuid primary key default gen_random_uuid(),

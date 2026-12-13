@@ -1,6 +1,6 @@
--- 0026 · Güvenlik sıkılaştırma (Supabase Security Advisor bulguları)
--- Giriş yapmamış (anon) kullanıcı veri yazan / sayaç ilerleten fonksiyonları çağıramasın.
--- is_active / is_admin gibi RLS yardımcılarına dokunulmaz: {public} politikalar onları kullanıyor.
+-- 0026 · Security hardening (Supabase Security Advisor findings)
+-- A user who is not signed in (anon) must not be able to call functions that write data / advance counters.
+-- RLS helpers such as is_active / is_admin are left alone: {public} policies use them.
 
 revoke execute on function public.dc_import_legacy() from public, anon, authenticated;
 revoke execute on function public.dc_ensure_home() from public, anon;
@@ -16,14 +16,14 @@ grant execute on function public.eq_charge_post(text) to authenticated;
 grant execute on function public.eq_charge_run(text) to authenticated;
 grant execute on function public.tm_next_meeting() to authenticated;
 
--- Tetikleyici fonksiyonları: RPC listesinden çıkar
+-- Trigger functions: remove from the RPC list
 do $$ declare f text; begin
   foreach f in array array['dc_rev_after_insert()','eq_assignment_guard()','eq_assignment_sync()','eq_usage_fill()','eq_usage_meter()','eq_wo_sync()','handle_new_user()','po_line_to_inventory()','po_line_to_pack()','tm_item_key()','track_line()'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
 end $$;
 
--- search_path sabitle
+-- pin search_path
 alter function public.mr_next_seq set search_path = public;
 alter function public.shipment_scn set search_path = public;
 alter function public.po_number set search_path = public;

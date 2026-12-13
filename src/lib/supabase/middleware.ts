@@ -9,7 +9,20 @@ import { tx } from '../tx';
 // No guest access without an account.
 const PUBLIC = ['/', '/auth', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/api/i18n', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound'];
 
+/**
+ * "?lang=tr|en" in a link picks the language, so a shared link carries its language (and preview image).
+ * Signed-out Turkish visitors are sent to "?lang=tr" on the public pages: the address they copy is the Turkish one.
+ */
 export async function updateSession(request: NextRequest) {
+  const q = request.nextUrl.searchParams.get('lang');
+  const picked = q === 'tr' || q === 'en' ? q : null;
+  if (picked) request.cookies.set('lang', picked); // before the page renders
+  const response = await session(request, picked);
+  if (picked) response.cookies.set('lang', picked, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });
+  return response;
+}
+
+async function session(request: NextRequest, picked: string | null) {
   request.headers.set('x-pathname', request.nextUrl.pathname); // for the permission guard (app layout)
   let response = NextResponse.next({ request });
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return response;
@@ -43,6 +56,12 @@ export async function updateSession(request: NextRequest) {
   // Page to return to after sign in (e.g. a QR scanned on site → /q/<code>)
   const back = request.nextUrl.searchParams.get('next');
   const safeBack = back && back.startsWith('/') && !back.startsWith('//') ? back : null;
+
+  if (!user && !picked && request.method === 'GET' && (path === '/' || path === '/privacy') && request.cookies.get('lang')?.value === 'tr') {
+    const url = request.nextUrl.clone();
+    url.searchParams.set('lang', 'tr');
+    return NextResponse.redirect(url);
+  }
 
   if (!user) return isPublic ? response : redirect('/', path.startsWith('/app') || path.startsWith('/q/') ? path + request.nextUrl.search : undefined);
 

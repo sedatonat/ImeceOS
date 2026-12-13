@@ -1,4 +1,4 @@
--- M6 · Bağımsız modüller: firma kurulum ayarları (açık modüller). Kayıt yoksa tüm modüller açık sayılır.
+-- M6 · Independent modules: company setup settings (enabled modules). With no record, all modules count as enabled.
 create table if not exists public.org_settings (
   key        text primary key,
   value      jsonb not null,
@@ -16,7 +16,7 @@ insert into public.org_settings (key, value) values
   ('enabled_apps', '["tedarik","gorev","hse","qaqc","saha","maliyet","dokuman","rapor","anaveri"]'::jsonb)
 on conflict (key) do nothing;
 
--- Geri bildirim kaydı
+-- Feedback record
 insert into public.feedback (module, title, body, kind, status, release_version, release_note)
 select 'Genel / arayüz', 'Bağımsız modüller ve modül seçim ekranı', 'HSE, QA/QC, Task Management, Tedarik Zinciri ayrı modüller; girişte modül seçilir, her modülün kendi menüsü olur.', 'idea', 'released', 'v0.6',
   'v0.6: modül seçim ekranı · 9 modül, her birinin kendi menüsü · sol üstte modül değiştirici · HSE ve QA/QC özet ekranları · firma kurulumunda açık modül seçimi'

@@ -1,4 +1,4 @@
--- SOPS008XA · Feedback klasörü: minimum stok (yeniden sipariş noktası, politika, maliyet onayı, otomatik MR), RFQ kuralları (teknik değerlendirme şartı, miktar toleransı), RFQ ekip üyeleri
+-- SOPS008XA · Feedback folder: minimum stock (reorder point, policy, cost approval, automatic MR), RFQ rules (technical evaluation requirement, quantity tolerance), RFQ team members
 alter table public.min_stock add column if not exists lead_days int not null default 14, add column if not exists daily_usage numeric not null default 0,
   add column if not exists policy text not null default 'fixed', add column if not exists cover_days int not null default 30, add column if not exists material_group text,
   add column if not exists status text not null default 'draft', add column if not exists requested_by uuid default auth.uid(), add column if not exists approved_by uuid,

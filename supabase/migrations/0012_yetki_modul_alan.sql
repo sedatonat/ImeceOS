@@ -1,7 +1,7 @@
--- M5 · Yetki: erişim rolleri, modül yetkileri (gör/oluştur/düzenle/sil/onayla/dışa aktar),
--- alan yetkileri (gizli / okur / yazar), kullanıcıya özel istisnalar ve alan kataloğu için kolon listesi.
--- Kural: kullanıcı, modül satırı tanımlanmış en az bir role sahipse "kısıtlı"dır; değilse eskisi gibi tam erişir.
--- Admin hesap rolü her zaman tam erişir.
+-- M5 · Permissions: access roles, module permissions (view/create/edit/delete/approve/export),
+-- field permissions (hidden / read / write), per-user exceptions and the column list for the field catalogue.
+-- Rule: a user is "restricted" if they have at least one role with module rows defined; otherwise full access as before.
+-- The admin account role always has full access.
 
 create table if not exists public.access_roles (
   code        text primary key,
@@ -31,7 +31,7 @@ create table if not exists public.role_field_perms (
   primary key (role_code, module, field)
 );
 
--- field = '' → modül düzeyinde istisna (hidden: giremez, read: yalnız görür, write: görür+oluşturur+düzenler)
+-- field = '' → module-level exception (hidden: no entry, read: view only, write: view+create+edit)
 create table if not exists public.user_perm_overrides (
   user_id    uuid not null references auth.users(id) on delete cascade,
   module     text not null,
@@ -53,7 +53,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- Alan kataloğu: veri giriş tablolarının kolonları (yalnız ad ve tip; veri değil)
+-- Field catalogue: columns of the data entry tables (name and type only; no data)
 create or replace function public.perm_columns()
 returns table(table_name text, column_name text, data_type text, ord int)
 language sql stable security definer set search_path = public as $$
@@ -65,7 +65,7 @@ $$;
 revoke all on function public.perm_columns() from public;
 grant execute on function public.perm_columns() to authenticated;
 
--- Mevcut onay rolleri erişim rolü olarak da tanımlı (user_roles.role_name ile aynı kod)
+-- Existing approval roles are also defined as access roles (same code as user_roles.role_name)
 insert into public.access_roles (code, name, is_system) values
   ('originator','Talep sahibi',true), ('cost_control','Maliyet kontrol',true), ('budget_owner','Bütçe sahibi (BLIO)',true),
   ('materials_manager','Malzeme yöneticisi',true), ('material_code_check','Malzeme kod kontrol',true), ('procurement_manager','Satınalma müdürü',true),

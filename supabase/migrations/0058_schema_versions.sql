@@ -1,17 +1,17 @@
 -- 0058 · Which migrations this database has. Kept outside "public" so no app user can read or write it.
--- Uygulanan migration'ların kaydı. "public" dışında tutulur; uygulama kullanıcıları göremez, yazamaz.
+--
 
 create schema if not exists ops;
 revoke all on schema ops from public;
 
 create table if not exists ops.schema_versions (
-  version    text primary key,            -- dosya adı, ör. 0058_schema_versions
+  version    text primary key,            -- file name, e.g. 0058_schema_versions
   applied_at timestamptz not null default now()
 );
 revoke all on ops.schema_versions from public;
 
--- Kurulum betiği (kurulum/olustur.mjs) her migration'dan sonra bir satır ekler.
--- Elle uygulanan veritabanlarında (ör. Kalamış) bu dosya uygulanınca o ana kadarki dosyalar topluca yazılır.
+-- The install script (kurulum/olustur.mjs) adds a row after every migration.
+-- On databases applied by hand (e.g. Kalamış), applying this file records all earlier files at once.
 insert into ops.schema_versions(version)
 select v from unnest(array[
   '0001_init','0002_mr_po','0003_erp_core','0004_master_mr_rfq_po','0005_ambar_sevkiyat','0006_maliyet_saha',

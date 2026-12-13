@@ -9,21 +9,21 @@ const gen = new URL('../kurulum/olustur.mjs', import.meta.url);
 const local = existsSync(gen);
 const read = (f) => readFileSync(new URL(`../kurulum/${f}`, import.meta.url), 'utf8');
 
-test('1-veritabani.sql contains every migration', { skip: !local && 'kurulum/ yok' }, async () => {
+test('1-veritabani.sql contains every migration', { skip: !local && 'no kurulum/' }, async () => {
   const { build } = await import(gen);
-  assert.equal(read('1-veritabani.sql'), build('0000'), 'node kurulum/olustur.mjs çalıştırılmalı');
+  assert.equal(read('1-veritabani.sql'), build('0000'), 'run node kurulum/olustur.mjs');
 });
 
-test('4-guncelleme-kalamis.sql contains every migration from 0042', { skip: !local && 'kurulum/ yok' }, async () => {
+test('4-guncelleme-kalamis.sql contains every migration from 0042', { skip: !local && 'no kurulum/' }, async () => {
   const { build } = await import(gen);
-  assert.equal(read('4-guncelleme-kalamis.sql'), build('0042'), 'node kurulum/olustur.mjs çalıştırılmalı');
+  assert.equal(read('4-guncelleme-kalamis.sql'), build('0042'), 'run node kurulum/olustur.mjs');
 });
 
 test('the database records which migrations it has, and app users cannot see the list', async () => {
   const db = await freshDb();
   const { rows } = await db.query(`select count(*)::int n from ops.schema_versions`);
   const files = readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).length;
-  assert.equal(rows[0].n, files, 'her yeni migration sonunda ops.schema_versions satırını yazmalı');
+  assert.equal(rows[0].n, files, 'every new migration must write its ops.schema_versions row at the end');
   const { rows: g } = await db.query(`select has_schema_privilege('authenticated','ops','usage') u`);
   assert.equal(g[0].u, false);
 });

@@ -1,4 +1,4 @@
--- Yönetici her şeyi görür (yalnız görme; yazma ve onay kuralları aynen geçerli).
+-- The administrator sees everything (viewing only; write and approval rules still apply).
 create or replace function public._decide(p_user uuid, p_org uuid, p_key text, p_unit uuid, p_project uuid,
   out allowed boolean, out reason text, out detail text)
 language plpgsql stable security definer set search_path = public as $$
@@ -15,8 +15,8 @@ begin
   if not found then reason := 'not_member'; return; end if;
   select module into v_module from permissions where key = p_key;
   if v_module is null then reason := 'unknown_permission'; return; end if;
-  -- Yöneticiden hiçbir bilgi gizlenmez: '.view' ile biten her yetki onda vardır (kişiye özel ret ve kapalı modül dahil).
-  -- Yazma, onaylama ve hesaplama yetkileri bundan etkilenmez.
+  -- Nothing is hidden from the administrator: they hold every permission ending in '.view' (despite personal denials and disabled modules).
+  -- Write, approve and calculate permissions are not affected.
   if p_key like '%.view' and (
        exists (select 1 from profiles where id = p_user and role = 'admin')
        or exists (select 1 from member_profiles mp join access_profiles p on p.id = mp.profile_id and p.is_system and p.code = 'org_admin'

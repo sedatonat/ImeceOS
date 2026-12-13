@@ -1,4 +1,4 @@
--- SOPS008XA · K35 · Konum geçmişi ve takip cihazları
+-- SOPS008XA · K35 · Location history and tracking devices
 begin;
 create table if not exists lg_tracker (code text primary key, kind text check (kind in ('TELEMATICS','GPS_TRACKER','PHONE','AIRTAG')), label text, serial text, provider text,
   vehicle_id text references lg_vehicle(id), trip_code text references lg_trip(code) on delete set null, cargo_ref text, poll_minutes int default 15,

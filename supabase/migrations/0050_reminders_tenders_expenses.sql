@@ -1,5 +1,5 @@
 -- 0050: three things a small contractor misses: a reminder on any record, a pipeline of tenders, expense claims.
--- Hatırlatma, ihale / iş fırsatı takibi, masraf talebi.
+--
 
 insert into public.permissions(key, module, name_en, name_tr) values
   ('maliyet.opportunities.create','maliyet','Tender / opportunity: add','İş fırsatı: ekle'),

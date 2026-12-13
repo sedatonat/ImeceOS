@@ -13,15 +13,15 @@ module.exports = {
     NEXT_PUBLIC_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA || '',
     NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
   },
-  // Şema (private/sema.html) ve 3D ambar (private/ambar3d.html) sayfaları yalnız oturum kontrolünden sonra okunur; pakete dahil edilsin.
-  // Ekipman Saha'dan ayrıldı (Kurul 36): eski adres yeni modüle gider.
+  // The schema (private/sema.html) and 3D warehouse (private/ambar3d.html) pages are read only after the session check; include them in the bundle.
+  // Equipment was split off from Site (board decision 36): the old address goes to the new module.
   async redirects() {
     const to = (source, destination) => ({ source, destination, permanent: false });
     return [to('/app/saha/ekipman', '/app/equipment/assets'), ...legacy.pages.map(([a, b]) => to(a, b))];
   },
   async rewrites() { return { beforeFiles: legacy.api.map(([source, destination]) => ({ source, destination })) }; },
-  // Güvenlik başlıkları. 3D ambar ve şema aynı kökenden iframe ile açılır (SAMEORIGIN). CSP önce yalnız raporlar
-  // (Report-Only): ihlal tarayıcı konsoluna düşer, hiçbir şey kırılmaz; temiz görülünce Content-Security-Policy yapılır.
+  // Security headers. The 3D warehouse and the schema open in a same-origin iframe (SAMEORIGIN). CSP is report-only at first
+  // (Report-Only): violations show in the browser console and nothing breaks; once clean, make it Content-Security-Policy.
   async headers() {
     const sb = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
     const sbWs = sb.replace(/^http/, 'ws');

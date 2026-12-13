@@ -1,8 +1,8 @@
 -- 0057 · HR and privacy (KVKK): public holidays, working-day count, legal annual leave, consent record,
 -- personal-data read log, data-subject requests, retention rules, assets tied to a person, exit, help-desk SLA.
--- İK ve KVKK: resmî tatil, iş günü, kanuna uygun yıllık izin, onay kaydı, kişisel veri okuma kaydı,
--- ilgili kişi talepleri, saklama süreleri, zimmetin personele bağlanması, işten çıkış, BT destek SLA.
--- İlke (FELSEFE 6): saat kaydın üzerinde işler, kişinin değil. Okuma kaydını kişinin kendisi de görür; gizli izleme yok.
+--
+--
+-- Principle (FELSEFE 6): the clock runs on the record, not the person. People see their own read log too; no hidden tracking.
 
 -- ───────────── Permissions ─────────────
 insert into public.permissions(key, module, name_en, name_tr) values
@@ -19,7 +19,7 @@ insert into public.profile_permissions(org_id, profile_id, permission)
 -- ───────────── 1 · Holidays and work week ─────────────
 create table public.hr_settings (
   org_id           uuid primary key default public.current_org() references public.organizations(id) on delete cascade,
-  saturday_workday boolean not null default true,      -- şantiyede Cumartesi çoğunlukla iş günüdür
+  saturday_workday boolean not null default true,      -- Saturday is usually a working day on site
   updated_at       timestamptz not null default now()
 );
 create table public.hr_holidays (
@@ -27,13 +27,13 @@ create table public.hr_holidays (
   org_id      uuid not null default public.current_org() references public.organizations(id) on delete cascade,
   day         date not null,
   name        text not null check (btrim(name) <> ''),
-  half_day    boolean not null default false,          -- arife: öğleden sonra tatil
-  needs_check boolean not null default false,          -- dini bayram tarihi: Diyanet takvimiyle doğrulanmalı
+  half_day    boolean not null default false,          -- eve of a holiday: afternoon off
+  needs_check boolean not null default false,          -- religious holiday date: verify against the Diyanet calendar
   created_at  timestamptz not null default now(),
   unique (org_id, day)
 );
 
--- Türkiye: 2026 ve 2027. Dini bayramlar hesaplanmış tarihlerdir, "doğrulanmalı" işaretlidir.
+-- Turkey: 2026 and 2027. Religious holidays are calculated dates, marked "to be verified".
 create or replace function public.hr_seed_holidays(p_org uuid) returns void
 language sql security definer set search_path = public as $$
   insert into hr_holidays(org_id, day, name, half_day, needs_check)
@@ -106,7 +106,7 @@ create table public.hr_employee_private (
   foreign key (org_id, employee_id) references public.hr_employees(org_id, id) on delete cascade
 );
 
--- ───────────── 3 · Legal annual leave (İş Kanunu 4857 md. 53) ─────────────
+-- ───────────── 3 · Legal annual leave (Labour Law 4857 art. 53) ─────────────
 -- 1–5 years (5 included): 14 · more than 5, less than 15: 20 · 15 and more: 26. Age 18 or less, 50 or more: at least 20.
 create or replace function public.hr_leave_entitlement(p_years int, p_age int) returns int
 language sql immutable as $$
@@ -230,7 +230,7 @@ create table public.core_privacy_requests (
   kind       text not null check (kind in ('access','rectify','erase')),
   detail     text,
   status     text not null default 'open' check (status in ('open','in_progress','done','rejected')),
-  due_on     date not null default (current_date + 30),   -- KVKK md. 13: en geç 30 gün
+  due_on     date not null default (current_date + 30),   -- KVKK art. 13: within 30 days at the latest
   answer     text,
   handled_by uuid,
   handled_at timestamptz,
@@ -332,12 +332,12 @@ language plpgsql security definer set search_path = public as $$
 declare col text := tg_argv[0]; v_name text := to_jsonb(new)->>tg_argv[0]; v_ids uuid[];
 begin
   if tg_table_name = 'it_assets' and new.status in ('stock','retired') then
-    new.employee_id := null;     -- depoya dönen ya da hurdaya ayrılan varlık kimsenin üzerinde değildir
+    new.employee_id := null;     -- an asset returned to stock or scrapped is not held by anyone
     return new;
   end if;
   if tg_op = 'UPDATE' and btrim(coalesce(v_name, '')) <> '' and v_name is distinct from (to_jsonb(old)->>col)
      and new.employee_id is not distinct from old.employee_id then
-    new.employee_id := null;     -- ad değişti: kart yeniden aranır
+    new.employee_id := null;     -- name changed: look up the card again
   end if;
   if new.employee_id is null and btrim(coalesce(v_name, '')) <> ''
      and (tg_table_name <> 'eq_tool_checkouts' or to_jsonb(new)->>'to_kind' = 'PERSON') then

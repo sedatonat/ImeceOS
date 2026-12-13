@@ -1,8 +1,8 @@
--- 0034 · Davetle gelen hesap da admin onayından geçer.
--- Admin'in kendi daveti onay sayılır; Kalite ekibinin davetinde hesap 'pending' kalır,
--- admin onaylayınca firma ve proje bağlantısı uygulanır. 0032'den sonra çalıştırılır.
+-- 0034 · An invited account also goes through admin approval.
+-- An admin's own invite counts as approval; for a quality-team invite the account stays 'pending',
+-- and the organisation and project links are applied once an admin approves. Runs after 0032.
 
--- Daveti bir profile uygular.
+-- Applies an invite to a profile.
 create or replace function public.user_invite_link(inv public.user_invites, uid uuid) returns text
 language plpgsql security definer set search_path = public as $$
 declare p profiles; cur uuid; o dc_orgs; pj uuid;
@@ -13,7 +13,7 @@ begin
     update user_invites set status = 'SKIPPED', result_note = 'hesap kapalı (' || p.status || ')' where id = inv.id;
     return 'SKIPPED';
   end if;
-  -- Admin onayı şart: admin göndermediyse onay bekleyen hesap açılmaz, firmaya/projeye de bağlanmaz.
+  -- Admin approval required: if not sent by an admin, no pending account is opened or linked to the organisation/project.
   if p.status = 'pending' and not exists (select 1 from profiles where id = inv.invited_by and role = 'admin' and status = 'active') then
     update user_invites set result_note = 'admin onayı bekliyor' where id = inv.id;
     perform qc_notify(array(select id from profiles where role = 'admin' and status = 'active'), 'invite_accepted',
@@ -48,7 +48,7 @@ begin
   return 'ACCEPTED';
 end $$;
 
--- Admin onayladığında bekleyen daveti uygula.
+-- Apply the pending invite when an admin approves.
 create or replace function public.user_invite_on_approve() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare inv user_invites;

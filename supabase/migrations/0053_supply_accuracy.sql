@@ -1,4 +1,4 @@
--- 0053 · Supply accuracy (Blok 2 · Tedarik doğruluğu)
+-- 0053 · Supply accuracy (Block 2)
 -- 1) A bidder's quote total is quantity × unit price (latest round per line), kept by the database; old totals are corrected.
 -- 2) Stock counts only final stock documents: a goods receipt (and a count adjustment) counts once approved;
 --    issues, returns and transfers have no approval step and count unless refused.

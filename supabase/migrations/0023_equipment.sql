@@ -1,19 +1,19 @@
--- M9 · Equipment (Makina Ekipman) · Kurul Tur 36
--- Saha modülünden ayrılan bağımsız departman. Model: Tenna (karma filo, rezervasyon/sevk), HCSS Equipment360 (iş emri, PM, mekanik),
--- Trimble Viewpoint Vista Equipment (iç kiralama geliri → iş maliyeti), Hilti ON!Track / ToolWatch (küçük alet zimmet, kalibrasyon kilidi).
+-- M9 · Equipment (plant and machinery) · Board Round 36
+-- Independent department split from the Site module. Model: Tenna (mixed fleet, reservation/dispatch), HCSS Equipment360 (work order, PM, mechanic),
+-- Trimble Viewpoint Vista Equipment (internal rental revenue → job cost), Hilti ON!Track / ToolWatch (small tool custody, calibration lock).
 --
---  Sınıf (eq_classes: varsayılan iç kira, PM aralığı, zorunlu belgeler, kontrol listesi)
---   └─ Ekipman (eq_assets) ─┬─ belge (eq_documents → isteğe bağlı DCC dokümanı)   → belge kilidi
---                           ├─ muayene (eq_inspections: günlük / periyodik / mobilizasyon)
---                           ├─ iş emri (eq_work_orders ← PM planı eq_pm_plans, arıza bildirimi)
---                           ├─ dış kiralama (eq_rentals → PO)
---                           └─ zimmet (eq_tool_checkouts: küçük alet)
---  Proje talebi (eq_requests) → tahsis / sevk (eq_assignments: oran anlık görüntüsü) → günlük kullanım (eq_usage) → iç kira (eq_charges, WPS + maliyet kodu)
---  Operatör belgeleri (eq_operators).
--- Tekrar çalıştırılabilir.
+--  Class (eq_classes: default internal rate, PM interval, required documents, checklist)
+--   └─ Asset (eq_assets) ─┬─ document (eq_documents → optional DCC document)   → document lock
+--                         ├─ inspection (eq_inspections: daily / periodic / mobilisation)
+--                         ├─ work order (eq_work_orders ← PM plan eq_pm_plans, fault report)
+--                         ├─ external rental (eq_rentals → PO)
+--                         └─ custody (eq_tool_checkouts: small tools)
+--  Project request (eq_requests) → allocation / dispatch (eq_assignments: rate snapshot) → daily usage (eq_usage) → internal rent (eq_charges, WPS + cost code)
+--  Operator documents (eq_operators).
+-- Re-runnable.
 
--- ───────────── Departman yetkisi ─────────────
--- Departman üyesi: admin ya da departmanı EQUIPMENT olan bir ekibin üyesi (EQP-CENTRAL merkez, EQP-<işno> proje ekibi; O-01).
+-- ───────────── Department permission ─────────────
+-- Department member: admin or a member of a team whose department is EQUIPMENT (EQP-CENTRAL head office, EQP-<job no> project team; O-01).
 create or replace function public.eq_is_dept() returns boolean
 language sql stable security definer set search_path = public as $$
   select public.is_admin() or exists (
@@ -24,7 +24,7 @@ $$;
 insert into public.teams (code, name, scope, department) values ('EQP-CENTRAL', 'Makina Ekipman · Merkez', 'central', 'EQUIPMENT')
 on conflict (code) do nothing;
 
--- ───────────── Numara sayacı ─────────────
+-- ───────────── Number counter ─────────────
 create table if not exists public.eq_counters (prefix text primary key, n int not null default 0);
 create or replace function public.eq_next(p text) returns text
 language plpgsql security definer set search_path = public as $$
@@ -34,7 +34,7 @@ begin
   return p || '-' || lpad(v::text, 6, '0');
 end $$;
 
--- ───────────── Ayarlar ─────────────
+-- ───────────── Settings ─────────────
 create table if not exists public.eq_settings (key text primary key, value jsonb not null, updated_at timestamptz not null default now());
 insert into public.eq_settings(key, value) values
   ('fuel_price', '{"amount": 1.35, "currency": "EUR"}'),
@@ -43,7 +43,7 @@ insert into public.eq_settings(key, value) values
   ('idle_rule', '{"days": 7, "avg_hours": 2}')
 on conflict (key) do nothing;
 
--- ───────────── Sınıflar ─────────────
+-- ───────────── Classes ─────────────
 create table if not exists public.eq_classes (
   code text primary key,                                  -- EXC, MCR, GEN …
   name text not null,
@@ -51,30 +51,30 @@ create table if not exists public.eq_classes (
   charge_basis text not null default 'HOUR' check (charge_basis in ('HOUR', 'DAY', 'MONTH')),
   rate_hour numeric(14,2), rate_standby_hour numeric(14,2), rate_day numeric(14,2), rate_month numeric(14,2),
   currency text not null default 'EUR',
-  shift_hours numeric(4,1) not null default 10,           -- kullanım oranı paydası
-  pm_hours int, pm_days int,                              -- varsayılan bakım aralığı
-  periodic_months int,                                    -- yasal periyodik kontrol aralığı (firma ayarı; mevzuatla teyit edilir)
-  required_docs text[] not null default '{}',             -- eksik / süresi geçmiş olursa ekipman kilitlenir
-  operator_cert text,                                     -- operatörde aranan belge türü (boşsa aranmaz)
-  checklist text[] not null default '{}',                 -- günlük kullanım öncesi kontrol maddeleri
+  shift_hours numeric(4,1) not null default 10,           -- utilisation rate denominator
+  pm_hours int, pm_days int,                              -- default maintenance interval
+  periodic_months int,                                    -- statutory periodic inspection interval (company setting; verify against regulations)
+  required_docs text[] not null default '{}',             -- the asset is locked if missing / expired
+  operator_cert text,                                     -- document type required of the operator (not required if empty)
+  checklist text[] not null default '{}',                 -- pre-use daily check items
   sort int not null default 0
 );
 
--- ───────────── Operatörler ─────────────
+-- ───────────── Operators ─────────────
 create table if not exists public.eq_operators (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  employer_vendor_id uuid references public.vendors(id) on delete set null,   -- boşsa kendi personelimiz
+  employer_vendor_id uuid references public.vendors(id) on delete set null,   -- our own staff if empty
   employee_no text, phone text,
-  cert_type text,                                         -- MYK seviye belgesi, G sınıfı ehliyet, operatör belgesi
+  cert_type text,                                         -- MYK level certificate, class G driving licence, operator certificate
   cert_no text, cert_expires date,
-  classes text[] not null default '{}',                   -- kullanabildiği sınıflar
+  classes text[] not null default '{}',                   -- classes they can operate
   is_active boolean not null default true,
   note text,
   created_at timestamptz not null default now()
 );
 
--- ───────────── Dış kiralama (tedarikçiden) ─────────────
+-- ───────────── External rental (from vendor) ─────────────
 create table if not exists public.eq_rentals (
   id uuid primary key default gen_random_uuid(),
   number text not null unique default public.eq_next('ERH'),
@@ -82,19 +82,19 @@ create table if not exists public.eq_rentals (
   project_id uuid references public.projects(id) on delete set null,
   class_code text references public.eq_classes(code),
   description text not null,
-  wet boolean not null default false,                     -- operatörlü (wet) / operatörsüz (dry)
-  mr_code text, po_code text,                             -- Procurement zinciri (P-01: MR WPS'ten başlar)
+  wet boolean not null default false,                     -- with operator (wet) / without operator (dry)
+  mr_code text, po_code text,                             -- Procurement chain (P-01: MR starts from WPS)
   rate_basis text not null default 'MONTH' check (rate_basis in ('HOUR', 'DAY', 'WEEK', 'MONTH')),
   rate numeric(14,2) not null default 0, currency text not null default 'EUR',
-  min_days int not null default 0,                        -- asgari kiralama süresi
-  markup_pct numeric(6,2) not null default 0,             -- projeye iç kira olarak yansıtırken ek oran
+  min_days int not null default 0,                        -- minimum rental period
+  markup_pct numeric(6,2) not null default 0,             -- markup when passed on to the project as internal rent
   on_hire date, planned_off_hire date, off_hire date,
   status text not null default 'ON_HIRE' check (status in ('PLANNED', 'ON_HIRE', 'OFF_HIRE_REQ', 'OFF_HIRED', 'CANCELLED')),
   note text,
   created_at timestamptz not null default now()
 );
 
--- ───────────── Ekipman ─────────────
+-- ───────────── Asset ─────────────
 create table if not exists public.eq_assets (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,                              -- EQ-EXC-0012
@@ -102,15 +102,15 @@ create table if not exists public.eq_assets (
   class_code text not null references public.eq_classes(code),
   ownership text not null default 'OWN' check (ownership in ('OWN', 'RENT', 'RENT_WET', 'SUBCON')),
   make text, model text, year int, serial_no text, plate text, capacity text,
-  vendor_id uuid references public.vendors(id) on delete set null,          -- kiralık/taşeron: sahibi
+  vendor_id uuid references public.vendors(id) on delete set null,          -- rented/subcontractor: its owner
   rental_id uuid references public.eq_rentals(id) on delete set null,
   status text not null default 'AVAILABLE' check (status in ('AVAILABLE', 'ASSIGNED', 'IN_TRANSIT', 'BREAKDOWN', 'SERVICE', 'DISPOSED')),
-  project_id uuid references public.projects(id) on delete set null,        -- şu an bulunduğu proje
+  project_id uuid references public.projects(id) on delete set null,        -- project it is currently on
   yard text, location text,
   hour_meter numeric(12,1), odometer numeric(12,1), meter_at timestamptz,
-  telematics_id text, tracker_code text,                  -- lg_tracker ile aynı cihaz olabilir
+  telematics_id text, tracker_code text,                  -- may be the same device as lg_tracker
   purchase_date date, purchase_cost numeric(16,2), book_value numeric(16,2),
-  rate_hour numeric(14,2), rate_standby_hour numeric(14,2), rate_day numeric(14,2), rate_month numeric(14,2), currency text, -- boşsa sınıftan
+  rate_hour numeric(14,2), rate_standby_hour numeric(14,2), rate_day numeric(14,2), rate_month numeric(14,2), currency text, -- from class if empty
   qr_token text unique default replace(gen_random_uuid()::text, '-', ''),
   legacy_equipment_id uuid unique,
   note text,
@@ -120,7 +120,7 @@ create table if not exists public.eq_assets (
 create index if not exists eq_assets_project on public.eq_assets(project_id, status);
 alter table public.eq_rentals add column if not exists asset_id uuid references public.eq_assets(id) on delete set null;
 
--- ───────────── Belgeler ─────────────
+-- ───────────── Documents ─────────────
 create table if not exists public.eq_documents (
   id uuid primary key default gen_random_uuid(),
   asset_id uuid references public.eq_assets(id) on delete cascade,
@@ -128,8 +128,8 @@ create table if not exists public.eq_documents (
   doc_type text not null check (doc_type in ('PERIODIC', 'INSURANCE', 'TRAFFIC', 'REGISTRATION', 'VEH_INSPECTION', 'EMISSION', 'CE', 'LOAD_CHART', 'MANUAL', 'CALIBRATION', 'WARRANTY', 'OPERATOR_CERT', 'OTHER')),
   number text, issuer text,
   issued_on date, expires_on date,
-  file_path text,                                         -- attachments deposu (equipment/…)
-  dcc_document_id uuid references public.dc_documents(id) on delete set null,   -- işverene sunulan belge DCC'de
+  file_path text,                                         -- attachments bucket (equipment/…)
+  dcc_document_id uuid references public.dc_documents(id) on delete set null,   -- document submitted to the client is in DCC
   note text,
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
@@ -137,7 +137,7 @@ create table if not exists public.eq_documents (
 );
 create index if not exists eq_documents_asset on public.eq_documents(asset_id, doc_type, expires_on);
 
--- ───────────── Proje talebi ─────────────
+-- ───────────── Project request ─────────────
 create table if not exists public.eq_requests (
   id uuid primary key default gen_random_uuid(),
   number text not null unique default public.eq_next('EQR'),
@@ -150,15 +150,15 @@ create table if not exists public.eq_requests (
   operator_required boolean not null default false,
   priority text not null default 'NORMAL' check (priority in ('LOW', 'NORMAL', 'HIGH', 'URGENT')),
   status text not null default 'REQUESTED' check (status in ('REQUESTED', 'APPROVED', 'PARTIAL', 'FULFILLED', 'REJECTED', 'CANCELLED')),
-  source text check (source in ('OWN', 'RENT')),          -- departman kararı: özmal mı dış kiralama mı
-  mr_code text,                                           -- dış kiralama için açılan MR
+  source text check (source in ('OWN', 'RENT')),          -- department decision: own fleet or external rental
+  mr_code text,                                           -- MR opened for external rental
   decision_note text,
   requested_by uuid default auth.uid(),
   requested_name text,
   created_at timestamptz not null default now()
 );
 
--- ───────────── Tahsis / sevk ─────────────
+-- ───────────── Allocation / dispatch ─────────────
 create table if not exists public.eq_assignments (
   id uuid primary key default gen_random_uuid(),
   number text not null unique default public.eq_next('EQA'),
@@ -166,18 +166,18 @@ create table if not exists public.eq_assignments (
   asset_id uuid not null references public.eq_assets(id) on delete cascade,
   project_id uuid not null references public.projects(id) on delete cascade,
   wps_code text, cost_code text,
-  start_date date not null, end_date date,                -- planlanan
+  start_date date not null, end_date date,                -- planned
   actual_start date, actual_end date,
   status text not null default 'PLANNED' check (status in ('PLANNED', 'MOBILIZING', 'ON_SITE', 'DEMOBILIZING', 'RETURNED', 'CANCELLED')),
   charge_basis text not null default 'HOUR' check (charge_basis in ('HOUR', 'DAY', 'MONTH')),
   rate_hour numeric(14,2), rate_standby_hour numeric(14,2), rate_day numeric(14,2), rate_month numeric(14,2), currency text not null default 'EUR',
-  trip_code text,                                          -- Logistics: mobilizasyon seferi (L-03)
+  trip_code text,                                          -- Logistics: mobilisation trip (L-03)
   note text,
   created_at timestamptz not null default now()
 );
 create index if not exists eq_assignments_asset on public.eq_assignments(asset_id, status);
 
--- ───────────── Günlük kullanım ─────────────
+-- ───────────── Daily usage ─────────────
 create table if not exists public.eq_usage (
   id uuid primary key default gen_random_uuid(),
   asset_id uuid not null references public.eq_assets(id) on delete cascade,
@@ -185,8 +185,8 @@ create table if not exists public.eq_usage (
   project_id uuid references public.projects(id) on delete set null,
   work_date date not null,
   work_hours numeric(5,2) not null default 0 check (work_hours between 0 and 24),
-  standby_hours numeric(5,2) not null default 0 check (standby_hours between 0 and 24),   -- sahada hazır, iş yok (bekleme)
-  breakdown_hours numeric(5,2) not null default 0 check (breakdown_hours between 0 and 24), -- arıza: projeye yansımaz
+  standby_hours numeric(5,2) not null default 0 check (standby_hours between 0 and 24),   -- ready on site, no work (standby)
+  breakdown_hours numeric(5,2) not null default 0 check (breakdown_hours between 0 and 24), -- breakdown: not charged to the project
   meter_end numeric(12,1), odometer_end numeric(12,1),
   fuel_lt numeric(10,2) not null default 0,
   operator_id uuid references public.eq_operators(id) on delete set null,
@@ -200,7 +200,7 @@ create table if not exists public.eq_usage (
 create unique index if not exists eq_usage_day on public.eq_usage(asset_id, work_date, coalesce(cost_code, ''));
 create index if not exists eq_usage_project on public.eq_usage(project_id, work_date);
 
--- ───────────── İç kira ─────────────
+-- ───────────── Internal rent ─────────────
 create table if not exists public.eq_charges (
   id uuid primary key default gen_random_uuid(),
   period text not null check (period ~ '^\d{4}-\d{2}$'),
@@ -212,7 +212,7 @@ create table if not exists public.eq_charges (
   qty_work numeric(12,2) not null default 0, qty_standby numeric(12,2) not null default 0,
   rate numeric(14,2), rate_standby numeric(14,2),
   fuel_lt numeric(12,2) not null default 0, fuel_amount numeric(16,2) not null default 0,
-  amount numeric(16,2) not null default 0,               -- kira + yakıt
+  amount numeric(16,2) not null default 0,               -- rent + fuel
   currency text not null default 'EUR',
   status text not null default 'DRAFT' check (status in ('DRAFT', 'POSTED')),
   posted_at timestamptz, posted_by uuid,
@@ -220,12 +220,12 @@ create table if not exists public.eq_charges (
 );
 create index if not exists eq_charges_period on public.eq_charges(period, project_id);
 
--- ───────────── Bakım ─────────────
+-- ───────────── Maintenance ─────────────
 create table if not exists public.eq_pm_plans (
   id uuid primary key default gen_random_uuid(),
   class_code text references public.eq_classes(code) on delete cascade,
-  asset_id uuid references public.eq_assets(id) on delete cascade,      -- doluysa yalnız bu ekipman
-  name text not null,                                     -- 250 saat servisi, yıllık bakım
+  asset_id uuid references public.eq_assets(id) on delete cascade,      -- if set, this asset only
+  name text not null,                                     -- 250-hour service, annual maintenance
   every_hours int, every_days int,
   tasks text[] not null default '{}',
   is_active boolean not null default true,
@@ -240,7 +240,7 @@ create table if not exists public.eq_inspections (
   project_id uuid references public.projects(id) on delete set null,
   kind text not null check (kind in ('DAILY', 'PERIODIC', 'MOBILIZATION', 'RETURN')),
   insp_date date not null default current_date,
-  inspector text, company text,                           -- periyodik: yetkili kişi / kuruluş
+  inspector text, company text,                           -- periodic: authorised person / body
   result text not null check (result in ('PASS', 'PASS_NOTES', 'FAIL')),
   items jsonb not null default '[]',                      -- [{ "item": "...", "ok": true, "note": "" }]
   meter numeric(12,1),
@@ -266,7 +266,7 @@ create table if not exists public.eq_work_orders (
   requested_by text, mechanic text,
   meter_at numeric(12,1),
   opened_at timestamptz not null default now(), started_at timestamptz, done_at timestamptz,
-  down_start timestamptz, down_end timestamptz,           -- ekipman kullanılamaz süre (kullanılabilirlik KPI)
+  down_start timestamptz, down_end timestamptz,           -- downtime (availability KPI)
   labor_hours numeric(8,2) not null default 0, labor_cost numeric(14,2) not null default 0,
   parts_cost numeric(14,2) not null default 0, external_cost numeric(14,2) not null default 0, currency text not null default 'EUR',
   po_code text, warranty boolean not null default false,
@@ -281,7 +281,7 @@ do $$ begin
   end if;
 end $$;
 
--- ───────────── Küçük alet zimmeti ─────────────
+-- ───────────── Small tool custody ─────────────
 create table if not exists public.eq_tool_checkouts (
   id uuid primary key default gen_random_uuid(),
   asset_id uuid not null references public.eq_assets(id) on delete cascade,
@@ -297,8 +297,8 @@ create table if not exists public.eq_tool_checkouts (
 );
 create unique index if not exists eq_tool_one_out on public.eq_tool_checkouts(asset_id) where status = 'OUT';
 
--- ───────────── Uygunluk (belge kilidi) ─────────────
--- Durum: VALID · EXPIRING (uyarı gününe kadar) · EXPIRED · MISSING (sınıfın zorunlu belgesi hiç yok)
+-- ───────────── Compliance (document lock) ─────────────
+-- Status: VALID · EXPIRING (within the warning days) · EXPIRED · MISSING (a required class document does not exist at all)
 create or replace view public.eq_doc_status with (security_invoker = true) as
 with req as (
   select a.id asset_id, unnest(c.required_docs) doc_type from eq_assets a join eq_classes c on c.code = a.class_code where a.status <> 'DISPOSED'
@@ -326,12 +326,12 @@ select a.id asset_id,
 from eq_assets a left join eq_doc_status d on d.asset_id = a.id
 group by a.id;
 
--- Kilitli ekipman mobilize edilemez / sahada çalıştırılmaya başlanamaz (ToolWatch/Fabrico "kalibrasyon kilidi" mantığı).
+-- A locked asset cannot be mobilised or started on site (ToolWatch/Fabrico "calibration lock" logic).
 create or replace function public.eq_assignment_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare lk boolean; why text;
 begin
-  -- Yalnız göç / demo verisi (sunucu tarafı) kilidi atlar: set_config('eq.bypass_lock','on', true)
+  -- Only migration / demo data (server side) bypasses the lock: set_config('eq.bypass_lock','on', true)
   if new.status in ('MOBILIZING', 'ON_SITE') and (tg_op = 'INSERT' or old.status is distinct from new.status) and coalesce(current_setting('eq.bypass_lock', true), '') <> 'on' then
     select locked, format('%s eksik, %s süresi geçmiş belge%s', missing, expired, case when last_insp_fail then ', son muayene RET' else '' end)
       into lk, why from eq_asset_compliance where asset_id = new.asset_id;
@@ -344,7 +344,7 @@ end $$;
 drop trigger if exists eq_assignment_guard on public.eq_assignments;
 create trigger eq_assignment_guard before insert or update on public.eq_assignments for each row execute function public.eq_assignment_guard();
 
--- Tahsis durumu ekipman kartına yansır.
+-- Allocation status is reflected on the asset card.
 create or replace function public.eq_assignment_sync() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -361,7 +361,7 @@ end $$;
 drop trigger if exists eq_assignment_sync on public.eq_assignments;
 create trigger eq_assignment_sync after insert or update of status on public.eq_assignments for each row execute function public.eq_assignment_sync();
 
--- Açık arıza iş emri ekipmanı "Arızalı" yapar, kapanınca eski durumuna döner.
+-- An open breakdown work order sets the asset to "Breakdown"; on closing it returns to its previous status.
 create or replace function public.eq_wo_sync() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare onsite boolean;
@@ -381,7 +381,7 @@ end $$;
 drop trigger if exists eq_wo_sync on public.eq_work_orders;
 create trigger eq_wo_sync after insert or update of status on public.eq_work_orders for each row execute function public.eq_wo_sync();
 
--- Kullanım: sayaç güncellenir, proje/WPS/maliyet kodu aktif tahsisten tamamlanır.
+-- Usage: the meter is updated; project/WPS/cost code are filled from the active allocation.
 create or replace function public.eq_usage_fill() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare a record;
@@ -412,9 +412,9 @@ end $$;
 drop trigger if exists eq_usage_meter on public.eq_usage;
 create trigger eq_usage_meter after insert or update of meter_end, odometer_end on public.eq_usage for each row execute function public.eq_usage_meter();
 
--- ───────────── İç kira hesabı ─────────────
--- HOUR: çalışma saati × saatlik + bekleme saati × bekleme ücreti (arıza saati yansımaz) · DAY: sahada geçen gün × günlük · MONTH: aylık × sahada gün / ay günü.
--- Yakıt: litre × ayar fiyatı, aynı satıra. Satırlar WPS + maliyet kodu kırılımında. Taslaklar silinip yeniden hesaplanır; kesinleşenler korunur.
+-- ───────────── Internal rent calculation ─────────────
+-- HOUR: working hours × hourly + standby hours × standby rate (breakdown hours not charged) · DAY: days on site × daily · MONTH: monthly × days on site / days in month.
+-- Fuel: litres × price from settings, on the same line. Lines are broken down by WPS + cost code. Drafts are deleted and recalculated; finalised ones are kept.
 create or replace function public.eq_charge_run(p_period text) returns int
 language plpgsql security definer set search_path = public as $$
 declare d0 date := to_date(p_period || '-01', 'YYYY-MM-DD'); d1 date; fp numeric; n int;
@@ -424,7 +424,7 @@ begin
   select coalesce((value->>'amount')::numeric, 0) into fp from eq_settings where key = 'fuel_price';
   delete from eq_charges where period = p_period and status = 'DRAFT';
 
-  -- Saat esaslı
+  -- Hour-based
   insert into eq_charges(period, project_id, asset_id, assignment_id, wps_code, cost_code, basis, qty_work, qty_standby, rate, rate_standby, fuel_lt, fuel_amount, amount, currency)
   select p_period, x.project_id, x.asset_id, x.id, coalesce(u.wps_code, x.wps_code), coalesce(u.cost_code, x.cost_code), 'HOUR',
     sum(u.work_hours), sum(u.standby_hours), x.rate_hour, x.rate_standby_hour, sum(u.fuel_lt), round(sum(u.fuel_lt) * coalesce(fp, 0), 2),
@@ -434,7 +434,7 @@ begin
     and not exists (select 1 from eq_charges c where c.period = p_period and c.assignment_id = x.id and c.status = 'POSTED')
   group by x.id, x.project_id, x.asset_id, coalesce(u.wps_code, x.wps_code), coalesce(u.cost_code, x.cost_code), x.rate_hour, x.rate_standby_hour, x.currency;
 
-  -- Gün / ay esaslı
+  -- Day / month based
   insert into eq_charges(period, project_id, asset_id, assignment_id, wps_code, cost_code, basis, qty_work, rate, fuel_lt, fuel_amount, amount, currency)
   select p_period, x.project_id, x.asset_id, x.id, x.wps_code, x.cost_code, x.charge_basis, g.days,
     case x.charge_basis when 'DAY' then x.rate_day else x.rate_month end, coalesce(f.lt, 0), round(coalesce(f.lt, 0) * coalesce(fp, 0), 2),
@@ -459,7 +459,7 @@ begin
   return n;
 end $$;
 
--- ───────────── Eski Saha › Ekipman kayıtlarının aktarımı ─────────────
+-- ───────────── Transfer of the old Site › Equipment records ─────────────
 insert into public.eq_classes(code, name, grp, charge_basis, rate_hour, rate_standby_hour, rate_day, rate_month, pm_hours, pm_days, periodic_months, required_docs, operator_cert, checklist, sort) values
   ('EXC', 'Ekskavatör', 'HEAVY', 'HOUR', 62, 31, null, null, 250, null, 12, '{PERIODIC,INSURANCE}', 'MYK', '{"Motor yağı / hidrolik seviyesi","Palet / lastik","Kova dişleri ve pimler","Hidrolik hortum kaçağı","Aydınlatma, korna, geri vites alarmı","Yangın söndürücü","Emniyet kemeri"}', 10),
   ('DOZ', 'Dozer', 'HEAVY', 'HOUR', 78, 39, null, null, 250, null, 12, '{PERIODIC,INSURANCE}', 'MYK', '{"Motor yağı / hidrolik seviyesi","Palet gerginliği","Bıçak ve ripper","ROPS / FOPS kabin","Geri vites alarmı","Yangın söndürücü"}', 11),
@@ -501,7 +501,7 @@ do $$ begin
     where l.kind = 'usage'
     on conflict do nothing;
 
-    -- Projede çalışan eski kayıtlar için tahsis (gün esaslı, eski günlük maliyet ile)
+    -- Allocation for old records still working on a project (day-based, with the old daily cost)
     perform set_config('eq.bypass_lock', 'on', true);
     insert into eq_assignments(asset_id, project_id, start_date, actual_start, status, charge_basis, rate_day, currency, note)
     select a.id, a.project_id, coalesce((select min(work_date) from eq_usage u where u.asset_id = a.id), current_date), coalesce((select min(work_date) from eq_usage u where u.asset_id = a.id), current_date),
@@ -514,7 +514,7 @@ do $$ begin
 end $$;
 
 -- ───────────── RLS ─────────────
--- Saha kullanıcısı yalnız kendi açtığı kaydı değiştirir (talep yalnız "REQUESTED" iken).
+-- A site user changes only records they opened (a request only while "REQUESTED").
 create or replace function public.eq_own_row(tbl text, r jsonb) returns boolean
 language sql stable as $$
   select case when tbl = 'eq_requests' then (r->>'requested_by')::uuid = auth.uid() and r->>'status' = 'REQUESTED'
@@ -528,7 +528,7 @@ do $$ declare t text; begin
     execute format('create policy eq_read on public.%I for select to authenticated using (public.is_active())', t);
     execute format('create policy eq_dept on public.%I for all to authenticated using (public.eq_is_dept()) with check (public.eq_is_dept())', t);
   end loop;
-  -- Sahadan herkes: talep açar, günlük kullanım ve muayene girer, alet zimmeti yapar.
+  -- Anyone on site: opens requests, enters daily usage and inspections, does tool custody.
   foreach t in array array['eq_requests','eq_usage','eq_inspections','eq_tool_checkouts'] loop
     execute format('drop policy if exists eq_field_ins on public.%I', t);
     execute format('drop policy if exists eq_field_upd on public.%I', t);
@@ -536,17 +536,17 @@ do $$ declare t text; begin
     execute format('create policy eq_field_upd on public.%I for update to authenticated using (public.is_active() and public.eq_own_row(%L, to_jsonb(%I.*))) with check (public.is_active())', t, t, t);
   end loop;
 end $$;
--- Arıza bildirimi: herkes "REQUESTED" iş emri açar, departman işler.
+-- Fault report: anyone opens a "REQUESTED" work order, the department processes it.
 drop policy if exists eq_field_req on public.eq_work_orders;
 create policy eq_field_req on public.eq_work_orders for insert to authenticated with check (public.is_active() and status = 'REQUESTED');
 
 grant execute on function public.eq_charge_run(text), public.eq_charge_post(text), public.eq_next(text), public.eq_is_dept() to authenticated;
 
--- ───────────── Firma kurulumu: modül açık ─────────────
+-- ───────────── Company setup: module enabled ─────────────
 update public.org_settings set value = value || '["equipment"]'::jsonb, updated_at = now()
 where key = 'enabled_apps' and not (value ? 'equipment');
 
--- Geri bildirim / yol haritası kaydı
+-- Feedback / roadmap record
 insert into public.feedback (module, title, body, kind, status, release_version, release_note)
 select 'Equipment', 'Makina Ekipman ayrı departman ve modül', 'Ekipman Saha''dan ayrıldı: filo, talep-tahsis, günlük kullanım, iç kira (WPS + maliyet kodu), bakım, muayene, belge kilidi, operatör, alet zimmeti, dış kiralama.', 'idea', 'released', 'v0.8',
   'v0.8: Equipment modülü · 13 ekran · iç kira hesabı · belge kilidi · eski Saha › Ekipman kayıtları aktarıldı'

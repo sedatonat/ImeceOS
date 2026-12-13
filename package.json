@@ -2,7 +2,7 @@
   "name": "imeceos",
   "version": "0.1.0",
   "private": true,
-  "description": "SOPS008XA — inşaat ve EPC firmaları için tek platform",
+  "description": "SOPS008XA — one platform for construction and EPC companies",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

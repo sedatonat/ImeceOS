@@ -1,4 +1,5 @@
 'use server';
+import { dbMessage } from '@/lib/db-message';
 import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -266,7 +267,7 @@ export async function deductPunch(number: string, fd: FormData) {
   if (error) back(to, { err: why(error.message.replace(/^DED:\s*/, '')) });
   await audit(c.supabase, c.user, undo ? 'qc_punch_undeduct' : 'qc_punch_deduct', number);
   done(`${QC}/punch`, '/app/cost/progress-payments');
-  back(to, { ok: String(data) });
+  back(to, { ok: dbMessage(String(data)) });
 }
 
 export async function ncrFromPunch(number: string) {

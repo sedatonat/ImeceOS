@@ -1,3 +1,4 @@
+import { dbMessage } from '@/lib/db-message';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -31,7 +32,7 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
   const block: Record<string, Record<string, string[]>> = {};
   await Promise.all(systems.flatMap((s: any) => (CERT_ORDER[s.kind] ?? []).map(async (k) => {
     const { data } = await supabase.rpc('qc_system_blockers', { sys: s.id, k });
-    (block[s.id] ??= {})[k] = (data as string[] | null) ?? [];
+    (block[s.id] ??= {})[k] = ((data as string[] | null) ?? []).map(dbMessage);
   })));
   const ids = (s: any) => [s.id, ...systems.filter((x: any) => x.parent_id === s.id).map((x: any) => x.id)];
   const stat = (s: any) => {

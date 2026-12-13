@@ -1,4 +1,4 @@
--- Organizasyon şemasındaki modül kutularının proje bazlı sayıları. security invoker: herkes yalnız RLS'in gösterdiğini sayar.
+-- Per-project counts for the module boxes on the organisation chart. security invoker: each counts only what RLS shows.
 create or replace function public.org_module_counts()
 returns table (project_id uuid, module text, pos int, label text, n bigint)
 language sql stable security invoker set search_path = public as $$

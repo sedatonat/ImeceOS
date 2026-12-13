@@ -1,9 +1,9 @@
--- M4 · v0.4 yol haritası: birim kilidi, BOQ alt kademe (ortak iş kalemi), kiralama süresi, Kraljic, palet etiketi, kabul fotoğrafı, araç bekleme.
+-- M4 · v0.4 roadmap: unit lock, BOQ sub-level (common work item), rental duration, Kraljic, pallet label, acceptance photo, vehicle waiting.
 
--- 1) Birim malzeme kodundan: girilen miktar/birim iz olarak kalır, satır kod birimine çevrilir
+-- 1) Unit comes from the material code: the entered quantity/unit is kept as a trace, the line is converted to the code's unit
 alter table public.mr_lines add column if not exists entered_qty numeric(18,4), add column if not exists entered_unit text;
 
--- 2) Ortak iş kalemi kataloğu (alt kademeli): 18 > 18.01 > 18.01.02 — aynı iş her WPS'te aynı kodla
+-- 2) Common work item catalogue (multi-level): 18 > 18.01 > 18.01.02 — the same work has the same code in every WPS
 create table if not exists public.work_items (
   code text primary key, parent_code text references public.work_items(code) on delete set null,
   name text not null, unit text, description text, created_at timestamptz not null default now()
@@ -12,7 +12,7 @@ alter table public.budget_lines add column if not exists work_code text referenc
 alter table public.mr_lines add column if not exists work_code text references public.work_items(code);
 alter table public.po_lines add column if not exists work_code text references public.work_items(code);
 
--- 3) Kiralama: başlangıç, planlanan iade, iade, birim süre ücreti
+-- 3) Rental: start, planned return, return, rate per time unit
 create table if not exists public.rentals (
   id uuid primary key default gen_random_uuid(), project_id uuid references public.projects(id), number text not null unique,
   item text not null, category text, qty numeric(12,2) not null default 1, unit text, vendor_id uuid references public.vendors(id), po_ref text,
@@ -20,10 +20,10 @@ create table if not exists public.rentals (
   min_period int, location text, owner text, notes text, status text not null default 'on_hire', created_at timestamptz not null default now()
 );
 
--- 4) Tedarik takvimi: Kraljic (tedarik riski × kâr etkisi, 1–3) ve tedarik süresi
+-- 4) Supply calendar: Kraljic (supply risk × profit impact, 1–3) and lead time
 alter table public.proc_schedule add column if not exists supply_risk int, add column if not exists profit_impact int, add column if not exists lead_weeks int;
 
--- 5) Transfer paleti ve 7) kapıda bekleme
+-- 5) Transfer pallet and 7) waiting at the gate
 alter table public.stock_docs add column if not exists pallets int, add column if not exists gate_arrived_at timestamptz, add column if not exists gate_entered_at timestamptz, add column if not exists free_minutes int;
 alter table public.truck_orders add column if not exists gate_arrived_at timestamptz, add column if not exists gate_entered_at timestamptz, add column if not exists free_minutes int default 120, add column if not exists demurrage_note text;
 
@@ -40,7 +40,7 @@ do $$ declare t text; begin
     execute format('create policy "aktif siler" on public.%I for delete using (public.is_active())', t);
   end loop; end $$;
 
--- Örnek ortak iş kalemleri (genel, firmaya özgü değil)
+-- Sample common work items (generic, not company-specific)
 insert into public.work_items(code, parent_code, name, unit) values
 ('18', null, 'Döşeme kaplamaları', null),
 ('18.01', '18', 'Yükseltilmiş döşeme sistemleri', 'm2'),

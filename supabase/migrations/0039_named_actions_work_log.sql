@@ -1,5 +1,5 @@
 -- 0039 · Named actions enforced in the database, standard profile, invitees join, work log and overview.
--- Her kayıt işlemi adlı bir yetkiye bağlanır; standart profil herkese verilir, yönetici kişiden kaldırır.
+-- Every record action is tied to a named permission; everyone gets the standard profile, an admin removes per person.
 
 create temporary table _act(t text primary key, module text, tr text, en text) on commit preserve rows;
 insert into _act values

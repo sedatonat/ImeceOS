@@ -1,16 +1,16 @@
-# ImeceOS tasarım felsefesi (onay: 07.12.2026)
+# ImeceOS design philosophy (approved: 07.12.2026)
 
-[Bulgu] araştırmaya, [Varsayım] sınanmamış yargıya dayanır.
+[Finding] rests on research, [Assumption] on untested judgement.
 
-1. **Önce saha.** Her iş akışı telefonda, şantiyede denenmeden bitmiş sayılmaz. [Bulgu: TMB 2025, merkez-saha kopukluğu]
-2. **Az alanla kaydet, sonra tamamla; en çok iki katman.** [Bulgu: ağır veri girişi, NN/g iki katman. Varsayım: "üç alanla kayıt" ölçüsü]
-3. **Bir kez gir, zincir boyunca kullan.** Talepten siparişe, sevkiyata, ambara, montaja ve hakedişe aynı kalem kodu; serbest metin yerine yönetilen kod listesi. [Bulgu: kod hataları ve malzeme izlenemezliği]
-4. **İnternet yokluğu normaldir.** Önce birkaç saha akışı çevrimdışı çalışır; her kayıt "cihazda, gönderiliyor, sunucuda, ilgi bekliyor" durumunu gösterir; veri sessizce silinmez. [Bulgu: zayıf saha interneti. Varsayım: akış seçimi ve durum adları]
-5. **Yetki veritabanında, açıklaması ekranda.** Varsayılan kapalı; "bunu neden görüyorum, göremiyorum?" sorusuna tek ekran cevap verir; kişiye özel istisnaların gerekçesi ve bitiş tarihi olur. [Bulgu: OWASP. Varsayım: ekran ve istisna tasarımı]
-6. **Saat kaydın üzerinde işler, kişinin üzerinde değil.** Bekleyen iş ve gecikme görünür; kişi hız sıralaması, gizli izleme ve biyometrik mesai yoktur. [Bulgu: izleme meta-analizi, KVKK]
-7. **Veri kuruluşundur.** Tam dışa aktarım, proje kapanışında okuma erişimi, dış tarafa ücretsiz ve sade portal. [Bulgu: Aconex erişim sorunu, taşeron portal yükü. Varsayım: portalın benimsemeyi artıracağı]
-8. **Çekirdek küçük ve sağlam; modül kapatılabilir.** Küçük firma sade hâlini görür; her modül uçtan uca çalışmadan "hazır" denmez. [Bulgu: yarım kullanım. Varsayım: modül yapısının bunu azaltacağı]
-9. **Mevzuat güncellenebilir parçadır.** E-belge entegratör bağlantısı, tarihli bordro parametreleri, testler ve adı belli sorumlu. [Bulgu: GİB şartları, parametre değişimi, AB tarihleri]
-10. **Yapay zekâ önerir, insan onaylar.** Yapay zekâ ve kullanıcı ekranları aynı yetki kurallarına tabidir, başlangıçta yalnız okur; her yazma iz bırakır. [Bulgu: üretilen kodda güvenlik açıkları. Varsayım: on yıllık yön]
-11. **Kurulum ve güncelleme ürünün parçasıdır.** Tek adımda kurulum, otomatik yedek, veri kaybetmeyen güncelleme. [Bulgu: kendi sunucusunda sorumluluk işletende; güncelleme şikâyetleri. Varsayım: tek adım hedefi]
-12. **İki dil, alana özgü yüz.** Türkçe ve İngilizce eşit; sayı biçimi dile göre; özgünlük yazı, başlık ve durum işaretlerinde, tanıdık tablo ve form davranışı korunur; her tema kontrast testinden geçer. [Varsayım ve proje kararı; kontrast için erişilebilirlik standardı]
+1. **Site first.** No workflow counts as finished until it has been tried on a phone, on the construction site. [Finding: TMB 2025, disconnect between head office and site]
+2. **Save with few fields, complete later; two layers at most.** [Finding: heavy data entry, NN/g two layers. Assumption: the "save with three fields" measure]
+3. **Enter once, use along the whole chain.** The same item code from requisition to order, shipment, warehouse, installation and progress payment; a managed code list instead of free text. [Finding: code errors and untraceable material]
+4. **No internet is normal.** A few site flows work offline first; every record shows "on device, sending, on server, needs attention"; data is never silently deleted. [Finding: weak internet on site. Assumption: choice of flows and state names]
+5. **Permission in the database, explanation on screen.** Closed by default; one screen answers "why can or can't I see this?"; personal exceptions have a reason and an end date. [Finding: OWASP. Assumption: screen and exception design]
+6. **The clock runs on the record, not on the person.** Waiting work and delays are visible; there is no ranking of people by speed, no hidden monitoring and no biometric timekeeping. [Finding: meta-analysis on monitoring, KVKK (Turkish data protection law)]
+7. **The data belongs to the organisation.** Full export, read access after project close-out, a free and simple portal for external parties. [Finding: Aconex access problem, subcontractor portal burden. Assumption: that the portal will increase adoption]
+8. **A small, solid core; modules can be switched off.** A small company sees the simple version; no module is called "ready" until it works end to end. [Finding: half-used systems. Assumption: that the modular structure will reduce this]
+9. **Regulation is an updatable part.** E-document integrator connection, dated payroll parameters, tests and a named person responsible. [Finding: GİB (Turkish Revenue Administration) requirements, parameter changes, EU dates]
+10. **AI proposes, a person approves.** AI and user screens are subject to the same permission rules; at first AI only reads; every write leaves a trace. [Finding: security holes in generated code. Assumption: ten-year direction]
+11. **Installation and updates are part of the product.** One-step installation, automatic backup, updates that lose no data. [Finding: on your own server the operator is responsible; complaints about updates. Assumption: the one-step goal]
+12. **Two languages, a face specific to the field.** Turkish and English are equal; number format follows the language; originality lives in type, headings and status marks while familiar table and form behaviour is kept; every theme passes a contrast test. [Assumption and project decision; accessibility standard for contrast]

@@ -159,10 +159,10 @@ export async function createBchFromEvent(f: FormData) {
   if (!ls.length) fail(tx('The event has no line with a cost amount.'));
   const fromCont = !!st?.contingency_wps && ev!.scope !== 'out';
   const number = await nextNo(supabase, ev!.project_id, 'BCH');
-  const { data, error } = await supabase.from('fin_budget_changes').insert({ project_id: ev!.project_id, number, title: `${ev!.number} · ${ev!.title}`, kind: fromCont ? 'contingency' : 'scope', reason: `Değişiklik olayı ${ev!.number}`, event_id, status: 'draft' }).select('id').single();
+  const { data, error } = await supabase.from('fin_budget_changes').insert({ project_id: ev!.project_id, number, title: `${ev!.number} · ${ev!.title}`, kind: fromCont ? 'contingency' : 'scope', reason: tx('Change event {number}', { number: ev!.number }), event_id, status: 'draft' }).select('id').single();
   if (error) fail(error.message);
   const lines = ls.map((l) => ({ change_id: data!.id, wps_code: l.wps_code, cost_type: l.cost_type, amount: l.rom_cost, note: l.description }));
-  if (fromCont) lines.push({ change_id: data!.id, wps_code: st!.contingency_wps!, cost_type: null, amount: -ls.reduce((a, l) => a + Number(l.rom_cost), 0), note: 'Yedek akçeden' });
+  if (fromCont) lines.push({ change_id: data!.id, wps_code: st!.contingency_wps!, cost_type: null, amount: -ls.reduce((a, l) => a + Number(l.rom_cost), 0), note: tx('From contingency') });
   await supabase.from('fin_budget_change_lines').insert(lines);
   redirect(`/app/cost/budget?p=${ev!.project_id}&sekme=degisiklik`);
 }
@@ -181,7 +181,7 @@ export async function savePrimeContract(f: FormData) {
     const sw = weights.reduce((a, w) => a + w.weight, 0);
     if (Math.abs(sw - 1) > 0.001) fail(tx('Index weights must total 1 (currently {a}).', { a: sw.toFixed(3) }));
   }
-  const row = { project_id: str(f, 'project_id'), number: str(f, 'number') ?? 'PC-01', title: str(f, 'title') ?? 'Ana sözleşme', client_name: str(f, 'client_name'), currency: str(f, 'currency') ?? 'TRY', retention_pct: num(f, 'retention_pct') ?? 5, advance_amount: num(f, 'advance_amount') ?? 0, vat_pct: num(f, 'vat_pct') ?? 20, payment_days: num(f, 'payment_days') ?? 30, start_date: str(f, 'start_date'), end_date: str(f, 'end_date'),
+  const row = { project_id: str(f, 'project_id'), number: str(f, 'number') ?? 'PC-01', title: str(f, 'title') ?? tx('Prime contract'), client_name: str(f, 'client_name'), currency: str(f, 'currency') ?? 'TRY', retention_pct: num(f, 'retention_pct') ?? 5, advance_amount: num(f, 'advance_amount') ?? 0, vat_pct: num(f, 'vat_pct') ?? 20, payment_days: num(f, 'payment_days') ?? 30, start_date: str(f, 'start_date'), end_date: str(f, 'end_date'),
     escalation_enabled: escOn, escalation_b: num(f, 'escalation_b') ?? 0.9, escalation_weights: weights, withholding_enabled: f.get('withholding_enabled') === 'on', withholding_pct: num(f, 'withholding_pct') ?? 3,
     vat_wh_enabled: f.get('vat_wh_enabled') === 'on', vat_wh_num: num(f, 'vat_wh_num') ?? 4, vat_wh_den: num(f, 'vat_wh_den') ?? 10 };
   if (row.vat_wh_enabled && !(row.vat_wh_den > 0 && row.vat_wh_num >= 0 && row.vat_wh_num <= row.vat_wh_den)) fail(tx('The VAT withholding rate must be entered as numerator/denominator (e.g. 4/10).'));
@@ -392,7 +392,7 @@ export async function importEquipmentCharges(f: FormData) {
   for (const c of (ch ?? []) as any[]) {
     if (got.has(`eq:${c.id}`) || !Number(c.amount)) continue;
     const date = shut.has(c.period) ? `${thisMonth()}-01` : `${c.period}-28`;
-    const { error } = await supabase.from('fin_direct_costs').insert({ project_id, number: await nextNo(supabase, project_id, 'DC', 6), cost_date: date, dc_type: 'EQUIP', wps_code: c.wps_code ?? '(WPS yok)', cost_type: 'EQP', description: `İç kira ${c.period} · ${c.eq_assets?.code ?? ''} ${c.eq_assets?.name ?? ''}`.trim(), amount: c.amount, currency: c.currency, status: 'approved', source: 'equipment', source_ref: `eq:${c.id}`, approved_at: now() });
+    const { error } = await supabase.from('fin_direct_costs').insert({ project_id, number: await nextNo(supabase, project_id, 'DC', 6), cost_date: date, dc_type: 'EQUIP', wps_code: c.wps_code ?? tx('(no WPS)'), cost_type: 'EQP', description: `${tx('Internal hire')} ${c.period} · ${c.eq_assets?.code ?? ''} ${c.eq_assets?.name ?? ''}`.trim(), amount: c.amount, currency: c.currency, status: 'approved', source: 'equipment', source_ref: `eq:${c.id}`, approved_at: now() });
     if (!error) n++;
   }
   R('/app/cost/direct', '/app/cost');
@@ -421,7 +421,7 @@ export async function importAccounting(f: FormData) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || !ref || !wps_code || !isFinite(amount) || !amount) { bad.push(tx('{a}: format', { a: i + 1 })); continue; }
     if (!known.has(wps_code)) { bad.push(tx('{a}: no WPS {wps_code}', { a: i + 1, wps_code })); continue; }
     const type = (ct || 'LAB').toUpperCase();
-    const { error } = await supabase.from('fin_direct_costs').insert({ project_id, number: await nextNo(supabase, project_id, 'DC', 6), cost_date: date, dc_type: type === 'LAB' ? 'PAYROLL' : 'JOURNAL', wps_code, cost_type: ['LAB', 'MAT', 'EQP', 'SUB', 'SRV', 'OVH', 'OTH'].includes(type) ? type : 'OTH', description: desc || `Muhasebe fişi ${ref}`, amount, currency: (cur || 'TRY').toUpperCase(), status: 'approved', approved_by: user.id, approved_at: now(), source: 'accounting', source_ref: `acc:${project_id}:${ref}`, import_batch: batch });
+    const { error } = await supabase.from('fin_direct_costs').insert({ project_id, number: await nextNo(supabase, project_id, 'DC', 6), cost_date: date, dc_type: type === 'LAB' ? 'PAYROLL' : 'JOURNAL', wps_code, cost_type: ['LAB', 'MAT', 'EQP', 'SUB', 'SRV', 'OVH', 'OTH'].includes(type) ? type : 'OTH', description: desc || tx('Accounting entry {ref}', { ref }), amount, currency: (cur || 'TRY').toUpperCase(), status: 'approved', approved_by: user.id, approved_at: now(), source: 'accounting', source_ref: `acc:${project_id}:${ref}`, import_batch: batch });
     if (error) bad.push(`${i + 1}: ${error.code === '23505' ? tx('entry {ref} already imported', { ref }) : /Period .*closed/.test(error.message) ? tx('closed period') : error.message}`); else ok++;
   }
   R('/app/cost/direct', '/app/cost', '/app/cost/general');

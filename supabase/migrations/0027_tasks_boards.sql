@@ -1,12 +1,12 @@
--- 0027 · Task Management: Jira panosu (Board) ve kişisel izler
--- Jira'daki gibi: pano = TQL filtresi + kolon/statü eşlemesi + kolon kısıtı (WIP) + swimlane + kart ayarları + quick filter + çalışma günleri.
--- Ayrıca: yıldızlar (Starred), son görüntülenenler (Recent / Viewed), statüde kalma süresi (Days in column).
--- Tekrar çalıştırılabilir.
+-- 0027 · Task Management: Jira board and personal traces
+-- As in Jira: board = TQL filter + column/status mapping + column constraint (WIP) + swimlane + card settings + quick filter + working days.
+-- Also: stars (Starred), recently viewed (Recent / Viewed), time in status (Days in column).
+-- Re-runnable.
 
--- ───────────── Pano ─────────────
+-- ───────────── Board ─────────────
 create table if not exists public.tm_boards (
   id uuid primary key default gen_random_uuid(),
-  space_id uuid references public.tm_spaces(id) on delete cascade,      -- Location (Jira: alan ya da kişi)
+  space_id uuid references public.tm_spaces(id) on delete cascade,      -- Location (Jira: space or person)
   name text not null,
   filter text not null default '',                                     -- TQL (Jira: board filter)
   admins uuid[] not null default '{}',                                 -- Board administrators
@@ -16,18 +16,18 @@ create table if not exists public.tm_boards (
   swimlane_queries jsonb not null default '[]',                        -- [{name, tql}]
   card_color text not null default 'none' check (card_color in ('none','type','priority','assignee','query')),
   card_colors jsonb not null default '[]',                             -- query: [{tql, color}]
-  card_fields text[] not null default '{}',                            -- en fazla 3 ek alan
-  days_in_column boolean not null default true,                        -- Kanban'da varsayılan açık
+  card_fields text[] not null default '{}',                            -- at most 3 extra fields
+  days_in_column boolean not null default true,                        -- on by default in Kanban
   quick_filters jsonb not null default '[]',                           -- [{name, tql, description}]
   working_days jsonb not null default '{"tz":"Europe/Istanbul","days":[1,2,3,4,5],"off":[]}',
-  hide_done_days int not null default 14,                              -- Done kolonundan düşme (gün), 0 = hiç
+  hide_done_days int not null default 14,                              -- drop from the Done column (days), 0 = never
   estimation text not null default 'none',
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now()
 );
 create index if not exists tm_boards_space on public.tm_boards(space_id);
 
--- ───────────── Yıldız ve son görüntülenenler ─────────────
+-- ───────────── Stars and recently viewed ─────────────
 create table if not exists public.tm_stars (
   user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
   kind text not null check (kind in ('space','board','filter','item')),
@@ -44,7 +44,7 @@ create table if not exists public.tm_views (
 );
 create index if not exists tm_views_recent on public.tm_views(user_id, kind, at desc);
 
--- ───────────── Statüde kalma süresi (Days in column) ─────────────
+-- ───────────── Time in status (Days in column) ─────────────
 alter table public.tm_items add column if not exists status_changed_at timestamptz;
 update public.tm_items set status_changed_at = coalesce(status_changed_at, updated_at, created_at) where status_changed_at is null;
 create or replace function public.tm_status_clock() returns trigger language plpgsql as $$
@@ -55,11 +55,11 @@ end $$;
 drop trigger if exists tm_status_clock on public.tm_items;
 create trigger tm_status_clock before insert or update of status on public.tm_items for each row execute function public.tm_status_clock();
 
--- Filtre açıklaması (Jira filtrelerinde var)
+-- Filter description (Jira filters have one)
 alter table public.tm_filters add column if not exists description text;
 
--- ───────────── Varsayılan pano ─────────────
--- Alanın iş tiplerinin iş akışlarındaki statüler; her statü bir kolon (İptal hariç, Backlog panoda gizli).
+-- ───────────── Default board ─────────────
+-- Statuses in the workflows of the space's work types; one column per status (except Cancelled, Backlog hidden on the board).
 create or replace function public.tm_default_columns(p_space uuid) returns jsonb language sql stable as $$
   with wf as (
     select distinct coalesce(t.workflow_code, 'STANDARD') as code
@@ -93,7 +93,7 @@ select s.id, s.key || ' panosu', 'space = ' || s.key || ' ORDER BY rank', array_
 from public.tm_spaces s
 where not exists (select 1 from public.tm_boards b where b.space_id = s.id);
 
--- Eski alan WIP ayarları pano kolonlarının max değerine taşınır
+-- Old space WIP settings are carried over to the max value of board columns
 update public.tm_boards b set columns = coalesce((
   select jsonb_agg(case when (s.wip ? (c->'statuses'->>0)) then jsonb_set(c, '{max}', to_jsonb((s.wip->>(c->'statuses'->>0))::int)) else c end)
   from jsonb_array_elements(b.columns) c
@@ -101,7 +101,7 @@ update public.tm_boards b set columns = coalesce((
 from public.tm_spaces s
 where s.id = b.space_id and s.wip is not null and s.wip <> '{}'::jsonb and b.constraint_type = 'none';
 
--- ───────────── Yetki ─────────────
+-- ───────────── Permissions ─────────────
 alter table public.tm_boards enable row level security;
 alter table public.tm_stars enable row level security;
 alter table public.tm_views enable row level security;
@@ -109,7 +109,7 @@ drop policy if exists tm_read on public.tm_boards;
 drop policy if exists tm_write on public.tm_boards;
 drop policy if exists tm_ins on public.tm_boards;
 create policy tm_read on public.tm_boards for select to authenticated using (public.is_active());
--- Pano ayarı: Jira'daki gibi pano yöneticisi, alan lideri/yöneticisi veya site yöneticisi
+-- Board settings: as in Jira, board administrator, space lead/admin or site admin
 create policy tm_write on public.tm_boards for update to authenticated using (
   public.is_admin() or auth.uid() = any(admins)
   or exists (select 1 from public.tm_spaces s where s.id = tm_boards.space_id and s.lead_id = auth.uid())

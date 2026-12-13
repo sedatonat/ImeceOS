@@ -1,7 +1,7 @@
--- M10b · Görev yönetimi zamanlanmış işi veritabanında (pg_cron) · K-03: Vercel Cron → pg_cron
--- Gizli anahtar (CRON_SECRET, service_role) gerektirmez; on-prem kurulumda da aynen çalışır.
--- Saatte bir: 1) tekrar kuralları o gün için görev açar  2) termin / gecikme / durgunluk bildirimi (notifications tablosu varsa).
--- Tekrar çalıştırılabilir. Elle çalıştırma: select public.tm_run_cron();
+-- M10b · Task management scheduled job in the database (pg_cron) · K-03: Vercel Cron → pg_cron
+-- Needs no secret key (CRON_SECRET, service_role); works unchanged in an on-prem install too.
+-- Hourly: 1) recurrence rules open tasks for that day  2) due / overdue / stale notifications (if the notifications table exists).
+-- Re-runnable. Manual run: select public.tm_run_cron();
 
 create or replace function public.tm_recurs_on(r public.tm_recurrences, d date) returns boolean
 language plpgsql stable as $$
@@ -11,12 +11,12 @@ begin
   if r.freq = 'daily' then return position(dow in r.weekdays) > 0; end if;
   if r.freq = 'weekly' then return position(dow in r.weekdays) > 0 and (r.last_run is null or r.last_run <= d - 6); end if;
   if r.freq = 'biweekly' then return position(dow in r.weekdays) > 0 and (r.last_run is null or r.last_run <= d - 13); end if;
-  if r.freq = 'monthly' then            -- ayın ilk iş günü
+  if r.freq = 'monthly' then            -- first working day of the month
     x := date_trunc('month', d)::date;
     while extract(isodow from x) > 5 loop x := x + 1; end loop;
     return x = d;
   end if;
-  if r.freq = 'last_workday' then       -- ayın son iş günü
+  if r.freq = 'last_workday' then       -- last working day of the month
     x := (date_trunc('month', d) + interval '1 month - 1 day')::date;
     while extract(isodow from x) > 5 loop x := x - 1; end loop;
     return x = d;
@@ -31,7 +31,7 @@ declare
   hm text := to_char(now() at time zone 'Europe/Istanbul', 'HH24:MI');
   r public.tm_recurrences; it record; n_sp int := 0; n_nt int := 0; c text;
 begin
-  -- 1) Tekrar eden görevler
+  -- 1) Recurring tasks
   for r in select * from tm_recurrences where active and mode = 'on_schedule' and at_time <= hm loop
     if not public.tm_recurs_on(r, d) then continue; end if;
     if exists (select 1 from tm_items where source = 'recurrence' and source_ref = r.id || ':' || d) then
@@ -45,7 +45,7 @@ begin
     n_sp := n_sp + 1;
   end loop;
 
-  -- 2) Bildirimler (notifications tablosu 0014 ile gelir; yoksa atlanır). dedupe_key günde bir kez.
+  -- 2) Notifications (the notifications table comes with 0014; skipped if absent). dedupe_key once a day.
   if to_regclass('public.notifications') is not null then
     execute $q$
       with o as (
@@ -68,7 +68,7 @@ begin
 end $$;
 revoke all on function public.tm_run_cron() from public, anon, authenticated;
 
--- pg_cron: saatte bir (her saat :05). Supabase'te uzantı Database › Extensions'tan da açılabilir.
+-- pg_cron: hourly (at :05 every hour). On Supabase the extension can also be enabled from Database › Extensions.
 create extension if not exists pg_cron;
 do $$ begin
   perform cron.unschedule(jobid) from cron.job where jobname = 'tm-hourly';

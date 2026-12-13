@@ -7,13 +7,15 @@ import { tx } from '@/lib/tx';
 
 // Browser tab title and link preview follow the chosen language.
 export function generateMetadata(): Metadata {
+  const lang = getLang();
+  const image = { url: `/og-${lang}.png`, width: 1200, height: 630, alt: tx('ImeceOS: İmece. Open source ERP for construction and EPC companies.') };
   return {
     title: tx('ImeceOS · One platform for construction and EPC companies'),
     description: tx('Open source ERP for construction and EPC companies.'),
-    // Link preview: image src/app/opengraph-image.png (all pages).
+    // Link preview: public/og-en.png or og-tr.png. Crawlers send no cookie; "?lang=tr" in the link picks Turkish.
     metadataBase: new URL('https://www.imeceos.app'),
-    openGraph: { siteName: 'ImeceOS', type: 'website', locale: getLang() === 'tr' ? 'tr_TR' : 'en_US' },
-    twitter: { card: 'summary_large_image' },
+    openGraph: { siteName: 'ImeceOS', type: 'website', locale: lang === 'tr' ? 'tr_TR' : 'en_US', images: [image] },
+    twitter: { card: 'summary_large_image', images: [image] },
     robots: { index: false, follow: false },
     appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'ImeceOS' },
   };

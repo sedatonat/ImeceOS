@@ -1,5 +1,5 @@
 -- 0055 · E-documents (e-invoice, e-archive, e-despatch), payroll and SGK files.
--- E-belge (e-fatura, e-arşiv, e-irsaliye) sağlayıcıdan bağımsız; bordro parametreleri tarihli; SGK dosyası üretilir.
+--
 --
 -- Principles (docs/FELSEFE.md madde 9): the law is a replaceable part.
 --   * The e-document provider is chosen per organisation; secrets never sit in the database,
@@ -59,7 +59,7 @@ create constraint trigger organizations_edoc_payroll after insert on public.orga
   deferrable initially deferred for each row execute function public.core_new_org_edoc_payroll();
 select public.core_edoc_payroll_profiles(id) from public.organizations;
 
--- ═════════════════════════════ E-belge ═════════════════════════════
+-- ═════════════════════════════ E-documents ═════════════════════════════
 
 create table public.edoc_settings (
   org_id          uuid primary key default public.current_org() references public.organizations(id),
@@ -185,7 +185,7 @@ create table public.edoc_events (
 );
 create index edoc_events_doc on public.edoc_events(document_id, created_at);
 
--- ═════════════════════════════ Bordro ═════════════════════════════
+-- ═════════════════════════════ Payroll ═════════════════════════════
 
 -- Dated parameters. org_id null = built-in example row everyone reads; an organisation's own row with the
 -- same start date replaces it for that organisation.
@@ -298,7 +298,7 @@ create table public.pr_lines (
   foreign key (org_id, employee_id) references public.hr_employees(org_id, id)
 );
 
--- ═════════════════════════════ Duvar ve kurallar ═════════════════════════════
+-- ═════════════════════════════ Wall and rules ═════════════════════════════
 
 do $$ declare t text; begin
   foreach t in array array['edoc_settings','edoc_counters','edoc_documents','edoc_inbox','edoc_outbox','edoc_events',
@@ -379,7 +379,7 @@ create policy change on public.pr_lines for update to authenticated
   using (public.has_perm(org_id, 'payroll.runs.calculate')) with check (public.has_perm(org_id, 'payroll.runs.calculate'));
 create policy remove on public.pr_lines for delete to authenticated using (public.has_perm(org_id, 'payroll.runs.calculate'));
 
--- ═════════════════════════════ Korumalar ═════════════════════════════
+-- ═════════════════════════════ Guards ═════════════════════════════
 
 -- E-document life: draft → queued → sent → accepted / rejected → (cancelled). Once it leaves draft, its content is frozen.
 -- Users only edit drafts; the rest moves through edoc_request (user) or the queue worker (service role).
@@ -575,10 +575,10 @@ begin
 end $$;
 create trigger pr_params_guard before insert or update or delete on public.pr_params for each row execute function public.pr_params_guard();
 
--- ═════════════════════════════ Örnek parametreler ═════════════════════════════
--- ÖRNEK DEĞERLER. Bordro sorumlusu resmî kaynaktan (Resmî Gazete, GİB, SGK genelgeleri) doğrulamalı ve
--- kuruluşu için kendi satırını kaydetmeli. 2025 değerleri yürürlükteki değerlerdir; 2026 satırı yayımlanan
--- duyurulara göre girilmiştir, prim tavanı katsayısı ve işveren teşvik puanı ayrıca doğrulanmalıdır.
+-- ═════════════════════════════ Sample parameters ═════════════════════════════
+-- SAMPLE VALUES. The payroll owner must verify them against official sources (Official Gazette, GİB, SGK circulars)
+-- and save the organisation's own row. The 2025 values are the ones in force; the 2026 row is entered from
+-- published announcements; the premium ceiling multiplier and employer incentive points need separate checking.
 insert into public.pr_params(org_id, valid_from, min_wage_gross, sgk_floor, sgk_ceiling, sgk_employee_rate, unemp_employee_rate,
   sgk_employer_rate, employer_incentive_rate, unemp_employer_rate, stamp_rate, tax_brackets, severance_ceiling, note, responsible, created_by)
 values

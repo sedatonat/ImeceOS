@@ -1,4 +1,4 @@
--- GitHub ile giren herkes onay beklemeden salt okunur ziyaretçi olur: her şeyi görür, hiçbir veri ekleyemez.
+-- Anyone signing in with GitHub becomes a read-only visitor without waiting for approval: sees everything, adds nothing.
 create or replace function public.github_visitor() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

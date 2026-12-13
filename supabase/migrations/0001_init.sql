@@ -1,9 +1,9 @@
--- SOPS008XA · ilk şema
--- Hesapsız giriş yok; her kayıt "pending" başlar, admin onaylayınca "active" olur.
+-- SOPS008XA · initial schema
+-- No access without an account; every record starts "pending" and becomes "active" once an admin approves.
 
 create extension if not exists pgcrypto;
 
--- ───────────── Kimlik ve onay ─────────────
+-- ───────────── Identity and approval ─────────────
 create table if not exists public.admin_emails (
   email text primary key
 );
@@ -22,7 +22,7 @@ create table if not exists public.profiles (
   company      text,
   department   text,
   title        text,
-  note         text,                       -- kayıt olurken bıraktığı not
+  note         text,                       -- note left at sign-up
   decided_by   uuid references auth.users(id),
   decided_at   timestamptz,
   reject_reason text,
@@ -41,7 +41,7 @@ create table if not exists public.audit_log (
   detail     jsonb
 );
 
--- Yardımcı fonksiyonlar (RLS içinde kullanılır)
+-- Helper functions (used inside RLS)
 create or replace function public.is_active() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from profiles where id = auth.uid() and status = 'active');
@@ -51,7 +51,7 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from profiles where id = auth.uid() and status = 'active' and role = 'admin');
 $$;
 
--- Yeni kullanıcı → profil. Admin listesindeki e-posta doğrudan aktif admin olur.
+-- New user → profile. An e-mail on the admin list becomes an active admin directly.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -89,16 +89,16 @@ create policy "denetim: admin okur" on public.audit_log for select using (public
 create policy "denetim: aktif yazar" on public.audit_log for insert with check (public.is_active() and actor = auth.uid());
 create policy "admin listesi: admin" on public.admin_emails for all using (public.is_admin()) with check (public.is_admin());
 
--- Kullanıcı yalnız kendi son görülme zamanını ve not alanını yazabilsin
+-- Users may write only their own last-seen time and note field
 create or replace function public.touch_last_seen() returns void
 language sql security definer set search_path = public as $$
   update profiles set last_seen_at = now() where id = auth.uid();
 $$;
 
--- ───────────── Ana veri ─────────────
+-- ───────────── Master data ─────────────
 create table if not exists public.projects (
   id         uuid primary key default gen_random_uuid(),
-  job_no     text not null unique,         -- iş numarası, ör. 25669
+  job_no     text not null unique,         -- job number, e.g. 25669
   name       text not null,
   country    text,
   is_active  boolean not null default true,
@@ -107,7 +107,7 @@ create table if not exists public.projects (
 
 create table if not exists public.wps_nodes (
   id        uuid primary key default gen_random_uuid(),
-  code      text not null unique,          -- sabit standart numara, ör. 05.02
+  code      text not null unique,          -- fixed standard number, e.g. 05.02
   name      text not null,
   parent_code text,
   created_at timestamptz not null default now()
@@ -125,7 +125,7 @@ create table if not exists public.vendors (
   created_at  timestamptz not null default now()
 );
 
--- ───────────── Malzeme / hizmet talebi (MR) ─────────────
+-- ───────────── Material / service request (MR) ─────────────
 create table if not exists public.mr (
   id          uuid primary key default gen_random_uuid(),
   project_id  uuid not null references public.projects(id),
@@ -165,7 +165,7 @@ create trigger mr_seq before insert on public.mr for each row execute function p
 create table if not exists public.mr_lines (
   id          uuid primary key default gen_random_uuid(),
   mr_id       uuid not null references public.mr(id) on delete cascade,
-  item_no     numeric(8,2) not null,          -- ondalıklı: 2.10 araya girer
+  item_no     numeric(8,2) not null,          -- decimal: 2.10 slots in between
   rev         int not null default 0,
   description text not null,
   material_type text not null default 'permanent', -- permanent | consumable | service | equipment
@@ -180,7 +180,7 @@ create table if not exists public.mr_lines (
   tag_no      text,
   drawing_no  text,
   notes       text,
-  deleted     boolean not null default false,  -- silme fiziksel değil, üstü çizili kalır
+  deleted     boolean not null default false,  -- no physical delete, stays struck through
   created_at  timestamptz not null default now()
 );
 
@@ -216,7 +216,7 @@ create table if not exists public.rfq_vendors (
   primary key (rfq_id, vendor_id)
 );
 
--- ───────────── Satın alma siparişi (PO) ─────────────
+-- ───────────── Purchase order (PO) ─────────────
 create table if not exists public.po (
   id          uuid primary key default gen_random_uuid(),
   project_id  uuid not null references public.projects(id),
@@ -251,12 +251,12 @@ create table if not exists public.po_payment_plan (
   id        uuid primary key default gen_random_uuid(),
   po_id     uuid not null references public.po(id) on delete cascade,
   description text not null,
-  pay_type  text,                             -- havale, akreditif, vesaik mukabili …
+  pay_type  text,                             -- wire transfer, letter of credit, cash against documents …
   amount    numeric(18,2) not null,
   due_date  date
 );
 
--- Kalan miktar: onaylı talep satırında siparişlenen ve kalan
+-- Remaining quantity: ordered and remaining per approved request line
 create or replace view public.mr_line_balance with (security_invoker = true) as
 select l.id as mr_line_id, l.mr_id, l.qty,
        coalesce(sum(p.qty) filter (where not p.deleted),0) as ordered,
@@ -265,7 +265,7 @@ from public.mr_lines l left join public.po_lines p on p.mr_line_id = l.id
 where not l.deleted
 group by l.id;
 
--- RLS: aktif kullanıcılar iş tablolarını okur ve yazar (ayrıntılı yetki DoA modülüyle gelecek)
+-- RLS: active users read and write business tables (fine-grained permission will come with the DoA module)
 do $$
 declare t text;
 begin
@@ -279,7 +279,7 @@ begin
   end loop;
 end $$;
 
--- Başlangıç verisi
+-- Seed data
 insert into public.projects(job_no, name, country) values ('99997','Deneme projesi','TR') on conflict do nothing;
 insert into public.wps_nodes(code,name,parent_code) values
  ('01','Genel giderler',null),('02','Altyapı',null),('03','Kaba inşaat',null),('04','İnce işler',null),

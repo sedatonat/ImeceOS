@@ -1,5 +1,5 @@
 -- 0038 · What the organisation screen needs: one module list, adding people and organisations by e-mail.
--- Kuruluş ekranı: tek modül listesi, e-postayla kişi ve kuruluş ekleme.
+--
 
 insert into public.modules(code, name_en, name_tr, is_core) values
   ('logistics','Logistics','Lojistik',false), ('gorev','Task management','Görev yönetimi',false), ('hse','HSE','İSG ve çevre',false),

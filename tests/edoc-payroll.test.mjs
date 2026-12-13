@@ -1,4 +1,4 @@
-// E-belge (UBL-TR, deneme sağlayıcısı, gönderim kuyruğu) ve bordro tablolarının veritabanı kuralları.
+// Database rules of e-documents (UBL-TR, trial provider, send queue) and the payroll tables.
 import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ const { buildDespatchXml, buildInvoiceXml, computeTotals, isValidTckn, isValidVk
 const { createMockProvider } = await import('../src/lib/edoc/providers/mock.ts');
 const { backoffMs, MAX_ATTEMPTS, nextStatus, processOutbox } = await import('../src/lib/edoc/queue.ts');
 
-/** Kontrol hanesi tutan VKN üretir. */
+/** Generates a VKN with a valid check digit. */
 const vkn = (nine) => { for (let d = 0; d < 10; d++) if (isValidVkn(nine + d)) return nine + d; throw new Error('no vkn'); };
 const SELLER = vkn('123456789'), BUYER = vkn('987654321'), REJECTER = vkn('555555555');
 const TCKN = '10000000146';
@@ -26,7 +26,7 @@ const invoice = (over = {}) => ({
 
 const num = (xml, re) => Number(xml.match(re)?.[1]);
 const all = (xml, re) => [...xml.matchAll(re)].map((m) => Number(m[1]));
-/** Basit iyi biçim denetimi: açılan her öğe kapanır. */
+/** Simple well-formedness check: every opened element is closed. */
 function balanced(xml) {
   const stack = [];
   for (const m of xml.replace(/<\?[^>]*\?>/g, '').matchAll(/<(\/?)([A-Za-z][\w:.-]*)[^>]*?(\/?)>/g)) {
@@ -38,14 +38,14 @@ function balanced(xml) {
 
 // ───────────── UBL-TR ─────────────
 
-test('kimlik numarası kontrol haneleri', () => {
+test('identity number check digits', () => {
   assert.ok(isValidVkn(SELLER) && isValidVkn(BUYER));
   assert.ok(!isValidVkn(SELLER.slice(0, 9) + ((Number(SELLER[9]) + 1) % 10)));
   assert.ok(isValidTckn(TCKN));
   assert.ok(!isValidTckn('10000000147'));
 });
 
-test('toplamlar: KDV oranlarına göre gruplar, 4/10 tevkifat, ödenecek tutar', () => {
+test('totals: groups by VAT rate, 4/10 withholding, payable amount', () => {
   const t = computeTotals(invoice());
   assert.equal(t.lineExtension, 110000);
   assert.equal(t.vat, 21000);
@@ -56,11 +56,11 @@ test('toplamlar: KDV oranlarına göre gruplar, 4/10 tevkifat, ödenecek tutar',
   assert.deepEqual(t.withholdingGroups, [{ code: '601', rate: 40, taxable: 20000, amount: 8000 }]);
 });
 
-test('e-fatura XML: zorunlu öğeler, kaçış, iyi biçim ve tutarlı toplamlar', () => {
+test('e-invoice XML: mandatory elements, escaping, well-formedness and consistent totals', () => {
   const d = invoice();
   assert.deepEqual(validateInvoice(d), []);
   const x = buildInvoiceXml(d);
-  assert.ok(balanced(x), 'XML dengeli');
+  assert.ok(balanced(x), 'XML is balanced');
   for (const re of [/<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/, /<cbc:UBLVersionID>2\.1</, /<cbc:CustomizationID>TR1\.2</,
     /<cbc:ProfileID>TICARIFATURA</, /<cbc:ID>IME2026000000001</, /<cbc:UUID>6f1c2d3e-4a5b-4c6d-8e7f-8091a2b3c4d5</, /<cbc:IssueDate>2026-12-12</,
     /<cbc:InvoiceTypeCode>TEVKIFAT</, /<cbc:DocumentCurrencyCode>TRY</, /<cbc:LineCountNumeric>2</, /<cac:Signature>/,
@@ -73,7 +73,7 @@ test('e-fatura XML: zorunlu öğeler, kaçış, iyi biçim ve tutarlı toplamlar
   assert.equal(num(x, /<cbc:TaxInclusiveAmount currencyID="TRY">([\d.]+)</), 131000);
   assert.equal(num(x, /<cbc:PayableAmount currencyID="TRY">([\d.]+)</), 123000);
   assert.equal(num(x, /<cac:WithholdingTaxTotal><cbc:TaxAmount currencyID="TRY">([\d.]+)</), 8000);
-  // Satır tutarları ve satır KDV'leri genel toplamlara eşit.
+  // Line amounts and line VAT add up to the grand totals.
   const lineExt = all(x, /<cac:InvoiceLine>.*?<cbc:LineExtensionAmount currencyID="TRY">([\d.]+)</g);
   assert.equal(lineExt.length, 2);
   const lines = x.split('<cac:InvoiceLine>').slice(1);
@@ -82,7 +82,7 @@ test('e-fatura XML: zorunlu öğeler, kaçış, iyi biçim ve tutarlı toplamlar
   assert.match(lines[1], /<cbc:InvoicedQuantity unitCode="MTQ">2</);
 });
 
-test('e-arşiv, döviz, istisna ve hatalı veri', () => {
+test('e-archive, foreign currency, exemption and invalid data', () => {
   const ea = buildInvoiceXml(invoice({ kind: 'earsiv', scenario: 'TEMEL', typeCode: 'SATIS', customer: { id: TCKN, name: 'Ali Işık', firstName: 'Ali', familyName: 'Işık' }, lines: [{ name: 'Danışmanlık', qty: 1, unit: 'HUR', unitPrice: 1000, vatRate: 20 }] }));
   assert.match(ea, /<cbc:ProfileID>EARSIVFATURA</);
   assert.match(ea, /Gönderim Şekli: ELEKTRONIK/);
@@ -96,11 +96,11 @@ test('e-arşiv, döviz, istisna ve hatalı veri', () => {
   assert.deepEqual(validateInvoice(ex), []);
   assert.match(buildInvoiceXml(ex), /<cbc:TaxExemptionReasonCode>301</);
   const errs = validateInvoice(invoice({ number: 'IME2025000000001', currency: 'EUR', typeCode: 'SATIS', customer: { id: TCKN, name: 'X' }, lines: [{ name: '', qty: 0, unit: 'C62', unitPrice: 1, vatRate: 0 }] }));
-  for (const re of [/year/, /exchange rate is required/, /first and family name/, /goods\/service name/, /quantity/, /exemption code/]) assert.ok(errs.some((e) => re.test(e)), `${re} bekleniyordu: ${errs}`);
+  for (const re of [/year/, /exchange rate is required/, /first and family name/, /goods\/service name/, /quantity/, /exemption code/]) assert.ok(errs.some((e) => re.test(e)), `expected ${re}: ${errs}`);
   assert.ok(validateInvoice(invoice({ typeCode: 'SATIS' })).some((e) => /TEVKIFAT/.test(e)));
 });
 
-test('e-irsaliye XML: TEMELIRSALIYE, plaka, şoför, satırlar', () => {
+test('e-despatch XML: TEMELIRSALIYE, plate, driver, lines', () => {
   const d = { ettn: '0a1b2c3d-1111-4222-8333-944455566677', number: 'IMI2026000000001', issueDate: '2026-12-12', shipDate: '2026-12-12', shipTime: '08:00:00',
     supplier: { id: SELLER, name: 'Deneme Yapı A.Ş.', taxOffice: 'Kadıköy', city: 'İstanbul' }, customer: { id: BUYER, name: 'Şantiye', city: 'Ankara' },
     plate: '34ABC123', driver: { firstName: 'Veli', familyName: 'Kaya', tckn: TCKN }, lines: [{ name: 'Kalıp', qty: 120, unit: 'MTK' }, { name: 'Demir', qty: 2.5, unit: 'TNE' }] };
@@ -113,9 +113,9 @@ test('e-irsaliye XML: TEMELIRSALIYE, plaka, şoför, satırlar', () => {
   assert.ok(validateDespatch({ ...d, plate: undefined }).some((e) => /plate/.test(e)));
 });
 
-// ───────────── Deneme sağlayıcısı ve kuyruk ─────────────
+// ───────────── Trial provider and queue ─────────────
 
-test('deneme sağlayıcısı: mükellef sorgusu, idempotent gönderim, durum, iptal, gelen kutusu', async () => {
+test('trial provider: taxpayer query, idempotent send, status, cancel, inbox', async () => {
   let now = Date.parse('2026-12-12T10:00:00Z');
   const p = createMockProvider({ acceptAfterMs: 60e3, rejectReceivers: [REJECTER], now: () => now });
   assert.equal((await p.queryTaxpayer(BUYER)).isEinvoiceUser, true);
@@ -123,7 +123,7 @@ test('deneme sağlayıcısı: mükellef sorgusu, idempotent gönderim, durum, ip
   const xml = buildInvoiceXml(invoice());
   const req = { kind: 'efatura', ettn: invoice().ettn, number: invoice().number, xml, receiverId: BUYER, idempotencyKey: 'k1' };
   const a = await p.send(req), b = await p.send(req);
-  assert.equal(a.providerRef, b.providerRef, 'aynı anahtar ikinci belge üretmez');
+  assert.equal(a.providerRef, b.providerRef, 'the same key does not produce a second document');
   assert.equal((await p.status('efatura', req.ettn, a.providerRef)).status, 'sent');
   now += 61e3;
   assert.equal((await p.status('efatura', req.ettn, a.providerRef)).status, 'accepted');
@@ -135,7 +135,7 @@ test('deneme sağlayıcısı: mükellef sorgusu, idempotent gönderim, durum, ip
   assert.equal(inbox[0].scenario, 'TICARI');
 });
 
-/** Bellekte OutboxStore: kuyruk mantığını veritabanısız sınar. */
+/** In-memory OutboxStore: tests the queue logic without a database. */
 function memoryStore(docs) {
   const box = [], events = [];
   return {
@@ -157,7 +157,7 @@ function memoryStore(docs) {
   };
 }
 
-test('kuyruk: geçici hatada bekleyip yeniden dener, sonra gönderir; durum sorgusu kabulü işler', async () => {
+test('queue: waits and retries on a temporary error, then sends; the status query records acceptance', async () => {
   let now = Date.parse('2026-12-12T10:00:00Z');
   const clock = () => new Date(now);
   const p = createMockProvider({ failSends: 1, now: () => now });
@@ -170,7 +170,7 @@ test('kuyruk: geçici hatada bekleyip yeniden dener, sonra gönderir; durum sorg
   assert.equal(docs.get('d1').status, 'queued');
   assert.equal(st.box[0].next_at, now + backoffMs(1));
   r = await processOutbox(st, async () => p, { now: clock });
-  assert.equal(r.done, 0, 'bekleme süresi dolmadan denenmez');
+  assert.equal(r.done, 0, 'not retried before the wait time is over');
   now += backoffMs(1);
   r = await processOutbox(st, async () => p, { now: clock });
   assert.equal(r.done, 1);
@@ -184,7 +184,7 @@ test('kuyruk: geçici hatada bekleyip yeniden dener, sonra gönderir; durum sorg
   assert.equal(docs.get('d1').status, 'cancelled');
 });
 
-test('kuyruk: kalıcı hata belgeyi reddeder; ticari faturayı reddeden alıcı; deneme sınırı', async () => {
+test('queue: a permanent error rejects the document; a buyer rejecting a commercial invoice; retry limit', async () => {
   const now = Date.parse('2026-12-12T10:00:00Z');
   const p = createMockProvider({ rejectReceivers: [REJECTER], now: () => now });
   const d = invoice();
@@ -202,7 +202,7 @@ test('kuyruk: kalıcı hata belgeyi reddeder; ticari faturayı reddeden alıcı;
   st.add({ id: 'c', org_id: 'o', document_id: 'rej', op: 'status', idempotency_key: 'rej:status' });
   await processOutbox(st, async () => p, { now: () => new Date(now) });
   assert.equal(docs.get('rej').status, 'rejected');
-  // Sürekli geçici hata: MAX_ATTEMPTS sonra bırakılır, belge kuyrukta kalır (elle yeniden denenir).
+  // Constant temporary error: given up after MAX_ATTEMPTS, the document stays queued (retried by hand).
   const down = { name: 'down', testMode: true, send: async () => { throw Object.assign(new Error('zaman aşımı'), { retryable: true }); } };
   const docs2 = new Map([['x', { ...docs.get('rej'), id: 'x', status: 'queued', provider_ref: null }]]);
   const st2 = memoryStore(docs2);
@@ -214,7 +214,7 @@ test('kuyruk: kalıcı hata belgeyi reddeder; ticari faturayı reddeden alıcı;
   assert.equal(nextStatus('sent', 'accepted'), 'accepted');
 });
 
-// ───────────── Veritabanı kuralları ─────────────
+// ───────────── Database rules ─────────────
 
 const db = await freshDb({ upTo: '0055' });
 const one = async (sql, p) => (await db.query(sql, p)).rows[0];
@@ -238,23 +238,23 @@ await give(pay1, 'payroll_staff');
 await give(pay2, 'payroll_staff');
 await give(worker, 'standard');
 
-test('yetkiler: standart profilde bordro ve e-belge yok; ücret kartı yalnız Bordro profilinde', async () => {
+test('permissions: no payroll or e-document in the standard profile; the pay card is only in the Bordro profile', async () => {
   const std = (await db.query(`select permission from profile_permissions pp join access_profiles p on p.id = pp.profile_id where p.org_id=$1 and p.code='standard'`, [org])).rows.map((r) => r.permission);
   assert.ok(std.length > 0);
   assert.ok(!std.some((k) => /^(payroll|edoc)\./.test(k)));
   const has = async (u, k) => (await as(u, `select public.has_perm($1,$2) v`, [org, k])).rows[0].v;
   assert.equal(await has(worker, 'payroll.pay.view'), false);
-  assert.equal(await has(admin, 'payroll.pay.view'), false, 'kuruluş yöneticisi bile Bordro profili almadan görmez');
+  assert.equal(await has(admin, 'payroll.pay.view'), false, 'even the organisation admin does not see it without the Bordro profile');
   assert.equal(await has(admin, 'edoc.documents.send'), true);
   assert.equal(await has(pay1, 'payroll.pay.view'), true);
   assert.equal(await has(pay1, 'edoc.documents.view'), false);
-  // Yeni kuruluşta da profiller kurulur.
+  // Profiles are set up in a new organisation too.
   const o2 = (await one(`select public.core_new_org('İkinci', null) id`)).id;
   assert.equal((await one(`select count(*)::int n from access_profiles where org_id=$1 and code='payroll_staff'`, [o2])).n, 1);
 });
 
 let emp;
-test('ücret kartı: yetkisiz okuyamaz, yazamaz; biçim denetimi', async () => {
+test('pay card: cannot be read or written without permission; format checks', async () => {
   emp = (await one(`insert into hr_employees(org_id,reg_no,first_name,last_name,start_date) values ($1,'7','Ali','Işık','2025-01-01') returning id`, [org])).id;
   await as(pay1, `insert into hr_employee_pay(employee_id, valid_from, wage, tckn, iban, occupation_code) values ($1,'2026-01-01',50000,'10000000146','TR000000000000000000000001','7112.01')`, [emp]);
   assert.equal((await as(pay1, 'select * from hr_employee_pay')).rows.length, 1);
@@ -264,7 +264,7 @@ test('ücret kartı: yetkisiz okuyamaz, yazamaz; biçim denetimi', async () => {
   await assert.rejects(as(pay1, `insert into hr_employee_pay(employee_id, valid_from, wage, iban) values ($1,'2026-03-01',1,'DE89370400440532013000')`, [emp]), /check constraint/);
 });
 
-test('bordro parametreleri: örnek satırlar herkese görünür, değiştirilemez; kuruluş kopyası sorumlu ister', async () => {
+test('payroll parameters: sample rows are visible to all and cannot be changed; an organisation copy needs a responsible person', async () => {
   assert.equal((await as(worker, 'select * from pr_params where org_id is null')).rows.length, 3);
   const base = (await one(`select id from pr_params where org_id is null and valid_from='2026-01-01'`)).id;
   assert.equal((await as(pay1, `update pr_params set min_wage_gross=1 where id=$1`, [base])).affectedRows, 0);
@@ -277,7 +277,7 @@ test('bordro parametreleri: örnek satırlar herkese görünür, değiştirileme
   assert.equal((await as(pay1, `select * from pr_params where valid_from='2026-01-01'`)).rows.length, 2);
 });
 
-test('bordro dönemi: hesaplayan onaylayamaz; onaylı dönem ve satırları değişmez, silinmez', async () => {
+test('payroll period: the calculator cannot approve; an approved period and its lines are not changed or deleted', async () => {
   const run = (await as(pay1, `insert into pr_runs(period) values ('2026-11') returning id`)).rows[0].id;
   await assert.rejects(as(pay1, `update pr_runs set status='calculated' where id=$1`, [run]), /personel yok/);
   await as(pay1, `insert into pr_lines(run_id, employee_id, days, gross, total_gross, net_pay, payout) values ($1,$2,30,50000,50000,39258.58,39258.58)`, [run, emp]);
@@ -293,43 +293,43 @@ test('bordro dönemi: hesaplayan onaylayamaz; onaylı dönem ve satırları değ
   await assert.rejects(as(pay2, `update pr_lines set net_pay=1 where run_id=$1`, [run]), /taslak/);
   await assert.rejects(as(pay2, `delete from pr_lines where run_id=$1`, [run]), /taslak/);
   await assert.rejects(as(pay2, `delete from pr_runs where id=$1`, [run]).then((x) => { if (!x.affectedRows) throw new Error('silinmedi'); }), /silinmedi|silinemez/);
-  await assert.rejects(db.query(`update pr_runs set status='draft' where id=$1`, [run]), /Onaylı bordro/, 'servis rolü de değiştiremez');
+  await assert.rejects(db.query(`update pr_runs set status='draft' where id=$1`, [run]), /Onaylı bordro/, 'the service role cannot change it either');
   assert.equal((await as(worker, 'select * from pr_runs')).rows.length, 0);
 });
 
 const XML = '<Invoice/>';
 let doc;
-test('e-belge: taslak → numara → kuyruk; içerik donar; durum yalnız kuyrukla ilerler', async () => {
+test('e-document: draft → number → queue; content freezes; status moves only through the queue', async () => {
   await assert.rejects(as(worker, `insert into edoc_documents(kind, receiver_vkn, receiver_name) values ('efatura',$1,'X')`, [BUYER]), /row-level security/);
   doc = (await as(admin, `insert into edoc_documents(kind, scenario, receiver_vkn, receiver_name, issue_date, data) values ('efatura','TICARI',$1,'İşveren','2026-12-12','{}') returning id`, [BUYER])).rows[0].id;
   await assert.rejects(as(admin, `update edoc_documents set status='queued' where id=$1`, [doc]), /kuyruğu/);
   await assert.rejects(as(admin, `select public.edoc_request($1,'send')`, [doc]), /numara ve XML/);
   const n1 = (await as(admin, `select public.edoc_reserve_number($1) n`, [doc])).rows[0].n;
   assert.equal(n1, 'IME2026000000001');
-  assert.equal((await as(admin, `select public.edoc_reserve_number($1) n`, [doc])).rows[0].n, n1, 'ikinci çağrı aynı numara');
+  assert.equal((await as(admin, `select public.edoc_reserve_number($1) n`, [doc])).rows[0].n, n1, 'a second call returns the same number');
   await assert.rejects(as(admin, `update edoc_documents set number='IME2026000000009' where id=$1`, [doc]), /numarası/);
   await assert.rejects(as(admin, `delete from edoc_documents where id=$1`, [doc]).then((r) => { if (!r.affectedRows) throw new Error('silinmedi'); }), /silinmedi|silinemez/);
   await as(admin, `update edoc_documents set xml=$2, payable_amount=123000 where id=$1`, [doc, XML]);
   await assert.rejects(as(worker, `select public.edoc_request($1,'send')`, [doc]), /not allowed/);
   const q1 = (await as(admin, `select public.edoc_request($1,'send') id`, [doc])).rows[0].id;
   const q2 = (await as(admin, `select public.edoc_request($1,'send') id`, [doc])).rows[0].id;
-  assert.equal(q1, q2, 'çift tıklama ikinci kuyruk satırı açmaz');
+  assert.equal(q1, q2, 'a double click does not open a second queue row');
   assert.equal((await one(`select count(*)::int n from edoc_outbox where document_id=$1`, [doc])).n, 1);
   assert.equal((await one('select status from edoc_documents where id=$1', [doc])).status, 'queued');
-  assert.equal((await as(admin, `update edoc_documents set payable_amount=1 where id=$1`, [doc])).affectedRows, 0, 'taslak değil: kullanıcı yazamaz');
-  // Kuyruk işçisi (servis rolü)
+  assert.equal((await as(admin, `update edoc_documents set payable_amount=1 where id=$1`, [doc])).affectedRows, 0, 'not a draft: the user cannot write');
+  // Queue worker (service role)
   await assert.rejects(db.query(`update edoc_documents set payable_amount=1 where id=$1`, [doc]), /içeriği/);
   await db.query(`update edoc_documents set status='sent', provider='mock', provider_ref='MOCK|x', sent_at=now() where id=$1`, [doc]);
   await assert.rejects(db.query(`update edoc_documents set status='draft' where id=$1`, [doc]), /geçemez/);
   await db.query(`update edoc_documents set status='accepted' where id=$1`, [doc]);
-  // İkinci belge sıradaki numarayı alır.
+  // The second document takes the next number.
   const d2 = (await as(admin, `insert into edoc_documents(kind, receiver_vkn, receiver_name, issue_date) values ('efatura',$1,'B','2026-12-12') returning id`, [BUYER])).rows[0].id;
   assert.equal((await as(admin, `select public.edoc_reserve_number($1) n`, [d2])).rows[0].n, 'IME2026000000002');
   const d3 = (await as(admin, `insert into edoc_documents(kind, receiver_vkn, receiver_name, issue_date) values ('earsiv',$1,'C','2026-12-12') returning id`, [TCKN])).rows[0].id;
-  assert.equal((await as(admin, `select public.edoc_reserve_number($1) n`, [d3])).rows[0].n, 'IMA2026000000001', 'e-arşiv ayrı seri');
+  assert.equal((await as(admin, `select public.edoc_reserve_number($1) n`, [d3])).rows[0].n, 'IMA2026000000001', 'e-archive is a separate series');
 });
 
-test('e-belge: iptal gerekçe ister; kuyruk ve olay kaydı kullanıcıya kapalı; aynı kaynaktan ikinci canlı belge yok', async () => {
+test('e-document: cancelling needs a reason; queue and event log are closed to users; no second live document from the same source', async () => {
   await assert.rejects(as(admin, `select public.edoc_request($1,'cancel')`, [doc]), /gerekçesi/);
   await as(admin, `select public.edoc_request($1,'cancel','Yanlış tutar')`, [doc]);
   assert.equal((await one(`select payload->>'reason' r from edoc_outbox where document_id=$1 and op='cancel'`, [doc])).r, 'Yanlış tutar');
@@ -343,7 +343,7 @@ test('e-belge: iptal gerekçe ister; kuyruk ve olay kaydı kullanıcıya kapalı
   await assert.rejects(as(admin, `insert into edoc_documents(kind, receiver_vkn, receiver_name, source_type, source_id) values ('efatura',$1,'A','client_billing',$2)`, [BUYER, src]), /one_per_source|duplicate/);
 });
 
-test('e-belge ayarı: anahtar değil yalnız EDOC_ ön eki; gelen ticari faturaya 8 gün içinde yanıt', async () => {
+test('e-document settings: only the EDOC_ prefix, not the key; incoming commercial invoice is answered within 8 days', async () => {
   await assert.rejects(as(admin, `insert into edoc_settings(provider, env_prefix) values ('foo','SUPABASE_SERVICE_ROLE_KEY')`), /check constraint/);
   await assert.rejects(as(admin, `insert into edoc_settings(provider) values ('foo')`), /check constraint/);
   await assert.rejects(as(worker, `insert into edoc_settings(provider) values ('mock')`), /row-level security/);

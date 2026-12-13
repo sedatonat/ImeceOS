@@ -1,5 +1,5 @@
 -- 0041 · Quality, equipment and reporting-currency settings belong to each organisation.
--- Kalite, ekipman ve raporlama para birimi ayarları artık her kuruluşun kendisine ait.
+--
 -- A row with org_id null stays as the built-in default; an organisation's own row hides it.
 
 alter table public.qc_settings drop constraint qc_settings_pkey;

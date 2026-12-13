@@ -1,17 +1,17 @@
--- M3 · Rutin görev kitapçığı (amaç · yapılışı · kanıt · kontrol) ve saha/ambar defterleri.
+-- M3 · Routine task booklet (purpose · method · evidence · check) and site/warehouse logs.
 alter table public.routine_templates
   add column if not exists purpose text,
-  add column if not exists evidence_text text,          -- "nasıl onaya sunulur": hangi kanıt
-  add column if not exists checklist text,              -- satır başına bir kontrol maddesi
-  add column if not exists complexity text,             -- A en düşük … E en yüksek
+  add column if not exists evidence_text text,          -- "how it is submitted for approval": which evidence
+  add column if not exists checklist text,              -- one check item per line
+  add column if not exists complexity text,             -- A lowest … E highest
   add column if not exists impact text,                 -- A … E
-  add column if not exists minutes int,                 -- tahmini süre (dk)
+  add column if not exists minutes int,                 -- estimated duration (min)
   add column if not exists due_time text,               -- 07:00
-  add column if not exists weekdays text,               -- 1234567 (Pzt=1)
+  add column if not exists weekdays text,               -- 1234567 (Mon=1)
   add column if not exists checker_role text,
   add column if not exists needs_check boolean not null default true;
 alter table public.routine_runs
-  add column if not exists evidence text,               -- kanıt notu / bağlantı
+  add column if not exists evidence text,               -- evidence note / link
   add column if not exists checked_items text[] not null default '{}',
   add column if not exists verify_status text,          -- ok | returned
   add column if not exists verify_note text,

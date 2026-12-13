@@ -1,3 +1,4 @@
+import { dbMessage } from '@/lib/db-message';
 import { tx, L, uiLocale } from '@/lib/tx';
 import Link from 'next/link';
 import { ShieldAlert, AtSign, Clock, ArrowUp, CheckCircle2, Users, MessageSquare, Layers } from 'lucide-react';
@@ -41,8 +42,8 @@ export default async function Bildirimler({ searchParams }: { searchParams: { f?
                   {!r.read_at && <span aria-label={tx('unread')} className="absolute start-1.5 top-6 h-2 w-2 rounded-full bg-gold" />}
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2 ${col}`}><Ic size={18} /></span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex justify-between gap-2"><a href={`/app/notifications/open/${r.id}`} className={`text-[14px] hover:text-gold ${r.read_at ? '' : 'font-semibold'}`}>{r.title}</a><span className="shrink-0 text-[11px] text-muted" title={fmtDateTime(r.created_at)}>{ago(r.created_at)}</span></div>
-                    {r.body && <p className="mt-0.5 text-[13px] text-muted">{r.body}</p>}
+                    <div className="flex justify-between gap-2"><a href={`/app/notifications/open/${r.id}`} className={`text-[14px] hover:text-gold ${r.read_at ? '' : 'font-semibold'}`}>{dbMessage(r.title)}</a><span className="shrink-0 text-[11px] text-muted" title={fmtDateTime(r.created_at)}>{ago(r.created_at)}</span></div>
+                    {r.body && <p className="mt-0.5 text-[13px] text-muted">{dbMessage(r.body)}</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <a href={`/app/notifications/open/${r.id}`} className="btn-gold h-8 px-3 py-0 text-[13px]">{tx('Open item')}</a>
                       {r.ncr_id && ['pending', 'due', 'overdue'].includes(r.event) && <a href={`/app/site/ncr/${r.ncr_id}?sekme=genel`} className="btn-ghost h-8 px-3 py-0 text-[13px]">{tx('Evidence / action')}</a>}

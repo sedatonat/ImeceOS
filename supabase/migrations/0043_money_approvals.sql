@@ -1,5 +1,5 @@
 -- 0043 · Money is approved only by who may, never changed afterwards.
--- Fatura ve hakediş onayı: yetki ister, hazırlayan onaylayamaz, onaylı kayıt kilitlidir.
+--
 
 insert into public.permissions(key, module, name_en, name_tr) values
   ('maliyet.invoices.decide','maliyet','Invoice: approve and mark paid','Fatura: onayla ve ödendi yap'),

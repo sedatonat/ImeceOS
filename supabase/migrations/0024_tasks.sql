@@ -1,20 +1,20 @@
--- M10 · Task Management (Jira mantığı) · T-01…T-08 · ayrıntı: claude/task-management-jira.md
+-- M10 · Task Management (Jira logic) · T-01…T-08 · details: claude/task-management-jira.md
 --
---  Space (alan: proje × departman, IST01-PRC; merkezde PRC)  ── üyeler (rol)
---   └─ Work item (tm_items: anahtar IST01-PRC-142)
---        ├─ tip (tm_work_types) → iş akışı (tm_workflows → tm_transitions: condition / validator / post-function / ekran / onay)
---        ├─ alt görev (parent_id) · checklist · eş atananlar · takipçiler
---        ├─ bağlantı (blocks / relates / duplicates) · ERP kaydı (WPS, CC, ITM, MR, RFQ, PO, SHP, TRP, NCR, MTG …)
---        ├─ onay adımları (tm_approvals) · yorum · değişmez geçmiş (tm_history)
---        └─ tekrar kuralı (tm_recurrences) → zamanı gelince yeni görev (cron)
---  Toplantı (tm_meetings) → aksiyonlar ACT tipinde görev.
--- Eski tablolar (coord_items, routine_templates, meeting_actions) silinmez; verileri buraya aktarılır (T-08).
--- Tekrar çalıştırılabilir.
+--  Space (area: project × department, IST01-PRC; PRC at head office)  ── members (role)
+--   └─ Work item (tm_items: key IST01-PRC-142)
+--        ├─ type (tm_work_types) → workflow (tm_workflows → tm_transitions: condition / validator / post-function / screen / approval)
+--        ├─ subtask (parent_id) · checklist · co-assignees · watchers
+--        ├─ link (blocks / relates / duplicates) · ERP record (WPS, CC, ITM, MR, RFQ, PO, SHP, TRP, NCR, MTG …)
+--        ├─ approval steps (tm_approvals) · comment · immutable history (tm_history)
+--        └─ recurrence rule (tm_recurrences) → new task when due (cron)
+--  Meeting (tm_meetings) → actions are tasks of type ACT.
+-- Old tables (coord_items, routine_templates, meeting_actions) are not dropped; their data is moved here (T-08).
+-- Re-runnable.
 
--- ───────────── Durumlar ─────────────
+-- ───────────── Statuses ─────────────
 create table if not exists public.tm_statuses (
   code text primary key,                                   -- TODO, IN_PROGRESS …
-  name text not null,                                      -- ekranda (TR)
+  name text not null,                                      -- shown on screen (TR)
   name_en text not null,
   category text not null check (category in ('TODO', 'IN_PROGRESS', 'DONE')),
   color text,
@@ -31,25 +31,25 @@ insert into public.tm_statuses (code, name, name_en, category, color, sort) valu
   ('CANCELLED', 'İptal', 'Cancelled', 'DONE', 'muted', 60)
 on conflict (code) do update set name = excluded.name, name_en = excluded.name_en, category = excluded.category, color = excluded.color, sort = excluded.sort;
 
--- ───────────── İş akışları ve geçişler ─────────────
+-- ───────────── Workflows and transitions ─────────────
 create table if not exists public.tm_workflows (
   code text primary key,
   name text not null,
   version int not null default 1,
-  statuses text[] not null,                                -- bu akışta kullanılan durumlar (kolon sırası)
+  statuses text[] not null,                                -- statuses used in this workflow (column order)
   initial text not null references public.tm_statuses(code),
   note text
 );
 create table if not exists public.tm_transitions (
   id text primary key,                                     -- STD-START
   workflow_code text not null references public.tm_workflows(code) on delete cascade,
-  from_status text references public.tm_statuses(code),   -- boş = her durumdan (global geçiş)
+  from_status text references public.tm_statuses(code),   -- empty = from any status (global transition)
   to_status text not null references public.tm_statuses(code),
   name text not null,
   conditions jsonb not null default '[]',                  -- ["assignee_or_lead", "subtasks_done" …]
   validators jsonb not null default '[]',                  -- ["comment_required", "wps_cc", "checklist_done", "subtasks_done"]
   post jsonb not null default '[]',                        -- ["set_start", "resolution_done", "start_approvals", "clear_resolution", "notify_lead"]
-  screen text,                                             -- hold | reject | resolve (geçişte açılan form)
+  screen text,                                             -- hold | reject | resolve (form opened on transition)
   approval jsonb,                                          -- [{"label":"Chief","rule":"lead"}, {"label":"Manager","rule":"space_admin"}]
   sort int not null default 0
 );
@@ -93,11 +93,11 @@ insert into public.tm_transitions (id, workflow_code, from_status, to_status, na
 on conflict (id) do update set workflow_code = excluded.workflow_code, from_status = excluded.from_status, to_status = excluded.to_status, name = excluded.name,
   conditions = excluded.conditions, validators = excluded.validators, post = excluded.post, screen = excluded.screen, approval = excluded.approval, sort = excluded.sort;
 
--- ───────────── Görev tipleri ─────────────
+-- ───────────── Work types ─────────────
 create table if not exists public.tm_work_types (
   code text primary key,                                   -- TSK, ACT …
   name text not null,
-  level int not null default 0,                            -- 2 hedef · 1 ana iş · 0 standart · -1 alt görev
+  level int not null default 0,                            -- 2 initiative · 1 epic · 0 standard · -1 subtask
   workflow_code text not null references public.tm_workflows(code),
   icon text,
   sort int not null default 0
@@ -116,7 +116,7 @@ insert into public.tm_work_types (code, name, level, workflow_code, icon, sort) 
   ('SUB', 'Alt görev', -1, 'SIMPLE', 'ListChecks', 90)
 on conflict (code) do update set name = excluded.name, level = excluded.level, workflow_code = excluded.workflow_code, icon = excluded.icon, sort = excluded.sort;
 
--- ───────────── Alanlar (space) ─────────────
+-- ───────────── Spaces ─────────────
 create table if not exists public.tm_spaces (
   id uuid primary key default gen_random_uuid(),
   key text not null unique check (key ~ '^[A-Z0-9]+(-[A-Z0-9]+)*$'),   -- IST01-PRC · PRC
@@ -124,16 +124,16 @@ create table if not exists public.tm_spaces (
   category text not null default 'project' check (category in ('central', 'project', 'site', 'personal')),
   project_id uuid references public.projects(id) on delete set null,
   department text,                                          -- PRC, LOG, WH, QC, HSE, DSN, PLN …
-  team_code text,                                           -- teams.code (teams tablosu varsa FK aşağıda eklenir)
+  team_code text,                                           -- teams.code (FK added below if the teams table exists)
   lead_id uuid references public.profiles(id) on delete set null,
-  wip jsonb not null default '{"IN_PROGRESS": 5}',          -- kolon başına WIP limiti
-  cycles boolean not null default false,                    -- T-05: dönem isteğe bağlı
+  wip jsonb not null default '{"IN_PROGRESS": 5}',          -- WIP limit per column
+  cycles boolean not null default false,                    -- T-05: period is optional
   seq int not null default 0,
   description text,
   archived_at timestamptz,
   created_by uuid default auth.uid(), created_at timestamptz not null default now()
 );
--- teams tablosu (0013) kuruluysa bağ kur; yoksa alan ekipsiz çalışır
+-- link if the teams table (0013) is installed; otherwise the space works without a team
 do $$ begin
   if to_regclass('public.teams') is not null and not exists (select 1 from pg_constraint where conname = 'tm_spaces_team_fk') then
     alter table public.tm_spaces add constraint tm_spaces_team_fk foreign key (team_code) references public.teams(code) on update cascade on delete set null;
@@ -146,7 +146,7 @@ create table if not exists public.tm_space_members (
   primary key (space_id, user_id)
 );
 
--- ───────────── Görevler ─────────────
+-- ───────────── Tasks ─────────────
 create table if not exists public.tm_items (
   id uuid primary key default gen_random_uuid(),
   space_id uuid not null references public.tm_spaces(id) on delete cascade,
@@ -170,7 +170,7 @@ create table if not exists public.tm_items (
   recurrence_id uuid,
   meeting_id uuid,
   source text,                                              -- coord | routine | meeting_action | automation …
-  source_ref text,                                          -- kaynak kaydın id'si (göçte tekrar etmesin)
+  source_ref text,                                          -- id of the source record (so migration does not duplicate)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   resolved_at timestamptz,
@@ -223,7 +223,7 @@ create table if not exists public.tm_comments (
   item_id uuid not null references public.tm_items(id) on delete cascade,
   author_id uuid default auth.uid() references public.profiles(id) on delete set null,
   body text not null,
-  internal boolean not null default false,                  -- dış tarafa (External) görünmez
+  internal boolean not null default false,                  -- not visible to outside parties (External)
   created_at timestamptz not null default now()
 );
 create table if not exists public.tm_history (
@@ -242,7 +242,7 @@ create table if not exists public.tm_approvals (
   step int not null,
   label text not null,
   approver_id uuid references public.profiles(id) on delete set null,
-  delegated_from uuid references public.profiles(id) on delete set null,   -- vekâlet (delegations)
+  delegated_from uuid references public.profiles(id) on delete set null,   -- delegation (delegations)
   decision text not null default 'pending' check (decision in ('pending', 'approved', 'rejected', 'void')),
   reason text,
   decided_at timestamptz,
@@ -250,7 +250,7 @@ create table if not exists public.tm_approvals (
 );
 create index if not exists tm_approvals_open on public.tm_approvals(approver_id) where decision = 'pending';
 
--- ───────────── Tekrar eden görevler ─────────────
+-- ───────────── Recurring tasks ─────────────
 create table if not exists public.tm_recurrences (
   id uuid primary key default gen_random_uuid(),
   space_id uuid not null references public.tm_spaces(id) on delete cascade,
@@ -260,19 +260,19 @@ create table if not exists public.tm_recurrences (
   assignee_id uuid references public.profiles(id) on delete set null,
   checklist text[] not null default '{}',
   freq text not null default 'daily' check (freq in ('daily', 'weekly', 'biweekly', 'monthly', 'last_workday')),
-  weekdays text not null default '123456',                  -- Pzt=1 … Paz=7 (günlük / haftalık)
+  weekdays text not null default '123456',                  -- Mon=1 … Sun=7 (daily / weekly)
   at_time text not null default '08:00',
-  due_days int not null default 0,                          -- açıldıktan kaç gün sonra termin
+  due_days int not null default 0,                          -- due date this many days after opening
   mode text not null default 'on_schedule' check (mode in ('on_schedule', 'on_complete')),
   active boolean not null default true,
   last_run date,
-  source_ref text unique,                                   -- routine_templates.id (göç)
+  source_ref text unique,                                   -- routine_templates.id (migration)
   created_by uuid default auth.uid(), created_at timestamptz not null default now()
 );
 alter table public.tm_items drop constraint if exists tm_items_recurrence_fk;
 alter table public.tm_items add constraint tm_items_recurrence_fk foreign key (recurrence_id) references public.tm_recurrences(id) on delete set null;
 
--- ───────────── Toplantılar ─────────────
+-- ───────────── Meetings ─────────────
 create table if not exists public.tm_meetings (
   id uuid primary key default gen_random_uuid(),
   space_id uuid not null references public.tm_spaces(id) on delete cascade,
@@ -286,7 +286,7 @@ create table if not exists public.tm_meetings (
 alter table public.tm_items drop constraint if exists tm_items_meeting_fk;
 alter table public.tm_items add constraint tm_items_meeting_fk foreign key (meeting_id) references public.tm_meetings(id) on delete set null;
 
--- ───────────── Kayıtlı filtreler ─────────────
+-- ───────────── Saved filters ─────────────
 create table if not exists public.tm_filters (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid default auth.uid() references public.profiles(id) on delete cascade,
@@ -296,8 +296,8 @@ create table if not exists public.tm_filters (
   created_at timestamptz not null default now()
 );
 
--- ───────────── Anahtar üretimi ─────────────
--- Alanın sayacını artırır, anahtarı (IST01-PRC-142) yazar. Taşımada yeni anahtar alınır.
+-- ───────────── Key generation ─────────────
+-- Increments the space counter and writes the key (IST01-PRC-142). A moved item gets a new key.
 create or replace function public.tm_item_key() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare k text; n int;
@@ -314,7 +314,7 @@ create trigger tm_item_key before insert or update of space_id on public.tm_item
 
 create or replace function public.tm_touch() returns trigger language plpgsql as $$
 begin
-  if new.updated_at is not distinct from old.updated_at then new.updated_at := now(); end if;  -- elle verilen değer korunur (göç / demo)
+  if new.updated_at is not distinct from old.updated_at then new.updated_at := now(); end if;  -- a manually given value is kept (migration / demo)
   return new;
 end $$;
 drop trigger if exists tm_touch on public.tm_items;
@@ -325,8 +325,8 @@ language sql security definer set search_path = public as $$
   select 'MTG-' || lpad((coalesce(max(substring(number from 5)::int), 0) + 1)::text, 4, '0') from tm_meetings where number ~ '^MTG-[0-9]+$';
 $$;
 
--- ───────────── Yetki ─────────────
--- Üyelik: admin ve space üyesi olmayan iç kullanıcılar (External değil) tüm alanları okur; T-07: External yalnız kendine bağlı görevleri görür.
+-- ───────────── Permissions ─────────────
+-- Membership: admins and internal users who are not space members (not External) read all spaces; T-07: External sees only tasks linked to them.
 create or replace function public.tm_is_external() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from tm_space_members where user_id = auth.uid() and role = 'external')
@@ -354,17 +354,17 @@ do $$ declare t text; begin
     execute format('drop policy if exists tm_read on public.%I', t);
     execute format('drop policy if exists tm_write on public.%I', t);
   end loop;
-  -- Katalog: herkes okur, yalnız admin yazar
+  -- Catalogue: everyone reads, only admin writes
   foreach t in array array['tm_statuses','tm_workflows','tm_transitions','tm_work_types'] loop
     execute format('create policy tm_read on public.%I for select to authenticated using (public.is_active())', t);
     execute format('create policy tm_write on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t);
   end loop;
-  -- Alan ve iç kayıtlar: aktif iç kullanıcılar (External değil)
+  -- Spaces and internal records: active internal users (not External)
   foreach t in array array['tm_spaces','tm_space_members','tm_recurrences','tm_meetings'] loop
     execute format('create policy tm_read on public.%I for select to authenticated using (public.is_active())', t);
     execute format('create policy tm_write on public.%I for all to authenticated using (public.is_active() and not public.tm_is_external()) with check (public.is_active() and not public.tm_is_external())', t);
   end loop;
-  -- Görevin alt kayıtları: görevi görebilen okur ve yazar
+  -- Child records of a task: whoever can see the task reads and writes
   foreach t in array array['tm_item_assignees','tm_watchers','tm_record_links','tm_checklist','tm_comments','tm_history','tm_approvals'] loop
     execute format('create policy tm_read on public.%I for select to authenticated using (public.tm_item_visible(item_id))', t);
     execute format('create policy tm_write on public.%I for all to authenticated using (public.tm_item_visible(item_id)) with check (public.tm_item_visible(item_id))', t);
@@ -387,13 +387,13 @@ drop policy if exists tm_read on public.tm_filters;
 drop policy if exists tm_write on public.tm_filters;
 create policy tm_read on public.tm_filters for select to authenticated using (public.is_active() and (shared or owner_id = auth.uid()));
 create policy tm_write on public.tm_filters for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
--- Geçmiş değiştirilemez: yalnız ekleme
+-- History cannot be changed: insert only
 drop policy if exists tm_write on public.tm_history;
 drop policy if exists tm_hist_ins on public.tm_history;
 create policy tm_hist_ins on public.tm_history for insert to authenticated with check (public.tm_item_visible(item_id));
 
--- ───────────── Göç (T-08): eski kayıtlar yeni yapıya ─────────────
--- 1) Alanlar: projeli kayıtlar için <işno>-PRC, projesizler için merkez PRC; rutin alanları departman alanlarına.
+-- ───────────── Migration (T-08): old records into the new structure ─────────────
+-- 1) Spaces: <job no>-PRC for project records, central PRC for those without a project; routine areas into department spaces.
 insert into public.tm_spaces (key, name, category, department, description)
 values ('PRC', 'Satın alma · Merkez', 'central', 'PRC', 'Merkez satın alma ekibi'),
        ('WH', 'Ambar · Merkez', 'central', 'WH', 'Merkez ambar'),
@@ -419,7 +419,7 @@ begin
            c.priority, c.assignee, c.originator, coalesce(c.revised_due, c.initial_due), 'coord', c.id::text, c.created_at, c.closed_at,
            case when c.status not in ('todo','done','hold','approval') then array[c.status] else '{}' end || case when c.urgent then array['acil'] else '{}'::text[] end
     from coord_items c
-    where not exists (select 1 from tm_items x where x.source = 'coord' and x.source_ref = c.id::text)   -- sayaç boşa artmasın
+    where not exists (select 1 from tm_items x where x.source = 'coord' and x.source_ref = c.id::text)   -- so the counter is not advanced needlessly
     on conflict (source, source_ref) where source_ref is not null do nothing;
     insert into tm_record_links (item_id, record_type, record_ref)
     select i.id, x.t, x.r from coord_items c join tm_items i on i.source = 'coord' and i.source_ref = c.id::text
@@ -455,7 +455,7 @@ begin
   end if;
 end $$;
 
--- Modül kaydı (geri bildirim / yol haritası) — feedback tablosu (0007) yoksa atlanır
+-- Module record (feedback / roadmap) — skipped if the feedback table (0007) does not exist
 do $$ begin
   if to_regclass('public.feedback') is not null then
     execute $q$

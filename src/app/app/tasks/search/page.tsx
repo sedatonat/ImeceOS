@@ -1,3 +1,4 @@
+import { dbMessage } from '@/lib/db-message';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
@@ -50,7 +51,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
         {tql.error && <p className="rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-[13px]">{tql.error}</p>}
         <div className="flex flex-wrap gap-1.5 text-[12px]">
           {TQL_EXAMPLES.map(([l, x]) => <Link key={l} href={`?q=${encodeURIComponent(x)}`} className="btn-ghost !px-3 !py-1 !text-[12px]">{l}</Link>)}
-          {(flt ?? []).map((f: any) => <span key={f.id} className="inline-flex items-center gap-1"><Link href={`?q=${encodeURIComponent(f.tql)}`} className="btn-ghost !px-3 !py-1 !text-[12px] !border-gold/60">★ {f.name}{f.shared ? ` · ${tx('shared')}` : ''}</Link>
+          {(flt ?? []).map((f: any) => <span key={f.id} className="inline-flex items-center gap-1"><Link href={`?q=${encodeURIComponent(f.tql)}`} className="btn-ghost !px-3 !py-1 !text-[12px] !border-gold/60">★ {dbMessage(f.name)}{f.shared ? ` · ${tx('shared')}` : ''}</Link>
             {f.owner_id === user.id && <form action={deleteFilter}><input type="hidden" name="id" value={f.id} /><button className="text-[11px] text-muted">✕</button></form>}</span>)}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">

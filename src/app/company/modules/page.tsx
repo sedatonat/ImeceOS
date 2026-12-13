@@ -3,12 +3,12 @@ import { Section } from '@/components/ui';
 import { requireOrg, appOfModule } from '@/lib/org';
 import { APPS } from '@/lib/apps';
 import { saveModules } from '../actions';
-import { tx } from '@/lib/tx';
+import { tx, localName } from '@/lib/tx';
 
 export default async function Modules() {
   const { supabase, orgId, orgName, can } = await requireOrg();
   const [{ data: mods }, { data: set }] = await Promise.all([
-    supabase.from('modules').select('code, name_tr').eq('is_core', false),
+    supabase.from('modules').select('code, name_en, name_tr').eq('is_core', false),
     supabase.from('org_modules').select('module, enabled, level').eq('org_id', orgId),
   ]);
   const order = APPS.map((a) => a.key);
@@ -26,7 +26,7 @@ export default async function Modules() {
                 <div key={m.code} className="rounded-lg border border-border p-3">
                   <label className="flex items-start gap-2">
                     <input type="checkbox" name="on" value={m.code} defaultChecked={!!row?.enabled} disabled={!can.modules} className="mt-1" />
-                    <span><span className="flex items-center gap-2 font-medium"><span className="h-2.5 w-2.5 rounded-full" style={{ background: app?.tone }} />{m.name_tr}</span><span className="block text-[12px] text-muted">{app?.desc}</span></span>
+                    <span><span className="flex items-center gap-2 font-medium"><span className="h-2.5 w-2.5 rounded-full" style={{ background: app?.tone }} />{localName(m)}</span><span className="block text-[12px] text-muted">{app?.desc}</span></span>
                   </label>
                   <label className="mt-2 flex items-center gap-2 ps-6 text-[12px] text-muted">
                     <input type="checkbox" name={`detail:${m.code}`} value="on" defaultChecked={row?.level === 'detailed'} disabled={!can.modules} />{tx('Detailed usage (later)')}

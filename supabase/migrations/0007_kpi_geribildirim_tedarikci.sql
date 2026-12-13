@@ -1,4 +1,4 @@
--- SOPS008XA · M1: SCM mail arşivinden çıkan fikirler — KPI motoru (sözlük, dondurma, itiraz), geri bildirim ve yol haritası, tedarikçi mükerrer birleştirme
+-- SOPS008XA · M1: ideas from the SCM mail archive — KPI engine (dictionary, freeze, dispute), feedback and roadmap, duplicate vendor merge
 create table if not exists public.kpi_definitions (
   code text primary key, name text not null, family text not null default 'Satın alma', formula text not null, source text not null,
   weighting text not null default 'both', overlap_note text, target_pct numeric(5,2), weight numeric(5,2) not null default 1, version int not null default 1,

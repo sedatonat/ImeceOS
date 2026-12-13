@@ -1,4 +1,5 @@
 'use server';
+import { dbMessage } from '@/lib/db-message';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -125,7 +126,7 @@ export async function setPoStatus(f: FormData) {
   // The order is not closed while a delivery is open (receipt awaiting approval, quantity not arrived) or an invoice is open; the rule is also in the database (0053).
   if (status === 'closed' && po?.status !== 'closed') {
     const { data: open } = await supabase.rpc('po_close_blockers', { p_po: id });
-    if ((open as string[] | null)?.length) fail(tx('The order cannot be closed: {a}.', { a: (open as string[]).join('; ') }));
+    if ((open as string[] | null)?.length) fail(tx('The order cannot be closed: {a}.', { a: (open as string[]).map(dbMessage).join('; ') }));
   }
   const patch: any = { status };
   if (status === 'draft' && po?.status === 'approved') patch.rev = (po.rev ?? 0) + 1; // revizyon

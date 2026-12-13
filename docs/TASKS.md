@@ -1,48 +1,48 @@
-# Task Management (Jira mantığı) · kurulum ve yapı
+# Task Management (Jira logic) · setup and structure
 
-Tasarım ve kararlar: ERP projesindeki `claude/task-management-jira.md` ve `SOPS008XA/KARARLAR.md` (T-01…T-08).
-Tıklanabilir tasarım demosu: `docs/demo/task-management.html` (tarayıcıda açılır, sunucu gerekmez).
+Design and decisions: `claude/task-management-jira.md` in the ERP project and `SOPS008XA/KARARLAR.md` (T-01…T-08).
+Clickable design demo: `docs/demo/task-management.html` (open in a browser, no server needed).
 
-## Kurulum
-1. `supabase/migrations/0024_tasks.sql` çalıştır (tekrar çalıştırılabilir). Eski kayıtlar aktarılır:
-   koordinasyon kartları → görev (`source = coord`), rutin şablonları → tekrar kuralı, toplantı aksiyonları → ACT görevi.
-   Eski tablolar silinmez.
-2. Demo için: `supabase/seed_tasks.sql` (10001-PRC, 10001-SITE, 10002-LOG alanları; onayda bekleyen PO, alt görevler, toplantı, tekrar eden görevler).
-3. Zamanlanmış iş: `supabase/migrations/0025_tasks_pg_cron.sql` — veritabanında pg_cron ile saatte bir `tm_run_cron()`
-   (tekrar eden görevleri açar, termin / gecikme / durgunluk bildirimi). Gizli anahtar gerekmez; on-prem'de de aynı (K-03).
-   Yedek yol: `GET /api/cron/tasks` + `Authorization: Bearer <CRON_SECRET>` başlığı (SUPABASE_SERVICE_ROLE_KEY gerekir; vercel.json'a eklenmedi).
+## Setup
+1. Run `supabase/migrations/0024_tasks.sql` (safe to re-run). Old records are carried over:
+   coordination cards → tasks (`source = coord`), routine templates → recurrence rules, meeting actions → ACT tasks.
+   Old tables are not deleted.
+2. For demo data: `supabase/seed_tasks.sql` (spaces 10001-PRC, 10001-SITE, 10002-LOG; a PO waiting for approval, subtasks, a meeting, recurring tasks).
+3. Scheduled job: `supabase/migrations/0025_tasks_pg_cron.sql` — pg_cron in the database runs `tm_run_cron()` hourly
+   (opens recurring tasks, sends due date / overdue / stalled notifications). No secret needed; the same on-prem (K-03).
+   Fallback: `GET /api/cron/tasks` + `Authorization: Bearer <CRON_SECRET>` header (needs SUPABASE_SERVICE_ROLE_KEY; not added to vercel.json).
 
-## Ekranlar (`/app/tasks`)
-| Yol | Ne |
+## Screens (`/app/tasks`)
+| Path | What |
 |---|---|
-| `/app/tasks` | Benim işlerim: bana atanan, geciken, onayımı bekleyen, takip ettiklerim |
-| `/app/tasks/spaces` | Alanlar (proje × departman, T-06) ve yeni alan |
-| `/app/tasks/s/<KEY>` | Pano: sürükle-bırak; geçiş kuralları sunucuda; WIP; hızlı filtre; kulvar |
-| `/app/tasks/s/<KEY>/settings` | Lider, ekip, WIP, dönem anahtarı, üyeler ve rolleri |
-| `/app/tasks/i/<KEY-N>` | Görev detayı: geçişler, onay, alt görev, checklist, bağlantı, ERP kayıtları, yorum, geçmiş |
-| `/app/tasks/new` | Görev oluştur |
-| `/app/tasks/search?q=` | TQL sorgu + kayıtlı filtre (liste görünümü) |
-| `/app/tasks/approvals` | Onaylarım |
-| `/app/tasks/recurring` | Tekrar eden görevler + uyum |
-| `/app/tasks/meetings` | Toplantılar ve aksiyonlar |
-| `/app/tasks/delegations` | Vekâlet (izin) — onay adımı vekile düşer |
-| `/app/tasks/workflows` | İş akışları: durum diyagramı, geçiş kuralları |
+| `/app/tasks` | My work: assigned to me, overdue, waiting for my approval, followed |
+| `/app/tasks/spaces` | Spaces (project × department, T-06) and new space |
+| `/app/tasks/s/<KEY>` | Board: drag and drop; transition rules on the server; WIP; quick filter; swimlanes |
+| `/app/tasks/s/<KEY>/settings` | Lead, team, WIP, period switch, members and their roles |
+| `/app/tasks/i/<KEY-N>` | Task detail: transitions, approval, subtasks, checklist, links, ERP records, comments, history |
+| `/app/tasks/new` | Create a task |
+| `/app/tasks/search?q=` | TQL query + saved filter (list view) |
+| `/app/tasks/approvals` | My approvals |
+| `/app/tasks/recurring` | Recurring tasks + compliance |
+| `/app/tasks/meetings` | Meetings and actions |
+| `/app/tasks/delegations` | Delegation (leave) — the approval step goes to the delegate |
+| `/app/tasks/workflows` | Workflows: status diagram, transition rules |
 
-Eski adresler (`/app/rutin…`, `/app/takip/koordinasyon…`) yeni sayfalara yönlenir (T-08).
+Old addresses (under `/app/routines…`, `/app/expediting/coordination…`) redirect to the new pages (T-08).
 
-## Veri modeli
+## Data model
 `tm_statuses`, `tm_workflows`, `tm_transitions` (conditions / validators / post / screen / approval), `tm_work_types`,
-`tm_spaces`, `tm_space_members`, `tm_items` (anahtar tetikleyiciyle: `<SPACE>-<n>`), `tm_item_assignees`, `tm_watchers`,
-`tm_links`, `tm_record_links` (WPS, CC, ITM, MR, RFQ, PO, SHP, TRP, NCR …), `tm_checklist`, `tm_comments`, `tm_history` (yalnız ekleme),
+`tm_spaces`, `tm_space_members`, `tm_items` (key set by trigger: `<SPACE>-<n>`), `tm_item_assignees`, `tm_watchers`,
+`tm_links`, `tm_record_links` (WPS, CC, ITM, MR, RFQ, PO, SHP, TRP, NCR …), `tm_checklist`, `tm_comments`, `tm_history` (append only),
 `tm_approvals`, `tm_recurrences`, `tm_meetings`, `tm_filters`.
 
-## Kod
-- `src/lib/tasks.ts` — sabitler, TQL ayrıştırıcı ve bellek içi çalıştırıcı, tekrar kuralı hesabı (istemci + sunucu).
-- `src/lib/tasks-server.ts` — katalog, alan rolü, geçiş motoru (koşul → doğrulayıcı → onay → durum → sonrası), bildirim, tekrar.
-- `src/app/app/tasks/actions.ts` — server action'lar.
+## Code
+- `src/lib/tasks.ts` — constants, TQL parser and in-memory evaluator, recurrence calculation (client + server).
+- `src/lib/tasks-server.ts` — catalogue, space role, transition engine (condition → validator → approval → status → post), notification, recurrence.
+- `src/app/app/tasks/actions.ts` — server actions.
 
-## Bilinen sınırlar (sıradaki aşamalar)
-- İş akışı editörü yok: akışlar migration'daki tablolardan gelir, değişiklik SQL ile (v2).
-- TQL'de OR yok; sorgu bellekte çalışır (5.000 görev sınırı). Görev sayısı büyüyünce SQL'e çevrilecek.
-- Zaman çizelgesi (Gantt), iş yükü, dönem (sprint) ekranı, otomasyon editörü, dashboard: v2–v3.
-- External rolü (T-07) RLS'te var; DCC firma üyeliğiyle birleştirme açık (D-13).
+## Known limits (next stages)
+- No workflow editor: workflows come from the tables in the migration and are changed with SQL (v2).
+- TQL has no OR; queries run in memory (5,000 task limit). To be translated to SQL as the task count grows.
+- Timeline (Gantt), workload, sprint screen, automation editor, dashboard: v2–v3.
+- The External role (T-07) exists in RLS; merging it with DCC company membership is open (D-13).

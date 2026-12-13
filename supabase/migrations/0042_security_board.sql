@@ -1,5 +1,5 @@
 -- 0042 · Review board fixes: external accounts, account takeover, quality team, approval steps, record lines.
--- Güvenlik: dış kullanıcı, hesap ele geçirme, kalite ekibi, onay adımı ve kalem satırları.
+--
 
 -- ───────────── People from outside firms see only document and quality records ─────────────
 create or replace function public.core_user_is_external(p_org uuid, p_user uuid) returns boolean

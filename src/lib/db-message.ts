@@ -1,5 +1,5 @@
-// Database errors are raised in English. For Turkish users, match the message against the known
-// `raise exception` formats (% = a value) and rebuild it from the Turkish format.
+// The database writes English (errors, notifications, blocker lists). For Turkish users, match the text
+// against the known formats (% = a value) and rebuild it from the Turkish format.
 import { database } from '../locales/tr/database';
 import { uiLang } from './tx';
 
@@ -24,8 +24,8 @@ export function dbMessage(message: string): string {
     const m = re.exec(message);
     if (!m) continue;
     let i = 2;
-    // A value can itself be a known word ('invoice'), so look it up too.
-    return (m[1] ?? '') + tr.replace(/%%|%/g, (p) => { if (p === '%%') return '%'; const v = m[i++] ?? ''; return database[v] ?? v; });
+    // A value can itself be a known text ('invoice', a nested reason), so translate it too.
+    return (m[1] ?? '') + tr.replace(/%%|%/g, (p) => { if (p === '%%') return '%'; const v = m[i++] ?? ''; return dbMessage(v); });
   }
   return message;
 }

@@ -2,9 +2,9 @@
 -- debit = credit enforced by the database, automatic entries from purchase invoices, subcontractor
 -- progress payments, payments, sales invoices and collections; party cards, bank / cash accounts,
 -- ledger, trial balance, ageing, balance sheet, income statement.
--- Muhasebe çekirdeği: sade çift taraflı defter. Yetki, dönem kilidi ve borç = alacak veritabanında.
 --
--- Sales invoice decision / Satış faturası kararı:
+--
+-- Sales invoice decision:
 --   A separate table (acc_sales_invoices) instead of a "direction" column on invoices.
 --   invoices is a purchase document through and through: PO link, three-way match, unique (vendor_id,
 --   invoice_no), the approval guard of 0043 with its frozen columns, v_payables / fin_payments and the
@@ -84,10 +84,10 @@ create table public.acc_accounts (
   kind        text check (kind in ('asset','liability','equity','income','expense','cost','memo')),
   parent_id   uuid,
   is_postable boolean not null default true,
-  party_mode  text not null default 'none' check (party_mode in ('none','optional','required')),  -- yardımcı hesap (cari) izni
-  allow_sub   boolean not null default true,      -- alt hesap açılabilir
+  party_mode  text not null default 'none' check (party_mode in ('none','optional','required')),  -- allows a sub-account (party)
+  allow_sub   boolean not null default true,      -- sub-accounts can be opened
   is_active   boolean not null default true,
-  is_system   boolean not null default false,     -- standart Tekdüzen hesabı
+  is_system   boolean not null default false,     -- standard uniform-chart (Tekdüzen) account
   note        text,
   created_at  timestamptz not null default now(),
   unique (org_id, code), unique (org_id, id),
@@ -178,7 +178,7 @@ create table public.acc_journal_lines (
   account_id  uuid not null,
   party_id    uuid,
   project_id  uuid references public.projects(id),
-  wps_code    text,                                   -- maliyet merkezi
+  wps_code    text,                                   -- cost centre
   description text,
   debit       numeric(18,2) not null default 0 check (debit >= 0),
   credit      numeric(18,2) not null default 0 check (credit >= 0),
@@ -208,9 +208,9 @@ create table public.acc_sales_invoices (
   net_amount       numeric(18,2) not null check (net_amount >= 0),
   vat_pct          numeric(5,2)  not null default 20,
   vat_amount       numeric(18,2) not null default 0,
-  vat_withheld     numeric(18,2) not null default 0 check (vat_withheld >= 0),   -- KDV tevkifatı
-  withholding      numeric(18,2) not null default 0 check (withholding >= 0),    -- stopaj
-  retention        numeric(18,2) not null default 0 check (retention >= 0),      -- teminat kesintisi
+  vat_withheld     numeric(18,2) not null default 0 check (vat_withheld >= 0),   -- VAT withholding
+  withholding      numeric(18,2) not null default 0 check (withholding >= 0),    -- income-tax withholding
+  retention        numeric(18,2) not null default 0 check (retention >= 0),      -- retention
   advance_recovery numeric(18,2) not null default 0 check (advance_recovery >= 0),
   other_deductions numeric(18,2) not null default 0,
   receivable       numeric(18,2) generated always as
@@ -522,7 +522,7 @@ begin
 end $$;
 create trigger acc_account_fill before insert or update on public.acc_accounts for each row execute function public.acc_account_fill();
 
--- The ~70 most used Tekdüzen accounts. Party mode: required = cari zorunlu, optional = cari seçilebilir.
+-- The ~70 most used Tekdüzen accounts. Party mode: required = party mandatory, optional = party selectable.
 create or replace function public.acc__seed_chart(p_org uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin

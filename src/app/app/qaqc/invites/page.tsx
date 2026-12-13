@@ -1,3 +1,4 @@
+import { dbMessage } from '@/lib/db-message';
 import { tx, L } from '@/lib/tx';
 import { requireActive } from '@/lib/session';
 import { Pill, Section } from '@/components/ui';
@@ -78,7 +79,7 @@ export default async function Invites({ searchParams: sp }: { searchParams: { s?
                   <td className="text-[13px]">{r.org?.name}<p className="text-[11px] text-muted">{PARTY[ORG_KIND[r.org?.kind]?.party] ?? ''}</p></td>
                   <td className="text-[12px] text-muted">{(r.project_ids ?? []).map((x: string) => pj[x]).filter(Boolean).join(', ') || '—'}</td>
                   <td><Pill tone={expired(r) ? 'danger' : INVITE_STATUS[r.status]?.tone}>{expired(r) ? tx('Expired') : INVITE_STATUS[r.status]?.l}</Pill>
-                    {r.result_note && <p className="mt-0.5 text-[11px] text-muted">{r.result_note}</p>}
+                    {r.result_note && <p className="mt-0.5 text-[11px] text-muted">{dbMessage(r.result_note)}</p>}
                     {r.accepted_at && <p className="mt-0.5 text-[11px] text-muted">{dt(r.accepted_at)}</p>}</td>
                   <td className="text-[12px] text-muted">{dt(r.invited_at)}<br />{r.mailed_at ? 'e-posta gitti' : tx('no email')}</td>
                   <td className="whitespace-nowrap text-end">{r.status === 'PENDING' && <>

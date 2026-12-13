@@ -1,12 +1,12 @@
--- 0032 · Kurul 47c (25.11.2026, proje sahibinin cevapları)
--- Q-22 Dış kullanıcılar (müşavir, işveren, taşeron, tedarikçi, resmi kurum) tek tek ya da toplu davet edilir.
---      Davet ön onaydır: davetli e-postayla kayıt olunca (Google / Apple / e-posta) hesap onay beklemeden açılır,
---      davetteki firmaya (DCC firması → QA/QC tarafı) ve projelere bağlanır.
--- Q-23 Islak imzalı form: Kalite ekibi proje bazında hangi kayıtlar için zorunlu olduğunu seçer (WIR / MIR / TEST / SURV /
---      sertifika); tek kayıtta da açıp kapatabilir. Zorunluysa dijital sonuçtan sonra taranmış form yüklenmeden kayıt kapanmaz.
--- Tekrar çalıştırılabilir. 0028_qaqc.sql üzerine kurulur.
+-- 0032 · Board 47c (25.11.2026, project owner's answers)
+-- Q-22 External users (consultant, client, subcontractor, supplier, authority) are invited one by one or in bulk.
+--      The invitation is pre-approval: when the invitee registers by e-mail (Google / Apple / e-mail) the account opens without waiting for approval,
+--      and is linked to the company in the invitation (DCC company → QA/QC party) and to the projects.
+-- Q-23 Wet-signed form: the Quality team chooses per project which records require it (WIR / MIR / TEST / SURV /
+--      certificate); it can also be switched on/off on a single record. If required, the record does not close after the digital result until the scanned form is uploaded.
+-- Re-runnable. Built on top of 0028_qaqc.sql.
 
--- ═════════════ Q-22 · Davet ═════════════
+-- ═════════════ Q-22 · Invitation ═════════════
 create table if not exists public.user_invites (
   id uuid primary key default gen_random_uuid(),
   email text not null,
@@ -15,10 +15,10 @@ create table if not exists public.user_invites (
   title text,
   org_id uuid not null references public.dc_orgs(id) on delete cascade,
   project_ids uuid[] not null default '{}',
-  note text,                                            -- davet notu (e-postaya da girer)
-  batch_id uuid,                                        -- aynı toplu davetin satırları
+  note text,                                            -- invitation note (also goes into the e-mail)
+  batch_id uuid,                                        -- rows of the same bulk invitation
   status text not null default 'PENDING' check (status in ('PENDING', 'ACCEPTED', 'CANCELLED', 'SKIPPED')),
-  result_note text,                                     -- örn. "başka firmada kayıtlı", "hesap kapalı"
+  result_note text,                                     -- e.g. "registered at another company", "account closed"
   invited_by uuid default auth.uid() references public.profiles(id) on delete set null,
   invited_at timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '30 days',
@@ -29,13 +29,13 @@ create table if not exists public.user_invites (
 create unique index if not exists user_invites_pending_uq on public.user_invites (lower(email)) where status = 'PENDING';
 create index if not exists user_invites_batch on public.user_invites (batch_id);
 
--- Davet edebilen: admin ve Kalite ekibi. Ana firmaya (iç kullanıcı) yalnız admin davet eder.
+-- Who can invite: admin and Quality team. Only admin invites into the home company (internal user).
 create or replace function public.user_invite_can() returns boolean
 language sql stable security definer set search_path = public as $$
   select public.is_admin() or public.qc_is_dept();
 $$;
 
--- Daveti bir profile uygular: onay bekleyen hesabı açar, firmaya ve projelere bağlar.
+-- Applies an invitation to a profile: opens a pending account and links it to the company and projects.
 create or replace function public.user_invite_link(inv public.user_invites, uid uuid) returns text
 language plpgsql security definer set search_path = public as $$
 declare p profiles; cur uuid; o dc_orgs; pj uuid;
@@ -74,7 +74,7 @@ begin
   return 'ACCEPTED';
 end $$;
 
--- Davet eklenince: kurallar + e-posta zaten kayıtlıysa hemen uygula.
+-- When an invitation is added: rules + apply immediately if the e-mail is already registered.
 create or replace function public.user_invite_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare o dc_orgs;
@@ -107,7 +107,7 @@ end $$;
 drop trigger if exists user_invite_after on public.user_invites;
 create trigger user_invite_after after insert on public.user_invites for each row execute function public.user_invite_after();
 
--- Yeni kayıt: geçerli bekleyen davet varsa uygula (profiles satırı handle_new_user ile açılır).
+-- New sign-up: apply a valid pending invitation if there is one (the profiles row is created by handle_new_user).
 create or replace function public.user_invite_on_profile() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare inv user_invites;
@@ -120,7 +120,7 @@ end $$;
 drop trigger if exists user_invite_on_profile on public.profiles;
 create trigger user_invite_on_profile after insert on public.profiles for each row execute function public.user_invite_on_profile();
 
--- Tek satır davet (toplu davet satır satır bunu çağırır): sonucu döner, hata fırlatmaz.
+-- Single-row invitation (bulk invitation calls this row by row): returns the result, raises no error.
 create or replace function public.user_invite_add(p_email text, p_first text, p_last text, p_title text, p_org uuid,
   p_projects uuid[] default '{}', p_note text default null, p_batch uuid default null)
 returns table (invite_id uuid, email text, outcome text, note text)
@@ -149,7 +149,7 @@ begin
                                  when r.status = 'ACCEPTED' then 'onay bekleyen hesap açıldı' end);
 end $$;
 
--- Davet ekranından firma açma (DCC firması; ana firma açılamaz).
+-- Creating a company from the invitation screen (DCC company; the home company cannot be created).
 create or replace function public.user_invite_org(p_name text, p_kind text, p_code text default null) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare c text; id uuid; i int := 0;
@@ -173,9 +173,9 @@ create policy user_invites_ins on public.user_invites for insert with check (pub
 drop policy if exists user_invites_upd on public.user_invites;
 create policy user_invites_upd on public.user_invites for update using (public.user_invite_can()) with check (public.user_invite_can());
 
--- ═════════════ Q-23 · Islak imzalı form ═════════════
+-- ═════════════ Q-23 · Wet-signed form ═════════════
 alter table public.qc_project_settings add column if not exists wet_sign_kinds text[] not null default '{}';   -- WIR · MIR · TEST · SURV · CERT
-alter table public.qc_inspections add column if not exists wet_sign_required boolean;        -- boş = proje ayarı
+alter table public.qc_inspections add column if not exists wet_sign_required boolean;        -- empty = project setting
 alter table public.qc_inspections add column if not exists wet_attachment_id uuid references public.attachments(id) on delete set null;
 alter table public.qc_inspections add column if not exists wet_signed_at timestamptz;
 alter table public.qc_inspections add column if not exists wet_signed_by uuid references public.profiles(id) on delete set null;
@@ -192,7 +192,7 @@ language sql stable security definer set search_path = public as $$
   select coalesce(own, (select k = any(s.wet_sign_kinds) from qc_project_settings s where s.project_id = pj), false);
 $$;
 
--- Muayene: zorunluysa "kapandı" yerine "ıslak imza bekleniyor"; form yüklenince kapanır. Ayarı yalnız Kalite değiştirir.
+-- Inspection: if required, "awaiting wet signature" instead of "closed"; closes once the form is uploaded. Only Quality changes the setting.
 create or replace function public.qc_inspection_wet() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare need boolean;
@@ -205,7 +205,7 @@ begin
     end if;
   end if;
   need := qc_wet_needed(new.project_id, new.kind, new.wet_sign_required);
-  -- Yalnız kapanış anında ya da Kalite bu kayıtta zorunluluğu sonradan açınca; ayar değişikliği eski kapalı kayıtları açmaz.
+  -- Only at closing time, or when Quality later turns the requirement on for this record; a setting change does not reopen old closed records.
   if new.status = 'CLOSED' and need and new.wet_signed_at is null and new.result in ('A', 'B')
      and (tg_op = 'INSERT' or old.status is distinct from 'CLOSED' or (new.wet_sign_required and old.wet_sign_required is distinct from true)) then
     new.status := 'AWAIT_WET';
@@ -216,7 +216,7 @@ end $$;
 drop trigger if exists qc_inspection_wet on public.qc_inspections;
 create trigger qc_inspection_wet before insert or update on public.qc_inspections for each row execute function public.qc_inspection_wet();
 
--- Sertifika: zorunluysa kabul imzası (SIGNED) taranmış tutanak yüklenmeden atılamaz.
+-- Certificate: if required, the acceptance signature (SIGNED) cannot be given before the scanned certificate is uploaded.
 create or replace function public.qc_certificate_wet() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -236,7 +236,7 @@ end $$;
 drop trigger if exists qc_certificate_wet on public.qc_certificates;
 create trigger qc_certificate_wet before insert or update on public.qc_certificates for each row execute function public.qc_certificate_wet();
 
--- Taranmış formu kayda bağlar. Yükleyen: Kalite ekibi ya da müşavir / işveren / 3. taraf kullanıcısı.
+-- Links the scanned form to the record. Uploader: Quality team or a consultant / client / 3rd party user.
 create or replace function public.qc_wet_attach(p_kind text, p_id uuid, p_attachment uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare a attachments;
@@ -254,7 +254,7 @@ begin
   perform set_config('qc.wet_ok', '', true);
 end $$;
 
--- Teslim engeli: ıslak imzalı formu eksik muayene de sayılır.
+-- Handover blocker: inspections missing the wet-signed form also count.
 create or replace function public.qc_system_blockers(sys uuid, k text) returns text[]
 language plpgsql stable security definer set search_path = public as $$
 declare s qc_systems; ids uuid[]; locs uuid[]; out text[] := '{}'; n int;
@@ -264,7 +264,7 @@ begin
   with recursive t(id) as (
     select l from qc_systems x, unnest(x.location_ids) l where x.id = any(ids)
     union select c.id from site_locations c join t on c.parent_id = t.id)
-  select coalesce(array_agg(distinct id), '{}') into locs from t;   -- alt lokasyonlar dahil (kat → daire → mahal)
+  select coalesce(array_agg(distinct id), '{}') into locs from t;   -- including sub-locations (floor → flat → room)
   select count(*) into n from qc_punch p where p.status not in ('CLOSED', 'VOID')
     and (p.system_id = any(ids) or p.location_id = any(locs))
     and p.category = any(case when k = 'MC' then array['A'] when k = 'FAC' then array['A', 'B', 'C'] else array['A', 'B'] end);
@@ -284,7 +284,7 @@ begin
   return out;
 end $$;
 
--- ───────────── Yetkiler ─────────────
+-- ───────────── Permissions ─────────────
 do $$ declare f text; begin
   foreach f in array array['user_invite_guard()', 'user_invite_after()', 'user_invite_on_profile()', 'qc_inspection_wet()', 'qc_certificate_wet()',
                            'user_invite_link(public.user_invites, uuid)'] loop

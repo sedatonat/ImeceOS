@@ -1,6 +1,6 @@
 -- 0056 · Project and site: work programme, physical progress, NCR disposition, notice periods on change events,
 -- risk assessment before a work permit, permit closing, LTIFR / TRIR.
--- İş programı ve ilerleme; NCR kararı ve etkinlik kontrolü; değişiklikte bildirim süresi; izinde risk analizi şartı.
+--
 
 insert into public.permissions(key, module, name_en, name_tr) values
   ('saha.pl_schedules.create','saha','Work programme: create','İş programı: oluştur'),

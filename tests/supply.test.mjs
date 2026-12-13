@@ -1,4 +1,4 @@
-// Blok 2 · Supply accuracy (0053): quote totals, final stock, three-way match, cycle count, minimum stock, closing orders.
+// Block 2 · Supply accuracy (0053): quote totals, final stock, three-way match, cycle count, minimum stock, closing orders.
 import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

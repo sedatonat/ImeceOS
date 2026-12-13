@@ -3,14 +3,14 @@ import { PageHead } from '@/components/Shell';
 import { Section } from '@/components/ui';
 import { requireOrg } from '@/lib/org';
 import { addProfile, removeProfile, saveProfile } from '../actions';
-import { tx } from '@/lib/tx';
+import { tx, localName } from '@/lib/tx';
 
 export default async function Profiles({ searchParams }: { searchParams: { p?: string } }) {
   const { supabase, orgId, orgName, can, orgAdmin } = await requireOrg();
   const [{ data: rows }, { data: perms }, { data: modules }, { data: links }] = await Promise.all([
     supabase.from('access_profiles').select('id, name, is_system').eq('org_id', orgId).order('name'),
-    supabase.from('permissions').select('key, module, name_tr').order('key'),
-    supabase.from('modules').select('code, name_tr'),
+    supabase.from('permissions').select('key, module, name_en, name_tr').order('key'),
+    supabase.from('modules').select('code, name_en, name_tr'),
     supabase.from('profile_permissions').select('profile_id, permission').eq('org_id', orgId),
   ]);
   const profiles = (rows ?? []).map((p) => (p.is_system ? { ...p, name: tx('Organisation administrator') } : p));
@@ -42,13 +42,13 @@ export default async function Profiles({ searchParams }: { searchParams: { p?: s
               <Section title={sel.name} sub={sel.is_system ? tx('Fixed profile: cannot be changed') : tx('Ticked actions are open to everyone with this profile')} action={editable ? <button className="btn-gold">{tx('Save')}</button> : undefined}>
                 {groups.map((m) => (
                   <fieldset key={m.code} className="mb-4 last:mb-0">
-                    <legend className="label">{m.name_tr}</legend>
+                    <legend className="label">{localName(m)}</legend>
                     <div className="grid gap-1.5 sm:grid-cols-2">
                       {(perms ?? []).filter((p) => p.module === m.code).map((p) => (
                         <label key={p.key} className="flex items-start gap-2 text-[13px]">
                           <input key={`${sel.id}:${p.key}`} type="checkbox" name="perm" value={p.key} defaultChecked={has.has(p.key)} disabled={!editable || (m.code === 'core' && !orgAdmin)} className="mt-0.5" />
                           {m.code === 'core' && !orgAdmin && has.has(p.key) && <input type="hidden" name="perm" value={p.key} />}
-                          <span>{p.name_tr}<span className="block font-mono text-[10px] text-muted">{p.key}</span></span>
+                          <span>{localName(p)}<span className="block font-mono text-[10px] text-muted">{p.key}</span></span>
                         </label>))}
                     </div>
                   </fieldset>))}

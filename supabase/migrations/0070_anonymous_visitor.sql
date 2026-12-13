@@ -1,4 +1,4 @@
--- "Hesap açmadan gözat": Supabase anonim girişi. Her gözatan, e-postasız, salt okunur bir ziyaretçi olur.
+-- "Browse without an account": Supabase anonymous sign-in. Each browser becomes a read-only visitor with no e-mail.
 create or replace function public.visitor_profile_email() returns trigger
 language plpgsql as $$
 begin

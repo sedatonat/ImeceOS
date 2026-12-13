@@ -1,6 +1,6 @@
--- SOPS008XA · Parti 2: ambar, sevkiyat, diğer işlemler ve tüm modüllerin genel kayıt motoru
+-- SOPS008XA · Batch 2: warehouse, shipment, other operations and the generic record engine for all modules
 
--- ───────── Ana veri ek ─────────
+-- ───────── Master data additions ─────────
 create table if not exists public.cost_codes (
   code text primary key, name text not null, wps_code text, created_at timestamptz not null default now()
 );
@@ -28,7 +28,7 @@ create table if not exists public.vendor_ratings (
   created_at timestamptz not null default now()
 );
 
--- ───────── Ambar ─────────
+-- ───────── Warehouse ─────────
 create table if not exists public.warehouses (
   id uuid primary key default gen_random_uuid(),
   project_id uuid references public.projects(id),
@@ -49,7 +49,7 @@ create table if not exists public.warehouse_users (
   primary key (user_id, warehouse_id)
 );
 
--- Envanter kalemi: PO satırından otomatik doğar, bölünebilir, PO'suz da açılabilir
+-- Inventory item: created automatically from a PO line, can be split, can also be opened without a PO
 create table if not exists public.inventory_items (
   id uuid primary key default gen_random_uuid(),
   inv_no bigserial unique,
@@ -82,7 +82,7 @@ end $$;
 drop trigger if exists po_line_inventory on public.po_lines;
 create trigger po_line_inventory after insert on public.po_lines for each row execute function public.po_line_to_inventory();
 
--- Ambar belgeleri: giriş, çıkış, zimmet, ambara iade, transfer, tedarikçiye iade (tek başlık tablosu)
+-- Warehouse documents: receipt, issue, custody, return to store, transfer, return to vendor (single header table)
 create table if not exists public.stock_docs (
   id uuid primary key default gen_random_uuid(),
   doc_type text not null,                    -- receipt | withdrawal | debit | return | transfer | vendor_return
@@ -97,7 +97,7 @@ create table if not exists public.stock_docs (
   invoice_no text, truck_no text, delivery_note_no text,
   work_order text, equipment_code text,
   notes text,
-  date_reason text,                           -- geriye tarih gerekçesi
+  date_reason text,                           -- reason for backdating
   created_by uuid default auth.uid() references auth.users(id),
   created_at timestamptz not null default now()
 );
@@ -107,8 +107,8 @@ create table if not exists public.stock_moves (
   inventory_item_id uuid not null references public.inventory_items(id),
   warehouse_id uuid not null references public.warehouses(id),
   location_id uuid references public.locations(id),
-  qty numeric(18,3) not null,                 -- giriş +, çıkış -
-  ref_move_id uuid references public.stock_moves(id),   -- iade: hangi çıkışa / hangi girişe karşı
+  qty numeric(18,3) not null,                 -- receipt +, issue -
+  ref_move_id uuid references public.stock_moves(id),   -- return: against which issue / which receipt
   serial_no text, section text, expiry_date date, notes text,
   created_at timestamptz not null default now()
 );
@@ -131,7 +131,7 @@ left join public.stock_moves m on m.inventory_item_id = i.id
 left join public.stock_docs d on d.id = m.doc_id
 group by i.id;
 
--- UOS&D (uygunsuz, fazla, eksik, hasarlı)
+-- UOS&D (unsatisfactory, over, short, damaged)
 create table if not exists public.uosd (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,
@@ -152,7 +152,7 @@ create table if not exists public.uosd_items (
   notes text
 );
 
--- ───────── Sevkiyat ─────────
+-- ───────── Shipment ─────────
 create table if not exists public.voyages (
   id uuid primary key default gen_random_uuid(),
   name text not null unique default ('VOY-' || lpad((floor(random()*90000)+10000)::text,5,'0')),
@@ -260,10 +260,10 @@ create table if not exists public.cost_allocations (
   amount numeric(18,2) not null
 );
 
--- ───────── Tüm modüller için genel kayıt motoru ─────────
+-- ───────── Generic record engine for all modules ─────────
 create table if not exists public.module_records (
   id uuid primary key default gen_random_uuid(),
-  module_key text not null,                    -- alan kodu + modül adı
+  module_key text not null,                    -- area code + module name
   domain text not null,
   number bigserial,
   title text not null,
@@ -304,7 +304,7 @@ begin
   end loop;
 end $$;
 
--- Başlangıç verisi
+-- Seed data
 insert into public.warehouses(code, name, kind, project_id) select 'ANA', 'Ana ambar', 'closed', id from public.projects where job_no='99997' on conflict do nothing;
 insert into public.locations(warehouse_id, code) select id, 'A-01' from public.warehouses where code='ANA' on conflict do nothing;
 insert into public.cost_codes(code,name,wps_code) values ('03-100','Beton işleri','03'),('05-020','Tuğla duvar','05.02'),('01-010','Şantiye genel gider','01') on conflict do nothing;

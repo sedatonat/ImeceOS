@@ -1,24 +1,24 @@
--- M8 · DCC (Document Control Centre) · Aconex + Trimble Viewpoint For Projects modeli.
--- Çok firmalı ortak veri ortamı (CDE): her firmanın kendi doküman kayıt defteri ve yazışma kutusu var;
--- başka firma bir dokümanı ancak transmittal ile kendisine gönderilince görür.
+-- M8 · DCC (Document Control Centre) · Aconex + Trimble Viewpoint For Projects model.
+-- Multi-company common data environment (CDE): each company has its own document register and mailbox;
+-- another company sees a document only once it has been sent to it by transmittal.
 --
---  Firma (dc_orgs) ─┬─ üyeler (dc_org_members)        Kullanıcı hiçbir firmaya bağlı değilse "ana firma"dadır (is_home).
---                   └─ projeye katılım (dc_project_orgs)
---  Doküman (dc_documents) ── revizyon (dc_revisions) ── paylaşım (dc_shares: hangi firmaya hangi rev gitti)
---  Yazışma (dc_mail) ── alıcı (dc_mail_recipients) ── doküman (dc_mail_docs, transmittal) ── bağlantı (dc_mail_links)
---  İnceleme (dc_reviews) ── adım (dc_review_steps) ── görev (dc_review_tasks) ── yorum (dc_review_comments, CRS)
---  Tedarikçi dokümanları: vdr_items genişletildi (PO'ya bağlı VDRL).
---  Dağıtım matrisi (dc_dist_rules), iş akışı şablonu (dc_wf_templates), numara sayaçları (dc_counters).
+--  Company (dc_orgs) ─┬─ members (dc_org_members)        A user not linked to any company is in the "home company" (is_home).
+--                     └─ project participation (dc_project_orgs)
+--  Document (dc_documents) ── revision (dc_revisions) ── share (dc_shares: which rev went to which company)
+--  Mail (dc_mail) ── recipient (dc_mail_recipients) ── document (dc_mail_docs, transmittal) ── link (dc_mail_links)
+--  Review (dc_reviews) ── step (dc_review_steps) ── task (dc_review_tasks) ── comment (dc_review_comments, CRS)
+--  Vendor documents: vdr_items extended (PO-linked VDRL).
+--  Distribution matrix (dc_dist_rules), workflow template (dc_wf_templates), number counters (dc_counters).
 
--- ───────────── Firmalar ─────────────
+-- ───────────── Companies ─────────────
 create table if not exists public.dc_orgs (
   id uuid primary key default gen_random_uuid(),
-  code text not null unique,                         -- numaralarda kullanılır: ANA-RFI-000012
+  code text not null unique,                         -- used in numbers: ANA-RFI-000012
   name text not null,
   kind text not null default 'other' check (kind in ('home', 'client', 'consultant', 'contractor', 'subcontractor', 'vendor', 'authority', 'other')),
-  vendor_id uuid,                                    -- vendors.id (FK yok: demo verisi silinince firma kaybolmasın)
-  email_domain text,                                 -- @firma.com ile kayıt olan kullanıcı önerilir
-  is_home boolean not null default false,            -- sistemi kuran firma (bir tane)
+  vendor_id uuid,                                    -- vendors.id (no FK: so the company is not lost when demo data is deleted)
+  email_domain text,                                 -- users registering with @company.com are suggested
+  is_home boolean not null default false,            -- the company that set up the system (only one)
   is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -27,20 +27,20 @@ create unique index if not exists dc_orgs_one_home on public.dc_orgs ((true)) wh
 create table if not exists public.dc_org_members (
   org_id uuid not null references public.dc_orgs(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
-  role text not null default 'member' check (role in ('member', 'controller', 'admin')),  -- controller: doküman kontrolcüsü
+  role text not null default 'member' check (role in ('member', 'controller', 'admin')),  -- controller: document controller
   created_at timestamptz not null default now(),
   primary key (org_id, user_id),
-  unique (user_id)                                   -- bir kullanıcı tek firmada
+  unique (user_id)                                   -- a user belongs to one company
 );
 
 create table if not exists public.dc_project_orgs (
   project_id uuid not null references public.projects(id) on delete cascade,
   org_id uuid not null references public.dc_orgs(id) on delete cascade,
-  role text,                                         -- örn. İşveren, Müşavir, Mekanik taşeron
+  role text,                                         -- e.g. Client, Consultant, Mechanical subcontractor
   primary key (project_id, org_id)
 );
 
--- ───────────── Yardımcı fonksiyonlar (RLS içinde; RLS'i atlar, döngü olmaz) ─────────────
+-- ───────────── Helper functions (inside RLS; they bypass RLS so there is no recursion) ─────────────
 create or replace function public.dc_ensure_home() returns uuid
 language plpgsql security definer set search_path = public as $$
 declare h uuid;
@@ -66,7 +66,7 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from dc_orgs where is_home and id in (select public.dc_my_orgs()));
 $$;
 
--- ───────────── Sayaçlar: firma + proje + tür başına sıra no ─────────────
+-- ───────────── Counters: sequence number per company + project + type ─────────────
 create table if not exists public.dc_counters (
   project_id uuid not null references public.projects(id) on delete cascade,
   org_id uuid not null references public.dc_orgs(id) on delete cascade,
@@ -81,7 +81,7 @@ language sql volatile security definer set search_path = public as $$
   returning last;
 $$;
 
--- ───────────── Doküman kayıt defteri ─────────────
+-- ───────────── Document register ─────────────
 create table if not exists public.dc_documents (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
@@ -91,7 +91,7 @@ create table if not exists public.dc_documents (
   discipline text,                                   -- CIV STR ARC MEC PIP ELE INS HVAC GEN
   doc_type text,                                     -- DWG SPC CAL MS ITP RPT LST DS VDR MAN COR
   wps_code text,
-  area text,                                         -- blok / bölge / sistem
+  area text,                                         -- block / zone / system
   po_id uuid references public.po(id) on delete set null,
   confidential boolean not null default false,
   current_rev_id uuid,
@@ -107,7 +107,7 @@ create table if not exists public.dc_revisions (
   id uuid primary key default gen_random_uuid(),
   document_id uuid not null references public.dc_documents(id) on delete cascade,
   rev text not null,                                 -- 00, 01, A, B …
-  version int not null default 1,                    -- aynı revizyonun düzeltilmiş kopyası (Aconex "version")
+  version int not null default 1,                    -- corrected copy of the same revision (Aconex "version")
   purpose text,                                      -- IFR IFA IFC IFI IFT AB
   state text not null default 'current' check (state in ('wip', 'current', 'superseded', 'void')),
   review_code text check (review_code in ('A', 'B', 'C', 'D')),
@@ -117,7 +117,7 @@ create table if not exists public.dc_revisions (
   storage_path text,
   size_bytes bigint,
   mime text,
-  description text,                                  -- revizyon notu
+  description text,                                  -- revision note
   created_by uuid default auth.uid() references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   unique (document_id, rev, version)
@@ -126,7 +126,7 @@ create index if not exists dc_revisions_doc on public.dc_revisions(document_id, 
 alter table public.dc_documents drop constraint if exists dc_documents_current_rev_fk;
 alter table public.dc_documents add constraint dc_documents_current_rev_fk foreign key (current_rev_id) references public.dc_revisions(id) on delete set null;
 
--- Yeni güncel revizyon eskisini "yerine geçti" yapar ve dokümanın güncel revizyonunu günceller.
+-- A new current revision marks the old one "superseded" and updates the document's current revision.
 create or replace function public.dc_rev_after_insert() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -139,18 +139,18 @@ end $$;
 drop trigger if exists dc_rev_after_insert on public.dc_revisions;
 create trigger dc_rev_after_insert after insert on public.dc_revisions for each row execute function public.dc_rev_after_insert();
 
--- Başka firmaya giden revizyonlar: alıcı firmanın kayıt defteri budur.
+-- Revisions sent to another company: this is the receiving company's register.
 create table if not exists public.dc_shares (
   revision_id uuid not null references public.dc_revisions(id) on delete cascade,
   org_id uuid not null references public.dc_orgs(id) on delete cascade,
   document_id uuid not null references public.dc_documents(id) on delete cascade,
-  mail_id uuid,                                      -- transmittal (FK aşağıda)
+  mail_id uuid,                                      -- transmittal (FK below)
   shared_at timestamptz not null default now(),
   primary key (revision_id, org_id)
 );
 create index if not exists dc_shares_org on public.dc_shares(org_id, document_id);
 
--- ───────────── Yazışma (Mail) ─────────────
+-- ───────────── Mail ─────────────
 create table if not exists public.dc_mail (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
@@ -160,17 +160,17 @@ create table if not exists public.dc_mail (
   body text,
   from_user uuid references public.profiles(id) on delete set null,
   from_org uuid not null references public.dc_orgs(id),
-  thread_id uuid,                                    -- zincirin ilk yazısı
+  thread_id uuid,                                    -- first letter of the chain
   parent_id uuid references public.dc_mail(id) on delete set null,
   status text not null default 'sent' check (status in ('draft', 'sent')),
   response_type text check (response_type in ('reply', 'action', 'approval', 'info')),
   due_date date,
-  purpose text,                                      -- transmittal amacı: IFR IFA IFC IFI IFT
+  purpose text,                                      -- transmittal purpose: IFR IFA IFC IFI IFT
   confidential boolean not null default false,
-  broadcast boolean not null default false,          -- duyuru: projedeki tüm firmalara
-  pinned_until date,                                 -- duyuru panoda bu tarihe kadar üstte
+  broadcast boolean not null default false,          -- announcement: to all companies on the project
+  pinned_until date,                                 -- announcement stays on top of the board until this date
   attributes jsonb not null default '{}'::jsonb,     -- discipline, wps_code, cost_code, area
-  is_response boolean not null default false,        -- üst yazının cevabı sayılır (süreci kapatır)
+  is_response boolean not null default false,        -- counts as a reply to the parent letter (closes the process)
   sent_at timestamptz,
   closed_at timestamptz,
   closed_by uuid references public.profiles(id) on delete set null,
@@ -222,22 +222,22 @@ create table if not exists public.dc_mail_links (
   primary key (mail_id, link_type, ref)
 );
 
--- ───────────── Dağıtım matrisi: disiplin × tür → firma / kişi (transmittal alıcılarını önerir) ─────────────
+-- ───────────── Distribution matrix: discipline × type → company / person (suggests transmittal recipients) ─────────────
 create table if not exists public.dc_dist_rules (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
-  discipline text,                                   -- boş = tüm disiplinler
-  doc_type text,                                     -- boş = tüm türler
+  discipline text,                                   -- empty = all disciplines
+  doc_type text,                                     -- empty = all types
   org_id uuid not null references public.dc_orgs(id) on delete cascade,
-  user_id uuid references public.profiles(id) on delete cascade,  -- boş = firmanın doküman kontrolcüleri
+  user_id uuid references public.profiles(id) on delete cascade,  -- empty = the company's document controllers
   action text not null default 'info' check (action in ('action', 'info')),  -- action → To, info → Cc
   created_at timestamptz not null default now()
 );
 
--- ───────────── İnceleme iş akışı ─────────────
+-- ───────────── Review workflow ─────────────
 create table if not exists public.dc_wf_templates (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid references public.projects(id) on delete cascade,   -- boş = tüm projeler
+  project_id uuid references public.projects(id) on delete cascade,   -- empty = all projects
   name text not null,
   steps jsonb not null,                              -- [{name, mode:'all'|'any', days, reviewers:[{kind:'user'|'team'|'org', ref, label}]}]
   created_at timestamptz not null default now()
@@ -254,7 +254,7 @@ create table if not exists public.dc_reviews (
   status text not null default 'active' check (status in ('active', 'completed', 'terminated')),
   outcome text check (outcome in ('A', 'B', 'C', 'D')),
   due_date date,
-  return_to_org uuid references public.dc_orgs(id),  -- bitince sonuç bu firmaya transmittal ile döner (tedarikçi)
+  return_to_org uuid references public.dc_orgs(id),  -- when finished the result returns to this company by transmittal (vendor)
   vdr_item_id uuid,
   notes text,
   started_at timestamptz not null default now(),
@@ -271,9 +271,9 @@ create table if not exists public.dc_review_steps (
   review_id uuid not null references public.dc_reviews(id) on delete cascade,
   seq int not null,
   name text not null,
-  mode text not null default 'all' check (mode in ('all', 'any')),   -- all: herkes karar verir · any: ilk karar yeter
+  mode text not null default 'all' check (mode in ('all', 'any')),   -- all: everyone decides · any: the first decision is enough
   days int not null default 5,
-  reviewers jsonb not null default '[]'::jsonb,      -- seçici değerleri: ["u:<id>", "t:<ekip>", "o:<firma>"]; adım başlayınca kişiye açılır
+  reviewers jsonb not null default '[]'::jsonb,      -- selector values: ["u:<id>", "t:<team>", "o:<company>"]; expanded to people when the step starts
   due_date date,
   status text not null default 'pending' check (status in ('pending', 'active', 'done', 'skipped')),
   started_at timestamptz,
@@ -285,10 +285,10 @@ create table if not exists public.dc_review_tasks (
   review_id uuid not null references public.dc_reviews(id) on delete cascade,
   step_id uuid not null references public.dc_review_steps(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
-  via text,                                          -- ekip / firma adı (atama kaynağı)
+  via text,                                          -- team / company name (assignment source)
   status text not null default 'pending' check (status in ('pending', 'done', 'reassigned', 'skipped')),
   decision text check (decision in ('A', 'B', 'C', 'D')),
-  doc_decisions jsonb,                               -- doküman başına farklı kod: {revision_id: 'B'}
+  doc_decisions jsonb,                               -- different code per document: {revision_id: 'B'}
   comment text,
   decided_at timestamptz,
   created_at timestamptz not null default now()
@@ -301,7 +301,7 @@ create table if not exists public.dc_review_comments (
   review_id uuid not null references public.dc_reviews(id) on delete cascade,
   revision_id uuid references public.dc_revisions(id) on delete cascade,
   task_id uuid references public.dc_review_tasks(id) on delete set null,
-  ref text,                                          -- sayfa / pafta / madde
+  ref text,                                          -- page / sheet / clause
   comment text not null,
   severity text not null default 'minor' check (severity in ('major', 'minor', 'info')),
   response text,
@@ -312,7 +312,7 @@ create table if not exists public.dc_review_comments (
   created_at timestamptz not null default now()
 );
 
--- ───────────── Tedarikçi dokümanları (VDRL): mevcut vdr_items genişletilir ─────────────
+-- ───────────── Vendor documents (VDRL): existing vdr_items is extended ─────────────
 alter table public.vdr_items
   add column if not exists project_id uuid references public.projects(id) on delete cascade,
   add column if not exists vendor_org_id uuid references public.dc_orgs(id) on delete set null,
@@ -321,7 +321,7 @@ alter table public.vdr_items
   add column if not exists review_id uuid references public.dc_reviews(id) on delete set null,
   add column if not exists discipline text,
   add column if not exists doc_type text,
-  add column if not exists required_for text not null default 'IFA',     -- IFA onay için · IFI bilgi için
+  add column if not exists required_for text not null default 'IFA',     -- IFA for approval · IFI for information
   add column if not exists review_days int not null default 10,
   add column if not exists submissions int not null default 0,
   add column if not exists returned_date date,
@@ -329,9 +329,9 @@ alter table public.vdr_items
 alter table public.dc_reviews drop constraint if exists dc_reviews_vdr_fk;
 alter table public.dc_reviews add constraint dc_reviews_vdr_fk foreign key (vdr_item_id) references public.vdr_items(id) on delete set null;
 
--- ───────────── Görünürlük fonksiyonları ─────────────
--- Not: SELECT politikaları satırın kendi kolonlarıyla değerlendirilir (INSERT … RETURNING yeni satırı fonksiyon içinden göremez).
--- Fonksiyonlar yalnız daha önce yazılmış başka tablolara (paylaşım, alıcı, görev) bakar.
+-- ───────────── Visibility functions ─────────────
+-- Note: SELECT policies are evaluated with the row's own columns (INSERT … RETURNING cannot see the new row from inside a function).
+-- Functions only look at other tables written earlier (share, recipient, task).
 create or replace function public.dc_doc_shared_to_me(p_doc uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from dc_shares s where s.document_id = p_doc and s.org_id in (select public.dc_my_orgs()));
@@ -341,7 +341,7 @@ language sql stable security definer set search_path = public as $$
   select public.is_admin() or public.dc_doc_shared_to_me(p_doc)
     or exists (select 1 from dc_documents d where d.id = p_doc and d.owner_org_id in (select public.dc_my_orgs()));
 $$;
--- Revizyon: belgenin sahibi firma, bu revizyonu transmittal ile alan firma ya da revizyonu inceleyen kişi görür.
+-- Revision: visible to the owning company, the company that received it by transmittal, or a person reviewing it.
 create or replace function public.dc_rev_visible(p_doc uuid, p_rev uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select public.is_admin()
@@ -389,7 +389,7 @@ language sql stable security definer set search_path = public as $$
       or exists (select 1 from dc_review_tasks t where t.review_id = w.id and t.user_id = auth.uid())));
 $$;
 
--- ───────────── Güvenlik (RLS) ─────────────
+-- ───────────── Security (RLS) ─────────────
 do $$ declare t text; begin
   foreach t in array array['dc_orgs','dc_org_members','dc_project_orgs','dc_counters','dc_documents','dc_revisions','dc_shares','dc_mail','dc_mail_recipients','dc_mail_docs','dc_mail_links','dc_dist_rules','dc_wf_templates','dc_reviews','dc_review_docs','dc_review_steps','dc_review_tasks','dc_review_comments'] loop
     execute format('alter table public.%I enable row level security', t);
@@ -400,7 +400,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- Ayar tabloları: herkes okur; ana firma kullanıcıları ve admin yazar.
+-- Settings tables: everyone reads; home company users and admins write.
 do $$ declare t text; begin
   foreach t in array array['dc_orgs','dc_org_members','dc_project_orgs','dc_dist_rules','dc_wf_templates'] loop
     execute format('create policy "dc okur" on public.%I for select using (public.is_active())', t);
@@ -411,7 +411,7 @@ do $$ declare t text; begin
 end $$;
 create policy "dc okur" on public.dc_counters for select using (public.is_active());
 
--- Doküman: sahibi firma ve transmittal ile alan firmalar görür; yalnız sahibi değiştirir.
+-- Document: visible to the owning company and companies that received it by transmittal; only the owner changes it.
 create policy "dc okur" on public.dc_documents for select using (public.is_active() and (public.is_admin() or owner_org_id in (select public.dc_my_orgs()) or public.dc_doc_shared_to_me(id)));
 create policy "dc yazar" on public.dc_documents for insert with check (public.is_active() and (public.is_admin() or owner_org_id in (select public.dc_my_orgs())));
 create policy "dc günceller" on public.dc_documents for update using (public.is_active() and (public.is_admin() or owner_org_id in (select public.dc_my_orgs())));
@@ -425,7 +425,7 @@ create policy "dc siler" on public.dc_revisions for delete using (public.is_admi
 create policy "dc okur" on public.dc_shares for select using (public.is_active() and (public.is_admin() or org_id in (select public.dc_my_orgs()) or public.dc_can_see_doc(document_id)));
 create policy "dc yazar" on public.dc_shares for insert with check (public.is_active() and public.dc_can_see_rev(revision_id));
 
--- Yazışma: gönderen, alıcı ve (gizli değilse) iki taraftaki firma kullanıcıları görür.
+-- Mail: visible to sender, recipient and (if not confidential) company users on both sides.
 create policy "dc okur" on public.dc_mail for select using (public.is_active() and (
   public.is_admin() or from_user = auth.uid() or created_by = auth.uid()
   or (status = 'sent' and public.dc_mail_rcp_me(id))
@@ -447,7 +447,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- İnceleme: başlatan firma, sonucu alacak firma ve görev sahipleri görür.
+-- Review: visible to the initiating company, the company receiving the result and task owners.
 create policy "dc okur" on public.dc_reviews for select using (public.is_active() and (public.is_admin() or initiator_org in (select public.dc_my_orgs()) or return_to_org in (select public.dc_my_orgs()) or public.dc_review_task_me(id)));
 create policy "dc yazar" on public.dc_reviews for insert with check (public.is_active() and (public.is_admin() or initiator_org in (select public.dc_my_orgs())));
 create policy "dc günceller" on public.dc_reviews for update using (public.is_active() and public.dc_can_see_review(id));
@@ -460,7 +460,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- ───────────── Bildirim kuralları ─────────────
+-- ───────────── Notification rules ─────────────
 insert into public.notify_rules (event, label, recipients, timing, email, push, digest, sort) values
   ('dc_mail', 'DCC · size yazı geldi', 'To / Cc alıcıları', 'Hemen', true, true, false, 20),
   ('dc_response', 'DCC · yazınıza cevap geldi', 'Gönderen', 'Hemen', true, false, false, 21),
@@ -471,8 +471,8 @@ insert into public.notify_rules (event, label, recipients, timing, email, push, 
   ('dc_notice', 'DCC · duyuru', 'Projedeki herkes', 'Hemen', false, true, true, 26)
 on conflict (event) do nothing;
 
--- ───────────── Eski kayıt defterinden aktarım ─────────────
--- documents_register satırları (her revizyon ayrı satır) → doküman + revizyon. Tekrar çalıştırılabilir.
+-- ───────────── Transfer from the old register ─────────────
+-- documents_register rows (each revision a separate row) → document + revision. Re-runnable.
 create or replace function public.dc_import_legacy() returns int
 language plpgsql security definer set search_path = public as $$
 declare h uuid := public.dc_ensure_home(); r record; d uuid; n int := 0;

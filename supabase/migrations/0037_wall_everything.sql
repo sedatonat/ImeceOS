@@ -1,5 +1,5 @@
 -- 0037 · Organisation wall around every remaining table, uploaded files and the functions that skip row rules.
--- Kalan tablolar, yüklenen dosyalar ve satır kuralını atlayan fonksiyonlar da kuruluş duvarının içine alınır.
+--
 --
 -- Every table in public is now exactly one of:
 --   private  : rows belong to one organisation

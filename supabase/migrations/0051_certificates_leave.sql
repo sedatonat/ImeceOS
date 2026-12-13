@@ -1,5 +1,5 @@
 -- 0051: yearly leave allowance, and personal certificates that expire.
--- Yıllık izin hakkı ve süresi dolan personel belgeleri.
+--
 
 alter table public.hr_employees add column annual_leave_days numeric not null default 14 check (annual_leave_days >= 0);
 

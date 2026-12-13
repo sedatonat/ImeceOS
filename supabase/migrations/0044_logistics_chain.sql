@@ -1,5 +1,5 @@
 -- 0044 · Logistics chain: permissions on every step, goods receipt closes the shipment.
--- Gümrük, navlun, paket ve takip kayıtları yetkiye bağlanır; onaylanan ambar girişi sevkiyatı kapatır.
+--
 
 create temporary table _lg(t text primary key, module text, tr text, en text) on commit preserve rows;
 insert into _lg values

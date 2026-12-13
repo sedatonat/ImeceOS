@@ -1,4 +1,4 @@
-// Blok 7 · İK ve KVKK: working days, legal leave, consent record, personal-data read log, exit, organisation wall.
+// Block 7 · HR and KVKK: working days, legal leave, consent record, personal-data read log, exit, organisation wall.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb } from './db.mjs';

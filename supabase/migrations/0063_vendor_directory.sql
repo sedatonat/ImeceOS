@@ -1,5 +1,5 @@
--- Tedarikçi rehberinden (TradeArtery) eşitlenen kayıtlar: kaynak bilgisi ve rehber alanları.
--- Rehberden gelen firma status='candidate' (aday) olur; sipariş ve teklif listelerine etkinleştirilmeden girmez.
+-- Records synced from the vendor directory (TradeArtery): source information and directory fields.
+-- A firm coming from the directory is status='candidate'; it is not on order and quote lists until activated.
 alter table public.vendors
   add column if not exists source text,
   add column if not exists source_id text,

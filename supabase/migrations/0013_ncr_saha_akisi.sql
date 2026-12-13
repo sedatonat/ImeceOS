@@ -1,14 +1,14 @@
--- M6 · NCR saha akışı (Aconex benzeri): QR ile lokasyon → sohbet ile kayıt → detay özeti → yaşam döngüsü.
--- Lokasyon ağacı + QR, kat planı ve pin, sohbet girişleri (not / foto / video / ses / sistem),
--- çoklu bağlantı (PO, toplantı maddesi, görev, WPS), çoklu sorumlu (ekip / kişi / firma), maliyet kodu başına tahmini + gerçekleşen.
+-- M6 · NCR site flow (Aconex-like): location by QR → record via chat → detail summary → lifecycle.
+-- Location tree + QR, floor plan and pin, chat entries (note / photo / video / audio / system),
+-- multiple links (PO, meeting item, task, WPS), multiple assignees (team / person / company), estimated + actual per cost code.
 
--- ── Saha lokasyonları: Proje > Blok > Kat > Mahal (her düğümün kendi QR'ı var) ──
+-- ── Site locations: Project > Block > Floor > Room (each node has its own QR) ──
 create table if not exists public.site_locations (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
   parent_id uuid references public.site_locations(id) on delete cascade,
-  code text not null,                                  -- örn. A-03-312
-  name text not null,                                  -- örn. Mahal 3.12 Islak hacim
+  code text not null,                                  -- e.g. A-03-312
+  name text not null,                                  -- e.g. Room 3.12 Wet area
   kind text not null default 'room',                   -- block | floor | room | zone | equipment
   qr_token text not null unique default substr(replace(gen_random_uuid()::text, '-', ''), 1, 16),
   notes text,
@@ -17,11 +17,11 @@ create table if not exists public.site_locations (
 );
 create index if not exists site_locations_parent on public.site_locations(parent_id);
 
--- ── Kat planları: görsel ek (attachments) + revizyon; pin koordinatı 0–1 arası oransal saklanır ──
+-- ── Floor plans: image attachment (attachments) + revision; pin coordinates stored proportionally in 0–1 ──
 create table if not exists public.site_plans (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
-  location_id uuid references public.site_locations(id) on delete set null,   -- genelde kat düğümü
+  location_id uuid references public.site_locations(id) on delete set null,   -- usually a floor node
   title text not null,
   rev text not null default 'A',
   storage_path text not null,
@@ -31,9 +31,9 @@ create table if not exists public.site_plans (
   created_at timestamptz not null default now()
 );
 
--- ── Ekipler (gruplar): her departmanın merkez ve proje ekibi ──
+-- ── Teams (groups): central and project team of each department ──
 create table if not exists public.teams (
-  code text primary key,                               -- örn. QC-MERKEZ, QC-10001
+  code text primary key,                               -- e.g. QC-MERKEZ, QC-10001
   name text not null,
   scope text not null default 'project',               -- central | project
   project_id uuid references public.projects(id) on delete cascade,
@@ -46,7 +46,7 @@ create table if not exists public.team_members (
   primary key (team_code, user_id)
 );
 
--- ── NCR ek alanları ──
+-- ── NCR extra fields ──
 alter table public.ncr
   add column if not exists location_id uuid references public.site_locations(id) on delete set null,
   add column if not exists plan_id uuid references public.site_plans(id) on delete set null,
@@ -66,7 +66,7 @@ alter table public.ncr
 create index if not exists ncr_location on public.ncr(location_id);
 create index if not exists ncr_status on public.ncr(status);
 
--- ── Sohbet girişleri: sahada girilen her şey zaman sırasıyla ──
+-- ── Chat entries: everything entered on site, in time order ──
 create table if not exists public.ncr_entries (
   id uuid primary key default gen_random_uuid(),
   ncr_id uuid not null references public.ncr(id) on delete cascade,
@@ -79,19 +79,19 @@ create table if not exists public.ncr_entries (
 );
 create index if not exists ncr_entries_ncr on public.ncr_entries(ncr_id, created_at);
 
--- ── Bağlantılar: PO, toplantı maddesi, görev (koordinasyon), WPS — her türden çok sayıda ──
+-- ── Links: PO, meeting item, task (coordination), WPS — many of each type ──
 create table if not exists public.ncr_links (
   ncr_id uuid not null references public.ncr(id) on delete cascade,
   link_type text not null check (link_type in ('po', 'meeting', 'task', 'wps')),
-  ref text not null,                                   -- po.id / meeting_actions.id / coord_items.id / wps kodu
+  ref text not null,                                   -- po.id / meeting_actions.id / coord_items.id / wps code
   label text,
-  suggested boolean not null default false,            -- sistem önerisi; kullanıcı onaylayınca false
+  suggested boolean not null default false,            -- system suggestion; false once the user confirms
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   primary key (ncr_id, link_type, ref)
 );
 
--- ── Sorumlular: ekip, kişi veya firma; birden fazla ──
+-- ── Assignees: team, person or company; more than one ──
 create table if not exists public.ncr_assignees (
   ncr_id uuid not null references public.ncr(id) on delete cascade,
   kind text not null check (kind in ('team', 'user', 'vendor')),
@@ -101,7 +101,7 @@ create table if not exists public.ncr_assignees (
   primary key (ncr_id, kind, ref)
 );
 
--- ── Maliyet: maliyet kodu başına tahmini ve gerçekleşen ──
+-- ── Cost: estimated and actual per cost code ──
 create table if not exists public.ncr_costs (
   ncr_id uuid not null references public.ncr(id) on delete cascade,
   cost_code text not null references public.cost_codes(code) on update cascade,
@@ -126,7 +126,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- Örnek ekipler (her departmanın merkez + proje ekibi modeli)
+-- Sample teams (each department's central + project team model)
 insert into public.teams (code, name, scope, department) values
   ('QC-MERKEZ', 'Kalite (merkez)', 'central', 'Kalite'),
   ('SAHA-MERKEZ', 'Saha yönetimi (merkez)', 'central', 'Saha'),

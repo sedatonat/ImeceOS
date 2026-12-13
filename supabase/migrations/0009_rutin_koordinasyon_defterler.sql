@@ -1,22 +1,22 @@
--- M2 · İş takip arşivinden (12 alan, ~25 bin kart) çıkan yapı:
--- rutin görevler + iş devri, koordinasyon panosu (takip kartları), resmi talimatlar, toplantı aksiyonları,
--- saha yürüyüşü gözlemleri, işverene malzeme teslimi, yurt içi araç talepleri.
+-- M2 · Structure derived from the work tracking archive (12 areas, ~25 thousand cards):
+-- routine tasks + handover, coordination board (follow-up cards), formal instructions, meeting actions,
+-- site walk observations, material delivery to the client, domestic vehicle requests.
 
--- ── Rutin görevler ──
+-- ── Routine tasks ──
 create table if not exists public.routine_templates (
   id uuid primary key default gen_random_uuid(),
   code text unique,
   title text not null,
-  area text not null default 'genel',            -- satinalma | ambar | lojistik | kalite | genel
+  area text not null default 'genel',            -- satinalma (procurement) | ambar (warehouse) | lojistik (logistics) | kalite (quality) | genel (general)
   freq text not null default 'daily',            -- instant | daily | weekly | biweekly | monthly | yearly
-  slot text,                                     -- sabah | gun | aksam | gece
-  weekday int,                                   -- haftalık için 1=Pzt … 7=Paz
+  slot text,                                     -- sabah (morning) | gun (day) | aksam (evening) | gece (night)
+  weekday int,                                   -- for weekly: 1=Mon … 7=Sun
   owner_id uuid references public.profiles(id) on delete set null,
   owner_role text,
-  procedure text,                                -- işin yapılışı
-  control_text text,                             -- kontrol: neye bakılır, ne zaman "yapıldı" sayılır
-  link text,                                     -- ilgili ekran
-  auto_note text,                                -- sistem bu rutini ne kadar üstleniyor
+  procedure text,                                -- how the work is done
+  control_text text,                             -- check: what to look at, when it counts as "done"
+  link text,                                     -- related screen
+  auto_note text,                                -- how much of this routine the system takes on
   active boolean not null default true,
   sort int not null default 100,
   created_by uuid default auth.uid(), created_at timestamptz not null default now()
@@ -42,27 +42,27 @@ create table if not exists public.delegations (
   check (end_date >= start_date)
 );
 
--- ── Koordinasyon panosu ──
+-- ── Coordination board ──
 create table if not exists public.coord_items (
   id uuid primary key default gen_random_uuid(),
   number text unique,
   project_id uuid references public.projects(id),
   title text not null,
   description text,
-  ref_no text,                                   -- MR / RFQ / PO / SO numarası (serbest)
+  ref_no text,                                   -- MR / RFQ / PO / SO number (free text)
   mr_id uuid references public.mr(id) on delete set null,
   rfq_id uuid references public.rfq(id) on delete set null,
   po_id uuid references public.po(id) on delete set null,
   status text not null default 'todo',
-  waiting_on text,                               -- kimden cevap bekleniyor (birim / taraf)
+  waiting_on text,                               -- whose reply is awaited (unit / party)
   hold_reason text,
   priority text not null default 'normal',       -- highest | high | normal | low
   urgent boolean not null default false,
   originator uuid default auth.uid() references public.profiles(id) on delete set null,
   assignee uuid references public.profiles(id) on delete set null,
-  initial_due date,                              -- yalnız açan değiştirir
-  revised_due date,                              -- sorumlu değiştirebilir
-  meetings text[] not null default '{}',         -- görüşüldüğü toplantı tarihleri
+  initial_due date,                              -- only the creator changes it
+  revised_due date,                              -- the assignee can change it
+  meetings text[] not null default '{}',         -- meeting dates where it was discussed
   nudges int not null default 0,
   last_update_at timestamptz not null default now(),
   closed_at timestamptz,
@@ -77,7 +77,7 @@ create table if not exists public.coord_notes (
   created_by uuid default auth.uid(), created_at timestamptz not null default now()
 );
 
--- ── Saha / kalite defterleri ──
+-- ── Site / quality logs ──
 create table if not exists public.authority_notices (
   id uuid primary key default gen_random_uuid(), project_id uuid references public.projects(id), number text not null unique,
   issuer text not null default 'client', notice_no text, issued_date date not null default current_date, due_date date,

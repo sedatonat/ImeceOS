@@ -1,6 +1,6 @@
--- SOPS008XA · Parti P1–P2: ana veri, numaralandırma, onay matrisi, vekâlet, RFQ derin, PO paket kalemi, ızgara görünümleri
+-- SOPS008XA · Batch P1–P2: master data, numbering, approval matrix, delegation, deep RFQ, PO package item, grid views
 
--- ───── Ana veri ─────
+-- ───── Master data ─────
 create table if not exists public.divisions (code text primary key, name text not null);
 create table if not exists public.commodity_codes (code text primary key, name text not null, family text, is_active boolean not null default true);
 create table if not exists public.category_codes (code text primary key, name text not null, owner text, is_active boolean not null default true);
@@ -21,7 +21,7 @@ alter table public.vendors add column if not exists bank_iban text;
 alter table public.vendors add column if not exists approved_until date;
 alter table public.vendors add column if not exists notes text;
 
--- ───── Roller, onay matrisi (DoA), vekâlet ─────
+-- ───── Roles, approval matrix (DoA), delegation ─────
 create table if not exists public.user_roles (
   user_id uuid references auth.users(id) on delete cascade, role_name text not null,
   project_id uuid references public.projects(id) on delete cascade,
@@ -31,7 +31,7 @@ create table if not exists public.approval_matrix (
   id uuid primary key default gen_random_uuid(),
   doc_type text not null,            -- mr | po | sc | receipt
   step int not null, role_name text not null,
-  min_amount numeric(18,2) not null default 0,  -- bu tutarın üstündeyse adım devreye girer (TRY)
+  min_amount numeric(18,2) not null default 0,  -- step applies when above this amount (TRY)
   is_active boolean not null default true
 );
 create table if not exists public.delegations (
@@ -42,7 +42,7 @@ create table if not exists public.delegations (
   reason text, created_at timestamptz not null default now()
 );
 
--- ───── MR: numarası Job-Div-MR-Com-Seq ─────
+-- ───── MR: number is Job-Div-MR-Com-Seq ─────
 alter table public.mr add column if not exists job_no text;
 alter table public.mr add column if not exists category_code text;
 alter table public.mr add column if not exists urgency text not null default 'normal';   -- normal | urgent | critical
@@ -68,7 +68,7 @@ alter table public.mr add column number text generated always as (coalesce(job_n
 alter table public.mr_lines add column if not exists stock_code text;
 alter table public.mr_lines add column if not exists rfq_qty numeric(18,3);
 
--- ───── PO: Job-Div-Tip-Com-Seq ─────
+-- ───── PO: Job-Div-Type-Com-Seq ─────
 alter table public.po add column if not exists job_no text;
 alter table public.po add column if not exists po_type text not null default 'PO';    -- PO | SO | SC
 alter table public.po add column if not exists seq int;
@@ -113,7 +113,7 @@ create table if not exists public.po_approvals (
   decision text not null default 'waiting', decided_at timestamptz, remarks text
 );
 
--- PO paket kalemi (sevkiyat için mantıksal kalem; her PO satırına otomatik)
+-- PO package item (logical item for shipment; automatic for every PO line)
 create table if not exists public.po_pack_items (
   id uuid primary key default gen_random_uuid(),
   po_id uuid not null references public.po(id) on delete cascade,
@@ -135,7 +135,7 @@ insert into public.po_pack_items(po_id, po_line_id, item_no, description, qty, u
 select l.po_id, l.id, l.item_no, l.description, l.qty, l.unit from public.po_lines l where not exists (select 1 from public.po_pack_items k where k.po_line_id = l.id);
 alter table public.pack_items add column if not exists po_pack_item_id uuid references public.po_pack_items(id);
 
--- ───── RFQ derin ─────
+-- ───── Deep RFQ ─────
 alter table public.rfq add column if not exists project_id uuid references public.projects(id);
 alter table public.rfq add column if not exists rfq_type text not null default 'competitive';  -- competitive | e_auction | sole_source | competitive_rfq
 alter table public.rfq add column if not exists buyer uuid references auth.users(id);
@@ -179,7 +179,7 @@ create table if not exists public.rfq_messages (
   body text not null, author uuid default auth.uid() references auth.users(id), created_at timestamptz not null default now()
 );
 
--- ───── Satın alma takvimi (11 aşama) ve VDR ─────
+-- ───── Procurement schedule (11 stages) and VDR ─────
 create table if not exists public.proc_schedule (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id),
@@ -195,7 +195,7 @@ create table if not exists public.vdr_items (
   id uuid primary key default gen_random_uuid(),
   po_id uuid not null references public.po(id) on delete cascade,
   code text not null, title text not null, due_date date, submitted_date date, rev text,
-  review_code text,  -- A onaylı · B yorumlu onay · C ret/tekrar · D bilgi
+  review_code text,  -- A approved · B approved with comments · C rejected/resubmit · D information
   status text not null default 'expected', notes text
 );
 create table if not exists public.expediting_log (
@@ -219,7 +219,7 @@ do $$ declare t text; begin
     execute format('create policy "aktif siler" on public.%I for delete using (public.is_active())', t);
   end loop; end $$;
 
--- ───── Izgara görünümleri ─────
+-- ───── Grid views ─────
 create or replace view public.v_mr with (security_invoker = true) as
 select m.id, m.number, m.job_no, m.title, m.status, m.rev, m.division, m.commodity, m.mr_type, m.budget_item, m.wps_code, m.ros_date, m.urgency,
   m.created_at, m.updated_at, m.originator, coalesce(nullif(trim(coalesce(p.first_name,'')||' '||coalesce(p.last_name,'')),''), p.email) as originator_name,
@@ -250,7 +250,7 @@ select l.id, l.po_id, o.number as po_number, o.status as po_status, o.job_no, v.
 from public.po_lines l join public.po o on o.id = l.po_id left join public.vendors v on v.id = o.vendor_id
 left join public.mr_lines ml on ml.id = l.mr_line_id left join public.mr m on m.id = ml.mr_id;
 
--- ───── Başlangıç ana verisi ─────
+-- ───── Initial master data ─────
 insert into public.divisions values ('100','İnşaat'),('200','Genel / satın alma'),('310','Taşeron paketleri'),('320','Mekanik'),('330','Elektrik') on conflict do nothing;
 insert into public.units values ('EA','Adet','Each'),('M','Metre','Metre'),('M2','Metrekare','Square metre'),('M3','Metreküp','Cubic metre'),('KG','Kilogram','Kilogram'),('TON','Ton','Tonne'),('LT','Litre','Litre'),('SET','Takım','Set'),('LOT','Götürü','Lump sum'),('HR','Saat','Hour'),('DAY','Gün','Day'),('MON','Ay','Month'),('PKT','Paket','Pack'),('RL','Rulo','Roll') on conflict do nothing;
 insert into public.unit_conversions values ('TON','KG',1000),('KG','TON',0.001),('M3','LT',1000) on conflict do nothing;

@@ -1,6 +1,6 @@
 -- 0035 · Core: organisations, unit tree, modules, named permissions, work events.
--- Çekirdek: kuruluş duvarı, birim ağacı, modül aç/kapa, adlı yetkiler, iş olayları.
--- Rule: no rule, no access. Eski (0001–0034) tablolar henüz bu duvarın içinde DEĞİL.
+--
+-- Rule: no rule, no access. The old (0001–0034) tables are NOT yet inside this wall.
 
 -- ───────────── Tables ─────────────
 create table public.installation_admins (

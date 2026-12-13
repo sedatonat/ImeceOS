@@ -1,94 +1,94 @@
-# ImeceOS temel tasarım: kurum, yetki, modül (taslak · 07.12.2026)
+# ImeceOS foundation design: organisation, permission, module (draft · 07.12.2026)
 
-Dayanak: [FELSEFE.md](FELSEFE.md). Bu belge **taslaktır**; kod ve veritabanı değiştirilmedi.
+Basis: [FELSEFE.md](FELSEFE.md). This document is a **draft**; no code or database was changed.
 
-## 1. Bugünkü durum
+## 1. Current state
 
-| Konu | Bugün | Gereken |
+| Topic | Today | Needed |
 |---|---|---|
-| Birden fazla kuruluş | Genel bir kuruluş kavramı yok (yalnız DCC ve kalite tarafında kısmi firma yapısı) | Her kayıt bir kuruluşa ait, veritabanı ayırır |
-| Yetki varsayılanı | Kısıtlı rolü olmayan kullanıcı **her şeye erişir** | Kural yoksa erişim yok |
-| Modül / alan yetkisi | Tablolar yalnız `0012` içinde; veritabanı kuralları veriyi bunlara göre süzmüyor | Veritabanında uygulanır |
-| Tuş yetkisi | Altı genel işlem (gör, oluştur, düzenle, sil, onayla, dışa aktar) | Her tuşun adı var |
-| Modül aç / kapat | Tek ayar, tüm kurulum için | Kuruluş (ve proje) bazında |
+| Multiple organisations | No general organisation concept (only a partial company structure in DCC and quality) | Every record belongs to an organisation, separated by the database |
+| Permission default | A user without a restricted role **can access everything** | No rule means no access |
+| Module / field permission | Tables only in `0012`; database rules do not filter data by them | Enforced in the database |
+| Button permission | Six generic actions (view, create, edit, delete, approve, export) | Every button has a name |
+| Module on / off | A single setting for the whole installation | Per organisation (and project) |
 
-## 2. Yapı
+## 2. Structure
 
 ```
-Kurulum (sunucuyu kuran)
-└─ Kuruluş            ← veri duvarı burada
-   └─ Birim ağacı     (holding → şirket → şube → departman, istenen derinlikte)
-      └─ Proje
-         └─ Şantiye / ambar
+Installation (whoever sets up the server)
+└─ Organisation       ← the data wall is here
+   └─ Unit tree       (holding → company → branch → department, any depth)
+      └─ Project
+         └─ Site / warehouse
 ```
 
-- Bir kişinin tek hesabı olur; birden çok kuruluşa üye olabilir (taşeron, müşavir).
-- İki ayrı yönetici: **kurulum yöneticisi** (sunucu, yedek, kuruluş açma; kuruluş verisini görmez)
-  ve **kuruluş yöneticisi** (kullanıcı, yetki, modül, görünüm).
-- Her iş tablosunda `org_id`; satır kuralı (RLS) bununla ayırır. Bir kuruluşun verisinin diğerine
-  görünmediği otomatik testle her sürümde sınanır.
+- A person has a single account and can be a member of several organisations (subcontractor, consultant).
+- Two separate administrators: the **installation administrator** (server, backup, opening organisations; does not see organisation data)
+  and the **organisation administrator** (users, permissions, modules, appearance).
+- Every business table has `org_id`; row level security (RLS) separates on it. An automated test checks in every release
+  that one organisation's data is not visible to another.
 
-## 3. Modüller
+## 3. Modules
 
-- Her modül kendini tek listede tanıtır: adı, ekranları, tuşları, alanları, bağımlı olduğu modüller.
-- Kuruluş açar / kapatır. Kapalı modül menüde, aramada, raporda ve yetki listesinde görünmez;
-  verisi silinmez.
-- Her modülün **sade** (az alan, kısa onay) ve **ayrıntılı** hâli olur. Küçük firma sade seçer.
+- Every module describes itself in one list: name, screens, buttons, fields, modules it depends on.
+- The organisation switches it on / off. A disabled module does not appear in the menu, search, reports or permission list;
+  its data is not deleted.
+- Every module has a **simple** (few fields, short approval) and a **detailed** form. A small company picks simple.
 
-## 4. Yetki
+## 4. Permissions
 
-**Ad kuralı:** `modül.kayıt.işlem`
+**Naming rule:** `module.record.action`
 
-| Örnek ad | Anlamı |
+| Example name | Meaning |
 |---|---|
-| `procurement.mr.create` | Talep aç |
-| `procurement.mr.submit` | "Onaya gönder" tuşu |
-| `procurement.po.approve` | Sipariş onayla |
-| `procurement.po_line.unit_price.view` | Birim fiyatı gör |
-| `warehouse.receipt.post` | Mal kabulü kesinleştir |
+| `procurement.mr.create` | Open a requisition |
+| `procurement.mr.submit` | The "Submit for approval" button |
+| `procurement.po.approve` | Approve an order |
+| `procurement.po_line.unit_price.view` | See the unit price |
+| `warehouse.receipt.post` | Post a goods receipt |
 
-**Hesap sırası** (ilk uyan geçer):
+**Evaluation order** (the first match wins):
 
-1. Modül kapalıysa: yok.
-2. Kişiye özel **kaldırma**: yok.
-3. Kişiye özel **ekleme**: var.
-4. Profilinde varsa: var.
-5. Hiçbiri: yok.
+1. Module disabled: no.
+2. Personal **removal**: no.
+3. Personal **addition**: yes.
+4. In the person's profile: yes.
+5. None of these: no.
 
-- **Profil** hazır pakettir (Alıcı, Ambar şefi, Formen…). Kuruluş kopyalayıp değiştirir.
-- Her yetki bir **kapsamda** verilir: tüm kuruluş, bir birim, bir proje ya da bir ambar.
-- Kişiye özel ekleme / kaldırmada gerekçe zorunlu, bitiş tarihi isteğe bağlı.
-- "Bu kişi bunu neden görüyor?" ekranı hangi adımın karar verdiğini söyler.
-- Tutar sınırı (örnek: 100.000,00 TL'ye kadar onay) ayrı bir kuraldır.
+- A **profile** is a ready-made package (buyer, warehouse chief, foreman…). The organisation copies and changes it.
+- Every permission is granted within a **scope**: the whole organisation, a unit, a project or a warehouse.
+- A personal addition / removal requires a reason; an end date is optional.
+- A "Why does this person see this?" screen says which step decided.
+- An amount limit (example: approval up to TRY 100,000.00) is a separate rule.
 
-**Uygulama yeri:** satırlar RLS ile; tuş işlemleri veritabanında yetkiyi sınayan fonksiyonlarla;
-gizli alanlar (fiyat, maaş) ayrı tablo ya da süzen görünümle. Arayüzde gizlemek yalnız kolaylıktır.
+**Where it is enforced:** rows with RLS; button actions with database functions that check the permission;
+hidden fields (price, salary) with a separate table or a filtering view. Hiding in the interface is only a convenience.
 
-## 5. Temele baştan girmesi gerekenler
+## 5. What must be in the foundation from the start
 
-| Konu | Kural |
+| Topic | Rule |
 |---|---|
-| İnternetsiz kayıt | Kimliği cihaz üretir (UUID); hareketler eklenir, üstüne yazılmaz; onayı sunucu yeniden sınar |
-| İş takibi | Her kaydın durum değişimi tarihli olay olarak tutulur; bekleme ve gecikme buradan hesaplanır |
-| Sayı | Veritabanında ondalık tip; yuvarlama gösterimde; İngilizce `1,234.56`, Türkçe `1.234,56` |
-| Tarih | `24.01.1996`, uzun hâli `24.01.1996 - Çarşamba`; İngilizcede gün adı İngilizce |
-| Ek alan | Kuruluş koda dokunmadan alan ekler; ek alan da yetki listesine girer |
-| Görünüm | Kuruluş kendi rengini ve logosunu verir; kontrast sınanır |
-| Dil | Her metin ve tuş adı Türkçe + İngilizce |
+| Offline records | The device generates the id (UUID); movements are appended, never overwritten; the server re-checks approval |
+| Work tracking | Every status change of a record is kept as a dated event; waiting time and delay are calculated from it |
+| Numbers | Decimal type in the database; rounding at display; English `1,234.56`, Turkish `1.234,56` |
+| Dates | `24.01.1996`, long form `24.01.1996 - Wednesday`; in the Turkish interface the day name is Turkish |
+| Extra fields | The organisation adds fields without touching code; extra fields also enter the permission list |
+| Appearance | The organisation supplies its own colour and logo; contrast is checked |
+| Language | Every text and button name in Turkish + English |
 
-## 6. Nasıl geçilir (öneri)
+## 6. How to get there (proposal)
 
-1. **Yeni, temiz depo** (`ImeceOS`): tek, düzenli bir başlangıç şeması; kişisel e-posta ve firma adı yok.
-2. Önce çekirdek: kuruluş, kullanıcı, yetki, modül, admin ekranları, iş olayları.
-3. Mevcut ekranlar alan alan taşınır: satın alma → ambar → lojistik → doküman → diğerleri.
-4. Eksik alanlar (muhasebe, bordro, İK, tasarım, IT) yeni yazılır.
-5. Bu depo ve canlı sistem taşınma bitene kadar olduğu gibi kalır.
+1. **A new, clean repository** (`ImeceOS`): a single, orderly initial schema; no personal e-mails or company names.
+2. Core first: organisation, user, permission, module, admin screens, business events.
+3. Existing screens move area by area: purchasing → warehouse → logistics → documents → others.
+4. Missing areas (accounting, payroll, HR, design, IT) are written new.
+5. This repository and the live system stay as they are until the move is complete.
 
-Gerekçe: yaklaşık 250 tablo tanımına sonradan kuruluş duvarı eklemek, temiz şemaya taşımaktan daha riskli
-ve eski geçmiş zaten herkese açılamıyor.
+Reason: adding an organisation wall afterwards to about 250 table definitions is riskier than moving to a clean schema,
+and the old history cannot be made public anyway.
 
-## 7. Açık sorular
+## 7. Open questions
 
-1. Ortak girişim (JV) projesinde iki ayrı kuruluş **aynı projede** birlikte çalışmalı mı?
-2. Canlı sistemde korunması gereken gerçek veri var mı, yoksa hepsi deneme verisi mi?
-3. Yeni temiz depo önerisi uygun mu?
+1. In a joint venture (JV) project, should two separate organisations work together **on the same project**?
+2. Is there real data in the live system that must be preserved, or is it all test data?
+3. Is the proposal of a new clean repository acceptable?

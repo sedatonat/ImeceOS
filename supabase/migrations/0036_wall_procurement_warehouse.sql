@@ -1,5 +1,5 @@
 -- 0036 · Organisation wall around projects, procurement, warehouse and the user list.
--- Satın alma, ambar, proje ve kullanıcı listesi kuruluş duvarının içine alınır.
+--
 -- Existing permissive rules stay; a RESTRICTIVE rule is added on top, so access can only get narrower.
 -- Guests (JV partner, consultant) get nothing from these old tables for now.
 

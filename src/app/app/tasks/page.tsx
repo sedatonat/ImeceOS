@@ -1,3 +1,4 @@
+import { dbMessage } from '@/lib/db-message';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
@@ -73,7 +74,7 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
     extra = (
       <div className="mb-4 grid gap-4 md:grid-cols-2">
         <div><p className="label">{tx('Spaces')}</p>{ss.length ? <ul className="space-y-1">{ss.map((s) => <li key={s.id}><Link href={`/app/tasks/s/${s.key}`} className="hover:text-gold"><span className="font-mono text-[12px] text-muted">{s.key}</span> {s.name}</Link></li>)}</ul> : <p className="text-[13px] text-muted">{tx('Star with the ☆ in the space header.')}</p>}</div>
-        <div><p className="label">{tx('Filters')}</p>{(fl ?? []).length ? <ul className="space-y-1">{(fl ?? []).map((f: any) => <li key={f.id}><Link href={`/app/tasks/search?filter=${f.id}`} className="hover:text-gold">{f.name}</Link></li>)}</ul> : <p className="text-[13px] text-muted">{tx('Star with the ☆ on the Filters page.')}</p>}</div>
+        <div><p className="label">{tx('Filters')}</p>{(fl ?? []).length ? <ul className="space-y-1">{(fl ?? []).map((f: any) => <li key={f.id}><Link href={`/app/tasks/search?filter=${f.id}`} className="hover:text-gold">{dbMessage(f.name)}</Link></li>)}</ul> : <p className="text-[13px] text-muted">{tx('Star with the ☆ on the Filters page.')}</p>}</div>
       </div>);
   }
     // Group by status (Jira For you list)

@@ -1,37 +1,37 @@
-# Başka bir ERP'den alınan fikirler (Odoo incelemesi, 10.12.2026)
+# Ideas taken from another ERP (Odoo review, 10.12.2026)
 
-Kaynak: Odoo'nun herkese açık demosu. Yalnız ekranlar ve kullanım biçimi incelendi; kod, görsel ya da metin alınmadı.
+Source: Odoo's public demo. Only the screens and the way of using them were studied; no code, images or text were taken.
 
-| İncelenen ekran | Orada gördüğümüz | ImeceOS'ta karar |
+| Screen studied | What we saw there | Decision for ImeceOS |
 |---|---|---|
-| Satın alma listesi | Üstte "tümü / benim" sayaç kutuları, tedarikçi zamanında teslim oranı | Sonraya. Durum sekmeleri ve KPI ekranı zaten var |
-| Sipariş detayı | Kayda mesaj, not ve tarihli "aktivite" | **Eklendi:** Hatırlatmalarım (sipariş, talep, tedarikçi, fırsat) |
-| Ambar özeti | İşlem türüne göre bekleyen / geciken kartları | Var (ambar özeti, uyarı merkezi) |
-| Yeniden sipariş | Min / maks, tek tıkla sipariş | Var, daha ayrıntılı (Minimum stok → MR) |
-| Müşteri takibi (CRM) | Aşama aşama pano, aşama toplamı, olasılık | **Eklendi:** İhale ve iş fırsatları |
-| Masraf | Gönder → onay → ödeme akışı, üç toplam | **Eklendi:** Masraflar |
-| Muhasebe özeti | Alacak, borç, banka kartları | Sonraya (ödeme listesi ve nakit akışı var) |
-| Personel | Fotoğraflı kart görünümü | Sonraya |
-| İzin | Yıllık takvim görünümü, kalan gün sayacı | Sonraya: takvim ve izin bakiyesi yararlı olur |
-| Destek | Aciliyet ve süre (SLA) sayaçları | Sonraya |
-| Planlama | Kaynak × gün çizelgesi, sürükle bırak | Sonraya: makine ve ekip planı için değerli |
-| Kiralama | Bugün alınacak / dönecek / geciken kutuları | Sonraya (kiralama kaydı ve gecikme uyarısı var) |
-| Bordro, işe alım, e-imza, üretim, satış, web sitesi | | Alınmadı: bordro ve e-imza yasal kurallara bağlı; diğerleri inşaat firmasının ana işi değil |
+| Purchase list | "All / mine" counter boxes on top, vendor on-time delivery rate | Later. Status tabs and a KPI screen already exist |
+| Order detail | Messages, notes and dated "activities" on a record | **Added:** My reminders (order, requisition, vendor, opportunity) |
+| Warehouse overview | Waiting / late cards by operation type | Exists (warehouse overview, alert centre) |
+| Reordering | Min / max, one-click order | Exists, in more detail (Minimum stock → MR) |
+| Customer tracking (CRM) | Stage-by-stage board, stage totals, probability | **Added:** Tenders and business opportunities |
+| Expenses | Submit → approve → pay flow, three totals | **Added:** Expenses |
+| Accounting overview | Receivables, payables, bank cards | Later (payment list and cash flow exist) |
+| Employees | Card view with photos | Later |
+| Leave | Yearly calendar view, remaining-days counter | Later: calendar and leave balance would be useful |
+| Helpdesk | Urgency and time (SLA) counters | Later |
+| Planning | Resource × day chart, drag and drop | Later: valuable for machine and crew planning |
+| Rental | Boxes for pick-up today / due back / late | Later (rental record and delay warning exist) |
+| Payroll, recruitment, e-signature, manufacturing, sales, website | | Not taken: payroll and e-signature depend on legal rules; the others are not a construction company's core business |
 
-## İkinci tur: alt ekranlar
+## Second round: sub-screens
 
-Demoda kurulu uygulamaların başlıca alt ekranları da açıldı (her ayar ekranı değil).
+The main sub-screens of the apps installed in the demo were also opened (not every settings screen).
 
-| İncelenen alt ekran | Karar |
+| Sub-screen studied | Decision |
 |---|---|
-| Tedarikçi fiyat listesi | **Eklendi:** Fiyat geçmişi (ayrıca veri girmeden, onaylı siparişlerden) |
-| İzin bakiyesi raporu | **Eklendi:** personel listesinde kalan yıllık izin (devir hesabı yok) |
-| Sertifikalar (geçerlilik tarihli) | **Eklendi:** personel belgeleri, 30 gün kala uyarı |
-| Yapılacaklar: Bugün / Bu hafta / Sonra sütunları | Sonraya: Görev modülüne bir görünüm olarak yararlı |
-| Muhasebede dönem kilidi, işlem izi | Bizde dönem ve kayıt geçmişi tabloları var; kilit kuralı ayrıca ele alınmalı |
-| Fırsat tahmini (aya göre) | Sonraya |
-| Destek süre hedefi (SLA), hazır cevaplar | Sonraya |
-| Resmi tatil takvimi | Sonraya: izin gününü kendiliğinden hesaplamak için gerekli |
-| Barkod okutma | Sonraya: ambar için telefonla okutma değerli |
-| Proje şablonları, kaynak planı, zaman çizelgesi | Sonraya |
-| Bilgi bankası, takvim, abonelik, imza | Alınmadı |
+| Vendor price list | **Added:** Price history (from approved orders, without extra data entry) |
+| Leave balance report | **Added:** remaining annual leave in the employee list (no carry-over calculation) |
+| Certificates (with validity dates) | **Added:** employee documents, warning 30 days before expiry |
+| To-dos: Today / This week / Later columns | Later: useful as a view in the Tasks module |
+| Period lock and audit trail in accounting | We have period and record history tables; the lock rule needs separate work |
+| Opportunity forecast (by month) | Later |
+| Helpdesk time target (SLA), canned replies | Later |
+| Public holiday calendar | Later: needed to calculate leave days automatically |
+| Barcode scanning | Later: scanning by phone is valuable for the warehouse |
+| Project templates, resource plan, timesheets | Later |
+| Knowledge base, calendar, subscriptions, signature | Not taken |

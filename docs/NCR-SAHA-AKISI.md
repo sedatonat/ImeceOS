@@ -1,63 +1,63 @@
-# NCR saha akışı (M6)
+# NCR site flow (M6)
 
-Tasarım: "SOPS008XA · NCR Saha Akışı v1" canvas'ı. Akış: **QR ile başla → (isteğe bağlı) kat planında pin → Sohbet → Detay → Genel**.
+Design: the "SOPS008XA · NCR Site Flow v1" canvas. Flow: **start with QR → (optional) pin on the floor plan → Chat → Detail → General**.
 
-## Kurulum
-1. Supabase SQL editöründe `supabase/migrations/0013_ncr_saha_akisi.sql` çalıştırın (mevcut `ncr` tablosuna sütun ekler, veri silmez).
-2. Depolama: mevcut `attachments` kovası kullanılır. NCR medyası `ncr/<ncr_id>/…`, kat planları `plans/<proje_id>/…` altına tarayıcıdan doğrudan yüklenir (sunucu işlemi boyut sınırına takılmaz).
-3. `/app/saha/ncr/lokasyonlar` → proje seç, Blok › Kat › Mahal ekle, kat planını (PNG/JPG) kata bağla, QR etiketlerini yazdır.
+## Setup
+1. Run `supabase/migrations/0013_ncr_saha_akisi.sql` in the Supabase SQL editor (adds columns to the existing `ncr` table, deletes no data).
+2. Storage: the existing `attachments` bucket is used. NCR media goes under `ncr/<ncr_id>/…`, floor plans under `plans/<project_id>/…`, uploaded directly from the browser (no server action size limit).
+3. `/app/site/ncr/locations` → pick a project, add Block › Floor › Room, attach the floor plan (PNG/JPG) to the floor, print QR labels.
 
-## Ekranlar
-| Yol | Ne yapar |
+## Screens
+| Path | What it does |
 |---|---|
-| `/app/saha/ncr` | Liste: bana atanan, ekiplerim, açık, gecikmiş, taslak |
-| `/app/saha/ncr/tara` | QR okut (tarayıcı destekliyorsa uygulama içinde; değilse telefon kamerası). QR yoksa ara veya elle yaz |
-| `/app/saha/ncr/lok/<qr>` | QR'ın açtığı sayfa: lokasyon tanındı, açık NCR'lar, planda işaretle, NCR aç |
-| `/app/saha/ncr/plan` | Kat planına dokunarak pin (0–1 oransal, plan revizyonuyla saklanır) |
-| `/app/saha/ncr/<id>?sekme=sohbet` | Foto / video / ses kaydı / dosya / not. Komutlar: `/ata` (sorumlu; `/ata onay …` onaylayan, `/ata takip …` takipçi) `@Ad` (bahset, bildirim gider) `/sipariş` `/toplantı` `/görev` `/wps` `/maliyet` `/önem` `/termin` `/başlık`. Komutları satırın sonuna yazın. |
-| `/app/saha/ncr/<id>?sekme=detay` | Sohbetin özeti: lokasyon+pin, başlık, önem, kanıt, notlar, çoklu bağlantılar, sorumlular, back-charge |
-| `/app/saha/ncr/<id>?sekme=genel` | Yaşam döngüsü, aşamada beklenen iş, kapanış kanıtı, maliyet (tahmini / gerçekleşen) |
+| `/app/site/ncr` | List: assigned to me, my teams, open, overdue, draft |
+| `/app/site/ncr/scan` | Scan a QR (in the app if the browser supports it; otherwise the phone camera). Without a QR, search or type it |
+| `/app/site/ncr/loc/<qr>` | The page a QR opens: location recognised, open NCRs, mark on plan, open an NCR |
+| `/app/site/ncr/plan` | Pin by tapping the floor plan (0–1 relative, stored with the plan revision) |
+| `/app/site/ncr/<id>?sekme=sohbet` (chat) | Photo / video / voice recording / file / note. Commands: `/assign` (responsible; `/assign onay …` approver, `/assign takip …` follower) `@Name` (mention, sends a notification) `/po` `/meeting` `/task` `/wps` `/cost` `/severity` `/due` `/title`. Turkish spellings are also accepted. Write commands at the end of the line. |
+| `/app/site/ncr/<id>?sekme=detay` (detail) | Summary of the chat: location+pin, title, severity, evidence, notes, multiple links, responsible parties, back-charge |
+| `/app/site/ncr/<id>?sekme=genel` (general) | Life cycle, what is expected at this stage, close-out evidence, cost (estimated / actual) |
 
-## Kurallar
-- Taslak → Açık: başlık ve en az bir sorumlu (ekip, kişi veya firma).
-- Açık → Düzeltici faaliyet: kök neden.
-- Düzeltici faaliyet → Doğrulama: düzeltici faaliyet + en az bir kapanış kanıtı.
-- Doğrulama → Kapanış onayı: doğrulama notu. Kapanış onayı → Kapalı: onaylayan (müşavir / işveren).
-- Sipariş bağlanınca o siparişin kalemlerindeki WPS ve maliyet kodları **öneri** olarak eklenir; Detay'da onaylanır.
+## Rules
+- Draft → Open: title and at least one responsible party (team, person or company).
+- Open → Corrective action: root cause.
+- Corrective action → Verification: corrective action + at least one piece of close-out evidence.
+- Verification → Close-out approval: verification note. Close-out approval → Closed: approver (consultant / client).
+- When an order is linked, the WPS and cost codes on its lines are added as **suggestions**; they are confirmed in Detail.
 
-## M7 · Ekip, bildirim, mahal QR, tüm platformlar
-Kurulum: `supabase/migrations/0014_ekip_bildirim_qr.sql` çalıştırın. Vercel ortam değişkenleri: `CRON_SECRET` (rastgele uzun metin), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_SITE_URL`. `vercel.json` görevi günde bir çağırır (ücretsiz Vercel planı daha sıkına izin vermez). Saatlik hatırlatma için dışarıdan bir zamanlayıcıyla `/api/cron/ncr` çağrılır (başlık: `Authorization: Bearer <CRON_SECRET>`; adres satırında anahtar kabul edilmez).
+## M7 · Teams, notifications, room QR, all platforms
+Setup: run `supabase/migrations/0014_ekip_bildirim_qr.sql`. Vercel environment variables: `CRON_SECRET` (long random string), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_SITE_URL`. `vercel.json` calls the job once a day (the free Vercel plan allows nothing more frequent). For hourly reminders call `/api/cron/ncr` from an external scheduler (header: `Authorization: Bearer <CRON_SECRET>`; the key is not accepted in the URL).
 
-| Yol | Ne yapar |
+| Path | What it does |
 |---|---|
-| `/app/ekipler` | Ekipler (merkez / proje), üyeler (lider / üye / vekil), otomatik üyelik kuralı, atama yönlendirmesi (herkese · önce lider · sırayla) |
-| `/app/bildirimler` | Bildirim merkezi (tümü, bende bekleyen, bahsedilen, okunmamış) |
-| `/app/hesap/bildirimler` | Kişisel tercihler: kategori × e-posta / anlık, sessiz saatler, günlük özet |
-| `/admin/bildirimler` | Olay × kanal kuralları, eskalasyon kademeleri, ortam kontrolü |
-| `/app/saha/ncr/qr` | Mahal QR kodları: kat seç, işaretle, 50×50 / 70×100 / A4 etiket, QR yenile, toplu mahal ekle |
-| `/q/<kod>` | QR'daki kısa adres. Okutmayı sayar, lokasyon sayfasına götürür; oturum yoksa girişten sonra döner |
-| `/.well-known/*` | `IOS_APP_IDS` / `ANDROID_*` tanımlanınca QR uygulama yüklü telefonda uygulamada açılır |
-| `/api/cron/ncr` | Sessiz saatte bekleyen e-posta, termin (2 / 1 gün, bugün), gecikme + eskalasyon (+1 lider, +3 proje kalite, +7 proje müdürü + merkez kalite; kritikte yarı süre), önce-lider 24 saat kuralı, günlük özet 08:30 |
+| `/app/teams` | Teams (head office / project), members (lead / member / deputy), automatic membership rule, assignment routing (everyone · lead first · round robin) |
+| `/app/notifications` | Notification centre (all, waiting on me, mentions, unread) |
+| `/app/account/notifications` | Personal preferences: category × e-mail / push, quiet hours, daily digest |
+| `/admin/notifications` | Event × channel rules, escalation levels, environment check |
+| `/app/site/ncr/qr` | Room QR codes: pick a floor, tick, 50×50 / 70×100 / A4 labels, renew QR, add rooms in bulk |
+| `/q/<code>` | The short address in the QR. Counts the scan and goes to the location page; without a session, returns there after sign-in |
+| `/.well-known/*` | When `IOS_APP_IDS` / `ANDROID_*` are set, the QR opens in the app on phones that have it installed |
+| `/api/cron/ncr` | E-mails held during quiet hours, due dates (2 / 1 days, today), overdue + escalation (+1 lead, +3 project quality, +7 project manager + head office quality; half the time for critical), lead-first 24-hour rule, daily digest 08:30 |
 
-Ekran düzeni: telefon (<768) üst çubuk + menü çekmecesi, NCR sekmeli; tablet (≥1024) solda NCR listesi; masaüstü (≥1280) liste + sohbet + sağda Genel / Detay. Site ana ekrana eklenebilir (manifest).
+Screen layout: phone (<768) top bar + menu drawer, NCR in tabs; tablet (≥1024) NCR list on the left; desktop (≥1280) list + chat + General / Detail on the right. The site can be added to the home screen (manifest).
 
-## M8 · Anlık bildirim ve e-posta yanıtı
-Migration: `0033_push_eposta_yanit.sql` (`push_subscriptions`, `notifications.push_wanted/pushed_at`, e-posta girişlerinde tekrar engeli).
+## M8 · Push notifications and e-mail replies
+Migration: `0033_push_eposta_yanit.sql` (`push_subscriptions`, `notifications.push_wanted/pushed_at`, duplicate protection for e-mail entries).
 
-**Anlık bildirim (web push, native uygulama gerekmez)**
-- Kurulum: `npx web-push generate-vapid-keys` → Vercel'e `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto:…). Yeniden deploy.
-- Kullanıcı: Hesap › Bildirim tercihlerim › "Bu cihazda aç". Her cihaz (telefon, masaüstü, tablet) ayrı kaydolur; listeden kaldırılabilir; "Deneme" ile sınanır.
-- Platformlar: Android (Chrome/Edge/Firefox/Samsung), Windows, Mac, Linux tarayıcılarında doğrudan. iPhone/iPad: iOS 16.4+, Safari › Paylaş › Ana Ekrana Ekle, sonra ana ekrandaki simgeden açıp açılır.
-- Kural: olay kuralının "Anlık" sütunu (Yönetim › Bildirim kuralları) VE kişinin "Anlık" tercihi açıksa gider. Kritik NCR ataması her zaman gider. Sessiz saatte bekletilir, cron (saatte bir) son 24 saatte bekleyeni gönderir; bu arada uygulamada okunduysa gönderilmez.
-- Tıklayınca bildirim okundu olur ve NCR açılır (`public/sw.js` → `/app/bildirimler/ac/<id>`). Süresi dolan abonelikler (404/410) kendiliğinden silinir.
+**Push notifications (web push, no native app needed)**
+- Setup: `npx web-push generate-vapid-keys` → add `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto:…) to Vercel. Redeploy.
+- User: Account › My notification preferences › "Turn on for this device". Each device (phone, desktop, tablet) registers separately; it can be removed from the list and checked with a test notification.
+- Platforms: directly in browsers on Android (Chrome/Edge/Firefox/Samsung), Windows, Mac, Linux. iPhone/iPad: iOS 16.4+, Safari › Share › Add to Home Screen, then open from the home screen icon and turn on.
+- Rule: sent if the event rule's "Instant" column (Admin › Notification rules) AND the person's "Push" preference are on. A critical NCR assignment is always sent. During quiet hours it is held; the cron (hourly) sends what has been waiting within the last 24 hours, unless it has been read in the app meanwhile.
+- Clicking marks the notification as read and opens the NCR (`public/sw.js` → `/app/notifications/open/<id>`). Expired subscriptions (404/410) are deleted automatically.
 
-**E-posta yanıtı → NCR sohbeti (Resend Inbound)**
-- Kurulum: Resend › Domains'te alt alan adı (ör. `reply.example.com`) için alma (receiving) açın, MX kaydını DNS'e ekleyin. Resend › Webhooks › `https://<site>/api/inbound/email`, olay `email.received`; imza anahtarını `RESEND_WEBHOOK_SECRET` olarak, alan adını `INBOUND_EMAIL_DOMAIN` olarak Vercel'e girin.
-- NCR bildirim e-postalarının Reply-To adresi `ncr+<ncr-id>.<imza>@INBOUND_EMAIL_DOMAIN` olur; e-postanın altında "yanıtlayarak sohbete yazabilirsiniz" notu çıkar.
-- Gelen yanıt: Svix imzası doğrulanır → adres imzası doğrulanır → gönderen adresi aktif bir kullanıcıya ve NCR düzenleme yetkisine eşlenir → alıntılanan eski mesaj, imza ve "iPhone'umdan gönderildi" atılır → sohbete o kullanıcı adına "e-postayla" etiketli giriş olarak düşer. Ekler (en çok 10, 25 MB'a kadar; küçük satır içi imza görselleri hariç) kanıt dosyası olarak eklenir. Sorumlu ve takipçilere 15 dk toplu bildirim gider.
-- E-postadaki `/komut` ve `@bahsetme` çalıştırılmaz, düz metin olarak girer (güvenlik: e-posta göndereni taklit edilebilir; komutlar yalnız oturum açmış kullanıcıdan).
-- `INBOUND_SECRET` (ya da yoksa `RESEND_WEBHOOK_SECRET`) değişirse eski e-postalardaki yanıt adresleri geçersiz olur.
+**E-mail reply → NCR chat (Resend Inbound)**
+- Setup: in Resend › Domains enable receiving for a subdomain (e.g. `reply.example.com`) and add the MX record to DNS. Resend › Webhooks › `https://<site>/api/inbound/email`, event `email.received`; enter the signing secret as `RESEND_WEBHOOK_SECRET` and the domain as `INBOUND_EMAIL_DOMAIN` in Vercel.
+- The Reply-To of NCR notification e-mails becomes `ncr+<ncr-id>.<signature>@INBOUND_EMAIL_DOMAIN`; a note below the e-mail says you can write to the chat by replying.
+- Incoming reply: Svix signature verified → address signature verified → sender address matched to an active user with NCR edit permission → quoted old message, signature and "Sent from my iPhone" removed → added to the chat in that user's name, labelled "by email". Attachments (at most 10, up to 25 MB; small inline signature images excluded) are added as evidence files. The responsible parties and followers get a batched notification every 15 minutes.
+- `/commands` and `@mentions` in e-mail are not executed; they go in as plain text (security: an e-mail sender can be spoofed; commands only from a signed-in user).
+- If `INBOUND_SECRET` (or, without it, `RESEND_WEBHOOK_SECRET`) changes, reply addresses in old e-mails become invalid.
 
-## Sonraki adımlar
-- Native iOS/Android uygulaması (şimdilik yok; QR ve bildirim bağlantıları hazır).
-- Yanıt e-postasında gönderen doğrulaması için SPF/DKIM sonucunun kontrolü (Resend başlıklarında sunulursa).
+## Next steps
+- Native iOS/Android app (not yet; QR and notification links are ready).
+- Checking the SPF/DKIM result for sender verification of reply e-mails (if Resend provides it in the headers).

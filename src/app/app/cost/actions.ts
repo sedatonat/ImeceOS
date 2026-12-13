@@ -86,7 +86,7 @@ export async function setInvoiceStatus(f: FormData) {
   if (to === 'approved' && inv?.status === 'exception' && !str(f, 'reason')) fail(tx('Enter a reason to approve an invoice with exceptions (invoiced more than received, or price variance).'));
   const patch: any = { status: to };
   if (to === 'paid') patch.paid_date = str(f, 'paid_date') ?? new Date().toISOString().slice(0, 10);
-  if (str(f, 'reason')) patch.notes = `Onay gerekçesi: ${str(f, 'reason')}`;
+  if (str(f, 'reason')) patch.notes = tx('Approval reason: {reason}', { reason: str(f, 'reason') });
   const { error } = await supabase.from('invoices').update(patch).eq('id', id);
   if (error) fail(error.message);
   if (to === 'received') await recalcInvoice(supabase, id);

@@ -1,5 +1,5 @@
 -- 0040 · Personnel (file, leave) and IT (assets, help desk). Personal data is closed unless a permission opens it.
--- İnsan kaynakları ve bilgi işlem. Özlük bilgisi yetkisiz kimseye görünmez.
+--
 
 insert into public.modules(code, name_en, name_tr, is_core) values ('hr','Human resources','İnsan kaynakları',false), ('it','IT','Bilgi işlem',false);
 insert into public.org_modules(org_id, module) select o.id, m from public.organizations o cross join (values ('hr'),('it')) v(m);

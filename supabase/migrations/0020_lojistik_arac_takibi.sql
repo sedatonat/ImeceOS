@@ -1,5 +1,5 @@
--- SOPS008XA · Kurul K34 · Lojistik araç takibi: tablolar + demo verisi (hayali firmalar)
--- Mevcut mr/rfq/po/shipment tablolarına bağlantı şimdilik kod alanlarıyla (mr_code, rfq_code, po_code); repo erişiminde FK'ye çevrilecek.
+-- SOPS008XA · Board K34 · Logistics vehicle tracking: tables + demo data (fictitious companies)
+-- Links to the existing mr/rfq/po/shipment tables are via code fields for now (mr_code, rfq_code, po_code); to be converted to FKs once the repo is accessible.
 begin;
 
 create table if not exists lg_project (code text primary key, name text not null, country text, city text, lat numeric, lng numeric, client text);
@@ -25,7 +25,7 @@ create table if not exists lg_position_event (id bigserial primary key, trip_cod
 create table if not exists lg_driver_report (id bigserial primary key, trip_code text references lg_trip(code) on delete cascade, ts timestamptz, kind text, text text);
 create table if not exists lg_trip_task (key text primary key, trip_code text references lg_trip(code) on delete cascade, title text, assignee text, role text, status text, due date, priority text);
 create table if not exists lg_trip_note (id bigserial primary key, trip_code text references lg_trip(code) on delete cascade, ts timestamptz, author text, text text);
--- demo zinciri (mevcut tablolara aktarılana kadar)
+-- demo chain (until moved into the existing tables)
 create table if not exists lg_demo_chain (code text primary key, kind text, project_code text, body jsonb);
 alter table lg_trip enable row level security; alter table lg_consignment enable row level security; alter table lg_position_event enable row level security;
 alter table lg_driver_report enable row level security; alter table lg_trip_task enable row level security; alter table lg_trip_note enable row level security;

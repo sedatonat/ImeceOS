@@ -1,6 +1,6 @@
 -- 0061 · Year-end closing entry: income and cost accounts (classes 6 and 7) are emptied into 590 / 591.
--- Yıl sonu kapanış fişi: 6 ve 7. sınıf hesapların yıl bakiyesi kapatılır, sonuç 590 (kâr) ya da 591 (zarar) hesabına yazılır.
--- Sade yol: 690 ara hesabı ve vergi karşılığı (691/692) ayrıca kullanılmaz; vergi karşılığı gerekiyorsa kapanıştan önce elle fişlenir.
+--
+-- Simple route: no separate 690 account or tax provision (691/692); if a tax provision is needed, post it by hand before closing.
 
 alter table public.acc_journals drop constraint if exists acc_journals_kind_check;
 alter table public.acc_journals add constraint acc_journals_kind_check check (kind in ('manual','auto','reversal','opening','closing'));

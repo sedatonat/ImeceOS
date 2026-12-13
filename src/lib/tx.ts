@@ -31,3 +31,6 @@ export function L<T>(value: T, words = false): T { // words: lowercase values ar
   return p as T;
 }
 const labelProxies = new WeakMap<object, object>(), wordProxies = new WeakMap<object, object>();
+
+/** Catalog rows that carry both names (name_en, name_tr). */
+export const localName = (r: { name_en?: string | null; name_tr?: string | null }) => (uiLang() === 'tr' ? r.name_tr : r.name_en) || r.name_tr || r.name_en || '';

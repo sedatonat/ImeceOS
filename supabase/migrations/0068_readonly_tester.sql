@@ -1,12 +1,12 @@
--- Salt okunur (ziyaretçi / tester) hesap: her şeyi görür, hiçbir veri ekleyemez, değiştiremez, silemez.
+-- Read-only (visitor / tester) account: sees everything; cannot add, change or delete any data.
 alter table public.profiles add column if not exists read_only boolean not null default false;
 
 create or replace function public.is_read_only() returns boolean
 language sql stable security definer set search_path = public as
 $$ select exists (select 1 from profiles where id = auth.uid() and read_only) $$;
 
--- Her API isteğinden önce çalışır: salt okunur hesabın işlemi veritabanı düzeyinde salt okunur olur
--- (tablolar, görünümler ve security definer fonksiyonlar dahil).
+-- Runs before every API request: a read-only account's transaction becomes read-only at database level
+-- (including tables, views and security definer functions).
 create or replace function public.read_only_guard() returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -15,7 +15,7 @@ end $$;
 grant execute on function public.is_read_only(), public.read_only_guard() to anon, authenticated, service_role;
 alter role authenticator set pgrst.db_pre_request = 'public.read_only_guard';
 
--- Dosya deposu PostgREST'ten geçmez: ayrıca kısıtlanır.
+-- File storage does not go through PostgREST: restricted separately.
 drop policy if exists read_only_no_insert on storage.objects;
 create policy read_only_no_insert on storage.objects as restrictive for insert to authenticated with check (not public.is_read_only());
 drop policy if exists read_only_no_update on storage.objects;
@@ -23,7 +23,7 @@ create policy read_only_no_update on storage.objects as restrictive for update t
 drop policy if exists read_only_no_delete on storage.objects;
 create policy read_only_no_delete on storage.objects as restrictive for delete to authenticated using (not public.is_read_only());
 
--- Paylaşılan hesabın şifresi ve e-postası ziyaretçilerce değiştirilemez.
+-- Visitors cannot change the password or e-mail of the shared account.
 create or replace function public.read_only_keep_login() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

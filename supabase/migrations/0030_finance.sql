@@ -1,8 +1,8 @@
--- SOPS008XA · Kurul 46 · Maliyet & Finans (cost control)
--- Procore bütçe kolon zinciri + Unifier maliyet tablosu + InEight tahmin yöntemleri + Vista WIP + İngiltere CVR, WPS'e uygulanmış hali.
--- Ayrıntı: proje dokümanı SOPS008XA/KURUL-46-MALIYET-FINANS.md
+-- SOPS008XA · Board 46 · Cost & Finance (cost control)
+-- Procore budget column chain + Unifier cost sheet + InEight forecast methods + Vista WIP + UK CVR, applied to WPS.
+-- Details: project document SOPS008XA/KURUL-46-MALIYET-FINANS.md
 
--- ───────── Maliyet türü (cost type) ─────────
+-- ───────── Cost type ─────────
 create table if not exists public.fin_cost_types (
   code text primary key, name text not null, name_en text not null, sort int not null default 0
 );
@@ -14,7 +14,7 @@ on conflict (code) do update set name = excluded.name, name_en = excluded.name_e
 alter table public.budget_lines add column if not exists cost_type text references public.fin_cost_types(code);
 alter table public.po_lines add column if not exists cost_type text references public.fin_cost_types(code);
 
--- ───────── Proje finans ayarı ─────────
+-- ───────── Project finance settings ─────────
 create table if not exists public.fin_settings (
   project_id uuid primary key references public.projects(id) on delete cascade,
   currency text not null default 'TRY',
@@ -25,7 +25,7 @@ create table if not exists public.fin_settings (
   updated_at timestamptz not null default now()
 );
 
--- Proje başına sıra numarası (BCH-0001, CE-0001, PCO-0001, CCO-0001, DC-000001)
+-- Sequence number per project (BCH-0001, CE-0001, PCO-0001, CCO-0001, DC-000001)
 create table if not exists public.fin_counters (project_id uuid not null, prefix text not null, n int not null default 0, primary key (project_id, prefix));
 create or replace function public.fin_next(p_project uuid, p_prefix text, p_width int default 4) returns text
 language plpgsql security definer set search_path = public as $$
@@ -37,7 +37,7 @@ begin
   return p_prefix || '-' || lpad(v::text, p_width, '0');
 end $$;
 
--- ───────── Bütçe değişikliği (BCH) ─────────
+-- ───────── Budget change (BCH) ─────────
 create table if not exists public.fin_budget_changes (
   id uuid primary key default gen_random_uuid(), project_id uuid not null references public.projects(id) on delete cascade,
   number text not null, title text not null,
@@ -52,7 +52,7 @@ create table if not exists public.fin_budget_change_lines (
   wps_code text not null, cost_type text references public.fin_cost_types(code), amount numeric(18,2) not null default 0, note text
 );
 
--- ───────── Değişiklik olayı (CE) ─────────
+-- ───────── Change event (CE) ─────────
 create table if not exists public.fin_change_events (
   id uuid primary key default gen_random_uuid(), project_id uuid not null references public.projects(id) on delete cascade,
   number text not null, title text not null,
@@ -71,7 +71,7 @@ create table if not exists public.fin_change_event_lines (
   rom_cost numeric(18,2) not null default 0, rom_revenue numeric(18,2) not null default 0
 );
 
--- ───────── İşveren sözleşmesi, hakediş planı (SOV), işveren değişikliği (PCO) ─────────
+-- ───────── Client contract, schedule of values (SOV), client change (PCO) ─────────
 create table if not exists public.fin_prime_contracts (
   id uuid primary key default gen_random_uuid(), project_id uuid not null references public.projects(id) on delete cascade,
   number text not null, title text not null, client_name text, currency text not null default 'TRY',
@@ -101,7 +101,7 @@ create table if not exists public.fin_prime_co_lines (
   revenue_amount numeric(18,2) not null default 0, cost_amount numeric(18,2) not null default 0
 );
 
--- ───────── Taahhüt değişikliği (CCO) ─────────
+-- ───────── Commitment change (CCO) ─────────
 create table if not exists public.fin_commitment_cos (
   id uuid primary key default gen_random_uuid(), project_id uuid not null references public.projects(id) on delete cascade,
   po_id uuid not null references public.po(id) on delete cascade, event_id uuid references public.fin_change_events(id) on delete set null,
@@ -115,7 +115,7 @@ create table if not exists public.fin_commitment_co_lines (
   wps_code text not null, cost_type text references public.fin_cost_types(code), description text, amount numeric(18,2) not null default 0
 );
 
--- ───────── İşveren hakedişi (IPA) ─────────
+-- ───────── Client progress payment (IPA) ─────────
 create table if not exists public.fin_client_billings (
   id uuid primary key default gen_random_uuid(), contract_id uuid not null references public.fin_prime_contracts(id) on delete cascade,
   period_no int not null, period_end date not null,
@@ -131,7 +131,7 @@ create table if not exists public.fin_client_billing_lines (
   unique (billing_id, sov_id)
 );
 
--- ───────── Doğrudan maliyet (DC) ─────────
+-- ───────── Direct cost (DC) ─────────
 create table if not exists public.fin_direct_costs (
   id uuid primary key default gen_random_uuid(), project_id uuid not null references public.projects(id) on delete cascade,
   number text not null, cost_date date not null default current_date,
@@ -144,7 +144,7 @@ create table if not exists public.fin_direct_costs (
   unique (project_id, number)
 );
 
--- ───────── Tahmin (WPS başına güncel) ve aylık anlık görüntü ─────────
+-- ───────── Forecast (current per WPS) and monthly snapshot ─────────
 create table if not exists public.fin_forecast (
   project_id uuid not null references public.projects(id) on delete cascade, wps_code text not null,
   method text not null default 'auto' check (method in ('auto','committed','performance','manual_etc','manual_eac')),
@@ -163,7 +163,7 @@ create table if not exists public.fin_forecast_snapshots (
   created_by uuid default auth.uid(), created_at timestamptz not null default now(), unique (project_id, period)
 );
 
--- ───────── Dönem, CVR düzeltmeleri ─────────
+-- ───────── Period, CVR adjustments ─────────
 create table if not exists public.fin_periods (
   project_id uuid not null references public.projects(id) on delete cascade, period text not null check (period ~ '^\d{4}-\d{2}$'),
   status text not null default 'open' check (status in ('open','closed')),
@@ -178,12 +178,12 @@ create table if not exists public.fin_cvr_adjustments (
   created_by uuid default auth.uid(), created_at timestamptz not null default now()
 );
 
--- Kapalı döneme yazma engeli (C-12)
+-- Block writes to a closed period (C-12)
 create or replace function public.fin_period_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare p text; pj uuid;
 begin
-  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then return old; end if;  -- proje silinirken zincirleme silme
+  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then return old; end if;  -- cascading delete when a project is deleted
   if tg_op = 'DELETE' then pj := old.project_id; else pj := new.project_id; end if;
   if tg_table_name = 'fin_direct_costs' then p := to_char(case when tg_op = 'DELETE' then old.cost_date else new.cost_date end, 'YYYY-MM');
   else p := case when tg_op = 'DELETE' then old.period else new.period end; end if;
@@ -197,7 +197,7 @@ create trigger fin_dc_period_guard before insert or update or delete on public.f
 drop trigger if exists fin_adj_period_guard on public.fin_cvr_adjustments;
 create trigger fin_adj_period_guard before insert or update or delete on public.fin_cvr_adjustments for each row execute function public.fin_period_guard();
 
--- Bütçe kilidi: kilitli projede orijinal tutar değişmez, satır eklenemez/silinemez (C-03)
+-- Budget lock: in a locked project the original amount cannot change and lines cannot be added/deleted (C-03)
 create or replace function public.fin_budget_lock_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare pj uuid := case when tg_op = 'DELETE' then old.project_id else new.project_id end;
@@ -212,7 +212,7 @@ end $$;
 drop trigger if exists fin_budget_lock_guard on public.budget_lines;
 create trigger fin_budget_lock_guard before insert or update or delete on public.budget_lines for each row execute function public.fin_budget_lock_guard();
 
--- İndeksler
+-- Indexes
 create index if not exists fin_bcl_change on public.fin_budget_change_lines(change_id);
 create index if not exists fin_cel_event on public.fin_change_event_lines(event_id);
 create index if not exists fin_pcol_co on public.fin_prime_co_lines(co_id);
@@ -222,7 +222,7 @@ create index if not exists fin_dc_project on public.fin_direct_costs(project_id,
 create index if not exists fin_cbl_billing on public.fin_client_billing_lines(billing_id);
 create index if not exists fin_adj_period on public.fin_cvr_adjustments(project_id, period);
 
--- RLS: aktif kullanıcı (maliyet tablolarıyla aynı kural)
+-- RLS: active user (same rule as the cost tables)
 do $$ declare t text; begin
   foreach t in array array['fin_cost_types','fin_settings','fin_counters','fin_budget_changes','fin_budget_change_lines','fin_change_events','fin_change_event_lines',
     'fin_prime_contracts','fin_prime_sov','fin_prime_cos','fin_prime_co_lines','fin_commitment_cos','fin_commitment_co_lines','fin_client_billings','fin_client_billing_lines',
@@ -237,6 +237,6 @@ do $$ declare t text; begin
     execute format('create policy "aktif günceller" on public.%I for update using (public.is_active()) with check (public.is_active())', t);
     execute format('create policy "aktif siler" on public.%I for delete using (public.is_active())', t);
   end loop; end $$;
--- sayaç tablosu yalnız fonksiyonla yazılır
+-- the counter table is written only by function
 drop policy if exists "aktif yazar" on public.fin_counters; drop policy if exists "aktif günceller" on public.fin_counters; drop policy if exists "aktif siler" on public.fin_counters;
 revoke execute on function public.fin_next(uuid, text, int) from anon;

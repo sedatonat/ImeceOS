@@ -1,23 +1,23 @@
--- M10 · QA/QC (Kalite) · Kurul Tur 47
--- Model alınan ürünler:
---   Oracle Aconex Test Plans  → ITP şablonu → proje ITP'si, faaliyet başına sorumlu/gözden geçiren, hold point (yalnız yönetici aşar), olay kaydı
---   Procore Inspections + Punch List → muayene kalemi ilk seferde geçme oranı (FTR), punch "top kimde" (ball in court), Ready for Review / Not Accepted
---   Autodesk Build Forms + Issues → uygun olmayan kontrol maddesinden otomatik kayıt, kök neden kategorileri
---   Dalux Field → lokasyon QR'ı: o mahaldeki tüm muayene / punch / NCR tek ekranda; denetim planı × lokasyon matrisi
---   Sitemate / Körfez uygulaması → WIR · MIR · test talebi, bildirim süresi, müşavir kodu A / B / C
---   EPC completions (Hexagon, InEight, GoTechnology) → sistem / alt sistem, ITR-A / ITR-B, punch A / B / C, MC → RFC → RFSU; bina: geçici / kesin kabul
+-- M10 · QA/QC (Quality) · Board Round 47
+-- Products used as models:
+--   Oracle Aconex Test Plans  → ITP template → project ITP, responsible/reviewer per activity, hold point (only a manager overrides), event log
+--   Procore Inspections + Punch List → first-time-right rate (FTR) of inspection items, punch "ball in court", Ready for Review / Not Accepted
+--   Autodesk Build Forms + Issues → automatic record from a non-conforming check item, root cause categories
+--   Dalux Field → location QR: all inspections / punches / NCRs of that room on one screen; audit plan × location matrix
+--   Sitemate / Gulf practice → WIR · MIR · test request, notice period, consultant code A / B / C
+--   EPC completions (Hexagon, InEight, GoTechnology) → system / subsystem, ITR-A / ITR-B, punch A / B / C, MC → RFC → RFSU; buildings: provisional / final acceptance
 --
---  ITP şablonu (qc_itps.is_template) ──kopya──▶ proje ITP'si (qc_itps) ─┬─ faaliyet (qc_itp_activities: H / W / R / S taraf başına)
---                                                                      └─ DCC dokümanı (dcc_document_id, müşavir onayı)
---  Kontrol listesi şablonu (qc_checklists) ──▶ muayene talebi (qc_inspections: WIR / MIR / TEST / SURV) ── sonuç A / B / C
---        uygun olmayan madde ─▶ punch (qc_punch)          kritik madde / C ─▶ NCR (public.ncr)
---  Test (qc_tests) ── ölçüm cihazı (qc_instruments: kalibrasyon kilidi) ── başarısız ─▶ NCR
---  Denetim (qc_audits) ── bulgu / CAR (qc_findings)
---  Sistem / alt sistem (qc_systems) ── sertifika (qc_certificates: MC / RFC / RFSU / PHO / PAC / FAC — koşullar tetikleyicide)
--- Tekrar çalıştırılabilir.
+--  ITP template (qc_itps.is_template) ──copy───▶ project ITP (qc_itps) ─┬─ activity (qc_itp_activities: H / W / R / S per party)
+--                                                                       └─ DCC document (dcc_document_id, consultant approval)
+--  Checklist template (qc_checklists) ──▶ inspection request (qc_inspections: WIR / MIR / TEST / SURV) ── result A / B / C
+--        non-conforming item ─▶ punch (qc_punch)          critical item / C ─▶ NCR (public.ncr)
+--  Test (qc_tests) ── measuring instrument (qc_instruments: calibration lock) ── failed ─▶ NCR
+--  Audit (qc_audits) ── finding / CAR (qc_findings)
+--  System / subsystem (qc_systems) ── certificate (qc_certificates: MC / RFC / RFSU / PHO / PAC / FAC — conditions in the trigger)
+-- Re-runnable.
 
--- ───────────── Departman yetkisi ─────────────
--- Kalite departmanı: admin ya da departmanı QC olan bir ekibin üyesi (QC-MERKEZ, QC-<işno>; O-01).
+-- ───────────── Department permission ─────────────
+-- Quality department: admin or a member of a team whose department is QC (QC-MERKEZ, QC-<job no>; O-01).
 update public.teams set department = 'QC' where code = 'QC-MERKEZ' and department in ('Kalite', 'QC');
 insert into public.teams (code, name, scope, department) values ('QC-MERKEZ', 'Kalite (merkez)', 'central', 'QC')
 on conflict (code) do nothing;
@@ -29,7 +29,7 @@ language sql stable security definer set search_path = public as $$
     where tm.user_id = auth.uid() and t.department in ('QC', 'Kalite'));
 $$;
 
--- ───────────── Numara sayacı ─────────────
+-- ───────────── Number counter ─────────────
 create table if not exists public.qc_counters (prefix text primary key, n int not null default 0);
 create or replace function public.qc_next(p text) returns text
 language plpgsql security definer set search_path = public as $$
@@ -39,16 +39,16 @@ begin
   return p || '-' || lpad(v::text, 6, '0');
 end $$;
 
--- ───────────── Ayarlar ─────────────
+-- ───────────── Settings ─────────────
 create table if not exists public.qc_settings (key text primary key, value jsonb not null, updated_at timestamptz not null default now());
 insert into public.qc_settings(key, value) values
-  ('notice_hours', '{"WIR": 24, "MIR": 24, "TEST": 48, "SURV": 0}'),   -- müşavire en az bu kadar saat önce bildirilir (proje şartnamesine göre değişir)
+  ('notice_hours', '{"WIR": 24, "MIR": 24, "TEST": 48, "SURV": 0}'),   -- the consultant is notified at least this many hours ahead (varies by project specification)
   ('cal_warn_days', '30'),
   ('punch_due_days', '{"A": 7, "B": 14, "C": 30}'),
-  ('reinspect_limit', '3')                                               -- aynı faaliyet bu kadar C alırsa NCR zorunlu
+  ('reinspect_limit', '3')                                               -- an NCR is mandatory if the same activity gets this many C results
 on conflict (key) do nothing;
 
--- ───────────── Kök neden kategorileri (Autodesk Build varsayılanlarından uyarlandı) ─────────────
+-- ───────────── Root cause categories (adapted from Autodesk Build defaults) ─────────────
 create table if not exists public.qc_root_causes (
   code text primary key,              -- DES-01
   category text not null,             -- DESIGN | WORKMANSHIP | MATERIAL | METHOD | COORDINATION | EQUIPMENT | ENVIRONMENT | MANAGEMENT
@@ -67,8 +67,8 @@ insert into public.qc_root_causes(code, category, name, sort) values
   ('MGT-01', 'MANAGEMENT', 'Planlama / süre baskısı', 80), ('MGT-02', 'MANAGEMENT', 'Denetim / gözetim eksikliği', 81)
 on conflict (code) do nothing;
 
--- ───────────── Kontrol listesi şablonları (ITR / muayene formu) ─────────────
--- items: [{ "t": "Paspay ≥ 40 mm", "k": "check|number|text|photo", "min": 40, "max": null, "u": "mm", "crit": true }]
+-- ───────────── Checklist templates (ITR / inspection form) ─────────────
+-- items: [{ "t": "Concrete cover ≥ 40 mm", "k": "check|number|text|photo", "min": 40, "max": null, "u": "mm", "crit": true }]
 create table if not exists public.qc_checklists (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,            -- CIV-RC-01
@@ -87,21 +87,21 @@ create table if not exists public.qc_checklists (
 -- ───────────── ITP (Inspection & Test Plan) ─────────────
 create table if not exists public.qc_itps (
   id uuid primary key default gen_random_uuid(),
-  is_template boolean not null default false,               -- şablon kütüphanesi (proje yok)
+  is_template boolean not null default false,               -- template library (no project)
   source_id uuid references public.qc_itps(id) on delete set null,
   project_id uuid references public.projects(id) on delete cascade,
-  number text not null unique,                              -- ITP-000012 (şablon: TPL-…)
+  number text not null unique,                              -- ITP-000012 (template: TPL-…)
   title text not null,
   discipline text,
-  work_type text,                                           -- betonarme, boru montajı, kablo çekimi …
-  wps_code text,                                            -- iş paketi (P-01) — kaynak prosedürü değil
-  vendor_id uuid references public.vendors(id) on delete set null,     -- işi yapan taşeron
+  work_type text,                                           -- reinforced concrete, pipe installation, cable pulling …
+  wps_code text,                                            -- work package (P-01) — not the resource procedure
+  vendor_id uuid references public.vendors(id) on delete set null,     -- subcontractor doing the work
   rev text not null default '00',
   status text not null default 'DRAFT' check (status in ('DRAFT', 'SUBMITTED', 'APPROVED', 'APPROVED_NOTES', 'REJECTED', 'SUPERSEDED')),
-  dcc_document_id uuid references public.dc_documents(id) on delete set null,   -- müşavir onayı DCC iş akışıyla
+  dcc_document_id uuid references public.dc_documents(id) on delete set null,   -- consultant approval via DCC workflow
   approved_on date,
-  manager_id uuid references public.profiles(id) on delete set null,   -- Aconex "Manager": hold point'u aşabilir, faaliyeti tamamlar
-  approver_id uuid references public.profiles(id) on delete set null,  -- Aconex "Approver": planı kapatır
+  manager_id uuid references public.profiles(id) on delete set null,   -- Aconex "Manager": can override a hold point, completes the activity
+  approver_id uuid references public.profiles(id) on delete set null,  -- Aconex "Approver": closes the plan
   note text,
   created_by uuid default auth.uid() references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
@@ -110,19 +110,19 @@ create table if not exists public.qc_itps (
 );
 create index if not exists qc_itps_project on public.qc_itps(project_id, discipline);
 
--- Taraf başına müdahale: H (hold · onaysız devam yok) W (witness · davet, gelmezse devam) R (review · kayıt incelemesi) S (surveillance · gözetim) P (perform · yapar) - (yok)
+-- Intervention per party: H (hold · no proceeding without approval) W (witness · invited, proceed if absent) R (review · record review) S (surveillance) P (perform · does the work) - (none)
 create table if not exists public.qc_itp_activities (
   id uuid primary key default gen_random_uuid(),
   itp_id uuid not null references public.qc_itps(id) on delete cascade,
   seq numeric(6,2) not null,
   phase text not null default 'DURING' check (phase in ('BEFORE', 'DURING', 'AFTER')),
   activity text not null,
-  reference text,                         -- şartname / standart maddesi, çizim
-  criteria text,                          -- kabul kriteri
-  method text,                            -- gözle, ölçüm, test (ASTM C39 …)
-  frequency text,                         -- her döküm, her 50 m³, %10 kaynak …
+  reference text,                         -- specification / standard clause, drawing
+  criteria text,                          -- acceptance criterion
+  method text,                            -- visual, measurement, test (ASTM C39 …)
+  frequency text,                         -- every pour, every 50 m³, 10% of welds …
   checklist_id uuid references public.qc_checklists(id) on delete set null,
-  record text,                            -- üretilecek kayıt: ITR, test raporu, sertifika
+  record text,                            -- record to be produced: ITR, test report, certificate
   p_contractor text not null default 'P' check (p_contractor in ('H', 'W', 'R', 'S', 'P', '-')),
   p_qc text not null default 'H' check (p_qc in ('H', 'W', 'R', 'S', 'P', '-')),
   p_consultant text not null default '-' check (p_consultant in ('H', 'W', 'R', 'S', 'P', '-')),
@@ -136,23 +136,23 @@ create or replace function public.qc_is_hold(a public.qc_itp_activities) returns
   select 'H' in (a.p_qc, a.p_consultant, a.p_client, a.p_third);
 $$;
 
--- ───────────── Sistem / alt sistem (completions) ─────────────
+-- ───────────── System / subsystem (completions) ─────────────
 create table if not exists public.qc_systems (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
-  parent_id uuid references public.qc_systems(id) on delete cascade,     -- boşsa sistem, doluysa alt sistem
-  code text not null,                       -- 10-FG / 10-FG-01 · bina: A-BLOK / A-BLOK-K3
+  parent_id uuid references public.qc_systems(id) on delete cascade,     -- system if empty, subsystem if set
+  code text not null,                       -- 10-FG / 10-FG-01 · building: A-BLOK / A-BLOK-K3
   name text not null,
   kind text not null default 'BUILDING' check (kind in ('BUILDING', 'PROCESS', 'UTILITY', 'INFRA')),
   discipline text,
-  location_ids uuid[] not null default '{}', -- kapsadığı site_locations (bina projelerinde blok / kat)
+  location_ids uuid[] not null default '{}', -- site_locations it covers (block / floor in building projects)
   status text not null default 'CONSTRUCTION' check (status in ('CONSTRUCTION', 'MC', 'RFC', 'RFSU', 'PHO', 'PAC', 'FAC')),
   note text,
   created_at timestamptz not null default now(),
   unique (project_id, code)
 );
 
--- ───────────── Muayene talepleri (WIR / MIR / TEST / SURV) ─────────────
+-- ───────────── Inspection requests (WIR / MIR / TEST / SURV) ─────────────
 create table if not exists public.qc_inspections (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,                  -- WIR-000123 · MIR- · TRQ- · SVL-
@@ -167,26 +167,26 @@ create table if not exists public.qc_inspections (
   location_text text,
   system_id uuid references public.qc_systems(id) on delete set null,
   wps_code text, cost_code text,
-  vendor_id uuid references public.vendors(id) on delete set null,          -- işi yapan / malzemeyi getiren
-  po_id uuid references public.po(id) on delete set null,                    -- MIR: hangi sipariş
+  vendor_id uuid references public.vendors(id) on delete set null,          -- doing the work / bringing the material
+  po_id uuid references public.po(id) on delete set null,                    -- MIR: which order
   po_line_id uuid references public.po_lines(id) on delete set null,
-  qty numeric(18,3), unit text,                                              -- MIR: gelen miktar
-  dc_revision_id uuid references public.dc_revisions(id) on delete set null, -- uygulanan çizim revizyonu (C kodlu / eski revizyon engellenir)
+  qty numeric(18,3), unit text,                                              -- MIR: incoming quantity
+  dc_revision_id uuid references public.dc_revisions(id) on delete set null, -- drawing revision applied (C-coded / old revision is blocked)
   description text,
   status text not null default 'DRAFT' check (status in ('DRAFT', 'HOLD_REQUEST', 'SUBMITTED', 'SCHEDULED', 'INSPECTED', 'CLOSED', 'CANCELLED')),
-  planned_at timestamptz,                       -- muayene saati (müşavire bildirilen)
+  planned_at timestamptz,                       -- inspection time (notified to the consultant)
   submitted_at timestamptz,
-  short_notice boolean not null default false,  -- bildirim süresinden kısa
-  attempt int not null default 1,               -- 1 = ilk muayene; ret sonrası yeniden muayene +1
+  short_notice boolean not null default false,  -- shorter than the notice period
+  attempt int not null default 1,               -- 1 = first inspection; re-inspection after rejection +1
   parent_id uuid references public.qc_inspections(id) on delete set null,
-  result text check (result in ('A', 'B', 'C')),  -- A onay · B notlu onay · C ret (yeniden muayene)
+  result text check (result in ('A', 'B', 'C')),  -- A approved · B approved with comments · C rejected (re-inspection)
   result_note text,
-  answers jsonb not null default '[]',          -- [{ "i": 0, "v": "ok|nok|na|<sayı>", "note": "" }]
+  answers jsonb not null default '[]',          -- [{ "i": 0, "v": "ok|nok|na|<number>", "note": "" }]
   items_total int not null default 0, items_failed int not null default 0,
   inspected_at timestamptz,
   inspected_by uuid references public.profiles(id) on delete set null,
   inspector_name text, consultant_name text, client_name text,
-  hold_override text,                           -- önceki H noktası geçilmeden açıldıysa gerekçe (yalnız Kalite)
+  hold_override text,                           -- justification if opened before the previous H point was passed (Quality only)
   hold_override_by uuid references public.profiles(id) on delete set null,
   ncr_id uuid references public.ncr(id) on delete set null,
   requested_by uuid default auth.uid() references public.profiles(id) on delete set null,
@@ -198,7 +198,7 @@ create index if not exists qc_insp_act on public.qc_inspections(activity_id, loc
 create index if not exists qc_insp_loc on public.qc_inspections(location_id);
 
 -- ───────────── Punch / snag ─────────────
--- A: mekanik tamamlama / teslim öncesi kapanmalı · B: devreye alma / kabul öncesi · C: teslimden sonra da kapanabilir (kozmetik)
+-- A: must close before mechanical completion / handover · B: before commissioning / acceptance · C: may close after handover (cosmetic)
 create table if not exists public.qc_punch (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,                  -- PCH-000001
@@ -211,8 +211,8 @@ create table if not exists public.qc_punch (
   location_text text,
   system_id uuid references public.qc_systems(id) on delete set null,
   plan_id uuid references public.site_plans(id) on delete set null, pin_x numeric(6,5), pin_y numeric(6,5),
-  vendor_id uuid references public.vendors(id) on delete set null,          -- düzeltecek firma
-  assignee_id uuid references public.profiles(id) on delete set null,       -- düzeltecek kişi
+  vendor_id uuid references public.vendors(id) on delete set null,          -- company that will fix it
+  assignee_id uuid references public.profiles(id) on delete set null,       -- person who will fix it
   manager_id uuid references public.profiles(id) on delete set null,        -- Punch Item Manager
   approver_id uuid references public.profiles(id) on delete set null,       -- Final Approver
   status text not null default 'OPEN' check (status in ('DRAFT', 'OPEN', 'DISPUTED', 'READY', 'NOT_ACCEPTED', 'CLOSED', 'VOID')),
@@ -221,7 +221,7 @@ create table if not exists public.qc_punch (
   inspection_id uuid references public.qc_inspections(id) on delete set null,
   ncr_id uuid references public.ncr(id) on delete set null,
   cost_est numeric(18,2), currency text not null default 'TRY', backcharge boolean not null default false,
-  response text,                                -- düzelten firmanın notu
+  response text,                                -- note of the fixing company
   photo_path text, fix_photo_path text,
   ready_at timestamptz, closed_at timestamptz,
   closed_by uuid references public.profiles(id) on delete set null,
@@ -232,15 +232,15 @@ create table if not exists public.qc_punch (
 create index if not exists qc_punch_project on public.qc_punch(project_id, status, category);
 create index if not exists qc_punch_loc on public.qc_punch(location_id);
 
--- ───────────── Ölçüm cihazları · kalibrasyon ─────────────
+-- ───────────── Measuring instruments · calibration ─────────────
 create table if not exists public.qc_instruments (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,                    -- CAL-0001
-  name text not null,                           -- Nivo, total station, tork anahtarı, beton test presi, megger …
+  name text not null,                           -- Level, total station, torque wrench, concrete test press, megger …
   kind text,
   make text, model text, serial_no text,
   project_id uuid references public.projects(id) on delete set null,
-  holder text,                                  -- zimmetli kişi / ekip
+  holder text,                                  -- custodian person / team
   interval_months int not null default 12,
   last_cal date, cal_due date,
   cert_no text,
@@ -258,7 +258,7 @@ create or replace view public.qc_instrument_status as
     else 'VALID' end as cal_state
   from public.qc_instruments i;
 
--- ───────────── Testler ─────────────
+-- ───────────── Tests ─────────────
 create table if not exists public.qc_tests (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,                  -- TST-000001
@@ -268,7 +268,7 @@ create table if not exists public.qc_tests (
   inspection_id uuid references public.qc_inspections(id) on delete set null,
   location_id uuid references public.site_locations(id) on delete set null, location_text text,
   wps_code text,
-  sample_ref text,                              -- numune no / döküm no / kaynak no / test paketi
+  sample_ref text,                              -- sample no / pour no / weld no / test pack
   sampled_on date, due_on date, tested_on date,
   lab_vendor_id uuid references public.vendors(id) on delete set null,
   instrument_id uuid references public.qc_instruments(id) on delete set null,
@@ -283,14 +283,14 @@ create table if not exists public.qc_tests (
 );
 create index if not exists qc_tests_project on public.qc_tests(project_id, result, due_on);
 
--- ───────────── Denetimler ve bulgular (CAR) ─────────────
+-- ───────────── Audits and findings (CAR) ─────────────
 create table if not exists public.qc_audits (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,                  -- AUD-000001
-  project_id uuid references public.projects(id) on delete set null,   -- boşsa merkez / firma geneli
+  project_id uuid references public.projects(id) on delete set null,   -- head office / company-wide if empty
   kind text not null default 'INTERNAL' check (kind in ('INTERNAL', 'SUBCON', 'SUPPLIER', 'CLIENT', 'CERT')),
   title text not null,
-  standard text,                                -- ISO 9001:2015, proje kalite planı …
+  standard text,                                -- ISO 9001:2015, project quality plan …
   scope text,
   auditee_vendor_id uuid references public.vendors(id) on delete set null,
   planned_on date, done_on date,
@@ -304,22 +304,22 @@ create table if not exists public.qc_findings (
   number text not null unique,                  -- CAR-000001
   audit_id uuid references public.qc_audits(id) on delete cascade,
   project_id uuid references public.projects(id) on delete set null,
-  grade text not null default 'MINOR' check (grade in ('MAJOR', 'MINOR', 'OBS', 'OFI')),   -- majör / minör uygunsuzluk, gözlem, iyileştirme fırsatı
-  requirement text,                             -- madde: ISO 9001 8.5.1 …
+  grade text not null default 'MINOR' check (grade in ('MAJOR', 'MINOR', 'OBS', 'OFI')),   -- major / minor nonconformity, observation, opportunity for improvement
+  requirement text,                             -- clause: ISO 9001 8.5.1 …
   description text not null,
   root_cause text references public.qc_root_causes(code) on update cascade,
-  correction text,                              -- düzeltme (anlık)
-  corrective_action text,                       -- düzeltici faaliyet (tekrarı önler)
+  correction text,                              -- correction (immediate)
+  corrective_action text,                       -- corrective action (prevents recurrence)
   owner_name text,
   vendor_id uuid references public.vendors(id) on delete set null,
   due_date date,
   status text not null default 'OPEN' check (status in ('OPEN', 'ACTION', 'VERIFY', 'CLOSED')),
-  effective boolean,                            -- etkinlik doğrulaması
+  effective boolean,                            -- effectiveness verification
   verified_at date,
   created_at timestamptz not null default now()
 );
 
--- ───────────── Sertifikalar (MC / RFC / RFSU / kısmi teslim / geçici / kesin kabul) ─────────────
+-- ───────────── Certificates (MC / RFC / RFSU / partial handover / provisional / final acceptance) ─────────────
 create table if not exists public.qc_certificates (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,                  -- CRT-000001
@@ -327,27 +327,27 @@ create table if not exists public.qc_certificates (
   system_id uuid not null references public.qc_systems(id) on delete cascade,
   kind text not null check (kind in ('MC', 'RFC', 'RFSU', 'PHO', 'PAC', 'FAC')),
   status text not null default 'DRAFT' check (status in ('DRAFT', 'SIGNED', 'VOID')),
-  exceptions text,                              -- devreden punch / istisnalar
+  exceptions text,                              -- outstanding punches / exceptions
   signed_on date, signed_by_contractor text, signed_by_client text,
   created_by uuid default auth.uid() references public.profiles(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
--- Ders ve NCR'a kök neden kodu
+-- Root cause code on lessons and NCRs
 alter table public.lessons_learned add column if not exists root_cause_code text references public.qc_root_causes(code) on update cascade;
 alter table public.ncr add column if not exists root_cause_code text references public.qc_root_causes(code) on update cascade;
 alter table public.ncr add column if not exists source text;            -- INSPECTION | TEST | PUNCH | AUDIT | FIELD
 alter table public.ncr add column if not exists source_ref text;        -- WIR-000012 …
 
--- ═════════════ Kurul 47b · proje sahibinin cevapları (25.11.2026) ═════════════
--- Q-17 Müşavir / işveren kendi kullanıcısıyla girer; tüm talep, bilgilendirme ve onaylar dijital (imza = kullanıcı + zaman + özet).
--- Q-18 Bekleme noktası aşımı iki kademeli: QC ekibi talep eder → Kalite müdürü onaylar.
--- Q-19 Kaynak kodları WLD-PS / PQR / WPQ (WPS iş paketidir).
--- Q-20 Punch back-charge için "hakedişten düş" seçeneği.
--- Q-21 Teslim birimi proje bazında seçilir: blok / kat / daire / bölge / sistem.
+-- ═════════════ Board 47b · project owner's answers (25.11.2026) ═════════════
+-- Q-17 Consultant / client enter with their own user; all requests, notices and approvals are digital (signature = user + time + digest).
+-- Q-18 Hold point override is two-step: QC team requests → Quality manager approves.
+-- Q-19 Welding codes are WLD-PS / PQR / WPQ (WPS is the work package).
+-- Q-20 "Deduct from progress payment" option for punch back-charge.
+-- Q-21 Handover unit is chosen per project: block / floor / flat / zone / system.
 
-alter table public.qc_inspections add column if not exists required_parties text[] not null default '{}';   -- H: onayı zorunlu taraflar
-alter table public.qc_inspections add column if not exists witness_parties text[] not null default '{}';    -- W: davet edilen taraflar
+alter table public.qc_inspections add column if not exists required_parties text[] not null default '{}';   -- H: parties whose approval is mandatory
+alter table public.qc_inspections add column if not exists witness_parties text[] not null default '{}';    -- W: invited parties
 alter table public.qc_inspections add column if not exists hold_override_approved_by uuid references public.profiles(id) on delete set null;
 alter table public.qc_inspections add column if not exists hold_override_approved_at timestamptz;
 alter table public.qc_inspections drop constraint if exists qc_inspections_status_check;
@@ -364,18 +364,18 @@ alter table public.qc_certificates add column if not exists client_party text;
 alter table public.qc_certificates drop constraint if exists qc_certificates_status_check;
 alter table public.qc_certificates add constraint qc_certificates_status_check check (status in ('DRAFT', 'SUBMITTED', 'SIGNED', 'REJECTED', 'VOID'));
 
--- Back-charge: hangi taşeron sözleşmesinin hakedişinden düşülecek
+-- Back-charge: from which subcontract's progress payment to deduct
 alter table public.qc_punch add column if not exists po_id uuid references public.po(id) on delete set null;
 alter table public.qc_punch add column if not exists deduct boolean not null default false;
 alter table public.qc_punch add column if not exists deduct_amount numeric(18,2);
 alter table public.qc_punch add column if not exists hakedis_id uuid references public.hakedis(id) on delete set null;
 alter table public.qc_punch add column if not exists deducted_at timestamptz;
 
--- Proje bazında teslim birimi (Q-21)
+-- Handover unit per project (Q-21)
 create table if not exists public.qc_project_settings (
   project_id uuid primary key references public.projects(id) on delete cascade,
   handover_unit text not null default 'FLOOR' check (handover_unit in ('BLOCK', 'FLOOR', 'UNIT', 'ZONE', 'SYSTEM')),
-  cert_track text not null default 'BUILDING' check (cert_track in ('BUILDING', 'PROCESS')),   -- PHO→PAC→FAC ya da MC→RFC→RFSU
+  cert_track text not null default 'BUILDING' check (cert_track in ('BUILDING', 'PROCESS')),   -- PHO→PAC→FAC or MC→RFC→RFSU
   updated_at timestamptz not null default now()
 );
 
@@ -383,9 +383,9 @@ insert into public.qc_settings(key, value) values
   ('default_parties', '{"WIR": ["QC", "CONSULTANT"], "MIR": ["QC", "CONSULTANT"], "TEST": ["QC"], "SURV": ["QC"]}')
 on conflict (key) do nothing;
 
--- ───────────── Taraf ve yetki yardımcıları ─────────────
--- Kullanıcının tarafı: DCC firma üyeliğinden (D-02). Müşavir → CONSULTANT, işveren → CLIENT, resmi kurum / 3. taraf → THIRD,
--- taşeron / tedarikçi / yüklenici firması → CONTRACTOR; ana firmada Kalite ekibindeyse QC, değilse CONTRACTOR.
+-- ───────────── Party and permission helpers ─────────────
+-- User's party: from DCC company membership (D-02). Consultant → CONSULTANT, client → CLIENT, authority / 3rd party → THIRD,
+-- subcontractor / supplier / contractor company → CONTRACTOR; in the home company QC if on a Quality team, otherwise CONTRACTOR.
 create or replace function public.qc_party(uid uuid default auth.uid()) returns text
 language sql stable security definer set search_path = public as $$
   select coalesce((
@@ -395,14 +395,14 @@ language sql stable security definer set search_path = public as $$
     case when exists (select 1 from team_members tm join teams t on t.code = tm.team_code where tm.user_id = uid and t.department in ('QC', 'Kalite'))
            or exists (select 1 from profiles where id = uid and role = 'admin' and status = 'active') then 'QC' else 'CONTRACTOR' end);
 $$;
--- Kalite müdürü: admin ya da bir QC ekibinin lideri.
+-- Quality manager: admin or the lead of a QC team.
 create or replace function public.qc_is_manager() returns boolean
 language sql stable security definer set search_path = public as $$
   select public.is_admin() or exists (
     select 1 from team_members tm join teams t on t.code = tm.team_code
     where tm.user_id = auth.uid() and tm.role = 'lead' and t.department in ('QC', 'Kalite'));
 $$;
--- Bir projede bir tarafın kullanıcıları (bildirim alıcıları).
+-- Users of one party on a project (notification recipients).
 create or replace function public.qc_party_users(pj uuid, party text) returns uuid[]
 language sql stable security definer set search_path = public as $$
   select coalesce(array_agg(distinct u), '{}') from (
@@ -419,7 +419,7 @@ language sql stable security definer set search_path = public as $$
     where party = 'QC_MANAGER' and tm.role = 'lead' and t.department in ('QC', 'Kalite') and (t.project_id = pj or t.scope = 'central')
   ) x where u is not null;
 $$;
--- Uygulama içi bildirim (Bildirimler sayfası ve e-posta kuyruğu notifications tablosunu okur).
+-- In-app notification (the Notifications page and the e-mail queue read the notifications table).
 create or replace function public.qc_notify(uids uuid[], ev text, ttl text, bdy text, lnk text, crit boolean default false, dkey text default null) returns void
 language sql security definer set search_path = public as $$
   insert into notifications (user_id, event, title, body, link, critical, dedupe_key, email_wanted)
@@ -429,9 +429,9 @@ language sql security definer set search_path = public as $$
   on conflict (dedupe_key) do nothing;
 $$;
 
--- ───────────── Dijital imzalar (muayene) ─────────────
--- Her taraf kendi kullanıcısıyla A / B / C verir; W (tanıklık) tarafı gelmezse Kalite "gelmedi" (NOSHOW) işler.
--- Sonuç: herhangi bir taraf C → C; tüm H tarafları imzalayınca en kötü kod. İmza özeti (sha256) kayıt bütünlüğü içindir.
+-- ───────────── Digital signatures (inspection) ─────────────
+-- Each party gives A / B / C with its own user; if the W (witness) party does not show, Quality records "no-show" (NOSHOW).
+-- Result: any party C → C; once all H parties have signed, the worst code. The signature digest (sha256) is for record integrity.
 create table if not exists public.qc_signoffs (
   id uuid primary key default gen_random_uuid(),
   inspection_id uuid not null references public.qc_inspections(id) on delete cascade,
@@ -484,7 +484,7 @@ end $$;
 drop trigger if exists qc_signoff_after on public.qc_signoffs;
 create trigger qc_signoff_after after insert or update on public.qc_signoffs for each row execute function public.qc_signoff_after();
 
--- Okuma herkes; imza yalnız kendi tarafı adına (tetikleyici denetler).
+-- Everyone reads; signing only on behalf of one's own party (the trigger checks).
 alter table public.qc_signoffs enable row level security;
 drop policy if exists qc_sign_read on public.qc_signoffs;
 drop policy if exists qc_sign_ins on public.qc_signoffs;
@@ -496,25 +496,25 @@ drop policy if exists qc_ps_dept on public.qc_project_settings;
 create policy qc_ps_read on public.qc_project_settings for select to authenticated using (public.is_active());
 create policy qc_ps_dept on public.qc_project_settings for all to authenticated using (public.qc_is_dept()) with check (public.qc_is_dept());
 
--- Müşavir / işveren kendi kullanıcısıyla ITP kararını verir (yalnız SUBMITTED ITP, yalnız karar durumları).
+-- Consultant / client give the ITP decision with their own user (only a SUBMITTED ITP, only decision statuses).
 drop policy if exists qc_itp_review on public.qc_itps;
 create policy qc_itp_review on public.qc_itps for update to authenticated
   using (public.is_active() and not is_template and status = 'SUBMITTED' and public.qc_party() in ('CONSULTANT', 'CLIENT'))
   with check (status in ('APPROVED', 'APPROVED_NOTES', 'REJECTED'));
--- Sertifikada işveren / müşavir imzası
+-- Client / consultant signature on the certificate
 drop policy if exists qc_cert_client on public.qc_certificates;
 create policy qc_cert_client on public.qc_certificates for update to authenticated
   using (public.is_active() and status = 'SUBMITTED' and public.qc_party() in ('CONSULTANT', 'CLIENT'))
   with check (status in ('SIGNED', 'REJECTED'));
 
--- ═════════════ Kurallar (tetikleyiciler) ═════════════
+-- ═════════════ Rules (triggers) ═════════════
 
--- K1 · Muayene talebi gönderilirken:
---   a) Aynı ITP'de sıra numarası daha küçük bir H (hold) faaliyeti aynı lokasyonda (ya da lokasyonsuz, proje genelinde) A/B ile geçmemişse
---      gönderilemez. Aşım iki kademeli (Q-04): QC ekibinden biri gerekçeyle HOLD_REQUEST açar → Kalite müdürü (QC ekip lideri / admin) onaylar.
---   b) Uygulanan çizim revizyonu yerine geçmiş / iptal ya da inceleme kodu C ise gönderilemez (D-07).
---   c) Bildirim süresinden kısa ise short_notice işaretlenir.
---   d) Onay verecek taraflar (required_parties: H) ve davet edilecekler (witness_parties: W) ITP faaliyetinden, yoksa ayardan yazılır.
+-- K1 · When an inspection request is submitted:
+--   a) If an H (hold) activity with a lower sequence number in the same ITP has not passed with A/B at the same location (or without location, project-wide),
+--      it cannot be submitted. Override is two-step (Q-04): someone on the QC team opens a HOLD_REQUEST with a reason → the Quality manager (QC team lead / admin) approves.
+--   b) It cannot be submitted if the applied drawing revision is superseded / cancelled or its review code is C (D-07).
+--   c) If shorter than the notice period, short_notice is flagged.
+--   d) Approving parties (required_parties: H) and invitees (witness_parties: W) are written from the ITP activity, otherwise from settings.
 create or replace function public.qc_inspection_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare a qc_itp_activities; blocker text; r record; hrs int; dp jsonb;
@@ -533,7 +533,7 @@ begin
       new.required_parties := coalesce(array(select jsonb_array_elements_text(dp -> new.kind)), '{QC}');
       if coalesce(array_length(new.required_parties, 1), 0) = 0 then new.required_parties := '{QC}'; end if;
     end if;
-    if not ('QC' = any(new.required_parties)) then new.required_parties := array_prepend('QC', new.required_parties); end if;  -- Kalite her muayeneyi imzalar
+    if not ('QC' = any(new.required_parties)) then new.required_parties := array_prepend('QC', new.required_parties); end if;  -- Quality signs every inspection
   end if;
   if new.status in ('SUBMITTED', 'HOLD_REQUEST') and (tg_op = 'INSERT' or old.status in ('DRAFT', 'HOLD_REQUEST')) then
     new.submitted_at := coalesce(new.submitted_at, now());
@@ -557,7 +557,7 @@ begin
         raise exception 'HOLD: önceki bekleme noktası geçilmeden muayene istenemez (%). Kalite ekibi gerekçeyle aşım talep eder, Kalite müdürü onaylar.', blocker;
       end if;
     elsif new.status = 'HOLD_REQUEST' then
-      new.status := 'SUBMITTED';   -- engel yoksa aşım talebine gerek yok
+      new.status := 'SUBMITTED';   -- no blocker means no override request is needed
     end if;
     if new.dc_revision_id is not null then
       select state, review_code, rev into r from dc_revisions where id = new.dc_revision_id;
@@ -577,7 +577,7 @@ end $$;
 drop trigger if exists qc_inspection_guard on public.qc_inspections;
 create trigger qc_inspection_guard before insert or update on public.qc_inspections for each row execute function public.qc_inspection_guard();
 
--- K2 · Test: kalibrasyonu geçmiş cihazla test girilemez; sonuç değer + sınırdan hesaplanır.
+-- K2 · Test: no test can be entered with an out-of-calibration instrument; the result is computed from value + limit.
 create or replace function public.qc_test_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare due date; st text; nm text;
@@ -597,10 +597,10 @@ end $$;
 drop trigger if exists qc_test_guard on public.qc_tests;
 create trigger qc_test_guard before insert or update on public.qc_tests for each row execute function public.qc_test_guard();
 
--- K3 · Sertifika imzası: koşullar sağlanmadan SIGNED olamaz.
---   MC  : alt sistemde açık A punch yok, açık (C sonuçlu / sonuçsuz gönderilmiş) muayene yok, açık majör/kritik NCR yok
---   RFC : MC imzalı + açık A/B punch yok        RFSU : RFC imzalı + açık A/B punch yok
---   PHO / PAC (geçici kabul): açık A/B punch yok, açık NCR yok     FAC (kesin kabul): PAC imzalı + hiç açık punch yok
+-- K3 · Certificate signature: cannot become SIGNED until the conditions are met.
+--   MC  : no open A punch in the subsystem, no open (C result / submitted without result) inspection, no open major/critical NCR
+--   RFC : MC signed + no open A/B punch        RFSU : RFC signed + no open A/B punch
+--   PHO / PAC (provisional acceptance): no open A/B punch, no open NCR     FAC (final acceptance): PAC signed + no open punch at all
 create or replace function public.qc_system_blockers(sys uuid, k text) returns text[]
 language plpgsql stable security definer set search_path = public as $$
 declare s qc_systems; ids uuid[]; locs uuid[]; out text[] := '{}'; n int;
@@ -610,7 +610,7 @@ begin
   with recursive t(id) as (
     select l from qc_systems x, unnest(x.location_ids) l where x.id = any(ids)
     union select c.id from site_locations c join t on c.parent_id = t.id)
-  select coalesce(array_agg(distinct id), '{}') into locs from t;   -- alt lokasyonlar dahil (kat → daire → mahal)
+  select coalesce(array_agg(distinct id), '{}') into locs from t;   -- including sub-locations (floor → flat → room)
   select count(*) into n from qc_punch p where p.status not in ('CLOSED', 'VOID')
     and (p.system_id = any(ids) or p.location_id = any(locs))
     and p.category = any(case when k = 'MC' then array['A'] when k = 'FAC' then array['A', 'B', 'C'] else array['A', 'B'] end);
@@ -632,7 +632,7 @@ create or replace function public.qc_certificate_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare b text[]; pj uuid; nm text;
 begin
-  if tg_op = 'UPDATE' and not qc_is_dept() then   -- işveren / müşavir yalnız kararını verir, içeriği değiştiremez
+  if tg_op = 'UPDATE' and not qc_is_dept() then   -- client / consultant only give their decision, cannot change the content
     new.number := old.number; new.project_id := old.project_id; new.system_id := old.system_id; new.kind := old.kind; new.exceptions := old.exceptions;
     new.contractor_user := old.contractor_user; new.contractor_signed_at := old.contractor_signed_at; new.signed_by_contractor := old.signed_by_contractor;
   end if;
@@ -640,12 +640,12 @@ begin
     b := qc_system_blockers(new.system_id, new.kind);
     if array_length(b, 1) > 0 then raise exception 'CERT: % imzalanamaz — %', new.kind, array_to_string(b, ' · '); end if;
   end if;
-  -- 1. imza: yüklenici (Kalite) → SUBMITTED; işverene / müşavire bildirim gider
+  -- 1st signature: contractor (Quality) → SUBMITTED; notification goes to client / consultant
   if new.status = 'SUBMITTED' and (tg_op = 'INSERT' or old.status is distinct from 'SUBMITTED') then
     if not qc_is_dept() then raise exception 'CERT: yüklenici imzasını Kalite ekibi atar.'; end if;
     new.contractor_user := auth.uid(); new.contractor_signed_at := now();
   end if;
-  -- 2. imza: işveren / müşavir kendi kullanıcısıyla → SIGNED (admin ikisini birden yerine getirebilir)
+  -- 2nd signature: client / consultant with their own user → SIGNED (admin can fulfil both)
   if new.status = 'SIGNED' and (tg_op = 'INSERT' or old.status is distinct from 'SIGNED') then
     if not (qc_party() in ('CONSULTANT', 'CLIENT') or is_admin()) then raise exception 'CERT: kabul imzasını işveren ya da müşavir kendi kullanıcısıyla atar.'; end if;
     if tg_op = 'UPDATE' and old.status <> 'SUBMITTED' and not is_admin() then raise exception 'CERT: önce yüklenici imzalamalı.'; end if;
@@ -659,7 +659,7 @@ end $$;
 drop trigger if exists qc_certificate_guard on public.qc_certificates;
 create trigger qc_certificate_guard before insert or update on public.qc_certificates for each row execute function public.qc_certificate_guard();
 
--- K4 · Punch: READY'ye geçişte zaman, CLOSED'da kapatan kişi; kapanışı yalnız onaylayıcı / yönetici / Kalite yapar.
+-- K4 · Punch: time on moving to READY, closer on CLOSED; only approver / manager / Quality closes.
 create or replace function public.qc_punch_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -678,7 +678,7 @@ end $$;
 drop trigger if exists qc_punch_guard on public.qc_punch;
 create trigger qc_punch_guard before insert or update on public.qc_punch for each row execute function public.qc_punch_guard();
 
--- Kalibrasyon: son tarih + aralık → sonraki tarih
+-- Calibration: last date + interval → next date
 create or replace function public.qc_instrument_due() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.last_cal is not null and (tg_op = 'INSERT' or old.last_cal is distinct from new.last_cal) and (tg_op = 'INSERT' and new.cal_due is null or tg_op = 'UPDATE') then
@@ -690,7 +690,7 @@ drop trigger if exists qc_instrument_due on public.qc_instruments;
 create trigger qc_instrument_due before insert or update on public.qc_instruments for each row execute function public.qc_instrument_due();
 
 
--- ITP kararı: Kalite dışındaki kullanıcı (müşavir / işveren) yalnız durum + not değiştirir; karar veren kişi ve tarih kaydedilir.
+-- ITP decision: a non-Quality user (consultant / client) changes only status + note; the decider and date are recorded.
 create or replace function public.qc_itp_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare keep qc_itps;
@@ -709,7 +709,7 @@ end $$;
 drop trigger if exists qc_itp_guard on public.qc_itps;
 create trigger qc_itp_guard before update on public.qc_itps for each row execute function public.qc_itp_guard();
 
--- ═════════════ Bildirimler (Q-17: tüm talep ve onaylar dijital) ═════════════
+-- ═════════════ Notifications (Q-17: all requests and approvals are digital) ═════════════
 create or replace function public.qc_inspection_notify() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare u uuid[] := '{}'; p text; lnk text := '/app/qaqc/inspections/' || new.number; pj text;
@@ -785,8 +785,8 @@ end $$;
 drop trigger if exists qc_cert_notify on public.qc_certificates;
 create trigger qc_cert_notify after insert or update on public.qc_certificates for each row execute function public.qc_cert_notify();
 
--- ═════════════ Hakedişten düşüm (Q-20) ═════════════
--- Back-charge işaretli punch tutarı seçilen taşeron hakedişinin "diğer kesintiler"ine eklenir; not satırına punch no yazılır. Bir kez düşülür.
+-- ═════════════ Deduction from progress payment (Q-20) ═════════════
+-- The amount of a punch flagged back-charge is added to "other deductions" of the chosen subcontractor progress payment; the punch no is written in the note. Deducted once.
 create or replace function public.qc_punch_deduct(p_number text, p_hakedis uuid) returns text
 language plpgsql security definer set search_path = public as $$
 declare p qc_punch; h hakedis; amt numeric;
@@ -821,8 +821,8 @@ begin
   return p.number || ' kesintisi geri alındı';
 end $$;
 
--- ═════════════ Teslim birimi (Q-21) ═════════════
--- Seçilen lokasyon türündeki her düğüm için alt sistem açar (blok → sistem; kat / daire / bölge → bağlı olduğu bloğun alt sistemi).
+-- ═════════════ Handover unit (Q-21) ═════════════
+-- Opens a subsystem for each node of the chosen location type (block → system; floor / flat / zone → subsystem of its block).
 create or replace function public.qc_generate_units(pj uuid, unit text) returns int
 language plpgsql security definer set search_path = public as $$
 declare k text := case unit when 'BLOCK' then 'block' when 'FLOOR' then 'floor' when 'UNIT' then 'unit' when 'ZONE' then 'zone' end;
@@ -849,8 +849,8 @@ begin
   return n;
 end $$;
 
--- ═════════════ Görünümler ═════════════
--- ITP faaliyeti × lokasyon son durum (matris ve "sıradaki bekleme noktası")
+-- ═════════════ Views ═════════════
+-- ITP activity × location latest status (matrix and "next hold point")
 create or replace view public.qc_activity_status as
   select distinct on (i.activity_id, i.location_id)
     i.activity_id, i.location_id, i.id as inspection_id, i.number, i.status, i.result, i.attempt, i.planned_at, i.inspected_at
@@ -858,9 +858,9 @@ create or replace view public.qc_activity_status as
   where i.activity_id is not null and i.status <> 'CANCELLED'
   order by i.activity_id, i.location_id, i.attempt desc, i.created_at desc;
 
--- ═════════════ Güvenlik (RLS) ═════════════
--- Okuma: tüm aktif kullanıcılar. Saha kayıtları (muayene, punch, test): aktif kullanıcı yazar.
--- Şablon, ITP onayı, cihaz, denetim, sertifika, ayar: yalnız Kalite (QC ekipleri) + admin.
+-- ═════════════ Security (RLS) ═════════════
+-- Read: all active users. Site records (inspection, punch, test): active users write.
+-- Template, ITP approval, instrument, audit, certificate, settings: Quality (QC teams) + admin only.
 do $$ declare t text; begin
   foreach t in array array['qc_counters','qc_settings','qc_root_causes','qc_checklists','qc_itps','qc_itp_activities','qc_systems','qc_inspections','qc_punch','qc_instruments','qc_tests','qc_audits','qc_findings','qc_certificates'] loop
     execute format('alter table public.%I enable row level security', t);
@@ -876,7 +876,7 @@ do $$ declare t text; begin
     execute format('create policy qc_field_upd on public.%I for update to authenticated using (public.is_active()) with check (public.is_active())', t);
   end loop;
 end $$;
--- Proje ITP'sini proje ekibi taslak olarak açabilir; onaylı (APPROVED) ITP'yi yalnız Kalite değiştirir.
+-- The project team can open a project ITP as draft; only Quality changes an approved (APPROVED) ITP.
 drop policy if exists qc_itp_draft on public.qc_itps;
 create policy qc_itp_draft on public.qc_itps for all to authenticated
   using (public.is_active() and not is_template and status in ('DRAFT', 'REJECTED'))
@@ -899,8 +899,8 @@ do $$ declare f text; begin
   end loop;
 end $$;
 
--- ═════════════ Eski IR defterini aktar ═════════════
--- saha/ir (inspection_requests) → qc_inspections (WIR). Sonuç eşlemesi: accepted→A, accepted_comments→B, rejected→C.
+-- ═════════════ Transfer the old IR log ═════════════
+-- site/ir (inspection_requests) → qc_inspections (WIR). Result mapping: accepted→A, accepted_comments→B, rejected→C.
 insert into public.qc_inspections (number, kind, project_id, title, discipline, location_text, wps_code, status, planned_at, result, result_note, inspector_name, created_at)
 select 'WIR-' || regexp_replace(ir.number, '^\D+', ''), 'WIR', ir.project_id, ir.activity, ir.discipline, ir.location, ir.wps_code,
   case when ir.result = 'pending' then 'SUBMITTED' else 'CLOSED' end,

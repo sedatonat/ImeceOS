@@ -1,4 +1,4 @@
--- SOPS008XA · P4–P5: maliyet kontrol (bütçe, fatura 3'lü eşleşme, tahmin, nakit), saha (hakediş, puantaj, günlük rapor, ekipman, kalite, İSG, doküman)
+-- SOPS008XA · P4–P5: cost control (budget, invoice 3-way match, forecast, cash), site (progress payment, timesheet, daily report, equipment, quality, HSE, documents)
 
 create table if not exists public.budget_lines (
   id uuid primary key default gen_random_uuid(), project_id uuid not null references public.projects(id),
@@ -105,7 +105,7 @@ do $$ declare t text; begin
     execute format('create policy "aktif siler" on public.%I for delete using (public.is_active())', t);
   end loop; end $$;
 
--- Fatura 3'lü eşleşme görünümü: PO kalemi (miktar, fiyat) · ambara giren · faturalanan
+-- Invoice 3-way match view: PO item (quantity, price) · received into warehouse · invoiced
 create or replace view public.v_match with (security_invoker = true) as
 select pl.id as po_line_id, pl.po_id, o.number as po_number, v.name as vendor_name, pl.item_no, pl.description, pl.qty as po_qty, pl.unit_price as po_price,
   coalesce((select sum(s.received) from public.inventory_summary s where s.po_line_id = pl.id),0) as received_qty,
@@ -113,7 +113,7 @@ select pl.id as po_line_id, pl.po_id, o.number as po_number, v.name as vendor_na
   (select max(il.unit_price) from public.invoice_lines il where il.po_line_id = pl.id) as invoiced_price, pl.material_type
 from public.po_lines pl join public.po o on o.id = pl.po_id left join public.vendors v on v.id = o.vendor_id where not pl.deleted;
 
--- Hakediş kalem görünümü: kümülatif, önceki, bu dönem
+-- Progress payment item view: cumulative, previous, this period
 create or replace view public.v_hakedis_lines with (security_invoker = true) as
 select hl.id, hl.hakedis_id, h.po_id, h.period_no, hl.po_line_id, pl.item_no, pl.description, pl.unit, pl.qty as contract_qty, pl.unit_price,
   hl.cum_qty,
