@@ -22,26 +22,41 @@ type Po = { id: string; number: string; title: string; delivery_date: string; pr
 const OWN = ['procurement', 'logistics', 'maliyet', 'qaqc'];
 export type Mod = { key: string; name: string; desc: string; home: string };
 
+/** Proje bazlı sayısı olan modüller; etiketler 0066_org_module_counts ile aynıdır. */
+export const PROJECT_MODS: Record<string, string[]> = {
+  wms: ['Depo', 'Ambar belgesi', 'Taslak belge'],
+  gorev: ['Açık koordinasyon işi', 'Açık aksiyon'],
+  hse: ['Açık İSG olayı', 'Açık iş izni', 'Risk değerlendirmesi'],
+  saha: ['Günlük rapor', 'Beton siparişi', 'Açık saha turu'],
+  equipment: ['Ekipman', 'Arızalı ekipman', 'Açık iş emri', 'Bekleyen talep'],
+  dokuman: ['Doküman', 'Yazışma'],
+  acc: ['Satış faturası', 'Tahsil edilmemiş'],
+  payroll: ['Puantaj kaydı'],
+  hr: ['Personel kaydı', 'Ekip'],
+};
+
 export async function orgChart(s: SupabaseClient, orgName: string, access: Awaited<ReturnType<typeof boardAccess>>, mods: Mod[] = []) {
   const today = new Date().toISOString().slice(0, 10);
   // group_name ayrı sorulur: kolon henüz eklenmemişse şema yine açılır, projeler "Grupsuz" görünür.
-  const [d, gr, po, shp, rfq, inv] = await Promise.all([
+  const [d, gr, po, shp, rfq, inv, cnt] = await Promise.all([
     portfolioData(s),
     s.from('projects').select('id, group_name'),
     s.from('po').select('id, number, title, delivery_date, project_id, vendors(name)').eq('status', 'approved').not('delivery_date', 'is', null).order('delivery_date').limit(500),
     s.from('shipments').select('project_id, status'),
     s.from('rfq').select('project_id').eq('status', 'open'),
     s.from('invoices').select('project_id, status').in('status', ['received', 'matched', 'exception']),
+    s.rpc('org_module_counts'),
   ]);
   const groupOf = new Map<string, string>(((gr.data ?? []) as any[]).map((p) => [p.id, p.group_name || 'Grupsuz']));
   const pos = (po.data ?? []) as unknown as Po[];
   const ships = (shp.data ?? []) as { project_id: string; status: string }[];
   const onWay = (ids: Set<string>) => ships.filter((x) => ids.has(x.project_id) && (x.status === 'on_way' || x.status === 'at_port')).length;
+  const counts = new Map<string, number>(((cnt.data ?? []) as { project_id: string; module: string; label: string; n: number }[]).map((c) => [`${c.project_id}|${c.module}|${c.label}`, Number(c.n)]));
   const nodes: OrgNode[] = [];
   const active = d.rows.filter((r) => r.active);
 
-  const waitItems = (list: Waiting[]) => list.slice(0, 4).map((w) => ({ label: `${w.kind} · ${w.label}`, sub: [w.project, w.sub].filter(Boolean).join(' · '), right: w.when ? fmtDateS(w.when) : '', href: w.href }));
-  const deliveries = (ids: Set<string>) => ({ title: 'Yaklaşan teslimatlar', empty: 'Teslim tarihi girilmiş sipariş yok.', items: pos.filter((o) => ids.has(o.project_id)).slice(0, 3).map((o) => ({ label: o.title, sub: [o.number, o.vendors?.name].filter(Boolean).join(' · '), right: fmtDateS(o.delivery_date), tone: (o.delivery_date < today ? 'danger' : undefined) as CardTone | undefined, href: `/app/siparisler/${o.id}` })) });
+  const waitItems = (list: Waiting[]) => list.map((w) => ({ label: `${w.kind} · ${w.label}`, sub: [w.project, w.sub].filter(Boolean).join(' · '), right: w.when ? fmtDateS(w.when) : '', href: w.href }));
+  const deliveries = (ids: Set<string>) => ({ title: 'Yaklaşan teslimatlar', empty: 'Teslim tarihi girilmiş sipariş yok.', items: pos.filter((o) => ids.has(o.project_id)).map((o) => ({ label: o.title, sub: [o.number, o.vendors?.name].filter(Boolean).join(' · '), right: fmtDateS(o.delivery_date), tone: (o.delivery_date < today ? 'danger' : undefined) as CardTone | undefined, href: `/app/siparisler/${o.id}` })) });
   const hidden = (): Pick<OrgNode, 'tone' | 'status' | 'tiles' | 'lists'> => ({ tone: 'muted', status: 'Yetki yok', tiles: [], lists: [] });
 
   /** Firma ve grup: altındaki projelerin toplamı. */
@@ -106,10 +121,14 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
           tiles: [{ v: String(r.ncrOpen), l: 'Açık NCR' }, { v: String(r.ncrLate), l: 'Termini geçmiş', tone: r.ncrLate ? 'danger' : undefined }], lists: [],
           link: { href: '/app/saha/ncr', label: 'NCR listesi' } },
       ];
-      for (const m of mods.filter((m) => !OWN.includes(m.key)))
-        depts.push({ key: m.key, title: m.name, show: true, tone: 'muted', main: 'Modülü aç', tiles: [],
-          lists: [{ title: 'Modül', empty: `${m.desc} Bu modülün proje özeti henüz hazırlanmadı.`, items: [] }],
+      for (const m of mods.filter((m) => !OWN.includes(m.key))) {
+        const project = m.key in PROJECT_MODS;
+        const tiles: Tile[] = project ? PROJECT_MODS[m.key].map((label) => ({ v: String(counts.get(`${r.id}|${m.key}|${label}`) ?? 0), l: label })) : [];
+        depts.push({ key: m.key, title: m.name, show: full || !project, tone: project ? 'ok' : 'muted',
+          main: project ? `${tiles[0].v} ${PROJECT_MODS[m.key][0].toLocaleLowerCase('tr-TR')}` : 'Firma geneli', tiles,
+          lists: project ? [] : [{ title: 'Modül', empty: `${m.desc} Bu modülün kayıtları projeye değil firmaya bağlı.`, items: [] }],
           link: { href: m.home, label: `${m.name} modülü` } });
+      }
       const t = full ? total([r]) : hidden();
       const status = (x: CardTone) => (x === 'ok' ? 'Yolunda' : x === 'warn' ? 'İzle' : x === 'danger' ? 'Dikkat' : 'Modül');
       nodes.push({ id: r.id, parent: `g:${g}`, level: 'Proje', title: r.name, line: r.job_no, ...t,
