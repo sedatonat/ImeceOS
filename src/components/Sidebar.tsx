@@ -4,9 +4,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } from 'lucide-react';
 const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
-import { PALETTES } from '@/lib/palettes';
 import { openPalette } from './CommandPalette';
-import { ADMIN_LINKS } from '@/lib/admin-links';
+import { DEFAULT_PALETTE } from '@/lib/palettes';
 
 export type SItem = { href: string; key?: string; label: string; count?: number | null; icon?: string; exact?: boolean };
 export type SGroup = { title?: string; items: SItem[]; fold?: boolean };
@@ -16,6 +15,12 @@ const up = (k: string) => k.toLocaleUpperCase('tr-TR');
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax`; };
 
 export type SApp = { key: string; name: string; icon: string; tone: string; home: string; group?: string; brand?: boolean };
+
+// "Sedat Onat" → "SO" (Türkçe büyük harf)
+const initials = (name: string) => {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? [w[0], w[w.length - 1]] : w).map((x) => Array.from(x)[0] ?? '').join('').toLocaleUpperCase('tr-TR');
+};
 
 export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lang, version, notif }: { groups: SGroup[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null }) {
   const path = usePathname();
@@ -27,10 +32,9 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   useEffect(() => setMob(false), [path]);
   const [q, setQ] = useState('');
   const [pal, setPal] = useState<string | null>(null);
-  const [menu, setMenu] = useState<'pal' | 'set' | null>(null);
+  const light = !!pal?.endsWith('Light');
+  const [menu, setMenu] = useState<'set' | null>(null);
   const [sw, setSw] = useState(false);
-  const [adm, setAdm] = useState(false); // hesap adının altındaki yönetim menüsü
-  useEffect(() => setAdm(path.startsWith('/admin') || path.startsWith('/kurulus')), [path]);
   const swRef = useRef<HTMLDivElement>(null);
   // Son girilen modül hatırlanır (ortak sayfalarda menü onda kalır; modül ekranında “devam et”).
   useEffect(() => { if (app.key !== 'yonetim' && app.key !== 'org') setCookie('app', app.key); setSw(false); }, [app.key]);
@@ -193,17 +197,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
         })}
       </nav>
       <div ref={foot} className="relative border-t border-border p-3">
-        {menu === 'pal' && (
-          <div className="absolute bottom-full left-2 right-2 mb-1 max-h-[70vh] space-y-1.5 overflow-y-auto rounded-2xl border border-border bg-surface p-2 shadow-2xl">
-            {PALETTES.map((p) => (
-              <div key={p.key} className={`flex items-center rounded-full p-0.5 ${pal === p.key || pal === p.key + 'Light' ? 'ring-2 ring-ink' : ''}`} style={{ background: `linear-gradient(90deg, ${p.a}, ${p.b})` }}>
-                <span className="flex-1 pl-3 text-[13px] font-semibold text-black/80">{p.name}</span>
-                <span className="flex rounded-full bg-black/25 p-0.5">
-                  <button onClick={() => choose(p.key + 'Light')} title="Açık" className={`flex h-6 w-7 items-center justify-center rounded-full ${pal === p.key + 'Light' ? 'bg-white text-black' : 'text-white'}`}><I.Sun size={13} /></button>
-                  <button onClick={() => choose(p.key)} title="Koyu" className={`flex h-6 w-7 items-center justify-center rounded-full ${pal === p.key ? 'bg-white text-black' : 'text-white'}`}><I.Moon size={13} /></button>
-                </span>
-              </div>))}
-          </div>)}
         {menu === 'set' && (
           <div className="absolute bottom-full left-2 right-2 mb-1 space-y-2 rounded-2xl border border-border bg-surface p-3 text-[12px] shadow-2xl">
             <p className="kicker">Dil</p>
@@ -213,30 +206,28 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <p className="text-muted">{keysOn ? 'Harf: menüdeki sayfaya git · / menüyü aç-kapa · ' : 'Tek tuş kısayolları kapalı · '}⌘K / Ctrl+K sayfa ya da kayıt no ara · Esc kapat. Yazı alanındayken tek tuşlar çalışmaz.</p>
             <Link href="/app/hesap" className="block text-gold">Rollerim ve vekâletler →</Link>
           </div>)}
-        {isAdmin ? (
-          <>
-            <button type="button" onClick={() => setAdm(!adm)} aria-expanded={adm} className={`block w-full rounded-lg px-3 py-2 text-start ${adm ? 'bg-surface-2' : 'bg-surface hover:bg-surface-2'}`}>
-              <span className="flex items-center gap-2"><span className="flex-1 truncate text-[13px] font-semibold">{user.name}</span>{pending ? <span className="rounded-full bg-gold px-1.5 text-[10px] text-on-gold">{pending}</span> : null}<I.ChevronDown size={13} className={`shrink-0 text-muted transition ${adm ? 'rotate-180' : ''}`} /></span>
+        {/* Hesap kartı: baş harfler + ad; yöneticide altında "Yönetim" satırı. */}
+        <div className="overflow-hidden rounded-[10px] bg-surface">
+          <Link href="/app/hesap" title="Hesabım" className="flex items-center gap-2 p-2 hover:bg-surface-2">
+            <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold">{initials(user.name)}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-semibold">{user.name}</span>
               <span className="block text-[11px] text-gold">{user.role}</span>
-            </button>
-            {adm && (
-              <ul aria-label="Yönetim" className="mt-1 max-h-[40vh] overflow-y-auto rounded-lg border border-border p-1">
-                {ADMIN_LINKS.map(([h, l]) => (
-                  <li key={h}><Link href={h} className={`flex items-center justify-between gap-2 rounded px-2 py-1 text-[13px] hover:bg-surface ${(h === '/admin' ? path === h : path.startsWith(h)) ? 'text-gold' : ''}`}><span>{l}</span>{h === '/admin/onaylar' && pending ? <span className="rounded-full bg-gold px-1.5 text-[10px] text-on-gold">{pending}</span> : null}</Link></li>))}
-              </ul>)}
-          </>
-        ) : (
-          <Link href="/app/hesap" title="Hesabım" className="block rounded-lg bg-surface px-3 py-2 hover:bg-surface-2">
-            <p className="truncate text-[13px] font-semibold">{user.name}</p>
-            <p className="text-[11px] text-gold">{user.role}</p>
+            </span>
           </Link>
-        )}
-        <div className="mt-2 grid grid-cols-5 gap-1 rounded-lg border border-border p-1">
-          <Link href="/app/bildirimler" title="Bildirimler" aria-label={`Bildirimler${notif ? ` (${notif} okunmamış)` : ''}`} className={`relative flex h-7 items-center justify-center rounded hover:bg-surface hover:text-ink ${path.startsWith('/app/bildirimler') ? 'text-gold' : 'text-muted'}`}><I.Bell size={14} />{notif ? <span className="absolute -right-0.5 -top-1 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{notif}</span> : null}</Link>
-          <Link href="/app/hesap" title="Profil" className="flex h-7 items-center justify-center rounded text-muted hover:bg-surface hover:text-ink"><I.Pencil size={14} /></Link>
-          <button onClick={() => setMenu(menu === 'pal' ? null : 'pal')} title="Kartela" className={`flex h-7 items-center justify-center rounded hover:bg-surface hover:text-ink ${menu === 'pal' ? 'text-gold' : 'text-muted'}`}><I.Palette size={14} /></button>
-          <button onClick={() => setMenu(menu === 'set' ? null : 'set')} title="Ayarlar" className={`flex h-7 items-center justify-center rounded hover:bg-surface hover:text-ink ${menu === 'set' ? 'text-gold' : 'text-muted'}`}><I.Settings size={14} /></button>
-          <form action="/auth/signout" method="post" className="contents"><button title="Çıkış" className="flex h-7 items-center justify-center rounded text-muted hover:bg-surface hover:text-danger"><I.LogOut size={14} /></button></form>
+          {isAdmin && (
+            <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} className="mx-2 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold text-gold">
+              <I.ShieldCheck size={15} aria-hidden="true" /><span>Yönetim</span>
+              {pending ? <span className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{pending}</span> : null}
+              <span aria-hidden="true" className="ms-auto">›</span>
+            </Link>)}
+        </div>
+        <div className="mt-1.5 flex divide-x divide-border rounded-[9px] border border-border">
+          <Link href="/app/bildirimler" title="Bildirimler" aria-label={`Bildirimler${notif ? ` (${notif} okunmamış)` : ''}`} className="relative grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Bell size={15} />{notif ? <span className="absolute -right-0.5 -top-1 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{notif}</span> : null}</Link>
+          <Link href="/app/hesap" title="Profil" aria-label="Profil" className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
+          <button type="button" onClick={() => choose(light ? DEFAULT_PALETTE : `${DEFAULT_PALETTE}Light`)} title={light ? 'Koyu' : 'Açık'} aria-label={light ? 'Koyu' : 'Açık'} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface">{light ? <I.Moon size={15} /> : <I.Sun size={15} />}</button>
+          <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title="Ayarlar" aria-label="Ayarlar" className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Settings size={15} /></button>
+          <form action="/auth/signout" method="post" className="contents"><button title="Çıkış" aria-label="Çıkış" className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
         </div>
         <p className="mt-2 text-center text-[10px] text-muted/70">{version}</p>
       </div>
