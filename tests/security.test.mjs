@@ -51,13 +51,13 @@ test('lines and approval steps need the permission of their record', async () =>
   await as(buyer, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [po, buyer]);
   for (const k of ['procurement.po.create', 'procurement.po.change', 'procurement.po.delete', 'procurement.po_approvals.decide'])
     await as(admin, `insert into member_overrides(org_id,member_id,permission,effect,reason) values ($1,$2,$3,'deny','test')`, [org, member, k]);
-  await assert.rejects(as(buyer, `insert into po_lines(po_id, description, qty, unit_price) values ($1,'x',1,1)`, [po]), /Yetkiniz yok/);
-  await assert.rejects(as(buyer, `insert into po_approvals(po_id, step, role_name, decision) values ($1,1,'finance','approved')`, [po]), /Yetkiniz yok/);
-  await assert.rejects(as(buyer, `delete from po_approvals where po_id=$1`, [po]), /Yetkiniz yok/);
+  await assert.rejects(as(buyer, `insert into po_lines(po_id, description, qty, unit_price) values ($1,'x',1,1)`, [po]), /not authorised/);
+  await assert.rejects(as(buyer, `insert into po_approvals(po_id, step, role_name, decision) values ($1,1,'finance','approved')`, [po]), /not authorised/);
+  await assert.rejects(as(buyer, `delete from po_approvals where po_id=$1`, [po]), /not authorised/);
 });
 
 test('an order or request cannot be set to approved without its approval steps', async () => {
-  const msg = /Onay adımları tamamlanmadan/;
+  const msg = /before the approval steps are complete/;
   const buyer = admin;   // an organisation admin holds every right, so only the status guard can refuse
   const po = (await as(buyer, `insert into po(project_id,vendor_id,title) values ($1,$2,'t2') returning id`, [p, v])).rows[0].id;
   // order: no steps at all
@@ -83,7 +83,7 @@ test('an order or request cannot be set to approved without its approval steps',
 });
 
 test('an approval step can only be decided by a holder of its role', async () => {
-  const msg = /rolünüz ya da vekâletiniz yok/;
+  const msg = /neither the role nor a delegation/;
   const boss = admin;
   const clerk = await user('clerk');
   const deputy = await user('deputy');
@@ -97,8 +97,8 @@ test('an approval step can only be decided by a holder of its role', async () =>
   await assert.rejects(as(boss, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, boss]), msg);
   await assert.rejects(as(clerk, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, clerk]), msg);
   // nobody writes the decision in another person's name
-  await assert.rejects(as(mgr, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, boss]), /kendisi işleyebilir/);
-  await assert.rejects(as(boss, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,2,'finance',$2,'approved')`, [po, mgr]), /kendisi işleyebilir/);
+  await assert.rejects(as(mgr, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, boss]), /by the approver themselves/);
+  await assert.rejects(as(boss, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,2,'finance',$2,'approved')`, [po, mgr]), /by the approver themselves/);
   // a delegate with a running delegation from the holder may decide; an expired one may not
   await db.query(`insert into delegations(org_id, from_user, to_user, role_name, start_date, end_date) values ($3,$1,$2,'finance', current_date - 10, current_date - 1)`, [mgr, deputy, org]);
   await assert.rejects(as(deputy, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, deputy]), msg);

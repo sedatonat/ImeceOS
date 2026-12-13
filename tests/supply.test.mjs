@@ -124,7 +124,7 @@ test('4 · cycle count: another person approves; closing writes an approved adju
   // cannot skip the approval step, cannot approve one's own count
   await assert.rejects(as(admin, `update cycle_counts set status='closed' where id=$1`, [c]), /onaya gönderilir/);
   await as(keeper, `update cycle_counts set status='counted' where id=$1`, [c]);
-  await assert.rejects(as(keeper, `update cycle_count_items set counted_qty=8 where id=$1`, [it]), /değiştirilemez/);
+  await assert.rejects(as(keeper, `update cycle_count_items set counted_qty=8 where id=$1`, [it]), /cannot be changed|değiştirilemez/i);
   await assert.rejects(as(keeper, `update cycle_counts set status='closed' where id=$1`, [c]), /Görevler ayrılığı/);
   assert.equal(await bal(a.item), 8);
   await as(admin, `update cycle_counts set status='closed' where id=$1`, [c]);
@@ -135,7 +135,7 @@ test('4 · cycle count: another person approves; closing writes an approved adju
   assert.equal(await bal(a.item), 6);
   assert.equal(Number((await summ(a.item)).in_stock), 6);
   // closed counts and adjustment documents are not edited by hand
-  await assert.rejects(as(admin, `update cycle_counts set status='open' where id=$1`, [c]), /değiştirilemez/);
+  await assert.rejects(as(admin, `update cycle_counts set status='open' where id=$1`, [c]), /cannot be changed|değiştirilemez/i);
   await assert.rejects(as(admin, `insert into stock_docs(doc_type, number, warehouse_id, status) values ('adjust','ADJ-X',$1,'approved')`, [wh]), /Sayım düzeltmesi/);
   await assert.rejects(as(admin, `update stock_moves set qty=5 where doc_id=$1`, [cc.adjust_doc_id]), /Sayım düzeltmesi/);
   // sent back: count reopens without an adjustment

@@ -197,7 +197,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
         )}
         {mode === 'signUp' && (
           <div className="mt-3 space-y-1.5 text-[12px] text-muted">
-            <label className="flex items-start gap-2"><input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{tx('I have read the {link}.').split('{link}')[0]}<a href="/privacy" target="_blank" className="underline">{tx('privacy notice (in Turkish)')}</a>{tx('I have read the {link}.').split('{link}')[1]}</span></label>
+            <label className="flex items-start gap-2"><input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{tx('I have read the {link}.').split('{link}')[0]}<a href="/privacy" target="_blank" className="underline">{tx('privacy notice')}</a>{tx('I have read the {link}.').split('{link}')[1]}</span></label>
             <label className="flex items-start gap-2"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 accent-[#c9a227]" /><span>{tx('I accept that my account is opened after admin approval and that records are written to the audit trail.')}</span></label>
           </div>
         )}

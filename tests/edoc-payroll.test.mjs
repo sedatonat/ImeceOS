@@ -330,7 +330,7 @@ test('e-belge: taslak → numara → kuyruk; içerik donar; durum yalnız kuyruk
 });
 
 test('e-belge: iptal gerekçe ister; kuyruk ve olay kaydı kullanıcıya kapalı; aynı kaynaktan ikinci canlı belge yok', async () => {
-  await assert.rejects(as(admin, `select public.edoc_request($1,'cancel')`, [doc]), /gerekçe/);
+  await assert.rejects(as(admin, `select public.edoc_request($1,'cancel')`, [doc]), /gerekçesi/);
   await as(admin, `select public.edoc_request($1,'cancel','Yanlış tutar')`, [doc]);
   assert.equal((await one(`select payload->>'reason' r from edoc_outbox where document_id=$1 and op='cancel'`, [doc])).r, 'Yanlış tutar');
   await assert.rejects(as(admin, `insert into edoc_outbox(org_id, document_id, op, idempotency_key) values ($1,$2,'send','x')`, [org, doc]), /permission denied/);
@@ -351,7 +351,7 @@ test('e-belge ayarı: anahtar değil yalnız EDOC_ ön eki; gelen ticari faturay
   const tic = (await one(`insert into edoc_inbox(org_id, scenario, ettn, sender_vkn, sender_name, issue_date) values ($1,'TICARI',gen_random_uuid(),$2,'Tedarikçi',current_date) returning id`, [org, BUYER])).id;
   const tem = (await one(`insert into edoc_inbox(org_id, scenario, ettn, sender_vkn, sender_name, issue_date) values ($1,'TEMEL',gen_random_uuid(),$2,'Tedarikçi',current_date) returning id`, [org, BUYER])).id;
   const old = (await one(`insert into edoc_inbox(org_id, scenario, ettn, sender_vkn, sender_name, issue_date) values ($1,'TICARI',gen_random_uuid(),$2,'Tedarikçi',current_date - 9) returning id`, [org, BUYER])).id;
-  await assert.rejects(as(admin, `select public.edoc_answer($1, false, '')`, [tic]), /gerekçe/);
+  await assert.rejects(as(admin, `select public.edoc_answer($1, false, '')`, [tic]), /gerekçesi/);
   await assert.rejects(as(admin, `select public.edoc_answer($1, true)`, [tem]), /Temel/);
   await assert.rejects(as(admin, `select public.edoc_answer($1, true)`, [old]), /8 gün/);
   await assert.rejects(as(worker, `select public.edoc_answer($1, true)`, [tic]), /not allowed/);

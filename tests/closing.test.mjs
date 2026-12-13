@@ -31,7 +31,7 @@ async function post(date, lines) {
 test('closing empties 6 and 7 into 590 and keeps the income statement', async () => {
   await post(`${year}-03-10`, [['100', 1000, 0], ['600', 0, 1000]]);   // sale 1000
   await post(`${year}-04-10`, [['740', 300, 0], ['100', 0, 300]]);    // cost 300
-  await assert.rejects(as(clerk, 'select acc_close_year($1)', [year]), /Yetkiniz yok/);
+  await assert.rejects(as(clerk, 'select acc_close_year($1)', [year]), /not authorised/);
   const j = await val(admin, 'select acc_close_year($1)', [year]);
   assert.equal(await val(admin, 'select kind from acc_journals where id=$1', [j]), 'closing');
   // 6 / 7 net zero for the year, 590 carries the profit of 700
@@ -46,5 +46,5 @@ test('closing empties 6 and 7 into 590 and keeps the income statement', async ()
   const bs = (await as(admin, 'select grp, grp_name, amount from acc_balance_sheet($1)', [`${year}-12-31`])).rows;
   assert.ok(!bs.some((r) => /kapanış yapılmamış/.test(r.grp_name)));
   // Only once per year
-  await assert.rejects(as(admin, 'select acc_close_year($1)', [year]), /zaten var/);
+  await assert.rejects(as(admin, 'select acc_close_year($1)', [year]), /already exists/);
 });

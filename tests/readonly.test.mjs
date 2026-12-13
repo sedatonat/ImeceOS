@@ -21,7 +21,7 @@ test('a read-only account reads but cannot write', async () => {
   assert.equal((await request(id, 'select * from profiles')).rows.length > 0, true);
   await assert.rejects(request(id, "insert into it_tickets(title) values ('x')"), /read-only/);
   await assert.rejects(request(id, `update profiles set read_only = false where id = '${id}'`), /read-only/);
-  await assert.rejects(db.query("update auth.users set email = 'other@example.com' where id = $1", [id]), /değiştirilemez/);
+  await assert.rejects(db.query("update auth.users set email = 'other@example.com' where id = $1", [id]), /cannot be changed|does not change|cannot be edited/i);
 });
 
 test('other accounts are not affected', async () => {

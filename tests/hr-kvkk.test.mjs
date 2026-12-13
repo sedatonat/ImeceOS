@@ -35,7 +35,7 @@ test('holidays are seeded and the leave days are counted by the database', async
   assert.equal(Number((await rows(worker, `select hr_working_days('2026-12-14','2026-12-21') d`))[0].d), 7);
   await as(hr, `insert into hr_settings(saturday_workday) values (false)`);
   assert.equal(Number((await rows(worker, `select hr_working_days('2026-12-14','2026-12-21') d`))[0].d), 6);
-  await assert.rejects(as(worker, `insert into hr_leaves(employee_id,start_date,end_date,days) values ($1,'2026-12-19','2026-12-20',1)`, [emp]), /iş günü yok/);
+  await assert.rejects(as(worker, `insert into hr_leaves(employee_id,start_date,end_date,days) values ($1,'2026-12-19','2026-12-20',1)`, [emp]), /no working days/);
   await assert.rejects(as(worker, `insert into hr_holidays(day,name) values ('2026-12-31','x')`), /row-level security/);
   await as(hr, `insert into hr_holidays(day,name) values ('2026-12-31','Firma tatili')`);
 });
@@ -96,7 +96,7 @@ test('opening the private part of a card is logged; the person sees who looked, 
   assert.equal(log[0].actor, hr);
   assert.equal((await rows(worker, 'select * from core_pii_access_log')).length, 1, 'the person sees it');
   const other = await user('k_nosy');
-  await assert.rejects(as(other, `select * from hr_open_private($1)`, [emp]), /Yetkiniz yok/);
+  await assert.rejects(as(other, `select * from hr_open_private($1)`, [emp]), /not authorised/);
   await assert.rejects(as(hr, `delete from core_pii_access_log`), /permission denied/);
   await assert.rejects(as(hr, `insert into core_pii_access_log(org_id, actor, subject_id, fields) values ($1,$2,$3,'{}')`, [org, hr, emp]), /permission denied/);
 });
@@ -106,7 +106,7 @@ test('privacy request: 30-day deadline set by the database; erase anonymises the
   assert.ok(r.due_on.getTime() < Date.parse('2027-02-01'));
   assert.equal((await as(worker, `update core_privacy_requests set status='done' where id=$1`, [r.id])).affectedRows, 0);
   assert.equal((await rows(hr, 'select * from core_privacy_requests')).length, 0, 'HR is not the privacy desk');
-  await assert.rejects(as(admin, `update core_privacy_requests set detail='x' where id=$1`, [r.id]), /değiştirilemez/);
+  await assert.rejects(as(admin, `update core_privacy_requests set detail='x' where id=$1`, [r.id]), /cannot be changed|does not change|cannot be edited/i);
   assert.equal((await rows(admin, `select core_privacy_erase($1) n`, [r.id]))[0].n, 1);
   const e = await one('select first_name, user_id from hr_employees where id=$1', [emp]);
   assert.equal(e.first_name, 'Anonim'); assert.equal(e.user_id, null);
@@ -123,12 +123,12 @@ test('assets follow the person; exit needs them back and then suspends the accou
   const a = (await rows(tech, `insert into it_assets(tag, holder, status) values ('L-9','mehmet demir','in_use') returning employee_id`))[0];
   assert.equal(a.employee_id, e, 'free-text name found the card');
   assert.equal((await rows(hr, `select * from hr_employee_holdings($1)`, [e])).length, 1);
-  await assert.rejects(as(hr, `select hr_complete_exit($1)`, [e]), /ayrılış tarihini/);
+  await assert.rejects(as(hr, `select hr_complete_exit($1)`, [e]), /employment end date/);
   await as(hr, `update hr_employees set end_date = current_date where id=$1`, [e]);
-  await assert.rejects(as(hr, `select hr_complete_exit($1)`, [e]), /zimmet iade/);
+  await assert.rejects(as(hr, `select hr_complete_exit($1)`, [e]), /custody items must be returned/);
   await as(tech, `update it_assets set status='stock', holder=null where tag='L-9'`);
-  await assert.rejects(as(worker, `select hr_complete_exit($1)`, [e]), /Yetkiniz yok/);
-  await assert.rejects(as(hr, `update hr_employees set exit_completed_at=now() where id=$1`, [e]), /Çıkışı tamamla/);
+  await assert.rejects(as(worker, `select hr_complete_exit($1)`, [e]), /not authorised/);
+  await assert.rejects(as(hr, `update hr_employees set exit_completed_at=now() where id=$1`, [e]), /Complete offboarding/);
   assert.equal((await rows(hr, `select hr_complete_exit($1) r`, [e]))[0].r, 'suspended');
   assert.equal((await one('select status from org_members where user_id=$1', [leaver])).status, 'suspended');
 });
@@ -153,7 +153,7 @@ test('organisation wall: another organisation sees none of it', async () => {
   assert.ok((await rows(adminB, 'select * from hr_holidays')).every((h) => h.org_id === orgB), 'own calendar only');
   assert.ok((await rows(adminB, 'select * from hr_holidays')).length > 0, 'a new organisation gets the calendar');
   assert.equal((await rows(adminB, `select * from hr_holidays where name='Firma tatili'`)).length, 0);
-  await assert.rejects(as(adminB, `select * from hr_open_private($1)`, [emp]), /Yetkiniz yok/);
+  await assert.rejects(as(adminB, `select * from hr_open_private($1)`, [emp]), /not authorised/);
   assert.equal((await rows(adminB, `select * from hr_employee_holdings($1)`, [emp])).length, 0);
   assert.equal((await rows(adminB, 'select * from core_holders_of($1)', ['hr.leaves.decide'])).length, 0);
 });

@@ -13,7 +13,7 @@ export async function saveBudgetLine(f: FormData) {
   if (!row.project_id || !row.wps_code) fail(tx('Project and WPS are required.'));
   const id = str(f, 'id');
   const { error } = id ? await supabase.from('budget_lines').update(row).eq('id', id) : await supabase.from('budget_lines').insert(row);
-  if (error) fail(error.message.includes('kilitli') ? tx('Budget is locked: make changes with a Budget change (BCH).') : error.message);
+  if (error) fail(error.message.includes('Budget locked') ? tx('Budget is locked: make changes with a Budget change (BCH).') : error.message);
   revalidatePath('/app/cost/budget'); revalidatePath('/app/cost');
 }
 export async function deleteBudgetLine(f: FormData) {

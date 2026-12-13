@@ -38,12 +38,12 @@ test('1 · the preparer cannot approve alone: chain length comes from the approv
   await as(prep, `update po set status='waiting' where id=$1`, [po]);
   // deleting waiting steps of a record in approval needs the decide right
   await deny(prep, 'procurement.po_approvals.decide');
-  await assert.rejects(as(prep, `delete from po_approvals where po_id=$1 and step>0`, [po]), /onay yetkisiyle/);
+  await assert.rejects(as(prep, `delete from po_approvals where po_id=$1 and step>0`, [po]), /with approval permission/);
   // even with the steps gone, the lone originator step does not approve
   await db.query(`delete from po_approvals where po_id=$1 and step>0`, [po]);
   await assert.rejects(as(prep, `update po set status='approved' where id=$1`, [po]), /eksik: procurement_manager, cost_control/);
   // a step born approved for a role nobody holds needs the decide right (admin stands in)
-  await assert.rejects(as(prep, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,1,'procurement_manager',$2,'approved')`, [po, prep]), /Yetkiniz yok/);
+  await assert.rejects(as(prep, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,1,'procurement_manager',$2,'approved')`, [po, prep]), /not authorised/);
   await as(admin, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,1,'procurement_manager',$2,'approved'), ($1,2,'cost_control',$2,'approved')`, [po, admin]);
   await as(admin, `update po set status='approved' where id=$1`, [po]);
   assert.equal((await one('select status from po where id=$1', [po])).status, 'approved');
@@ -55,12 +55,12 @@ test('1 · the preparer cannot approve alone: chain length comes from the approv
   assert.equal((await steps(po)).length, 0);
   // draft → approved with only the preparer's step is refused while the matrix asks for roles
   await as(prep, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [po, prep]);
-  await assert.rejects(as(prep, `update po set status='approved' where id=$1`, [po]), /Onay adımları tamamlanmadan/);
+  await assert.rejects(as(prep, `update po set status='approved' where id=$1`, [po]), /before the approval steps are complete/);
   // in draft the preparer may clear the steps again
   await as(prep, `delete from po_approvals where po_id=$1`, [po]);
   // a record cannot be born approved
-  await assert.rejects(as(prep, `insert into po(project_id,vendor_id,title,status) values ($1,$2,'born','approved')`, [p, v]), /açılamaz/);
-  await assert.rejects(as(prep, `insert into mr(originator,project_id,title,status) values ($2,$1,'born','approved')`, [p, prep]), /açılamaz/);
+  await assert.rejects(as(prep, `insert into po(project_id,vendor_id,title,status) values ($1,$2,'born','approved')`, [p, v]), /cannot be created as/);
+  await assert.rejects(as(prep, `insert into mr(originator,project_id,title,status) values ($2,$1,'born','approved')`, [p, prep]), /cannot be created as/);
 });
 
 test('1 · the amount threshold of the matrix is computed on the server', async () => {
@@ -73,8 +73,8 @@ test('1 · the amount threshold of the matrix is computed on the server', async 
 test('2 · a goods receipt cannot be set to approved directly', async () => {
   const wh = (await as(admin, `insert into warehouses(code,name) values ('W9','Sec') returning id`)).rows[0].id;
   const doc = (await as(clerk, `insert into stock_docs(doc_type, number, warehouse_id, project_id) values ('receipt','R-S1',$1,$2) returning id`, [wh, p])).rows[0].id;
-  await assert.rejects(as(clerk, `update stock_docs set status='approved' where id=$1`, [doc]), /Onay adımları tamamlanmadan/);
-  await assert.rejects(as(clerk, `insert into stock_docs(doc_type, number, warehouse_id, project_id, status) values ('receipt','R-S2',$1,$2,'approved')`, [wh, p]), /açılamaz/);
+  await assert.rejects(as(clerk, `update stock_docs set status='approved' where id=$1`, [doc]), /before the approval steps are complete/);
+  await assert.rejects(as(clerk, `insert into stock_docs(doc_type, number, warehouse_id, project_id, status) values ('receipt','R-S2',$1,$2,'approved')`, [wh, p]), /cannot be created as/);
   // through the chain it works
   await as(clerk, `insert into stock_doc_approvals(doc_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [doc, clerk]);
   await as(clerk, `update stock_docs set status='waiting' where id=$1`, [doc]);
@@ -89,10 +89,10 @@ test('3 · lines of an order in approval or approved are locked until a revision
   const line = (await as(admin, `insert into po_lines(po_id, item_no, description, qty, unit_price) values ($1,1,'a',1,10) returning id`, [po])).rows[0].id;
   for (const st of ['waiting', 'approved']) {
     await db.query(`update po set status=$2 where id=$1`, [po, st]);
-    await assert.rejects(as(admin, `insert into po_lines(po_id, item_no, description, qty, unit_price) values ($1,2,'b',1,10)`, [po]), /revizyon açın/);
-    await assert.rejects(as(admin, `update po_lines set unit_price=1 where id=$1`, [line]), /revizyon açın/);
-    await assert.rejects(as(admin, `update po_lines set deleted=true where id=$1`, [line]), /revizyon açın/);
-    await assert.rejects(as(admin, `delete from po_lines where id=$1`, [line]), /revizyon açın/);
+    await assert.rejects(as(admin, `insert into po_lines(po_id, item_no, description, qty, unit_price) values ($1,2,'b',1,10)`, [po]), /open a revision/);
+    await assert.rejects(as(admin, `update po_lines set unit_price=1 where id=$1`, [line]), /open a revision/);
+    await assert.rejects(as(admin, `update po_lines set deleted=true where id=$1`, [line]), /open a revision/);
+    await assert.rejects(as(admin, `delete from po_lines where id=$1`, [line]), /open a revision/);
   }
   // revision: back to draft with rev + 1, then lines change again
   await as(admin, `update po set status='draft', rev=rev+1 where id=$1`, [po]);
@@ -141,18 +141,18 @@ test('5 · leave: the approver changes only status and note; the employee cancel
   const ask = async (d) => (await as(worker, `insert into hr_leaves(employee_id,start_date,end_date,days) values ($1,$2,$2,1) returning id`, [emp, d])).rows[0].id;
   const l1 = await ask('2026-12-14');
   for (const set of [`days=5`, `start_date='2026-12-01'`, `end_date='2026-12-30'`, `employee_id=employee_id, note='changed'`, `kind='unpaid'`])
-    await assert.rejects(as(hr, `update hr_leaves set ${set} where id=$1`, [l1]), /değiştirilemez/, set);
-  await assert.rejects(as(hr, `update hr_leaves set status='approved', decided_by=$2 where id=$1`, [l1, admin]), /kendisi/);
+    await assert.rejects(as(hr, `update hr_leaves set ${set} where id=$1`, [l1]), /cannot be changed|does not change|cannot be edited/i, set);
+  await assert.rejects(as(hr, `update hr_leaves set status='approved', decided_by=$2 where id=$1`, [l1, admin]), /recorded as themselves/);
   await as(hr, `update hr_leaves set status='approved', decision_note='ok' where id=$1`, [l1]);
   const r = await one('select status, decided_by, decision_note, days from hr_leaves where id=$1', [l1]);
   assert.deepEqual([r.status, r.decided_by, r.decision_note, Number(r.days)], ['approved', hr, 'ok', 1]);
   // own cancel: only while pending, only one's own
   const l2 = await ask('2026-12-21');
   assert.equal((await as(worker, `update hr_leaves set status='cancelled' where id=$1`, [l2])).affectedRows, 0);
-  await assert.rejects(as(hr, `select hr_cancel_leave($1)`, [l2]), /bulunamadı/);
+  await assert.rejects(as(hr, `select hr_cancel_leave($1)`, [l2]), /not found/);
   await as(worker, `select hr_cancel_leave($1)`, [l2]);
   assert.equal((await one('select status from hr_leaves where id=$1', [l2])).status, 'cancelled');
-  await assert.rejects(as(worker, `select hr_cancel_leave($1)`, [l1]), /Yalnız onay bekleyen/);
+  await assert.rejects(as(worker, `select hr_cancel_leave($1)`, [l1]), /Only leave awaiting approval/);
 });
 
 test('10 · a push subscription cannot be taken over with only its address', async () => {
@@ -160,7 +160,7 @@ test('10 · a push subscription cannot be taken over with only its address', asy
   await as(a, `insert into push_subscriptions(user_id, endpoint, p256dh, auth) values ($1,'https://push.example/1','KEY-A','AUTH-A')`, [a]);
   const upsert = (uid, k, s) => db.query(`insert into push_subscriptions(user_id, endpoint, p256dh, auth) values ($1,'https://push.example/1',$2,$3)
     on conflict (endpoint) do update set user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth`, [uid, k, s]);
-  await assert.rejects(upsert(b, 'KEY-X', 'AUTH-X'), /başka bir hesaba ait/);   // even with the service role
+  await assert.rejects(upsert(b, 'KEY-X', 'AUTH-X'), /belongs to another account/);   // even with the service role
   assert.equal((await one(`select user_id from push_subscriptions where endpoint='https://push.example/1'`)).user_id, a);
   await upsert(b, 'KEY-A', 'AUTH-A');                                           // same browser, new account
   assert.equal((await one(`select user_id from push_subscriptions where endpoint='https://push.example/1'`)).user_id, b);

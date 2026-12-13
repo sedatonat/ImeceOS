@@ -107,28 +107,28 @@ test('the database refuses a loop of links and keeps the baseline', async () => 
   assert.equal(a.finish_date.toISOString().slice(0, 10), '2027-01-06');
   const link = (x, y) => as(eng, `insert into pl_links(pred_id,succ_id) values ($1,$2)`, [x.id, y.id]);
   await link(a, b); await link(b, c);
-  await assert.rejects(link(c, a), /döngüsü/);
-  await assert.rejects(as(eng, `update pl_activities set bl_finish = '2027-02-01' where id=$1`, [a.id]), /Baz plan/);
+  await assert.rejects(link(c, a), /Dependency loop/);
+  await assert.rejects(as(eng, `update pl_activities set bl_finish = '2027-02-01' where id=$1`, [a.id]), /baseline changes only/);
   assert.equal((await rows(eng, `select pl_set_baseline($1) n`, [s]))[0].n, 1);
   assert.equal((await one(`select bl_finish from pl_activities where id=$1`, [a.id])).bl_finish.toISOString().slice(0, 10), '2027-01-06');
   // weekly cumulative progress rolls up and never goes backwards
   await as(eng, `insert into pl_progress(activity_id,as_of,pct) values ($1,'2027-01-05',30)`, [a.id]);
   await as(eng, `insert into pl_progress(activity_id,as_of,pct) values ($1,'2027-01-12',80)`, [a.id]);
-  await assert.rejects(as(eng, `insert into pl_progress(activity_id,as_of,pct) values ($1,'2027-01-19',50)`, [a.id]), /geriye|az/);
+  await assert.rejects(as(eng, `insert into pl_progress(activity_id,as_of,pct) values ($1,'2027-01-19',50)`, [a.id]), /cannot be less than|returns to itself|cannot/);
   assert.equal(Number((await one(`select progress from pl_activities where id=$1`, [a.id])).progress), 80);
 });
 
 test('an NCR does not close without a disposition', async () => {
   const n = (await rows(eng, `insert into ncr(project_id,number,title,status) values ($1,'NCR-PS-1','Derz','approval') returning id`, [p]))[0].id;
-  await assert.rejects(as(eng, `update ncr set status='closed' where id=$1`, [n]), /Karar verilmeden/);
-  await assert.rejects(as(eng, `update ncr set disposition='use_as_is', status='closed' where id=$1`, [n]), /gerekçe/);
-  await assert.rejects(as(eng, `update ncr set effectiveness_result='effective' where id=$1`, [n]), /kapandıktan sonra/);
+  await assert.rejects(as(eng, `update ncr set status='closed' where id=$1`, [n]), /without a decision/);
+  await assert.rejects(as(eng, `update ncr set disposition='use_as_is', status='closed' where id=$1`, [n]), /justification/);
+  await assert.rejects(as(eng, `update ncr set effectiveness_result='effective' where id=$1`, [n]), /after the NCR is closed/);
   await as(eng, `update ncr set disposition='rework', containment='Bölge kapatıldı' where id=$1`, [n]);
   await as(eng, `update ncr set status='closed' where id=$1`, [n]);
   const r = await one(`select disposition_by, effectiveness_due from ncr where id=$1`, [n]);
   assert.equal(r.disposition_by, eng);
   assert.ok(r.effectiveness_due);
-  await assert.rejects(as(eng, `update ncr set disposition='scrap' where id=$1`, [n]), /değiştirilemez/);
+  await assert.rejects(as(eng, `update ncr set disposition='scrap' where id=$1`, [n]), /cannot be changed|does not change|cannot be edited/i);
   await as(eng, `update ncr set effectiveness_result='effective' where id=$1`, [n]);
   assert.equal((await one(`select effectiveness_by from ncr where id=$1`, [n])).effectiveness_by, eng);
 });
@@ -138,26 +138,26 @@ test('a work permit opens only with an approved risk assessment; closing records
   const permit = async (type, from, to, status = 'draft', raId = null) => (await rows(eng,
     `insert into work_permits(project_id,number,permit_type,location,valid_from,valid_to,status,risk_assessment_id) values ($1,$2,$3,'Blok A kat 2',$4,$5,$6,$7) returning id`,
     [p, `PTW-${Math.random().toString(36).slice(2, 8)}`, type, from, to, status, raId]))[0].id;
-  await assert.rejects(permit('hot', '2027-01-05T08:00Z', '2027-01-05T17:00Z', 'open'), /onaylı risk analizi/);
+  await assert.rejects(permit('hot', '2027-01-05T08:00Z', '2027-01-05T17:00Z', 'open'), /approved risk assessment/);
   const w = await permit('hot', '2027-01-05T08:00Z', '2027-01-05T17:00Z', 'draft', ra);
-  await assert.rejects(as(eng, `update work_permits set status='open' where id=$1`, [w]), /onaylı risk analizi/);
+  await assert.rejects(as(eng, `update work_permits set status='open' where id=$1`, [w]), /approved risk assessment/);
   // the preparer cannot approve; an empty or uncontrolled assessment cannot be approved
-  await assert.rejects(as(hse, `update hse_risk_assessments set status='approved' where id=$1`, [ra]), /hazırlayan onaylayamaz/);
-  await assert.rejects(as(eng, `update hse_risk_assessments set status='approved' where id=$1`, [ra]), /en az bir/);
+  await assert.rejects(as(hse, `update hse_risk_assessments set status='approved' where id=$1`, [ra]), /person who prepared the risk assessment/);
+  await assert.rejects(as(eng, `update hse_risk_assessments set status='approved' where id=$1`, [ra]), /At least one/);
   await as(hse, `insert into hse_risk_items(assessment_id,hazard,likelihood,severity,controls) values ($1,'Yangın',4,5,'Yangın gözcüsü, battaniye')`, [ra]);
   await assert.rejects(as(eng, `update hse_risk_assessments set status='approved' where id=$1`, [ra]), /15/);
   await as(hse, `update hse_risk_items set residual_likelihood=1, residual_severity=5 where assessment_id=$1`, [ra]);
   await as(eng, `update hse_risk_assessments set status='approved' where id=$1`, [ra]);
-  await assert.rejects(as(hse, `insert into hse_risk_items(assessment_id,hazard,likelihood,severity,controls) values ($1,'x',1,1,'y')`, [ra]), /değiştirilemez/);
+  await assert.rejects(as(hse, `insert into hse_risk_items(assessment_id,hazard,likelihood,severity,controls) values ($1,'x',1,1,'y')`, [ra]), /cannot be changed|does not change|cannot be edited/i);
   await as(eng, `update work_permits set status='open' where id=$1`, [w]);
   // overlap warning with a confined-space permit at the same place and time
   const w2 = await permit('confined', '2027-01-05T12:00Z', '2027-01-05T20:00Z', 'draft', ra);
   assert.equal((await rows(eng, `select * from v_ptw_conflicts where id=$1`, [w])).length, 1);
-  await assert.rejects(as(eng, `update work_permits set status='closed' where id=$1`, [w2]), /Yalnız açık/);
+  await assert.rejects(as(eng, `update work_permits set status='closed' where id=$1`, [w2]), /Only an open or suspended/);
   await as(eng, `update work_permits set status='closed' where id=$1`, [w]);
   const c = await one(`select closed_by, closed_at from work_permits where id=$1`, [w]);
   assert.equal(c.closed_by, eng); assert.ok(c.closed_at);
-  await assert.rejects(as(eng, `update work_permits set location='x' where id=$1`, [w]), /değiştirilemez/);
+  await assert.rejects(as(eng, `update work_permits set location='x' where id=$1`, [w]), /cannot be changed|does not change|cannot be edited/i);
 });
 
 test('change event notice: claim needs a notice; due date follows the notice period', async () => {
@@ -186,7 +186,7 @@ test('another organisation sees nothing and cannot link into it', async () => {
     assert.equal((await rows(other, `select * from ${t}`)).length, 0, t);
   }
   const sA = (await one(`select id from pl_schedules limit 1`)).id;
-  await assert.rejects(as(other, `insert into pl_activities(schedule_id,code,name) values ($1,'X','x')`, [sA]), /row-level security|another organisation|Yetkiniz yok/);
+  await assert.rejects(as(other, `insert into pl_activities(schedule_id,code,name) values ($1,'X','x')`, [sA]), /row-level security|another organisation|not authorised/);
   await assert.rejects(as(other, `insert into pl_schedules(project_id,name) values ($1,'x')`, [p]), /row-level security|another organisation/);
   assert.equal(Number((await rows(other, `select * from hse_rates($1)`, [p]))[0].lti), 0);
 });

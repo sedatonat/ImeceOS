@@ -7,5 +7,7 @@ import { tasks } from './tasks';
 import { quality } from './quality';
 import { assets } from './assets';
 import { rest } from './rest';
+import { warehouse3d } from './warehouse3d';
+import { privacy } from './privacy';
 
-export const TR: Record<string, string> = { ...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest };
+export const TR: Record<string, string> = { ...warehouse3d, ...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy };

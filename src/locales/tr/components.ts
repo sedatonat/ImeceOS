@@ -266,7 +266,7 @@ export const components: Record<string, string> = {
   'Sign-in with {name} is not enabled yet. Use email and password for now.': '{name} ile giriş henüz açılmadı. Şimdilik e-posta ve şifreyle kayıt olun.',
   'Sign-in with {name} is not enabled yet. Use email for now.': '{name} ile giriş henüz açılmadı. Şimdilik e-posta ile devam edin.',
   'I have read the {link}.': '{link} okudum.',
-  'privacy notice (in Turkish)': 'KVKK aydınlatma metnini',
+  'privacy notice': 'KVKK aydınlatma metnini',
   '{name} home': '{name} ana sayfa',
   'Find a page or record': 'Sayfa ya da kayıt ara',
   'Page or record no — e.g. goods receipt, MR-0042, NCR-2026': 'Sayfa ya da kayıt no — ör. mal kabul, MR-0042, NCR-2026',

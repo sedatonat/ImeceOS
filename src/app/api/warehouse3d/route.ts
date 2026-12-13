@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { tx } from '@/lib/tx';
+import { tx, uiLang } from '@/lib/tx';
+import { warehouse3d } from '@/locales/tr/warehouse3d';
 
 // 3D warehouse, map and warehouse designer (desktop + mobile browser).
 // Like the schema page it is not in a public folder; served only to active accounts.
@@ -21,5 +22,10 @@ export async function GET() {
   // The designer is admin only (the page reads the role from here; locked by default, relocks 5 minutes after unlocking)
   const role = p?.role === 'admin' ? 'admin' : 'user';
   html = html.replace('<head>', `<head><script>window.SOPS_ROLE=${JSON.stringify(role)}</script>`);
+  // The page is written in English; for Turkish it gets its own dictionary (a replacer function keeps "$" literal)
+  if (uiLang() === 'tr') {
+    const dict = JSON.stringify(warehouse3d).replace(/</g, '\\u003c');
+    html = html.replace('<html lang="en">', '<html lang="tr">').replace('<head>', () => `<head><script>window.SOPS_I18N=${dict}</script>`);
+  }
   return new NextResponse(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' } });
 }

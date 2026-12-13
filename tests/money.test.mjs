@@ -25,16 +25,16 @@ const inv = (await as(clerk, `insert into invoices(po_id,vendor_id,project_id,in
 await as(clerk, `insert into invoice_lines(invoice_id,qty,unit_price) values ($1,1,10)`, [inv]);
 
 test('a standard member cannot approve; an approver can; the approved record is locked', async () => {
-  await assert.rejects(as(clerk, `update invoices set status='approved' where id=$1`, [inv]), /Yetkiniz yok/);
+  await assert.rejects(as(clerk, `update invoices set status='approved' where id=$1`, [inv]), /not authorised/);
   await as(admin, `update invoices set status='approved' where id=$1`, [inv]);
-  await assert.rejects(as(clerk, `update invoice_lines set unit_price=99 where invoice_id=$1`, [inv]), /değiştirilemez/);
-  await assert.rejects(as(admin, `update invoices set net_amount=1 where id=$1`, [inv]), /değiştirilemez/);
+  await assert.rejects(as(clerk, `update invoice_lines set unit_price=99 where invoice_id=$1`, [inv]), /cannot be changed|does not change|cannot be edited/i);
+  await assert.rejects(as(admin, `update invoices set net_amount=1 where id=$1`, [inv]), /cannot be changed|does not change|cannot be edited/i);
   await as(admin, `update invoices set status='paid', paid_date=current_date where id=$1`, [inv]);
 });
 
 test('the preparer cannot approve their own progress payment', async () => {
   const h = (await as(admin, `insert into hakedis(po_id,period_no,period_end) values ($1,1,current_date) returning id`, [po])).rows[0].id;
-  await assert.rejects(as(admin, `update hakedis set status='approved' where id=$1`, [h]), /hazırlayan/);
+  await assert.rejects(as(admin, `update hakedis set status='approved' where id=$1`, [h]), /person who prepared/);
 });
 
 test('a new organisation also gets the finance approval profile', async () => {

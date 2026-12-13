@@ -422,7 +422,7 @@ export async function importAccounting(f: FormData) {
     if (!known.has(wps_code)) { bad.push(tx('{a}: no WPS {wps_code}', { a: i + 1, wps_code })); continue; }
     const type = (ct || 'LAB').toUpperCase();
     const { error } = await supabase.from('fin_direct_costs').insert({ project_id, number: await nextNo(supabase, project_id, 'DC', 6), cost_date: date, dc_type: type === 'LAB' ? 'PAYROLL' : 'JOURNAL', wps_code, cost_type: ['LAB', 'MAT', 'EQP', 'SUB', 'SRV', 'OVH', 'OTH'].includes(type) ? type : 'OTH', description: desc || `Muhasebe fişi ${ref}`, amount, currency: (cur || 'TRY').toUpperCase(), status: 'approved', approved_by: user.id, approved_at: now(), source: 'accounting', source_ref: `acc:${project_id}:${ref}`, import_batch: batch });
-    if (error) bad.push(`${i + 1}: ${error.code === '23505' ? tx('entry {ref} already imported', { ref }) : error.message.includes('kapalı') ? tx('closed period') : error.message}`); else ok++;
+    if (error) bad.push(`${i + 1}: ${error.code === '23505' ? tx('entry {ref} already imported', { ref }) : /Period .*closed/.test(error.message) ? tx('closed period') : error.message}`); else ok++;
   }
   R('/app/cost/direct', '/app/cost', '/app/cost/general');
   redirect(`/app/cost/direct?p=${project_id}&mesaj=${encodeURIComponent(tx('{ok} lines imported ({batch}).{c}', { ok, batch, c: bad.length ? tx(' Skipped {length}: {b}', { length: bad.length, b: bad.slice(0, 6).join(' · ') }) : '' }))}`);
@@ -465,7 +465,7 @@ export async function addCvrAdjustment(f: FormData) {
   const row = { project_id: str(f, 'project_id'), period: str(f, 'period'), kind, wps_code: str(f, 'wps_code'), amount: num(f, 'amount') ?? 0, reason: str(f, 'reason') };
   if (!row.amount || !row.reason) fail(tx('Amount and reason are required.'));
   const { error } = await supabase.from('fin_cvr_adjustments').insert(row);
-  if (error) fail(error.message.includes('kapalı') ? error.message : error.message);
+  if (error) fail(error.message);
   R('/app/cost/cvr');
 }
 export async function deleteCvrAdjustment(f: FormData) {

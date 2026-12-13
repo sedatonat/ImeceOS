@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { isRedirectError, getURLFromRedirectError } from 'next/dist/client/components/redirect';
 import { tx, L } from './tx';
+import { dbMessage } from './db-message';
 
 /*
  * Error and success pattern (Block 3 · ease of use)
@@ -82,7 +83,7 @@ export function humanError(e: unknown): string {
   if (/JWT expired|invalid JWT|Auth session missing/i.test(m)) return tx('Your session has expired. Refresh the page and sign in again.');
   if (/^(TypeError: )?fetch failed|ECONNREFUSED|ETIMEDOUT/i.test(m)) return tx('The server could not be reached. Check your connection and try again; what you entered is kept.');
   if (/payload too large|body exceeded/i.test(m)) return tx('The file is too large. Choose a smaller file.');
-  return m || tx('The operation could not be completed.');
+  return m ? dbMessage(m) : tx('The operation could not be completed.');
 }
 
 /** Path (+ query) of the page the request came from, with `hata` and `ok` removed by withParam. */

@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SOPS008XA Ambar 3D</title>
+<title data-i18n>SOPS008XA Warehouse 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: operasyonel, kesin, sakin — ambar personelinin kontrol aracı
-   IDEA: raf etiketi ve zemin şeridi sistemi (mavi dikmeler, turuncu kirişler, boyalı koridorlar)
-   PICTURE: canlı 3D ambarın kendisi, ekranı dolduruyor
-   COLOUR and TYPE: beton gri zemin, raf mavisi #1f5fa8, emniyet turuncusu #ff6a13; Barlow Condensed tabela + Barlow
-   LAYOUT: üst bar, sol mod şeridi, tam ekran 3D, sağ detay çekmecesi; telefonda alt alta */
+/* VOICE: operational, precise, calm — the control tool of warehouse staff
+   IDEA: rack label and floor stripe system (blue uprights, orange beams, painted aisles)
+   PICTURE: the live 3D warehouse itself, filling the screen
+   COLOUR and TYPE: concrete grey floor, rack blue #1f5fa8, safety orange #ff6a13; Barlow Condensed signage + Barlow
+   LAYOUT: top bar, mode rail on the left, full screen 3D, detail drawer on the right; stacked on phones */
 :root{color-scheme:light dark;--bg:light-dark(#eceff2,#11151a);--panel:light-dark(#ffffff,#181d23);--chip:light-dark(#f1f3f5,#222932);--ink:light-dark(#151a1f,#e7eaee);--mute:light-dark(#5a646f,#98a2ad);--line:light-dark(#d6dbe0,#2b323b);--scene:light-dark(#dde2e7,#13181d);--blue:#1f5fa8;--acc:#ff6a13;--ok:#2e9d4f;--warn:#e8b40c;--bad:#d6342c;--fs:15px;--btn:38px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-skin=ctrl]{color-scheme:dark;--bg:#0c1218;--panel:#131c25;--chip:#1b2632;--ink:#e3eaf0;--mute:#8a9bac;--line:#22303e;--scene:#0a0f14;--blue:#3d86d8}
@@ -139,7 +139,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:90vw}
 .note{font-size:12px;color:var(--mute)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
-/* skins: saha tableti alt şerit */
+/* skins: field tablet bottom strip */
 :root[data-skin=tab] #v-ambar{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
 :root[data-skin=tab] #v-ambar .rail{order:2;border-right:0;border-top:2px solid var(--ink);flex-direction:row;overflow-x:auto;padding:10px;gap:16px;max-height:44vh}
 :root[data-skin=tab] #v-ambar .rail{align-items:flex-start}:root[data-skin=tab] #v-ambar .rail>*{flex:none;width:300px}:root[data-skin=tab] #v-ambar .rail>div:nth-child(2){width:460px}
@@ -155,7 +155,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
  .brand span,.tab kbd{display:none}
 }
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-/* dokunmatik / mobil */
+/* touch / mobile */
 .railtog{display:none}
 .joy{position:absolute;left:18px;bottom:18px;width:132px;height:132px;border-radius:50%;background:color-mix(in srgb,var(--panel) 70%,transparent);border:2px solid var(--line);display:none;z-index:4;touch-action:none}
 .joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--acc);box-shadow:0 2px 8px rgba(0,0,0,.3)}
@@ -208,27 +208,27 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
 </head>
 <body>
 <header class="top">
-  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="3" height="20" fill="#1f5fa8"/><rect x="21" y="3" width="3" height="20" fill="#1f5fa8"/><rect x="2" y="9" width="22" height="2.5" fill="#ff6a13"/><rect x="2" y="16" width="22" height="2.5" fill="#ff6a13"/></svg>ImeceOS <span>Ambar</span></div>
-  <nav class="tabs" aria-label="Görünüm">
-    <button class="tab" data-view="harita">Harita <kbd>M</kbd></button>
-    <button class="tab" data-view="ambar">3D Ambar <kbd>A</kbd></button>
-    <button class="tab" data-view="tasarim">Tasarımcı <kbd>P</kbd></button>
-    <button class="tab" data-view="skt">SKT Raporu <kbd>R</kbd></button>
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="3" height="20" fill="#1f5fa8"/><rect x="21" y="3" width="3" height="20" fill="#1f5fa8"/><rect x="2" y="9" width="22" height="2.5" fill="#ff6a13"/><rect x="2" y="16" width="22" height="2.5" fill="#ff6a13"/></svg>ImeceOS <span data-i18n>Warehouse</span></div>
+  <nav class="tabs" aria-label="View" data-i18n-attr="aria-label">
+    <button class="tab" data-view="harita"><span data-i18n>Map</span> <kbd>M</kbd></button>
+    <button class="tab" data-view="ambar"><span data-i18n>3D Warehouse</span> <kbd>A</kbd></button>
+    <button class="tab" data-view="tasarim"><span data-i18n>Designer</span> <kbd>P</kbd></button>
+    <button class="tab" data-view="skt"><span data-i18n>Expiry report</span> <kbd>R</kbd></button>
   </nav>
   <div class="sp"></div>
-  <select id="whSel" aria-label="Ambar tasarımı"></select>
-  <select id="skinSel" aria-label="Arayüz tasarımı">
-    <option value="ops">Arayüz A · Operasyon</option>
-    <option value="ctrl">Arayüz B · Kontrol odası</option>
-    <option value="tab">Arayüz C · Saha tableti</option>
+  <select id="whSel" aria-label="Warehouse design" data-i18n-attr="aria-label"></select>
+  <select id="skinSel" aria-label="Interface design" data-i18n-attr="aria-label">
+    <option value="ops" data-i18n>Interface A · Operations</option>
+    <option value="ctrl" data-i18n>Interface B · Control room</option>
+    <option value="tab" data-i18n>Interface C · Field tablet</option>
   </select>
-  <button class="btn" id="helpBtn" aria-label="Kısayollar">? </button>
+  <button class="btn" id="helpBtn" aria-label="Shortcuts" data-i18n-attr="aria-label">? </button>
 </header>
 
 <section class="view" id="v-harita">
   <div class="mapwrap">
-    <svg id="map" aria-label="Türkiye saha haritası"></svg>
-    <div class="maptools"><button class="btn pri" id="addSite">+ Saha ekle</button><button class="btn" id="mapFit">Tümünü göster</button></div>
+    <svg id="map" aria-label="Turkey site map" data-i18n-attr="aria-label"></svg>
+    <div class="maptools"><button class="btn pri" id="addSite" data-i18n>+ Add site</button><button class="btn" id="mapFit" data-i18n>Show all</button></div>
   </div>
   <aside class="side" id="siteList"></aside>
 </section>
@@ -237,12 +237,12 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
   <aside class="rail" id="rail"></aside>
   <div class="stage" id="stage">
     <div class="hud" id="hud"></div>
-    <form class="search" id="searchF"><input type="text" id="q" placeholder="Lokasyon kodu, ürün, lot…" aria-label="Ara"><button class="btn">Bul</button></form>
+    <form class="search" id="searchF"><input type="text" id="q" placeholder="Location code, product, lot…" aria-label="Search" data-i18n-attr="placeholder aria-label"><button class="btn" data-i18n>Find</button></form>
     <div class="tip" id="tip"></div>
     <div class="cross" id="cross"></div>
     <div class="sheet" id="sheet"></div>
-    <div class="walkhint" id="walkhint"><span class="wk-desk">Yürüme modu · <kbd>W A S D</kbd> / oklar hareket · sürükle bak · <kbd>Shift</kbd> koş · <kbd>G</kbd> veya <kbd>Esc</kbd> çık</span><span class="wk-touch">Sol kol: yürü · ekranı sürükle: bak</span><button id="walkExit">Çık</button></div>
-    <div class="joy" id="joy" aria-label="Yürüme kolu"><i></i></div>
+    <div class="walkhint" id="walkhint"><span class="wk-desk" data-i18n>Walk mode · <kbd>W A S D</kbd> / arrows to move · drag to look · <kbd>Shift</kbd> run · <kbd>G</kbd> or <kbd>Esc</kbd> exit</span><span class="wk-touch" data-i18n>Left stick: walk · drag the screen: look</span><button id="walkExit" data-i18n>Exit</button></div>
+    <div class="joy" id="joy" aria-label="Walking stick" data-i18n-attr="aria-label"><i></i></div>
     <aside class="drawer" id="drawer"></aside>
   </div>
 </section>
@@ -251,7 +251,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
   <aside class="rail" id="edLeft"></aside>
   <div class="planwrap">
     <div class="edbar" id="edBar"></div>
-    <svg id="plan" aria-label="Ambar planı"></svg>
+    <svg id="plan" aria-label="Warehouse plan" data-i18n-attr="aria-label"></svg>
   </div>
   <aside class="side" id="edProps"></aside>
   <div class="lockov" id="edLock" role="dialog" aria-modal="true" aria-labelledby="lockT"></div>
@@ -267,7 +267,11 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
 
 <script>
 {
-/* ================= yardımcılar ================= */
+/* ================= helpers ================= */
+// Source is English; for Turkish the route injects window.SOPS_I18N (English -> Turkish).
+const I18N=window.SOPS_I18N||null,LOC=I18N?'tr-TR':'en-GB',UP=I18N?'tr':'en';
+const tx=(s,v)=>{let o=(I18N&&Object.prototype.hasOwnProperty.call(I18N,s))?I18N[s]:s;return v?o.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m):o};
+if(I18N){for(const e of document.querySelectorAll('[data-i18n]'))e.innerHTML=tx(e.innerHTML);for(const e of document.querySelectorAll('[data-i18n-attr]'))for(const a of e.dataset.i18nAttr.split(' '))e.setAttribute(a,tx(e.getAttribute(a)))}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=(n,l=2)=>String(n).padStart(l,'0');
@@ -277,44 +281,46 @@ const ago=n=>iso(TODAY.getTime()-n*DAY);
 const dd=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/DAY);
 const todayS=iso(TODAY);
 const fD=s=>{if(!s)return '—';const p=s.split('-');return p[2]+'.'+p[1]+'.'+p[0]};
-const nf=(n,d=0)=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const nf=(n,d=0)=>Number(n).toLocaleString(LOC,{maximumFractionDigits:d,minimumFractionDigits:d});
 function rng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 const toast=(m,t=3200)=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',t)};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 
-/* ================= sabitler ================= */
-const KINDS={GEN:{n:'Genel ambar',c:'#7f97b2'},CHM:{n:'Kimyasal ambar',c:'#c0504d'},FOD:{n:'Gıda ambarı',c:'#3f9a55'},OUT:{n:'Açık stok sahası',c:'#a58b57'},HTD:{n:'Isıtmalı ambar',c:'#d9822b'}};
-const RT={selective:{n:'Paletli raf',binW:1.35,dep:1.1,levelH:1.7,levels:4,bins:3,aisle:3.2},
- shelf:{n:'Hafif raf (elle)',binW:1.0,dep:.6,levelH:.55,levels:5,bins:4,aisle:1.4},
- cantilever:{n:'Konsol raf (uzun malzeme)',binW:2,dep:1.4,levelH:1.1,levels:3,bins:3,aisle:4},
- vna:{n:'Dar koridor yüksek raf',binW:1.35,dep:1.1,levelH:1.6,levels:7,bins:3,aisle:1.9},
- floor:{n:'Zemin istif alanı',binW:1.4,dep:1.4,levelH:1.3,levels:1,bins:4,aisle:2.5}};
+const pc=x=>tx('{n}%',{n:(x*100).toFixed(0)});
+
+/* ================= constants ================= */
+const KINDS={GEN:{n:'General warehouse',c:'#7f97b2'},CHM:{n:'Chemical warehouse',c:'#c0504d'},FOD:{n:'Food warehouse',c:'#3f9a55'},OUT:{n:'Open stock yard',c:'#a58b57'},HTD:{n:'Heated warehouse',c:'#d9822b'}};
+const RT={selective:{n:tx('Pallet racking'),binW:1.35,dep:1.1,levelH:1.7,levels:4,bins:3,aisle:3.2},
+ shelf:{n:tx('Light shelving (manual)'),binW:1.0,dep:.6,levelH:.55,levels:5,bins:4,aisle:1.4},
+ cantilever:{n:tx('Cantilever rack (long items)'),binW:2,dep:1.4,levelH:1.1,levels:3,bins:3,aisle:4},
+ vna:{n:tx('Very narrow aisle high-bay'),binW:1.35,dep:1.1,levelH:1.6,levels:7,bins:3,aisle:1.9},
+ floor:{n:tx('Floor stacking area'),binW:1.4,dep:1.4,levelH:1.3,levels:1,bins:4,aisle:2.5}};
 const COL={ok:'#2e9d4f',warn:'#e8b40c',bad:'#d6342c',none:'#9aa3ad',empty:'#19a7ce',muted:'#b9bfc6',lime:'#9cc43a',orange:'#f07c1b'};
-const LEG={handling:[[COL.ok,'Elle taşınır (≤25 kg ve ≤1,2 m)'],[COL.warn,'Palet / forklift ile']],
- space:[[COL.empty,'Boş göz'],[COL.muted,'Dolu göz (soluk)']],
- age:[[COL.ok,'0–30 gün'],[COL.lime,'31–90 gün'],[COL.warn,'91–180 gün'],[COL.orange,'181–365 gün'],[COL.bad,'365+ gün']],
- expiry:[[COL.ok,'SKT uygun'],[COL.warn,'SKT yaklaşıyor'],[COL.bad,'SKT geçmiş'],[COL.none,'SKT yok (metal vb.)']],
- occ:[[COL.ok,'Raf az dolu'],[COL.warn,'Raf orta dolu'],[COL.bad,'Raf dolu'],[COL.empty,'Boş göz']]};
-const MODES=[['handling','Taşıma şekli','T'],['space','Boş gözler','Boşluk'],['age','Ürün yaşı','Y'],['expiry','Son kullanma (SKT)','K'],['occ','Raf doluluğu','O']];
-const SUP=['Marmara Çimento A.Ş.','Ege Boru San.','Anadolu Kablo Ltd.','Toros Kimya A.Ş.','Karadeniz Gıda Tic.','Delta Elektrik','Yıldız Metal San.','Kuzey Yapı Malz.','Akdeniz Seramik','Atlas Yapı Kimyasalları','Bozkır Gıda Toptan','Orta Anadolu Vana'];
-const WPS={'Toz/Torba':'03.02.01 Betonarme','Seramik':'05.02.01 Seramik kaplama','Yalıtım':'06.01.03 Isı ve su yalıtımı','Elektrik':'09.01.04 Elektrik dağıtım','Metal':'08.02.02 Mekanik borulama','Kimyasal':'06.02.01 Yapı kimyasalları','Sıvı':'10.03.01 Ekipman bakımı','Gıda':'11.01.01 Şantiye kampı – yemekhane','KKD':'12.02.01 İş sağlığı ve güvenliği','Beton':'02.04.01 Altyapı','Ahşap':'03.01.02 Kalıp işleri','Plastik':'08.03.01 Altyapı borulama'};
-// [ad, sınıf, görsel, kg, L, W, H, ömür gün (0=SKT yok), birim, adet/göz, renk]
+const LEG={handling:[[COL.ok,tx('Carried by hand (≤25 kg and ≤1.2 m)')],[COL.warn,tx('By pallet / forklift')]],
+ space:[[COL.empty,tx('Empty bin')],[COL.muted,tx('Occupied bin (faded)')]],
+ age:[[COL.ok,tx('0–30 days')],[COL.lime,tx('31–90 days')],[COL.warn,tx('91–180 days')],[COL.orange,tx('181–365 days')],[COL.bad,tx('365+ days')]],
+ expiry:[[COL.ok,tx('Expiry OK')],[COL.warn,tx('Expiring soon')],[COL.bad,tx('Expired')],[COL.none,tx('No expiry (metal etc.)')]],
+ occ:[[COL.ok,tx('Rack lightly filled')],[COL.warn,tx('Rack partly filled')],[COL.bad,tx('Rack full')],[COL.empty,tx('Empty bin')]]};
+const MODES=[['handling',tx('Handling'),'T'],['space',tx('Empty bins'),tx('Space')],['age',tx('Stock age'),'Y'],['expiry',tx('Expiry dates'),'K'],['occ',tx('Rack occupancy'),'O']];
+const SUP=['Marmara Cement Inc.','Aegean Pipe Industries','Anatolia Cable Ltd.','Taurus Chemicals Inc.','Black Sea Food Trading','Delta Electrical','Star Metal Industries','North Building Supplies','Mediterranean Ceramics','Atlas Construction Chemicals','Steppe Food Wholesale','Central Anatolia Valve'];
+const WPS={'Powder/Bags':'03.02.01 Reinforced concrete','Ceramics':'05.02.01 Ceramic tiling','Insulation':'06.01.03 Thermal and water insulation','Electrical':'09.01.04 Power distribution','Metal':'08.02.02 Mechanical piping','Chemical':'06.02.01 Construction chemicals','Liquid':'10.03.01 Equipment maintenance','Food':'11.01.01 Site camp – canteen','PPE':'12.02.01 Occupational health and safety','Concrete':'02.04.01 Infrastructure','Timber':'03.01.02 Formwork','Plastic':'08.03.01 Utility piping'};
+// [name, class, image, kg, L, W, H, shelf life days (0=no expiry), unit, qty per bin, colour]
 const CAT={
-SEL:[['Çimento CEM I 42.5 R – 50 kg','Toz/Torba','bag',50,.8,.5,.15,90,'torba',40,'#9e9a92'],['Hazır alçı sıva – 30 kg','Toz/Torba','bag',30,.7,.45,.12,180,'torba',50,'#e3ded5'],['Seramik yapıştırıcı – 25 kg','Toz/Torba','bag',25,.6,.4,.12,365,'torba',48,'#cfd6dc'],['Seramik karo 60×60 (kutu)','Seramik','tile',28,.62,.62,.1,0,'kutu',40,'#b9876a'],['Su yalıtım membranı (rulo)','Yalıtım','roll',38,1.05,.3,.3,0,'rulo',25,'#3a3f45'],['Taşyünü levha (paket)','Yalıtım','board',14,1.2,.6,.5,0,'paket',24,'#d8b65a'],['Elektrik dağıtım panosu','Elektrik','panel',85,1.2,.4,1.8,0,'adet',1,'#c8ccd1'],['Küresel vana DN150 PN16','Metal','valve',62,.6,.4,.4,0,'adet',4,'#c2372f'],['Kablo NYY 4×16 (makara)','Elektrik','cable',180,1,.6,1,0,'makara',1,'#7a5233'],['Dış cephe boyası 15 L','Sıvı','can',21,.32,.32,.36,730,'kova',36,'#f0f0ea'],['Silikon mastik (koli 24)','Kimyasal','box',9,.4,.3,.25,365,'koli',60,'#c8a26b'],['LED armatür 60×60 (koli)','Elektrik','box',12,.65,.65,.3,0,'koli',20,'#c8a26b'],['Flanş DN200 kaynak boyunlu','Metal','flange',32,.4,.4,.1,0,'adet',12,'#8d939a'],['İş güvenliği bareti (koli 20)','KKD','helmet',6,.6,.4,.4,1825,'koli',20,'#f2c200']],
-SHELF:[['Civata M16×80 8.8 (kutu)','Metal','bolt',8,.3,.2,.15,0,'kutu',10,'#8d939a'],['Kaynak elektrodu E7018 (paket)','Metal','box',5,.45,.1,.08,0,'paket',20,'#c8a26b'],['Sigorta otomatı C16 (kutu 12)','Elektrik','box',2,.3,.2,.1,0,'kutu',12,'#c8a26b'],['Galvaniz rakor 1" (kutu)','Metal','bolt',7,.3,.2,.15,0,'kutu',10,'#a7adb3'],['Conta seti DN50–300','Plastik','box',3,.35,.25,.1,1825,'set',10,'#c8a26b'],['Kalem pil AA (koli 48)','Elektrik','box',4,.3,.2,.15,1095,'koli',10,'#c8a26b'],['İş eldiveni (koli 120 çift)','KKD','box',5,.5,.35,.3,730,'koli',6,'#c8a26b'],['Toz maskesi FFP2 (koli 200)','KKD','box',3,.5,.35,.3,1095,'koli',6,'#c8a26b'],['Sprey yapıştırıcı (koli 12)','Kimyasal','can',6,.3,.25,.25,540,'koli',8,'#d94a3a'],['Matkap ucu seti','Metal','box',2,.3,.15,.05,0,'set',15,'#3f74b5']],
-CANT:[['Çelik boru DN200 SCH40 – 6 m','Metal','pipe',255,6,.22,.22,0,'adet',6,'#6b7178'],['İnşaat demiri Ø16 – 12 m (demet)','Metal','rebar',1900,12,.4,.4,0,'demet',1,'#7d4b33'],['HEA 200 profil – 12 m','Metal','beam',507,12,.2,.19,0,'adet',4,'#5d6c7a'],['PE100 boru Ø110 – 12 m','Plastik','pipe',35,12,.11,.11,0,'adet',20,'#1d1d1d'],['Kablo tavası 300 mm – 3 m','Metal','beam',18,3,.3,.1,0,'adet',30,'#b4b9be'],['İskele borusu Ø48 – 6 m','Metal','pipe',24,6,.05,.05,0,'adet',60,'#a7adb3']],
-FLOOR:[['Beton büz Ø100','Beton','pipe',1100,1.2,1.2,1.2,0,'adet',1,'#a3a3a0'],['Briket (palet 90 adet)','Beton','block',1300,1.2,1,1.1,0,'palet',1,'#9f9e98'],['Agrega 0–5 mm (big bag 1 t)','Toz/Torba','bigbag',1000,1,1,1.1,0,'big bag',1,'#e9e4d8'],['Çelik kalıp paneli 2,7 m','Metal','board',75,2.7,.9,.12,0,'adet',10,'#355e8c'],['Orta gerilim kablo makarası','Elektrik','cable',950,1.6,1,1.6,0,'makara',1,'#7a5233'],['Kereste 5×10 (paket)','Ahşap','board',800,4,1,.6,0,'paket',1,'#c9995c']],
-CHM:[['Beton katkısı süperakışkan – IBC 1000 L','Kimyasal','ibc',1100,1.2,1,1.15,365,'IBC',1,'#e9ecef'],['Epoksi reçine 2K – 20 kg set','Kimyasal','can',20,.35,.35,.4,365,'set',24,'#8fa7bd'],['Kalıp yağı – 200 L varil','Kimyasal','barrel',180,.6,.6,.9,730,'varil',4,'#2d6aa8'],['Selülozik tiner – 17 L','Kimyasal','can',15,.3,.3,.35,1095,'teneke',36,'#c9cdd1'],['Poliüretan köpük (koli 12)','Kimyasal','box',10,.4,.3,.3,365,'koli',30,'#c8a26b'],['Hidrolik yağ HLP46 – 20 L','Sıvı','can',18,.3,.25,.4,1095,'bidon',32,'#e0b223'],['Antifriz – 200 L varil','Sıvı','barrel',210,.6,.6,.9,1460,'varil',4,'#3c9a4c'],['PU enjeksiyon reçinesi – 25 kg','Kimyasal','can',25,.35,.35,.4,365,'set',24,'#d9822b']],
-HTD:[['Akrilik astar – 20 kg','Kimyasal','can',20,.32,.32,.36,365,'kova',36,'#f0f0ea'],['Sıvı su yalıtım membranı – 18 kg','Kimyasal','can',18,.32,.32,.36,365,'kova',36,'#7c8b98'],['Lateks iç cephe boyası – 15 L','Sıvı','can',21,.32,.32,.36,730,'kova',36,'#f4f1e8'],['Beton katkısı – IBC 1000 L','Kimyasal','ibc',1100,1.2,1,1.15,365,'IBC',1,'#e9ecef'],['Silikon mastik (koli 24)','Kimyasal','box',9,.4,.3,.25,365,'koli',60,'#c8a26b']],
-FOD:[['Un tip 1 – 50 kg','Gıda','bag',50,.9,.55,.18,365,'çuval',30,'#f3efe5'],['Baldo pirinç – 25 kg','Gıda','bag',25,.7,.45,.15,540,'çuval',40,'#efe9da'],['Ayçiçek yağı – 18 L','Gıda','can',16.5,.3,.3,.35,365,'teneke',36,'#f0c419'],['Kuru fasulye konserve (koli 12)','Gıda','box',10,.4,.3,.15,730,'koli',60,'#c8a26b'],['Makarna (koli 20×500 g)','Gıda','box',10,.4,.3,.25,730,'koli',60,'#c8a26b'],['Su 0,5 L (koli 24)','Gıda','bottle',12.5,.38,.26,.22,365,'koli',80,'#6fb3e0'],['UHT süt (koli 12 L)','Gıda','box',12.6,.35,.25,.25,180,'koli',60,'#e8eef3'],['Toz şeker – 50 kg','Gıda','bag',50,.9,.55,.18,730,'çuval',30,'#f5f5f2'],['Siyah çay – 5 kg (koli)','Gıda','box',5,.4,.3,.3,730,'koli',40,'#8a3b2e'],['Domates salçası 4,3 kg (koli 6)','Gıda','can',26,.45,.3,.2,730,'koli',40,'#c0392b']]};
+SEL:[['Cement CEM I 42.5 R – 50 kg','Powder/Bags','bag',50,.8,.5,.15,90,'bags',40,'#9e9a92'],['Ready-mix gypsum plaster – 30 kg','Powder/Bags','bag',30,.7,.45,.12,180,'bags',50,'#e3ded5'],['Tile adhesive – 25 kg','Powder/Bags','bag',25,.6,.4,.12,365,'bags',48,'#cfd6dc'],['Ceramic tile 60×60 (box)','Ceramics','tile',28,.62,.62,.1,0,'box',40,'#b9876a'],['Waterproofing membrane (roll)','Insulation','roll',38,1.05,.3,.3,0,'roll',25,'#3a3f45'],['Rock wool board (pack)','Insulation','board',14,1.2,.6,.5,0,'pack',24,'#d8b65a'],['Electrical distribution panel','Electrical','panel',85,1.2,.4,1.8,0,'pcs',1,'#c8ccd1'],['Ball valve DN150 PN16','Metal','valve',62,.6,.4,.4,0,'pcs',4,'#c2372f'],['Cable NYY 4×16 (reel)','Electrical','cable',180,1,.6,1,0,'reel',1,'#7a5233'],['Exterior paint 15 L','Liquid','can',21,.32,.32,.36,730,'pail',36,'#f0f0ea'],['Silicone sealant (case of 24)','Chemical','box',9,.4,.3,.25,365,'case',60,'#c8a26b'],['LED fixture 60×60 (case)','Electrical','box',12,.65,.65,.3,0,'case',20,'#c8a26b'],['Weld neck flange DN200','Metal','flange',32,.4,.4,.1,0,'pcs',12,'#8d939a'],['Safety helmet (case of 20)','PPE','helmet',6,.6,.4,.4,1825,'case',20,'#f2c200']],
+SHELF:[['Bolt M16×80 8.8 (box)','Metal','bolt',8,.3,.2,.15,0,'box',10,'#8d939a'],['Welding electrode E7018 (pack)','Metal','box',5,.45,.1,.08,0,'pack',20,'#c8a26b'],['Circuit breaker C16 (box of 12)','Electrical','box',2,.3,.2,.1,0,'box',12,'#c8a26b'],['Galvanised union 1" (box)','Metal','bolt',7,.3,.2,.15,0,'box',10,'#a7adb3'],['Gasket set DN50–300','Plastic','box',3,.35,.25,.1,1825,'set',10,'#c8a26b'],['AA battery (case of 48)','Electrical','box',4,.3,.2,.15,1095,'case',10,'#c8a26b'],['Work gloves (case of 120 pairs)','PPE','box',5,.5,.35,.3,730,'case',6,'#c8a26b'],['FFP2 dust mask (case of 200)','PPE','box',3,.5,.35,.3,1095,'case',6,'#c8a26b'],['Spray adhesive (case of 12)','Chemical','can',6,.3,.25,.25,540,'case',8,'#d94a3a'],['Drill bit set','Metal','box',2,.3,.15,.05,0,'set',15,'#3f74b5']],
+CANT:[['Steel pipe DN200 SCH40 – 6 m','Metal','pipe',255,6,.22,.22,0,'pcs',6,'#6b7178'],['Rebar Ø16 – 12 m (bundle)','Metal','rebar',1900,12,.4,.4,0,'bundle',1,'#7d4b33'],['HEA 200 section – 12 m','Metal','beam',507,12,.2,.19,0,'pcs',4,'#5d6c7a'],['PE100 pipe Ø110 – 12 m','Plastic','pipe',35,12,.11,.11,0,'pcs',20,'#1d1d1d'],['Cable tray 300 mm – 3 m','Metal','beam',18,3,.3,.1,0,'pcs',30,'#b4b9be'],['Scaffold tube Ø48 – 6 m','Metal','pipe',24,6,.05,.05,0,'pcs',60,'#a7adb3']],
+FLOOR:[['Concrete culvert pipe Ø100','Concrete','pipe',1100,1.2,1.2,1.2,0,'pcs',1,'#a3a3a0'],['Concrete block (pallet of 90)','Concrete','block',1300,1.2,1,1.1,0,'pallet',1,'#9f9e98'],['Aggregate 0–5 mm (1 t big bag)','Powder/Bags','bigbag',1000,1,1,1.1,0,'big bag',1,'#e9e4d8'],['Steel formwork panel 2.7 m','Metal','board',75,2.7,.9,.12,0,'pcs',10,'#355e8c'],['Medium voltage cable reel','Electrical','cable',950,1.6,1,1.6,0,'reel',1,'#7a5233'],['Timber 5×10 (pack)','Timber','board',800,4,1,.6,0,'pack',1,'#c9995c']],
+CHM:[['Superplasticiser admixture – IBC 1000 L','Chemical','ibc',1100,1.2,1,1.15,365,'IBC',1,'#e9ecef'],['Epoxy resin 2K – 20 kg set','Chemical','can',20,.35,.35,.4,365,'set',24,'#8fa7bd'],['Form release oil – 200 L drum','Chemical','barrel',180,.6,.6,.9,730,'drum',4,'#2d6aa8'],['Cellulosic thinner – 17 L','Chemical','can',15,.3,.3,.35,1095,'tin',36,'#c9cdd1'],['Polyurethane foam (case of 12)','Chemical','box',10,.4,.3,.3,365,'case',30,'#c8a26b'],['Hydraulic oil HLP46 – 20 L','Liquid','can',18,.3,.25,.4,1095,'jerrycan',32,'#e0b223'],['Antifreeze – 200 L drum','Liquid','barrel',210,.6,.6,.9,1460,'drum',4,'#3c9a4c'],['PU injection resin – 25 kg','Chemical','can',25,.35,.35,.4,365,'set',24,'#d9822b']],
+HTD:[['Acrylic primer – 20 kg','Chemical','can',20,.32,.32,.36,365,'pail',36,'#f0f0ea'],['Liquid waterproofing membrane – 18 kg','Chemical','can',18,.32,.32,.36,365,'pail',36,'#7c8b98'],['Latex interior paint – 15 L','Liquid','can',21,.32,.32,.36,730,'pail',36,'#f4f1e8'],['Concrete admixture – IBC 1000 L','Chemical','ibc',1100,1.2,1,1.15,365,'IBC',1,'#e9ecef'],['Silicone sealant (case of 24)','Chemical','box',9,.4,.3,.25,365,'case',60,'#c8a26b']],
+FOD:[['Flour type 1 – 50 kg','Food','bag',50,.9,.55,.18,365,'sack',30,'#f3efe5'],['Baldo rice – 25 kg','Food','bag',25,.7,.45,.15,540,'sack',40,'#efe9da'],['Sunflower oil – 18 L','Food','can',16.5,.3,.3,.35,365,'tin',36,'#f0c419'],['Canned white beans (case of 12)','Food','box',10,.4,.3,.15,730,'case',60,'#c8a26b'],['Pasta (case of 20×500 g)','Food','box',10,.4,.3,.25,730,'case',60,'#c8a26b'],['Water 0.5 L (case of 24)','Food','bottle',12.5,.38,.26,.22,365,'case',80,'#6fb3e0'],['UHT milk (case of 12 L)','Food','box',12.6,.35,.25,.25,180,'case',60,'#e8eef3'],['Granulated sugar – 50 kg','Food','bag',50,.9,.55,.18,730,'sack',30,'#f5f5f2'],['Black tea – 5 kg (case)','Food','box',5,.4,.3,.3,730,'case',40,'#8a3b2e'],['Tomato paste 4.3 kg (case of 6)','Food','can',26,.45,.3,.2,730,'case',40,'#c0392b']]};
 const poolFor=(kind,type)=>kind==='FOD'?'FOD':kind==='CHM'?'CHM':kind==='HTD'?'HTD':(kind==='OUT'||type==='floor')?'FLOOR':type==='cantilever'?'CANT':type==='shelf'?'SHELF':'SEL';
 const handling=it=>(it.kg<=25&&Math.max(...it.dims)<=1.2)?'manual':'pallet';
 function expStatus(it){if(!it.exp)return 'none';const left=dd(todayS,it.exp);if(left<0)return 'expired';return left<=Math.max(30,it.life*.15)?'soon':'ok'}
 const ageOf=it=>dd(it.recv,todayS);
-const ST={ok:['SKT uygun',COL.ok],soon:['SKT yaklaşıyor',COL.warn],expired:['SKT geçmiş',COL.bad],none:['SKT yok',COL.none]};
+const ST={ok:[tx('Expiry OK'),COL.ok],soon:[tx('Expiring soon'),COL.warn],expired:[tx('Expired'),COL.bad],none:[tx('No expiry'),COL.none]};
 
-/* ================= 10 ambar tasarımı ================= */
+/* ================= 10 warehouse designs ================= */
 function Z(code,kind,x,z,w,d,h,side='S',at=.5,walls=true,dw){return{id:'z'+code+Math.random().toString(36).slice(2,6),code,kind,name:KINDS[kind].n,x,z,w,d,h,walls,door:{side,at,w:dw||(kind==='OUT'?6:4)}}}
 function blk(W,zc,u0,v0,o){
   const t=RT[o.type],binW=o.binW||t.binW,dep=o.dep||t.dep,levelH=o.levelH||t.levelH,levels=o.levels||t.levels,bins=o.bins||t.bins,aisle=o.aisle||t.aisle,axis=o.axis||'x',len=bins*binW;let v=v0;
@@ -326,38 +332,38 @@ function blk(W,zc,u0,v0,o){
     v+=dep+(face>0?aisle:.3)}
   W._a+=Math.ceil(o.lines/2)}
 const DESIGNS=[
- {code:'IST01',name:'Tuzla Merkez Lojistik Deposu',city:'İstanbul',lat:40.82,lon:29.30,occ:.78,wh:'Merkez depo + kimyasal ve gıda yan ambarları + açık saha',
+ {code:'IST01',name:'Tuzla Central Logistics Warehouse',city:'Istanbul',lat:40.82,lon:29.30,occ:.78,wh:'Central depot + chemical and food annexes + open yard',
   z:()=>[Z('GEN','GEN',0,0,60,36,10,'S',.5,true,5),Z('CHM','CHM',64,0,16,12,6),Z('FOD','FOD',64,16,16,14,6),Z('OUT','OUT',0,40,60,14,0,'S',.5,false)],
   b:W=>{blk(W,'GEN',3,3,{type:'selective',lines:8,racks:12,cross:6});blk(W,'GEN',3,27,{type:'shelf',lines:2,racks:12,cross:6});blk(W,'CHM',66,1.5,{type:'selective',lines:3,racks:3,levels:2});blk(W,'FOD',65,17,{type:'selective',lines:2,racks:3,levels:3});blk(W,'FOD',65,23.5,{type:'shelf',lines:2,racks:3});blk(W,'OUT',2,41.5,{type:'floor',lines:3,racks:9})}},
- {code:'ANK01',name:'Ankara Metro Şantiye Deposu',city:'Ankara',lat:39.95,lon:32.68,occ:.7,wh:'Kompakt şantiye deposu + demir sahası + kimyasal konteyner',
+ {code:'ANK01',name:'Ankara Metro Site Warehouse',city:'Ankara',lat:39.95,lon:32.68,occ:.7,wh:'Compact site store + rebar yard + chemical container',
   z:()=>[Z('GEN','GEN',0,0,30,20,8,'S',.3),Z('CHM','CHM',34,0,8,6,3,'W',.5,true,2),Z('OUT','OUT',0,24,30,16,0,'S',.5,false)],
   b:W=>{blk(W,'GEN',2,2,{type:'selective',lines:4,racks:5,levels:3});blk(W,'GEN',2,14,{type:'shelf',lines:2,racks:5});blk(W,'CHM',35,.5,{type:'selective',lines:1,racks:2,bins:2,levels:2});blk(W,'OUT',2,25.5,{type:'cantilever',lines:2,racks:4});blk(W,'OUT',2,34,{type:'floor',lines:1,racks:4})}},
- {code:'IZM01',name:'Aliağa Rafineri EPC Deposu',city:'İzmir',lat:38.80,lon:26.97,occ:.62,wh:'Boru-vana ağırlıklı konsol raflar + kimyasal + spool sahası',
+ {code:'IZM01',name:'Aliaga Refinery EPC Warehouse',city:'Izmir',lat:38.80,lon:26.97,occ:.62,wh:'Cantilever racks for pipes and valves + chemicals + spool yard',
   z:()=>[Z('GEN','GEN',0,0,48,30,10,'S',.5,true,6),Z('CHM','CHM',52,0,14,10,6),Z('OUT','OUT',0,34,48,20,0,'S',.5,false)],
   b:W=>{blk(W,'GEN',2,2,{type:'cantilever',lines:4,racks:6,cross:3});blk(W,'GEN',2,17,{type:'selective',lines:2,racks:8,levels:3});blk(W,'CHM',53,1,{type:'selective',lines:3,racks:3,levels:2});blk(W,'OUT',2,35.5,{type:'floor',lines:4,racks:7})}},
- {code:'KOC01',name:'İzmit Yüksek Raflı Bölge Deposu',city:'Kocaeli',lat:40.77,lon:29.92,occ:.85,wh:'Dar koridor (VNA) 7 katlı raf + gıda yan ambarı',
+ {code:'KOC01',name:'Izmit High-Bay Regional Warehouse',city:'Kocaeli',lat:40.77,lon:29.92,occ:.85,wh:'Very narrow aisle (VNA) 7-level racking + food annex',
   z:()=>[Z('GEN','GEN',0,0,70,36,14,'S',.5,true,6),Z('FOD','FOD',74,0,14,12,6)],
   b:W=>{blk(W,'GEN',3,3,{type:'vna',lines:12,racks:14,cross:7});blk(W,'FOD',75,1,{type:'selective',lines:3,racks:3,levels:3})}},
- {code:'ANT01',name:'Antalya Otel Projesi İnce İşler Deposu',city:'Antalya',lat:36.88,lon:30.70,occ:.66,wh:'Seramik-vitrifiye + kamp mutfağı gıda ambarı + kimyasal',
+ {code:'ANT01',name:'Antalya Hotel Project Finishing Works Warehouse',city:'Antalya',lat:36.88,lon:30.70,occ:.66,wh:'Ceramics and sanitaryware + camp kitchen food store + chemicals',
   z:()=>[Z('GEN','GEN',0,0,36,24,8),Z('FOD','FOD',40,0,16,12,5),Z('CHM','CHM',40,16,10,8,5)],
   b:W=>{blk(W,'GEN',2,2,{type:'selective',lines:4,racks:6,levels:3,cross:3});blk(W,'GEN',2,14.5,{type:'shelf',lines:3,racks:7});blk(W,'FOD',41,1,{type:'shelf',lines:4,racks:3});blk(W,'CHM',41,17,{type:'selective',lines:1,racks:2,levels:2})}},
- {code:'TRB01',name:'Trabzon Tünel Şantiyesi Deposu',city:'Trabzon',lat:41.00,lon:39.72,occ:.55,wh:'Küçük ana depo + enjeksiyon kimyasalları + açık saha',
+ {code:'TRB01',name:'Trabzon Tunnel Site Warehouse',city:'Trabzon',lat:41.00,lon:39.72,occ:.55,wh:'Small main store + injection chemicals + open yard',
   z:()=>[Z('GEN','GEN',0,0,24,16,7),Z('CHM','CHM',28,0,12,8,5),Z('OUT','OUT',0,20,30,14,0,'S',.5,false)],
   b:W=>{blk(W,'GEN',1.5,1.5,{type:'selective',lines:2,racks:4,levels:3});blk(W,'GEN',1.5,8,{type:'shelf',lines:2,racks:4});blk(W,'CHM',29,1,{type:'selective',lines:1,racks:2,levels:2});blk(W,'OUT',2,21.5,{type:'cantilever',lines:2,racks:4});blk(W,'OUT',2,29.5,{type:'floor',lines:1,racks:4})}},
- {code:'GAZ01',name:'Gaziantep OSB Fabrika Projesi Deposu',city:'Gaziantep',lat:37.07,lon:37.38,occ:.74,wh:'Yarısı zemin istif, yarısı paletli raf + gıda',
+ {code:'GAZ01',name:'Gaziantep Industrial Zone Factory Project Warehouse',city:'Gaziantep',lat:37.07,lon:37.38,occ:.74,wh:'Half floor stacking, half pallet racking + food',
   z:()=>[Z('GEN','GEN',0,0,40,40,9,'S',.5,true,6),Z('FOD','FOD',44,0,12,10,5)],
   b:W=>{blk(W,'GEN',2,2,{type:'floor',lines:6,racks:5});blk(W,'GEN',2,20,{type:'selective',lines:4,racks:8});blk(W,'FOD',45,1,{type:'shelf',lines:3,racks:2})}},
- {code:'ERZ01',name:'Erzurum Isıtmalı Şantiye Deposu',city:'Erzurum',lat:39.90,lon:41.27,occ:.6,wh:'Ana depo + donmaya hassas ürünler için ısıtmalı ambar + kimyasal',
+ {code:'ERZ01',name:'Erzurum Heated Site Warehouse',city:'Erzurum',lat:39.90,lon:41.27,occ:.6,wh:'Main store + heated store for frost-sensitive products + chemicals',
   z:()=>[Z('GEN','GEN',0,0,32,24,8),Z('HTD','HTD',36,0,14,10,5),Z('CHM','CHM',36,14,10,8,5)],
   b:W=>{blk(W,'GEN',2,2,{type:'selective',lines:4,racks:6});blk(W,'GEN',2,15,{type:'cantilever',lines:1,racks:4});blk(W,'HTD',37,1,{type:'selective',lines:3,racks:3,levels:3});blk(W,'CHM',37,15,{type:'selective',lines:1,racks:2,levels:2})}},
- {code:'BUR01',name:'Bursa Elektrik-Mekanik Deposu',city:'Bursa',lat:40.19,lon:29.06,occ:.8,wh:'Yoğun hafif raf (küçük parça) + kablo makarası sahası',
+ {code:'BUR01',name:'Bursa Electrical and Mechanical Warehouse',city:'Bursa',lat:40.19,lon:29.06,occ:.8,wh:'Dense light shelving (small parts) + cable reel yard',
   z:()=>[Z('GEN','GEN',0,0,36,22,7),Z('CHM','CHM',40,0,8,6,4,'W',.5,true,2)],
   b:W=>{blk(W,'GEN',2,2,{type:'shelf',lines:8,racks:7});blk(W,'GEN',2,15,{type:'floor',lines:1,racks:5});blk(W,'CHM',41,.5,{type:'selective',lines:1,racks:1,bins:4,levels:2})}},
- {code:'MER01',name:'Mersin Liman Genişletme Deposu',city:'Mersin',lat:36.80,lon:34.63,occ:.72,wh:'Karma depo + kimyasal + gıda + büyük açık serme sahası',
+ {code:'MER01',name:'Mersin Port Expansion Warehouse',city:'Mersin',lat:36.80,lon:34.63,occ:.72,wh:'Mixed store + chemicals + food + large open laydown yard',
   z:()=>[Z('GEN','GEN',0,0,44,28,10),Z('CHM','CHM',48,0,14,10,6),Z('FOD','FOD',48,14,14,10,5),Z('OUT','OUT',0,32,62,24,0,'S',.3,false)],
   b:W=>{blk(W,'GEN',2,2,{type:'selective',lines:6,racks:9});blk(W,'GEN',2,20,{type:'shelf',lines:2,racks:9});blk(W,'CHM',49,1,{type:'selective',lines:3,racks:3,levels:2});blk(W,'FOD',49,15,{type:'selective',lines:1,racks:3,levels:3});blk(W,'FOD',49,20.5,{type:'shelf',lines:1,racks:3});blk(W,'OUT',2,33.5,{type:'floor',lines:4,racks:9});blk(W,'OUT',2,46,{type:'cantilever',lines:2,racks:7})}}];
 
-/* ================= stok üretimi ================= */
+/* ================= stock generation ================= */
 let SEQ=1;
 function genItem(r,site,W,rack,l,b,kind,prim){
   const pool=CAT[poolFor(kind,rack.type)];const c=prim!=null&&r()<.6?pool[prim%pool.length]:pick(r,pool);
@@ -367,8 +373,8 @@ function genItem(r,site,W,rack,l,b,kind,prim){
   return{id:'i'+n,rack:rack.id,l,b,name:c[0],mat:c[1],img:c[2],kg:c[3],dims:[c[4],c[5],c[6]],life,unit:c[8],qty,color:c[10],
    itemCode:'MK-'+pad(Object.keys(WPS).indexOf(c[1])+10,2)+'.'+pad(pool.indexOf(c)+1,3)+'.'+pad(Math.floor(r()*900)+100,3),
    lot:'LOT-'+site.code.slice(0,3)+pad(Math.floor(r()*99999),5),po:'PO-2026-'+pad(Math.floor(r()*9000)+1000,5),supplier:pick(r,SUP),
-   ord,recv,prod,exp,wps:WPS[c[1]]||'00.00.00 Genel',cost:'CC-'+(20+Object.keys(WPS).indexOf(c[1]))+'.'+pad(Math.floor(r()*900)+100,3),
-   price:Math.round((c[3]*(c[1]==='Metal'?55:c[1]==='Elektrik'?140:c[1]==='Gıda'?38:c[1]==='Kimyasal'?90:22))*(.8+r()*.4)),fill:.55+r()*.35}}
+   ord,recv,prod,exp,wps:WPS[c[1]]||'00.00.00 General',cost:'CC-'+(20+Object.keys(WPS).indexOf(c[1]))+'.'+pad(Math.floor(r()*900)+100,3),
+   price:Math.round((c[3]*(c[1]==='Metal'?55:c[1]==='Electrical'?140:c[1]==='Food'?38:c[1]==='Chemical'?90:22))*(.8+r()*.4)),fill:.55+r()*.35}}
 function fillStock(site,W,r,p,onlyEmpty){
   const used=new Set(W.items.map(i=>i.rack+'|'+i.l+'|'+i.b));
   for(const rack of W.racks){const z=W.zones.find(z=>z.code===rack.zone);const kind=z?z.kind:'GEN';const prim=Math.floor(r()*20);
@@ -377,15 +383,15 @@ function makeWarehouse(D,i){const W={code:'WH01',name:D.name,design:i+1,summary:
   const site={code:D.code,name:D.name,city:D.city,lat:D.lat,lon:D.lon,warehouses:[W]};fillStock(site,W,rng(i*977+13),D.occ);return site}
 
 let DB={schema:'SOPS008XA.WMS/1',sites:DESIGNS.map(makeWarehouse)};
-// kayıtlı düzenlemeler
+// saved edits
 (()=>{const s=store.get('sops008xa.wms.v1');if(!s||!s.sites)return;try{
   const keep=[];for(const m of s.sites){let site=DB.sites.find(x=>x.code===m.code);if(!site){site={code:m.code,name:m.name,city:m.city,lat:m.lat,lon:m.lon,warehouses:[]}}
     Object.assign(site,{name:m.name,city:m.city,lat:m.lat,lon:m.lon});site.warehouses=m.whs.map(c=>s.wh[m.code+'/'+c]||site.warehouses.find(w=>w.code===c)).filter(Boolean);if(site.warehouses.length)keep.push(site)}
   if(keep.length)DB.sites=keep}catch(e){}})();
 function save(){const wh={};for(const s of DB.sites)for(const w of s.warehouses)if(w.edited)wh[s.code+'/'+w.code]=w;
-  if(!store.set('sops008xa.wms.v1',{sites:DB.sites.map(s=>({code:s.code,name:s.name,city:s.city,lat:s.lat,lon:s.lon,whs:s.warehouses.map(w=>w.code)})),wh}))toast('Tarayıcı belleği doldu — değişiklikleri Dışa aktar ile JSON olarak alın.')}
+  if(!store.set('sops008xa.wms.v1',{sites:DB.sites.map(s=>({code:s.code,name:s.name,city:s.city,lat:s.lat,lon:s.lon,whs:s.warehouses.map(w=>w.code)})),wh}))toast(tx('Browser storage is full — save your changes as JSON with Export.'))}
 
-/* ================= seçim / türetilmiş veri ================= */
+/* ================= selection / derived data ================= */
 const S={view:'ambar',si:0,wi:0,mode:'handling',prev:'handling',sel:null,walk:false,mapSel:0};
 const flat=()=>DB.sites.flatMap((s,si)=>s.warehouses.map((w,wi)=>({s,w,si,wi})));
 const site=()=>DB.sites[S.si];const cur=()=>site().warehouses[S.wi];
@@ -403,7 +409,7 @@ function doorPt(z){const d=z.door||{side:'S',at:.5,w:4};const a=Math.min(.95,Mat
 function whStats(W){let bins=0;for(const r of W.racks)bins+=r.bins*r.levels;const it=W.items;let exp=0,soon=0,man=0;for(const i of it){const s=expStatus(i);if(s==='expired')exp++;else if(s==='soon')soon++;if(handling(i)==='manual')man++}
   const area=W.zones.reduce((a,z)=>a+z.w*z.d,0);return{bins,occ:it.length,empty:bins-it.length,pct:bins?it.length/bins:0,exp,soon,man,pal:it.length-man,area}}
 
-/* ================= ürün görseli (SVG) ================= */
+/* ================= product image (SVG) ================= */
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=f<0?0:255,t=Math.abs(f);r=Math.round(r+(m-r)*t);g=Math.round(g+(m-g)*t);b=Math.round(b+(m-b)*t);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function productSVG(it){const c=it.color||'#999',d=shade(c,-.28),l=shade(c,.35);let g='';
   const pallet=handling(it)==='pallet'&&!['pipe','rebar','beam','cable'].includes(it.img)?`<g fill="#b98a55" stroke="#8a6338"><rect x="40" y="150" width="200" height="10"/><rect x="48" y="160" width="22" height="12"/><rect x="129" y="160" width="22" height="12"/><rect x="210" y="160" width="22" height="12"/></g>`:'';
@@ -429,13 +435,13 @@ function productSVG(it){const c=it.color||'#999',d=shade(c,-.28),l=shade(c,.35);
   case'roll':g=`<rect x="56" y="70" width="160" height="56" fill="${c}" stroke="${d}" stroke-width="2"/><ellipse cx="216" cy="98" rx="14" ry="28" fill="${l}" stroke="${d}" stroke-width="2"/><ellipse cx="216" cy="98" rx="5" ry="10" fill="${d}"/>`;break;
   case'board':for(let k=0;k<5;k++)g+=`<polygon points="50,${128-k*14} 160,${100-k*14} 236,${118-k*14} 126,${146-k*14}" fill="${k%2?c:l}" stroke="${d}" stroke-width="2"/>`;break;
   default:g=`<rect x="80" y="50" width="120" height="100" fill="${c}"/>`}
-  return`<svg class="pimg" viewBox="0 0 280 185" role="img" aria-label="${esc(it.name)} görseli"><rect x="0" y="0" width="280" height="185" fill="none"/><ellipse cx="140" cy="172" rx="110" ry="8" fill="#000" opacity=".12"/>${pallet}${g}</svg>`}
+  return`<svg class="pimg" viewBox="0 0 280 185" role="img" aria-label="${tx('{name} image',{name:esc(tx(it.name))})}"><rect x="0" y="0" width="280" height="185" fill="none"/><ellipse cx="140" cy="172" rx="110" ry="8" fill="#000" opacity=".12"/>${pallet}${g}</svg>`}
 
 /* ================= 3D ================= */
 const R={ready:false,dirty:true};
 function sceneColor(){const p=document.createElement('div');p.style.background='var(--scene)';document.body.appendChild(p);const c=getComputedStyle(p).backgroundColor;p.remove();return c}
 function init3D(){
-  if(typeof THREE==='undefined'){$('#stage').insertAdjacentHTML('beforeend','<p style="position:absolute;inset:40% 20px auto;text-align:center">3D kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.</p>');return}
+  if(typeof THREE==='undefined'){$('#stage').insertAdjacentHTML('beforeend',`<p style="position:absolute;inset:40% 20px auto;text-align:center">${tx('The 3D library could not be loaded. Check your internet connection and reload the page.')}</p>`);return}
   const st=$('#stage');R.renderer=new THREE.WebGLRenderer({antialias:true});R.renderer.setPixelRatio(Math.min(matchMedia('(pointer:coarse)').matches?1.5:2,devicePixelRatio));st.prepend(R.renderer.domElement);
   R.scene=new THREE.Scene();R.cam=new THREE.PerspectiveCamera(50,1,.1,800);R.cam.position.set(30,40,70);
   R.ctl=new THREE.OrbitControls(R.cam,R.renderer.domElement);R.ctl.enableDamping=true;R.ctl.maxPolarAngle=Math.PI*.495;R.ctl.screenSpacePanning=false;
@@ -482,8 +488,8 @@ function build3D(){
     const dm=new THREE.MeshStandardMaterial({color:0x2e9d4f});const along=dp.side==='S'||dp.side==='N';
     const dh=Math.min(z.h||4,4.2);for(const sgn of[-1,1]){const p=new THREE.Mesh(BOX,dm);p.scale.set(.25,dh,.25);p.position.set(dp.x+(along?sgn*dp.w/2:0),dh/2,dp.z+(along?0:sgn*dp.w/2));G.add(p)}
     const top=new THREE.Mesh(BOX,dm);top.scale.set(along?dp.w+.25:.25,.25,along?.25:dp.w+.25);top.position.set(dp.x,dh,dp.z);G.add(top);
-    const ds=sprite('KAPI · '+z.code,.8,{bg:'#2e9d4f',color:'#fff'});ds.position.set(dp.x,dh+.8,dp.z);G.add(ds);
-    const lb=flatLabel(z.code+' · '+(z.name||k.n),Math.min(1.6,z.w/12),{bg:null,color:dark?'#dfe5ea':'#3a4551'});lb.position.set(dp.x+dp.nx*2.2,.03,dp.z+dp.nz*2.2);if(!along)lb.rotation.z=dp.side==='W'?-Math.PI/2:Math.PI/2;G.add(lb)}
+    const ds=sprite(tx('DOOR')+' · '+z.code,.8,{bg:'#2e9d4f',color:'#fff'});ds.position.set(dp.x,dh+.8,dp.z);G.add(ds);
+    const lb=flatLabel(z.code+' · '+tx(z.name||k.n),Math.min(1.6,z.w/12),{bg:null,color:dark?'#dfe5ea':'#3a4551'});lb.position.set(dp.x+dp.nx*2.2,.03,dp.z+dp.nz*2.2);if(!along)lb.rotation.z=dp.side==='W'?-Math.PI/2:Math.PI/2;G.add(lb)}
   const posts=[],beams=[],decks=[],paint=[];R.aabbs=[];
   for(const r of W.racks){const len=r.bins*r.binW,H=r.levels*r.levelH,f=fp(r);R.aabbs.push(f);
     const put=(arr,a,y,p,sa,sy,sp)=>{const[x,zz]=wpt(r,a,p),[sx,sz]=wsz(r,sa,sp);arr.push([x,y,zz,sx,sy,sz])};
@@ -519,7 +525,7 @@ function applyMode(){if(!R.itemMesh)return;const c=new THREE.Color();R.occ.forEa
 function hit(e){const rc=R.renderer.domElement.getBoundingClientRect();if(S.walk&&!e){R.mouse.set(0,0)}else R.mouse.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);R.ray.setFromCamera(R.mouse,R.cam);
   const objs=[R.itemMesh];if(R.emptyMesh.visible)objs.push(R.emptyMesh);const h=R.ray.intersectObjects(objs)[0];if(!h||h.instanceId==null)return null;return h.object===R.itemMesh?{...R.occ[h.instanceId],idx:h.instanceId,kind:'item'}:{...R.emp[h.instanceId],idx:h.instanceId,kind:'empty'}}
 let hovT=0;function hover(e){if(!R.itemMesh||e.pointerType==='touch')return;const now=performance.now();if(now-hovT<40)return;hovT=now;const h=hit(e),tip=$('#tip');if(!h){tip.style.display='none';R.renderer.domElement.style.cursor='';return}
-  const rc=$('#stage').getBoundingClientRect();tip.textContent=locCode(site(),cur(),h.r,h.l,h.b)+(h.it?' · '+h.it.name:' · boş göz');tip.style.left=Math.min(e.clientX-rc.left+14,rc.width-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY-rc.top+14)+'px';tip.style.display='block';R.renderer.domElement.style.cursor='pointer'}
+  const rc=$('#stage').getBoundingClientRect();tip.textContent=locCode(site(),cur(),h.r,h.l,h.b)+(h.it?' · '+tx(h.it.name):' · '+tx('empty bin'));tip.style.left=Math.min(e.clientX-rc.left+14,rc.width-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY-rc.top+14)+'px';tip.style.display='block';R.renderer.domElement.style.cursor='pointer'}
 function pickAt(e){const h=hit(e);if(!h){closeDrawer();return}select(h)}
 function select(h){S.sel=h;const W=cur();
   if(R.selBox){R.group.remove(R.selBox);dispose(R.selBox)}const L=h.kind==='item'?R.oL[h.idx]:R.eL[h.idx];
@@ -527,7 +533,7 @@ function select(h){S.sel=h;const W=cur();
   const route=findPath(W,h.r,h.b);h.route=route;drawPath(route);renderDrawer(h)}
 function focusSel(){const h=S.sel;if(!h||S.walk)return;const L=h.kind==='item'?R.oL[h.idx]:R.eL[h.idx];const t1=new THREE.Vector3(L[0],L[1],L[2]);const off=R.cam.position.clone().sub(R.ctl.target).setLength(14);R.anim={t:0,t0:R.ctl.target.clone(),t1,c0:R.cam.position.clone(),c1:t1.clone().add(off)}}
 
-/* ---------- yol bulma (A*, 0,5 m ızgara) ---------- */
+/* ---------- pathfinding (A*, 0.5 m grid) ---------- */
 function grid(W,z){if(R.grids[z.code])return R.grids[z.code];const res=.5,nx=Math.ceil(z.w/res),nz=Math.ceil(z.d/res),bl=new Uint8Array(nx*nz);
   for(const r of W.racks){if(r.zone!==z.code)continue;const f=fp(r);const i0=Math.max(0,Math.floor((f.x0-z.x-.1)/res)),i1=Math.min(nx-1,Math.floor((f.x1-z.x+.1)/res)),j0=Math.max(0,Math.floor((f.z0-z.z-.1)/res)),j1=Math.min(nz-1,Math.floor((f.z1-z.z+.1)/res));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)bl[j*nx+i]=1}
   return R.grids[z.code]={res,nx,nz,bl,x0:z.x,z0:z.z}}
@@ -552,11 +558,11 @@ function drawPath(route){if(R.path){R.group.remove(R.path);dispose(R.path);R.pat
   const steps=[];let acc=0,k=0;const o=new THREE.Object3D();
   for(let i=1;i<route.pts.length;i++){const a=route.pts[i-1],b=route.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let d=(.75-acc)%.75;while(d<=L){const side=(k%2?1:-1)*.13;o.position.set(a[0]+ux*d-uz*side,.05,a[1]+uz*d+ux*side);o.rotation.set(-Math.PI/2,0,Math.atan2(ux,uz));o.scale.set(.11,.2,1);o.updateMatrix();steps.push(o.matrix.clone());k++;d+=.75}acc=(acc+L)%.75}
   const fm=new THREE.InstancedMesh(new THREE.CircleGeometry(1,14),new THREE.MeshBasicMaterial({color:0x14181d,side:THREE.DoubleSide}),Math.max(1,steps.length));steps.forEach((m,i)=>fm.setMatrixAt(i,m));fm.count=steps.length;g.add(fm);
-  const end=route.pts[route.pts.length-1];const lb=sprite(nf(route.steps)+' adım · '+nf(route.m,1)+' m',.85,{bg:'#ff6a13',color:'#fff'});lb.position.set(end[0],2.2,end[1]);g.add(lb);R.path=g;R.group.add(g)}
+  const end=route.pts[route.pts.length-1];const lb=sprite(tx('{steps} steps · {m} m',{steps:nf(route.steps),m:nf(route.m,1)}),.85,{bg:'#ff6a13',color:'#fff'});lb.position.set(end[0],2.2,end[1]);g.add(lb);R.path=g;R.group.add(g)}
 
 /* ---------- walk ---------- */
 function setWalk(on){if(!R.ready)return;S.walk=on;$('#walkhint').style.display=on?'block':'none';$('#joy').style.display=on?'block':'none';R.joy=null;if(on)closeDrawerOnly();$('#cross').style.display=on?'block':'none';R.ctl.enabled=!on;
-  if(on){const W=cur();const z=S.sel?zoneOf(W,S.sel.r.zone):W.zones[0];const dp=doorPt(z);R.cam.position.set(dp.x+dp.nx*1.5,1.7,dp.z+dp.nz*1.5);R.yaw=Math.atan2(-dp.nx,-dp.nz);R.pitch=-.05;toast('Kapıdan girdiniz: '+z.code+' · '+(z.name||''))}
+  if(on){const W=cur();const z=S.sel?zoneOf(W,S.sel.r.zone):W.zones[0];const dp=doorPt(z);R.cam.position.set(dp.x+dp.nx*1.5,1.7,dp.z+dp.nz*1.5);R.yaw=Math.atan2(-dp.nx,-dp.nz);R.pitch=-.05;toast(tx('You entered through the door: {zone}',{zone:z.code+' · '+tx(z.name||'')}))}
   else{const d=new THREE.Vector3(-Math.sin(R.yaw),0,-Math.cos(R.yaw));R.ctl.target.copy(R.cam.position).add(d.multiplyScalar(8)).setY(0);R.cam.position.y=Math.max(R.cam.position.y,12);R.ctl.update()}renderHud()}
 
 function closeDrawerOnly(){$('#drawer').classList.remove('on')}
@@ -567,46 +573,46 @@ function closeDrawerOnly(){$('#drawer').classList.remove('on')}
   const end=e=>{if(e.pointerId!==id)return;id=null;R.joy=null;k.style.transform=''};j.addEventListener('pointerup',end);j.addEventListener('pointercancel',end);
   $('#walkExit').onclick=()=>setWalk(false)})();
 /* ---------- rail / hud / drawer ---------- */
-function renderHud(){const W=cur(),m=MODES.find(m=>m[0]===S.mode);$('#hud').innerHTML=`<span>${esc(site().code)}-${esc(W.code)} · Tasarım ${W.design||'—'}</span><span>Mod: ${esc(m[1])}</span>${S.walk?'<span>Yürüme</span>':''}`}
+function renderHud(){const W=cur(),m=MODES.find(m=>m[0]===S.mode);$('#hud').innerHTML=`<span>${esc(site().code)}-${esc(W.code)} · ${tx('Design {n}',{n:W.design||'—'})}</span><span>${tx('Mode: {mode}',{mode:esc(m[1])})}</span>${S.walk?`<span>${tx('Walking')}</span>`:''}`}
 function renderRail(){const W=cur(),s=site(),st=whStats(W);
   const aisle={};const map=new Set(W.items.map(i=>i.rack));const cnt={};for(const i of W.items)cnt[i.rack]=(cnt[i.rack]||0)+1;
   for(const r of W.racks){const k=r.zone+'·'+r.aisle;const a=aisle[k]=aisle[k]||{t:0,o:0};a.t+=r.bins*r.levels;a.o+=cnt[r.id]||0}
-  const bars=Object.entries(aisle).sort().map(([k,a])=>{const p=a.o/a.t;return`<div class="bar"><span>${esc(k)}</span><u><i style="width:${(p*100).toFixed(0)}%;background:${p<.45?COL.ok:p<.8?COL.warn:COL.bad}"></i></u><em>%${(p*100).toFixed(0)}</em></div>`}).join('');
-  $('#rail').classList.toggle('mini',!S.railOpen);$('#rail').innerHTML=`<button class="railtog" id="railTog" aria-expanded="${!!S.railOpen}"><span>%${(st.pct*100).toFixed(0)} dolu · ${nf(st.empty)} boş · <b style="color:${COL.bad}">${nf(st.exp)} SKT geçmiş</b></span><span>${S.railOpen?'Gizle ▾':'Ayrıntı ▴'}</span></button><div><h2>${esc(W.name)}</h2><div class="sub">${esc(s.code)}-${esc(W.code)} · ${esc(s.city)} · ${nf(st.area)} m² · ${W.zones.length} bölge</div>${W.summary?`<div class="sub">${esc(W.summary)}</div>`:''}</div>
-  <div class="modesWrap"><h3>Görünüm modu</h3><div class="modes">${MODES.map(m=>`<button class="mode" data-mode="${m[0]}" aria-pressed="${S.mode===m[0]}"><span>${m[1]}</span><kbd>${m[2]}</kbd></button>`).join('')}</div></div>
-  <div><h3>Renkler</h3><div class="leg">${LEG[S.mode].map(l=>`<div><i style="background:${l[0]}"></i>${l[1]}</div>`).join('')}</div></div>
-  <div class="stats"><div class="stat"><b>%${(st.pct*100).toFixed(0)}</b><span>Doluluk</span></div><div class="stat"><b>${nf(st.empty)}</b><span>Boş göz / ${nf(st.bins)}</span></div><div class="stat"><b style="color:${COL.bad}">${nf(st.exp)}</b><span>SKT geçmiş</span></div><div class="stat"><b style="color:${COL.warn}">${nf(st.soon)}</b><span>SKT yaklaşan</span></div><div class="stat"><b style="color:${COL.ok}">${nf(st.man)}</b><span>Elle taşınır</span></div><div class="stat"><b style="color:${COL.warn}">${nf(st.pal)}</b><span>Palet / forklift</span></div></div>
-  <div class="row"><button class="btn pri" id="walkBtn">Ambarda yürü <kbd style="color:#fff;background:transparent">G</kbd></button>${ADMIN?'<button class="btn" id="toEd">Tasarla</button>':''}</div>
-  <div><h3>Koridor doluluğu</h3><div class="bars">${bars}</div></div>
-  <p class="note">Örnek veri: ürünler, tarihler ve tedarikçiler demo amaçlı üretilmiştir.</p>`;
+  const bars=Object.entries(aisle).sort().map(([k,a])=>{const p=a.o/a.t;return`<div class="bar"><span>${esc(k)}</span><u><i style="width:${(p*100).toFixed(0)}%;background:${p<.45?COL.ok:p<.8?COL.warn:COL.bad}"></i></u><em>${pc(p)}</em></div>`}).join('');
+  $('#rail').classList.toggle('mini',!S.railOpen);$('#rail').innerHTML=`<button class="railtog" id="railTog" aria-expanded="${!!S.railOpen}"><span>${tx('{pct} full',{pct:pc(st.pct)})} · ${tx('{n} empty',{n:nf(st.empty)})} · <b style="color:${COL.bad}">${tx('{n} expired',{n:nf(st.exp)})}</b></span><span>${S.railOpen?tx('Hide ▾'):tx('Details ▴')}</span></button><div><h2>${esc(tx(W.name))}</h2><div class="sub">${esc(s.code)}-${esc(W.code)} · ${esc(tx(s.city))} · ${nf(st.area)} m² · ${tx('{n} zones',{n:W.zones.length})}</div>${W.summary?`<div class="sub">${esc(tx(W.summary))}</div>`:''}</div>
+  <div class="modesWrap"><h3>${tx('View mode')}</h3><div class="modes">${MODES.map(m=>`<button class="mode" data-mode="${m[0]}" aria-pressed="${S.mode===m[0]}"><span>${m[1]}</span><kbd>${m[2]}</kbd></button>`).join('')}</div></div>
+  <div><h3>${tx('Colours')}</h3><div class="leg">${LEG[S.mode].map(l=>`<div><i style="background:${l[0]}"></i>${l[1]}</div>`).join('')}</div></div>
+  <div class="stats"><div class="stat"><b>${pc(st.pct)}</b><span>${tx('Occupancy')}</span></div><div class="stat"><b>${nf(st.empty)}</b><span>${tx('Empty bins / {n}',{n:nf(st.bins)})}</span></div><div class="stat"><b style="color:${COL.bad}">${nf(st.exp)}</b><span>${tx('Expired')}</span></div><div class="stat"><b style="color:${COL.warn}">${nf(st.soon)}</b><span>${tx('Expiring')}</span></div><div class="stat"><b style="color:${COL.ok}">${nf(st.man)}</b><span>${tx('Carried by hand')}</span></div><div class="stat"><b style="color:${COL.warn}">${nf(st.pal)}</b><span>${tx('Pallet / forklift')}</span></div></div>
+  <div class="row"><button class="btn pri" id="walkBtn">${tx('Walk in the warehouse')} <kbd style="color:#fff;background:transparent">G</kbd></button>${ADMIN?`<button class="btn" id="toEd">${tx('Design')}</button>`:''}</div>
+  <div><h3>${tx('Aisle occupancy')}</h3><div class="bars">${bars}</div></div>
+  <p class="note">${tx('Sample data: products, dates and vendors are generated for demo purposes.')}</p>`;
   $$('#rail .mode').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('#railTog').onclick=()=>{S.railOpen=!S.railOpen;renderRail()};$('#walkBtn').onclick=()=>setWalk(!S.walk);{const te=$('#toEd');if(te)te.onclick=()=>go('tasarim')}}
 function setMode(m){if(m==='space'&&S.mode==='space')m=S.prev;if(m!=='space')S.prev=m;S.mode=m;applyMode();renderRail();renderHud();if(m==='expiry')renderSheet();else $('#sheet').classList.remove('on');if(S.sel)renderDrawer(S.sel)}
 function chip(txt,col){return`<span class="chip" style="background:${col}">${esc(txt)}</span>`}
-function renderDrawer(h){const W=cur(),s=site(),code=locCode(s,W,h.r,h.l,h.b),z=zoneOf(W,h.r.zone),rt=h.route;let html=`<button class="x" id="dx" aria-label="Kapat">×</button>`;
-  const routeH=it=>rt?`<div class="route"><div class="sub">Kapıya kadar (${esc(rt.zone)} kapısı)</div><b>${nf(rt.steps)} adım</b> <span class="sub">· ${nf(rt.m,1)} m · adım ≈ 0,75 m</span><div class="sub">${it&&handling(it)==='pallet'?`Forklift/transpalet ile ≈ ${nf(Math.ceil(rt.m/1.8))} sn`:`Yürüyerek ≈ ${nf(Math.ceil(rt.m/1.2))} sn`}</div></div>`:'<div class="route">Bu gözden kapıya serbest yol bulunamadı — tasarımı kontrol edin.</div>';
-  if(h.kind==='empty'){html+=`<h2 class="dname">Boş göz</h2><div class="loc"><span>${esc(code)}</span><button class="btn" data-copy="${esc(code)}">Kopyala</button></div>
-   <dl class="kv"><dt>Bölge</dt><dd>${esc(z.code)} · ${esc(z.name)}</dd><dt>Raf tipi</dt><dd>${esc(RT[h.r.type].n)}</dd><dt>Göz ölçüsü</dt><dd>${nf(h.r.binW,2)} × ${nf(h.r.dep,2)} × ${nf(h.r.levelH,2)} m</dd><dt>Kat / göz</dt><dd>L${h.l} / B${pad(h.b)}</dd></dl>${routeH(null)}`}
+function renderDrawer(h){const W=cur(),s=site(),code=locCode(s,W,h.r,h.l,h.b),z=zoneOf(W,h.r.zone),rt=h.route;let html=`<button class="x" id="dx" aria-label="${tx('Close')}">×</button>`;
+  const routeH=it=>rt?`<div class="route"><div class="sub">${tx('To the door (door of {zone})',{zone:esc(rt.zone)})}</div><b>${tx('{n} steps',{n:nf(rt.steps)})}</b> <span class="sub">· ${nf(rt.m,1)} m · ${tx('step ≈ 0.75 m')}</span><div class="sub">${it&&handling(it)==='pallet'?tx('By forklift / pallet truck ≈ {n} s',{n:nf(Math.ceil(rt.m/1.8))}):tx('On foot ≈ {n} s',{n:nf(Math.ceil(rt.m/1.2))})}</div></div>`:`<div class="route">${tx('No clear path found from this bin to the door — check the design.')}</div>`;
+  if(h.kind==='empty'){html+=`<h2 class="dname">${tx('Empty bin')}</h2><div class="loc"><span>${esc(code)}</span><button class="btn" data-copy="${esc(code)}">${tx('Copy')}</button></div>
+   <dl class="kv"><dt>${tx('Zone')}</dt><dd>${esc(z.code)} · ${esc(tx(z.name))}</dd><dt>${tx('Rack type')}</dt><dd>${esc(RT[h.r.type].n)}</dd><dt>${tx('Bin size')}</dt><dd>${nf(h.r.binW,2)} × ${nf(h.r.dep,2)} × ${nf(h.r.levelH,2)} m</dd><dt>${tx('Level / bin')}</dt><dd>L${h.l} / B${pad(h.b)}</dd></dl>${routeH(null)}`}
   else{const it=h.it,hd=handling(it),es=expStatus(it),age=ageOf(it),left=it.exp?dd(todayS,it.exp):null;
-   html+=`${productSVG(it)}<h2 class="dname">${esc(it.name)}</h2><div class="chips">${chip(hd==='manual'?'Elle taşınır':'Palet / forklift ile',hd==='manual'?COL.ok:COL.warn)}${chip(ST[es][0]+(left!=null?` · ${left<0?nf(-left)+' gün geçti':nf(left)+' gün kaldı'}`:''),ST[es][1])}${chip(nf(age)+' gündür ambarda',age<=30?COL.ok:age<=90?COL.lime:age<=180?COL.warn:age<=365?COL.orange:COL.bad)}</div>
-   <div class="loc"><span>${esc(code)}</span><button class="btn" data-copy="${esc(code)}">Kopyala</button></div>${routeH(it)}
-   <dl class="kv"><dt>İçerik</dt><dd>${nf(it.qty)} ${esc(it.unit)} × ${nf(it.kg,1)} kg = ${nf(it.qty*it.kg)} kg</dd><dt>Birim ölçü</dt><dd>${it.dims.map(v=>nf(v,2)).join(' × ')} m</dd><dt>Malzeme sınıfı</dt><dd>${esc(it.mat)}</dd><dt>Malzeme kodu</dt><dd>${esc(it.itemCode)}</dd><dt>Lot</dt><dd>${esc(it.lot)}</dd>
-   <dt>Sipariş</dt><dd>${esc(it.po)} · ${fD(it.ord)}</dd><dt>Tedarikçi</dt><dd>${esc(it.supplier)}</dd><dt>Ambara giriş</dt><dd>${fD(it.recv)}</dd><dt>Teslim süresi</dt><dd>${nf(dd(it.ord,it.recv))} gün</dd><dt>Yaş</dt><dd>${nf(age)} gün</dd><dt>Üretim</dt><dd>${fD(it.prod)}</dd><dt>Son kullanma</dt><dd>${it.exp?fD(it.exp):'Yok ('+esc(it.mat)+')'}</dd>
-   <dt>WPS</dt><dd>${esc(it.wps)}</dd><dt>Maliyet kodu</dt><dd>${esc(it.cost)}</dd><dt>Birim fiyat</dt><dd>₺${nf(it.price)}</dd><dt>Stok değeri</dt><dd>₺${nf(it.price*it.qty)}</dd></dl>
-   <p class="note">Taşıma kuralı: birim ≤ 25 kg ve en uzun kenar ≤ 1,2 m ise elle, değilse palet/forklift.</p>`}
-  html+=`<div class="row"><button class="btn" id="fz">Yakınlaş <kbd>F</kbd></button><button class="btn" id="wk">Buradan yürü</button></div>`;
+   html+=`${productSVG(it)}<h2 class="dname">${esc(tx(it.name))}</h2><div class="chips">${chip(hd==='manual'?tx('Carried by hand'):tx('By pallet / forklift'),hd==='manual'?COL.ok:COL.warn)}${chip(ST[es][0]+(left!=null?` · ${left<0?tx('{n} days over',{n:nf(-left)}):tx('{n} days left',{n:nf(left)})}`:''),ST[es][1])}${chip(tx('{n} days in the warehouse',{n:nf(age)}),age<=30?COL.ok:age<=90?COL.lime:age<=180?COL.warn:age<=365?COL.orange:COL.bad)}</div>
+   <div class="loc"><span>${esc(code)}</span><button class="btn" data-copy="${esc(code)}">${tx('Copy')}</button></div>${routeH(it)}
+   <dl class="kv"><dt>${tx('Contents')}</dt><dd>${nf(it.qty)} ${esc(tx(it.unit))} × ${nf(it.kg,1)} kg = ${nf(it.qty*it.kg)} kg</dd><dt>${tx('Unit size')}</dt><dd>${it.dims.map(v=>nf(v,2)).join(' × ')} m</dd><dt>${tx('Material class')}</dt><dd>${esc(tx(it.mat))}</dd><dt>${tx('Item code')}</dt><dd>${esc(it.itemCode)}</dd><dt>Lot</dt><dd>${esc(it.lot)}</dd>
+   <dt>${tx('Order')}</dt><dd>${esc(it.po)} · ${fD(it.ord)}</dd><dt>${tx('Vendor')}</dt><dd>${esc(tx(it.supplier))}</dd><dt>${tx('Received')}</dt><dd>${fD(it.recv)}</dd><dt>${tx('Lead time')}</dt><dd>${tx('{n} days',{n:nf(dd(it.ord,it.recv))})}</dd><dt>${tx('Age')}</dt><dd>${tx('{n} days',{n:nf(age)})}</dd><dt>${tx('Produced')}</dt><dd>${fD(it.prod)}</dd><dt>${tx('Expiry date')}</dt><dd>${it.exp?fD(it.exp):tx('None ({mat})',{mat:esc(tx(it.mat))})}</dd>
+   <dt>WPS</dt><dd>${esc(tx(it.wps))}</dd><dt>${tx('Cost code')}</dt><dd>${esc(it.cost)}</dd><dt>${tx('Unit price')}</dt><dd>₺${nf(it.price)}</dd><dt>${tx('Stock value')}</dt><dd>₺${nf(it.price*it.qty)}</dd></dl>
+   <p class="note">${tx('Handling rule: by hand if a unit is ≤ 25 kg and its longest side ≤ 1.2 m, otherwise pallet/forklift.')}</p>`}
+  html+=`<div class="row"><button class="btn" id="fz">${tx('Zoom in')} <kbd>F</kbd></button><button class="btn" id="wk">${tx('Walk from here')}</button></div>`;
   const d=$('#drawer');d.innerHTML=html;d.classList.add('on');$('#dx').onclick=closeDrawer;$('#fz').onclick=focusSel;$('#wk').onclick=()=>setWalk(true);
-  d.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.copy).then(()=>toast('Kopyalandı')).catch(()=>toast(b.dataset.copy)))}
+  d.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.copy).then(()=>toast(tx('Copied'))).catch(()=>toast(b.dataset.copy)))}
 function closeDrawer(){$('#drawer').classList.remove('on');S.sel=null;if(R.selBox){R.group.remove(R.selBox);dispose(R.selBox);R.selBox=null}drawPath(null)}
 function renderSheet(){const W=cur(),s=site();const rows=W.items.filter(i=>i.exp).map(i=>({i,left:dd(todayS,i.exp)})).sort((a,b)=>a.left-b.left).slice(0,12);const r=rackById;
-  $('#sheet').innerHTML=`<div class="row" style="justify-content:space-between"><b class="cond" style="font-size:20px">SKT'si en yakın 12 ürün</b><span class="row"><button class="btn" id="fullR">Tam rapor <kbd>R</kbd></button><button class="btn" id="cls" aria-label="Kapat">×</button></span></div>
-  <table><thead><tr><th>Durum</th><th>Ürün</th><th>Lokasyon</th><th class="n">Kalan</th></tr></thead><tbody>${rows.map(({i,left})=>{const rk=r(W,i.rack);return`<tr data-id="${esc(i.id)}"><td><span class="dot" style="background:${ST[expStatus(i)][1]}"></span>${esc(ST[expStatus(i)][0])}</td><td>${esc(i.name)}</td><td>${esc(rk.zone+'-'+rk.aisle+'-'+rk.rack+'-L'+i.l+'-B'+pad(i.b))}</td><td class="n">${nf(left)} g</td></tr>`}).join('')}</tbody></table>`;
+  $('#sheet').innerHTML=`<div class="row" style="justify-content:space-between"><b class="cond" style="font-size:20px">${tx('12 products closest to expiry')}</b><span class="row"><button class="btn" id="fullR">${tx('Full report')} <kbd>R</kbd></button><button class="btn" id="cls" aria-label="${tx('Close')}">×</button></span></div>
+  <table><thead><tr><th>${tx('Status')}</th><th>${tx('Product')}</th><th>${tx('Location')}</th><th class="n">${tx('Left')}</th></tr></thead><tbody>${rows.map(({i,left})=>{const rk=r(W,i.rack);return`<tr data-id="${esc(i.id)}"><td><span class="dot" style="background:${ST[expStatus(i)][1]}"></span>${esc(ST[expStatus(i)][0])}</td><td>${esc(tx(i.name))}</td><td>${esc(rk.zone+'-'+rk.aisle+'-'+rk.rack+'-L'+i.l+'-B'+pad(i.b))}</td><td class="n">${tx('{n} d',{n:nf(left)})}</td></tr>`}).join('')}</tbody></table>`;
   const sh=$('#sheet');sh.classList.add('on');$('#cls').onclick=()=>sh.classList.remove('on');$('#fullR').onclick=()=>go('skt');sh.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>selectItemById(tr.dataset.id))}
 function selectItemById(id){const i=R.occ.findIndex(o=>o.it.id===id);if(i<0)return;select({...R.occ[i],idx:i,kind:'item'});focusSel()}
-$('#searchF').onsubmit=e=>{e.preventDefault();$('#q').blur();const q=$('#q').value.trim().toLocaleUpperCase('tr');if(!q)return;const s=site(),W=cur();
-  let i=R.occ.findIndex(o=>locCode(s,W,o.r,o.l,o.b).includes(q)||o.it.lot.includes(q)||o.it.itemCode.includes(q)||o.it.name.toLocaleUpperCase('tr').includes(q));
-  if(i>=0){select({...R.occ[i],idx:i,kind:'item'});focusSel();return}const j=R.emp.findIndex(o=>locCode(s,W,o.r,o.l,o.b).includes(q));if(j>=0){if(!R.emptyMesh.visible)setMode('space');select({...R.emp[j],idx:j,kind:'empty'});focusSel();return}toast('Eşleşme yok: '+q)};
+$('#searchF').onsubmit=e=>{e.preventDefault();$('#q').blur();const q=$('#q').value.trim().toLocaleUpperCase(UP);if(!q)return;const s=site(),W=cur();
+  let i=R.occ.findIndex(o=>locCode(s,W,o.r,o.l,o.b).includes(q)||o.it.lot.includes(q)||o.it.itemCode.includes(q)||tx(o.it.name).toLocaleUpperCase(UP).includes(q));
+  if(i>=0){select({...R.occ[i],idx:i,kind:'item'});focusSel();return}const j=R.emp.findIndex(o=>locCode(s,W,o.r,o.l,o.b).includes(q));if(j>=0){if(!R.emptyMesh.visible)setMode('space');select({...R.emp[j],idx:j,kind:'empty'});focusSel();return}toast(tx('No match: {q}',{q}))};
 
-/* ================= HARİTA ================= */
+/* ================= MAP ================= */
 const TR=[[26.04,40.73],[26.35,41.25],[26.6,41.6],[26.35,41.75],[27.0,42.08],[28.0,41.98],[29.05,41.25],[29.2,41.23],[30.3,41.2],[31.2,41.1],[32.3,41.73],[33.3,42.0],[34.2,41.95],[35.1,42.03],[35.5,41.7],[36.1,41.7],[36.6,41.35],[37.6,41.1],[38.4,40.95],[39.5,41.1],[40.4,41.0],[41.5,41.5],[42.5,41.45],[43.4,41.15],[43.6,40.9],[43.7,40.2],[44.4,40.0],[44.8,39.7],[44.3,39.4],[44.4,38.4],[44.2,37.9],[44.8,37.2],[44.2,37.0],[43.0,37.35],[42.3,37.15],[41.2,37.1],[40.2,37.1],[39.0,36.7],[38.2,36.9],[37.0,36.65],[36.7,36.25],[36.5,35.85],[36.15,35.85],[35.9,36.3],[36.2,36.65],[35.6,36.6],[34.6,36.8],[34.0,36.25],[33.0,36.1],[32.3,36.4],[31.0,36.85],[30.6,36.7],[30.4,36.2],[29.6,36.15],[29.0,36.6],[28.2,36.7],[27.4,36.95],[27.3,37.4],[27.0,37.8],[26.4,38.2],[26.8,38.5],[26.7,39.0],[26.1,39.5],[26.2,40.05],[26.4,40.2],[26.2,40.35]];
 const MAR=[[26.7,40.42],[27.5,40.34],[28.0,40.48],[29.0,40.38],[29.4,40.72],[29.0,40.98],[28.0,40.98],[27.3,40.62]];const VAN=[[42.3,38.9],[43.0,38.95],[43.4,38.6],[43.2,38.35],[42.9,38.45],[42.5,38.62]];
 const MK=60,MC=Math.cos(39*Math.PI/180);const prj=(lon,lat)=>[(lon-25.5)*MK*MC,(42.4-lat)*MK];const unprj=(x,y)=>[x/(MK*MC)+25.5,42.4-y/MK];
@@ -614,31 +620,31 @@ const MV={x:-10,y:-10,w:950,h:430,adding:false,moving:false};
 function renderMap(){const svg=$('#map');svg.setAttribute('viewBox',`${MV.x} ${MV.y} ${MV.w} ${MV.h}`);const path=a=>'M'+a.map(p=>prj(...p).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';
   const u=MV.w/950;let grid='';for(let lon=26;lon<=45;lon+=2){const a=prj(lon,42.4),b=prj(lon,35.6);grid+=`<path d="M${a[0]} ${a[1]}V${b[1]}"/>`}for(let lat=36;lat<=42;lat+=2){const a=prj(25.5,lat),b=prj(45.5,lat);grid+=`<path d="M${a[0]} ${a[1]}H${b[0]}"/>`}
   const placed=[];const sites=DB.sites.map((s,i)=>{const[x,y]=prj(s.lon,s.lat),below=placed.some(q=>Math.abs(q[0]-x)<70*u&&Math.abs(q[1]-y)<26*u);placed.push([x,y]),st=s.warehouses.reduce((a,w)=>{const t=whStats(w);a.b+=t.bins;a.o+=t.occ;a.e+=t.exp;return a},{b:0,o:0,e:0}),p=st.b?st.o/st.b:0,r=11*u,C=2*Math.PI*r;const on=i===S.mapSel;
-    return`<g class="mk" data-i="${i}" transform="translate(${x} ${y})" style="cursor:pointer"><title>${esc(s.code)} · ${esc(s.name)} — 3D aç</title><circle r="${r*1.5}" fill="${on?'#ff6a13':'#1f5fa8'}" opacity=".18"/><circle r="${r}" style="fill:var(--panel)" stroke="${on?'#ff6a13':'#1f5fa8'}" stroke-width="${3*u}"/><circle r="${r}" fill="none" stroke="${p<.6?COL.ok:p<.82?COL.warn:COL.bad}" stroke-width="${3*u}" stroke-dasharray="${C*p} ${C}" transform="rotate(-90)"/><text y="${4*u}" text-anchor="middle" font-size="${9*u}" font-weight="700" style="fill:var(--ink)">${Math.round(p*100)}</text><text x="${below?r+5*u:0}" y="${below?4*u:-r-6*u}" text-anchor="${below?'start':'middle'}" font-size="${13*u}" font-weight="700" font-family="Barlow Condensed" paint-order="stroke" style="fill:var(--ink);stroke:var(--panel)" stroke-width="${3*u}">${esc(s.code)} · ${esc(s.city)}</text></g>`}).join('');
+    return`<g class="mk" data-i="${i}" transform="translate(${x} ${y})" style="cursor:pointer"><title>${tx('{name} — open 3D',{name:esc(s.code)+' · '+esc(tx(s.name))})}</title><circle r="${r*1.5}" fill="${on?'#ff6a13':'#1f5fa8'}" opacity=".18"/><circle r="${r}" style="fill:var(--panel)" stroke="${on?'#ff6a13':'#1f5fa8'}" stroke-width="${3*u}"/><circle r="${r}" fill="none" stroke="${p<.6?COL.ok:p<.82?COL.warn:COL.bad}" stroke-width="${3*u}" stroke-dasharray="${C*p} ${C}" transform="rotate(-90)"/><text y="${4*u}" text-anchor="middle" font-size="${9*u}" font-weight="700" style="fill:var(--ink)">${Math.round(p*100)}</text><text x="${below?r+5*u:0}" y="${below?4*u:-r-6*u}" text-anchor="${below?'start':'middle'}" font-size="${13*u}" font-weight="700" font-family="Barlow Condensed" paint-order="stroke" style="fill:var(--ink);stroke:var(--panel)" stroke-width="${3*u}">${esc(s.code)} · ${esc(tx(s.city))}</text></g>`}).join('');
   svg.innerHTML=`<path d="${path(TR)}" class="land" stroke-width="${1.4*u}"/><path d="${path(MAR)}" class="sea"/><path d="${path(VAN)}" class="sea"/><g class="gl" stroke-width="${u}">${grid}</g>
-  <g font-family="Barlow Condensed" font-size="${16*u}" class="seat" font-style="italic"><text x="${prj(33,43)[0]}" y="${prj(33,42.25)[1]}">Karadeniz</text><text x="${prj(30.5,35.4)[0]}" y="${prj(30,35.9)[1]}">Akdeniz</text><text x="${prj(25.6,38.9)[0]}" y="${prj(25.6,38.9)[1]}">Ege</text></g>${sites}`;
+  <g font-family="Barlow Condensed" font-size="${16*u}" class="seat" font-style="italic"><text x="${prj(33,43)[0]}" y="${prj(33,42.25)[1]}">${tx('Black Sea')}</text><text x="${prj(30.5,35.4)[0]}" y="${prj(30,35.9)[1]}">${tx('Mediterranean')}</text><text x="${prj(25.6,38.9)[0]}" y="${prj(25.6,38.9)[1]}">${tx('Aegean')}</text></g>${sites}`;
   svg.querySelectorAll('.mk').forEach(g=>{g.addEventListener('pointerdown',e=>e.stopPropagation());g.addEventListener('click',e=>{e.stopPropagation();openSite(+g.dataset.i)});g.setAttribute('role','button');g.setAttribute('tabindex','0');g.addEventListener('keydown',e=>{if(e.key==='Enter')openSite(+g.dataset.i)})})}
-function openSite(i){if(MV.adding||MV.moving)return;const n=DB.sites[i].warehouses.length;S.mapSel=i;if(n===1){S.si=i;S.wi=0;S.sel=null;R.dirty=true;fillWhSel();go('ambar');toast(DB.sites[i].code+' · '+DB.sites[i].warehouses[0].name+' açıldı')}else{renderMap();renderSites();toast('Bu sahada '+n+' ambar var — sağdaki listeden seçin')}}
+function openSite(i){if(MV.adding||MV.moving)return;const n=DB.sites[i].warehouses.length;S.mapSel=i;if(n===1){S.si=i;S.wi=0;S.sel=null;R.dirty=true;fillWhSel();go('ambar');toast(tx('{name} opened',{name:DB.sites[i].code+' · '+tx(DB.sites[i].warehouses[0].name)}))}else{renderMap();renderSites();toast(tx('This site has {n} warehouses — choose from the list on the right',{n}))}}
 function renderSites(){const el=$('#siteList'),s=DB.sites[S.mapSel];
-  el.innerHTML=`<h2>Sahalar ve ambarlar</h2><p class="sub">Haritada bir sahaya tıklayınca ambarı 3D açılır. Halka içindeki sayı doluluk yüzdesidir. Fare tekerleğiyle yakınlaşın, sürükleyerek kaydırın.</p>
-  ${s?`<div class="site" aria-current="true"><div class="t"><span>${esc(s.code)}</span><span class="sub">${esc(s.city)}</span></div><div class="form">
-   <label>Saha kodu<input type="text" ${unlocked()?'':'disabled'} data-f="code" value="${esc(s.code)}" maxlength="6"></label><label>Şehir<input type="text" ${unlocked()?'':'disabled'} data-f="city" value="${esc(s.city)}"></label><label class="w">Saha adı<input type="text" ${unlocked()?'':'disabled'} data-f="name" value="${esc(s.name)}"></label>
-   <label>Enlem<input type="number" step="0.01" ${unlocked()?'':'disabled'} data-f="lat" value="${s.lat}"></label><label>Boylam<input type="number" step="0.01" ${unlocked()?'':'disabled'} data-f="lon" value="${s.lon}"></label></div>
-   ${!ADMIN?'':unlocked()?`<div class="row"><button class="btn" id="mvSite">${MV.moving?'Haritada yeni yere tıklayın…':'Konumu haritadan seç'}</button><button class="btn" id="addWh">+ Ambar</button>${lockPill()}</div>`:`<div class="row"><button class="btn" id="siteUnlock">🔒 Düzenlemek için kilidi aç</button></div>`}
-   ${s.warehouses.map((w,wi)=>{const t=whStats(w);return`<div style="border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px"><div class="row" style="justify-content:space-between"><b>${esc(w.code)} · ${esc(w.name)}</b><span class="sub">${nf(t.area)} m²</span></div><div class="meter"><i style="width:${t.pct*100}%"></i></div><div class="sub">%${(t.pct*100).toFixed(0)} dolu · ${nf(t.empty)} boş göz · <span style="color:${COL.bad}">${nf(t.exp)} SKT geçmiş</span> · ${w.zones.map(z=>esc(z.code)).join(', ')}</div><div class="row"><button class="btn pri" data-open="${wi}">3D aç</button>${ADMIN?`<button class="btn" data-ed="${wi}">Tasarla</button>`:''}</div></div>`}).join('')}</div>`:''}
-  ${DB.sites.map((x,i)=>i===S.mapSel?'':`<button class="site" data-s="${i}"><span class="t"><span>${esc(x.code)} · ${esc(x.city)}</span><span class="sub">${x.warehouses.length} ambar</span></span><span class="sub">${esc(x.name)}</span></button>`).join('')}`;
+  el.innerHTML=`<h2>${tx('Sites and warehouses')}</h2><p class="sub">${tx('Click a site on the map to open its warehouse in 3D. The number inside the ring is the occupancy percentage. Zoom with the mouse wheel, drag to pan.')}</p>
+  ${s?`<div class="site" aria-current="true"><div class="t"><span>${esc(s.code)}</span><span class="sub">${esc(tx(s.city))}</span></div><div class="form">
+   <label>${tx('Site code')}<input type="text" ${unlocked()?'':'disabled'} data-f="code" value="${esc(s.code)}" maxlength="6"></label><label>${tx('City')}<input type="text" ${unlocked()?'':'disabled'} data-f="city" value="${esc(tx(s.city))}"></label><label class="w">${tx('Site name')}<input type="text" ${unlocked()?'':'disabled'} data-f="name" value="${esc(tx(s.name))}"></label>
+   <label>${tx('Latitude')}<input type="number" step="0.01" ${unlocked()?'':'disabled'} data-f="lat" value="${s.lat}"></label><label>${tx('Longitude')}<input type="number" step="0.01" ${unlocked()?'':'disabled'} data-f="lon" value="${s.lon}"></label></div>
+   ${!ADMIN?'':unlocked()?`<div class="row"><button class="btn" id="mvSite">${MV.moving?tx('Click the new place on the map…'):tx('Pick location on the map')}</button><button class="btn" id="addWh">${tx('+ Warehouse')}</button>${lockPill()}</div>`:`<div class="row"><button class="btn" id="siteUnlock">🔒 ${tx('Unlock to edit')}</button></div>`}
+   ${s.warehouses.map((w,wi)=>{const t=whStats(w);return`<div style="border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px"><div class="row" style="justify-content:space-between"><b>${esc(w.code)} · ${esc(tx(w.name))}</b><span class="sub">${nf(t.area)} m²</span></div><div class="meter"><i style="width:${t.pct*100}%"></i></div><div class="sub">${tx('{pct} full',{pct:pc(t.pct)})} · ${tx('{n} empty bins',{n:nf(t.empty)})} · <span style="color:${COL.bad}">${tx('{n} expired',{n:nf(t.exp)})}</span> · ${w.zones.map(z=>esc(z.code)).join(', ')}</div><div class="row"><button class="btn pri" data-open="${wi}">${tx('Open 3D')}</button>${ADMIN?`<button class="btn" data-ed="${wi}">${tx('Design')}</button>`:''}</div></div>`}).join('')}</div>`:''}
+  ${DB.sites.map((x,i)=>i===S.mapSel?'':`<button class="site" data-s="${i}"><span class="t"><span>${esc(x.code)} · ${esc(tx(x.city))}</span><span class="sub">${tx('{n} warehouses',{n:x.warehouses.length})}</span></span><span class="sub">${esc(tx(x.name))}</span></button>`).join('')}`;
   el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.mapSel=+b.dataset.s;renderMap();renderSites()});
   el.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{if(needUnlock())return renderSites();const f=inp.dataset.f;let v=inp.value.trim();if(f==='code')v=v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||s.code;if(f==='lat'||f==='lon')v=+v;s[f]=v;s.warehouses.forEach(w=>w.edited=true);save();renderMap();renderSites();fillWhSel()});
   const opn=(wi,v)=>{S.si=S.mapSel;S.wi=wi;R.dirty=true;fillWhSel();go(v)};el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>opn(+b.dataset.open,'ambar'));el.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>opn(+b.dataset.ed,'tasarim'));
-  const su=$('#siteUnlock');if(su)su.onclick=unlock;bindPill();const mv=$('#mvSite');if(mv)mv.onclick=()=>{MV.moving=!MV.moving;MV.adding=false;renderSites()};const aw=$('#addWh');if(aw)aw.onclick=()=>{const n=s.warehouses.length+1;s.warehouses.push(blankWh('WH'+pad(n),'Yeni ambar '+n));s.warehouses.forEach(w=>w.edited=true);save();renderSites();fillWhSel()}}
+  const su=$('#siteUnlock');if(su)su.onclick=unlock;bindPill();const mv=$('#mvSite');if(mv)mv.onclick=()=>{MV.moving=!MV.moving;MV.adding=false;renderSites()};const aw=$('#addWh');if(aw)aw.onclick=()=>{const n=s.warehouses.length+1;s.warehouses.push(blankWh('WH'+pad(n),tx('New warehouse {n}',{n})));s.warehouses.forEach(w=>w.edited=true);save();renderSites();fillWhSel()}}
 function blankWh(code,name){return{code,name,design:null,zones:[Z('GEN','GEN',0,0,30,20,8)],racks:[],items:[],underlay:[],edited:true}}
 (()=>{const svg=$('#map');let dr=null;
   svg.addEventListener('wheel',e=>{e.preventDefault();const p=svgP(svg,e),k=e.deltaY>0?1.15:1/1.15;const nw=Math.min(1400,Math.max(60,MV.w*k)),f=nw/MV.w;MV.x=p.x-(p.x-MV.x)*f;MV.y=p.y-(p.y-MV.y)*f;MV.w=nw;MV.h*=f;renderMap()},{passive:false});
-  svg.addEventListener('pointerdown',e=>{if((MV.adding||MV.moving)&&!unlocked()){MV.adding=MV.moving=false}if(MV.adding||MV.moving){const p=svgP(svg,e),[lon,lat]=unprj(p.x,p.y);if(MV.adding){const code='NEW'+pad(DB.sites.length+1);DB.sites.push({code,name:'Yeni saha',city:'Şehir',lat:+lat.toFixed(3),lon:+lon.toFixed(3),warehouses:[blankWh('WH01','Yeni ambar')]});S.mapSel=DB.sites.length-1;toast('Saha eklendi — bilgilerini sağdan düzenleyin, sonra Tasarla ile ambarı çizin.')}else{const s=DB.sites[S.mapSel];s.lat=+lat.toFixed(3);s.lon=+lon.toFixed(3);s.warehouses.forEach(w=>w.edited=true)}MV.adding=MV.moving=false;$('#addSite').textContent='+ Saha ekle';save();renderMap();renderSites();fillWhSel();return}
+  svg.addEventListener('pointerdown',e=>{if((MV.adding||MV.moving)&&!unlocked()){MV.adding=MV.moving=false}if(MV.adding||MV.moving){const p=svgP(svg,e),[lon,lat]=unprj(p.x,p.y);if(MV.adding){const code='NEW'+pad(DB.sites.length+1);DB.sites.push({code,name:'New site',city:'City',lat:+lat.toFixed(3),lon:+lon.toFixed(3),warehouses:[blankWh('WH01','New warehouse')]});S.mapSel=DB.sites.length-1;toast(tx('Site added — edit its details on the right, then draw the warehouse with Design.'))}else{const s=DB.sites[S.mapSel];s.lat=+lat.toFixed(3);s.lon=+lon.toFixed(3);s.warehouses.forEach(w=>w.edited=true)}MV.adding=MV.moving=false;$('#addSite').textContent=tx('+ Add site');save();renderMap();renderSites();fillWhSel();return}
     dr={x:e.clientX,y:e.clientY,vx:MV.x,vy:MV.y};svg.setPointerCapture(e.pointerId)});
   svg.addEventListener('pointermove',e=>{if(!dr)return;const k=MV.w/svg.clientWidth;MV.x=dr.vx-(e.clientX-dr.x)*k;MV.y=dr.vy-(e.clientY-dr.y)*k;renderMap()});svg.addEventListener('pointerup',()=>dr=null);
   pinchable(svg,()=>{dr=null},(cx,cy,f,dx,dy)=>{const k=MV.w/svg.clientWidth;MV.x-=dx*k;MV.y-=dy*k;const p=svgP(svg,{clientX:cx,clientY:cy});const nw=Math.min(1400,Math.max(60,MV.w*f)),g=nw/MV.w;MV.x=p.x-(p.x-MV.x)*g;MV.y=p.y-(p.y-MV.y)*g;MV.w=nw;MV.h*=g;renderMap()});
-  $('#addSite').onclick=()=>{if(needUnlock())return;MV.adding=!MV.adding;MV.moving=false;$('#addSite').textContent=MV.adding?'Haritada yere tıklayın…':'+ Saha ekle'};$('#mapFit').onclick=()=>{Object.assign(MV,{x:-10,y:-10,w:950,h:430});renderMap()}})();
+  $('#addSite').onclick=()=>{if(needUnlock())return;MV.adding=!MV.adding;MV.moving=false;$('#addSite').textContent=MV.adding?tx('Click a place on the map…'):tx('+ Add site')};$('#mapFit').onclick=()=>{Object.assign(MV,{x:-10,y:-10,w:950,h:430});renderMap()}})();
 function pinchable(el,onStart,onZoom){const pts=new Map();let last=null;
   el.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){e.stopImmediatePropagation();onStart();last=null}},true);
   el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size<2)return;e.stopImmediatePropagation();
@@ -647,39 +653,39 @@ function pinchable(el,onStart,onZoom){const pts=new Map();let last=null;
   el.addEventListener('pointerup',up,true);el.addEventListener('pointercancel',up,true)}
 function svgP(svg,e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
 
-/* ================= SKT RAPORU ================= */
+/* ================= EXPIRY REPORT ================= */
 const RP={scope:'all',f:'all',mat:'all'};
 function renderReport(){const list=[];DB.sites.forEach((s,si)=>s.warehouses.forEach((W,wi)=>{if(RP.scope!=='all'&&RP.scope!==si+'/'+wi)return;for(const i of W.items){const r=rackById(W,i.rack);if(!r)continue;list.push({i,s,W,si,wi,code:locCode(s,W,r,i.l,i.b),st:expStatus(i),left:i.exp?dd(todayS,i.exp):null})}}));
-  const c={expired:0,soon:0,ok:0,none:0};list.forEach(x=>c[x.st]++);const mats=[...new Set(list.map(x=>x.i.mat))].sort();
+  const c={expired:0,soon:0,ok:0,none:0};list.forEach(x=>c[x.st]++);const mats=[...new Set(list.map(x=>x.i.mat))].sort((a,b)=>tx(a)<tx(b)?-1:tx(a)>tx(b)?1:0);
   let rows=list.filter(x=>(RP.f==='all'||x.st===RP.f)&&(RP.mat==='all'||x.i.mat===RP.mat)).sort((a,b)=>(a.left??1e9)-(b.left??1e9));const total=rows.length;rows=rows.slice(0,400);
-  $('#rhead').innerHTML=`<h2>${nf(c.expired)} ürünün son kullanma tarihi geçti, ${nf(c.soon)} ürün yaklaşıyor</h2>
-  <div class="row"><select id="rScope" aria-label="Kapsam"><option value="all">Tüm ambarlar</option>${flat().map(f=>`<option value="${f.si}/${f.wi}" ${RP.scope===f.si+'/'+f.wi?'selected':''}>${esc(f.s.code)}-${esc(f.w.code)} · ${esc(f.w.name)}</option>`).join('')}</select>
-  <select id="rMat" aria-label="Malzeme sınıfı"><option value="all">Tüm malzeme sınıfları</option>${mats.map(m=>`<option ${RP.mat===m?'selected':''}>${esc(m)}</option>`).join('')}</select><span class="sub">Bugün: ${fD(todayS)} · Yaklaşıyor = kalan ≤ max(30 gün, ömrün %15'i)</span></div>
-  <div class="tiles">${[['expired','SKT geçmiş',COL.bad],['soon','Yaklaşıyor',COL.warn],['ok','Uygun',COL.ok],['none','SKT yok (metal, elektrik…)',COL.none]].map(([k,n,col])=>`<button class="tile" data-f="${k}" aria-pressed="${RP.f===k}" style="border-left:8px solid ${col}"><b>${nf(c[k])}</b>${n}</button>`).join('')}</div>`;
-  $('#rbody').innerHTML=`<table class="stack"><thead><tr><th>Durum</th><th>Ürün</th><th>Sınıf</th><th>Lokasyon</th><th>Lot</th><th class="n">Miktar</th><th class="n">Giriş</th><th class="n">SKT</th><th class="n">Kalan gün</th></tr></thead><tbody>${rows.map((x,k)=>`<tr data-k="${k}"><td><span class="dot" style="background:${ST[x.st][1]}"></span>${ST[x.st][0]}</td><td>${esc(x.i.name)}</td><td>${esc(x.i.mat)}</td><td>${esc(x.code)}</td><td>${esc(x.i.lot)}</td><td class="n">${nf(x.i.qty)} ${esc(x.i.unit)}</td><td class="n">${fD(x.i.recv)}</td><td class="n">${fD(x.i.exp)}</td><td class="n" style="color:${x.st==='expired'?COL.bad:'inherit'}">${x.left==null?'—':nf(x.left)}</td></tr>`).join('')}</tbody></table>${total>400?`<p class="note">İlk 400 satır gösteriliyor (toplam ${nf(total)}). Filtre ile daraltın.</p>`:''}`;
+  $('#rhead').innerHTML=`<h2>${tx('{expired} products are past their expiry date, {soon} are approaching it',{expired:nf(c.expired),soon:nf(c.soon)})}</h2>
+  <div class="row"><select id="rScope" aria-label="${tx('Scope')}"><option value="all">${tx('All warehouses')}</option>${flat().map(f=>`<option value="${f.si}/${f.wi}" ${RP.scope===f.si+'/'+f.wi?'selected':''}>${esc(f.s.code)}-${esc(f.w.code)} · ${esc(tx(f.w.name))}</option>`).join('')}</select>
+  <select id="rMat" aria-label="${tx('Material class')}"><option value="all">${tx('All material classes')}</option>${mats.map(m=>`<option value="${esc(m)}" ${RP.mat===m?'selected':''}>${esc(tx(m))}</option>`).join('')}</select><span class="sub">${tx('Today: {date} · Expiring soon = remaining ≤ max(30 days, 15% of shelf life)',{date:fD(todayS)})}</span></div>
+  <div class="tiles">${[['expired',tx('Expired'),COL.bad],['soon',tx('Approaching'),COL.warn],['ok',tx('OK'),COL.ok],['none',tx('No expiry (metal, electrical…)'),COL.none]].map(([k,n,col])=>`<button class="tile" data-f="${k}" aria-pressed="${RP.f===k}" style="border-left:8px solid ${col}"><b>${nf(c[k])}</b>${n}</button>`).join('')}</div>`;
+  $('#rbody').innerHTML=`<table class="stack"><thead><tr><th>${tx('Status')}</th><th>${tx('Product')}</th><th>${tx('Class')}</th><th>${tx('Location')}</th><th>Lot</th><th class="n">${tx('Quantity')}</th><th class="n">${tx('In')}</th><th class="n">${tx('Expiry')}</th><th class="n">${tx('Days left')}</th></tr></thead><tbody>${rows.map((x,k)=>`<tr data-k="${k}"><td><span class="dot" style="background:${ST[x.st][1]}"></span>${ST[x.st][0]}</td><td>${esc(tx(x.i.name))}</td><td>${esc(tx(x.i.mat))}</td><td>${esc(x.code)}</td><td>${esc(x.i.lot)}</td><td class="n">${nf(x.i.qty)} ${esc(tx(x.i.unit))}</td><td class="n">${fD(x.i.recv)}</td><td class="n">${fD(x.i.exp)}</td><td class="n" style="color:${x.st==='expired'?COL.bad:'inherit'}">${x.left==null?'—':nf(x.left)}</td></tr>`).join('')}</tbody></table>${total>400?`<p class="note">${tx('Showing the first 400 rows (of {n}). Narrow down with the filters.',{n:nf(total)})}</p>`:''}`;
   $('#rScope').onchange=e=>{RP.scope=e.target.value;renderReport()};$('#rMat').onchange=e=>{RP.mat=e.target.value;renderReport()};$$('#rhead .tile').forEach(b=>b.onclick=()=>{RP.f=RP.f===b.dataset.f?'all':b.dataset.f;renderReport()});
   $$('#rbody tr[data-k]').forEach(tr=>tr.onclick=()=>{const x=rows[+tr.dataset.k];S.si=x.si;S.wi=x.wi;R.dirty=true;fillWhSel();go('ambar');if(S.mode!=='expiry')setMode('expiry');setTimeout(()=>selectItemById(x.i.id),60)})}
 
-/* ================= KİLİT () =================
-   Tasarım yalnız admin'e açık; varsayılan kilitli; açıldıktan 5 dk sonra kendiliğinden kilitlenir. */
+/* ================= LOCK () =================
+   The designer is admin only; locked by default; relocks by itself 5 minutes after unlocking. */
 const ROLE=window.SOPS_ROLE||'admin',ADMIN=ROLE==='admin',LOCK_MS=5*60*1000;
 const LK={until:0,t:null};
 const unlocked=()=>ADMIN&&Date.now()<LK.until;
 const LOCK_SVG='<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--acc)"><rect x="4" y="10.5" width="16" height="10.5" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="15.5" r="1.4"/></svg>';
-function lockCard(reason,onOpen){return`<div class="lockcard">${LOCK_SVG}<h2 id="lockT">Tasarım kilitli</h2><p>${esc(reason)}</p><button class="btn acc" id="lkOpen">Kilidi aç</button><p class="note">Açıldıktan beş dakika sonra yeniden kilitlenir.</p></div>`}
-function unlock(){if(!ADMIN)return;LK.until=Date.now()+LOCK_MS;clearInterval(LK.t);LK.t=setInterval(tickLock,1000);lockChanged();toast('Kilit açıldı · 5 dakika')}
-function relock(auto){LK.until=0;clearInterval(LK.t);LK.t=null;ED.drag=null;MV.adding=MV.moving=false;const b=$('#addSite');if(b)b.textContent='+ Saha ekle';lockChanged();if(auto)toast('Tasarım yeniden kilitlendi')}
+function lockCard(reason,onOpen){return`<div class="lockcard">${LOCK_SVG}<h2 id="lockT">${tx('Design is locked')}</h2><p>${esc(reason)}</p><button class="btn acc" id="lkOpen">${tx('Unlock')}</button><p class="note">${tx('Locks again five minutes after unlocking.')}</p></div>`}
+function unlock(){if(!ADMIN)return;LK.until=Date.now()+LOCK_MS;clearInterval(LK.t);LK.t=setInterval(tickLock,1000);lockChanged();toast(tx('Unlocked · 5 minutes'))}
+function relock(auto){LK.until=0;clearInterval(LK.t);LK.t=null;ED.drag=null;MV.adding=MV.moving=false;const b=$('#addSite');if(b)b.textContent=tx('+ Add site');lockChanged();if(auto)toast(tx('Design locked again'))}
 function tickLock(){if(!unlocked())return relock(true);const el=$('#lkLeft');if(el){const r=Math.ceil((LK.until-Date.now())/1000);el.textContent=Math.floor(r/60)+':'+pad(r%60)}}
 function lockLeft(){const r=Math.max(0,Math.ceil((LK.until-Date.now())/1000));return Math.floor(r/60)+':'+pad(r%60)}
-function lockPill(){return unlocked()?`<span class="lockpill" title="Açıldıktan beş dakika sonra yeniden kilitlenir"><span aria-hidden="true">🔓</span>Kilit açık · <b id="lkLeft">${lockLeft()}</b><button id="lkClose">Kilitle</button></span>`:''}
+function lockPill(){return unlocked()?`<span class="lockpill" title="${tx('Locks again five minutes after unlocking')}"><span aria-hidden="true">🔓</span>${tx('Unlocked')} · <b id="lkLeft">${lockLeft()}</b><button id="lkClose">${tx('Lock')}</button></span>`:''}
 function bindPill(){const b=$('#lkClose');if(b)b.onclick=()=>relock(false)}
 function lockChanged(){if(S.view==='tasarim'){renderEdBar();renderEdLeft();renderPlan();renderProps();renderEdLock()}if(S.view==='harita'){renderMap();renderSites()}if(S.view==='ambar')renderRail()}
-function renderEdLock(){const ov=$('#edLock');if(!ADMIN){ov.innerHTML=`<div class="lockcard">${LOCK_SVG}<h2 id="lockT">Tasarımcı yalnız admin'e açık</h2><p>Ambar planını ve lokasyonları yalnız admin rolündeki kullanıcılar değiştirebilir. Ambarı 3D ve harita ekranlarında görebilirsiniz.</p><button class="btn" id="lkBack">3D ambara dön</button></div>`;ov.classList.add('on');$('#lkBack').onclick=()=>go('ambar');return}
+function renderEdLock(){const ov=$('#edLock');if(!ADMIN){ov.innerHTML=`<div class="lockcard">${LOCK_SVG}<h2 id="lockT">${tx('The designer is admin only')}</h2><p>${tx('Only users with the admin role can change the warehouse plan and locations. You can view the warehouse on the 3D and map screens.')}</p><button class="btn" id="lkBack">${tx('Back to the 3D warehouse')}</button></div>`;ov.classList.add('on');$('#lkBack').onclick=()=>go('ambar');return}
   if(unlocked()){ov.classList.remove('on');ov.innerHTML='';return}
-  ov.innerHTML=lockCard('Ambar planını ve lokasyonları değiştirmek için');ov.classList.add('on');$('#lkOpen').onclick=unlock;setTimeout(()=>{const b=$('#lkOpen');if(b)b.focus()},30)}
-function needUnlock(){if(!ADMIN){toast('Bu işlem yalnız admin rolüne açık');return true}if(unlocked())return false;modal(lockCard('Saha ve ambar lokasyonlarını değiştirmek için'));$('#lkOpen').onclick=()=>{closeModal();unlock()};return true}
+  ov.innerHTML=lockCard(tx('To change the warehouse plan and locations'));ov.classList.add('on');$('#lkOpen').onclick=unlock;setTimeout(()=>{const b=$('#lkOpen');if(b)b.focus()},30)}
+function needUnlock(){if(!ADMIN){toast(tx('This action is admin only'));return true}if(unlocked())return false;modal(lockCard(tx('To change site and warehouse locations')));$('#lkOpen').onclick=()=>{closeModal();unlock()};return true}
 
-/* ================= TASARIMCI ================= */
+/* ================= DESIGNER ================= */
 const ED={tool:'select',sel:null,drag:null,undo:[],redo:[],vb:null,tpl:{type:'selective',axis:'x',racks:4,bins:3,levels:4,double:true,aisle:''},zk:'CHM'};
 const snap=v=>Math.round(v*10)/10;
 function pushUndo(){const W=cur();ED.undo.push(JSON.stringify({zones:W.zones,racks:W.racks,items:W.items,underlay:W.underlay}));if(ED.undo.length>30)ED.undo.shift();ED.redo=[]}
@@ -689,17 +695,17 @@ function nextAisle(W){let m=0;for(const r of W.racks){const n=+r.aisle.slice(1);
 function nextRackNo(W,zone,aisle,face,extra=[]){let m=face>0?-1:0;for(const r of W.racks.concat(extra))if(r.zone===zone&&r.aisle===aisle&&r.face===face){const n=+r.rack.slice(1);if(n>m)m=n}return m+2}
 function zoneAt(W,x,z){const zs=W.zones.filter(q=>x>=q.x&&x<=q.x+q.w&&z>=q.z&&z<=q.z+q.d).sort((a,b)=>a.w*a.d-b.w*b.d);return zs[0]}
 function validate(W){const out=[];const seen=new Set();
-  for(const r of W.racks){const f=fp(r),z=zoneOf(W,r.zone);if(!z)out.push({id:r.id,t:'rack',m:`${r.aisle}-${r.rack}: bölge "${r.zone}" yok`});else if(f.x0<z.x-.01||f.z0<z.z-.01||f.x1>z.x+z.w+.01||f.z1>z.z+z.d+.01)out.push({id:r.id,t:'rack',m:`${r.zone}-${r.aisle}-${r.rack} bölge sınırı dışında`});
-    const k=r.zone+r.aisle+r.rack;if(seen.has(k))out.push({id:r.id,t:'rack',m:`${r.zone}-${r.aisle}-${r.rack} kodu tekrar ediyor`});seen.add(k)}
-  for(let i=0;i<W.racks.length;i++){const a=fp(W.racks[i]);for(let j=i+1;j<W.racks.length;j++){const b=fp(W.racks[j]);if(a.x0<b.x1-.02&&a.x1>b.x0+.02&&a.z0<b.z1-.02&&a.z1>b.z0+.02){out.push({id:W.racks[j].id,t:'rack',m:`${W.racks[i].aisle}-${W.racks[i].rack} ile ${W.racks[j].aisle}-${W.racks[j].rack} çakışıyor`});if(out.length>60)return out}}}
-  const zc=new Set();for(const z of W.zones){if(zc.has(z.code))out.push({id:z.id,t:'zone',m:`Bölge kodu ${z.code} tekrar ediyor`});zc.add(z.code)}return out}
+  for(const r of W.racks){const f=fp(r),z=zoneOf(W,r.zone);if(!z)out.push({id:r.id,t:'rack',m:tx('{rack}: zone "{zone}" does not exist',{rack:r.aisle+'-'+r.rack,zone:r.zone})});else if(f.x0<z.x-.01||f.z0<z.z-.01||f.x1>z.x+z.w+.01||f.z1>z.z+z.d+.01)out.push({id:r.id,t:'rack',m:tx('{rack} is outside the zone boundary',{rack:r.zone+'-'+r.aisle+'-'+r.rack})});
+    const k=r.zone+r.aisle+r.rack;if(seen.has(k))out.push({id:r.id,t:'rack',m:tx('{rack} code is duplicated',{rack:r.zone+'-'+r.aisle+'-'+r.rack})});seen.add(k)}
+  for(let i=0;i<W.racks.length;i++){const a=fp(W.racks[i]);for(let j=i+1;j<W.racks.length;j++){const b=fp(W.racks[j]);if(a.x0<b.x1-.02&&a.x1>b.x0+.02&&a.z0<b.z1-.02&&a.z1>b.z0+.02){out.push({id:W.racks[j].id,t:'rack',m:tx('{a} overlaps {b}',{a:W.racks[i].aisle+'-'+W.racks[i].rack,b:W.racks[j].aisle+'-'+W.racks[j].rack})});if(out.length>60)return out}}}
+  const zc=new Set();for(const z of W.zones){if(zc.has(z.code))out.push({id:z.id,t:'zone',m:tx('Zone code {code} is duplicated',{code:z.code})});zc.add(z.code)}return out}
 function fitPlan(){const W=cur();let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const z of W.zones){x0=Math.min(x0,z.x);z0=Math.min(z0,z.z);x1=Math.max(x1,z.x+z.w);z1=Math.max(z1,z.z+z.d)}for(const s of W.underlay||[]){x0=Math.min(x0,s[0],s[2]);x1=Math.max(x1,s[0],s[2]);z0=Math.min(z0,s[1],s[3]);z1=Math.max(z1,s[1],s[3])}if(x0>x1){x0=0;z0=0;x1=30;z1=20}ED.vb=[x0-3,z0-3,x1-x0+6,z1-z0+6]}
 function renderPlan(){const W=cur(),svg=$('#plan');if(!ED.vb)fitPlan();svg.setAttribute('viewBox',ED.vb.join(' '));const u=ED.vb[2]/900;const sel=ED.sel;const bad=new Set(validate(W).map(v=>v.id));
   let h=`<defs><pattern id="gp" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" class="gl" stroke-width=".03"/></pattern></defs><rect x="${ED.vb[0]}" y="${ED.vb[1]}" width="${ED.vb[2]}" height="${ED.vb[3]}" fill="url(#gp)"/>`;
   if(W.underlay?.length)h+=`<path d="${W.underlay.map(s=>`M${s[0]} ${s[1]}L${s[2]} ${s[3]}`).join('')}" stroke="#8a96a3" stroke-width="${u}" fill="none"/>`;
   for(const z of W.zones){const k=KINDS[z.kind]||KINDS.GEN,dp=doorPt(z),on=sel&&sel.t==='zone'&&sel.id===z.id;
     h+=`<g data-t="zone" data-id="${z.id}"><rect x="${z.x}" y="${z.z}" width="${z.w}" height="${z.d}" fill="${k.c}" fill-opacity=".13" stroke="${on?'#ff6a13':k.c}" stroke-width="${(z.walls?3:1.5)*u*(on?1.6:1)}" ${z.walls?'':`stroke-dasharray="${6*u} ${4*u}"`} class="${bad.has(z.id)?'bad':''}"/>
-    <text x="${z.x+.6}" y="${z.z+1.4}" font-size="1.1" font-family="Barlow Condensed" font-weight="700" fill="${k.c}">${esc(z.code)} · ${esc(z.name)}</text>
+    <text x="${z.x+.6}" y="${z.z+1.4}" font-size="1.1" font-family="Barlow Condensed" font-weight="700" fill="${k.c}">${esc(z.code)} · ${esc(tx(z.name))}</text>
     <path d="M${dp.side==='S'||dp.side==='N'?dp.x-dp.w/2:dp.x} ${dp.side==='S'||dp.side==='N'?dp.z:dp.z-dp.w/2}${dp.side==='S'||dp.side==='N'?'h'+dp.w:'v'+dp.w}" stroke="#2e9d4f" stroke-width="${7*u}"/></g>`}
   for(const r of W.racks){const f=fp(r),on=sel&&sel.t==='rack'&&sel.id===r.id,b=bad.has(r.id);const fill=r.type==='floor'?'#e8b40c':r.type==='shelf'?'#6c8fb8':r.type==='cantilever'?'#4d6a8a':'#1f5fa8';
     h+=`<g data-t="rack" data-id="${r.id}"><rect x="${f.x0}" y="${f.z0}" width="${f.x1-f.x0}" height="${f.z1-f.z0}" fill="${fill}" fill-opacity="${r.type==='floor'?.25:.85}" stroke="${on?'#ff6a13':b?'#d6342c':'none'}" stroke-width="${(on||b?3:0)*u}"/>`;
@@ -707,62 +713,62 @@ function renderPlan(){const W=cur(),svg=$('#plan');if(!ED.vb)fitPlan();svg.setAt
     const ap=accessPt(r,1),[ex,ez]=wpt(r,0,r.face>0?r.dep:0),[fx,fz]=wpt(r,r.bins*r.binW,r.face>0?r.dep:0);h+=`<path d="M${ex} ${ez}L${fx} ${fz}" stroke="#ff6a13" stroke-width="${2*u}"/></g>`}
   if(ED.drag&&ED.drag.rect){const q=ED.drag.rect;h+=`<rect x="${Math.min(q.x0,q.x1)}" y="${Math.min(q.z0,q.z1)}" width="${Math.abs(q.x1-q.x0)}" height="${Math.abs(q.z1-q.z0)}" fill="#ff6a13" fill-opacity=".15" stroke="#ff6a13" stroke-width="${2*u}"/>`}
   svg.innerHTML=h;svg.style.cursor=ED.tool==='select'?'default':'crosshair'}
-function renderEdBar(){const t=[['select','Seç / taşı','V'],['rack','Raf sırası','R'],['zone','Bölge / bina','Z'],['door','Kapı','D']];
-  $('#edBar').innerHTML=t.map(x=>`<button class="btn" data-tool="${x[0]}" aria-pressed="${ED.tool===x[0]}">${x[1]} <kbd>${x[2]}</kbd></button>`).join('')+`<span class="sp"></span>${lockPill()}<button class="btn" id="eUndo" ${ED.undo.length?'':'disabled'}>Geri al</button><button class="btn" id="eRedo" ${ED.redo.length?'':'disabled'}>Yinele</button><button class="btn" id="eFit">Sığdır</button><button class="btn" id="eImp">İçe aktar</button><button class="btn" id="eExp">Dışa aktar</button><button class="btn acc" id="e3d">3D'de aç</button>`;
+function renderEdBar(){const t=[['select',tx('Select / move'),'V'],['rack',tx('Rack row'),'R'],['zone',tx('Zone / building'),'Z'],['door',tx('Door'),'D']];
+  $('#edBar').innerHTML=t.map(x=>`<button class="btn" data-tool="${x[0]}" aria-pressed="${ED.tool===x[0]}">${x[1]} <kbd>${x[2]}</kbd></button>`).join('')+`<span class="sp"></span>${lockPill()}<button class="btn" id="eUndo" ${ED.undo.length?'':'disabled'}>${tx('Undo')}</button><button class="btn" id="eRedo" ${ED.redo.length?'':'disabled'}>${tx('Redo')}</button><button class="btn" id="eFit">${tx('Fit')}</button><button class="btn" id="eImp">${tx('Import')}</button><button class="btn" id="eExp">${tx('Export')}</button><button class="btn acc" id="e3d">${tx('Open in 3D')}</button>`;
   bindPill();$$('#edBar [data-tool]').forEach(b=>b.onclick=()=>{ED.tool=b.dataset.tool;renderEdBar();renderEdLeft();renderPlan()});
   $('#eUndo').onclick=undo;$('#eRedo').onclick=redo;$('#eFit').onclick=()=>{fitPlan();renderPlan()};$('#eImp').onclick=importDlg;$('#eExp').onclick=exportDlg;$('#e3d').onclick=()=>go('ambar')}
 function undo(){if(!ED.undo.length)return;const W=cur();ED.redo.push(JSON.stringify({zones:W.zones,racks:W.racks,items:W.items,underlay:W.underlay}));restore(ED.undo.pop());ED.sel=null;changed();renderEdBar()}
 function redo(){if(!ED.redo.length)return;const W=cur();ED.undo.push(JSON.stringify({zones:W.zones,racks:W.racks,items:W.items,underlay:W.underlay}));restore(ED.redo.pop());ED.sel=null;changed();renderEdBar()}
 function renderEdLeft(){const W=cur(),s=site(),v=validate(W),T=ED.tpl;if(!T.aisle)T.aisle=nextAisle(W);const st=whStats(W);
   const ex=W.racks[0]?locCode(s,W,W.racks[0],1,1):`${s.code}-${W.code}-GEN-A01-R01-L1-B01`;const seg=ex.split('-');
-  $('#edLeft').innerHTML=`<div><h2>${esc(W.name)}</h2><div class="sub">${esc(s.code)}-${esc(W.code)} · ${W.racks.length} raf · ${nf(st.bins)} göz · ${nf(W.items.length)} stok kaydı</div></div>
-  <div class="form"><label>Ambar kodu<input type="text" id="whc" value="${esc(W.code)}" maxlength="4"></label><label>Ambar adı<input type="text" id="whn" value="${esc(W.name)}"></label></div>
-  <div class="codebox">Lokasyon kodu standardı (tüm ambarlarda aynı)<div class="seg">${seg.map((p,i)=>`<span>${esc(p)}<small>${['Saha','Ambar','Bölge','Koridor','Raf','Kat','Göz'][i]}</small></span>`).join('')}</div><div class="note" style="margin-top:6px">Tek numara koridorun sol, çift numara sağ yüzüdür. Kat L1 zemindir.</div></div>
-  ${ED.tool==='rack'?`<div><h3>Raf sırası şablonu — planda başlangıç noktasına tıklayın</h3><div class="form">
-   <label class="w">Raf tipi<select id="tType">${Object.entries(RT).map(([k,t])=>`<option value="${k}" ${T.type===k?'selected':''}>${t.n}</option>`).join('')}</select></label>
-   <label>Yön<select id="tAxis"><option value="x" ${T.axis==='x'?'selected':''}>Yatay (X)</option><option value="z" ${T.axis==='z'?'selected':''}>Dikey (Z)</option></select></label><label>Raf adedi<input type="number" id="tRacks" min="1" max="40" value="${T.racks}"></label>
-   <label>Göz / raf<input type="number" id="tBins" min="1" max="12" value="${T.bins}"></label><label>Kat<input type="number" id="tLev" min="1" max="12" value="${T.levels}"></label>
-   <label>Ön koridor<input type="text" id="tAisle" value="${esc(T.aisle)}" maxlength="3"></label><label>Sırt sırta çift<select id="tDbl"><option value="1" ${T.double?'selected':''}>Evet</option><option value="0" ${T.double?'':'selected'}>Hayır</option></select></label></div></div>`:''}
-  ${ED.tool==='zone'?`<div><h3>Yeni bölge — planda sürükleyerek çizin</h3><div class="form"><label class="w">Bölge türü<select id="zk">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${ED.zk===k?'selected':''}>${k} · ${v.n}</option>`).join('')}</select></label></div><p class="note">Kimyasal (CHM), gıda (FOD) ve ısıtmalı (HTD) bölgeler ayrı bina olarak, kendi kapılarıyla çizilir. Açık saha (OUT) duvarsızdır.</p></div>`:''}
-  ${ED.tool==='door'?'<p class="sub">Bir bölgenin kenarına tıklayın; kapı o kenara taşınır. Yol ve adım hesabı bu kapıya göre yapılır.</p>':''}
-  ${ED.tool==='select'?'<p class="sub">Raf veya bölgeye tıklayın, sürükleyerek taşıyın (0,1 m ızgara). Bölge taşınınca içindeki raflar da taşınır. <kbd>Del</kbd> siler, <kbd>Ctrl Z</kbd> geri alır.</p>':''}
-  <div><h3>Stok</h3><div class="row"><button class="btn" id="fill">Boş gözlere demo stok</button><button class="btn" id="clr">Stoğu boşalt</button></div></div>
-  <div><h3>Kontrol ${v.length?`· ${v.length} uyarı`:'· sorun yok'}</h3><div class="warn">${v.slice(0,30).map(x=>`<button data-w="${x.id}" data-wt="${x.t}">${esc(x.m)}</button>`).join('')}</div></div>
-  <div class="row"><button class="btn" id="newWh">Boş ambarla başla</button></div>`;
+  $('#edLeft').innerHTML=`<div><h2>${esc(tx(W.name))}</h2><div class="sub">${esc(s.code)}-${esc(W.code)} · ${tx('{racks} racks · {bins} bins · {records} stock records',{racks:W.racks.length,bins:nf(st.bins),records:nf(W.items.length)})}</div></div>
+  <div class="form"><label>${tx('Warehouse code')}<input type="text" id="whc" value="${esc(W.code)}" maxlength="4"></label><label>${tx('Warehouse name')}<input type="text" id="whn" value="${esc(tx(W.name))}"></label></div>
+  <div class="codebox">${tx('Location code standard (same in all warehouses)')}<div class="seg">${seg.map((p,i)=>`<span>${esc(p)}<small>${[tx('Site'),tx('Warehouse'),tx('Zone'),tx('Aisle'),tx('Rack'),tx('Level'),tx('Bin')][i]}</small></span>`).join('')}</div><div class="note" style="margin-top:6px">${tx('Odd numbers are the left side of the aisle, even numbers the right side. Level L1 is the floor.')}</div></div>
+  ${ED.tool==='rack'?`<div><h3>${tx('Rack row template — click the starting point on the plan')}</h3><div class="form">
+   <label class="w">${tx('Rack type')}<select id="tType">${Object.entries(RT).map(([k,t])=>`<option value="${k}" ${T.type===k?'selected':''}>${t.n}</option>`).join('')}</select></label>
+   <label>${tx('Direction')}<select id="tAxis"><option value="x" ${T.axis==='x'?'selected':''}>${tx('Horizontal (X)')}</option><option value="z" ${T.axis==='z'?'selected':''}>${tx('Vertical (Z)')}</option></select></label><label>${tx('Number of racks')}<input type="number" id="tRacks" min="1" max="40" value="${T.racks}"></label>
+   <label>${tx('Bins / rack')}<input type="number" id="tBins" min="1" max="12" value="${T.bins}"></label><label>${tx('Level')}<input type="number" id="tLev" min="1" max="12" value="${T.levels}"></label>
+   <label>${tx('Front aisle')}<input type="text" id="tAisle" value="${esc(T.aisle)}" maxlength="3"></label><label>${tx('Back-to-back pair')}<select id="tDbl"><option value="1" ${T.double?'selected':''}>${tx('Yes')}</option><option value="0" ${T.double?'':'selected'}>${tx('No')}</option></select></label></div></div>`:''}
+  ${ED.tool==='zone'?`<div><h3>${tx('New zone — drag on the plan to draw it')}</h3><div class="form"><label class="w">${tx('Zone kind')}<select id="zk">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${ED.zk===k?'selected':''}>${k} · ${tx(v.n)}</option>`).join('')}</select></label></div><p class="note">${tx('Chemical (CHM), food (FOD) and heated (HTD) zones are drawn as separate buildings with their own doors. The open yard (OUT) has no walls.')}</p></div>`:''}
+  ${ED.tool==='door'?`<p class="sub">${tx('Click the edge of a zone; the door moves to that edge. Paths and steps are calculated from this door.')}</p>`:''}
+  ${ED.tool==='select'?`<p class="sub">${tx('Click a rack or zone and drag to move it (0.1 m grid). Moving a zone moves its racks too. <kbd>Del</kbd> deletes, <kbd>Ctrl Z</kbd> undoes.')}</p>`:''}
+  <div><h3>${tx('Stock')}</h3><div class="row"><button class="btn" id="fill">${tx('Demo stock into empty bins')}</button><button class="btn" id="clr">${tx('Empty the stock')}</button></div></div>
+  <div><h3>${tx('Checks')} ${v.length?tx('· {n} warnings',{n:v.length}):tx('· no problems')}</h3><div class="warn">${v.slice(0,30).map(x=>`<button data-w="${x.id}" data-wt="${x.t}">${esc(x.m)}</button>`).join('')}</div></div>
+  <div class="row"><button class="btn" id="newWh">${tx('Start with an empty warehouse')}</button></div>`;
   const T2=(id,k,f=x=>x)=>{const e=$('#'+id);if(e)e.onchange=()=>{T[k]=f(e.value);if(k==='type'){T.bins=RT[T.type].bins;T.levels=RT[T.type].levels}renderEdLeft()}};
   T2('tType','type');T2('tAxis','axis');T2('tRacks','racks',v=>Math.max(1,Math.min(40,+v||1)));T2('tBins','bins',v=>Math.max(1,Math.min(12,+v||1)));T2('tLev','levels',v=>Math.max(1,Math.min(12,+v||1)));T2('tAisle','aisle',v=>{v=v.toUpperCase();return/^A\d{2}$/.test(v)?v:nextAisle(W)});T2('tDbl','double',v=>v==='1');
   const zk=$('#zk');if(zk)zk.onchange=()=>ED.zk=zk.value;
-  $('#whc').onchange=e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(/^[A-Z]{2}\d{2}$/.test(v)){W.code=v;changed();fillWhSel()}else{toast('Ambar kodu 2 harf + 2 rakam olmalı (örn. WH02)');e.target.value=W.code}};
+  $('#whc').onchange=e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(/^[A-Z]{2}\d{2}$/.test(v)){W.code=v;changed();fillWhSel()}else{toast(tx('Warehouse code must be 2 letters + 2 digits (e.g. WH02)'));e.target.value=W.code}};
   $('#whn').onchange=e=>{W.name=e.target.value||W.name;changed();fillWhSel()};
-  $('#fill').onclick=()=>{pushUndo();fillStock(s,W,rng(Date.now()%99991),.65,true);changed();toast('Boş gözlere demo stok eklendi')};$('#clr').onclick=()=>{pushUndo();W.items=[];changed()};
+  $('#fill').onclick=()=>{pushUndo();fillStock(s,W,rng(Date.now()%99991),.65,true);changed();toast(tx('Demo stock added to empty bins'))};$('#clr').onclick=()=>{pushUndo();W.items=[];changed()};
   $('#newWh').onclick=()=>{pushUndo();Object.assign(W,{zones:[Z('GEN','GEN',0,0,30,20,8)],racks:[],items:[],underlay:[]});ED.sel=null;fitPlan();changed()};
   $$('#edLeft [data-w]').forEach(b=>b.onclick=()=>{ED.sel={t:b.dataset.wt,id:b.dataset.w};ED.tool='select';renderEdBar();renderPlan();renderProps()})}
 function renderProps(){const W=cur(),s=site(),el=$('#edProps');const sel=ED.sel;
-  if(!sel){el.innerHTML=`<h2>Özellikler</h2><p class="sub">Düzenlemek için planda bir raf veya bölge seçin.</p><h3 class="sub">Bölgeler</h3>${W.zones.map(z=>`<button class="site" data-z="${z.id}"><span class="t"><span>${esc(z.code)} · ${esc(z.name)}</span><span class="sub">${nf(z.w*z.d)} m²</span></span><span class="sub">${z.walls?'Ayrı bina, kapı '+z.door.side:'Açık saha'} · ${W.racks.filter(r=>r.zone===z.code).length} raf</span></button>`).join('')}`;el.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{ED.sel={t:'zone',id:b.dataset.z};renderPlan();renderProps()});return}
+  if(!sel){el.innerHTML=`<h2>${tx('Properties')}</h2><p class="sub">${tx('Select a rack or zone on the plan to edit it.')}</p><h3 class="sub">${tx('Zones')}</h3>${W.zones.map(z=>`<button class="site" data-z="${z.id}"><span class="t"><span>${esc(z.code)} · ${esc(tx(z.name))}</span><span class="sub">${nf(z.w*z.d)} m²</span></span><span class="sub">${z.walls?tx('Separate building, door {side}',{side:z.door.side}):tx('Open yard')} · ${tx('{n} racks',{n:W.racks.filter(r=>r.zone===z.code).length})}</span></button>`).join('')}`;el.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{ED.sel={t:'zone',id:b.dataset.z};renderPlan();renderProps()});return}
   const o=sel.t==='zone'?W.zones.find(z=>z.id===sel.id):rackById(W,sel.id);if(!o){ED.sel=null;return renderProps()}
   const num=(k,l,st=.1,min=0)=>`<label>${l}<input type="number" step="${st}" min="${min}" data-k="${k}" value="${k.includes('.')?o.door[k.split('.')[1]]:o[k]}"></label>`;
-  if(sel.t==='zone'){el.innerHTML=`<h2>Bölge ${esc(o.code)}</h2><div class="form"><label>Kod (3 harf)<input type="text" data-k="code" value="${esc(o.code)}" maxlength="3"></label><label>Tür<select data-k="kind">${Object.keys(KINDS).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select></label><label class="w">Ad<input type="text" data-k="name" value="${esc(o.name)}"></label>
-    ${num('x','X (m)')}${num('z','Z (m)')}${num('w','Genişlik (m)',.5,2)}${num('d','Derinlik (m)',.5,2)}${num('h','Yükseklik (m)',.5,0)}<label>Duvarlı ayrı bina<select data-k="walls"><option value="1" ${o.walls?'selected':''}>Evet</option><option value="0" ${o.walls?'':'selected'}>Hayır (açık)</option></select></label>
-    <label>Kapı kenarı<select data-k="door.side">${['S','N','E','W'].map(x=>`<option ${o.door.side===x?'selected':''}>${x}</option>`).join('')}</select></label>${num('door.at','Kapı konumu (0–1)',.05,0)}${num('door.w','Kapı genişliği (m)',.5,1)}</div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="pDup">Çoğalt</button><button class="btn" id="pDel" style="color:${COL.bad}">Sil (raflarıyla)</button></div>`}
+  if(sel.t==='zone'){el.innerHTML=`<h2>${tx('Zone {code}',{code:esc(o.code)})}</h2><div class="form"><label>${tx('Code (3 letters)')}<input type="text" data-k="code" value="${esc(o.code)}" maxlength="3"></label><label>${tx('Kind')}<select data-k="kind">${Object.keys(KINDS).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select></label><label class="w">${tx('Name')}<input type="text" data-k="name" value="${esc(tx(o.name))}"></label>
+    ${num('x','X (m)')}${num('z','Z (m)')}${num('w',tx('Width (m)'),.5,2)}${num('d',tx('Depth (m)'),.5,2)}${num('h',tx('Height (m)'),.5,0)}<label>${tx('Walled separate building')}<select data-k="walls"><option value="1" ${o.walls?'selected':''}>${tx('Yes')}</option><option value="0" ${o.walls?'':'selected'}>${tx('No (open)')}</option></select></label>
+    <label>${tx('Door side')}<select data-k="door.side">${['S','N','E','W'].map(x=>`<option ${o.door.side===x?'selected':''}>${x}</option>`).join('')}</select></label>${num('door.at',tx('Door position (0–1)'),.05,0)}${num('door.w',tx('Door width (m)'),.5,1)}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="pDup">${tx('Duplicate')}</button><button class="btn" id="pDel" style="color:${COL.bad}">${tx('Delete (with its racks)')}</button></div>`}
   else{const n=o.bins*o.levels,occ=W.items.filter(i=>i.rack===o.id).length;
-    el.innerHTML=`<h2>Raf ${esc(o.aisle)}-${esc(o.rack)}</h2><div class="codebox" style="font-size:14px">${esc(locCode(s,W,o,1,1))}<br>… ${esc(locCode(s,W,o,o.levels,o.bins))}<div class="note">${n} göz · ${occ} dolu</div></div>
-    <div class="form" style="margin-top:10px"><label>Bölge<select data-k="zone">${W.zones.map(z=>`<option ${o.zone===z.code?'selected':''}>${esc(z.code)}</option>`).join('')}</select></label><label>Tip<select data-k="type">${Object.entries(RT).map(([k,t])=>`<option value="${k}" ${o.type===k?'selected':''}>${t.n}</option>`).join('')}</select></label>
-    <label>Koridor<input type="text" data-k="aisle" value="${esc(o.aisle)}" maxlength="3"></label><label>Raf no<input type="text" data-k="rack" value="${esc(o.rack)}" maxlength="3"></label>
-    <label>Yön<select data-k="axis"><option value="x" ${o.axis==='x'?'selected':''}>Yatay (X)</option><option value="z" ${o.axis==='z'?'selected':''}>Dikey (Z)</option></select></label><label>Koridor yüzü<select data-k="face"><option value="1" ${o.face>0?'selected':''}>+ (sonra)</option><option value="-1" ${o.face<0?'selected':''}>− (önce)</option></select></label>
-    ${num('x','X (m)')}${num('z','Z (m)')}${num('bins','Göz adedi',1,1)}${num('levels','Kat adedi',1,1)}${num('binW','Göz genişliği (m)',.05,.3)}${num('dep','Derinlik (m)',.05,.3)}${num('levelH','Kat yüksekliği (m)',.05,.2)}</div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="pDup">Çoğalt</button><button class="btn" id="pRot">Döndür</button><button class="btn" id="pDel" style="color:${COL.bad}">Sil</button></div>`}
+    el.innerHTML=`<h2>${tx('Rack {code}',{code:esc(o.aisle)+'-'+esc(o.rack)})}</h2><div class="codebox" style="font-size:14px">${esc(locCode(s,W,o,1,1))}<br>… ${esc(locCode(s,W,o,o.levels,o.bins))}<div class="note">${tx('{n} bins · {occ} occupied',{n,occ})}</div></div>
+    <div class="form" style="margin-top:10px"><label>${tx('Zone')}<select data-k="zone">${W.zones.map(z=>`<option ${o.zone===z.code?'selected':''}>${esc(z.code)}</option>`).join('')}</select></label><label>${tx('Type')}<select data-k="type">${Object.entries(RT).map(([k,t])=>`<option value="${k}" ${o.type===k?'selected':''}>${t.n}</option>`).join('')}</select></label>
+    <label>${tx('Aisle')}<input type="text" data-k="aisle" value="${esc(o.aisle)}" maxlength="3"></label><label>${tx('Rack no.')}<input type="text" data-k="rack" value="${esc(o.rack)}" maxlength="3"></label>
+    <label>${tx('Direction')}<select data-k="axis"><option value="x" ${o.axis==='x'?'selected':''}>${tx('Horizontal (X)')}</option><option value="z" ${o.axis==='z'?'selected':''}>${tx('Vertical (Z)')}</option></select></label><label>${tx('Aisle face')}<select data-k="face"><option value="1" ${o.face>0?'selected':''}>${tx('+ (after)')}</option><option value="-1" ${o.face<0?'selected':''}>${tx('− (before)')}</option></select></label>
+    ${num('x','X (m)')}${num('z','Z (m)')}${num('bins',tx('Number of bins'),1,1)}${num('levels',tx('Number of levels'),1,1)}${num('binW',tx('Bin width (m)'),.05,.3)}${num('dep',tx('Depth (m)'),.05,.3)}${num('levelH',tx('Level height (m)'),.05,.2)}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="pDup">${tx('Duplicate')}</button><button class="btn" id="pRot">${tx('Rotate')}</button><button class="btn" id="pDel" style="color:${COL.bad}">${tx('Delete')}</button></div>`}
   el.querySelectorAll('[data-k]').forEach(inp=>inp.onchange=()=>{pushUndo();const k=inp.dataset.k;let v=inp.value;
     if(inp.type==='number')v=Math.max(+inp.min||0,+v||0);if(k==='walls')v=v==='1';if(k==='face')v=+v;
     if(k==='bins'||k==='levels'){v=Math.max(1,Math.round(v));W.items=W.items.filter(i=>i.rack!==o.id||(k==='bins'?i.b<=v:i.l<=v))}
-    if(k==='code'){v=v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);if(v.length!==3){toast('Bölge kodu 3 karakter olmalı');return renderProps()}W.racks.forEach(r=>{if(r.zone===o.code)r.zone=v})}
-    if(k==='aisle'&&!/^A\d{2}$/.test(v.toUpperCase())){toast('Koridor kodu A + 2 rakam (A07)');return renderProps()}if(k==='rack'&&!/^R\d{2}$/.test(v.toUpperCase())){toast('Raf kodu R + 2 rakam (R12)');return renderProps()}
+    if(k==='code'){v=v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);if(v.length!==3){toast(tx('Zone code must be 3 characters'));return renderProps()}W.racks.forEach(r=>{if(r.zone===o.code)r.zone=v})}
+    if(k==='aisle'&&!/^A\d{2}$/.test(v.toUpperCase())){toast(tx('Aisle code is A + 2 digits (A07)'));return renderProps()}if(k==='rack'&&!/^R\d{2}$/.test(v.toUpperCase())){toast(tx('Rack code is R + 2 digits (R12)'));return renderProps()}
     if(k==='aisle'||k==='rack')v=v.toUpperCase();if(k==='type'&&o.type!==v){const t=RT[v];Object.assign(o,{binW:t.binW,dep:t.dep,levelH:t.levelH})}
     if(k.startsWith('door.'))o.door[k.slice(5)]=k==='door.side'?v:+v;else o[k]=v;if(k==='kind')o.name=KINDS[v].n;changed()});
   $('#pDel').onclick=delSel;$('#pDup').onclick=()=>{pushUndo();if(sel.t==='rack'){const c={...o,id:'r'+Date.now().toString(36)};if(o.axis==='x')c.z=snap(o.z+o.dep+.3);else c.x=snap(o.x+o.dep+.3);c.face=-o.face;c.rack='R'+pad(nextRackNo(W,c.zone,c.aisle,c.face));W.racks.push(c);ED.sel={t:'rack',id:c.id}}
     else{let code=o.code.slice(0,2)+'2';for(let n=2;W.zones.some(z=>z.code===code);n++)code=o.code.slice(0,2)+n;const c={...o,door:{...o.door},id:'z'+Date.now().toString(36),code,x:o.x+o.w+4};W.zones.push(c);ED.sel={t:'zone',id:c.id}}changed()};
   const rot=$('#pRot');if(rot)rot.onclick=()=>{pushUndo();o.axis=o.axis==='x'?'z':'x';changed()}}
-function delSel(){const W=cur(),sel=ED.sel;if(!sel)return;pushUndo();if(sel.t==='rack'){W.racks=W.racks.filter(r=>r.id!==sel.id);W.items=W.items.filter(i=>i.rack!==sel.id)}else{const z=W.zones.find(z=>z.id===sel.id);if(W.zones.length===1){toast('Son bölge silinemez');ED.undo.pop();return}const ids=new Set(W.racks.filter(r=>r.zone===z.code).map(r=>r.id));W.racks=W.racks.filter(r=>!ids.has(r.id));W.items=W.items.filter(i=>!ids.has(i.rack));W.zones=W.zones.filter(q=>q.id!==sel.id);toast(`${z.code} ve ${ids.size} raf silindi — Geri al ile dönebilirsiniz`)}ED.sel=null;changed();renderEdBar()}
+function delSel(){const W=cur(),sel=ED.sel;if(!sel)return;pushUndo();if(sel.t==='rack'){W.racks=W.racks.filter(r=>r.id!==sel.id);W.items=W.items.filter(i=>i.rack!==sel.id)}else{const z=W.zones.find(z=>z.id===sel.id);if(W.zones.length===1){toast(tx('The last zone cannot be deleted'));ED.undo.pop();return}const ids=new Set(W.racks.filter(r=>r.zone===z.code).map(r=>r.id));W.racks=W.racks.filter(r=>!ids.has(r.id));W.items=W.items.filter(i=>!ids.has(i.rack));W.zones=W.zones.filter(q=>q.id!==sel.id);toast(tx('{zone} and {n} racks deleted — you can bring them back with Undo',{zone:z.code,n:ids.size}))}ED.sel=null;changed();renderEdBar()}
 (()=>{const svg=$('#plan');let pan=null;
   svg.addEventListener('wheel',e=>{e.preventDefault();const p=svgP(svg,e),k=e.deltaY>0?1.15:1/1.15,v=ED.vb;const nw=Math.min(600,Math.max(4,v[2]*k)),f=nw/v[2];ED.vb=[p.x-(p.x-v[0])*f,p.y-(p.y-v[1])*f,nw,v[3]*f];renderPlan()},{passive:false});
   svg.addEventListener('pointerdown',e=>{const W=cur(),p=svgP(svg,e),x=snap(p.x),z=snap(p.y);svg.setPointerCapture(e.pointerId);const g=e.target.closest('[data-t]');
@@ -776,7 +782,7 @@ function delSel(){const W=cur(),sel=ED.sel;if(!sel)return;pushUndo();if(sel.t===
   function placeRack(p,x,z){const W=cur(),T=ED.tpl,t=RT[T.type],zz=zoneAt(W,p.x,p.y)||W.zones[0];pushUndo();const len=T.bins*t.binW,made=[];
       const line=(v0,face,aisle)=>{for(let k=0;k<T.racks;k++){const r={id:'r'+Date.now().toString(36)+made.length,zone:zz.code,aisle,rack:'',type:T.type,axis:T.axis,face,bins:T.bins,levels:T.levels,binW:t.binW,dep:t.dep,levelH:t.levelH};r.rack='R'+pad(nextRackNo(W,zz.code,aisle,face,made));const u=(T.axis==='x'?x:z)+k*(len+.1);if(T.axis==='x'){r.x=snap(u);r.z=snap(v0)}else{r.x=snap(v0);r.z=snap(u)}made.push(r)}};
       const v0=T.axis==='x'?z:x;if(T.double){line(v0,-1,T.aisle);const nx='A'+pad(+T.aisle.slice(1)+1);line(v0+t.dep+.3,1,nx)}else line(v0,-1,T.aisle);
-      W.racks.push(...made);T.aisle=nextAisle(W);ED.sel={t:'rack',id:made[0].id};changed();toast(`${made.length} raf eklendi (${zz.code})`)}
+      W.racks.push(...made);T.aisle=nextAisle(W);ED.sel={t:'rack',id:made[0].id};changed();toast(tx('{n} racks added ({zone})',{n:made.length,zone:zz.code}))}
   svg.addEventListener('pointermove',e=>{const p=svgP(svg,e);if(pan){const k=ED.vb[2]/svg.clientWidth;ED.vb[0]=pan.v[0]-(e.clientX-pan.x)*k;ED.vb[1]=pan.v[1]-(e.clientY-pan.y)*k;renderPlan();return}const d=ED.drag;if(!d)return;
     if(d.place){if(Math.hypot(e.clientX-d.place.cx,e.clientY-d.place.cy)>10)ED.drag=null;return}
     if(d.rect){d.rect.x1=snap(p.x);d.rect.z1=snap(p.y);renderPlan();return}const dx=snap(p.x-d.sx),dz=snap(p.y-d.sz);if(!dx&&!dz&&!d.moved)return;d.moved=true;d.o.x=snap(d.ox+dx);d.o.z=snap(d.oz+dz);for(const[r,x,z]of d.kids){r.x=snap(x+dx);r.z=snap(z+dz)}renderPlan()});
@@ -787,54 +793,54 @@ function delSel(){const W=cur(),sel=ED.sel;if(!sel)return;pushUndo();if(sel.t===
     if(d.moved){ED.undo.push(d.snap);ED.redo=[];changed();renderEdBar()}});
   pinchable(svg,()=>{pan=null;const d=ED.drag;ED.drag=null;if(d&&d.moved){ED.undo.push(d.snap);ED.redo=[];changed();renderEdBar()}else renderPlan()},(cx,cy,f,dx,dy)=>{const v=ED.vb,k=v[2]/svg.clientWidth;v[0]-=dx*k;v[1]-=dy*k;const p=svgP(svg,{clientX:cx,clientY:cy});const nw=Math.min(600,Math.max(4,v[2]*f)),g=nw/v[2];ED.vb=[p.x-(p.x-v[0])*g,p.y-(p.y-v[1])*g,nw,v[3]*g];renderPlan()})})();
 
-/* ================= İÇE / DIŞA AKTARMA ================= */
-function modal(html){$('#mbox').innerHTML=`<button class="x" aria-label="Kapat" id="mx">×</button>`+html;$('#modal').classList.add('on');$('#mx').onclick=closeModal}
+/* ================= IMPORT / EXPORT ================= */
+function modal(html){$('#mbox').innerHTML=`<button class="x" aria-label="${tx('Close')}" id="mx">×</button>`+html;$('#modal').classList.add('on');$('#mx').onclick=closeModal}
 function closeModal(){$('#modal').classList.remove('on')}
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
 const CSV_TPL=`record,code,kind,name,x,z,w,d,h,walls,door_side,door_at,zone,aisle,rack,type,axis,face,bins,levels,bin_w,depth,level_h
-ZONE,GEN,GEN,Genel ambar,0,0,30,20,8,1,S,0.5,,,,,,,,,,,
-ZONE,CHM,CHM,Kimyasal ambar,34,0,10,8,5,1,S,0.5,,,,,,,,,,,
+ZONE,GEN,GEN,${tx('General warehouse')},0,0,30,20,8,1,S,0.5,,,,,,,,,,,
+ZONE,CHM,CHM,${tx('Chemical warehouse')},34,0,10,8,5,1,S,0.5,,,,,,,,,,,
 RACK,,,,2,2,,,,,,,GEN,A01,R01,selective,x,1,3,4,1.35,1.1,1.7
 RACK,,,,2,6.4,,,,,,,GEN,A01,R02,selective,x,-1,3,4,1.35,1.1,1.7
 RACK,,,,35,1,,,,,,,CHM,A02,R01,selective,x,1,3,2,1.35,1.1,1.7`;
 const LOC_TPL=`location,sku,name,qty
-IST01-WH02-GEN-A01-R01-L1-B01,MK-13.001.204,Çimento CEM I 42.5 R – 50 kg,40
+IST01-WH02-GEN-A01-R01-L1-B01,MK-13.001.204,${tx('Cement CEM I 42.5 R – 50 kg')},40
 IST01-WH02-GEN-A01-R01-L2-B01,,,
-IST01-WH02-GEN-A01-R02-L1-B03,MK-15.004.120,Seramik karo 60×60 (kutu),32`;
-function importDlg(){modal(`<h2>Dışarıdan ambar verisi aktar</h2><p class="sub">Dosya seçin. Kapsam: <b>${esc(site().code)}-${esc(cur().code)}</b></p>
-  <div class="row"><input type="file" id="impF" accept=".json,.csv,.txt,.dxf,.dwg,.ifc"><select id="impM"><option value="replace">Mevcut ambarın yerine</option><option value="new">Bu sahaya yeni ambar olarak</option></select></div>
+IST01-WH02-GEN-A01-R02-L1-B03,MK-15.004.120,${tx('Ceramic tile 60×60 (box)')},32`;
+function importDlg(){modal(`<h2>${tx('Import warehouse data from outside')}</h2><p class="sub">${tx('Choose a file. Scope:')} <b>${esc(site().code)}-${esc(cur().code)}</b></p>
+  <div class="row"><input type="file" id="impF" accept=".json,.csv,.txt,.dxf,.dwg,.ifc"><select id="impM"><option value="replace">${tx('Replace the current warehouse')}</option><option value="new">${tx('As a new warehouse in this site')}</option></select></div>
   <table style="margin:12px 0"><tbody>
-  <tr><td><b>JSON</b></td><td>SOPS008XA.WMS/1 formatı — tek ambar ya da tüm veritabanı (tasarım + stok). Dışa aktar ile aynı format.</td></tr>
-  <tr><td><b>CSV · yapı</b></td><td><code>record</code> sütunu ZONE / RACK satırları (aşağıdaki şablon).</td></tr>
-  <tr><td><b>CSV · lokasyon listesi</b></td><td>Mevcut WMS/Excel'den <code>location</code> sütunlu liste. Kodlardan bölge, koridor, raf, kat ve gözler otomatik dizilir; <code>sku,name,qty</code> varsa stok oluşur.</td></tr>
-  <tr><td><b>DXF</b></td><td>AutoCAD çizimi. <code>RAF/RACK</code> katmanındaki kapalı çokgenler raf, <code>BOLGE/ZONE</code> (adında KIMYA/GIDA/ACIK geçebilir) bölge olur; diğer çizgiler altlık olarak görünür. Birim $INSUNITS'ten okunur.</td></tr>
-  <tr><td><b>DWG</b></td><td>İkili format tarayıcıda okunamaz: AutoCAD'de “Farklı kaydet → DXF” ile verin. (Üretimde sunucu tarafı dönüştürücü planlanır.)</td></tr>
-  <tr><td><b>IFC</b></td><td>BIM modeli. Adı raf/rack/shelf/regal olan nesnelerin konumları alınır; döndürme ve gerçek geometri bu demoda okunmaz, ölçüler raf tipinin varsayılanıdır.</td></tr></tbody></table>
-  <div class="row"><button class="btn" id="cpCsv">CSV yapı şablonunu kopyala</button><button class="btn" id="cpLoc">Lokasyon listesi örneğini kopyala</button></div><div id="impR" class="sub" style="margin-top:10px"></div>`);
+  <tr><td><b>JSON</b></td><td>${tx('SOPS008XA.WMS/1 format — a single warehouse or the whole database (design + stock). Same format as Export.')}</td></tr>
+  <tr><td><b>CSV · ${tx('structure')}</b></td><td>${tx('ZONE / RACK rows in the <code>record</code> column (template below).')}</td></tr>
+  <tr><td><b>CSV · ${tx('location list')}</b></td><td>${tx('A list with a <code>location</code> column from your WMS/Excel. Zones, aisles, racks, levels and bins are laid out from the codes; stock is created when <code>sku,name,qty</code> are present.')}</td></tr>
+  <tr><td><b>DXF</b></td><td>${tx('AutoCAD drawing. Closed polygons on the <code>RACK</code> layer become racks, <code>ZONE</code> (the name may contain CHEM/FOOD/YARD) become zones; other lines are shown as an underlay. Units are read from $INSUNITS.')}</td></tr>
+  <tr><td><b>DWG</b></td><td>${tx('The binary format cannot be read in the browser: provide it from AutoCAD with “Save as → DXF”. (A server-side converter is planned for production.)')}</td></tr>
+  <tr><td><b>IFC</b></td><td>${tx('BIM model. Positions of objects named raf/rack/shelf/regal are taken; rotation and real geometry are not read in this demo, sizes are the rack type defaults.')}</td></tr></tbody></table>
+  <div class="row"><button class="btn" id="cpCsv">${tx('Copy CSV structure template')}</button><button class="btn" id="cpLoc">${tx('Copy location list example')}</button></div><div id="impR" class="sub" style="margin-top:10px"></div>`);
   $('#cpCsv').onclick=()=>copy(CSV_TPL);$('#cpLoc').onclick=()=>copy(LOC_TPL);
   $('#impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;const ext=f.name.split('.').pop().toLowerCase();const out=$('#impR');
-    if(ext==='dwg'){out.textContent='DWG doğrudan okunamıyor — AutoCAD\'de DXF olarak kaydedip tekrar deneyin.';return}
+    if(ext==='dwg'){out.textContent=tx('DWG cannot be read directly — save it as DXF in AutoCAD and try again.');return}
     try{const txt=await f.text();let res;
-      if(ext==='json'){const o=JSON.parse(txt);if(o.sites){DB=o;S.si=0;S.wi=0;DB.sites.forEach(s=>s.warehouses.forEach(w=>w.edited=true));res={msg:`${o.sites.length} saha içe aktarıldı.`}}else res={wh:o,msg:'Ambar JSON okundu.'}}
-      else if(ext==='csv'||ext==='txt')res=parseCSVImport(txt);else if(ext==='dxf')res=parseDXF(txt);else if(ext==='ifc')res=parseIFC(txt);else throw new Error('Desteklenmeyen uzantı');
+      if(ext==='json'){const o=JSON.parse(txt);if(o.sites){DB=o;S.si=0;S.wi=0;DB.sites.forEach(s=>s.warehouses.forEach(w=>w.edited=true));res={msg:tx('{n} sites imported.',{n:o.sites.length})}}else res={wh:o,msg:tx('Warehouse JSON read.')}}
+      else if(ext==='csv'||ext==='txt')res=parseCSVImport(txt);else if(ext==='dxf')res=parseDXF(txt);else if(ext==='ifc')res=parseIFC(txt);else throw new Error(tx('Unsupported extension'));
       if(res.wh){const W=res.wh;W.zones=W.zones||[];W.racks=W.racks||[];W.items=W.items||[];W.underlay=W.underlay||[];W.edited=true;W.zones.forEach(z=>{z.id=z.id||'z'+Math.random().toString(36).slice(2,8);z.door=z.door||{side:'S',at:.5,w:4};z.name=z.name||(KINDS[z.kind]||KINDS.GEN).n});
-        if($('#impM').value==='new'){W.code=W.code&&!site().warehouses.some(w=>w.code===W.code)?W.code:'WH'+pad(site().warehouses.length+1);W.name=W.name||'İçe aktarılan ambar';site().warehouses.push(W);S.wi=site().warehouses.length-1}
+        if($('#impM').value==='new'){W.code=W.code&&!site().warehouses.some(w=>w.code===W.code)?W.code:'WH'+pad(site().warehouses.length+1);W.name=W.name||'Imported warehouse';site().warehouses.push(W);S.wi=site().warehouses.length-1}
         else{pushUndo();const C=cur();Object.assign(C,{zones:W.zones,racks:W.racks,items:W.items,underlay:W.underlay,edited:true});if(W.name)C.name=W.name}}
-      ED.sel=null;ED.vb=null;fillWhSel();changed();renderEdBar();out.innerHTML=esc(res.msg)+(validate(cur()).length?` · ${validate(cur()).length} uyarı var, sol panelde listelendi.`:'');toast(res.msg)}
-    catch(err){out.textContent='Okunamadı: '+err.message}}}
-function exportDlg(){const W=cur(),s=site();const kinds={wh:()=>JSON.stringify({schema:'SOPS008XA.WMS/1',site:s.code,...W},null,1),loc:()=>{const m=new Map(W.items.map(i=>[i.rack+'|'+i.l+'|'+i.b,i]));const L=['location,zone,aisle,rack,level,bin,status,item_code,name,qty,unit,expiry'];for(const r of W.racks)for(let l=1;l<=r.levels;l++)for(let b=1;b<=r.bins;b++){const i=m.get(r.id+'|'+l+'|'+b);L.push([locCode(s,W,r,l,b),r.zone,r.aisle,r.rack,'L'+l,'B'+pad(b),i?'DOLU':'BOS',i?.itemCode||'','"'+(i?.name||'').replace(/"/g,'""')+'"',i?.qty||'',i?.unit||'',i?.exp||''].join(','))}return L.join('\n')},
-   csv:()=>{const L=[CSV_TPL.split('\n')[0]];for(const z of W.zones)L.push(['ZONE',z.code,z.kind,'"'+z.name+'"',z.x,z.z,z.w,z.d,z.h,z.walls?1:0,z.door.side,z.door.at,'','','','','','','','','','',''].join(','));for(const r of W.racks)L.push(['RACK','','','',r.x,r.z,'','','','','','',r.zone,r.aisle,r.rack,r.type,r.axis,r.face,r.bins,r.levels,r.binW,r.dep,r.levelH].join(','));return L.join('\n')},
+      ED.sel=null;ED.vb=null;fillWhSel();changed();renderEdBar();out.innerHTML=esc(res.msg)+(validate(cur()).length?tx(' · {n} warnings, listed in the left panel.',{n:validate(cur()).length}):'');toast(res.msg)}
+    catch(err){out.textContent=tx('Could not read: ')+err.message}}}
+function exportDlg(){const W=cur(),s=site();const kinds={wh:()=>JSON.stringify({schema:'SOPS008XA.WMS/1',site:s.code,...W},null,1),loc:()=>{const m=new Map(W.items.map(i=>[i.rack+'|'+i.l+'|'+i.b,i]));const L=['location,zone,aisle,rack,level,bin,status,item_code,name,qty,unit,expiry'];for(const r of W.racks)for(let l=1;l<=r.levels;l++)for(let b=1;b<=r.bins;b++){const i=m.get(r.id+'|'+l+'|'+b);L.push([locCode(s,W,r,l,b),r.zone,r.aisle,r.rack,'L'+l,'B'+pad(b),i?tx('OCCUPIED'):tx('EMPTY'),i?.itemCode||'','"'+tx(i?.name||'').replace(/"/g,'""')+'"',i?.qty||'',tx(i?.unit||''),i?.exp||''].join(','))}return L.join('\n')},
+   csv:()=>{const L=[CSV_TPL.split('\n')[0]];for(const z of W.zones)L.push(['ZONE',z.code,z.kind,'"'+tx(z.name)+'"',z.x,z.z,z.w,z.d,z.h,z.walls?1:0,z.door.side,z.door.at,'','','','','','','','','','',''].join(','));for(const r of W.racks)L.push(['RACK','','','',r.x,r.z,'','','','','','',r.zone,r.aisle,r.rack,r.type,r.axis,r.face,r.bins,r.levels,r.binW,r.dep,r.levelH].join(','));return L.join('\n')},
    all:()=>JSON.stringify(DB)};
-  modal(`<h2>Dışa aktar</h2><p class="sub">İndirme bu önizlemede engelli; içeriği kopyalayıp dosyaya yapıştırın.</p><div class="row"><select id="exK"><option value="wh">Bu ambar · JSON (tasarım + stok)</option><option value="csv">Bu ambar · yapı CSV (ZONE/RACK)</option><option value="loc">Bu ambar · lokasyon listesi CSV (etiket basımı)</option><option value="all">Tüm veritabanı · JSON</option></select><button class="btn pri" id="exC">Kopyala</button></div><textarea id="exT" rows="14" readonly style="margin-top:10px"></textarea>`);
-  const up=()=>{const t=kinds[$('#exK').value]();$('#exT').value=t.length>400000?t.slice(0,400000)+'\n… (önizleme kısaltıldı — Kopyala tamamını alır)':t;$('#exT').dataset.full=t};$('#exK').onchange=up;up();$('#exC').onclick=()=>copy($('#exT').dataset.full)}
-function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Panoya kopyalandı')).catch(()=>toast('Kopyalanamadı — metni seçip Ctrl+C yapın'))}
+  modal(`<h2>${tx('Export')}</h2><p class="sub">${tx('Downloading is blocked in this preview; copy the content and paste it into a file.')}</p><div class="row"><select id="exK"><option value="wh">${tx('This warehouse · JSON (design + stock)')}</option><option value="csv">${tx('This warehouse · structure CSV (ZONE/RACK)')}</option><option value="loc">${tx('This warehouse · location list CSV (label printing)')}</option><option value="all">${tx('Whole database · JSON')}</option></select><button class="btn pri" id="exC">${tx('Copy')}</button></div><textarea id="exT" rows="14" readonly style="margin-top:10px"></textarea>`);
+  const up=()=>{const t=kinds[$('#exK').value]();$('#exT').value=t.length>400000?t.slice(0,400000)+'\n… '+tx('(preview shortened — Copy takes everything)'):t;$('#exT').dataset.full=t};$('#exK').onchange=up;up();$('#exC').onclick=()=>copy($('#exT').dataset.full)}
+function copy(t){navigator.clipboard.writeText(t).then(()=>toast(tx('Copied to clipboard'))).catch(()=>toast(tx('Could not copy — select the text and press Ctrl+C')))}
 function csvRows(txt){const d=(txt.split('\n')[0].match(/;/g)||[]).length>(txt.split('\n')[0].match(/,/g)||[]).length?';':',';const rows=[];let row=[],f='',q=false;for(let i=0;i<txt.length;i++){const c=txt[i];if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===d){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);if(row.some(x=>x.trim()))rows.push(row);row=[];f=''}else f+=c}row.push(f);if(row.some(x=>x.trim()))rows.push(row);return rows}
 function parseCSVImport(txt){const rows=csvRows(txt.replace(/^﻿/,''));const H=rows.shift().map(h=>h.trim().toLowerCase());const g=(r,k)=>{const i=H.indexOf(k);return i<0?'':String(r[i]??'').trim()};
   if(H.includes('record')){const W={zones:[],racks:[],items:[],underlay:[]};let n=0;for(const r of rows){const t=g(r,'record').toUpperCase();
       if(t==='ZONE'){const kind=KINDS[g(r,'kind').toUpperCase()]?g(r,'kind').toUpperCase():'GEN';W.zones.push({id:'z'+(n++),code:g(r,'code').toUpperCase().slice(0,3)||kind,kind,name:g(r,'name')||KINDS[kind].n,x:+g(r,'x')||0,z:+g(r,'z')||0,w:+g(r,'w')||20,d:+g(r,'d')||10,h:+g(r,'h')||6,walls:g(r,'walls')!=='0',door:{side:(g(r,'door_side')||'S').toUpperCase(),at:+g(r,'door_at')||.5,w:4}})}
       else if(t==='RACK'){const type=RT[g(r,'type')]?g(r,'type'):'selective',d=RT[type];W.racks.push({id:'r'+(n++),zone:g(r,'zone').toUpperCase()||'GEN',aisle:g(r,'aisle').toUpperCase()||'A01',rack:g(r,'rack').toUpperCase()||'R01',type,axis:g(r,'axis')==='z'?'z':'x',face:+g(r,'face')<0?-1:1,x:+g(r,'x')||0,z:+g(r,'z')||0,bins:+g(r,'bins')||d.bins,levels:+g(r,'levels')||d.levels,binW:+g(r,'bin_w')||d.binW,dep:+g(r,'depth')||d.dep,levelH:+g(r,'level_h')||d.levelH})}}
-    if(!W.zones.length)throw new Error('ZONE satırı yok');return{wh:W,msg:`CSV: ${W.zones.length} bölge, ${W.racks.length} raf.`}}
-  const lk=H.find(h=>/^(location|location_code|lokasyon|lokasyon_kodu)$/.test(h));if(!lk)throw new Error('“record” ya da “location” sütunu bulunamadı');
+    if(!W.zones.length)throw new Error(tx('No ZONE row'));return{wh:W,msg:tx('CSV: {zones} zones, {racks} racks.',{zones:W.zones.length,racks:W.racks.length})}}
+  const lk=H.find(h=>/^(location|location_code|lokasyon|lokasyon_kodu)$/.test(h));if(!lk)throw new Error(tx('No “record” or “location” column found'));
   const re=/^([A-Z0-9]{2,6})-([A-Z]{2}\d{2})-([A-Z0-9]{3})-(A\d{2})-(R\d{2})-L(\d{1,2})-B(\d{2})$/;const T={};let bad=0,whc=null;const stock=[];
   for(const r of rows){const c=g(r,lk).toUpperCase(),m=c.match(re);if(!m){bad++;continue}whc=whc||m[2];const[,,,zn,ai,rk,l,b]=m;const k=zn+'|'+ai+'|'+rk;const t=T[k]=T[k]||{zn,ai,rk,L:0,B:0};t.L=Math.max(t.L,+l);t.B=Math.max(t.B,+b);if(g(r,'name')||g(r,'sku'))stock.push({k,l:+l,b:+b,name:g(r,'name')||g(r,'sku'),sku:g(r,'sku'),qty:+g(r,'qty')||1})}
   const W={code:whc,zones:[],racks:[],items:[],underlay:[]};const byZ={};Object.values(T).forEach(t=>(byZ[t.zn]=byZ[t.zn]||[]).push(t));let zx=0,id=0;const rmap={};
@@ -843,12 +849,12 @@ function parseCSVImport(txt){const rows=csvRows(txt.replace(/^﻿/,''));const H=
       for(const[arr,face,vv]of[[odd,1,v],[even,-1,v+d.dep+d.aisle]])arr.forEach((t,k)=>{const r={id:'r'+(id++),zone:zn,aisle:a,rack:t.rk,type,axis:'x',face,x:zx+2+k*(len+.1),z:vv,bins:t.B,levels:t.L,binW:d.binW,dep:d.dep,levelH:d.levelH};rmap[t.zn+'|'+t.ai+'|'+t.rk]=r;W.racks.push(r)});
       maxR=Math.max(maxR,odd.length,even.length);v+=2*d.dep+d.aisle+.3}
     const kind=KINDS[zn]?zn:'GEN',w=Math.max(10,maxR*(len+.1)+4),dz=v+5;W.zones.push({id:'z'+zn,code:zn,kind,name:KINDS[kind].n,x:zx,z:0,w:+w.toFixed(1),d:+dz.toFixed(1),h:8,walls:kind!=='OUT',door:{side:'S',at:.5,w:4}});zx+=w+6}
-  for(const s of stock){const r=rmap[s.k];W.items.push({id:'i'+SEQ++,rack:r.id,l:s.l,b:s.b,name:s.name,mat:'Genel',img:'box',kg:10,dims:[.4,.3,.3],life:0,unit:'adet',qty:s.qty,color:'#c8a26b',itemCode:s.sku||'—',lot:'—',po:'—',supplier:'—',ord:todayS,recv:todayS,prod:todayS,exp:null,wps:'—',cost:'—',price:0,fill:.7})}
-  if(!W.racks.length)throw new Error('Geçerli lokasyon kodu bulunamadı (beklenen: SITE-WH-ZN-AA-RR-LL-BB)');return{wh:W,msg:`Lokasyon listesi: ${W.zones.length} bölge, ${W.racks.length} raf, ${stock.length} stok satırı${bad?`, ${bad} satır biçim dışı atlandı`:''}.`}}
+  for(const s of stock){const r=rmap[s.k];W.items.push({id:'i'+SEQ++,rack:r.id,l:s.l,b:s.b,name:s.name,mat:'General',img:'box',kg:10,dims:[.4,.3,.3],life:0,unit:'pcs',qty:s.qty,color:'#c8a26b',itemCode:s.sku||'—',lot:'—',po:'—',supplier:'—',ord:todayS,recv:todayS,prod:todayS,exp:null,wps:'—',cost:'—',price:0,fill:.7})}
+  if(!W.racks.length)throw new Error(tx('No valid location code found (expected: SITE-WH-ZN-AA-RR-LL-BB)'));return{wh:W,msg:tx('Location list: {zones} zones, {racks} racks, {rows} stock rows',{zones:W.zones.length,racks:W.racks.length,rows:stock.length})+(bad?tx(', {n} malformed rows skipped',{n:bad}):'')+'.'}}
 function parseDXF(txt){const L=txt.split(/\r?\n/);const P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].trim()]);let unit=null;for(let i=0;i<P.length;i++)if(P[i][1]==='$INSUNITS'){const v=P.slice(i+1,i+4).find(p=>p[0]===70);if(v)unit=+v[1];break}
   const ents=[];let e=null,inE=false;for(const[c,v]of P){if(c===2&&v==='ENTITIES')inE=true;if(c===0&&v==='ENDSEC')inE=false;if(!inE)continue;if(c===0){if(e)ents.push(e);e={type:v,pts:[],layer:'0',flag:0}}else if(e){if(c===8)e.layer=v;else if(c===10)e.pts.push([+v,0]);else if(c===20&&e.pts.length)e.pts[e.pts.length-1][1]=+v;else if(c===11)e.p2=[+v,0];else if(c===21&&e.p2)e.p2[1]=+v;else if(c===70)e.flag=+v}}if(e)ents.push(e);
   const polys=[],segs=[];let cur=null;for(const en of ents){if(en.type==='LINE'&&en.pts[0]&&en.p2)segs.push([...en.pts[0],...en.p2]);else if(en.type==='LWPOLYLINE')polys.push({layer:en.layer,pts:en.pts,closed:!!(en.flag&1)});else if(en.type==='POLYLINE'){cur={layer:en.layer,pts:[],closed:!!(en.flag&1)}}else if(en.type==='VERTEX'&&cur&&en.pts[0])cur.pts.push(en.pts[0]);else if(en.type==='SEQEND'&&cur){polys.push(cur);cur=null}}
-  const all=[...segs.flatMap(s=>[[s[0],s[1]],[s[2],s[3]]]),...polys.flatMap(p=>p.pts)];if(!all.length)throw new Error('DXF içinde çizgi bulunamadı');
+  const all=[...segs.flatMap(s=>[[s[0],s[1]],[s[2],s[3]]]),...polys.flatMap(p=>p.pts)];if(!all.length)throw new Error(tx('No lines found in the DXF'));
   let x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));
   const k={1:.0254,2:.3048,4:.001,5:.01,6:1}[unit]??((x1-x0)>2000?.001:1);const T=p=>[+((p[0]-x0)*k).toFixed(2),+((y1-p[1])*k).toFixed(2)];
   const W={zones:[],racks:[],items:[],underlay:[]};let zi=0,ri=0;const rects=[];
@@ -861,20 +867,20 @@ function parseDXF(txt){const L=txt.split(/\r?\n/);const P=[];for(let i=0;i+1<L.l
   const lines={};for(const q of rects){const ax=q.w>=q.d?'x':'z';const key=ax+'|'+(ax==='x'?q.bz:q.bx).toFixed(1);(lines[key]=lines[key]||[]).push({...q,ax})}
   const keys=Object.keys(lines).sort((a,b)=>+a.split('|')[1]-+b.split('|')[1]);keys.forEach((key,li)=>{const face=li%2===0?1:-1,ai='A'+pad(Math.floor(li/2)+1);lines[key].sort((a,b)=>(a.ax==='x'?a.bx-b.bx:a.bz-b.bz)).forEach((q,k)=>{const len=q.ax==='x'?q.w:q.d,dep=q.ax==='x'?q.d:q.w,bins=Math.max(1,Math.round(len/1.35));const z=zoneAt(W,q.bx+q.w/2,q.bz+q.d/2)||W.zones[0];
     W.racks.push({id:'r'+(ri++),zone:z.code,aisle:ai,rack:'R'+pad(face>0?2*k+1:2*k+2),type:dep<.8?'shelf':'selective',axis:q.ax,face,x:q.bx,z:q.bz,bins,levels:dep<.8?5:4,binW:+(len/bins).toFixed(3),dep:+dep.toFixed(2),levelH:dep<.8?.55:1.7})})});
-  return{wh:W,msg:`DXF: ${W.zones.length} bölge, ${W.racks.length} raf, ${W.underlay.length} altlık çizgisi (birim çarpanı ${k}).`}}
+  return{wh:W,msg:tx('DXF: {zones} zones, {racks} racks, {lines} underlay lines (unit factor {k}).',{zones:W.zones.length,racks:W.racks.length,lines:W.underlay.length,k})}}
 function parseIFC(txt){const E={};txt.replace(/#(\d+)\s*=\s*([A-Z0-9_]+)\s*\(([\s\S]*?)\);\s*(?=#|ENDSEC)/g,(m,id,t,a)=>{E[id]={t,a}});
   const split=a=>{const o=[];let d=0,q=false,f='';for(const c of a){if(c==="'")q=!q;if(!q){if(c==='(')d++;if(c===')')d--;if(c===','&&d===0){o.push(f.trim());f='';continue}}f+=c}o.push(f.trim());return o};
   const k=/IFCSIUNIT\([^)]*\.LENGTHUNIT\.\s*,\s*\.MILLI\./i.test(txt)?.001:1;const pt=id=>{const e=E[id];if(!e||e.t!=='IFCCARTESIANPOINT')return[0,0,0];return(e.a.match(/-?\d+(?:\.\d*)?(?:E[-+]?\d+)?/gi)||[]).map(Number)};
   const place=(id,dpt=0)=>{const e=E[id];if(!e||dpt>30||e.t!=='IFCLOCALPLACEMENT')return[0,0];const a=split(e.a);const par=a[0].startsWith('#')?place(a[0].slice(1),dpt+1):[0,0];const ax=a[1]&&E[a[1].slice(1)];let p=[0,0];if(ax&&/IFCAXIS2PLACEMENT/.test(ax.t)){const q=pt(split(ax.a)[0].slice(1));p=[q[0]||0,q[1]||0]}return[par[0]+p[0],par[1]+p[1]]};
   const found=[];for(const id in E){const e=E[id];if(!/^IFC(FURNISHINGELEMENT|BUILDINGELEMENTPROXY|FURNITURE|SYSTEMFURNITUREELEMENT|DISCRETEACCESSORY)$/.test(e.t))continue;const a=split(e.a);const nm=(a[2]||'')+' '+(a[4]||'');if(!/raf|rack|shelf|regal|pallet|palet/i.test(nm))continue;const pl=a[5]&&a[5].startsWith('#')?place(a[5].slice(1)):[0,0];found.push({nm:nm.replace(/'/g,'').trim(),x:pl[0]*k,y:pl[1]*k})}
-  const spaces=Object.values(E).filter(e=>e.t==='IFCSPACE').length;if(!found.length)throw new Error(`IFC içinde raf nesnesi bulunamadı (${spaces} IfcSpace var). Raf ailelerinin adında “raf/rack/shelf” geçmeli.`);
+  const spaces=Object.values(E).filter(e=>e.t==='IFCSPACE').length;if(!found.length)throw new Error(tx('No rack objects found in the IFC ({n} IfcSpace present). Rack family names must contain “raf/rack/shelf”.',{n:spaces}));
   const x0=Math.min(...found.map(f=>f.x)),y1=Math.max(...found.map(f=>f.y)),d=RT.selective;const W={zones:[],racks:[],items:[],underlay:[]};
   const rows={};found.forEach(f=>{const z=+(y1-f.y).toFixed(1);(rows[z]=rows[z]||[]).push(f)});Object.keys(rows).map(Number).sort((a,b)=>a-b).forEach((z,li)=>{const face=li%2===0?1:-1;rows[z].sort((a,b)=>a.x-b.x).forEach((f,k2)=>W.racks.push({id:'r'+W.racks.length,zone:'GEN',aisle:'A'+pad(Math.floor(li/2)+1),rack:'R'+pad(face>0?2*k2+1:2*k2+2),type:'selective',axis:'x',face,x:+(f.x-x0+3).toFixed(2),z:+(z+3).toFixed(2),bins:d.bins,levels:d.levels,binW:d.binW,dep:d.dep,levelH:d.levelH}))});
   const mx=Math.max(...W.racks.map(r=>fp(r).x1))+3,mz=Math.max(...W.racks.map(r=>fp(r).z1))+6;W.zones.push({id:'z0',code:'GEN',kind:'GEN',name:KINDS.GEN.n,x:0,z:0,w:+mx.toFixed(1),d:+mz.toFixed(1),h:10,walls:true,door:{side:'S',at:.5,w:5}});
-  return{wh:W,msg:`IFC: ${found.length} raf nesnesi konumuyla alındı (ölçüler varsayılan, döndürme okunmadı). ${spaces} IfcSpace bulundu.`}}
+  return{wh:W,msg:tx('IFC: {n} rack objects taken with their positions (sizes are defaults, rotation not read). {spaces} IfcSpace found.',{n:found.length,spaces})}}
 
-/* ================= yönlendirme / kısayollar ================= */
-function fillWhSel(){$('#whSel').innerHTML=flat().map(f=>`<option value="${f.si}/${f.wi}" ${f.si===S.si&&f.wi===S.wi?'selected':''}>${f.w.design&&f.wi===0?f.w.design+' · ':''}${esc(f.s.code)}-${esc(f.w.code)} · ${esc(f.w.name)}</option>`).join('')}
+/* ================= routing / shortcuts ================= */
+function fillWhSel(){$('#whSel').innerHTML=flat().map(f=>`<option value="${f.si}/${f.wi}" ${f.si===S.si&&f.wi===S.wi?'selected':''}>${f.w.design&&f.wi===0?f.w.design+' · ':''}${esc(f.s.code)}-${esc(f.w.code)} · ${esc(tx(f.w.name))}</option>`).join('')}
 $('#whSel').onchange=e=>{const[a,b]=e.target.value.split('/').map(Number);switchWh(a,b)};
 function switchWh(si,wi){S.si=si;S.wi=wi;S.sel=null;closeDrawerSafe();R.dirty=true;ED.sel=null;ED.vb=null;ED.undo=[];ED.redo=[];ED.tpl.aisle='';fillWhSel();go(S.view)}
 function closeDrawerSafe(){$('#drawer').classList.remove('on');$('#sheet').classList.remove('on');if(S.walk)setWalk(false)}
@@ -888,13 +894,13 @@ $$('.tab').forEach(t=>t.onclick=()=>go(t.dataset.view));if(!ADMIN){const tt=$('.
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['harita','ambar','tasarim','skt'].includes(v)&&v!==S.view)go(v)});
 function setSkin(v){document.documentElement.dataset.skin=v;$('#skinSel').value=v;try{localStorage.setItem('sops008xa.skin',v)}catch(e){}R.dirty=true;if(S.view==='ambar')requestAnimationFrame(build3D);if(S.view==='harita')renderMap()}
 $('#skinSel').onchange=e=>setSkin(e.target.value);
-function help(){modal(`<h2>Kullanım</h2><div class="row" style="margin-bottom:12px"><label class="sub" for="skin2">Arayüz tasarımı</label><select id="skin2"><option value="ops">A · Operasyon</option><option value="ctrl">B · Kontrol odası</option><option value="tab">C · Saha tableti</option></select></div>
- <h3 class="cond" style="font-size:19px;margin:6px 0">Dokunmatik (telefon / tablet)</h3><div class="keys"><b>1 parmak</b><span>3D'de döndür, haritada ve planda kaydır; dokun = seç</span><b>2 parmak</b><span>Yakınlaş / uzaklaş, 3D'de kaydır</span><b>Ambarda yürü</b><span>Sol alttaki kol ile yürü, ekranı sürükleyerek bak, “Çık” ile dön</span><b>Modlar</b><span>Alt şeritteki düğmeler; “Ayrıntı” ile istatistikler</span></div>
- <h3 class="cond" style="font-size:19px;margin:14px 0 6px">Klavye</h3><div class="keys">
- <kbd>Boşluk</kbd><span>Ambardaki boş gözleri göster / geri dön</span><kbd>Y</kbd><span>Ürün yaşı (kaç gündür ambarda)</span><kbd>K</kbd><span>Son kullanma tarihi renkleri + SKT listesi</span><kbd>T</kbd><span>Taşıma şekli: yeşil elle, sarı palet</span><kbd>O</kbd><span>Raf doluluğu</span>
- <kbd>G</kbd><span>Ambarın içinde yürü (W A S D / oklar, sürükleyerek bak, Shift koş)</span><kbd>F</kbd><span>Seçili ürüne yakınlaş</span><kbd>Esc</kbd><span>Paneli kapat / yürümeden çık</span><kbd>1 … 0</kbd><span>10 ambar tasarımı arasında geç</span>
- <kbd>M</kbd><span>Harita</span><kbd>A</kbd><span>3D ambar</span><kbd>P</kbd><span>Tasarımcı (V seç, R raf, Z bölge, D kapı, Del sil, Ctrl+Z geri al)</span><kbd>R</kbd><span>SKT raporu</span><kbd>H</kbd><span>Bu pencere</span></div>
- <p class="note" style="margin-top:14px">Tasarımcıdaki değişiklikler bu tarayıcıda saklanır.</p><button class="btn" id="rst">Demo verisine sıfırla</button>`);$('#rst').onclick=()=>{try{localStorage.removeItem('sops008xa.wms.v1')}catch(e){}location.reload()};const s2=$('#skin2');s2.value=document.documentElement.dataset.skin||'ops';s2.onchange=()=>setSkin(s2.value)}
+function help(){modal(`<h2>${tx('How to use')}</h2><div class="row" style="margin-bottom:12px"><label class="sub" for="skin2">${tx('Interface design')}</label><select id="skin2"><option value="ops">${tx('A · Operations')}</option><option value="ctrl">${tx('B · Control room')}</option><option value="tab">${tx('C · Field tablet')}</option></select></div>
+ <h3 class="cond" style="font-size:19px;margin:6px 0">${tx('Touch (phone / tablet)')}</h3><div class="keys"><b>${tx('1 finger')}</b><span>${tx('Rotate in 3D, pan on the map and plan; tap = select')}</span><b>${tx('2 fingers')}</b><span>${tx('Zoom in / out, pan in 3D')}</span><b>${tx('Walk in the warehouse')}</b><span>${tx('Walk with the stick at the bottom left, drag the screen to look, return with “Exit”')}</span><b>${tx('Modes')}</b><span>${tx('Buttons on the bottom strip; statistics with “Details”')}</span></div>
+ <h3 class="cond" style="font-size:19px;margin:14px 0 6px">${tx('Keyboard')}</h3><div class="keys">
+ <kbd>${tx('Space')}</kbd><span>${tx('Show the empty bins / go back')}</span><kbd>Y</kbd><span>${tx('Stock age (days in the warehouse)')}</span><kbd>K</kbd><span>${tx('Expiry date colours + expiry list')}</span><kbd>T</kbd><span>${tx('Handling: green by hand, yellow pallet')}</span><kbd>O</kbd><span>${tx('Rack occupancy')}</span>
+ <kbd>G</kbd><span>${tx('Walk inside the warehouse (W A S D / arrows, drag to look, Shift to run)')}</span><kbd>F</kbd><span>${tx('Zoom to the selected product')}</span><kbd>Esc</kbd><span>${tx('Close the panel / stop walking')}</span><kbd>1 … 0</kbd><span>${tx('Switch between the 10 warehouse designs')}</span>
+ <kbd>M</kbd><span>${tx('Map')}</span><kbd>A</kbd><span>${tx('3D warehouse')}</span><kbd>P</kbd><span>${tx('Designer (V select, R rack, Z zone, D door, Del delete, Ctrl+Z undo)')}</span><kbd>R</kbd><span>${tx('Expiry date report')}</span><kbd>H</kbd><span>${tx('This window')}</span></div>
+ <p class="note" style="margin-top:14px">${tx('Designer changes are stored in this browser.')}</p><button class="btn" id="rst">${tx('Reset to demo data')}</button>`);$('#rst').onclick=()=>{try{localStorage.removeItem('sops008xa.wms.v1')}catch(e){}location.reload()};const s2=$('#skin2');s2.value=document.documentElement.dataset.skin||'ops';s2.onchange=()=>setSkin(s2.value)}
 $('#helpBtn').onclick=help;
 addEventListener('keydown',e=>{const tg=e.target;if(tg.matches&&tg.matches('input,select,textarea'))return;if($('#modal').classList.contains('on')){if(e.key==='Escape')closeModal();return}
   const k=e.key.length===1?e.key.toLowerCase():e.key;

@@ -45,36 +45,36 @@ test('the chart, the rules, the profile and this year come with the organisation
   assert.equal(await val(admin, `select code from acc_accounts where id=(select account_id from acc_cash_accounts where id=$1)`, [bank]), '102.01');
   // The standard profile has no accounting right.
   assert.equal((await rows(clerk, 'select * from acc_journals')).length, 0);
-  await assert.rejects(draft(clerk, today, [['100', 10, 0], ['600', 0, 10]]), /row-level security|Yetkiniz yok/);
+  await assert.rejects(draft(clerk, today, [['100', 10, 0], ['600', 0, 10]]), /row-level security|not authorised/);
 });
 
 test('an unbalanced entry cannot be posted', async () => {
   const j = await draft(admin, today, [['100', 100, 0], ['600', 0, 90]]);
-  await assert.rejects(as(admin, `update acc_journals set status='posted' where id=$1`, [j]), /dengesiz/);
-  await assert.rejects(as(admin, `insert into acc_journals(description, status) values ('x','posted')`), /taslak|row-level security/);
+  await assert.rejects(as(admin, `update acc_journals set status='posted' where id=$1`, [j]), /unbalanced/);
+  await assert.rejects(as(admin, `insert into acc_journals(description, status) values ('x','posted')`), /draft|row-level security/);
   await as(admin, `update acc_journal_lines set credit=100 where journal_id=$1 and credit>0`, [j]);
   await as(admin, `update acc_journals set status='posted' where id=$1`, [j]);
   assert.equal(await val(admin, 'select status from acc_journals where id=$1', [j]), 'posted');
   // A line with both or neither side is refused by the table itself.
   const k = await draft(admin, today, [['100', 5, 0]]);
   await assert.rejects(as(admin, `insert into acc_journal_lines(journal_id, account_id, debit, credit) values ($1,$2,5,5)`, [k, await acc('600')]), /check/);
-  await assert.rejects(as(admin, `update acc_journals set status='posted' where id=$1`, [k]), /boş|dengesiz/);
+  await assert.rejects(as(admin, `update acc_journals set status='posted' where id=$1`, [k]), /empty|unbalanced/);
 });
 
 test('a posted entry never changes; it is corrected by a reversal', async () => {
   const j = await draft(admin, today, [['102.01', 50, 0], ['600', 0, 50]]);
   await as(admin, `update acc_journals set status='posted' where id=$1`, [j]);
-  await assert.rejects(as(admin, `update acc_journals set description='changed' where id=$1`, [j]), /değiştirilemez/);
-  await assert.rejects(as(admin, `update acc_journal_lines set debit=60 where journal_id=$1 and debit>0`, [j]), /değiştirilemez/);
-  await assert.rejects(as(admin, `insert into acc_journal_lines(journal_id, account_id, debit) values ($1,$2,1)`, [j, await acc('100')]), /değiştirilemez/);
-  await assert.rejects(as(admin, `delete from acc_journal_lines where journal_id=$1`, [j]), /değiştirilemez/);
+  await assert.rejects(as(admin, `update acc_journals set description='changed' where id=$1`, [j]), /cannot be changed|does not change|cannot be edited/i);
+  await assert.rejects(as(admin, `update acc_journal_lines set debit=60 where journal_id=$1 and debit>0`, [j]), /cannot be changed|does not change|cannot be edited/i);
+  await assert.rejects(as(admin, `insert into acc_journal_lines(journal_id, account_id, debit) values ($1,$2,1)`, [j, await acc('100')]), /cannot be changed|does not change|cannot be edited/i);
+  await assert.rejects(as(admin, `delete from acc_journal_lines where journal_id=$1`, [j]), /cannot be changed|does not change|cannot be edited/i);
   assert.equal((await as(admin, `delete from acc_journals where id=$1`, [j])).affectedRows, 0);
   const r = await val(admin, `select acc_reverse_journal($1, current_date, 'wrong amount')`, [j]);
   assert.equal(await val(admin, 'select reversed_by from acc_journals where id=$1', [j]), r);
   const net = await val(admin, `select sum(debit-credit) from acc_journal_lines where journal_id in ($1,$2) and account_id=$3`, [j, r, await acc('102.01')]);
   assert.equal(Number(net), 0);
-  await assert.rejects(as(admin, `select acc_reverse_journal($1)`, [j]), /zaten/);
-  await assert.rejects(as(admin, `update acc_journals set reversed_by=null where id=$1`, [j]), /değiştirilemez/);
+  await assert.rejects(as(admin, `select acc_reverse_journal($1)`, [j]), /already/);
+  await assert.rejects(as(admin, `update acc_journals set reversed_by=null where id=$1`, [j]), /cannot be changed|does not change|cannot be edited/i);
 });
 
 test('nothing is written into a closed period; only the reopen right opens it, with a reason', async () => {
@@ -89,13 +89,13 @@ test('nothing is written into a closed period; only the reopen right opens it, w
   assert.equal((await as(clerk, `update acc_periods set status='closed' where id=$1`, [per])).affectedRows, 0);   // no right: row not even visible
   await as(admin, `update acc_periods set status='closed' where id=$1`, [per]);
 
-  await assert.rejects(draft(admin, jan, [['100', 1, 0], ['600', 0, 1]]), /Dönem kapalı/);
-  await assert.rejects(as(admin, `select acc_reverse_journal($1, $2)`, [j, jan]), /Dönem kapalı/);
-  await assert.rejects(as(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date) values ($1,$2,$3,'OLD-2',$4)`, [po, v, p, jan]), /Dönem kapalı/);
-  await assert.rejects(as(clerk, `update invoices set net_amount=1 where id=$1`, [inv]), /Dönem kapalı/);
-  await assert.rejects(as(admin, `update invoices set status='approved' where id=$1`, [inv]), /Dönem kapalı/);   // its entry would land in January
-  await assert.rejects(as(clerk, `insert into hakedis(po_id,period_no,period_end) values ($1,9,$2)`, [po, jan]), /Dönem kapalı/);
-  await assert.rejects(as(admin, `insert into acc_receipts(kind,party_id,cash_account_id,received_on,amount) values ('on_account',(select id from acc_parties limit 1),$1,$2,5)`, [bank, jan]), /Dönem kapalı|row-level/);
+  await assert.rejects(draft(admin, jan, [['100', 1, 0], ['600', 0, 1]]), /Period closed/);
+  await assert.rejects(as(admin, `select acc_reverse_journal($1, $2)`, [j, jan]), /Period closed/);
+  await assert.rejects(as(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date) values ($1,$2,$3,'OLD-2',$4)`, [po, v, p, jan]), /Period closed/);
+  await assert.rejects(as(clerk, `update invoices set net_amount=1 where id=$1`, [inv]), /Period closed/);
+  await assert.rejects(as(admin, `update invoices set status='approved' where id=$1`, [inv]), /Period closed/);   // its entry would land in January
+  await assert.rejects(as(clerk, `insert into hakedis(po_id,period_no,period_end) values ($1,9,$2)`, [po, jan]), /Period closed/);
+  await assert.rejects(as(admin, `insert into acc_receipts(kind,party_id,cash_account_id,received_on,amount) values ('on_account',(select id from acc_parties limit 1),$1,$2,5)`, [bank, jan]), /Period closed|row-level/);
 
   // A posted entry of the closed month is still corrected — by a reversal dated today.
   await as(admin, `select acc_reverse_journal($1, current_date, 'late fix')`, [j]);
@@ -103,9 +103,9 @@ test('nothing is written into a closed period; only the reopen right opens it, w
   // Reopening: the "close" right is not enough without a reason; the reopen right is needed.
   await as(admin, `insert into member_overrides(org_id, member_id, permission, effect, reason)
     select org_id, id, 'acc.period.reopen', 'deny', 'test' from org_members where user_id=$1`, [admin]);
-  await assert.rejects(as(admin, `update acc_periods set status='open', reopen_reason='x' where id=$1`, [per]), /Yetkiniz yok/);
+  await assert.rejects(as(admin, `update acc_periods set status='open', reopen_reason='x' where id=$1`, [per]), /not authorised/);
   await db.query(`delete from member_overrides where permission='acc.period.reopen'`);
-  await assert.rejects(as(admin, `update acc_periods set status='open' where id=$1`, [per]), /gerekçe/);
+  await assert.rejects(as(admin, `update acc_periods set status='open' where id=$1`, [per]), /justification/);
   await as(admin, `update acc_periods set status='open', reopen_reason='late invoice' where id=$1`, [per]);
   await as(clerk, `update invoices set notes='ok' where id=$1`, [inv]);
 });
@@ -153,9 +153,9 @@ test('client billing → sales invoice → partial and full collection', async (
   const sov = await val(clerk, `insert into fin_prime_sov(contract_id,code,description,amount) values ($1,'1','Work',1000) returning id`, [k]);
   const b = await val(clerk, `insert into fin_client_billings(contract_id,period_no,period_end,retention_pct,vat_pct) values ($1,1,current_date,5,20) returning id`, [k]);
   await as(clerk, `insert into fin_client_billing_lines(billing_id,sov_id,cum_pct) values ($1,$2,40)`, [b, sov]);
-  await assert.rejects(as(admin, 'select acc_invoice_from_billing($1)', [b]), /onayladığı/);
+  await assert.rejects(as(admin, 'select acc_invoice_from_billing($1)', [b]), /approved by the client/);
   await as(clerk, `update fin_client_billings set status='certified', certified_at=now() where id=$1`, [b]);
-  await assert.rejects(as(clerk, 'select acc_invoice_from_billing($1)', [b]), /Yetkiniz yok/);
+  await assert.rejects(as(clerk, 'select acc_invoice_from_billing($1)', [b]), /not authorised/);
   const s = await val(admin, 'select acc_invoice_from_billing($1)', [b]);
   assert.equal(await val(admin, 'select acc_invoice_from_billing($1)', [b]), s, 'one invoice per billing');
   const inv = (await rows(admin, 'select * from acc_sales_invoices where id=$1', [s]))[0];
@@ -164,10 +164,10 @@ test('client billing → sales invoice → partial and full collection', async (
   assert.equal(inv.status, 'issued');
   const by = Object.fromEntries((await rows(admin, `select account_code, sum(debit-credit)::float n from v_acc_lines where source_table='acc_sales_invoices' and source_id=$1 group by 1`, [s])).map((r) => [r.account_code, r.n]));
   assert.deepEqual(by, { '120': 416, '126': 20, '193': 12, '391': -48, '600': -400 });
-  await assert.rejects(as(admin, `update acc_sales_invoices set net_amount=1 where id=$1`, [s]), /değiştirilemez/);
+  await assert.rejects(as(admin, `update acc_sales_invoices set net_amount=1 where id=$1`, [s]), /cannot be changed|does not change|cannot be edited/i);
 
   const party = inv.party_id;
-  await assert.rejects(as(admin, `insert into acc_receipts(party_id,sales_invoice_id,cash_account_id,amount) values ($1,$2,$3,500)`, [party, s, bank]), /aşıyor/);
+  await assert.rejects(as(admin, `insert into acc_receipts(party_id,sales_invoice_id,cash_account_id,amount) values ($1,$2,$3,500)`, [party, s, bank]), /exceed/);
   const r1 = await val(admin, `insert into acc_receipts(party_id,sales_invoice_id,cash_account_id,amount) values ($1,$2,$3,300) returning id`, [party, s, bank]);
   assert.equal(await val(admin, 'select status from acc_sales_invoices where id=$1', [s]), 'issued');
   await as(admin, `insert into acc_receipts(party_id,sales_invoice_id,cash_account_id,amount) values ($1,$2,$3,116)`, [party, s, bank]);
@@ -176,7 +176,7 @@ test('client billing → sales invoice → partial and full collection', async (
   assert.equal(Number(await val(admin, `select coalesce(sum(debit-credit),0) from v_acc_lines where account_code='120' and party_id=$1`, [party])), 0);
   assert.equal((await rows(admin, `select * from v_acc_aging where doc_id=$1`, [s])).length, 0);
   // Cancelling a collection reopens the invoice and reverses its entry.
-  await assert.rejects(as(admin, `update acc_receipts set amount=1 where id=$1`, [r1]), /değiştirilemez/);
+  await assert.rejects(as(admin, `update acc_receipts set amount=1 where id=$1`, [r1]), /cannot be changed|does not change|cannot be edited/i);
   await as(admin, `update acc_receipts set status='cancelled', cancel_reason='bounced' where id=$1`, [r1]);
   assert.equal(await val(admin, 'select status from acc_sales_invoices where id=$1', [s]), 'issued');
   assert.equal(Number(await val(admin, 'select open_amount from v_acc_aging where doc_id=$1', [s])), 300);

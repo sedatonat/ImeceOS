@@ -42,8 +42,8 @@ test('an expense is decided by someone else with the right, and never edited', a
   const id = (await as(worker, `insert into exp_claims(spent_on, description, amount) values (current_date,'taxi',250) returning id`)).rows[0].id;
   assert.equal((await as(mate, 'select * from exp_claims')).rows.length, 0);
   assert.equal((await as(worker, `update exp_claims set status='approved' where id=$1`, [id])).affectedRows, 0);
-  await assert.rejects(as(admin, `update exp_claims set amount=9999 where id=$1`, [id]), /değiştirilemez/);
-  await assert.rejects(as(admin, `update exp_claims set status='paid' where id=$1`, [id]), /yapılamaz/);
+  await assert.rejects(as(admin, `update exp_claims set amount=9999 where id=$1`, [id]), /cannot be changed|does not change|cannot be edited/i);
+  await assert.rejects(as(admin, `update exp_claims set status='paid' where id=$1`, [id]), /cannot be set|cannot be performed/);
   await as(admin, `update exp_claims set status='approved' where id=$1`, [id]);
   await as(admin, `update exp_claims set status='paid' where id=$1`, [id]);
   const r = await one('select status, decided_by, paid_at from exp_claims where id=$1', [id]);

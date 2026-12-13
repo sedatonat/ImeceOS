@@ -24,12 +24,12 @@ const po = (await as(clerk, `insert into po(project_id,vendor_id,title) values (
 test('an approved invoice is paid in parts and closes at zero', async () => {
   const inv = (await as(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date,net_amount,vat_amount) values ($1,$2,$3,'F1',current_date,100,20) returning id`, [po, v, p])).rows[0].id;
   const pay = (u, amount) => as(u, `insert into fin_payments(invoice_id, amount) values ($1,$2)`, [inv, amount]);
-  await assert.rejects(pay(admin, 10), /onaylı/);
+  await assert.rejects(pay(admin, 10), /approv/);
   await as(admin, `update invoices set status='approved' where id=$1`, [inv]);
   await assert.rejects(pay(clerk, 10), /row-level security/);
   await pay(admin, 50);
   assert.equal(Number((await as(admin, `select open_amount from v_payables where id=$1`, [inv])).rows[0].open_amount), 70);
-  await assert.rejects(pay(admin, 71), /aşıyor/);
+  await assert.rejects(pay(admin, 71), /exceed/);
   await pay(admin, 70);
   assert.equal((await one('select status from invoices where id=$1', [inv])).status, 'paid');
 });
@@ -49,10 +49,10 @@ test('progress payment payable follows the screen formula', async () => {
 
 test('a closed project takes no new request; an approved daily report is locked', async () => {
   const r = (await as(clerk, `insert into daily_reports(project_id,report_date) values ($1,current_date) returning id`, [p])).rows[0].id;
-  await assert.rejects(as(clerk, `update daily_reports set status='approved' where id=$1`, [r]), /yazan onaylayamaz/);
+  await assert.rejects(as(clerk, `update daily_reports set status='approved' where id=$1`, [r]), /author of the report cannot approve/);
   await as(admin, `update daily_reports set status='approved' where id=$1`, [r]);
-  await assert.rejects(as(clerk, `update daily_reports set work_done='x' where id=$1`, [r]), /değiştirilemez/);
-  await assert.rejects(as(clerk, `insert into daily_report_lines(report_id,category,description) values ($1,'progress','x')`, [r]), /değiştirilemez/);
+  await assert.rejects(as(clerk, `update daily_reports set work_done='x' where id=$1`, [r]), /cannot be changed|does not change|cannot be edited/i);
+  await assert.rejects(as(clerk, `insert into daily_report_lines(report_id,category,description) values ($1,'progress','x')`, [r]), /cannot be changed|does not change|cannot be edited/i);
   await as(admin, `update projects set is_active=false where id=$1`, [p]);
-  await assert.rejects(as(clerk, `insert into mr(project_id,title) values ($1,'x')`, [p]), /Proje kapalı/);
+  await assert.rejects(as(clerk, `insert into mr(project_id,title) values ($1,'x')`, [p]), /Project closed/);
 });

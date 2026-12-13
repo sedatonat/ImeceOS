@@ -1,4 +1,5 @@
 'use client';
+import { dbMessage } from '@/lib/db-message';
 import { useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
@@ -8,7 +9,7 @@ export default function ErrorBanner() {
   const sp = useSearchParams();
   const router = useRouter();
   const path = usePathname();
-  const msg = sp.get('hata');
+  const raw = sp.get('hata'), msg = raw && dbMessage(raw);
   if (!msg) return null;
   const close = () => { const p = new URLSearchParams(sp.toString()); p.delete('hata'); router.replace(p.toString() ? `${path}?${p}` : path, { scroll: false }); };
   return (

@@ -1,0 +1,30 @@
+// Database errors are raised in English. For Turkish users, match the message against the known
+// `raise exception` formats (% = a value) and rebuild it from the Turkish format.
+import { database } from '../locales/tr/database';
+import { uiLang } from './tx';
+
+const PREFIX = /^[A-Z]{2,8}: /;
+let rules: [RegExp, string][] | null = null;
+
+function build(): [RegExp, string][] {
+  return Object.entries(database)
+    // Longest first, so a generic format does not swallow a more specific one.
+    .sort(([a], [b]) => b.replace(/%/g, '').length - a.replace(/%/g, '').length)
+    .map(([en, tr]) => {
+      // Actions may strip a "SIGN: " style prefix before showing the message, so it is optional.
+      const parts = en.replace(PREFIX, '').split(/(%%|%)/);
+      const source = parts.map((p) => (p === '%' ? '([\\s\\S]*?)' : p === '%%' ? '%' : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
+      return [new RegExp(`^([A-Z]{2,8}: )?${source}$`), tr.replace(PREFIX, '')];
+    });
+}
+
+export function dbMessage(message: string): string {
+  if (uiLang() !== 'tr') return message;
+  for (const [re, tr] of (rules ??= build())) {
+    const m = re.exec(message);
+    if (!m) continue;
+    let i = 2;
+    return (m[1] ?? '') + tr.replace(/%%|%/g, (p) => (p === '%%' ? '%' : m[i++] ?? ''));
+  }
+  return message;
+}

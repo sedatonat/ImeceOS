@@ -27,15 +27,15 @@ const deny = (perm) => as(admin, `insert into member_overrides(org_id,member_id,
 test('a removed action is refused by the database, others keep working', async () => {
   const po = (await newPo()).rows[0].id;
   await deny('procurement.po.create');
-  await assert.rejects(newPo(), /Yetkiniz yok: Sipariş \(PO\): oluştur/);
+  await assert.rejects(newPo(), /not authorised: Sipariş \(PO\): oluştur/);
   await as(buyer, `update po set title='x' where id=$1`, [po]);
   await deny('procurement.po.change');
-  await assert.rejects(as(buyer, "update po set title='y' where id=$1", [po]), /Yetkiniz yok/);
+  await assert.rejects(as(buyer, "update po set title='y' where id=$1", [po]), /not authorised/);
 });
 
 test('switching a module off stops writes in it', async () => {
   await as(admin, `update org_modules set enabled=false where org_id=$1 and module='hse'`, [org]);
-  await assert.rejects(as(buyer, `insert into hse_events(project_id,number,event_type,description) values ($1,'H1','near_miss','x')`, [p]), /Yetkiniz yok/);
+  await assert.rejects(as(buyer, `insert into hse_events(project_id,number,event_type,description) values ($1,'H1','near_miss','x')`, [p]), /not authorised/);
 });
 
 test('open work is counted by record and status, only for who may see it', async () => {

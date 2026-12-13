@@ -1,0 +1,22 @@
+// Privacy page and its actions (the notice text itself is in ./privacy-notice.ts).
+export const privacy: Record<string, string> = {
+  'Personal data protection privacy notice': 'Kişisel verilerin korunması aydınlatma metni',
+  'Version {v} · Draft: the legal department must approve it before release; parts in square brackets are filled in per organization.': 'Sürüm {v} · Taslak: yayından önce hukuk birimi onaylamalı; köşeli parantezli yerler kuruluşa göre doldurulur.',
+  'Your consents': 'Onaylarınız',
+  'version {v}': 'sürüm {v}',
+  'No consent on record.': 'Kayıtlı onay yok.',
+  'I have read the current version of this notice; I accept that my account is opened after admin approval and that my actions are written to the audit trail.': 'Bu metnin güncel sürümünü okudum; hesabımın yönetici onayıyla açıldığını ve işlemlerimin denetim izine yazıldığını kabul ediyorum.',
+  'I have read it, I accept': 'Okudum, onaylıyorum',
+  'Submit a request': 'Başvuru yapın',
+  'Briefly describe your request (e.g. which information is wrong)': 'İsteğinizi kısaca yazın (ör. hangi bilgi yanlış)',
+  'Send request': 'Başvuruyu gönder',
+  'answer due {date}': 'son tarih {date}',
+  'Access to my data': 'Verilerime erişim',
+  'Correction': 'Düzeltme',
+  'Erasure / anonymization': 'Silme / anonimleştirme',
+  'Being reviewed': 'İnceleniyor',
+  'Your consent has been saved.': 'Onayınız kaydedildi.',
+  'Select the request type.': 'Başvuru türünü seçin.',
+  'You must be a member of an organization to submit a request; you can write to [Contact email].': 'Başvuru için bir kuruluşa üye olmanız gerekir; [İletişim e-postası] adresine yazabilirsiniz.',
+  'Your request has been received; it will be answered within 30 days at the latest.': 'Başvurunuz alındı; en geç 30 gün içinde yanıtlanır.',
+};

@@ -1,7 +1,8 @@
 /**
- * KVKK aydınlatma metni ve kullanım koşulu: sürümlü. Metin değişince sürüm değişir; kullanıcı yeni sürümü
- * gizlilik sayfasında onaylar. Onay `core_consents` tablosuna yazılır (kullanıcı, tür, sürüm, zaman; IP yok).
- * Köşeli parantezli yerler kuruluşa göre doldurulur. TASLAKTIR: yayından önce hukuk birimi onaylamalıdır.
+ * KVKK privacy notice and terms of use: versioned. When the text changes the version changes, and the user
+ * accepts the new version on the privacy page. Consent is written to `core_consents` (user, kind, version, time; no IP).
+ * Parts in square brackets are filled in per organization. DRAFT: the legal department must approve it before release.
+ * This file holds the English text; the Turkish text is in src/locales/tr/privacy-notice.ts. Change both together.
  */
 export const PRIVACY_VERSION = '2026-12-12';
 export const TERMS_VERSION = '2026-12-12';
@@ -11,51 +12,51 @@ export const CONSENTS = [
   { kind: 'terms', version: TERMS_VERSION },
 ] as const;
 
-export const TERMS_TEXT = 'Hesabımın kuruluş yöneticisinin onayıyla açılacağını, sistemde yaptığım işlemlerin denetim izine yazılacağını kabul ediyorum.';
+export const TERMS_TEXT = 'I accept that my account is opened after approval by the organization administrator and that the actions I take in the system are written to the audit trail.';
 
 export const PRIVACY_SECTIONS: { title: string; body: string[] }[] = [
   {
-    title: '1. Veri sorumlusu',
+    title: '1. Data controller',
     body: [
-      'Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) md. 10 uyarınca hazırlanmıştır. Veri sorumlusu [Şirket Unvanı] ([Adres]; KEP: [KEP adresi]; e-posta: [İletişim e-postası]) olup ImeceOS bu şirketin kendi sunucusunda işlettiği iş yazılımıdır.',
+      'This notice has been prepared under art. 10 of the Turkish Personal Data Protection Law No. 6698 (KVKK). The data controller is [Company legal name] ([Address]; KEP (registered e-mail): [KEP address]; e-mail: [Contact email]), and ImeceOS is the business software this company operates on its own server.',
     ],
   },
   {
-    title: '2. İşlenen kişisel veriler',
+    title: '2. Personal data processed',
     body: [
-      'Hesap bilgileri: ad, soyad, e-posta, isteğe bağlı firma ve kayıt notu; Google ya da Apple ile girişte sağlayıcının paylaştığı ad ve e-posta.',
-      'Çalışan iseniz personel kartı: sicil no, görev, birim, işe giriş ve ayrılış tarihi, iş e-postası ve telefonu, izin kayıtları, mesleki belgeler; ayrıca kapalı tutulan doğum tarihi, adres ve acil durumda aranacak kişi.',
-      'İşlem kayıtları: oluşturduğunuz ve onayladığınız belgeler (talep, sipariş, masraf, izin vb.), bunların zamanı ve durum değişiklikleri.',
-      'İşlenmeyenler: konum takibi, ekran ya da tuş izleme, biyometrik mesai kaydı, kişiye göre hız sıralaması yapılmaz. Sağlık verisi gibi özel nitelikli kişisel veri istenmez.',
+      'Account information: first name, last name, e-mail, optional company and sign-up note; when signing in with Google or Apple, the name and e-mail shared by the provider.',
+      'If you are an employee, your personnel card: staff number, job title, department, dates of hiring and leaving, work e-mail and phone, leave records, professional certificates; also, kept closed, your date of birth, address and emergency contact person.',
+      'Transaction records: the documents you create and approve (requisition, order, expense, leave etc.), their times and status changes.',
+      'Not processed: there is no location tracking, screen or keystroke monitoring, biometric attendance recording or ranking of people by speed. Special categories of personal data, such as health data, are not requested.',
     ],
   },
   {
-    title: '3. Amaçlar ve hukuki sebepler',
+    title: '3. Purposes and legal grounds',
     body: [
-      'Hesabın açılması, yetkilendirme ve iş akışlarının yürütülmesi — sözleşmenin kurulması ve ifası (KVKK md. 5/2-c).',
-      'İzin hakkı, özlük dosyası, iş sağlığı ve güvenliği belgeleri — hukuki yükümlülük (md. 5/2-ç; İş Kanunu md. 53, 56, 75).',
-      'Denetim izi ve okuma kaydı ile kötüye kullanımın önlenmesi — meşru menfaat (md. 5/2-f).',
+      'Opening the account, authorization and running the workflows — establishment and performance of a contract (KVKK art. 5/2-c).',
+      'Leave entitlement, personnel file, occupational health and safety documents — legal obligation (art. 5/2-ç; Labour Law art. 53, 56, 75).',
+      'Prevention of misuse through the audit trail and the read log — legitimate interest (art. 5/2-f).',
     ],
   },
   {
-    title: '4. Kimler görür, kime aktarılır',
+    title: '4. Who sees the data and to whom it is transferred',
     body: [
-      'Veriler kuruluş içinde yalnız görevi gereği yetkisi olan kişilere açılır; yetkiler veritabanında uygulanır. Personel kartınızın kapalı bölümünü açan kişinin adı ve zamanı kayda düşer; bu kaydı siz de personel kartınızda görürsünüz.',
-      'Veriler üçüncü kişilere satılmaz, pazarlama için kullanılmaz. Barındırma hizmeti [Barındırma sağlayıcısı, ülke] tarafından verilir; yurt dışında barındırma varsa KVKK md. 9 şartları sağlanır. Yasal zorunlulukta yetkili kurumlara aktarılabilir.',
+      'Within the organization, data is open only to people who are authorized because their duties require it; authorizations are enforced in the database. The name of anyone who opens the closed section of your personnel card, and the time, are logged; you can also see this log on your personnel card.',
+      'Data is not sold to third parties and is not used for marketing. Hosting is provided by [Hosting provider, country]; if data is hosted abroad, the conditions of KVKK art. 9 are met. Where legally required, data may be transferred to competent authorities.',
     ],
   },
   {
-    title: '5. Toplama yöntemi ve saklama süresi',
+    title: '5. Collection method and retention period',
     body: [
-      'Veriler kayıt formundan, sizin ya da yetkili çalışanların uygulamaya girdiği kayıtlardan elektronik olarak toplanır.',
-      'Veriler, işleme amacı ve yasal saklama süreleri boyunca tutulur (ör. özlük dosyası işten ayrılıştan sonra 10 yıl). Süre dolunca silinir ya da anonimleştirilir. Kuruluşun saklama süreleri tablosu yönetim ekranındadır.',
+      'Data is collected electronically from the sign-up form and from the records that you or authorized employees enter into the application.',
+      'Data is kept for as long as the processing purpose and the statutory retention periods require (e.g. the personnel file for 10 years after leaving employment). When the period expires, it is deleted or anonymized. The organization\'s retention schedule is on the administration screen.',
     ],
   },
   {
-    title: '6. Haklarınız (KVKK md. 11) ve başvuru',
+    title: '6. Your rights (KVKK art. 11) and how to apply',
     body: [
-      'Verilerinizin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini ya da silinmesini isteme, aktarıldığı kişileri bilme, itiraz etme ve zararın giderilmesini isteme haklarınız vardır.',
-      'Başvurunuzu bu sayfadaki formdan (giriş yapmışken) ya da [İletişim e-postası] adresine yazarak yapabilirsiniz. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır (md. 13). Yasal saklama süresi olan işlem kayıtları silinmez, adınız çıkarılarak tutulur.',
+      'You have the right to learn whether your data is processed, to request information, to request its correction or deletion, to know the people to whom it has been transferred, to object, and to request compensation for damage.',
+      'You can apply using the form on this page (while signed in) or by writing to [Contact email]. Applications are answered free of charge within 30 days at the latest (art. 13). Transaction records subject to a statutory retention period are not deleted; they are kept with your name removed.',
     ],
   },
 ];
