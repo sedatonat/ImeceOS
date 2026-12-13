@@ -39,6 +39,7 @@ export default function Landing({ error }: { error?: string }) {
         <div className="mt-8 flex flex-wrap gap-3">
           <button onClick={() => setSheet('signIn')} className="btn-gold h-12 px-7 text-[15px]">Giriş yap <span aria-hidden>→</span></button>
           <button onClick={() => setSheet('signUp')} className="btn h-12 rounded-xl border border-white/20 bg-black px-6 text-[15px] text-white hover:bg-black/60">Kayıt ol</button>
+          <a href="/auth/ziyaretci" className="btn h-12 rounded-full border border-white/15 bg-gradient-to-b from-[#34343a] to-[#1d1d21] px-6 text-[15px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/16%),0_3px_0_#08080a] hover:brightness-110">Hesap açmadan gözat <span aria-hidden>→</span></a>
         </div>
 
         <div className="mt-16 grid border-t border-white/10 sm:grid-cols-5">
