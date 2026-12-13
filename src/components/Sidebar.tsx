@@ -233,7 +233,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             </Link>)}
         </div>
         <div className="mt-1.5 flex divide-x divide-border rounded-[9px] border border-border">
-          <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="grid h-[30px] flex-1 place-items-center text-[12px] font-bold text-ink hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
+          <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="grid h-[30px] flex-1 place-items-center text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
           <Link href="/app/hesap" title={T('Profil')} aria-label={T('Profil')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
           <button type="button" onClick={() => choose(light ? DEFAULT_PALETTE : `${DEFAULT_PALETTE}Light`)} title={T(light ? 'Koyu' : 'Açık')} aria-label={T(light ? 'Koyu' : 'Açık')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface">{light ? <I.Moon size={15} /> : <I.Sun size={15} />}</button>
           <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={T('Ayarlar')} aria-label={T('Ayarlar')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Settings size={15} /></button>
