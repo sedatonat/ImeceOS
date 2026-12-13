@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { portfolioData, money, LEVEL, type ProjectRow, type Waiting } from '@/lib/portfolio';
 import { fmtDateS } from '@/lib/format';
 import type { boardAccess } from '@/lib/board-access';
-import { tx, L, uiLocale } from './tx';
+import { tx, L, uiLocale, uiLang } from './tx';
 
 /** Organisation chart: Company → Group → Project → Department. The dashboard card of each node is built here. */
 export type CardTone = 'ok' | 'warn' | 'danger' | 'muted';
@@ -25,6 +25,9 @@ export type Mod = { key: string; name: string; desc: string; home: string };
 
 /** Lower-cases the first letter only, so abbreviations inside a label (HSE, NCR) stay as they are. */
 const lowerFirst = (s: string) => (/^.\p{Lu}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase(uiLocale()) + s.slice(1));
+
+/** "3 open items"; in English a count of 1 takes the singular noun. */
+const perCount = (n: string, label: string) => (uiLang() === 'en' ? tx(`{n} ${label}`, { n }, 'en') : `${n} ${label}`);
 
 /** Modules with a per-project count; labels are the same as in 0066_org_module_counts. */
 export const PROJECT_MODS: Record<string, string[]> = {
@@ -139,7 +142,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
         const project = m.key in PROJECT_MODS;
         const tiles: Tile[] = project ? PROJECT_MODS[m.key].map((label) => ({ v: String(counts.get(`${r.id}|${m.key}|${label}`) ?? 0), l: MOD_LABEL[label] ?? label })) : [];
         depts.push({ key: m.key, title: m.name, show: full || !project, tone: project ? 'ok' : 'muted',
-          main: project ? `${tiles[0].v} ${lowerFirst(MOD_LABEL[PROJECT_MODS[m.key][0]])}` : tx('Company-wide'), tiles,
+          main: project ? perCount(tiles[0].v, lowerFirst(MOD_LABEL[PROJECT_MODS[m.key][0]])) : tx('Company-wide'), tiles,
           lists: project ? [] : [{ title: tx('Module'), empty: tx('{desc} Records of this module belong to the company, not to a project.', { desc: m.desc }), items: [] }],
           link: { href: m.home, label: tx('{name} module', { name: m.name }) } });
       }

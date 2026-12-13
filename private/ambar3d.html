@@ -270,7 +270,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
 /* ================= helpers ================= */
 // Source is English; for Turkish the route injects window.SOPS_I18N (English -> Turkish).
 const I18N=window.SOPS_I18N||null,LOC=I18N?'tr-TR':'en-GB',UP=I18N?'tr':'en';
-const tx=(s,v)=>{let o=(I18N&&Object.prototype.hasOwnProperty.call(I18N,s))?I18N[s]:s;return v?o.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m):o};
+const tx=(s,v)=>{let o=(I18N&&Object.prototype.hasOwnProperty.call(I18N,s))?I18N[s]:s;if(!I18N&&v&&String(v.n)==='1')o=o.replace(/\{n\} (warehouse|zone|record|row|item|location)s\b/,'{n} $1');return v?o.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m):o};
 if(I18N){for(const e of document.querySelectorAll('[data-i18n]'))e.innerHTML=tx(e.innerHTML);for(const e of document.querySelectorAll('[data-i18n-attr]'))for(const a of e.dataset.i18nAttr.split(' '))e.setAttribute(a,tx(e.getAttribute(a)))}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

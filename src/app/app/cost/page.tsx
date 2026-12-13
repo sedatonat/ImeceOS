@@ -3,7 +3,7 @@ import { FileSignature, Receipt, Target, TrendingDown, TrendingUp, Wallet } from
 import { PageHead } from '@/components/Shell';
 import { Empty, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { COST_TYPES, loadCost, resolveCur, loadProjects, rollup, totals, type Row } from '@/lib/finance';
+import { COST_TYPES, METHODS, loadCost, resolveCur, loadProjects, rollup, totals, type Row } from '@/lib/finance';
 import { CostNav, Help, N0, Nz, P0, ProjectBar } from './nav';
 import { tx, L } from '@/lib/tx';
 
@@ -94,7 +94,7 @@ export default async function Maliyet({ searchParams }: { searchParams: { p?: st
             <tbody>{rows.map((r) => (
               <tr key={r.code} className={r.depth === 0 ? 'font-semibold' : ''}>
                 <td className="sticky start-0 z-10 bg-surface font-mono text-[12px]" style={{ paddingLeft: 8 + r.depth * 14 }}><Link href={`/app/cost/wps/${encodeURIComponent(r.code)}?p=${pid}`} className="hover:text-gold">{wps(r.code)}</Link></td>
-                <td className="whitespace-nowrap">{r.name}{r.method && r.method !== 'auto' && <span className="ms-1.5 rounded bg-surface-2 px-1 text-[10px] font-normal text-muted" title={tx('Forecast method')}>{r.method}</span>}</td>
+                <td className="whitespace-nowrap">{r.name}{r.method && r.method !== 'auto' && <span className="ms-1.5 rounded bg-surface-2 px-1 text-[10px] font-normal text-muted" title={tx('Forecast method')}>{METHODS.find((m) => m[0] === r.method)?.[1] ?? r.method}</span>}</td>
                 {cols.map((c) => <td key={c.k} className={`text-end tabular-nums ${c.strong ? 'bg-surface-2/40' : ''} ${c.tone?.(r) ?? ''}`}>{fmt(c.k, val(r, c.k))}</td>)}
               </tr>))}</tbody>
             {rows.length > 0 && <tfoot><tr className="border-t-2 border-border font-semibold"><td className="sticky start-0 bg-surface">{tx('Total')}</td><td />{cols.map((c) => <td key={c.k} className={`text-end tabular-nums ${c.k === 'over' && T.over < -0.5 ? 'text-danger' : ''}`}>{fmt(c.k, val(T as any, c.k))}</td>)}</tr></tfoot>}

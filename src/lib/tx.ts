@@ -11,8 +11,22 @@ export function uiLang(): Lang {
   return requestAsyncStorage?.getStore()?.cookies.get('lang')?.value === 'tr' ? 'tr' : 'en';
 }
 
+// English nouns that follow a count in UI texts; used to write "1 record" instead of "1 records".
+const NOUNS = ['accounts', 'actions', 'activities', 'approvals', 'bills', 'bins', 'companies', 'containers', 'days', 'dependencies', 'documents', 'entries', 'events', 'incidents', 'invitations', 'invoices', 'items', 'lines', 'members', 'months', 'NCRs', 'orders', 'packages', 'participants', 'permits', 'points', 'projects', 'quotes', 'records', 'requests', 'requisitions', 'results', 'rows', 'shipments', 'spaces', 'steps', 'stores', 'tasks', 'warehouses', 'warnings', 'wins', 'workflows', 'zones'];
+const ONE = (w: string) => (w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.slice(0, -1));
+const COUNTED = new RegExp(`^((?:(?!(?:of|vs|in|to|and) )[A-Za-z]+[ -]){0,2}?)(${NOUNS.join('|')})\\b( have\\b| differ\\b)?`);
+
+/** Makes the noun after "{name}" singular when that value is 1. Only the English template is touched, never the values. */
+function singular(text: string, vars: Record<string, unknown>): string {
+  return text.split(/(\{\w+\} )/).map((part, i, parts) => {
+    const name = i > 0 ? /^\{(\w+)\} $/.exec(parts[i - 1])?.[1] : undefined;
+    if (!name || String(vars[name]) !== '1') return part;
+    return part.replace(COUNTED, (_, before: string, noun: string, verb?: string) => `${before}${ONE(noun)}${verb === ' have' ? ' has' : verb === ' differ' ? ' differs' : ''}`);
+  }).join('');
+}
+
 export function tx(en: string, vars?: Record<string, string | number | null | undefined>, lang: Lang = uiLang()): string {
-  const s = lang === 'tr' ? TR[en] ?? en : en;
+  const s = lang === 'tr' ? TR[en] ?? en : vars ? singular(en, vars) : en;
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k] ?? '') : m)) : s;
 }
 
