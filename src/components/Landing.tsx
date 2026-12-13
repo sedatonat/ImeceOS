@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Captcha, { CAPTCHA_SITE_KEY } from './Captcha';
+import Captcha, { useCaptchaKey } from './Captcha';
 import AuthSheet from './AuthSheet';
 
 const features = [
@@ -14,6 +14,7 @@ const features = [
 export default function Landing({ error }: { error?: string }) {
   const [sheet, setSheet] = useState<null | 'signIn' | 'signUp'>(null);
   const [captcha, setCaptcha] = useState<string | undefined>();
+  const captchaKey = useCaptchaKey();
   // QR'dan gelen ve oturumu olmayan kullanıcıya giriş hemen açılır; girişten sonra QR sayfasına döner.
   useEffect(() => { if (new URLSearchParams(window.location.search).get('next')) setSheet('signIn'); }, []);
   return (
@@ -40,9 +41,9 @@ export default function Landing({ error }: { error?: string }) {
         {error && <p className="mt-4 max-w-md rounded-lg border border-danger/40 bg-danger/10 p-2 text-sm text-danger">Giriş tamamlanamadı. Lütfen tekrar deneyin.</p>}
         <div className="mt-8 flex flex-wrap gap-3">
           <button onClick={() => setSheet('signIn')} className="btn-gold h-12 px-7 text-[15px]">Giriş yap <span aria-hidden>→</span></button>
-          <a href={`/auth/ziyaretci${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} aria-disabled={!!CAPTCHA_SITE_KEY && !captcha} onClick={(e) => { if (CAPTCHA_SITE_KEY && !captcha) e.preventDefault(); }} className="btn h-12 aria-disabled:opacity-50 rounded-full border border-white/15 bg-gradient-to-b from-[#34343a] to-[#1d1d21] px-6 text-[15px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/16%),0_3px_0_#08080a] hover:brightness-110">Hesap açmadan gözat <span aria-hidden>→</span></a>
+          <a href={`/auth/ziyaretci${captcha ? `?t=${encodeURIComponent(captcha)}` : ''}`} aria-disabled={!!captchaKey && !captcha} onClick={(e) => { if (captchaKey && !captcha) e.preventDefault(); }} className="btn h-12 aria-disabled:opacity-50 rounded-full border border-white/15 bg-gradient-to-b from-[#34343a] to-[#1d1d21] px-6 text-[15px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/16%),0_3px_0_#08080a] hover:brightness-110">Hesap açmadan gözat <span aria-hidden>→</span></a>
         </div>
-        {CAPTCHA_SITE_KEY && <div className="mt-3 max-w-xs"><Captcha onToken={setCaptcha} compact /></div>}
+        {captchaKey && <div className="mt-3 max-w-xs"><Captcha onToken={setCaptcha} compact /></div>}
 
         <div className="mt-16 grid border-t border-white/10 sm:grid-cols-5">
           {features.map((f) => (

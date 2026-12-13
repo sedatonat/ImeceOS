@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Captcha, { CAPTCHA_SITE_KEY } from './Captcha';
+import Captcha, { useCaptchaKey } from './Captcha';
 import { createClient } from '@/lib/supabase/client';
 import { CONSENTS } from '@/app/gizlilik/metin';
 
@@ -40,7 +40,8 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [captcha, setCaptcha] = useState<string | undefined>();
-  const needCaptcha = () => (CAPTCHA_SITE_KEY && !captcha ? (setError('Lütfen "insan olduğunuzu doğrulayın" kutusunu tamamlayın.'), true) : false);
+  const captchaKey = useCaptchaKey();
+  const needCaptcha = () => (captchaKey && !captcha ? (setError('Lütfen "insan olduğunuzu doğrulayın" kutusunu tamamlayın.'), true) : false);
   const consentMissing = mode === 'signUp' && !(kvkk && terms);
   // Apple düğmesi yalnız Supabase'de Apple sağlayıcısı açıksa görünür.
   const [apple, setApple] = useState(false);

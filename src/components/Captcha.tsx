@@ -1,21 +1,27 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Cloudflare Turnstile (bot koruması). Site anahtarı herkese açıktır; gizli anahtar yalnız Supabase'dedir.
 // Anahtar tanımlı değilse hiçbir şey göstermez ve giriş doğrulamasız çalışır.
-export const CAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
+// imeceos.app'in site anahtarı yalnız o alan adında kullanılır; kendi kurulumunuzda NEXT_PUBLIC_TURNSTILE_SITE_KEY verin.
+export function useCaptchaKey() {
+  const [key, setKey] = useState(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '');
+  useEffect(() => { if (!key && /(^|\.)imeceos\.app$/.test(window.location.hostname)) setKey('0x4AAAAAAGtSOT8TCcTRWdTd'); }, [key]);
+  return key;
+}
 
 declare global { interface Window { turnstile?: any; onTurnstileLoad?: () => void } }
 
 export default function Captcha({ onToken, compact = false }: { onToken: (t: string | undefined) => void; compact?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
+  const key = useCaptchaKey();
   useEffect(() => {
-    if (!CAPTCHA_SITE_KEY || !box.current) return;
+    if (!key || !box.current) return;
     let id: string | undefined;
     const draw = () => {
       if (!box.current || !window.turnstile) return;
       id = window.turnstile.render(box.current, {
-        sitekey: CAPTCHA_SITE_KEY, theme: 'dark', size: compact ? 'compact' : 'flexible', language: 'tr',
+        sitekey: key, theme: 'dark', size: compact ? 'compact' : 'flexible', language: 'tr',
         callback: (t: string) => onToken(t), 'expired-callback': () => onToken(undefined), 'error-callback': () => onToken(undefined),
       });
     };
@@ -30,7 +36,7 @@ export default function Captcha({ onToken, compact = false }: { onToken: (t: str
       }
     }
     return () => { if (id && window.turnstile) window.turnstile.remove(id); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!CAPTCHA_SITE_KEY) return null;
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!key) return null;
   return <div ref={box} className="min-h-[65px]" />;
 }
