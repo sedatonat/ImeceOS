@@ -43,3 +43,6 @@
   .santiye .soz { width:auto; }
   .santiye ol.serit { grid-template-columns:repeat(3,minmax(0,1fr)); height:74px; }
 }
+
+/* Dil düğmesi: çerçevesiz, yalnız geçilecek dil yazar. */
+.santiye .ust nav a.dil { font-weight:800; }

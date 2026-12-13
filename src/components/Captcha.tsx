@@ -12,7 +12,7 @@ export function useCaptchaKey() {
 
 declare global { interface Window { turnstile?: any; onTurnstileLoad?: () => void } }
 
-export default function Captcha({ onToken, compact = false }: { onToken: (t: string | undefined) => void; compact?: boolean }) {
+export default function Captcha({ onToken, compact = false, lang = 'tr' }: { onToken: (t: string | undefined) => void; compact?: boolean; lang?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const key = useCaptchaKey();
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function Captcha({ onToken, compact = false }: { onToken: (t: str
     const draw = () => {
       if (!box.current || !window.turnstile) return;
       id = window.turnstile.render(box.current, {
-        sitekey: key, theme: 'dark', size: compact ? 'compact' : 'flexible', language: 'tr',
+        sitekey: key, theme: 'dark', size: compact ? 'compact' : 'flexible', language: lang,
         callback: (t: string) => onToken(t), 'expired-callback': () => onToken(undefined), 'error-callback': () => onToken(undefined),
       });
     };

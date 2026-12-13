@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Sidebar, { type SApp, type SGroup } from './Sidebar';
 import { appOfPath } from '@/lib/apps';
 import CommandPalette from './CommandPalette';
+import { tr } from '@/lib/i18n-dict';
 
 /** Modül rengi (#rrggbb) → CSS değişkeni için "r g b" (Kurul 48 · katman rengi). */
 const rgb = (hex?: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? ''); if (!m) return undefined; const n = parseInt(m[1], 16); return `${n >> 16} ${(n >> 8) & 255} ${n & 255}`; };
@@ -61,15 +62,16 @@ export default function ShellFrame({
   const home = path === '/app' || path === '/app/';
   const board = path === '/app/yonetim' || path.startsWith('/app/yonetim/');
   const org = path === '/app/organizasyon';
+  const local = (groups: SGroup[]) => groups.map((g) => ({ ...g, title: g.title && tr(g.title, lang), items: g.items.map((it) => ({ ...it, label: tr(it.label, lang) })) }));
   const found = home || board || org ? undefined : appOfPath(path, last);
-  const app: SApp | undefined = org ? { key: 'org', name: orgName || 'Organizasyon', icon: 'Network', tone: '#d3b374', home: '/app/organizasyon', brand: true } : board ? BOARD : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
+  const app: SApp | undefined = org ? { key: 'org', name: orgName || tr('Organizasyon', lang), icon: 'Network', tone: '#d3b374', home: '/app/organizasyon', brand: true } : board ? { ...BOARD, name: tr(BOARD.name, lang) } : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
   // Admin gibi modül dışı sayfalarda son girilen modülün menüsü kalır (çerezden).
   useEffect(() => { if (!initialLast) { const c = document.cookie.match(/(?:^|; )app=([^;]+)/)?.[1]; if (c) setLast(c); } }, [initialLast]);
   useEffect(() => { if (!home && found) setLast(found.key); }, [home, found?.key]);
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
-      <Sidebar groups={org ? ORG_MENU : board ? BOARD_MENU : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
+      <Sidebar groups={org ? local(ORG_MENU) : board ? local(BOARD_MENU) : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
       <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}{children}</main>
       <CommandPalette menus={menus} apps={apps} />
     </div>

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
 import { PALETTES } from '@/lib/palettes';
-import { getLang } from '@/lib/i18n';
+import { pickedEnglish } from '@/lib/i18n';
 
 export const metadata: Metadata = {
   title: 'ImeceOS · İnşaat ve EPC firmaları için tek platform',
@@ -22,7 +22,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Kurul 48 · U-25/U-26: yoğunluk ve hareket tercihleri sunucuda da uygulanır (ilk çizimde zıplama olmasın).
   const dens = ['compact', 'normal', 'comfy'].includes(cookies().get('dens')?.value ?? '') ? cookies().get('dens')!.value : 'normal';
   const mot = cookies().get('mot')?.value === 'off' ? 'off' : 'on';
-  const lang = getLang();
+  // Menü ve karşılama kendi dilini `lang` ile taşır; kalan ekranlar Türkçe olduğundan büyük harf (İ) doğru kalsın.
+  const lang = pickedEnglish() ? 'en' : 'tr';
   return (
     <html lang={lang} dir="ltr" data-palette={pal} data-density={dens} data-motion={mot}>
       <body className="min-h-screen bg-canvas text-ink">{children}</body>

@@ -40,13 +40,13 @@ export default function Shell({
   enabled?: string[];
 }) {
   const L = getLang();
-  const role = profile.role === 'admin' ? 'Admin' : profile.role === 'manager' ? 'Yönetici' : 'Kullanıcı';
-  const meta = (a: (typeof APPS)[number]): SApp => ({ key: a.key, name: a.name, icon: a.icon, tone: a.tone, home: a.home, group: a.group ? APP_GROUPS[a.group]?.name : undefined });
+  const role = t(profile.role === 'admin' ? 'Admin' : profile.role === 'manager' ? 'Yönetici' : 'Kullanıcı', L);
+  const meta = (a: (typeof APPS)[number]): SApp => ({ key: a.key, name: t(a.name, L), icon: a.icon, tone: a.tone, home: a.home, group: a.group ? APP_GROUPS[a.group]?.name : undefined });
 
   // Her modülün menüsü: başlıklar çevrilir, görme yetkisi olmayan modüllerin satırları gizlenir.
   const menus: Record<string, SGroup[]> = {};
   for (const a of APPS) {
-    const groups = a.groups(counts).map((g) => ({ ...g, title: g.title ? t(g.title, L) : g.title }));
+    const groups = a.groups(counts).map((g) => ({ ...g, title: g.title ? t(g.title, L) : g.title, items: g.items.map((it) => ({ ...it, label: t(it.label, L) })) }));
     menus[a.key] = hidden?.length
       ? groups.map((g) => ({ ...g, items: g.items.filter((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }) })).filter((g) => g.items.length)
       : groups;
