@@ -61,7 +61,9 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
     e.preventDefault();
     setError(null);
     setNotice(null);
-    if (!email.includes('@') || password.length < 8) return setError('Geçerli bir e-posta ve en az 8 karakterli şifre girin.');
+    // Girişte e-posta yerine kullanıcı adı da yazılabilir (ör. ziyaretçi hesabı): ad@imeceos.invalid olarak aranır.
+    const login = email.includes('@') ? email.trim() : `${email.trim().toLocaleLowerCase('tr-TR')}@imeceos.invalid`;
+    if ((mode === 'signUp' && !email.includes('@')) || !email.trim() || password.length < 8) return setError(mode === 'signUp' ? 'Geçerli bir e-posta ve en az 8 karakterli şifre girin.' : 'E-posta ya da kullanıcı adı ve en az 8 karakterli şifre girin.');
     if (mode === 'signUp' && (!first.trim() || !last.trim())) return setError('Ad ve soyad gerekli.');
     if (consentMissing) return setError('Kayıt için iki onay kutusunu da işaretleyin.');
     setBusy(true);
@@ -80,7 +82,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
         if (error) throw error;
         setNotice('Kaydınız alındı. E-postanıza gelen bağlantıyla adresinizi doğrulayın; ardından hesabınız admin onayına düşer.');
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error } = await supabase.auth.signInWithPassword({ email: login, password });
         if (error) throw error;
         window.location.href = nextPath();
       }
@@ -163,7 +165,7 @@ export default function AuthSheet({ open, initialMode, onClose }: { open: boolea
             <div className="col-span-2"><label className="label" htmlFor="company">Firma (isteğe bağlı)</label><input id="company" className="input" autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} /></div>
           </div>
         )}
-        <div className="mt-3"><label className="label" htmlFor="email">E-posta</label><input id="email" type="email" className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div className="mt-3"><label className="label" htmlFor="email">{mode === 'signUp' ? 'E-posta' : 'E-posta ya da kullanıcı adı'}</label><input id="email" type={mode === 'signUp' ? 'email' : 'text'} autoCapitalize="none" className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         <div className="mt-3"><label className="label" htmlFor="password">Şifre</label><input id="password" type="password" className="input" autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         {mode === 'signUp' && (
           <div className="mt-3"><label className="label" htmlFor="note">Admin’e not (isteğe bağlı)</label><textarea id="note" rows={2} className="input" placeholder="Hangi proje / departman için erişim istiyorsunuz?" value={note} onChange={(e) => setNote(e.target.value)} /></div>
