@@ -117,20 +117,30 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   return (
     <>{bar}
     <aside className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} w-full shrink-0 flex-col bg-side md:sticky md:top-0 md:flex md:h-screen md:w-max md:min-w-60 md:border-r md:border-border`}>
-      <div ref={swRef} className="relative flex items-center justify-between gap-2 px-3 pb-2 pt-3">
-        <button onClick={() => setSw(!sw)} title="Modül değiştir" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-left hover:border-gold/60">
+      <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-3">
+        <Link href="/app/organizasyon" className="flex min-w-0 flex-1 items-center gap-2 px-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" width={28} height={28} className="shrink-0 rounded-md" />
+          <span className="whitespace-nowrap font-mono text-[17px] font-semibold tracking-[0.12em] text-gold">ImeceOS</span>
+        </Link>
+        <button onClick={toggle} title="Menüyü kapat (/)" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /><span className="font-mono text-[11px]">/</span></button>
+        <button onClick={() => setMob(false)} aria-label="Menüyü kapat" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
+      </div>
+      <div className="px-3 pb-1">
+        <label className="flex items-center gap-2 rounded-lg border border-border bg-canvas px-2 py-1.5 text-muted focus-within:border-gold/70">
+          <I.Search size={14} />
+          <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menüde ara" aria-label="Menüde ara" className="w-full bg-transparent text-[13px] text-ink outline-none" />
+        </label>
+        <button onClick={() => { setMob(false); openPalette(); }} className="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-ink"><I.LayoutGrid size={13} /><span className="flex-1 text-start">Sayfa ya da kayıt no ara</span><kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd></button>
+      </div>
+      <div ref={swRef} className="relative px-3 pb-1 pt-1.5">
+        <button onClick={() => setSw(!sw)} title="Modül değiştir" className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-left hover:border-gold/60">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: app.tone, color: '#111' }}><Ico n={app.icon} /></span>
-          {app.brand
-            ? <span className="min-w-0 flex-1"><span className="block whitespace-nowrap font-mono text-[15px] font-semibold leading-tight tracking-[0.12em] text-gold">ImeceOS</span><span className="block max-w-[11rem] truncate text-[12px] text-muted">{app.name}</span></span>
-            : <span className="min-w-0 flex-1"><span lang="en" className="block whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.18em] text-muted">{app.group ?? 'ImeceOS'}</span><span className="block whitespace-nowrap text-[13px] font-semibold leading-tight">{app.name}</span></span>}
+          <span className="min-w-0 flex-1"><span lang="en" className="block whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.18em] text-muted">{app.group ?? (app.brand ? 'Organizasyon' : 'Modül')}</span><span className="block max-w-[11rem] truncate text-[13px] font-semibold leading-tight">{app.name}</span></span>
           <I.ChevronDown size={13} className={`shrink-0 text-muted transition ${sw ? 'rotate-180' : ''}`} />
         </button>
         {sw && (
-          <div className="absolute left-3 right-3 top-full z-30 mt-1 rounded-xl border border-border bg-surface p-1.5 shadow-2xl">
-            <div className="flex items-center gap-2.5 px-2 pb-2 pt-1.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gold font-mono text-[13px] font-bold text-on-gold">S</span>
-              <span className="whitespace-nowrap font-mono text-[14px] font-semibold tracking-[0.14em] text-ink">ImeceOS</span>
-            </div>
+          <div className="absolute left-3 right-3 top-full z-30 mt-1 max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-surface p-1.5 shadow-2xl">
             <Link href="/app" onMouseEnter={() => router.prefetch('/app')} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2 ${path === '/app' ? 'bg-surface-2 text-gold' : ''}`}>
               <span className="flex h-5 w-5 items-center justify-center rounded border border-border text-muted"><I.LayoutGrid size={13} /></span>
               <span className="flex-1 whitespace-nowrap">Ana sayfa</span><span className="text-[11px] text-muted">tüm modüller</span>
@@ -156,15 +166,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
                 </div>);
             })}
           </div>)}
-        <button onClick={toggle} title="Menüyü kapat (/)" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /><span className="font-mono text-[11px]">/</span></button>
-        <button onClick={() => setMob(false)} aria-label="Menüyü kapat" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
-      </div>
-      <div className="px-3 pb-1">
-        <label className="flex items-center gap-2 rounded-lg border border-border bg-canvas px-2 py-1.5 text-muted focus-within:border-gold/70">
-          <I.Search size={14} />
-          <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menüde ara" aria-label="Menüde ara" className="w-full bg-transparent text-[13px] text-ink outline-none" />
-        </label>
-        <button onClick={() => { setMob(false); openPalette(); }} className="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-ink"><I.LayoutGrid size={13} /><span className="flex-1 text-start">Sayfa ya da kayıt no ara</span><kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd></button>
       </div>
       <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-gutter:stable]">
         {groups.map((g, gi) => {
