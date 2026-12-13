@@ -23,6 +23,9 @@ type Po = { id: string; number: string; title: string; delivery_date: string; pr
 const OWN = ['procurement', 'logistics', 'maliyet', 'qaqc'];
 export type Mod = { key: string; name: string; desc: string; home: string };
 
+/** Lower-cases the first letter only, so abbreviations inside a label (HSE, NCR) stay as they are. */
+const lowerFirst = (s: string) => (/^.\p{Lu}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase(uiLocale()) + s.slice(1));
+
 /** Modules with a per-project count; labels are the same as in 0066_org_module_counts. */
 export const PROJECT_MODS: Record<string, string[]> = {
   wms: ['Depo', 'Ambar belgesi', 'Taslak belge'],
@@ -91,7 +94,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
   };
   const childRow = (id: string, label: string, rows: ProjectRow[]) => {
     const t = total(rows);
-    return { node: id, label, pct: t.pct, right: t.pct == null ? tx('No budget') : `%${t.pct}`, tone: t.tone, sub: tx('{a} approvals · {n} open NCRs', { a: t.tiles[0].v, n: t.tiles[2].v }) };
+    return { node: id, label, pct: t.pct, right: t.pct == null ? tx('No budget') : tx('{n}%', { n: t.pct }), tone: t.tone, sub: tx('{a} approvals · {n} open NCRs', { a: t.tiles[0].v, n: t.tiles[2].v }) };
   };
 
   const groups = [...new Set(active.map((r) => groupOf.get(r.id) ?? tx('Ungrouped')))].sort((a, b) => a.localeCompare(b, uiLocale()));
@@ -124,7 +127,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
         { key: 'lo', title: tx('Logistics'), show: full, tone: 'ok', main: tx('{n} shipments on the way', { n: onWay(ids) }),
           tiles: [{ v: String(onWay(ids)), l: tx('Shipments on the way') }, { v: String(nShip), l: tx('Shipment records') }], lists: [deliveries(ids)],
           link: { href: '/app/mod/logistics', label: tx('Logistics module') } },
-        { key: 'ma', title: tx('Cost'), show: full, tone: (r.usedPct ?? 0) > 100 || invEx ? 'danger' : (r.usedPct ?? 0) > 90 ? 'warn' : 'ok', main: r.usedPct == null ? tx('No budget') : tx('Budget %{n}', { n: r.usedPct }),
+        { key: 'ma', title: tx('Cost'), show: full, tone: (r.usedPct ?? 0) > 100 || invEx ? 'danger' : (r.usedPct ?? 0) > 90 ? 'warn' : 'ok', main: r.usedPct == null ? tx('No budget') : tx('Budget {n}%', { n: r.usedPct }),
           tiles: [{ v: String(invs.length), l: tx('Invoices to process') }, { v: String(invEx), l: tx('Mismatched invoices'), tone: invEx ? 'danger' : undefined }, { v: String(r.hkWait), l: tx('Progress payments in approval'), tone: r.hkWait ? 'warn' : undefined }],
           lists: [{ title: tx('Progress payments awaiting approval'), empty: tx('No progress payment is awaiting approval.'), items: waitItems(wait.filter((w) => w.key.startsWith('hk'))) }],
           link: { href: '/app/cost', label: tx('Cost module') } },
@@ -136,7 +139,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
         const project = m.key in PROJECT_MODS;
         const tiles: Tile[] = project ? PROJECT_MODS[m.key].map((label) => ({ v: String(counts.get(`${r.id}|${m.key}|${label}`) ?? 0), l: MOD_LABEL[label] ?? label })) : [];
         depts.push({ key: m.key, title: m.name, show: full || !project, tone: project ? 'ok' : 'muted',
-          main: project ? `${tiles[0].v} ${MOD_LABEL[PROJECT_MODS[m.key][0]].toLocaleLowerCase(uiLocale())}` : tx('Company-wide'), tiles,
+          main: project ? `${tiles[0].v} ${lowerFirst(MOD_LABEL[PROJECT_MODS[m.key][0]])}` : tx('Company-wide'), tiles,
           lists: project ? [] : [{ title: tx('Module'), empty: tx('{desc} Records of this module belong to the company, not to a project.', { desc: m.desc }), items: [] }],
           link: { href: m.home, label: tx('{name} module', { name: m.name }) } });
       }

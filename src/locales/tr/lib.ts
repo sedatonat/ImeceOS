@@ -741,7 +741,7 @@ export const lib: Record<string, string> = {
   '{n} shipments on the way': '{n} sevkiyat yolda',
   'Shipment records': 'Sevkiyat kaydı',
   'Logistics module': 'Lojistik modülü',
-  'Budget %{n}': 'Bütçe %{n}',
+  'Budget {n}%': 'Bütçe %{n}',
   'Invoices to process': 'İşlem bekleyen fatura',
   'Mismatched invoices': 'Uyumsuz fatura',
   'Progress payments in approval': 'Onayda hakediş',

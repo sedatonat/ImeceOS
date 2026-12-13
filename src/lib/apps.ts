@@ -21,7 +21,7 @@ const common = (): SGroup => ({ title: tx('Common'), items: [
 ] });
 
 export const APPS: App[] = [
-  { key: 'procurement', group: 'supply', name: 'Procurement', short: 'PR', icon: 'ShoppingCart', tone: '#e0b04f', home: '/app/mod/procurement',
+  { key: 'procurement', group: 'supply', get name() { return tx('Procurement'); }, short: 'PR', icon: 'ShoppingCart', tone: '#e0b04f', home: '/app/mod/procurement',
     get desc() { return tx('Material requisition (MR), request for quotation, purchase order, expediting and vendors.'); },
     groups: (c) => [
       { items: [{ href: '/app/mod/procurement', key: 'B', label: tx('Procurement overview'), icon: 'LayoutDashboard', exact: true }] },
@@ -48,7 +48,7 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
-  { key: 'logistics', group: 'supply', name: 'Logistics', short: 'LG', icon: 'Truck', tone: '#7aa7f5', home: '/app/mod/logistics',
+  { key: 'logistics', group: 'supply', get name() { return tx('Logistics'); }, short: 'LG', icon: 'Truck', tone: '#7aa7f5', home: '/app/mod/logistics',
     get desc() { return tx('Shipments, voyages, vehicle tracking, driver app, gate and unloading.'); },
     groups: () => [
       { items: [{ href: '/app/mod/logistics', key: 'B', label: tx('Logistics overview'), icon: 'LayoutDashboard', exact: true }] },
@@ -95,7 +95,7 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
-  { key: 'gorev', name: 'Task Management', short: 'TM', icon: 'KanbanSquare', tone: '#7aa2f7', home: '/app/tasks',
+  { key: 'gorev', get name() { return tx('Task Management'); }, short: 'TM', icon: 'KanbanSquare', tone: '#7aa2f7', home: '/app/tasks',
     get desc() { return tx('Jira-style task management: spaces, board, workflow and approval, queries, recurring tasks, meeting actions.'); },
     // Jira left panel: For you · Starred · Recent, Spaces (starred + recent), Filters, Boards. Administration is not in the menu but behind the gear in the top bar.
     groups: (c) => [
@@ -156,7 +156,7 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
-  { key: 'equipment', name: 'Equipment', short: 'EQ', icon: 'Tractor', tone: '#f7768e', home: '/app/equipment',
+  { key: 'equipment', get name() { return tx('Equipment'); }, short: 'EQ', icon: 'Tractor', tone: '#f7768e', home: '/app/equipment',
     get desc() { return tx('Plant and machinery department: fleet, requests and dispatch, daily usage, internal rent, maintenance, inspection, document lock, operators, tool custody, external rental.'); },
     groups: () => [
       { items: [{ href: '/app/equipment', key: 'B', label: tx('Equipment overview'), icon: 'LayoutDashboard', exact: true }] },

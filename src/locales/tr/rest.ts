@@ -1394,4 +1394,5 @@ export const rest: Record<string, string> = {
   'Accounting entry {ref}': 'Muhasebe fişi {ref}',
   'Approval reason: {reason}': 'Onay gerekçesi: {reason}',
   'From old ETC record': 'Eski ETC kaydından',
+  'Task Management': 'Görev Yönetimi',
 };

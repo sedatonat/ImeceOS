@@ -39,27 +39,33 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
   for (let n: OrgNode | undefined = node; n; n = n.parent ? byId.get(n.parent) : undefined) path.unshift(n);
   const cols = [[nodes[0]], ...path.map((p) => nodes.filter((n) => n.parent === p.id)).filter((c) => c.length)];
 
-  // Crowded column: horizontally a new column opens beside it (branching again from the top rail); vertically it splits into rows of five.
+  // Crowded level: horizontally a new column opens beside it, vertically it splits into rows of five; both branch from a shared rail.
   const most = Math.max(...cols.map((c) => c.length));
-  const PER = 5, ROW = 62; // vertical
+  const PER = 5, ROW = 76, GUT = 132; // vertical: boxes per row, row spacing, width of the level titles on the left
   const DOWN = 9, SUB = 200, BUS = 34; // horizontal: boxes per column, side column spacing, height of the top rail
   const wide = cols.map((c) => (ver ? 1 : Math.ceil(c.length / DOWN)));
   const left = cols.map((_, l) => 10 + l * 232 + wide.slice(0, l).reduce((a, k) => a + (k - 1) * SUB, 0));
-  const extra = cols.map((c) => (ver ? (Math.ceil(c.length / PER) - 1) * ROW : 0));
-  const top = cols.map((_, l) => l * 130 + extra.slice(0, l).reduce((a, x) => a + x, 0));
+  const band = cols.map((c) => Math.ceil(c.length / PER) * ROW + 28); // vertical: height of each level
+  const top = cols.map((_, l) => 4 + band.slice(0, l).reduce((a, x) => a + x, 0));
   const BW = ver ? 148 : 180;
   const BH = 56;
-  const W = ver ? Math.max(720, Math.min(most, PER) * 160) : Math.max(896, left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10);
-  const H = ver ? cols.length * 130 + 10 + extra.reduce((a, x) => a + x, 0) : Math.max(480, Math.min(most, DOWN) * 68 + 60);
+  const W = ver ? GUT + Math.max(720, Math.min(most, PER) * 160) : Math.max(896, left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10);
+  const H = ver ? top[cols.length - 1] + band[cols.length - 1] : Math.max(480, Math.min(most, DOWN) * 68 + 60);
   const pos = new Map<string, [number, number]>();
   const col = new Map<string, number>();
   cols.forEach((c, l) => c.forEach((n, i) => {
     const inRow = Math.min(PER, c.length - Math.floor(i / PER) * PER);
     col.set(n.id, l);
-    pos.set(n.id, ver ? [(W * ((i % PER) + 0.5)) / inRow - BW / 2, 62 + top[l] + Math.floor(i / PER) * ROW]
+    pos.set(n.id, ver ? [GUT + ((W - GUT) * ((i % PER) + 0.5)) / inRow - BW / 2, top[l] + 48 + Math.floor(i / PER) * ROW]
       : wide[l] > 1 ? [left[l] + Math.floor(i / DOWN) * SUB, 78 + (i % DOWN) * 68]
       : [left[l], ((H - 30) * (i + 0.5)) / c.length + 28]);
   }));
+  // Vertical link: down to the level's first rail; later rows are reached over the trunk on the left.
+  const drop = (p: string, id: string) => {
+    const [px, py] = pos.get(p)!, [x, y] = pos.get(id)!;
+    const first = top[col.get(id)!] + 10, rail = y - BH / 2 - 10;
+    return `M${px + BW / 2} ${py + BH / 2}V${first}${rail > first ? `H${GUT - 10}V${rail}` : ''}H${x + BW / 2}V${y - BH / 2}`;
+  };
   // Horizontal link: in split columns the line runs along the rail above the boxes.
   const link = (p: string, id: string) => {
     const [px, py] = pos.get(p)!, [x, y] = pos.get(id)!;
@@ -69,12 +75,17 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
     return `M${px + BW} ${py}H${from ? px + BW + 10 : trunk}V${BUS}H${to ? x - 10 : trunk}V${y}H${x}`;
   };
   const onPath = new Set(path.map((p) => p.id));
-  // Horizontal view: each level's title is an arrow spanning its column; dashed dividers run between the columns.
+  // Each level's title is an arrow spanning its column (horizontal) or its rows (vertical); dashed dividers run between levels.
   const edge = cols.map((_, l) => (l === 0 ? 0 : left[l] - 36));
   const end = left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10;
   const arrow = (l: number) => {
     const x0 = l === 0 ? 0 : edge[l] - 5, x1 = (l === cols.length - 1 ? end : edge[l + 1] - 5) - 9;
-    return { mid: (x0 + x1) / 2 + 4, d: `M${x0} 3H${x1}L${x1 + 9} 15L${x1} 27H${x0}${l === 0 ? '' : `L${x0 + 9} 15`}Z` };
+    return { x: (x0 + x1) / 2 + 4, y: 19, d: `M${x0} 3H${x1}L${x1 + 9} 15L${x1} 27H${x0}${l === 0 ? '' : `L${x0 + 9} 15`}Z` };
+  };
+
+  const downArrow = (l: number) => {
+    const y0 = top[l] + 2, y1 = top[l] + band[l] - 11;
+    return { x: 56, y: (y0 + y1) / 2 + 8, d: `M0 ${y0}${l === 0 ? '' : `L56 ${y0 + 9}`}L112 ${y0}V${y1}L56 ${y1 + 9}L0 ${y1}Z` };
   };
 
   return (
@@ -86,22 +97,18 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
         </div>
         <div className="overflow-x-auto">
           <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label={tx('Organisation chart')}>
-            {ver ? cols.map((_, l) => <text key={l} x={8} y={22 + top[l]} className="fill-muted text-[10px] tracking-widest">{HEAD[l]}</text>)
-              : cols.map((_, l) => {
-                const a = arrow(l), on = l === path.length - 1;
-                return (
-                  <g key={l}>
-                    {l > 0 && <path d={`M${edge[l]} 34V${H - 4}`} className="stroke-border" strokeDasharray="2 5" />}
-                    <path d={a.d} className={on ? 'fill-gold' : 'fill-surface-2'} />
-                    <text x={a.mid} y={19} textAnchor="middle" className={`text-[10px] font-semibold tracking-widest ${on ? 'fill-on-gold' : 'fill-ink'}`}>{HEAD[l]}</text>
-                  </g>);
-              })}
-            {[...pos].sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id, [x, y]]) => {
+            {cols.map((_, l) => {
+              const a = ver ? downArrow(l) : arrow(l), on = l === path.length - 1;
+              return (
+                <g key={l}>
+                  {l > 0 && <path d={ver ? `M${GUT - 10} ${top[l]}H${W - 4}` : `M${edge[l]} 34V${H - 4}`} className="stroke-border" strokeDasharray="2 5" />}
+                  <path d={a.d} className={on ? 'fill-gold' : 'fill-surface-2'} />
+                  <text x={a.x} y={a.y} textAnchor="middle" className={`text-[10px] font-semibold tracking-widest ${on ? 'fill-on-gold' : 'fill-ink'}`}>{HEAD[l]}</text>
+                </g>);
+            })}
+            {[...pos].sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
-              const [px, py] = pos.get(p)!;
-              const d = ver
-                ? `M${px + BW / 2} ${py + 28}C${px + BW / 2} ${(py + y) / 2} ${x + BW / 2} ${(py + y) / 2} ${x + BW / 2} ${y - 28}`
-                : link(p, id);
+              const d = ver ? drop(p, id) : link(p, id);
               return <path key={id} d={d} fill="none" strokeLinejoin="round" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2 : 1.2} />;
             })}
             {[...pos].map(([id, [x, y]]) => {
@@ -202,7 +209,7 @@ function Gauge({ b }: { b: NonNullable<OrgNode['budget']> }) {
           <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-border" />
           {b.pct > 0 && <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" stroke="currentColor" className={tone} pathLength={100} strokeDasharray={`${Math.min(b.pct, 100)} 200`} />}
         </svg>
-        <div className="absolute inset-x-0 bottom-1 text-center"><b className="block text-[34px] font-semibold leading-none tabular-nums">%{b.pct}</b><span className="text-[11px] text-muted">{tx('of budget used')}</span></div>
+        <div className="absolute inset-x-0 bottom-1 text-center"><b className="block text-[34px] font-semibold leading-none tabular-nums">{tx('{n}%', { n: b.pct })}</b><span className="text-[11px] text-muted">{tx('of budget used')}</span></div>
       </div>
       <dl className="mt-2 grid grid-cols-3 gap-2 rounded-xl bg-surface-2/60 p-2.5">
         {([[tx('Actual'), b.spent], [tx('Target budget'), b.total], [tx('Remaining'), b.left]] as const).map(([k, v]) => (
@@ -226,7 +233,7 @@ function Health({ items: all }: { items: Item[] }) {
         return (
           <div key={tone}>
             <p className="text-[12px] font-medium">{label}</p>
-            <p className="text-[11px] text-muted">{n} · %{Math.round((n / items.length) * 100)}</p>
+            <p className="text-[11px] text-muted">{n} · {tx('{n}%', { n: Math.round((n / items.length) * 100) })}</p>
             <div className={`mt-2 h-2.5 rounded ${n ? TICK[tone] : 'bg-surface-2'}`} />
           </div>);
       })}</div>
