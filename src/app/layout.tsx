@@ -6,7 +6,11 @@ import { getLang } from '@/lib/i18n';
 
 export const metadata: Metadata = {
   title: 'ImeceOS · İnşaat ve EPC firmaları için tek platform',
-  description: 'Satın almayı WPS’ten yönet: talep, teklif, sipariş, sevkiyat, ambar ve maliyet tek yerde.',
+  description: 'İnşaat ve EPC firmaları için açık kaynak ERP.',
+  // Bağlantı önizlemesi: görsel src/app/opengraph-image.png (tüm sayfalar).
+  metadataBase: new URL('https://www.imeceos.app'),
+  openGraph: { siteName: 'ImeceOS', type: 'website', locale: 'tr_TR' },
+  twitter: { card: 'summary_large_image' },
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'ImeceOS' },
 };
