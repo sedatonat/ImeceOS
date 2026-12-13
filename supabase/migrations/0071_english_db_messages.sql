@@ -258,4 +258,15 @@ begin
   end loop;
 end
 $do$;
+-- The two words this guard puts into its message (only there: elsewhere they are stored values).
+do $do$
+declare def text;
+begin
+  select pg_get_functiondef(oid) into def from pg_proc where proname = 'fin_guard_approval';
+  if def is not null then
+    execute replace(replace(def, $m$then 'fatura'$m$, $m$then 'invoice'$m$), $m$else 'hakediş'$m$, $m$else 'progress payment'$m$);
+  end if;
+end
+$do$;
+
 insert into ops.schema_versions(version) values ('0071_english_db_messages') on conflict do nothing;

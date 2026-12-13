@@ -1,5 +1,7 @@
 // Database error messages (% = a value). Keys match the `raise exception` texts.
 export const database: Record<string, string> = {
+  'invoice': 'fatura',
+  'progress payment': 'hakediş',
   'Equipment locked (%): complete its documents or pass the inspection.': 'Ekipman kilitli (%): belgeleri tamamlayın ya da muayeneyi geçirin.',
   'Only the Plant and Equipment department calculates internal rental.': 'Yalnız Makina Ekipman departmanı iç kira hesaplar.',
   'Only the Plant and Equipment department finalises.': 'Yalnız Makina Ekipman departmanı kesinleştirir.',

@@ -24,7 +24,8 @@ export function dbMessage(message: string): string {
     const m = re.exec(message);
     if (!m) continue;
     let i = 2;
-    return (m[1] ?? '') + tr.replace(/%%|%/g, (p) => (p === '%%' ? '%' : m[i++] ?? ''));
+    // A value can itself be a known word ('invoice'), so look it up too.
+    return (m[1] ?? '') + tr.replace(/%%|%/g, (p) => { if (p === '%%') return '%'; const v = m[i++] ?? ''; return database[v] ?? v; });
   }
   return message;
 }
