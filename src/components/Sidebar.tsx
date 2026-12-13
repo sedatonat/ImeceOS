@@ -57,7 +57,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
 
   useEffect(() => {
     try { setOpen(localStorage.getItem('sb3') !== '0'); setClosed(JSON.parse(localStorage.getItem('sbg') || '{}')); } catch {}
-    setPal(document.documentElement.getAttribute('data-palette') || 'classicLight');
+    setPal(document.documentElement.getAttribute('data-palette') || 'classic');
   }, []);
   const keys = useMemo(() => { const m = new Map<string, string>(); groups.forEach((g) => g.items.forEach((it) => it.key && m.set(up(it.key), it.href))); return m; }, [groups]);
 
