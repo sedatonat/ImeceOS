@@ -1,0 +1,43 @@
+/* Ana sayfa: mavi ozalit, kule vinç ve fabrika. Renkler yalnız bu bloktaki token'lardan. */
+.santiye {
+  --bg:#10408a; --ink:#f1f6ff; --line:rgb(241 246 255 / .11); --acc:#ffd166; --on:#10223c;
+  --uzak:#174a96; --orta:#2a5faa; --acik:#cfe0fb; --koyu:#0a2a5e; --duman:rgb(241 246 255 / .3); --focus:#8cc4ff;
+  --baslik:'Arial Black','Helvetica Neue',sans-serif; --metin:'Avenir Next',ui-sans-serif,system-ui,sans-serif;
+  position:relative; display:flex; flex-direction:column; min-height:max(100svh, 700px); overflow:clip;
+  font-family:var(--metin); color:var(--ink); background-color:var(--bg);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+.santiye .ust { position:relative; z-index:3; display:flex; align-items:center; gap:12px; padding:20px clamp(22px,4vw,64px) 0; font-size:21px; }
+.santiye .ust nav { margin-left:auto; display:flex; gap:20px; font-size:15px; }
+.santiye .ust a:hover { color:var(--acc); }
+.santiye .logo { fill:var(--ink); }
+.santiye .soz { position:relative; z-index:3; width:max-content; max-width:100%; padding:3vh clamp(22px,4vw,64px) 0; }
+.santiye h1 { margin:0 0 14px; font-family:var(--baslik); font-weight:900; font-size:min(16vw,24vh,230px); line-height:.95; letter-spacing:-.045em; overflow-wrap:break-word; min-width:0; }
+.santiye p { margin:0 0 18px; font-size:19px; font-weight:700; }
+.santiye .tus { display:flex; flex-wrap:wrap; gap:10px; }
+.santiye .b1, .santiye .b2 { border:2px solid var(--acc); border-radius:4px; padding:12px 22px; font-weight:700; }
+.santiye .b1 { background:var(--acc); color:var(--on); }
+.santiye .b2 { border-color:currentColor; background:var(--bg); }
+.santiye .b2[aria-disabled='true'] { opacity:.5; }
+.santiye :is(a,button):focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.santiye .fab { position:absolute; left:0; bottom:44px; width:100%; height:34%; z-index:2; pointer-events:none; }
+.santiye .vinc { position:absolute; right:2%; bottom:52px; width:50%; height:78%; z-index:1; pointer-events:none; }
+.santiye .uzak { fill:var(--uzak); } .santiye .orta { fill:var(--orta); } .santiye .on { fill:var(--acik); }
+.santiye .koyu { fill:var(--koyu); } .santiye .cam, .santiye .vg, .santiye .vurgu, .santiye .boru, .santiye .fab .serit { fill:var(--acc); }
+.santiye .duman { fill:var(--duman); } .santiye .blok { fill:var(--acik); }
+.santiye .teker { fill:var(--koyu); stroke:var(--acik); stroke-width:2; }
+.santiye .cizgi { fill:none; stroke:var(--koyu); stroke-width:2; } .santiye .ince { fill:none; stroke:var(--koyu); stroke-width:1.3; }
+.santiye .kalin { fill:none; stroke:var(--acik); stroke-width:7; } .santiye .halat { fill:none; stroke:var(--ink); stroke-width:2; }
+.santiye .vk { fill:none; stroke:var(--acc); stroke-width:5; stroke-linejoin:round; stroke-linecap:round; }
+.santiye .vi { fill:none; stroke:var(--acc); stroke-width:2.5; }
+.santiye .vinc text { fill:var(--on); font-family:var(--metin); font-weight:800; font-size:27px; text-anchor:middle; }
+.santiye ol.serit { position:absolute; left:0; right:0; bottom:0; z-index:3; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); height:44px; margin:0; padding:0; list-style:none; background:var(--koyu); }
+.santiye .serit li { display:flex; align-items:center; justify-content:center; border-top:4px solid var(--acc); border-right:2px solid var(--acc); font-size:15px; font-weight:700; }
+@media (max-width:760px) {
+  .santiye .vinc { display:none; }
+  .santiye .fab { height:24%; bottom:66px; }
+  .santiye h1 { font-size:22vw; }
+  .santiye .soz { width:auto; }
+  .santiye ol.serit { grid-template-columns:repeat(3,minmax(0,1fr)); height:66px; }
+}
