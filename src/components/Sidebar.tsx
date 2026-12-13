@@ -236,7 +236,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
           <Link href="/app/account" title={tx('Profile')} aria-label={tx('Profile')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
           <button type="button" onClick={() => choose(light ? DEFAULT_PALETTE : `${DEFAULT_PALETTE}Light`)} title={light ? tx('Dark') : tx('Light')} aria-label={light ? tx('Dark') : tx('Light')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface">{light ? <I.Moon size={15} /> : <I.Sun size={15} />}</button>
           <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={tx('Settings')} aria-label={tx('Settings')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Settings size={15} /></button>
-          <form action="/auth/signout" method="post" className="contents"><button title={tx('Sign out')} aria-label={tx('Sign out')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
+          <form action="/auth/signout" method="post" className="grid flex-1"><button title={tx('Sign out')} aria-label={tx('Sign out')} className="grid h-[30px] w-full place-items-center text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
         </div>
         <p className="mt-2 text-center text-[10px] text-muted/70">{version}</p>
       </div>

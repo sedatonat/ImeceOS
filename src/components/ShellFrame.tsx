@@ -62,15 +62,26 @@ export default function ShellFrame({
   const home = path === '/app' || path === '/app/';
   const board = path === '/app/management' || path.startsWith('/app/management/');
   const org = path === '/app/organization';
-  const found = home || board || org ? undefined : appOfPath(path, last);
-  const app: SApp | undefined = org ? { key: 'org', name: orgName || tx('Organisation structure'), icon: 'Network', tone: '#d3b374', home: '/app/organization', brand: true } : board ? boardApp() : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
+  // A page listed in the organisation or board menu (Alert centre, Notifications…) keeps that menu
+  // instead of jumping to the module that also lists it. Remembered for reloads.
+  const own = org ? 'org' : board ? 'yonetim' : null;
+  const [ctx, setCtx] = useState<string | null>(null);
+  const listed = (menu: SGroup[]) => menu.some((g) => g.items.some((it) => { const h = it.href.split('?')[0]; return h !== '/app' && (path === h || path.startsWith(h + '/')); }));
+  const kept = own ?? (ctx === 'org' && listed(orgMenu()) ? 'org' : ctx === 'yonetim' && listed(boardMenu()) ? 'yonetim' : null);
+  useEffect(() => {
+    const next = own ?? sessionStorage.getItem('ctx');
+    if (next && (own || listed(next === 'org' ? orgMenu() : boardMenu()))) { sessionStorage.setItem('ctx', next); setCtx(next); }
+    else { sessionStorage.removeItem('ctx'); setCtx(null); }
+  }, [path]);
+  const found = home || kept ? undefined : appOfPath(path, last);
+  const app: SApp | undefined = kept === 'org' ? { key: 'org', name: orgName || tx('Organisation structure'), icon: 'Network', tone: '#d3b374', home: '/app/organization', brand: true } : kept === 'yonetim' ? boardApp() : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
   // On pages outside any module, such as Admin, the last visited module's menu stays (from the cookie).
   useEffect(() => { if (!initialLast) { const c = document.cookie.match(/(?:^|; )app=([^;]+)/)?.[1]; if (c) setLast(c); } }, [initialLast]);
   useEffect(() => { if (!home && found) setLast(found.key); }, [home, found?.key]);
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
-      <Sidebar groups={org ? orgMenu() : board ? boardMenu() : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
+      <Sidebar groups={kept === 'org' ? orgMenu() : kept === 'yonetim' ? boardMenu() : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
       <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}{children}</main>
       <CommandPalette menus={menus} apps={apps} />
     </div>

@@ -113,10 +113,14 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
             })}
             {[...pos].map(([id, [x, y]]) => {
               const n = byId.get(id)!;
+              // Rank: the company has a double frame, a group two sheets behind it, a project one, a department none.
+              const company = n.level === 'Firma', sheets = n.level === 'Grup' ? [9, 5] : n.level === 'Proje' ? [5] : [];
               return (
                 <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
-                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={12} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={id === node.id ? 2 : 1} />
+                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={18} className="fill-surface stroke-gold" strokeWidth={2} />}
+                  {sheets.map((k) => <rect key={k} x={x + k} y={y - BH / 2 - k} width={BW - k * 2} height={BH} rx={11} className="fill-surface stroke-border" />)}
+                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={12} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${company || id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={company || id === node.id ? 2 : 1} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
                   <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, ver ? 17 : 22)}</text>
                   <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, ver ? 20 : 26)}</text>
