@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
 export type Profile = {
+  read_only?: boolean;
   id: string;
   email: string;
   first_name: string | null;

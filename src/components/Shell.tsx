@@ -65,7 +65,7 @@ export default function Shell({
       version={`Sürüm v${ver}${sha ? `·${sha}` : ''} · ${built}`}
       last={last}
       orgName={orgName}
-      banner={<><Suspense fallback={null}><ErrorBanner /><OkBanner /><FormKeeper /></Suspense><Suspense fallback={null}><OrgBar /></Suspense></>}
+      banner={<>{profile.read_only && <p role="status" className="border-b border-border bg-surface-2 px-4 py-1.5 text-center text-[12px] text-gold">Salt okunur deneme hesabı: her şeyi görebilirsiniz, veri ekleyemez ve değiştiremezsiniz.</p>}<Suspense fallback={null}><ErrorBanner /><OkBanner /><FormKeeper /></Suspense><Suspense fallback={null}><OrgBar /></Suspense></>}
     >
       {children}
     </ShellFrame>

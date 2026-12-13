@@ -46,12 +46,16 @@ export async function updateSession(request: NextRequest) {
   if (!user) return isPublic ? response : redirect('/', path.startsWith('/app') || path.startsWith('/q/') ? path + request.nextUrl.search : undefined);
 
   // Oturum var: profil durumuna göre yönlendir
-  const { data: profile } = await supabase.from('profiles').select('status, role').eq('id', user.id).maybeSingle();
+  const { data: profile } = await supabase.from('profiles').select('status, role, read_only').eq('id', user.id).maybeSingle();
   const status = profile?.status ?? 'pending';
 
   if (status === 'pending') return path === '/onay-bekliyor' || path.startsWith('/auth') ? response : redirect('/onay-bekliyor');
   if (status === 'rejected' || status === 'suspended')
     return path === '/hesap-kapali' || path.startsWith('/auth') ? response : redirect('/hesap-kapali');
+
+  // Salt okunur (ziyaretçi) hesap: yalnız görüntüleme. Sunucu işlemleri de burada durdurulur.
+  if (profile?.read_only && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && path !== '/auth/signout')
+    return new NextResponse('Bu hesap salt okunur; veri eklenemez.', { status: 403 });
 
   // Aktif
   if (path === '/' && safeBack) return NextResponse.redirect(new URL(safeBack, request.url));
