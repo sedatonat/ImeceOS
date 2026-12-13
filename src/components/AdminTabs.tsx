@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ADMIN_LINKS } from '@/lib/admin-links';
 
 /** Admin bölümleri: kullanıcı kartından açılır, üstte sekme olarak durur. */
 export default function AdminTabs({ pending }: { pending?: number | null }) {
   const path = usePathname();
-  const tabs: [string, string, number | null | undefined][] = [['/admin', 'Genel bakış', null], ['/admin/onaylar', 'Kayıt onayları', pending ?? 0], ['/admin/kullanicilar', 'Kullanıcılar', null], ['/admin/roller', 'Rol atamaları', null], ['/admin/yetki', 'Yetkiler', null], ['/admin/bildirimler', 'Bildirim kuralları', null], ['/admin/denetim', 'Denetim izi', null], ['/admin/kvkk', 'KVKK', null], ['/admin/ayarlar', 'Ayarlar', null], ['/kurulus', 'Kuruluş', null]];
+  const tabs = ADMIN_LINKS.map(([h, l]) => [h, l, h === '/admin/onaylar' ? pending ?? 0 : null] as const);
   return (
     <div className="flex items-center gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
       <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted hover:text-ink" title="Modül seçimine dön">‹</Link>

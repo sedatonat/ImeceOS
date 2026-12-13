@@ -26,10 +26,11 @@ await give(hr, 'hr_staff');
 const emp = (await as(hr, `insert into hr_employees(reg_no,first_name,last_name,start_date,user_id) values ('1','Ali','Veli','2026-01-05',$1) returning id`, [worker])).rows[0].id;
 const hrEmp = (await as(hr, `insert into hr_employees(reg_no,first_name,last_name,start_date,user_id) values ('2','Can','Su','2026-01-05',$1) returning id`, [hr])).rows[0].id;
 
-test('personnel files are closed to ordinary members and the admin until a profile is given', async () => {
+test('personnel files are closed to ordinary members; the admin sees them but cannot write', async () => {
   const other = await user('other');
   assert.equal((await as(other, 'select * from hr_employees')).rows.length, 0);
-  assert.equal((await as(admin, 'select * from hr_employees')).rows.length, 0);
+  assert.equal((await as(admin, 'select * from hr_employees')).rows.length, 2);
+  await assert.rejects(as(admin, `insert into hr_employees(reg_no,first_name,last_name,start_date) values ('8','a','b','2026-01-01')`), /row-level security/);
   assert.equal((await as(worker, 'select * from hr_employees')).rows.length, 1, 'own file');
   await assert.rejects(as(other, `insert into hr_employees(reg_no,first_name,last_name,start_date) values ('9','a','b','2026-01-01')`), /row-level security/);
 });

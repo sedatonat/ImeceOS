@@ -7,10 +7,13 @@ export default async function OrgBar() {
   const s = createClient();
   const [{ data: { user } }, { data: current }] = await Promise.all([s.auth.getUser(), s.rpc('current_org')]);
   if (!user || !current) return null;
-  const [{ data: mine }, { data: admin }] = await Promise.all([
+  const [{ data: mine }, { data: orgAdmin }, { data: prof }] = await Promise.all([
     s.from('org_members').select('org_id').eq('user_id', user.id).eq('status', 'active').eq('kind', 'member'),
     s.rpc('is_org_admin', { p_org: current }),
+    s.from('profiles').select('role').eq('id', user.id).maybeSingle(),
   ]);
+  // Kurulum yöneticisinde bağlantı sol menüde, hesap adının altında.
+  const admin = !!orgAdmin && prof?.role !== 'admin';
   const ids = (mine ?? []).map((m) => m.org_id);
   if (ids.length < 2 && !admin) return null;
   const { data: orgs } = await s.from('organizations').select('id, name').in('id', ids).order('name');

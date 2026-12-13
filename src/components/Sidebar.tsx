@@ -6,6 +6,7 @@ import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingC
 const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
 import { PALETTES } from '@/lib/palettes';
 import { openPalette } from './CommandPalette';
+import { ADMIN_LINKS } from '@/lib/admin-links';
 
 export type SItem = { href: string; key?: string; label: string; count?: number | null; icon?: string; exact?: boolean };
 export type SGroup = { title?: string; items: SItem[]; fold?: boolean };
@@ -28,6 +29,8 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const [pal, setPal] = useState<string | null>(null);
   const [menu, setMenu] = useState<'pal' | 'set' | null>(null);
   const [sw, setSw] = useState(false);
+  const [adm, setAdm] = useState(false); // hesap adının altındaki yönetim menüsü
+  useEffect(() => setAdm(path.startsWith('/admin') || path.startsWith('/kurulus')), [path]);
   const swRef = useRef<HTMLDivElement>(null);
   // Son girilen modül hatırlanır (ortak sayfalarda menü onda kalır; modül ekranında “devam et”).
   useEffect(() => { if (app.key !== 'yonetim' && app.key !== 'org') setCookie('app', app.key); setSw(false); }, [app.key]);
@@ -210,10 +213,24 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <p className="text-muted">{keysOn ? 'Harf: menüdeki sayfaya git · / menüyü aç-kapa · ' : 'Tek tuş kısayolları kapalı · '}⌘K / Ctrl+K sayfa ya da kayıt no ara · Esc kapat. Yazı alanındayken tek tuşlar çalışmaz.</p>
             <Link href="/app/hesap" className="block text-gold">Rollerim ve vekâletler →</Link>
           </div>)}
-        <Link href={isAdmin ? '/admin' : '/app/hesap'} title={isAdmin ? 'Admin paneli' : 'Hesabım'} className={`block rounded-lg px-3 py-2 ${path.startsWith('/admin') ? 'bg-surface-2' : 'bg-surface hover:bg-surface-2'}`}>
-          <div className="flex items-center gap-2"><p className="flex-1 truncate text-[13px] font-semibold">{user.name}</p>{isAdmin && pending ? <span className="rounded-full bg-gold px-1.5 text-[10px] text-on-gold">{pending}</span> : null}</div>
-          <p className="text-[11px] text-gold">{user.role}</p>
-        </Link>
+        {isAdmin ? (
+          <>
+            <button type="button" onClick={() => setAdm(!adm)} aria-expanded={adm} className={`block w-full rounded-lg px-3 py-2 text-start ${adm ? 'bg-surface-2' : 'bg-surface hover:bg-surface-2'}`}>
+              <span className="flex items-center gap-2"><span className="flex-1 truncate text-[13px] font-semibold">{user.name}</span>{pending ? <span className="rounded-full bg-gold px-1.5 text-[10px] text-on-gold">{pending}</span> : null}<I.ChevronDown size={13} className={`shrink-0 text-muted transition ${adm ? 'rotate-180' : ''}`} /></span>
+              <span className="block text-[11px] text-gold">{user.role}</span>
+            </button>
+            {adm && (
+              <ul aria-label="Yönetim" className="mt-1 max-h-[40vh] overflow-y-auto rounded-lg border border-border p-1">
+                {ADMIN_LINKS.map(([h, l]) => (
+                  <li key={h}><Link href={h} className={`flex items-center justify-between gap-2 rounded px-2 py-1 text-[13px] hover:bg-surface ${(h === '/admin' ? path === h : path.startsWith(h)) ? 'text-gold' : ''}`}><span>{l}</span>{h === '/admin/onaylar' && pending ? <span className="rounded-full bg-gold px-1.5 text-[10px] text-on-gold">{pending}</span> : null}</Link></li>))}
+              </ul>)}
+          </>
+        ) : (
+          <Link href="/app/hesap" title="Hesabım" className="block rounded-lg bg-surface px-3 py-2 hover:bg-surface-2">
+            <p className="truncate text-[13px] font-semibold">{user.name}</p>
+            <p className="text-[11px] text-gold">{user.role}</p>
+          </Link>
+        )}
         <div className="mt-2 grid grid-cols-5 gap-1 rounded-lg border border-border p-1">
           <Link href="/app/bildirimler" title="Bildirimler" aria-label={`Bildirimler${notif ? ` (${notif} okunmamış)` : ''}`} className={`relative flex h-7 items-center justify-center rounded hover:bg-surface hover:text-ink ${path.startsWith('/app/bildirimler') ? 'text-gold' : 'text-muted'}`}><I.Bell size={14} />{notif ? <span className="absolute -right-0.5 -top-1 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{notif}</span> : null}</Link>
           <Link href="/app/hesap" title="Profil" className="flex h-7 items-center justify-center rounded text-muted hover:bg-surface hover:text-ink"><I.Pencil size={14} /></Link>

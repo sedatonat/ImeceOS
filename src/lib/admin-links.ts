@@ -1,0 +1,2 @@
+/** Yönetim bölümleri: sol menüde hesap adının altında ve admin sayfalarında sekme olarak durur. */
+export const ADMIN_LINKS: [string, string][] = [['/admin', 'Genel bakış'], ['/kurulus', 'Kuruluşu yönet'], ['/admin/onaylar', 'Kayıt onayları'], ['/admin/kullanicilar', 'Kullanıcılar'], ['/admin/roller', 'Rol atamaları'], ['/admin/yetki', 'Yetkiler'], ['/admin/bildirimler', 'Bildirim kuralları'], ['/admin/denetim', 'Denetim izi'], ['/admin/kvkk', 'KVKK'], ['/admin/ayarlar', 'Ayarlar']];
