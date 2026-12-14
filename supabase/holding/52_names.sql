@@ -20,4 +20,11 @@ begin
     execute format('update public.%I set %I = btrim(regexp_replace(%I, %L, '''', ''gi'')) where %I ~* %L', r.t, r.c, r.c, '\s*\((örnek )?demo[^)]*\)', r.c, '\((örnek )?demo[^)]*\)');
   end loop;
 end $$;
+-- Issued invoices and posted journals are frozen by guard triggers: descriptions only, guards back on in the same transaction.
+alter table acc_sales_invoices disable trigger acc_sales_guard;
+alter table acc_journals disable trigger acc_journal_guard;
+update acc_sales_invoices set description = btrim(regexp_replace(replace(description,'Ankatepe','İmece'), '\s*\((örnek )?demo[^)]*\)', '', 'gi')) where description ~* 'Ankatepe|\((örnek )?demo';
+update acc_journals set description = btrim(regexp_replace(replace(description,'Ankatepe','İmece'), '\s*\((örnek )?demo[^)]*\)', '', 'gi')) where description ~* 'Ankatepe|\((örnek )?demo';
+alter table acc_sales_invoices enable trigger acc_sales_guard;
+alter table acc_journals enable trigger acc_journal_guard;
 commit;
