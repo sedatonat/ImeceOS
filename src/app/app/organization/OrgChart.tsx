@@ -128,8 +128,33 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
             })}
           </svg>
         </div>
+        <Legend />
       </div>
       <Card node={node} path={path} go={setSel} />
+    </div>
+  );
+}
+
+/** What the colours mean; the thresholds are those of lib/portfolio and lib/orgchart. */
+function Legend() {
+  const rows: [string, string, string][] = [
+    ['bg-ok', tx('Healthy'), tx('No overrun or delay')],
+    ['bg-warn', tx('At risk'), tx('Budget above 90%, an overdue NCR or orders waiting for approval')],
+    ['bg-danger', tx('Critical'), tx('Budget exceeded, 3 or more overdue NCRs (in Quality: any) or a mismatched invoice')],
+    ['bg-muted', tx('Grey'), tx('Company-wide module or no permission')],
+    ['border-2 border-gold', tx('Orange frame'), tx('Selected branch')],
+  ];
+  return (
+    <div className="flex justify-end border-t border-border p-3">
+      <dl aria-label={tx('Legend')} className="space-y-1 rounded-xl border border-border bg-surface-2/40 px-3 py-2 text-[12px]">
+        {rows.map(([dot, name, text]) => (
+          <div key={name} className="flex items-start gap-2">
+            <span aria-hidden className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
+            <dt className="shrink-0 font-semibold">{name}</dt>
+            <dd className="text-muted">{text}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

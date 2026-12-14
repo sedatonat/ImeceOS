@@ -50,4 +50,12 @@ export const siteVisits: Record<string, string> = {
   'Which page visitors open first, and where they go next': 'Ziyaretçinin ilk açtığı sayfa ve sonra gittiği yer',
   'First page': 'İlk sayfa',
   'Second page': 'İkinci sayfa',
+  'No overrun or delay': 'Aşım ya da gecikme yok',
+  'Budget above 90%, an overdue NCR or orders waiting for approval': 'Bütçe %90 üstü, gecikmiş NCR ya da onay bekleyen sipariş',
+  'Budget exceeded, 3 or more overdue NCRs (in Quality: any) or a mismatched invoice': 'Bütçe aşıldı, 3+ gecikmiş NCR (Kalite’de 1 yeter) ya da uyumsuz fatura',
+  'Grey': 'Gri',
+  'Company-wide module or no permission': 'Kurum geneli modül ya da yetki yok',
+  'Orange frame': 'Turuncu çerçeve',
+  'Selected branch': 'Seçili dal',
+  'Legend': 'Açıklama',
 };
