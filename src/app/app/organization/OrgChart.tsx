@@ -41,15 +41,15 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
 
   // Crowded level: horizontally a new column opens beside it, vertically it splits into rows of five; both branch from a shared rail.
   const most = Math.max(...cols.map((c) => c.length));
-  const PER = 5, ROW = 76, GUT = 132; // vertical: boxes per row, row spacing, width of the level titles on the left
-  const DOWN = 9, SUB = 200, BUS = 34; // horizontal: boxes per column, side column spacing, height of the top rail
+  const PER = 5, ROW = 76, GUT = 132;
+  const BW = 216; // one box size for every level, wide enough for the longest project and group names // vertical: boxes per row, row spacing, width of the level titles on the left
+  const DOWN = 9, SUB = BW + 20, BUS = 34; // horizontal: boxes per column, side column spacing, height of the top rail
   const wide = cols.map((c) => (ver ? 1 : Math.ceil(c.length / DOWN)));
-  const left = cols.map((_, l) => 10 + l * 232 + wide.slice(0, l).reduce((a, k) => a + (k - 1) * SUB, 0));
+  const left = cols.map((_, l) => 10 + l * (BW + 52) + wide.slice(0, l).reduce((a, k) => a + (k - 1) * SUB, 0));
   const band = cols.map((c) => Math.ceil(c.length / PER) * ROW + 28); // vertical: height of each level
   const top = cols.map((_, l) => 4 + band.slice(0, l).reduce((a, x) => a + x, 0));
-  const BW = ver ? 148 : 180;
   const BH = 56;
-  const W = ver ? GUT + Math.max(720, Math.min(most, PER) * 160) : Math.max(896, left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10);
+  const W = ver ? GUT + Math.max(720, Math.min(most, PER) * (BW + 14)) : Math.max(896, left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10);
   const H = ver ? top[cols.length - 1] + band[cols.length - 1] : Math.max(480, Math.min(most, DOWN) * 68 + 60);
   const pos = new Map<string, [number, number]>();
   const col = new Map<string, number>();
@@ -122,8 +122,8 @@ export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; i
                   {sheets.map((k) => <rect key={k} x={x + k} y={y - BH / 2 - k} width={BW - k * 2} height={BH} rx={11} className="fill-surface stroke-border" />)}
                   <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={12} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${company || id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={company || id === node.id ? 2 : 1} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
-                  <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, ver ? 17 : 22)}</text>
-                  <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, ver ? 20 : 26)}</text>
+                  <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, 28)}</text>
+                  <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, 32)}</text>
                 </g>);
             })}
           </svg>

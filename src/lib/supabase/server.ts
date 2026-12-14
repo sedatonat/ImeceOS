@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { localizedFetch } from '@/lib/localize-names';
+import { uiLang } from '@/lib/tx';
 
 export function createClient() {
   const cookieStore = cookies();
@@ -8,6 +10,7 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: localizedFetch(() => uiLang() === 'en') },
       cookies: {
         getAll() {
           return cookieStore.getAll();
