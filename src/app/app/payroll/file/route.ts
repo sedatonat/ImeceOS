@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { buildAphbXml, buildExitNoticeXml, buildHireNoticeXml, type Workplace } from '@/lib/sgk';
 import { periodEnd } from '@/lib/payroll';
 import { tx } from '@/lib/tx';
+import { fetchAll } from '@/lib/fetch-all';
 
 /**
  * Payroll files (row rules apply):
@@ -29,9 +30,9 @@ export async function GET(req: Request) {
     const run = u.get('run') ?? '';
     const [{ data: r }, { data: lines }, { data: emps }, { data: cards }] = await Promise.all([
       s.from('pr_runs').select('period, status').eq('id', run).maybeSingle(),
-      s.from('pr_lines').select('*').eq('run_id', run),
-      s.from('hr_employees').select('id, reg_no, first_name, last_name'),
-      s.from('hr_employee_pay').select('employee_id, valid_from, tckn, occupation_code, sgk_doc_type').order('valid_from', { ascending: false }),
+      fetchAll(() => s.from('pr_lines').select('*').eq('run_id', run)),
+      fetchAll(() => s.from('hr_employees').select('id, reg_no, first_name, last_name')),
+      fetchAll(() => s.from('hr_employee_pay').select('employee_id, valid_from, tckn, occupation_code, sgk_doc_type').order('valid_from', { ascending: false })),
     ]);
     if (!r || !lines?.length) return new NextResponse(tx('No period or lines (or you do not have permission).'), { status: 404 });
     const emp = (id: string) => (emps ?? []).find((e) => e.id === id) ?? { first_name: '?', last_name: '?', reg_no: '' };

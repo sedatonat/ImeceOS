@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { handleTicket, openTicket, saveAsset } from './actions';
 import { tx, L } from '@/lib/tx';
+import { fetchAll } from '@/lib/fetch-all';
 
 const ST: Record<string, string> = L({ open: 'Open', in_progress: 'In progress', done: 'Issue resolved', cancelled: 'Called off' });
 const AST: Record<string, string> = L({ stock: 'In storage', in_use: 'In use', repair: 'In repair', retired: 'Scrapped' });
@@ -27,7 +28,7 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
   const [handle, seeAssets, addAsset, changeAsset, { data: tickets }, { data: assets }] = await Promise.all([
     has('it.tickets.change'), has('it.assets.view'), has('it.assets.create'), has('it.assets.change'),
     supabase.from('it_tickets').select('*').order('created_at', { ascending: false }).limit(300),
-    supabase.from('it_assets').select('*').order('tag'),
+    fetchAll(() => supabase.from('it_assets').select('*').order('tag')),
   ]);
   const [{ data: staff }, { data: people }] = await Promise.all([
     handle ? supabase.rpc('core_holders_of', { p_key: 'it.tickets.change' }) : Promise.resolve({ data: [] }),
@@ -84,11 +85,12 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
             <div className="overflow-x-auto">
               <table className="tbl">
                 <thead><tr><th>{tx('Tag')}</th><th>{tx('Category type')}</th><th>Model</th><th>{tx('Used by')}</th><th>{tx('Warranty')}</th><th>{tx('Status')}</th></tr></thead>
-                <tbody>{list.map((a) => (
+                <tbody>{list.slice(0, 200).map((a) => (
                   <tr key={a.id}><td><Link href={`/app/it?id=${a.id}`} scroll={false} className="code text-gold hover:underline">{a.tag}</Link></td><td>{a.kind}</td><td>{a.model ?? '—'}</td><td>{a.holder ?? '—'}{a.employee_id && <span className="ms-1 text-[11px] text-ok" title={tx('Linked to employee card')}>●</span>}</td><td>{fmtDate(a.warranty_end)}</td><td><StatusPill s={a.status} label={AST[a.status]} /></td></tr>))}</tbody>
               </table>
             </div>
-            {!list.length && <Empty compact title={tx('No asset records')} />}
+            {list.length > 200 && <p className="border-t border-border px-4 py-2.5 text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</p>}
+          {!list.length && <Empty compact title={tx('No asset records')} />}
           </Section>)}
       </div>
       {sel && (

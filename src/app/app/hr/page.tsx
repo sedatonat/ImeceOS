@@ -8,7 +8,9 @@ import { LEAVE_KIND as KIND, LEAVE_STATUS as ST, LEGAL_NOTE, type Balance } from
 import { addCertificate, askLeave, cancelLeave, completeExit, decideLeave, removeCertificate, saveEmployee, savePrivate } from './actions';
 import LeaveForm from './LeaveForm';
 import { tx } from '@/lib/tx';
+import { fetchAll } from '@/lib/fetch-all';
 
+const SHOW = 200;
 const d1 = (n: unknown) => fmtNum(Number(n ?? 0), 1);
 type Holding = { source: string; id: string; code: string; name: string; since: string };
 type Account = { user_id: string; name: string };
@@ -23,19 +25,21 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
   const until = `${Number(today.slice(0, 4)) + 1}-12-31`;
   const [canAdd, canChange, canDecide, canOffboard, canHolidays, { data: emps }, { data: leaves }, { data: units }, { data: bal }, { data: certs }, { data: hols }, { data: set }] = await Promise.all([
     has('hr.employees.create'), has('hr.employees.change'), has('hr.leaves.decide'), has('hr.employees.offboard'), has('hr.holidays.change'),
-    supabase.from('hr_employees').select('*').order('last_name'),
+    fetchAll(() => supabase.from('hr_employees').select('*').order('last_name')),
     supabase.from('hr_leaves').select('*').order('start_date', { ascending: false }).limit(300),
     supabase.from('org_units').select('id, name').eq('org_id', org).order('name'),
-    supabase.from('hr_leave_balance').select('*'),
-    supabase.from('hr_certificates').select('*').order('expires_on', { nullsFirst: false }),
+    fetchAll(() => supabase.from('hr_leave_balance').select('*'), 'employee_id'),
+    fetchAll(() => supabase.from('hr_certificates').select('*').order('expires_on', { nullsFirst: false })),
     supabase.from('hr_holidays').select('day, name, half_day').gte('day', `${today.slice(0, 4)}-01-01`).lte('day', until).order('day'),
     supabase.from('hr_settings').select('saturday_workday').maybeSingle(),
   ]);
-  const balance = (id: string) => ((bal ?? []) as Balance[]).find((b) => b.employee_id === id);
+  const balances = new Map(((bal ?? []) as Balance[]).map((b) => [b.employee_id, b]));
+  const byId = new Map((emps ?? []).map((e) => [e.id as string, e]));
+  const balance = (id: string) => balances.get(id);
   const expiring = (certs ?? []).filter((c) => c.expires_on && c.expires_on <= soon);
   const q = (searchParams.q ?? '').toLocaleLowerCase('tr-TR');
   const list = (emps ?? []).filter((e) => !q || `${e.reg_no} ${e.first_name} ${e.last_name} ${e.title ?? ''}`.toLocaleLowerCase('tr-TR').includes(q));
-  const who = (id: string) => { const e = (emps ?? []).find((x) => x.id === id); return e ? `${e.first_name} ${e.last_name}` : '—'; };
+  const who = (id: string) => { const e = byId.get(id); return e ? `${e.first_name} ${e.last_name}` : '—'; };
   const durum = searchParams.durum ?? 'pending';
   const shown = (leaves ?? []).filter((l) => durum === 'hepsi' || l.status === durum);
   const me = (emps ?? []).find((e) => e.user_id === user.id);
@@ -76,7 +80,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
           <div className="overflow-x-auto">
             <table className="tbl">
               <thead><tr><th>{tx('Emp. no.')}</th><th>{tx('Full name')}</th><th>{tx('Job title')}</th><th>{tx('Unit')}</th><th>{tx('Hire date')}</th><th className="num">{tx('Annual leave left')}</th></tr></thead>
-              <tbody>{list.map((e) => { const x = balance(e.id); return (
+              <tbody>{list.slice(0, SHOW).map((e) => { const x = balance(e.id); return (
                 <tr key={e.id}>
                   <td className="code">{e.reg_no}</td>
                   <td><Link href={`/app/hr?id=${e.id}`} scroll={false} className="text-gold hover:underline">{e.first_name} {e.last_name}</Link>{e.exit_completed_at && <span className="ms-2"><Pill tone="muted" dot={false}>{tx('Left')}</Pill></span>}</td>
@@ -87,12 +91,13 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
                 </tr>); })}</tbody>
             </table>
           </div>
+          {list.length > SHOW && <p className="border-t border-border px-4 py-2.5 text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: SHOW, total: fmtNum(list.length, 0) })}</p>}
           {!list.length && <Empty compact title={tx('No employee card you can view')} text={tx('To view cards, your organization admin must grant you the “Human resources” profile.')} />}
         </Section>
 
         {!!expiring.length && (
-          <Section title={tx('Documents expired and expiring within 30 days')} pad={false}>
-            <ul className="divide-y divide-border">{expiring.map((c) => (
+          <Section title={tx('Documents expired and expiring within 30 days')} sub={expiring.length > SHOW ? tx('Showing the first {n} of {total}. Search to narrow the list.', { n: SHOW, total: fmtNum(expiring.length, 0) }) : undefined} pad={false}>
+            <ul className="divide-y divide-border">{expiring.slice(0, SHOW).map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13px]">
                 <Link href={`/app/hr?id=${c.employee_id}`} scroll={false} className="text-gold hover:underline">{who(c.employee_id)}</Link>
                 <span className="flex-1">{c.name}</span>

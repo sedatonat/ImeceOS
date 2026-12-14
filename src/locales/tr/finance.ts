@@ -1,4 +1,5 @@
 export const finance: Record<string, string> = {
+  'Showing the first {n} of {total}. Search to narrow the list.': 'İlk {n} kayıt gösteriliyor (toplam {total}). Listeyi daraltmak için arayın.',
   'Accounting': 'Muhasebe',
   'Client account': 'İşveren carisi',
   'open under name: {client_name}': 'adından açılsın: {client_name}',

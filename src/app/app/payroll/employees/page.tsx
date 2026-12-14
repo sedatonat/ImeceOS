@@ -9,6 +9,7 @@ import { EXIT_REASONS } from '@/lib/sgk';
 import { savePayCard } from '../actions';
 import { PayNav, tl } from '../nav';
 import { tx } from '@/lib/tx';
+import { fetchAll } from '@/lib/fetch-all';
 
 /** Employee salary card: salary, national ID, SGK no., occupation code, IBAN. Opens only with the "Salary card: view" permission. */
 export default async function PayCards({ searchParams }: { searchParams: { id?: string; q?: string } }) {
@@ -27,11 +28,13 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
   }
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   const [{ data: emps }, { data: cards }, prow] = await Promise.all([
-    supabase.from('hr_employees').select('id, reg_no, first_name, last_name, title, start_date, end_date').order('last_name'),
-    supabase.from('hr_employee_pay').select('*').order('valid_from', { ascending: false }),
+    fetchAll(() => supabase.from('hr_employees').select('id, reg_no, first_name, last_name, title, start_date, end_date').order('last_name')),
+    fetchAll(() => supabase.from('hr_employee_pay').select('*').order('valid_from', { ascending: false })),
     loadParamsFor(supabase, today),
   ]);
-  const current = (id: string) => (cards ?? []).find((c) => c.employee_id === id && c.valid_from <= today) ?? (cards ?? []).find((c) => c.employee_id === id);
+  const byEmp = new Map<string, any[]>();
+  for (const c of cards ?? []) { const a = byEmp.get(c.employee_id); if (a) a.push(c); else byEmp.set(c.employee_id, [c]); }
+  const current = (id: string) => byEmp.get(id)?.find((c) => c.valid_from <= today) ?? byEmp.get(id)?.[0];
   const q = (searchParams.q ?? '').toLocaleLowerCase('tr-TR');
   const list = (emps ?? []).filter((e) => !q || `${e.reg_no} ${e.first_name} ${e.last_name}`.toLocaleLowerCase('tr-TR').includes(q));
   const sel = (emps ?? []).find((e) => e.id === searchParams.id);
@@ -49,7 +52,7 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>{tx('Emp. no.')}</th><th>{tx('Full name')}</th><th>{tx('Hire date')}</th><th>{tx('Outflow')}</th><th className="num">{tx('Salary')}</th><th>TCKN</th><th>{tx('Occupation code')}</th><th>{tx('SGK file')}</th></tr></thead>
-            <tbody>{list.map((e) => {
+            <tbody>{list.slice(0, 200).map((e) => {
               const c = current(e.id);
               return (
                 <tr key={e.id}>
@@ -63,6 +66,7 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
                 </tr>);
             })}</tbody>
           </table>
+          {list.length > 200 && <p className="border-t border-border px-4 py-2.5 text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</p>}
           {!list.length && <Empty compact title={tx('No employees')} text={tx('Employee cards are opened on the Human Resources screen.')} />}
         </div>
       </div>

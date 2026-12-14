@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { grossToNet, netToGross, periodDays, periodEnd, pickParams, r2, toParams, type PayResult } from './payroll';
 import { tx } from './tx';
+import { fetchAll } from './fetch-all';
 
 export type LineInput = { overtime_hours: number; additions: number; deductions: number; advances: number; days?: number | null; missing_days_reason?: string | null };
 
@@ -13,7 +14,8 @@ export async function loadParamsFor(s: SupabaseClient, onDate: string) {
 
 /** Each employee's pay card valid at the end of the period. */
 export async function payCards(s: SupabaseClient, onDate: string) {
-  const { data } = await s.from('hr_employee_pay').select('*').lte('valid_from', onDate).order('valid_from', { ascending: false });
+  const { data, error } = await fetchAll(() => s.from('hr_employee_pay').select('*').lte('valid_from', onDate).order('valid_from', { ascending: false }));
+  if (error) throw new Error(error.message); // a partial list must never reach the recalculation
   const m = new Map<string, any>();
   for (const r of data ?? []) if (!m.has(r.employee_id)) m.set(r.employee_id, r);
   return m;
@@ -27,13 +29,16 @@ export async function calculateRun(s: SupabaseClient, runId: string): Promise<{ 
   const prow = await loadParamsFor(s, end);
   if (!prow) return { ok: false, error: tx('No payroll parameters for {period} (Payroll › Parameters).', { period: run.period }) };
   const P = toParams(prow);
-  const [{ data: settings }, { data: emps }, cards, { data: old }, { data: prev }] = await Promise.all([
+  const [{ data: settings }, { data: emps, error: empErr }, cards, { data: old, error: oldErr }, { data: prev, error: prevErr }] = await Promise.all([
     s.from('pr_settings').select('*').maybeSingle(),
-    s.from('hr_employees').select('id, start_date, end_date').lte('start_date', end).or(`end_date.is.null,end_date.gte.${start}`),
+    fetchAll(() => s.from('hr_employees').select('id, start_date, end_date').lte('start_date', end).or(`end_date.is.null,end_date.gte.${start}`)),
     payCards(s, end),
-    s.from('pr_lines').select('employee_id, overtime_hours, additions, deductions, advances, days, missing_days_reason, detail').eq('run_id', runId),
-    s.from('pr_lines').select('employee_id, cum_tax_base, cum_mw_base, pr_runs!inner(period, status)').eq('pr_runs.status', 'approved').gte('pr_runs.period', `${year}-01`).lt('pr_runs.period', run.period),
+    fetchAll(() => s.from('pr_lines').select('employee_id, overtime_hours, additions, deductions, advances, days, missing_days_reason, detail').eq('run_id', runId)),
+    fetchAll(() => s.from('pr_lines').select('employee_id, cum_tax_base, cum_mw_base, pr_runs!inner(period, status)').eq('pr_runs.status', 'approved').gte('pr_runs.period', `${year}-01`).lt('pr_runs.period', run.period)),
   ]);
+  // The lines are deleted and rewritten below, so any failed read must stop here.
+  const readErr = empErr ?? oldErr ?? prevErr;
+  if (readErr) return { ok: false, error: readErr.message };
   if (!cards.size) return { ok: false, error: tx('No employee has a pay card (Payroll › Employee pay card), or you may not view pay.') };
   // Cumulative tax base from earlier approved months: the latest month's value.
   const cum = new Map<string, { tax: number; mw: number; period: string }>();

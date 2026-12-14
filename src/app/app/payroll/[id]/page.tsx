@@ -7,21 +7,25 @@ import { MISSING_DAY_REASONS, SGK_FORMAT_NOTE } from '@/lib/sgk';
 import { approveRun, calcRun, deleteRun, saveLineInputs } from '../actions';
 import { PayNav, RUN_ST, tl } from '../nav';
 import { tx } from '@/lib/tx';
+import { fetchAll } from '@/lib/fetch-all';
 
 /** Payroll breakdown: per-person items, period totals, calculate / approve, APHB file. */
-export default async function Run({ params, searchParams }: { params: { id: string }; searchParams: { kisi?: string } }) {
+export default async function Run({ params, searchParams }: { params: { id: string }; searchParams: { kisi?: string; q?: string } }) {
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;
   const [canCalc, canApprove, { data: run }, { data: lines }, { data: emps }] = await Promise.all([
     has('payroll.runs.calculate'), has('payroll.runs.approve'),
     supabase.from('pr_runs').select('*, pr_params(valid_from, responsible, verified_at)').eq('id', params.id).maybeSingle(),
-    supabase.from('pr_lines').select('*').eq('run_id', params.id),
-    supabase.from('hr_employees').select('id, reg_no, first_name, last_name'),
+    fetchAll(() => supabase.from('pr_lines').select('*').eq('run_id', params.id)),
+    fetchAll(() => supabase.from('hr_employees').select('id, reg_no, first_name, last_name')),
   ]);
   if (!run) return <div className="p-6"><Empty title={tx('Period not found or you do not have permission to view it')} /></div>;
-  const name = (id: string) => { const e = (emps ?? []).find((x) => x.id === id); return e ? `${e.first_name} ${e.last_name}` : '—'; };
+  const byId = new Map((emps ?? []).map((e) => [e.id as string, e]));
+  const name = (id: string) => { const e = byId.get(id); return e ? `${e.first_name} ${e.last_name}` : '—'; };
   const rows = [...(lines ?? [])].sort((a, b) => name(a.employee_id).localeCompare(name(b.employee_id), 'tr'));
+  const q = (searchParams.q ?? '').toLocaleLowerCase('tr-TR');
+  const list = rows.filter((l) => !q || `${byId.get(l.employee_id)?.reg_no ?? ''} ${name(l.employee_id)}`.toLocaleLowerCase('tr-TR').includes(q));
   const t = (run.totals ?? {}) as Record<string, number>;
   const sel = rows.find((l) => l.id === searchParams.kisi);
   const editable = run.status !== 'approved' && canCalc;
@@ -53,10 +57,14 @@ export default async function Run({ params, searchParams }: { params: { id: stri
             <Stat label={tx('Employer cost')} value={tl(t.employer_cost)} tone="gold" />
           </StatGrid>
         )}
+        {rows.length > 200 && (
+          <form className="flex flex-wrap items-center gap-2"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search emp. no., name')} className="input max-w-xs" /><button className="btn-ghost">{tx('Search')}</button>
+            {list.length > 200 && <span className="text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</span>}</form>
+        )}
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>{tx('Employee')}</th><th className="num">{tx('Day')}</th><th className="num">{tx('Gross')}</th><th className="num">{tx('Overtime')}</th><th className="num">{tx('Extra')}</th><th className="num">{tx('SGK employee')}</th><th className="num">{tx('Unemployment')}</th><th className="num">{tx('Income tax base')}</th><th className="num">{tx('Cumulative')}</th><th className="num">{tx('Income tax')}</th><th className="num">{tx('Stamp')}</th><th className="num">{tx('Net')}</th><th className="num">{tx('Deduction + advance')}</th><th className="num">{tx('Payable')}</th><th className="num">{tx('Employer cost')}</th></tr></thead>
-            <tbody>{rows.map((l) => (
+            <tbody>{list.slice(0, 200).map((l) => (
               <tr key={l.id}>
                 <td><Link href={`/app/payroll/${run.id}?kisi=${l.id}`} scroll={false} className="text-gold hover:underline">{name(l.employee_id)}</Link></td>
                 <td className="num">{l.days}</td><td className="num">{tl(l.total_gross - l.overtime_pay - l.additions)}</td><td className="num">{tl(l.overtime_pay)}</td><td className="num">{tl(l.additions)}</td>
