@@ -12,7 +12,7 @@ import {
   addComment, addLink, addRecords, checklistAdd, checklistToSub, checklistToggle, createItem, removeLink, removeRecord, setCoAssignees, toggleWatch, transition, updateItem,
 } from '../../actions';
 import { Avatar, Due, Field, Flash, KeyLink, NotInstalled, Prio, StatusPill, TypeBadge } from '../../ui';
-import { tx, L } from '@/lib/tx';
+import { tx, L, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +67,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
     <div className="min-w-0">
       <div className="border-b border-border px-6 py-4">
         <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
-          <Link href={`/app/tasks/s/${space.key}`} className="hover:text-gold">{space.key} · {space.name}</Link>
+          <Link href={`/app/tasks/s/${space.key}`} className="hover:text-gold">{space.key} · {sys(space.name)}</Link>
           {parent.data && <><span>›</span><KeyLink k={parent.data.key} /><span className="truncate">{parent.data.title}</span></>}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -180,7 +180,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
             </div>
             <Field l={tx('Labels (comma separated)')}><input name="labels" defaultValue={item.labels.join(', ')} className="input" /></Field>
             <Field l={tx('Description')}><textarea name="description" defaultValue={item.description ?? ''} rows={4} className="input" /></Field>
-            <Field l={tx('Space (moving gives a new key)')}><select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {s.name}</option>)}</select></Field>
+            <Field l={tx('Space (moving gives a new key)')}><select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="confidential" defaultChecked={item.confidential} /> {tx('Confidential (space members only)')}</label>
             <button className="btn-gold w-full">{tx('Save')}</button>
           </form>

@@ -8,7 +8,7 @@ import { canEditBoard, loadBoard, loadCatalog, loadPeople } from '@/lib/tasks-se
 import { saveBoard } from '../../../../actions';
 import { Flash, NotInstalled } from '../../../../ui';
 import { ColumnsEditor, RowsEditor } from './Editors';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +53,7 @@ export default async function BoardSettings({ params, searchParams }: { params: 
               <label className="block"><span className="label">{tx('Board name')} *</span><input name="name" defaultValue={b.name} disabled={ro} className="input" /></label>
               <div><span className="label">{tx('Admins')} *</span>
                 <div className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-border p-2 text-[13px]">{people.map((p) => <label key={p.id} className="flex items-center gap-2"><input type="checkbox" name="admins" value={p.id} defaultChecked={b.admins.includes(p.id)} disabled={ro} />{p.name}</label>)}</div></div>
-              <p className="text-[13px]"><span className="label">{tx('Located in')}</span>{sp.key} · {sp.name}</p>
+              <p className="text-[13px]"><span className="label">{tx('Located in')}</span>{sp.key} · {sys(sp.name)}</p>
             </div>
             <h2 className="mt-6 text-[17px] font-semibold">{tx('Board filter')}</h2>
             <p className="mt-1 text-[13px] text-muted">{tx('The query (TQL) that decides which items show on the board. It can cover one or more spaces:')} <code>space IN (IST01-PRC, IST01-SITE)</code>.</p>

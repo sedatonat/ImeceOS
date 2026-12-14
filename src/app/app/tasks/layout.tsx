@@ -1,3 +1,4 @@
+import { sys } from '@/lib/tx';
 import { requireActive } from '@/lib/session';
 import TopBar from './TopBar';
 
@@ -14,8 +15,8 @@ export default async function TasksLayout({ children }: { children: React.ReactN
   return (
     <div className="min-w-0">
       <TopBar
-        spaces={(sp ?? []).map((s: any) => ({ v: s.id, l: `${s.key} · ${s.name}` }))}
-        types={(ty ?? []).filter((t: any) => t.level >= 0).map((t: any) => ({ v: t.code, l: `${t.code} · ${t.name}` }))}
+        spaces={(sp ?? []).map((s: any) => ({ v: s.id, l: `${s.key} · ${sys(s.name)}` }))}
+        types={(ty ?? []).filter((t: any) => t.level >= 0).map((t: any) => ({ v: t.code, l: `${t.code} · ${sys(t.name)}` }))}
         people={(pe ?? []).map((p: any) => ({ v: p.id, l: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email }))}
         admin={profile.role === 'admin'}
         me={user.id}

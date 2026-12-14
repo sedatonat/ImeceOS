@@ -5,7 +5,7 @@ import { DEPTS, SPACE_CAT, deptLabel, todayTR } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { createSpace, toggleStar } from '../actions';
 import { Empty, Field, Flash, NotInstalled } from '../ui';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +47,7 @@ export default async function Spaces({ searchParams }: { searchParams: { ok?: st
             <tbody>{rows.map((s) => { const x = stat(s.id); return (
               <tr key={s.id}>
                 <td><form action={toggleStar}><input type="hidden" name="kind" value="space" /><input type="hidden" name="ref" value={s.key} /><input type="hidden" name="back" value={here} /><button title={starred.has(s.key) ? tx('Remove star') : tx('Star')} className={starred.has(s.key) ? 'text-gold' : 'text-muted hover:text-ink'}>{starred.has(s.key) ? '★' : '☆'}</button></form></td>
-                <td><Link href={`/app/tasks/s/${s.key}`} className="font-medium hover:text-gold">{s.name}</Link></td><td className="font-mono text-[12px]">{s.key}</td>
+                <td><Link href={`/app/tasks/s/${s.key}`} className="font-medium hover:text-gold">{sys(s.name)}</Link></td><td className="font-mono text-[12px]">{s.key}</td>
                 <td>{SPACE_CAT.find((c) => c[0] === s.category)?.[1]}</td><td className="text-muted">{s.project_id ? PJ[s.project_id]?.job_no ?? '—' : '—'}</td><td>{deptLabel(s.department)}</td><td className="text-muted">{P[s.lead_id ?? ''] ?? '—'}</td>
                 <td className="text-end">{x.open}</td><td className={`text-end ${x.late ? 'text-danger' : ''}`}>{x.late}</td></tr>); })}</tbody></table> : <Empty t={tx('No space found.')} />}
         </div>

@@ -4,7 +4,7 @@ import { Field, FormBar, FormSection } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { URGENCY } from '@/lib/grids';
 import { createMr } from '../actions';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export default async function NewMr() {
   const { supabase, user } = await requireActive();
@@ -36,14 +36,14 @@ export default async function NewMr() {
         <FormSection n={2} title={tx('First item')} hint={tx('Optional. Description, quantity and unit are enough; stock code, cost code and price are added in the item list.')} cols={3}>
           <Field label={tx('Item description')}><input name="line_description" placeholder={tx('e.g. Ready-mix concrete C30/37')} className="input" /></Field>
           <Field label={tx('Qty')}><input name="line_qty" inputMode="decimal" placeholder={tx('e.g. 120')} className="input" /></Field>
-          <Field label={tx('Unit')}><select name="line_unit" defaultValue="EA" className="input">{(units ?? []).map((u) => <option key={u.code} value={u.code}>{u.code} · {u.name}</option>)}</select></Field>
+          <Field label={tx('Unit')}><select name="line_unit" defaultValue="EA" className="input">{(units ?? []).map((u) => <option key={u.code} value={u.code}>{u.code} · {sys(u.name)}</option>)}</select></Field>
         </FormSection>
         <details className="group border-t border-border/70 py-4">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-[14px] font-semibold"><span aria-hidden className="text-muted transition group-open:rotate-90">›</span>{tx('More details')}{' '}<span className="text-[12px] font-normal text-muted">{tx('WPS, ROS, urgency, type, budget item, requester')}</span></summary>
           <div className="mt-4">
           <FormSection title={tx('Where does it belong?')} hint={tx('Procurement starts from the WPS (P-01): entering the WPS before sending for approval is recommended. BLIO is locked once sent for approval; only cost codes of this BLIO can be chosen on items.')}>
-            <Field label="WPS" hint={tx('Work package code, e.g. 03.2.1')}><input name="wps_code" list="dl-wps" autoComplete="off" className="input font-mono" /><datalist id="dl-wps">{(wps ?? []).map((w: any) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist></Field>
-            <Field label={tx('B.L.I.O (budget item)')}><select name="budget_item" className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select></Field>
+            <Field label="WPS" hint={tx('Work package code, e.g. 03.2.1')}><input name="wps_code" list="dl-wps" autoComplete="off" className="input font-mono" /><datalist id="dl-wps">{(wps ?? []).map((w: any) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</datalist></Field>
+            <Field label={tx('B.L.I.O (budget item)')}><select name="budget_item" className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {sys(b.name)}</option>)}</select></Field>
           </FormSection>
           <FormSection title={tx('When and how urgent?')} hint={tx('ROS: the date the material must be on site. A justification is required for urgent and critical requisitions.')}>
             <Field label={tx('ROS (required on site)')}><DateField name="ros_date" className="input" /></Field>
@@ -52,13 +52,13 @@ export default async function NewMr() {
           </FormSection>
           <FormSection title={tx('Type and description')}>
             <Field label={tx('Item type')}><select name="mr_type" className="input"><option value="MR">{tx('MR · material')}</option><option value="SR">{tx('SR · service')}</option><option value="SC">{tx('SC · subcontractor')}</option><option value="EQ">{tx('EQ · equipment')}</option></select></Field>
-            <Field label={tx('Category')}><select name="category_code" className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></Field>
+            <Field label={tx('Category')}><select name="category_code" className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select></Field>
             <Field label={tx('Description')} wide><textarea name="remarks" rows={3} placeholder={tx('Technical requirements, brand preference, delivery notes')} className="input" /></Field>
           </FormSection>
           <FormSection title={tx('Requester and number')} hint={tx('The sequence number is assigned among requisitions with the same job, division, type and commodity.')} cols={3}>
             <Field label={tx('Requester')} wide><select name="originator" defaultValue={user.id} className="input">{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></Field>
-            <Field label={tx('Division (Div)')}><select name="division" defaultValue="200" className="input">{(divs ?? []).map((d) => <option key={d.code} value={d.code} title={d.name}>{d.code} · {d.name}</option>)}</select></Field>
-            <Field label={tx('Commodity')}><select name="commodity" defaultValue="GEN" className="input">{(coms ?? []).map((c) => <option key={c.code} value={c.code} title={c.name}>{c.code} · {c.name}</option>)}</select></Field>
+            <Field label={tx('Division (Div)')}><select name="division" defaultValue="200" className="input">{(divs ?? []).map((d) => <option key={d.code} value={d.code} title={sys(d.name)}>{d.code} · {sys(d.name)}</option>)}</select></Field>
+            <Field label={tx('Commodity')}><select name="commodity" defaultValue="GEN" className="input">{(coms ?? []).map((c) => <option key={c.code} value={c.code} title={sys(c.name)}>{c.code} · {sys(c.name)}</option>)}</select></Field>
             <Field label={tx('Private note')} hint={tx('Visible to the internal team only')}><input name="private_note" className="input" /></Field>
           </FormSection>
           </div>

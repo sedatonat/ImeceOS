@@ -5,7 +5,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
 import { fmtDate } from '@/lib/format';
 import { saveTeam, deleteTeam, addMember, setMemberRole, removeMember, syncRule } from './actions';
-import { tx, L } from '@/lib/tx';
+import { tx, L, sys } from '@/lib/tx';
 
 const ROUTES: [string, string, string][] = L([
   ['all', 'Notify all members', 'Everyone in the team is notified on assignment.'],
@@ -56,7 +56,7 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
                 <p className="kicker px-1 pb-1 pt-2">{d}</p>
                 {g.map((t) => (
                   <Link key={t.code} href={`?t=${encodeURIComponent(t.code)}${scopeF ? `&s=${scopeF}` : ''}`} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 ${t.code === cur?.code ? 'border-gold bg-surface-2' : 'border-transparent hover:bg-surface'}`}>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{t.name}</span><span className="block text-[11px] text-muted">{t.code}{t.scope === 'project' && t.projects ? ` · ${t.projects.job_no}` : ` · ${tx('central')}`}{t.is_active ? '' : ` · ${tx('inactive')}`}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{sys(t.name)}</span><span className="block text-[11px] text-muted">{t.code}{t.scope === 'project' && t.projects ? ` · ${t.projects.job_no}` : ` · ${tx('central')}`}{t.is_active ? '' : ` · ${tx('inactive')}`}</span></span>
                     <span className="text-[12px] text-muted">{tx('{n} people', { n: n(t.code) })}</span>
                   </Link>))}
               </div>) : null;
@@ -70,7 +70,7 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
             {cur && (
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><p className="kicker">{cur.code} · {cur.scope === 'central' ? tx('central team') : `${tx('project team')} · ${cur.projects?.job_no ?? ''}`} · {cur.department ?? '—'}</p>
-                  <h2 className="mt-1 text-[20px] font-semibold">{cur.name}</h2>
+                  <h2 className="mt-1 text-[20px] font-semibold">{sys(cur.name)}</h2>
                   <p className="text-[13px] text-muted">{tx('{m} members · {n} open NCRs assigned', { m: (mem ?? []).length, n: openNcr ?? 0 })}{cur.description ? ` · ${cur.description}` : ''}</p></div>
               </div>)}
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

@@ -3,6 +3,7 @@
 // Call it while rendering or handling a request, never at module top level (the language is per request).
 import { requestAsyncStorage } from 'next/dist/client/components/request-async-storage.external.js';
 import { TR } from '../locales/tr/index';
+import { SYSTEM_EN } from '../locales/system';
 
 export type Lang = 'en' | 'tr';
 
@@ -49,3 +50,9 @@ const labelProxies = new WeakMap<object, object>(), wordProxies = new WeakMap<ob
 
 /** Catalog rows that carry both names (name_en, name_tr). */
 export const localName = (r: { name_en?: string | null; name_tr?: string | null }) => (uiLang() === 'tr' ? r.name_tr : r.name_en) || r.name_tr || r.name_en || '';
+
+/** A seeded catalog text (equipment class, status, discipline …) in the user's language. */
+export function sys(s: string | null | undefined, lang: Lang = uiLang()): string {
+  if (!s) return s ?? '';
+  return (lang === 'tr' ? TR[s] : SYSTEM_EN[s]) ?? s;
+}

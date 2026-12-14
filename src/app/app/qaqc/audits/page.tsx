@@ -1,4 +1,4 @@
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -25,7 +25,7 @@ function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: stri
             <F l={tx('Correction (immediate)')}><input name="correction" defaultValue={f.correction ?? ''} className="input" /></F>
             <F l={tx('Corrective action (prevents recurrence)')}><textarea name="corrective_action" defaultValue={f.corrective_action ?? ''} rows={2} className="input" /></F>
             <div className="grid grid-cols-2 gap-2">
-              <F l={tx('Root cause')}><select name="root_cause" defaultValue={f.root_cause ?? ''} className="input"><option value="">—</option>{rc.map((r) => <option key={r.code} value={r.code}>{r.code} · {r.name}</option>)}</select></F>
+              <F l={tx('Root cause')}><select name="root_cause" defaultValue={f.root_cause ?? ''} className="input"><option value="">—</option>{rc.map((r) => <option key={r.code} value={r.code}>{r.code} · {sys(r.name)}</option>)}</select></F>
               <F l={tx('Responsible')}><input name="owner_name" defaultValue={f.owner_name ?? ''} className="input" /></F>
             </div>
             {f.status === 'VERIFY' && <F l={tx('Effectiveness verification')}><select name="effective" className="input"><option value="yes">{tx('Effective · close')}</option><option value="no">{tx('Not effective · back to action')}</option></select></F>}
@@ -116,7 +116,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { tab
               <F l={tx('Target date')}><DateField name="due_date" className="input" /></F>
               <F l={tx('Company')}><VendorSelect vendors={L.vendors} /></F>
               <F l={tx('Responsible')}><input name="owner_name" className="input" /></F>
-              <F l={tx('Root cause')}><select name="root_cause" className="input"><option value="">—</option>{(rc ?? []).map((r: any) => <option key={r.code} value={r.code}>{r.name}</option>)}</select></F>
+              <F l={tx('Root cause')}><select name="root_cause" className="input"><option value="">—</option>{(rc ?? []).map((r: any) => <option key={r.code} value={r.code}>{sys(r.name)}</option>)}</select></F>
               <F l={tx('Finding')} className="sm:col-span-3"><textarea name="description" required rows={2} className="input" /></F>
               <div className="sm:col-span-3"><button className="btn-gold">{tx('Add finding')}</button></div>
             </form>

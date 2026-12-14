@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Board, Item, Space, Status, Transition, Workflow, WorkType } from './tasks';
 import { addDays, todayTR } from './tasks';
-import { tx } from './tx';
+import { tx, sys } from './tx';
 
 /** Catalogue (status, workflow, transition, type) — once per request. */
 export async function loadCatalog(s: SupabaseClient) {
@@ -11,10 +11,10 @@ export async function loadCatalog(s: SupabaseClient) {
     s.from('tm_transitions').select('*').order('sort'),
     s.from('tm_work_types').select('*').order('sort'),
   ]);
-  const statuses = (st.data ?? []) as Status[];
-  const workflows = (wf.data ?? []) as Workflow[];
-  const transitions = (tr.data ?? []) as Transition[];
-  const types = (ty.data ?? []) as WorkType[];
+  const statuses = ((st.data ?? []) as Status[]).map((x) => ({ ...x, name: sys(x.name) }));
+  const workflows = ((wf.data ?? []) as Workflow[]).map((x) => ({ ...x, name: sys(x.name), note: x.note && sys(x.note) }));
+  const transitions = ((tr.data ?? []) as Transition[]).map((x) => ({ ...x, name: sys(x.name), approval: x.approval && x.approval.map((a) => ({ ...a, label: sys(a.label) })) }));
+  const types = ((ty.data ?? []) as WorkType[]).map((x) => ({ ...x, name: sys(x.name) }));
   return {
     ok: !st.error, statuses, workflows, transitions, types,
     S: Object.fromEntries(statuses.map((x) => [x.code, x])) as Record<string, Status>,

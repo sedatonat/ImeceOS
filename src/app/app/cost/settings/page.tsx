@@ -6,7 +6,7 @@ import { COST_TYPES, loadProjects } from '@/lib/finance';
 import { CostNav, ProjectBar } from '../nav';
 import { saveCompanyCurrency, saveFinSettings } from '../fin-actions';
 import { deleteMatchTolerance, saveMatchTolerance } from '../procure-fin-actions';
-import { tx, uiLocale } from '@/lib/tx';
+import { tx, uiLocale, sys } from '@/lib/tx';
 
 /** Project finance settings: reporting currency, contingency WPS, default retention/advance/VAT, budget lock state; cost types. */
 export default async function Ayarlar({ searchParams }: { searchParams: { p?: string } }) {
@@ -31,7 +31,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
         <ProjectBar projects={projects} pid={pid} />
         <form action={saveFinSettings} className="card px-5">
           <input type="hidden" name="project_id" value={pid} />
-          <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
+          <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</datalist>
           <FormSection n={1} title={tx('General')} hint={tx('Reports open in the project currency by default; each report can be switched to the company reporting currency or TRY (C-17). Conversion uses the latest entered rate.')}>
             <Field label={tx('Project currency')} hint={noRate(st?.currency) ? tx('No rate entered for this currency; reports show TRY.') : undefined}><select name="currency" defaultValue={st?.currency ?? 'TRY'} className="input">{curs.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
             <Field label={tx('Client')}><input name="client_name" defaultValue={st?.client_name ?? ''} className="input" /></Field>
@@ -81,7 +81,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
         </Section>
         <Section title={tx('Cost types (C-02)')} sub={tx('The code is from the English base, the name is its translation · derived from PO type: SC → SUB, SO → SRV, other → MAT')} pad={false}>
           <table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Turkish')}</th><th>English</th></tr></thead>
-            <tbody>{(ct?.length ? ct : COST_TYPES.map(([code, name]) => ({ code, name, name_en: '' }))).map((c: any) => <tr key={c.code}><td className="code text-gold">{c.code}</td><td>{c.name}</td><td className="text-muted">{c.name_en}</td></tr>)}</tbody></table>
+            <tbody>{(ct?.length ? ct : COST_TYPES.map(([code, name]) => ({ code, name, name_en: '' }))).map((c: any) => <tr key={c.code}><td className="code text-gold">{c.code}</td><td>{sys(c.name)}</td><td className="text-muted">{c.name_en}</td></tr>)}</tbody></table>
         </Section>
       </div>
     </div>

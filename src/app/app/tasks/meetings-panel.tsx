@@ -7,7 +7,7 @@ import { fmtDate } from '@/lib/format';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { createItem, createMeeting } from './actions';
 import { Empty, Field, Flash, NotInstalled, Row } from './ui';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 /** Meetings: every action item is an ACT task (owner, due date and status tracked on the board). */
 export default async function MeetingsPanel({ searchParams, spaceId, base }: { searchParams: { m?: string; ok?: string; err?: string }; spaceId?: string; base: string }) {
@@ -35,7 +35,7 @@ export default async function MeetingsPanel({ searchParams, spaceId, base }: { s
         <div className="space-y-4">
           <form action={createMeeting} className="card space-y-3 p-4"><input type="hidden" name="back" value={base} />
             <p className="font-semibold">{tx('New meeting')}</p>
-            <Field l={`${tx('Space')} *`}><select name="space_id" required defaultValue={spaceId} className="input">{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {s.name}</option>)}</select></Field>
+            <Field l={`${tx('Space')} *`}><select name="space_id" required defaultValue={spaceId} className="input">{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
             <Field l={`${tx('Title')} *`}><input name="title" required className="input" placeholder={tx('Weekly procurement coordination')} /></Field>
             <Field l={tx('Date')}><DateField name="meeting_date" defaultValue={todayTR()} className="input" /></Field>
             <Field l={tx('Attendees')}><input name="attendees" className="input" /></Field>

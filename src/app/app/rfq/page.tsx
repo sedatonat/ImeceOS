@@ -5,7 +5,7 @@ import DataGrid from '@/components/grid/DataGrid';
 import { requireActive } from '@/lib/session';
 import { GRIDS } from '@/lib/grids';
 import { createRfq } from './actions';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export default async function RfqList({ searchParams }: { searchParams: Record<string, string | undefined> }) {
   const { supabase } = await requireActive();
@@ -22,7 +22,7 @@ export default async function RfqList({ searchParams }: { searchParams: Record<s
           <form action={createRfq} className="mt-3 grid gap-2 sm:grid-cols-5">
             <input name="title" required placeholder={tx('Title')} className="input sm:col-span-2" />
             <select name="project_id" className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select>
-            <select name="category_code" className="input"><option value="">{tx('Category')}</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select>
+            <select name="category_code" className="input"><option value="">{tx('Category')}</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select>
             <DateField name="due_date" className="input" />
             <button className="btn-gold sm:col-span-5 sm:w-40">{tx('Create new')}</button>
           </form></details>

@@ -4,7 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { requireAdmin } from '@/lib/session';
 import { fieldsOf, modByKey, ACCS } from '@/lib/perms';
 import { saveFieldAcrossRoles } from '../actions';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 /** Screen 7 · Field detail: access of all roles to a single field on one screen. */
 export default async function FieldDetail({ searchParams }: { searchParams: { m?: string; f?: string } }) {
@@ -32,7 +32,7 @@ export default async function FieldDetail({ searchParams }: { searchParams: { m?
             const cur = (fp ?? []).find((x) => x.role_code === r.code)?.access ?? '';
             return (
               <tr key={r.code} className={!row ? 'text-muted' : ''}>
-                <td><Link href={`/admin/permissions/${r.code}/fields?m=${encodeURIComponent(m.key)}`} className="text-gold">{r.name}</Link></td>
+                <td><Link href={`/admin/permissions/${r.code}/fields?m=${encodeURIComponent(m.key)}`} className="text-gold">{sys(r.name)}</Link></td>
                 <td className="text-end">{(ur ?? []).filter((x) => x.role_name === r.code).length}</td>
                 <td className="text-[12px]">{base}</td>
                 <td><select name={`r:${r.code}`} defaultValue={cur} className="input !w-48 py-1 text-[12px]"><option value="">{tx('From module ({base})', { base })}</option>{ACCS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>

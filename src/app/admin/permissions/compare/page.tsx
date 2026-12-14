@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireAdmin } from '@/lib/session';
 import { ACTS, PMODS, PGROUPS, accLabel } from '@/lib/perms';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 /** Screen 8 · Role comparison: differences in module and field permissions of two roles. */
 export default async function Compare({ searchParams }: { searchParams: { a?: string; b?: string; fark?: string } }) {
@@ -20,9 +20,9 @@ export default async function Compare({ searchParams }: { searchParams: { a?: st
       <PageHead title={tx('Role comparison')} kicker={tx('Permissions · module and field permissions of two roles side by side')} />
       <div className="space-y-4 p-4 sm:p-6">
         <form className="card flex flex-wrap items-center gap-2 p-3">
-          <select name="a" defaultValue={a} className="input !w-56">{(roles ?? []).map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select>
+          <select name="a" defaultValue={a} className="input !w-56">{(roles ?? []).map((r) => <option key={r.code} value={r.code}>{sys(r.name)}</option>)}</select>
           <span className="text-muted">↔</span>
-          <select name="b" defaultValue={b} className="input !w-56">{(roles ?? []).map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select>
+          <select name="b" defaultValue={b} className="input !w-56">{(roles ?? []).map((r) => <option key={r.code} value={r.code}>{sys(r.name)}</option>)}</select>
           <select name="fark" defaultValue={onlyDiff ? '1' : '0'} className="input !w-40"><option value="1">{tx('Differences only')}</option><option value="0">{tx('Show all')}</option></select>
           <button className="btn-ghost">{tx('Compare')}</button>
         </form>

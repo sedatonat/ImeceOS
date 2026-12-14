@@ -1,4 +1,4 @@
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Empty as KitEmpty, Antet, SDot } from '@/components/ui';
@@ -48,7 +48,9 @@ export async function lookups(supabase: SupabaseClient) {
     supabase.from('vendors').select('id, name, vendor_type').neq('status', 'candidate').order('name'),
     supabase.from('eq_operators').select('id, name, cert_expires, classes, is_active').eq('is_active', true).order('name'),
   ]);
-  const projects = pj.data ?? [], classes = cl.data ?? [];
+  const projects = pj.data ?? [];
+  // Display copies in the user's language; `raw` keeps the stored texts for the settings form.
+  const classes = (cl.data ?? []).map((c: any) => ({ ...c, name: sys(c.name), checklist: (c.checklist ?? []).map((x: string) => sys(x)), raw: c }));
   return {
     ok: !cl.error, projects, classes, vendors: vd.data ?? [], operators: op.data ?? [],
     pj: Object.fromEntries(projects.map((p: any) => [p.id, p])) as Record<string, any>,

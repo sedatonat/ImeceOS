@@ -1,4 +1,4 @@
-import { tx, L } from '@/lib/tx';
+import { tx, L, sys } from '@/lib/tx';
 import { requireActive } from '@/lib/session';
 import { Section } from '@/components/ui';
 import Link from 'next/link';
@@ -56,7 +56,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { o
           <Link href={`${QC}/invites`} className="btn-ghost">{tx('Invitations →')}</Link>
         </Section>
         <Section title={tx('Root cause catalogue')} sub={tx('Shared by NCR, punch, CAR and lessons learned; to filter recurring problems by category')} pad={false}>
-          <table className="tbl"><tbody>{(rc ?? []).map((r: any) => <tr key={r.code} className={r.is_active ? '' : 'opacity-50'}><td className="code">{r.code}</td><td className="text-[12px] text-muted">{CATS.find(([k]) => k === r.category)?.[1]}</td><td>{r.name}</td></tr>)}</tbody></table>
+          <table className="tbl"><tbody>{(rc ?? []).map((r: any) => <tr key={r.code} className={r.is_active ? '' : 'opacity-50'}><td className="code">{r.code}</td><td className="text-[12px] text-muted">{CATS.find(([k]) => k === r.category)?.[1]}</td><td>{sys(r.name)}</td></tr>)}</tbody></table>
           <form action={addRootCause} className="grid gap-2 border-t border-border/70 p-4 sm:grid-cols-[100px_150px_1fr_auto] sm:items-end">
             <F l={tx('Code')}><input name="code" required className="input" placeholder="WRK-04" /></F>
             <F l={tx('Category')}><select name="category" className="input">{CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>

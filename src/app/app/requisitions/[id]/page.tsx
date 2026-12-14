@@ -16,7 +16,7 @@ import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, re
 import { createRfqFromMr } from '../../rfq/actions';
 import Reminders from '@/components/Reminders';
 import ConfirmButton from '@/components/ConfirmButton';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', suspended: 'bg-danger' };
 
@@ -138,7 +138,7 @@ importance (status actions first, then outputs). */}
               <div className="grid gap-3 sm:grid-cols-6">
                 <div className="sm:col-span-4"><label className="label" htmlFor="ml-desc">{tx('Item description *')}</label><input id="ml-desc" name="description" required className="input" placeholder={tx('e.g. NPS 4 carbon steel pipe, SCH40')} /></div>
                 <div><label className="label" htmlFor="ml-qty">{tx('Quantity *')}</label><input id="ml-qty" name="qty" required inputMode="decimal" className="input" /></div>
-                <div><label className="label" htmlFor="ml-unit">{tx('Unit')}</label><select id="ml-unit" name="unit" defaultValue="EA" className="input">{(units ?? []).map((u) => <option key={u.code} value={u.code}>{u.code} · {u.name}</option>)}</select></div>
+                <div><label className="label" htmlFor="ml-unit">{tx('Unit')}</label><select id="ml-unit" name="unit" defaultValue="EA" className="input">{(units ?? []).map((u) => <option key={u.code} value={u.code}>{u.code} · {sys(u.name)}</option>)}</select></div>
               </div>
               <details className="group rounded-lg border border-border/70 px-3 py-2">
                 <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium"><span aria-hidden className="text-muted transition group-open:rotate-90">›</span>{tx('More details')}{' '}<span className="text-[12px] font-normal text-muted">{tx('stock and cost code, price, ROS, buyer, technical data')}</span></summary>
@@ -146,14 +146,14 @@ importance (status actions first, then outputs). */}
                   <div className="sm:col-span-2"><label className="label">{tx('Stock code')}{' '}<span className="normal-case">{tx('(unit comes from code)')}</span></label><StockPicker codes={stock ?? []} /></div>
                   <div><label className="label">{tx('Material type')}</label><select name="material_type" className="input">{MAT_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
                   <div><label className="label">{tx('Cost code')}{' '}{mr.budget_item && <span className="normal-case">(BLIO {mr.budget_item})</span>}</label>
-                    <input name="cost_code" list="dl-cc" className="input font-mono" autoComplete="off" /><datalist id="dl-cc">{ccList.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</datalist></div>
+                    <input name="cost_code" list="dl-cc" className="input font-mono" autoComplete="off" /><datalist id="dl-cc">{ccList.map((c) => <option key={c.code} value={c.code}>{sys(c.name)}</option>)}</datalist></div>
                   <div><label className="label">{tx('Est. unit price')}</label><input name="est_unit_price" inputMode="decimal" className="input" /></div>
                   <div><label className="label">{tx('Ccy')}</label><select name="currency" className="input"><option>TRY</option><option>USD</option><option>EUR</option></select></div>
                   <div><label className="label">ROS</label><DateField name="ros_date" defaultValue={mr.ros_date ?? ''} className="input" /></div>
                   <div><label className="label">WPS</label><input name="wps_code" defaultValue={mr.wps_code ?? ''} className="input font-mono" /></div>
                   <div><label className="label">{tx('Buyer')}</label><select name="buyer" className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></div>
                   <div><label className="label">{tx('Item no.')}</label><input name="item_no" placeholder={tx('auto · 2.10 to insert')} className="input" /></div>
-                  <div><label className="label">{tx('Common work item')}</label><input name="work_code" list="dl-wi" placeholder="18.01.02" className="input font-mono" autoComplete="off" /><datalist id="dl-wi">{(workItems ?? []).map((w: any) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist></div>
+                  <div><label className="label">{tx('Common work item')}</label><input name="work_code" list="dl-wi" placeholder="18.01.02" className="input font-mono" autoComplete="off" /><datalist id="dl-wi">{(workItems ?? []).map((w: any) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</datalist></div>
                   <div className="sm:col-span-2"><label className="label">{tx('Note')}</label><input name="notes" className="input" /></div>
                   <div><label className="label">{tx('Tag no.')}</label><input name="tag_no" className="input" /></div>
                   <div><label className="label">{tx('Drawing no.')}</label><input name="drawing_no" className="input" /></div>
@@ -191,7 +191,7 @@ importance (status actions first, then outputs). */}
             <p className="kicker">{tx('Requester')}</p>
             <p>{who(mr.originator)}</p>
             <label className="label">B.L.I.O {mr.issued_once && <span className="normal-case text-warn">{tx('(locked)')}</span>}</label>
-            <select name="budget_item" defaultValue={mr.budget_item ?? ''} disabled={!draft || mr.issued_once} className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select>
+            <select name="budget_item" defaultValue={mr.budget_item ?? ''} disabled={!draft || mr.issued_once} className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {sys(b.name)}</option>)}</select>
             {mr.issued_once && <input type="hidden" name="budget_item" value={mr.budget_item ?? ''} />}
             <div className="grid grid-cols-2 gap-2">
               <div><label className="label">ROS</label><DateField name="ros_date" defaultValue={mr.ros_date ?? ''} disabled={!draft} className="input" /></div>

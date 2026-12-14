@@ -13,7 +13,7 @@ async function createPoOk(f: FormData) {
 }
 import { PO_TYPE, BIDDING } from '@/lib/grids';
 import { SOLE_REASONS } from '@/lib/grids';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export default async function NewPo({ searchParams }: { searchParams: { mr?: string } }) {
   const { supabase } = await requireActive();
@@ -49,8 +49,8 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
         </FormSection>
         <FormSection n={2} title={tx('Order type')} hint={tx('PO for material, SO for service, SC for subcontract. A blanket order is used through releases after approval.')} cols={3}>
           <Field label={tx('PO type')}><select name="po_type" className="input">{PO_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-          <Field label={tx('Division (Div)')}><select name="division" defaultValue="200" className="input">{(divs ?? []).map((d) => <option key={d.code} value={d.code}>{d.code} · {d.name}</option>)}</select></Field>
-          <Field label={tx('Commodity')}><select name="commodity" defaultValue="GEN" className="input">{(coms ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></Field>
+          <Field label={tx('Division (Div)')}><select name="division" defaultValue="200" className="input">{(divs ?? []).map((d) => <option key={d.code} value={d.code}>{d.code} · {sys(d.name)}</option>)}</select></Field>
+          <Field label={tx('Commodity')}><select name="commodity" defaultValue="GEN" className="input">{(coms ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select></Field>
           <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-[13px] sm:col-span-full"><input type="checkbox" name="is_blanket" className="h-4 w-4 accent-[#c9a227]" />{' '}{tx('Blanket order · releases are opened after approval')}</label>
         </FormSection>
         <FormSection n={3} title={tx('Procurement method')} hint={tx('For single source or site initiative the justification is asked in audits.')}>

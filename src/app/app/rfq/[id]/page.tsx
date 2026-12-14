@@ -8,7 +8,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { RFQ_TYPE, RFQ_STATUS } from '@/lib/grids';
 import { updateRfq, inviteMany, setBidderPassive, addRfqLine, saveQuotes, saveTech, saveAwards, createPoFromAward, addMessage, cancelRfq, setRfqStatus, setRfqRules, addRfqMember, removeRfqMember } from '../actions';
-import { tx, L } from '@/lib/tx';
+import { tx, L, sys } from '@/lib/tx';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
 const TECH: [string, string][] = L([['pending', 'Awaiting decision'], ['accepted', 'Acceptable'], ['conditional', 'Acceptable with conditions'], ['rejected', 'Not acceptable']]);
@@ -79,7 +79,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <input type="hidden" name="id" value={r.id} />
             <div className="sm:col-span-2"><label className="label">{tx('Title')}</label><input name="title" defaultValue={r.title} className="input" /></div>
             <div><label className="label">{tx('Type')}</label><select name="rfq_type" defaultValue={r.rfq_type} className="input">{RFQ_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-            <div><label className="label">{tx('Category')}</label><select name="category_code" defaultValue={r.category_code ?? ''} className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></div>
+            <div><label className="label">{tx('Category')}</label><select name="category_code" defaultValue={r.category_code ?? ''} className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select></div>
             <div><label className="label">{tx('Quote due date {a}', { a: !open ? tx('(locked)') : '' })}</label><DateField name="due_date" defaultValue={r.due_date ?? ''} disabled={!open} className="input" /></div>
             <div><label className="label">{tx('Q&A deadline {a}', { a: !open ? tx('(locked)') : '' })}</label><DateField name="qa_deadline" defaultValue={r.qa_deadline ?? ''} disabled={!open} className="input" /></div>
             <div><label className="label">{tx('Buyer')}</label><select name="buyer" defaultValue={r.buyer ?? ''} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></div>

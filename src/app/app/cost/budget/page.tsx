@@ -8,7 +8,7 @@ import { BCH_KIND_TR, COST_TYPES, ctName, loadProjects, STATUS_TR } from '@/lib/
 import { CostNav, Help, N0, ProjectBar } from '../nav';
 import { saveBudgetLine, deleteBudgetLine } from '../actions';
 import { createBudgetChange, setBudgetChangeStatus, setBudgetLock } from '../fin-actions';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export default async function Butce({ searchParams }: { searchParams: { p?: string; sekme?: string; durum?: string } }) {
   const { supabase, user } = await requireActive();
@@ -36,9 +36,9 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
       <Tabs base="/app/cost/budget" cur={sekme} keep={{ p: pid }} tabs={[['satirlar', tx('Budget lines')], ['degisiklik', tx('Budget changes ({length})', { length: (chg ?? []).length })]]} />
       <div className="space-y-4 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} keep={{ sekme }} />
-        <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
-        <datalist id="wi">{(wis ?? []).map((w: any) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
-        <datalist id="cc">{(cc ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
+        <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</datalist>
+        <datalist id="wi">{(wis ?? []).map((w: any) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</datalist>
+        <datalist id="cc">{(cc ?? []).map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</datalist>
 
         {sekme === 'satirlar' && <>
           {locked
@@ -48,7 +48,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                 <input name="wps_code" list="wps" required placeholder={tx('WPS *')} className="input" />
                 <select name="cost_type" className="input"><option value="">{tx('Cost type')}</option>{COST_TYPES.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select>
                 <input name="cost_code" list="cc" placeholder={tx('Cost code')} className="input" />
-                <select name="budget_item" className="input"><option value="">{tx('Budget item')}</option>{(bi ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select>
+                <select name="budget_item" className="input"><option value="">{tx('Budget item')}</option>{(bi ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {sys(b.name)}</option>)}</select>
                 <input name="description" placeholder={tx('Description')} className="input sm:col-span-2" /><input name="work_code" list="wi" placeholder={tx('Work item (BOQ)')} className="input font-mono" />
                 <input name="original_amount" placeholder={tx('Original budget')} className="input" /><input name="currency" defaultValue="TRY" className="input" />
                 <input name="qty" placeholder={tx('Quantity')} className="input" /><input name="unit" placeholder={tx('Unit')} className="input" /><button className="btn-gold">{tx('Add')}</button>

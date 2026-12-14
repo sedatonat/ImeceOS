@@ -4,7 +4,7 @@ import { PRIORITY } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { createItem } from '../actions';
 import { Field, Flash, Head, NotInstalled } from '../ui';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,7 @@ export default async function NewItem({ searchParams }: { searchParams: { space?
         <input type="hidden" name="back" value="/app/tasks/new" />
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field l={`${tx('Space')} *`}><select name="space_id" defaultValue={def} required className="input"><option value="">{tx('Choose…')}</option>{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {s.name}</option>)}</select></Field>
+            <Field l={`${tx('Space')} *`}><select name="space_id" defaultValue={def} required className="input"><option value="">{tx('Choose…')}</option>{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
             <Field l={tx('Task type')}><select name="type_code" defaultValue={searchParams.type ?? 'TSK'} className="input">{cat.types.filter((t) => t.level >= 0).map((t) => <option key={t.code} value={t.code}>{t.code} · {t.name} ({cat.W[t.workflow_code]?.name})</option>)}</select></Field>
           </div>
           <Field l={`${tx('Summary')} *`}><input name="title" required autoFocus className="input" placeholder={tx('Chiller PO approval — 2 units 450 kW')} /></Field>

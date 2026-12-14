@@ -5,7 +5,7 @@ import PermMatrix from '@/components/PermMatrix';
 import { requireAdmin, displayName } from '@/lib/session';
 import { ACTS, PMODS } from '@/lib/perms';
 import { saveModulePerms, saveRole, deleteRole } from '../actions';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 /** Screen 4 · Role detail: module × action matrix, role information, users in the role. */
 export default async function RoleModules({ params }: { params: { role: string } }) {
@@ -22,7 +22,7 @@ export default async function RoleModules({ params }: { params: { role: string }
   const fieldMods = Array.from(new Set((fp ?? []).map((x) => x.module)));
   return (
     <div>
-      <PageHead title={role.name} kicker={tx('Role · {code} · {length} users · {length2} modules', { code: role.code, length: members.length, length2: (mp ?? []).length })}>
+      <PageHead title={sys(role.name)} kicker={tx('Role · {code} · {length} users · {length2} modules', { code: role.code, length: members.length, length2: (mp ?? []).length })}>
         <Link href={`/admin/permissions/${role.code}/fields`} className="btn-ghost">{tx('Field permissions ({length})', { length: (fp ?? []).length })}</Link>
         <Link href={`/admin/permissions/compare?a=${role.code}`} className="btn-ghost">{tx('Compare')}</Link>
       </PageHead>

@@ -7,7 +7,7 @@ import type { Space } from '@/lib/tasks';
 import { isLeadRole, spaceRole, touchView } from '@/lib/tasks-server';
 import { toggleStar } from '../../actions';
 import { SpaceMore, SpaceTabs } from './SpaceNav';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +32,7 @@ export default async function SpaceLayout({ params, children }: { params: { key:
         <p className="px-4 text-[12px] text-muted sm:px-6"><Link href="/app/tasks/spaces" className="hover:text-ink">{tx('Spaces')}</Link> /</p>
         <div className="flex items-center gap-2 px-4 pb-1 pt-0.5 sm:px-6">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-2 font-mono text-[12px] font-bold text-gold">{sp.key.split('-').pop()?.slice(0, 2)}</span>
-          <h1 className="tracking-[-0.01em] truncate text-[20px] font-semibold leading-tight">{sp.name}</h1>
+          <h1 className="tracking-[-0.01em] truncate text-[20px] font-semibold leading-tight">{sys(sp.name)}</h1>
           <span className="font-mono text-[12px] text-muted">{sp.key}</span>
           <form action={toggleStar}><input type="hidden" name="kind" value="space" /><input type="hidden" name="ref" value={sp.key} /><input type="hidden" name="back" value={path || `/app/tasks/s/${sp.key}`} />
             <button title={star ? tx('Remove star') : tx('Star')} className={`flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface ${star ? 'text-gold' : 'text-muted'}`}><Star size={15} fill={star ? 'currentColor' : 'none'} /></button></form>

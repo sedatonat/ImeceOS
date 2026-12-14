@@ -8,7 +8,7 @@ import { fmtDateTime } from '@/lib/format';
 import { ACTS, PMODS, PGROUPS, compute, ACCS, accLabel, modByKey } from '@/lib/perms';
 import { setRole } from '../../actions';
 import { setUserRoles, addOverride, removeOverride } from '../../permissions/actions';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 /** Screen 2 · User permission card: account role, access roles, effective module summary, personal exceptions. */
 export default async function UserCard({ params }: { params: { id: string } }) {
@@ -45,7 +45,7 @@ export default async function UserCard({ params }: { params: { id: string } }) {
               {(roles ?? []).map((r) => { const n = (mp ?? []).filter((x) => x.role_code === r.code).length; return (
                 <label key={r.code} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-surface">
                   <input type="checkbox" name="role" value={r.code} defaultChecked={mine.includes(r.code)} />
-                  <span className="flex-1">{r.name}</span><span className="text-[11px] text-muted">{n ? tx('{n} modules', { n }) : tx('undefined')}</span>
+                  <span className="flex-1">{sys(r.name)}</span><span className="text-[11px] text-muted">{n ? tx('{n} modules', { n }) : tx('undefined')}</span>
                   <Link href={`/admin/permissions/${r.code}`} className="text-[11px] text-gold">›</Link>
                 </label>); })}
             </div>

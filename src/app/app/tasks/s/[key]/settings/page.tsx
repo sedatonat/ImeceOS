@@ -8,7 +8,7 @@ import { isLeadRole, loadCatalog, loadPeople, spaceRole } from '@/lib/tasks-serv
 import { setMember, updateSpace } from '../../../actions';
 import Automation from '../../../automation';
 import { Field, Flash, NotInstalled } from '../../../ui';
-import { tx, L } from '@/lib/tx';
+import { tx, L, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +40,7 @@ export default async function SpaceSettings({ params, searchParams }: { params: 
     <div className="flex min-h-[calc(100vh-49px)] min-w-0">
       <nav className="w-56 shrink-0 border-r border-border bg-side/40 p-3 text-[13px]">
         <Link href={`/app/tasks/s/${sp.key}`} className="flex items-center gap-2 font-semibold hover:text-gold"><ArrowLeft size={14} />{tx('Space settings')}</Link>
-        <p className="mb-3 mt-2 truncate px-1 text-[12px] text-muted">{sp.name} · {sp.key}</p>
+        <p className="mb-3 mt-2 truncate px-1 text-[12px] text-muted">{sys(sp.name)} · {sp.key}</p>
         {TABS.map(([k, l]) => <Link key={k} href={`/app/tasks/s/${sp.key}/settings?tab=${k}`} className={`mb-0.5 block rounded-md px-2 py-1.5 ${tab === k ? 'bg-gold text-on-gold' : 'hover:bg-surface'}`}>{l}</Link>)}
         <Link href={`/app/tasks/s/${sp.key}/board/settings`} className="mt-3 block border-t border-border px-2 pt-3 text-muted hover:text-ink">{tx('Board settings →')}</Link>
       </nav>

@@ -5,7 +5,7 @@ import { FREQ, WEEKDAYS, addDays, freqText, todayTR } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { recurrenceRunNow, recurrenceToggle, saveRecurrence } from './actions';
 import { Empty, Field, KeyLink, NotInstalled, StatusPill } from './ui';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 /** Recurring tasks: recurrence is a property of a task, not a status (instead of separate statuses and automations).
   *  When due, a rule opens a task (cron /api/cron/tasks). Compliance = share of the last 8 weeks' tasks closed on time. */
@@ -53,7 +53,7 @@ export default async function Automation({ searchParams, spaceId, base }: { sear
         <form action={saveRecurrence} className="card h-fit space-y-3 p-4">
           <p className="font-semibold">{cur ? tx('Edit rule') : tx('New rule')}</p>
           {cur && <input type="hidden" name="id" value={cur.id} />}<input type="hidden" name="back" value={base} />
-          <Field l={`${tx('Space')} *`}><select name="space_id" defaultValue={cur?.space_id ?? spaceId ?? ''} required className="input"><option value="">{tx('Choose…')}</option>{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {s.name}</option>)}</select></Field>
+          <Field l={`${tx('Space')} *`}><select name="space_id" defaultValue={cur?.space_id ?? spaceId ?? ''} required className="input"><option value="">{tx('Choose…')}</option>{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
           <Field l={`${tx('Title')} *`}><input name="title" defaultValue={cur?.title ?? ''} required className="input" placeholder={tx('Weekly procurement status report')} /></Field>
           <div className="grid grid-cols-2 gap-2">
             <Field l={tx('Item type')}><select name="type_code" defaultValue={cur?.type_code ?? 'TSK'} className="input">{cat.types.filter((t) => t.level === 0).map((t) => <option key={t.code} value={t.code}>{t.code} · {t.name}</option>)}</select></Field>

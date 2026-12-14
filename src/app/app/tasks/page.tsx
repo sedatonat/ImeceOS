@@ -5,7 +5,7 @@ import type { Item, Space } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import ApprovalsPanel from './approvals-panel';
 import { Empty, Flash, NotInstalled, Row } from './ui';
-import { tx, L } from '@/lib/tx';
+import { tx, L, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,7 +63,7 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
     const { data } = keys.length ? await supabase.from('tm_items').select('*').in('key', keys) : { data: [] as any[] };
     items = keys.map((k: string) => (data ?? []).find((x: any) => x.key === k)).filter(Boolean) as Item[];
     const vs = views.filter((x: any) => x.kind === 'space').map((x: any) => spaces.find((s) => s.key === x.ref)).filter(Boolean) as Space[];
-    if (vs.length) extra = <div className="mb-4"><p className="label">{tx('Spaces')}</p><div className="flex flex-wrap gap-2">{vs.map((s) => <Link key={s.id} href={`/app/tasks/s/${s.key}`} className="btn-ghost !py-1.5"><span className="font-mono text-[12px]">{s.key}</span> {s.name}</Link>)}</div></div>;
+    if (vs.length) extra = <div className="mb-4"><p className="label">{tx('Spaces')}</p><div className="flex flex-wrap gap-2">{vs.map((s) => <Link key={s.id} href={`/app/tasks/s/${s.key}`} className="btn-ghost !py-1.5"><span className="font-mono text-[12px]">{s.key}</span> {sys(s.name)}</Link>)}</div></div>;
   } else if (tab === 'starred') {
     const ik = stars.filter((x: any) => x.kind === 'item').map((x: any) => x.ref);
     const { data } = ik.length ? await supabase.from('tm_items').select('*').in('key', ik) : { data: [] as any[] };
@@ -73,7 +73,7 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
     const { data: fl } = fi.length ? await supabase.from('tm_filters').select('id, name, tql').in('id', fi) : { data: [] as any[] };
     extra = (
       <div className="mb-4 grid gap-4 md:grid-cols-2">
-        <div><p className="label">{tx('Spaces')}</p>{ss.length ? <ul className="space-y-1">{ss.map((s) => <li key={s.id}><Link href={`/app/tasks/s/${s.key}`} className="hover:text-gold"><span className="font-mono text-[12px] text-muted">{s.key}</span> {s.name}</Link></li>)}</ul> : <p className="text-[13px] text-muted">{tx('Star with the ☆ in the space header.')}</p>}</div>
+        <div><p className="label">{tx('Spaces')}</p>{ss.length ? <ul className="space-y-1">{ss.map((s) => <li key={s.id}><Link href={`/app/tasks/s/${s.key}`} className="hover:text-gold"><span className="font-mono text-[12px] text-muted">{s.key}</span> {sys(s.name)}</Link></li>)}</ul> : <p className="text-[13px] text-muted">{tx('Star with the ☆ in the space header.')}</p>}</div>
         <div><p className="label">{tx('Filters')}</p>{(fl ?? []).length ? <ul className="space-y-1">{(fl ?? []).map((f: any) => <li key={f.id}><Link href={`/app/tasks/search?filter=${f.id}`} className="hover:text-gold">{dbMessage(f.name)}</Link></li>)}</ul> : <p className="text-[13px] text-muted">{tx('Star with the ☆ on the Filters page.')}</p>}</div>
       </div>);
   }
@@ -90,7 +90,7 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
             {rec.map((s) => (
               <Link key={s.id} href={`/app/tasks/s/${s.key}`} className="card block p-4 hover:border-layer/60">
                 <span className="flex h-8 w-8 items-center justify-center rounded-md bg-surface-2 font-mono text-[13px] font-bold text-gold">{s.key.split('-').pop()?.slice(0, 2)}</span>
-                <p className="mt-2 truncate font-semibold">{s.name}</p><p className="text-[12px] text-muted">{s.key} · {mineCount[s.id] ? tx('{n} open items of mine', { n: mineCount[s.id] }) : tx('space')}</p>
+                <p className="mt-2 truncate font-semibold">{sys(s.name)}</p><p className="text-[12px] text-muted">{s.key} · {mineCount[s.id] ? tx('{n} open items of mine', { n: mineCount[s.id] }) : tx('space')}</p>
               </Link>))}
           </div>) : <div className="mt-3"><Empty t={tx('No spaces yet. Create a project × department space from the All spaces page.')} /></div>}
 
@@ -106,7 +106,7 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
               {extra}
               {groups.length ? groups.map((g) => (
                 <section key={g.s.code} className="mb-5">
-                  <p className="mb-1 text-[13px] font-semibold">{g.s.name} <span className="font-normal text-muted">{g.list.length}</span></p>
+                  <p className="mb-1 text-[13px] font-semibold">{sys(g.s.name)} <span className="font-normal text-muted">{g.list.length}</span></p>
                   <ul className="divide-y divide-border/60 rounded-lg border border-border bg-surface px-3">{g.list.map((i) => <Row key={i.id} i={i} s={cat.S[i.status]} who={P[i.assignee_id ?? '']} space={SP[i.space_id]?.key} />)}</ul>
                 </section>)) : !extra && <Empty t={tab === 'assigned' ? tx('No open items assigned to you.') : tab === 'worked' ? tx('You have not worked on any item yet.') : tab === 'watching' ? tx('You are not watching any open item (“Watch” on the item page).') : tab === 'viewed' ? tx('You have not viewed any item yet.') : tx('No starred items.')} />}
             </>)}

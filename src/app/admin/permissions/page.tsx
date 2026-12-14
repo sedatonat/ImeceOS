@@ -4,7 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { requireAdmin, displayName } from '@/lib/session';
 import { PMODS } from '@/lib/perms';
 import { saveRole } from './actions';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 /** Screen 3 · Roles: access roles, user / module / field rule counts, new role and copying. */
 export default async function Roles() {
@@ -27,7 +27,7 @@ export default async function Roles() {
               const fr = (fp ?? []).filter((x) => x.role_code === r.code);
               return (
                 <tr key={r.code}>
-                  <td><Link href={`/admin/permissions/${r.code}`} className="text-gold">{r.name}</Link><span className="block text-[11px] text-muted">{r.code}{r.is_system && tx(' · approval matrix role')}</span></td>
+                  <td><Link href={`/admin/permissions/${r.code}`} className="text-gold">{sys(r.name)}</Link><span className="block text-[11px] text-muted">{r.code}{r.is_system && tx(' · approval matrix role')}</span></td>
                   <td className="text-[12px]">{users.length ? users.slice(0, 3).map((u) => name(u.user_id)).join(', ') + (users.length > 3 ? ` +${users.length - 3}` : '') : <span className="text-muted">—</span>}</td>
                   <td className="text-end">{mods.length}</td>
                   <td className="text-end">{mods.filter((m) => m.can_edit || m.can_create).length}</td>
@@ -45,7 +45,7 @@ export default async function Roles() {
             <input name="code" placeholder={tx('Code (e.g. site_chief)')} className="input" required />
             <textarea name="description" placeholder={tx('Description')} rows={2} className="input" />
             <label className="block text-[12px] text-muted">{tx('Copy permissions')}
-              <select name="copy_from" className="input mt-1"><option value="">{tx('— start empty —')}</option>{(roles ?? []).map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select></label>
+              <select name="copy_from" className="input mt-1"><option value="">{tx('— start empty —')}</option>{(roles ?? []).map((r) => <option key={r.code} value={r.code}>{sys(r.name)}</option>)}</select></label>
             <button className="btn-gold w-full">{tx('Create new')}</button>
           </form>
           <div className="card space-y-2 p-4 text-[12px] text-muted">

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { MAIL_TYPES, type Tone } from '@/lib/dcc';
-import { tx } from './tx';
+import { tx, sys } from './tx';
 import { LC } from './tx-labels';
 
 // DCC project settings (Aconex › Setup): lists, mail types, review outcome sets, field labels.
@@ -29,12 +29,12 @@ export async function loadCfg(s: SupabaseClient, projectId?: string | null) {
   for (const k of keys) {
     const proj = (lists ?? []).filter((l) => l.list_key === k && projectId && l.project_id === projectId);
     const base = (lists ?? []).filter((l) => l.list_key === k && !l.project_id);
-    by.set(k, (proj.length ? proj : base).map((l) => ({ code: l.code, label: l.label, color: (l.color as Tone) ?? null })));
+    by.set(k, (proj.length ? proj : base).map((l) => ({ code: l.code, label: sys(l.label), color: (l.color as Tone) ?? null })));
   }
   const mtypes: MType[] = (types ?? []).length
-    ? (types ?? []).map((t: any) => ({ ...t, fields: Array.isArray(t.fields) ? t.fields : [] }))
+    ? (types ?? []).map((t: any) => ({ ...t, label: sys(t.label), description: t.description && sys(t.description), fields: (Array.isArray(t.fields) ? t.fields : []).map((f: MField) => ({ ...f, label: sys(f.label) })) }))
     : MAIL_TYPES.map((m, i) => ({ code: m.code, label: m.label, en: m.en, description: m.desc, response: m.resp, days: m.days, reply_type: m.reply, transmittal: !!m.docs, fields: [], active: true, sort: i }));
-  const rsets: RSet[] = (sets ?? []) as any;
+  const rsets: RSet[] = ((sets ?? []) as RSet[]).map((x) => ({ ...x, name: sys(x.name), labels: x.labels.map((l) => ({ ...l, label: sys(l.label) })) }));
   const defSet = rsets.find((x) => x.project_id === projectId && x.is_default) ?? rsets.find((x) => !x.project_id && x.is_default) ?? rsets[0] ?? null;
   const list = (k: string) => by.get(k) ?? [];
   const lbl = (k: string, code?: string | null) => (code ? list(k).find((x) => x.code === code)?.label ?? code : '—');

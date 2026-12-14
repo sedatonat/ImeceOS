@@ -2,7 +2,7 @@ import { PageHead } from '@/components/Shell';
 import { requireAdmin } from '@/lib/session';
 import { ESCALATION } from '@/lib/notify';
 import { saveRules } from './actions';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 /** NCR notification rules: event × channel. People can switch a channel off in their own preferences. */
 export default async function Kurallar() {
@@ -19,8 +19,8 @@ export default async function Kurallar() {
           <table className="tbl min-w-[720px]">
             <thead><tr><th>{tx('Event')}</th><th>{tx('To whom')}</th><th>{tx('When')}</th><th className="text-center">{tx('E-mail')}</th><th className="text-center">{tx('Instant')}</th><th className="text-center">{tx('Daily summary')}</th></tr></thead>
             <tbody>{(rules ?? []).map((r) => (
-              <tr key={r.event}><td>{r.label}</td><td className="text-[13px] text-muted">{r.recipients}</td><td className="text-[13px] text-muted">{r.timing}</td>
-                <td className="text-center"><Box name={`${r.event}_email`} on={r.email} label={`${r.label} e-posta`} /></td>
+              <tr key={r.event}><td>{sys(r.label)}</td><td className="text-[13px] text-muted">{sys(r.recipients)}</td><td className="text-[13px] text-muted">{sys(r.timing)}</td>
+                <td className="text-center"><Box name={`${r.event}_email`} on={r.email} label={`${sys(r.label)} e-posta`} /></td>
                 <td className="text-center"><Box name={`${r.event}_push`} on={r.push} label={tx('{label} instant', { label: r.label })} /></td>
                 <td className="text-center"><Box name={`${r.event}_digest`} on={r.digest} label={tx('{label} daily summary', { label: r.label })} /></td></tr>))}</tbody>
           </table>

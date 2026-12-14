@@ -3,7 +3,7 @@ import { requireActive } from '@/lib/session';
 import { loadPeople } from '@/lib/tasks-server';
 import { toggleStar } from '../actions';
 import { Empty } from '../ui';
-import { tx } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +29,7 @@ export default async function Boards() {
             <tr key={b.id}>
               <td><form action={toggleStar}><input type="hidden" name="kind" value="board" /><input type="hidden" name="ref" value={b.id} /><input type="hidden" name="back" value="/app/tasks/boards" /><button className={star.has(b.id) ? 'text-gold' : 'text-muted hover:text-ink'}>{star.has(b.id) ? '★' : '☆'}</button></form></td>
               <td>{s ? <Link href={`/app/tasks/s/${s.key}`} className="font-medium text-gold">{b.name}</Link> : b.name}</td>
-              <td className="text-[13px]">{s ? `${s.key} · ${s.name}` : '—'}</td>
+              <td className="text-[13px]">{s ? `${s.key} · ${sys(s.name)}` : '—'}</td>
               <td className="text-[13px]">{(b.admins ?? []).map((a: string) => P[a] ?? '?').join(', ') || '—'}</td>
               <td className="max-w-sm truncate font-mono text-[12px] text-muted">{b.filter}</td>
               <td className="text-end">{s && <Link href={`/app/tasks/s/${s.key}/board/settings`} className="text-[12px] text-muted underline">{tx('settings')}</Link>}</td></tr>); })}</tbody></table>

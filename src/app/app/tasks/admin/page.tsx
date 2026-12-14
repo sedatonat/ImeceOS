@@ -7,7 +7,7 @@ import Automation from '../automation';
 import { addLevel, removeLevel, saveHierarchy, saveWorkType } from '../actions';
 import WorkflowsPanel from '../workflows-panel';
 import { Flash, NotInstalled } from '../ui';
-import { tx, L } from '@/lib/tx';
+import { tx, L, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,14 +57,14 @@ export default async function TaskAdmin({ searchParams }: { searchParams: { tab?
                       <input type="hidden" name="code" value={t.code} />
                       <input name="name" defaultValue={t.name} className="input !py-1 text-[13px]" />
                       <Link href="/app/tasks/admin?tab=hierarchy" className="text-[13px] text-muted hover:text-gold">{t.level} · {lname(t.level)}</Link>
-                      <select name="workflow_code" defaultValue={t.workflow_code} className="input !py-1 text-[13px]">{cat.workflows.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</select>
+                      <select name="workflow_code" defaultValue={t.workflow_code} className="input !py-1 text-[13px]">{cat.workflows.map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</select>
                       <button className="text-[12px] text-gold">{tx('save')}</button></form></td></tr>))}</tbody></table>
               <form action={saveWorkType} className="card grid gap-3 p-4 sm:grid-cols-[110px_1fr_180px_200px_auto] sm:items-end">
                 <input type="hidden" name="new" value="1" />
                 <label className="block"><span className="label">{tx('Code')} *</span><input name="code" required maxLength={6} placeholder="RFI" className="input font-mono uppercase" /></label>
                 <label className="block"><span className="label">{tx('Name')} *</span><input name="name" required placeholder={tx('Information request')} className="input" /></label>
-                <label className="block"><span className="label">{tx('Level')}</span><select name="level" defaultValue={0} className="input">{levels.map((l) => <option key={l.level} value={l.level}>{l.level} · {l.name}</option>)}</select></label>
-                <label className="block"><span className="label">{tx('Workflow')}</span><select name="workflow_code" className="input">{cat.workflows.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</select></label>
+                <label className="block"><span className="label">{tx('Level')}</span><select name="level" defaultValue={0} className="input">{levels.map((l) => <option key={l.level} value={l.level}>{l.level} · {sys(l.name)}</option>)}</select></label>
+                <label className="block"><span className="label">{tx('Workflow')}</span><select name="workflow_code" className="input">{cat.workflows.map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</select></label>
                 <button className="btn-gold">{tx('Add work type')}</button>
               </form>
             </div>)}
@@ -77,7 +77,7 @@ export default async function TaskAdmin({ searchParams }: { searchParams: { tab?
                     <tr key={l.level}><td className="text-muted">{l.level}</td>
                       <td><input name={`name_${l.level}`} defaultValue={l.name} className="input !py-1 text-[13px]" /></td>
                       <td>{cat.types.filter((t) => t.level === l.level).length ? <div className="flex flex-wrap gap-2">{cat.types.filter((t) => t.level === l.level).map((t) => (
-                        <label key={t.code} className="flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[12px]"><span className="font-mono">{t.code}</span> {t.name}
+                        <label key={t.code} className="flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[12px]"><span className="font-mono">{t.code}</span> {sys(t.name)}
                           <select name={`lvl_${t.code}`} defaultValue={t.level} disabled={t.code === 'SUB'} title={tx('Change level')} className="ms-1 rounded border border-border bg-canvas px-1 text-[11px]">{levels.map((x) => <option key={x.level} value={x.level}>{x.level}</option>)}</select></label>))}</div>
                         : <span className="text-[12px] text-muted">{tx('No work types')}{l.level > 1 ? tx(' — move a type to this level') : ''}</span>}</td>
                       <td className="text-end">{l.level > 1 && l.level === top && !cat.types.some((t) => t.level === l.level) && <button formAction={removeLevel} name="level" value={l.level} className="text-[12px] text-muted underline">{tx('remove')}</button>}</td></tr>))}</tbody></table>
@@ -90,9 +90,9 @@ export default async function TaskAdmin({ searchParams }: { searchParams: { tab?
             </div>)}
           {tab === 'statuses' && (
             <table className="tbl max-w-5xl"><thead><tr><th>{tx('Name')}</th><th>{tx('Category')}</th><th>{tx('Workflows')}</th></tr></thead>
-              <tbody>{cat.statuses.map((s) => <tr key={s.code}><td className="font-medium">{s.name}<span className="ms-2 font-mono text-[11px] text-muted">{s.code}</span></td>
+              <tbody>{cat.statuses.map((s) => <tr key={s.code}><td className="font-medium">{sys(s.name)}<span className="ms-2 font-mono text-[11px] text-muted">{s.code}</span></td>
                 <td><span className={`pill ${s.category === 'DONE' ? 'border-ok/60 text-ok' : s.category === 'IN_PROGRESS' ? 'border-accent/60 text-accent' : 'border-border text-muted'}`}>{CAT_TR[s.category]}</span></td>
-                <td className="text-[13px]">{wfOf(s.code).map((w) => <Link key={w.code} href={`/app/tasks/admin?tab=workflows&w=${w.code}`} className="me-2 text-gold">{w.name}</Link>)}{!wfOf(s.code).length && <span className="text-muted">{tx('not used')}</span>}</td></tr>)}</tbody></table>)}
+                <td className="text-[13px]">{wfOf(s.code).map((w) => <Link key={w.code} href={`/app/tasks/admin?tab=workflows&w=${w.code}`} className="me-2 text-gold">{sys(w.name)}</Link>)}{!wfOf(s.code).length && <span className="text-muted">{tx('not used')}</span>}</td></tr>)}</tbody></table>)}
           {tab === 'priorities' && (
             <table className="tbl max-w-3xl"><thead><tr><th>{tx('Priority')}</th><th>{tx('Code')}</th></tr></thead>
               <tbody>{PRIORITY.map(([k, l, tone]) => <tr key={k}><td className={tone}>{k === 'highest' ? '▲▲' : k === 'high' ? '▲' : k === 'low' ? '▼' : '='} {l}</td><td className="font-mono text-[12px]">{k}</td></tr>)}</tbody></table>)}
