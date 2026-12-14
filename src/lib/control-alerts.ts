@@ -54,6 +54,26 @@ export async function milestoneRows(s: SupabaseClient, today: string, ros: Map<s
   });
 }
 
+/** Orders without a signed copy (M120), overdue vendor claims (M122) and receipts waiting for the originator's acceptance (M117). 0097. */
+export async function orderContractAlerts(s: SupabaseClient, today: string): Promise<Alert[]> {
+  const [{ data: uns }, { data: claims }, { data: acc }] = await Promise.all([
+    s.from('v_po_unsigned').select('po_id, number, title, reason, approved_on, since, vendor_id').limit(500),
+    s.from('vendor_claims').select('id, kind, amount, currency, due_date, vendors(name)').in('status', ['open', 'agreed']).lt('due_date', today).order('due_date').limit(500),
+    s.from('v_receipt_acceptance').select('doc_id, doc_number, mr_id, mr_number, doc_date, decision, doc_status').is('decision', null).neq('doc_status', 'approved').limit(500),
+  ]);
+  return [
+    { key: 'sozlesme-imzasiz', group: tx('Purchasing'), level: 'r', title: tx('Order without a signed contract'), owner: tx('Buyer · contracts'),
+      why: tx('A payment is approved or paid, or the order was approved long ago, and the signed copy is not on file.'),
+      rows: ((uns ?? []) as any[]).map((u) => ({ label: u.number, sub: `${u.title ?? ''} · ${u.reason === 'payment' ? tx('invoice approved or paid') : tx('approved {d}', { d: u.approved_on })}`, href: `/app/orders/${u.po_id}?sekme=sozlesme`, when: u.since ?? u.approved_on })) },
+    { key: 'tedarikci-alacak', group: tx('Finance'), level: 'a', title: tx('Vendor claim past its due date'), owner: tx('Buyer · finance'),
+      why: tx('A vendor owes us money (return, over-invoicing, damage …) and the due date has passed.'),
+      rows: ((claims ?? []) as any[]).map((c) => ({ label: c.vendors?.name ?? tx('Vendor'), sub: `${Number(c.amount).toLocaleString()} ${c.currency}`, href: '/app/vendors/claims', when: c.due_date })) },
+    { key: 'kabul-bekleyen', group: tx('Warehouse'), level: 'a', title: tx('Receipt waiting for the requisition originator'), owner: tx('Requisition originator'),
+      why: tx('The receipt has items of a critical-category requisition; it cannot be approved before the originator accepts them.'),
+      rows: ((acc ?? []) as any[]).map((r) => ({ label: r.doc_number, sub: `${tx('Requisition')} ${r.mr_number}`, href: `/app/requisitions/${r.mr_id}`, when: r.doc_date })) },
+  ];
+}
+
 /** Alert centre entries for W3-12 / W3-13. `pol` = approved open PO lines already loaded by the alert centre. */
 export async function controlAlerts(s: SupabaseClient, today: string, pol: any[] = []): Promise<Alert[]> {
   const received = new Set<string>(); const ros = new Map<string, string>();
@@ -61,9 +81,10 @@ export async function controlAlerts(s: SupabaseClient, today: string, pol: any[]
     if (Number(l.received_qty) > 0) received.add(l.po_id);
     if (l.ros_date && Number(l.received_qty) < Number(l.qty) && (!ros.has(l.po_id) || l.ros_date < ros.get(l.po_id)!)) ros.set(l.po_id, l.ros_date);
   }
-  const [ack, mil] = await Promise.all([unackedPoRows(s, today, received), milestoneRows(s, today, ros)]);
+  const [ack, mil, ord] = await Promise.all([unackedPoRows(s, today, received), milestoneRows(s, today, ros), orderContractAlerts(s, today)]);
   return [
     { key: 'teyitsiz-siparis', group: tx('Purchasing'), level: 'a', title: tx('Unacknowledged order'), owner: tx('Buyer'), why: tx('Approved more than 7 days ago and the vendor acknowledgement is not recorded.'), rows: ack },
     { key: 'kilometre-gecik', group: tx('Purchasing'), level: 'r', title: tx('Late milestone'), owner: tx('Milestone owner · expeditor'), why: tx('Expected date passed without an actual date, or the forecast is later than ROS.'), rows: mil },
+    ...ord,
   ];
 }

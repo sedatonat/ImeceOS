@@ -8,7 +8,7 @@ import { tx, L } from '@/lib/tx';
 
 const TYPES = L<[string, string][]>([
   ['no_rfq', 'No RFQ'], ['below_min_quotes', 'Fewer quotes than required'], ['not_top_ranked', 'Award not to the best ranked'],
-  ['split_order', 'Split order'], ['after_the_fact', 'Order after the fact'], ['other', 'Other'],
+  ['split_order', 'Split order'], ['after_the_fact', 'Order after the fact'], ['over_mr_qty', 'More than the approved requisition quantity'], ['contract_gate', 'Contract rules not met'], ['other', 'Other'],
 ]);
 const STATUS = L<[string, string][]>([['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']]);
 

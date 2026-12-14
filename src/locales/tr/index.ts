@@ -20,5 +20,8 @@ import { siteVisits } from './site-visits';
 import { wave3Procurement } from './wave3-procurement';
 import { wave3Supply } from './wave3-supply';
 import { wave3Control } from './wave3-control';
+import { wave4Tender } from './wave4-tender';
+import { wave4Orders } from './wave4-orders';
+import { wave4Insight } from './wave4-insight';
 
-export const TR: Record<string, string> = { ...siteVisits, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control };
+export const TR: Record<string, string> = { ...siteVisits, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight };

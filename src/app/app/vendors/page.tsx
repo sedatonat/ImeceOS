@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Bar, Empty, Pill, StatusPill, StatusTabs } from '@/components/ui';
+import { Bar, Empty, FilterChips, Pill, StatusPill, StatusTabs } from '@/components/ui';
 import { Avatar } from '../tasks/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDate } from '@/lib/format';
@@ -25,7 +25,8 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
   q = searchParams.s ? q.eq('status', searchParams.s) : q.neq('status', 'merged');
   const term = searchParams.q?.replace(/[,()*]/g, ' ');
   if (term) q = q.or(['name', 'tax_no', 'brands', 'materials', 'contact_name', 'email', 'phone'].map((c) => `${c}.ilike.*${term}*`).join(','));
-  if (searchParams.c) q = q.contains('category_codes', [searchParams.c.toUpperCase()]);
+  if (searchParams.c === 'none') q = q.eq('category_codes', '{}').in('status', ['active', 'approved', 'candidate']); // vendors that can never be suggested (0096)
+  else if (searchParams.c) q = q.contains('category_codes', [searchParams.c.toUpperCase()]);
   const [{ data: vs, count }, { data: pos }, { data: rv }, { data: rt }, { count: mergeReq }] = await Promise.all([
     q, supabase.from('v_po').select('vendor_id, gross_total, currency, status, created_at'), supabase.from('rfq_vendors_r').select('vendor_id, status, quote_total, rfq_id'),
     supabase.from('vendor_ratings').select('vendor_id, score, created_at'), supabase.from('vendor_merges').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
@@ -64,6 +65,7 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
           <button className="btn-ghost !py-2">{tx('Apply')}</button>
           <span className="ms-auto text-[12px] text-muted">{tx('{total} companies', { total })}</span>
         </form>
+        {searchParams.c === 'none' && <FilterChips chips={[{ label: tx('No category code'), href: link(1).replace(/([?&])c=none&?/, '$1') || '?' }]} />}
         <div className="card overflow-hidden">
           <div className="max-h-[calc(100vh-300px)] overflow-auto">
           <table className="tbl tbl-sticky min-w-full"><thead><tr><th>{tx('Company')}</th><th>{tx('Categories')}</th><th>{tx('RFQ success')}</th><th className="text-end">PO</th><th className="text-end">{tx('PO amount (TRY)')}</th><th>{tx('Last PO')}</th><th className="text-end">OTIF</th><th className="text-end">PPM</th><th>{tx('Scorecard')}</th><th className="text-end">{tx('Rating')}</th><th>{tx('Status')}</th></tr></thead>

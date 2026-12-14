@@ -3,14 +3,15 @@ import { rateFn } from './cost';
 import { tx } from './tx';
 import { stdev } from './vendorscore';
 import { avgDays, daysBetween, lineDateMoves, revisionRate, type DateChange } from './kpi-control';
+import { insightKpis } from './kpi-insight';
 
 /** KPI engine: computed in one place; the dashboard, the KPI center and the month-end freeze read the same function. */
 export type KItem = { ref_type: string; ref_id: string; label: string; sub?: string; amount: number; ok: boolean; why?: string; href: string };
 export type KRes = { code: string; num_count: number; den_count: number; num_amount: number; den_amount: number; items: KItem[]; unit?: 'days' /* value KPI: num_amount holds the value, lower is better */; avgSlip?: number | null /* DREV: average slip of moved lines, days */ };
 /** Value KPIs measured in days (not a percentage). */
-export const DAY_KPIS = ['MRPO', 'LTVAR', 'INVAPP', 'POACK'];
+export const DAY_KPIS = ['MRPO', 'LTVAR', 'INVAPP', 'POACK', 'NCRCLOSE', 'CARCLOSE'];
 /** Percentage KPIs where the numerator counts the bad records (lower is better); items with ok = false are those records. */
-export const LOWER_KPIS = ['DREV'];
+export const LOWER_KPIS = ['DREV', 'LATEMR', 'CANC'];
 export const pct = (n: number, d: number) => (d ? (n / d) * 100 : null);
 
 export async function computeKpis(s: SupabaseClient, pid: string, job: string, period: string /* 'YYYY-MM' | 'all' */): Promise<Record<string, KRes>> {
@@ -76,6 +77,7 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
   out.URG = R('URG', mrP.map((m) => ({ ref_type: 'mr', ref_id: m.id, label: m.number, sub: m.title, amount: 1, ok: (m.urgency ?? 'normal') === 'normal', why: m.urgency !== 'normal' ? `${m.urgency}${m.urgency_reason ? ' · ' + m.urgency_reason : ''}` : undefined, href: `/app/requisitions/${m.id}` })));
   Object.assign(out, await supplyKpis(s, pid, inP, mrP));
   Object.assign(out, await controlKpis(s, pid, job, inP, appr, ap ?? []));
+  Object.assign(out, await insightKpis(s, pid, job, inP, rate));
   return out;
 }
 

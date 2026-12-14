@@ -6,6 +6,7 @@ import { supplyRiskAlerts } from './supply-risk';
 import { evmAlerts } from './evm-load';
 import { controlAlerts } from './control-alerts';
 import { vendorDocAlerts } from './vendor-doc-alerts';
+import { ncrChronicAlerts } from './ncr-ageing';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -123,5 +124,7 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
   A.push(...(await controlAlerts(s, today, (pol ?? []) as any[])));
   // Vendor documents expiring and expired NDAs on open RFQs (0093).
   A.push(...(await vendorDocAlerts(s, today)));
+  // Chronic NCR causes: the same cause three times in 90 days (0098).
+  A.push(...(await ncrChronicAlerts(s, today)));
   return A;
 }

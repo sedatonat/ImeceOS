@@ -35,8 +35,10 @@ export async function saveBidEvalVendor(f: FormData) {
   const row = {
     rfq_id, vendor_id, tech_score: score, fx_rate: w(f, 'fx_rate') || null,
     freight: w(f, 'freight') ?? 0, duty: w(f, 'duty') ?? 0, installation: w(f, 'installation') ?? 0,
-    warranty_credit: w(f, 'warranty_credit') ?? 0, other_adjust: w(f, 'other_adjust') ?? 0,
+    warranty_credit: w(f, 'warranty_credit') ?? 0,
     advance_pct: w(f, 'advance_pct') ?? 0, advance_months: w(f, 'advance_months'), notes: str(f, 'notes'),
+    // other_adjust is the sum of the itemised adjustments (0096); a saved rate counts as checked today.
+    ...(w(f, 'fx_rate') ? { fx_refreshed_at: new Date().toISOString() } : {}),
   };
   const { error } = await supabase.from('rfq_bid_eval_vendors').upsert(row, { onConflict: 'rfq_id,vendor_id' });
   if (error) fail(error.message);

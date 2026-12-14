@@ -4,12 +4,15 @@ import { fmtNum } from '@/lib/format';
 import { rateFn } from '@/lib/cost';
 import { evaluateBids, pickSettings, type BidRow } from '@/lib/bid-eval';
 import { saveBidEvalPolicy, saveBidEvalSettings, saveBidEvalVendor, saveQuotePolicy } from '../eval-actions';
+import { addAdjustment, removeAdjustment } from '../tender-actions';
 import { tx } from '@/lib/tx';
 import { fmtDate } from '@/lib/format';
 import { BIDDING } from '@/lib/grids';
 
 type Bidder = { vendor_id: string; name: string; currency: string | null; lead_days: number | null; payment_terms: string | null; tech_result: string | null; total: number };
 
+const ADJ_KINDS = ['incoterm_gap', 'packaging', 'scope_gap', 'quality', 'payment_term', 'other'];
+const ADJ_KIND = (k: string) => ({ incoterm_gap: tx('Incoterm gap'), packaging: tx('Packaging'), scope_gap: tx('Scope gap (estimated price)'), quality: tx('Quality'), payment_term: tx('Payment term'), other: tx('Other') } as Record<string, string>)[k] ?? k;
 const GATE = (g: BidRow['gate']) => ({
   ok: tx('Qualified'), rejected: tx('Technically not acceptable'), below_min: tx('Below minimum technical score'), no_score: tx('No technical score'), no_price: tx('No price'),
 })[g];
@@ -17,13 +20,14 @@ const GATE = (g: BidRow['gate']) => ({
 /** Weighted bid evaluation + TCO (0081). Reads its own inputs; the existing bid tab stays as it is. */
 export default async function BidEval({ supabase, rfqId, bidders }: { supabase: SupabaseClient; rfqId: string; bidders: Bidder[] }) {
   const { data: org } = await supabase.rpc('current_org');
-  const [{ data: pol }, { data: ev }, { data: inp }, rate, { data: canEdit }, { data: canPolicy }] = await Promise.all([
+  const [{ data: pol }, { data: ev }, { data: inp }, rate, { data: canEdit }, { data: canPolicy }, { data: adjs }] = await Promise.all([
     supabase.from('bid_eval_policy').select('*').maybeSingle(),
     supabase.from('rfq_bid_eval').select('*').eq('rfq_id', rfqId).maybeSingle(),
     supabase.from('rfq_bid_eval_vendors').select('*').eq('rfq_id', rfqId),
     rateFn(supabase),
     supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.bid_eval.change' }),
     supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.bid_eval.policy' }),
+    supabase.from('rfq_bid_adjustments').select('*').eq('rfq_id', rfqId).order('created_at'),
   ]);
   // Criteria lock (0092) and quote rule (0093).
   const { data: rq } = await supabase.from('rfq_r').select('criteria_locked_at, project_id').eq('id', rfqId).maybeSingle();
@@ -113,11 +117,28 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
             <label className="text-[11px] text-muted">{tx('Duty / customs')}<input name="duty" defaultValue={x.duty ?? ''} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Installation')}<input name="installation" defaultValue={x.installation ?? ''} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Warranty credit')}<input name="warranty_credit" defaultValue={x.warranty_credit ?? ''} disabled={!canEdit} className="input !py-1" /></label>
-            <label className="text-[11px] text-muted">{tx('Other (+/−)')}<input name="other_adjust" defaultValue={x.other_adjust ?? ''} disabled={!canEdit} className="input !py-1" /></label>
+            <div className="text-[11px] text-muted">{tx('Other (+/−)')}<p className="mt-1 py-1 text-sm tabular-nums text-ink" title={tx('Sum of the adjustment items below')}>{fmtNum(Number(x.other_adjust ?? 0))}</p></div>
             <label className="text-[11px] text-muted">{tx('Advance %')}<input name="advance_pct" defaultValue={x.advance_pct ?? ''} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Advance months')}<input name="advance_months" defaultValue={x.advance_months ?? ''} placeholder={b.lead_days ? fmtNum(b.lead_days / 30, 1) : ''} disabled={!canEdit} className="input !py-1" /></label>
             {canEdit && <button className="btn-ghost">{tx('Save')}</button>}
           </form>); })}
+          {!bidders.length && <p className="text-sm text-muted">{tx('No one has quoted.')}</p>}
+        </div>
+      </Section>
+
+      <Section title={tx('Bid adjustments (itemised)')} sub={tx('Each item needs its basis. The sum is the "Other" amount of the bidder. Amounts in the bidder\'s quote currency; + extra cost / − credit.')} pad={false}>
+        <div className="space-y-2 p-3">{bidders.map((b) => { const mine = (adjs ?? []).filter((a: any) => a.vendor_id === b.vendor_id); return (
+          <div key={b.vendor_id} className="rounded-lg border border-border/60 p-2">
+            <p className="font-medium">{b.name} <span className="text-[11px] text-muted">{b.currency ?? 'TRY'}</span></p>
+            {mine.length > 0 && <table className="tbl mt-1"><tbody>{mine.map((a: any) => <tr key={a.id}><td>{ADJ_KIND(a.kind)}</td><td className="text-end tabular-nums">{fmtNum(Number(a.amount))}</td><td className="text-[12px]">{a.basis_text}</td>{canEdit && <td className="text-end"><form action={removeAdjustment}><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="id" value={a.id} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form></td>}</tr>)}</tbody></table>}
+            {canEdit && <form action={addAdjustment} className="mt-1 grid gap-2 sm:grid-cols-6">
+              <input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
+              <select name="kind" className="input !py-1">{ADJ_KINDS.map((k) => <option key={k} value={k}>{ADJ_KIND(k)}</option>)}</select>
+              <input name="amount" placeholder={tx('Amount (+/−)')} className="input !py-1" />
+              <input name="basis_text" placeholder={tx('Basis (required)')} className="input !py-1 sm:col-span-3" />
+              <button className="btn-ghost !py-1">{tx('+ Item')}</button>
+            </form>}
+          </div>); })}
           {!bidders.length && <p className="text-sm text-muted">{tx('No one has quoted.')}</p>}
         </div>
       </Section>

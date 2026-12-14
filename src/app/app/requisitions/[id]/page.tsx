@@ -20,6 +20,7 @@ import { createRfqFromMr } from '../../rfq/actions';
 import Reminders from '@/components/Reminders';
 import ConfirmButton from '@/components/ConfirmButton';
 import { tx, sys } from '@/lib/tx';
+import { saveLineQuality, decideReceiptAcceptance } from '../quality-actions';
 
 const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', suspended: 'bg-danger' };
 
@@ -42,6 +43,12 @@ export default async function MrDetail({ params, searchParams }: { params: { id:
   ]);
   // W3-09 stock and duplicate check: lines of the current revision with free stock, open requests or open orders.
   const { data: supply } = await supabase.from('v_mr_line_supply').select('*').eq('mr_id', mr.id).eq('rev', mr.rev).order('item_no');
+  // M117 (0097): critical category → standard needed per line; receipts of its items wait for the originator's acceptance.
+  const [{ data: catRow }, { data: acc }] = await Promise.all([
+    mr.category_code ? supabase.from('category_codes').select('critical_spec').eq('code', mr.category_code).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from('v_receipt_acceptance').select('*').eq('mr_id', mr.id).order('doc_date', { ascending: false }),
+  ]);
+  const critical = !!catRow?.critical_spec;
   const supplyHitRows = (supply ?? []).map((r: any) => ({ r, hits: supplyHits(r) })).filter((x) => x.hits.length);
   const who = (id?: string | null) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };
   const bal = new Map((balance ?? []).map((b: any) => [b.mr_line_id, b]));
@@ -168,6 +175,9 @@ importance (status actions first, then outputs). */}
                   <div><label className="label">{tx('Material information')}</label><input name="material_info" className="input" /></div>
                   <div><label className="label">{tx('System code')}</label><input name="system_code" className="input" /></div>
                   <div><label className="label">{tx('Size')}</label><input name="size_info" className="input" /></div>
+                  <div className="sm:col-span-2"><label className="label">{tx('Standard / specification')}</label><input name="standard_ref" placeholder={tx('e.g. EN 197-1 CEM II 42.5')} className="input" /></div>
+                  <div className="sm:col-span-3"><label className="label">{tx('Acceptance test on arrival')}</label><input name="acceptance_test" className="input" /></div>
+                  <label className="flex items-end gap-2 pb-2 text-[13px]"><input type="checkbox" name="sample_required" />{tx('Sample required')}</label>
                 </div>
               </details>
               <MrSupplyHint projectId={mr.project_id} mrId={mr.id} />
@@ -268,6 +278,44 @@ importance (status actions first, then outputs). */}
             {!mr.blocked && <input name="block_note" placeholder={tx('Block note')} className="input !py-1 text-[12px]" />}
             <button className="btn-ghost !px-2 !py-1 text-[12px]">{mr.blocked ? tx('Remove block') : tx('Block')}</button></form>
         </section>
+        {(critical || (acc ?? []).length > 0) && (
+          <section className="card p-4">
+            <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Quality gate')}</p><Pill tone={critical ? 'warn' : 'muted'}>{critical ? tx('Critical category') : tx('Not critical')}</Pill></div>
+            {critical && <p className="mt-1 text-[12px] text-muted">{tx('Every line needs a standard or specification before the requisition is sent for approval. Goods receipts of these items are approved only after the requisition originator accepts them.')}</p>}
+            {critical && draft && (lines ?? []).filter((l: any) => !l.deleted).length > 0 && (
+              <ul className="mt-2 divide-y divide-border/60 text-[13px]">
+                {(lines ?? []).filter((l: any) => !l.deleted && l.rev === mr.rev).map((l: any) => (
+                  <li key={l.id} className="py-2">
+                    <p><span className="font-mono">{fmtNum(l.item_no)}</span> <span className="text-muted">{l.description}</span></p>
+                    <form action={saveLineQuality} className="mt-1 grid gap-1 sm:grid-cols-6"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} />
+                      <input name="standard_ref" defaultValue={l.standard_ref ?? ''} aria-label={tx('Standard / specification')} placeholder={tx('Standard / specification')} className={`input !py-1 text-[12px] sm:col-span-2 ${l.standard_ref || l.spec_doc_id ? '' : 'border-warn/60'}`} />
+                      <input name="acceptance_test" defaultValue={l.acceptance_test ?? ''} aria-label={tx('Acceptance test on arrival')} placeholder={tx('Acceptance test on arrival')} className="input !py-1 text-[12px] sm:col-span-2" />
+                      <label className="flex items-center gap-1 text-[12px]"><input type="checkbox" name="sample_required" defaultChecked={l.sample_required} />{tx('Sample required')}</label>
+                      <button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Save')}</button></form>
+                  </li>))}
+              </ul>
+            )}
+            {(acc ?? []).length > 0 && (
+              <div className="mt-3 border-t border-border pt-3">
+                <p className="kicker">{tx('Goods receipts to accept')}</p>
+                <ul className="mt-1 divide-y divide-border/60 text-[13px]">
+                  {(acc ?? []).map((r: any) => (
+                    <li key={r.doc_id} className="py-2">
+                      <p className="flex items-center gap-2"><span className="code">{r.doc_number}</span><span className="text-muted">{fmtDate(r.doc_date)}</span>
+                        {r.decision ? <Pill tone={r.decision === 'accepted' ? 'ok' : 'danger'}>{r.decision === 'accepted' ? tx('Accepted') : tx('Rejected')}</Pill> : <Pill tone="warn">{tx('Waiting for acceptance')}</Pill>}</p>
+                      {r.decision && r.note && <p className="text-[12px] text-muted">{r.note}</p>}
+                      {r.doc_status !== 'approved' && (isOwner || r.originator === user.id) && (
+                        <form action={decideReceiptAcceptance} className="mt-1 flex flex-wrap gap-1"><input type="hidden" name="doc_id" value={r.doc_id} /><input type="hidden" name="mr_id" value={mr.id} />
+                          <input name="note" defaultValue={r.note ?? ''} aria-label={tx('Note (required to reject)')} placeholder={tx('Note (required to reject)')} className="input !py-1 text-[12px]" />
+                          <button name="decision" value="accepted" className="btn-gold !px-2 !py-1 text-[12px]">{tx('Accept')}</button>
+                          <button name="decision" value="rejected" className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Reject')}</button></form>
+                      )}
+                    </li>))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
         {supplyHitRows.length > 0 && (
           <section className="card border-warn/40 p-4">
             <p className="text-[14px] font-semibold">{tx('Stock and duplicate check')}</p>

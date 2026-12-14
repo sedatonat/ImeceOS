@@ -82,6 +82,7 @@ export async function addLine(f: FormData) {
     tag_no: str(f, 'tag_no'), drawing_no: str(f, 'drawing_no'), notes: str(f, 'notes'), buyer: str(f, 'buyer'),
     manufacturer: str(f, 'manufacturer'), system_code: str(f, 'system_code'), size_info: str(f, 'size_info'),
     supplier_part_no: str(f, 'supplier_part_no'), material_info: str(f, 'material_info'),
+    standard_ref: str(f, 'standard_ref'), sample_required: f.get('sample_required') === 'on', acceptance_test: str(f, 'acceptance_test'), // M117 (0097)
   });
   if (error) fail(error);
   await supabase.from('mr').update(touch()).eq('id', mr_id);

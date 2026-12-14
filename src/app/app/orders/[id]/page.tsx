@@ -22,6 +22,7 @@ import { tx, L } from '@/lib/tx';
 import IncotermStrip from '@/components/IncotermStrip';
 import { INCOTERM_CODES } from '@/lib/incoterms';
 import { savePoAck } from '../ack-actions';
+import Contract from './Contract';
 
 // Order actions live in orders/actions.ts; wrapped here for the shared success banner (src/lib/fail.ts · withOk).
 const PO_ST: Record<string, string> = L({ draft: 'The order was moved to draft for editing.', closed: 'Order closed.', waiting: 'Order sent for approval.', approved: 'Order approved.' });
@@ -76,7 +77,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
     { label: tx('Warehouse receipt'), sub: qAll ? tx('{pct}% delivered', { pct: inPct }) : undefined, state: inPct >= 100 ? 'done' : inPct > 0 ? 'current' : 'todo' },
     { label: tx('Closed'), state: st === 'closed' ? 'done' : 'todo' },
   ];
-  const tabs: [string, string][] = [...PO_TABS.slice(0, 1), ['odul', po.blanket_id ? tx('Item from blanket') : tx('Item from MR (award)')], ['paket', tx('Packing list')], ['takip', tx('Expediting / VDR')], ...PO_TABS.slice(1)];
+  const tabs: [string, string][] = [...PO_TABS.slice(0, 1), ['odul', po.blanket_id ? tx('Item from blanket') : tx('Item from MR (award)')], ['paket', tx('Packing list')], ['takip', tx('Expediting / VDR')], ['sozlesme', tx('Contract')], ...PO_TABS.slice(1)];
   return (
     <div>
       <PageHead title={po.title} back={{ href: '/app/orders', label: tx('Orders') }} status={<Status s={po.status} mark />}
@@ -114,7 +115,8 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
         </section>
       )}
       {tab === 'takip' && <DocExtras supabase={supabase} t="po" doc={po} tab="takip" sp={searchParams} />}
-      {!['ana', 'odul', 'paket', 'takip'].includes(tab) && <DocExtras supabase={supabase} t="po" doc={po} tab={tab} sp={searchParams} />}
+      {tab === 'sozlesme' && <Contract supabase={supabase} po={po} org={po.org_id} />}
+      {!['ana', 'odul', 'paket', 'takip', 'sozlesme'].includes(tab) && <DocExtras supabase={supabase} t="po" doc={po} tab={tab} sp={searchParams} />}
 
       {tab === 'ana' && (
       <DetailLayout

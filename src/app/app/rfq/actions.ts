@@ -187,7 +187,7 @@ export async function addMessage(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!;
   const { data: r } = await supabase.from('rfq_r').select('qa_deadline, status').eq('id', rfq_id).single();
   if (str(f, 'kind') === 'question' && r?.qa_deadline && r.qa_deadline < new Date().toISOString().slice(0, 10)) fail(tx('The Q&A period has ended; a new question cannot be recorded.'));
-  const { error } = await supabase.from('rfq_messages').insert({ rfq_id, vendor_id: str(f, 'vendor_id'), kind: str(f, 'kind') ?? 'note', body: str(f, 'body') });
+  const { error } = await supabase.from('rfq_messages').insert({ rfq_id, vendor_id: str(f, 'vendor_id'), kind: str(f, 'kind') ?? 'note', body: str(f, 'body'), category: str(f, 'category') });
   if (error) fail(error.message);
   revalidatePath(path(rfq_id, 'iletisim'));
 }

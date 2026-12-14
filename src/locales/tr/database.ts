@@ -1,9 +1,12 @@
 import { wave3ProcurementDb } from './wave3-procurement';
 import { wave3SupplyDb } from './wave3-supply';
 import { wave3ControlDb } from './wave3-control';
+import { wave4TenderDb } from './wave4-tender';
+import { wave4OrdersDb } from './wave4-orders';
+import { wave4InsightDb } from './wave4-insight';
 // Database error messages (% = a value). Keys match the `raise exception` texts.
 export const database: Record<string, string> = {
-  ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb,
+  ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb, ...wave4TenderDb, ...wave4OrdersDb, ...wave4InsightDb,
   'invoice': 'fatura',
   'progress payment': 'hakediş',
   'Equipment locked (%): complete its documents or pass the inspection.': 'Ekipman kilitli (%): belgeleri tamamlayın ya da muayeneyi geçirin.',

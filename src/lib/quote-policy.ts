@@ -15,7 +15,7 @@ export type QuotePolicy = {
 };
 export type QuoteNeed = 'no_rfq' | 'below_min_quotes';
 
-export const DEVIATION_TYPES = ['no_rfq', 'below_min_quotes', 'not_top_ranked', 'split_order', 'after_the_fact', 'other'] as const;
+export const DEVIATION_TYPES = ['no_rfq', 'below_min_quotes', 'not_top_ranked', 'split_order', 'after_the_fact', 'over_mr_qty', 'contract_gate', 'other'] as const;
 
 /** Project row wins over the company row; no row = no rule. */
 export function effectivePolicy(company?: QuotePolicy | null, project?: QuotePolicy | null): QuotePolicy | null {

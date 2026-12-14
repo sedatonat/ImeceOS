@@ -14,6 +14,10 @@ import { rankBids, SPREAD_WARN_PCT } from '@/lib/bid-eval';
 import { vendorBlockReason, blockText } from '@/lib/vendors';
 import { tx, L, sys } from '@/lib/tx';
 import BidEval from './BidEval';
+import RoundsBox from './RoundsBox';
+import BidderLoop from './BidderLoop';
+import QaRoom, { CATS, catLabel } from './QaRoom';
+import TenderBox from './TenderBox';
 import LessonsPanel from '@/components/LessonsPanel';
 import { rateFn } from '@/lib/cost';
 
@@ -100,6 +104,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={life} /></div>
       <Tabs base={`/app/rfq/${r.id}`} cur={tab} tabs={[['ana', tx('Main')], ['teklifci', tx('Bidders ({length})', { length: active.length })], ['kalem', tx('Items ({a})', { a: lines?.length ?? 0 })], ['teklif', tx('Quote entry')], ['teknik', tx('Technical evaluation')], ['tablo', tx('Bid tabulation')], ['eval', tx('Weighted evaluation · TCO')], ['odul', tx('Award and PO')], ['iletisim', tx('Q&A / communication ({a})', { a: msgs?.length ?? 0 })]]} />
       {tab === 'ana' && <div className="px-4 pt-4 empty:hidden sm:px-6"><LessonsPanel kind="rfq" id={r.id} /></div>}
+      {tab === 'ana' && <TenderBox supabase={supabase} rfqId={r.id} />}
 
       {tab === 'ana' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
@@ -178,6 +183,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
           </section>
         </div>
       )}
+      {tab === 'teklifci' && <BidderLoop supabase={supabase} rfqId={r.id} open={open} hasCategory={!!r.category_code} bidders={B.map((b: any) => ({ vendor_id: b.vendor_id, name: b.vendors?.name ?? '—', status: b.status, no_bid_reason: b.no_bid_reason ?? null, no_bid_note: b.no_bid_note ?? null, followed_up_at: b.followed_up_at ?? null }))} />}
 
       {tab === 'kalem' && (
         <section className="card m-4 sm:m-6 p-4">
@@ -187,6 +193,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
         </section>
       )}
 
+      {tab === 'teklif' && <RoundsBox supabase={supabase} rfqId={r.id} open={open} names={Object.fromEntries(B.map((b: any) => [b.vendor_id, b.vendors?.name ?? '—']))} />}
       {tab === 'teklif' && (
         <div className="space-y-4 p-4 sm:p-6">
           {active.map((b: any) => (
@@ -274,6 +281,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
         </div>
       )}
 
+      {tab === 'iletisim' && <QaRoom supabase={supabase} rfqId={r.id} open={open} names={Object.fromEntries(B.map((b: any) => [b.vendor_id, b.vendors?.name ?? '—']))} />}
       {tab === 'iletisim' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-4 lg:col-span-2">
@@ -285,6 +293,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <p className="kicker">{tx('Add record')}{' '}{r.qa_deadline && <span className="normal-case text-muted">{tx('· Q&A deadline {a}', { a: fmtDate(r.qa_deadline) })}</span>}</p>
             <select name="kind" className="input"><option value="question">{tx('Question (from vendor)')}</option><option value="answer">{tx('Answer (to all bidders)')}</option><option value="note">{tx('Note')}</option><option value="call">{tx('Phone call')}</option><option value="email">{tx('E-mail summary')}</option></select>
             <select name="vendor_id" className="input"><option value="">{tx('All bidders')}</option>{B.map((b: any) => <option key={b.vendor_id} value={b.vendor_id}>{b.vendors?.name}</option>)}</select>
+            <select name="category" className="input"><option value="">{tx('No category')}</option>{CATS.map((k) => <option key={k} value={k}>{catLabel(k)}</option>)}</select>
             <textarea name="body" required rows={4} className="input" />
             <button className="btn-gold">{tx('Save')}</button>
           </form>

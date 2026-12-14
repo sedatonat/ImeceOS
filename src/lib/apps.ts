@@ -28,6 +28,7 @@ export const APPS: App[] = [
       { title: tx('MR operations'), items: [
         { href: '/app/requisitions', key: 'M', label: tx('Find MR'), count: c.mrOpen, icon: 'Search' },
         { href: '/app/requisitions/items', key: 'K', label: tx('MR items'), icon: 'ListChecks' },
+        { href: '/app/requisitions/status', label: tx('MR line status'), icon: 'GanttChart' },
         { href: '/app/requisitions/new', key: '1', label: tx('New requisition'), icon: 'FilePlus2', exact: true },
 
       ] },
@@ -38,6 +39,7 @@ export const APPS: App[] = [
         { href: '/app/orders/prices', label: tx('Price history'), icon: 'Coins' },
         { href: '/app/orders/new', key: '2', label: tx('New order'), icon: 'PackagePlus', exact: true },
         { href: '/app/orders/deviations', label: tx('Procedure deviations'), icon: 'ShieldAlert' },
+        { href: '/app/orders/contract-policy', label: tx('Contract rules'), icon: 'FileText' },
         { href: '/app/expediting', key: 'X', label: tx('Expediting'), icon: 'Radar', exact: true },
         { href: '/app/expediting/calendar', label: tx('Purchasing calendar'), icon: 'Clock' },
         { href: '/app/supply-control', label: tx('Supply control centre'), icon: 'Target' },
@@ -46,6 +48,7 @@ export const APPS: App[] = [
       { title: tx('Vendors'), items: [
         { href: '/app/vendors', key: 'W', label: tx('Vendors'), icon: 'Users' },
         { href: '/app/misc/rating', key: '8', label: tx('Vendor rating'), icon: 'Star' },
+        { href: '/app/vendors/claims', label: tx('Vendor claims'), icon: 'Scale' },
         { href: '/app/supply-risks', label: tx('Supply risk register'), icon: 'ShieldAlert' },
 
       ] },
@@ -142,6 +145,7 @@ export const APPS: App[] = [
       { items: [{ href: '/app/mod/qaqc', key: 'B', label: tx('Quality overview'), icon: 'LayoutDashboard', exact: true }] },
       { title: tx('Quality'), items: [
         { href: '/app/site/ncr', key: 'N', label: 'NCR', icon: 'ShieldAlert' },
+        { href: '/app/qaqc/ncr-ageing', label: tx('NCR ageing'), icon: 'Clock' },
         { href: '/app/site/ncr/qr', key: 'Q', label: tx('Area QR codes'), icon: 'Hash' },
         { href: '/app/site/ncr/locations', label: tx('Locations · floor plans'), icon: 'Map' },
         { href: '/app/site/ir', key: 'İ', label: tx('Inspection requests (IR)'), icon: 'SearchCheck' },
@@ -302,8 +306,12 @@ export const APPS: App[] = [
       { title: tx('Analysis'), items: [
         { href: '/app/overview', key: 'B', label: tx('Management overview'), icon: 'LayoutDashboard', exact: true },
         { href: '/app/kpi', key: 'O', label: tx('KPI centre'), icon: 'Target' },
+        { href: '/app/kpi/portfolio', label: tx('KPI portfolio'), icon: 'Gauge' },
+        { href: '/app/kpi/pareto', label: tx('Pareto analysis'), icon: 'BarChart3' },
         { href: '/app/reports', key: 'Ö', label: tx('Reports'), icon: 'BarChart3' },
         { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
+        { href: '/app/red-flags', label: tx('Red-flag board'), icon: 'ShieldAlert', exact: true },
+        { href: '/app/red-flags/sod', label: tx('Segregation of duties'), icon: 'Users' },
         { href: '/app/feedback', key: '?', label: tx('Feedback · roadmap'), icon: 'MessageSquarePlus' },
       ] },
     ] },
