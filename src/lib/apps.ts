@@ -37,6 +37,7 @@ export const APPS: App[] = [
         { href: '/app/orders/items', key: 'L', label: tx('PO items'), icon: 'List' },
         { href: '/app/orders/prices', label: tx('Price history'), icon: 'Coins' },
         { href: '/app/orders/new', key: '2', label: tx('New order'), icon: 'PackagePlus', exact: true },
+        { href: '/app/orders/deviations', label: tx('Procedure deviations'), icon: 'ShieldAlert' },
         { href: '/app/expediting', key: 'X', label: tx('Expediting'), icon: 'Radar', exact: true },
         { href: '/app/expediting/calendar', label: tx('Purchasing calendar'), icon: 'Clock' },
         { href: '/app/supply-control', label: tx('Supply control centre'), icon: 'Target' },

@@ -3,8 +3,10 @@ import { Pill, Section } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
 import { rateFn } from '@/lib/cost';
 import { evaluateBids, pickSettings, type BidRow } from '@/lib/bid-eval';
-import { saveBidEvalPolicy, saveBidEvalSettings, saveBidEvalVendor } from '../eval-actions';
+import { saveBidEvalPolicy, saveBidEvalSettings, saveBidEvalVendor, saveQuotePolicy } from '../eval-actions';
 import { tx } from '@/lib/tx';
+import { fmtDate } from '@/lib/format';
+import { BIDDING } from '@/lib/grids';
 
 type Bidder = { vendor_id: string; name: string; currency: string | null; lead_days: number | null; payment_terms: string | null; tech_result: string | null; total: number };
 
@@ -23,6 +25,17 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
     supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.bid_eval.change' }),
     supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.bid_eval.policy' }),
   ]);
+  // Criteria lock (0092) and quote rule (0093).
+  const { data: rq } = await supabase.from('rfq_r').select('criteria_locked_at, project_id').eq('id', rfqId).maybeSingle();
+  const [{ data: qps }, { data: canQuote }] = await Promise.all([
+    supabase.from('proc_quote_policy').select('*'),
+    supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.quote_policy.change' }),
+  ]);
+  const qpCompany = (qps ?? []).find((x: any) => !x.project_id);
+  const qpProject = rq?.project_id ? (qps ?? []).find((x: any) => x.project_id === rq.project_id) : null;
+  const qp: any = qpProject ?? qpCompany ?? null;
+  const locked = !!rq?.criteria_locked_at;
+  const ro = !canEdit || locked;
   const S = pickSettings(ev, pol);
   const cur = ev?.currency ?? 'TRY';
   // Default conversion: latest rates via TRY; a rate entered on the bidder row wins.
@@ -47,15 +60,17 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title={tx('Evaluation settings for this RFQ')} sub={ev ? tx('Saved for this RFQ') : tx('Company default in use; saving keeps a copy for this RFQ')}>
+        <Section title={tx('Evaluation settings for this RFQ')} sub={<>{ev ? tx('Saved for this RFQ') : tx('Company default in use; saving keeps a copy for this RFQ')}{locked && <span className="ms-2"><Pill tone="warn">{tx('Criteria locked (first quote: {a})', { a: fmtDate(rq!.criteria_locked_at) })}</Pill></span>}</>}>
           <form action={saveBidEvalSettings} className="grid gap-2 sm:grid-cols-5">
             <input type="hidden" name="rfq_id" value={rfqId} />
-            <label className="text-[11px] text-muted">{tx('Technical weight')}<input name="technical_weight" defaultValue={S.technical_weight} className="input !py-1" disabled={!canEdit} /></label>
-            <label className="text-[11px] text-muted">{tx('Commercial weight')}<input name="commercial_weight" defaultValue={S.commercial_weight} className="input !py-1" disabled={!canEdit} /></label>
-            <label className="text-[11px] text-muted">{tx('Min. technical score')}<input name="min_tech_score" defaultValue={S.min_tech_score} className="input !py-1" disabled={!canEdit} /></label>
+            <label className="text-[11px] text-muted">{tx('Technical weight')}<input name="technical_weight" defaultValue={S.technical_weight} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
+            <label className="text-[11px] text-muted">{tx('Commercial weight')}<input name="commercial_weight" defaultValue={S.commercial_weight} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
+            <label className="text-[11px] text-muted">{tx('Min. technical score')}<input name="min_tech_score" defaultValue={S.min_tech_score} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
             <label className="text-[11px] text-muted">{tx('Financing rate (annual %)')}<input name="financing_rate_pct" defaultValue={S.financing_rate_pct} className="input !py-1" disabled={!canEdit} /></label>
-            <label className="text-[11px] text-muted">{tx('RFQ currency')}<select name="currency" defaultValue={cur} className="input !py-1" disabled={!canEdit}><option>TRY</option><option>USD</option><option>EUR</option></select></label>
+            <label className="text-[11px] text-muted">{tx('RFQ currency')}<select name={locked ? undefined : 'currency'} defaultValue={cur} className="input !py-1" disabled={ro}><option>TRY</option><option>USD</option><option>EUR</option></select>{locked && <input type="hidden" name="currency" value={cur} />}</label>
+            <label className="flex items-center gap-2 text-[12px] sm:col-span-5"><input type="checkbox" name="coi_required" defaultChecked={!!ev?.coi_required} disabled={!canEdit} />{tx('Conflict-of-interest declaration required for this RFQ')}</label>
             {canEdit && <button className="btn-gold sm:col-span-5 sm:w-32">{tx('Save')}</button>}
+            {locked && <p className="text-[11px] text-muted sm:col-span-5">{tx('Weights, minimum score and currency are locked since the first quote. Unlock on the Main tab with a reason.')}</p>}
           </form>
         </Section>
         <Section title={tx('Company default (policy)')} sub={tx('Used by new RFQs; an RFQ that was saved keeps its own values.')}>
@@ -65,10 +80,27 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
             <label className="text-[11px] text-muted">{tx('Commercial weight')}<input name="commercial_weight" defaultValue={pol?.commercial_weight ?? 60} className="input !py-1" disabled={!canPolicy} /></label>
             <label className="text-[11px] text-muted">{tx('Min. technical score')}<input name="min_tech_score" defaultValue={pol?.min_tech_score ?? 60} className="input !py-1" disabled={!canPolicy} /></label>
             <label className="text-[11px] text-muted">{tx('Financing rate (annual %)')}<input name="financing_rate_pct" defaultValue={pol?.financing_rate_pct ?? 0} className="input !py-1" disabled={!canPolicy} /></label>
+            <label className="flex items-center gap-2 text-[12px] sm:col-span-4"><input type="checkbox" name="coi_required" defaultChecked={!!pol?.coi_required} disabled={!canPolicy} />{tx('Declaration required (company policy)')}</label>
             {canPolicy && <button className="btn-ghost sm:col-span-4 sm:w-40">{tx('Save company default')}</button>}
           </form>
         </Section>
       </div>
+
+      <Section title={tx('Quote rule (company policy)')} sub={qp ? (qp.project_id ? tx('Project rule in use (overrides the company rule).') : tx('Company rule in use.')) : tx('No rule: orders are not checked. Saving here creates the company rule.')}>
+        <form action={saveQuotePolicy} className="grid gap-2 sm:grid-cols-6">
+          <input type="hidden" name="rfq_id" value={rfqId} />
+          <label className="text-[11px] text-muted sm:col-span-2">{tx('Applies to')}<select name="project_id" defaultValue={qpProject ? rq?.project_id ?? '' : ''} className="input !py-1" disabled={!canQuote}><option value="">{tx('Company (all projects)')}</option>{rq?.project_id && <option value={rq.project_id}>{tx('This RFQ\'s project only')}</option>}</select></label>
+          <label className="text-[11px] text-muted">{tx('Threshold amount')}<input name="threshold_amount" defaultValue={qp?.threshold_amount ?? ''} className="input !py-1" disabled={!canQuote} /></label>
+          <label className="text-[11px] text-muted">{tx('Currency')}<select name="currency" defaultValue={qp?.currency ?? 'TRY'} className="input !py-1" disabled={!canQuote}><option>TRY</option><option>USD</option><option>EUR</option></select></label>
+          <label className="text-[11px] text-muted">{tx('Minimum number of quotes')}<input name="min_quotes" defaultValue={qp?.min_quotes ?? 3} className="input !py-1" disabled={!canQuote} /></label>
+          <label className="text-[11px] text-muted">{tx('Split check window (days)')}<input name="split_window_days" defaultValue={qp?.split_window_days ?? 30} className="input !py-1" disabled={!canQuote} /></label>
+          <fieldset className="text-[11px] text-muted sm:col-span-6"><legend>{tx('Exempt bidding types')}</legend><div className="mt-1 flex flex-wrap gap-3">{BIDDING.map(([k, l]) => <label key={k} className="flex items-center gap-1 text-[12px] text-ink"><input type="checkbox" name="exempt_bidding_types" value={k} defaultChecked={(qp?.exempt_bidding_types ?? ['framework', 'client_nominated']).includes(k)} disabled={!canQuote} />{l}</label>)}</div></fieldset>
+          <label className="flex items-center gap-2 text-[12px] sm:col-span-3"><input type="checkbox" name="public_law" defaultChecked={!!qp?.public_law} disabled={!canQuote} />{tx('Public procurement law (4734) applies')}</label>
+          <label className="flex items-center gap-2 text-[12px] sm:col-span-3"><input type="checkbox" name="active" defaultChecked={qp ? !!qp.active : true} disabled={!canQuote} />{tx('Rule active')}</label>
+          {canQuote && <button className="btn-ghost sm:col-span-6 sm:w-40">{tx('Save quote rule')}</button>}
+          <p className="text-[11px] text-muted sm:col-span-6">{tx('Above the threshold an order goes to approval only with an RFQ and enough quotes, or with an approved deviation. The public law switch is stored only; its rules are not applied yet.')}</p>
+        </form>
+      </Section>
 
       <Section title={tx('Bidder inputs')} sub={tx('Amounts in the bidder\'s quote currency. Empty rate = latest exchange rates. Advance months empty = delivery days / 30.')} pad={false}>
         <div className="space-y-2 p-3">{bidders.map((b) => { const x: any = I.get(b.vendor_id) ?? {}; const r = rows.find((y) => y.vendor_id === b.vendor_id)!; return (

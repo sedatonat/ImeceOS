@@ -1,4 +1,5 @@
-import { tx, L } from '@/lib/tx';
+import { tx, L, uiLang } from '@/lib/tx';
+import { Pill } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -23,13 +24,18 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
   const { data: v } = await supabase.from('voyages').select('*').eq('id', params.id).maybeSingle();
   if (!v) notFound();
   const tab = searchParams.sekme ?? 'konsimento';
-  const [{ data: cons }, { data: sh }, { data: free }, { data: cont }, { data: costs }] = await Promise.all([
+  const [{ data: cons }, { data: sh }, { data: free }, { data: cont }, { data: costs }, { data: ctypes }] = await Promise.all([
     supabase.from('consignments').select('*, customs(*)').eq('voyage_id', v.id).order('number'),
     supabase.from('shipments').select('id, scn, description, gross_weight, consignment_id, status').eq('voyage_id', v.id),
     supabase.from('shipments').select('id, scn, description').is('voyage_id', null).limit(200),
     supabase.from('containers').select('*').eq('voyage_id', v.id),
     supabase.from('logistics_costs').select('*, cost_allocations(amount, shipment_id)').eq('voyage_id', v.id).eq('level', 'voyage').order('invoice_date'),
+    supabase.from('ref_container_types').select('*').order('iso_code'),
   ]);
+  // ISO size-type reference (0095): HC flag and TEU per container; falls back to the old free type when not linked.
+  const ct = new Map(((ctypes ?? []) as any[]).map((t) => [t.iso_code, t]));
+  const teu = ((cont ?? []) as any[]).reduce((a, c) => a + Number(ct.get(c.iso_type)?.teu ?? 0), 0);
+  const ctLabel = (t: any) => (uiLang() === 'tr' ? t.label_tr : t.label_en);
   const today = Date.now();
   return (
     <div>
@@ -107,17 +113,20 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
       {tab === 'konteyner' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-2 lg:col-span-2">
-            <table className="tbl"><thead><tr><th>{tx('No.')}</th><th>{tx('Container type')}</th><th>{tx('Container ownership')}</th><th>{tx('Port arrival')}</th><th className="text-end">{tx('Free days')}</th><th>{tx('Demurrage')}</th></tr></thead>
+            <table className="tbl"><thead><tr><th>{tx('No.')}</th><th>{tx('Container type')}</th><th>{tx('ISO type code')}</th><th>{tx('Container ownership')}</th><th>{tx('Port arrival')}</th><th className="text-end">{tx('Free days')}</th><th>{tx('Demurrage')}</th></tr></thead>
               <tbody>{(cont ?? []).map((c) => {
                 const over = c.ata_port && c.allowance_days != null ? Math.floor((today - new Date(c.ata_port).getTime()) / 864e5) - c.allowance_days : null;
-                return <tr key={c.id}><td className="font-mono">{c.container_no}</td><td>{c.container_type}</td><td>{c.ownership === 'shipper' ? tx('Shipper (SOC)') : tx('Carrier (COC)')}</td><td>{fmtDate(c.ata_port)}</td><td className="text-end">{c.allowance_days ?? '—'}</td><td>{over != null && !c.export_date ? (over > 0 ? <span className="text-danger">{tx('{n} days over', { n: over })}</span> : <span className="text-ok">{tx('{n} days left', { n: -over })}</span>) : '—'}</td></tr>;
+                return <tr key={c.id}><td className="font-mono">{c.container_no}{c.no_override_reason && <span className="block text-[10px] text-warn" title={c.no_override_reason}>{tx('Container number check digit is wrong')}</span>}</td><td>{c.container_type}{ct.get(c.iso_type)?.is_high_cube && <span className="ms-1"><Pill tone="info" dot={false} title={tx('High cube (HC)')}>HC</Pill></span>}</td><td className="font-mono text-[12px]">{c.iso_type ?? '—'}</td><td>{c.ownership === 'shipper' ? tx('Shipper (SOC)') : tx('Carrier (COC)')}</td><td>{fmtDate(c.ata_port)}</td><td className="text-end">{c.allowance_days ?? '—'}</td><td>{over != null && !c.export_date ? (over > 0 ? <span className="text-danger">{tx('{n} days over', { n: over })}</span> : <span className="text-ok">{tx('{n} days left', { n: -over })}</span>) : '—'}</td></tr>;
               })}</tbody></table>
             {!cont?.length && <p className="p-3 text-sm text-muted">{tx('No containers.')}</p>}
+            {!!cont?.length && <p className="p-3 text-[12px] text-muted">{tx('TEU total')}: <b className="font-mono text-ink">{fmtNum(teu, 2)}</b> · {tx('{n} containers', { n: cont.length })}</p>}
           </section>
           <section className="card h-fit p-4"><p className="kicker">{tx('Add container')}</p>
             <form action={addContainer} className="mt-3 grid gap-2"><input type="hidden" name="voyage_id" value={v.id} />
               <input name="container_no" required placeholder="MSCU1234567" className="input font-mono" />
-              <select name="container_type" className="input"><option>20DC</option><option>40DC</option><option>40HC</option><option>20OT</option><option>40OT</option><option>40FR</option><option>20RF</option></select>
+              <label className="text-[11px] text-muted">{tx('ISO type code')}<select name="iso_type" defaultValue="22G1" className="input">{((ctypes ?? []) as any[]).map((t) => <option key={t.iso_code} value={t.iso_code}>{t.iso_code} · {ctLabel(t)}{t.is_high_cube ? ' · HC' : ''}</option>)}</select></label>
+              {!ctypes?.length && <select name="container_type" className="input"><option>20DC</option><option>40DC</option><option>40HC</option><option>20OT</option><option>40OT</option><option>40FR</option><option>20RF</option></select>}
+              <input name="no_override_reason" placeholder={tx('Save anyway: reason')} className="input" title={tx('Only needed when the check digit is wrong')} />
               <select name="ownership" className="input"><option value="carrier">{tx('Carrier (COC)')}</option><option value="shipper">{tx('Shipper (SOC)')}</option></select>
               <div className="grid grid-cols-2 gap-1"><input name="tare_weight" placeholder={tx('Tare kg')} className="input" /><input name="allowance_days" placeholder={tx('Free days')} className="input" /></div>
               <label className="text-[11px] text-muted">{tx('Port arrival')}</label><DateField name="ata_port" className="input" />

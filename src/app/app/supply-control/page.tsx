@@ -26,9 +26,9 @@ export default async function SupplyControl({ searchParams }: { searchParams: { 
             {sel.error && <p className="px-4 pt-3 text-[12px] text-warn">{tx('Part of this data could not be read (missing permission or table).')}</p>}
             {sel.extra && <p className="px-4 pt-3"><Pill tone="info" dot={false}>{sel.extra}</Pill></p>}
             <div className="overflow-x-auto">
-              <table className="tbl min-w-full"><thead><tr><th>{tx('Record')}</th><th>{tx('Detail')}</th><th>{tx('Date')}</th></tr></thead>
+              <table className="tbl min-w-full"><thead><tr><th>{tx('Record')}</th><th>{tx('Detail')}</th><th>{tx('Date')}</th>{sel.rows.some((r) => r.action) && <th />}</tr></thead>
                 <tbody>{sel.rows.slice(0, 300).map((r, i) => (
-                  <tr key={r.label + i}><td><Link href={r.href} className="code text-gold hover:underline">{r.label}</Link></td><td className="text-[12px]">{r.sub}</td><td className="whitespace-nowrap text-[12px]">{r.when ? fmtDate(r.when) : '—'}</td></tr>))}</tbody></table>
+                  <tr key={r.label + i}><td><Link href={r.href} className="code text-gold hover:underline">{r.label}</Link></td><td className="text-[12px]">{r.sub}</td><td className="whitespace-nowrap text-[12px]">{r.when ? fmtDate(r.when) : '—'}</td>{r.action && <td className="whitespace-nowrap"><Link href={r.action.href} className="text-[12px] text-gold hover:underline">{r.action.label}</Link></td>}</tr>))}</tbody></table>
               {!sel.rows.length && <Empty compact icon={CheckCircle2} title={tx('Nothing to act on')} />}
             </div>
           </Section>

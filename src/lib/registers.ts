@@ -174,11 +174,14 @@ export const REG_DEFS: Reg[] = [
   {
     key: 'ders', table: 'lessons_learned', title: 'Lessons learned', kicker: 'All units · what happened · root cause · impact · lesson · action · tag', group: 'Quality', prefix: 'DRS', order: 'number',
     fields: [P, { key: 'number', label: 'No.', list: true }, { key: 'area', label: 'Subject area', list: true, half: true, options: [['satinalma', 'Procurement'], ['ambar', 'Warehouse'], ['lojistik', 'Logistics'], ['kalite', 'Quality'], ['saha', 'Site'], ['sozlesme', 'Contract'], ['genel', 'General']] },
-      { key: 'tags', label: 'Tags (material · vendor type · process)', half: true }, { key: 'title', label: 'Title', required: true, list: true }, { key: 'what_happened', label: 'What happened?', type: 'area' }, { key: 'root_cause', label: 'Root cause', type: 'area' },
+      { key: 'tags', label: 'Tags (material · vendor type · process)', half: true }, { key: 'title', label: 'Title', required: true, list: true },
+      { key: 'category_codes', label: 'Category codes (comma separated)', half: true }, { key: 'vendor_id', label: 'Vendor', ref: 'vendors', half: true },
+      { key: 'source', label: 'Source', half: true, list: true, options: [['audit', 'Audit'], ['ncr', 'NCR'], ['uosd', 'UOS&D'], ['delay', 'Delay'], ['exception', 'Shipment exception'], ['site', 'Site'], ['rfq', 'RFQ']] }, { key: 'source_ref', label: 'Source no.', half: true },
+      { key: 'what_happened', label: 'What happened?', type: 'area' }, { key: 'root_cause', label: 'Root cause', type: 'area' }, { key: 'whys', label: '5 whys (one why per line)', type: 'area' },
       { key: 'impact', label: 'Impact (time · cost · quality)', type: 'area' }, { key: 'lesson', label: 'Lesson: what should be done next time?', type: 'area' }, { key: 'action', label: 'Permanent action (procedure, checklist, template)', type: 'area' },
       { key: 'owner', label: 'Lesson owner', half: true, list: true }, { key: 'ref_doc', label: 'Related document (MR / PO / NCR / card)', half: true }],
     status: { key: 'status', flow: [['draft', 'Draft'], ['review', 'Under review'], ['published', 'Published'], ['embedded', 'Embedded in procedure']] },
-    help: ['Once a lesson is "published" it is recalled when a new request is raised for the same material/vendor type (roadmap).', 'When the permanent action becomes a routine template or checklist, the status becomes "embedded in procedure".'],
+    help: ['Once a lesson is "published" it is shown on requisitions, RFQs and orders with the same category code or vendor; users confirm they have read it.', 'When the permanent action becomes a routine template or checklist, the status becomes "embedded in procedure".'],
   },
   {
     key: 'kira', table: 'rentals', title: 'Rentals (scaffold · equipment · container)', kicker: 'Start · planned return · return · rate per period · delay', group: 'Site', prefix: 'KRA', order: 'start_date', due: 'planned_end', done: ['returned', 'cancelled'],

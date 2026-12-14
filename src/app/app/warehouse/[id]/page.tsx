@@ -9,6 +9,8 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { DOC } from '../meta';
 import { addMove, removeMove, issueReceipt, decideReceipt, setGateTimes } from '../actions';
 import { withOk } from '@/lib/fail';
+import FefoSelect from '@/components/FefoSelect';
+import ExpiryField from '@/components/ExpiryField';
 
 async function addMoveOk(f: FormData) { 'use server'; await withOk(() => addMove(f), tx('Line added.')); }
 async function removeMoveOk(f: FormData) { 'use server'; await withOk(() => removeMove(f), tx('Line deleted.')); }
@@ -37,6 +39,18 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
       ? supabase.from('stock_moves').select('id, qty, inventory_item_id, inventory_items(inv_no, description), stock_docs!inner(number, doc_type)').in('stock_docs.doc_type', ['withdrawal', 'debit']).eq('warehouse_id', d.warehouse_id).lt('qty', 0).order('created_at', { ascending: false }).limit(300)
       : Promise.resolve({ data: null }),
   ]);
+  // W3-11: FEFO order for issues (earliest use-by date still in stock first) and project end for the receipt shelf-life warning.
+  const [{ data: lots }, projectEnd] = await Promise.all([
+    stock ? supabase.from('v_wh_expiring').select('inventory_item_id, item_key, expiry_date').eq('warehouse_id', d.warehouse_id).gte('days_left', 0) : Promise.resolve({ data: null }),
+    d.doc_type === 'receipt' && d.project_id ? projectEndDate(supabase, d.project_id) : Promise.resolve(null),
+  ]);
+  const firstExp = new Map<string, { key: string; exp: string }>();
+  for (const l of (lots ?? []) as any[]) { const c = firstExp.get(l.inventory_item_id); if (!c || l.expiry_date < c.exp) firstExp.set(l.inventory_item_id, { key: l.item_key, exp: l.expiry_date }); }
+  const stockOpts = stock ? Array.from((stock as any[]).reduce((m, s) => { const o = m.get(s.inventory_item_id); m.set(s.inventory_item_id, { ...s, qty: Number(o?.qty ?? 0) + Number(s.qty) }); return m; }, new Map<string, any>()).values()).map((s: any) => {
+    const fe = firstExp.get(s.inventory_item_id);
+    return { value: s.inventory_item_id, key: fe?.key ?? String(s.inventory_items?.description ?? '').trim().toLowerCase(), expiry_date: fe?.exp ?? null,
+      label: `${s.inventory_items?.inv_no} · ${s.inventory_items?.description} (${tx('stock')} ${fmtNum(s.qty, 3)})${fe ? ` · ${tx('Exp.')} ${fmtDate(fe.exp)}` : ''}` };
+  }) : null;
   const { data: appr } = await supabase.from('stock_doc_approvals').select('*').eq('doc_id', d.id).order('step');
   const { data: files } = await supabase.from('attachments').select('*').eq('doc_type', 'stock_doc').eq('doc_id', d.id).order('created_at', { ascending: false });
   const SD_CATS: [string, string][] = [['delivery_photo', tx('Delivery photo (mandatory for permanent material)')], ['delivery_note', tx('Delivery note / invoice copy')], ['signed', tx('Signed document scan')], ['general', tx('Other')]];
@@ -81,7 +95,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
           <form action={addMoveOk} className="mt-3 grid gap-2">
             <input type="hidden" name="doc_id" value={d.id} />
             {items && <select name="inventory_item_id" required className="input">{items.map((i: any) => <option key={i.id} value={i.id}>{i.inv_no} · {i.description} ({tx('received')} {fmtNum(i.received, 3)}/{fmtNum(i.qty, 3)} {i.unit})</option>)}</select>}
-            {stock && <select name="inventory_item_id" required className="input">{stock.map((s: any) => <option key={s.inventory_item_id} value={s.inventory_item_id}>{s.inventory_items?.inv_no} · {s.inventory_items?.description} ({tx('stock')} {fmtNum(s.qty, 3)})</option>)}</select>}
+            {stockOpts && <FefoSelect name="inventory_item_id" options={stockOpts} />}
             {outs && (<>
               <select name="ref_move_id" required className="input">{outs.map((o: any) => <option key={o.id} value={o.id}>{o.stock_docs?.number} · {o.inventory_items?.description} ({fmtNum(-o.qty, 3)})</option>)}</select>
               <select name="inventory_item_id" required className="input">{Array.from(new Map(outs.map((o: any) => [o.inventory_item_id, o])).values()).map((o: any) => <option key={o.inventory_item_id} value={o.inventory_item_id}>{o.inventory_items?.inv_no} · {o.inventory_items?.description}</option>)}</select>
@@ -90,7 +104,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
             <input name="qty" required placeholder={tx('Qty.')} className="input" />
             <select name="location_id" className="input"><option value="">{tx('Location')}</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select>
             <div className="grid grid-cols-2 gap-2"><input name="serial_no" placeholder={tx('Serial no.')} className="input" /><input name="section" placeholder={tx('Section')} className="input" /></div>
-            <DateField name="expiry_date" className="input" title={tx('Use-by date')} />
+            {d.doc_type === 'receipt' ? <ExpiryField projectEnd={projectEnd} /> : <DateField name="expiry_date" className="input" title={tx('Use-by date')} />}
             <button className="btn-gold">+ {tx('Add')}</button>
           </form>
           {(stock && !stock.length) && <p className="mt-2 text-[12px] text-warn">{tx('No stock in this warehouse.')}</p>}
@@ -121,4 +135,14 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
       </div>
     </div>
   );
+}
+
+/** Project end for the shelf-life warning: the prime contract end date, else the last finish in the project schedule. */
+async function projectEndDate(supabase: any, projectId: string): Promise<string | null> {
+  const { data: pc } = await supabase.from('fin_prime_contracts').select('end_date').eq('project_id', projectId).not('end_date', 'is', null).order('end_date', { ascending: false }).limit(1);
+  if (pc?.[0]?.end_date) return pc[0].end_date;
+  const { data: sch } = await supabase.from('pl_schedules').select('id').eq('project_id', projectId);
+  if (!sch?.length) return null;
+  const { data: act } = await supabase.from('pl_activities').select('finish_date').in('schedule_id', sch.map((x: any) => x.id)).not('finish_date', 'is', null).order('finish_date', { ascending: false }).limit(1);
+  return act?.[0]?.finish_date ?? null;
 }

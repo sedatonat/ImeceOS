@@ -4,6 +4,8 @@ import { tx } from './tx';
 import { loadPackageFloats } from './proc-float-load';
 import { supplyRiskAlerts } from './supply-risk';
 import { evmAlerts } from './evm-load';
+import { controlAlerts } from './control-alerts';
+import { vendorDocAlerts } from './vendor-doc-alerts';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -117,5 +119,9 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
   A.push(...(await supplyRiskAlerts(s, today)));
   // Earned value: cost codes with CPI below the project threshold (0085).
   A.push(...(await evmAlerts(s)));
+  // Unacknowledged orders and late PO milestones (0095).
+  A.push(...(await controlAlerts(s, today, (pol ?? []) as any[])));
+  // Vendor documents expiring and expired NDAs on open RFQs (0093).
+  A.push(...(await vendorDocAlerts(s, today)));
   return A;
 }

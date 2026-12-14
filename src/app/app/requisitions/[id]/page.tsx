@@ -12,7 +12,10 @@ import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { roleLabel } from '@/lib/approval';
 import { ROLES } from '@/lib/master';
 import { MAT_TYPE, URGENCY } from '@/lib/grids';
-import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, revise, closeMr, updateMr, addApprover, toggleBlock } from '../actions';
+import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, revise, closeMr, updateMr, addApprover, toggleBlock, setStockReason } from '../actions';
+import MrSupplyHint from '@/components/MrSupplyHint';
+import LessonsPanel from '@/components/LessonsPanel';
+import { supplyHits } from '@/lib/mr-supply';
 import { createRfqFromMr } from '../../rfq/actions';
 import Reminders from '@/components/Reminders';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -37,6 +40,9 @@ export default async function MrDetail({ params, searchParams }: { params: { id:
     mr.budget_item ? supabase.from('budget_cost_codes').select('cost_code, cost_codes(name)').eq('budget_code', mr.budget_item) : supabase.from('cost_codes').select('cost_code:code, name').limit(500),
     supabase.from('audit_log').select('actor_email, at').eq('target', mr.number).order('at', { ascending: false }).limit(1),
   ]);
+  // W3-09 stock and duplicate check: lines of the current revision with free stock, open requests or open orders.
+  const { data: supply } = await supabase.from('v_mr_line_supply').select('*').eq('mr_id', mr.id).eq('rev', mr.rev).order('item_no');
+  const supplyHitRows = (supply ?? []).map((r: any) => ({ r, hits: supplyHits(r) })).filter((x) => x.hits.length);
   const who = (id?: string | null) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };
   const bal = new Map((balance ?? []).map((b: any) => [b.mr_line_id, b]));
   const shown = (lines ?? []).filter((l) => (view === 'nihai' ? !l.deleted : view === 'tum' ? true : l.rev === mr.rev));
@@ -164,6 +170,7 @@ importance (status actions first, then outputs). */}
                   <div><label className="label">{tx('Size')}</label><input name="size_info" className="input" /></div>
                 </div>
               </details>
+              <MrSupplyHint projectId={mr.project_id} mrId={mr.id} />
               <div className="flex justify-end"><button className="btn-gold">{tx('+ Add item')}</button></div>
             </form></details>
           )}
@@ -261,6 +268,26 @@ importance (status actions first, then outputs). */}
             {!mr.blocked && <input name="block_note" placeholder={tx('Block note')} className="input !py-1 text-[12px]" />}
             <button className="btn-ghost !px-2 !py-1 text-[12px]">{mr.blocked ? tx('Remove block') : tx('Block')}</button></form>
         </section>
+        {supplyHitRows.length > 0 && (
+          <section className="card border-warn/40 p-4">
+            <p className="text-[14px] font-semibold">{tx('Stock and duplicate check')}</p>
+            <p className="text-[12px] text-muted">{tx('These lines have free stock, open requests or open orders. Each needs a reason before the requisition goes to approval.')}</p>
+            <ul className="mt-2 divide-y divide-border/60 text-[13px]">
+              {supplyHitRows.map(({ r, hits }) => (
+                <li key={r.mr_line_id} className="py-2">
+                  <p><span className="font-mono">{fmtNum(r.item_no)}</span> · <span className="code">{r.stock_code}</span> <span className="text-muted">{r.description}</span></p>
+                  <p className="mt-0.5 text-[12px] text-warn">{hits.map((h) => `${({ own_stock: tx('Free in own warehouse'), central_stock: tx('Free in other warehouses'), open_mr: tx('Open requests'), open_po: tx('In transit / open order') } as Record<string, string>)[h.kind]} ${fmtNum(h.qty, 3)}`).join(' · ')}</p>
+                  {draft ? (
+                    <form action={setStockReason} className="mt-1 flex gap-1"><input type="hidden" name="id" value={r.mr_line_id} /><input type="hidden" name="mr_id" value={mr.id} />
+                      <label className="sr-only" htmlFor={`scr-${r.mr_line_id}`}>{tx('Reason to keep buying')}</label>
+                      <input id={`scr-${r.mr_line_id}`} name="stock_check_reason" defaultValue={r.stock_check_reason ?? ''} placeholder={tx('Reason to keep buying')} className={`input !py-1 text-[12px] ${r.stock_check_reason ? '' : 'border-warn/60'}`} />
+                      <button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Save')}</button></form>
+                  ) : <p className="mt-0.5 text-[12px]">{tx('Reason to keep buying')}: {r.stock_check_reason ?? '—'}</p>}
+                </li>))}
+            </ul>
+          </section>
+        )}
+        <LessonsPanel kind="mr" id={mr.id} />
         <Reminders type="mr" id={mr.id} />
         </>}
       />

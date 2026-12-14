@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Alert } from './alerts';
 import { kraljic } from './procstages';
 import { tx, L } from './tx';
+import { vendorBlockReason } from './vendors';
 
 export const RISK_CATEGORIES = L<[string, string][]>([['single_source', 'Single / sole source'], ['capacity', 'Vendor capacity'], ['quality', 'Quality'], ['delivery', 'Delivery / lead time'], ['financial', 'Vendor financial health'], ['geopolitical', 'Geopolitical / sanctions'], ['logistics', 'Logistics / transport'], ['compliance', 'Compliance / HSE'], ['other', 'Other']]);
 export const RISK_RESPONSES = L<[string, string, string][]>([['tolerate', 'Tolerate', 'Accept and monitor'], ['treat', 'Treat', 'Reduce probability or impact'], ['transfer', 'Transfer', 'Insurance, contract terms, client'], ['terminate', 'Terminate', 'Change source or design to remove it']]);
@@ -11,7 +12,7 @@ export type Vend = { id: string; status: string; category_codes: string[] | null
 
 /** Qualified vendor = active, approval not expired, and the category is in its category codes. */
 export const qualified = (v: Vend, cat: string, today: string) =>
-  v.status === 'active' && (!v.approved_until || v.approved_until >= today) && (v.category_codes ?? []).some((c) => c.toUpperCase() === cat.toUpperCase());
+  !vendorBlockReason(v, today) && (v.category_codes ?? []).some((c) => c.toUpperCase() === cat.toUpperCase());
 
 /** Strategic or bottleneck packages with fewer than 2 qualified vendors. A package with no category cannot be checked and is listed with count null. */
 export function singleSource(pkgs: Pkg[], vendors: Vend[], today: string) {

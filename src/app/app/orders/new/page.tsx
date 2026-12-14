@@ -14,6 +14,7 @@ async function createPoOk(f: FormData) {
 import { PO_TYPE, BIDDING } from '@/lib/grids';
 import { SOLE_REASONS } from '@/lib/grids';
 import { tx, sys } from '@/lib/tx';
+import { INCOTERM_CODES } from '@/lib/incoterms';
 
 export default async function NewPo({ searchParams }: { searchParams: { mr?: string } }) {
   const { supabase } = await requireActive();
@@ -60,7 +61,8 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
         <FormSection n={4} title={tx('Commercial terms')} hint={tx('The payment plan is entered on the order detail; it cannot go to approval until its total equals the amount incl. VAT.')} cols={3}>
           <Field label={tx('Order currency')}><select name="currency" className="input"><option>TRY</option><option>USD</option><option>EUR</option></select></Field>
           <Field label={tx('VAT %')}><input name="vat_pct" defaultValue="20" inputMode="decimal" className="input" /></Field>
-          <Field label={tx('Delivery terms (Incoterms)')}><input name="incoterms" className="input" placeholder="DAP, FCA …" /></Field>
+          <Field label={tx('Delivery terms (Incoterms)')}><select name="incoterm_code" defaultValue="" className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
+          <Field label={tx('Named place')}><input name="incoterm_place" className="input" placeholder="Mersin" /></Field>
           <Field label={tx('Advance %')}><input name="advance_pct" defaultValue="0" inputMode="decimal" className="input" /></Field>
           <Field label={tx('Retention deduction %')}><input name="retention_pct" defaultValue="0" inputMode="decimal" className="input" /></Field>
           <span className="hidden sm:block" />

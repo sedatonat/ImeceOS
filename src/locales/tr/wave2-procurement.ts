@@ -1,5 +1,7 @@
 // Wave 2 · procurement: weighted bid evaluation + TCO, PO change log, committed outflow from POs.
 export const wave2Procurement: Record<string, string> = {
+  'Quote comparison table (bid tab) · last round prices · lowest acceptable quote in green · compared in TRY at the latest rate': 'Teklif karşılaştırma tablosu (bid tab) · son tur fiyatları · en düşük uygun teklif yeşil · son kurla TRY üzerinden karşılaştırılır',
+  'no exchange rate': 'kur yok',
   'Advance months': 'Avans süresi (ay)',
   'Amounts in the bidder\'s quote currency. Empty rate = latest exchange rates. Advance months empty = delivery days / 30.': 'Tutarlar teklif verenin para biriminde. Kur boşsa son kurlar kullanılır. Avans süresi boşsa teslim günü / 30 alınır.',
   'An exchange rate is missing for at least one bidder; enter the rate on its row.': 'En az bir teklif veren için kur eksik; kuru o satıra girin.',

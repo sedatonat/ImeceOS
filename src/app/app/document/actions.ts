@@ -35,7 +35,9 @@ export async function removeAttachment(f: FormData) {
 
 export async function addMilestone(f: FormData) {
   const { supabase } = await requireActive();
-  { const { error: dbErr } = await supabase.from('milestones').insert({ doc_type: str(f, 'doc_type'), doc_id: str(f, 'doc_id'), title: str(f, 'title'), notes: str(f, 'notes'), planned_date: str(f, 'planned_date') }); if (dbErr) fail(dbErr.message); }
+  // kind / forecast / owner (0095) are sent only when filled, so the form keeps working on a database without them.
+  const extra = Object.fromEntries((['kind', 'forecast_date', 'owner'] as const).map((k) => [k, str(f, k)]).filter(([, v]) => v));
+  { const { error: dbErr } = await supabase.from('milestones').insert({ doc_type: str(f, 'doc_type'), doc_id: str(f, 'doc_id'), title: str(f, 'title'), notes: str(f, 'notes'), planned_date: str(f, 'planned_date'), ...extra }); if (dbErr) fail(dbErr.message); }
   back(f);
 }
 export async function completeMilestone(f: FormData) {

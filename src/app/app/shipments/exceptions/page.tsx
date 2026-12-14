@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
 import ExceptionForm from './ExceptionForm';
+import { lessonDraftHref } from '@/lib/lessons';
 import { tx } from '@/lib/tx';
 
 /** Shipment exception log: delays, damage, short/over, wrong item, customs hold, documents, per shipment or order. */
@@ -55,7 +56,7 @@ export default async function ShipmentExceptions({ searchParams }: { searchParam
                 <td className="max-w-[220px] text-[12px]">{r.action ?? '—'}</td>
                 <td className={excOverdue(r, today) ? 'font-semibold text-danger' : ''}>{fmtDate(r.due_date)}</td>
                 <td className="num text-[12px]">{r.cost_impact ? `${fmtNum(r.cost_impact, 0)} ${r.currency ?? ''}` : '—'}</td>
-                <td><StatusPill s={r.status === 'open' ? 'open' : 'closed'} label={r.status === 'open' ? tx('Open') : tx('Closed')} />{r.closed_at && <span className="block text-[11px] text-muted">{fmtDate(r.closed_at)}</span>}</td>
+                <td><StatusPill s={r.status === 'open' ? 'open' : 'closed'} label={r.status === 'open' ? tx('Open') : tx('Closed')} />{r.closed_at && <span className="block text-[11px] text-muted">{fmtDate(r.closed_at)}</span>}{r.status !== 'open' && <Link href={lessonDraftHref({ source: 'exception', source_ref: [r.shipments?.scn, r.po?.number].filter(Boolean).join(' · ') || r.title, title: r.title, project_id: r.project_id, area: 'lojistik', what_happened: r.cause, action: r.action })} className="block text-[11px] text-gold hover:underline">{tx('Save as lesson')}</Link>}</td>
               </tr>))}</tbody>
           </table>
           {!shown.length && <Empty title={tx('No shipment exceptions')} />}

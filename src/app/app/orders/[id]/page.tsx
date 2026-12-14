@@ -10,13 +10,18 @@ import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { roleLabel } from '@/lib/approval';
 import ApprovalSummary from '@/components/ApprovalSummary';
+import QuoteRuleHint from './QuoteRuleHint';
 import { PO_TYPE, MAT_TYPE, BIDDING, SOLE_REASONS } from '@/lib/grids';
 import { addPoLine, removePoLine, addPayment, removePayment, setPoStatus, issuePo, decidePo, revokePo, updatePoHeader, savePackItem, splitPackItem } from '../actions';
 import Reminders from '@/components/Reminders';
+import LessonsPanel from '@/components/LessonsPanel';
 import ConfirmButton from '@/components/ConfirmButton';
 import { withOk } from '@/lib/fail';
 import { numberInput } from '@/lib/number';
 import { tx, L } from '@/lib/tx';
+import IncotermStrip from '@/components/IncotermStrip';
+import { INCOTERM_CODES } from '@/lib/incoterms';
+import { savePoAck } from '../ack-actions';
 
 // Order actions live in orders/actions.ts; wrapped here for the shared success banner (src/lib/fail.ts · withOk).
 const PO_ST: Record<string, string> = L({ draft: 'The order was moved to draft for editing.', closed: 'Order closed.', waiting: 'Order sent for approval.', approved: 'Order approved.' });
@@ -158,7 +163,9 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
             <p className="kicker">{tx('PO details')}</p>
             <p className="text-[12px]">Originator: {who(po.originator ?? po.created_by)}</p>
             <select name="vendor_id" defaultValue={po.vendor_id ?? ''} disabled={!editable} className="input"><option value="">{tx('Select vendor')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
-            <div className="grid grid-cols-2 gap-2"><select name="currency" defaultValue={po.currency} disabled={!editable} className="input"><option>TRY</option><option>USD</option><option>EUR</option></select><input name="incoterms" defaultValue={po.incoterms ?? ''} placeholder={tx('Delivery terms')} disabled={!editable} className="input" /></div>
+            <div className="grid grid-cols-2 gap-2"><select name="currency" defaultValue={po.currency} disabled={!editable} className="input"><option>TRY</option><option>USD</option><option>EUR</option></select><select name="incoterm_code" defaultValue={po.incoterm_code ?? ''} disabled={!editable} className="input" aria-label={tx('Delivery terms (Incoterms)')}><option value="">{tx('Delivery terms (Incoterms)')}</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+            <input name="incoterm_place" defaultValue={po.incoterm_place ?? ''} placeholder={tx('Named place')} disabled={!editable} className="input" /><input type="hidden" name="incoterms" value={po.incoterms ?? ''} />
+            {!po.incoterm_code && po.incoterms && <p className="text-[11px] text-muted">{tx('Delivery terms')}: {po.incoterms}</p>}
             <select name="budget_item" defaultValue={po.budget_item ?? ''} disabled={!editable} className="input"><option value="">B.L.I.O</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select>
             <select name="bidding_type" defaultValue={po.bidding_type ?? ''} disabled={!editable} className="input"><option value="">{tx('Procurement method')}</option>{BIDDING.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <input name="sole_reason" list="sole-reasons" defaultValue={po.sole_reason ?? ''} placeholder={tx('Single source / site initiative justification')} disabled={!editable} className="input" /><datalist id="sole-reasons">{SOLE_REASONS.map((r) => <option key={r} value={r} />)}</datalist>
@@ -166,6 +173,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           </div>
           {editable && <div className="flex justify-end border-t border-border pt-3 sm:col-span-3"><button className="btn-gold">{tx('Save PO')}</button></div>}
         </form>
+        {po.incoterm_code && <div className="mt-3"><IncotermStrip code={po.incoterm_code} place={po.incoterm_place} /></div>}
         </Section>
         </>}
         rail={<>
@@ -181,9 +189,19 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           [tx('Warehouse receipt'), qAll ? <span key="r" className="flex items-center gap-2"><Bar value={inPct} tone={inPct >= 100 ? 'ok' : 'gold'} /><span className="text-[12px] tabular-nums">%{inPct}</span></span> : '—'],
           [tx('Prepared by'), who(po.originator ?? po.created_by)],
         ]} />
+        {['approved', 'closed'].includes(po.status) && (
+          <section className="card p-4">
+            <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Vendor acknowledgement')}</p>{po.vendor_ack_at ? <Pill tone="ok">{fmtDate(po.vendor_ack_at)}</Pill> : <Pill tone="warn">{tx('Unacknowledged order')}</Pill>}</div>
+            <form action={savePoAck} className="mt-2 grid gap-2"><input type="hidden" name="id" value={po.id} />
+              <DateField name="vendor_ack_at" defaultValue={po.vendor_ack_at ?? ''} className="input" />
+              <input name="vendor_ack_ref" defaultValue={po.vendor_ack_ref ?? ''} placeholder={tx('Vendor reference (e-mail, order confirmation no.)')} className="input" />
+              <button className="btn-ghost">{tx('Save')}</button></form>
+          </section>
+        )}
         <section className="card p-4">
           <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Approval chain')}</p>{nSt > 0 && <span className="text-[12px] text-muted">{nOk}/{nSt}</span>}</div>
           {(po.status === 'waiting' || po.status === 'draft') && <ApprovalSummary supabase={supabase} po={{ ...po, job_no: po.projects?.job_no ?? po.job_no }} gross={gross} />}
+          {(po.status === 'waiting' || po.status === 'draft') && <QuoteRuleHint supabase={supabase} po={po} />}
           {!(steps ?? []).length && <p className="mt-2 text-sm text-muted">{tx('Not sent for approval. Condition: at least one item and payment plan = total incl. VAT. The chain is built from the approval matrix by amount.')}</p>}
           <ApprovalTrail steps={(steps ?? []).map((s) => ({ id: s.id, role: roleLabel(s.role_name), state: s.decision === 'approved' ? 'ok' : ['declined', 'suspended'].includes(s.decision) ? 'bad' : s.id === next?.id ? 'cur' : 'todo', who: s.approver ? `${who(s.approver)} · ${fmtDateTime(s.decided_at)}` : undefined, note: s.remarks }))} />
           {po.status === 'waiting' && next && (
@@ -204,6 +222,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
               <DateField name="due_date" className="input" /><button className="btn-ghost">{tx('+ Payment')}</button></form>
           )}
         </section>
+        <LessonsPanel kind="po" id={po.id} />
         <Reminders type="po" id={po.id} />
         </>}
       />

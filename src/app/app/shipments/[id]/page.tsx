@@ -1,4 +1,6 @@
 import { tx, L } from '@/lib/tx';
+import IncotermStrip from '@/components/IncotermStrip';
+import { INCOTERM_CODES } from '@/lib/incoterms';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -19,7 +21,7 @@ const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre
 
 export default async function ShipmentDetail({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
   const { supabase } = await requireActive();
-  const { data: s } = await supabase.from('shipments').select('*, po(id, number, cls_inspection, cls_sds), vendors(name), projects(job_no), voyages(id, name), consignments(number)').eq('id', params.id).maybeSingle();
+  const { data: s } = await supabase.from('shipments').select('*, po(id, number, cls_inspection, cls_sds), vendors(name), projects(job_no), voyages(id, name), consignments(number, shipment_type)').eq('id', params.id).maybeSingle();
   if (!s) notFound();
   const tab = searchParams.sekme ?? 'ana';
   const [{ data: packs }, { data: lines }, { data: insp }, { data: costs }, { data: voyages }, { data: cons }, { data: receipts }, { data: alloc }] = await Promise.all([
@@ -64,6 +66,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <input type="hidden" name="id" value={s.id} />
           <div className="sm:col-span-2"><label className="label">{tx('Item name')}</label><input name="description" defaultValue={s.description} className="input" /></div>
           <div><label className="label">{tx('Status')}</label><select name="status" defaultValue={s.status} className="input">{Object.entries(SH_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div><label className="label">{tx('Delivery terms (Incoterms)')}</label><select name="incoterm_code" defaultValue={s.incoterm_code ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div><label className="label">{tx('Delivery term')}</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>
           <div><label className="label">{tx('Sub-vendor')}</label><input name="sub_supplier" defaultValue={s.sub_supplier ?? ''} className="input" /></div>
           <div><label className="label">{tx('Shipper details')}</label><input name="shipper_info" defaultValue={s.shipper_info ?? ''} className="input" /></div>
@@ -75,6 +78,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <div><label className="label">{tx('Voyage')}</label><select name="voyage_id" defaultValue={s.voyage_id ?? ''} className="input"><option value="">—</option>{(voyages ?? []).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.description}</option>)}</select></div>
           <div><label className="label">{tx('Bill of lading')}</label><select name="consignment_id" defaultValue={s.consignment_id ?? ''} className="input"><option value="">—</option>{(cons ?? []).filter((c) => !s.voyage_id || c.voyage_id === s.voyage_id).map((c) => <option key={c.id} value={c.id}>{c.number}</option>)}</select></div>
           <div className="sm:col-span-2"><label className="label">{tx('Note')}</label><input name="remarks" defaultValue={s.remarks ?? ''} className="input" /></div>
+          {s.incoterm_code && <div className="sm:col-span-3"><IncotermStrip code={s.incoterm_code} place={s.incoterms?.replace(/^\s*[A-Za-z]{3}\s*/, '') || null} containerised={(packs ?? []).some((p: any) => p.container_id) || ['FCL', 'LCL'].includes((s as any).consignments?.shipment_type)} /></div>}
           <div className="flex flex-wrap gap-3 text-[13px] sm:col-span-3">{FLAGS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" name={k} defaultChecked={!!(s as any)[k]} />{l}</label>)}</div>
           <div className="sm:col-span-3 flex items-center gap-3"><button className="btn-gold">{tx('Save')}</button>
             {receipts?.length ? <span className="text-[12px] text-muted">{tx('Warehouse receipts')}: {receipts.map((r) => <Link key={r.id} href={`/app/warehouse/${r.id}`} className="me-2 font-mono text-gold">{r.number}</Link>)}</span> : null}</div>

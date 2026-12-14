@@ -120,7 +120,8 @@ export async function addMove(f: FormData) {
     if (qty > left) fail(tx('At most {n} can be returned from this issue.', { n: left }));
     { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty, ref_move_id: ref }); if (dbErr) fail(dbErr.message); }
   } else if (t === 'transfer') {
-    const { data: o } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: -qty }).select('id').single();
+    const { data: o, error: oErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: -qty }).select('id').single();
+    if (oErr || !o) fail(oErr?.message ?? tx('The transfer line could not be saved.'));
     { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, location_id: null, warehouse_id: doc.to_warehouse_id, qty, ref_move_id: o!.id }); if (dbErr) fail(dbErr.message); }
   } else {
     { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: DOC[t].sign * qty }); if (dbErr) fail(dbErr.message); }

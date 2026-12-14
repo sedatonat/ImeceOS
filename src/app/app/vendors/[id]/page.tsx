@@ -2,17 +2,18 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { StatusPill, StatusMark } from '@/components/ui';
+import { StatusPill, StatusMark, Pill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDate } from '@/lib/format';
-import { VTYPE, VSTATUS, PASSIVE_REASONS, taxCheck } from '@/lib/vendors';
+import { VTYPE, VSTATUS, PASSIVE_REASONS, taxCheck, vendorBlockReason, blockText } from '@/lib/vendors';
+import { VendorDocuments, Prequalification } from './Compliance';
 import { saveVendor, changeVendorStatus } from '../actions';
 import Reminders from '@/components/Reminders';
 import Performance from './Performance';
 import { tx, uiLocale } from '@/lib/tx';
 
 export default async function Vendor({ params }: { params: { id: string } }) {
-  const { supabase } = await requireActive();
+  const { supabase, user } = await requireActive();
   const isNew = params.id === 'yeni';
   const { data: v } = isNew ? { data: null as any } : await supabase.from('vendors').select('*').eq('id', params.id).maybeSingle();
   if (!isNew && !v) notFound();
@@ -29,11 +30,17 @@ export default async function Vendor({ params }: { params: { id: string } }) {
   const quoted = (rv ?? []).filter((x: any) => x.quote_total !== null || x.status === 'quoted');
   const st = VSTATUS.find((x) => x[0] === v?.status);
   const tw = v ? taxCheck(v.country, v.tax_no) : null;
+  const today = new Date().toISOString().slice(0, 10);
+  // W3-01: unusable vendors (status or expired approval) cannot be invited or ordered from (0092).
+  const block = v ? blockText(vendorBlockReason(v, today)) : null;
+  const { data: org } = isNew ? { data: null } : await supabase.rpc('current_org');
+  const { data: canBlock } = org ? await supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.vendors.block' }) : { data: false };
   const F = ({ n, l, half = true, ...p }: any) => <label className={`block text-[11px] text-muted ${half ? '' : 'sm:col-span-2'}`}>{l}{p.type === 'date' ? <DateField name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" /> : <input name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" {...p} />}</label>;
   return (
     <div>
       <PageHead back={{ href: '/app/vendors', label: tx('Vendors') }} status={!isNew && st ? <StatusMark s={v.status} label={st[1]} /> : undefined} title={isNew ? tx('New vendor') : v.name} kicker={isNew ? tx('Duplicates are checked before saving (tax no., similar name, Cyrillic–Latin)') : `${VTYPE.find((x) => x[0] === v.vendor_type)?.[1] ?? v.vendor_type}${st ? ` · ${st[1]}` : ''}${v.status_reason ? ` · ${v.status_reason}` : ''}${v.status_date ? ` · ${fmtDate(v.status_date)}` : ''}`}>
       </PageHead>
+      {!isNew && block && <div className="mx-4 mt-4 sm:mx-6"><Pill tone="danger">{tx('Vendor cannot be used: {a}', { a: block })}</Pill></div>}
       {target && <div className="mx-4 mt-4 sm:mx-6 rounded-lg border border-warn/40 p-3 text-sm text-warn">{tx('This record was merged')}{' '}<Link href={`/app/vendors/${target.id}`} className="underline">{target.name}</Link>{' '}{tx('; new transactions are on that record.')}</div>}
       <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-4">
@@ -64,16 +71,19 @@ export default async function Vendor({ params }: { params: { id: string } }) {
                 <tbody>{(rv ?? []).map((x: any) => <tr key={x.rfq_id}><td><Link href={`/app/rfq/${x.rfq_id}`} className="font-mono text-[12px] text-gold">{x.rfq?.number}</Link></td><td className="text-[12px]">{x.rfq?.title}</td><td className="text-[12px]">{fmtDate(x.invited_at)}</td><td className="text-end font-mono">{x.quote_total !== null ? `${fmtNum(x.quote_total)} ${x.currency ?? ''}` : '—'}</td><td className="text-[12px]">{x.tech_result ?? <span className="text-warn">{tx('none')}</span>}</td><td className="text-[12px]">{fmtDate(x.passive_at)}</td><td className="text-[12px]">{won.has(x.rfq_id) ? <span className="text-ok">{tx('won')}</span> : x.rfq?.status}</td></tr>)}</tbody></table></section>
             <section className="card overflow-x-auto p-3"><p className="mb-2 font-semibold">{tx('Orders · {a}', { a: pos?.length ?? 0 })}</p>
               <table className="tbl"><tbody>{(pos ?? []).map((p: any) => <tr key={p.id}><td><Link href={`/app/orders/${p.id}`} className="font-mono text-[12px] text-gold">{p.number}</Link></td><td>{p.title}</td><td className="text-[12px] text-muted">{p.bidding_type}</td><td className="text-end font-mono">{fmtNum(p.gross_total)} {p.currency}</td><td className="text-[12px]">{p.status}</td><td className="text-[12px]">{fmtDate(p.created_at)}</td></tr>)}</tbody></table></section>
+            <VendorDocuments supabase={supabase} vendorId={v.id} today={today} />
           </>}
         </div>
         {!isNew && <div className="space-y-4">
           <form action={changeVendorStatus} className="card space-y-2 p-4">
             <input type="hidden" name="id" value={v.id} /><p className="font-semibold">{tx('Status')}</p>
-            <select name="status" defaultValue={v.status} className="input">{VSTATUS.filter((x) => x[0] !== 'merged').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            <select name="status" defaultValue={v.status} className="input">{VSTATUS.filter((x) => x[0] !== 'merged' && (canBlock || x[0] !== 'blacklist' || v.status === 'blacklist')).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <select name="reason" defaultValue={v.status_reason ?? ''} className="input"><option value="">{tx('Reason…')}</option>{PASSIVE_REASONS.map((r) => <option key={r}>{r}</option>)}</select>
             <button className="btn-gold w-full">{tx('Save status')}</button>
             <p className="text-[11px] text-muted">{tx('Disabled (e.g. liquidation) and blacklisted companies cannot be invited to RFQs and are left out of evaluation reports.')}</p>
+            {!canBlock && <p className="text-[11px] text-muted">{tx('Only users with the block right can blacklist or un-blacklist a vendor.')}</p>}
           </form>
+          <Prequalification supabase={supabase} vendorId={v.id} userId={user.id} />
           <Reminders type="vendor" id={v.id} />
           <Performance id={v.id} cats={v.category_codes ?? []} />
           <section className="card p-4"><p className="font-semibold">{tx('Scores')}</p>{(rt ?? []).map((r: any, i: number) => <p key={i} className="border-b border-border/60 py-1 text-[12px]"><b>{fmtNum(r.score, 1)}</b> · {fmtDate(r.created_at)} · {r.comment}</p>)}{!rt?.length && <p className="text-[12px] text-muted">{tx('No evaluation yet.')}{' '}<Link href="/app/misc/rating" className="text-gold">{tx('Score →')}</Link></p>}</section>

@@ -1,5 +1,9 @@
+import { wave3ProcurementDb } from './wave3-procurement';
+import { wave3SupplyDb } from './wave3-supply';
+import { wave3ControlDb } from './wave3-control';
 // Database error messages (% = a value). Keys match the `raise exception` texts.
 export const database: Record<string, string> = {
+  ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb,
   'invoice': 'fatura',
   'progress payment': 'hakediş',
   'Equipment locked (%): complete its documents or pass the inspection.': 'Ekipman kilitli (%): belgeleri tamamlayın ya da muayeneyi geçirin.',

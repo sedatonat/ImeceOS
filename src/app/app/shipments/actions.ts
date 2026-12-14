@@ -6,6 +6,8 @@ import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { str, num, bool } from '@/lib/form';
 import { fail } from '@/lib/fail';
+import { parseIncoterm } from '@/lib/incoterms';
+import { isValid, normalizeContainerNo } from '@/lib/iso6346';
 
 const flags = (f: FormData) => ({ special_packing: bool(f, 'special_packing'), vibration: bool(f, 'vibration'), temperature: bool(f, 'temperature'), humidity: bool(f, 'humidity'), stackable: bool(f, 'stackable') });
 
@@ -13,11 +15,15 @@ export async function createShipment(f: FormData) {
   const { supabase, user } = await requireActive();
   const po_id = str(f, 'po_id');
   let project_id = str(f, 'project_id'), vendor_id = str(f, 'vendor_id'), incoterms = str(f, 'incoterms');
+  let incoterm_code: string | null = parseIncoterm(str(f, 'incoterm_code'));
   if (po_id) {
     const { data: po } = await supabase.from('po').select('project_id, vendor_id, incoterms').eq('id', po_id).single();
     project_id = po!.project_id; vendor_id = vendor_id ?? po!.vendor_id; incoterms = incoterms ?? po!.incoterms;
+    // Coded term defaults from the PO (0095); read separately so shipment creation still works before the migration.
+    const { data: pc } = await supabase.from('po').select('incoterm_code').eq('id', po_id).maybeSingle();
+    incoterm_code = parseIncoterm(str(f, 'incoterm_code')) ?? (pc as any)?.incoterm_code ?? parseIncoterm(incoterms);
   }
-  const { data, error } = await supabase.from('shipments').insert({ project_id, po_id, vendor_id, incoterms, description: str(f, 'description'), sub_supplier: str(f, 'sub_supplier'), remarks: str(f, 'remarks'), ...flags(f) }).select('id, scn').single();
+  const { data, error } = await supabase.from('shipments').insert({ project_id, po_id, vendor_id, incoterms, ...(incoterm_code ? { incoterm_code } : {}), description: str(f, 'description'), sub_supplier: str(f, 'sub_supplier'), remarks: str(f, 'remarks'), ...flags(f) }).select('id, scn').single();
   if (error) fail(error.message);
   await audit(supabase, user, 'create_shipment', data.scn);
   redirect(`/app/shipments/${data.id}`);
@@ -29,6 +35,7 @@ export async function updateShipment(f: FormData) {
     description: str(f, 'description'), remarks: str(f, 'remarks'), status: str(f, 'status'), incoterms: str(f, 'incoterms'), sub_supplier: str(f, 'sub_supplier'),
     net_weight: num(f, 'net_weight'), gross_weight: num(f, 'gross_weight'), shipper_info: str(f, 'shipper_info'), port_charge_payer: str(f, 'port_charge_payer'), inland_payer: str(f, 'inland_payer'),
     voyage_id: str(f, 'voyage_id'), consignment_id: str(f, 'consignment_id'), ...flags(f),
+    ...(f.has('incoterm_code') ? { incoterm_code: parseIncoterm(str(f, 'incoterm_code')) } : {}),
   }).eq('id', id);
   if (error) fail(error.message);
   revalidatePath(`/app/shipments/${id}`);
@@ -146,7 +153,12 @@ export async function saveCustoms(f: FormData) {
 }
 export async function addContainer(f: FormData) {
   const { supabase } = await requireActive();
-  { const { error: dbErr } = await supabase.from('containers').insert({ voyage_id: str(f, 'voyage_id'), container_no: str(f, 'container_no')!.toUpperCase(), container_type: str(f, 'container_type'), tare_weight: num(f, 'tare_weight'), ownership: str(f, 'ownership') ?? 'carrier', ata_port: str(f, 'ata_port'), allowance_days: num(f, 'allowance_days'), export_date: str(f, 'export_date') }); if (dbErr) fail(dbErr.message); }
+  // ISO 6346 check digit (0095): an invalid number is saved only with a reason; the database checks the same rule.
+  const no = normalizeContainerNo(str(f, 'container_no')), reason = str(f, 'no_override_reason');
+  if (!isValid(no) && !reason) fail(tx('Container number check digit is wrong. To save it anyway, enter a reason.'));
+  const iso = str(f, 'iso_type');
+  const LEGACY: Record<string, string> = { '22G1': '20DC', '42G1': '40DC', '45G1': '40HC', '22U1': '20OT', '42U1': '40OT', '42P1': '40FR', '22R1': '20RF' };
+  { const { error: dbErr } = await supabase.from('containers').insert({ voyage_id: str(f, 'voyage_id'), container_no: no, container_type: iso ? (LEGACY[iso] ?? iso) : str(f, 'container_type'), ...(iso ? { iso_type: iso } : {}), ...(reason && !isValid(no) ? { no_override_reason: reason } : {}), tare_weight: num(f, 'tare_weight'), ownership: str(f, 'ownership') ?? 'carrier', ata_port: str(f, 'ata_port'), allowance_days: num(f, 'allowance_days'), export_date: str(f, 'export_date') }); if (dbErr) fail(dbErr.message); }
   revalidatePath(`/app/shipments/voyages/${str(f, 'voyage_id')}`);
 }
 export async function attachShipment(f: FormData) {

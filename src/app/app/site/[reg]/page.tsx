@@ -99,7 +99,9 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const nextStep = rec && r.status ? (() => { const f = r.status.flow.filter(([k]) => !['void', 'cancelled', 'disputed', 'suspended'].includes(k)); const i = f.findIndex(([k]) => k === rec[r.status!.key]); return i >= 0 && i < f.length - 1 ? f[i + 1] : null; })() : null;
 
   const Field = ({ fd }: { fd: RF }) => {
-    const v = rec?.[fd.key] ?? (fd.key === 'project_id' ? sp.p ?? projects?.[0]?.id : fd.type === 'date' && /requested_date|event|work|issued|walk_date|start_date|pour_date|ticket_date|sale_date|unload_date|log_date|move_date/.test(fd.key) ? today : '');
+    // A new record can be prefilled from the address: ?yeni=1&f_title=… (e.g. "Save as lesson" on a closed NCR).
+    const raw = rec?.[fd.key] ?? (rec ? undefined : (sp as Record<string, string | undefined>)[`f_${fd.key}`]) ?? (fd.key === 'project_id' ? sp.p ?? projects?.[0]?.id : fd.type === 'date' && /requested_date|event|work|issued|walk_date|start_date|pour_date|ticket_date|sale_date|unload_date|log_date|move_date/.test(fd.key) ? today : '');
+    const v = Array.isArray(raw) ? raw.join(fd.type === 'area' ? '\n' : ', ') : raw;
     const o = ref(fd);
     const cls = fd.type === 'area' || !fd.half ? 'sm:col-span-2' : '';
     const ro = acc(fd.key) !== 'write' || (rec ? !can.edit : !can.create);

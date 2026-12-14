@@ -9,6 +9,7 @@ import { unitFromCode } from '@/lib/units';
 import { readNumber } from '@/lib/form-number';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
+import { incotermFields } from '@/lib/incoterms';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 const num = (v: string | null) => readNumber(v);
@@ -22,7 +23,7 @@ export async function createPo(f: FormData) {
     title: str(f, 'title'),
     remarks: str(f, 'remarks'),
     currency: str(f, 'currency') ?? 'TRY',
-    incoterms: str(f, 'incoterms'),
+    ...incotermFields(f),
     is_blanket: f.get('is_blanket') === 'on',
     po_type: str(f, 'po_type') ?? 'PO',
     division: str(f, 'division') ?? '200',
@@ -144,6 +145,12 @@ export async function issuePo(f: FormData) {
   const { data: po } = await supabase.from('po').select('number, currency, originator, created_by, bidding_type, sole_reason, vendor_id, is_blanket, rfq_id, rev').eq('id', id).single();
   await requirePrice(supabase);
   if (!po?.vendor_id) fail(tx('Cannot send for approval without a vendor.'));
+  { // W3-01: same rule as the database guard (0092); checked early for a clear message.
+    const { vendorBlockReason, blockText } = await import('@/lib/vendors');
+    const { data: vd } = await supabase.from('vendors').select('name, status, approved_until').eq('id', po.vendor_id).single();
+    const why = vd ? blockText(vendorBlockReason(vd, new Date().toISOString().slice(0, 10))) : null;
+    if (why) fail(tx('Vendor cannot be used: {a}', { a: `${vd!.name} (${why})` }));
+  }
   // Blanket agreement policy (site rule): no blanket without an RFQ; in a revision the price does not change, only duration and adding/removing items
   if (po.is_blanket && !po.rfq_id) fail(tx('A blanket agreement must be linked to an RFQ (price control). Get prices with an RFQ first, or create the blanket agreement from the RFQ.'));
   if (po.is_blanket && Number(po.rev) > 0) {
@@ -166,7 +173,8 @@ export async function issuePo(f: FormData) {
   await supabase.from('po_approvals').delete().eq('po_id', id);
   const now = new Date().toISOString();
   await supabase.from('po_approvals').insert(chain.map((role_name, step) => ({ po_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
-  await supabase.from('po').update({ status: chain.length > 1 ? 'waiting' : 'approved' }).eq('id', id);
+  const { error: stError } = await supabase.from('po').update({ status: chain.length > 1 ? 'waiting' : 'approved' }).eq('id', id);
+  if (stError) { await supabase.from('po_approvals').delete().eq('po_id', id); fail(stError.message); } // e.g. quote rule (0093)
   await audit(supabase, user, 'issue_po', po.number, { chain });
   revalidatePath(`/app/orders/${id}`);
 }
@@ -209,7 +217,7 @@ export async function updatePoHeader(f: FormData) {
   const { data: po } = await supabase.from('po').select('status, number').eq('id', id).single();
   if (po?.status !== 'draft') fail(tx('An approved / in-approval order cannot be changed; open a revision.'));
   if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail(tx('A justification is required for single source / client nominated / site initiative procurement.'));
-  const { error } = await supabase.from('po').update({ title: str(f, 'title'), remarks: str(f, 'remarks'), vendor_id: str(f, 'vendor_id'), currency: str(f, 'currency'), incoterms: str(f, 'incoterms'), budget_item: str(f, 'budget_item'), bidding_type: str(f, 'bidding_type'), sole_reason: str(f, 'sole_reason'), delivery_place: str(f, 'delivery_place'), delivery_date: str(f, 'delivery_date'), retention_pct: num(str(f, 'retention_pct')) ?? 0, advance_pct: num(str(f, 'advance_pct')) ?? 0, print_template: str(f, 'print_template') }).eq('id', id);
+  const { error } = await supabase.from('po').update({ title: str(f, 'title'), remarks: str(f, 'remarks'), vendor_id: str(f, 'vendor_id'), currency: str(f, 'currency'), ...incotermFields(f), budget_item: str(f, 'budget_item'), bidding_type: str(f, 'bidding_type'), sole_reason: str(f, 'sole_reason'), delivery_place: str(f, 'delivery_place'), delivery_date: str(f, 'delivery_date'), retention_pct: num(str(f, 'retention_pct')) ?? 0, advance_pct: num(str(f, 'advance_pct')) ?? 0, print_template: str(f, 'print_template') }).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, 'update_po', po.number);
   revalidatePath(`/app/orders/${id}`);

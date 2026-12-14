@@ -12,6 +12,7 @@ import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { NCR_MOD, NCR_BASE, STAGES, NEXT, BACK, SEVERITY, CATEGORY, LINK_TYPES, stageIdx, stageLabel, sevLabel, sevCls, KIND_LABEL } from '@/lib/ncr';
 import { signed } from '@/lib/ncr-server';
 import Composer from '../Composer';
+import { lessonDraftHref } from '@/lib/lessons';
 import { saveDetail, addLinkForm, acceptLink, removeLink, removeAssignee, saveCost, advance, removeEntry, saveDisposition, saveEffectiveness } from '../actions';
 
 const DISP: [string, string][] = L([['use_as_is', 'Use as is'], ['rework', 'Rework (bring to specification)'], ['repair', 'Repair (permanent deviation)'], ['scrap', 'Scrap / remove'], ['return_to_vendor', 'Return to vendor']]);
@@ -265,7 +266,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
             {n.effectiveness_result && n.effectiveness_note && <p className="text-[13px]">{n.effectiveness_note}</p>}
           </section>)}
         {n.status === 'draft' && <section className="card p-4 text-[14px]">{tx('This NCR is still a draft.')}{' '}<Link href="?sekme=detay" className="text-gold">{tx('Check it in Detail and open it →')}</Link></section>}
-        {n.status === 'closed' && <section className="card p-4 text-[14px]"><p className="font-semibold text-ok">{tx('Closed ·')}{' '}{fmtDate(n.closed_date)}</p><p className="text-muted">{tx('Approved by:')}{' '}{n.approved_by ?? '—'}</p>{n.verification && <p className="mt-1">{tx('Verification:')}{' '}{n.verification}</p>}</section>}
+        {n.status === 'closed' && <section className="card p-4 text-[14px]"><p className="font-semibold text-ok">{tx('Closed ·')}{' '}{fmtDate(n.closed_date)}</p><p className="text-muted">{tx('Approved by:')}{' '}{n.approved_by ?? '—'}</p>{n.verification && <p className="mt-1">{tx('Verification:')}{' '}{n.verification}</p>}<Link href={lessonDraftHref({ source: 'ncr', source_ref: n.number, title: n.title, project_id: n.project_id, vendor_id: n.vendor_id, area: 'kalite', what_happened: n.description, root_cause: n.root_cause })} className="mt-2 inline-block text-[13px] text-gold hover:underline">{tx('Save as lesson')} →</Link></section>}
         <section className="card p-4">
           <div className="flex items-center justify-between"><p className="kicker">{tx('Cost ·')}{' '}{n.currency}</p>{n.backcharge && <span className="pill border-warn/60 text-warn">{tx('Back-charge:')}{' '}{vendors?.find((v) => v.id === (n.backcharge_vendor_id ?? n.vendor_id))?.name ?? tx('no company selected')}</span>}</div>
           <table className="tbl mt-2">

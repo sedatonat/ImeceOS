@@ -7,6 +7,7 @@ import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { regByKey } from '@/lib/registers';
 import { loadEff } from '@/lib/perms';
+import { parseCodes, parseWhys } from '@/lib/lessons';
 
 async function gate(supabase: any, user: any, profile: any, key: string, act: 'create' | 'edit' | 'delete') {
   const eff = await loadEff(supabase, user.id, profile.role);
@@ -35,6 +36,10 @@ export async function saveReg(f: FormData) {
   }
   if (r.key === 'ncr' && row.status === 'closed' && !row.corrective_action) fail(tx('A corrective action must be entered for closing.'));
   if (r.key === 'hurda' && row.net_kg == null && row.gross_kg != null && row.tare_kg != null) row.net_kg = Number(row.gross_kg) - Number(row.tare_kg);
+  if (r.key === 'ders') { // text form fields → text[] and jsonb columns (W3-10)
+    if ('category_codes' in row) row.category_codes = parseCodes(row.category_codes);
+    if ('whys' in row) row.whys = parseWhys(row.whys);
+  }
   if (r.key === 'iklim' && row.status === 'action' && !row.notes) fail(tx('The action taken must be written for an out-of-limit record.'));
   if (r.key === 'ncr' && row.status === 'closed' && !row.closed_date) row.closed_date = new Date().toISOString().slice(0, 10);
   if (r.key === 'arac' && !row.carrier_id && row.vehicle_type !== 'own' && row.status && !['to_order', 'cancelled'].includes(row.status)) fail(tx('A carrier company must be selected for an ordered vehicle (if it is our own vehicle, vehicle type "Own vehicle").'));

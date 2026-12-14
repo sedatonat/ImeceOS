@@ -7,6 +7,8 @@ import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
+import { vendorBlockReason, blockText } from '@/lib/vendors';
+import { notify } from '@/lib/notify';
 
 const path = (id: string, tab?: string) => `/app/rfq/${id}${tab ? '?sekme=' + tab : ''}`;
 
@@ -36,9 +38,11 @@ export async function createRfq(f: FormData) {
 export async function updateRfq(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
-  const { data: r } = await supabase.from('rfq_r').select('status').eq('id', id).single();
+  const { data: r } = await supabase.from('rfq_r').select('status, eval_criteria').eq('id', id).single();
   const locked = r?.status !== 'open';
-  const patch: any = { title: str(f, 'title'), rfq_type: str(f, 'rfq_type'), category_code: str(f, 'category_code'), eval_criteria: str(f, 'eval_criteria'), budget: num(f, 'budget'), buyer: str(f, 'buyer') };
+  const patch: any = { title: str(f, 'title'), rfq_type: str(f, 'rfq_type'), category_code: str(f, 'category_code'), budget: num(f, 'budget'), buyer: str(f, 'buyer') };
+  // Evaluation criteria are sent only when changed: after the first quote they are locked (0092).
+  if ((str(f, 'eval_criteria') ?? null) !== (r?.eval_criteria ?? null)) patch.eval_criteria = str(f, 'eval_criteria');
   if (!locked) { patch.due_date = str(f, 'due_date'); patch.qa_deadline = str(f, 'qa_deadline'); }
   const { error } = await supabase.from('rfq').update(patch).eq('id', id);
   if (error) fail(error.message);
@@ -51,9 +55,10 @@ export async function inviteMany(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!;
   const ids = f.getAll('vendor_id').map(String).filter(Boolean);
   if (!ids.length) fail(tx('Select a vendor.'));
-  const { data: v } = await supabase.from('vendors').select('id, status').in('id', ids);
-  const bad = (v ?? []).filter((x) => x.status !== 'active');
-  if (bad.length) fail(tx('An inactive or blacklisted vendor cannot be invited.'));
+  const { data: v } = await supabase.from('vendors').select('id, name, status, approved_until').in('id', ids);
+  const today = new Date().toISOString().slice(0, 10);
+  const bad = (v ?? []).map((x) => ({ x, r: vendorBlockReason(x, today) })).filter((b) => b.r);
+  if (bad.length) fail(tx('Vendor cannot be used: {a}', { a: bad.map((b) => `${b.x.name} (${blockText(b.r)})`).join('; ') }));
   const { error } = await supabase.from('rfq_vendors').upsert(ids.map((vendor_id) => ({ rfq_id, vendor_id })), { onConflict: 'rfq_id,vendor_id', ignoreDuplicates: true });
   if (error) fail(error.message);
   await audit(supabase, user, 'rfq_invite', rfq_id, { count: ids.length });
@@ -106,7 +111,8 @@ export async function saveTech(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!;
   const r = str(f, 'tech_result');
   if (r === 'rejected' && !str(f, 'tech_notes')) fail(tx('Write a reason for a technical rejection.'));
-  await supabase.from('rfq_vendors').update({ tech_result: r, tech_notes: str(f, 'tech_notes') }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
+  const { error } = await supabase.from('rfq_vendors').update({ tech_result: r, tech_notes: str(f, 'tech_notes') }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
+  if (error) fail(error.message);
   await audit(supabase, user, 'rfq_tech', rfq_id, { vendor: str(f, 'vendor_id'), r });
   revalidatePath(path(rfq_id, 'teknik'));
 }
@@ -119,20 +125,36 @@ export async function saveAwards(f: FormData) {
   const { data: quotes } = await supabase.from('rfq_quotes').select('rfq_line_id, vendor_id, unit_price, compliant, round').eq('rfq_id', rfq_id);
   const { data: bidders } = await supabase.from('rfq_vendors_r').select('vendor_id, tech_result, status').eq('rfq_id', rfq_id);
   const okV = new Set((bidders ?? []).filter((b) => b.tech_result !== 'rejected' && b.status !== 'declined').map((b) => b.vendor_id));
+  // Vendors with a live order keep their award lines as they are (the database refuses changes: 0092 rfq_award_lock).
+  const { data: livePo } = await supabase.from('po').select('vendor_id').eq('rfq_id', rfq_id).not('status', 'in', '(cancelled,declined)');
+  const lockedV = new Set((livePo ?? []).map((p) => p.vendor_id));
+  const lineIds = (lines ?? []).map((l) => l.id);
+  const { data: before } = lineIds.length ? await supabase.from('rfq_awards').select('rfq_line_id, vendor_id, qty').in('rfq_line_id', lineIds) : { data: [] as any[] };
+  const kept = (before ?? []).filter((a) => lockedV.has(a.vendor_id));
   const rows: any[] = [];
   for (const l of lines ?? []) {
+    const keptHere = kept.filter((a) => a.rfq_line_id === l.id);
     if (str(f, 'mode') === 'lowest') {
+      if (keptHere.length) continue;
       const best = (quotes ?? []).filter((q) => q.rfq_line_id === l.id && q.compliant && okV.has(q.vendor_id) && q.unit_price !== null).sort((a, b) => Number(a.unit_price) - Number(b.unit_price))[0];
       if (best) rows.push({ rfq_line_id: l.id, vendor_id: best.vendor_id, qty: l.qty });
     } else {
-      for (const k of f.keys()) if (k.startsWith(`a_${l.id}_`)) { const q = num(f, k); if (q) rows.push({ rfq_line_id: l.id, vendor_id: k.split('_')[2], qty: q }); }
-      const sum = rows.filter((r) => r.rfq_line_id === l.id).reduce((a, r) => a + r.qty, 0);
+      for (const k of f.keys()) if (k.startsWith(`a_${l.id}_`)) {
+        const vid = k.split('_')[2], q = num(f, k);
+        if (lockedV.has(vid)) { if ((q ?? 0) !== Number(keptHere.find((a) => a.vendor_id === vid)?.qty ?? 0)) fail(tx('The award is locked because an order has been opened.')); continue; }
+        if (q) rows.push({ rfq_line_id: l.id, vendor_id: vid, qty: q });
+      }
+      const sum = rows.filter((r) => r.rfq_line_id === l.id).reduce((a, r) => a + r.qty, 0) + keptHere.reduce((a, r) => a + Number(r.qty), 0);
       if (sum > Number(l.qty) + 1e-9) fail(tx('The award total of an item exceeds the RFQ quantity.'));
     }
   }
-  await supabase.from('rfq_awards').delete().in('rfq_line_id', (lines ?? []).map((l) => l.id));
+  let del = supabase.from('rfq_awards').delete().in('rfq_line_id', lineIds);
+  if (lockedV.size) del = del.not('vendor_id', 'in', `(${Array.from(lockedV).join(',')})`);
+  const { error: delError } = await del;
+  if (delError) fail(delError.message);
   if (rows.length) { const { error } = await supabase.from('rfq_awards').insert(rows); if (error) fail(error.message); }
-  await supabase.from('rfq').update({ status: rows.length ? 'awarded' : 'open' }).eq('id', rfq_id);
+  const { error: stError } = await supabase.from('rfq').update({ status: rows.length || kept.length ? 'awarded' : 'open' }).eq('id', rfq_id);
+  if (stError) fail(stError.message);
   await audit(supabase, user, 'rfq_award', rfq_id, { rows: rows.length });
   revalidatePath(path(rfq_id, 'odul'));
 }
@@ -145,6 +167,8 @@ export async function createPoFromAward(f: FormData) {
   const { data: rfq } = await supabase.from('rfq_r').select('*, mr(division, commodity, budget_item, project_id)').eq('id', rfq_id).single();
   const { data: aw } = await supabase.from('rfq_awards').select('qty, rfq_lines(id, item_no, description, unit, mr_line_id)').eq('vendor_id', vendor_id).in('rfq_line_id', ((await supabase.from('rfq_lines').select('id').eq('rfq_id', rfq_id)).data ?? []).map((x) => x.id));
   if (!aw?.length) fail(tx('No award for this vendor.'));
+  const { data: dec } = await supabase.from('rfq_award_decisions').select('outcome').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).maybeSingle();
+  if (dec?.outcome !== 'selected') fail(tx('Record the award decision and its reason before creating the order (Award decision table).'));
   const { data: qs } = await supabase.from('rfq_quotes').select('rfq_line_id, unit_price, currency, round').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).order('round', { ascending: false });
   const price = (lid: string) => qs?.find((q) => q.rfq_line_id === lid);
   const project_id = rfq.project_id ?? rfq.mr?.project_id;
@@ -173,14 +197,16 @@ export async function cancelRfq(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
   if (!str(f, 'cancel_code') || !str(f, 'cancel_reason')) fail(tx('A reason code and description are required to cancel.'));
-  await supabase.from('rfq').update({ status: 'cancelled', cancel_code: str(f, 'cancel_code'), cancel_reason: str(f, 'cancel_reason') }).eq('id', id);
+  const { error } = await supabase.from('rfq').update({ status: 'cancelled', cancel_code: str(f, 'cancel_code'), cancel_reason: str(f, 'cancel_reason') }).eq('id', id);
+  if (error) fail(error.message);
   await audit(supabase, user, 'rfq_cancel', id, { code: str(f, 'cancel_code') });
   revalidatePath(path(id));
 }
 export async function setRfqStatus(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
-  await supabase.from('rfq').update({ status: str(f, 'status') }).eq('id', id);
+  const { error } = await supabase.from('rfq').update({ status: str(f, 'status') }).eq('id', id);
+  if (error) fail(error.message);
   await audit(supabase, user, `rfq_${str(f, 'status')}`, id);
   revalidatePath(path(id));
 }
@@ -188,7 +214,7 @@ export async function setRfqStatus(f: FormData) {
 export async function setRfqRules(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
-  const { error } = await supabase.from('rfq').update({ tbe_required: f.get('tbe_required') === 'on', qty_tolerance_pct: num(f, 'qty_tolerance_pct') ?? 0 }).eq('id', id);
+  const { error } = await supabase.from('rfq').update({ tbe_required: f.get('tbe_required') === 'on', qty_tolerance_pct: num(f, 'qty_tolerance_pct') ?? 0, nda_required: f.get('nda_required') === 'on' }).eq('id', id);
   if (error) fail(error.message);
   revalidatePath(path(id));
 }
@@ -204,4 +230,57 @@ export async function removeRfqMember(f: FormData) {
   const id = str(f, 'rfq_id')!;
   await supabase.from('rfq_members').delete().eq('rfq_id', id).eq('user_id', str(f, 'user_id')!).eq('role', str(f, 'role')!);
   revalidatePath(path(id));
+}
+
+// ───────── Wave 3 (0092): award decision, criteria unlock, conflict-of-interest declaration ─────────
+const OUTCOMES = ['selected', 'not_selected', 'eliminated'];
+
+/** Award decision: one row per bidder (outcome, reason code, reason). Vendors with a live order are locked and skipped. */
+export async function saveAwardDecisions(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const rfq_id = str(f, 'rfq_id')!;
+  const vids = f.getAll('vendor_id').map(String).filter(Boolean);
+  const { data: livePo } = await supabase.from('po').select('vendor_id').eq('rfq_id', rfq_id).not('status', 'in', '(cancelled,declined)');
+  const lockedV = new Set((livePo ?? []).map((p) => p.vendor_id));
+  const rows: any[] = [];
+  for (const vid of vids) {
+    if (lockedV.has(vid)) continue;
+    const outcome = str(f, 'o_' + vid), reason_code = str(f, 'c_' + vid), reason_text = str(f, 't_' + vid) ?? '';
+    if (!outcome || !OUTCOMES.includes(outcome)) continue;
+    if (!reason_code) fail(tx('Select a reason code for every bidder.'));
+    if (outcome === 'selected' && f.get('rank_' + vid) !== '1' && reason_code === 'lowest_compliant') fail(tx('A reason is required for an award to a quote that is not the lowest'));
+    if (reason_text.trim().length < 5) fail(outcome === 'selected' && f.get('rank_' + vid) !== '1' ? tx('A reason is required for an award to a quote that is not the lowest') : tx('Write a reason of at least 5 characters for every bidder.'));
+    rows.push({ rfq_id, vendor_id: vid, outcome, reason_code, reason_text: reason_text.trim() });
+  }
+  if (!rows.length) fail(tx('Nothing to save.'));
+  const { error } = await supabase.from('rfq_award_decisions').upsert(rows, { onConflict: 'rfq_id,vendor_id' });
+  if (error) fail(error.message);
+  await audit(supabase, user, 'rfq_award_decision', rfq_id, { rows: rows.map((r) => ({ v: r.vendor_id, o: r.outcome, c: r.reason_code })) });
+  revalidatePath(path(rfq_id, 'odul'));
+}
+
+/** Unlock the evaluation criteria with a reason (procurement.bid_eval.unlock; written to the audit log by the database). */
+export async function unlockCriteria(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!;
+  const { error } = await supabase.rpc('rfq_unlock_criteria', { p_rfq: id, p_reason: str(f, 'reason') ?? '' });
+  if (error) fail(error.message);
+  revalidatePath(path(id));
+}
+
+/** Conflict-of-interest declaration of the signed-in user for this RFQ. A declared conflict is sent to the RFQ buyer. */
+export async function saveCoi(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const rfq_id = str(f, 'rfq_id')!;
+  const has_conflict = str(f, 'has_conflict') === '1';
+  const conflict_vendor_ids = has_conflict ? f.getAll('conflict_vendor_id').map(String).filter(Boolean) : [];
+  if (has_conflict && !conflict_vendor_ids.length) fail(tx('Select the vendors you have a conflict of interest with.'));
+  const { error } = await supabase.from('rfq_coi').upsert({ rfq_id, user_id: user.id, has_conflict, conflict_vendor_ids, note: str(f, 'note') }, { onConflict: 'rfq_id,user_id' });
+  if (error) fail(error.message);
+  await audit(supabase, user, 'rfq_coi', rfq_id, { has_conflict, vendors: conflict_vendor_ids.length });
+  if (has_conflict) {
+    const { data: r } = await supabase.from('rfq_r').select('number, buyer').eq('id', rfq_id).maybeSingle();
+    if (r?.buyer) await notify(supabase, { event: 'entry', userIds: [r.buyer], actorId: user.id, title: tx('Conflict of interest declared on {a}', { a: r.number }), body: str(f, 'note') ?? undefined, link: path(rfq_id, 'teknik'), dedupe: (u) => `coi-${rfq_id}-${user.id}-${u}-${Date.now()}` });
+  }
+  revalidatePath(path(rfq_id));
 }

@@ -8,6 +8,7 @@ import { str, num } from '@/lib/form';
 import { buildChain, canAct, roleLabel, toTry } from '@/lib/approval';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
+import { needsReason, supplyHits } from '@/lib/mr-supply';
 
 const touch = () => ({ updated_at: new Date().toISOString() });
 
@@ -67,7 +68,7 @@ async function lineChecks(supabase: any, mr: any, f: FormData) {
 export async function addLine(f: FormData) {
   const { supabase } = await requireActive();
   const mr_id = str(f, 'mr_id')!;
-  const { data: mr } = await supabase.from('mr').select('status, rev, budget_item, blocked').eq('id', mr_id).single();
+  const { data: mr } = await supabase.from('mr').select('status, rev, budget_item, blocked, project_id').eq('id', mr_id).single();
   if (!mr || mr.status !== 'draft') fail(tx('Lines can only be added to a draft requisition. Open a revision for an approved one.'));
   const U = await lineChecks(supabase, mr, f);
   const { data: last } = await supabase.from('mr_lines_r').select('item_no').eq('mr_id', mr_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
@@ -85,7 +86,27 @@ export async function addLine(f: FormData) {
   if (error) fail(error);
   await supabase.from('mr').update(touch()).eq('id', mr_id);
   revalidatePath(`/app/requisitions/${mr_id}`);
-  ok(tx('Item {item_no} added.', { item_no }));
+  // Soft warning (W3-09): stock or open requests / orders already cover this code. The line is kept; a reason is asked before approval.
+  const code = str(f, 'stock_code');
+  const { data: sup } = code ? await supabase.rpc('mr_supply_numbers', { p_project: mr.project_id, p_code: code, p_mr: mr_id }) : { data: null };
+  const hits = supplyHits((sup as any)?.[0]);
+  ok(hits.length
+    ? tx('Item {item_no} added. Note: {a}. Enter a reason on the line before sending for approval.', { item_no, a: hits.map((h) => `${supplyLabel(h.kind)} ${h.qty.toLocaleString()}`).join(' · ') })
+    : tx('Item {item_no} added.', { item_no }));
+}
+
+const supplyLabel = (k: string) => ({ own_stock: tx('Free in own warehouse'), central_stock: tx('Free in other warehouses'), open_mr: tx('Open requests'), open_po: tx('In transit / open order') } as Record<string, string>)[k] ?? k;
+
+/** Reason to keep buying although stock or an open request / order exists (W3-09). Draft only. */
+export async function setStockReason(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!, mr_id = str(f, 'mr_id')!;
+  const { data: mr } = await supabase.from('mr').select('status').eq('id', mr_id).single();
+  if (mr?.status !== 'draft') fail(tx('Only a draft (or recalled for editing) requisition can be edited.'));
+  const { error } = await supabase.from('mr_lines').update({ stock_check_reason: str(f, 'stock_check_reason') }).eq('id', id).eq('mr_id', mr_id);
+  if (error) fail(error);
+  revalidatePath(`/app/requisitions/${mr_id}`);
+  ok(tx('Reason saved.'));
 }
 
 export async function removeLine(f: FormData) {
@@ -110,6 +131,11 @@ export async function issueForApproval(f: FormData) {
   await requirePrice(supabase);
   const { data: lines } = await supabase.from('mr_lines_r').select('qty, est_unit_price, currency, cost_code').eq('mr_id', id).eq('deleted', false);
   if (!lines?.length) fail(tx('At least one line is required to send for approval.'));
+  // W3-09: same check as the database guard, before the approval chain is built.
+  const { data: cur } = await supabase.from('mr').select('rev').eq('id', id).single();
+  const { data: sup } = await supabase.from('v_mr_line_supply').select('item_no, open_mr_qty, open_po_qty, free_qty_project, free_qty_central, stock_check_reason').eq('mr_id', id).eq('rev', cur?.rev ?? 0);
+  const missing = (sup ?? []).filter((r: any) => needsReason(r));
+  if (missing.length) fail(tx('Stock and duplicate check: lines {a} have free stock, open requests or open orders. Enter a reason on each line, then send again.', { a: missing.map((r: any) => Number(r.item_no)).join(', ') }));
   let total = 0;
   for (const l of lines) total += await toTry(supabase, Number(l.qty) * Number(l.est_unit_price ?? 0), l.currency);
   const chain = await buildChain(supabase, 'mr', total);
@@ -117,7 +143,8 @@ export async function issueForApproval(f: FormData) {
   const now = new Date().toISOString();
   const { error } = await supabase.from('mr_approvals').insert(chain.map((role_name, step) => ({ mr_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
   if (error) fail(error);
-  await supabase.from('mr').update({ status: chain.length > 1 ? 'waiting' : 'approved', issued_once: true, ...touch() }).eq('id', id);
+  const { error: se } = await supabase.from('mr').update({ status: chain.length > 1 ? 'waiting' : 'approved', issued_once: true, ...touch() }).eq('id', id);
+  if (se) { await supabase.from('mr_approvals').delete().eq('mr_id', id); fail(se); }
   await audit(supabase, user, 'issue_mr', mr.number, { total_try: Math.round(total), chain });
   revalidatePath(`/app/requisitions/${id}`);
   ok(chain.length > 1 ? tx('Requisition sent for approval. Next: {a}.', { a: roleLabel(chain[1]) }) : tx('Requisition approved (no other step in the approval chain).'));

@@ -94,3 +94,32 @@ export function pickSettings(rfq?: Partial<EvalSettings> | null, company?: Parti
   const v = (k: keyof EvalSettings) => (src[k] == null ? DEFAULT_EVAL[k] : n(src[k]));
   return { technical_weight: v('technical_weight'), commercial_weight: v('commercial_weight'), financing_rate_pct: v('financing_rate_pct'), min_tech_score: v('min_tech_score') };
 }
+
+// ───────── Bid rank, gap to best and spread (W3-16) ─────────
+/** Spread above this % gets a warning on the bid tab (later: company policy). */
+export const SPREAD_WARN_PCT = 40;
+export type RankedBid = { vendor_id: string; total: number; rank: number | null; diffPct: number | null };
+
+/**
+ * Ranks bid totals that are already in one currency (the bid tab converts to TRY). A total of 0 or less
+ * (no price / no exchange rate) is not ranked. Ties share a rank (1, 1, 3). diffPct = % above the best total;
+ * spreadPct = (highest − lowest) / lowest × 100, 0 for a single bid.
+ */
+export function rankBids(totals: { vendor_id: string; total: number }[]): { rows: RankedBid[]; best: number | null; spreadPct: number } {
+  const ok = totals.filter((t) => n(t.total) > 0).map((t) => n(t.total)).sort((a, b) => a - b);
+  const best = ok.length ? ok[0] : null;
+  const spreadPct = ok.length > 1 ? r2(((ok[ok.length - 1] - ok[0]) / ok[0]) * 100) : 0;
+  const rows = totals.map((t) => {
+    const v = n(t.total);
+    if (!(v > 0) || best === null) return { vendor_id: t.vendor_id, total: v, rank: null, diffPct: null };
+    return { vendor_id: t.vendor_id, total: v, rank: ok.findIndex((x) => x === v) + 1, diffPct: r2(((v - best) / best) * 100) };
+  });
+  return { rows, best, spreadPct };
+}
+
+// ───────── Award decision (W3-03) ─────────
+/** Selected vendors that are not ranked first: a written reason is required for them. */
+export function awardReasonNeeded(ranking: { vendor_id: string; rank: number | null }[], selected: string[]): string[] {
+  const r = new Map(ranking.map((x) => [x.vendor_id, x.rank]));
+  return selected.filter((v) => r.get(v) !== 1);
+}

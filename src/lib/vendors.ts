@@ -27,3 +27,20 @@ export function taxCheck(country?: string | null, tax?: string | null): string |
   if (country === 'RU' || /rus/i.test(country)) return /^\d{10}$|^\d{12}$/.test(t) ? null : tx('RU ИНН must be 10 or 12 digits');
   return null;
 }
+
+// ───────── Vendor usability (W3-01) ─────────
+// Same rule as the database function vendor_block_reason() (0092): status must be active (legacy 'approved' too)
+// and the approval date, when filled, must not have passed. A blank approved_until counts as approved.
+export type BlockReason = { kind: 'status'; status: string } | { kind: 'expired'; date: string };
+export function vendorBlockReason(v: { status?: string | null; approved_until?: string | null }, today: string): BlockReason | null {
+  const st = v.status ?? 'active';
+  if (st !== 'active' && st !== 'approved') return { kind: 'status', status: st };
+  if (v.approved_until && v.approved_until.slice(0, 10) < today) return { kind: 'expired', date: v.approved_until.slice(0, 10) };
+  return null;
+}
+/** Short sentence for a block reason (status label from VSTATUS). */
+export function blockText(r: BlockReason | null): string | null {
+  if (!r) return null;
+  if (r.kind === 'expired') return tx('Approval expired on {a}', { a: r.date });
+  return tx('Status: {a}', { a: VSTATUS.find((x) => x[0] === r.status)?.[1] ?? r.status });
+}

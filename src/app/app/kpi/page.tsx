@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDateTime } from '@/lib/format';
-import { computeKpis, pct, DAY_KPIS } from '@/lib/kpi';
+import { computeKpis, pct, DAY_KPIS, LOWER_KPIS } from '@/lib/kpi';
 import { rag } from '@/lib/vendorscore';
-import { sampleSize, sufficiency } from '@/lib/kpi-sufficiency';
+import { sampleSize, sufficiency, defaultMinN } from '@/lib/kpi-sufficiency';
 import { Pill } from '@/components/ui';
 import { freezeMonth, addKpiNote, decideKpiNote, saveKpiTarget } from './actions';
 import { tx, L } from '@/lib/tx';
@@ -32,7 +32,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
   ]);
   const isDay = (code: string) => DAY_KPIS.includes(code);
   const who = (id?: string | null) => { const p = (people ?? []).find((x) => x.id === id); return p ? [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email : null; };
-  const tgtOf = (d: any) => { const t = (targets ?? []).find((x) => x.code === d.code); return { target: t ? Number(t.target) : d.target_pct === null || d.target_pct === undefined ? null : Number(d.target_pct), direction: (t?.direction ?? (isDay(d.code) ? 'lower' : 'higher')) as 'higher' | 'lower', amber: t ? Number(t.amber_band) : 10, owner: who(t?.owner), ownerId: t?.owner ?? '', kind: t?.kind ?? null, minN: t?.min_n ?? null }; };
+  const tgtOf = (d: any) => { const t = (targets ?? []).find((x) => x.code === d.code); return { target: t ? Number(t.target) : d.target_pct === null || d.target_pct === undefined ? null : Number(d.target_pct), direction: (t?.direction ?? (isDay(d.code) || LOWER_KPIS.includes(d.code) ? 'lower' : 'higher')) as 'higher' | 'lower', amber: t ? Number(t.amber_band) : 10, owner: who(t?.owner), ownerId: t?.owner ?? '', kind: t?.kind ?? null, minN: t?.min_n ?? defaultMinN(d.code) }; };
   const V = (code: string, v: number | null) => (isDay(code) ? (v === null ? '—' : tx('{n} d', { n: fmtNum(v, 1) })) : N(v));
   const score = (code: string, w: string) => { const r = k[code]; if (!r) return null; if (isDay(code)) return r.den_count ? r.num_amount : null; const c = pct(r.num_count, r.den_count), a = pct(r.num_amount, r.den_amount); return w === 'count' ? c : w === 'amount' ? a : c === null ? a : a === null ? c : (c + a) / 2; };
   const inverse = (code: string) => ['TRACE', 'IMPOSED', 'URG'].includes(code);
@@ -90,6 +90,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
             <section className="card p-4">
               <p className="kicker">{sel.d.code} · {sel.d.family}</p><p className="text-lg font-semibold">{tx(sel.d.name)}</p>
               <p className="mt-1 text-[13px]">{sel.d.formula}</p>
+              {sel.r?.avgSlip !== undefined && <p className="mt-1 text-[13px]">{tx('Average slip (days)')}: <b className="font-mono">{sel.r.avgSlip === null ? '—' : fmtNum(sel.r.avgSlip, 1)}</b></p>}
               {(() => { const t = tgtOf(sel.d); return <details className="mt-2"><summary className="cursor-pointer text-[12px] text-gold">{tx('Target, direction and owner')}</summary>
                 <form action={saveKpiTarget} className="mt-2 grid gap-2 sm:grid-cols-3"><input type="hidden" name="code" value={sel.d.code} />
                   <label className="text-[11px] text-muted">{tx('Target')}<input name="target" type="number" step="0.1" required defaultValue={t.target ?? ''} className="input mt-1" /></label>
@@ -101,7 +102,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                   <div className="flex items-end"><button className="btn-gold">{tx('Save target')}</button></div></form></details>; })()}<p className="mt-1 text-[11px] text-muted">{tx('Source:')} {sel.d.source}{sel.d.overlap_note ? tx(' · Overlap: {overlap_note}', { overlap_note: sel.d.overlap_note }) : ''}</p>
               <p className="mt-3 font-semibold">{tx('Records lowering the score · what if fixed?')}</p>
               <table className="tbl mt-1"><thead><tr><th>{tx('Records')}</th><th>{tx('Cause')}</th><th className="text-end">{tx('Amount')}</th><th className="text-end">{tx('If fixed')}</th><th></th></tr></thead>
-                <tbody>{bad.slice(0, 15).map((i) => { const r = sel.r!; const ifC = pct(r.num_count + 1, r.den_count), ifA = pct(r.num_amount + i.amount, r.den_amount); return (
+                <tbody>{bad.slice(0, 15).map((i) => { const r = sel.r!; const low = LOWER_KPIS.includes(sel.d.code); const ifC = pct(r.num_count + (low ? -1 : 1), r.den_count), ifA = pct(r.num_amount + (low ? -i.amount : i.amount), r.den_amount); return (
                   <tr key={i.ref_id + i.label}><td><Link href={i.href} className="font-mono text-[12px] text-gold">{i.label}</Link><p className="max-w-[220px] truncate text-[11px] text-muted">{i.sub}</p></td><td className="text-[12px]">{i.why}</td><td className="text-end font-mono">{isDay(sel.d.code) ? tx('{n} d', { n: fmtNum(i.amount, 0) }) : M(i.amount)}</td>
                     <td className="text-end font-mono text-[12px] text-ok">{isDay(sel.d.code) ? '—' : <>{N(ifC)} / {N(ifA)}</>}</td>
                     <td><details><summary className="cursor-pointer text-[11px] text-gold">{tx('explain')}</summary>

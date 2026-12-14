@@ -10,6 +10,8 @@ import {
   uploadAttachment, removeAttachment, addMilestone, completeMilestone, removeMilestone,
   saveClassifications, changeNumber, uploadLines, quickEditLine, snapshotPoRevision, createRelease,
 } from '@/app/app/document/actions';
+import { addMilestoneTemplate, updateMilestone } from '@/app/app/document/milestone-actions';
+import { MILESTONE_KINDS, MILESTONE_KIND_LABEL, MILESTONE_TEMPLATES, milestoneState, type MilestoneKind } from '@/lib/milestones';
 
 export const MR_TABS: [string, string][] = L([
   ['ana', 'Main'], ['yukle', 'Upload item list'], ['hizli', 'Quick edit'], ['ekler', 'Attachments'], ['sinif', 'Classification'],
@@ -176,20 +178,39 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
   }
 
   if (tab === 'kilometre') {
-    const { data: ms } = await supabase.from('milestones').select('*').eq('doc_type', t).eq('doc_id', id).order('planned_date');
     const today = new Date().toISOString().slice(0, 10);
+    const [{ data: ms }, { data: ppl }, { data: rl }] = await Promise.all([
+      supabase.from('milestones').select('*').eq('doc_type', t).eq('doc_id', id).order('planned_date'),
+      supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name'),
+      t === 'po' ? supabase.from('po_lines_r').select('ros_date, deleted').eq('po_id', id).not('ros_date', 'is', null) : Promise.resolve({ data: [] as any[] }),
+    ]);
+    // ROS of the order = earliest ROS of its live lines; a forecast after it puts the milestone at risk.
+    const ros = ((rl ?? []) as any[]).filter((l) => !l.deleted).map((l) => l.ros_date as string).sort()[0] ?? null;
+    const who = (u?: string | null) => { const p = (ppl ?? []).find((x: any) => x.id === u); return p ? displayName(p) : '—'; };
+    const KIND = (k?: string | null) => (k ? tx(MILESTONE_KIND_LABEL[k as MilestoneKind] ?? k) : '—');
+    const ST: Record<string, [string, string]> = { done: ['border-ok/50 text-ok', tx('Milestone done')], late: ['border-danger/50 text-danger', tx('Delayed')], at_risk: ['border-warn/50 text-warn', tx('After ROS')], ok: ['border-border text-muted', tx('Still waiting')] };
+    const People = ({ name, value }: { name: string; value?: string | null }) => <select name={name} defaultValue={value ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('Responsible')}…</option>{(ppl ?? []).map((p: any) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select>;
     return (
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
-        <section className="card p-4 lg:col-span-2">
-          <p className="kicker">{tx('Milestones')}</p>
-          <table className="tbl mt-3"><thead><tr><th>{tx('Title')}</th><th>{tx('Plan')}</th><th>{tx('Actual date')}</th><th>{tx('Status')}</th><th /></tr></thead>
-            <tbody>{(ms ?? []).map((m) => {
-              const late = !m.actual_date && m.planned_date && m.planned_date < today;
+        <section className="card overflow-x-auto p-4 lg:col-span-2">
+          <p className="kicker">{tx('Milestones')}{ros ? ` · ROS ${fmtDate(ros)}` : ''}</p>
+          <table className="tbl mt-3"><thead><tr><th>{tx('Title')}</th><th>{tx('Milestone type')}</th><th>{tx('Original commitment date')}</th><th>{tx('Plan')}</th><th>{tx('Expected date')}</th><th>{tx('Actual date')}</th><th>{tx('Responsible')}</th><th>{tx('Status')}</th><th /></tr></thead>
+            <tbody>{(ms ?? []).map((m: any) => {
+              const st = milestoneState(m, today, ros);
               return (
                 <tr key={m.id}>
                   <td>{m.title}<span className="block text-[11px] text-muted">{m.notes}</span></td>
-                  <td>{fmtDate(m.planned_date)}</td><td>{fmtDate(m.actual_date)}</td>
-                  <td>{m.actual_date ? <span className="pill border-ok/50 text-ok">{tx('Milestone done')}</span> : late ? <span className="pill border-danger/50 text-danger">{tx('Delayed')}</span> : <span className="pill border-border text-muted">{tx('Still waiting')}</span>}</td>
+                  <td className="text-[12px]">{KIND(m.kind)}</td>
+                  <td className="text-[12px] text-muted">{fmtDate(m.baseline_date)}</td>
+                  <td>{fmtDate(m.planned_date)}</td>
+                  <td>{m.actual_date ? fmtDate(m.forecast_date) : (
+                    <form action={updateMilestone} className="flex items-center gap-1"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><input type="hidden" name="kind" value={m.kind ?? ''} /><input type="hidden" name="owner" value={m.owner ?? ''} />
+                      <DateField name="forecast_date" defaultValue={m.forecast_date ?? ''} className="input !w-36 !py-1 text-[12px]" /><button className="text-[12px] text-gold">{tx('Save')}</button></form>)}</td>
+                  <td>{fmtDate(m.actual_date)}</td>
+                  <td className="text-[12px]">{m.actual_date ? who(m.owner) : (
+                    <form action={updateMilestone} className="flex items-center gap-1"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><input type="hidden" name="kind" value={m.kind ?? ''} /><input type="hidden" name="forecast_date" value={m.forecast_date ?? ''} />
+                      <People name="owner" value={m.owner} /><button className="text-[12px] text-gold">{tx('Save')}</button></form>)}</td>
+                  <td><span className={`pill ${ST[st][0]}`}>{ST[st][1]}</span></td>
                   <td className="whitespace-nowrap">
                     {!m.actual_date && <form action={completeMilestone} className="inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><button className="text-[12px] text-ok">{tx('Mark complete')}</button></form>}
                     <form action={removeMilestone} className="ms-2 inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>
@@ -197,16 +218,31 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
                 </tr>);
             })}</tbody></table>
           {!ms?.length && <p className="mt-3 text-sm text-muted">{tx('No milestones. E.g. drawing approval, production start, FAT, dispatch.')}</p>}
+          <p className="mt-2 text-[11px] text-muted">{tx('The original commitment date is kept when the plan changes; only users with the rebaseline permission can change it.')}</p>
         </section>
-        <section className="card p-4">
-          <p className="kicker">{tx('Add')}</p>
-          <form action={addMilestone} className="mt-3 grid gap-2"><H t={t} id={id} />
-            <input name="title" required placeholder={tx('e.g. Factory acceptance test (FAT)')} className="input" />
-            <DateField name="planned_date" className="input" />
-            <textarea name="notes" placeholder={tx('Note')} className="input" />
-            <button className="btn-gold">{tx('+ Milestone')}</button>
-          </form>
-        </section>
+        <div className="space-y-4">
+          <section className="card p-4">
+            <p className="kicker">{tx('Add')}</p>
+            <form action={addMilestone} className="mt-3 grid gap-2"><H t={t} id={id} />
+              <input name="title" required placeholder={tx('e.g. Factory acceptance test (FAT)')} className="input" />
+              <select name="kind" defaultValue="" className="input"><option value="">{tx('Milestone type')}…</option>{MILESTONE_KINDS.map((k) => <option key={k} value={k}>{KIND(k)}</option>)}</select>
+              <label className="text-[11px] text-muted">{tx('Plan')}<DateField name="planned_date" className="input" /></label>
+              <label className="text-[11px] text-muted">{tx('Expected date')}<DateField name="forecast_date" className="input" /></label>
+              <People name="owner" />
+              <textarea name="notes" placeholder={tx('Note')} className="input" />
+              <button className="btn-gold">{tx('+ Milestone')}</button>
+            </form>
+          </section>
+          <section className="card p-4">
+            <p className="kicker">{tx('Add from template')}</p>
+            <form action={addMilestoneTemplate} className="mt-3 grid gap-2"><H t={t} id={id} />
+              <select name="template" className="input">{Object.entries(MILESTONE_TEMPLATES).map(([k, v]) => <option key={k} value={k}>{tx(v.label)} · {v.steps.map((x) => KIND(x.kind)).join(', ')}</option>)}</select>
+              <People name="owner" />
+              <p className="text-[11px] text-muted">{tx('Planned dates count back from the order delivery date; types already added are skipped.')}</p>
+              <button className="btn-ghost">{tx('Add from template')}</button>
+            </form>
+          </section>
+        </div>
       </div>
     );
   }

@@ -4,8 +4,9 @@ import { minStockPlan } from './minstock';
 import { pickWeights, scorecard } from './vendorscore';
 import { fxExposure, toTry, type Commit } from './fx-exposure';
 import { tx } from './tx';
+import { milestoneRows } from './control-alerts';
 
-export type CRow = { label: string; sub?: string; href: string; when?: string | null };
+export type CRow = { label: string; sub?: string; href: string; when?: string | null; action?: { label: string; href: string } };
 export type CQuestion = { key: string; title: string; why: string; rows: CRow[]; tone: 'danger' | 'warn' | 'info'; extra?: string; error?: boolean };
 
 /** Runs one block; a failing query (missing table / column, RLS) leaves that block empty instead of breaking the page. */
@@ -86,8 +87,17 @@ export async function supplyControl(s: SupabaseClient, today = new Date().toISOS
     if (error) throw error;
     return ((data ?? []) as any[]).map((x) => ({ label: x.title, sub: x.exc_type, href: '/app/shipments/exceptions', when: x.due_date }));
   }, [] as CRow[]);
-  const [L, V, R, B, F, S, Q, E] = await Promise.all([late, vendors, risks, bonds, fx, stock, qc, exc]);
+  // PO milestones late or expected after ROS (0095); ROS = earliest open line ROS of the order.
+  const mil = safe(async () => {
+    const { data: pol, error } = await s.from('v_po_lines').select('po_id, qty, received_qty, ros_date').eq('po_status', 'approved').eq('deleted', false).not('ros_date', 'is', null).limit(20000);
+    if (error) throw error;
+    const ros = new Map<string, string>();
+    for (const l of (pol ?? []) as any[]) if (Number(l.received_qty) < Number(l.qty) && (!ros.has(l.po_id) || l.ros_date < ros.get(l.po_id)!)) ros.set(l.po_id, l.ros_date);
+    return milestoneRows(s, today, ros);
+  }, [] as CRow[]);
+  const [L, V, R, B, F, S, Q, E, M] = await Promise.all([late, vendors, risks, bonds, fx, stock, qc, exc, mil]);
   const extra: CQuestion[] = [
+    ...(M.error ? [] : [{ key: 'milestones', tone: 'danger' as const, title: tx('Late milestone'), why: tx('Expected date passed without an actual date, or the forecast is later than ROS.'), rows: M.v }]),
     ...(Q.error ? [] : [{ key: 'qc', tone: 'warn' as const, title: tx('Stock on QC hold'), why: tx('Received stock waiting for a quality decision; it cannot be issued yet.'), rows: Q.v }]),
     ...(E.error ? [] : [{ key: 'exc', tone: 'warn' as const, title: tx('Open shipment exceptions'), why: tx('Delays, damage, shortages and other shipment problems not closed yet.'), rows: E.v }]),
   ];
