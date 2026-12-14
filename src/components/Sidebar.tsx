@@ -77,6 +77,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       if (typing || e.metaKey || e.ctrlKey || e.altKey) { if (e.key === 'Escape' && t === search.current) { setQ(''); search.current?.blur(); } return; }
       if (e.key === 'Escape') { setMenu(null); return; }
       if (!keysOn) return;
+      if (e.key === '/') { e.preventDefault(); toggle(); return; }
       const href = keys.get(up(e.key));
       if (href) { e.preventDefault(); router.push(href); }
     };
@@ -121,7 +122,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       <Link href={app.home} title={app.name} aria-label={app.name}>
         <Logo size={28} className="shrink-0 text-ink" />
       </Link>
-      <button type="button" onClick={toggle} title={tx('Open menu')} aria-label={tx('Open menu')} className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
+      <button type="button" onClick={toggle} title={tx('Open menu') + ' (/)'} aria-label={tx('Open menu')} aria-keyshortcuts="/" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
       <nav className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto">
         {groups.flatMap((g) => g.items).map((it) => (
           <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface'}`}><Ico n={it.icon} /></Link>))}
@@ -138,7 +139,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
           <Logo size={28} className="shrink-0 text-ink" />
           <span className="whitespace-nowrap font-mono text-[17px] font-semibold tracking-[0.12em] text-gold">ImeceOS</span>
         </Link>
-        <button onClick={toggle} title={tx('Collapse menu')} aria-label={tx('Collapse menu')} className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
+        <button onClick={toggle} title={tx('Collapse menu') + ' (/)'} aria-label={tx('Collapse menu')} aria-keyshortcuts="/" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
         <button onClick={() => setMob(false)} aria-label={tx('Close menu')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
       </div>
       <div className="px-3 pb-1">
