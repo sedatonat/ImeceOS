@@ -62,7 +62,8 @@ export default function ShellFrame({
   const [last, setLast] = useState<string | null>(initialLast ?? null);
   const home = path === '/app' || path === '/app/';
   const board = path === '/app/management' || path.startsWith('/app/management/');
-  const org = path === '/app/organization';
+  // Admin pages are reached from the account card and belong to no module: they show the organisation menu.
+  const org = path === '/app/organization' || path === '/app/admin' || path.startsWith('/app/admin/');
   // A page listed in the organisation or board menu (Alert centre, Notifications…) keeps that menu
   // instead of jumping to the module that also lists it. Remembered for reloads.
   // The module picker (/app) is reached from the organisation menu, so it keeps that menu rather than the last module's.
@@ -77,7 +78,7 @@ export default function ShellFrame({
   }, [path]);
   const found = kept ? undefined : appOfPath(path, last);
   const app: SApp | undefined = kept === 'org' ? { key: 'org', name: orgName || tx('Organisation structure'), icon: 'Network', tone: '#d3b374', home: '/app/organization', brand: true } : kept === 'yonetim' ? boardApp() : all.find((a) => a.key === found?.key) ?? apps.find((a) => a.key === last) ?? apps[0] ?? all[0];
-  // On pages outside any module, such as Admin, the last visited module's menu stays (from the cookie).
+  // On other pages outside any module the last visited module's menu stays (from the cookie).
   useEffect(() => { if (!initialLast) { const c = document.cookie.match(/(?:^|; )app=([^;]+)/)?.[1]; if (c) setLast(c); } }, [initialLast]);
   useEffect(() => { if (!home && found) setLast(found.key); }, [home, found?.key]);
 
