@@ -1,0 +1,48 @@
+// "What's new": user-visible releases, newest first. Add a new entry (rev + 1) at the top with every
+// user-visible release. Notes are plain language (no technical words); Turkish lives in src/locales/tr/release-notes.ts.
+// Seen state is per device in localStorage, like Taakkul's content changes (no database).
+
+export interface Release {
+  rev: number;
+  /** YYYY-MM-DD */
+  date: string;
+  /** English; shown through tx(). */
+  note: string;
+}
+
+export const RELEASES: Release[] = [
+  { rev: 8, date: '2026-12-14', note: 'Supply chain, part one: invoice matching tolerances; float between order date and the date needed on site, with late-delivery alerts; a bonds and guarantees register; a currency exposure page; inventory planning (order quantity fix, daily usage, ABC classes, safety stock suggestion, stock health and dead stock, count suggestions); vendor performance and a scorecard without price; new supply KPIs with targets and owners; a single-source alert and a supply risk register.' },
+  { rev: 7, date: '2026-12-13', note: 'The whole app now speaks English and Turkish, with a TR/EN switch. Page addresses are in English and old links still work. New stone-and-rust look, a dark theme, a sidebar that stays on every page and an organisation chart on sign-in. Visitors can browse read-only without an account, and vendors come from the TradeArtery directory.' },
+  { rev: 6, date: '2026-12-12', note: 'Top management, project and purchasing boards; dates show the day name. Accounting, e-documents, payroll, work schedule and HR privacy features, automatic minimum-stock requests, year-end closing and expense claims.' },
+  { rev: 5, date: '2026-12-10', note: 'Today screen with one-click approvals and overdue tasks, reminders, a tender and opportunity board, expense requests, price history, remaining annual leave and staff documents. Prices are hidden from people without permission.' },
+  { rev: 4, date: '2026-12-09', note: 'Approvals are stricter: only the person holding the role can act on a step, orders and requests cannot be approved before all steps are done, and lines of submitted receipts are locked.' },
+  { rev: 3, date: '2026-12-08', note: 'Organisation management: units, modules, members, permission profiles and history. HR and IT modules, payment lists with partial payments, project closing, shipment-to-warehouse receipts, numbers read correctly (1.250 and 1.234,56) and double submissions blocked.' },
+  { rev: 2, date: '2026-12-07', note: 'First release of ImeceOS.' },
+];
+
+export const latestRev = (list: Release[] = RELEASES) => list.reduce((m, r) => Math.max(m, r.rev), 0);
+
+const SEEN_KEY = 'imeceos.release.seenRev';
+
+/** True once: the first page load whose latest rev is newer than the one this device last saw. A first visit only records the rev. */
+export function shouldNotify(rev: number, seen: number | null, list: Release[] = RELEASES): boolean {
+  if (seen === null) return false;
+  return rev > seen && list.some((r) => r.rev > seen);
+}
+
+export function readSeen(store: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): number | null {
+  try {
+    const raw = store?.getItem(SEEN_KEY);
+    return raw === null || raw === undefined ? null : Number(raw) || 0;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSeen(rev: number, store: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage) {
+  try {
+    store?.setItem(SEEN_KEY, String(rev));
+  } catch {
+    // private window: the notice may show again next time
+  }
+}

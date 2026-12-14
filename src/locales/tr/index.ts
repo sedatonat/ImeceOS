@@ -12,5 +12,6 @@ import { privacy } from './privacy';
 import { inventory } from './inventory';
 import { procureFin } from './procure-fin';
 import { supplyPerf } from './supply-perf';
+import { releaseNotes } from './release-notes';
 
-export const TR: Record<string, string> = { ...warehouse3d, ...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf };
+export const TR: Record<string, string> = { ...warehouse3d, ...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes };

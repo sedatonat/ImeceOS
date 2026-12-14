@@ -6,6 +6,7 @@ import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingC
 import Logo from './Logo';
 const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
 import { openPalette } from './CommandPalette';
+import { openWhatsNew } from './WhatsNew';
 import { tx, uiLocale } from '@/lib/tx';
 import { DEFAULT_PALETTE } from '@/lib/palettes';
 
@@ -224,6 +225,10 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             {notif ? <span aria-label={tx('{n} unread', { n: notif })} className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{notif}</span> : null}
             <span aria-hidden="true" className="ms-auto">›</span>
           </Link>
+          <button type="button" onClick={() => { setMob(false); openWhatsNew(); }} className="mx-2 flex min-h-[34px] w-[calc(100%-1rem)] items-center gap-2 border-t border-border py-1.5 text-start text-[13px] font-semibold text-gold">
+            <I.Megaphone size={15} aria-hidden="true" /><span>{tx("What's new")}</span>
+            <span aria-hidden="true" className="ms-auto">›</span>
+          </button>
           {isAdmin && (
             <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} className="mx-2 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold text-gold">
               <I.ShieldCheck size={15} aria-hidden="true" /><span>{tx('Management')}</span>

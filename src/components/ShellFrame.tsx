@@ -6,6 +6,7 @@ import Sidebar, { type SApp, type SGroup } from './Sidebar';
 import { appOfPath } from '@/lib/apps';
 import CommandPalette from './CommandPalette';
 import { tx } from '@/lib/tx';
+import { WhatsNewNotice, WhatsNewDialog } from './WhatsNew';
 
 /** Module colour (#rrggbb) → "r g b" for a CSS variable (Board 48 · layer colour). */
 const rgb = (hex?: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? ''); if (!m) return undefined; const n = parseInt(m[1], 16); return `${n >> 16} ${(n >> 8) & 255} ${n & 255}`; };
@@ -83,7 +84,8 @@ export default function ShellFrame({
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
       <Sidebar groups={kept === 'org' ? orgMenu() : kept === 'yonetim' ? boardMenu() : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
-      <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}{children}</main>
+      <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}<WhatsNewNotice />{children}</main>
+      <WhatsNewDialog />
       <CommandPalette menus={menus} apps={apps} />
     </div>
   );
