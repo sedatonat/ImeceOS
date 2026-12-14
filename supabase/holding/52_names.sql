@@ -10,4 +10,14 @@ update documents_register set originator = replace(originator,'Ankatepe','İmece
 update logistics_costs set issued_to = replace(issued_to,'Ankatepe','İmece') where issued_to like '%Ankatepe%';
 update customs set importer = replace(importer,'Ankatepe','İmece') where importer like '%Ankatepe%';
 update eq_assets set yard = replace(yard,'Ankatepe','İmece') where yard like '%Ankatepe%';
+-- Short titles: the whole database is a demo, so the "(demo)" suffix is dropped from names and titles.
+do $$
+declare r record;
+begin
+  for r in select col.table_name t, col.column_name c from information_schema.columns col join information_schema.tables tb using (table_schema, table_name)
+    where col.table_schema='public' and tb.table_type='BASE TABLE' and col.data_type in ('text','character varying') and col.is_generated='NEVER'
+      and col.column_name ~ '(^|_)(name|title|subject)(_|$)' loop
+    execute format('update public.%I set %I = btrim(regexp_replace(%I, %L, '''', ''gi'')) where %I ~* %L', r.t, r.c, r.c, '\s*\((örnek )?demo[^)]*\)', r.c, '\((örnek )?demo[^)]*\)');
+  end loop;
+end $$;
 commit;
