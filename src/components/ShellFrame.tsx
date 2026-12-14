@@ -63,7 +63,7 @@ export default function ShellFrame({
   const home = path === '/app' || path === '/app/';
   const board = path === '/app/management' || path.startsWith('/app/management/');
   // Admin pages are reached from the account card and belong to no module: they show the organisation menu.
-  const org = path === '/app/organization' || path === '/app/admin' || path.startsWith('/app/admin/');
+  const org = path === '/app/organization' || path === '/admin' || path.startsWith('/admin/');
   // A page listed in the organisation or board menu (Alert centre, Notifications…) keeps that menu
   // instead of jumping to the module that also lists it. Remembered for reloads.
   // The module picker (/app) is reached from the organisation menu, so it keeps that menu rather than the last module's.
