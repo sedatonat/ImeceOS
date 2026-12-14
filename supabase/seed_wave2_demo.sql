@@ -45,15 +45,15 @@ select v.id::uuid, case v.prj when 1 then w.p1 else w.p2 end, v.code, v.title, v
        v.ros::date, v.lead, v.opt, v.pess, v.appr, v.insp, v.exp::date, w.org
 from _w2 w, (values
   -- late: forecast after ROS (ordered, partly received)
-  ('0f2a0001-0000-4000-8000-000000000001', 1, 'PKG-CIV-01', 'Örnek hazır beton paketi',        '03.01', '760dacb1-008d-48f2-872e-a656c7ae68ea', 'high',   '2026-12-09', 2,  1::numeric,  4::numeric,  0, 0, '2027-01-08'),
+  ('0f2a0001-0000-4000-8000-000000000001', 1, 'PKG-CIV-01', 'Örnek hazır beton paketi',        '03.01', '760dacb1-008d-48f2-872e-a656c7ae68ea', 'critical', '2026-12-09', 2,  1::numeric,  4::numeric,  0, 0, '2027-01-08'),
   -- fine: forecast before ROS
   ('0f2a0001-0000-4000-8000-000000000002', 1, 'PKG-CIV-02', 'Örnek donatı çeliği paketi',      '03.01', 'a76b6cb5-108c-4194-9f1d-fb4a45516898', 'normal', '2027-03-01', 6,  5::numeric,  9::numeric,  0, 0, '2027-02-10'),
   -- will miss ROS: not ordered, approval + lead + inspection runs past ROS
-  ('0f2a0001-0000-4000-8000-000000000003', 1, 'PKG-MEC-01', 'Örnek yangın pompası seti',       '06.01', null,                                   'high',   '2027-02-15', 14, 12::numeric, 20::numeric, 3, 2, null),
+  ('0f2a0001-0000-4000-8000-000000000003', 1, 'PKG-MEC-01', 'Örnek yangın pompası seti',       '06.01', null,                                   'critical', '2027-02-15', 14, 12::numeric, 20::numeric, 3, 2, null),
   -- fine: long lead but ROS far away
   ('0f2a0001-0000-4000-8000-000000000004', 1, 'PKG-ELE-01', 'Örnek trafo ve OG hücreleri',     '07.01', null,                                   'normal', '2027-09-01', 16, 14::numeric, 22::numeric, 2, 2, null),
   -- 10002: tight (about on ROS at P50, late at P80)
-  ('0f2a0001-0000-4000-8000-000000000005', 2, 'PKG-MEC-11', 'Örnek basınçlı kap paketi',       null,    null,                                   'high',   '2027-08-01', 26, 22::numeric, 34::numeric, 4, 3, null),
+  ('0f2a0001-0000-4000-8000-000000000005', 2, 'PKG-MEC-11', 'Örnek basınçlı kap paketi',       null,    null,                                   'critical', '2027-08-01', 26, 22::numeric, 34::numeric, 4, 3, null),
   ('0f2a0001-0000-4000-8000-000000000006', 2, 'PKG-PIP-11', 'Örnek boru ve fitting paketi',    null,    null,                                   'normal', '2027-11-01', 18, 16::numeric, 24::numeric, 2, 1, null)
 ) v(id, prj, code, title, wps, po, crit, ros, lead, opt, pess, appr, insp, exp)
 on conflict do nothing;
