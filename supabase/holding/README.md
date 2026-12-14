@@ -1,0 +1,25 @@
+# Ankatepe Holding demo senaryosu (kurgusal) · komisyonun ortak kaynağı
+Tarih: bugün 2026-12-14. Holding 2006'da kuruldu, merkez İstanbul (500 kişi). Ülkeler: TR, RU, IQ, DE. EPC; taşeron da kullanır. İştirakler: İnşaat, Altyapı, Makina Ekipman, Gayrimenkul kiralama. Proje süreleri 2-4 yıl, proje personeli 200-500, Türk + yerel.
+org_id = 417b4d1a-b55f-47ac-bb4f-d5ffb7b00cc2 · created_by vb. = e646b180-f105-490f-95d4-8504ff78e46f
+id kalıbı: org_units a0000000-0000-4000-8000-0000000000NN, projects b0000000-…NN, warehouses c0000000-…NN (bkz. 00_core.sql).
+Diğer dosyalar kendi önekini kullanır: tedarik d*, finans e*, saha f*, İK 1a*.
+
+| NN | iş no | proje | ülke | para | sözleşme | başlangıç-bitiş | ilerleme | personel |
+|1|20001|İstanbul konut|TR|TRY|4,2 mlr TRY|2025-03 → 2027-09|%55|320|
+|2|20002|Basra çevrim santrali|IQ|USD|620 M USD|2024-09 → 2027-12|%62|500|
+|3|20003|Konya otoyol|TR|TRY|6,8 mlr TRY|2025-06 → 2028-05|%38|380|
+|4|20004|Kazan AVM|RU|EUR|145 M EUR|2025-01 → 2027-06|%70|350|
+|5|20005|Musul köprü|IQ|USD|98 M USD|2025-04 → 2027-10|%48|260|
+|6|20006|Ankara hastane|TR|TRY|7,5 mlr TRY|2024-11 → 2027-11|%58|480|
+|7|20007|Frankfurt kule|DE|EUR|210 M EUR|2025-09 → 2028-12|%22|220|
+|8|20008|Samara santral|RU|USD|380 M USD|2025-02 → 2028-01|%45|420|
+|9|20009|İzmir viyadük|TR|TRY|1,9 mlr TRY|2023-02 → 2025-12|%100 bitti|0|
+|10|20010|Erbil AVM|IQ|USD|85 M USD|2022-05 → 2025-06|%100 bitti|0|
+|11|20011|Gaziantep sosyal konut|TR|TRY|3,1 mlr TRY|2026-11 → 2029-03|%3|210|
+|12|20012|Duisburg lojistik|DE|EUR|64 M EUR|2027-02 → 2029-02|%0, ambar yok|0|
+
+## Kurallar
+- Yalnız INSERT (on conflict do nothing, sabit id ya da doğal anahtar). UPDATE/DELETE/TRUNCATE/DROP yok. Mevcut 10001/10002 verisine dokunma.
+- Depo herkese açık: gerçek firma, kişi, e-posta, telefon yok. Kişi adları genel ad+soyad birleşimleri, e-posta yok.
+- Dosya kısa olsun (tercihen < 25 KB): satırları generate_series ile üret. Veritabanı ücretsiz planda (500 MB, şu an 58 MB): toplam < 150 MB.
+- Her dosya begin; … commit; . Sınarken commit yerine rollback.
