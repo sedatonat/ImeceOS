@@ -32,7 +32,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
   const F = ({ n, l, half = true, ...p }: any) => <label className={`block text-[11px] text-muted ${half ? '' : 'sm:col-span-2'}`}>{l}{p.type === 'date' ? <DateField name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" /> : <input name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" {...p} />}</label>;
   return (
     <div>
-      <PageHead back={{ href: '/app/vendors', label: tx('Vendors') }} status={!isNew && st ? <StatusMark s={v.status} label={st[1]} /> : undefined} title={isNew ? tx('New vendor') : v.name} kicker={isNew ? tx('Duplicates are checked before saving (tax no., similar name, Cyrillic–Latin)') : `${VTYPE.find((x) => x[0] === v.vendor_type)?.[1] ?? v.vendor_type} · ${st?.[1]}${v.status_reason ? ` · ${v.status_reason}` : ''}${v.status_date ? ` · ${fmtDate(v.status_date)}` : ''}`}>
+      <PageHead back={{ href: '/app/vendors', label: tx('Vendors') }} status={!isNew && st ? <StatusMark s={v.status} label={st[1]} /> : undefined} title={isNew ? tx('New vendor') : v.name} kicker={isNew ? tx('Duplicates are checked before saving (tax no., similar name, Cyrillic–Latin)') : `${VTYPE.find((x) => x[0] === v.vendor_type)?.[1] ?? v.vendor_type}${st ? ` · ${st[1]}` : ''}${v.status_reason ? ` · ${v.status_reason}` : ''}${v.status_date ? ` · ${fmtDate(v.status_date)}` : ''}`}>
       </PageHead>
       {target && <div className="mx-4 mt-4 sm:mx-6 rounded-lg border border-warn/40 p-3 text-sm text-warn">{tx('This record was merged')}{' '}<Link href={`/app/vendors/${target.id}`} className="underline">{target.name}</Link>{' '}{tx('; new transactions are on that record.')}</div>}
       <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_380px]">
@@ -42,7 +42,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
             <F n="name" l={tx('Legal name *')} half={false} required />
             <label className="block text-[11px] text-muted">{tx('Item type')}<select name="vendor_type" defaultValue={v?.vendor_type ?? 'supplier'} className="input mt-1">{VTYPE.map(([k, l, d]) => <option key={k} value={k} title={d}>{l}</option>)}</select></label>
             <F n="tax_no" l={tx('Tax no.{a}', { a: tw ? ` · ⚠ ${tw}` : '' })} />
-            <F n="country" l={tx('Country (TR, RU…)')} /><F n="city" l={tx('City')} /><F n="contact_name" l={tx('Contact name')} /><F n="email" l="E-posta" />
+            <F n="country" l={tx('Country (TR, RU…)')} /><F n="city" l={tx('City')} /><F n="contact_name" l={tx('Contact name')} /><F n="email" l={tx('Email')} />
             <F n="phone" l={tx('Phone')} /><F n="payment_terms" l={tx('Payment terms')} /><F n="approved_until" l={tx('Approved vendor until')} type="date" />
             <label className="block text-[11px] text-muted sm:col-span-2">{tx('Category codes (comma-separated)')}<input name="category_codes" defaultValue={(v?.category_codes ?? []).join(', ')} className="input mt-1" /></label>
             <label className="block text-[11px] text-muted sm:col-span-4">{tx('Notes')}<textarea name="notes" defaultValue={v?.notes ?? ''} className="input mt-1" /></label>
