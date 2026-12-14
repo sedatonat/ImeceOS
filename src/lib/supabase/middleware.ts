@@ -1,6 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { tx } from '../tx';
 
 // Access rules (board decision K-02):
 //   /                → public landing page + sign in / sign up
@@ -75,7 +74,8 @@ async function session(request: NextRequest, picked: string | null) {
 
   // Read-only (visitor) account: viewing only. Server actions are stopped here too.
   if (profile?.read_only && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && path !== '/auth/signout')
-    return new NextResponse(tx('This account is read-only; data cannot be added.', undefined, request.cookies.get('lang')?.value === 'tr' ? 'tr' : 'en'), { status: 403 });
+    // Text kept inline: importing tx here pulls every dictionary into the edge bundle.
+    return new NextResponse(request.cookies.get('lang')?.value === 'tr' ? 'Bu hesap salt okunur; veri eklenemez.' : 'This account is read-only; data cannot be added.', { status: 403 });
 
   // Active
   if (path === '/' && safeBack) return NextResponse.redirect(new URL(safeBack, request.url));
