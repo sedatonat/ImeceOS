@@ -227,7 +227,7 @@ export const SYSTEM_EN: Record<string, string> = {
   'Teklif veren tedarikçilerden teknik değerlendirmesi girilmiş olanlar / teklif veren tedarikçiler.': 'Bidding vendors with a technical evaluation / bidding vendors.',
   'Yalnızca sistemden alım': 'System-only buying',
   'Finans': 'Finance',
-  'Siparişe bağlı faturalar / tüm faturalar. Siparişsiz fatura ': ' satın almayı atlayan doğrudan ödeme.=Invoices linked to an order / all invoices. An invoice without an order is a direct payment bypassing procurement.',
+  'Siparişe bağlı faturalar / tüm faturalar. Siparişsiz fatura = satın almayı atlayan doğrudan ödeme.': 'Invoices linked to an order / all invoices. An invoice without an order is a direct payment bypassing procurement.',
   'Dayatılmış onay (ters)': 'Forced approval (inverse)',
   '1 − (fatura tarihinden sonra onaylanan siparişler / faturası olan siparişler). Bölgesel varyant: ödeme tarihi sipariş onayından önce.': '1 − (orders approved after the invoice date / invoiced orders). Regional variant: payment dated before order approval.',
   'Ambar girişi (ödenen–gelen)': 'Warehouse receipt (paid vs received)',

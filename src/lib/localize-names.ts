@@ -25,8 +25,8 @@ const CATALOG_TABLES = new Set(('wps_nodes cost_codes work_items category_codes 
   + 'profiles routine_templates routine_runs acc_accounts acc_cash_accounts acc_posting_rules warehouses site_locations budget_items daily_reports').split(' '));
 
 // Free texts of the demo records (src/locales/demo.ts): translated for English users only, whole values only.
-const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|answer|work_done|delays|weather|reference|actions|items?|t|tasks|checklist|issued_by|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
-const DEMO_NOT = new Set(['feedback', 'vendors']); // what people really typed, and company records
+const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|answer|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|delays|weather|reference|actions|items?|t|tasks|checklist|issued_by|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
+const DEMO_NOT = new Set(['feedback', 'vendors']); // what people really typed, and company records (their status reason and note excepted)
 let demo: Promise<Demo> | undefined;
 type Demo = (value: string, key: string, table?: string) => string;
 
@@ -36,7 +36,7 @@ export function englishDemo(): Promise<Demo> {
     const t = demoTranslator(dicts().en.words);
     const seen = new Map<string, string>(); // the same values repeat row after row
     return (value, key, table = '') => {
-      if (DEMO_NOT.has(table) || !(DEMO_KEYS.test(key) || (key === 'name_tr' && table === 'acc_posting_rules'))) return value;
+      if ((DEMO_NOT.has(table) && !(table === 'vendors' && /^(notes|status_reason)$/.test(key))) || !(DEMO_KEYS.test(key) || (key === 'name_tr' && table === 'acc_posting_rules'))) return value;
       let out = seen.get(value);
       if (out === undefined) seen.set(value, (out = t(value) ?? value));
       return out;

@@ -4,6 +4,29 @@
 // Loaded only with the English interface (dynamic import in src/lib/localize-names.ts). Turkish → English only.
 
 const PHRASES = `
+İstanbul şantiye|İstanbul site
+İstanbul şantiye, TR|İstanbul site, TR
+İstanbul şantiye teslim|İstanbul site delivery
+Mersin yükleme|Mersin loading
+İstanbul yükleme|İstanbul loading
+Hamburg yükleme|Hamburg loading
+Apple Find My (köprü)|Apple Find My (bridge)
+İmece Makina merkez parkı (demo)|İmece Makina central yard (demo)
+Bağımsız muayene kuruluşu (demo)|Independent inspection body (demo)
+İş dizüstü # inç|Business laptop # inch
+Mobil iş istasyonu # inç|Mobile workstation # inch
+Ambar sayım ekibi|Warehouse count team
+Onaylı tedarikçi|Approved vendor
+Ön yeterlilik onayı|Prequalification approval
+Kurgusal demo tedarikçi|Fictitious demo vendor
+Kurgusal demo firması|Fictitious demo company
+Kalıp ve iskele ekibi|Formwork and scaffolding crew
+Operatör ve şoför ekibi|Operator and driver crew
+Genel işçi ekibi|General labour crew
+Taşeron kaba inşaat|Subcontractor, structural works
+Taşeron mekanik|Subcontractor, mechanical
+Taşeron elektrik|Subcontractor, electrical
+Asansör ve cihaz teslim kontrolü ve Yangın algılama ve söndürme fonksiyon kontrolü.|Lift and device handover check and fire detection and suppression function test.
 # nervürlü demir Ø#|# ribbed rebar Ø#
 Nervürlü demir # Ø#|Ribbed rebar # Ø#
 Nervürlü inşaat demiri # Ø#|Ribbed reinforcing steel # Ø#
