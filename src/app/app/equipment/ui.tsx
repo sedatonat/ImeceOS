@@ -49,8 +49,8 @@ export async function lookups(supabase: SupabaseClient) {
     supabase.from('eq_operators').select('id, name, cert_expires, classes, is_active').eq('is_active', true).order('name'),
   ]);
   const projects = pj.data ?? [];
-  // Display copies in the user's language; `raw` keeps the stored texts for the settings form.
-  const classes = (cl.data ?? []).map((c: any) => ({ ...c, name: sys(c.name), checklist: (c.checklist ?? []).map((x: string) => sys(x)), raw: c }));
+  // Display copies in the user's language.
+  const classes = (cl.data ?? []).map((c: any) => ({ ...c, name: sys(c.name), checklist: (c.checklist ?? []).map((x: string) => sys(x)) }));
   return {
     ok: !cl.error, projects, classes, vendors: vd.data ?? [], operators: op.data ?? [],
     pj: Object.fromEntries(projects.map((p: any) => [p.id, p])) as Record<string, any>,

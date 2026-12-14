@@ -1,5 +1,5 @@
 'use server';
-import { tx } from '@/lib/tx';
+import { sys, tx } from '@/lib/tx';
 import { orgPath } from '@/lib/storage-path';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -323,11 +323,15 @@ export async function offHire(id: string, fd: FormData) {
 // ───────── Settings ─────────
 export async function saveClass(code: string, fd: FormData) {
   const { supabase } = await requireActive();
-  const list = (k: string) => String(fd.get(k) ?? '').split(/\n|,/).map((x) => x.trim()).filter(Boolean);
+  // The form shows built-in texts in the user's language; an unedited text keeps its stored original.
+  const { data: old } = await supabase.from('eq_classes').select('name, checklist').eq('code', code).maybeSingle();
+  const stored = new Map<string, string>([old?.name, ...(old?.checklist ?? [])].filter(Boolean).map((x: string) => [sys(x), x]));
+  const keep = (x: string) => stored.get(x) ?? x;
+  const name = S(fd, 'name');
   const { error } = await supabase.from('eq_classes').update({
-    name: S(fd, 'name'), charge_basis: S(fd, 'charge_basis'), rate_hour: N(fd, 'rate_hour'), rate_standby_hour: N(fd, 'rate_standby_hour'), rate_day: N(fd, 'rate_day'),
+    name: name && keep(name), charge_basis: S(fd, 'charge_basis'), rate_hour: N(fd, 'rate_hour'), rate_standby_hour: N(fd, 'rate_standby_hour'), rate_day: N(fd, 'rate_day'),
     rate_month: N(fd, 'rate_month'), shift_hours: N(fd, 'shift_hours') ?? 10, pm_hours: N(fd, 'pm_hours'), pm_days: N(fd, 'pm_days'), periodic_months: N(fd, 'periodic_months'),
-    required_docs: fd.getAll('required_docs').map(String), operator_cert: S(fd, 'operator_cert'), checklist: list('checklist'),
+    required_docs: fd.getAll('required_docs').map(String), operator_cert: S(fd, 'operator_cert'), checklist: String(fd.get('checklist') ?? '').split('\n').map((x) => x.trim()).filter(Boolean).map(keep),
   }).eq('code', code);
   if (error) back(`/app/equipment/settings?c=${code}`, { err: why(error.message) });
   revalidatePath('/app/equipment');

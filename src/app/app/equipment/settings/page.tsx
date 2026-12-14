@@ -27,7 +27,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { c
           <form action={saveClass.bind(null, c.code)} className="card space-y-3 p-4">
             <p className="font-semibold">{c.code} · {c.name}</p>
             <div className="grid gap-2 md:grid-cols-3">
-              <Field l={tx('Name')} className="md:col-span-2"><input name="name" defaultValue={c.raw.name} className="input" /></Field>
+              <Field l={tx('Name')} className="md:col-span-2"><input name="name" defaultValue={c.name} className="input" /></Field>
               <Field l={tx('Rent basis')}><select name="charge_basis" defaultValue={c.charge_basis} className="input">{['HOUR', 'DAY', 'MONTH'].map((k) => <option key={k} value={k}>{BASIS[k]}</option>)}</select></Field>
               <Field l={tx('Hourly')}><input name="rate_hour" defaultValue={c.rate_hour ?? ''} className="input" /></Field><Field l={tx('Standby / h')}><input name="rate_standby_hour" defaultValue={c.rate_standby_hour ?? ''} className="input" /></Field><Field l={tx('Shift hours (utilisation)')}><input name="shift_hours" defaultValue={c.shift_hours} className="input" /></Field>
               <Field l={tx('Daily')}><input name="rate_day" defaultValue={c.rate_day ?? ''} className="input" /></Field><Field l={tx('Monthly')}><input name="rate_month" defaultValue={c.rate_month ?? ''} className="input" /></Field><Field l={tx('Currency')}><input disabled value={c.currency} className="input" /></Field>
@@ -36,7 +36,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { c
             <Field l={tx('Operator certificate required')}><select name="operator_cert" defaultValue={c.operator_cert ?? ''} className="input"><option value="">{tx('Not needed')}</option>{Object.entries(CERT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <div><span className="label">{tx('Mandatory documents (lock if missing / expired)')}</span><div className="grid gap-1 sm:grid-cols-2">{Object.entries(DOC_TYPE).filter(([k]) => !['OPERATOR_CERT', 'OTHER', 'MANUAL', 'WARRANTY'].includes(k)).map(([k, l]) => (
               <label key={k} className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="required_docs" value={k} defaultChecked={(c.required_docs ?? []).includes(k)} /> {l}</label>))}</div></div>
-            <Field l={tx('Daily checklist (one item per line)')}><textarea name="checklist" rows={7} defaultValue={(c.raw.checklist ?? []).join('\n')} className="input" /></Field>
+            <Field l={tx('Daily checklist (one item per line)')}><textarea name="checklist" rows={7} defaultValue={c.checklist.join('\n')} className="input" /></Field>
             <p className="text-[11px] text-muted">{tx("Statutory inspection intervals and scope must be verified with your company's HSE unit against Annex III of the Turkish regulation on health and safety in the use of work equipment and the relevant standard; the values here are defaults.")}</p>
             <button className="btn-gold">{tx('Save class')}</button>
           </form>
