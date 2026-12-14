@@ -4,7 +4,7 @@
  * Parts in square brackets are filled in per organization. DRAFT: the legal department must approve it before release.
  * This file holds the English text; the Turkish text is in src/locales/tr/privacy-notice.ts. Change both together.
  */
-export const PRIVACY_VERSION = '2026-12-12';
+export const PRIVACY_VERSION = '2026-12-14';
 export const TERMS_VERSION = '2026-12-12';
 
 export const CONSENTS = [
@@ -27,6 +27,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string[] }[] = [
       'Account information: first name, last name, e-mail, optional company and sign-up note; when signing in with Google or Apple, the name and e-mail shared by the provider.',
       'If you are an employee, your personnel card: staff number, job title, department, dates of hiring and leaving, work e-mail and phone, leave records, professional certificates; also, kept closed, your date of birth, address and emergency contact person.',
       'Transaction records: the documents you create and approve (requisition, order, expense, leave etc.), their times and status changes.',
+      'Visitors without an account: pages opened, referring site, device type and country are counted with a random number kept in the browser; no cookie, IP address or name is kept, and signed-in staff are not counted.',
       'Not processed: there is no location tracking, screen or keystroke monitoring, biometric attendance recording or ranking of people by speed. Special categories of personal data, such as health data, are not requested.',
     ],
   },

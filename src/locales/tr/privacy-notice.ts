@@ -15,6 +15,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string[] }[] = [
       'Hesap bilgileri: ad, soyad, e-posta, isteğe bağlı firma ve kayıt notu; Google ya da Apple ile girişte sağlayıcının paylaştığı ad ve e-posta.',
       'Çalışan iseniz personel kartı: sicil no, görev, birim, işe giriş ve ayrılış tarihi, iş e-postası ve telefonu, izin kayıtları, mesleki belgeler; ayrıca kapalı tutulan doğum tarihi, adres ve acil durumda aranacak kişi.',
       'İşlem kayıtları: oluşturduğunuz ve onayladığınız belgeler (talep, sipariş, masraf, izin vb.), bunların zamanı ve durum değişiklikleri.',
+      'Hesapsız ziyaretçiler: açılan sayfalar, gelinen site, cihaz türü ve ülke, tarayıcıda tutulan rastgele bir numarayla sayılır; çerez, IP adresi ve ad saklanmaz; oturum açan personel sayılmaz.',
       'İşlenmeyenler: konum takibi, ekran ya da tuş izleme, biyometrik mesai kaydı, kişiye göre hız sıralaması yapılmaz. Sağlık verisi gibi özel nitelikli kişisel veri istenmez.',
     ],
   },

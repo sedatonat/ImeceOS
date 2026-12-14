@@ -22,6 +22,8 @@ export async function updateSession(request: NextRequest) {
 }
 
 async function session(request: NextRequest, picked: string | null) {
+  // Page view counter: open to everyone, including read-only visitors; the route decides what to count.
+  if (request.nextUrl.pathname === '/api/visit') return NextResponse.next({ request });
   request.headers.set('x-pathname', request.nextUrl.pathname); // for the permission guard (app layout)
   let response = NextResponse.next({ request });
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return response;

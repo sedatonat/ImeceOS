@@ -31,7 +31,7 @@ test('every public table is walled, shared, personal or system', async () => {
   const { rows: open } = await db.query(`select tablename from pg_tables t where schemaname='public'
     and tablename not in ('organizations','org_units','org_members','org_modules','modules','permissions','access_profiles','profile_permissions',
       'member_profiles','member_overrides','work_events','installation_admins','user_active_org','qc_counters','eq_counters',
-      'notify_prefs','notify_settings','push_subscriptions','tm_stars','tm_views')
+      'notify_prefs','notify_settings','push_subscriptions','tm_stars','tm_views','site_visits')
     and not exists (select 1 from pg_policies p where p.schemaname='public' and p.tablename=t.tablename and p.policyname like 'org_wall%')`);
   assert.deepEqual(open, []);
 });

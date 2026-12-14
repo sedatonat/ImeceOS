@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
+import VisitPing from '@/components/VisitPing';
 import { PALETTES } from '@/lib/palettes';
 import { getLang } from '@/lib/i18n';
 import { tx } from '@/lib/tx';
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang={lang} dir="ltr" data-palette={pal} data-density={dens} data-motion={mot}>
       {/* Must run before hydration, so a plain blocking script. */}
       {lang === 'tr' && <head><script src={`/api/i18n?v=${process.env.NEXT_PUBLIC_COMMIT_SHA || process.env.NEXT_PUBLIC_BUILD_TIME}`} /></head>}
-      <body className="min-h-screen bg-canvas text-ink">{children}</body>
+      <body className="min-h-screen bg-canvas text-ink">{children}<VisitPing /></body>
     </html>
   );
 }
