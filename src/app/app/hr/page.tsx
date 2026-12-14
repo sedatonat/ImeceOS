@@ -28,12 +28,15 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
     fetchAll(() => supabase.from('hr_employees').select('*').order('last_name')),
     supabase.from('hr_leaves').select('*').order('start_date', { ascending: false }).limit(300),
     supabase.from('org_units').select('id, name').eq('org_id', org).order('name'),
-    fetchAll(() => supabase.from('hr_certificates').select('*').order('expires_on', { nullsFirst: false })),
+    fetchAll(() => supabase.from('hr_certificates').select('*').lte('expires_on', soon).order('expires_on')),
     supabase.from('hr_holidays').select('day, name, half_day').gte('day', `${today.slice(0, 4)}-01-01`).lte('day', until).order('day'),
     supabase.from('hr_settings').select('saturday_workday').maybeSingle(),
   ]);
   const byId = new Map((emps ?? []).map((e) => [e.id as string, e]));
-    const expiring = (certs ?? []).filter((c) => c.expires_on && c.expires_on <= soon);
+    const expiring = certs ?? [];
+  const { data: selCerts } = searchParams.id && searchParams.id !== 'yeni'
+    ? await supabase.from('hr_certificates').select('*').eq('employee_id', searchParams.id).order('expires_on', { nullsFirst: false })
+    : { data: [] };
   const q = (searchParams.q ?? '').toLocaleLowerCase('tr-TR');
   const list = (emps ?? []).filter((e) => !q || `${e.reg_no} ${e.first_name} ${e.last_name} ${e.title ?? ''}`.toLocaleLowerCase('tr-TR').includes(q));
   // The balance is computed per person in the database, so only the people on screen are asked for.
@@ -224,7 +227,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
           {sel.id && (
             <div className="mt-5 border-t border-border pt-4">
               <p className="text-[14px] font-semibold">{tx('Documents and certificates')}</p>
-              <ul className="mt-1 divide-y divide-border text-[13px]">{(certs ?? []).filter((c) => c.employee_id === sel.id).map((c) => (
+              <ul className="mt-1 divide-y divide-border text-[13px]">{(selCerts ?? []).map((c) => (
                 <li key={c.id} className="flex items-center gap-3 py-2">
                   <span className="flex-1">{c.name}</span>
                   <span className={`num ${c.expires_on && c.expires_on < today ? 'text-danger' : 'text-muted'}`}>{c.expires_on ? tx('until {expires_on}', { expires_on: fmtDate(c.expires_on) }) : tx('No expiry')}</span>
