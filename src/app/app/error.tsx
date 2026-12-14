@@ -1,6 +1,9 @@
 'use client';
+import { useEffect } from 'react';
 import { tx } from '@/lib/tx';
+import { reloadOnChunkError } from '@/lib/chunk-reload';
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => { reloadOnChunkError(error); }, [error]);
   return (
     <div className="p-10">
       <p className="kicker">{tx('Unexpected error')}</p>
