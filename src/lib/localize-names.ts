@@ -27,15 +27,18 @@ const CATALOG_TABLES = new Set(('wps_nodes cost_codes work_items category_codes 
 // Free texts of the demo records (src/locales/demo.ts): translated for English users only, whole values only.
 const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|answer|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|delays|weather|reference|actions|items?|t|tasks|checklist|issued_by|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
 const DEMO_NOT = new Set(['feedback', 'vendors']); // what people really typed, and company records (their status reason and note excepted)
+// Feedback: only the listed demo entries (src/locales/demo-feedback.ts) are translated, never by pattern.
 let demo: Promise<Demo> | undefined;
 type Demo = (value: string, key: string, table?: string) => string;
 
 /** The demo text translator; the dictionary is downloaded only when the English interface needs it. */
 export function englishDemo(): Promise<Demo> {
-  return (demo ??= import('../locales/demo').then(({ demoTranslator }) => {
+  return (demo ??= Promise.all([import('../locales/demo'), import('../locales/demo-feedback')]).then(([{ demoTranslator }, { FEEDBACK_EN }]) => {
+    const feedback = new Map(FEEDBACK_EN);
     const t = demoTranslator(dicts().en.words);
     const seen = new Map<string, string>(); // the same values repeat row after row
     return (value, key, table = '') => {
+      if (table === 'feedback') return /^(title|body|release_note)$/.test(key) ? feedback.get(value) ?? value : value;
       if ((DEMO_NOT.has(table) && !(table === 'vendors' && /^(notes|status_reason)$/.test(key))) || !(DEMO_KEYS.test(key) || (key === 'name_tr' && table === 'acc_posting_rules'))) return value;
       let out = seen.get(value);
       if (out === undefined) seen.set(value, (out = t(value) ?? value));

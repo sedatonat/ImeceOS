@@ -18,10 +18,23 @@ test('templates, composed titles, numbers and codes', () => {
 
 test('anything not wholly recognised stays as typed', () => {
   for (const s of ['Yarın sahaya gelin', 'İSG Ekipman siparişi · kırmızı olanlardan', 'Baret lazım', 'Uygun. Ama boyası dökülmüş.']) assert.equal(en(s), s);
-  assert.equal(en('Baret', 'description', 'feedback'), 'Baret'); // real users write feedback
+  assert.equal(en('Baret', 'body', 'feedback'), 'Baret'); // real users write feedback
   assert.equal(en('Baret', 'first_name'), 'Baret');
   const json = JSON.stringify([{ vendors: { name: 'Baret' }, title: 'Baret' }]);
   assert.deepEqual(JSON.parse(localizeDemo(json, tr, new Map())), [{ vendors: { name: 'Baret' }, title: 'Hard hat' }]);
+});
+
+test('feedback: only the listed demo entries, whole values, and saving puts them back', async () => {
+  const { FEEDBACK_EN } = await import('../src/locales/demo-feedback.ts');
+  for (const i of [0, 1]) assert.equal(new Set(FEEDBACK_EN.map((p) => p[i])).size, FEEDBACK_EN.length); // unique both ways
+  assert.ok(FEEDBACK_EN.every((p) => p.length === 2 && p[0] && p[1]));
+  assert.equal(en('Tam Unicode.', 'body', 'feedback'), 'Full Unicode.');
+  assert.equal(en('Tam Unicode. ', 'body', 'feedback'), 'Tam Unicode. ');
+  assert.equal(en('Tam Unicode.', 'module', 'feedback'), 'Tam Unicode.');
+  const shown = new Map();
+  const out = JSON.parse(localizeDemo(JSON.stringify([{ title: 'Düşük öncelik.', release_note: 'Fiyat korunsun.' }]), tr, shown, 'feedback'));
+  assert.deepEqual(out, [{ title: 'Low priority.', release_note: 'Keep the price.' }]);
+  assert.deepEqual(restore(out, shown), [{ title: 'Düşük öncelik.', release_note: 'Fiyat korunsun.' }]);
 });
 
 test('a value saved as it was shown goes back to the stored text', () => {
