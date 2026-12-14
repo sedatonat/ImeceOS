@@ -81,7 +81,7 @@ export default async function Invites({ searchParams: sp }: { searchParams: { s?
                   <td><Pill tone={expired(r) ? 'danger' : INVITE_STATUS[r.status]?.tone}>{expired(r) ? tx('Expired') : INVITE_STATUS[r.status]?.l}</Pill>
                     {r.result_note && <p className="mt-0.5 text-[11px] text-muted">{dbMessage(r.result_note)}</p>}
                     {r.accepted_at && <p className="mt-0.5 text-[11px] text-muted">{dt(r.accepted_at)}</p>}</td>
-                  <td className="text-[12px] text-muted">{dt(r.invited_at)}<br />{r.mailed_at ? 'e-posta gitti' : tx('no email')}</td>
+                  <td className="text-[12px] text-muted">{dt(r.invited_at)}<br />{r.mailed_at ? tx('email sent') : tx('no email')}</td>
                   <td className="whitespace-nowrap text-end">{r.status === 'PENDING' && <>
                     <form action={resendInvite.bind(null, r.id)} className="inline"><button className="text-[12px] text-gold">{tx('Resend')}</button></form>
                     <form action={cancelInvite.bind(null, r.id)} className="ms-3 inline"><button className="text-[12px] text-muted hover:text-danger">{tx('Revoke')}</button></form></>}</td>

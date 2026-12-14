@@ -46,7 +46,7 @@ export default async function SatinalmaPanosu({ params }: { params: { id: string
     <div>
       <PageHead title={tx('Procurement')} kicker={`${tx('Department')} · ${p.job_no} ${p.name}`} sub={tx('Requisitions, quotes, orders and team workload.')}>
         {access.project(p.id) && <Link href={`/app/management/${p.id}`} className="btn-ghost">{tx('← Project board')}</Link>}
-        <Link href="/app/mod/procurement" className="btn-ghost">Procurement</Link>
+        <Link href="/app/mod/procurement" className="btn-ghost">{tx('Procurement')}</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         {(projects.data ?? []).filter((x) => access.procurement(x.id)).length > 1 && (

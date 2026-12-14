@@ -59,14 +59,14 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
           </section>
           <section className="card p-4">
             <p className="mb-2 font-semibold">{tx('Equipment')}</p>
-            <table className="tbl"><tbody>{(eq ?? []).map((e: any, i) => <tr key={i}><td>{e.equipment.code}</td><td>{e.equipment.name}</td><td>{e.kind}</td><td className="text-end">{fmtNum(e.hours, 1)} s</td><td className="text-end">{tx('idle')}{' '}{fmtNum(e.idle_hours, 1)}</td></tr>)}</tbody></table>
+            <table className="tbl"><tbody>{(eq ?? []).map((e: any, i) => <tr key={i}><td>{e.equipment.code}</td><td>{e.equipment.name}</td><td>{({ usage: tx('Usage'), fuel: tx('Fuel use'), service: tx('Service'), breakdown: tx('Breakdown') } as Record<string, string>)[e.kind] ?? e.kind}</td><td className="text-end">{fmtNum(e.hours, 1)} {tx('h')}</td><td className="text-end">{tx('idle')}{' '}{fmtNum(e.idle_hours, 1)}</td></tr>)}</tbody></table>
             {!eq?.length && <p className="text-[12px] text-muted">{tx('No equipment records on this date.')}</p>}
           </section>
           <section className="card p-4 text-[13px]">
             <p className="mb-1 font-semibold">{tx('Quality and HSE')}</p>
-            {(ir ?? []).map((x) => <p key={x.number}>{tx('Inspection')}{' '}{x.number}: {x.activity} · {x.result}</p>)}
+            {(ir ?? []).map((x) => <p key={x.number}>{tx('Inspection')}{' '}{x.number}: {x.activity} · {({ pending: tx('Pending'), accepted: tx('Accepted result'), accepted_comments: tx('Passed with comments'), rejected: tx('Rejected result') } as Record<string, string>)[x.result] ?? x.result}</p>)}
             {(hse ?? []).map((x) => <p key={x.number} className="text-warn">{tx('Health and safety')}{' '}{x.number}: {x.event_type} · {x.description}</p>)}
-            {(permits ?? []).map((x) => <p key={x.number} className="text-muted">{tx('Permit')}{' '}{x.number}: {x.permit_type} · {x.location} · {x.status}</p>)}
+            {(permits ?? []).map((x) => <p key={x.number} className="text-muted">{tx('Permit')}{' '}{x.number}: {x.permit_type} · {x.location} · {({ draft: tx('Draft'), open: tx('Still open'), approved: tx('Approved'), suspended: tx('Suspended'), closed: tx('Permit closed'), cancelled: tx('Cancelled') } as Record<string, string>)[x.status] ?? x.status}</p>)}
             {!ir?.length && !hse?.length && !permits?.length && <p className="text-[12px] text-muted">{tx('No records.')}</p>}
           </section>
         </div>

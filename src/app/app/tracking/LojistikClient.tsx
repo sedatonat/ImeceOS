@@ -1,4 +1,5 @@
 'use client';
+import { prioLabel } from '@/lib/tasks';
 import { tx, L, uiLocale } from '@/lib/tx';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -318,7 +319,7 @@ function Panel({ t, p, data, now, tab, setTab, focus, setFocus, insp, onClose, d
           <H>{tx("Driver's trip reports")}</H>
           {t.reports.slice().reverse().map((r, i) => <div key={i} className="grid grid-cols-[92px_1fr] gap-2 border-b border-border/60 py-2 text-[12px]"><span className="text-muted">{fmt(r.ts, true)}<br /><strong className="text-ink">{RK[r.kind] ?? r.kind}</strong></span><span>{r.text}</span></div>)}
         </>}
-        {tab === 'gorev' && t.tasks.map((k) => <div key={k.key} className="space-y-1 rounded-lg border border-border p-3 text-[12px]"><div className="flex justify-between gap-2"><span className="font-semibold text-gold">{k.key}</span><span className={`pill ${k.status === 'Done' ? 'border-ok/50 text-ok' : k.status === 'In Progress' ? 'border-gold/60 text-gold' : 'border-border text-muted'}`}>{({ 'To Do': tx('To do'), 'In Progress': tx('Under way'), Done: tx('Finished off') } as any)[k.status] ?? k.status}</span></div><p>{k.title}</p><p className="text-muted">{k.assignee} · {tx('due')} {fmt(k.due)} · {tx('priority')} {k.priority}</p></div>)}
+        {tab === 'gorev' && t.tasks.map((k) => <div key={k.key} className="space-y-1 rounded-lg border border-border p-3 text-[12px]"><div className="flex justify-between gap-2"><span className="font-semibold text-gold">{k.key}</span><span className={`pill ${k.status === 'Done' ? 'border-ok/50 text-ok' : k.status === 'In Progress' ? 'border-gold/60 text-gold' : 'border-border text-muted'}`}>{({ 'To Do': tx('To do'), 'In Progress': tx('Under way'), Done: tx('Finished off') } as any)[k.status] ?? k.status}</span></div><p>{k.title}</p><p className="text-muted">{k.assignee} · {tx('due')} {fmt(k.due)} · {tx('priority')} {prioLabel(k.priority?.toLowerCase())}</p></div>)}
         {tab === 'not' && t.notes.slice().reverse().map((n, i) => <div key={i} className="space-y-1 rounded-lg border border-warn/30 bg-warn/5 p-3 text-[12px]"><p className="text-muted">{n.author} · {fmt(n.ts, true)}</p><p>{n.text}</p></div>)}
         {tab === 'belge' && t.documents.map((d) => <div key={d} className="flex items-center gap-2 rounded-lg border border-border p-3 text-[12px]"><FileText size={15} className="text-muted" />{d}</div>)}
         {tab === 'olay' && <>

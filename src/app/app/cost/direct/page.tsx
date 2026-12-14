@@ -74,7 +74,7 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
         </form>
         <Help>
           <p><b>{tx('Labour')}</b> {tx('(payroll) cost is imported from accounting, not entered manually (C-15); each line is tracked by entry number and the same entry cannot be imported twice. There is no posting back to accounting for now.')}</p>
-          <p>Procore'daki <b>{tx('Direct Costs')}</b> {tx('equivalent: every cost without an order or contract (payroll, expense slip, cash, internal equipment hire, accounting adjustment). It does not appear in the report until approved.')}</p>
+          <p><b>{tx('Direct Costs')}</b> {tx('(as in Procore):')} {tx('every cost without an order or contract (payroll, expense slip, cash, internal equipment hire, accounting adjustment). It does not appear in the report until approved.')}</p>
           <p><b>{tx('Import internal hire')}</b>{tx(': finalised (POSTED) internal hire records in Equipment are imported with their WPS as cost type EQP, approved; the same record is not imported twice (C-06). Segregation of duties: the person who entered a record cannot approve it (C-14).')}</p>
         </Help>
       </div>

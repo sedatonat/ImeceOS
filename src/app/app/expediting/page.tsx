@@ -46,7 +46,7 @@ export default async function Takip({ searchParams }: { searchParams: { risk?: s
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         <StatusTabs cur={searchParams.risk ?? ''} href={(k) => (k ? `?risk=${k}` : '?')}
-          tabs={[{ k: '', l: tx('All'), n: all.length }, ...(['high', 'medium', 'low'] as const).map((k) => ({ k, l: `${RL[k]} risk`, n: all.filter((r) => r.risk === k).length, tone: T[k] }))]} />
+          tabs={[{ k: '', l: tx('All'), n: all.length }, ...(['high', 'medium', 'low'] as const).map((k) => ({ k, l: tx('{level} risk', { level: RL[k] }), n: all.filter((r) => r.risk === k).length, tone: T[k] }))]} />
 
         <Section title={tx('ROS timeline')} sub={tx('Each dot is an order\'s earliest required-on-site (ROS) date · 30 days back, 90 days ahead')} pad={false}>
           <div className="px-4 py-3">

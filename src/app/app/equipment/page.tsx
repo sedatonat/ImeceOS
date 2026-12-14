@@ -1,7 +1,7 @@
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { GROUPS, OWNERSHIP, STATUS, WO_OPEN, addDays, isIdle, money, pct, periodLabel, periodOf, pmDue, today, utilization } from '@/lib/equipment';
+import { GROUPS, OWNERSHIP, PRIORITY, STATUS, WO_OPEN, addDays, isIdle, money, pct, periodLabel, periodOf, pmDue, today, utilization } from '@/lib/equipment';
 import { Empty, Head, Kpi, NotInstalled, Pill, lookups, pjName } from './ui';
 
 export const dynamic = 'force-dynamic';
@@ -95,7 +95,7 @@ export default async function EquipmentHome() {
           <List title={tx('Maintenance due / overdue')} href="/app/equipment/maintenance?tab=pm" empty={tx('No periodic maintenance coming up.')}
             rows={pms.sort((x, y) => x.d.left - y.d.left).map(({ a, d }, i) => <AL key={i} a={a} tone={d.state === 'over' ? 'text-danger' : 'text-warn'} right={`${d.plan} · ${d.left < 0 ? tx('{n} {u} overdue', { n: -d.left, u: d.unit === 'h' ? tx('h') : tx('days') }) : tx('{n} {u} left', { n: d.left, u: d.unit === 'h' ? tx('h') : tx('days') })}`} />)} />
           <List title={tx('Breakdown reports')} href="/app/equipment/maintenance" empty={tx('No pending site reports.')}
-            rows={fieldReports.map((w: any) => <li key={w.id} className="flex justify-between gap-2 py-1.5"><Link className="truncate hover:text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number} · {A[w.asset_id]?.code} · {w.title}</Link><span className="text-[12px] text-muted">{w.priority}</span></li>)} />
+            rows={fieldReports.map((w: any) => <li key={w.id} className="flex justify-between gap-2 py-1.5"><Link className="truncate hover:text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number} · {A[w.asset_id]?.code} · {w.title}</Link><span className="text-[12px] text-muted">{PRIORITY[w.priority]?.l ?? w.priority}</span></li>)} />
           <List title={tx('Pending requisitions')} href="/app/equipment/requests" empty={tx('No pending project requisitions.')}
             rows={(rq.data ?? []).map((r: any) => <li key={r.id} className="flex justify-between gap-2 py-1.5"><Link className="truncate hover:text-gold" href="/app/equipment/requests">{r.number} · {L.pj[r.project_id]?.job_no} · {r.qty}× {L.cls[r.class_code]?.name}</Link><span className={`text-[12px] ${r.need_from < addDays(t, 3) ? 'text-danger' : 'text-muted'}`}>{r.need_from}</span></li>)} />
           <List title={tx('Idle equipment · return / transfer suggestion')} href="/app/equipment/assets?f=idle" empty={tx('No idle equipment in the last 7 days.')}

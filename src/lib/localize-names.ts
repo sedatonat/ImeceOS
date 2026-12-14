@@ -1,5 +1,9 @@
 // Project names are data in one language; with the English interface the English names (0091) are shown instead.
+// Catalog texts (WPS, cost codes, checklists …) follow the interface language too (src/locales/catalog.ts).
 // Done where rows are read, so every screen follows without its own code. Only whole values are replaced.
+import { CATALOG, SEEDED_EN, WEATHER, type Pair } from '../locales/catalog';
+import { SYSTEM_EN } from '../locales/system';
+
 export type NamePair = [string, string];
 
 export function localizeJson(json: string, pairs: NamePair[]) {
@@ -8,7 +12,89 @@ export function localizeJson(json: string, pairs: NamePair[]) {
 
 const SOURCES = [['projects', 'name,name_en,group_name,group_name_en'], ['lg_project', 'name,name_en']];
 
-/** A fetch for the Supabase client: translates names in data responses when `english()` is true. */
+// Only these columns can hold catalog text. Codes, statuses, person and vendor fields, mail and report text are never touched.
+const KEYS = new Set(('name label title description note department owner family formula overlap_note work_type activity reference criteria method frequency record '
+  + 'recipients timing starts basis reason_for_issue purpose procedure control_text evidence_text auto_note owner_role checker_role checklist checked_items tasks items t weather').split(' '));
+// Free text on real records too: a single word there ("Beton" as an order title) is left as typed.
+const FREE = new Set(['title', 'description', 'note']);
+// Catalog tables (and the places catalog lines are copied to). They are stored in Turkish: what an English user saves
+// from a translated form is turned back, so editing does not change the data and code matching on it keeps working.
+const CATALOG_TABLES = new Set(('wps_nodes cost_codes work_items category_codes commodity_codes divisions material_groups units fin_cost_types tm_levels tm_statuses tm_work_types '
+  + 'tm_transitions tm_workflows tm_spaces tm_boards access_roles access_profiles org_units teams kpi_definitions qc_root_causes qc_systems qc_checklists qc_itps qc_itp_activities '
+  + 'eq_classes eq_pm_plans eq_inspections dc_lists dc_mail_types dc_wf_templates dc_review_steps dc_orgs hr_holidays hr_certificates notify_rules core_retention_rules '
+  + 'profiles routine_templates routine_runs acc_accounts acc_cash_accounts acc_posting_rules warehouses site_locations budget_items daily_reports').split(' '));
+
+type Dict = { words: Map<string, string>; weather: Map<string, string>; patterns: [RegExp, (m: RegExpExecArray, d: Dict) => string | undefined][] };
+
+/** Map from the first element of each pair to the second; the first pair listed wins. */
+const toMap = (pairs: Pair[]) => new Map([...pairs].reverse());
+const flip = (pairs: Pair[]): Pair[] => pairs.map(([a, b]) => [b, a]);
+const system = Object.entries(SYSTEM_EN) as Pair[];
+const all = [...system, ...CATALOG, ...SEEDED_EN];
+
+// Names that carry a number or a record name.
+const fill = (template: string, m: RegExpExecArray, d: Dict) => {
+  let missing = false;
+  const out = template.replace(/\{(\d)(\??)\}/g, (_, i, word) => {
+    const v = word ? d.words.get(m[+i]) : m[+i];
+    if (v === undefined) missing = true;
+    return v ?? '';
+  });
+  return missing ? undefined : out;
+};
+const SHAPES: [RegExp, string, RegExp, string][] = [ // {n} = as it is, {n?} = looked up
+  [/^Şantiye ambarı (\d+)$/, 'Site warehouse {1}', /^Site warehouse (\d+)$/, 'Şantiye ambarı {1}'],
+  [/^(Kalite|Saha yönetimi|Şantiye satın alma) · (\d+)$/, '{1?} · {2}', /^(Quality|Site management|Site procurement) · (\d+)$/, '{1?} · {2}'],
+  [/^(\d+) · (Saha|Satın alma|Lojistik|Malzeme onayı|Tasarım çizimi onayı)$/, '{1} · {2?}', /^(\d+) · (Site|Procurement|Logistics|Material approval|Design drawing approval)$/, '{1} · {2?}'],
+  [/^(\d+) Şantiye ve mühendislik$/, '{1} Site and engineering', /^(\d+) Site and engineering$/, '{1} Şantiye ve mühendislik'],
+  [/^([A-Z0-9-]+) panosu$/, '{1} board', /^([A-Z0-9-]+) board$/, '{1} panosu'],
+  [/^(.+) periyodik bakım$/, '{1?} periodic maintenance', /^(.+) periodic maintenance$/, '{1?} periyodik bakım'],
+  [/^(.+) yıllık genel bakım$/, '{1?} annual overhaul', /^(.+) annual overhaul$/, '{1?} yıllık genel bakım'],
+];
+const extra: Pair[] = [['Saha yönetimi', 'Site management'], ['Şantiye satın alma', 'Site procurement'], ['Malzeme onayı', 'Material approval'], ['Tasarım çizimi onayı', 'Design drawing approval']];
+const shapes = (from: 0 | 2): Dict['patterns'] => SHAPES.map((s) => [s[from] as RegExp, (m, d) => fill(s[from + 1] as string, m, d)]);
+
+let cache: { en: Dict; tr: Dict; stored: Dict } | undefined;
+const dicts = () => (cache ??= {
+  en: { words: toMap([...all, ...extra]), weather: toMap(WEATHER), patterns: shapes(0) }, // shown to English users
+  tr: { words: toMap([...flip(SEEDED_EN)]), weather: new Map(), patterns: [] }, // shown to Turkish users
+  stored: { words: toMap(flip([...all, ...extra])), weather: toMap(flip(WEATHER)), patterns: shapes(2) }, // saved by English users
+});
+
+function one(s: string, key: string, d: Dict): string {
+  if (key === 'weather') return d.weather.get(s) ?? s;
+  if (FREE.has(key) && !s.includes(' ')) return s;
+  const hit = d.words.get(s);
+  if (hit !== undefined) return hit;
+  if (s.includes('\n')) return s.split('\n').map((line) => d.words.get(line.trim()) ?? line).join('\n'); // checklists: one item per line
+  for (const [re, make] of d.patterns) {
+    const m = re.exec(s);
+    const out = m && make(m, d);
+    if (out) return out;
+  }
+  return s;
+}
+
+/** Translates the catalog values of a JSON text (never the keys). `lang`: 'en' / 'tr' when reading, 'stored' when saving. */
+export function localizeCatalog(json: string, lang: 'en' | 'tr' | 'stored', table = '') {
+  const d = dicts()[lang];
+  let changed = false;
+  const walk = (v: unknown, key: string): unknown => {
+    if (typeof v === 'string') {
+      if (!KEYS.has(key) && !(key === 'name_tr' && table === 'acc_posting_rules')) return v;
+      const out = one(v, key, d);
+      if (out !== v) changed = true;
+      return out;
+    }
+    if (Array.isArray(v)) return v.map((x) => walk(x, key));
+    if (v === null || typeof v !== 'object') return v;
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
+  };
+  const out = walk(JSON.parse(json), '');
+  return changed ? JSON.stringify(out) : json;
+}
+
+/** A fetch for the Supabase client: translates names and catalog texts in data responses into the interface language. */
 export function localizedFetch(english: () => boolean): typeof fetch {
   let pairs: Promise<NamePair[]> | undefined; // read once per client
   const load = async (base: string, headers: HeadersInit | undefined) => {
@@ -26,17 +112,28 @@ export function localizedFetch(english: () => boolean): typeof fetch {
     return [...new Map(found)];
   };
   return async (input, init) => {
-    const res = await fetch(input, init);
     const url = String(input instanceof Request ? input.url : input);
     const at = url.indexOf('/rest/v1/');
-    if (at < 0 || !res.ok || res.status === 204 || !english() || !res.headers.get('content-type')?.includes('json')) return res;
+    const table = at < 0 ? '' : url.slice(at + 9).split('?')[0];
+    const en = at >= 0 && english();
+    if (en && typeof init?.body === 'string' && (init.method === 'POST' || init.method === 'PATCH') && CATALOG_TABLES.has(table)) {
+      init = { ...init, body: localizeCatalog(init.body, 'stored', table) };
+    }
+    const res = await fetch(input, init);
+    if (at < 0 || !res.ok || res.status === 204 || !res.headers.get('content-type')?.includes('json')) return res;
     try {
-      const list = await (pairs ??= load(url.slice(0, at), init?.headers));
-      if (!list.length) return res;
+      const raw = await res.clone().text();
+      let text = raw;
+      if (en) {
+        const list = await (pairs ??= load(url.slice(0, at), init?.headers));
+        text = localizeJson(text, list);
+      }
+      text = localizeCatalog(text, en ? 'en' : 'tr', table);
+      if (text === raw) return res;
       const headers = new Headers(res.headers);
       headers.delete('content-length');
       headers.delete('content-encoding');
-      return new Response(localizeJson(await res.clone().text(), list), { status: res.status, statusText: res.statusText, headers });
+      return new Response(text, { status: res.status, statusText: res.statusText, headers });
     } catch {
       return res;
     }

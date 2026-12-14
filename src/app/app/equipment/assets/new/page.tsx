@@ -36,7 +36,7 @@ export default async function NewAsset({ searchParams: sp }: { searchParams: { e
           <div className="grid grid-cols-2 gap-2">
             <Field l={tx('Hour meter')}><input name="hour_meter" inputMode="decimal" className="input" /></Field><Field l={tx('Odometer (km)')}><input name="odometer" inputMode="decimal" className="input" /></Field>
             <Field l={tx('Purchase date')}><DateField name="purchase_date" className="input" /></Field><Field l={tx('Purchase price')}><input name="purchase_cost" inputMode="decimal" className="input" /></Field>
-            <Field l={tx('Currency')}><select name="currency" className="input" defaultValue="EUR">{['EUR', 'USD', 'TRY'].map((c) => <option key={c}>{c}</option>)}</select></Field><Field l="Yard"><input name="yard" className="input" defaultValue={tx('Tuzla central yard')} /></Field>
+            <Field l={tx('Currency')}><select name="currency" className="input" defaultValue="EUR">{['EUR', 'USD', 'TRY'].map((c) => <option key={c}>{c}</option>)}</select></Field><Field l={tx('Yard')}><input name="yard" className="input" defaultValue={tx('Tuzla central yard')} /></Field>
             <Field l={tx('Telematics no. (OEM)')}><input name="telematics_id" className="input" /></Field><Field l={tx('Tracker (TRK-…)')}><input name="tracker_code" className="input" /></Field>
           </div>
           <Field l={tx('Note')}><textarea name="note" rows={3} className="input" /></Field>

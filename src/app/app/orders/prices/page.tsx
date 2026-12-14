@@ -35,7 +35,7 @@ export default async function PriceHistory({ searchParams }: { searchParams: { q
 
   return (
     <div>
-      <PageHead title={tx('Price history')} kicker="Procurement" />
+      <PageHead title={tx('Price history')} kicker={tx('Procurement')} />
       <div className="space-y-4 p-4 sm:p-6">
         <form className="flex gap-2"><input name="q" defaultValue={q} placeholder={tx('Search material, stock code or vendor')} className="input max-w-sm" /><button className="btn-ghost">{tx('Search')}</button></form>
         {sees === false ? <Empty title={tx('This page requires price permission')} /> : (

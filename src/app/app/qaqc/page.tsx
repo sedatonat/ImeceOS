@@ -1,4 +1,4 @@
-import { tx } from '@/lib/tx';
+import { tx, uiLocale } from '@/lib/tx';
 import Link from 'next/link';
 import { ClipboardCheck, FlaskConical, Gauge, ListChecks, QrCode, ScanSearch, ShieldAlert, Wrench } from 'lucide-react';
 import { requireActive } from '@/lib/session';
@@ -114,7 +114,7 @@ export default async function QaqcHome() {
             <div className="grid grid-cols-7 gap-1.5">
               {cal7.map(({ d, rows }) => (
                 <div key={d} className={`min-h-[120px] rounded-xl border p-1.5 ${d === t ? 'border-gold/60 bg-gold/5' : 'border-border'}`}>
-                  <p className="text-center text-[11px] text-muted">{new Date(d + 'T12:00:00Z').toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric' })}</p>
+                  <p className="text-center text-[11px] text-muted">{new Date(d + 'T12:00:00Z').toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric' })}</p>
                   <div className="mt-1 space-y-1">{rows.slice(0, 5).map((i: any) => (
                     <Link key={i.id} href={`${QC}/inspections/${i.number}`} title={i.title} className={`block truncate rounded-md border px-1 py-0.5 text-[10px] ${i.kind === 'MIR' ? 'border-accent/40 text-accent' : i.attempt > 1 ? 'border-danger/40 text-danger' : 'border-gold/40 text-gold'}`}>
                       {hm(i.planned_at)} {KIND[i.kind]?.short}</Link>))}

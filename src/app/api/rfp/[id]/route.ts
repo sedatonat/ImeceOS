@@ -11,7 +11,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
   const { data } = await s.from('mr_lines_r').select('*').eq('mr_id', params.id).eq('deleted', false).order('item_no');
   return csvResponse([
     [tx('REQUEST FOR PROPOSAL (RFP)'), mr?.number, mr?.title], [tx('Delivery location'), '', tx('Required delivery (ROS)'), mr?.ros_date], [tx('Quote validity'), '', tx('Payment terms'), ''], [],
-    ['#', tx('Item description'), tx('Qty'), tx('Unit'), 'Tag', tx('Drawing no.'), tx('Note'), tx('Unit price'), tx('Ccy'), tx('Delivery time (days)'), tx('Make / origin'), tx('Description')],
+    ['#', tx('Item description'), tx('Qty'), tx('Unit'), tx('Tag'), tx('Drawing no.'), tx('Note'), tx('Unit price'), tx('Ccy'), tx('Delivery time (days)'), tx('Make / origin'), tx('Description')],
     ...(data ?? []).map((l: any) => [l.item_no, l.description, l.qty, l.unit, l.tag_no, l.drawing_no, l.notes, '', '', '', '', '']),
   ], `${mr?.number ?? 'RFP'}-RFP`);
 }

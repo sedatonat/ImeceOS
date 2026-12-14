@@ -30,7 +30,7 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
   const NoticeCell = ({ e }: { e: any }) => {
     const n = ns(e);
     if (n.state === 'none') return <span className="text-[12px] text-muted">—</span>;
-    if (n.state === 'given') return <Pill tone="ok" dot={false}>bildirildi {fmtDate(e.notice_date)}</Pill>;
+    if (n.state === 'given') return <Pill tone="ok" dot={false}>{tx('notified')} {fmtDate(e.notice_date)}</Pill>;
     if (n.state === 'given_late') return <Pill tone="warn" dot={false}>{tx('notified late {notice_date}', { notice_date: fmtDate(e.notice_date) })}</Pill>;
     if (n.state === 'late') return <Pill tone="danger">{tx('{a} days overdue · {due}', { a: -n.left!, due: fmtDate(n.due) })}</Pill>;
     return <span className={n.state === 'soon' ? 'text-[12px] font-semibold text-danger' : 'text-[12px] text-muted'}>{tx('{due} · {left} days', { due: fmtDate(n.due), left: n.left })}</span>;
@@ -97,7 +97,7 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
           {!list.length && <Empty title={tx('No change events')} text={tx('Anything that may affect scope, cost or time (RFI answer, site instruction, design revision, NCR) is opened here.')} action={<a href={`/app/cost/changes?p=${pid}&yeni=1`} className="btn-gold">{tx('Open an event')}</a>} />}
         </div>
         <Help>
-          <p>{tx('Procore flow:')} <b>olay</b> {tx('is opened first with a rough estimate (ROM).')} <b>{tx('Out of scope')}</b> {tx('then for the client a')} <b>PCO</b> {tx('(revenue + budget) is prepared; when the client approves, the revised budget and contract grow and the revenue line is added to the progress payment schedule (SOV). The impact on subcontractor/vendor is')} <b>CCO</b> {tx('written to the commitment with it.')} <b>{tx('In scope')}</b> {tx('events do not go to the client; their cost is covered from contingency with a')} <b>BCH</b> {tx('.')}</p>
+          <p>{tx('Procore flow:')} <b>{tx('an event')}</b> {tx('is opened first with a rough estimate (ROM).')} <b>{tx('Out of scope')}</b> {tx('then for the client a')} <b>PCO</b> {tx('(revenue + budget) is prepared; when the client approves, the revised budget and contract grow and the revenue line is added to the progress payment schedule (SOV). The impact on subcontractor/vendor is')} <b>CCO</b> {tx('written to the commitment with it.')} <b>{tx('In scope')}</b> {tx('events do not go to the client; their cost is covered from contingency with a')} <b>BCH</b> {tx('.')}</p>
           <p>{tx('A pending PCO appears in the report column "pending budget change", a pending CCO in "pending cost change"; so EAC also includes changes not yet signed.')}</p>
         </Help>
       </div>

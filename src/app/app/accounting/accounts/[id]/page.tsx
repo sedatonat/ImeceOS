@@ -44,7 +44,7 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
               <Field label={tx('Tax office')}><input name="tax_office" defaultValue={p.tax_office ?? ''} className="input" /></Field>
               <Field label={tx('Payment term (days)')}><input name="payment_days" defaultValue={p.payment_days ?? ''} className="input" /></Field>
               <Field label="IBAN"><input name="iban" defaultValue={p.iban ?? ''} className="input" /></Field>
-              <Field label="E-posta"><input name="email" defaultValue={p.email ?? ''} className="input" /></Field>
+              <Field label={tx('Email')}><input name="email" defaultValue={p.email ?? ''} className="input" /></Field>
               <Field label={tx('Phone')}><input name="phone" defaultValue={p.phone ?? ''} className="input" /></Field>
               <Field label={tx('Address')} wide><input name="address" defaultValue={p.address ?? ''} className="input" /></Field>
               <Field label={tx('Note')} wide><input name="note" defaultValue={p.note ?? ''} className="input" /></Field>

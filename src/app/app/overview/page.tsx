@@ -88,7 +88,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
       {/* 02 · Attention */}
       <section className={`rounded-xl border px-3.5 py-3 ${d.att.some((a) => a.lvl === 'r') ? 'border-danger/40 bg-surface bg-[linear-gradient(180deg,rgb(var(--c-danger)/0.07),transparent_60%)]' : 'border-border bg-surface'}`}>
         <header className="mb-1 flex items-center gap-2"><span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink/80"><span className="text-gold">02</span> {tx('· Watch today')}</span>
-          <Dot c="r" /><b className="text-[13px]">{d.att.filter((a) => a.lvl === 'r').length} acil</b><Dot c="a" /><b className="text-[13px]">{d.att.filter((a) => a.lvl === 'a').length} bekleyen</b><Dot c="b" /><b className="text-[13px]">{d.att.filter((a) => a.lvl === 'b').length} bilgi</b><Link href="/app/alerts" className="ms-auto text-[10px] text-gold hover:underline">{tx('Alert center →')}</Link><Link href={`/app/kpi?p=${prj.id}`} className="text-[10px] text-gold hover:underline">KPI →</Link></header>
+          <Dot c="r" /><b className="text-[13px]">{tx('{n} urgent', { n: d.att.filter((a) => a.lvl === 'r').length })}</b><Dot c="a" /><b className="text-[13px]">{tx('{n} waiting', { n: d.att.filter((a) => a.lvl === 'a').length })}</b><Dot c="b" /><b className="text-[13px]">{tx('{n} information', { n: d.att.filter((a) => a.lvl === 'b').length })}</b><Link href="/app/alerts" className="ms-auto text-[10px] text-gold hover:underline">{tx('Alert center →')}</Link><Link href={`/app/kpi?p=${prj.id}`} className="text-[10px] text-gold hover:underline">KPI →</Link></header>
         {d.att.length ? <ul className="grid gap-x-6 md:grid-cols-2">{d.att.slice(0, 12).map((a, i) => (
           <li key={i}><Link href={a.href} className="flex items-center gap-2 border-b border-border/60 py-1.5 text-[12.5px] hover:text-gold"><Dot c={a.lvl} /><b className="shrink-0">{a.t}</b><span className="truncate text-muted">· {a.s}</span><span className="ms-auto shrink-0 text-[11px] text-gold">→</span></Link></li>))}</ul>
           : <p className="text-[12px] text-muted">{tx('No pending work.')}</p>}
@@ -144,7 +144,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
             <p className="mt-1 text-[11px] text-muted">{tx('Open RFQ {rfqOpen} · items without buyer', { rfqOpen: d.rfqOpen })} <span className={d.noBuyer ? 'text-warn' : ''}>{d.noBuyer}</span></p>
           </Card>
           {/* 07 · Expediting */}
-          <Card n={7} title={tx('Expediting · ROS risk')} href="/app/expediting" stamp={d.trackLate ? `${d.trackLate} gecikmede` : undefined}>
+          <Card n={7} title={tx('Expediting · ROS risk')} href="/app/expediting" stamp={d.trackLate ? tx('{n} late', { n: d.trackLate }) : undefined}>
             <ColHead l={tx('PO · vendor')} r={tx('delivery · days to ROS')} />
             {d.track.slice(0, 6).map((p, i) => (
               <Link key={p.id} href={`/app/orders/${p.id}?sekme=takip`} className="flex items-center gap-2 border-t border-border/50 py-1 font-mono text-[12px] hover:text-gold" style={zebra(i)}>
@@ -177,7 +177,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
             </div>
             <div className="mt-3 grid grid-cols-4 gap-2 border-t border-border/60 pt-2 text-center text-[11px]">
               <div><p className="font-mono text-[15px] text-ok">{d.eqStat.working}</p><p className="text-muted">{tx('equipment working')}</p></div>
-              <div><p className="font-mono text-[15px]">{d.eqStat.idle}</p><p className="text-muted">beklemede</p></div>
+              <div><p className="font-mono text-[15px]">{d.eqStat.idle}</p><p className="text-muted">{tx('idle')}</p></div>
               <div><p className={`font-mono text-[15px] ${d.eqStat.down ? 'text-danger' : ''}`}>{d.eqStat.down}</p><p className="text-muted">{tx('breakdown / service')}</p></div>
               <div><p className={`font-mono text-[15px] ${d.daily?.work_stopped_hours ? 'text-warn' : ''}`}>{d.daily ? Number(d.daily.work_stopped_hours) : '—'}</p><p className="text-muted">{tx('idle hours')}</p></div>
             </div>

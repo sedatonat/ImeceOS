@@ -8,7 +8,7 @@ import { fmtDateTime, ago } from '@/lib/format';
 import { approve, reject } from '../actions';
 import { tx } from '@/lib/tx';
 
-const PROV: Record<string, string> = { email: 'E-posta', google: 'Google', apple: 'Apple' };
+const PROV: Record<string, string> = { get email() { return tx('Email'); }, google: 'Google', apple: 'Apple' };
 
 export default async function Approvals() {
   const { supabase } = await requireAdmin();
@@ -56,7 +56,7 @@ export default async function Approvals() {
           <table className="tbl mt-2">
             <thead><tr><th>{tx('Person')}</th><th>{tx('E-mail')}</th><th>{tx('Decision')}</th><th>{tx('Role')}</th><th>{tx('Date')}</th></tr></thead>
             <tbody>{(decided as Profile[] ?? []).map((p) => (
-              <tr key={p.id}><td>{displayName(p)}</td><td className="text-muted">{p.email}</td><td><Status s={p.status} /></td><td>{p.role}</td><td className="text-muted">{fmtDateTime(p.decided_at)}</td></tr>
+              <tr key={p.id}><td>{displayName(p)}</td><td className="text-muted">{p.email}</td><td><Status s={p.status} /></td><td>{({ admin: tx('Admin'), manager: tx('Manager'), user: tx('User') } as Record<string, string>)[p.role] ?? p.role}</td><td className="text-muted">{fmtDateTime(p.decided_at)}</td></tr>
             ))}</tbody>
           </table>
         </section>

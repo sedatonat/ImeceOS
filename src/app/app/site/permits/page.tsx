@@ -101,7 +101,7 @@ async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: 
         <label className="text-[12px] text-muted">{tx('End')}<input type="datetime-local" name="valid_to" disabled={ro} defaultValue={local(rec?.valid_to)} className="input mt-1" /></label>
         <label className="text-[12px] text-muted sm:col-span-2">{tx('Risk assessment (JSA) — must be approved to open')}
           <select name="risk_assessment_id" disabled={ro} defaultValue={rec?.risk_assessment_id ?? ''} className="input mt-1"><option value="">—</option>
-            {(ras ?? []).filter((x: any) => !pid || x.project_id === pid).map((x: any) => <option key={x.id} value={x.id} disabled={x.status !== 'approved' || (x.valid_until && x.valid_until < today)}>{x.number} · {x.title}{x.status !== 'approved' ? ' (onay bekliyor)' : x.valid_until && x.valid_until < today ? tx('(expired)') : ''}</option>)}
+            {(ras ?? []).filter((x: any) => !pid || x.project_id === pid).map((x: any) => <option key={x.id} value={x.id} disabled={x.status !== 'approved' || (x.valid_until && x.valid_until < today)}>{x.number} · {x.title}{x.status !== 'approved' ? ` ${tx('(pending approval)')}` : x.valid_until && x.valid_until < today ? tx('(expired)') : ''}</option>)}
           </select></label>
         {ra && <p className="text-[12px] sm:col-span-2"><Link href={`/app/site/permits/risk?id=${ra.id}`} className="text-gold underline">{ra.number}</Link> <StatusPill s={ra.status} label={ra.status === 'approved' ? tx('Signed off') : tx('Draft')} /></p>}
         <label className="text-[12px] text-muted">{tx('Permit issuer')}<input name="issuer" disabled={ro} defaultValue={rec?.issuer ?? ''} className="input mt-1" /></label>

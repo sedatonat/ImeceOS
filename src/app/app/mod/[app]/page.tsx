@@ -154,7 +154,7 @@ export default async function ModHome({ params }: { params: { app: string } }) {
 
   return (
     <div>
-      <PageHead title={app.name} kicker={`${app.group ? 'Supply Chain' : tx('Module')} · ${tx('summary for {name}', { name: first })}`}>
+      <PageHead title={app.name} kicker={`${app.group ? tx('Supply Chain') : tx('Module')} · ${tx('summary for {name}', { name: first })}`}>
         <Link href="/app" className="btn-ghost">{tx('All modules')}</Link>
         {quick[0] && <Link href={quick[0].href} className="btn-gold">{tx(quick[0].label)}</Link>}
       </PageHead>

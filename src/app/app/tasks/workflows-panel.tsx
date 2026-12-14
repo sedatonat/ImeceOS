@@ -51,7 +51,7 @@ export default async function WorkflowsPanel({ searchParams, base }: { searchPar
                 <g key={s}>
                   <rect x={x(s)} y={Y} width={W} height={H} rx="9" fill="rgb(var(--c-surface-2))" stroke={tone(s)} strokeWidth="1.6" />
                   <text x={x(s) + W / 2} y={Y + 20} textAnchor="middle" fontSize="13" fontWeight="600" fill="rgb(var(--c-ink))">{cat.S[s]?.name}</text>
-                  <text x={x(s) + W / 2} y={Y + 35} textAnchor="middle" fontSize="9" fill="rgb(var(--c-muted))">{cat.S[s]?.category.replace('_', ' ')}</text>
+                  <text x={x(s) + W / 2} y={Y + 35} textAnchor="middle" fontSize="9" fill="rgb(var(--c-muted))">{({ TODO: tx('To do'), IN_PROGRESS: tx('Ongoing'), DONE: tx('Finished') } as Record<string, string>)[cat.S[s]?.category ?? ''] ?? cat.S[s]?.category}</text>
                 </g>))}
             </svg>
           </div>

@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     rows = (data ?? []).map((d: any) => [A[d.asset_id]?.code, A[d.asset_id]?.name, d.doc_type, d.mandatory ? tx('yes') : '', d.number, d.issuer, d.expires_on, d.state]);
   } else {
     const { data } = await supabase.from('eq_assets').select('code, name, class_code, ownership, status, make, model, year, serial_no, plate, hour_meter, odometer, yard, location, purchase_cost, book_value, projects(job_no)').order('code');
-    head = [tx('Code'), tx('Item description'), tx('Class'), tx('Ownership'), tx('Status'), tx('Project'), tx('Make'), 'Model', tx('Year'), tx('Serial'), tx('Plate'), tx('Meter'), 'Km', 'Yard', tx('Place'), tx('Acquired'), tx('Book value')];
+    head = [tx('Code'), tx('Item description'), tx('Class'), tx('Ownership'), tx('Status'), tx('Project'), tx('Make'), 'Model', tx('Year'), tx('Serial'), tx('Plate'), tx('Meter'), 'Km', tx('Yard'), tx('Place'), tx('Acquired'), tx('Book value')];
     rows = (data ?? []).map((a: any) => [a.code, a.name, a.class_code, a.ownership, a.status, a.projects?.job_no, a.make, a.model, a.year, a.serial_no, a.plate, a.hour_meter, a.odometer, a.yard, a.location, a.purchase_cost, a.book_value]);
   }
   const body = '﻿' + [head, ...rows].map((r) => r.map(esc).join(';')).join('\n');

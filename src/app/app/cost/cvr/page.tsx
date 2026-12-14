@@ -103,7 +103,7 @@ export default async function CVR({ searchParams }: { searchParams: { p?: string
           {!hist?.length && <Empty compact title={tx('No period records yet')} />}
         </Section>
         <Help>
-          <p>{tx('At each month end: (1) for work done but not yet invoiced')} <b>tahakkuk</b>{tx(', for future losses a')} <b>{tx('provision')}</b> {tx('is entered; (2) work value not yet approved by the client and over-measurement are adjusted; (3) cost control marks it "Prepared"; (4) another authorised person closes the period. On closing, the CVR, WIP and forecast snapshot is frozen; direct costs and adjustments cannot be written to a closed period (database trigger). Only an admin reopens a closed period.')}</p>
+          <p>{tx('At each month end: (1) for work done but not yet invoiced')} <b>{tx('an accrual')}</b>{tx(', for future losses a')} <b>{tx('provision')}</b> {tx('is entered; (2) work value not yet approved by the client and over-measurement are adjusted; (3) cost control marks it "Prepared"; (4) another authorised person closes the period. On closing, the CVR, WIP and forecast snapshot is frozen; direct costs and adjustments cannot be written to a closed period (database trigger). Only an admin reopens a closed period.')}</p>
           <p>{tx('In an open period values are calculated from today\'s data (certified progress payments and actuals are cumulative to date).')}</p>
         </Help>
       </div>

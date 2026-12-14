@@ -24,7 +24,7 @@ export default async function WorkOrder({ params, searchParams: sp }: { params: 
   return (
     <div className="min-w-0">
       <div className="antet bg-canvas border-b border-border px-6 py-5">
-        <p className="kicker">Equipment · <Link className="hover:text-gold" href="/app/equipment/maintenance">{tx('maintenance')}</Link> · {WO_KIND[w.kind]}</p>
+        <p className="kicker">{tx('Equipment')} · <Link className="hover:text-gold" href="/app/equipment/maintenance">{tx('maintenance')}</Link> · {WO_KIND[w.kind]}</p>
         <h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold"><span className="font-mono">{w.number}</span> · {w.title}</h1>
         <div className="mt-2 flex flex-wrap gap-1.5"><Pill p={pill(WO_STATUS, w.status)} /><Pill p={pill(PRIORITY, w.priority)} /><Link href={`/app/equipment/assets/${a?.code}?tab=maint`} className="pill border-gold/50 text-gold">{a?.code} · {a?.name}</Link>{w.project_id && <span className="pill border-border">{pjName(L.pj[w.project_id])}</span>}{w.warranty && <span className="pill border-ok/50 text-ok">{tx('Warranty')}</span>}</div>
       </div>

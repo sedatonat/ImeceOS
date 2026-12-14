@@ -148,7 +148,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           <input type="hidden" name="id" value={po.id} />
           <div className="rounded-lg border border-border/60 p-3">
             <p className="kicker">{tx('PO no.')}</p>
-            <div className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]">{[['Job', po.job_no], ['Div', po.division], [tx('Item type'), po.po_type], [tx('Commodity'), po.commodity], [tx('Seq.'), po.seq ? String(po.seq).padStart(5, '0') : '—']].map(([l, v]) => <div key={l}><p className="text-muted">{l}</p><p className="rounded bg-surface-2 py-1 font-mono">{v}</p></div>)}</div>
+            <div className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]">{[[tx('Job no.'), po.job_no], [tx('Division'), po.division], [tx('Item type'), po.po_type], [tx('Commodity'), po.commodity], [tx('Seq.'), po.seq ? String(po.seq).padStart(5, '0') : '—']].map(([l, v]) => <div key={l}><p className="text-muted">{l}</p><p className="rounded bg-surface-2 py-1 font-mono">{v}</p></div>)}</div>
             <p className="mt-2 text-[11px] text-muted">{po.is_blanket ? tx('Blanket order') : po.blanket_id ? tx('Release') : tx('Standard')} · Rev {po.rev}</p>
             <p className="kicker mt-3">{tx('Amounts')}</p>
             <p>{tx('Net {a} · incl. VAT {b} {currency}', { a: fmtNum(net), b: fmtNum(gross), currency: po.currency })}</p>
@@ -163,7 +163,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           </div>
           <div className="space-y-2">
             <p className="kicker">{tx('PO details')}</p>
-            <p className="text-[12px]">Originator: {who(po.originator ?? po.created_by)}</p>
+            <p className="text-[12px]">{tx('Originator')}: {who(po.originator ?? po.created_by)}</p>
             <select name="vendor_id" defaultValue={po.vendor_id ?? ''} disabled={!editable} className="input"><option value="">{tx('Select vendor')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
             <div className="grid grid-cols-2 gap-2"><select name="currency" defaultValue={po.currency} disabled={!editable} className="input"><option>TRY</option><option>USD</option><option>EUR</option></select><select name="incoterm_code" defaultValue={po.incoterm_code ?? ''} disabled={!editable} className="input" aria-label={tx('Delivery terms (Incoterms)')}><option value="">{tx('Delivery terms (Incoterms)')}</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
             <input name="incoterm_place" defaultValue={po.incoterm_place ?? ''} placeholder={tx('Named place')} disabled={!editable} className="input" /><input type="hidden" name="incoterms" value={po.incoterms ?? ''} />

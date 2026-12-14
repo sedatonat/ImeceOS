@@ -1,3 +1,5 @@
+import { sevLabel, stageLabel } from '@/lib/ncr';
+import { RFQ_STATUS, PO_STATUS } from '@/lib/grids';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -10,7 +12,8 @@ import { VendorDocuments, Prequalification } from './Compliance';
 import { saveVendor, changeVendorStatus } from '../actions';
 import Reminders from '@/components/Reminders';
 import Performance from './Performance';
-import { tx, uiLocale } from '@/lib/tx';
+import { tx, uiLocale, L } from '@/lib/tx';
+const INV_ST: Record<string, string> = L({ received: 'Received', matched: 'Matched', exception: 'Exception', approved: 'Approved', paid: 'Paid' });
 
 export default async function Vendor({ params }: { params: { id: string } }) {
   const { supabase, user } = await requireActive();
@@ -68,9 +71,9 @@ export default async function Vendor({ params }: { params: { id: string } }) {
           {!isNew && <>
             <section className="card overflow-x-auto p-3"><p className="mb-2 font-semibold">{tx('RFQ history · {a} invitations · {length} quotes · {length2} wins', { a: rv?.length ?? 0, length: quoted.length, length2: (rv ?? []).filter((x: any) => won.has(x.rfq_id)).length })}</p>
               <table className="tbl"><thead><tr><th>RFQ</th><th>{tx('Title')}</th><th>{tx('Invitation')}</th><th>{tx('Quote')}</th><th>{tx('Technical')}</th><th>{tx('Deactivated on')}</th><th>{tx('Result')}</th></tr></thead>
-                <tbody>{(rv ?? []).map((x: any) => <tr key={x.rfq_id}><td><Link href={`/app/rfq/${x.rfq_id}`} className="font-mono text-[12px] text-gold">{x.rfq?.number}</Link></td><td className="text-[12px]">{x.rfq?.title}</td><td className="text-[12px]">{fmtDate(x.invited_at)}</td><td className="text-end font-mono">{x.quote_total !== null ? `${fmtNum(x.quote_total)} ${x.currency ?? ''}` : '—'}</td><td className="text-[12px]">{x.tech_result ?? <span className="text-warn">{tx('none')}</span>}</td><td className="text-[12px]">{fmtDate(x.passive_at)}</td><td className="text-[12px]">{won.has(x.rfq_id) ? <span className="text-ok">{tx('won')}</span> : x.rfq?.status}</td></tr>)}</tbody></table></section>
+                <tbody>{(rv ?? []).map((x: any) => <tr key={x.rfq_id}><td><Link href={`/app/rfq/${x.rfq_id}`} className="font-mono text-[12px] text-gold">{x.rfq?.number}</Link></td><td className="text-[12px]">{x.rfq?.title}</td><td className="text-[12px]">{fmtDate(x.invited_at)}</td><td className="text-end font-mono">{x.quote_total !== null ? `${fmtNum(x.quote_total)} ${x.currency ?? ''}` : '—'}</td><td className="text-[12px]">{x.tech_result ?? <span className="text-warn">{tx('none')}</span>}</td><td className="text-[12px]">{fmtDate(x.passive_at)}</td><td className="text-[12px]">{won.has(x.rfq_id) ? <span className="text-ok">{tx('won')}</span> : RFQ_STATUS.find(([k]) => k === x.rfq?.status)?.[1] ?? x.rfq?.status}</td></tr>)}</tbody></table></section>
             <section className="card overflow-x-auto p-3"><p className="mb-2 font-semibold">{tx('Orders · {a}', { a: pos?.length ?? 0 })}</p>
-              <table className="tbl"><tbody>{(pos ?? []).map((p: any) => <tr key={p.id}><td><Link href={`/app/orders/${p.id}`} className="font-mono text-[12px] text-gold">{p.number}</Link></td><td>{p.title}</td><td className="text-[12px] text-muted">{p.bidding_type}</td><td className="text-end font-mono">{fmtNum(p.gross_total)} {p.currency}</td><td className="text-[12px]">{p.status}</td><td className="text-[12px]">{fmtDate(p.created_at)}</td></tr>)}</tbody></table></section>
+              <table className="tbl"><tbody>{(pos ?? []).map((p: any) => <tr key={p.id}><td><Link href={`/app/orders/${p.id}`} className="font-mono text-[12px] text-gold">{p.number}</Link></td><td>{p.title}</td><td className="text-[12px] text-muted">{p.bidding_type}</td><td className="text-end font-mono">{fmtNum(p.gross_total)} {p.currency}</td><td className="text-[12px]">{PO_STATUS.find(([k]) => k === p.status)?.[1] ?? p.status}</td><td className="text-[12px]">{fmtDate(p.created_at)}</td></tr>)}</tbody></table></section>
             <VendorDocuments supabase={supabase} vendorId={v.id} today={today} />
           </>}
         </div>
@@ -87,8 +90,8 @@ export default async function Vendor({ params }: { params: { id: string } }) {
           <Reminders type="vendor" id={v.id} />
           <Performance id={v.id} cats={v.category_codes ?? []} />
           <section className="card p-4"><p className="font-semibold">{tx('Scores')}</p>{(rt ?? []).map((r: any, i: number) => <p key={i} className="border-b border-border/60 py-1 text-[12px]"><b>{fmtNum(r.score, 1)}</b> · {fmtDate(r.created_at)} · {r.comment}</p>)}{!rt?.length && <p className="text-[12px] text-muted">{tx('No evaluation yet.')}{' '}<Link href="/app/misc/rating" className="text-gold">{tx('Score →')}</Link></p>}</section>
-          <section className="card p-4"><p className="font-semibold">{tx('Invoices')}</p>{(inv ?? []).map((i: any) => <Link key={i.id} href={`/app/cost/invoices/${i.id}`} className="flex justify-between border-b border-border/60 py-1 text-[12px] hover:text-gold"><span className="font-mono">{i.invoice_no}</span><span>{fmtNum(i.net_amount)} {i.currency} · {i.status}</span></Link>)}{!inv?.length && <p className="text-[12px] text-muted">{tx('None.')}</p>}</section>
-          <section className="card p-4"><p className="font-semibold">NCR</p>{(ncr ?? []).map((n: any) => <p key={n.number} className="text-[12px]">{n.number} · {n.title} · {n.severity} · {n.status}</p>)}{!ncr?.length && <p className="text-[12px] text-muted">{tx('None.')}</p>}</section>
+          <section className="card p-4"><p className="font-semibold">{tx('Invoices')}</p>{(inv ?? []).map((i: any) => <Link key={i.id} href={`/app/cost/invoices/${i.id}`} className="flex justify-between border-b border-border/60 py-1 text-[12px] hover:text-gold"><span className="font-mono">{i.invoice_no}</span><span>{fmtNum(i.net_amount)} {i.currency} · {INV_ST[i.status] ?? i.status}</span></Link>)}{!inv?.length && <p className="text-[12px] text-muted">{tx('None.')}</p>}</section>
+          <section className="card p-4"><p className="font-semibold">NCR</p>{(ncr ?? []).map((n: any) => <p key={n.number} className="text-[12px]">{n.number} · {n.title} · {sevLabel(n.severity)} · {stageLabel(n.status)}</p>)}{!ncr?.length && <p className="text-[12px] text-muted">{tx('None.')}</p>}</section>
         </div>}
       </div>
     </div>

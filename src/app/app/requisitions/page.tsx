@@ -10,7 +10,7 @@ export default async function MrSearch({ searchParams }: { searchParams: Record<
   const { supabase } = await requireActive();
   return (
     <div>
-      <PageHead title={tx('Material requisitions (MR)')} kicker="Procurement · WPS → MR → RFQ → PO">
+      <PageHead title={tx('Material requisitions (MR)')} kicker={`${tx('Procurement')} · WPS → MR → RFQ → PO`}>
         <span className="seg"><Link href="/app/requisitions" className={"on"}>{tx('Requisitions')}</Link><Link href="/app/requisitions/items" className={''}>{tx('Items')}</Link></span>
         <Link href="/app/requisitions/new" className="btn-gold">{tx('+ New MR')}</Link>
       </PageHead>

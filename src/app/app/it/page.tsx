@@ -86,7 +86,7 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
               <table className="tbl">
                 <thead><tr><th>{tx('Tag')}</th><th>{tx('Category type')}</th><th>Model</th><th>{tx('Used by')}</th><th>{tx('Warranty')}</th><th>{tx('Status')}</th></tr></thead>
                 <tbody>{list.slice(0, 200).map((a) => (
-                  <tr key={a.id}><td><Link href={`/app/it?id=${a.id}`} scroll={false} className="code text-gold hover:underline">{a.tag}</Link></td><td>{a.kind}</td><td>{a.model ?? '—'}</td><td>{a.holder ?? '—'}{a.employee_id && <span className="ms-1 text-[11px] text-ok" title={tx('Linked to employee card')}>●</span>}</td><td>{fmtDate(a.warranty_end)}</td><td><StatusPill s={a.status} label={AST[a.status]} /></td></tr>))}</tbody>
+                  <tr key={a.id}><td><Link href={`/app/it?id=${a.id}`} scroll={false} className="code text-gold hover:underline">{a.tag}</Link></td><td>{a.kind === 'laptop' ? tx('Laptop') : a.kind}</td><td>{a.model ?? '—'}</td><td>{a.holder ?? '—'}{a.employee_id && <span className="ms-1 text-[11px] text-ok" title={tx('Linked to employee card')}>●</span>}</td><td>{fmtDate(a.warranty_end)}</td><td><StatusPill s={a.status} label={AST[a.status]} /></td></tr>))}</tbody>
               </table>
             </div>
             {list.length > 200 && <p className="border-t border-border px-4 py-2.5 text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</p>}
@@ -99,7 +99,7 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
             {sel.id && <input type="hidden" name="id" value={sel.id} />}
             <Field label={tx('Tag')} required><input name="tag" defaultValue={sel.tag} required className="input" /></Field>
             <Field label={tx('Category type')}><input name="kind" defaultValue={sel.kind ?? 'laptop'} className="input" /></Field>
-            <Field label="Model"><input name="model" defaultValue={sel.model ?? ''} className="input" /></Field>
+            <Field label={tx('Model')}><input name="model" defaultValue={sel.model ?? ''} className="input" /></Field>
             <Field label={tx('Serial no')}><input name="serial_no" defaultValue={sel.serial_no ?? ''} className="input" /></Field>
             <Field label={tx('Custody holder')} hint={tx('If a card is selected, the custody shows on the employee card and return is requested at exit.')}><select name="employee_id" defaultValue={sel.employee_id ?? ''} className="input"><option value="">{tx('— No card selected —')}</option>{((people ?? []) as { id: string; reg_no: string; name: string }[]).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.reg_no}</option>)}</select></Field>
             <Field label={tx('User (free text)')} hint={tx('For a person or team without a card.')}><input name="holder" defaultValue={sel.holder ?? ''} className="input" /></Field>

@@ -106,7 +106,7 @@ export default function Compose({ projects, options, init, cfg, lockProject }: {
 
       {/* Aconex top strip: title + Add ▾ · Preview · Save to drafts · Send */}
       <div className="sticky top-10 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2.5 sm:px-6">
-        <h1 className="me-2 text-[18px] font-semibold">{reg ? tx('Register incoming mail') : init.reply_type === 'reply' ? tx('Response') : init.reply_type === 'forward' ? tx('Forward') : t?.transmittal && type === 'TRN' ? 'Transmittal' : tx('New mail')}</h1>
+        <h1 className="me-2 text-[18px] font-semibold">{reg ? tx('Register incoming mail') : init.reply_type === 'reply' ? tx('Response') : init.reply_type === 'forward' ? tx('Forward') : t?.transmittal && type === 'TRN' ? tx('Transmittal') : tx('New mail')}</h1>
         <div className="relative">
           <button type="button" onClick={() => setAttach((a) => !a)} className="flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><Paperclip size={13} />{tx('Add')}<ChevronDown size={12} /></button>
           {attach && (

@@ -57,7 +57,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
     <div className="min-w-0">
       <div className="antet bg-canvas flex flex-wrap items-end justify-between gap-3 border-b border-border px-6 py-5">
         <div className="min-w-0">
-          <p className="kicker">Equipment · <Link href="/app/equipment/assets" className="hover:text-gold">{tx('fleet')}</Link> · {c.name}</p>
+          <p className="kicker">{tx('Equipment')} · <Link href="/app/equipment/assets" className="hover:text-gold">{tx('fleet')}</Link> · {c.name}</p>
           <h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold"><span className="font-mono">{a.code}</span> · {a.name}</h1>
           <div className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
             <Pill p={pill(STATUS as any, a.status) as any} /><span className="pill border-border">{OWNERSHIP[a.ownership]}</span>
@@ -103,7 +103,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
                 <Field l={tx('Make')}><input name="make" defaultValue={a.make ?? ''} className="input" /></Field><Field l="Model"><input name="model" defaultValue={a.model ?? ''} className="input" /></Field>
                 <Field l={tx('Year')}><input name="year" defaultValue={a.year ?? ''} className="input" /></Field><Field l={tx('Capacity')}><input name="capacity" defaultValue={a.capacity ?? ''} className="input" /></Field>
                 <Field l={tx('Serial no.')}><input name="serial_no" defaultValue={a.serial_no ?? ''} className="input" /></Field><Field l={tx('Licence plate')}><input name="plate" defaultValue={a.plate ?? ''} className="input" /></Field>
-                <Field l={tx('Location (on project)')}><input name="location" defaultValue={a.location ?? ''} className="input" /></Field><Field l="Yard"><input name="yard" defaultValue={a.yard ?? ''} className="input" /></Field>
+                <Field l={tx('Location (on project)')}><input name="location" defaultValue={a.location ?? ''} className="input" /></Field><Field l={tx('Yard')}><input name="yard" defaultValue={a.yard ?? ''} className="input" /></Field>
                 <Field l={tx('Telematics no.')}><input name="telematics_id" defaultValue={a.telematics_id ?? ''} className="input" /></Field><Field l={tx('Tracker (TRK-…)')}><input name="tracker_code" defaultValue={a.tracker_code ?? ''} className="input" /></Field>
               </div>
               <p className="kicker pt-1">{tx('Custom internal rent (class rate if empty: {rate})', { rate: rateLabel(rates({}, c)) })}</p>

@@ -119,7 +119,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
           </section>
 
           <section>
-            <p className="label">Checklist · {chk.filter((c: any) => c.done).length}/{chk.length}</p>
+            <p className="label">{tx('Checklist')} · {chk.filter((c: any) => c.done).length}/{chk.length}</p>
             <ul className="space-y-1">{chk.map((c: any) => (
               <li key={c.id} className="flex items-center gap-2 text-[13px]">
                 <form action={checklistToggle}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="key" value={item.key} /><input type="hidden" name="done" value={c.done ? '0' : '1'} />

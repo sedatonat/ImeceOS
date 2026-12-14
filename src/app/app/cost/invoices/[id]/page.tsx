@@ -31,7 +31,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
             <StatGrid cols={5}>
               <Stat label={tx('3-way match')} value={<MatchBadge po={inv.po_id ? 'ok' : 'danger'} gr={gr} inv={pr} />} sub={!inv.po_id ? tx('Not linked to an order') : !rows.length ? tx('No lines yet') : gr === 'ok' && pr === 'ok' ? tx('{length} lines OK', { length: rows.length }) : tx('{length} lines differ', { length: rows.filter((r) => r.over || r.price).length })} tone={gr === 'danger' || pr === 'danger' ? 'danger' : 'ok'} />
               <Stat label={tx('Net')} value={<span className="num">{fmtNum(inv.net_amount)}</span>} sub={inv.currency} />
-              <Stat label="KDV" value={<span className="num">{fmtNum(inv.vat_amount)}</span>} />
+              <Stat label={tx('VAT')} value={<span className="num">{fmtNum(inv.vat_amount)}</span>} />
               <Stat label={tx('Gross')} value={<span className="num">{fmtNum(Number(inv.net_amount) + Number(inv.vat_amount))}</span>} sub={ST[inv.status]?.[0]} />
               <Stat label={tx('Due date')} value={fmtDate(inv.due_date)} sub={inv.paid_date ? tx('Paid {paid_date}', { paid_date: fmtDate(inv.paid_date) }) : undefined} tone={inv.paid_date ? 'ok' : undefined} />
             </StatGrid>);

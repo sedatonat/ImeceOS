@@ -49,7 +49,7 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
               <Field label={tx('Tax office')}><input name="tax_office" className="input" /></Field>
               <Field label={tx('Payment term (days)')}><input name="payment_days" inputMode="numeric" className="input" /></Field>
               <Field label="IBAN"><input name="iban" className="input" /></Field>
-              <Field label="E-posta"><input name="email" type="email" className="input" /></Field>
+              <Field label={tx('Email')}><input name="email" type="email" className="input" /></Field>
               <Field label={tx('Phone')}><input name="phone" className="input" /></Field>
               <Field label={tx('Address')} wide><input name="address" className="input" /></Field>
               <div className="sm:col-span-2 lg:col-span-4"><button className="btn-gold">{tx('Save')}</button></div>

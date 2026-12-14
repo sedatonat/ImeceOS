@@ -22,7 +22,7 @@ export default async function Yonetim() {
   const used = d.sum.budget > 0 ? Math.round((d.sum.spent / d.sum.budget) * 100) : null;
   return (
     <div>
-      <PageHead title={tx('Projects')} kicker="Top Management" sub={tx('Status and budget of all projects and pending decisions.')}>
+      <PageHead title={tx('Projects')} kicker={tx('Top Management')} sub={tx('Status and budget of all projects and pending decisions.')}>
         <Link href="/app?modul=1" className="btn-ghost">{tx('Modules')}</Link>
         <Link href="/app/projects" className="btn-ghost">{tx('Project list')}</Link>
       </PageHead>

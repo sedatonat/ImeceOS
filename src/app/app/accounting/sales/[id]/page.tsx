@@ -66,7 +66,7 @@ export default async function SalesInvoice({ params }: { params: { id: string } 
             [tx('Account'), <Link key="c" href={`/app/accounting/accounts/${s.party_id}`} className="text-gold">{s.acc_parties?.code} · {s.acc_parties?.name}</Link>],
             [tx('Project'), s.projects ? `${s.projects.job_no} · ${s.projects.name}` : '—'],
             [tx('Issued'), s.issued_at ? fmtDateTime(s.issued_at) : '—'],
-            [tx('Entry'), (js ?? []).length ? <span key="j" className="flex flex-wrap gap-2">{(js ?? []).map((j: any) => <Link key={j.id} href={`/app/accounting/entries/${j.id}`} className="code text-gold">{j.number}{j.kind === 'reversal' ? ' (ters)' : ''}</Link>)}</span> : '—'],
+            [tx('Entry'), (js ?? []).length ? <span key="j" className="flex flex-wrap gap-2">{(js ?? []).map((j: any) => <Link key={j.id} href={`/app/accounting/entries/${j.id}`} className="code text-gold">{j.number}{j.kind === 'reversal' ? ` (${tx('reversal')})` : ''}</Link>)}</span> : '—'],
             ...(s.status === 'cancelled' ? [[tx('Cancelled'), `${fmtDateTime(s.cancelled_at)} · ${s.cancel_reason ?? ''}`] as [string, string]] : []),
           ]} />
           {P.sales && s.status === 'issued' && paid === 0 && (

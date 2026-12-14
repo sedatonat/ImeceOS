@@ -125,7 +125,7 @@ importance (status actions first, then outputs). */}
                   return (
                     <tr key={l.id} className={l.deleted ? 'text-muted line-through' : ''}>
                       <td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.rev}</td>
-                      <td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no && 'Tag ' + l.tag_no, l.drawing_no && tx('Dwg ') + l.drawing_no, l.manufacturer, l.notes].filter(Boolean).join(' · ')}</span></td>
+                      <td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no && tx('Tag') + ' ' + l.tag_no, l.drawing_no && tx('Dwg ') + l.drawing_no, l.manufacturer, l.notes].filter(Boolean).join(' · ')}</span></td>
                       <td className="text-[12px] text-muted">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? l.material_type}</td>
                       <td className="font-mono text-[11px] text-muted">{l.stock_code ?? '—'}<br />{l.cost_code ?? '—'}</td>
                       <td className="num">{fmtNum(l.qty, 3)}</td><td>{l.unit}{l.entered_unit ? <span className="block text-[10px] text-muted" title={tx('Entered unit converted to the stock code unit')}>{tx('entered {a} {entered_unit}', { a: fmtNum(l.entered_qty, 3), entered_unit: l.entered_unit })}</span> : null}</td>
@@ -191,7 +191,7 @@ importance (status actions first, then outputs). */}
           <div className="rounded-lg border border-border/60 p-3">
             <p className="kicker">{tx('MR no.')}</p>
             <div className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]">
-              {[['Job', mr.job_no], ['Div', mr.division], [tx('Item type'), mr.mr_type], [tx('Commodity'), mr.commodity], [tx('Seq.'), String(mr.seq).padStart(5, '0')]].map(([l, v]) => <div key={l}><p className="text-muted">{l}</p><p className="rounded bg-surface-2 py-1 font-mono">{v}</p></div>)}
+              {[[tx('Job no.'), mr.job_no], [tx('Division'), mr.division], [tx('Item type'), mr.mr_type], [tx('Commodity'), mr.commodity], [tx('Seq.'), String(mr.seq).padStart(5, '0')]].map(([l, v]) => <div key={l}><p className="text-muted">{l}</p><p className="rounded bg-surface-2 py-1 font-mono">{v}</p></div>)}
             </div>
             <p className="mt-2 text-[11px] text-muted">{tx('Rev {rev} · from the Change number tab', { rev: mr.rev })}</p>
             <p className="kicker mt-3">{tx('Status')}</p>

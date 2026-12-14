@@ -33,7 +33,7 @@ export default async function FieldCatalog({ searchParams }: { searchParams: { q
             <tbody>{rows.slice(0, 500).map((x) => (
               <tr key={x.m.key + x.key}>
                 <td className="text-[12px] text-muted">{x.m.group} · {x.m.label}</td>
-                <td>{x.label}</td><td className="font-mono text-[11px] text-muted">{x.key}</td><td className="text-[11px] text-muted">{x.type}</td>
+                <td>{x.label}</td><td className="font-mono text-[11px] text-muted">{x.key}</td><td className="text-[11px] text-muted">{({ text: tx('Text'), number: tx('Number'), date: tx('Date'), select: tx('List'), area: tx('Long text') } as Record<string, string>)[x.type] ?? x.type}</td>
                 <td>{x.sensitive ? <span className="text-[11px] text-warn">{tx('sensitive')}</span> : ''}</td>
                 <td className="text-[12px]">{x.rules.map((r) => <span key={r.role_code} className={`me-2 ${r.access === 'hidden' ? 'text-danger' : r.access === 'read' ? 'text-warn' : 'text-ok'}`}>{rn(r.role_code)}: {accLabel(r.access)}</span>)}</td>
                 <td><Link href={`/admin/permissions/field?m=${encodeURIComponent(x.m.key)}&f=${encodeURIComponent(x.key)}`} className="text-[12px] text-gold">{tx('Edit')}</Link></td>

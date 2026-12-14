@@ -34,7 +34,7 @@ export default async function Banka({ searchParams: sp }: { searchParams: { duze
             <tbody>{all.map((r) => (
               <tr key={r.id} className={r.is_active ? '' : 'text-muted'}>
                 <td><Link href={`/app/accounting/ledger?hesap=${encodeURIComponent(r.account_code)}`} className="code text-gold">{r.account_code}</Link></td>
-                <td>{r.name}{r.is_default && <span className="ms-1.5 chip">{tx('default')}</span>}{!r.is_active && <span className="ms-1.5 chip">pasif</span>}</td>
+                <td>{r.name}{r.is_default && <span className="ms-1.5 chip">{tx('default')}</span>}{!r.is_active && <span className="ms-1.5 chip">{tx('inactive')}</span>}</td>
                 <td>{[r.bank_name, r.branch].filter(Boolean).join(' · ') || '—'}</td><td className="code">{r.iban ?? '—'}</td><td>{r.currency}</td>
                 <td className="text-end tabular-nums">{money(r.balance)}</td>
                 <td className="text-end tabular-nums text-muted">{r.currency !== 'TRY' ? money(r.balance_fc) : ''}</td>

@@ -72,7 +72,7 @@ export default async function Members({ searchParams }: { searchParams: { id?: s
         {can.usersEdit && (
           <Section title={tx('Add member')} sub={tx('The person must have signed up and been approved first')}>
             <form action={addMember} className="grid gap-3 sm:grid-cols-[2fr_1fr_2fr_auto] sm:items-end">
-              <Field label="E-posta" required><input name="email" type="email" required className="input" /></Field>
+              <Field label={tx('Email')} required><input name="email" type="email" required className="input" /></Field>
               <Field label={tx('Type')}><select name="kind" className="input"><option value="member">{tx('Member')}</option><option value="guest">{tx('Guest (project only)')}</option></select></Field>
               <Field label={tx('Unit')}><select name="unit_id" className="input">{unitOptions}</select></Field>
               <button className="btn-gold">{tx('Add')}</button>

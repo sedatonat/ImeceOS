@@ -21,7 +21,7 @@ export default async function Depolar() {
             const users = (wu ?? []).filter((x) => x.warehouse_id === w.id).map((x) => x.user_id);
             return (
               <section key={w.id} className="card p-4">
-                <p className="font-medium"><span className="font-mono text-gold">{w.code}</span> · {w.name} <span className="text-[12px] text-muted">({w.kind}{w.projects ? ` · ${w.projects.job_no}` : ''})</span></p>
+                <p className="font-medium"><span className="font-mono text-gold">{w.code}</span> · {w.name} <span className="text-[12px] text-muted">({({ closed: tx('Closed warehouse'), open: tx('Open yard'), container: tx('Container'), central: tx('Central warehouse') } as Record<string, string>)[w.kind] ?? w.kind}{w.projects ? ` · ${w.projects.job_no}` : ''})</span></p>
                 <p className="mt-2 text-[12px] text-muted">{tx('Locations')}</p>
                 <div className="mt-1 flex flex-wrap gap-1">{(locs ?? []).filter((l) => l.warehouse_id === w.id).map((l) => <span key={l.id} className="pill border-border font-mono">{l.code}</span>)}</div>
                 <form action={addLocation} className="mt-2 flex gap-2"><input type="hidden" name="warehouse_id" value={w.id} /><input name="codes" placeholder={tx('A-02, A-03, RACK-1')} className="input" /><button className="btn-ghost">{tx('Add')}</button></form>
