@@ -45,6 +45,6 @@ export async function saveStages(f: FormData) {
   const rows = Array.from({ length: 11 }, (_, i) => i + 1).map((s) => ({ schedule_id: id, stage: s, baseline: str(f, `b${s}`), forecast: str(f, `f${s}`), actual: str(f, `a${s}`) }));
   const { error } = await supabase.from('proc_schedule_stages').upsert(rows, { onConflict: 'schedule_id,stage' });
   if (error) fail(error.message);
-  await supabase.from('proc_schedule').update({ mr_id: str(f, 'mr_id'), po_id: str(f, 'po_id'), supply_risk: num(f, 'supply_risk'), profit_impact: num(f, 'profit_impact'), lead_weeks: num(f, 'lead_weeks'), criticality: str(f, 'criticality') ?? 'normal' }).eq('id', id);
+  await supabase.from('proc_schedule').update({ mr_id: str(f, 'mr_id'), po_id: str(f, 'po_id'), supply_risk: num(f, 'supply_risk'), profit_impact: num(f, 'profit_impact'), lead_weeks: num(f, 'lead_weeks'), criticality: str(f, 'criticality') ?? 'normal', ros_date: str(f, 'ros_date'), approval_weeks: num(f, 'approval_weeks') ?? 0, inspection_weeks: num(f, 'inspection_weeks') ?? 0, expected_delivery: str(f, 'expected_delivery'), buyer: str(f, 'buyer'), expeditor: str(f, 'expeditor') }).eq('id', id);
   revalidatePath('/app/expediting/calendar');
 }

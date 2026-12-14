@@ -4,6 +4,8 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { createCount, saveCount, decideCount } from '../actions';
+import { countDue } from '@/lib/minstock';
+import { AbcBadge } from '@/components/AbcBadge';
 
 const ST: Record<string, string> = L({ open: 'Open (status)', counted: 'Pending approval', closed: 'Closed' });
 
@@ -13,6 +15,13 @@ export default async function Sayim({ searchParams }: { searchParams: { id?: str
   const { supabase } = await requireActive();
   const [{ data: whs }, { data: counts }] = await Promise.all([supabase.from('warehouses').select('id, code, name').order('code'), supabase.from('cycle_counts').select('*, warehouses(code), cycle_count_items(counted_qty, system_qty, location_ok, label_ok)').order('created_at', { ascending: false }).limit(50)]);
   const acc = (it: any[]) => { const done = it.filter((x) => x.counted_qty !== null); return done.length ? done.filter((x) => Number(x.counted_qty) === Number(x.system_qty) && x.location_ok && x.label_ok).length / done.length : null; };
+  // Count suggestion by ABC class (A monthly, B quarterly, C yearly; editable in company defaults). A suggestion list, not a forced plan.
+  const [{ data: dueRows }, { data: cfg }] = await Promise.all([supabase.from('v_wh_count_due').select('*').limit(5000), supabase.from('wh_stock_settings').select('count_days_a, count_days_b, count_days_c').maybeSingle()]);
+  const every = { A: cfg?.count_days_a, B: cfg?.count_days_b, C: cfg?.count_days_c };
+  const RANK = { A: 0, B: 1, C: 2 } as Record<string, number>;
+  const due = (dueRows ?? []).map((r: any) => ({ r, left: countDue(r.abc_class, r.days_since_count, every) })).filter((x) => x.left <= 0)
+    .sort((a, b) => RANK[a.r.abc_class] - RANK[b.r.abc_class] || a.left - b.left).slice(0, 50);
+  const whCode = (id: string) => (whs ?? []).find((w) => w.id === id)?.code;
   const cur = counts?.find((c) => c.id === searchParams.id);
   const { data: items } = cur ? await supabase.from('cycle_count_items').select('*, inventory_items(inv_no, description, unit), locations(code)').eq('count_id', cur.id) : { data: null };
   return (
@@ -28,6 +37,12 @@ export default async function Sayim({ searchParams }: { searchParams: { id?: str
           <input name="counted_by" required placeholder={tx('Person / team counting')} className="input" />
           <div className="grid grid-cols-2 gap-2"><input name="sample" defaultValue="40" className="input" title={tx('Number of sample items')} /><input name="target_pct" defaultValue="85" className="input" title={tx('Target %')} /></div>
           <button className="btn-gold">{tx('Create sample')}</button></form>
+        <section className="card overflow-x-auto p-4 lg:col-span-3">
+          <p className="font-semibold">{tx('Suggested to count')} <span className="text-[12px] font-normal text-muted">· {tx('by ABC class: A monthly, B quarterly, C yearly · suggestion only')}</span></p>
+          {due.length ? <table className="tbl mt-2"><thead><tr><th>ABC</th><th>{tx('Warehouse')}</th><th>{tx('Material')}</th><th className="text-end">{tx('Stock')}</th><th>{tx('Last counted')}</th><th className="text-end">{tx('Overdue (days)')}</th></tr></thead>
+            <tbody>{due.map(({ r, left }) => <tr key={r.warehouse_id + r.item_key}><td><AbcBadge cls={r.abc_class} /></td><td>{whCode(r.warehouse_id)}</td><td>{r.description ?? r.item_key}</td><td className="text-end font-mono">{fmtNum(r.qty, 0)} {r.unit}</td><td className="text-[12px]">{r.last_count ? fmtDate(r.last_count) : tx('never')}</td><td className="text-end font-mono">{r.last_count ? fmtNum(-left, 0) : '—'}</td></tr>)}</tbody></table>
+            : <p className="mt-2 text-[12px] text-muted">{tx('Nothing is due for counting.')}</p>}
+        </section>
         {cur && (
           <form action={saveCount} className="card overflow-x-auto p-4 lg:col-span-3"><input type="hidden" name="count_id" value={cur.id} />
             <p className="kicker">{cur.number} · {tx('count list')}</p>

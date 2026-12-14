@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { tx } from '@/lib/tx';
+import { matchLine, pickTolerance } from '@/lib/match-tolerance';
 
 export async function saveBudgetLine(f: FormData) {
   const { supabase } = await requireActive();
@@ -50,14 +51,15 @@ async function recalcInvoice(supabase: any, id: string) {
   const [{ data: inv }, { data: lines }] = await Promise.all([supabase.from('invoices').select('id, po_id, status').eq('id', id).single(), supabase.from('invoice_lines').select('po_line_id, qty, unit_price').eq('invoice_id', id)]);
   const { data: m } = await supabase.from('v_match').select('*').eq('po_id', inv.po_id);
   const { data: pl } = await supabase.from('po_lines_r').select('id, vat_pct').eq('po_id', inv.po_id);
+  const { data: tol } = await supabase.from('match_tolerance').select('scope, category, price_pct, price_abs, qty_pct, qty_abs'); // 0073; empty → old rule
   let exc = false, net = 0, vat = 0;
   for (const l of lines ?? []) {
     const x = (m ?? []).find((y: any) => y.po_line_id === l.po_line_id);
     const amt = Number(l.qty) * Number(l.unit_price);
     net += amt; vat += (amt * Number((pl ?? []).find((p: any) => p.id === l.po_line_id)?.vat_pct ?? 20)) / 100;
     if (!x) { exc = true; continue; }
-    if (Number(x.invoiced_qty) > Number(x.received_qty) + 1e-6) exc = true;           // invoiced > received
-    if (Math.abs(Number(l.unit_price) - Number(x.po_price)) > Number(x.po_price) * 0.01) exc = true; // price tolerance 1%
+    // Price and quantity tolerances are separate (match_tolerance); exception if either is exceeded. Default = price 1 %, invoiced <= received.
+    if (matchLine({ po_price: Number(x.po_price), invoice_price: Number(l.unit_price), received_qty: Number(x.received_qty), invoiced_qty: Number(x.invoiced_qty) }, pickTolerance(tol as any[], x.material_type)).exception) exc = true;
   }
   const status = ['approved', 'paid'].includes(inv.status) ? inv.status : exc ? 'exception' : (lines ?? []).length ? 'matched' : 'received';
   await supabase.from('invoices').update({ net_amount: net, vat_amount: vat, status }).eq('id', id);

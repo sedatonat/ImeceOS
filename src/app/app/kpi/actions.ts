@@ -43,3 +43,14 @@ export async function saveKpiDef(f: FormData) {
   if (error) fail(error.message);
   revalidatePath('/app/kpi/glossary'); revalidatePath('/app/kpi');
 }
+/** KPI target per organisation (the database allows only holders of procurement.kpi_targets.manage). */
+export async function saveKpiTarget(f: FormData) {
+  const { supabase } = await requireActive();
+  const code = str(f, 'code')!; const target = num(f, 'target');
+  if (target === null || target === undefined) fail(tx('Enter a target value.'));
+  const { data: cur } = await supabase.from('kpi_targets').select('id').eq('code', code).maybeSingle();
+  const row = { code, target, direction: str(f, 'direction') === 'lower' ? 'lower' : 'higher', amber_band: num(f, 'amber_band') ?? 10, owner: str(f, 'owner') || null, kind: str(f, 'kind') === 'leading' ? 'leading' : 'lagging', updated_at: new Date().toISOString() };
+  const { error } = cur ? await supabase.from('kpi_targets').update(row).eq('id', cur.id) : await supabase.from('kpi_targets').insert(row);
+  if (error) fail(error.message);
+  revalidatePath('/app/kpi');
+}

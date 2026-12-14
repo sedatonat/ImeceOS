@@ -5,6 +5,7 @@ import { Bar, Empty, Pill, Section, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { tx } from '@/lib/tx';
+import { loadPackageFloats } from '@/lib/proc-float-load';
 
 /** Expediting board: approved but not fully received orders; ROS risk, last contact, next follow-up, VDR delay. */
 export default async function Takip({ searchParams }: { searchParams: { risk?: string } }) {
@@ -16,6 +17,9 @@ export default async function Takip({ searchParams }: { searchParams: { risk?: s
     supabase.from('vdr_items').select('po_id, due_date, submitted_date, review_code'),
   ]);
   const today = new Date().toISOString().slice(0, 10);
+  // Procurement float (0075): the worst package linked to the order.
+  const pf = new Map<string, number>();
+  for (const f of await loadPackageFloats(supabase, today)) if (f.po_id && f.float !== null && (!pf.has(f.po_id) || f.float < pf.get(f.po_id)!)) pf.set(f.po_id, f.float);
   const rows = (pos ?? []).map((p) => {
     const ls = (lines ?? []).filter((l) => l.po_id === p.id);
     const ord = ls.reduce((a, l) => a + Number(l.qty), 0), rec = ls.reduce((a, l) => a + Math.min(Number(l.received_qty), Number(l.qty)), 0);
@@ -62,12 +66,13 @@ export default async function Takip({ searchParams }: { searchParams: { risk?: s
         </Section>
 
         <div className="card overflow-hidden"><div className="overflow-x-auto">
-          <table className="tbl min-w-full"><thead><tr><th>{tx('PO · vendor')}</th><th>{tx('Delivery')}</th><th>ROS</th><th>{tx('VDR late')}</th><th>{tx('Last contact')}</th><th>{tx('Next follow-up')}</th><th>Risk</th></tr></thead>
+          <table className="tbl min-w-full"><thead><tr><th>{tx('PO · vendor')}</th><th>{tx('Delivery')}</th><th>ROS</th><th className="text-end" title={tx('Days between ROS and expected delivery (procurement schedule); negative = late')}>{tx('Float (d)')}</th><th>{tx('VDR late')}</th><th>{tx('Last contact')}</th><th>{tx('Next follow-up')}</th><th>Risk</th></tr></thead>
             <tbody>{shown.map((r) => { const d = dd(r.ros); return (
               <tr key={r.id}>
                 <td><Link href={`/app/orders/${r.id}?sekme=takip`} className="code font-medium text-gold hover:underline">{r.number}</Link><span className="block max-w-[260px] truncate text-[12px] text-muted">{r.vendor_name} · {r.title}</span></td>
                 <td className="min-w-[120px]"><Bar value={r.pct * 100} tone={r.pct > 0.8 ? 'ok' : 'gold'} h={5} /><span className="mt-1 block text-[11px] text-muted tabular-nums">%{fmtNum(r.pct * 100, 0)}</span></td>
                 <td className="whitespace-nowrap">{fmtDate(r.ros)}{d !== null && <span className={`block text-[11px] ${d < 0 ? 'font-semibold text-danger' : d < 14 ? 'text-warn' : 'text-muted'}`}>{d < 0 ? tx('{a} days past', { a: -d }) : tx('{d} days left', { d })}</span>}</td>
+                <td className={`text-end tabular-nums ${!pf.has(r.id) ? 'text-muted' : pf.get(r.id)! < 0 ? 'font-semibold text-danger' : pf.get(r.id)! < 14 ? 'text-warn' : 'text-ok'}`}>{pf.get(r.id) ?? '—'}</td>
                 <td>{r.vLate ? <Pill tone="danger">{r.vLate}/{r.vTotal}</Pill> : r.vTotal ? <span className="text-[12px] text-muted">0/{r.vTotal}</span> : '—'}</td>
                 <td className="max-w-xs text-[12px]" title={r.last?.body}>{r.last ? <><span className="block text-muted">{fmtDate(r.last.created_at)}</span><span className="block truncate">{r.last.body}</span></> : <Pill tone="warn" dot={false}>{tx('No contact')}</Pill>}</td>
                 <td className={`whitespace-nowrap ${r.due ? 'font-semibold text-warn' : ''}`}>{fmtDate(r.last?.next_action_date)}</td>

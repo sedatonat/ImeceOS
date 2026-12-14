@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDateTime } from '@/lib/format';
-import { computeKpis, pct } from '@/lib/kpi';
-import { freezeMonth, addKpiNote, decideKpiNote } from './actions';
+import { computeKpis, pct, DAY_KPIS } from '@/lib/kpi';
+import { rag } from '@/lib/vendorscore';
+import { Pill } from '@/components/ui';
+import { freezeMonth, addKpiNote, decideKpiNote, saveKpiTarget } from './actions';
 import { tx, L } from '@/lib/tx';
 
 const REASONS: [string, string][] = L([['client', 'Client-imposed / nominated vendor'], ['sanction', 'Sanctions'], ['maf', 'Approved product (MAF), no alternative'], ['urgent', 'Urgent purchase'], ['dominant', 'Single / dominant vendor in the market'], ['registration', 'Manufacturer project registration'], ['price', 'Price difference / budget'], ['data', 'Data error'], ['other', 'Other']]);
@@ -19,16 +21,22 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
   const months: string[] = []; const d0 = new Date(); d0.setDate(1);
   for (let i = 0; i < 12; i++) { const d = new Date(d0); d.setMonth(d0.getMonth() - i); months.push(d.toISOString().slice(0, 7)); }
   const period = searchParams.ay ?? 'all';
-  const [{ data: defs }, k, { data: snaps }, { data: notes }] = await Promise.all([
+  const [{ data: defs }, k, { data: snaps }, { data: notes }, { data: targets }, { data: people }] = await Promise.all([
     supabase.from('kpi_definitions').select('*').eq('active', true).order('weight', { ascending: false }),
     computeKpis(supabase, prj.id, prj.job_no, period),
     supabase.from('kpi_snapshots').select('*').eq('project_id', prj.id).eq('period', period),
     supabase.from('kpi_notes').select('*').eq('project_id', prj.id).eq('period', period).order('created_at', { ascending: false }),
+    supabase.from('kpi_targets').select('*'),
+    supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name'),
   ]);
-  const score = (code: string, w: string) => { const r = k[code]; if (!r) return null; const c = pct(r.num_count, r.den_count), a = pct(r.num_amount, r.den_amount); return w === 'count' ? c : w === 'amount' ? a : c === null ? a : a === null ? c : (c + a) / 2; };
+  const isDay = (code: string) => DAY_KPIS.includes(code);
+  const who = (id?: string | null) => { const p = (people ?? []).find((x) => x.id === id); return p ? [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email : null; };
+  const tgtOf = (d: any) => { const t = (targets ?? []).find((x) => x.code === d.code); return { target: t ? Number(t.target) : d.target_pct === null || d.target_pct === undefined ? null : Number(d.target_pct), direction: (t?.direction ?? (isDay(d.code) ? 'lower' : 'higher')) as 'higher' | 'lower', amber: t ? Number(t.amber_band) : 10, owner: who(t?.owner), ownerId: t?.owner ?? '', kind: t?.kind ?? null }; };
+  const V = (code: string, v: number | null) => (isDay(code) ? (v === null ? '—' : tx('{n} d', { n: fmtNum(v, 1) })) : N(v));
+  const score = (code: string, w: string) => { const r = k[code]; if (!r) return null; if (isDay(code)) return r.den_count ? r.num_amount : null; const c = pct(r.num_count, r.den_count), a = pct(r.num_amount, r.den_amount); return w === 'count' ? c : w === 'amount' ? a : c === null ? a : a === null ? c : (c + a) / 2; };
   const inverse = (code: string) => ['TRACE', 'IMPOSED', 'URG'].includes(code);
-  const rows = (defs ?? []).map((d) => { const s = score(d.code, d.weighting); const snap = snaps?.find((x) => x.kpi_code === d.code); const ss = snap ? (d.weighting === 'count' ? pct(Number(snap.num_count), Number(snap.den_count)) : d.weighting === 'amount' ? pct(Number(snap.num_amount), Number(snap.den_amount)) : ((pct(Number(snap.num_count), Number(snap.den_count)) ?? 0) + (pct(Number(snap.num_amount), Number(snap.den_amount)) ?? 0)) / 2) : null; return { d, s, ss, r: k[d.code] }; });
-  const scored = rows.filter((x) => x.s !== null);
+  const rows = (defs ?? []).map((d) => { const s = score(d.code, d.weighting); const snap = snaps?.find((x) => x.kpi_code === d.code); const ss = snap && isDay(d.code) ? Number(snap.num_amount) : snap ? (d.weighting === 'count' ? pct(Number(snap.num_count), Number(snap.den_count)) : d.weighting === 'amount' ? pct(Number(snap.num_amount), Number(snap.den_amount)) : ((pct(Number(snap.num_count), Number(snap.den_count)) ?? 0) + (pct(Number(snap.num_amount), Number(snap.den_amount)) ?? 0)) / 2) : null; return { d, s, ss, r: k[d.code] }; });
+  const scored = rows.filter((x) => x.s !== null && !isDay(x.d.code));
   const W = scored.reduce((a, x) => a + Number(x.d.weight), 0);
   const composite = W ? scored.reduce((a, x) => a + (x.s as number) * Number(x.d.weight), 0) / W : null;
   const sel = rows.find((x) => x.d.code === searchParams.k) ?? rows[0];
@@ -57,30 +65,41 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
             <p className="mt-2 text-[11px] text-muted">{frozenAt ? tx('Frozen: {frozenAt}', { frozenAt: fmtDateTime(frozenAt) }) : period === 'all' ? tx('Live (not frozen)') : tx('Not yet frozen this month')}</p>
           </div>
           <div className="card overflow-x-auto p-2">
-            <table className="tbl"><thead><tr><th>{tx('Criterion')}</th><th className="text-end">{tx('Count weighted')}</th><th className="text-end">{tx('Amount weighted')}</th><th className="text-end">{tx('Score')}</th><th className="text-end">{tx('Target')}</th><th className="text-end">{tx('Frozen value')}</th><th className="text-end">{tx('Difference')}</th><th className="text-end">{tx('Weight')}</th></tr></thead>
+            <table className="tbl"><thead><tr><th>{tx('Criterion')}</th><th className="text-end">{tx('Count weighted')}</th><th className="text-end">{tx('Amount weighted')}</th><th className="text-end">{tx('Score')}</th><th className="text-end">{tx('Target')}</th><th>{tx('Status')}</th><th className="text-end">{tx('Frozen value')}</th><th className="text-end">{tx('Difference')}</th><th className="text-end">{tx('Weight')}</th></tr></thead>
               <tbody>{rows.map(({ d, s, ss, r }) => (
                 <tr key={d.code} className={sel?.d.code === d.code ? 'bg-surface-2' : ''}>
-                  <td><Link href={qs({ k: d.code })} className="text-gold">{d.name}</Link> <span className="font-mono text-[10px] text-muted">{d.code} · v{d.version}</span>{d.overlap_note && <span className="ms-1 text-[10px] text-warn" title={d.overlap_note}>{tx('⚠ overlap')}</span>}</td>
+                  <td><Link href={qs({ k: d.code })} className="text-gold">{tx(d.name)}</Link> <span className="font-mono text-[10px] text-muted">{d.code} · v{d.version}</span>{d.overlap_note && <span className="ms-1 text-[10px] text-warn" title={d.overlap_note}>{tx('⚠ overlap')}</span>}</td>
                   <td className="text-end font-mono">{r ? `${N(pct(r.num_count, r.den_count))}` : '—'} <span className="text-[10px] text-muted">{r ? `${fmtNum(r.num_count, 0)}/${r.den_count}` : ''}</span></td>
                   <td className="text-end font-mono">{r ? N(pct(r.num_amount, r.den_amount)) : '—'}</td>
-                  <td className={`text-end font-mono font-semibold ${color(s, d.target_pct)}`}>{N(s)}</td>
-                  <td className="text-end font-mono text-muted">{d.target_pct ? `${fmtNum(d.target_pct, 0)}%` : '—'}</td>
-                  <td className="text-end font-mono text-muted">{N(ss)}</td>
+                  {(() => { const t = tgtOf(d); const g = rag(s, t.target, t.direction, t.amber); return <>
+                  <td className={`text-end font-mono font-semibold ${g === 'g' ? 'text-ok' : g === 'a' ? 'text-warn' : g === 'r' ? 'text-danger' : s === null ? 'text-muted' : ''}`}>{V(d.code, s)}</td>
+                  <td className="text-end font-mono text-muted" title={t.owner ?? ''}>{t.target === null ? '—' : `${t.direction === 'lower' ? '≤' : '≥'} ${isDay(d.code) ? tx('{n} d', { n: fmtNum(t.target, 0) }) : `${fmtNum(t.target, 0)}%`}`}</td>
+                  <td>{g ? <Pill tone={g === 'g' ? 'ok' : g === 'a' ? 'warn' : 'danger'}>{g === 'g' ? tx('On target') : g === 'a' ? tx('Near target') : tx('Off target')}</Pill> : <span className="text-[11px] text-muted">—</span>}{t.owner && <span className="block text-[10px] text-muted">{t.owner}{t.kind ? ` · ${t.kind === 'leading' ? tx('leading') : tx('lagging')}` : ''}</span>}</td>
+                  </>; })()}
+                  <td className="text-end font-mono text-muted">{V(d.code, ss)}</td>
                   <td className={`text-end font-mono ${s !== null && ss !== null && Math.abs(s - ss) > 0.05 ? 'text-warn' : 'text-muted'}`}>{s !== null && ss !== null ? `${s - ss > 0 ? '+' : ''}${fmtNum(s - ss, 1)}` : '—'}</td>
                   <td className="text-end font-mono">{fmtNum(d.weight, 1)}</td></tr>))}</tbody></table>
-            <p className="p-2 text-[11px] text-muted">{tx('In the amount-weighted score one large purchase can outweigh dozens of small ones; so the two are side by side. In "inverse" criteria (traceability, imposed approval, urgent requisition) a high score is good.')}</p>
+            <p className="p-2 text-[11px] text-muted">{tx('In the amount-weighted score one large purchase can outweigh dozens of small ones; so the two are side by side. In "inverse" criteria (traceability, imposed approval, urgent requisition) a high score is good.')}{' '}{tx('Day-based criteria (MR to PO cycle, lead-time variance) are shown in days, lower is better, and stay out of the composite score.')}</p>
           </div>
         </div>
         {sel && (
           <div className="grid gap-3 lg:grid-cols-2">
             <section className="card p-4">
-              <p className="kicker">{sel.d.code} · {sel.d.family}</p><p className="text-lg font-semibold">{sel.d.name}</p>
-              <p className="mt-1 text-[13px]">{sel.d.formula}</p><p className="mt-1 text-[11px] text-muted">{tx('Source:')} {sel.d.source}{sel.d.overlap_note ? tx(' · Overlap: {overlap_note}', { overlap_note: sel.d.overlap_note }) : ''}</p>
+              <p className="kicker">{sel.d.code} · {sel.d.family}</p><p className="text-lg font-semibold">{tx(sel.d.name)}</p>
+              <p className="mt-1 text-[13px]">{sel.d.formula}</p>
+              {(() => { const t = tgtOf(sel.d); return <details className="mt-2"><summary className="cursor-pointer text-[12px] text-gold">{tx('Target, direction and owner')}</summary>
+                <form action={saveKpiTarget} className="mt-2 grid gap-2 sm:grid-cols-3"><input type="hidden" name="code" value={sel.d.code} />
+                  <label className="text-[11px] text-muted">{tx('Target')}<input name="target" type="number" step="0.1" required defaultValue={t.target ?? ''} className="input mt-1" /></label>
+                  <label className="text-[11px] text-muted">{tx('Direction')}<select name="direction" defaultValue={t.direction} className="input mt-1"><option value="higher">{tx('Higher is better')}</option><option value="lower">{tx('Lower is better')}</option></select></label>
+                  <label className="text-[11px] text-muted">{tx('Amber band')}<input name="amber_band" type="number" step="0.1" min="0" defaultValue={t.amber} className="input mt-1" /></label>
+                  <label className="text-[11px] text-muted">{tx('Owner')}<select name="owner" defaultValue={t.ownerId} className="input mt-1"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{[p.first_name, p.last_name].filter(Boolean).join(' ') || p.email}</option>)}</select></label>
+                  <label className="text-[11px] text-muted">{tx('Indicator type')}<select name="kind" defaultValue={t.kind ?? 'lagging'} className="input mt-1"><option value="leading">{tx('Leading')}</option><option value="lagging">{tx('Lagging')}</option></select></label>
+                  <div className="flex items-end"><button className="btn-gold">{tx('Save target')}</button></div></form></details>; })()}<p className="mt-1 text-[11px] text-muted">{tx('Source:')} {sel.d.source}{sel.d.overlap_note ? tx(' · Overlap: {overlap_note}', { overlap_note: sel.d.overlap_note }) : ''}</p>
               <p className="mt-3 font-semibold">{tx('Records lowering the score · what if fixed?')}</p>
               <table className="tbl mt-1"><thead><tr><th>{tx('Records')}</th><th>{tx('Cause')}</th><th className="text-end">{tx('Amount')}</th><th className="text-end">{tx('If fixed')}</th><th></th></tr></thead>
                 <tbody>{bad.slice(0, 15).map((i) => { const r = sel.r!; const ifC = pct(r.num_count + 1, r.den_count), ifA = pct(r.num_amount + i.amount, r.den_amount); return (
-                  <tr key={i.ref_id + i.label}><td><Link href={i.href} className="font-mono text-[12px] text-gold">{i.label}</Link><p className="max-w-[220px] truncate text-[11px] text-muted">{i.sub}</p></td><td className="text-[12px]">{i.why}</td><td className="text-end font-mono">{M(i.amount)}</td>
-                    <td className="text-end font-mono text-[12px] text-ok">{N(ifC)} / {N(ifA)}</td>
+                  <tr key={i.ref_id + i.label}><td><Link href={i.href} className="font-mono text-[12px] text-gold">{i.label}</Link><p className="max-w-[220px] truncate text-[11px] text-muted">{i.sub}</p></td><td className="text-[12px]">{i.why}</td><td className="text-end font-mono">{isDay(sel.d.code) ? tx('{n} d', { n: fmtNum(i.amount, 0) }) : M(i.amount)}</td>
+                    <td className="text-end font-mono text-[12px] text-ok">{isDay(sel.d.code) ? '—' : <>{N(ifC)} / {N(ifA)}</>}</td>
                     <td><details><summary className="cursor-pointer text-[11px] text-gold">{tx('explain')}</summary>
                       <form action={addKpiNote} className="mt-1 w-64 space-y-1"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><input type="hidden" name="kpi_code" value={sel.d.code} /><input type="hidden" name="ref_type" value={i.ref_type} /><input type="hidden" name="ref_id" value={i.ref_id} /><input type="hidden" name="ref_label" value={i.label} />
                         <select name="kind" className="input !py-1 text-[12px]"><option value="explanation">{tx('Description')}</option><option value="dispute">{tx('Objection (exclude from score)')}</option></select>

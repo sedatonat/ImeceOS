@@ -9,6 +9,8 @@ import { VTYPE, VSTATUS } from '@/lib/vendors';
 import { rateFn } from '@/lib/cost';
 import { syncDirectory } from './actions';
 import { tx } from '@/lib/tx';
+import { scorecard, pickWeights } from '@/lib/vendorscore';
+import { BAND_TONE, bandLabel } from './[id]/Performance';
 
 export const maxDuration = 60;
 const PAGE = 100;
@@ -29,6 +31,11 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
     supabase.from('vendor_ratings').select('vendor_id, score, created_at'), supabase.from('vendor_merges').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
   ]);
   const { data: aw } = await supabase.from('po').select('vendor_id, rfq_id').not('rfq_id', 'is', null);
+  const vids = (vs ?? []).map((v: any) => v.id);
+  const [{ data: perf }, { data: vpr }, { data: ws }] = vids.length ? await Promise.all([
+    supabase.from('v_vendor_perf').select('*').in('vendor_id', vids), supabase.from('vendor_period_ratings').select('vendor_id, criterion, score').in('vendor_id', vids), supabase.from('vendor_score_weights').select('*'),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }] as any[];
+  const card = (v: any) => { const p = (perf ?? []).find((x: any) => x.vendor_id === v.id); return { p, ...scorecard(p, (vpr ?? []).filter((x: any) => x.vendor_id === v.id), pickWeights(ws, v.category_codes ?? [])) }; };
   const stat = (id: string) => {
     const p = (pos ?? []).filter((x) => x.vendor_id === id && ['approved', 'closed'].includes(x.status));
     const r = (rv ?? []).filter((x) => x.vendor_id === id);
@@ -59,13 +66,16 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
         </form>
         <div className="card overflow-hidden">
           <div className="max-h-[calc(100vh-300px)] overflow-auto">
-          <table className="tbl tbl-sticky min-w-full"><thead><tr><th>{tx('Company')}</th><th>{tx('Categories')}</th><th>{tx('RFQ success')}</th><th className="text-end">PO</th><th className="text-end">{tx('PO amount (TRY)')}</th><th>{tx('Last PO')}</th><th className="text-end">{tx('Rating')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{(vs ?? []).map((v: any) => { const s = stat(v.id); const st = VSTATUS.find((x) => x[0] === v.status); const win = s.quoted ? Math.round((s.won / s.quoted) * 100) : null; return (
+          <table className="tbl tbl-sticky min-w-full"><thead><tr><th>{tx('Company')}</th><th>{tx('Categories')}</th><th>{tx('RFQ success')}</th><th className="text-end">PO</th><th className="text-end">{tx('PO amount (TRY)')}</th><th>{tx('Last PO')}</th><th className="text-end">OTIF</th><th className="text-end">PPM</th><th>{tx('Scorecard')}</th><th className="text-end">{tx('Rating')}</th><th>{tx('Status')}</th></tr></thead>
+            <tbody>{(vs ?? []).map((v: any) => { const s = stat(v.id); const c = card(v); const st = VSTATUS.find((x) => x[0] === v.status); const win = s.quoted ? Math.round((s.won / s.quoted) * 100) : null; return (
               <tr key={v.id}>
                 <td><Link href={`/app/vendors/${v.id}`} className="flex items-center gap-2.5"><Avatar name={v.name} /><span className="min-w-0"><span className="block max-w-[280px] truncate font-medium text-ink hover:text-gold">{v.name}</span><span className="block text-[11px] text-muted">{VTYPE.find((x) => x[0] === v.vendor_type)?.[1] ?? v.vendor_type}{[v.city, v.country].filter(Boolean).length ? ` · ${[v.city, v.country].filter(Boolean).join(', ')}` : ''}{v.tax_no ? ` · ${tx('Tax ID')} ${v.tax_no}` : ''}</span></span></Link></td>
                 <td><span className="flex max-w-[200px] flex-wrap gap-1">{(v.category_codes ?? []).slice(0, 4).map((c: string) => <span key={c} className="chip code">{c}</span>)}{(v.category_codes ?? []).length > 4 && <span className="chip">+{(v.category_codes ?? []).length - 4}</span>}</span></td>
                 <td className="min-w-[150px]">{s.inv ? <span className="flex items-center gap-2"><span className="w-16"><Bar value={win ?? 0} tone={win !== null && win >= 30 ? 'ok' : 'gold'} /></span><span className="text-[11px] text-muted tabular-nums">{tx('{won}/{quoted} · {inv} invitations', { won: s.won, quoted: s.quoted, inv: s.inv })}</span></span> : <span className="text-[12px] text-muted/60">{tx('no invitations')}</span>}</td>
                 <td className="num">{s.po || '—'}</td><td className="num code">{s.amt ? fmtNum(s.amt, 0) : '—'}</td><td className="text-[12px] text-muted">{s.last ? fmtDate(s.last) : '—'}</td>
+                <td className="num">{c.p?.otif_pct === null || c.p?.otif_pct === undefined ? <span className="text-muted/60">—</span> : `${fmtNum(Number(c.p.otif_pct), 0)}%`}</td>
+                <td className="num">{c.p?.ppm === null || c.p?.ppm === undefined ? <span className="text-muted/60">—</span> : fmtNum(Number(c.p.ppm), 0)}</td>
+                <td>{c.band ? <Pill tone={BAND_TONE[c.band]} title={c.used.join(', ')}>{bandLabel(c.band)} · {fmtNum(c.score!, 0)}</Pill> : <span className="text-[12px] text-muted/60">—</span>}</td>
                 <td className="num">{s.score === null ? <span className="text-muted/60">—</span> : <Pill tone={s.score >= 4 ? 'ok' : s.score >= 3 ? 'gold' : 'warn'} dot={false}>{fmtNum(s.score, 1)}</Pill>}</td>
                 <td title={v.status_reason ?? ''}><StatusPill s={v.status} label={st?.[1]} /></td></tr>); })}</tbody></table>
           {!vs?.length && <Empty title={tx('No companies found')} text={tx('Change the filters or add a new vendor.')} action={<Link href="/app/vendors/new" className="btn-gold">{tx('+ New vendor')}</Link>} />}

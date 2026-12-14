@@ -44,6 +44,7 @@ export const APPS: App[] = [
       { title: tx('Vendors'), items: [
         { href: '/app/vendors', key: 'W', label: tx('Vendors'), icon: 'Users' },
         { href: '/app/misc/rating', key: '8', label: tx('Vendor rating'), icon: 'Star' },
+        { href: '/app/supply-risks', label: tx('Supply risk register'), icon: 'ShieldAlert' },
 
       ] },
       common(),
@@ -81,6 +82,7 @@ export const APPS: App[] = [
         { href: '/app/warehouse/transfer', key: 'T', label: 'Transfer', icon: 'ArrowLeftRight' },
         { href: '/app/warehouse/sayim', key: 'Y', label: tx('Stock count'), icon: 'ClipboardCheck' },
         { href: '/app/warehouse/minimum', key: '4', label: tx('Minimum stock'), icon: 'Gauge' },
+        { href: '/app/warehouse/stock-health', label: tx('Stock health · dead stock'), icon: 'BarChart3' },
         { href: '/app/warehouse/uosd', label: 'UOS&D', icon: 'AlertTriangle' },
       ] },
       { title: tx('Layout'), items: [
@@ -196,6 +198,8 @@ export const APPS: App[] = [
         { href: '/app/cost/cash-flow', key: 'Q', label: tx('Cash flow'), icon: 'Banknote' },
         { href: '/app/cost/expenses', label: tx('Expenses'), icon: 'Coins' },
         { href: '/app/cost/opportunities', label: tx('Bids and opportunities'), icon: 'Radar' },
+        { href: '/app/cost/bonds', label: tx('Bonds & guarantees'), icon: 'ShieldCheck' },
+        { href: '/app/cost/fx-exposure', label: tx('FX exposure'), icon: 'Coins' },
       ] },
       { title: tx('Definitions'), items: [
         { href: '/app/misc/rates', key: '6', label: tx('Exchange rates'), icon: 'Coins' },

@@ -1,10 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { rateFn } from './cost';
 import { tx } from './tx';
+import { stdev } from './vendorscore';
 
 /** KPI engine: computed in one place; the dashboard, the KPI center and the month-end freeze read the same function. */
 export type KItem = { ref_type: string; ref_id: string; label: string; sub?: string; amount: number; ok: boolean; why?: string; href: string };
-export type KRes = { code: string; num_count: number; den_count: number; num_amount: number; den_amount: number; items: KItem[] };
+export type KRes = { code: string; num_count: number; den_count: number; num_amount: number; den_amount: number; items: KItem[]; unit?: 'days' /* value KPI: num_amount holds the value, lower is better */ };
+/** Value KPIs measured in days (not a percentage). */
+export const DAY_KPIS = ['MRPO', 'LTVAR'];
 export const pct = (n: number, d: number) => (d ? (n / d) * 100 : null);
 
 export async function computeKpis(s: SupabaseClient, pid: string, job: string, period: string /* 'YYYY-MM' | 'all' */): Promise<Record<string, KRes>> {
@@ -68,5 +71,43 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
   out.SOREC.num_count = out.SOREC.items.length ? out.SOREC.num_amount / Math.max(out.SOREC.den_amount, 1) * out.SOREC.items.length : 0;
   const mrP = (mrs ?? []).filter((m) => inP(m.created_at) && m.status !== 'draft');
   out.URG = R('URG', mrP.map((m) => ({ ref_type: 'mr', ref_id: m.id, label: m.number, sub: m.title, amount: 1, ok: (m.urgency ?? 'normal') === 'normal', why: m.urgency !== 'normal' ? `${m.urgency}${m.urgency_reason ? ' · ' + m.urgency_reason : ''}` : undefined, href: `/app/requisitions/${m.id}` })));
+  Object.assign(out, await supplyKpis(s, pid, inP, mrP));
+  return out;
+}
+
+/** Supply KPIs from v_vendor_perf_lines (original committed date) and the MR → PO chain. Period = month of the last receipt / of the MR. */
+async function supplyKpis(s: SupabaseClient, pid: string, inP: (d?: string | null) => boolean, mrP: any[]): Promise<Record<string, KRes>> {
+  const out: Record<string, KRes> = {};
+  const { data: pl } = await s.from('v_vendor_perf_lines').select('po_line_id, po_id, po_number, description, ordered_qty, received_qty, rejected_qty, committed_date, last_receipt, on_time, otif, full_qty, lead_days').eq('project_id', pid).eq('delivered', true);
+  const lines = ((pl ?? []) as any[]).filter((l) => inP(l.last_receipt));
+  const dated = lines.filter((l) => l.committed_date);
+  const R = (code: string, items: KItem[]): KRes => ({ code, items, den_count: items.length, num_count: items.filter((i) => i.ok).length, den_amount: items.length, num_amount: items.filter((i) => i.ok).length });
+  const li = (l: any, ok: boolean, why?: string): KItem => ({ ref_type: 'po_line', ref_id: l.po_line_id, label: l.po_number, sub: l.description, amount: 1, ok, why, href: `/app/orders/${l.po_id}?sekme=takip` });
+  const late = (l: any) => tx('received {r} · committed {c}', { r: l.last_receipt, c: l.committed_date });
+  const short = (l: any) => tx('received {r} of {q}', { r: Number(l.received_qty), q: Number(l.ordered_qty) });
+  out.OTD = R('OTD', dated.map((l) => li(l, l.on_time, l.on_time ? undefined : late(l))));
+  out.OTIF = R('OTIF', dated.map((l) => li(l, l.otif, l.otif ? undefined : [!l.on_time ? late(l) : '', !l.full_qty ? short(l) : ''].filter(Boolean).join(' · '))));
+  out.PERFECT = R('PERFECT', dated.map((l) => { const ok = l.otif && !(Number(l.rejected_qty) > 0); return li(l, ok, ok ? undefined : [!l.otif ? tx('not on time / in full') : '', Number(l.rejected_qty) > 0 ? tx('rejected {n}', { n: Number(l.rejected_qty) }) : ''].filter(Boolean).join(' · ')); }));
+  // Lead-time variance: standard deviation of lead days; items outside one deviation of the mean are flagged.
+  const ld = lines.filter((l) => l.lead_days !== null).map((l) => Number(l.lead_days));
+  const sd = stdev(ld); const mean = ld.length ? ld.reduce((a, x) => a + x, 0) / ld.length : 0;
+  out.LTVAR = { ...R('LTVAR', lines.filter((l) => l.lead_days !== null).map((l) => { const ok = sd === null || Math.abs(Number(l.lead_days) - mean) <= sd; return li(l, ok, ok ? undefined : tx('lead time {d} days · mean {m}', { d: Number(l.lead_days), m: Math.round(mean) })); })), unit: 'days' };
+  out.LTVAR.num_amount = sd === null ? 0 : Math.round(sd * 10) / 10;
+  // MR → PO cycle: MR creation to the first approval of a PO ordering one of its lines.
+  const mrIds = mrP.map((m) => m.id);
+  const { data: ml } = mrIds.length ? await s.from('mr_lines').select('id, mr_id').in('mr_id', mrIds) : { data: [] as any[] };
+  const mlIds = (ml ?? []).map((x: any) => x.id);
+  const { data: pol } = mlIds.length ? await s.from('po_lines_r').select('mr_line_id, po_id').in('mr_line_id', mlIds).eq('deleted', false) : { data: [] as any[] };
+  const poIds = Array.from(new Set((pol ?? []).map((x: any) => x.po_id)));
+  const { data: apr } = poIds.length ? await s.from('po_approvals').select('po_id, decided_at').in('po_id', poIds).eq('decision', 'approved') : { data: [] as any[] };
+  const issued = new Map<string, string>();
+  (apr ?? []).forEach((a: any) => { if (a.decided_at && (!issued.has(a.po_id) || a.decided_at < issued.get(a.po_id)!)) issued.set(a.po_id, a.decided_at); });
+  const mrOf = new Map((ml ?? []).map((x: any) => [x.id, x.mr_id]));
+  const firstPo = new Map<string, string>();
+  (pol ?? []).forEach((x: any) => { const m = mrOf.get(x.mr_line_id); const d = issued.get(x.po_id); if (m && d && (!firstPo.has(m) || d < firstPo.get(m)!)) firstPo.set(m, d); });
+  const cyc = mrP.filter((m) => firstPo.has(m.id)).map((m) => ({ m, days: Math.max(0, Math.round((Date.parse(firstPo.get(m.id)!) - Date.parse(m.created_at)) / 864e5)) }));
+  const avg = cyc.length ? cyc.reduce((a, x) => a + x.days, 0) / cyc.length : 0;
+  out.MRPO = { ...R('MRPO', cyc.map(({ m, days }) => ({ ref_type: 'mr', ref_id: m.id, label: m.number, sub: m.title, amount: days, ok: days <= avg, why: days > avg ? tx('{d} days to PO', { d: days }) : undefined, href: `/app/requisitions/${m.id}` }))), unit: 'days' };
+  out.MRPO.num_amount = Math.round(avg * 10) / 10;
   return out;
 }

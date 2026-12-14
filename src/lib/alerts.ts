@@ -1,6 +1,8 @@
 import { minStockPlan } from '@/lib/minstock';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx } from './tx';
+import { loadPackageFloats } from './proc-float-load';
+import { supplyRiskAlerts } from './supply-risk';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -96,5 +98,21 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
     { key: 'gecici-ithalat', group: tx('Logistics'), level: 'r', title: tx('Customs record expiring within 30 days'), owner: tx('Customs'), why: tx('Exit or extension is needed before it expires.'), rows: ((temp ?? []) as any[]).map((c) => ({ label: c.declaration_no ?? c.consignments?.number ?? tx('Declaration'), href: c.consignments?.voyage_id ? `/app/shipments/voyages/${c.consignments.voyage_id}` : '/app/shipments', when: c.expiration_date })) },
     { key: 'demuraj', group: tx('Logistics'), level: 'a', title: tx('Container past free time'), owner: tx('Logistics'), why: tx('Demurrage is accruing.'), rows: over.map((c) => ({ label: c.container_no, href: c.voyage_id ? `/app/shipments/voyages/${c.voyage_id}` : '/app/shipments', when: c.ata_port?.slice(0, 10) })) },
   );
+  // Procurement float vs ROS (0075) and bonds expiring (0074). Owner = named buyer / expeditor / bond owner when set.
+  const [floats, { data: bonds }] = await Promise.all([
+    loadPackageFloats(s, today),
+    s.from('fin_bonds').select('id, bond_type, bond_no, amount, currency, expiry_date, owner, vendors(name)').eq('status', 'active').not('expiry_date', 'is', null).lte('expiry_date', in30),
+  ]);
+  const ids = Array.from(new Set([...floats.flatMap((f) => [f.buyer, f.expeditor]), ...((bonds ?? []) as any[]).map((b) => b.owner)].filter(Boolean))) as string[];
+  const { data: ppl } = ids.length ? await s.from('profiles').select('id, first_name, last_name, email').in('id', ids) : { data: [] as any[] };
+  const nm = (id?: string | null) => { const p = (ppl ?? []).find((x: any) => x.id === id); return p ? ([p.first_name, p.last_name].filter(Boolean).join(' ') || p.email) : null; };
+  const pkgRow = (f: any) => ({ label: f.package_code, sub: `${f.title} · ${tx('float {f} d · ROS {ros} · expected {e}', { f: f.float, ros: f.ros, e: f.expected })} · ${[nm(f.buyer), nm(f.expeditor)].filter(Boolean).join(' / ') || tx('no owner')}`, href: f.po_id ? `/app/orders/${f.po_id}?sekme=takip` : `/app/expediting/calendar?p=${f.id}`, when: f.ros });
+  A.push(
+    { key: 'float-negatif', group: tx('Purchasing'), level: 'r', title: tx('Negative procurement float'), owner: tx('Buyer · expeditor'), why: tx('ROS minus lead time and buffers is already behind: order now or agree a new ROS.'), rows: floats.filter((f) => f.float !== null && f.float < 0 && f.basis !== 'forecast').map(pkgRow) },
+    { key: 'teslim-ros-sonra', group: tx('Purchasing'), level: 'r', title: tx('Expected delivery later than ROS'), owner: tx('Expeditor · buyer'), why: tx('The vendor forecast or PO delivery date is after the required-on-site date.'), rows: floats.filter((f) => f.lateVsRos && f.basis === 'forecast').map(pkgRow) },
+    { key: 'teminat-bitis', group: tx('Finance'), level: 'a', title: tx('Bond or guarantee expiring within 30 days'), owner: tx('Bond owner · finance'), why: tx('Extend, release or call it before it expires.'), rows: ((bonds ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${Number(b.amount).toLocaleString()} ${b.currency} · ${nm(b.owner) ?? tx('no owner')}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date })) },
+  );
+  // Single-source strategic/bottleneck packages and supply risks past review (0080).
+  A.push(...(await supplyRiskAlerts(s, today)));
   return A;
 }

@@ -9,5 +9,8 @@ import { assets } from './assets';
 import { rest } from './rest';
 import { warehouse3d } from './warehouse3d';
 import { privacy } from './privacy';
+import { inventory } from './inventory';
+import { procureFin } from './procure-fin';
+import { supplyPerf } from './supply-perf';
 
-export const TR: Record<string, string> = { ...warehouse3d, ...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy };
+export const TR: Record<string, string> = { ...warehouse3d, ...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf };

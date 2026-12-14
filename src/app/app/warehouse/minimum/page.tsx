@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDate } from '@/lib/format';
-import { saveMinStock, deleteMinStock, approveMinStock, createReorderMr } from '../actions';
-import { minStockPlan } from '@/lib/minstock';
+import { saveMinStock, deleteMinStock, approveMinStock, createReorderMr, applyMinSuggestion, saveStockSettings } from '../actions';
+import { minStockPlan, holdingCost, suggestMin } from '@/lib/minstock';
+import { AbcBadge } from '@/components/AbcBadge';
 
 const POLICY = labels<[string, string][]>([['fixed', 'Fixed quantity'], ['cover', 'Cover N days'], ['eoq', 'Economic order (EOQ ≈)']]);
 
@@ -20,9 +21,14 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
     supabase.from('min_stock').select('*, warehouses(code), mr:last_mr_id(id, number)').order('material_group').order('description'),
     supabase.from('v_min_stock').select('id, on_hand, on_order, open_req'),
   ]);
+  const [{ data: usage }, { data: cfg }] = await Promise.all([supabase.from('v_min_stock_usage').select('*'), supabase.from('wh_stock_settings').select('*').maybeSingle()]);
+  const use = (id: string) => (usage ?? []).find((u: any) => u.id === id) ?? ({} as any);
   const wid = searchParams.w ?? whs?.[0]?.id;
-  const calc = (r: any) => minStockPlan(r, (nums ?? []).find((n: any) => n.id === r.id) ?? {});
-  const L = (rules ?? []).filter((r: any) => !wid || r.warehouse_id === wid).map((r: any) => ({ r, c: calc(r) }));
+  const calc = (r: any) => { const u = use(r.id); return minStockPlan(r, (nums ?? []).find((n: any) => n.id === r.id) ?? {}, { S: u.ordering_cost, H: holdingCost(u.unit_cost, u.holding_pct, r.holding_cost) }); };
+  // Suggestions only (never written automatically): derived daily usage and min = safety stock z·sqrt(L·σd² + d²·σL²).
+  const sug = (r: any) => { const u = use(r.id); return { u, s: suggestMin({ d: u.d_avg, sd: u.d_sd, L: r.lead_days, sL: Number(u.lt_n) > 1 ? u.lt_sd : 0, abc: u.abc_class, levels: { A: u.service_a, B: u.service_b, C: u.service_c } }) }; };
+  const L = (rules ?? []).filter((r: any) => !wid || r.warehouse_id === wid).map((r: any) => ({ r, c: calc(r), g: sug(r) }));
+  const ap = (id: string, field: string, v: number) => <button formAction={applyMinSuggestion} name="apply" value={`${id}|${field}|${v}`} formNoValidate className="ms-1 text-[11px] text-gold" title={tx('Apply suggestion (rule goes back to cost approval)')}>{tx('apply')}</button>;
   const due = L.filter((x) => x.c.state !== 'ok' && x.r.status === 'approved');
   const groups = Array.from(new Set(L.map((x) => x.r.material_group ?? tx('(no group)'))));
   const edit = (rules ?? []).find((r: any) => r.id === searchParams.e);
@@ -42,15 +48,18 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
           <form action={createReorderMr} className="card overflow-x-auto p-2">
             <input type="hidden" name="warehouse_id" value={wid} />
             <div className="flex items-center gap-3 p-2"><p className="flex-1 font-semibold">{tx('Rules · by material group')}</p>{due.length > 0 && <button className="btn-gold">{tx('Open MR from selected ({n} suggestions)', { n: due.length })}</button>}</div>
-            <table className="tbl"><thead><tr><th></th><th>{tx('Stock code')}</th><th>{tx('Item name')}</th><th className="text-end">{tx('Stock')}</th><th className="text-end" title={tx('Still open on approved orders')}>{tx('On the way')}</th><th className="text-end" title={tx('Requisitions not yet ordered + unapproved orders')}>{tx('On requisition')}</th><th className="text-end">Min</th><th className="text-end">{tx('Reorder point')}</th><th className="text-end">{tx('Days left')}</th><th>{tx('Policy')}</th><th className="text-end">{tx('Suggested order')}</th><th>{tx('Approval')}</th><th>{tx('Last MR')}</th><th></th></tr></thead>
+            <table className="tbl"><thead><tr><th></th><th>{tx('Stock code')}</th><th>{tx('Item name')}</th><th className="text-end">{tx('Stock')}</th><th className="text-end" title={tx('Still open on approved orders')}>{tx('On the way')}</th><th className="text-end" title={tx('Requisitions not yet ordered + unapproved orders')}>{tx('On requisition')}</th><th className="text-end">Min</th><th className="text-end" title={tx('Suggested min = safety stock by ABC service level; suggested reorder point in brackets')}>{tx('Suggested min')}</th><th className="text-end">{tx('Reorder point')}</th><th className="text-end">{tx('Days left')}</th><th className="text-end" title={tx('Manual value / suggested from the last 90 days of issues to site (transfers, returns, custody and count adjustments excluded)')}>{tx('Daily usage')}</th><th>{tx('Policy')}</th><th className="text-end">{tx('Suggested order')}</th><th>{tx('Approval')}</th><th>{tx('Last MR')}</th><th></th></tr></thead>
               {groups.map((g) => (
-                <tbody key={g}><tr><td colSpan={14} className="bg-surface-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{g}</td></tr>
-                  {L.filter((x) => (x.r.material_group ?? tx('(no group)')) === g).map(({ r, c }) => (
+                <tbody key={g}><tr><td colSpan={16} className="bg-surface-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{g}</td></tr>
+                  {L.filter((x) => (x.r.material_group ?? tx('(no group)')) === g).map(({ r, c, g: { u, s } }) => (
                     <tr key={r.id} className={C[c.state as keyof typeof C]}>
                       <td>{c.state !== 'ok' && r.status === 'approved' && <input type="checkbox" name="rid" value={r.id} defaultChecked />}</td>
-                      <td className="font-mono text-[12px]">{r.stock_code ?? '—'}</td><td>{r.description}{r.auto_mr && <span className="ms-1 pill border-gold text-gold">{tx('auto MR')}</span>}</td>
-                      <td className="text-end font-mono">{fmtNum(c.h, 0)} {r.unit}</td><td className="text-end font-mono">{c.onOrder ? fmtNum(c.onOrder, 0) : '—'}</td><td className="text-end font-mono">{c.openReq ? fmtNum(c.openReq, 0) : '—'}</td><td className="text-end font-mono">{fmtNum(c.min, 0)}</td><td className="text-end font-mono">{fmtNum(c.rop, 0)}</td>
-                      <td className="text-end font-mono">{c.days === null ? '—' : fmtNum(c.days, 0)}</td><td className="text-[12px]">{POLICY.find((p) => p[0] === r.policy)?.[1]}</td>
+                      <td className="font-mono text-[12px]">{r.stock_code ?? '—'}</td><td><AbcBadge cls={u.abc_class} /> {r.description}{r.auto_mr && <span className="ms-1 pill border-gold text-gold">{tx('auto MR')}</span>}</td>
+                      <td className="text-end font-mono">{fmtNum(c.h, 0)} {r.unit}</td><td className="text-end font-mono">{c.onOrder ? fmtNum(c.onOrder, 0) : '—'}</td><td className="text-end font-mono">{c.openReq ? fmtNum(c.openReq, 0) : '—'}</td><td className="text-end font-mono">{fmtNum(c.min, 0)}</td>
+                      <td className="whitespace-nowrap text-end font-mono text-[12px] text-muted">{s ? <>{fmtNum(s.ss, 0)} <span title={tx('Suggested reorder point')}>({fmtNum(s.rop, 0)})</span>{s.ss !== c.min && ap(r.id, 'min_qty', s.ss)}</> : '—'}</td>
+                      <td className="text-end font-mono">{fmtNum(c.rop, 0)}</td>
+                      <td className="text-end font-mono">{c.days === null ? '—' : fmtNum(c.days, 0)}</td><td className="whitespace-nowrap text-end font-mono text-[12px]">{fmtNum(r.daily_usage, 2)}{u.d_avg != null && Number(u.d_avg) > 0 && <span className="text-muted"> / {fmtNum(u.d_avg, 2)}{Math.abs(Number(u.d_avg) - Number(r.daily_usage)) > 0.005 && ap(r.id, 'daily_usage', Math.round(Number(u.d_avg) * 100) / 100)}</span>}</td>
+                      <td className="text-[12px]">{POLICY.find((p) => p[0] === r.policy)?.[1]}{c.eoqFallback && <span className="ms-1 text-warn" title={tx('EOQ uses a fixed ordering cost of 50 and no holding cost because the ordering cost or holding rate / unit cost is missing. Enter them on the rule or in the company defaults.')}>ⓘ</span>}</td>
                       <td className="text-end"><input name={`q_${r.id}`} defaultValue={c.q} className="input !w-20 !py-0.5 text-end" /></td>
                       <td className="text-[12px]">{r.status === 'approved' ? <span className="text-ok">{tx('approved')} {fmtDate(r.approved_at)}</span> : <span className="text-warn">{tx('awaiting cost approval')}</span>}</td>
                       <td>{r.mr ? <Link href={`/app/requisitions/${r.mr.id}`} className="font-mono text-[11px] text-gold">{r.mr.number}</Link> : '—'}</td>
@@ -73,11 +82,24 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
           <input name="material_group" defaultValue={edit?.material_group ?? ''} placeholder={tx('Material group (collected into one MR)')} className="input" />
           <div className="grid grid-cols-3 gap-2"><label className="text-[11px] text-muted">{tx('Unit')}<input name="unit" defaultValue={edit?.unit ?? 'EA'} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Base (min)')}<input name="min_qty" required defaultValue={edit?.min_qty ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Fixed order')}<input name="reorder_qty" defaultValue={edit?.reorder_qty ?? ''} className="input mt-1" /></label></div>
           <div className="grid grid-cols-3 gap-2"><label className="text-[11px] text-muted">{tx('Lead time (days)')}<input name="lead_days" defaultValue={edit?.lead_days ?? 14} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Daily consumption')}<input name="daily_usage" defaultValue={edit?.daily_usage ?? 0} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Cover (days)')}<input name="cover_days" defaultValue={edit?.cover_days ?? 30} className="input mt-1" /></label></div>
+          <div className="grid grid-cols-3 gap-2"><label className="text-[11px] text-muted">{tx('Ordering cost / order')}<input name="ordering_cost" defaultValue={edit?.ordering_cost ?? ''} placeholder={cfg?.ordering_cost ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding % / year')}<input name="holding_pct" defaultValue={edit?.holding_pct ?? ''} placeholder={cfg?.holding_pct ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding cost / unit')}<input name="holding_cost" defaultValue={edit?.holding_cost ?? ''} className="input mt-1" /></label></div>
+          <label className="text-[11px] text-muted">{tx('ABC class (manual override)')}<select name="abc_override" defaultValue={edit?.abc_override ?? ''} className="input mt-1"><option value="">{tx('Automatic (annual consumption value)')}</option>{['A', 'B', 'C'].map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
           <select name="policy" defaultValue={edit?.policy ?? 'fixed'} className="input">{POLICY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="auto_mr" defaultChecked={edit?.auto_mr} /> {tx('Automatic MR (a draft requisition opens every morning for an approved rule)')}</label>
           <button className="btn-gold w-full">{edit ? tx('Save (needs re-approval)') : tx('Add')}</button>
           {edit && <button formAction={deleteMinStock} className="w-full text-[12px] text-danger">{tx('Delete rule')}</button>}
           <p className="text-[11px] text-muted">{tx('Reorder point = base + lead time × daily usage. The decision uses on hand + on the way + requested quantity; what is on the way is not ordered twice.')}</p>
+        </form>
+        <form action={saveStockSettings} className="card h-fit space-y-2 p-4 xl:col-start-2">
+          <p className="font-semibold">{tx('Company planning defaults')}</p>
+          <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">{tx('Ordering cost / order')}<input name="ordering_cost" defaultValue={cfg?.ordering_cost ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding % / year')}<input name="holding_pct" defaultValue={cfg?.holding_pct ?? ''} className="input mt-1" /></label></div>
+          <p className="text-[11px] text-muted">{tx('Service level % by ABC class (safety stock)')}</p>
+          <div className="grid grid-cols-3 gap-2">{(['a', 'b', 'c'] as const).map((k) => <label key={k} className="text-[11px] text-muted">{k.toUpperCase()}<input name={`service_${k}`} defaultValue={cfg?.[`service_${k}`] ?? { a: 98, b: 95, c: 90 }[k]} className="input mt-1" /></label>)}</div>
+          <p className="text-[11px] text-muted">{tx('Count every N days by ABC class')}</p>
+          <div className="grid grid-cols-3 gap-2">{(['a', 'b', 'c'] as const).map((k) => <label key={k} className="text-[11px] text-muted">{k.toUpperCase()}<input name={`count_days_${k}`} defaultValue={cfg?.[`count_days_${k}`] ?? { a: 30, b: 91, c: 365 }[k]} className="input mt-1" /></label>)}</div>
+          <label className="text-[11px] text-muted">{tx('Dead stock after N days without consumption')}<input name="dead_days" defaultValue={cfg?.dead_days ?? 180} className="input mt-1" /></label>
+          <button className="btn-ghost w-full">{tx('Save defaults')}</button>
+          <p className="text-[11px] text-muted">{tx('Organisation admins only. EOQ = √(2·D·S/H), H = holding % × latest unit cost.')}</p>
         </form>
       </div>
     </div>

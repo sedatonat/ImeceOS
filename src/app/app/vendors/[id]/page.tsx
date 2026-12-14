@@ -8,6 +8,7 @@ import { fmtNum, fmtDate } from '@/lib/format';
 import { VTYPE, VSTATUS, PASSIVE_REASONS, taxCheck } from '@/lib/vendors';
 import { saveVendor, changeVendorStatus } from '../actions';
 import Reminders from '@/components/Reminders';
+import Performance from './Performance';
 import { tx, uiLocale } from '@/lib/tx';
 
 export default async function Vendor({ params }: { params: { id: string } }) {
@@ -74,6 +75,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
             <p className="text-[11px] text-muted">{tx('Disabled (e.g. liquidation) and blacklisted companies cannot be invited to RFQs and are left out of evaluation reports.')}</p>
           </form>
           <Reminders type="vendor" id={v.id} />
+          <Performance id={v.id} cats={v.category_codes ?? []} />
           <section className="card p-4"><p className="font-semibold">{tx('Scores')}</p>{(rt ?? []).map((r: any, i: number) => <p key={i} className="border-b border-border/60 py-1 text-[12px]"><b>{fmtNum(r.score, 1)}</b> · {fmtDate(r.created_at)} · {r.comment}</p>)}{!rt?.length && <p className="text-[12px] text-muted">{tx('No evaluation yet.')}{' '}<Link href="/app/misc/rating" className="text-gold">{tx('Score →')}</Link></p>}</section>
           <section className="card p-4"><p className="font-semibold">{tx('Invoices')}</p>{(inv ?? []).map((i: any) => <Link key={i.id} href={`/app/cost/invoices/${i.id}`} className="flex justify-between border-b border-border/60 py-1 text-[12px] hover:text-gold"><span className="font-mono">{i.invoice_no}</span><span>{fmtNum(i.net_amount)} {i.currency} · {i.status}</span></Link>)}{!inv?.length && <p className="text-[12px] text-muted">{tx('None.')}</p>}</section>
           <section className="card p-4"><p className="font-semibold">NCR</p>{(ncr ?? []).map((n: any) => <p key={n.number} className="text-[12px]">{n.number} · {n.title} · {n.severity} · {n.status}</p>)}{!ncr?.length && <p className="text-[12px] text-muted">{tx('None.')}</p>}</section>

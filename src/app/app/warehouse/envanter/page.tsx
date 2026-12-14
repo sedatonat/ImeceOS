@@ -6,6 +6,7 @@ import { Bar, Empty, Pill, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { createInventoryItem, splitInventoryItem } from '../actions';
+import { AbcBadge } from '@/components/AbcBadge';
 
 export default async function Envanter({ searchParams }: { searchParams: { q?: string; stok?: string; v?: string } }) {
   const { supabase } = await requireActive();
@@ -15,6 +16,10 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
   const [{ data: inv }, { data: projects }, { data: pos }, { data: all }] = await Promise.all([q, supabase.from('projects').select('id, job_no'), supabase.from('po').select('id, number'), supabase.from('inventory_summary').select('in_stock, received').limit(20000)]);
   // Summary cards above the table (8/23 of Pinterest inventory screens): total · in warehouse · used up · not arrived.
   const A = all ?? []; const nIn = A.filter((i: any) => Number(i.in_stock) > 0).length, nOut = A.filter((i: any) => !(Number(i.in_stock) > 0) && Number(i.received || 0) > 0).length, nNo = A.length - nIn - nOut;
+  // ABC class per material (stock code or description), from annual consumption value.
+  const ids = (inv ?? []).map((i: any) => i.id);
+  const [{ data: keys }, { data: abc }] = await Promise.all([ids.length ? supabase.from('v_wh_item_lines').select('id, item_key').in('id', ids) : Promise.resolve({ data: [] as any[] }), supabase.from('v_wh_abc').select('item_key, abc_class').neq('abc_class', 'C')]);
+  const abcOf = (id: string) => { const k = (keys ?? []).find((x: any) => x.id === id)?.item_key; return k ? (abc ?? []).find((a: any) => a.item_key === k)?.abc_class ?? 'C' : null; };
   const poNo = (id?: string) => (pos ?? []).find((p) => p.id === id)?.number;
   // Board 44 leftover: card view. Default: table on desktop, cards on phone (U-13); the switch forces either.
   const v = searchParams.v;
@@ -39,7 +44,7 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
             {(inv ?? []).map((i: any) => { const [sl, st] = state(i); return (
               <Link key={i.id} href={`/app/warehouse/envanter/${i.id}`} className="flex flex-col gap-2 rounded-xl border border-border bg-canvas p-3 transition hover:border-layer/60">
                 <div className="flex items-center justify-between gap-2"><span className="code text-gold">{i.inv_no}</span><Pill tone={st}>{sl}</Pill></div>
-                <p className="line-clamp-2 min-h-[2.5em] text-[13px]">{i.description}</p>
+                <p className="line-clamp-2 min-h-[2.5em] text-[13px]"><AbcBadge cls={abcOf(i.id)} /> {i.description}</p>
                 <div className="flex items-baseline gap-1.5"><span className={`num text-[22px] font-semibold ${st === 'ok' ? 'text-ok' : 'text-muted'}`}>{fmtNum(i.in_stock, 3)}</span><span className="text-[12px] text-muted">/ {fmtNum(i.qty, 3)} {i.unit}</span></div>
                 <Bar h={5} segments={flow(i)} />
                 <p className="flex justify-between text-[11px] text-muted"><span className="num">↓ {fmtNum(i.received, 3)} · ↑ {fmtNum(i.withdrawn, 3)} · ⇄ {fmtNum(i.debited, 3)}</span><span className="code">{i.po_id ? poNo(i.po_id) : tx('No order')}</span></p>
@@ -50,7 +55,7 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
               <tr key={i.id}>
                 <td><Link href={`/app/warehouse/envanter/${i.id}`} className="font-mono text-gold">{i.inv_no}</Link></td>
                 <td>{i.po_id ? <Link href={`/app/orders/${i.po_id}?sekme=envanter`} className="font-mono text-[12px] text-gold">{poNo(i.po_id)}</Link> : <span className="text-muted">—</span>}</td>
-                <td>{i.description}</td>
+                <td><AbcBadge cls={abcOf(i.id)} /> {i.description}</td>
                 <td className="num">{fmtNum(i.qty, 3)} <span className="text-muted">{i.unit}</span></td>
                 <td className="min-w-[180px]"><Bar h={5} segments={flow(i)} /><span className="mt-1 block text-[11px] text-muted tabular-nums">↓ {fmtNum(i.received, 3)} · ↑ {fmtNum(i.withdrawn, 3)} · ⇄ {fmtNum(i.debited, 3)}</span></td>
                 <td className={`num font-semibold ${Number(i.in_stock) > 0 ? 'text-ok' : 'text-muted'}`}>{fmtNum(i.in_stock, 3)}</td>
