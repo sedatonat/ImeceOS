@@ -23,22 +23,24 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   const soon = new Date(Date.parse(today) + 30 * 864e5).toISOString().slice(0, 10);
   const until = `${Number(today.slice(0, 4)) + 1}-12-31`;
-  const [canAdd, canChange, canDecide, canOffboard, canHolidays, { data: emps }, { data: leaves }, { data: units }, { data: bal }, { data: certs }, { data: hols }, { data: set }] = await Promise.all([
+  const [canAdd, canChange, canDecide, canOffboard, canHolidays, { data: emps }, { data: leaves }, { data: units }, { data: certs }, { data: hols }, { data: set }] = await Promise.all([
     has('hr.employees.create'), has('hr.employees.change'), has('hr.leaves.decide'), has('hr.employees.offboard'), has('hr.holidays.change'),
     fetchAll(() => supabase.from('hr_employees').select('*').order('last_name')),
     supabase.from('hr_leaves').select('*').order('start_date', { ascending: false }).limit(300),
     supabase.from('org_units').select('id, name').eq('org_id', org).order('name'),
-    fetchAll(() => supabase.from('hr_leave_balance').select('*'), 'employee_id'),
     fetchAll(() => supabase.from('hr_certificates').select('*').order('expires_on', { nullsFirst: false })),
     supabase.from('hr_holidays').select('day, name, half_day').gte('day', `${today.slice(0, 4)}-01-01`).lte('day', until).order('day'),
     supabase.from('hr_settings').select('saturday_workday').maybeSingle(),
   ]);
-  const balances = new Map(((bal ?? []) as Balance[]).map((b) => [b.employee_id, b]));
   const byId = new Map((emps ?? []).map((e) => [e.id as string, e]));
-  const balance = (id: string) => balances.get(id);
-  const expiring = (certs ?? []).filter((c) => c.expires_on && c.expires_on <= soon);
+    const expiring = (certs ?? []).filter((c) => c.expires_on && c.expires_on <= soon);
   const q = (searchParams.q ?? '').toLocaleLowerCase('tr-TR');
   const list = (emps ?? []).filter((e) => !q || `${e.reg_no} ${e.first_name} ${e.last_name} ${e.title ?? ''}`.toLocaleLowerCase('tr-TR').includes(q));
+  // The balance is computed per person in the database, so only the people on screen are asked for.
+  const balanceIds = Array.from(new Set([...list.slice(0, SHOW).map((e) => e.id), ...(emps ?? []).filter((e) => e.user_id === user.id || e.id === searchParams.id).map((e) => e.id)]));
+  const { data: bal } = balanceIds.length ? await supabase.from('hr_leave_balance').select('*').in('employee_id', balanceIds) : { data: [] };
+  const balances = new Map(((bal ?? []) as Balance[]).map((b) => [b.employee_id, b]));
+  const balance = (id: string) => balances.get(id);
   const who = (id: string) => { const e = byId.get(id); return e ? `${e.first_name} ${e.last_name}` : '—'; };
   const durum = searchParams.durum ?? 'pending';
   const shown = (leaves ?? []).filter((l) => durum === 'hepsi' || l.status === durum);

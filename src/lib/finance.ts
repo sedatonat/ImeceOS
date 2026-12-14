@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { rateFn, under } from '@/lib/cost';
 import { tx, L, uiLocale } from './tx';
+import { fetchAll } from './fetch-all';
 
 /**
  * Cost & Finance calculation engine (Board 46). The Procore Standard Budget column chain applied to the WPS:
@@ -105,13 +106,13 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
   const rate = fx.rate;
   const [nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy] = await Promise.all([
     supabase.from('wps_nodes').select('code, name').order('code'),
-    supabase.from('budget_lines').select('id, wps_code, cost_type, original_amount, approved_changes, currency, description').eq('project_id', pid),
-    supabase.from('fin_budget_change_lines').select('wps_code, cost_type, amount, fin_budget_changes!inner(status, project_id, number)').eq('fin_budget_changes.project_id', pid),
-    supabase.from('fin_prime_co_lines').select('wps_code, cost_type, cost_amount, revenue_amount, fin_prime_cos!inner(status, project_id, number)').eq('fin_prime_cos.project_id', pid),
-    supabase.from('po_lines_r').select('id, po_id, wps_code, cost_type, qty, unit_price, po!inner(status, currency, po_type, project_id, number, title)').eq('po.project_id', pid).eq('deleted', false),
-    supabase.from('fin_commitment_co_lines').select('wps_code, cost_type, amount, fin_commitment_cos!inner(status, project_id, po_id, number, po(currency, po_type))').eq('fin_commitment_cos.project_id', pid),
-    supabase.from('fin_direct_costs').select('wps_code, cost_type, amount, currency, status, cost_date').eq('project_id', pid),
-    supabase.from('invoice_lines').select('qty, unit_price, wps_code, po_line_id, invoices!inner(status, currency, project_id, invoice_date)').in('invoices.status', ['approved', 'paid']).eq('invoices.project_id', pid),
+    fetchAll(() => supabase.from('budget_lines').select('id, wps_code, cost_type, original_amount, approved_changes, currency, description').eq('project_id', pid)),
+    fetchAll(() => supabase.from('fin_budget_change_lines').select('wps_code, cost_type, amount, fin_budget_changes!inner(status, project_id, number)').eq('fin_budget_changes.project_id', pid)),
+    fetchAll(() => supabase.from('fin_prime_co_lines').select('wps_code, cost_type, cost_amount, revenue_amount, fin_prime_cos!inner(status, project_id, number)').eq('fin_prime_cos.project_id', pid)),
+    fetchAll(() => supabase.from('po_lines_r').select('id, po_id, wps_code, cost_type, qty, unit_price, po!inner(status, currency, po_type, project_id, number, title)').eq('po.project_id', pid).eq('deleted', false)),
+    fetchAll(() => supabase.from('fin_commitment_co_lines').select('wps_code, cost_type, amount, fin_commitment_cos!inner(status, project_id, po_id, number, po(currency, po_type))').eq('fin_commitment_cos.project_id', pid)),
+    fetchAll(() => supabase.from('fin_direct_costs').select('wps_code, cost_type, amount, currency, status, cost_date').eq('project_id', pid)),
+    fetchAll(() => supabase.from('invoice_lines').select('qty, unit_price, wps_code, po_line_id, invoices!inner(status, currency, project_id, invoice_date)').in('invoices.status', ['approved', 'paid']).eq('invoices.project_id', pid)),
     supabase.from('fin_forecast').select('*').eq('project_id', pid),
     supabase.from('cost_forecasts').select('wps_code, etc_amount, created_at').eq('project_id', pid).order('created_at', { ascending: false }),
   ]);
@@ -119,7 +120,7 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
   const poIds = Array.from(new Set(poLines.map((l) => l.po_id)));
   const [hks, hkl] = await Promise.all([
     poIds.length ? supabase.from('hakedis').select('id, po_id, period_no, period_end, status').in('po_id', poIds).in('status', ['approved', 'paid']) : Promise.resolve({ data: [] as any[] }),
-    poIds.length ? supabase.from('v_hakedis_lines').select('hakedis_id, po_id, po_line_id, period_no, cum_qty, prev_qty, unit_price, wps_code').in('po_id', poIds) : Promise.resolve({ data: [] as any[] }),
+    poIds.length ? fetchAll(() => supabase.from('v_hakedis_lines').select('id, hakedis_id, po_id, po_line_id, period_no, cum_qty, prev_qty, unit_price, wps_code').in('po_id', poIds)) : Promise.resolve({ data: [] as any[] }),
   ]);
 
   const lineType = new Map<string, string>(), lineWps = new Map<string, string | null>(), poCur = new Map<string, string>();
@@ -140,8 +141,9 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
   const lastHk = new Map<string, any>();
   for (const h of (hks.data ?? []) as any[]) if (!lastHk.has(h.po_id) || lastHk.get(h.po_id).period_no < h.period_no) lastHk.set(h.po_id, h);
   const hkMonth = new Map<string, string | null>((hks.data ?? []).map((h: any) => [h.id, ym(h.period_end)]));
+  const linePo = new Map<string, string>(poLines.map((l) => [l.id, l.po_id]));
   for (const l of (inv.data ?? []) as any[]) {
-    const po = poLines.find((x) => x.id === l.po_line_id)?.po_id;
+    const po = linePo.get(l.po_line_id);
     if (po && lastHk.has(po)) continue;
     const t = l.po_line_id ? lineType.get(l.po_line_id) : 'MAT'; if (!ok(t)) continue;
     const v = Number(l.qty) * Number(l.unit_price) * rate(l.invoices?.currency);
