@@ -49,7 +49,7 @@ export async function saveKpiTarget(f: FormData) {
   const code = str(f, 'code')!; const target = num(f, 'target');
   if (target === null || target === undefined) fail(tx('Enter a target value.'));
   const { data: cur } = await supabase.from('kpi_targets').select('id').eq('code', code).maybeSingle();
-  const row = { code, target, direction: str(f, 'direction') === 'lower' ? 'lower' : 'higher', amber_band: num(f, 'amber_band') ?? 10, owner: str(f, 'owner') || null, kind: str(f, 'kind') === 'leading' ? 'leading' : 'lagging', updated_at: new Date().toISOString() };
+  const row = { code, target, direction: str(f, 'direction') === 'lower' ? 'lower' : 'higher', amber_band: num(f, 'amber_band') ?? 10, owner: str(f, 'owner') || null, kind: str(f, 'kind') === 'leading' ? 'leading' : 'lagging', min_n: Math.max(0, Math.round(num(f, 'min_n') ?? 5)), updated_at: new Date().toISOString() };
   const { error } = cur ? await supabase.from('kpi_targets').update(row).eq('id', cur.id) : await supabase.from('kpi_targets').insert(row);
   if (error) fail(error.message);
   revalidatePath('/app/kpi');

@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx } from './tx';
 import { loadPackageFloats } from './proc-float-load';
 import { supplyRiskAlerts } from './supply-risk';
+import { evmAlerts } from './evm-load';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -114,5 +115,7 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
   );
   // Single-source strategic/bottleneck packages and supply risks past review (0080).
   A.push(...(await supplyRiskAlerts(s, today)));
+  // Earned value: cost codes with CPI below the project threshold (0085).
+  A.push(...(await evmAlerts(s)));
   return A;
 }

@@ -4,6 +4,7 @@ import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDateTime } from '@/lib/format';
 import { computeKpis, pct, DAY_KPIS } from '@/lib/kpi';
 import { rag } from '@/lib/vendorscore';
+import { sampleSize, sufficiency } from '@/lib/kpi-sufficiency';
 import { Pill } from '@/components/ui';
 import { freezeMonth, addKpiNote, decideKpiNote, saveKpiTarget } from './actions';
 import { tx, L } from '@/lib/tx';
@@ -31,12 +32,14 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
   ]);
   const isDay = (code: string) => DAY_KPIS.includes(code);
   const who = (id?: string | null) => { const p = (people ?? []).find((x) => x.id === id); return p ? [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email : null; };
-  const tgtOf = (d: any) => { const t = (targets ?? []).find((x) => x.code === d.code); return { target: t ? Number(t.target) : d.target_pct === null || d.target_pct === undefined ? null : Number(d.target_pct), direction: (t?.direction ?? (isDay(d.code) ? 'lower' : 'higher')) as 'higher' | 'lower', amber: t ? Number(t.amber_band) : 10, owner: who(t?.owner), ownerId: t?.owner ?? '', kind: t?.kind ?? null }; };
+  const tgtOf = (d: any) => { const t = (targets ?? []).find((x) => x.code === d.code); return { target: t ? Number(t.target) : d.target_pct === null || d.target_pct === undefined ? null : Number(d.target_pct), direction: (t?.direction ?? (isDay(d.code) ? 'lower' : 'higher')) as 'higher' | 'lower', amber: t ? Number(t.amber_band) : 10, owner: who(t?.owner), ownerId: t?.owner ?? '', kind: t?.kind ?? null, minN: t?.min_n ?? null }; };
   const V = (code: string, v: number | null) => (isDay(code) ? (v === null ? '—' : tx('{n} d', { n: fmtNum(v, 1) })) : N(v));
   const score = (code: string, w: string) => { const r = k[code]; if (!r) return null; if (isDay(code)) return r.den_count ? r.num_amount : null; const c = pct(r.num_count, r.den_count), a = pct(r.num_amount, r.den_amount); return w === 'count' ? c : w === 'amount' ? a : c === null ? a : a === null ? c : (c + a) / 2; };
   const inverse = (code: string) => ['TRACE', 'IMPOSED', 'URG'].includes(code);
   const rows = (defs ?? []).map((d) => { const s = score(d.code, d.weighting); const snap = snaps?.find((x) => x.kpi_code === d.code); const ss = snap && isDay(d.code) ? Number(snap.num_amount) : snap ? (d.weighting === 'count' ? pct(Number(snap.num_count), Number(snap.den_count)) : d.weighting === 'amount' ? pct(Number(snap.num_amount), Number(snap.den_amount)) : ((pct(Number(snap.num_count), Number(snap.den_count)) ?? 0) + (pct(Number(snap.num_amount), Number(snap.den_amount)) ?? 0)) / 2) : null; return { d, s, ss, r: k[d.code] }; });
-  const scored = rows.filter((x) => x.s !== null && !isDay(x.d.code));
+  // Data sufficiency (0085): below the minimum n a KPI gets no target status and stays out of the composite score.
+  const suf = (code: string, d: any) => sufficiency(sampleSize(k[code]), tgtOf(d).minN);
+  const scored = rows.filter((x) => x.s !== null && !isDay(x.d.code) && suf(x.d.code, x.d).ok);
   const W = scored.reduce((a, x) => a + Number(x.d.weight), 0);
   const composite = W ? scored.reduce((a, x) => a + (x.s as number) * Number(x.d.weight), 0) / W : null;
   const sel = rows.find((x) => x.d.code === searchParams.k) ?? rows[0];
@@ -61,7 +64,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
         <div className="grid gap-3 md:grid-cols-[220px_1fr]">
           <div className="card flex flex-col items-center justify-center p-4 text-center">
             <p className="kicker">{tx('Composite KPI score')}</p><p className={`mt-1 font-mono text-[40px] font-semibold ${composite === null ? 'text-muted' : composite >= 80 ? 'text-ok' : composite >= 65 ? 'text-warn' : 'text-danger'}`}>{composite === null ? '—' : fmtNum(composite, 1)}</p>
-            <p className="text-[11px] text-muted">{tx('{length} criteria · weighted average', { length: scored.length })}</p>
+            <p className="text-[11px] text-muted">{tx('{length} criteria · weighted average', { length: scored.length })}{rows.some((x) => !suf(x.d.code, x.d).ok) ? ` · ${tx('insufficient data left out')}` : ''}</p>
             <p className="mt-2 text-[11px] text-muted">{frozenAt ? tx('Frozen: {frozenAt}', { frozenAt: fmtDateTime(frozenAt) }) : period === 'all' ? tx('Live (not frozen)') : tx('Not yet frozen this month')}</p>
           </div>
           <div className="card overflow-x-auto p-2">
@@ -71,10 +74,10 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                   <td><Link href={qs({ k: d.code })} className="text-gold">{tx(d.name)}</Link> <span className="font-mono text-[10px] text-muted">{d.code} · v{d.version}</span>{d.overlap_note && <span className="ms-1 text-[10px] text-warn" title={d.overlap_note}>{tx('⚠ overlap')}</span>}</td>
                   <td className="text-end font-mono">{r ? `${N(pct(r.num_count, r.den_count))}` : '—'} <span className="text-[10px] text-muted">{r ? `${fmtNum(r.num_count, 0)}/${r.den_count}` : ''}</span></td>
                   <td className="text-end font-mono">{r ? N(pct(r.num_amount, r.den_amount)) : '—'}</td>
-                  {(() => { const t = tgtOf(d); const g = rag(s, t.target, t.direction, t.amber); return <>
+                  {(() => { const t = tgtOf(d); const sf = suf(d.code, d); const g = sf.ok ? rag(s, t.target, t.direction, t.amber) : null; return <>
                   <td className={`text-end font-mono font-semibold ${g === 'g' ? 'text-ok' : g === 'a' ? 'text-warn' : g === 'r' ? 'text-danger' : s === null ? 'text-muted' : ''}`}>{V(d.code, s)}</td>
                   <td className="text-end font-mono text-muted" title={t.owner ?? ''}>{t.target === null ? '—' : `${t.direction === 'lower' ? '≤' : '≥'} ${isDay(d.code) ? tx('{n} d', { n: fmtNum(t.target, 0) }) : `${fmtNum(t.target, 0)}%`}`}</td>
-                  <td>{g ? <Pill tone={g === 'g' ? 'ok' : g === 'a' ? 'warn' : 'danger'}>{g === 'g' ? tx('On target') : g === 'a' ? tx('Near target') : tx('Off target')}</Pill> : <span className="text-[11px] text-muted">—</span>}{t.owner && <span className="block text-[10px] text-muted">{t.owner}{t.kind ? ` · ${t.kind === 'leading' ? tx('leading') : tx('lagging')}` : ''}</span>}</td>
+                  <td>{!sf.ok ? <Pill tone="muted" title={tx('Fewer records than the minimum sample size; no target status is given.')}>{tx('Insufficient data')}</Pill> : g ? <Pill tone={g === 'g' ? 'ok' : g === 'a' ? 'warn' : 'danger'}>{g === 'g' ? tx('On target') : g === 'a' ? tx('Near target') : tx('Off target')}</Pill> : <span className="text-[11px] text-muted">—</span>}<span className="block text-[10px] text-muted">{tx('n = {n} · min {m}', { n: sf.n, m: sf.min })}</span>{t.owner && <span className="block text-[10px] text-muted">{t.owner}{t.kind ? ` · ${t.kind === 'leading' ? tx('leading') : tx('lagging')}` : ''}</span>}</td>
                   </>; })()}
                   <td className="text-end font-mono text-muted">{V(d.code, ss)}</td>
                   <td className={`text-end font-mono ${s !== null && ss !== null && Math.abs(s - ss) > 0.05 ? 'text-warn' : 'text-muted'}`}>{s !== null && ss !== null ? `${s - ss > 0 ? '+' : ''}${fmtNum(s - ss, 1)}` : '—'}</td>
@@ -93,6 +96,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                   <label className="text-[11px] text-muted">{tx('Direction')}<select name="direction" defaultValue={t.direction} className="input mt-1"><option value="higher">{tx('Higher is better')}</option><option value="lower">{tx('Lower is better')}</option></select></label>
                   <label className="text-[11px] text-muted">{tx('Amber band')}<input name="amber_band" type="number" step="0.1" min="0" defaultValue={t.amber} className="input mt-1" /></label>
                   <label className="text-[11px] text-muted">{tx('Owner')}<select name="owner" defaultValue={t.ownerId} className="input mt-1"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{[p.first_name, p.last_name].filter(Boolean).join(' ') || p.email}</option>)}</select></label>
+                  <label className="text-[11px] text-muted">{tx('Minimum sample size (n)')}<input name="min_n" type="number" step="1" min="0" defaultValue={t.minN ?? 5} className="input mt-1" /></label>
                   <label className="text-[11px] text-muted">{tx('Indicator type')}<select name="kind" defaultValue={t.kind ?? 'lagging'} className="input mt-1"><option value="leading">{tx('Leading')}</option><option value="lagging">{tx('Lagging')}</option></select></label>
                   <div className="flex items-end"><button className="btn-gold">{tx('Save target')}</button></div></form></details>; })()}<p className="mt-1 text-[11px] text-muted">{tx('Source:')} {sel.d.source}{sel.d.overlap_note ? tx(' · Overlap: {overlap_note}', { overlap_note: sel.d.overlap_note }) : ''}</p>
               <p className="mt-3 font-semibold">{tx('Records lowering the score · what if fixed?')}</p>

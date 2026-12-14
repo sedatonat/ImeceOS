@@ -7,6 +7,7 @@ import { STAGES, kraljic, KRAL_ORDER } from '@/lib/procstages';
 import { saveSchedule, saveStages } from '../actions';
 import { tx } from '@/lib/tx';
 import { loadPackageFloats } from '@/lib/proc-float-load';
+import { simulateDelivery, seedOf } from '@/lib/sched-risk';
 
 /** Procurement schedule (MAS/MEM): 11 stages per package · baseline / forecast / actual. Red when there is no actual date and the forecast is past baseline. */
 export default async function Takvim({ searchParams }: { searchParams: { p?: string; k?: string } }) {
@@ -21,6 +22,8 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
   const today = new Date().toISOString().slice(0, 10);
   const [floats, { data: people }] = await Promise.all([loadPackageFloats(supabase, today), supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').limit(1000)]);
   const fl = (id: string) => floats.find((x) => x.id === id);
+  // Monte Carlo (0086): triangular lead time, seeded per package so the numbers are stable between renders.
+  const mc = new Map((sched ?? []).map((p: any) => { const f = fl(p.id); return [p.id, f ? simulateDelivery({ ros: f.ros, today, leadWeeks: p.lead_weeks, leadOpt: p.lead_weeks_opt, leadPess: p.lead_weeks_pess, approvalWeeks: p.approval_weeks, inspectionWeeks: p.inspection_weeks, orderDate: f.order_date, expectedDelivery: f.basis === 'forecast' ? f.expected : null, delivered: f.delivered }, 2000, seedOf(p.id)) : null]; }));
   const cell = (sid: string, s: number) => st?.find((x) => x.schedule_id === sid && x.stage === s);
   const sel = sched?.find((x) => x.id === searchParams.p);
   const kq = (p: any) => kraljic(p.supply_risk, p.profit_impact);
@@ -39,10 +42,10 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
           <p className="mt-2 text-[11px] text-muted">{tx('Strategic: start early, alternative source, weekly follow-up · Bottleneck: buffer stock, long-lead monitoring · Leverage: competition, bulk buying · Routine: catalogue, minimum stock.')}</p>
         </section>
         <section className="card overflow-x-auto p-2">
-          <table className="tbl text-[11px]"><thead><tr><th>{tx('Package')}</th><th>{tx('Title')}</th><th>{tx('Criticality')}</th><th>Kraljic</th><th className="text-end">{tx('Lead (wk)')}</th><th>ROS</th><th>{tx('Latest order')}</th><th className="text-end" title={tx('Days between ROS and expected delivery; negative = late')}>{tx('Float (d)')}</th>{STAGES.map((s, i) => <th key={i} className="!px-1 text-center">{i + 1}. {s}</th>)}</tr></thead>
+          <table className="tbl text-[11px]"><thead><tr><th>{tx('Package')}</th><th>{tx('Title')}</th><th>{tx('Criticality')}</th><th>Kraljic</th><th className="text-end">{tx('Lead (wk)')}</th><th>ROS</th><th>{tx('Latest order')}</th><th className="text-end" title={tx('Days between ROS and expected delivery; negative = late')}>{tx('Float (d)')}</th><th title={tx('Simulated delivery date, 50 % / 80 % confidence (triangular lead time, 2000 runs)')}>P50 / P80</th><th className="text-end" title={tx('Share of simulated runs delivered on or before ROS')}>{tx('P(ROS)')}</th>{STAGES.map((s, i) => <th key={i} className="!px-1 text-center">{i + 1}. {s}</th>)}</tr></thead>
             <tbody>{list.map((p: any) => (
               <tr key={p.id}><td><Link href={`?p=${p.id}`} className="font-mono text-gold">{p.package_code}</Link></td><td>{p.title}</td><td>{p.criticality === 'long_lead' ? tx('Long lead') : p.criticality === 'critical' ? tx('Critical') : 'Normal'}</td><td className={kq(p)?.tone ?? 'text-muted'} title={kq(p)?.note}>{kq(p)?.l ?? '—'}</td><td className="text-end">{p.lead_weeks ?? ''}</td>
-                {(() => { const f = fl(p.id); return <><td className="whitespace-nowrap">{fmtDate(f?.ros)}</td><td className={`whitespace-nowrap ${f?.latestOrder && !p.po_id && f.latestOrder < today ? 'text-danger' : ''}`}>{fmtDate(f?.latestOrder)}</td><td className={`text-end tabular-nums ${f?.float == null ? 'text-muted' : f.float < 0 ? 'font-semibold text-danger' : f.float < 14 ? 'text-warn' : 'text-ok'}`} title={f?.expected ? tx('expected {d}', { d: f.expected }) : undefined}>{f?.basis === 'delivered' ? '✓' : f?.float ?? '—'}</td></>; })()}
+                {(() => { const f = fl(p.id); return <><td className="whitespace-nowrap">{fmtDate(f?.ros)}</td><td className={`whitespace-nowrap ${f?.latestOrder && !p.po_id && f.latestOrder < today ? 'text-danger' : ''}`}>{fmtDate(f?.latestOrder)}</td><td className={`text-end tabular-nums ${f?.float == null ? 'text-muted' : f.float < 0 ? 'font-semibold text-danger' : f.float < 14 ? 'text-warn' : 'text-ok'}`} title={f?.expected ? tx('expected {d}', { d: f.expected }) : undefined}>{f?.basis === 'delivered' ? '✓' : f?.float ?? '—'}</td>{(() => { const m = mc.get(p.id); return <><td className="whitespace-nowrap">{m ? <>{fmtDate(m.p50)}<span className="block text-muted">{fmtDate(m.p80)}</span></> : '—'}</td><td className={`text-end tabular-nums ${m?.pMeet == null ? 'text-muted' : m.pMeet < 0.5 ? 'font-semibold text-danger' : m.pMeet < 0.8 ? 'text-warn' : 'text-ok'}`}>{m?.pMeet == null ? '—' : `${Math.round(m.pMeet * 100)}%`}</td></>; })()}</>; })()}
                 {STAGES.map((_, i) => { const c = cell(p.id, i + 1); const late = c && !c.actual && ((c.forecast ?? c.baseline) ?? '9999') < today; const slip = c?.baseline && c?.forecast && c.forecast > c.baseline;
                   return <td key={i} className={`!px-1 text-center ${c?.actual ? 'text-ok' : late ? 'text-danger' : slip ? 'text-warn' : 'text-muted'}`}>{c?.actual ? fmtDate(c.actual) : c?.forecast ? fmtDate(c.forecast) : c?.baseline ? fmtDate(c.baseline) : '·'}</td>; })}</tr>))}</tbody></table>
           {!sched?.length && <p className="p-3 text-sm text-muted">{tx('No packages.')}</p>}
@@ -88,6 +91,8 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
               <select name="criticality" defaultValue={sel.criticality ?? 'normal'} className="input !w-36"><option value="normal">Normal</option><option value="long_lead">{tx('Long lead')}</option><option value="critical">{tx('Critical')}</option></select></div>
             <div className="mt-2 flex flex-wrap items-end gap-2 text-[11px] text-muted">
               <label>{tx('ROS (required on site)')}<DateField name="ros_date" defaultValue={sel.ros_date ?? ''} className="input !w-36" /></label>
+              <label title={tx('Optimistic / pessimistic lead time for the schedule risk; empty = ±20 % around the lead time')}>{tx('Lead optimistic (wk)')}<input name="lead_weeks_opt" defaultValue={sel.lead_weeks_opt ?? ''} className="input !w-24" /></label>
+              <label title={tx('Optimistic / pessimistic lead time for the schedule risk; empty = ±20 % around the lead time')}>{tx('Lead pessimistic (wk)')}<input name="lead_weeks_pess" defaultValue={sel.lead_weeks_pess ?? ''} className="input !w-24" /></label>
               <label>{tx('Approval buffer (wk)')}<input name="approval_weeks" defaultValue={sel.approval_weeks ?? 0} className="input !w-24" /></label>
               <label>{tx('Inspection buffer (wk)')}<input name="inspection_weeks" defaultValue={sel.inspection_weeks ?? 0} className="input !w-24" /></label>
               <label>{tx('Expected delivery')}<DateField name="expected_delivery" defaultValue={sel.expected_delivery ?? ''} className="input !w-36" /></label>

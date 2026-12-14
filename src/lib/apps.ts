@@ -39,6 +39,7 @@ export const APPS: App[] = [
         { href: '/app/orders/new', key: '2', label: tx('New order'), icon: 'PackagePlus', exact: true },
         { href: '/app/expediting', key: 'X', label: tx('Expediting'), icon: 'Radar', exact: true },
         { href: '/app/expediting/calendar', label: tx('Purchasing calendar'), icon: 'Clock' },
+        { href: '/app/supply-control', label: tx('Supply control centre'), icon: 'Target' },
 
       ] },
       { title: tx('Vendors'), items: [
@@ -56,6 +57,7 @@ export const APPS: App[] = [
       { title: tx('Shipment'), items: [
         { href: '/app/shipments', key: 'S', label: tx('Shipments'), icon: 'Truck', exact: true },
         { href: '/app/shipments/voyages', key: 'V', label: tx('Voyages'), icon: 'Ship' },
+        { href: '/app/shipments/exceptions', label: tx('Shipment exceptions'), icon: 'AlertTriangle' },
         { href: '/app/shipments/invoices', key: '3', label: tx('Invoice search'), icon: 'ReceiptText' },
       ] },
       { title: tx('Vehicle tracking'), items: [
@@ -83,6 +85,7 @@ export const APPS: App[] = [
         { href: '/app/warehouse/sayim', key: 'Y', label: tx('Stock count'), icon: 'ClipboardCheck' },
         { href: '/app/warehouse/minimum', key: '4', label: tx('Minimum stock'), icon: 'Gauge' },
         { href: '/app/warehouse/stock-health', label: tx('Stock health · dead stock'), icon: 'BarChart3' },
+        { href: '/app/warehouse/qc-hold', label: tx('QC hold · inspection pending'), icon: 'SearchCheck' },
         { href: '/app/warehouse/uosd', label: 'UOS&D', icon: 'AlertTriangle' },
       ] },
       { title: tx('Layout'), items: [
@@ -200,6 +203,7 @@ export const APPS: App[] = [
         { href: '/app/cost/opportunities', label: tx('Bids and opportunities'), icon: 'Radar' },
         { href: '/app/cost/bonds', label: tx('Bonds & guarantees'), icon: 'ShieldCheck' },
         { href: '/app/cost/fx-exposure', label: tx('FX exposure'), icon: 'Coins' },
+        { href: '/app/cost/earned-value', label: tx('Earned value'), icon: 'Gauge' },
       ] },
       { title: tx('Definitions'), items: [
         { href: '/app/misc/rates', key: '6', label: tx('Exchange rates'), icon: 'Coins' },

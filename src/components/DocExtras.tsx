@@ -2,6 +2,7 @@ import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
+import PoChangeLog from '@/components/PoChangeLog';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { displayName } from '@/lib/session';
@@ -272,13 +273,14 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     return (
       <section className="card m-4 sm:m-6 p-4">
         <div className="flex items-center justify-between"><p className="kicker">{tx('Revisions · current Rev {rev}', { rev: doc.rev })}</p>
-          {doc.status === 'approved' && <form action={snapshotPoRevision}><H t={t} id={id} /><button className="btn-ghost">{tx('Open revision (Rev {rev})', { rev: doc.rev + 1 })}</button></form>}</div>
+          {doc.status === 'approved' && <form action={snapshotPoRevision} className="flex gap-2"><H t={t} id={id} /><input name="reason" required placeholder={tx('Reason for the revision')} className="input !py-1" /><button className="btn-ghost">{tx('Open revision (Rev {rev})', { rev: doc.rev + 1 })}</button></form>}</div>
         <table className="tbl mt-3"><thead><tr><th>Rev</th><th>{tx('Date')}</th><th className="text-end">{tx('Row')}</th><th className="text-end">{tx('Net amount')}</th><th>{tx('Status')}</th></tr></thead>
           <tbody>{(revs ?? []).map((r) => {
             const ls = (r.snapshot?.lines ?? []).filter((l: any) => !l.deleted);
             return <tr key={r.id}><td className="font-mono">{r.rev}</td><td>{fmtDateTime(r.created_at)}</td><td className="text-end">{ls.length}</td><td className="text-end">{fmtNum(ls.reduce((s: number, l: any) => s + Number(l.qty) * Number(l.unit_price), 0))} {r.snapshot?.po?.currency}</td><td>{r.snapshot?.po?.status}</td></tr>;
           })}</tbody></table>
         {!revs?.length && <p className="mt-3 text-sm text-muted">{tx('No earlier revision. On an approved order “Open revision” keeps the current state.')}</p>}
+        <PoChangeLog supabase={supabase} poId={id} current={doc} />
       </section>
     );
   }

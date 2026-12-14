@@ -19,7 +19,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
   const [{ data: whs }, { data: rules }, { data: nums }] = await Promise.all([
     supabase.from('warehouses').select('id, code, name').order('code'),
     supabase.from('min_stock').select('*, warehouses(code), mr:last_mr_id(id, number)').order('material_group').order('description'),
-    supabase.from('v_min_stock').select('id, on_hand, on_order, open_req'),
+    supabase.from('v_min_stock').select('id, on_hand, on_order, open_req, held_qty'),
   ]);
   const [{ data: usage }, { data: cfg }] = await Promise.all([supabase.from('v_min_stock_usage').select('*'), supabase.from('wh_stock_settings').select('*').maybeSingle()]);
   const use = (id: string) => (usage ?? []).find((u: any) => u.id === id) ?? ({} as any);
@@ -55,7 +55,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
                     <tr key={r.id} className={C[c.state as keyof typeof C]}>
                       <td>{c.state !== 'ok' && r.status === 'approved' && <input type="checkbox" name="rid" value={r.id} defaultChecked />}</td>
                       <td className="font-mono text-[12px]">{r.stock_code ?? '—'}</td><td><AbcBadge cls={u.abc_class} /> {r.description}{r.auto_mr && <span className="ms-1 pill border-gold text-gold">{tx('auto MR')}</span>}</td>
-                      <td className="text-end font-mono">{fmtNum(c.h, 0)} {r.unit}</td><td className="text-end font-mono">{c.onOrder ? fmtNum(c.onOrder, 0) : '—'}</td><td className="text-end font-mono">{c.openReq ? fmtNum(c.openReq, 0) : '—'}</td><td className="text-end font-mono">{fmtNum(c.min, 0)}</td>
+                      <td className="text-end font-mono">{fmtNum(c.h, 0)} {r.unit}{(() => { const hq = Number((nums ?? []).find((n: any) => n.id === r.id)?.held_qty ?? 0); return hq > 0 ? <a href="/app/warehouse/qc-hold" className="block text-[11px] text-warn" title={tx('Received, waiting for quality acceptance; not counted')}>+{fmtNum(hq, 0)} {tx('on QC hold')}</a> : null; })()}</td><td className="text-end font-mono">{c.onOrder ? fmtNum(c.onOrder, 0) : '—'}</td><td className="text-end font-mono">{c.openReq ? fmtNum(c.openReq, 0) : '—'}</td><td className="text-end font-mono">{fmtNum(c.min, 0)}</td>
                       <td className="whitespace-nowrap text-end font-mono text-[12px] text-muted">{s ? <>{fmtNum(s.ss, 0)} <span title={tx('Suggested reorder point')}>({fmtNum(s.rop, 0)})</span>{s.ss !== c.min && ap(r.id, 'min_qty', s.ss)}</> : '—'}</td>
                       <td className="text-end font-mono">{fmtNum(c.rop, 0)}</td>
                       <td className="text-end font-mono">{c.days === null ? '—' : fmtNum(c.days, 0)}</td><td className="whitespace-nowrap text-end font-mono text-[12px]">{fmtNum(r.daily_usage, 2)}{u.d_avg != null && Number(u.d_avg) > 0 && <span className="text-muted"> / {fmtNum(u.d_avg, 2)}{Math.abs(Number(u.d_avg) - Number(r.daily_usage)) > 0.005 && ap(r.id, 'daily_usage', Math.round(Number(u.d_avg) * 100) / 100)}</span>}</td>

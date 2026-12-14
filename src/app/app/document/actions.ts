@@ -169,7 +169,7 @@ export async function snapshotPoRevision(f: FormData) {
     supabase.from('po_payment_plan').select('*').eq('po_id', id),
   ]);
   { const { error: dbErr } = await supabase.from('po_revisions').insert({ po_id: id, rev: po!.rev, snapshot: { po, lines, plan } }); if (dbErr) fail(dbErr.message); }
-  { const { error: dbErr } = await supabase.from('po').update({ rev: po!.rev + 1, status: 'draft' }).eq('id', id); if (dbErr) fail(dbErr.message); }
+  { const { error: dbErr } = await supabase.from('po').update({ rev: po!.rev + 1, status: 'draft', revision_reason: str(f, 'reason') }).eq('id', id); if (dbErr) fail(dbErr.message); }
   await audit(supabase, user, 'po_revision', po!.number, { rev: po!.rev + 1 });
   back(f);
 }

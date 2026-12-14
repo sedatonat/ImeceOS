@@ -129,7 +129,7 @@ export async function setPoStatus(f: FormData) {
     if ((open as string[] | null)?.length) fail(tx('The order cannot be closed: {a}.', { a: (open as string[]).map(dbMessage).join('; ') }));
   }
   const patch: any = { status };
-  if (status === 'draft' && po?.status === 'approved') patch.rev = (po.rev ?? 0) + 1; // revizyon
+  if (status === 'draft' && po?.status === 'approved') { patch.rev = (po.rev ?? 0) + 1; patch.revision_reason = str(f, 'reason'); } // revision (0082: reason goes to the change log)
   const { error } = await supabase.from('po').update(patch).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, `po_${status}`, id);

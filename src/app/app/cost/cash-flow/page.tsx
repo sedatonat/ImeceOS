@@ -4,6 +4,7 @@ import { requireActive } from '@/lib/session';
 import { addMonths, billingCalc, billingOpts, fxTo, resolveCur, leafRows, loadCost, loadProjects, loadRevenue, monthLabel, monthRange, spread, thisMonth } from '@/lib/finance';
 import { CostNav, Help, N0, ProjectBar } from '../nav';
 import { tx } from '@/lib/tx';
+import { forecastPoOutflow, UNDATED } from '@/lib/po-cash-forecast';
 
 /** Cash flow (C-13): outflow (PO payment plan, invoice due dates, uncommitted forecast) · inflow (client progress payment due dates, collections, remaining to invoice) · net · cumulative. */
 export default async function Nakit({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
@@ -34,6 +35,31 @@ export default async function Nakit({ searchParams }: { searchParams: { p?: stri
   const k = rev.contracts[0];
   const remain = Math.max(rev.revised - rev.billed, 0);
   if (remain > 0) { const end = k?.end_date ? String(k.end_date).slice(0, 7) : addMonths(now, 12); const from = addMonths(now, 2); for (const [m, v] of Object.entries(spread(remain, monthRange(from, end < from ? from : end), 'bell'))) RF[b(m)] += v; }
+  // Committed outflow from approved open POs (0082 track A): payment plan, else advance % / delivery / retention; shown separately, not in the net.
+  const { data: openPo } = await supabase.from('po').select('id, project_id, currency, advance_pct, retention_pct, delivery_date, is_blanket').eq('status', 'approved').eq('project_id', pid).eq('is_blanket', false);
+  const poIds = (openPo ?? []).map((o) => o.id);
+  const [{ data: pl }, { data: pp }, { data: pa }, { data: pi }] = poIds.length ? await Promise.all([
+    supabase.from('po_lines_r').select('po_id, qty, unit_price, vat_pct, ros_date, deleted').in('po_id', poIds),
+    supabase.from('po_payment_plan').select('po_id, amount, due_date').in('po_id', poIds),
+    supabase.from('po_approvals').select('po_id, decided_at').eq('decision', 'approved').in('po_id', poIds),
+    supabase.from('invoices').select('po_id, net_amount, vat_amount, currency, status').eq('status', 'paid').in('po_id', poIds),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }] as any[];
+  const committed = forecastPoOutflow((openPo ?? []).map((o) => {
+    const ls = ((pl ?? []) as any[]).filter((l) => l.po_id === o.id && !l.deleted);
+    const ros = ls.map((l) => l.ros_date).filter(Boolean).sort().pop() ?? null;
+    const iss = ((pa ?? []) as any[]).filter((a) => a.po_id === o.id && a.decided_at).map((a) => String(a.decided_at)).sort()[0] ?? null;
+    return {
+      id: o.id, project_id: o.project_id, currency: o.currency ?? 'TRY', advance_pct: o.advance_pct, retention_pct: o.retention_pct, issued: iss, delivery: o.delivery_date ?? ros,
+      total: ls.reduce((a, l) => a + Number(l.qty) * Number(l.unit_price) * (1 + Number(l.vat_pct ?? 0) / 100), 0),
+      plan: ((pp ?? []) as any[]).filter((x) => x.po_id === o.id).map((x) => ({ amount: Number(x.amount), due_date: x.due_date })),
+      paid: ((pi ?? []) as any[]).filter((x) => x.po_id === o.id && (x.currency ?? o.currency) === o.currency).reduce((a, x) => a + Number(x.net_amount) + Number(x.vat_amount ?? 0), 0),
+    };
+  }), { today: now });
+  const cb = (m: string) => (m === UNDATED ? 'Undated' : b(m));
+  const ccys = Array.from(new Set(committed.map((r) => r.currency))).sort();
+  const CO: Record<string, Record<string, number>> = Object.fromEntries(ccys.map((c) => [c, z()]));
+  const COT = z();
+  for (const r of committed) { CO[r.currency][cb(r.month)] += r.amount; COT[cb(r.month)] += r.amount * rate(r.currency); }
   const outT = (c: string) => P[c] + D[c] + F[c], inT = (c: string) => IN[c] + RF[c];
   let cum = 0, cumAct = 0;
   const N = (v: number) => (Math.abs(v) < 0.5 ? '—' : N0(v));
@@ -66,6 +92,13 @@ export default async function Nakit({ searchParams }: { searchParams: { p?: stri
               <tr className="font-semibold"><td className="sticky start-0 bg-surface">{tx('Cumulative net (plan)')}</td>{cols.map((c) => { cum += inT(c) - outT(c); return <td key={c} className={`text-end tabular-nums ${cum < 0 ? 'text-danger' : ''}`}>{N(cum)}</td>; })}</tr>
               <tr className="text-muted"><td className="sticky start-0 bg-surface">{tx('Cumulative actual (collections − payments)')}</td>{cols.map((c) => { cumAct += RC[c] - PD[c]; return <td key={c} className="text-end tabular-nums">{N(cumAct)}</td>; })}</tr>
             </tbody></table></div>
+        </Section>
+        <Section title={tx('Committed outflow (from POs)')} sub={tx('Approved open orders: payment plan dates, otherwise advance at approval, balance at delivery, retention 12 months later; paid invoices deducted, overdue shown in the current month. Not added to the net above.')} pad={false}>
+          {committed.length ? <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th className="sticky start-0 bg-surface">{tx('Currency')}</th>{[...cols, 'Undated'].map((c) => <th key={c} className={`text-end ${c === now ? 'text-gold' : ''}`}>{/^\d{4}-\d{2}$/.test(c) ? monthLabel(c) : tx(c)}</th>)}</tr></thead>
+            <tbody>
+              {ccys.map((c) => <tr key={c}><td className="sticky start-0 bg-surface">{c}</td>{[...cols, 'Undated'].map((k) => <td key={k} className="text-end tabular-nums">{N(CO[c][k])}</td>)}</tr>)}
+              <tr className="border-t-2 border-border font-semibold"><td className="sticky start-0 bg-surface">{tx('Total ({cur})', { cur: d.cur })}</td>{[...cols, 'Undated'].map((k) => <td key={k} className="text-end tabular-nums">{N(COT[k])}</td>)}</tr>
+            </tbody></table></div> : <p className="p-4 text-sm text-muted">{tx('No approved open order.')}</p>}
         </Section>
         <p className="text-[12px] text-muted">{tx('Undated: payment plan {a} · invoices {b}. Total planned outflow {c}, planned inflow {d}.', { a: N0(P['Undated']), b: N0(D['Undated']), c: N0(sumAll(P) + sumAll(D) + sumAll(F)), d: N0(sumAll(IN) + sumAll(RF)) })}</p>
         <Help>

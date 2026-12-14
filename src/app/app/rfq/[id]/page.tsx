@@ -9,6 +9,7 @@ import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { RFQ_TYPE, RFQ_STATUS } from '@/lib/grids';
 import { updateRfq, inviteMany, setBidderPassive, addRfqLine, saveQuotes, saveTech, saveAwards, createPoFromAward, addMessage, cancelRfq, setRfqStatus, setRfqRules, addRfqMember, removeRfqMember } from '../actions';
 import { tx, L, sys } from '@/lib/tx';
+import BidEval from './BidEval';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
 const TECH: [string, string][] = L([['pending', 'Awaiting decision'], ['accepted', 'Acceptable'], ['conditional', 'Acceptable with conditions'], ['rejected', 'Not acceptable']]);
@@ -71,7 +72,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
         {r.status === 'awarded' && <form action={setRfqStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="closed" /><button className="btn-ghost">{tx('Close')}</button></form>}
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={life} /></div>
-      <Tabs base={`/app/rfq/${r.id}`} cur={tab} tabs={[['ana', tx('Main')], ['teklifci', tx('Bidders ({length})', { length: active.length })], ['kalem', tx('Items ({a})', { a: lines?.length ?? 0 })], ['teklif', tx('Quote entry')], ['teknik', tx('Technical evaluation')], ['tablo', tx('Bid tabulation')], ['odul', tx('Award and PO')], ['iletisim', tx('Q&A / communication ({a})', { a: msgs?.length ?? 0 })]]} />
+      <Tabs base={`/app/rfq/${r.id}`} cur={tab} tabs={[['ana', tx('Main')], ['teklifci', tx('Bidders ({length})', { length: active.length })], ['kalem', tx('Items ({a})', { a: lines?.length ?? 0 })], ['teklif', tx('Quote entry')], ['teknik', tx('Technical evaluation')], ['tablo', tx('Bid tabulation')], ['eval', tx('Weighted evaluation · TCO')], ['odul', tx('Award and PO')], ['iletisim', tx('Q&A / communication ({a})', { a: msgs?.length ?? 0 })]]} />
 
       {tab === 'ana' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
@@ -210,6 +211,8 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
           <p className="mt-2 text-[11px] text-muted">{tx('The bid tab is confidential: only those who can see the RFQ see it. Attach the approved version to the PO\'s "Bid tabulation" attachment.')}</p>
         </section>
       )}
+
+      {tab === 'eval' && <BidEval supabase={supabase} rfqId={r.id} bidders={quoted.map((b: any) => ({ vendor_id: b.vendor_id, name: b.vendors?.name ?? '—', currency: b.currency, lead_days: b.lead_days, payment_terms: b.payment_terms, tech_result: b.tech_result, total: vendorTotal(b.vendor_id) }))} />}
 
       {tab === 'odul' && (
         <div className="space-y-4 p-4 sm:p-6">

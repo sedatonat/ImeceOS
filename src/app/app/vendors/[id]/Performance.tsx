@@ -1,9 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { Pill } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum } from '@/lib/format';
 import { scorecard, pickWeights, quarterOf, CRITERIA } from '@/lib/vendorscore';
 import { rateVendorPeriod, saveScoreWeights } from '../score-actions';
 import { tx } from '@/lib/tx';
+import { DELAY_CAUSES } from '@/lib/lg-exceptions';
+import { setDelayCause } from '../delay-actions';
 
 export const BAND_TONE = { preferred: 'ok', approved: 'gold', watch: 'danger' } as const;
 export const bandLabel = (b: string) => (b === 'preferred' ? tx('Preferred') : b === 'approved' ? tx('Approved') : tx('Watch list'));
@@ -19,11 +21,18 @@ export default async function Performance({ id, cats }: { id: string; cats: stri
     supabase.from('vendor_period_ratings').select('criterion, score, period, rated_by').eq('vendor_id', id),
     supabase.from('vendor_score_weights').select('*'),
   ]);
+  const [{ data: adj }, { data: late }] = await Promise.all([
+    supabase.from('v_vendor_otd_adj').select('*').eq('vendor_id', id).maybeSingle(),
+    supabase.from('v_vendor_perf_lines').select('po_line_id, po_id, po_number, description, committed_date, last_receipt').eq('vendor_id', id).eq('delivered', true).eq('on_time', false).not('committed_date', 'is', null).order('last_receipt', { ascending: false }).limit(200),
+  ]);
+  const lateIds = (late ?? []).map((l: any) => l.po_line_id);
+  const { data: causes } = lateIds.length ? await supabase.from('po_delay_causes').select('po_line_id, cause, note').in('po_line_id', lateIds) : { data: [] as any[] };
+  const causeOf = (lid: string) => (causes ?? []).find((c: any) => c.po_line_id === lid);
   const w = pickWeights(ws, cats);
   const sc = scorecard(perf, (rt ?? []) as any[], w);
   const d = (x: any, n = 1, suf = '') => (x === null || x === undefined ? '—' : `${fmtNum(Number(x), n)}${suf}`);
   const facts: [string, string][] = [
-    [tx('Deliveries'), d(perf?.deliveries, 0)], [tx('On time (original date)'), d(perf?.on_time_pct, 1, '%')], ['OTIF', d(perf?.otif_pct, 1, '%')],
+    [tx('Deliveries'), d(perf?.deliveries, 0)], [tx('On time (original date)'), d(perf?.on_time_pct, 1, '%')], [tx('On time excl. non-vendor causes'), d(adj?.otd_ex_pct, 1, '%')], ['OTIF', d(perf?.otif_pct, 1, '%')],
     [tx('Rejected · PPM'), `${d(perf?.rejected_qty, 0)} · ${d(perf?.ppm, 0)}`], ['NCR', d(perf?.ncr_count, 0)], [tx('Lead time (days) · σ'), `${d(perf?.lead_mean)} · ${d(perf?.lead_sd)}`],
   ];
   return (
@@ -37,6 +46,16 @@ export default async function Performance({ id, cats }: { id: string; cats: stri
       {(byPrj ?? []).length > 0 && <details><summary className="cursor-pointer text-[12px] text-gold">{tx('By project')}</summary>
         <table className="tbl mt-1 text-[12px]"><thead><tr><th>{tx('Project')}</th><th className="text-end">{tx('Deliveries')}</th><th className="text-end">OTIF</th><th className="text-end">PPM</th></tr></thead>
           <tbody>{(byPrj ?? []).map((p: any) => <tr key={p.project_id}><td>{p.projects?.job_no}</td><td className="text-end font-mono">{p.deliveries}</td><td className="text-end font-mono">{d(p.otif_pct, 0, '%')}</td><td className="text-end font-mono">{d(p.ppm, 0)}</td></tr>)}</tbody></table></details>}
+      {(late ?? []).length > 0 && <details><summary className="cursor-pointer text-[12px] text-gold">{tx('Late deliveries · cause ({n}, {m} without cause)', { n: (late ?? []).length, m: Number(adj?.late_no_cause ?? 0) })}</summary>
+        <p className="mt-1 text-[11px] text-muted">{tx('Causes other than the vendor are left out of the adjusted on-time figure; the original figure does not change.')}</p>
+        <ul className="mt-1 space-y-1 text-[12px]">{(late ?? []).map((l: any) => { const c = causeOf(l.po_line_id); return (
+          <li key={l.po_line_id} className="rounded border border-border p-2">
+            <p><span className="code">{l.po_number}</span> · {l.description}</p>
+            <p className="text-[11px] text-muted">{tx('Committed')} {fmtDate(l.committed_date)} · {tx('received')} {fmtDate(l.last_receipt)}</p>
+            <form action={setDelayCause} className="mt-1 flex gap-1"><input type="hidden" name="po_line_id" value={l.po_line_id} /><input type="hidden" name="po_id" value={l.po_id} /><input type="hidden" name="vendor_id" value={id} />
+              <select name="cause" defaultValue={c?.cause ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('No cause')}</option>{DELAY_CAUSES.map(([k, lbl]) => <option key={k} value={k}>{lbl}</option>)}</select>
+              <input name="note" defaultValue={c?.note ?? ''} placeholder={tx('Note')} className="input !py-1 text-[12px]" /><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button></form>
+          </li>); })}</ul></details>}
       <details><summary className="cursor-pointer text-[12px] text-gold">{tx('Rate this period ({period})', { period })}</summary>
         <form action={rateVendorPeriod} className="mt-2 space-y-2"><input type="hidden" name="vendor_id" value={id} /><input type="hidden" name="period" value={period} />
           {(['hse', 'documents', 'service'] as const).map((c) => <label key={c} className="flex items-center justify-between gap-2 text-[12px]">{CL[c]}<select name={c} defaultValue="" className="input !w-24 !py-1"><option value="">—</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>)}

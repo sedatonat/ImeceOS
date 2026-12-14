@@ -13,5 +13,8 @@ import { inventory } from './inventory';
 import { procureFin } from './procure-fin';
 import { supplyPerf } from './supply-perf';
 import { releaseNotes } from './release-notes';
+import { wave2Procurement } from './wave2-procurement';
+import { wave2Control } from './wave2-control';
+import { wave2Warehouse } from './wave2-warehouse';
 
-export const TR: Record<string, string> = { ...warehouse3d, ...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes };
+export const TR: Record<string, string> = { ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement };

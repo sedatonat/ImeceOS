@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Pill, Stepper, type Step } from '@/components/ui';
+import { Pill, StatusPill, Stepper, type Step } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
@@ -11,6 +11,8 @@ import { updateShipment, addPack, removePack, addPackItem, addInspection, addCos
 import DocExtras from '@/components/DocExtras';
 import { SH_STATUS, FLAGS } from '../meta';
 import CostForm from '../CostForm';
+import ExceptionForm from '../exceptions/ExceptionForm';
+import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
 
 /** Keys are the values stored in the database. */
 const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre-shipment inspection', 'Fabrika kabul testi (FAT)': 'Factory acceptance test (FAT)', 'Ara muayene': 'Interim inspection', 'Saha kabul (SAT)': 'Site acceptance (SAT)', 'Feragat': 'Waiver' });
@@ -30,6 +32,13 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
     supabase.from('stock_docs').select('id, number, doc_date').eq('shipment_id', s.id),
     supabase.from('cost_allocations').select('amount, logistics_costs(invoice_no, company, currency, level)').eq('shipment_id', s.id),
   ]);
+  const { data: org } = await supabase.rpc('current_org');
+  const [{ data: excs }, { data: canExc }, { data: people }] = await Promise.all([
+    supabase.from('lg_shipment_exceptions').select('*').eq('shipment_id', s.id).order('created_at', { ascending: false }),
+    supabase.rpc('has_perm', { p_org: org, p_key: 'logistics.shipment_exceptions.change' }),
+    tab === 'sapma' ? supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name') : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const openExc = (excs ?? []).filter((e: any) => e.status === 'open').length;
   const totalWeight = (packs ?? []).reduce((a, p) => a + Number(p.gross_weight ?? 0), 0);
   const totalVol = (packs ?? []).reduce((a, p) => a + Number(p.volume_m3 ?? 0), 0);
   const needInsp = s.po?.cls_inspection && !(insp ?? []).some((i) => i.actual_date || i.waiver_no);
@@ -47,7 +56,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
         ...(['ready', 'on_way', 'at_port', 'at_site'] as const).map((k, i, arr) => ({ label: SH_STATUS[k], state: (arr.indexOf(s.status) > i ? 'done' : arr.indexOf(s.status) === i ? (k === 'at_site' ? 'done' : 'current') : 'todo') as Step['state'] })),
         { label: tx('Goods receipt'), sub: (receipts ?? []).length ? (receipts ?? []).map((r) => r.number).join(', ') : undefined, state: (receipts ?? []).length ? 'done' : 'todo' },
       ]} /></div>
-      <Tabs base={`/app/shipments/${s.id}`} cur={tab} tabs={[['ana', tx('Main')], ['sefer', tx('Voyage')], ['paket', `${tx('Packages and package items')} (${packs?.length ?? 0})`], ['muayene', tx('Inspection / waiver')], ['maliyet', tx('Costs')], ['ekler', tx('Attachments')]]} />
+      <Tabs base={`/app/shipments/${s.id}`} cur={tab} tabs={[['ana', tx('Main')], ['sefer', tx('Voyage')], ['paket', `${tx('Packages and package items')} (${packs?.length ?? 0})`], ['muayene', tx('Inspection / waiver')], ['maliyet', tx('Costs')], ['sapma', `${tx('Exceptions')} (${openExc})`], ['ekler', tx('Attachments')]]} />
       {needInsp && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-warn/50 bg-warn/10 px-3 py-2 text-sm text-warn">{tx('The order has an inspection classification: a pre-shipment inspection or waiver record must be entered.')}</p>}
 
       {tab === 'ana' && (
@@ -100,6 +109,22 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
         </div>
       )}
 
+      {tab === 'sapma' && (() => {
+        const today = new Date().toISOString().slice(0, 10);
+        const TYPE = Object.fromEntries(EXC_TYPES);
+        const ppl = (people ?? []).map((p: any) => ({ id: p.id, label: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email }));
+        return (
+          <div className="space-y-4 p-4 sm:p-6">
+            <section className="card overflow-x-auto p-4">
+              <div className="flex items-center justify-between"><p className="kicker">{tx('Shipment exceptions')}</p><Link href="/app/shipments/exceptions" className="text-[12px] text-gold">{tx('All exceptions')}</Link></div>
+              <table className="tbl mt-2"><thead><tr><th>{tx('Exception')}</th><th>{tx('Cause')}</th><th>{tx('Action')}</th><th>{tx('Due date')}</th><th className="text-end">{tx('Cost impact')}</th><th>{tx('Status')}</th></tr></thead>
+                <tbody>{(excs ?? []).map((e: any) => <tr key={e.id}><td><Link href={`/app/shipments/exceptions?id=${e.id}`} className="text-gold hover:underline">{e.title}</Link><span className="block text-[11px] text-muted">{TYPE[e.exc_type] ?? e.exc_type}</span></td><td className="text-[12px]">{e.cause ?? '—'}</td><td className="text-[12px]">{e.action ?? '—'}</td><td className={excOverdue(e, today) ? 'font-semibold text-danger' : ''}>{fmtDate(e.due_date)}</td><td className="text-end text-[12px]">{e.cost_impact ? `${fmtNum(e.cost_impact, 0)} ${e.currency ?? ''}` : '—'}</td><td><StatusPill s={e.status === 'open' ? 'open' : 'closed'} label={e.status === 'open' ? tx('Open') : tx('Closed')} /></td></tr>)}</tbody></table>
+              {!excs?.length && <p className="mt-3 text-sm text-muted">{tx('No records.')}</p>}
+            </section>
+            {canExc && <section className="card p-4"><p className="kicker mb-3">{tx('New exception')}</p>
+              <ExceptionForm f={{}} people={ppl} fixedShipment={{ id: s.id, po_id: s.po_id }} back={`/app/shipments/${s.id}?sekme=sapma`} /></section>}
+          </div>);
+      })()}
       {tab === 'ekler' && <DocExtras supabase={supabase} t={'shp' as any} doc={s} tab="ekler" sp={{}} />}
       {tab === 'sefer' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">

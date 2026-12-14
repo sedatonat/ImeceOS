@@ -79,7 +79,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
         meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: po.number, rev: po.rev })}</span><span>{PO_TYPE.find(([k]) => k === po.po_type)?.[1] ?? po.po_type}</span><span className="font-medium text-ink">{po.vendors?.name ?? tx('No vendor selected')}</span><span>{(po as any).projects?.job_no}</span><span className="tabular-nums">Net {fmtNum(net)} {po.currency ?? ''}</span></>}>
         {editable && <form action={issueOk}><input type="hidden" name="id" value={po.id} /><button className="btn-gold">{tx('Send for approval')}</button></form>}
         {po.status === 'waiting' && <S s="draft" label={tx('Recall for editing')} />}
-        {po.status === 'approved' && <S s="draft" label={tx('Revise')} />}
+        {po.status === 'approved' && <Link href={`/app/orders/${po.id}?sekme=revizyon`} className="btn-ghost">{tx('Revise')}</Link>}
         <a href={`/api/print/po/${po.id}`} target="_blank" className="btn-ghost">{tx('Print')}</a>
         <a href={`/api/lines/po/${po.id}`} className="btn-ghost">⤓ Excel</a>
         {po.status !== 'closed' && <form action={statusOk}><input type="hidden" name="id" value={po.id} /><input type="hidden" name="status" value="closed" /><ConfirmButton title={tx('Close the order?')} message={tx('No goods receipt, invoice or revision can be made on a closed order. Closing cannot be undone.')} confirmLabel={tx('Close order')}>{tx('Close order')}</ConfirmButton></form>}
