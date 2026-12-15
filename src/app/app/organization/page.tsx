@@ -4,6 +4,7 @@ import { Empty } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { boardAccess } from '@/lib/board-access';
 import { orgChart } from '@/lib/orgchart';
+import { packChart } from '@/lib/orgchart-pack';
 import OrgChart from './OrgChart';
 import { APPS, orgApps } from '@/lib/apps-server';
 import { shellData } from '@/lib/shell-data';
@@ -24,7 +25,7 @@ export default async function Organizasyon() {
       <PageHead title={tx('Organization chart')} kicker={tx('Company · Group · Project · Department')} sub={tx('Click a box to open the dashboard for that level.')} />
       {nodes.length === 1
         ? <div className="p-6"><Empty title={tx('No active projects yet')} text={tx('Add a project under Master data › Projects.')} /></div>
-        : <OrgChart nodes={nodes} />}
+        : <OrgChart chart={packChart(nodes)} />}
     </div>
   );
 }

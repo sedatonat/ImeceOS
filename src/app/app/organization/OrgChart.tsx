@@ -2,7 +2,8 @@
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { unpackChart, type PackedChart } from '@/lib/orgchart-pack';
 import { Bar, Pill, SDot } from '@/components/ui';
 import type { Item, OrgNode } from '@/lib/orgchart';
 
@@ -12,7 +13,8 @@ const HEAD = L(['COMPANY', 'GROUPS', 'PROJECTS', 'DEPARTMENTS']);
 const FILL = { ok: 'fill-ok', warn: 'fill-warn', danger: 'fill-danger', muted: 'fill-muted' };
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
-export default function OrgChart({ nodes, initial = 'f' }: { nodes: OrgNode[]; initial?: string }) {
+export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart; initial?: string }) {
+  const nodes = useMemo(() => unpackChart(chart), [chart]);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   // The selection is kept in the address bar (?sec=…): the side menu and the chart show the same level.
   const sec = useSearchParams().get('sec') ?? initial;

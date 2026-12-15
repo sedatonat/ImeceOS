@@ -60,7 +60,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
     s.from('projects').select('id, group_name'),
     s.from('po').select('id, number, title, delivery_date, project_id, vendors(name)').eq('status', 'approved').not('delivery_date', 'is', null).order('delivery_date').limit(500),
     s.from('shipments').select('project_id, status'),
-    s.from('rfq').select('project_id').eq('status', 'open'),
+    s.from('rfq_r').select('project_id').eq('status', 'open'),
     s.from('invoices').select('project_id, status').in('status', ['received', 'matched', 'exception']),
     s.rpc('org_module_counts'),
   ]);
