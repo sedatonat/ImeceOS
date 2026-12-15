@@ -40,6 +40,7 @@ export const APPS: App[] = [
         { href: '/app/orders/new', key: '2', label: tx('New order'), icon: 'PackagePlus', exact: true },
         { href: '/app/orders/deviations', label: tx('Procedure deviations'), icon: 'ShieldAlert' },
         { href: '/app/orders/contract-policy', label: tx('Contract rules'), icon: 'FileText' },
+        { href: '/app/orders/overage-policy', label: tx('Over-quantity rules'), icon: 'ShieldAlert' },
         { href: '/app/expediting', key: 'X', label: tx('Expediting'), icon: 'Radar', exact: true },
         { href: '/app/expediting/calendar', label: tx('Purchasing calendar'), icon: 'Clock' },
         { href: '/app/supply-control', label: tx('Supply control centre'), icon: 'Target' },
@@ -146,6 +147,7 @@ export const APPS: App[] = [
       { title: tx('Quality'), items: [
         { href: '/app/site/ncr', key: 'N', label: 'NCR', icon: 'ShieldAlert' },
         { href: '/app/qaqc/ncr-ageing', label: tx('NCR ageing'), icon: 'Clock' },
+        { href: '/app/qaqc/chronic-policy', label: tx('Chronic rule'), icon: 'Clock' },
         { href: '/app/site/ncr/qr', key: 'Q', label: tx('Area QR codes'), icon: 'Hash' },
         { href: '/app/site/ncr/locations', label: tx('Locations · floor plans'), icon: 'Map' },
         { href: '/app/site/ir', key: 'İ', label: tx('Inspection requests (IR)'), icon: 'SearchCheck' },

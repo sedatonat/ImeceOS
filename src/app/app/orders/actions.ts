@@ -10,6 +10,7 @@ import { readNumber } from '@/lib/form-number';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { incotermFields } from '@/lib/incoterms';
+import { overageEnabled } from '@/lib/overage';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 const num = (v: string | null) => readNumber(v);
@@ -46,11 +47,13 @@ export async function createPo(f: FormData) {
     const { data: bal } = await supabase.from('mr_line_balance').select('*').eq('mr_id', mr_id);
     const { data: lines } = await supabase.from('mr_lines_r').select('*').eq('mr_id', mr_id).eq('deleted', false);
     const rows: any[] = [];
+    const over = await overageEnabled(supabase); // over the remaining quantity is allowed; the order then needs the overage approval
     let n = 1;
     for (const l of lines ?? []) {
       if (f.get(`sel_${l.id}`) !== 'on') continue;
       const b = (bal ?? []).find((x: any) => x.mr_line_id === l.id);
-      const qty = Math.min(num(str(f, `qty_${l.id}`)) ?? Number(b?.remaining ?? l.qty), Number(b?.remaining ?? l.qty));
+      const asked = num(str(f, `qty_${l.id}`)) ?? Number(b?.remaining ?? l.qty);
+      const qty = over ? asked : Math.min(asked, Number(b?.remaining ?? l.qty));
       if (qty <= 0) continue;
       rows.push({
         po_id: po.id, mr_line_id: l.id, item_no: n++, description: l.description, qty, unit: l.unit,
@@ -235,6 +238,7 @@ export async function addAwardLines(f: FormData) {
   const { data: last } = await supabase.from('po_lines_r').select('item_no').eq('po_id', po_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
   let n = Math.floor(Number(last?.item_no ?? 0));
   const rows: any[] = [];
+  const over = await overageEnabled(supabase);
   for (const lid of ids) {
     const qty = num(str(f, `qty_${lid}`));
     if (!qty || qty <= 0) fail(tx('Enter a quantity.'));
@@ -247,7 +251,7 @@ export async function addAwardLines(f: FormData) {
     } else {
       const { data: ml } = await supabase.from('v_mr_lines').select('*').eq('id', lid).single();
       if (ml.mr_status !== 'approved') fail(tx('MR {mr_number} is not approved.', { mr_number: ml.mr_number }));
-      if (qty > Number(ml.qty) - Number(ml.ordered_qty) + 1e-9) fail(tx('{mr_number} #{item_no}: remaining quantity {a}.', { mr_number: ml.mr_number, item_no: ml.item_no, a: Number(ml.qty) - Number(ml.ordered_qty) }));
+      if (!over && qty > Number(ml.qty) - Number(ml.ordered_qty) + 1e-9) fail(tx('{mr_number} #{item_no}: remaining quantity {a}.', { mr_number: ml.mr_number, item_no: ml.item_no, a: Number(ml.qty) - Number(ml.ordered_qty) }));
       const { data: full } = await supabase.from('mr_lines_r').select('*').eq('id', lid).single();
       rows.push({ po_id, mr_line_id: lid, item_no: num(str(f, `no_${lid}`)) ?? ++n, description: str(f, `desc_${lid}`) ?? full.description, qty, unit: full.unit, unit_price: num(str(f, `price_${lid}`)) ?? 0, vat_pct: num(str(f, `vat_${lid}`)) ?? 20, cost_code: str(f, `cc_${lid}`) ?? full.cost_code, wps_code: full.wps_code, ros_date: str(f, `ros_${lid}`) ?? full.ros_date, buyer: str(f, `buyer_${lid}`) ?? full.buyer, stock_code: full.stock_code, work_code: full.work_code, material_type: str(f, `mt_${lid}`) ?? full.material_type, tag_no: full.tag_no, drawing_no: full.drawing_no, manufacturer: full.manufacturer, supplier_part_no: full.supplier_part_no, system_code: full.system_code, size_info: full.size_info, material_info: full.material_info, notes: str(f, `note_${lid}`) });
     }

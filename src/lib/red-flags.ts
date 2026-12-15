@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { unackedPoRows } from './control-alerts';
 import { vendorDocAlerts } from './vendor-doc-alerts';
 import { milestoneRows } from './control-alerts';
+import { chronicGroups, chronicRule } from './ncr-ageing';
 import { tx } from './tx';
 
 /** Red-flag board (c02_1): procurement irregularity flags already computed elsewhere, plus the database flags of 0098. */
@@ -22,7 +23,8 @@ export function flagDetail(detail: string): string {
 
 export async function redFlagBoard(s: SupabaseClient, today = new Date().toISOString().slice(0, 10)): Promise<Flag[]> {
   const since90 = new Date(Date.parse(today + 'T00:00:00Z') - 90 * 864e5).toISOString().slice(0, 10);
-  const [split, dev, noDev, db, unack, mil, docs] = await Promise.all([
+  const rule = await chronicRule(s);
+  const [split, dev, noDev, db, unack, mil, docs, chronic] = await Promise.all([
     safe<FlagRow[]>(async () => {
       const { data, error } = await s.from('v_po_split_suspects').select('po_id, vendor_id, orders_in_window, total_in_window, currency, split_window_days').limit(2000);
       if (error) throw error;
@@ -54,6 +56,7 @@ export async function redFlagBoard(s: SupabaseClient, today = new Date().toISOSt
     safe(() => unackedPoRows(s, today), [] as FlagRow[]),
     safe(() => milestoneRows(s, today), [] as FlagRow[]),
     safe(() => vendorDocAlerts(s, today), [] as any[]),
+    safe<FlagRow[]>(() => chronicGroups(s, today, rule), []),
   ]);
   const dbRows = (f: string): FlagRow[] => db.v.filter((x: any) => x.flag === f).map((x: any) => ({ label: x.label, sub: flagDetail(x.detail), href: x.ref_type === 'po' ? `/app/orders/${x.ref_id}` : `/app/vendors/${x.ref_id}`, when: x.flag_date }));
   const doc = (k: string): FlagRow[] => (docs.v.find((a: any) => a.key === k)?.rows ?? []) as FlagRow[];
@@ -67,6 +70,7 @@ export async function redFlagBoard(s: SupabaseClient, today = new Date().toISOSt
     { key: 'new-vendor-paid', title: tx('New vendor paid fast'), why: tx('The first invoice was paid within 14 days of creating the vendor.'), level: 'a', owner: tx('Finance'), rows: dbRows('new_vendor_paid_fast'), error: db.error },
     { key: 'unacknowledged', title: tx('Unacknowledged orders'), why: tx('Approved more than 7 days ago and the vendor acknowledgement is not recorded.'), level: 'a', owner: tx('Buyer'), rows: unack.v, error: unack.error },
     { key: 'milestones', title: tx('Late milestones'), why: tx('Expected date passed without an actual date, or the forecast is later than ROS.'), level: 'a', owner: tx('Milestone owner · expeditor'), rows: mil.v, error: mil.error },
+    { key: 'chronic', title: tx('Chronic'), why: tx('The same group came back {m} or more times within {d} days.', { m: rule.min_count, d: rule.window_days }), level: 'r', owner: 'QA/QC', rows: chronic.v, error: chronic.error },
     { key: 'docs-expiring', title: tx('Vendor documents expiring within 30 days'), why: tx('Renew the NDA, certificate or declaration before it expires.'), level: 'a', owner: tx('Buyer'), rows: doc('tedarikci-belge'), error: docs.error },
     { key: 'nda-expired', title: tx('Expired NDA on an open RFQ'), why: tx('The RFQ requires a confidentiality agreement; the bidder\'s NDA has expired.'), level: 'r', owner: tx('RFQ buyer'), rows: doc('nda-bitti'), error: docs.error },
   ];

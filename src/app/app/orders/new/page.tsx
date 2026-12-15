@@ -72,7 +72,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
         </FormSection>
 
         {mr && mr.status === 'approved' && (
-          <FormSection n={5} title={tx('Requisition items')} hint={tx('Select the items to order; quantity cannot exceed the remaining quantity.')} cols={1}>
+          <FormSection n={5} title={tx('Requisition items')} hint={tx('Select the items to order. More than the remaining quantity needs an overage approval, if the company rules allow it.')} cols={1}>
             <div className="-mx-1 overflow-x-auto rounded-xl border border-border">
             <table className="tbl min-w-full">
               <thead><tr><th /><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Remaining')}</th><th>{tx('Qty')}</th><th>{tx('Unit price')}</th></tr></thead>

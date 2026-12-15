@@ -7,6 +7,7 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { Pill } from '@/components/ui';
 import { decide } from '@/app/app/requisitions/actions';
 import { decidePo } from '@/app/app/orders/actions';
+import { decideOverage } from '@/app/app/orders/overage-actions';
 import { decideReceipt } from '@/app/app/warehouse/actions';
 import { approveExpenseToday, approveLeaveToday } from '@/app/app/hr/today-actions';
 import { tx, L } from '@/lib/tx';
@@ -14,6 +15,7 @@ import { tx, L } from '@/lib/tx';
 const KIND: Record<Mine['kind'], { label: string; action: (f: FormData) => Promise<void>; field: string }> = L({
   mr: { label: 'Requisition', action: decide, field: 'mr_id' },
   po: { label: 'Order', action: decidePo, field: 'po_id' },
+  overage: { label: 'Quantity overage', action: decideOverage, field: 'step_id' },
   receipt: { label: 'Goods received', action: decideReceipt, field: 'id' },
   leave: { label: 'Leave', action: approveLeaveToday, field: 'id' },
   expense: { label: 'Expense', action: approveExpenseToday, field: 'id' },

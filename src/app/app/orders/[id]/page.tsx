@@ -23,6 +23,7 @@ import IncotermStrip from '@/components/IncotermStrip';
 import { INCOTERM_CODES } from '@/lib/incoterms';
 import { savePoAck } from '../ack-actions';
 import Contract from './Contract';
+import Overage from './Overage';
 
 // Order actions live in orders/actions.ts; wrapped here for the shared success banner (src/lib/fail.ts · withOk).
 const PO_ST: Record<string, string> = L({ draft: 'The order was moved to draft for editing.', closed: 'Order closed.', waiting: 'Order sent for approval.', approved: 'Order approved.' });
@@ -121,6 +122,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
       {tab === 'ana' && (
       <DetailLayout
         main={<>
+        <Overage supabase={supabase} po={po} who={who} />
         <section className="card p-4">
           <div className="flex items-center gap-2"><p className="flex-1 text-[14px] font-semibold">{tx('Items')}{' '}<span className="ms-1 text-[12px] font-normal text-muted">{live.length}</span></p>{editable && <Link href={`?sekme=odul`} className="btn-gold !py-1">{po.blanket_id ? tx('+ Item from blanket') : tx('+ Item from MR (award)')}</Link>}</div>
           <div className="-mx-4 mt-2 overflow-x-auto"><table className="tbl min-w-full">

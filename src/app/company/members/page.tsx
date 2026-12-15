@@ -46,13 +46,13 @@ export default async function Members({ searchParams }: { searchParams: { id?: s
   let overrides: any[] = [], perms: { key: string; name_en: string; name_tr: string }[] = [];
   if (sel) {
     const [{ data: p }, { data: o }] = await Promise.all([
-      supabase.from('permissions').select('key, name_en, name_tr').order('key'),
+      supabase.from('permissions').select('key, name_en, name_tr').eq('retired', false).order('key'),
       supabase.from('member_overrides').select('id, permission, effect, reason, expires_on, unit_id, project_id').eq('member_id', sel.id),
     ]);
     perms = p ?? []; overrides = o ?? [];
     if (can.access) {
       const { data } = await supabase.rpc('explain_all', { p_org: orgId, p_user: sel.user_id });
-      effective = ((data ?? []) as any[]).map((r) => ({ key: r.key, name: localName(perms.find((p) => p.key === r.key) ?? r), allowed: r.allowed, reason: r.reason, detail: r.detail }));
+      effective = ((data ?? []) as any[]).filter((r) => perms.some((p) => p.key === r.key)).map((r) => ({ key: r.key, name: localName(perms.find((p) => p.key === r.key) ?? r), allowed: r.allowed, reason: r.reason, detail: r.detail }));
     }
   }
   const permName = (k: string) => localName(perms.find((p) => p.key === k) ?? {}) || k;

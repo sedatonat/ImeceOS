@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { canAct, roleLabel } from './approval';
 import { tx, uiLocale } from './tx';
+import { stepLabel } from './overage';
 
-export type Mine = { kind: 'mr' | 'po' | 'receipt' | 'leave' | 'expense'; id: string; number: string; title: string; role: string; since: string | null; amount?: number | null; currency?: string | null; href: string };
+export type Mine = { kind: 'mr' | 'po' | 'overage' | 'receipt' | 'leave' | 'expense'; id: string; number: string; title: string; role: string; since: string | null; amount?: number | null; currency?: string | null; href: string };
 
 /** Approvals waiting on this user: the first pending step of each document, if the role or delegation matches. */
 export async function myApprovals(s: SupabaseClient, userId: string, isAdmin: boolean): Promise<Mine[]> {
@@ -29,6 +30,9 @@ export async function myApprovals(s: SupabaseClient, userId: string, isAdmin: bo
     await add(d.po_approvals, { kind: 'po', id: d.id, number: d.number, title: d.title, since: d.created_at, currency: d.currency, href: `/app/orders/${d.id}` });
   }
   for (const d of (gr ?? []) as any[]) await add(d.stock_doc_approvals, { kind: 'receipt', id: d.id, number: d.number, title: tx('Material receipt'), since: d.doc_date, href: `/app/warehouse/${d.id}` });
+
+  const { data: over } = await s.rpc('po_overage_pending');
+  for (const d of (over ?? []) as any[]) out.push({ kind: 'overage', id: d.step_id, number: d.number, title: `${d.title} · +${Number(d.max_pct).toLocaleString(uiLocale(), { maximumFractionDigits: 2 })}%`, role: stepLabel(d.kind, d.role_name), since: d.since, href: `/app/orders/${d.po_id}` });
 
   const orders = out.filter((x) => x.kind === 'po').map((x) => x.id);
   if (orders.length) {

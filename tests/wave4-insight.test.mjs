@@ -103,3 +103,14 @@ test('MR stages: unique keys, open list is a subset, labels fall back to the key
   assert.ok(!OPEN_STAGES.includes('issued') && !OPEN_STAGES.includes('cancelled') && !OPEN_STAGES.includes('mr_draft'));
   assert.equal(stageLabel('nope'), 'nope');
 });
+
+test('chronic rule: cause only and vendor only group differently', () => {
+  const rows = [
+    { id: '1', created_at: '2026-01-01', cause: 'X', scope: 'V1', vendor: 'V1' },
+    { id: '2', created_at: '2026-01-02', cause: 'X', scope: 'V2', vendor: 'V2' },
+    { id: '3', created_at: '2026-01-03', cause: 'Y', scope: 'V1', vendor: 'V1' },
+  ];
+  assert.equal(chronicMap(rows, 90, 2).size, 0);
+  assert.deepEqual([...chronicMap(rows, 90, 2, 'cause').keys()], ['2']);
+  assert.deepEqual([...chronicMap(rows, 90, 2, 'vendor').keys()], ['3']);
+});

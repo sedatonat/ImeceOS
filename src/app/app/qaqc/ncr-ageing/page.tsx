@@ -4,7 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Donut, Empty, FilterChips, Pill, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum } from '@/lib/format';
-import { BUCKETS, NCR_TARGET_DAYS, bucketOf, chronicMap, daysOpen, mean, median } from '@/lib/ncr-ageing';
+import { BUCKETS, NCR_TARGET_DAYS, bucketOf, chronicMap, chronicRule, daysOpen, mean, median } from '@/lib/ncr-ageing';
 import { NCR_BASE } from '@/lib/ncr';
 import { tx } from '@/lib/tx';
 
@@ -18,12 +18,13 @@ export default async function NcrAgeing({ searchParams }: { searchParams: { duru
     supabase.from('projects').select('id, job_no, name').order('job_no'),
     supabase.from('qc_findings').select('id, status, created_at, closed_at, due_date').limit(5000),
   ]);
+  const rule = await chronicRule(supabase);
   const cname = (c?: string | null) => (c ? `${c} · ${(causes ?? []).find((x: any) => x.code === c)?.name ?? ''}` : '—');
   const all = ((ncr ?? []) as any[]).filter((n) => n.status !== 'draft' && n.status !== 'void').map((n) => {
     const closed = n.status === 'closed';
     return { ...n, closed, days: daysOpen(n.created_at, closed ? n.closed_date : null, today) ?? 0 };
   });
-  const chronic = chronicMap(all.map((n) => ({ id: n.id, created_at: n.created_at, cause: n.root_cause_code, scope: n.vendor_id ?? n.project_id })));
+  const chronic = chronicMap(all.map((n) => ({ id: n.id, created_at: n.created_at, cause: n.root_cause_code, scope: n.vendor_id ?? n.project_id, vendor: n.vendor_id })), rule.window_days, rule.min_count, rule.same_by);
   const open = all.filter((n) => !n.closed);
   const year = new Date(Date.parse(today + 'T00:00:00Z') - 365 * 864e5).toISOString().slice(0, 10);
   const closedYear = all.filter((n) => n.closed && n.closed_date && n.closed_date >= year);
@@ -46,6 +47,7 @@ export default async function NcrAgeing({ searchParams }: { searchParams: { duru
     <div>
       <PageHead title={tx('NCR ageing')} kicker={tx('Quality · time to close, target {n} days, chronic causes', { n: NCR_TARGET_DAYS })}>
         <Link href={NCR_BASE} className="btn-ghost">{tx('NCR list')}</Link>
+        <Link href="/app/qaqc/chronic-policy" className="btn-ghost">{tx('Chronic rule')}</Link>
         <Link href="/app/kpi/pareto?src=ncr" className="btn-ghost">{tx('Pareto of causes')}</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
@@ -53,7 +55,7 @@ export default async function NcrAgeing({ searchParams }: { searchParams: { duru
           <Stat label={tx('Open NCRs')} value={open.length} icon={Clock} sub={tx('{n} past the {t}-day target', { n: over.length, t: NCR_TARGET_DAYS })} tone={over.length ? 'warn' : 'ok'} href={keep({ durum: 'overdue' })} />
           <Stat label={tx('Average days to close')} value={mean(closeDays) === null ? '—' : fmtNum(mean(closeDays), 1)} icon={Target} sub={tx('median {m} · last 12 months · n = {n}', { m: median(closeDays) === null ? '—' : fmtNum(median(closeDays), 1), n: closeDays.length })} />
           <Stat label={tx('Closed within target')} value={closedYear.length ? `${fmtNum((within / closedYear.length) * 100, 0)}%` : '—'} icon={ShieldCheck} sub={tx('{a} of {b} closed in 12 months', { a: within, b: closedYear.length })} tone={closedYear.length && within / closedYear.length < 0.7 ? 'warn' : undefined} />
-          <Stat label={tx('Chronic NCRs')} value={all.filter((n) => chronic.has(n.id) && !n.closed).length} icon={Repeat} sub={tx('same cause {m}+ times in {d} days', { m: 3, d: 90 })} tone={all.some((n) => chronic.has(n.id) && !n.closed) ? 'danger' : 'ok'} href={keep({ durum: 'chronic' })} />
+          <Stat label={tx('Chronic NCRs')} value={all.filter((n) => chronic.has(n.id) && !n.closed).length} icon={Repeat} sub={tx('{m}+ of the same within {d} days', { m: rule.min_count, d: rule.window_days })} tone={all.some((n) => chronic.has(n.id) && !n.closed) ? 'danger' : 'ok'} href={keep({ durum: 'chronic' })} />
           <Stat label={tx('Corrective actions (CAR)')} value={carDays.length ? fmtNum(mean(carDays), 1) : '—'} icon={ShieldCheck} sub={tx('avg days to close · {n} overdue', { n: carLate })} tone={carLate ? 'warn' : undefined} />
         </StatGrid>
         <div className="grid gap-4 lg:grid-cols-[260px_1fr]">

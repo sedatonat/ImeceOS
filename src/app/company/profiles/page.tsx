@@ -9,7 +9,7 @@ export default async function Profiles({ searchParams }: { searchParams: { p?: s
   const { supabase, orgId, orgName, can, orgAdmin } = await requireOrg();
   const [{ data: rows }, { data: perms }, { data: modules }, { data: links }] = await Promise.all([
     supabase.from('access_profiles').select('id, name, is_system').eq('org_id', orgId).order('name'),
-    supabase.from('permissions').select('key, module, name_en, name_tr').order('key'),
+    supabase.from('permissions').select('key, module, name_en, name_tr').eq('retired', false).order('key'),
     supabase.from('modules').select('code, name_en, name_tr'),
     supabase.from('profile_permissions').select('profile_id, permission').eq('org_id', orgId),
   ]);

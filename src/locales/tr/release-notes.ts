@@ -1,5 +1,6 @@
 // "What's new" notice, dialog and release notes.
 export const releaseNotes: Record<string, string> = {
+  "Three rule changes: an order may now exceed the approved request with tiered approval (up to 5% the preparer gives a reason, up to 10% the manager, above that the whole approval chain; a setting); what counts as a chronic nonconformity is a setting and chronic groups appear on the red-flag board; and whoever created or approved an order can no longer receive its goods, with no exception.": "Üç kural değişikliği: sipariş artık kademeli onayla onaylı talebi aşabilir (%5'e kadar hazırlayan gerekçe yazar, %10'a kadar yöneticisi, üstünde onay zincirinin tamamı; ayarlanabilir); kronik uygunsuzluğun ne olduğu artık bir ayar ve kronik gruplar kırmızı bayrak panosunda görünür; siparişi açan ya da onaylayan kişi malını hiçbir istisna olmadan teslim alamaz.",
   "What's new": 'Yenilikler',
   'Updated · {date}': 'Güncellendi · {date}',
   'See all': 'Hepsini gör',

@@ -29,19 +29,36 @@ export function median(xs: number[]): number | null {
 }
 export const mean = (xs: number[]): number | null => (xs.length ? Math.round((xs.reduce((a, x) => a + x, 0) / xs.length) * 10) / 10 : null);
 
-export type CauseRow = { id: string; created_at: string; cause: string | null | undefined; scope: string | null | undefined };
+/** Company setting (0099, ncr_chronic_policy): how many, in how many days, and what counts as "the same". */
+export type SameBy = 'cause_vendor' | 'cause' | 'vendor';
+export type ChronicRule = { min_count: number; window_days: number; same_by: SameBy };
+export const CHRONIC_DEFAULT: ChronicRule = { min_count: CHRONIC_MIN, window_days: CHRONIC_WINDOW_DAYS, same_by: 'cause_vendor' };
+
+export async function chronicRule(s: SupabaseClient): Promise<ChronicRule> {
+  const { data } = await s.from('ncr_chronic_policy').select('min_count, window_days, same_by').maybeSingle();
+  return (data as ChronicRule | null) ?? CHRONIC_DEFAULT;
+}
+
+export type CauseRow = { id: string; created_at: string; cause: string | null | undefined; scope: string | null | undefined; vendor?: string | null };
+
+/** Grouping key of one NCR, or null when it lacks what the rule compares. "cause + vendor" falls back to the project without a vendor. */
+export function chronicKey(r: CauseRow, sameBy: SameBy = 'cause_vendor'): string | null {
+  if (sameBy === 'cause') return r.cause || null;
+  if (sameBy === 'vendor') return r.vendor || null;
+  return r.cause && r.scope ? r.cause + '|' + r.scope : null;
+}
 /**
- * Chronic NCRs: the same cause in the same scope (vendor, else project) at least `min` times inside `windowDays`,
- * counted up to and including the NCR itself. Rows without a cause or scope are never chronic.
+ * Chronic NCRs: the same group (see chronicKey) at least `min` times inside `windowDays`,
+ * counted up to and including the NCR itself. Rows without the compared fields are never chronic.
  * Returns id → number of occurrences in its window.
  */
-export function chronicMap(rows: CauseRow[], windowDays = CHRONIC_WINDOW_DAYS, min = CHRONIC_MIN): Map<string, number> {
+export function chronicMap(rows: CauseRow[], windowDays = CHRONIC_WINDOW_DAYS, min = CHRONIC_MIN, sameBy: SameBy = 'cause_vendor'): Map<string, number> {
   const groups = new Map<string, { id: string; at: number }[]>();
   for (const r of rows) {
-    if (!r.cause || !r.scope) continue;
+    const k = chronicKey(r, sameBy);
+    if (!k) continue;
     const at = t(r.created_at);
     if (Number.isNaN(at)) continue;
-    const k = r.cause + '|' + r.scope;
     (groups.get(k) ?? groups.set(k, []).get(k)!).push({ id: r.id, at });
   }
   const out = new Map<string, number>();
@@ -57,17 +74,32 @@ export function chronicMap(rows: CauseRow[], windowDays = CHRONIC_WINDOW_DAYS, m
   return out;
 }
 
-/** Alert centre entries: causes that repeated at least CHRONIC_MIN times in the last CHRONIC_WINDOW_DAYS days. Owner: QA/QC. */
-export async function ncrChronicAlerts(s: SupabaseClient, today: string): Promise<Alert[]> {
-  const from = new Date(t(today) - CHRONIC_WINDOW_DAYS * DAY).toISOString().slice(0, 10);
-  const { data, error } = await s.from('ncr').select('id, number, title, created_at, root_cause_code, vendor_id, project_id, vendors:vendor_id(name)').gte('created_at', from).not('root_cause_code', 'is', null).limit(5000);
-  if (error) return [];
-  const rows = (data ?? []) as any[];
+export type ChronicGroup = { label: string; sub: string; href: string; when: string; n: number };
+
+/** Groups that reach the rule inside the last window, newest first. */
+export async function chronicGroups(s: SupabaseClient, today: string, rule: ChronicRule): Promise<ChronicGroup[]> {
+  const from = new Date(t(today) - rule.window_days * DAY).toISOString().slice(0, 10);
+  const { data, error } = await s.from('ncr').select('id, number, title, created_at, root_cause_code, vendor_id, project_id, vendors:vendor_id(name)')
+    .gte('created_at', from).not('status', 'in', '(draft,void)').limit(5000);
+  if (error) throw error;
   const groups = new Map<string, any[]>();
-  for (const r of rows) { const sc = r.vendor_id ?? r.project_id; if (!sc) continue; const k = r.root_cause_code + '|' + sc; (groups.get(k) ?? groups.set(k, []).get(k)!).push(r); }
-  const out = Array.from(groups.values()).filter((g) => g.length >= CHRONIC_MIN).map((g) => {
+  for (const r of (data ?? []) as any[]) {
+    const k = chronicKey({ id: r.id, created_at: r.created_at, cause: r.root_cause_code, scope: r.vendor_id ?? r.project_id, vendor: r.vendor_id }, rule.same_by);
+    if (k) (groups.get(k) ?? groups.set(k, []).get(k)!).push(r);
+  }
+  return Array.from(groups.values()).filter((g) => g.length >= rule.min_count).map((g) => {
     const last = g.sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-    return { label: `${last.root_cause_code} × ${g.length}`, sub: `${last.vendors?.name ?? ''} ${last.number} · ${last.title ?? ''}`.trim(), href: '/app/qaqc/ncr-ageing?durum=chronic', when: last.created_at.slice(0, 10) };
-  });
-  return [{ key: 'ncr-kronik', group: tx('Quality'), level: 'a', title: tx('Chronic NCR cause'), owner: 'QA/QC', why: tx('The same cause came back three or more times within 90 days for the same vendor or project.'), rows: out }];
+    const head = rule.same_by === 'vendor' ? last.vendors?.name : last.root_cause_code;
+    const who = rule.same_by === 'cause_vendor' ? last.vendors?.name ?? '' : '';
+    return { label: `${head ?? '—'} × ${g.length}`, sub: `${who} ${last.number} · ${last.title ?? ''}`.trim(), href: '/app/qaqc/ncr-ageing?durum=chronic', when: last.created_at.slice(0, 10), n: g.length };
+  }).sort((a, b) => b.when.localeCompare(a.when));
+}
+
+/** Alert centre entry for the chronic groups. Owner: QA/QC. */
+export async function ncrChronicAlerts(s: SupabaseClient, today: string): Promise<Alert[]> {
+  try {
+    const rule = await chronicRule(s);
+    const rows = await chronicGroups(s, today, rule);
+    return [{ key: 'ncr-kronik', group: tx('Quality'), level: 'a', title: tx('Chronic nonconformity'), owner: 'QA/QC', why: tx('The same group came back {m} or more times within {d} days.', { m: rule.min_count, d: rule.window_days }), rows }];
+  } catch { return []; }
 }
