@@ -101,9 +101,11 @@ export async function fxTo(supabase: SupabaseClient, cur?: string | null) {
   return { rate: (c?: string | null) => base(c) / k, fromTry: (v: number) => v / k, cur: used, missing: !t };
 }
 
+type Rows = { data: any[] | null };
+type CostRead = Record<'nodes' | 'bl' | 'bcl' | 'pcol' | 'pol' | 'ccol' | 'dcs' | 'inv' | 'fcs' | 'legacy' | 'hks' | 'hkl', Rows>;
+
 export async function loadCost(supabase: SupabaseClient, pid: string, ct?: string | null, cur?: string | null) {
   const fx = await fxTo(supabase, cur);
-  const rate = fx.rate;
   const [nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy] = await Promise.all([
     supabase.from('wps_nodes').select('code, name').order('code'),
     fetchAll(() => supabase.from('budget_lines').select('id, wps_code, cost_type, original_amount, approved_changes, currency, description').eq('project_id', pid)),
@@ -116,12 +118,57 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
     supabase.from('fin_forecast').select('*').eq('project_id', pid),
     supabase.from('cost_forecasts').select('wps_code, etc_amount, created_at').eq('project_id', pid).order('created_at', { ascending: false }),
   ]);
-  const poLines = (pol.data ?? []) as any[];
-  const poIds = Array.from(new Set(poLines.map((l) => l.po_id)));
+  const poIds = Array.from(new Set((pol.data ?? []).map((l: any) => l.po_id)));
   const [hks, hkl] = await Promise.all([
     poIds.length ? supabase.from('hakedis').select('id, po_id, period_no, period_end, status').in('po_id', poIds).in('status', ['approved', 'paid']) : Promise.resolve({ data: [] as any[] }),
     poIds.length ? fetchAll(() => supabase.from('v_hakedis_lines').select('id, hakedis_id, po_id, po_line_id, period_no, cum_qty, prev_qty, unit_price, wps_code').in('po_id', poIds)) : Promise.resolve({ data: [] as any[] }),
   ]);
+  return buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl }, fx, ct);
+}
+
+/** loadCost for several projects: every table is read once and divided by project, instead of about 15 requests per project. */
+export async function loadCosts(supabase: SupabaseClient, pids: string[], cur?: string | null): Promise<Map<string, CostData>> {
+  if (!pids.length) return new Map();
+  const fx = await fxTo(supabase, cur);
+  const [nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl] = await Promise.all([
+    supabase.from('wps_nodes').select('code, name').order('code'),
+    fetchAll(() => supabase.from('budget_lines').select('id, project_id, wps_code, cost_type, original_amount, approved_changes, currency, description').in('project_id', pids)),
+    fetchAll(() => supabase.from('fin_budget_change_lines').select('wps_code, cost_type, amount, fin_budget_changes!inner(status, project_id, number)').in('fin_budget_changes.project_id', pids)),
+    fetchAll(() => supabase.from('fin_prime_co_lines').select('wps_code, cost_type, cost_amount, revenue_amount, fin_prime_cos!inner(status, project_id, number)').in('fin_prime_cos.project_id', pids)),
+    fetchAll(() => supabase.from('po_lines_r').select('id, po_id, wps_code, cost_type, qty, unit_price, po!inner(status, currency, po_type, project_id, number, title)').in('po.project_id', pids).eq('deleted', false)),
+    fetchAll(() => supabase.from('fin_commitment_co_lines').select('wps_code, cost_type, amount, fin_commitment_cos!inner(status, project_id, po_id, number, po(currency, po_type))').in('fin_commitment_cos.project_id', pids)),
+    fetchAll(() => supabase.from('fin_direct_costs').select('project_id, wps_code, cost_type, amount, currency, status, cost_date').in('project_id', pids)),
+    fetchAll(() => supabase.from('invoice_lines').select('qty, unit_price, wps_code, po_line_id, invoices!inner(status, currency, project_id, invoice_date)').in('invoices.status', ['approved', 'paid']).in('invoices.project_id', pids)),
+    fetchAll(() => supabase.from('fin_forecast').select('*').in('project_id', pids).order('project_id'), 'wps_code'), // no id column: the key is project + WPS
+    fetchAll(() => supabase.from('cost_forecasts').select('project_id, wps_code, etc_amount, created_at').in('project_id', pids)),
+    fetchAll(() => supabase.from('hakedis').select('id, po_id, period_no, period_end, status').in('status', ['approved', 'paid'])),
+    fetchAll(() => supabase.from('v_hakedis_lines').select('id, hakedis_id, po_id, po_line_id, period_no, cum_qty, prev_qty, unit_price, wps_code')),
+  ]);
+  for (const r of [nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl]) if (r.error) throw new Error(r.error.message); // no figures from half the rows
+  legacy.data.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const split = (rows: any[], of: (r: any) => string | undefined) => {
+    const m = new Map<string | undefined, any[]>();
+    for (const r of rows) { const k = of(r); const l = m.get(k); if (l) l.push(r); else m.set(k, [r]); }
+    return (pid: string): Rows => ({ data: m.get(pid) ?? [] });
+  };
+  const own = (r: any) => r.project_id;
+  const poProject = new Map<string, string>(pol.data.map((l: any) => [l.po_id, l.po?.project_id])); // as in loadCost: only orders that have lines
+  const ofPo = (r: any) => poProject.get(r.po_id);
+  const S = {
+    bl: split(bl.data, own), bcl: split(bcl.data, (r) => r.fin_budget_changes?.project_id), pcol: split(pcol.data, (r) => r.fin_prime_cos?.project_id),
+    pol: split(pol.data, (r) => r.po?.project_id), ccol: split(ccol.data, (r) => r.fin_commitment_cos?.project_id), dcs: split(dcs.data, own),
+    inv: split(inv.data, (r) => r.invoices?.project_id), fcs: split(fcs.data, own), legacy: split(legacy.data, own), hks: split(hks.data, ofPo), hkl: split(hkl.data, ofPo),
+  };
+  return new Map(pids.map((pid) => [pid, buildCost({
+    nodes, bl: S.bl(pid), bcl: S.bcl(pid), pcol: S.pcol(pid), pol: S.pol(pid), ccol: S.ccol(pid), dcs: S.dcs(pid),
+    inv: S.inv(pid), fcs: S.fcs(pid), legacy: S.legacy(pid), hks: S.hks(pid), hkl: S.hkl(pid),
+  }, fx)]));
+}
+
+/** The cost rules themselves, on rows already read. */
+function buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl }: CostRead, fx: Awaited<ReturnType<typeof fxTo>>, ct?: string | null) {
+  const rate = fx.rate;
+  const poLines = (pol.data ?? []) as any[];
 
   const lineType = new Map<string, string>(), lineWps = new Map<string, string | null>(), poCur = new Map<string, string>();
   for (const l of poLines) { lineType.set(l.id, ctFromPo(l.po?.po_type, l.cost_type)); lineWps.set(l.id, l.wps_code); poCur.set(l.po_id, l.po?.currency); }
@@ -167,7 +214,7 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
   return { leaf, fc, name, codes, monthly, rate, poLines, cur: fx.cur, fxMissing: fx.missing, fromTry: fx.fromTry };
 }
 
-export type CostData = Awaited<ReturnType<typeof loadCost>>;
+export type CostData = ReturnType<typeof buildCost>;
 
 /** Rolls the leaves up the WPS hierarchy. depth: deepest level to show. */
 export function rollup(d: CostData, depth = 9): Row[] {
