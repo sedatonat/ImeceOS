@@ -49,3 +49,15 @@ test('signed-out visitors cannot call it', async () => {
   await db.exec('begin; set local role anon;');
   try { await assert.rejects(db.query('select shell_data()'), /permission denied/); } finally { await db.exec('rollback'); }
 });
+
+test('a busy database is asked once more before the separate reads; a missing function is not', async () => {
+  const { shellData } = await import('../src/lib/shell-data.ts');
+  const client = (...answers) => { const c = { calls: 0, rpc: async () => answers[c.calls++] }; return c; };
+  const busy = client({ error: { code: '57014' } }, { data: { uid: 'u' } });
+  assert.deepEqual(await shellData(busy), { uid: 'u' });
+  await shellData(busy);
+  assert.equal(busy.calls, 2);
+  const missing = client({ error: { code: 'PGRST202' } });
+  assert.equal(await shellData(missing), null);
+  assert.equal(missing.calls, 1);
+});

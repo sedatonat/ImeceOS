@@ -6,6 +6,9 @@ module.exports = {
   // Keep the Turkish dictionary out of the browser bundles (see src/locales/tr/client.ts).
   webpack(config, { isServer, webpack }) {
     if (!isServer) config.plugins.push(new webpack.NormalModuleReplacementPlugin(/locales[\\/]tr[\\/]index$/, require('path').resolve(__dirname, 'src/locales/tr/client.ts')));
+    // Links do not prepare their page in advance (see src/components/Link.tsx).
+    // First in the list: Next's own 'next' alias would win otherwise.
+    config.resolve.alias = { 'next/link$': require('path').resolve(__dirname, 'src/components/Link.tsx'), ...config.resolve.alias };
     return config;
   },
   env: {

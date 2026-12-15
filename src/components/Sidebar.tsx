@@ -157,7 +157,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
         </button>
         {sw && (
           <div className="absolute left-3 right-3 top-full z-30 mt-1 max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-surface p-1.5 shadow-2xl">
-            <Link href="/app" onMouseEnter={() => router.prefetch('/app')} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2 ${path === '/app' ? 'bg-surface-2 text-gold' : ''}`}>
+            <Link href="/app" className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2 ${path === '/app' ? 'bg-surface-2 text-gold' : ''}`}>
               <span className="flex h-5 w-5 items-center justify-center rounded border border-border text-muted"><I.LayoutGrid size={13} /></span>
               <span className="flex-1 whitespace-nowrap">{tx('Home')}</span><span className="text-[11px] text-muted">{tx('all modules')}</span>
             </Link>
@@ -167,7 +167,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               const head = a.group && apps[i - 1]?.group !== a.group;
               const hide = !!a.group && shut.includes(a.group);
               const row = (
-                <Link key={a.key} href={a.home} onMouseEnter={() => router.prefetch(a.home)} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2 ${a.group ? 'ml-4' : ''} ${a.key === app.key ? 'bg-surface-2 text-gold' : ''}`}>
+                <Link key={a.key} href={a.home} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2 ${a.group ? 'ml-4' : ''} ${a.key === app.key ? 'bg-surface-2 text-gold' : ''}`}>
                   <span className="flex h-5 w-5 items-center justify-center rounded" style={{ background: a.tone, color: '#111' }}><Ico n={a.icon} /></span>
                   <span className="flex-1 whitespace-nowrap">{a.name}</span>{a.key === app.key && <I.Check size={13} />}
                 </Link>);
