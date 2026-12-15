@@ -14,7 +14,7 @@ const files = walk(`${root}src`).filter((f) => !f.includes('/locales/'));
 
 // Text that is the same in both languages: codes and abbreviations (all capitals), units, brand and product
 // names, query syntax, file names, and the two-language screens shown before a language can be read.
-const SAME = /İmece|MS Project XML|supabase\/(migrations\/)?(?=\S)|\b[A-Z][A-Z0-9]+s?\b|\b(MS Project XML|kg|km|lt|cm|mm|rev|Rev|Cc|Excel|ImeceOS|GitHub|Incoterms|Primavera|MS Project|AirTag|Kraljic|Procore|Admin|Model|Normal|Risk|Net|Min|min|Max|risk|updated|due|now\(\)|Tag|Transmittal|transmittal|Checklist|Esc|English|Türkçe|AND|ORDER BY|space IN|space =|assignee = currentUser\(\)|updated = -1d|due now\(\)|currentUser\(\), now\(\), endOfWeek\(\)|seed_\w+\.sql|\w+\.sql|IPA-|A10FS\+2|A10, A20SS\+2|40FR|20DC|40DC|40HC|20OT|40OT|20RF|-7d)(?![A-Za-zçğıöşüÇĞİÖŞÜ])/g;
+const SAME = /İmeceOS|İmece|MS Project XML|supabase\/(migrations\/)?(?=\S)|\b[A-Z][A-Z0-9]+s?\b|\b(MS Project XML|kg|km|lt|cm|mm|rev|Rev|Cc|Excel|ImeceOS|GitHub|Incoterms|Primavera|MS Project|AirTag|Kraljic|Procore|Admin|Model|Normal|Risk|Net|Min|min|Max|risk|updated|due|now\(\)|Tag|Transmittal|transmittal|Checklist|Esc|English|Türkçe|AND|ORDER BY|space IN|space =|assignee = currentUser\(\)|updated = -1d|due now\(\)|currentUser\(\), now\(\), endOfWeek\(\)|seed_\w+\.sql|\w+\.sql|IPA-|A10FS\+2|A10, A20SS\+2|40FR|20DC|40DC|40HC|20OT|40OT|20RF|-7d)(?![A-Za-zçğıöşüÇĞİÖŞÜ])/g;
 const BILINGUAL = ['src/app/global-error.tsx'];
 const ATTRS = /^(placeholder|title|alt|aria-label|label|sub|hint|empty|subtitle|description|kicker|confirm|message|heading|caption)$/;
 const ATTR_SAME = /^(TR\.\.|34ABC123|EDOC_COMPANY|Mersin|Program|Gantt|English|Türkçe|.*[0-9].*|space = .*|Teltonika, Apple…|UOS&D)$/;

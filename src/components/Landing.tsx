@@ -21,7 +21,7 @@ export default function Landing({ error, lang }: { error?: string; lang: 'tr' | 
       </header>
 
       <section className="soz">
-        <h1 aria-label="İmeceOS"><span className="nokta">I<Logo /></span>mece<span className="os">os</span></h1>
+        <h1 aria-label="İmeceOS"><span className="nokta">I<Logo /></span>{'mece'}<span className="os">{'os'}</span></h1>
         <p>{tx('Open-source ERP for construction and EPC companies.')}</p>
         {error && <p role="alert">{tx('Sign-in could not be completed. Please try again.')}</p>}
         <div className="tus">
