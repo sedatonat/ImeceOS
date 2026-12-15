@@ -40,7 +40,7 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
     supabase.from('stock_docs').select('id, doc_type, number, doc_date, status').eq('project_id', pid).order('doc_date', { ascending: false }).limit(5), // 21
     supabase.from('wps_nodes').select('code, name'), // 22
   ]);
-  const D = q.map((x: any) => x.data ?? []) as any[][];
+  const D = q.map((x: any) => x?.data ?? []) as any[][]; // 4 and 19 are filled in the second round
   const [bl, pol, inv, hks, , fc, plan, mrs, mrl, rfqs, pos, ts, eq, ncr, ir, hse, ptw, dcDocs, dr, , , sd, nodes] = D;
   // Second round: only the rows that belong to what was just read, instead of the whole company's tables.
   const poIds = [...new Set(pol.filter((l) => l.po_status === 'approved').map((l) => l.po_id))];
