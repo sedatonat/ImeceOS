@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { shellData } from './shell-data';
 
 export async function shellCounts(supabase: SupabaseClient, isAdmin: boolean, userId?: string) {
+  const d = await shellData(supabase);
+  if (d) return { ...d.counts, pending: isAdmin ? d.counts.pending : null, dccOpen: userId ? d.counts.dccOpen : null, dccTasks: userId ? d.counts.dccTasks : null };
   const head = { count: 'exact' as const, head: true };
   const [mrOpen, mrWaiting, poOpen, rfqOpen, pending, notif, dccOpen, dccTasks] = await Promise.all([
     supabase.from('mr').select('id', head).in('status', ['draft', 'waiting', 'approved']),

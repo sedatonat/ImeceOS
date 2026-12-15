@@ -17,10 +17,10 @@ const IC: Record<string, any> = { Truck, Warehouse, ShoppingCart, KanbanSquare, 
 
 /** Module selection: first screen after sign-in. Modules enabled for the company and visible to the user; the last used one is highlighted. */
 export default async function Launcher({ searchParams }: { searchParams?: { modul?: string } }) {
+  // At sign-in everyone sees the organization chart; module selection is reached with ?modul=1.
+  if (!searchParams?.modul) redirect('/app/organization');
   const { supabase, user, profile } = await requireActive();
   const [org, eff] = await Promise.all([orgApps(supabase), loadEff(supabase, user.id, profile.role)]);
-    // At sign-in everyone sees the organization chart; module selection is reached with ?modul=1.
-  if (!searchParams?.modul) redirect('/app/organization');
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
   const can = (a: (typeof APPS)[number]) => a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }));
   const list = APPS.filter((a) => org.includes(a.key) && can(a));

@@ -3,6 +3,7 @@ import Shell from '@/components/Shell';
 import NoDoubleSubmit from '@/components/NoDoubleSubmit';
 import { requireActive } from '@/lib/session';
 import { shellCounts } from '@/lib/counts';
+import { shellData } from '@/lib/shell-data';
 import { loadEff, modOfPath, PMODS } from '@/lib/perms';
 import { APPS, appOfPath, orgApps } from '@/lib/apps-server';
 import { tx } from '@/lib/tx';
@@ -37,13 +38,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { supabase, user, profile } = await requireActive();
   const path = headers().get('x-pathname') ?? '';
   const last = cookies().get('app')?.value ?? null;
+  const d = await shellData(supabase);
+  // "Last seen" does not need a write on every click.
+  const seenLately = !!profile.last_seen_at && Date.now() - Date.parse(profile.last_seen_at) < 5 * 60_000;
   const [counts, eff, org, { data: seesPrice }, orgName, tm] = await Promise.all([
     shellCounts(supabase, profile.role === 'admin', user.id), loadEff(supabase, user.id, profile.role), orgApps(supabase),
-    supabase.rpc('can_see_price'),
-    supabase.rpc('current_org').then(async ({ data: id }) => id ? (await supabase.from('organizations').select('name').eq('id', id).maybeSingle()).data?.name : undefined),
+    d ? { data: d.sees_price } : supabase.rpc('can_see_price'),
+    d ? d.org?.name : supabase.rpc('current_org').then(async ({ data: id }) => id ? (await supabase.from('organizations').select('name').eq('id', id).maybeSingle()).data?.name : undefined),
     // Task Management sidebar: starred and recently visited spaces, starred filters (Jira: Spaces › Starred / Recent).
     path.startsWith('/app/tasks') || last === 'gorev' ? tmSidebar(supabase, user.id, profile.role === 'admin') : undefined,
-    supabase.rpc('touch_last_seen'),
+    seenLately ? null : supabase.rpc('touch_last_seen'),
   ]);
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
     // Modules the user can enter: enabled for the company + at least one page visible in the menu.

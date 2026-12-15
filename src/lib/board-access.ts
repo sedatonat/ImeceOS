@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { shellData } from './shell-data';
 
 /**
  * Dashboard levels: 1) Top Management all projects · 2) Project manager own project · 3) Procurement manager own department.
@@ -8,7 +9,8 @@ const TOP = ['top_management', 'general_manager'];
 const DEPT = ['procurement_manager', 'materials_manager'];
 
 export async function boardAccess(s: SupabaseClient, userId: string, admin: boolean) {
-  const { data } = await s.from('user_roles').select('role_name, project_id').eq('user_id', userId);
+  const d = await shellData(s);
+  const { data } = d?.uid === userId ? { data: d.user_roles } : await s.from('user_roles').select('role_name, project_id').eq('user_id', userId);
   const rows = (data ?? []) as { role_name: string; project_id: string | null }[];
   const top = admin || rows.some((r) => TOP.includes(r.role_name));
   const of = (roles: string[], projectId: string) => rows.some((r) => roles.includes(r.role_name) && (!r.project_id || r.project_id === projectId));

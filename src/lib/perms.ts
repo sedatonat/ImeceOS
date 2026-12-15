@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { shellData } from './shell-data';
 import { REGS, REG_DEFS } from './registers';
 import { MASTERS, MASTER_DEFS } from './master';
 import { tx, L, uiLocale } from './tx';
@@ -169,6 +170,8 @@ export function compute({ roles, mp, fp, ov, admin }: Data): Eff {
 }
 
 export async function loadEff(supabase: SupabaseClient, userId: string, accountRole: string): Promise<Eff> {
+  const d = await shellData(supabase);
+  if (d?.uid === userId) return compute({ roles: d.user_roles.map((r) => r.role_name), mp: d.module_perms, fp: d.field_perms, ov: d.overrides, admin: accountRole === 'admin' });
   const [{ data: ur }, { data: mp }, { data: fp }, { data: ov }] = await Promise.all([
     supabase.from('user_roles').select('role_name').eq('user_id', userId),
     supabase.from('role_module_perms').select('*'),
