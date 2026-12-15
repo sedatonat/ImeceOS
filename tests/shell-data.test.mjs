@@ -37,6 +37,8 @@ for (const [name, uid] of [['admin', admin], ['member', member], ['user without 
     assert.deepEqual(sort(d.module_perms), sort(await json('role_module_perms')));
     assert.deepEqual(sort(d.field_perms), sort(await json('role_field_perms')));
     assert.deepEqual(sort(d.user_roles), sort(await json('(select role_name, project_id from user_roles where user_id = auth.uid())')));
+    assert.deepEqual([...d.my_orgs].sort(), (await q("select org_id from org_members where user_id = auth.uid() and status = 'active' and kind = 'member'")).map((r) => r.org_id).sort());
+    assert.equal(d.org_admin, !!(await q('select is_org_admin(current_org()) a'))[0].a);
     assert.deepEqual(d.counts, {
       mrOpen: await n("mr where status in ('draft','waiting','approved')"), mrWaiting: await n("mr where status = 'waiting'"),
       poOpen: await n("po where status in ('draft','waiting','approved')"), rfqOpen: await n("rfq_r where status = 'open'"),

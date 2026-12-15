@@ -27,15 +27,16 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
   if (term) q = q.or(['name', 'tax_no', 'brands', 'materials', 'contact_name', 'email', 'phone'].map((c) => `${c}.ilike.*${term}*`).join(','));
   if (searchParams.c === 'none') q = q.eq('category_codes', '{}').in('status', ['active', 'approved', 'candidate']); // vendors that can never be suggested (0096)
   else if (searchParams.c) q = q.contains('category_codes', [searchParams.c.toUpperCase()]);
-  const [{ data: vs, count }, { data: pos }, { data: rv }, { data: rt }, { count: mergeReq }] = await Promise.all([
-    q, supabase.from('v_po').select('vendor_id, gross_total, currency, status, created_at'), supabase.from('rfq_vendors_r').select('vendor_id, status, quote_total, rfq_id'),
-    supabase.from('vendor_ratings').select('vendor_id, score, created_at'), supabase.from('vendor_merges').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
+  const [{ data: vs, count }, { count: mergeReq }] = await Promise.all([
+    q, supabase.from('vendor_merges').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
   ]);
-  const { data: aw } = await supabase.from('po').select('vendor_id, rfq_id').not('rfq_id', 'is', null);
   const vids = (vs ?? []).map((v: any) => v.id);
-  const [{ data: perf }, { data: vpr }, { data: ws }] = vids.length ? await Promise.all([
+  // Figures only for the vendors on this page.
+  const [{ data: perf }, { data: vpr }, { data: ws }, { data: pos }, { data: rv }, { data: rt }, { data: aw }]: { data: any[] | null }[] = vids.length ? await Promise.all([
     supabase.from('v_vendor_perf').select('*').in('vendor_id', vids), supabase.from('vendor_period_ratings').select('vendor_id, criterion, score').in('vendor_id', vids), supabase.from('vendor_score_weights').select('*'),
-  ]) : [{ data: [] }, { data: [] }, { data: [] }] as any[];
+    supabase.from('v_po').select('vendor_id, gross_total, currency, status, created_at').in('vendor_id', vids).in('status', ['approved', 'closed']), supabase.from('rfq_vendors_r').select('vendor_id, status, quote_total').in('vendor_id', vids),
+    supabase.from('vendor_ratings').select('vendor_id, score').in('vendor_id', vids), supabase.from('po').select('vendor_id').in('vendor_id', vids).not('rfq_id', 'is', null),
+  ]) : Array.from({ length: 7 }, () => ({ data: [] }));
   const card = (v: any) => { const p = (perf ?? []).find((x: any) => x.vendor_id === v.id); return { p, ...scorecard(p, (vpr ?? []).filter((x: any) => x.vendor_id === v.id), pickWeights(ws, v.category_codes ?? [])) }; };
   const stat = (id: string) => {
     const p = (pos ?? []).filter((x) => x.vendor_id === id && ['approved', 'closed'].includes(x.status));
