@@ -197,7 +197,7 @@ export default async function ModHome({ params }: { params: { app: string } }) {
 /** Alerts load separately: the rest of the page does not wait for the alert queries. */
 async function ModAlerts({ keys }: { keys: string[] }) {
   const { supabase } = await requireActive();
-  const mine = keys.length ? (await alertCenter(supabase)).filter((a) => keys.includes(a.key) && a.rows.length) : [];
+  const mine = keys.length ? (await alertCenter(supabase, keys)).filter((a) => keys.includes(a.key) && a.rows.length) : [];
   const tone = { r: 'danger', a: 'warn', b: 'gold' } as const;
   const order = { r: 0, a: 1, b: 2 } as const;
   return (

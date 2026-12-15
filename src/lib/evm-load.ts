@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Alert } from './alerts';
-import { leafRows, loadCost, loadCosts, thisMonth, type CostData } from './finance';
+import { leafRows, loadCost, loadEvmCosts, thisMonth, type CostData } from './finance';
 import { evm, evmTotal, evmFlags, type Evm } from './evm';
 import { tx } from './tx';
 
@@ -36,7 +36,7 @@ export async function evmAlerts(s: SupabaseClient): Promise<Alert[]> {
     const { data: fc } = await s.from('fin_forecast').select('project_id').not('pct_complete', 'is', null).limit(5000);
     const pids = Array.from(new Set((fc ?? []).map((x: any) => x.project_id))).slice(0, 20);
     const [costs, { data: prj }, { data: set }] = pids.length ? await Promise.all([
-      loadCosts(s, pids), s.from('projects').select('id, job_no').in('id', pids), s.from('fin_settings').select('project_id, evm_cpi_alert, evm_spi_alert').in('project_id', pids),
+      loadEvmCosts(s, pids), s.from('projects').select('id, job_no').in('id', pids), s.from('fin_settings').select('project_id, evm_cpi_alert, evm_spi_alert').in('project_id', pids),
     ]) : [new Map<string, CostData>(), { data: [] as any[] }, { data: [] as any[] }];
     for (const pid of pids) {
       const { rows: ev } = evmOf(costs.get(pid)!), th = thresholds((set ?? []).find((x: any) => x.project_id === pid));

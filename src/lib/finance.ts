@@ -126,42 +126,26 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
   return buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl }, fx, ct);
 }
 
-/** loadCost for several projects: every table is read once and divided by project, instead of about 15 requests per project. */
-export async function loadCosts(supabase: SupabaseClient, pids: string[], cur?: string | null): Promise<Map<string, CostData>> {
+/** Budget and actual cost of several projects for the earned value alert. The database adds up the actuals (evm_actuals, 0107), so
+ *  thousands of order and invoice lines are not read. Committed cost is NOT filled in: for cost screens use loadCost. */
+export async function loadEvmCosts(supabase: SupabaseClient, pids: string[]): Promise<Map<string, CostData>> {
   if (!pids.length) return new Map();
-  const fx = await fxTo(supabase, cur);
-  const [nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl] = await Promise.all([
-    supabase.from('wps_nodes').select('code, name').order('code'),
-    fetchAll(() => supabase.from('budget_lines').select('id, project_id, wps_code, cost_type, original_amount, approved_changes, currency, description').in('project_id', pids)),
-    fetchAll(() => supabase.from('fin_budget_change_lines').select('wps_code, cost_type, amount, fin_budget_changes!inner(status, project_id, number)').in('fin_budget_changes.project_id', pids)),
-    fetchAll(() => supabase.from('fin_prime_co_lines').select('wps_code, cost_type, cost_amount, revenue_amount, fin_prime_cos!inner(status, project_id, number)').in('fin_prime_cos.project_id', pids)),
-    fetchAll(() => supabase.from('po_lines_r').select('id, po_id, wps_code, cost_type, qty, unit_price, po!inner(status, currency, po_type, project_id, number, title)').in('po.project_id', pids).eq('deleted', false)),
-    fetchAll(() => supabase.from('fin_commitment_co_lines').select('wps_code, cost_type, amount, fin_commitment_cos!inner(status, project_id, po_id, number, po(currency, po_type))').in('fin_commitment_cos.project_id', pids)),
-    fetchAll(() => supabase.from('fin_direct_costs').select('project_id, wps_code, cost_type, amount, currency, status, cost_date').in('project_id', pids)),
-    fetchAll(() => supabase.from('invoice_lines').select('qty, unit_price, wps_code, po_line_id, invoices!inner(status, currency, project_id, invoice_date)').in('invoices.status', ['approved', 'paid']).in('invoices.project_id', pids)),
+  const [fx, bl, bcl, pcol, fcs, act] = await Promise.all([
+    fxTo(supabase),
+    fetchAll(() => supabase.from('budget_lines').select('id, project_id, wps_code, cost_type, original_amount, approved_changes, currency').in('project_id', pids)),
+    fetchAll(() => supabase.from('fin_budget_change_lines').select('wps_code, cost_type, amount, fin_budget_changes!inner(status, project_id)').in('fin_budget_changes.project_id', pids)),
+    fetchAll(() => supabase.from('fin_prime_co_lines').select('wps_code, cost_type, cost_amount, fin_prime_cos!inner(status, project_id)').in('fin_prime_cos.project_id', pids)),
     fetchAll(() => supabase.from('fin_forecast').select('*').in('project_id', pids).order('project_id'), 'wps_code'), // no id column: the key is project + WPS
-    fetchAll(() => supabase.from('cost_forecasts').select('project_id, wps_code, etc_amount, created_at').in('project_id', pids)),
-    fetchAll(() => supabase.from('hakedis').select('id, po_id, period_no, period_end, status').in('status', ['approved', 'paid'])),
-    fetchAll(() => supabase.from('v_hakedis_lines').select('id, hakedis_id, po_id, po_line_id, period_no, cum_qty, prev_qty, unit_price, wps_code')),
+    supabase.rpc('evm_actuals', { p_projects: pids }),
   ]);
-  for (const r of [nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl]) if (r.error) throw new Error(r.error.message); // no figures from half the rows
-  legacy.data.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  const split = (rows: any[], of: (r: any) => string | undefined) => {
-    const m = new Map<string | undefined, any[]>();
-    for (const r of rows) { const k = of(r); const l = m.get(k); if (l) l.push(r); else m.set(k, [r]); }
-    return (pid: string): Rows => ({ data: m.get(pid) ?? [] });
-  };
-  const own = (r: any) => r.project_id;
-  const poProject = new Map<string, string>(pol.data.map((l: any) => [l.po_id, l.po?.project_id])); // as in loadCost: only orders that have lines
-  const ofPo = (r: any) => poProject.get(r.po_id);
-  const S = {
-    bl: split(bl.data, own), bcl: split(bcl.data, (r) => r.fin_budget_changes?.project_id), pcol: split(pcol.data, (r) => r.fin_prime_cos?.project_id),
-    pol: split(pol.data, (r) => r.po?.project_id), ccol: split(ccol.data, (r) => r.fin_commitment_cos?.project_id), dcs: split(dcs.data, own),
-    inv: split(inv.data, (r) => r.invoices?.project_id), fcs: split(fcs.data, own), legacy: split(legacy.data, own), hks: split(hks.data, ofPo), hkl: split(hkl.data, ofPo),
-  };
+  for (const r of [bl, bcl, pcol, fcs, act]) if (r.error) throw new Error(r.error.message); // no figures from half the rows
+  const none: Rows = { data: [] };
+  const of = (r: Rows, pid: (x: any) => string | undefined, want: string): Rows => ({ data: (r.data ?? []).filter((x) => pid(x) === want) });
+  const own = (x: any) => x.project_id;
   return new Map(pids.map((pid) => [pid, buildCost({
-    nodes, bl: S.bl(pid), bcl: S.bcl(pid), pcol: S.pcol(pid), pol: S.pol(pid), ccol: S.ccol(pid), dcs: S.dcs(pid),
-    inv: S.inv(pid), fcs: S.fcs(pid), legacy: S.legacy(pid), hks: S.hks(pid), hkl: S.hkl(pid),
+    nodes: none, pol: none, ccol: none, inv: none, legacy: none, hks: none, hkl: none,
+    bl: of(bl, own, pid), bcl: of(bcl, (x) => x.fin_budget_changes?.project_id, pid), pcol: of(pcol, (x) => x.fin_prime_cos?.project_id, pid), fcs: of(fcs, own, pid),
+    dcs: { data: ((act.data ?? []) as any[]).filter((x) => x.project_id === pid).map((x) => ({ ...x, status: 'approved' })) },
   }, fx)]));
 }
 

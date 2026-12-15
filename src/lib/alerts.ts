@@ -13,25 +13,54 @@ import { fetchAll } from './fetch-all';
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
 export type Alert = { key: string; group: string; title: string; owner: string; why: string; rows: ARow[]; level: 'r' | 'a' | 'b' };
 
-export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
+/** `only`: the alert keys the caller shows; readings no other alert needs are then skipped and those alerts are left out or empty. */
+export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<Alert[]> {
+  const want = (...keys: string[]) => !only || keys.some((k) => only.includes(k));
+  const none = { data: [] as any[] };
   const today = new Date().toISOString().slice(0, 10);
   const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  // Started together with the main readings below instead of one after the other.
+  const tracking = Promise.all([
+    want('koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon') ? fetchAll(() => s.from('tm_items').select('key, title, type_code, due_date, updated_at, source').is('resolved_at', null)) : none,
+    want('talimat') ? s.from('authority_notices').select('id, number, title, due_date').not('status', 'in', '(closed,void)').lt('due_date', today) : none,
+  ]);
+  const gate = Promise.all([
+    want('kira') ? s.from('rentals').select('id, number, item, planned_end').not('status', 'in', '(returned,cancelled)').lt('planned_end', today) : none,
+    want('kapi-bekleme') ? s.from('truck_orders').select('id, number, plate, gate_arrived_at, free_minutes').not('gate_arrived_at', 'is', null).is('gate_entered_at', null) : none,
+    want('kapi-bekleme') ? s.from('stock_docs').select('id, number, truck_no, gate_arrived_at, free_minutes').eq('doc_type', 'receipt').not('gate_arrived_at', 'is', null).is('gate_entered_at', null) : none,
+  ]);
+  const logistics = Promise.all([
+    want('takip-gunu') ? s.from('expediting_log').select('po_id, body, next_action_date, created_at, po(number)').order('created_at', { ascending: false }).limit(2000) : none,
+    want('eta-ros') ? s.from('shipments').select('id, scn, status, po_id, consignments(eta)').neq('status', 'at_site').limit(2000) : none,
+    want('gecici-ithalat') ? s.from('customs').select('id, declaration_no, expiration_date, consignments(number, voyage_id)').not('expiration_date', 'is', null).is('at_out', null).lte('expiration_date', in30) : none,
+    want('demuraj') ? s.from('containers').select('id, container_no, voyage_id, ata_port, allowance_days, at_site, export_date').not('ata_port', 'is', null).not('allowance_days', 'is', null).is('export_date', null) : none,
+  ]);
+  const packages = Promise.all([
+    want('float-negatif', 'teslim-ros-sonra') ? loadPackageFloats(s, today) : [],
+    want('teminat-bitis') ? s.from('fin_bonds').select('id, bond_type, bond_no, amount, currency, expiry_date, owner, vendors(name)').eq('status', 'active').not('expiry_date', 'is', null).lte('expiry_date', in30) : none,
+  ]);
+  const more = Promise.all([
+    want('tek-kaynak', 'risk-gozden') ? supplyRiskAlerts(s, today) : [],
+    want('evm-cpi') ? evmAlerts(s) : [],
+    want('tedarikci-belge', 'nda-bitti') ? vendorDocAlerts(s, today) : [],
+    want('ncr-kronik') ? ncrChronicAlerts(s, today) : [],
+  ]);
   const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
-    s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type'),
-    s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false),
-    s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved'),
-    s.from('stock_docs').select('id, number, doc_date').eq('doc_type', 'receipt').eq('status', 'waiting'),
-    s.from('stock_moves').select('expiry_date, qty, inventory_items(id, description, inv_no)').not('expiry_date', 'is', null).lte('expiry_date', in30),
-    s.from('min_stock').select('id, stock_code, description, min_qty, reorder_qty, lead_days, daily_usage, policy, cover_days'),
-    s.from('v_mr_lines').select('mr_id, mr_number, description, buyer_name, rfq_qty, ordered_qty, qty, mr_status, deleted').eq('mr_status', 'approved').eq('deleted', false),
-    s.from('mr').select('id, number, title, created_at').eq('status', 'waiting'),
-    s.from('po').select('id, number, title, created_at').eq('status', 'waiting'),
-    s.from('hakedis').select('id, period_no, po(number)').eq('status', 'waiting'),
-    s.from('invoices').select('id, invoice_no, invoice_date').eq('status', 'exception'),
-    s.from('uosd').select('id, number, opening_date').eq('status', 'open'),
-    s.from('rfq_r').select('id, number, title, due_date').eq('status', 'open').lt('due_date', today),
-    s.from('vdr_items').select('po_id, code, title, due_date, submitted_date').is('submitted_date', null).lt('due_date', today),
-    s.from('ncr').select('id, number, title, due_date, status').not('status', 'in', '(closed,void)').lt('due_date', today),
+    want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type') : none,
+    want('teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik') ? s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false) : none,
+    want('transfer') ? s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved') : none,
+    want('mrr') ? s.from('stock_docs').select('id, number, doc_date').eq('doc_type', 'receipt').eq('status', 'waiting') : none,
+    want('skt') ? s.from('stock_moves').select('expiry_date, qty, inventory_items(id, description, inv_no)').not('expiry_date', 'is', null).lte('expiry_date', in30) : none,
+    want('minimum') ? s.from('min_stock').select('id, stock_code, description, min_qty, reorder_qty, lead_days, daily_usage, policy, cover_days') : none,
+    want('alicisiz', 'rfqsuz') ? s.from('v_mr_lines').select('mr_id, mr_number, description, buyer_name, rfq_qty, ordered_qty, qty, mr_status, deleted').eq('mr_status', 'approved').eq('deleted', false) : none,
+    want('onay-mr') ? s.from('mr').select('id, number, title, created_at').eq('status', 'waiting') : none,
+    want('onay-po') ? s.from('po').select('id, number, title, created_at').eq('status', 'waiting') : none,
+    want('onay-hakedis') ? s.from('hakedis').select('id, period_no, po(number)').eq('status', 'waiting') : none,
+    want('fatura-istisna') ? s.from('invoices').select('id, invoice_no, invoice_date').eq('status', 'exception') : none,
+    want('uosd') ? s.from('uosd').select('id, number, opening_date').eq('status', 'open') : none,
+    want('rfq-suresi') ? s.from('rfq_r').select('id, number, title, due_date').eq('status', 'open').lt('due_date', today) : none,
+    want('vdr') ? s.from('vdr_items').select('po_id, code, title, due_date, submitted_date').is('submitted_date', null).lt('due_date', today) : none,
+    want('ncr') ? s.from('ncr').select('id, number, title, due_date, status').not('status', 'in', '(closed,void)').lt('due_date', today) : none,
   ]);
   const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service' && Number(m.invoiced_qty) > Number(m.received_qty) + 1e-6);
   const notRec = new Map<string, ARow>();
@@ -61,15 +90,7 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
   ];
   // From the work tracking archive: due dates / stalled items, official instruction deadlines, routines with no entry for yesterday
   const y = new Date(Date.now() - 864e5); if (y.getDay() === 0) y.setTime(y.getTime() - 864e5); const yIso = y.toISOString().slice(0, 10);
-  const [{ data: co }, { data: tal }] = await Promise.all([
-    fetchAll(() => s.from('tm_items').select('key, title, type_code, due_date, updated_at, source').is('resolved_at', null)),
-    s.from('authority_notices').select('id, number, title, due_date').not('status', 'in', '(closed,void)').lt('due_date', today),
-  ]);
-  const [{ data: kira }, { data: gateT }, { data: gateR }] = await Promise.all([
-    s.from('rentals').select('id, number, item, planned_end').not('status', 'in', '(returned,cancelled)').lt('planned_end', today),
-    s.from('truck_orders').select('id, number, plate, gate_arrived_at, free_minutes').not('gate_arrived_at', 'is', null).is('gate_entered_at', null),
-    s.from('stock_docs').select('id, number, truck_no, gate_arrived_at, free_minutes').eq('doc_type', 'receipt').not('gate_arrived_at', 'is', null).is('gate_entered_at', null),
-  ]);
+  const [[{ data: co }, { data: tal }], [{ data: kira }, { data: gateT }, { data: gateR }]] = await Promise.all([tracking, gate]);
   const overFree = (x: any) => (Date.now() - Date.parse(x.gate_arrived_at)) / 60000 > (x.free_minutes ?? 120);
   // Task management (tm_items, T-08): the alerts of the old coordination card / routine / meeting action are fed from here
   const tm = (co ?? []) as any[];
@@ -84,12 +105,7 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
     { key: 'aksiyon', group: tx('Work tracking'), level: 'a', title: tx('Overdue meeting action'), owner: tx('Action owner'), why: tx('Minutes item not closed.'), rows: tm.filter((c) => c.type_code === 'ACT' && c.due_date && c.due_date < today).map(ti) },
   );
   // Logistics: follow-up day, shipments arriving late, expiring temporary imports, containers past free time
-  const [{ data: follow }, { data: ships }, { data: temp }, { data: boxes }] = await Promise.all([
-    s.from('expediting_log').select('po_id, body, next_action_date, created_at, po(number)').order('created_at', { ascending: false }).limit(2000),
-    s.from('shipments').select('id, scn, status, po_id, consignments(eta)').neq('status', 'at_site').limit(2000),
-    s.from('customs').select('id, declaration_no, expiration_date, consignments(number, voyage_id)').not('expiration_date', 'is', null).is('at_out', null).lte('expiration_date', in30),
-    s.from('containers').select('id, container_no, voyage_id, ata_port, allowance_days, at_site, export_date').not('ata_port', 'is', null).not('allowance_days', 'is', null).is('export_date', null),
-  ]);
+  const [{ data: follow }, { data: ships }, { data: temp }, { data: boxes }] = await logistics;
   // Only the newest note of an order says when to follow up next.
   const latest = new Map<string, any>();
   for (const x of (follow ?? []) as any[]) if (!latest.has(x.po_id)) latest.set(x.po_id, x);
@@ -104,10 +120,7 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
     { key: 'demuraj', group: tx('Logistics'), level: 'a', title: tx('Container past free time'), owner: tx('Logistics'), why: tx('Demurrage is accruing.'), rows: over.map((c) => ({ label: c.container_no, href: c.voyage_id ? `/app/shipments/voyages/${c.voyage_id}` : '/app/shipments', when: c.ata_port?.slice(0, 10) })) },
   );
   // Procurement float vs ROS (0075) and bonds expiring (0074). Owner = named buyer / expeditor / bond owner when set.
-  const [floats, { data: bonds }] = await Promise.all([
-    loadPackageFloats(s, today),
-    s.from('fin_bonds').select('id, bond_type, bond_no, amount, currency, expiry_date, owner, vendors(name)').eq('status', 'active').not('expiry_date', 'is', null).lte('expiry_date', in30),
-  ]);
+  const [floats, { data: bonds }] = await packages;
   const ids = Array.from(new Set([...floats.flatMap((f) => [f.buyer, f.expeditor]), ...((bonds ?? []) as any[]).map((b) => b.owner)].filter(Boolean))) as string[];
   const { data: ppl } = ids.length ? await s.from('profiles').select('id, first_name, last_name, email').in('id', ids) : { data: [] as any[] };
   const nm = (id?: string | null) => { const p = (ppl ?? []).find((x: any) => x.id === id); return p ? ([p.first_name, p.last_name].filter(Boolean).join(' ') || p.email) : null; };
@@ -117,15 +130,16 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
     { key: 'teslim-ros-sonra', group: tx('Purchasing'), level: 'r', title: tx('Expected delivery later than ROS'), owner: tx('Expeditor · buyer'), why: tx('The vendor forecast or PO delivery date is after the required-on-site date.'), rows: floats.filter((f) => f.lateVsRos && f.basis === 'forecast').map(pkgRow) },
     { key: 'teminat-bitis', group: tx('Finance'), level: 'a', title: tx('Bond or guarantee expiring within 30 days'), owner: tx('Bond owner · finance'), why: tx('Extend, release or call it before it expires.'), rows: ((bonds ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${Number(b.amount).toLocaleString()} ${b.currency} · ${nm(b.owner) ?? tx('no owner')}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date })) },
   );
+  const [supplyRisk, earnedValue, vendorDocs, chronicNcr] = await more;
   // Single-source strategic/bottleneck packages and supply risks past review (0080).
-  A.push(...(await supplyRiskAlerts(s, today)));
+  A.push(...supplyRisk);
   // Earned value: cost codes with CPI below the project threshold (0085).
-  A.push(...(await evmAlerts(s)));
+  A.push(...earnedValue);
   // Unacknowledged orders and late PO milestones (0095).
-  A.push(...(await controlAlerts(s, today, (pol ?? []) as any[])));
+  if (want('teyitsiz-siparis', 'kilometre-gecik', 'sozlesme-imzasiz', 'tedarikci-alacak', 'kabul-bekleyen')) A.push(...(await controlAlerts(s, today, (pol ?? []) as any[])));
   // Vendor documents expiring and expired NDAs on open RFQs (0093).
-  A.push(...(await vendorDocAlerts(s, today)));
+  A.push(...vendorDocs);
   // Chronic NCR causes: the same cause three times in 90 days (0098).
-  A.push(...(await ncrChronicAlerts(s, today)));
+  A.push(...chronicNcr);
   return A;
 }

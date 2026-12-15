@@ -73,7 +73,7 @@ const ALERT_APP: Record<string, string[]> = {
 };
 async function Waiting({ allowed }: { allowed: string[] }) {
   const { supabase } = await requireActive();
-  const A = await alertCenter(supabase);
+  const A = await alertCenter(supabase, Object.entries(ALERT_APP).filter(([k]) => allowed.includes(k)).flatMap(([, keys]) => keys));
   const per = Object.entries(ALERT_APP).filter(([k]) => allowed.includes(k)).map(([k, keys]) => {
     const xs = A.filter((a) => keys.includes(a.key));
     return { app: appByKey(k), n: xs.reduce((s, a) => s + a.rows.length, 0), red: xs.some((a) => a.level === 'r' && a.rows.length) };
