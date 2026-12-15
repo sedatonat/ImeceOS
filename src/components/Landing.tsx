@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Captcha, { useCaptchaKey } from './Captcha';
 import AuthSheet from './AuthSheet';
+import Logo from './Logo';
 import { FABRIKA, VINC } from './santiyeSvg';
 import './santiye.css';
 import { tx } from '@/lib/tx';
@@ -16,17 +17,11 @@ export default function Landing({ error, lang }: { error?: string; lang: 'tr' | 
   return (
     <main lang={lang} className="santiye">
       <header className="ust">
-        <svg className="logo" width="40" height="40" viewBox="0 0 100 100" aria-hidden="true">
-          {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-            <g key={a} transform={`rotate(${a} 50 50)`}><circle cx="50" cy="9" r="8" /><path d="M43 21H57L54 37Q50 41 46 37Z" /></g>
-          ))}
-        </svg>
-        <b>ImeceOS</b>
         <nav><span className="hidden sm:inline">{tx('Free and open')}</span><a href="https://github.com/sedatonat/ImeceOS" target="_blank" rel="noreferrer">GitHub</a><a href="/privacy">{tx('Privacy')}</a><a href={`/api/lang?l=${other}`} lang={other} aria-label={other === 'tr' ? 'Türkçe' : 'English'} className="dil">{other.toUpperCase()}</a></nav>
       </header>
 
       <section className="soz">
-        <h1>İmece</h1>
+        <h1 aria-label="İmeceOS"><span className="nokta">I<Logo /></span>mece<span className="os">os</span></h1>
         <p>{tx('Open-source ERP for construction and EPC companies.')}</p>
         {error && <p role="alert">{tx('Sign-in could not be completed. Please try again.')}</p>}
         <div className="tus">

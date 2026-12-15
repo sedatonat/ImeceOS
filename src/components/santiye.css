@@ -11,9 +11,12 @@
 .santiye .ust { position:relative; z-index:3; display:flex; align-items:center; gap:12px; padding:20px clamp(22px,4vw,64px) 0; font-size:21px; }
 .santiye .ust nav { margin-left:auto; display:flex; gap:20px; font-size:15px; }
 .santiye .ust a:hover { color:var(--acc); }
-.santiye .logo { fill:var(--ink); }
 .santiye .soz { position:relative; z-index:3; width:max-content; max-width:100%; padding:3vh clamp(22px,4vw,64px) 0; }
-.santiye h1 { margin:0 0 14px; font-family:var(--baslik); font-weight:900; font-size:min(16vw,24vh,230px); line-height:.95; letter-spacing:-.045em; overflow-wrap:break-word; min-width:0; }
+.santiye h1 { margin:.36em 0 14px; font-family:var(--baslik); font-weight:900; font-size:min(16vw,24vh,230px); line-height:.95; letter-spacing:-.045em; overflow-wrap:break-word; min-width:0; }
+/* Headline: the Imece ring is the dot of the İ, followed by a small "os". */
+.santiye .nokta { position:relative; display:inline-block; }
+.santiye .nokta svg { position:absolute; left:50%; top:-.34em; width:.44em; height:.44em; transform:translateX(-50%); }
+.santiye .os { margin-left:.07em; font-size:.45em; letter-spacing:-.03em; color:var(--acc); }
 .santiye p { margin:0 0 18px; font-size:19px; font-weight:700; }
 .santiye .tus { display:flex; flex-wrap:wrap; gap:10px; }
 .santiye .b1, .santiye .b2 { border:2px solid var(--acc); border-radius:4px; padding:12px 22px; font-weight:700; }
