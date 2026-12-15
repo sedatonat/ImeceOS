@@ -3,6 +3,12 @@ import { rateFn, under, hakedisCalc } from './cost';
 import { tx } from './tx';
 import { fetchAll } from './fetch-all';
 
+/** `.in()` filter in pieces, so the address stays short; every row of every piece is read. */
+async function inChunks(ids: string[], build: (part: string[]) => any) {
+  const parts = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100));
+  return (await Promise.all(parts.map((p) => fetchAll(() => build(p))))).flatMap((r) => r.data);
+}
+
 /** Dashboard data: one summary (TRY) compiled in one pass from every module of the project. */
 export async function dashboardData(supabase: SupabaseClient, pid: string, job: string) {
   const rate = await rateFn(supabase);
@@ -14,11 +20,11 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
     supabase.from('v_po_lines').select('po_id, po_number, vendor_name, wps_code, amount, currency, qty, received_qty, ros_date, po_status, deleted').eq('job_no', job).eq('deleted', false), // 1
     supabase.from('invoices').select('id, invoice_no, status, net_amount, vat_amount, currency, due_date, paid_date, vendors(name)').eq('project_id', pid),  // 2
     supabase.from('hakedis').select('id, po_id, period_no, status, period_end, retention_pct, vat_pct, advance_deduction, price_escalation, other_deductions, po!inner(number, currency, job_no, vendors(name))').eq('po.job_no', job), // 3
-    supabase.from('v_hakedis_lines').select('hakedis_id, po_id, period_no, cum_qty, prev_qty, unit_price, wps_code'), // 4
+    null, // 4 · progress payment lines, read below for this project's payments only
     supabase.from('cost_forecasts').select('wps_code, etc_amount, created_at').eq('project_id', pid).order('created_at', { ascending: false }), // 5
     supabase.from('po_payment_plan').select('amount, due_date, po!inner(status, currency, job_no)').eq('po.status', 'approved').eq('po.job_no', job), // 6
     supabase.from('mr').select('id, number, title, status, urgency, created_at').eq('project_id', pid), // 7
-    supabase.from('v_mr_lines').select('mr_id, qty, ordered_qty, rfq_qty, buyer_name, mr_status, deleted, est_unit_price, currency').eq('deleted', false), // 8
+    fetchAll(() => supabase.from('v_mr_lines').select('mr_id, qty, ordered_qty, rfq_qty, buyer_name, mr_status, deleted, est_unit_price, currency').eq('deleted', false).eq('job_no', job)), // 8
     supabase.from('rfq_r').select('id, status').eq('project_id', pid), // 9
     supabase.from('po').select('id, number, title, status, created_at, vendors(name)').eq('project_id', pid), // 10
     supabase.from('timesheets').select('work_date, headcount, hours, overtime_hours, vendor_id').eq('project_id', pid).gte('work_date', d14ago), // 11
@@ -29,13 +35,17 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
     supabase.from('work_permits').select('number, permit_type, status, valid_to').eq('project_id', pid).eq('status', 'open'), // 16
     supabase.from('dc_documents').select('id, number, title, cur:dc_revisions!dc_documents_current_rev_fk(purpose, review_code)').eq('project_id', pid).eq('status', 'active'), // 17 · DCC current revision
     supabase.from('daily_reports').select('id, report_date, status, weather, work_stopped_hours').eq('project_id', pid).order('report_date', { ascending: false }).limit(1), // 18
-    fetchAll(() => supabase.from('inventory_summary').select('in_stock, received, po_id')), // 19
+    null, // 19 · stock, read below for this project's orders only
     supabase.from('uosd').select('id', { count: 'exact', head: true }).eq('status', 'open'), // 20
     supabase.from('stock_docs').select('id, doc_type, number, doc_date, status').eq('project_id', pid).order('doc_date', { ascending: false }).limit(5), // 21
     supabase.from('wps_nodes').select('code, name'), // 22
   ]);
   const D = q.map((x: any) => x.data ?? []) as any[][];
-  const [bl, pol, inv, hks, hkl, fc, plan, mrs, mrl, rfqs, pos, ts, eq, ncr, ir, hse, ptw, dcDocs, dr, invs, , sd, nodes] = D;
+  const [bl, pol, inv, hks, , fc, plan, mrs, mrl, rfqs, pos, ts, eq, ncr, ir, hse, ptw, dcDocs, dr, , , sd, nodes] = D;
+  // Second round: only the rows that belong to what was just read, instead of the whole company's tables.
+  const poIds = [...new Set(pol.filter((l) => l.po_status === 'approved').map((l) => l.po_id))];
+  const [hkl, invs] = (await Promise.all([inChunks(hks.map((h) => h.id), (ids) => supabase.from('v_hakedis_lines').select('id, hakedis_id, po_id, period_no, cum_qty, prev_qty, unit_price, wps_code').in('hakedis_id', ids)),
+    inChunks(poIds, (ids) => supabase.from('inventory_summary').select('id, in_stock, received, po_id').in('po_id', ids))])) as any[][];
   const docs = dcDocs.map((d: any) => ({ id: d.id, number: d.number, title: d.title, status: d.cur?.purpose, review_code: d.cur?.review_code }));
   const uosd = (q[20] as any).count ?? 0;
 

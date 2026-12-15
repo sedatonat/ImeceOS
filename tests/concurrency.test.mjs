@@ -118,3 +118,17 @@ test('equipment request: no more assignments than asked for', async () => {
   const src = (await one(`select prosrc from pg_proc where proname='eq_request_qty_guard'`)).prosrc;
   assert.match(src, /core_lock/);
 });
+
+test('transfer: one refused line leaves no document and no movement', async () => {
+  const item = await id(admin, `insert into inventory_items(description,qty,unit,project_id) values ('Pipe',20,'EA',$1) returning id`, [p]);
+  const gr = await doc('receipt', 'GR-90002');
+  await move(admin, gr, item, 5);
+  await db.query(`update stock_docs set status='approved' where id=$1`, [gr]);
+  const count = async () => (await one(`select (select count(*) from stock_docs) d, (select count(*) from stock_moves) m`));
+  const before = await count();
+  const call = (lines) => as(admin, `select * from complete_transfer($1,$2)`, [JSON.stringify({ from: wh, to: wh2, by: 'x' }), JSON.stringify(lines)]);
+  await assert.rejects(call([{ item, qty: 3 }, { item, qty: 30 }]), /Not enough stock/);
+  assert.deepEqual(await count(), before);
+  await call([{ item, qty: 3 }]);
+  assert.equal((await count()).m, Number(before.m) + 2);
+});

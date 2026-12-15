@@ -120,9 +120,8 @@ export async function addMove(f: FormData) {
     if (qty > left) fail(tx('At most {n} can be returned from this issue.', { n: left }));
     { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty, ref_move_id: ref }); if (dbErr) fail(dbErr.message); }
   } else if (t === 'transfer') {
-    const { data: o, error: oErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: -qty }).select('id').single();
-    if (oErr || !o) fail(oErr?.message ?? tx('The transfer line could not be saved.'));
-    { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, location_id: null, warehouse_id: doc.to_warehouse_id, qty, ref_move_id: o!.id }); if (dbErr) fail(dbErr.message); }
+    const { error: dbErr } = await supabase.rpc('transfer_line', { p_doc: doc_id, p_line: { item, qty, location: base.location_id, serial_no: base.serial_no, section: base.section, expiry_date: base.expiry_date, notes: base.notes } });
+    if (dbErr) fail(dbErr.message);
   } else {
     { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: DOC[t].sign * qty }); if (dbErr) fail(dbErr.message); }
   }
@@ -235,22 +234,14 @@ export async function completeTransfer(f: FormData) {
   const from = str(f, 'from')!, to = str(f, 'to')!;
   if (from === to) fail(tx('Source and destination warehouse cannot be the same.'));
   await canPost(supabase, user.id, profile.role, from);
-  const keys = f.getAll('k').map(String);
-  const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', 'transfer');
-  const number = `TR-${String((count ?? 0) + 1).padStart(5, '0')}`;
-  const { data: doc, error } = await supabase.from('stock_docs').insert({ doc_type: 'transfer', number, warehouse_id: from, to_warehouse_id: to, transferred_by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(num(f, 'pallets') ?? 1, 1), status: 'approved' }).select('id, number').single();
+  const lines = f.getAll('k').map(String).map((k) => {
+    const [item, location] = k.split('|');
+    return { item, location, to_location: str(f, 'tl_' + k), qty: num(f, 'q_' + k), notes: str(f, 'n_' + k) };
+  }).filter((l) => l.qty);
+  // Document and lines are saved together: if one line is refused, nothing is saved.
+  const { data, error } = await supabase.rpc('complete_transfer', { p_doc: { from, to, by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(Math.round(num(f, 'pallets') ?? 1), 1) }, p_lines: lines });
   if (error) fail(error.message);
-  for (const k of keys) {
-    const [item, loc] = k.split('|');
-    const qty = num(f, 'q_' + k);
-    if (!qty) continue;
-    const { data: bal } = await supabase.from('stock_moves').select('qty').eq('inventory_item_id', item).eq('warehouse_id', from).filter('location_id', loc ? 'eq' : 'is', loc || null);
-    const have = (bal ?? []).reduce((a, r) => a + Number(r.qty), 0);
-    if (qty > have + 1e-9) fail(tx('Insufficient stock (available {n}).', { n: have }));
-    const { data: o, error: oErr } = await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: from, location_id: loc || null, qty: -qty, notes: str(f, 'n_' + k) }).select('id').single();
-    if (oErr || !o) fail(oErr?.message ?? tx('The transfer line could not be saved.'));
-    await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: to, location_id: str(f, 'tl_' + k), qty, ref_move_id: o!.id, notes: str(f, 'n_' + k) });
-  }
+  const doc = (data as { id: string; number: string }[])[0];
   await audit(supabase, user, 'transfer', doc.number);
   redirect(`/app/warehouse/${doc.id}?etiket=1`);
 }

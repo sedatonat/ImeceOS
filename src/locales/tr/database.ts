@@ -338,4 +338,7 @@ export const database: Record<string, string> = {
   'Assigned to me': 'Bana atananlar',
   'Recently updated': 'Son güncellenen',
   'Changed in the last day': 'Son 1 günde değişenler',
+  'Enter a quantity.': 'Miktar girin.',
+  'Transfer document not found.': 'Transfer belgesi bulunamadı.',
+  'Select at least one line with a quantity.': 'Miktarı girilmiş en az bir satır seçin.',
 };
