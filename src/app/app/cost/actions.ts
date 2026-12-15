@@ -1,4 +1,5 @@
 'use server';
+import { assertFresh, hakedisStamp } from '@/lib/stale';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -115,6 +116,7 @@ export async function saveHakedis(f: FormData) {
   const id = str(f, 'id')!;
   const { data: h } = await supabase.from('hakedis').select('status').eq('id', id).single();
   if (h?.status !== 'draft') fail(tx('Only a draft progress payment can be changed.'));
+  await assertFresh(f, () => hakedisStamp(supabase, id));
   const { error } = await supabase.from('hakedis').update({ period_start: str(f, 'period_start'), period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_deduction: num(f, 'advance_deduction') ?? 0, price_escalation: num(f, 'price_escalation') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0, deduction_note: str(f, 'deduction_note'), vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
   if (error) fail(error.message);
   const { data: lines } = await supabase.from('v_hakedis_lines').select('id, contract_qty, prev_qty, item_no').eq('hakedis_id', id);

@@ -1,4 +1,5 @@
 import DateField from '@/components/DateField';
+import { formStamp, STAMP } from '@/lib/stale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -148,6 +149,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
         <Section title={tx('Order details')} sub={editable ? tx('Editable in draft') : tx('Revise to make changes')}>
         <form action={headerOk} className="grid gap-4 text-sm sm:grid-cols-3">
           <input type="hidden" name="id" value={po.id} />
+          <input type="hidden" name="_stamp" value={await formStamp(supabase, 'po', po.id, STAMP.po)} />
           <div className="rounded-lg border border-border/60 p-3">
             <p className="kicker">{tx('PO no.')}</p>
             <div className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]">{[[tx('Job no.'), po.job_no], [tx('Division'), po.division], [tx('Item type'), po.po_type], [tx('Commodity'), po.commodity], [tx('Seq.'), po.seq ? String(po.seq).padStart(5, '0') : '—']].map(([l, v]) => <div key={l}><p className="text-muted">{l}</p><p className="rounded bg-surface-2 py-1 font-mono">{v}</p></div>)}</div>

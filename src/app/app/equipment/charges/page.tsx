@@ -4,6 +4,7 @@ import { requireActive } from '@/lib/session';
 import { BASIS, money, num, periodLabel, periodOf, today } from '@/lib/equipment';
 import { Empty, Flash, Head, NotInstalled, lookups, pjName } from '../ui';
 import { postCharges, runCharges } from '../actions';
+import { fetchAll } from '@/lib/fetch-all';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export default async function Charges({ searchParams: sp }: { searchParams: { p?
   const [ch, as, ps, dept] = await Promise.all([
     supabase.from('eq_charges').select('*').eq('period', per).limit(5000),
     supabase.from('eq_assets').select('id, code, name, class_code'),
-    supabase.from('eq_charges').select('period, status, amount').limit(20000),
+    fetchAll(() => supabase.from('eq_charges').select('period, status, amount')),
     supabase.rpc('eq_is_dept'),
   ]);
   const A = Object.fromEntries((as.data ?? []).map((a: any) => [a.id, a]));

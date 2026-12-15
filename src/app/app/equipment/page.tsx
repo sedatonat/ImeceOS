@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { GROUPS, OWNERSHIP, PRIORITY, STATUS, WO_OPEN, addDays, isIdle, money, pct, periodLabel, periodOf, pmDue, today, utilization } from '@/lib/equipment';
 import { Empty, Head, Kpi, NotInstalled, Pill, lookups, pjName } from './ui';
+import { fetchAll } from '@/lib/fetch-all';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export default async function EquipmentHome() {
   const [as, cp, us, wo, wd, pm, rq, rn, tc, ch, ds, dept] = await Promise.all([
     supabase.from('eq_assets').select('id, code, name, class_code, ownership, status, project_id, hour_meter, rental_id').neq('status', 'DISPOSED').order('code'),
     supabase.from('eq_asset_compliance').select('*'),
-    supabase.from('eq_usage').select('asset_id, project_id, work_date, work_hours, standby_hours, breakdown_hours').gte('work_date', from).limit(20000),
+    fetchAll(() => supabase.from('eq_usage').select('asset_id, project_id, work_date, work_hours, standby_hours, breakdown_hours').gte('work_date', from)),
     supabase.from('eq_work_orders').select('id, number, asset_id, kind, title, priority, status, opened_at').in('status', WO_OPEN).order('opened_at'),
     supabase.from('eq_work_orders').select('asset_id, pm_plan_id, meter_at, done_at').eq('kind', 'PM').eq('status', 'DONE'),
     supabase.from('eq_pm_plans').select('*').eq('is_active', true),

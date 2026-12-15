@@ -5,6 +5,7 @@ import { Pill as KPill, Ring } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { GROUPS, OWNERSHIP, STATUS, addDays, isIdle, num, pct, pill, rateLabel, rates, today, utilization } from '@/lib/equipment';
 import { Empty, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
+import { fetchAll } from '@/lib/fetch-all';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ export default async function Assets({ searchParams: sp }: { searchParams: SP })
   const [as, cp, us] = await Promise.all([
     supabase.from('eq_assets').select('*').order('code'),
     supabase.from('eq_asset_compliance').select('*'),
-    supabase.from('eq_usage').select('asset_id, work_date, work_hours, standby_hours, breakdown_hours').gte('work_date', addDays(today(), -30)).limit(20000),
+    fetchAll(() => supabase.from('eq_usage').select('asset_id, work_date, work_hours, standby_hours, breakdown_hours').gte('work_date', addDays(today(), -30))),
   ]);
   const comp = Object.fromEntries((cp.data ?? []).map((c: any) => [c.asset_id, c]));
   const by: Record<string, any[]> = {};

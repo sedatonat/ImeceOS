@@ -1,4 +1,5 @@
 'use server';
+import { assertFresh, formStamp, STAMP } from '@/lib/stale';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
@@ -48,6 +49,7 @@ export async function updateMr(f: FormData) {
   const patch: any = { title: str(f, 'title'), remarks: str(f, 'remarks'), private_note: str(f, 'private_note'), ros_date: str(f, 'ros_date'), wps_code: str(f, 'wps_code'), urgency: str(f, 'urgency') ?? 'normal', urgency_reason: str(f, 'urgency_reason'), ...touch() };
   if (!mr.issued_once) patch.budget_item = str(f, 'budget_item');
   else if (str(f, 'budget_item') && str(f, 'budget_item') !== mr.budget_item) fail(tx('BLIO cannot be changed once the requisition has been sent for approval.'));
+  await assertFresh(f, () => formStamp(supabase, 'mr', id, STAMP.mr));
   const { error } = await supabase.from('mr').update(patch).eq('id', id);
   if (error) fail(error);
   await audit(supabase, user, 'update_mr', mr.number);
@@ -126,8 +128,9 @@ export async function removeLine(f: FormData) {
 export async function issueForApproval(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
-  const { data: mr } = await supabase.from('mr').select('originator, number, blocked, budget_item').eq('id', id).single();
+  const { data: mr } = await supabase.from('mr').select('originator, number, status, blocked, budget_item').eq('id', id).single();
   if (mr?.originator !== user.id) fail(tx('Only the requester can send it for approval.'));
+  if (['waiting', 'approved'].includes(mr.status)) fail(tx('This record has already been sent for approval. Reload the page.'));
   if (mr.blocked) fail(tx('The requisition is blocked; remove the block first.'));
   await requirePrice(supabase);
   const { data: lines } = await supabase.from('mr_lines_r').select('qty, est_unit_price, currency, cost_code').eq('mr_id', id).eq('deleted', false);
@@ -162,10 +165,15 @@ export async function decide(f: FormData) {
   const can = await canAct(supabase, user.id, profile.role === 'admin', next.role_name);
   if (!can.ok) fail(tx('This step belongs to the "{a}" role. You do not have the role or a delegation.', { a: roleLabel(next.role_name) }));
   const remarks = [str(f, 'remarks'), can.via === 'delegation' ? tx('(by delegation)') : null].filter(Boolean).join(' ');
-  await supabase.from('mr_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks }).eq('id', next.id);
+  const { data: hit, error: apErr } = await supabase.from('mr_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks }).eq('id', next.id).select('id');
+  if (apErr) fail(apErr);
+  if (!hit?.length) fail(tx('The approval step changed in the meantime. Reload the page.'));
   const last = next.step === Math.max(...(steps ?? []).map((s) => s.step));
   const status = decision === 'approved' ? (last ? 'approved' : 'waiting') : decision === 'declined' ? 'declined' : 'waiting';
-  const { data: mr } = await supabase.from('mr').update({ status, ...touch() }).eq('id', id).select('number').single();
+  // Before the last step the record is already "waiting"; writing it again could overwrite a later approver's result.
+  const patch = (decision === 'approved' && last) || decision === 'declined' ? { status, ...touch() } : touch();
+  const { data: mr, error: stErr } = await supabase.from('mr').update(patch).eq('id', id).select('number').single();
+  if (stErr) fail(stErr);
   await audit(supabase, user, `mr_${decision}`, mr?.number ?? id, { step: next.role_name, via: can.via });
   revalidatePath(`/app/requisitions/${id}`);
   ok(decision === 'approved' ? (status === 'approved' ? tx('Approved. The requisition is now ready to order.') : tx('Your approval was saved; the requisition moved to the next approver.')) : decision === 'declined' ? tx('Requisition rejected; returned to the requester.') : tx('Requisition put on hold.'));

@@ -50,7 +50,7 @@ export async function splitInventoryItem(f: FormData) {
   const { data: it } = await supabase.from('inventory_items_r').select('*').eq('id', id).single();
   if (!it || part <= 0 || part >= Number(it.qty)) fail(tx('The quantity to split must be between 0 and the item quantity.'));
   const { id: _, inv_no, created_at, ...rest } = it;
-  { const { error: dbErr } = await supabase.from('inventory_items').update({ qty: Number(it.qty) - part }).eq('id', id); if (dbErr) fail(dbErr.message); }
+  { const { data: hit, error: dbErr } = await supabase.from('inventory_items').update({ qty: Number(it.qty) - part }).eq('id', id).eq('qty', it.qty).select('id'); if (dbErr) fail(dbErr.message); if (!hit?.length) fail(tx('Someone else changed this record while you were editing. Reload the page and enter your change again.')); }
   { const { error: dbErr } = await supabase.from('inventory_items').insert({ ...rest, qty: part, order_no: Number(it.order_no) + 0.01, notes: tx('Split from: {n}', { n: inv_no }) }); if (dbErr) fail(dbErr.message); }
   revalidatePath('/app/warehouse/envanter');
 }
@@ -74,9 +74,9 @@ export async function createStockDoc(f: FormData) {
     const { data: sh } = await supabase.from('shipments').select('project_id, vendor_id').eq('id', rec.shipment_id).maybeSingle();
     if (sh) { rec.project_id = sh.project_id ?? rec.project_id; rec.vendor_id = rec.vendor_id ?? sh.vendor_id; }
   }
-  const { data, error } = await supabase.from('stock_docs').insert(rec).select('id').single();
+  const { data, error } = await supabase.from('stock_docs').insert(rec).select('id, number').single();
   if (error) fail(error.message);
-  await audit(supabase, user, 'stock_doc', number);
+  await audit(supabase, user, 'stock_doc', data.number);
   redirect(`/app/warehouse/${data.id}`);
 }
 
@@ -183,6 +183,8 @@ export async function receiveSelected(f: FormData) {
 export async function issueReceipt(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
+  const { data: cur } = await supabase.from('stock_docs').select('status').eq('id', id).single();
+  if (['waiting', 'approved'].includes(cur?.status)) fail(tx('This record has already been sent for approval. Reload the page.'));
   const { count } = await supabase.from('stock_moves').select('id', { count: 'exact', head: true }).eq('doc_id', id);
   if (!count) fail(tx('A receipt with no items cannot be submitted for approval.'));
   // A delivery photo is mandatory for permanent material; for consumables a delivery note copy is enough
@@ -196,7 +198,8 @@ export async function issueReceipt(f: FormData) {
   const chain = ['originator', ...(m ?? []).map((x) => x.role_name)];
   await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
   const now = new Date().toISOString();
-  await supabase.from('stock_doc_approvals').insert(chain.map((role_name, step) => ({ doc_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
+  const { error: chErr } = await supabase.from('stock_doc_approvals').insert(chain.map((role_name, step) => ({ doc_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
+  if (chErr) fail(chErr.message);
   await supabase.from('stock_docs').update({ status: chain.length > 1 ? 'waiting' : 'approved' }).eq('id', id);
   await audit(supabase, user, 'mrr_issue', id);
   revalidatePath(`/app/warehouse/${id}`);
@@ -211,10 +214,16 @@ export async function decideReceipt(f: FormData) {
   const { canAct, roleLabel } = await import('@/lib/approval');
   const can = await canAct(supabase, user.id, profile.role === 'admin', next.role_name);
   if (!can.ok) fail(tx('This step belongs to the "{role}" role.', { role: roleLabel(next.role_name) }));
-  await supabase.from('stock_doc_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: str(f, 'remarks') }).eq('id', next.id);
+  const { data: hit, error: apErr } = await supabase.from('stock_doc_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: str(f, 'remarks') }).eq('id', next.id).select('id');
+  if (apErr) fail(apErr.message);
+  if (!hit?.length) fail(tx('The approval step changed in the meantime. Reload the page.'));
   const last = next.step === Math.max(...(steps ?? []).map((s) => s.step));
   // Rejection: the document returns to draft, the warehouse corrects it (loop back)
-  await supabase.from('stock_docs').update({ status: decision === 'approved' ? (last ? 'approved' : 'waiting') : 'draft' }).eq('id', id);
+  // Before the last step the document is already "waiting"; writing it again could overwrite a later approver's result.
+  if (decision !== 'approved' || last) {
+    const { error: stErr } = await supabase.from('stock_docs').update({ status: decision === 'approved' ? 'approved' : 'draft' }).eq('id', id);
+    if (stErr) fail(stErr.message);
+  }
   if (decision !== 'approved') await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
   await audit(supabase, user, `mrr_${decision}`, id, { step: next.role_name, remarks: str(f, 'remarks') });
   revalidatePath(`/app/warehouse/${id}`);
@@ -229,7 +238,7 @@ export async function completeTransfer(f: FormData) {
   const keys = f.getAll('k').map(String);
   const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', 'transfer');
   const number = `TR-${String((count ?? 0) + 1).padStart(5, '0')}`;
-  const { data: doc, error } = await supabase.from('stock_docs').insert({ doc_type: 'transfer', number, warehouse_id: from, to_warehouse_id: to, transferred_by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(num(f, 'pallets') ?? 1, 1), status: 'approved' }).select('id').single();
+  const { data: doc, error } = await supabase.from('stock_docs').insert({ doc_type: 'transfer', number, warehouse_id: from, to_warehouse_id: to, transferred_by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(num(f, 'pallets') ?? 1, 1), status: 'approved' }).select('id, number').single();
   if (error) fail(error.message);
   for (const k of keys) {
     const [item, loc] = k.split('|');
@@ -238,10 +247,11 @@ export async function completeTransfer(f: FormData) {
     const { data: bal } = await supabase.from('stock_moves').select('qty').eq('inventory_item_id', item).eq('warehouse_id', from).filter('location_id', loc ? 'eq' : 'is', loc || null);
     const have = (bal ?? []).reduce((a, r) => a + Number(r.qty), 0);
     if (qty > have + 1e-9) fail(tx('Insufficient stock (available {n}).', { n: have }));
-    const { data: o } = await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: from, location_id: loc || null, qty: -qty, notes: str(f, 'n_' + k) }).select('id').single();
+    const { data: o, error: oErr } = await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: from, location_id: loc || null, qty: -qty, notes: str(f, 'n_' + k) }).select('id').single();
+    if (oErr || !o) fail(oErr?.message ?? tx('The transfer line could not be saved.'));
     await supabase.from('stock_moves').insert({ doc_id: doc.id, inventory_item_id: item, warehouse_id: to, location_id: str(f, 'tl_' + k), qty, ref_move_id: o!.id, notes: str(f, 'n_' + k) });
   }
-  await audit(supabase, user, 'transfer', number);
+  await audit(supabase, user, 'transfer', doc.number);
   redirect(`/app/warehouse/${doc.id}?etiket=1`);
 }
 

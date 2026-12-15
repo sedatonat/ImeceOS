@@ -1,4 +1,5 @@
 import DateField from '@/components/DateField';
+import { formStamp, STAMP } from '@/lib/stale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -188,6 +189,7 @@ importance (status actions first, then outputs). */}
         <Section title={tx('Requisition details')} sub={draft ? tx('Editable in draft') : tx('After approval starts it changes only by revision')}>
         <form action={updateMr} className="grid gap-4 text-sm sm:grid-cols-3">
           <input type="hidden" name="id" value={mr.id} />
+          <input type="hidden" name="_stamp" value={await formStamp(supabase, 'mr', mr.id, STAMP.mr)} />
           <div className="rounded-lg border border-border/60 p-3">
             <p className="kicker">{tx('MR no.')}</p>
             <div className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]">

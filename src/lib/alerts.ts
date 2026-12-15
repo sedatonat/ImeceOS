@@ -7,6 +7,7 @@ import { evmAlerts } from './evm-load';
 import { controlAlerts } from './control-alerts';
 import { vendorDocAlerts } from './vendor-doc-alerts';
 import { ncrChronicAlerts } from './ncr-ageing';
+import { fetchAll } from './fetch-all';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -61,7 +62,7 @@ export async function alertCenter(s: SupabaseClient): Promise<Alert[]> {
   // From the work tracking archive: due dates / stalled items, official instruction deadlines, routines with no entry for yesterday
   const y = new Date(Date.now() - 864e5); if (y.getDay() === 0) y.setTime(y.getTime() - 864e5); const yIso = y.toISOString().slice(0, 10);
   const [{ data: co }, { data: tal }] = await Promise.all([
-    s.from('tm_items').select('key, title, type_code, due_date, updated_at, source').is('resolved_at', null).limit(5000),
+    fetchAll(() => s.from('tm_items').select('key, title, type_code, due_date, updated_at, source').is('resolved_at', null)),
     s.from('authority_notices').select('id, number, title, due_date').not('status', 'in', '(closed,void)').lt('due_date', today),
   ]);
   const [{ data: kira }, { data: gateT }, { data: gateR }] = await Promise.all([

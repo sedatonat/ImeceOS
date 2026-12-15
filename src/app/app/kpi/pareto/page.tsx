@@ -7,6 +7,7 @@ import { rateFn } from '@/lib/cost';
 import { fmtNum } from '@/lib/format';
 import { periodRange, type ParetoIn } from '@/lib/pareto';
 import { tx } from '@/lib/tx';
+import { fetchAll } from '@/lib/fetch-all';
 
 type SP = { src?: string; per?: string; by?: string; p?: string; top?: string; th?: string };
 
@@ -41,7 +42,7 @@ export default async function ParetoPage({ searchParams }: { searchParams: SP })
     unit = tx('Number of NCRs created in the period.');
   } else {
     const [{ data: pos }, rate] = await Promise.all([
-      supabase.from('v_po').select('id, job_no, vendor_name, net_total, currency, status, created_at').in('status', ['approved', 'closed']).limit(20000),
+      fetchAll(() => supabase.from('v_po').select('id, job_no, vendor_name, net_total, currency, status, created_at').in('status', ['approved', 'closed'])),
       rateFn(supabase),
     ]);
     const job = (projects ?? []).find((p: any) => p.id === searchParams.p)?.job_no;

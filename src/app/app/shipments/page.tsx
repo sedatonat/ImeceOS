@@ -7,6 +7,7 @@ import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { createShipment } from './actions';
 import { SH_STATUS, FLAGS, SH_STEPS } from './meta';
+import { fetchAll } from '@/lib/fetch-all';
 
 export default async function Sevkiyat({ searchParams }: { searchParams: { po?: string; durum?: string; q?: string; yeni?: string } }) {
   const { supabase } = await requireActive();
@@ -15,7 +16,7 @@ export default async function Sevkiyat({ searchParams }: { searchParams: { po?: 
   if (searchParams.q) q = q.or(`scn.ilike.%${searchParams.q}%,description.ilike.%${searchParams.q}%`);
   const [{ data: list }, { data: pos }, { data: projects }, { data: allSt }] = await Promise.all([
     q, supabase.from('po').select('id, number, title').neq('status', 'closed').order('created_at', { ascending: false }), supabase.from('projects').select('id, job_no, name'),
-    supabase.from('shipments').select('status').limit(5000),
+    fetchAll(() => supabase.from('shipments').select('status')),
   ]);
   const nSt = (k: string) => (allSt ?? []).filter((x: any) => x.status === k).length;
   const href = (p: Record<string, string | undefined>) => { const u = new URLSearchParams(); Object.entries({ durum: searchParams.durum, q: searchParams.q, ...p }).forEach(([a, b]) => b && u.set(a, b)); const t = u.toString(); return `/app/shipments${t ? '?' + t : ''}`; };

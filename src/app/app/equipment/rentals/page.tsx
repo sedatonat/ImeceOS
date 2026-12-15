@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { BASIS, RENTAL_STATUS, addDays, daysBetween, isIdle, money, pill, today } from '@/lib/equipment';
 import { Field, Flash, Head, NotInstalled, Pill, lookups, pjName } from '../ui';
 import { addRental, offHire } from '../actions';
+import { fetchAll } from '@/lib/fetch-all';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ok
   const t = today();
   const [rn, us, as] = await Promise.all([
     supabase.from('eq_rentals').select('*').order('on_hire', { ascending: false }),
-    supabase.from('eq_usage').select('asset_id, work_date, work_hours').gte('work_date', addDays(t, -10)),
+    fetchAll(() => supabase.from('eq_usage').select('asset_id, work_date, work_hours').gte('work_date', addDays(t, -10))),
     supabase.from('eq_assets').select('id, code'),
   ]);
   const by: Record<string, any[]> = {};

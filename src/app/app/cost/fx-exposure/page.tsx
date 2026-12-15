@@ -4,13 +4,14 @@ import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { fxExposure, type Commit } from '@/lib/fx-exposure';
 import { tx } from '@/lib/tx';
+import { fetchAll } from '@/lib/fetch-all';
 
 /** FX exposure (read-only): open PO commitments (approved, not yet invoiced) by currency against the project currency, latest rates, ±10 % sensitivity. */
 export default async function FxExposure() {
   const { supabase } = await requireActive();
   const [{ data: pos }, { data: inv }, { data: projects }, { data: fs }, { data: rates }] = await Promise.all([
     supabase.from('v_po').select('id, job_no, currency, net_total, status').eq('status', 'approved').limit(5000),
-    supabase.from('invoices').select('po_id, net_amount, status').limit(20000),
+    fetchAll(() => supabase.from('invoices').select('po_id, net_amount, status')),
     supabase.from('projects').select('id, job_no, name'),
     supabase.from('fin_settings').select('project_id, currency'),
     supabase.from('exchange_rates').select('currency, rate_try, rate_date').order('rate_date', { ascending: false }).limit(500),

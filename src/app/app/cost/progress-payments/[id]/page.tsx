@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { hakedisStamp } from '@/lib/stale';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
@@ -43,6 +44,7 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
       <CostNav at="/app/cost/progress-payments" />
       <form action={saveHakedis} className="space-y-4 p-4 sm:p-6">
         <input type="hidden" name="id" value={h.id} />
+        <input type="hidden" name="_stamp" value={await hakedisStamp(supabase, h.id)} />
         <div className="card overflow-x-auto p-2">
           <table className="tbl"><thead><tr><th>#</th><th>{tx('Work item')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Contract quantity')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('Previous cumulative')}</th><th className="text-end">{tx('Cumulative (this progress payment)')}</th><th className="text-end">{tx('This period')}</th><th className="text-end">{tx('Progress %')}</th><th className="text-end">{tx('Cumulative amount')}</th></tr></thead>
             <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td>{l.item_no}</td><td>{l.description}</td><td>{l.unit}</td><td className="text-end">{fmtNum(l.contract_qty, 2)}</td><td className="text-end">{N(l.unit_price)}</td><td className="text-end">{fmtNum(l.prev_qty, 2)}</td>

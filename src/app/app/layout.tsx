@@ -35,23 +35,25 @@ async function tmSidebar(supabase: any, uid: string, admin: boolean) {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile } = await requireActive();
-  const [counts, eff, org] = await Promise.all([shellCounts(supabase, profile.role === 'admin', user.id), loadEff(supabase, user.id, profile.role), orgApps(supabase), supabase.rpc('touch_last_seen')]);
-  const { data: seesPrice } = await supabase.rpc('can_see_price');
+  const path = headers().get('x-pathname') ?? '';
+  const last = cookies().get('app')?.value ?? null;
+  const [counts, eff, org, { data: seesPrice }, orgName, tm] = await Promise.all([
+    shellCounts(supabase, profile.role === 'admin', user.id), loadEff(supabase, user.id, profile.role), orgApps(supabase),
+    supabase.rpc('can_see_price'),
+    supabase.rpc('current_org').then(async ({ data: id }) => id ? (await supabase.from('organizations').select('name').eq('id', id).maybeSingle()).data?.name : undefined),
+    // Task Management sidebar: starred and recently visited spaces, starred filters (Jira: Spaces › Starred / Recent).
+    path.startsWith('/app/tasks') || last === 'gorev' ? tmSidebar(supabase, user.id, profile.role === 'admin') : undefined,
+    supabase.rpc('touch_last_seen'),
+  ]);
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
     // Modules the user can enter: enabled for the company + at least one page visible in the menu.
   const enabled = APPS.filter((a) => org.includes(a.key) && a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }))).map((a) => a.key);
-  const path = headers().get('x-pathname') ?? '';
-  const { data: orgId } = await supabase.rpc('current_org');
-  const { data: orgRow } = orgId ? await supabase.from('organizations').select('name').eq('id', orgId).maybeSingle() : { data: null };
-  const last = cookies().get('app')?.value ?? null;
-    // Task Management sidebar: starred and recently visited spaces, starred filters (Jira: Spaces › Starred / Recent).
-  const tm = path.startsWith('/app/tasks') || last === 'gorev' ? await tmSidebar(supabase, user.id, profile.role === 'admin') : undefined;
   const m = modOfPath(path);
   const app = path === '/app' ? undefined : appOfPath(path, last);
   const offApp = !!app && !org.includes(app.key) && !path.startsWith('/app/account');
   const blocked = !!m && hidden.includes(m.key) && !path.startsWith('/app/account');
   return (
-    <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled} orgName={orgRow?.name}>
+    <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled} orgName={orgName}>
       <NoDoubleSubmit />
       {seesPrice === false && <p className="border-b border-warn px-4 py-1.5 text-[12px] text-warn">{tx('You do not have permission to see prices and amounts: amount fields show empty or 0.')}</p>}
       {offApp || blocked ? (

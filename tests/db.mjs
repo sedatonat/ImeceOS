@@ -23,8 +23,14 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `;
 
-export async function freshDb({ upTo = '9999' } = {}) {
-  const db = await PGlite.create({ extensions: { pgcrypto } });
+// `dataDir` + `prepared` allow PREPARE TRANSACTION, the only way to hold a second, uncommitted session in PGlite.
+export async function freshDb({ upTo = '9999', dataDir, prepared = 0 } = {}) {
+  let db = await PGlite.create({ dataDir, extensions: { pgcrypto } });
+  if (prepared) {
+    await db.exec(`alter system set max_prepared_transactions = ${prepared}`);
+    await db.close();
+    db = await PGlite.create({ dataDir, extensions: { pgcrypto } });
+  }
   await db.exec(STUB);
   const dir = new URL('../supabase/migrations/', import.meta.url);
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql') && x.slice(0, 4) <= upTo).sort()) {

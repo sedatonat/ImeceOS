@@ -9,6 +9,7 @@ import { defaultMinN, sufficiency } from '@/lib/kpi-sufficiency';
 import { rag } from '@/lib/vendorscore';
 import { tx } from '@/lib/tx';
 import { Gauge, ShieldAlert, Target } from 'lucide-react';
+import { fetchAll } from '@/lib/fetch-all';
 
 type SP = { ay?: string; fam?: string; p?: string; off?: string; durum?: string };
 
@@ -24,7 +25,7 @@ export default async function KpiPortfolio({ searchParams }: { searchParams: SP 
   const [{ data: defs }, { data: targets }, { data: snaps }, res] = await Promise.all([
     supabase.from('kpi_definitions').select('code, name, family, weighting, weight').eq('active', true).order('family').order('code'),
     supabase.from('kpi_targets').select('code, target, direction, amber_band, min_n'),
-    supabase.from('kpi_snapshots').select('project_id, period, kpi_code, num_count, den_count, num_amount, den_amount').gte('period', trendFrom).limit(20000),
+    fetchAll(() => supabase.from('kpi_snapshots').select('project_id, period, kpi_code, num_count, den_count, num_amount, den_amount').gte('period', trendFrom)),
     portfolioKpis(supabase, projects as any[], period),
   ]);
   const fams = Array.from(new Set((defs ?? []).map((d: any) => d.family)));

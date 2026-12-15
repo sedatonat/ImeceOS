@@ -1,4 +1,5 @@
 'use server';
+import { assertFresh, formStamp, STAMP } from '@/lib/stale';
 import { dbMessage } from '@/lib/db-message';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -145,7 +146,8 @@ export async function setPoStatus(f: FormData) {
 export async function issuePo(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
-  const { data: po } = await supabase.from('po').select('number, currency, originator, created_by, bidding_type, sole_reason, vendor_id, is_blanket, rfq_id, rev').eq('id', id).single();
+  const { data: po } = await supabase.from('po').select('number, status, currency, originator, created_by, bidding_type, sole_reason, vendor_id, is_blanket, rfq_id, rev').eq('id', id).single();
+  if (['waiting', 'approved'].includes(po?.status)) fail(tx('This record has already been sent for approval. Reload the page.'));
   await requirePrice(supabase);
   if (!po?.vendor_id) fail(tx('Cannot send for approval without a vendor.'));
   { // W3-01: same rule as the database guard (0092); checked early for a clear message.
@@ -175,7 +177,8 @@ export async function issuePo(f: FormData) {
   const chain = await buildChain(supabase, 'po', await toTry(supabase, total, po.currency));
   await supabase.from('po_approvals').delete().eq('po_id', id);
   const now = new Date().toISOString();
-  await supabase.from('po_approvals').insert(chain.map((role_name, step) => ({ po_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
+  const { error: chErr } = await supabase.from('po_approvals').insert(chain.map((role_name, step) => ({ po_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
+  if (chErr) fail(chErr.message);
   const { error: stError } = await supabase.from('po').update({ status: chain.length > 1 ? 'waiting' : 'approved' }).eq('id', id);
   if (stError) { await supabase.from('po_approvals').delete().eq('po_id', id); fail(stError.message); } // e.g. quote rule (0093)
   await audit(supabase, user, 'issue_po', po.number, { chain });
@@ -195,9 +198,15 @@ export async function decidePo(f: FormData) {
   if ((po?.created_by === user.id || po?.originator === user.id) && next.step > 0 && profile.role !== 'admin') fail(tx('You cannot approve an order you created (separation of duties).'));
   const can = await canAct(supabase, user.id, profile.role === 'admin', next.role_name);
   if (!can.ok) fail(tx('This step belongs to the "{a}" role. You do not have the role or a delegation.', { a: roleLabel(next.role_name) }));
-  await supabase.from('po_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: [str(f, 'remarks'), can.via === 'delegation' ? tx('(by delegation)') : null].filter(Boolean).join(' ') }).eq('id', next.id);
+  const { data: hit, error: apErr } = await supabase.from('po_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: [str(f, 'remarks'), can.via === 'delegation' ? tx('(by delegation)') : null].filter(Boolean).join(' ') }).eq('id', next.id).select('id');
+  if (apErr) fail(apErr.message);
+  if (!hit?.length) fail(tx('The approval step changed in the meantime. Reload the page.'));
   const last = next.step === Math.max(...(steps ?? []).map((s2) => s2.step));
-  await supabase.from('po').update({ status: decision === 'approved' ? (last ? 'approved' : 'waiting') : decision === 'declined' ? 'declined' : 'waiting' }).eq('id', id);
+  // Before the last step the record is already "waiting"; writing it again could overwrite a later approver's result.
+  if ((decision === 'approved' && last) || decision === 'declined') {
+    const { error: stErr } = await supabase.from('po').update({ status: decision }).eq('id', id);
+    if (stErr) fail(stErr.message);
+  }
   await audit(supabase, user, `po_${decision}`, po?.number ?? id, { step: next.role_name, via: can.via });
   revalidatePath(`/app/orders/${id}`);
 }
@@ -220,6 +229,7 @@ export async function updatePoHeader(f: FormData) {
   const { data: po } = await supabase.from('po').select('status, number').eq('id', id).single();
   if (po?.status !== 'draft') fail(tx('An approved / in-approval order cannot be changed; open a revision.'));
   if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail(tx('A justification is required for single source / client nominated / site initiative procurement.'));
+  await assertFresh(f, () => formStamp(supabase, 'po', id, STAMP.po));
   const { error } = await supabase.from('po').update({ title: str(f, 'title'), remarks: str(f, 'remarks'), vendor_id: str(f, 'vendor_id'), currency: str(f, 'currency'), ...incotermFields(f), budget_item: str(f, 'budget_item'), bidding_type: str(f, 'bidding_type'), sole_reason: str(f, 'sole_reason'), delivery_place: str(f, 'delivery_place'), delivery_date: str(f, 'delivery_date'), retention_pct: num(str(f, 'retention_pct')) ?? 0, advance_pct: num(str(f, 'advance_pct')) ?? 0, print_template: str(f, 'print_template') }).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, 'update_po', po.number);

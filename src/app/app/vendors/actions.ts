@@ -1,4 +1,5 @@
 'use server';
+import { assertFresh, formStamp, STAMP } from '@/lib/stale';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -24,6 +25,7 @@ export async function saveVendor(f: FormData) {
     const dup = all.find((v) => (row.tax_no && v.tax_no === row.tax_no) || similarity(v.name, row.name) >= 0.88);
     if (dup) fail(tx('A similar record exists: "{name}"{a}. If it is the same company use it; if not, tick the "add anyway" box.', { name: dup.name, a: dup.tax_no ? ` (${dup.tax_no})` : '' }));
   }
+  if (id) await assertFresh(f, () => formStamp(supabase, 'vendors', id, STAMP.vendors));
   const { data, error } = id ? await supabase.from('vendors').update(row).eq('id', id).select('id').single() : await supabase.from('vendors').insert(row).select('id').single();
   if (error) fail(error.message.includes('duplicate') ? tx('A vendor with this tax number already exists.') : error.message);
   await audit(supabase, user, id ? 'vendor_update' : 'create_vendor', row.name);

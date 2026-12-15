@@ -3,10 +3,14 @@
 export async function fetchAll<T = any>(build: () => any, key = 'id'): Promise<{ data: T[]; error: { message: string } | null }> {
   const size = 1000;
   const all: T[] = [];
-  for (let from = 0; ; from += size) {
-    const { data, error } = await build().order(key).range(from, from + size - 1);
-    if (error) return { data: all, error };
-    all.push(...((data ?? []) as T[]));
-    if ((data?.length ?? 0) < size) return { data: all, error: null };
+  const page = (n: number) => build().order(key).range(n * size, (n + 1) * size - 1);
+  // The first page alone (most lists end there), then four at a time.
+  for (let next = 0, batch = 1; ; next += batch, batch = 4) {
+    const results = await Promise.all(Array.from({ length: batch }, (_, i) => page(next + i)));
+    for (const { data, error } of results) {
+      if (error) return { data: all, error };
+      all.push(...((data ?? []) as T[]));
+      if ((data?.length ?? 0) < size) return { data: all, error: null };
+    }
   }
 }

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { rateFn, under, hakedisCalc } from './cost';
 import { tx } from './tx';
+import { fetchAll } from './fetch-all';
 
 /** Dashboard data: one summary (TRY) compiled in one pass from every module of the project. */
 export async function dashboardData(supabase: SupabaseClient, pid: string, job: string) {
@@ -28,7 +29,7 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
     supabase.from('work_permits').select('number, permit_type, status, valid_to').eq('project_id', pid).eq('status', 'open'), // 16
     supabase.from('dc_documents').select('id, number, title, cur:dc_revisions!dc_documents_current_rev_fk(purpose, review_code)').eq('project_id', pid).eq('status', 'active'), // 17 · DCC current revision
     supabase.from('daily_reports').select('id, report_date, status, weather, work_stopped_hours').eq('project_id', pid).order('report_date', { ascending: false }).limit(1), // 18
-    supabase.from('inventory_summary').select('in_stock, received, po_id').limit(5000), // 19
+    fetchAll(() => supabase.from('inventory_summary').select('in_stock, received, po_id')), // 19
     supabase.from('uosd').select('id', { count: 'exact', head: true }).eq('status', 'open'), // 20
     supabase.from('stock_docs').select('id, doc_type, number, doc_date, status').eq('project_id', pid).order('doc_date', { ascending: false }).limit(5), // 21
     supabase.from('wps_nodes').select('code, name'), // 22

@@ -188,8 +188,8 @@ export function localizedFetch(english: () => boolean): typeof fetch {
     const h = new Headers(headers);
     ['content-type', 'prefer', 'range', 'accept'].forEach((k) => h.delete(k));
     const found: NamePair[] = [];
-    for (const [table, columns] of SOURCES) {
-      const res = await fetch(`${base}/rest/v1/${table}?select=${columns}`, { headers: h, cache: 'no-store' });
+    const lists = await Promise.all(SOURCES.map(([table, columns]) => fetch(`${base}/rest/v1/${table}?select=${columns}`, { headers: h, cache: 'no-store' })));
+    for (const res of lists) {
       if (!res.ok) continue; // columns not there yet, or no access
       for (const r of (await res.json()) as Record<string, string | null>[]) {
         if (r.name && r.name_en) found.push([r.name, r.name_en]);

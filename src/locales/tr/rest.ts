@@ -1395,4 +1395,7 @@ export const rest: Record<string, string> = {
   'Approval reason: {reason}': 'Onay gerekçesi: {reason}',
   'From old ETC record': 'Eski ETC kaydından',
   'Task Management': 'Görev Yönetimi',
+  'Someone else changed this record while you were editing. Reload the page and enter your change again.': 'Siz düzenlerken bu kaydı başka biri değiştirdi. Sayfayı yenileyip değişikliğinizi yeniden girin.',
+  'The approval step changed in the meantime. Reload the page.': 'Onay adımı bu arada değişti. Sayfayı yenileyin.',
+  'This record has already been sent for approval. Reload the page.': 'Bu kayıt zaten onaya gönderilmiş. Sayfayı yenileyin.',
 };

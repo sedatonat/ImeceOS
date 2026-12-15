@@ -1,4 +1,5 @@
 import { sevLabel, stageLabel } from '@/lib/ncr';
+import { formStamp, STAMP } from '@/lib/stale';
 import { RFQ_STATUS, PO_STATUS } from '@/lib/grids';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -49,6 +50,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
         <div className="space-y-4">
           <form action={saveVendor} className="card grid gap-3 p-4 sm:grid-cols-4">
             {!isNew && <input type="hidden" name="id" value={v.id} />}
+            {!isNew && <input type="hidden" name="_stamp" value={await formStamp(supabase, 'vendors', v.id, STAMP.vendors)} />}
             <F n="name" l={tx('Legal name *')} half={false} required />
             <label className="block text-[11px] text-muted">{tx('Item type')}<select name="vendor_type" defaultValue={v?.vendor_type ?? 'supplier'} className="input mt-1">{VTYPE.map(([k, l, d]) => <option key={k} value={k} title={d}>{l}</option>)}</select></label>
             <F n="tax_no" l={tx('Tax no.{a}', { a: tw ? ` · ⚠ ${tw}` : '' })} />

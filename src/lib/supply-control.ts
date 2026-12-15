@@ -5,6 +5,7 @@ import { pickWeights, scorecard } from './vendorscore';
 import { fxExposure, toTry, type Commit } from './fx-exposure';
 import { tx } from './tx';
 import { milestoneRows } from './control-alerts';
+import { fetchAll } from './fetch-all';
 
 export type CRow = { label: string; sub?: string; href: string; when?: string | null; action?: { label: string; href: string } };
 export type CQuestion = { key: string; title: string; why: string; rows: CRow[]; tone: 'danger' | 'warn' | 'info'; extra?: string; error?: boolean };
@@ -54,7 +55,7 @@ export async function supplyControl(s: SupabaseClient, today = new Date().toISOS
   const fx = safe(async () => {
     const [{ data: pos }, { data: inv }, { data: projects }, { data: fs }, { data: rates }] = await Promise.all([
       s.from('v_po').select('id, job_no, currency, net_total, status').eq('status', 'approved').limit(5000),
-      s.from('invoices').select('po_id, net_amount, status').limit(20000),
+      fetchAll(() => s.from('invoices').select('po_id, net_amount, status')),
       s.from('projects').select('id, job_no, name'), s.from('fin_settings').select('project_id, currency'),
       s.from('exchange_rates').select('currency, rate_try, rate_date').order('rate_date', { ascending: false }).limit(500),
     ]);

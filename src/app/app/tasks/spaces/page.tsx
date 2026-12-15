@@ -6,6 +6,7 @@ import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { createSpace, toggleStar } from '../actions';
 import { Empty, Field, Flash, NotInstalled } from '../ui';
 import { tx, sys } from '@/lib/tx';
+import { fetchAll } from '@/lib/fetch-all';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,7 @@ export default async function Spaces({ searchParams }: { searchParams: { ok?: st
   if (!cat.ok) return <NotInstalled />;
   const [{ data: sp }, { data: it }, { data: pj }, { data: tm }, { P, people }] = await Promise.all([
     supabase.from('tm_spaces').select('*').order('key'),
-    supabase.from('tm_items').select('space_id, status, due_date, resolved_at').is('resolved_at', null).limit(20000),
+    fetchAll(() => supabase.from('tm_items').select('space_id, status, due_date, resolved_at').is('resolved_at', null)),
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
     supabase.from('teams').select('code, name').order('code'),
     loadPeople(supabase),

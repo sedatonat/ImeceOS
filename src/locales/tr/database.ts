@@ -9,6 +9,12 @@ import { bilingualAuditDb } from './bilingual-audit';
 // Database error messages (% = a value). Keys match the `raise exception` texts.
 export const database: Record<string, string> = {
   ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb, ...wave4TenderDb, ...wave4OrdersDb, ...wave4InsightDb, ...wave4RulesDb, ...bilingualAuditDb,
+  'Not enough stock: available %.': 'Stok yetersiz: eldeki %.',
+  'At most % can be returned from this issue.': 'Bu çıkıştan en fazla % iade edilebilir.',
+  'This approval step has already been decided. Reload the page.': 'Bu onay adımı için karar zaten verilmiş. Sayfayı yenileyin.',
+  'The next approver has already acted; this approval cannot be withdrawn.': 'Sıradaki onaylayan işlem yapmış; bu onay geri alınamaz.',
+  'An earlier approval step is still waiting. Reload the page.': 'Önceki bir onay adımı hâlâ bekliyor. Sayfayı yenileyin.',
+  'The requested quantity has already been assigned.': 'İstenen adet zaten atanmış.',
   'invoice': 'fatura',
   'progress payment': 'hakediş',
   'Equipment locked (%): complete its documents or pass the inspection.': 'Ekipman kilitli (%): belgeleri tamamlayın ya da muayeneyi geçirin.',

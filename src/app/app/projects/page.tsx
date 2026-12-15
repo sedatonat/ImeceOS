@@ -4,13 +4,14 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDateS } from '@/lib/format';
 import { addProject, setProjectActive, setProjectGroup } from '../masterdata-actions';
+import { fetchAll } from '@/lib/fetch-all';
 
 export default async function Projects() {
   const { supabase } = await requireActive();
   const [{ data }, { data: mrs }, { data: shs }] = await Promise.all([
     supabase.from('projects').select('*').order('job_no'),
-    supabase.from('mr').select('project_id, status').limit(10000),
-    supabase.from('shipments').select('project_id, status').limit(10000),
+    fetchAll(() => supabase.from('mr').select('project_id, status')),
+    fetchAll(() => supabase.from('shipments').select('project_id, status')),
   ]);
   // Procurement progress per project (project boards commonly show a progress bar next to each project).
   const openMr = (id: string) => (mrs ?? []).filter((m: any) => m.project_id === id && (m.status === 'draft' || m.status === 'waiting')).length;
