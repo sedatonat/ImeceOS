@@ -17,7 +17,7 @@ export default function Landing({ error, lang }: { error?: string; lang: 'tr' | 
   return (
     <main lang={lang} className="santiye">
       <header className="ust">
-        <nav><span className="hidden sm:inline">{tx('Free and open')}</span><a href="https://github.com/sedatonat/ImeceOS" target="_blank" rel="noreferrer">GitHub</a><a href="/privacy">{tx('Privacy')}</a><a href={`/api/lang?l=${other}`} lang={other} aria-label={other === 'tr' ? 'Türkçe' : 'English'} className="dil">{other.toUpperCase()}</a></nav>
+        <nav><a href="https://github.com/sedatonat/ImeceOS" target="_blank" rel="noreferrer">GitHub</a><a href="/privacy">{tx('Privacy')}</a><a href={`/api/lang?l=${other}`} lang={other} aria-label={other === 'tr' ? 'Türkçe' : 'English'} className="dil">{other.toUpperCase()}</a></nav>
       </header>
 
       <section className="soz">
