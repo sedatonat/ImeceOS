@@ -1,0 +1,1029 @@
+-- Daily demo flow. Demo installations only, NOT a migration.
+-- Purchasing chain, site, equipment, planning, documents, engineering, quality, HSE, logistics and vehicles,
+-- warehouse, finance, accounting, suppliers, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
+-- One day: select demo_feed.step();  Inserts are listed in demo_feed.log, failures in demo_feed.errors.
+-- Sundays and public holidays: only vehicles move. Month-end runs happen on the first office day.
+
+create schema if not exists demo_feed;
+revoke all on schema demo_feed from public, anon, authenticated;
+create table if not exists demo_feed.log (run_day date not null, project_id uuid, table_name text not null, row_id uuid not null, created_at timestamptz not null default now());
+create table if not exists demo_feed.errors (run_day date not null, project_id uuid, table_name text not null, message text, created_at timestamptz not null default now());
+
+create table if not exists demo_feed.days (run_day date primary key);
+create table if not exists demo_feed.flow (
+  id uuid primary key default gen_random_uuid(), project_id uuid not null, kind text not null, stage text not null, due date not null,
+  mr_id uuid, rfq_id uuid, po_id uuid, shipment_id uuid, doc_id uuid, insp_id uuid, invoice_id uuid, share numeric not null default 1, part int not null default 1);
+create index if not exists flow_due on demo_feed.flow(project_id, due);
+create index if not exists log_row on demo_feed.log(row_id);
+set check_function_bodies = off;
+
+CREATE OR REPLACE FUNCTION demo_feed.adopt(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  insert into demo_feed.flow(project_id, kind, stage, due, mr_id)
+    select m.project_id, 'buy', 'mr_approval', p_day + demo_feed.pct(m.id::text) % 10, m.id from mr m
+     where m.status = 'waiting' and exists (select 1 from mr_approvals a where a.mr_id = m.id and a.decision = 'waiting')
+       and exists (select 1 from mr_lines l where l.mr_id = m.id)
+       and not exists (select 1 from mr_lines l where l.mr_id = m.id and (l.est_unit_price is null or l.qty <= 0 or coalesce(l.deleted, false)))
+       and not exists (select 1 from rfq r where r.mr_id = m.id);
+  insert into demo_feed.flow(project_id, kind, stage, due, po_id, invoice_id)
+    select v.project_id, 'dlv', 'approve_invoice', p_day + demo_feed.pct(v.id::text) % 10, v.po_id, v.id from invoices v
+     where v.status = 'received' and v.po_id is not null and exists (select 1 from invoice_lines il where il.invoice_id = v.id)
+       and not exists (select 1 from invoice_lines il where il.invoice_id = v.id and il.qty > (
+             select coalesce(sum(m.qty), 0) from inventory_items ii join stock_moves m on m.inventory_item_id = ii.id join stock_docs d on d.id = m.doc_id
+              where ii.po_line_id = il.po_line_id and d.doc_type = 'receipt' and d.status = 'approved') + 0.001);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.advance(p_day date, f demo_feed.flow)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare m mr%rowtype; o po%rowtype; t po%rowtype; v record; l record; i int; v_id uuid; v_doc uuid; v_wh uuid; v_loc uuid;
+        v_net numeric := 0; v_qty numeric; v_key text := f.id::text; v_no text;
+begin
+  v_no := 'DF-' || to_char(p_day, 'YYMMDD') || '-' || substr(replace(f.id::text, '-', ''), 1, 6);
+  if f.mr_id is not null then select * into m from mr where id = f.mr_id; end if;
+  if f.po_id is not null then select * into o from po where id = f.po_id; end if;
+  if f.stage = 'mr_approval' then
+    update mr_approvals set decision = 'approved', decided_at = p_day + time '06:00' where mr_id = f.mr_id and decision = 'waiting';
+    update mr set status = 'approved', issued_once = true, updated_at = p_day where id = f.mr_id;
+    update demo_feed.flow set stage = 'rfq', due = p_day + 1 where id = f.id;
+  elsif f.stage = 'rfq' then
+    v_id := demo_feed.ins(p_day, f.project_id, 'rfq', jsonb_build_object('mr_id', f.mr_id, 'project_id', f.project_id, 'org_id', m.org_id, 'number', v_no || '-RFQ',
+       'title', m.title, 'status', 'open', 'category_code', m.category_code, 'due_date', p_day + 5, 'buyer', m.originator, 'created_by', m.originator));
+    for l in select * from mr_lines where mr_id = f.mr_id order by item_no loop
+      perform demo_feed.ins(p_day, f.project_id, 'rfq_lines', jsonb_build_object('rfq_id', v_id, 'mr_line_id', l.id, 'item_no', l.item_no, 'description', l.description, 'qty', l.qty, 'unit', l.unit, 'org_id', l.org_id, 'mr_line_rev', l.rev));
+    end loop;
+    for v in select x.vendor_id from (
+               select p.vendor_id, min(case when p.commodity = m.commodity then 0 when p.project_id = f.project_id then 1 else 2 end) rnk
+                 from po p where p.org_id = m.org_id and p.vendor_id is not null group by 1) x
+              order by x.rnk, demo_feed.pct(x.vendor_id::text || v_id::text) limit 4 loop
+      insert into rfq_vendors (rfq_id, vendor_id, status, currency, invited_at, org_id) values (v_id, v.vendor_id, 'invited', 'TRY', p_day, m.org_id);
+    end loop;
+    update demo_feed.flow set stage = 'quotes', due = p_day + 2 + demo_feed.pct(v_key || 'q') % 4, rfq_id = v_id where id = f.id;
+  elsif f.stage = 'quotes' then
+    i := 0;
+    for v in select vendor_id from rfq_vendors where rfq_id = f.rfq_id order by demo_feed.pct(vendor_id::text || f.rfq_id::text || 'd') loop
+      i := i + 1;
+      if i > 1 and demo_feed.pct(v.vendor_id::text || f.rfq_id::text || 'x') < 15 then
+        update rfq_vendors set status = 'declined', no_bid_reason = 'no_capacity' where rfq_id = f.rfq_id and vendor_id = v.vendor_id;
+      else
+        for l in select r.id, r.org_id, ml.est_unit_price from rfq_lines r join mr_lines ml on ml.id = r.mr_line_id where r.rfq_id = f.rfq_id loop
+          perform demo_feed.ins(p_day, f.project_id, 'rfq_quotes', jsonb_build_object('rfq_id', f.rfq_id, 'rfq_line_id', l.id, 'vendor_id', v.vendor_id,
+             'unit_price', round(l.est_unit_price * (85 + demo_feed.pct(v.vendor_id::text || l.id::text) % 31) / 100.0, 2), 'currency', 'TRY', 'lead_days', 7 + demo_feed.pct(v.vendor_id::text) % 24, 'compliant', true, 'round', 1, 'org_id', l.org_id));
+        end loop;
+        update rfq_vendors set status = 'quoted', currency = 'TRY', lead_days = 7 + demo_feed.pct(v.vendor_id::text) % 24,
+           quote_total = (select round(sum(q.unit_price * r.qty), 2) from rfq_quotes q join rfq_lines r on r.id = q.rfq_line_id where q.rfq_id = f.rfq_id and q.vendor_id = v.vendor_id)
+         where rfq_id = f.rfq_id and vendor_id = v.vendor_id;
+      end if;
+    end loop;
+    update demo_feed.flow set stage = 'award', due = p_day + 1 + demo_feed.pct(v_key || 'w') % 2 where id = f.id;
+  elsif f.stage = 'award' then
+    select vendor_id, coalesce(lead_days, 14) lead into v from rfq_vendors where rfq_id = f.rfq_id and status = 'quoted' order by quote_total limit 1;
+    select p.* into t from po p where p.project_id = f.project_id and p.blanket_id is null and not coalesce(p.is_blanket, false)
+       and not exists (select 1 from demo_feed.log g where g.row_id = p.id) order by (p.commodity = m.commodity) desc, p.id limit 1;
+    if v.vendor_id is null or t.id is null then raise exception 'no vendor or template order for file %', f.id; end if;
+    v_id := demo_feed.ins(p_day, f.project_id, 'po', jsonb_build_object('project_id', f.project_id, 'org_id', m.org_id, 'vendor_id', v.vendor_id, 'rfq_id', f.rfq_id,
+       'title', m.title, 'currency', coalesce((select max(q.currency) from rfq_quotes q where q.rfq_id = f.rfq_id), 'TRY'), 'status', 'waiting', 'rev', 0, 'division', t.division, 'po_type', t.po_type, 'commodity', m.commodity,
+       'incoterms', t.incoterms, 'incoterm_code', t.incoterm_code, 'incoterm_place', t.incoterm_place, 'delivery_place', t.delivery_place,
+       'delivery_date', p_day + v.lead, 'created_by', m.originator, 'originator', m.originator));
+    for l in select r.item_no, r.description, r.qty, r.unit, r.mr_line_id, q.unit_price, ml.cost_code, ml.wps_code, ml.stock_code, ml.material_type, r.org_id
+               from rfq_lines r join rfq_quotes q on q.rfq_line_id = r.id and q.vendor_id = v.vendor_id join mr_lines ml on ml.id = r.mr_line_id
+              where r.rfq_id = f.rfq_id order by r.item_no loop
+      perform demo_feed.ins(p_day, f.project_id, 'po_lines', jsonb_build_object('po_id', v_id, 'mr_line_id', l.mr_line_id, 'item_no', l.item_no, 'description', l.description,
+         'qty', l.qty, 'unit', l.unit, 'unit_price', l.unit_price, 'vat_pct', 20, 'cost_code', l.cost_code, 'wps_code', l.wps_code, 'stock_code', l.stock_code, 'material_type', l.material_type, 'ros_date', p_day + 45, 'org_id', l.org_id));
+    end loop;
+    perform demo_feed.approvals('po_approvals', 'po_id', v_id, m.org_id, array['originator', 'procurement_manager', 'cost_control', 'project_manager', 'general_manager']);
+    update rfq set status = 'awarded' where id = f.rfq_id;
+    update demo_feed.flow set stage = 'po_approval', due = p_day + 1 + demo_feed.pct(v_key || 'p') % 2, po_id = v_id where id = f.id;
+  elsif f.stage = 'po_approval' then
+    update po_approvals set decision = 'approved', decided_at = p_day + time '06:00' where po_id = f.po_id and decision = 'waiting';
+    update po set status = 'approved', vendor_ack_at = p_day, vendor_ack_ref = v_no where id = f.po_id;
+    perform demo_feed.ins(p_day, f.project_id, 'expediting_log', jsonb_build_object('po_id', f.po_id, 'org_id', o.org_id, 'kind', 'note', 'body', 'Tedarikçi siparişi ve termini teyit etti.', 'next_action_date', p_day + 7, 'author', o.created_by));
+    if demo_feed.pct(o.id::text || 'split') < 25 then
+      insert into demo_feed.flow(project_id, kind, stage, due, mr_id, rfq_id, po_id, share, part) values
+        (f.project_id, 'dlv', 'ship', p_day + 1, f.mr_id, f.rfq_id, f.po_id, 0.6, 1),
+        (f.project_id, 'dlv', 'ship', p_day + 8, f.mr_id, f.rfq_id, f.po_id, 0.4, 2);
+    else
+      insert into demo_feed.flow(project_id, kind, stage, due, mr_id, rfq_id, po_id) values (f.project_id, 'dlv', 'ship', p_day + 1, f.mr_id, f.rfq_id, f.po_id);
+    end if;
+    delete from demo_feed.flow where id = f.id;
+  elsif f.stage = 'ship' then
+    v_id := demo_feed.ins(p_day, f.project_id, 'shipments', jsonb_build_object('project_id', f.project_id, 'org_id', o.org_id, 'po_id', o.id, 'vendor_id', o.vendor_id,
+       'scn', v_no || '-' || f.part, 'description', o.title || ' · ' || o.number, 'status', 'on_way', 'incoterms', o.incoterms));
+    update demo_feed.flow set stage = 'arrive', shipment_id = v_id,
+       due = greatest(p_day + 3, o.delivery_date + 7 * (f.part - 1) + case when demo_feed.pct(o.id::text || 'late') < 15 then 7 else 0 end) where id = f.id;
+  elsif f.stage = 'arrive' then
+    select d.warehouse_id into v_wh from stock_docs d where d.project_id = f.project_id and d.doc_type = 'receipt' and d.warehouse_id is not null order by d.id limit 1;
+    if v_wh is null then raise exception 'no warehouse for project'; end if;
+    select mv.location_id into v_loc from stock_moves mv where mv.warehouse_id = v_wh and mv.location_id is not null order by mv.id limit 1;
+    update shipments set status = 'at_site' where id = f.shipment_id;
+    v_doc := demo_feed.ins(p_day, f.project_id, 'stock_docs', jsonb_build_object('doc_type', 'receipt', 'number', v_no || '-GR', 'project_id', f.project_id, 'org_id', o.org_id,
+       'doc_date', p_day, 'warehouse_id', v_wh, 'shipment_id', f.shipment_id, 'vendor_id', o.vendor_id, 'status', 'waiting', 'created_by', o.created_by));
+    for l in select ii.id, ii.qty from inventory_items ii where ii.po_id = o.id order by ii.order_no loop
+      v_qty := case when f.share = 1 then l.qty when f.part = 1 then round(l.qty * 0.6, 3) else l.qty - round(l.qty * 0.6, 3) end;
+      continue when v_qty <= 0;
+      perform demo_feed.ins(p_day, f.project_id, 'stock_moves', jsonb_build_object('doc_id', v_doc, 'inventory_item_id', l.id, 'warehouse_id', v_wh, 'location_id', v_loc, 'qty', v_qty, 'org_id', o.org_id));
+    end loop;
+    perform demo_feed.approvals('stock_doc_approvals', 'doc_id', v_doc, o.org_id, array['originator', 'warehouse_manager', 'buyer', 'qc_manager']);
+    v_id := demo_feed.ins(p_day, f.project_id, 'qc_inspections', jsonb_build_object('number', v_no || '-MIR', 'kind', 'MIR', 'project_id', f.project_id, 'org_id', o.org_id,
+       'title', 'Malzeme kabul: ' || o.title, 'vendor_id', o.vendor_id, 'po_id', o.id, 'status', 'SUBMITTED', 'submitted_at', p_day, 'planned_at', p_day + 1, 'attempt', 1, 'requested_by', o.created_by));
+    update demo_feed.flow set stage = 'inspect', due = p_day + 1, doc_id = v_doc, insp_id = v_id where id = f.id;
+  elsif f.stage = 'inspect' then
+    if demo_feed.pct(v_key || 'ncr') < 3 then
+      update stock_moves set qty = qty - greatest(1, round(qty * 0.1)) where id = (select id from stock_moves where doc_id = f.doc_id and qty > 1 order by id limit 1);
+      v_id := demo_feed.ins(p_day, f.project_id, 'ncr', jsonb_build_object('project_id', f.project_id, 'org_id', o.org_id, 'number', v_no || '-NCR', 'title', 'Kabulde uygunsuz malzeme: ' || o.title,
+         'vendor_id', o.vendor_id, 'status', 'open', 'due_date', p_day + 14, 'description', o.number || ' siparişinin teslimatında bir kalemin bir bölümü reddedildi.'));
+      update qc_inspections set status = 'INSPECTED', result = 'B', inspected_at = p_day, ncr_id = v_id where id = f.insp_id;
+    else
+      update qc_inspections set status = 'CLOSED', result = 'A', inspected_at = p_day where id = f.insp_id;
+    end if;
+    update stock_doc_approvals set decision = 'approved', decided_at = p_day + time '06:00' where doc_id = f.doc_id and decision = 'waiting';
+    update stock_docs set status = 'approved' where id = f.doc_id;
+    insert into demo_feed.flow(project_id, kind, stage, due, mr_id, po_id, doc_id) values (f.project_id, 'dlv', 'issue', p_day + 2 + demo_feed.pct(v_key || 'i') % 5, f.mr_id, f.po_id, f.doc_id);
+    update demo_feed.flow set stage = 'invoice', due = p_day + 1 + demo_feed.pct(v_key || 'f') % 5 where id = f.id;
+  elsif f.stage = 'issue' then
+    select d.warehouse_id into v_wh from stock_docs d where d.id = f.doc_id;
+    v_doc := demo_feed.ins(p_day, f.project_id, 'stock_docs', jsonb_build_object('doc_type', 'withdrawal', 'number', v_no || '-MIV', 'project_id', f.project_id, 'org_id', o.org_id,
+       'doc_date', p_day, 'warehouse_id', v_wh, 'status', 'approved', 'created_by', o.created_by, 'requested_by', 'Saha ekibi'));
+    for l in select inventory_item_id, location_id, qty from stock_moves where doc_id = f.doc_id and qty > 0 loop
+      v_qty := floor(l.qty * 0.6);
+      continue when v_qty <= 0;
+      perform demo_feed.ins(p_day, f.project_id, 'stock_moves', jsonb_build_object('doc_id', v_doc, 'inventory_item_id', l.inventory_item_id, 'warehouse_id', v_wh, 'location_id', l.location_id, 'qty', -v_qty, 'org_id', o.org_id));
+    end loop;
+    delete from demo_feed.flow where id = f.id;
+  elsif f.stage = 'invoice' then
+    select round(sum(sm.qty * ii.unit_price), 2) into v_net from stock_moves sm join inventory_items ii on ii.id = sm.inventory_item_id where sm.doc_id = f.doc_id;
+    v_id := demo_feed.ins(p_day, f.project_id, 'invoices', jsonb_build_object('project_id', f.project_id, 'org_id', o.org_id, 'po_id', o.id, 'vendor_id', o.vendor_id, 'invoice_no', v_no || '-INV',
+       'invoice_date', p_day, 'due_date', p_day + 30, 'currency', o.currency, 'net_amount', v_net, 'vat_amount', round(v_net * 0.2, 2), 'status', 'received', 'received_at', p_day, 'created_by', o.created_by));
+    for l in select ii.po_line_id, ii.description, sm.qty, ii.unit_price, pl.cost_code, pl.wps_code, pl.org_id from stock_moves sm
+               join inventory_items ii on ii.id = sm.inventory_item_id join po_lines pl on pl.id = ii.po_line_id where sm.doc_id = f.doc_id loop
+      perform demo_feed.ins(p_day, f.project_id, 'invoice_lines', jsonb_build_object('invoice_id', v_id, 'po_line_id', l.po_line_id, 'description', l.description, 'qty', l.qty, 'unit_price', l.unit_price, 'cost_code', l.cost_code, 'wps_code', l.wps_code, 'org_id', l.org_id));
+    end loop;
+    if demo_feed.pct(v_key || 'mis') < 5 then
+      update invoices set status = 'exception', notes = 'Fiyat uyuşmazlığı: tedarikçiden düzeltme istendi.' where id = v_id;
+    end if;
+    update demo_feed.flow set stage = 'approve_invoice', due = p_day + case when demo_feed.pct(v_key || 'mis') < 5 then 7 else 3 end, invoice_id = v_id where id = f.id;
+  elsif f.stage = 'approve_invoice' then
+    update invoices set status = 'approved', approved_at = p_day where id = f.invoice_id;
+    update demo_feed.flow set stage = 'pay', due = (select due_date from invoices where id = f.invoice_id) where id = f.id;
+  elsif f.stage = 'pay' then
+    select net_amount + vat_amount into v_net from invoices where id = f.invoice_id;
+    perform demo_feed.ins(p_day, f.project_id, 'fin_payments', jsonb_build_object('org_id', o.org_id, 'invoice_id', f.invoice_id, 'paid_on', p_day, 'amount', v_net,
+       'cash_account_id', (select id from acc_cash_accounts where org_id = o.org_id order by is_default desc, id limit 1), 'created_by', o.created_by, 'note', 'Vadesinde ödeme'));
+    delete from demo_feed.flow where id = f.id;
+  end if;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.approvals(p_table text, p_col text, p_id uuid, p_org uuid, p_roles text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare i int; v_who uuid;
+begin
+  for i in 1..array_length(p_roles, 1) loop
+    execute format('select approver from public.%I where role_name = $1 and approver is not null and org_id = $2 limit 1', p_table) into v_who using p_roles[i], p_org;
+    execute format('insert into public.%I (%I, step, role_name, approver, decision, decided_at, org_id) values ($1,$2,$3,$4,$5,$6,$7)', p_table, p_col)
+      using p_id, i - 1, p_roles[i], v_who, case when i = 1 then 'approved' else 'waiting' end, case when i = 1 then now() end, p_org;
+  end loop;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.check_all()
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select jsonb_build_object(
+    'received_over_ordered', (select count(*) from (select ii.id from inventory_items ii join stock_moves m on m.inventory_item_id = ii.id join stock_docs d on d.id = m.doc_id and d.doc_type = 'receipt'
+        where ii.po_id in (select row_id from demo_feed.log where table_name = 'po') group by ii.id, ii.qty having sum(m.qty) > ii.qty + 0.001) x),
+    'negative_stock', (select count(*) from (select m.inventory_item_id from stock_moves m join stock_docs d on d.id = m.doc_id
+        where d.status = 'approved' and m.inventory_item_id in (select id from inventory_items where po_id in (select row_id from demo_feed.log where table_name = 'po'))
+        group by 1 having sum(m.qty) < -0.001) x),
+    'invoiced_over_accepted', (select count(*) from (select il.po_line_id, sum(il.qty) q from invoice_lines il where il.id in (select row_id from demo_feed.log where table_name = 'invoice_lines') group by 1) a
+        where a.q > (select coalesce(sum(m.qty), 0) from inventory_items ii join stock_moves m on m.inventory_item_id = ii.id join stock_docs d on d.id = m.doc_id where ii.po_line_id = a.po_line_id and d.doc_type = 'receipt' and d.status = 'approved') + 0.001),
+    'unbalanced_journals', (select count(*) from (select journal_id from acc_journal_lines where journal_id in (select id from acc_journals where source_table in ('invoices', 'fin_payments')) group by 1 having sum(debit) <> sum(credit)) x))
+$function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.echo(p_day date, p_project uuid, p_table text, p_where text, p_set jsonb DEFAULT '{}'::jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v jsonb; v_cols text; v_id uuid := gen_random_uuid(); v_anchor date; c record;
+begin
+  execute format('select to_jsonb(t) from public.%I t where %s and t.id not in (select row_id from demo_feed.log where table_name = %L) order by demo_feed.pct(t.id::text || %L), t.id limit 1', p_table, p_where, p_table, p_day::text) into v using p_project;
+  if v is null then return null; end if;
+  for c in select a.attname, a.atttypid from pg_attribute a where a.attrelid = format('public.%I', p_table)::regclass and a.attnum > 0 and a.atttypid in ('date'::regtype, 'timestamptz'::regtype) order by (a.attname = 'created_at'), a.attnum loop
+    continue when v->>c.attname is null;
+    if v_anchor is null then v_anchor := (v->>c.attname)::date; end if;
+    v := v || jsonb_build_object(c.attname, case when c.atttypid = 'date'::regtype then to_jsonb((v->>c.attname)::date + (p_day - v_anchor)) else to_jsonb((v->>c.attname)::timestamptz + make_interval(days => p_day - v_anchor)) end);
+  end loop;
+  v := v || jsonb_build_object('id', v_id) || p_set;
+  if v ? 'number' and not p_set ? 'number' then v := v || jsonb_build_object('number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || substr(replace(v_id::text, '-', ''), 1, 6)); end if;
+  select string_agg(quote_ident(attname), ',') into v_cols from pg_attribute where attrelid = format('public.%I', p_table)::regclass and attnum > 0 and not attisdropped and attgenerated = '' and attidentity = '';
+  execute format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, $1)', p_table, v_cols, v_cols, p_table) using v;
+  insert into demo_feed.log(run_day, project_id, table_name, row_id) values (p_day, p_project, p_table, v_id);
+  return v_id;
+exception when others then
+  insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, p_project, p_table, sqlerrm);
+  return null;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.enrich(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; e record; r record; v_city text[] := array['Kocaeli','Ankara','İzmir','Bursa','Mersin','Konya','Gaziantep','Adana'];
+  v_a text[] := array['Demo Kuzey','Demo Güney','Demo Doğu','Demo Batı','Demo Anadolu','Demo Marmara','Demo Ege','Demo Akdeniz'];
+  v_b text[] := array['Çelik','Elektrik','Mekanik','Yapı Malzemeleri','Boru ve Vana','İzolasyon','Makine','Lojistik'];
+begin
+  for r in select * from (values
+    ('walkdowns', 'observation', array['Kablo tavasında eksik kapak görüldü.','Platform korkuluğunda gevşek bağlantı var.','İskele etiketi güncel değil.','Boru desteğinde boya hasarı mevcut.','Geçiş yolunda malzeme istifi var.','Flanş cıvatalarında eksik var.','Drenaj kanalı tıkalı.','Aydınlatma armatürü yanmıyor.']),
+    ('walkdowns', 'recommendation', array['İlgili ekip tarafından bir hafta içinde giderilsin.','Alan sorumlusu kontrol edip kapatsın.','Taşerona bildirilip fotoğrafla teyit alınsın.','Sonraki saha turunda tekrar bakılsın.']),
+    ('rfq_messages', 'body', array['Teslim süresi teyidi rica edildi.','Teknik föy ve sertifika örnekleri istendi.','Ambalaj ve sevk koşulları soruldu.','Alternatif marka kabul edilip edilmeyeceği soruldu.','Teklif geçerlilik süresinin uzatılması istendi.','Ödeme koşulu netleştirilmesi istendi.']),
+    ('tm_comments', 'body', array['İş alındı, takip ediliyor.','Tedarikçiyle görüşüldü, yanıt bekleniyor.','Sahada kontrol edildi, devam ediyor.','Gerekli belge istendi.','Yarınki toplantıda ele alınacak.']),
+    ('tm_meetings', 'notes', array['Açık işler ve terminler gözden geçirildi.','Geciken teslimatlar için aksiyon dağıtıldı.','Saha ilerlemesi ve kaynak ihtiyacı konuşuldu.','Kalite bulguları ve kapanış tarihleri netleştirildi.','Gelecek iki haftanın planı onaylandı.']),
+    ('coord_notes', 'body', array['Durum güncellemesi istendi.','Satın almadan yeni termin bekleniyor.','Mühendislik onayı hatırlatıldı.','Saha teyidi alındı.','Konu bir üst seviyeye iletildi.']),
+    ('lg_shipment_exceptions', 'action', array['Nakliyeciden yeni varış tarihi alınacak.','Gümrük evrakı tamamlanacak.','Saha teslim planı güncellenecek.']),
+    ('ncr_entries', 'body', array['İlk inceleme yapıldı.','Sorumlu ekibe bildirildi.','Fotoğraflar eklendi, kök neden araştırılıyor.'])
+  ) v(tbl, col, texts) loop
+    execute format('update public.%I t set %I = ($1::text[])[1 + demo_feed.pct(t.id::text || %L) %% array_length($1::text[], 1)] from demo_feed.log g where g.row_id = t.id and g.table_name = %L and g.run_day = $2', r.tbl, r.col, r.col, r.tbl) using r.texts, p_day;
+  end loop;
+
+  -- e-documents of yesterday and earlier are accepted by the demo provider; no outbox row is ever created
+  for x in select d.id from edoc_documents d join demo_feed.log g on g.row_id = d.id and g.table_name = 'edoc_documents' where g.run_day < p_day and d.status = 'draft' loop
+    begin
+      update edoc_documents set status = 'queued', queued_at = p_day, xml = coalesce(xml, '<Demo note="not transmitted"/>'), provider = 'demo', number = coalesce(number, 'DMO' || to_char(p_day, 'YYYY') || lpad((abs(hashtext(x.id::text)::bigint) % 1000000000)::text, 9, '0')) where id = x.id;
+      update edoc_documents set status = 'sent', sent_at = p_day, provider_ref = 'demo-' || substr(md5(x.id::text), 1, 12) where id = x.id;
+      update edoc_documents set status = 'accepted', answered_at = p_day, answer_note = 'Demo: gerçek gönderim yapılmadı.' where id = x.id;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'edoc', sqlerrm); end;
+  end loop;
+
+  -- a new supplier every second Monday (demo name, no contact, tax or bank data)
+  if extract(isodow from p_day) = 1 and extract(week from p_day)::int % 2 = 0 then
+    select * into e from vendors v where v.status is not null and v.category_codes is not null and v.id not in (select row_id from demo_feed.log where table_name = 'vendors') order by demo_feed.pct(v.id::text || p_day), v.id limit 1;
+    if e.id is not null then
+      perform demo_feed.ins(p_day, null, 'vendors', jsonb_build_object('org_id', e.org_id, 'name', v_a[1 + demo_feed.pct(p_day::text || 'a') % 8] || ' ' || v_b[1 + demo_feed.pct(p_day::text || 'b') % 8] || ' ' || to_char(p_day, 'YYMMDD'),
+         'vendor_type', e.vendor_type, 'category_codes', e.category_codes, 'country', e.country, 'city', v_city[1 + demo_feed.pct(p_day::text || 'c') % 8], 'status', e.status, 'payment_terms', e.payment_terms, 'notes', 'Demo tedarikçi'));
+    end if;
+  end if;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.extra(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; e record; p record; s record; v_id uuid; v_step uuid; w text := 't.project_id = $1';
+begin
+  -- vehicles: driver report, note and, when late, a shipment exception
+  for x in select k.code, k.status, k.ros, k.org_id, s2.id shipment_id, s2.po_id, s2.project_id from lg_trip k join shipments s2 on 'DF-TRP-' || s2.scn = k.code where k.code like 'DF-%' and k.status <> 'UNLOADED' loop
+    select * into e from lg_driver_report order by demo_feed.pct(id::text || x.code || p_day), id limit 1;
+    if e.id is not null and demo_feed.pct(x.code || p_day || 'rep') < 30 then
+      insert into lg_driver_report (trip_code, ts, kind, text, org_id) values (x.code, p_day + time '06:00', e.kind, e.text, x.org_id);
+    end if;
+    if x.status = 'DELAYED' and not exists (select 1 from lg_shipment_exceptions q where q.shipment_id = x.shipment_id) then
+      select exc_type, status into s from lg_shipment_exceptions where closed_at is null order by created_at desc limit 1;
+      if s.exc_type is not null then
+        perform demo_feed.ins(p_day, x.project_id, 'lg_shipment_exceptions', jsonb_build_object('org_id', x.org_id, 'shipment_id', x.shipment_id, 'po_id', x.po_id, 'project_id', x.project_id, 'exc_type', s.exc_type, 'title', 'Sevkiyat termini geçti: ' || x.code, 'action', 'Nakliyeciden yeni varış tarihi alınacak', 'due_date', p_day + 2, 'status', s.status, 'created_by', (select created_by from po where id = x.po_id)));
+        insert into lg_trip_note (trip_code, ts, author, text, org_id) values (x.code, p_day + time '07:00', 'Lojistik', 'Gecikme takibe alındı.', x.org_id);
+      end if;
+    end if;
+  end loop;
+  if extract(isodow from p_day) > 5 then return; end if;
+
+  -- engineering review of each new vendor document; closed after 5 days
+  for x in select d.id, d.project_id, d.current_rev_id, d.number, d.title, d.org_id, d.owner_org_id, d.created_by from dc_documents d join demo_feed.log g on g.row_id = d.id and g.table_name = 'dc_documents' and g.run_day = p_day loop
+    begin
+      select * into e from dc_reviews r where r.project_id = x.project_id and r.id not in (select row_id from demo_feed.log where table_name = 'dc_reviews') order by r.started_at desc nulls last, r.id limit 1;
+      continue when e.id is null;
+      v_id := demo_feed.ins(p_day, x.project_id, 'dc_reviews', to_jsonb(e) - 'id' - 'created_at' || jsonb_build_object('number', 'DF-RV-' || x.number, 'title', x.title, 'initiator', x.created_by, 'initiator_org', x.owner_org_id, 'status', 'active', 'outcome', null, 'due_date', p_day + 7, 'original_due', p_day + 7, 'started_at', p_day, 'completed_at', null, 'parent_review_id', null, 'parent_doc_step_id', null, 'sd_item_id', null, 'vdr_item_id', null));
+      insert into dc_review_docs (review_id, revision_id, org_id) values (v_id, x.current_rev_id, x.org_id);
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'dc_reviews', sqlerrm); end;
+  end loop;
+  begin
+    update dc_reviews r set status = o.status, outcome = o.outcome, completed_at = p_day
+      from demo_feed.log g, (select 'completed'::text status, outcome from dc_reviews where status = 'completed' and outcome is not null order by completed_at desc limit 1) o
+     where g.row_id = r.id and g.table_name = 'dc_reviews' and g.run_day <= p_day - 5 and r.completed_at is null;
+  exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'dc_reviews_close', sqlerrm); end;
+
+  -- comments on new tasks, notes on new coordination items
+  for x in select t.id, t.org_id, t.assignee_id from tm_items t join demo_feed.log g on g.row_id = t.id and g.table_name = 'tm_items' and g.run_day = p_day loop
+    perform demo_feed.ins(p_day, null, 'tm_comments', jsonb_build_object('item_id', x.id, 'org_id', x.org_id, 'author_id', x.assignee_id, 'body', 'İş alındı, takip ediliyor.'));
+  end loop;
+  for x in select c.id, c.org_id, c.assignee from coord_items c join demo_feed.log g on g.row_id = c.id and g.table_name = 'coord_items' and g.run_day = p_day loop
+    perform demo_feed.ins(p_day, null, 'coord_notes', jsonb_build_object('item_id', x.id, 'org_id', x.org_id, 'created_by', x.assignee, 'kind', (select kind from coord_notes limit 1), 'body', 'Durum güncellemesi istendi.'));
+  end loop;
+  -- daily routine checks, stock counts, HR certificates, vendor scores
+  for x in select distinct on (r.template_id) r.* from routine_runs r order by r.template_id, r.period desc limit 8 loop
+    perform demo_feed.ins(p_day, null, 'routine_runs', to_jsonb(x) - 'id' || jsonb_build_object('period', to_char(p_day, 'YYYY-MM-DD'), 'done_at', p_day, 'verify_status', null, 'verified_by', null, 'verified_at', null, 'verify_note', null, 'evidence', null))
+      where not exists (select 1 from routine_runs q where q.template_id = x.template_id and q.period = to_char(p_day, 'YYYY-MM-DD'));
+  end loop;
+  if extract(isodow from p_day) = 2 then
+    perform demo_feed.echo(p_day, null, 'hr_certificates', '$1::uuid is null', jsonb_build_object('issued_on', p_day, 'expires_on', p_day + 730));
+    begin
+      for x in select c.id, c.org_id, c.warehouse_id, c.created_by, c.counted_by from cycle_counts c order by demo_feed.pct(c.id::text || p_day), c.id limit 2 loop
+        v_id := demo_feed.ins(p_day, null, 'cycle_counts', jsonb_build_object('org_id', x.org_id, 'warehouse_id', x.warehouse_id, 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || substr(md5(x.id::text), 1, 6), 'count_date', p_day, 'counted_by', x.counted_by, 'created_by', x.created_by, 'status', 'draft'));
+        insert into cycle_count_items (count_id, inventory_item_id, location_id, system_qty, counted_qty, location_ok, label_ok, org_id)
+          select v_id, i.id, c.location_id, coalesce(sum(m.qty * case when d.doc_type = 'withdrawal' then -1 else 1 end), 0), coalesce(sum(m.qty * case when d.doc_type = 'withdrawal' then -1 else 1 end), 0), true, true, x.org_id
+            from (select distinct inventory_item_id, location_id from cycle_count_items where count_id = x.id) c join inventory_items i on i.id = c.inventory_item_id
+            left join stock_moves m on m.inventory_item_id = i.id left join stock_docs d on d.id = m.doc_id and d.status = 'approved' group by i.id, c.location_id limit 10;
+      end loop;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'cycle_counts', sqlerrm); end;
+  end if;
+  -- weekly meeting per task space
+  if extract(isodow from p_day) = 3 then
+    for x in select id, org_id, name, created_by from tm_spaces where archived_at is null order by demo_feed.pct(id::text || p_day), id limit 6 loop
+      perform demo_feed.ins(p_day, null, 'tm_meetings', jsonb_build_object('space_id', x.id, 'org_id', x.org_id, 'title', x.name || ' haftalık toplantısı', 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || substr(md5(x.id::text), 1, 6), 'meeting_date', p_day, 'created_by', x.created_by, 'attendees', (select attendees from tm_meetings m where m.space_id = x.id order by meeting_date desc limit 1), 'notes', 'Açık işler ve terminler gözden geçirildi.'));
+    end loop;
+  end if;
+  if p_day = demo_feed.office_day(p_day, 2) then
+    for p in select id from projects loop
+      perform demo_feed.echo(p_day, p.id, 'lessons_learned', w, jsonb_build_object('source', null, 'source_ref', null));
+      perform demo_feed.echo(p_day, p.id, 'scrap_sales', w);
+      perform demo_feed.echo(p_day, p.id, 'eq_charges', w, jsonb_build_object('period', to_char(p_day - 2, 'YYYY-MM'), 'posted_at', null, 'posted_by', null));
+    end loop;
+    perform demo_feed.echo(p_day, null, 'uosd', '$1::uuid is null', jsonb_build_object('receipt_id', (select d.id from stock_docs d join demo_feed.log g on g.row_id = d.id where d.doc_type = 'receipt' order by d.doc_date desc limit 1), 'opening_date', p_day));
+    perform demo_feed.echo(p_day, null, 'vendor_period_ratings', '$1::uuid is null', jsonb_build_object('period', to_char(p_day - 2, 'YYYY-MM')));
+  end if;
+  -- client progress claim on the 2nd, from the contract's previous claim
+  if p_day = demo_feed.office_day(p_day, 2) then
+    for x in select distinct on (b.contract_id) b.*, c.project_id from fin_client_billings b join fin_prime_contracts c on c.id = b.contract_id order by b.contract_id, b.period_no desc loop
+      continue when x.period_end >= p_day - 25;
+      begin
+        continue when not exists (select 1 from fin_client_billing_lines l where l.billing_id = x.id and l.cum_pct < 100);
+        v_id := demo_feed.ins(p_day, x.project_id, 'fin_client_billings', jsonb_build_object('contract_id', x.contract_id, 'org_id', x.org_id, 'period_no', x.period_no + 1, 'period_end', p_day - 2, 'status', (select status from fin_client_billings where certified_at is null order by period_end desc limit 1), 'retention_pct', x.retention_pct, 'advance_recovery', 0, 'other_deductions', 0, 'vat_pct', x.vat_pct, 'escalation_amount', 0, 'escalation_manual', false, 'withholding_amount', 0, 'vat_withheld_amount', 0, 'created_by', x.created_by));
+        insert into fin_client_billing_lines (billing_id, sov_id, cum_pct, org_id) select v_id, l.sov_id, least(100, l.cum_pct + 4), l.org_id from fin_client_billing_lines l where l.billing_id = x.id;
+      exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'client_billing', sqlerrm); end;
+    end loop;
+  end if;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.finance(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; e record; p record; v_id uuid; v_rate numeric; v_hour numeric; v_amt numeric; v_net numeric; v_from date; v_wps text;
+begin
+  -- exchange rates: a small daily move from the last rate
+  for x in select distinct on (org_id, currency) org_id, currency, rate_try, rate_date from exchange_rates where rate_date <= p_day order by org_id, currency, rate_date desc loop
+    continue when extract(isodow from p_day) > 5 or exists (select 1 from exchange_rates r where r.rate_date = p_day and r.currency = x.currency);
+    perform demo_feed.ins(p_day, null, 'exchange_rates', jsonb_build_object('org_id', x.org_id, 'currency', x.currency, 'rate_date', p_day, 'rate_try', round(x.rate_try * (1 + (demo_feed.pct(x.currency || p_day) - 45) / 20000.0), 4)));
+  end loop;
+
+  -- about one request for quotation in five is an import: today's quotes turn into USD or EUR
+  for x in select distinct q.rfq_id, q.org_id from rfq_quotes q join demo_feed.log g on g.row_id = q.id and g.table_name = 'rfq_quotes' and g.run_day = p_day
+            where q.currency = 'TRY' and demo_feed.pct(q.rfq_id::text || 'fx') < 20 loop
+    select currency, rate_try into e from exchange_rates where org_id = x.org_id and currency = case when demo_feed.pct(x.rfq_id::text) < 60 then 'USD' else 'EUR' end and rate_date <= p_day order by rate_date desc limit 1;
+    continue when e.currency is null;
+    update rfq_quotes set currency = e.currency, unit_price = round(unit_price / e.rate_try, 4) where rfq_id = x.rfq_id;
+    update rfq_vendors set currency = e.currency, quote_total = round(quote_total / e.rate_try, 2) where rfq_id = x.rfq_id and quote_total is not null;
+  end loop;
+
+  -- e-despatch drafts for material sent to site (nothing is transmitted)
+  for x in select d.id, d.number, d.org_id, d.created_by, pr.job_no from stock_docs d join demo_feed.log g on g.row_id = d.id and g.table_name = 'stock_docs' and g.run_day = p_day
+             join projects pr on pr.id = d.project_id where d.doc_type = 'withdrawal' and d.created_by is not null loop
+    perform demo_feed.ins(p_day, null, 'edoc_documents', jsonb_build_object('org_id', x.org_id, 'kind', 'eirsaliye', 'scenario', 'TEMEL', 'type_code', 'SEVK', 'status', 'draft', 'ettn', gen_random_uuid(),
+       'issue_date', p_day, 'currency', 'TRY', 'fx_rate', 1, 'receiver_vkn', '1111111111', 'receiver_name', 'Şantiye sevk alıcısı ' || x.job_no, 'line_total', 0, 'tax_total', 0, 'withheld_total', 0, 'payable_amount', 0,
+       'data', jsonb_build_object('note', 'Ambar çıkışı ' || x.number), 'source_type', 'manual', 'created_by', x.created_by));
+  end loop;
+
+  -- collections on the due date of sales invoices the flow issued
+  for x in select s.* from acc_sales_invoices s join demo_feed.log g on g.row_id = s.id and g.table_name = 'acc_sales_invoices' where s.status = 'issued' and s.due_date <= p_day loop
+    begin
+      perform demo_feed.ins(p_day, x.project_id, 'acc_receipts', jsonb_build_object('org_id', x.org_id, 'kind', 'invoice', 'party_id', x.party_id, 'sales_invoice_id', x.id,
+         'cash_account_id', (select id from acc_cash_accounts where org_id = x.org_id order by is_default desc, id limit 1), 'received_on', p_day, 'amount', x.receivable, 'currency', x.currency, 'status', 'posted', 'created_by', x.created_by));
+    exception when others then
+      insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'acc_receipts', sqlerrm);
+    end;
+  end loop;
+
+  -- payroll approval a few days after it was entered
+  update fin_direct_costs c set status = 'approved', approved_at = p_day, approved_by = (select approved_by from fin_direct_costs where approved_by is not null limit 1)
+    from demo_feed.log g where g.row_id = c.id and g.table_name = 'fin_direct_costs' and g.run_day <= p_day - 3 and c.status = 'pending';
+
+  -- month start: payroll from last month's timesheets, then the progress invoice to the client
+  if p_day <> demo_feed.office_day(p_day, 1) then return; end if;
+  v_from := (date_trunc('month', p_day) - interval '1 month')::date;
+  for p in select id, job_no from projects loop
+    begin
+      select round(avg(wage)) / 225 into v_hour from hr_employee_pay where wage_kind = 'gross';
+      select sum(t.hours), mode() within group (order by t.wps_code) into v_amt, v_wps from timesheets t join demo_feed.log g on g.row_id = t.id and g.table_name = 'timesheets'
+       where t.project_id = p.id and t.work_date >= v_from and t.work_date < p_day;
+      if v_amt > 0 and v_wps is not null and v_hour > 0 then
+        v_amt := round(v_amt * v_hour, 2);
+        select org_id, created_by into e from fin_direct_costs where project_id = p.id order by id limit 1;
+        if e.org_id is not null then
+          perform demo_feed.ins(p_day, p.id, 'fin_direct_costs', jsonb_build_object('project_id', p.id, 'org_id', e.org_id, 'number', 'DF-' || to_char(v_from, 'YYMM') || '-' || p.job_no || '-PAY', 'cost_date', p_day - 1,
+             'dc_type', 'PAYROLL', 'wps_code', v_wps, 'description', to_char(v_from, 'MM/YYYY') || ' bordro: puantaj saatlerinden', 'amount', v_amt, 'currency', 'TRY', 'status', 'pending', 'created_by', e.created_by));
+        end if;
+      end if;
+      -- client invoice = last month's payroll and accepted supplier invoices plus 12 %
+      v_net := coalesce(v_amt * (case when v_wps is null then 0 else 1 end), 0) + coalesce((select sum(i.net_amount * coalesce((select r.rate_try from exchange_rates r where r.org_id = i.org_id and r.currency = i.currency and r.rate_date <= i.invoice_date order by r.rate_date desc limit 1), 1))
+                 from invoices i join demo_feed.log g on g.row_id = i.id and g.table_name = 'invoices' where i.project_id = p.id and i.invoice_date >= v_from and i.invoice_date < p_day and i.status in ('approved', 'paid')), 0);
+      select c.org_id, c.party_id, c.payment_days, c.vat_pct, (select s.party_id from acc_sales_invoices s where s.project_id = p.id order by s.id limit 1) other_party,
+             (select s.created_by from acc_sales_invoices s where s.project_id = p.id order by s.id limit 1) author into e from fin_prime_contracts c where c.project_id = p.id order by c.id limit 1;
+      if v_net > 0 and coalesce(e.party_id, e.other_party) is not null then
+        v_net := round(v_net * 1.12, 2);
+        v_id := demo_feed.ins(p_day, p.id, 'acc_sales_invoices', jsonb_build_object('org_id', e.org_id, 'project_id', p.id, 'party_id', coalesce(e.party_id, e.other_party), 'invoice_date', p_day, 'due_date', p_day + coalesce(e.payment_days, 30),
+           'currency', 'TRY', 'description', to_char(v_from, 'MM/YYYY') || ' ilerleme faturası', 'net_amount', v_net, 'vat_pct', 20, 'vat_amount', round(v_net * 0.2, 2), 'vat_withheld', 0, 'withholding', 0, 'retention', 0, 'advance_recovery', 0, 'other_deductions', 0, 'status', 'issued', 'created_by', e.author));
+        if e.author is not null then
+          perform demo_feed.ins(p_day, null, 'edoc_documents', jsonb_build_object('org_id', e.org_id, 'kind', 'efatura', 'scenario', 'TICARI', 'type_code', 'SATIS', 'status', 'draft', 'ettn', gen_random_uuid(), 'issue_date', p_day, 'currency', 'TRY', 'fx_rate', 1,
+             'receiver_vkn', '1111111111', 'receiver_name', (select name from acc_parties where id = coalesce(e.party_id, e.other_party)), 'line_total', v_net, 'tax_total', round(v_net * 0.2, 2), 'withheld_total', 0, 'payable_amount', v_net + round(v_net * 0.2, 2),
+             'data', jsonb_build_object('note', 'İlerleme faturası taslağı'), 'source_type', 'sales_invoice', 'source_id', v_id, 'created_by', e.author));
+        end if;
+      end if;
+    exception when others then
+      insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, p.id, 'month_end', sqlerrm);
+    end;
+  end loop;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.holiday(p_day date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$ select exists (select 1 from hr_holidays where day = p_day and not half_day) $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.ins(p_day date, p_project uuid, p_table text, p_row jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_id uuid := gen_random_uuid(); v_row jsonb; v_cols text;
+begin
+  v_row := p_row || jsonb_build_object('id', v_id);
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = p_table and column_name = 'created_at') then
+    v_row := v_row || jsonb_build_object('created_at', p_day + time '05:00');
+  end if;
+  select string_agg(quote_ident(k), ',') into v_cols from jsonb_object_keys(v_row) k;
+  execute format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, $1)', p_table, v_cols, v_cols, p_table) using v_row;
+  insert into demo_feed.log(run_day, project_id, table_name, row_id) values (p_day, p_project, p_table, v_id);
+  return v_id;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.logistics(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; t record; tr record; l record; v_code text; v_veh text; v_drv text; v_trk text; v_eta date; v_frac numeric; v_voy uuid; v_con uuid; a record; b record;
+begin
+  for x in select s.id, s.scn, s.org_id, s.project_id, p.id po_id, p.number po_no, p.title, p.currency, p.delivery_date, pr.job_no, v.name vendor, f.due
+             from shipments s join demo_feed.log g on g.row_id = s.id and g.table_name = 'shipments' and g.run_day = p_day
+             join po p on p.id = s.po_id join projects pr on pr.id = s.project_id join vendors v on v.id = p.vendor_id
+             left join demo_feed.flow f on f.shipment_id = s.id and f.stage = 'arrive' loop
+    begin
+      select * into t from lg_trip k where k.code not like 'DF-%' and exists (select 1 from lg_trip_leg q where q.trip_code = k.code) order by (k.project_code = x.job_no) desc, demo_feed.pct(k.code || x.scn), k.code limit 1;
+      if t.code is not null then
+        v_code := 'DF-TRP-' || x.scn;
+        select id into v_veh from lg_vehicle h where h.org_id = x.org_id and h.type <> 'TRAILER' and h.id not in (select vehicle_id from lg_trip where code like 'DF-%' and status <> 'UNLOADED' and vehicle_id is not null) order by demo_feed.pct(h.id || x.scn), h.id limit 1;
+        select id into v_drv from lg_driver h where h.org_id = x.org_id and h.id not in (select driver_id from lg_trip where code like 'DF-%' and status <> 'UNLOADED' and driver_id is not null) order by demo_feed.pct(h.id || x.scn), h.id limit 1;
+        select code into v_trk from lg_tracker where vehicle_id = v_veh limit 1;
+        v_eta := coalesce(x.due, p_day + 5);
+        select lat, lng, name into a from lg_trip_leg where trip_code = t.code order by seq limit 1;
+        insert into lg_trip (code, project_code, corridor, corridor_name, route_km, km_done, vehicle_id, trailer_id, driver_id, load_type, status, origin, destination, lat, lng, place, next_point, last_ping, last_src, departed_at, eta_contract, eta_carrier, eta_system, ros, ros_risk, org_id)
+          values (v_code, x.job_no, t.corridor, t.corridor_name, t.route_km, 0, v_veh, t.trailer_id, v_drv, t.load_type, 'IN_TRANSIT', t.origin, t.destination, a.lat, a.lng, a.name, t.destination, p_day + time '05:00', 'SIM', p_day + time '05:00', x.delivery_date, v_eta, v_eta, x.delivery_date, v_eta > x.delivery_date, x.org_id);
+        insert into lg_trip_leg (trip_code, seq, name, lat, lng, border_point, org_id) select v_code, seq, name, lat, lng, border_point, x.org_id from lg_trip_leg where trip_code = t.code;
+        update lg_tracker set trip_code = v_code where code = v_trk;
+        for l in select item_no, description, qty, unit, wps_code from po_lines where po_id = x.po_id loop
+          insert into lg_consignment (trip_code, owner, shipment_code, package_code, po_code, po_line_no, supplier, description, qty, uom, wps_code, org_id)
+            values (v_code, 'OWN', x.scn, x.scn || '-P' || l.item_no::int, x.po_no, l.item_no::int, x.vendor, l.description, l.qty, l.unit, l.wps_code, x.org_id);
+        end loop;
+      end if;
+      if x.currency <> 'TRY' then
+        v_voy := demo_feed.ins(p_day, x.project_id, 'voyages', jsonb_build_object('name', 'DF-' || x.scn, 'description', 'İthalat: ' || x.title, 'dest_country', 'Türkiye', 'org_id', x.org_id));
+        v_con := demo_feed.ins(p_day, x.project_id, 'consignments', jsonb_build_object('voyage_id', v_voy, 'number', 'DF-CN-' || x.scn, 'transport_mode', 'sea', 'etd', p_day, 'atd', p_day, 'eta_port', greatest(p_day + 1, coalesce(x.due, p_day + 5) - 2), 'eta', coalesce(x.due, p_day + 5), 'has_customs', true, 'org_id', x.org_id));
+        perform demo_feed.ins(p_day, x.project_id, 'customs', jsonb_build_object('consignment_id', v_con, 'customs_type', 'import', 'importer', 'İmece Holding', 'org_id', x.org_id));
+        perform demo_feed.echo(p_day, x.project_id, 'containers', '$1::uuid is not null', jsonb_build_object('voyage_id', v_voy, 'container_no', 'DFCU' || lpad((hashtext(x.scn) & 9999999)::text, 7, '0'), 'ata_port', null, 'export_date', null));
+        update shipments set voyage_id = v_voy, consignment_id = v_con where id = x.id;
+      end if;
+    exception when others then
+      insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'trip', sqlerrm);
+    end;
+  end loop;
+
+  -- move or unload open trips
+  for tr in select k.*, s.id shipment_id, s.status s_status, s.project_id, s.consignment_id from lg_trip k join shipments s on 'DF-TRP-' || s.scn = k.code where k.code like 'DF-%' and k.status <> 'UNLOADED' loop
+    begin
+      select lat, lng into a from lg_trip_leg where trip_code = tr.code order by seq limit 1;
+      select lat, lng into b from lg_trip_leg where trip_code = tr.code order by seq desc limit 1;
+      v_frac := case when tr.s_status = 'at_site' then 1 else least(0.95, greatest(0, (p_day - tr.departed_at::date)::numeric / greatest(1, tr.eta_system::date - tr.departed_at::date))) end;
+      update lg_trip set km_done = round(coalesce(route_km, 0) * v_frac), lat = a.lat + (b.lat - a.lat) * v_frac, lng = a.lng + (b.lng - a.lng) * v_frac, last_ping = p_day + time '05:00',
+             status = case when tr.s_status = 'at_site' then 'UNLOADED' when p_day > ros then 'DELAYED' else 'IN_TRANSIT' end, place = case when tr.s_status = 'at_site' then destination else place end where code = tr.code;
+      insert into lg_position_event (trip_code, ts, lat, lng, place, source, speed_kmh, event_type, accuracy_m, org_id)
+        values (tr.code, p_day + time '05:00', a.lat + (b.lat - a.lat) * v_frac, a.lng + (b.lng - a.lng) * v_frac, case when v_frac = 1 then tr.destination else tr.corridor_name end, 'SIM', case when v_frac = 1 then 0 else 62 end, case when v_frac = 1 then 'ARRIVE' else 'DRIVE' end, 30, tr.org_id);
+      if tr.s_status = 'at_site' then
+        update lg_tracker set trip_code = null where trip_code = tr.code;
+        perform demo_feed.echo(p_day, tr.project_id, 'truck_orders', '$1::uuid is not null', jsonb_build_object('project_id', tr.project_id, 'org_id', tr.org_id, 'ref_doc', tr.code, 'plate', (select plate from lg_vehicle where id = tr.vehicle_id), 'driver_name', (select name from lg_driver where id = tr.driver_id), 'cargo', 'Sevkiyat ' || tr.code));
+        perform demo_feed.echo(p_day, tr.project_id, 'truck_unloadings', '$1::uuid is not null', jsonb_build_object('project_id', tr.project_id, 'org_id', tr.org_id, 'shipment_ref', tr.code, 'plate', (select plate from lg_vehicle where id = tr.vehicle_id), 'discrepancy', null));
+        update consignments set ata = p_day, ata_port = coalesce(ata_port, p_day - 1) where id = tr.consignment_id;
+        perform demo_feed.ins(p_day, tr.project_id, 'logistics_costs', jsonb_build_object('level', 'shipment', 'shipment_id', tr.shipment_id, 'invoice_no', 'DF-NAV-' || substr(tr.code, 8), 'invoice_date', p_day, 'company', 'Nakliyeci', 'issued_to', 'İmece Holding', 'description', 'Navlun ' || tr.code, 'amount', round(coalesce(tr.route_km, 100) * 55), 'currency', 'TRY', 'org_id', tr.org_id));
+      end if;
+    exception when others then
+      insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, tr.project_id, 'trip_move', sqlerrm);
+    end;
+  end loop;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.more(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; e record; p record; v_id uuid; w text := 't.project_id = $1'; v_names text[] := array['Deniz','Umut','Ekin','Yağmur','Toprak','Derya','Özgür','Bahar','Evren','Çağrı'];
+  v_last text[] := array['Demo','Örnek','Deneme','Numune'];
+begin
+  -- follow-up lines on records born today
+  for x in select n.id, n.org_id, n.title, n.project_id from ncr n join demo_feed.log g on g.row_id = n.id and g.table_name = 'ncr' and g.run_day = p_day loop
+    select created_by, kind into e from ncr_entries order by created_at desc limit 1;
+    perform demo_feed.ins(p_day, x.project_id, 'ncr_entries', jsonb_build_object('ncr_id', x.id, 'org_id', x.org_id, 'kind', e.kind, 'body', 'Kayıt açıldı: ' || x.title, 'created_by', e.created_by));
+    insert into ncr_assignees (ncr_id, kind, ref, role, org_id) select x.id, a.kind, a.ref, a.role, x.org_id from ncr_assignees a where a.ncr_id = (select ncr_id from ncr_assignees order by created_at desc limit 1);
+  end loop;
+  for x in select r.id, r.org_id, r.project_id, r.created_by, (select v.vendor_id from rfq_vendors v where v.rfq_id = r.id order by v.vendor_id limit 1) vendor_id
+             from rfq r join demo_feed.log g on g.row_id = r.id and g.table_name = 'rfq' and g.run_day = p_day where demo_feed.pct(r.id::text) < 35 loop
+    perform demo_feed.ins(p_day, x.project_id, 'rfq_messages', jsonb_build_object('rfq_id', x.id, 'org_id', x.org_id, 'vendor_id', x.vendor_id, 'kind', (select kind from rfq_messages order by created_at desc limit 1), 'body', 'Teslim süresi ve teknik föy teyidi rica edildi.', 'author', x.created_by, 'category', 'technical', 'visibility', 'vendor', 'status', 'open'));
+  end loop;
+  if extract(isodow from p_day) > 5 then return; end if;
+  if extract(isodow from p_day) = 4 then
+    -- order revision (delivery date agreed with supplier)
+    for x in select o.id, o.org_id, o.created_by, o.project_id from po o join demo_feed.flow f on f.po_id = o.id and f.stage = 'arrive' where o.delivery_date < p_day limit 3 loop
+      perform demo_feed.ins(p_day, x.project_id, 'po_revisions', jsonb_build_object('po_id', x.id, 'org_id', x.org_id, 'created_by', x.created_by, 'rev', coalesce((select max(rev) from po_revisions where po_id = x.id), 0) + 1, 'snapshot', (select to_jsonb(o) from po o where o.id = x.id)));
+    end loop;
+    perform demo_feed.echo(p_day, null, 'eq_tool_checkouts', '$1::uuid is null', jsonb_build_object('status', 'OUT', 'back_at', null, 'back_condition', null, 'due_back', p_day + 7, 'asset_id', (select a.id from eq_assets a where not exists (select 1 from eq_tool_checkouts c where c.asset_id = a.id and c.status = 'OUT') order by demo_feed.pct(a.id::text || p_day), a.id limit 1)));
+  end if;
+  update eq_tool_checkouts c set status = 'RETURNED', back_at = p_day, back_condition = c.out_condition from demo_feed.log g where g.row_id = c.id and g.table_name = 'eq_tool_checkouts' and g.run_day <= p_day - 7 and c.status = 'OUT';
+
+  -- month: new hire with pay and laptop, equipment document renewals, risk assessment, variation, audit finding, milestone
+  if p_day = demo_feed.office_day(p_day, 3) then
+    for x in select * from hr_employees h where h.end_date is null and h.id not in (select row_id from demo_feed.log) order by demo_feed.pct(h.id::text || p_day), h.id limit 2 loop
+      v_id := demo_feed.ins(p_day, null, 'hr_employees', jsonb_build_object('org_id', x.org_id, 'unit_id', x.unit_id, 'reg_no', 'DF-' || to_char(p_day, 'YYMM') || '-' || substr(md5(x.id::text), 1, 5),
+              'first_name', v_names[1 + demo_feed.pct(x.id::text || p_day) % 10], 'last_name', v_last[1 + demo_feed.pct(p_day::text || x.id) % 4], 'title', x.title, 'start_date', p_day, 'annual_leave_days', x.annual_leave_days));
+      select * into e from hr_employee_pay where employee_id = x.id order by valid_from desc limit 1;
+      if e.id is not null then
+        perform demo_feed.ins(p_day, null, 'hr_employee_pay', jsonb_build_object('org_id', x.org_id, 'employee_id', v_id, 'valid_from', p_day, 'wage_kind', e.wage_kind, 'wage', e.wage, 'created_by', e.created_by));
+      end if;
+      perform demo_feed.ins(p_day, null, 'it_assets', jsonb_build_object('org_id', x.org_id, 'tag', 'DF-' || substr(md5(v_id::text), 1, 8), 'kind', (select kind from it_assets order by created_at limit 1), 'model', (select model from it_assets order by created_at limit 1), 'status', 'in_use', 'employee_id', v_id));
+    end loop;
+    perform demo_feed.echo(p_day, null, 'eq_documents', '$1::uuid is null and t.expires_on is not null', jsonb_build_object('issued_on', p_day, 'expires_on', p_day + 365, 'file_path', null, 'dcc_document_id', null));
+    for p in select id from projects loop
+      v_id := demo_feed.echo(p_day, p.id, 'hse_risk_assessments', w, jsonb_build_object('status', 'draft', 'approved_by', null, 'approved_at', null, 'decision_note', null, 'valid_until', p_day + 180));
+      if v_id is not null then
+        insert into hse_risk_items (org_id, assessment_id, hazard, consequence, likelihood, severity, controls, residual_likelihood, residual_severity, sort)
+          select i.org_id, v_id, i.hazard, i.consequence, i.likelihood, i.severity, i.controls, i.residual_likelihood, i.residual_severity, i.sort from hse_risk_items i
+           where i.assessment_id = (select a.id from hse_risk_assessments a where a.project_id = p.id and a.id <> v_id and exists (select 1 from hse_risk_items q where q.assessment_id = a.id) order by a.created_at, a.id limit 1);
+      end if;
+      perform demo_feed.echo(p_day, p.id, 'fin_change_events', w, jsonb_build_object('status', 'open', 'claim_status', 'none', 'notice_date', null, 'aware_date', p_day, 'eot_granted_days', 0));
+      perform demo_feed.echo(p_day, p.id, 'qc_findings', w, jsonb_build_object('status', 'OPEN', 'due_date', p_day + 21, 'verified_at', null, 'effective', null, 'closed_at', null, 'audit_id', (select a.id from qc_audits a join demo_feed.log g on g.row_id = a.id where a.project_id = p.id order by g.created_at desc limit 1)));
+      perform demo_feed.echo(p_day, p.id, 'documents_register', w, jsonb_build_object('issued_date', p_day, 'due_date', p_day + 14, 'rev', 'A', 'review_code', null));
+      perform demo_feed.echo(p_day, p.id, 'proc_schedule', w, jsonb_build_object('package_code', 'DF-' || to_char(p_day, 'YYMM') || '-' || substr(md5(p.id::text), 1, 4), 'mr_id', null, 'po_id', null, 'ros_date', p_day + 90, 'expected_delivery', p_day + 80));
+    end loop;
+  end if;
+  update qc_findings q set status = 'CLOSED', verified_at = p_day, effective = true, closed_at = p_day from demo_feed.log g where g.row_id = q.id and g.table_name = 'qc_findings' and g.run_day <= p_day - 21 and q.status = 'OPEN';
+  update hse_risk_assessments r set status = 'approved', approved_at = p_day, approved_by = (select approved_by from hse_risk_assessments where approved_by is not null limit 1) from demo_feed.log g where g.row_id = r.id and g.table_name = 'hse_risk_assessments' and g.run_day <= p_day - 3 and r.status = 'draft';
+  -- new project milestones for flow orders
+  for x in select o.id, o.org_id, o.project_id, o.delivery_date, o.title from po o join demo_feed.log g on g.row_id = o.id and g.table_name = 'po' and g.run_day = p_day loop
+    perform demo_feed.ins(p_day, x.project_id, 'milestones', jsonb_build_object('doc_type', (select doc_type from milestones order by created_at limit 1), 'doc_id', x.id, 'org_id', x.org_id, 'kind', 'delivered', 'title', 'Teslim: ' || x.title, 'planned_date', x.delivery_date, 'baseline_date', x.delivery_date, 'forecast_date', x.delivery_date));
+  end loop;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.new_purchase(p_day date, p_project uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare t mr%rowtype; v_mr uuid; l record; i int := 0;
+begin
+  select m.* into t from mr m where m.project_id = p_project and m.status = 'approved'
+     and not exists (select 1 from demo_feed.log g where g.row_id = m.id)
+     and exists (select 1 from mr_lines x where x.mr_id = m.id and not coalesce(x.deleted, false) and x.qty > 0)
+   order by demo_feed.pct(m.id::text || p_day), m.id limit 1;
+  if not found then return; end if;
+  v_mr := demo_feed.ins(p_day, p_project, 'mr', jsonb_build_object('project_id', p_project, 'org_id', t.org_id, 'division', t.division, 'mr_type', t.mr_type,
+     'commodity', t.commodity, 'category_code', t.category_code, 'title', t.title, 'wps_code', t.wps_code, 'budget_item', t.budget_item,
+     'originator', t.originator, 'status', 'waiting', 'rev', 0, 'ros_date', p_day + 60, 'urgency', t.urgency));
+  for l in select * from mr_lines x where x.mr_id = t.id and not coalesce(x.deleted, false) and x.qty > 0 order by x.item_no limit 4 loop
+    i := i + 1;
+    perform demo_feed.ins(p_day, p_project, 'mr_lines', jsonb_build_object('mr_id', v_mr, 'org_id', l.org_id, 'item_no', i, 'rev', 0, 'description', l.description,
+       'qty', greatest(1, round(l.qty * (50 + demo_feed.pct(v_mr::text || i)) / 100.0)), 'unit', l.unit, 'material_type', l.material_type, 'item_code', l.item_code,
+       'stock_code', l.stock_code, 'cost_code', l.cost_code, 'wps_code', coalesce(l.wps_code, t.wps_code), 'standard_ref', l.standard_ref,
+       'est_unit_price', coalesce(l.est_unit_price, (select p.unit_price from po_lines p where p.mr_line_id = l.id limit 1), 100),
+       'currency', coalesce(l.currency, 'TRY'), 'ros_date', p_day + 60));
+  end loop;
+  perform demo_feed.approvals('mr_approvals', 'mr_id', v_mr, t.org_id, array['originator', 'cost_control', 'budget_owner', 'materials_manager']);
+  insert into demo_feed.flow(project_id, kind, stage, due, mr_id) values (p_project, 'buy', 'mr_approval', p_day + 1 + demo_feed.pct(v_mr::text || 'a') % 2, v_mr);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.office(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; e record; p record; i int;
+begin
+  if extract(isodow from p_day) > 5 then return; end if;
+  -- follow-up tasks born from today's events
+  for x in select n.project_id, n.number, n.title from ncr n join demo_feed.log g on g.row_id = n.id and g.table_name = 'ncr' and g.run_day = p_day loop
+    perform demo_feed.task(p_day, x.project_id, 'Uygunsuzluğu kapat: ' || x.number, x.number);
+  end loop;
+  for x in select distinct o.project_id, o.number from demo_feed.flow f join po o on o.id = f.po_id where f.stage = 'arrive' and o.delivery_date between p_day - 3 and p_day - 1
+             and not exists (select 1 from tm_items t where t.source_ref = o.number) loop
+    perform demo_feed.task(p_day, x.project_id, 'Geciken teslimatı takip et: ' || x.number, x.number);
+  end loop;
+  for x in select v.project_id, v.invoice_no from invoices v join demo_feed.log g on g.row_id = v.id and g.table_name = 'invoices' where v.status = 'exception' and not exists (select 1 from tm_items t where t.source_ref = v.invoice_no) loop
+    perform demo_feed.task(p_day, x.project_id, 'Fatura uyuşmazlığını çöz: ' || x.invoice_no, x.invoice_no);
+  end loop;
+  update tm_items t set status = 'DONE', resolved_at = p_day, status_changed_at = p_day, updated_at = p_day from demo_feed.log g where g.row_id = t.id and g.table_name = 'tm_items' and g.run_day <= p_day - 5 and t.status = 'TODO';
+  update ncr n set status = 'closed', closed_date = p_day from demo_feed.log g where g.row_id = n.id and g.table_name = 'ncr' and g.run_day <= p_day - 14 and n.status = 'open';
+
+  -- IT: tickets opened, resolved two days later
+  update it_tickets t set status = 'done', closed_at = p_day, first_response_at = coalesce(t.first_response_at, g.run_day + 1), answer = 'Sorun giderildi.' from demo_feed.log g where g.row_id = t.id and g.table_name = 'it_tickets' and g.run_day <= p_day - 2 and t.status = 'open';
+  select * into e from it_tickets t where t.requested_by is not null and t.id not in (select row_id from demo_feed.log where table_name = 'it_tickets') order by demo_feed.pct(t.id::text || p_day), t.id limit 1;
+  if e.id is not null then
+    perform demo_feed.ins(p_day, null, 'it_tickets', jsonb_build_object('org_id', e.org_id, 'title', e.title, 'description', e.description, 'category', e.category, 'priority', e.priority, 'status', 'open', 'requested_by', e.requested_by, 'assigned_to', e.assigned_to));
+  end if;
+
+  -- HR: a leave request for someone with no overlapping leave, decided next day
+  update hr_leaves l set status = 'approved', decided_at = p_day, decided_by = (select decided_by from hr_leaves where decided_by is not null limit 1) from demo_feed.log g where g.row_id = l.id and g.table_name = 'hr_leaves' and g.run_day < p_day and l.status = 'pending';
+  select h.id, h.org_id into e from hr_employees h where h.end_date is null and not exists (select 1 from hr_leaves l where l.employee_id = h.id and l.end_date >= p_day) order by demo_feed.pct(h.id::text || p_day), h.id limit 1;
+  if e.id is not null then
+    perform demo_feed.ins(p_day, null, 'hr_leaves', jsonb_build_object('org_id', e.org_id, 'employee_id', e.id, 'kind', 'annual', 'start_date', p_day + 14, 'end_date', p_day + 16, 'days', 3, 'status', 'pending'));
+  end if;
+
+  -- expense claims: entered, approved after 3 days
+  update exp_claims c set status = 'approved', decided_at = p_day, decided_by = (select decided_by from exp_claims where decided_by is not null limit 1) from demo_feed.log g where g.row_id = c.id and g.table_name = 'exp_claims' and g.run_day <= p_day - 3 and c.status = 'pending';
+  select * into e from exp_claims c where c.id not in (select row_id from demo_feed.log where table_name = 'exp_claims') order by demo_feed.pct(c.id::text || p_day), c.id limit 1;
+  if e.id is not null then
+    perform demo_feed.ins(p_day, e.project_id, 'exp_claims', jsonb_build_object('org_id', e.org_id, 'requested_by', e.requested_by, 'project_id', e.project_id, 'spent_on', p_day, 'category', e.category, 'description', e.description, 'amount', e.amount, 'currency', e.currency, 'status', 'pending'));
+  end if;
+
+  -- Monday: coordination actions per project and one tender step
+  if extract(isodow from p_day) = 1 then
+    update meeting_actions a set status = 'closed', closed_date = p_day from demo_feed.log g where g.row_id = a.id and g.table_name = 'meeting_actions' and g.run_day <= p_day - 7 and a.status = 'open';
+    for p in select id, job_no from projects loop
+      select org_id, discipline, owner into e from meeting_actions a where a.project_id = p.id order by a.id limit 1;
+      continue when e.org_id is null;
+      select count(*) into i from demo_feed.flow f where f.project_id = p.id and f.stage = 'arrive';
+      perform demo_feed.ins(p_day, p.id, 'meeting_actions', jsonb_build_object('project_id', p.id, 'org_id', e.org_id, 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || p.job_no || '-ACT',
+         'meeting_date', p_day, 'due_date', p_day + 7, 'title', 'Beklenen ' || i || ' teslimatın termin kontrolü', 'discipline', e.discipline, 'owner', e.owner, 'status', 'open'));
+    end loop;
+    update crm_tenders t set stage = case t.stage when 'lead' then 'preparing' when 'preparing' then 'submitted' else t.stage end, probability = least(100, t.probability + 15)
+      from demo_feed.log g where g.row_id = t.id and g.table_name = 'crm_tenders' and t.stage in ('lead', 'preparing');
+    select * into e from crm_tenders t where t.id not in (select row_id from demo_feed.log where table_name = 'crm_tenders') order by demo_feed.pct(t.id::text || p_day), t.id limit 1;
+    if e.id is not null then
+      perform demo_feed.ins(p_day, null, 'crm_tenders', jsonb_build_object('org_id', e.org_id, 'title', e.title || ' · ' || to_char(p_day, 'MM/YYYY'), 'client', e.client, 'contact', e.contact, 'stage', 'lead', 'amount', e.amount, 'currency', e.currency, 'probability', 20, 'due_date', p_day + 45, 'created_by', e.created_by));
+    end if;
+  end if;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.office_day(p_day date, n integer)
+ RETURNS date
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$ select d::date from generate_series(date_trunc('month', p_day), date_trunc('month', p_day) + interval '20 days', interval '1 day') d
+   where extract(isodow from d) < 6 and not demo_feed.holiday(d::date) order by d offset n - 1 limit 1 $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.others(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; x record; e record; v_id uuid; v_run uuid; v_prev uuid; v_period text; w text := 't.project_id = $1';
+begin
+  -- transmittal for every vendor data package
+  for x in select d.id, d.project_id, d.current_rev_id, d.number, d.title, d.org_id from dc_documents d join demo_feed.log g on g.row_id = d.id and g.table_name = 'dc_documents' and g.run_day = p_day loop
+    v_id := demo_feed.echo(p_day, x.project_id, 'dc_mail', 't.project_id = $1 and t.status = ''sent''', jsonb_build_object('number', 'DF-TR-' || x.number, 'subject', 'Doküman iletimi: ' || x.title, 'body', x.number || ' numaralı belge ektedir.', 'thread_id', null, 'parent_id', null, 'closed_at', null, 'closed_by', null, 'sent_at', p_day + time '06:00', 'external_ref', null));
+    continue when v_id is null;
+    insert into dc_mail_docs (mail_id, revision_id, document_id, sort, org_id) values (v_id, x.current_rev_id, x.id, 1, x.org_id);
+    insert into dc_mail_recipients (mail_id, kind, user_id, org_id, tenant_id)
+      select v_id, r.kind, r.user_id, r.org_id, r.tenant_id from dc_mail_recipients r where r.mail_id = (select m.id from dc_mail m join dc_mail_recipients q on q.mail_id = m.id where m.project_id = x.project_id and m.id <> v_id order by m.id limit 1);
+  end loop;
+  -- concrete test results after 7 days
+  update qc_tests q set tested_on = p_day, result = case when demo_feed.pct(q.id::text) < 3 then 'FAIL' else 'PASS' end, result_value = case when demo_feed.pct(q.id::text) < 3 then q.spec_min * 0.92 else q.spec_min * 1.12 end
+    from demo_feed.log g where g.row_id = q.id and g.table_name = 'qc_tests' and q.result = 'PENDING' and q.due_on <= p_day;
+  if extract(isodow from p_day) < 7 then
+    for p in select id, job_no from projects loop
+      if demo_feed.pct(p.id::text || p_day || 'con') < 40 then
+        v_id := demo_feed.echo(p_day, p.id, 'concrete_orders', w, jsonb_build_object('status', 'poured', 'qty_invoiced', 0, 'ticket_nos', null));
+        if v_id is not null then
+          perform demo_feed.echo(p_day, p.id, 'qc_tests', 't.project_id = $1 and t.spec_min is not null', jsonb_build_object('sampled_on', p_day, 'due_on', p_day + 7, 'tested_on', null, 'result', 'PENDING', 'result_value', null, 'ncr_id', null, 'inspection_id', null, 'report_no', null, 'sample_ref', (select number from concrete_orders where id = v_id)));
+        end if;
+      end if;
+      perform demo_feed.echo(p_day, p.id, 'climate_logs', w);
+      if demo_feed.pct(p.id::text || p_day || 'wst') < 30 then perform demo_feed.echo(p_day, p.id, 'waste_tickets', w, '{"invoice_no": null}'); end if;
+      if demo_feed.pct(p.id::text || p_day || 'sub') < 20 then perform demo_feed.echo(p_day, p.id, 'subcon_material_moves', w); end if;
+      if demo_feed.pct(p.id::text || p_day || 'wlk') < 30 then perform demo_feed.echo(p_day, p.id, 'walkdowns', w, jsonb_build_object('status', 'open', 'closed_date', null, 'closure_note', null, 'due_date', p_day + 7)); end if;
+      if demo_feed.pct(p.id::text || p_day || 'pun') < 25 then perform demo_feed.echo(p_day, p.id, 'qc_punch', w, jsonb_build_object('status', 'OPEN', 'due_date', p_day + 14, 'ready_at', null, 'closed_at', null, 'closed_by', null, 'inspection_id', null, 'ncr_id', null, 'hakedis_id', null, 'deducted_at', null, 'deduct', false)); end if;
+      if demo_feed.pct(p.id::text || p_day || 'wir') < 35 then perform demo_feed.echo(p_day, p.id, 'inspection_requests', w, jsonb_build_object('requested_date', p_day, 'inspection_date', p_day + 1, 'result', 'pending')); end if;
+      if demo_feed.pct(p.id::text || p_day || 'brk') < 6 then
+        perform demo_feed.echo(p_day, p.id, 'eq_work_orders', 't.project_id = $1 and t.kind in (''BREAKDOWN'', ''PM'', ''CM'')', jsonb_build_object('status', 'OPEN', 'opened_at', p_day + time '05:00', 'started_at', null, 'done_at', null, 'down_start', null, 'down_end', null, 'inspection_id', null, 'pm_plan_id', null));
+      end if;
+      if demo_feed.pct(p.id::text || p_day || 'eqi') < 15 then perform demo_feed.echo(p_day, p.id, 'eq_inspections', w, jsonb_build_object('work_order_id', null, 'next_due', p_day + 90)); end if;
+      if demo_feed.pct(p.id::text || p_day || 'eqr') < 10 then perform demo_feed.echo(p_day, p.id, 'eq_requests', w, jsonb_build_object('status', (select status from eq_requests order by created_at limit 1), 'need_from', p_day + 10, 'need_to', p_day + 40)); end if;
+      -- monday: handover, coordination item, supply risk for late deliveries
+      if extract(isodow from p_day) = 1 then
+        perform demo_feed.echo(p_day, p.id, 'handovers', w, jsonb_build_object('planned_date', p_day + 14, 'handover_date', null, 'act_signed', null));
+        perform demo_feed.echo(p_day, p.id, 'authority_notices', w, jsonb_build_object('due_date', p_day + 14, 'closed_date', null, 'response', null));
+        perform demo_feed.echo(p_day, p.id, 'coord_items', 't.project_id = $1 and t.closed_at is null', jsonb_build_object('mr_id', null, 'rfq_id', null, 'po_id', null, 'initial_due', p_day + 7, 'revised_due', null));
+        for x in select o.id po_id, o.number, o.vendor_id, o.org_id from demo_feed.flow f join po o on o.id = f.po_id where f.project_id = p.id and f.stage = 'arrive' and o.delivery_date < p_day
+                    and not exists (select 1 from supply_risks s where s.po_id = o.id) limit 2 loop
+          perform demo_feed.ins(p_day, p.id, 'supply_risks', jsonb_build_object('org_id', x.org_id, 'project_id', p.id, 'po_id', x.po_id, 'vendor_id', x.vendor_id, 'title', 'Geciken teslimat: ' || x.number,
+             'category', (select category from supply_risks limit 1), 'probability', 4, 'impact', 3, 'response', (select response from supply_risks limit 1), 'status', (select status from supply_risks order by created_at desc limit 1), 'review_due', p_day + 7, 'created_by', (select created_by from po where id = x.po_id)));
+        end loop;
+      end if;
+    end loop;
+  end if;
+  -- breakdowns repaired after 3 days
+  update eq_work_orders o set status = 'DONE', done_at = p_day + time '12:00', started_at = coalesce(started_at, o.opened_at) from demo_feed.log g where g.row_id = o.id and g.table_name = 'eq_work_orders' and g.run_day <= p_day - 3 and o.status = 'OPEN';
+
+  -- subcontractor progress payments approved after 5 days, paid after 30
+  update hakedis h set status = 'approved' from demo_feed.log g where g.row_id = h.id and g.table_name = 'hakedis' and g.run_day <= p_day - 5 and h.status = 'draft';
+  for x in select h.id, h.org_id, h.created_by, v.payable from hakedis h join demo_feed.log g on g.row_id = h.id and g.table_name = 'hakedis' join v_hakedis_payable v on v.id = h.id where h.status = 'approved' and g.run_day <= p_day - 30 and v.payable > 0 loop
+    begin
+      perform demo_feed.ins(p_day, null, 'fin_payments', jsonb_build_object('org_id', x.org_id, 'hakedis_id', x.id, 'paid_on', p_day, 'amount', x.payable, 'created_by', x.created_by, 'note', 'Hakediş ödemesi', 'cash_account_id', (select id from acc_cash_accounts where org_id = x.org_id order by is_default desc, id limit 1)));
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'hakedis_pay', sqlerrm); end;
+  end loop;
+  update pr_runs r set status = 'approved', approved_at = p_day, approved_by = r.created_by from demo_feed.log g where g.row_id = r.id and g.table_name = 'pr_runs' and g.run_day <= p_day - 3 and r.status = 'calculated';
+
+  if p_day <> demo_feed.office_day(p_day, 1) then return; end if;
+  v_period := to_char(date_trunc('month', p_day) - interval '1 day', 'YYYY-MM');
+  for p in select id from projects loop
+    begin
+      for x in select distinct on (h.po_id) h.* from hakedis h join po o on o.id = h.po_id where o.project_id = p.id order by h.po_id, h.period_no desc limit 3 loop
+        continue when x.period_end >= (p_day - interval '1 month')::date + 27;
+        continue when not exists (select 1 from hakedis_lines l join po_lines q on q.id = l.po_line_id where l.hakedis_id = x.id and l.cum_qty < q.qty);
+        v_id := demo_feed.ins(p_day, p.id, 'hakedis', jsonb_build_object('po_id', x.po_id, 'org_id', x.org_id, 'period_no', x.period_no + 1, 'period_start', x.period_end + 1, 'period_end', p_day - 1, 'status', 'draft', 'retention_pct', x.retention_pct, 'advance_deduction', 0, 'price_escalation', 0, 'other_deductions', 0, 'vat_pct', x.vat_pct, 'created_by', x.created_by));
+        insert into hakedis_lines (id, hakedis_id, po_line_id, cum_qty, org_id)
+          select gen_random_uuid(), v_id, l.po_line_id, least(q.qty, round(l.cum_qty + q.qty * 0.08, 3)), l.org_id from hakedis_lines l join po_lines q on q.id = l.po_line_id where l.hakedis_id = x.id;
+      end loop;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, p.id, 'hakedis', sqlerrm); end;
+    perform demo_feed.echo(p_day, p.id, 'qc_audits', w, jsonb_build_object('planned_on', p_day + 14, 'done_on', null, 'status', (select status from qc_audits order by planned_on desc limit 1)));
+    perform demo_feed.echo(p_day, p.id, 'fin_cvr_adjustments', w, jsonb_build_object('period', v_period));
+    for x in select distinct kpi_code from kpi_snapshots where project_id = p.id loop
+      perform demo_feed.echo(p_day, p.id, 'kpi_snapshots', format('t.project_id = $1 and t.kpi_code = %L', x.kpi_code), jsonb_build_object('period', v_period));
+    end loop;
+    perform demo_feed.echo(p_day, p.id, 'fin_forecast_snapshots', w, jsonb_build_object('period', v_period));
+  end loop;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.pay(p_gross numeric, p_days integer, p_month integer, p_prev_tax numeric, p_prev_mw numeric, pr pr_params)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare f numeric := p_days / 30.0; g numeric; base numeric := 0; se numeric; ue numeric; tb numeric; itc numeric; mw numeric; mwb numeric := 0; mwbefore numeric; full_mwb numeric; ex numeric := 0; sc numeric; sx numeric := 0; net numeric; er numeric; uer numeric;
+begin
+  g := round(p_gross * f, 2);
+  if p_days > 0 then base := round(least(greatest(g, pr.sgk_floor * f), pr.sgk_ceiling * f), 2); end if;
+  se := round(base * pr.sgk_employee_rate, 2); ue := round(base * pr.unemp_employee_rate, 2);
+  tb := greatest(0, g - se - ue);
+  itc := round(demo_feed.tax(p_prev_tax, tb, pr.tax_brackets::jsonb), 2);
+  full_mwb := pr.min_wage_gross - round(pr.min_wage_gross * pr.sgk_employee_rate, 2) - round(pr.min_wage_gross * pr.unemp_employee_rate, 2);
+  if p_days > 0 then mw := round(pr.min_wage_gross * f, 2); mwb := mw - round(mw * pr.sgk_employee_rate, 2) - round(mw * pr.unemp_employee_rate, 2); end if;
+  mwbefore := coalesce(p_prev_mw, full_mwb * (p_month - 1));
+  if pr.mw_tax_exempt then ex := least(itc, round(demo_feed.tax(mwbefore, mwb, pr.tax_brackets::jsonb), 2)); end if;
+  sc := round(g * pr.stamp_rate, 2);
+  if pr.mw_stamp_exempt then sx := least(sc, round(round(pr.min_wage_gross * f, 2) * pr.stamp_rate, 2)); end if;
+  net := g - se - ue - (itc - ex) - (sc - sx);
+  er := round(base * (pr.sgk_employer_rate - pr.employer_incentive_rate), 2); uer := round(base * pr.unemp_employer_rate, 2);
+  return jsonb_build_object('days', p_days, 'gross', p_gross, 'overtime_hours', 0, 'overtime_pay', 0, 'additions', 0, 'total_gross', g, 'sgk_base', base, 'sgk_employee', se, 'unemp_employee', ue,
+    'tax_base', tb, 'cum_tax_base', p_prev_tax + tb, 'cum_mw_base', mwbefore + mwb, 'income_tax', itc - ex, 'income_tax_exempt', ex, 'stamp_tax', sc - sx, 'stamp_exempt', sx, 'net_pay', net,
+    'deductions', 0, 'advances', 0, 'payout', net, 'sgk_employer', er, 'unemp_employer', uer, 'employer_cost', g + er + uer);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.payroll(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare o record; e record; pr pr_params; v_run uuid; v_start date; v_end date; v_period text; v_days int; v_gross numeric; v_tax numeric; v_mw numeric; lo numeric; hi numeric; i int; j jsonb; v_by uuid;
+begin
+  if p_day <> demo_feed.office_day(p_day, 1) then return; end if;
+  v_start := (date_trunc('month', p_day) - interval '1 month')::date; v_end := (date_trunc('month', p_day) - interval '1 day')::date; v_period := to_char(v_start, 'YYYY-MM');
+  for o in select distinct org_id from pr_runs loop
+    continue when exists (select 1 from pr_runs where org_id = o.org_id and period = v_period);
+    select * into pr from pr_params where valid_from <= v_end and (org_id is null or org_id = o.org_id) order by valid_from desc, org_id nulls last limit 1;
+    continue when pr.id is null;
+    select created_by into v_by from pr_runs where org_id = o.org_id order by period desc limit 1;
+    v_run := demo_feed.ins(p_day, null, 'pr_runs', jsonb_build_object('org_id', o.org_id, 'period', v_period, 'status', 'draft', 'params_id', pr.id, 'note', 'Aylık bordro', 'created_by', v_by));
+    for e in select h.id, h.start_date, h.end_date, c.wage, c.wage_kind from hr_employees h
+              join lateral (select wage, wage_kind from hr_employee_pay q where q.employee_id = h.id and q.valid_from <= v_end order by q.valid_from desc limit 1) c on true
+             where h.org_id = o.org_id and h.start_date <= v_end and (h.end_date is null or h.end_date >= v_start) loop
+      v_days := case when e.start_date <= v_start and (e.end_date is null or e.end_date >= v_end) then 30
+                     else greatest(0, least(30, least(coalesce(e.end_date, v_end), v_end) - greatest(e.start_date, v_start) + 1)) end;
+      v_days := greatest(0, v_days - coalesce((select sum(least(l.end_date, v_end) - greatest(l.start_date, v_start) + 1)::int from hr_leaves l where l.employee_id = e.id and l.kind = 'unpaid' and l.status = 'approved' and l.start_date <= v_end and l.end_date >= v_start), 0));
+      select l.cum_tax_base, l.cum_mw_base into v_tax, v_mw from pr_lines l join pr_runs r on r.id = l.run_id where l.employee_id = e.id and r.period >= to_char(v_start, 'YYYY') || '-01' and r.period < v_period order by r.period desc limit 1;
+      if not found then v_tax := 0; v_mw := null; end if;
+      v_gross := e.wage;
+      if e.wage_kind = 'net' then
+        lo := 0; hi := greatest(e.wage * 3, pr.min_wage_gross);
+        for i in 1..40 loop
+          v_gross := (lo + hi) / 2;
+          if (demo_feed.pay(v_gross, 30, extract(month from v_start)::int, v_tax, v_mw, pr)->>'net_pay')::numeric < e.wage then lo := v_gross; else hi := v_gross; end if;
+        end loop;
+        v_gross := round(hi, 2);
+      end if;
+      j := demo_feed.pay(v_gross, v_days, extract(month from v_start)::int, v_tax, v_mw, pr);
+      insert into pr_lines select (jsonb_populate_record(null::pr_lines, j || jsonb_build_object('id', gen_random_uuid(), 'org_id', o.org_id, 'run_id', v_run, 'employee_id', e.id,
+         'missing_days_reason', case when v_days < 30 then '13' end, 'detail', jsonb_build_object('wage', e.wage, 'wage_kind', e.wage_kind)))).*;
+    end loop;
+    update pr_runs r set status = 'calculated', calculated_by = v_by, calculated_at = p_day, totals = (
+      select jsonb_build_object('people', count(*), 'total_gross', sum(total_gross), 'net_pay', sum(net_pay), 'payout', sum(payout), 'income_tax', sum(income_tax), 'stamp_tax', sum(stamp_tax), 'sgk_employee', sum(sgk_employee), 'unemp_employee', sum(unemp_employee), 'sgk_employer', sum(sgk_employer), 'unemp_employer', sum(unemp_employer), 'employer_cost', sum(employer_cost)) from pr_lines where run_id = v_run)
+      where r.id = v_run;
+  end loop;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.pct(p_key text)
+ RETURNS integer
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ select (hashtext(p_key) & 2147483647) % 100 $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.site(p_day date, p_project uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare c record; a record; x record; e record; v_rep uuid; v_id uuid; v_rev uuid; v_heads int; v_no text; v_job text; v_late int; v_i int := 0;
+        v_prev daily_reports%rowtype;
+begin
+  if extract(isodow from p_day) = 7 then return; end if;
+  select job_no into v_job from projects where id = p_project;
+  v_no := 'DF-' || to_char(p_day, 'YYMMDD') || '-' || v_job;
+  for x in select p.id, p.title, p.number, p.org_id, p.created_by from po p join demo_feed.log g on g.row_id = p.id and g.table_name = 'po'
+            where p.project_id = p_project and p.vendor_ack_at = p_day loop
+    select d.owner_org_id, d.discipline, d.doc_type into e from dc_documents d where d.project_id = p_project order by (d.po_id is not null) desc, d.id limit 1;
+    continue when e.owner_org_id is null;
+    v_id := demo_feed.ins(p_day, p_project, 'dc_documents', jsonb_build_object('project_id', p_project, 'org_id', x.org_id, 'owner_org_id', e.owner_org_id,
+       'number', 'VD-' || x.number, 'title', 'Tedarikçi veri paketi: ' || x.title, 'discipline', e.discipline, 'doc_type', e.doc_type, 'po_id', x.id, 'status', 'active', 'created_by', x.created_by));
+    v_rev := demo_feed.ins(p_day, p_project, 'dc_revisions', jsonb_build_object('document_id', v_id, 'org_id', x.org_id, 'rev', 'A', 'version', 1, 'state', 'current',
+       'review_status', 'none', 'revision_date', p_day, 'title', 'Tedarikçi veri paketi: ' || x.title, 'created_by', x.created_by, 'placeholder', true));
+    update dc_documents set current_rev_id = v_rev where id = v_id;
+  end loop;
+  select * into v_prev from daily_reports r where r.project_id = p_project and r.report_date < p_day order by r.report_date desc limit 1;
+  if v_prev.id is null or exists (select 1 from daily_reports where project_id = p_project and report_date = p_day) then return; end if;
+  v_rep := demo_feed.ins(p_day, p_project, 'daily_reports', jsonb_build_object('project_id', p_project, 'org_id', v_prev.org_id, 'report_date', p_day,
+     'weather', v_prev.weather, 'temp_min', v_prev.temp_min, 'temp_max', v_prev.temp_max, 'wind', v_prev.wind, 'work_stopped_hours', 0, 'status', v_prev.status, 'created_by', v_prev.created_by));
+  for c in select * from (select distinct on (t.crew) t.crew, t.trade, t.vendor_id, t.wps_code, t.cost_code, t.headcount, t.created_by, t.org_id
+             from timesheets t where t.project_id = p_project and t.work_date < p_day order by t.crew, t.work_date desc) k order by demo_feed.pct(k.crew || p_day), k.crew limit 4 loop
+    v_heads := greatest(2, coalesce((select round(avg(t.headcount)) from timesheets t where t.project_id = p_project and t.crew = c.crew and t.id not in (select row_id from demo_feed.log where table_name = 'timesheets')), 8)::int + demo_feed.pct(c.crew || p_day::text || 'h') % 5 - 2);
+    perform demo_feed.ins(p_day, p_project, 'timesheets', jsonb_build_object('project_id', p_project, 'org_id', c.org_id, 'work_date', p_day, 'crew', c.crew, 'trade', c.trade,
+       'vendor_id', c.vendor_id, 'wps_code', c.wps_code, 'cost_code', c.cost_code, 'headcount', v_heads, 'hours', v_heads * 9, 'overtime_hours', 0, 'created_by', c.created_by));
+    perform demo_feed.ins(p_day, p_project, 'daily_report_lines', jsonb_build_object('report_id', v_rep, 'org_id', c.org_id, 'category', 'progress',
+       'description', c.crew || ' çalışması (' || coalesce(c.trade, 'saha') || ')', 'qty', v_heads, 'unit', 'kişi', 'wps_code', c.wps_code));
+  end loop;
+  for x in select d.number, d.doc_type, d.org_id from stock_docs d join demo_feed.log g on g.row_id = d.id and g.table_name = 'stock_docs'
+            where d.project_id = p_project and d.doc_date = p_day loop
+    perform demo_feed.ins(p_day, p_project, 'daily_report_lines', jsonb_build_object('report_id', v_rep, 'org_id', x.org_id, 'category', 'material',
+       'description', case x.doc_type when 'receipt' then 'Ambara malzeme girişi: ' else 'Sahaya malzeme çıkışı: ' end || x.number));
+  end loop;
+  select count(*) into v_late from demo_feed.flow f join po p on p.id = f.po_id where f.project_id = p_project and f.stage = 'arrive' and p.delivery_date < p_day;
+  if v_late > 0 then
+    perform demo_feed.ins(p_day, p_project, 'daily_report_lines', jsonb_build_object('report_id', v_rep, 'org_id', v_prev.org_id, 'category', 'delay', 'description', v_late || ' geciken teslimat bekleniyor'));
+  end if;
+  update work_permits w set status = 'closed', closed_at = w.valid_to where w.project_id = p_project and w.status = 'open' and w.valid_to < p_day
+     and w.id in (select row_id from demo_feed.log where table_name = 'work_permits');
+  select * into e from work_permits w where w.project_id = p_project and w.id not in (select row_id from demo_feed.log where table_name = 'work_permits')
+     order by demo_feed.pct(w.id::text || p_day), w.id limit 1;
+  if e.id is not null then
+    perform demo_feed.ins(p_day, p_project, 'work_permits', jsonb_build_object('project_id', p_project, 'org_id', e.org_id, 'number', v_no || '-WP', 'permit_type', e.permit_type,
+       'location', e.location, 'description', e.description, 'valid_from', p_day + time '05:00', 'valid_to', p_day + time '15:00', 'issuer', e.issuer, 'receiver', e.receiver,
+       'risk_assessment_id', e.risk_assessment_id, 'status', 'open'));
+  end if;
+  if demo_feed.pct(p_project::text || p_day || 'hse') < 3 then
+    select * into e from hse_events h where h.project_id = p_project and h.severity is not null and h.id not in (select row_id from demo_feed.log where table_name = 'hse_events')
+       order by (h.event_type ilike '%near%') desc, demo_feed.pct(h.id::text || p_day), h.id limit 1;
+    if e.id is not null then
+      perform demo_feed.ins(p_day, p_project, 'hse_events', jsonb_build_object('project_id', p_project, 'org_id', e.org_id, 'number', v_no || '-HSE', 'event_date', p_day,
+         'event_type', e.event_type, 'severity', e.severity, 'location', e.location, 'description', e.description, 'injured_count', 0, 'lost_days', 0, 'status', 'open'));
+    end if;
+  end if;
+  for x in select q.id, q.asset_id, q.wps_code, q.cost_code, q.org_id from eq_assignments q where q.project_id = p_project and q.status = 'ON_SITE'
+             and coalesce(q.actual_start, q.start_date) <= p_day and coalesce(q.actual_end, p_day) >= p_day
+             and not exists (select 1 from eq_usage u where u.asset_id = q.asset_id and u.work_date = p_day)
+            order by demo_feed.pct(q.asset_id::text || p_day), q.asset_id limit 6 loop
+    continue when exists (select 1 from eq_usage u where u.asset_id = x.asset_id and u.work_date = p_day);
+    v_i := demo_feed.pct(x.asset_id::text || p_day::text || 'u') % 4;
+    perform demo_feed.ins(p_day, p_project, 'eq_usage', jsonb_build_object('asset_id', x.asset_id, 'assignment_id', x.id, 'project_id', p_project, 'org_id', x.org_id, 'work_date', p_day,
+       'work_hours', 9 - v_i, 'standby_hours', v_i, 'breakdown_hours', 0, 'wps_code', x.wps_code, 'cost_code', x.cost_code, 'source', 'MANUAL'));
+  end loop;
+  if extract(isodow from p_day) = 5 then
+    for a in select ac.id, ac.org_id, ac.wps_code, ac.progress from pl_activities ac join pl_schedules s on s.id = ac.schedule_id
+              where s.project_id = p_project and ac.progress < 100 and ac.start_date <= p_day
+                and not exists (select 1 from pl_progress pr where pr.activity_id = ac.id and pr.as_of >= p_day)
+              order by ac.start_date, ac.id limit 8 loop
+      v_i := 2 + demo_feed.pct(a.id::text || p_day) % 5;
+      if exists (select 1 from demo_feed.flow f join po p on p.id = f.po_id join po_lines l on l.po_id = p.id
+                  where f.project_id = p_project and f.stage = 'arrive' and p.delivery_date < p_day and l.wps_code = a.wps_code) then v_i := 1; end if;
+      perform demo_feed.ins(p_day, p_project, 'pl_progress', jsonb_build_object('activity_id', a.id, 'org_id', a.org_id, 'as_of', p_day,
+         'pct', least(100, greatest(a.progress, coalesce((select max(pr.pct) from pl_progress pr where pr.activity_id = a.id), 0)) + v_i)));
+    end loop;
+  end if;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.step(p_day date DEFAULT ((now() AT TIME ZONE 'Europe/Istanbul'::text))::date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; f demo_feed.flow; part text; v_off boolean;
+begin
+  insert into demo_feed.days values (p_day) on conflict do nothing;
+  if not found then return; end if;
+  if (select count(*) from demo_feed.days) = 1 then
+    begin perform demo_feed.adopt(p_day); exception when others then
+      insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'adopt', sqlerrm); end;
+  end if;
+  -- Sundays and public holidays: no office or site work, only vehicles on the road
+  v_off := extract(isodow from p_day) = 7 or demo_feed.holiday(p_day);
+  if not v_off then
+    for p in select id from projects loop
+      for f in select * from demo_feed.flow where project_id = p.id and due <= p_day order by due, id loop
+        begin
+          perform demo_feed.advance(p_day, f);
+        exception when others then
+          insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, p.id, f.stage, sqlerrm);
+        end;
+      end loop;
+      begin
+        if extract(isodow from p_day) < 6 and demo_feed.pct(p.id::text || p_day) < 25 + demo_feed.pct(p.id::text) % 40 then
+          perform demo_feed.new_purchase(p_day, p.id);
+        end if;
+      exception when others then
+        insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, p.id, 'new_purchase', sqlerrm);
+      end;
+      begin
+        perform demo_feed.site(p_day, p.id);
+      exception when others then
+        insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, p.id, 'site', sqlerrm);
+      end;
+    end loop;
+  end if;
+  foreach part in array case when v_off then array['logistics'] else array['office','finance','logistics','others','extra','more','payroll','enrich'] end loop
+    begin
+      execute format('select demo_feed.%I($1)', part) using p_day;
+    exception when others then
+      insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, part, sqlerrm);
+    end;
+  end loop;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.task(p_day date, p_project uuid, p_title text, p_ref text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare s record;
+begin
+  select id, org_id, lead_id, created_by into s from tm_spaces where archived_at is null order by (project_id is not distinct from p_project) desc, id limit 1;
+  if s.id is null then return; end if;
+  perform demo_feed.ins(p_day, p_project, 'tm_items', jsonb_build_object('space_id', s.id, 'org_id', s.org_id, 'type_code', 'TSK', 'title', p_title, 'status', 'TODO', 'priority', 'high',
+     'assignee_id', coalesce(s.lead_id, s.created_by), 'reporter_id', s.created_by, 'start_date', p_day, 'due_date', p_day + 5, 'source_ref', p_ref, 'status_changed_at', p_day));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.tax(p_before numeric, p_base numeric, p_br jsonb)
+ RETURNS numeric
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select coalesce(sum(greatest(0, least(greatest(0, p_before) + p_base, coalesce(upto, 1e15)) - greatest(greatest(0, p_before), lo)) * rate), 0)
+  from (select (b->>'rate')::numeric rate, (b->>'upto')::numeric upto, coalesce(lag((b->>'upto')::numeric) over (order by n), 0) lo from jsonb_array_elements(p_br) with ordinality t(b, n)) x
+  where p_base > 0 $function$
+;
+
+-- Schedule: 05:00 UTC = 08:00 Turkey. Stop with: select cron.unschedule('demo-daily-feed');
+create extension if not exists pg_cron;
+select cron.schedule('demo-daily-feed', '0 5 * * *', 'select demo_feed.step()');
