@@ -203,6 +203,14 @@ select.input { border-radius: 9999px; padding-inline: 1rem; }
 .rail-on { box-shadow: none; }
 [data-liquid="on"] > .rail-on, [data-liquid="on"] .rail-on, [data-liquid="on"] > .on { background: transparent !important; box-shadow: none; }
 
+/* Dark mode: a deeper tangerine without the halo, so the buttons do not glare on the dark surface. */
+:root[data-palette="classic"] :is(.btn-gold, .liquid-pill, .seg > .on, .rail-on) { background: linear-gradient(170deg, rgb(222 98 44), rgb(196 80 30)); }
+:root[data-palette="classic"] :is(.btn-gold:not(:active), .liquid-pill, .seg:not([data-liquid]) > .on) { box-shadow: 2px 3px 6px rgb(0 0 0 / .3); }
+:root[data-palette="classic"] #tang stop:nth-child(1) { stop-color: rgb(222 98 44) !important; }
+:root[data-palette="classic"] #tang stop:nth-child(2) { stop-color: rgb(210 90 38) !important; }
+:root[data-palette="classic"] #tang stop:nth-child(3) { stop-color: rgb(196 80 30) !important; }
+:root[data-palette="classic"] rect[style*="tang"] { filter: drop-shadow(2px 3px 4px rgb(0 0 0 / .35)); }
+
 /* Orange pill that slides between choices */
 .liquid-pill { position: absolute; z-index: 0; opacity: 0; border-radius: 9999px; pointer-events: none; }
 [data-liquid="on"] a, [data-liquid="on"] button { position: relative; z-index: 1; }
