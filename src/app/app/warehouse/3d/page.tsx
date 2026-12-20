@@ -15,7 +15,7 @@ export default function Ambar3D() {
           <a href="/api/warehouse3d" className="btn-ghost">{tx('Open full screen')} ↗</a>
         </div>
       </div>
-      <iframe src="/api/warehouse3d#harita" className="w-full flex-1 bg-white" title={tx('ImeceOS 3D warehouse')} allow="fullscreen; clipboard-write" />
+      <iframe src="/api/warehouse3d#harita" className="dim-soft w-full flex-1 bg-white" title={tx('ImeceOS 3D warehouse')} allow="fullscreen; clipboard-write" />
     </div>
   );
 }

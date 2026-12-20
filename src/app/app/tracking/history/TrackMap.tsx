@@ -58,5 +58,5 @@ export default function TrackMap(p: Props) {
   useEffect(() => { const m = map.current; if (m && ready.current) fit(m); }, [p.fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const m = map.current; if (m && p.fly) m.flyTo({ center: p.fly, zoom: Math.max(m.getZoom(), 8), duration: 700 }); }, [p.fly?.[0], p.fly?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>;
+  return <div className="dim-soft absolute inset-0"><div ref={box} className="h-full w-full" /></div>;
 }
