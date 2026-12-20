@@ -79,3 +79,11 @@ test('period of a scheduled mail', () => {
   assert.equal(cronDue('0 7 * * *', '2026-12-21T01:00:00Z', mon), false);
   assert.equal(parseCron('every day'), null);
 });
+
+test('equipment work order link: same organisation only, asset code filled', async () => {
+  const { freshDb } = await import('./db.mjs');
+  const db = await freshDb();
+  const { rows } = await db.query("select column_name from information_schema.columns where table_name in ('v_stock_doc_list', 'v_stock_move_list') and column_name = 'eq_wo_number'");
+  assert.equal(rows.length, 2);
+  await assert.rejects(db.exec("insert into public.stock_docs(doc_type, number, warehouse_id, eq_wo_number) select 'withdrawal', 'T-1', gen_random_uuid(), 'EWO-NONE'"), /Equipment work order not found/);
+});

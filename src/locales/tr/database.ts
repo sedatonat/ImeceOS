@@ -10,6 +10,7 @@ import { bilingualAuditDb } from './bilingual-audit';
 import { procurementExtDb } from './procurement-ext';
 import { shipmentWarehouseDb } from './shipment-warehouse';
 export const database: Record<string, string> = {
+  'Equipment work order not found.': 'Makina iş emri bulunamadı.',
   ...procurementExtDb, ...shipmentWarehouseDb,
   ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb, ...wave4TenderDb, ...wave4OrdersDb, ...wave4InsightDb, ...wave4RulesDb, ...bilingualAuditDb,
   'Not enough stock: available %.': 'Stok yetersiz: eldeki %.',

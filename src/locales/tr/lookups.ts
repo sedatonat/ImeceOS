@@ -115,7 +115,7 @@ export const lookups: Record<string, string> = {
   'Requisition types.': 'Talep tipleri.',
   'MR type': 'Talep tipi',
   'Type class': 'Tip sınıfı',
-  'Has external integration': 'Dış sistem bağlantısı var',
+  'Linked to equipment tracking': 'Makina ekipman takibine bağlı', 'Issued materials': 'Çıkılan malzemeler', 'Requisitions and orders': 'Talep ve siparişler', 'Requisitions and orders of the types linked to equipment tracking (Master data: MR types, PO types).': 'Makina ekipman takibine bağlı tipteki talepler ve siparişler (Ana veriler: MR tipleri, PO tipleri).', 'No record of a linked type yet.': 'Bağlı tipte henüz kayıt yok.',
   'Default PO type': 'Varsayılan sipariş tipi',
   'PO types': 'Sipariş tipleri',
   'Order types.': 'Sipariş tipleri.',

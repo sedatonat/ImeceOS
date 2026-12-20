@@ -4,7 +4,7 @@ export const shipmentWarehouse: Record<string, string> = {
   'SCN, description, voyage, vendor, order': 'SCN, açıklama, sefer, tedarikçi, sipariş', 'PO release': 'Sipariş çekişi', 'Voyage details': 'Sefer bilgileri', 'Waybill #': 'Konşimento no',
   'Save waybill': 'Konşimentoyu kaydet', 'Search waybill': 'Konşimento ara', 'Waybills / bills of lading of all voyages': 'Tüm seferlerin konşimentoları', 'Official quantity': 'Resmî miktar',
   'Classification #1': 'Sınıflandırma 1', 'Classification #2': 'Sınıflandırma 2', 'Drawing number': 'Çizim no', 'Extra info {n}': 'Ek bilgi {n}', 'Liquid operation': 'Sıvı işlemi',
-  'External WO code': 'Dış sistem iş emri kodu', 'Mass process': 'Toplu işlem', 'Lot #': 'Lot no', 'Item note': 'Kalem notu', 'Search items': 'Kalem ara', 'Debit transfer': 'Zimmet transferi',
+  'Equipment work order': 'Makina iş emri', 'Mass process': 'Toplu işlem', 'Lot #': 'Lot no', 'Item note': 'Kalem notu', 'Search items': 'Kalem ara', 'Debit transfer': 'Zimmet transferi',
   'Custody passes from one person to another: a return and a new custody, saved together': 'Zimmet bir kişiden diğerine geçer: iade ve yeni zimmet birlikte kaydedilir',
   'Who and when': 'Kimden kime, ne zaman', 'From user': 'Kimden', 'Transfer date': 'Transfer tarihi', 'To user': 'Kime', 'Issue / custody #': 'Çıkış / zimmet no', 'Serial #': 'Seri no',
   'This person holds nothing in custody': 'Bu kişinin zimmetinde malzeme yok', 'Transfer custody': 'Zimmeti aktar', 'Search reserve': 'Rezerv ara', 'New reserve item': 'Yeni rezerv kalemi',

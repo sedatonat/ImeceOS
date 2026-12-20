@@ -219,6 +219,7 @@ export const APPS: App[] = [
         { href: '/app/equipment/usage', key: 'G', label: tx('Daily usage'), icon: 'NotebookPen' },
         { href: '/app/equipment/inspections', key: 'M', label: tx('Inspection · checks'), icon: 'ClipboardCheck' },
         { href: '/app/equipment/tools', key: 'Z', label: tx('Tool custody'), icon: 'ArrowLeftRight' },
+        { href: '/app/equipment/procurement', label: tx('Requisitions and orders'), icon: 'ShoppingCart' },
       ] },
       { title: tx('Maintenance'), items: [
         { href: '/app/equipment/maintenance', key: 'İ', label: tx('Work orders'), icon: 'Gauge' },
