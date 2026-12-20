@@ -613,4 +613,11 @@ export const components: Record<string, string> = {
   'Vendor document name': 'Doküman',
   'Type of document': 'Tür',
   'Target date': 'Termin',
+  'Review record': 'İncele',
+  'Open and approve': 'Kaydı aç ve onayla',
+  'Bold frame': 'Kalın çerçeve',
+  'Show project': 'Projeyi göster',
+  'Material requisition': 'Malzeme talebi',
+  'Watch today': 'Bugün takip',
+  'Show all {n}': 'Tümünü gör ({n})',
 };

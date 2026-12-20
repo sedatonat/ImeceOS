@@ -58,12 +58,12 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
         <form className="flex flex-wrap items-center gap-2">
           <select name="p" defaultValue={prj.id} className="input !w-72">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
           <select name="ay" defaultValue={period} className="input !w-44"><option value="all">{tx('From project start')}</option>{months.map((m) => <option key={m} value={m}>{m}</option>)}</select>
-          <button className="btn-ghost">{tx('Show')}</button>
+          <button className="btn-ghost">{tx('Show project')}</button>
         </form>
         {period !== 'all' && <form action={freezeMonth} className="flex items-center gap-2"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><button className="btn-gold">{frozenAt ? tx('Re-freeze') : tx('Freeze month {period}', { period })}</button><span className="text-[11px] text-muted">{tx('Frozen values are used in the bulletin and ranking; records changed later are listed separately.')}</span></form>}
         <div className="grid gap-3 md:grid-cols-[220px_1fr]">
           <div className="card flex flex-col items-center justify-center p-4 text-center">
-            <p className="kicker">{tx('Composite KPI score')}</p><p className={`mt-1 font-mono text-[40px] font-semibold ${composite === null ? 'text-muted' : composite >= 80 ? 'text-ok' : composite >= 65 ? 'text-warn' : 'text-danger'}`}>{composite === null ? '—' : fmtNum(composite, 1)}</p>
+            <p className="kicker">{tx('Composite KPI score')}</p><p className={`big-fig mt-2 text-[72px] ${composite === null ? 'text-muted' : composite >= 80 ? 'text-ok' : composite >= 65 ? 'text-warn' : 'text-danger'}`}>{composite === null ? '—' : fmtNum(composite, 1)}</p>
             <p className="text-[11px] text-muted">{tx('{length} criteria · weighted average', { length: scored.length })}{rows.some((x) => !suf(x.d.code, x.d).ok) ? ` · ${tx('insufficient data left out')}` : ''}</p>
             <p className="mt-2 text-[11px] text-muted">{frozenAt ? tx('Frozen: {frozenAt}', { frozenAt: fmtDateTime(frozenAt) }) : period === 'all' ? tx('Live (not frozen)') : tx('Not yet frozen this month')}</p>
           </div>

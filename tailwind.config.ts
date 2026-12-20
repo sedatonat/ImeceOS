@@ -5,8 +5,9 @@ const config: Config = {
   // Board decision 48: shape-coded status dots are built from the name (sdot-${tone})
   safelist: [{ pattern: /^sdot-(ok|warn|danger|gold|info|muted)$/ }],
   theme: {
+    // 15a: flat sheet, square corners; only dots, pills of state and bars stay round (rounded-full).
+    borderRadius: { none: '0', sm: '0', DEFAULT: '0', md: '0', lg: '0', xl: '0', '2xl': '0', '3xl': '0', full: '9999px', pafta: '0' },
     extend: {
-      borderRadius: { pafta: 'var(--r-lg)' },
       transitionTimingFunction: { pafta: 'var(--ease)' },
       colors: {
         layer: 'rgb(var(--layer, var(--c-gold)) / <alpha-value>)',

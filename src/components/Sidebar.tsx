@@ -118,7 +118,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   // A collapsed menu stays in place: logo, page icons, bell. Only the top button opens and closes it.
   if (!open && !mob) return (
     <>{bar}
-    <aside lang={lang} className="side-rail sticky top-2 my-2 ml-2 hidden h-[calc(100vh-1rem)] w-12 shrink-0 flex-col items-center gap-2 rounded-2xl bg-side py-3 md:flex">
+    <aside lang={lang} className="side-rail sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-2 border-r border-border bg-side py-3 md:flex">
       <Link href={app.home} title={app.name} aria-label={app.name}>
         <Logo size={28} className="shrink-0 text-ink" />
       </Link>
@@ -133,11 +133,11 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
 
   return (
     <>{bar}
-    <aside lang={lang} className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail w-full shrink-0 flex-col bg-side md:sticky md:top-2 md:my-2 md:ml-2 md:flex md:h-[calc(100vh-1rem)] md:w-max md:min-w-60 md:rounded-[26px] md:shadow-xl`}>
+    <aside lang={lang} className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail w-full shrink-0 flex-col bg-side md:sticky md:top-0 md:flex md:h-screen md:w-max md:min-w-60 md:border-r md:border-border`}>
       <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-3">
         <Link href="/app/organization" className="flex min-w-0 flex-1 items-center gap-2 px-1">
           <Logo size={28} className="shrink-0 text-ink" />
-          <span className="whitespace-nowrap font-mono text-[17px] font-semibold tracking-[0.12em] text-gold">ImeceOS</span>
+          <span className="head-font whitespace-nowrap text-[23px] leading-none text-gold">ImeceOS</span>
         </Link>
         <button onClick={toggle} title={tx('Collapse menu') + ' (/)'} aria-label={tx('Collapse menu')} aria-keyshortcuts="/" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
         <button onClick={() => setMob(false)} aria-label={tx('Close menu')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
@@ -213,7 +213,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <Link href="/app/account" className="block text-gold">{tx('My roles and delegations')} →</Link>
           </div>)}
         {/* Account card: initials + name; for admins a "Management" row below. */}
-        <div className="overflow-hidden rounded-[10px] bg-surface">
+        <div className="overflow-hidden bg-surface">
           <Link href="/app/account" title={tx('My account')} className="flex items-center gap-2 p-2 hover:bg-surface-2">
             <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold">{initials(user.name)}</span>
             <span className="min-w-0">
@@ -237,7 +237,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               <span aria-hidden="true" className="ms-auto">›</span>
             </Link>)}
         </div>
-        <div className="mt-1.5 flex divide-x divide-border rounded-[9px] border border-border">
+        <div className="mt-1.5 flex divide-x divide-border border border-border">
           <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="grid h-[30px] flex-1 place-items-center text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
           <Link href="/app/account" title={tx('Profile')} aria-label={tx('Profile')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
           <button type="button" onClick={() => choose(light ? DEFAULT_PALETTE : `${DEFAULT_PALETTE}Light`)} title={light ? tx('Dark') : tx('Light')} aria-label={light ? tx('Dark') : tx('Light')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface">{light ? <I.Moon size={15} /> : <I.Sun size={15} />}</button>

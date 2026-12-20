@@ -18,7 +18,6 @@ const boardMenu = (): SGroup[] => [{ items: [
   { href: '/app/projects', label: tx('Project list'), icon: 'FolderKanban' },
   { href: '/app/overview', label: tx('Management overview'), icon: 'BarChart3' },
   { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
-  { href: '/app/notifications', label: tx('Notifications'), icon: 'BellRing' },
 ] }];
 
 // Organisation chart: app and organisation name top left; the menu mirrors the levels of the chart.
@@ -32,7 +31,6 @@ const orgMenu = (): SGroup[] => [
   { title: tx('Common'), items: [
     { href: '/app?modul=1', label: tx('Modules'), icon: 'LayoutGrid' },
     { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
-    { href: '/app/notifications', label: tx('Notifications'), icon: 'BellRing' },
   ] },
 ];
 

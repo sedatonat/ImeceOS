@@ -15,7 +15,6 @@ export const APP_GROUPS: Record<string, { name: string; icon: string; tone: stri
 export const LEGACY_APPS: Record<string, string[]> = { tedarik: ['procurement', 'logistics', 'wms'] };
 
 const common = (): SGroup => ({ title: tx('Common'), items: [
-  { href: '/app/notifications', label: tx('Notifications'), icon: 'BellRing' },
   { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
   { href: '/app/feedback', key: '?', label: tx('Feedback'), icon: 'MessageSquarePlus' },
 ] });

@@ -9,7 +9,7 @@ import type { Item, OrgNode } from '@/lib/orgchart';
 
 // Node level ids come from lib/orgchart; these are their display labels.
 const LEVELS = L({ Firma: 'Company', Grup: 'Group', Proje: 'Project', Departman: 'Department' });
-const HEAD = L(['COMPANY', 'GROUPS', 'PROJECTS', 'DEPARTMENTS']);
+const HEAD = L(['Company', 'Groups', 'Projects', 'Departments']);
 const FILL = { ok: 'fill-ok', warn: 'fill-warn', danger: 'fill-danger', muted: 'fill-muted' };
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
@@ -32,8 +32,8 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
       return line[Math.min(depth, line.length - 1)];
     });
   }, [sec]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [ver, setVer] = useState(false);
-  useEffect(() => { try { setVer(localStorage.getItem('org-yon') === 'd'); } catch {} }, []);
+  const [ver, setVer] = useState(true);
+  useEffect(() => { try { setVer(localStorage.getItem('org-yon') !== 'y'); } catch {} }, []);
   const turn = (v: boolean) => { setVer(v); try { localStorage.setItem('org-yon', v ? 'd' : 'y'); } catch {} };
 
   const node = byId.get(sel) ?? nodes[0];
@@ -62,11 +62,10 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
       : wide[l] > 1 ? [left[l] + Math.floor(i / DOWN) * SUB, 78 + (i % DOWN) * 68]
       : [left[l], ((H - 30) * (i + 0.5)) / c.length + 28]);
   }));
-  // Vertical link: down to the level's first rail; later rows are reached over the trunk on the left.
+  // Vertical link: from the parent (or the foot of its frame) down to the level's rail, then into the box.
   const drop = (p: string, id: string) => {
-    const [px, py] = pos.get(p)!, [x, y] = pos.get(id)!;
-    const first = top[col.get(id)!] + 10, rail = y - BH / 2 - 10;
-    return `M${px + BW / 2} ${py + BH / 2}V${first}${rail > first ? `H${GUT - 10}V${rail}` : ''}H${x + BW / 2}V${y - BH / 2}`;
+    const [x, y] = pos.get(id)!, [fx, fy] = from(p);
+    return `M${fx} ${fy}V${top[col.get(id)!] + 10}H${x + BW / 2}V${y - BH / 2}`;
   };
   // Horizontal link: in split columns the line runs along the rail above the boxes.
   const link = (p: string, id: string) => {
@@ -77,6 +76,10 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
     return `M${px + BW} ${py}H${from ? px + BW + 10 : trunk}V${BUS}H${to ? x - 10 : trunk}V${y}H${x}`;
   };
   const onPath = new Set(path.map((p) => p.id));
+  // Vertical view: a level that needs several rows is framed, with one line into the frame instead of one per box.
+  const wrapped = (l: number) => ver && cols[l].length > PER;
+  const mid = (GUT - 6 + W - 4) / 2, foot = (l: number) => top[l] + band[l] - 8;
+  const from = (p: string): [number, number] => (wrapped(col.get(p)!) ? [mid, foot(col.get(p)!)] : [pos.get(p)![0] + BW / 2, pos.get(p)![1] + BH / 2]);
   // Each level's title is an arrow spanning its column (horizontal) or its rows (vertical); dashed dividers run between levels.
   const edge = cols.map((_, l) => (l === 0 ? 0 : left[l] - 36));
   const end = left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10;
@@ -108,7 +111,16 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
                   <text x={a.x} y={a.y} textAnchor="middle" className={`text-[10px] font-semibold tracking-widest ${on ? 'fill-on-gold' : 'fill-ink'}`}>{HEAD[l]}</text>
                 </g>);
             })}
-            {[...pos].sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id]) => {
+            {cols.map((c, l) => {
+              if (!l || !wrapped(l)) return null;
+              const [fx, fy] = from(c[0].parent!), hot = c.some((n) => onPath.has(n.id));
+              return (
+                <g key={`f${l}`} fill="none">
+                  <path d={`M${GUT - 6} ${top[l] + 14}H${W - 4}V${foot(l)}H${GUT - 6}Z`} className="stroke-border" />
+                  <path d={`M${fx} ${fy}V${top[l] + 6}H${mid}V${top[l] + 14}`} className={hot ? 'stroke-gold' : 'stroke-border'} strokeWidth={hot ? 2 : 1.2} />
+                </g>);
+            })}
+            {[...pos].filter(([id]) => !wrapped(col.get(id)!)).sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
               const d = ver ? drop(p, id) : link(p, id);
               return <path key={id} d={d} fill="none" strokeLinejoin="round" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2 : 1.2} />;
@@ -120,9 +132,9 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
               return (
                 <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
-                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={18} className="fill-surface stroke-gold" strokeWidth={2} />}
-                  {sheets.map((k) => <rect key={k} x={x + k} y={y - BH / 2 - k} width={BW - k * 2} height={BH} rx={11} className="fill-surface stroke-border" />)}
-                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={12} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${company || id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={company || id === node.id ? 2 : 1} />
+                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={0} className="fill-surface stroke-gold" strokeWidth={2} />}
+                  {sheets.map((k) => <rect key={k} x={x + k} y={y - BH / 2 - k} width={BW - k * 2} height={BH} rx={0} className="fill-surface stroke-border" />)}
+                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={0} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${company || id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={company || id === node.id ? 2 : 1} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
                   <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, 28)}</text>
                   <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, 32)}</text>
@@ -144,7 +156,7 @@ function Legend() {
     ['bg-warn', tx('At risk'), tx('Budget above 90%, an overdue NCR or orders waiting for approval')],
     ['bg-danger', tx('Critical'), tx('Budget exceeded, 3 or more overdue NCRs (in Quality: any) or a mismatched invoice')],
     ['bg-muted', tx('Grey'), tx('Company-wide module or no permission')],
-    ['border-2 border-gold', tx('Orange frame'), tx('Selected branch')],
+    ['border-2 border-gold', tx('Bold frame'), tx('Selected branch')],
   ];
   return (
     <div className="flex justify-end border-t border-border p-3">
@@ -181,10 +193,10 @@ function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: str
         {node.status === tx('No access') && <p className="text-[13px] text-muted">{tx('You are not allowed to see the figures on this dashboard. Ask your administrator if needed.')}</p>}
         {node.budget && <Gauge b={node.budget} />}
         {node.tiles.length > 0 && (
-          <div className="grid grid-cols-2 gap-2">{node.tiles.map((t) => (
-            <div key={t.l} className={`rounded-xl border p-3 ${t.tone === 'danger' ? 'border-danger/30 bg-danger/10' : t.tone === 'warn' ? 'border-warn/30 bg-warn/10' : 'border-border'}`}>
-              <p className={`text-[24px] font-semibold leading-none tabular-nums ${t.tone === 'danger' ? 'text-danger' : t.tone === 'warn' ? 'text-warn' : ''}`}>{t.v}</p>
-              <p className="mt-1.5 text-[12px] text-muted">{t.l}</p>
+          <div className="grid grid-cols-2 gap-x-4">{node.tiles.map((t) => (
+            <div key={t.l} className="border-t border-border py-2">
+              <p className={`big-fig text-[34px] ${t.tone === 'danger' ? 'text-danger' : t.tone === 'warn' ? 'text-warn' : ''}`}>{t.v}</p>
+              <p className="mt-1 text-[12px] text-muted">{t.l}</p>
             </div>))}
           </div>)}
         <Health items={node.lists.flatMap((l) => l.items).filter((i) => i.node)} />
@@ -217,12 +229,10 @@ function Row({ it, go }: { it: Item; go: (id: string) => void }) {
 }
 
 const TICK = { ok: 'bg-ok', warn: 'bg-warn', danger: 'bg-danger', muted: 'bg-gold' };
-const MASK = 'repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 6px)';
-
-/** Striped bar: the filled part uses the status colour, the rest faded stripes. */
+/** Flat bar: the filled part uses the status colour. */
 function Ticks({ pct, tone = 'muted' }: { pct: number; tone?: keyof typeof TICK }) {
   return (
-    <span aria-hidden className="mt-1.5 block h-3 bg-surface-2" style={{ maskImage: MASK, WebkitMaskImage: MASK }}>
+    <span aria-hidden className="mt-1.5 block h-1.5 bg-surface-2">
       <span className={`block h-full ${TICK[tone]}`} style={{ width: `${Math.min(pct, 100)}%` }} />
     </span>
   );
@@ -231,18 +241,12 @@ function Ticks({ pct, tone = 'muted' }: { pct: number; tone?: keyof typeof TICK 
 /** Half ring: budget usage; actual, target and remaining below. */
 function Gauge({ b }: { b: NonNullable<OrgNode['budget']> }) {
   const tone = b.pct > 100 ? 'text-danger' : b.pct > 90 ? 'text-warn' : 'text-gold';
-  const arc = 'M14 100a86 86 0 0 1 172 0';
   return (
-    <div className="rounded-2xl border border-border bg-gradient-to-b from-gold/15 to-transparent p-3">
-      <p className="text-[12px] font-medium text-muted">{tx('Budget usage')}</p>
-      <div className="relative mx-auto max-w-[250px]">
-        <svg viewBox="0 0 200 112" className="block w-full" aria-hidden>
-          <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-border" />
-          {b.pct > 0 && <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" stroke="currentColor" className={tone} pathLength={100} strokeDasharray={`${Math.min(b.pct, 100)} 200`} />}
-        </svg>
-        <div className="absolute inset-x-0 bottom-1 text-center"><b className="block text-[34px] font-semibold leading-none tabular-nums">{tx('{n}%', { n: b.pct })}</b><span className="text-[11px] text-muted">{tx('of budget used')}</span></div>
-      </div>
-      <dl className="mt-2 grid grid-cols-3 gap-2 rounded-xl bg-surface-2/60 p-2.5">
+    <div className="border-t border-ink pt-3">
+      <p className="text-[12px] text-muted">{tx('Budget usage')}</p>
+      <p className={`big-fig mt-1 text-[52px] ${tone}`}>{tx('{n}%', { n: b.pct })}</p>
+      <span aria-hidden className="mt-2 block h-1.5 bg-surface-2"><span className={`block h-full ${b.pct > 100 ? 'bg-danger' : b.pct > 90 ? 'bg-warn' : 'bg-gold'}`} style={{ width: `${Math.min(b.pct, 100)}%` }} /></span>
+      <dl className="mt-3 grid grid-cols-3 gap-2">
         {([[tx('Actual'), b.spent], [tx('Target budget'), b.total], [tx('Remaining'), b.left]] as const).map(([k, v]) => (
           <div key={k} className="min-w-0"><dd className="truncate text-[14px] font-semibold tabular-nums" title={v}>{v}</dd><dt className="text-[11px] text-muted">{k}</dt></div>))}
       </dl>

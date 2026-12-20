@@ -9,7 +9,7 @@ body { -webkit-font-smoothing: antialiased; }
 
 @layer components {
   .card { @apply rounded-2xl border border-border bg-surface; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
+  .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
   .btn-gold { @apply btn bg-gold text-on-gold hover:bg-gold-soft; }
   .btn-ghost { @apply btn border border-border text-ink hover:bg-surface-2; }
   .btn-danger { @apply btn border border-danger/60 text-danger hover:bg-danger/10; }
@@ -151,21 +151,15 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
 .head-menu > div > form > .btn-danger { color: rgb(var(--c-danger)); }
 .head-menu > div > form > button[hidden] { display: none; }
 
-/* 13.12.2026 · Soft relief: cards and buttons rise from the background, text fields are pressed in. */
-:root[data-palette^="classic"] .card { border-color: rgb(var(--c-border) / .55); border-radius: 18px;
-  box-shadow: 6px 6px 16px rgb(122 101 68 / .13), -5px -5px 14px rgb(255 255 255 / .7); }
-:root[data-palette^="classic"] .btn-gold { box-shadow: 3px 3px 8px rgb(13 60 66 / .28), -2px -2px 6px rgb(255 255 255 / .7); }
-:root[data-palette^="classic"] .btn-ghost { background: rgb(var(--c-surface)); box-shadow: 3px 3px 8px rgb(122 101 68 / .14), -2px -2px 6px rgb(255 255 255 / .75); }
-:root[data-palette^="classic"] .btn-gold:active, :root[data-palette^="classic"] .btn-ghost:active { box-shadow: inset 2px 2px 6px rgb(0 0 0 / .22); }
-:root[data-palette^="classic"] .input { border-radius: 10px; box-shadow: inset 2px 2px 5px rgb(122 101 68 / .12), inset -2px -2px 5px rgb(255 255 255 / .6); }
 :root[data-palette^="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .18); }
-:root[data-palette^="classic"] .seg > .on { background: rgb(var(--c-gold)); color: rgb(var(--c-on-gold)); }
-@media print { :root[data-palette^="classic"] .card { box-shadow: none; } }
-/* Dark: same relief, dark shadow and very faint light. */
-:root[data-palette="classic"] .card { box-shadow: 6px 6px 16px rgb(0 0 0 / .34), -4px -4px 12px rgb(255 255 255 / .025); }
-:root[data-palette="classic"] .btn-gold, :root[data-palette="classic"] .btn-ghost { box-shadow: 3px 3px 8px rgb(0 0 0 / .34), -2px -2px 6px rgb(255 255 255 / .03); }
-:root[data-palette="classic"] .input { box-shadow: inset 2px 2px 5px rgb(0 0 0 / .35), inset -2px -2px 5px rgb(255 255 255 / .03); }
-:root[data-palette="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .2); }
-/* Dark: the selected menu row is quiet (faint rust + left line), bright rust is left to the main button; table rows more visible. */
-:root[data-palette="classic"] .side-rail .rail-on { background: rgb(var(--c-gold) / .16); color: rgb(var(--c-gold-soft)); box-shadow: inset 3px 0 0 rgb(var(--c-gold)); }
 :root[data-palette="classic"] .tbl td { border-color: rgb(var(--c-border)); }
+
+/* ═══ 15a · stone and ink: flat sheet, serif headings, hairlines, underlined links, sentence case ═══ */
+:root { --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --font-head: 'Newsreader', 'Iowan Old Style', Georgia, serif; }
+h1, h2, .head-font { font-family: var(--font-head); font-weight: 400 !important; letter-spacing: -.015em !important; }
+.big-fig { font-family: var(--font-head); font-weight: 300; letter-spacing: -.03em; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.uppercase, .label, .kicker, .tbl th, .antet-cell > span:first-child { text-transform: none !important; letter-spacing: 0 !important; }
+.kicker { font-size: 12px; }
+.card, .shadow-sm, .shadow-md, .shadow-xl { box-shadow: none !important; }
+.pill, .chip { border-radius: 0; }
+a.text-gold, button.text-gold { text-decoration: underline; text-decoration-color: rgb(var(--c-ink) / .35); text-underline-offset: 3px; }
