@@ -21,7 +21,7 @@ export function generateMetadata(): Metadata {
     appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'ImeceOS' },
   };
 }
-export const viewport: Viewport = { themeColor: '#ece9e3', viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#eaeae8', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const c = cookies().get('pal')?.value ?? 'classicLight';
