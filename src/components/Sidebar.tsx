@@ -217,13 +217,14 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
           </div>)}
         {/* Account card: initials + name; for admins a "Management" row below. */}
         <div className="pressed overflow-hidden rounded-[22px]">
-          <Link href="/app/account" title={tx('My account')} className="flex items-center gap-2 px-3 py-2 hover:bg-surface/50">
-            <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold">{initials(user.name)}</span>
-            <span className="min-w-0">
+          {/* For admins the name and role open the admin pages; the initials still open "My account". */}
+          <div className="flex items-center gap-2 px-3 py-2">
+            <Link href="/app/account" title={tx('My account')} aria-label={tx('My account')} className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold !no-underline hover:bg-surface/50">{initials(user.name)}</Link>
+            <Link href={isAdmin ? '/admin' : '/app/account'} title={isAdmin ? tx('Management') : tx('My account')} className="min-w-0 flex-1 rounded-lg hover:bg-surface/50">
               <span className="block truncate text-[13px] font-semibold">{user.name}</span>
               <span className="block text-[11px] text-gold">{user.role}</span>
-            </span>
-          </Link>
+            </Link>
+          </div>
           <Link href="/app/notifications" aria-current={path.startsWith('/app/notifications') ? 'page' : undefined} className="mx-3 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold !no-underline text-gold">
             <I.Bell size={15} aria-hidden="true" /><span>{tx('Notifications')}</span>
             {notif ? <span aria-label={tx('{n} unread', { n: notif })} className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{notif}</span> : null}
