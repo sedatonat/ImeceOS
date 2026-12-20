@@ -3,20 +3,21 @@ import type { CSSProperties, ReactNode } from 'react';
 import { requireActive, displayName } from '@/lib/session';
 import { dashboardData } from '@/lib/dashboard';
 import { tx, uiLocale } from '@/lib/tx';
+import { Tube } from '@/components/LiquidParts';
 
 /**
  * Dashboard — with the layout of the Finance home page (summary strip · group headings · compact cards · mono tables).
  * The 10 cards chosen in board Round 37 (Komisyon): 1 Project summary · 2 Attention · 3 WPS cost · 4 Cash · 5 Progress payment & invoice ·
  * 6 Procurement funnel · 7 Expediting / ROS · 8 Warehouse · 9 Site today · 10 Quality & HSE.
  */
-const GT = 'border-t-2 border-ink pt-2 text-[22px]';
+const GT = 'mt-4 px-1 text-[22px]';
 const zebra = (i: number): CSSProperties | undefined => (i % 2 ? { background: 'rgb(var(--c-ink) / 0.035)' } : undefined);
 const M = (v: number) => { const a = Math.abs(v); const s = v < 0 ? '−' : ''; return a >= 1e9 ? tx('{a}{b} B', { a: s, b: (a / 1e9).toFixed(2) }) : a >= 1e6 ? tx('{a}{b} M', { a: s, b: (a / 1e6).toFixed(1) }) : a >= 1e3 ? `${s}${Math.round(a / 1e3).toLocaleString(uiLocale())} B` : `${s}${Math.round(a).toLocaleString(uiLocale())}`; };
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 
 function Card({ title, href, stamp, children, className = '' }: { title: string; href?: string; stamp?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 border-t border-ink pt-2 ${className}`}>
+    <section className={`card min-w-0 p-5 ${className}`}>
       <header className="mb-2 flex items-baseline justify-between gap-2">
         <span className="text-[13px] font-semibold">{title}</span>
         <span className="shrink-0 text-[10px] text-muted">{stamp}{href ? <>{stamp ? ' · ' : ''}<Link href={href} className="text-gold hover:underline">{tx('Open →')}</Link></> : null}</span>
@@ -52,7 +53,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
   const MON = (m: string) => new Date(m + '-01').toLocaleDateString(uiLocale(), { month: 'short' });
 
   return (
-    <div className="flex flex-col gap-3 p-4 md:p-6">
+    <div className="flex flex-col gap-5 p-4 md:p-6">
       <div className="flex flex-wrap items-baseline gap-3">
         <h1 className="text-[34px] leading-tight">{tx('Dashboard')}</h1>
         <span className="text-[12px] text-muted">{tx('Hello {a}', { a: displayName(profile).split(' ')[0] })}</span>
@@ -64,12 +65,13 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
       </div>
 
       {/* Three columns: figures (variance first) · WPS · watch today */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(220px,.8fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
-        <section className="min-w-0 border-t border-ink pt-2">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(250px,.9fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
+        <section className="card min-w-0 p-5">
           <div className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold">{prj.job_no} {prj.name}</span><Link href={`/app/cost?p=${prj.id}`} className="shrink-0 text-[12px] text-gold">{tx('Open →')}</Link></div>
-          <p className="mt-3 text-[12px] text-muted">{tx('Variance')}</p>
+          <div className="my-4 flex items-center justify-between gap-4"><div className="min-w-0"><p className="text-[12px] text-muted">{tx('Variance')}</p>
           <p className={`big-fig text-[58px] ${varc < 0 ? 'text-danger' : ''}`}>{M(varc)}</p>
-          <p className="mb-3 mt-1 text-[12px] text-muted">{varc < 0 ? tx('budget overrun expected') : tx('within budget')}</p>
+          <p className="mb-3 mt-1 text-[12px] text-muted">{varc < 0 ? tx('budget overrun expected') : tx('within budget')}</p></div>
+            <div className="flex flex-col items-center gap-1.5"><Tube pct={T.b ? (T.c / T.b) * 100 : 0} h={132} bad={T.c > T.b} /><p className="text-[11px] text-muted">{tx('Commitment')} {pct(T.c, T.b)}</p></div></div>
           {([[tx('Budget'), M(T.b), tx('original + approved changes')], [tx('Commitment'), M(T.c), tx('{a} of budget · {poCount} orders', { a: pct(T.c, T.b), poCount: d.poCount })], [tx('Actual'), M(T.a), tx('{a} of commitment', { a: pct(T.a, T.c) })], [tx('Estimate at completion'), M(T.eac), tx('EAC = max(commitment, actual) + ETC')], [tx('30-day cash outflow'), M(d.next30), d.overdue ? tx('+ {overdue} overdue', { overdue: M(d.overdue) }) : tx('nothing overdue')]] as const).map(([l, v, x]) => (
             <div key={l} className="flex items-baseline justify-between gap-3 border-t border-border py-2"><div className="min-w-0"><p className="text-[13px]">{l}</p><p className="text-[11px] text-muted">{x}</p></div><p className="big-fig shrink-0 text-[24px]">{v}</p></div>))}
         </section>
@@ -79,12 +81,12 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
             <ul>{d.wps.filter((w) => w.b || w.c).map((w, i) => (
               <li key={w.code} className="relative border-b border-border/60 py-1.5 text-[12px]" style={zebra(i)}>
                 <div className="flex items-center gap-1.5"><span className="font-mono text-muted">{w.code}</span><b className="truncate">{w.name}</b><span className="ms-auto shrink-0 font-mono text-muted">{pct(w.c, w.b)}</span><span className={`w-16 shrink-0 text-end font-mono ${w.varc < 0 ? 'text-danger' : 'text-ok'}`}>{M(w.varc)}</span></div>
-                <div className="mt-1 h-[3px] rounded bg-surface-2"><i className="block h-full rounded bg-gold" style={{ width: `${(w.c / wmax) * 100}%` }} /></div>
+                <div className="track mt-1.5 h-2 overflow-hidden rounded-full"><i className="block h-full rounded-full bg-gold" style={{ width: `${(w.c / wmax) * 100}%` }} /></div>
                 <i className="absolute bottom-0 start-0 h-px bg-muted/40" style={{ width: `${(w.b / wmax) * 100}%` }} />
               </li>))}</ul>
           </Card>
       {/* 02 · Attention */}
-      <section className={"min-w-0 border-t border-ink pt-2"}>
+      <section className="card min-w-0 p-5">
         <header className="mb-1 flex flex-wrap items-center gap-x-2"><span className="w-full text-[13px] font-semibold">{tx('Watch today')}</span>
           <Dot c="r" /><b className="text-[13px]">{tx('{n} urgent', { n: d.att.filter((a) => a.lvl === 'r').length })}</b><Dot c="a" /><b className="text-[13px]">{tx('{n} waiting', { n: d.att.filter((a) => a.lvl === 'a').length })}</b><Dot c="b" /><b className="text-[13px]">{tx('{n} information', { n: d.att.filter((a) => a.lvl === 'b').length })}</b><Link href="/app/alerts" className="ms-auto text-[10px] text-gold hover:underline">{tx('Alert center →')}</Link><Link href={`/app/kpi?p=${prj.id}`} className="text-[10px] text-gold hover:underline">KPI →</Link></header>
         {d.att.length ? <ul>{d.att.slice(0, 5).map((a, i) => (
@@ -95,7 +97,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
       </div>
 
       <div className="flex flex-col gap-2"><h2 className={GT}>{tx('Cost and cash')}</h2>
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-3">
           {/* 04 · Cash */}
           <Card title={tx('Cash outflow · 6 months')} href="/app/cost/cash-flow">
             <div className="flex h-36 items-end gap-2 pt-2">{d.cash.map((c) => (
@@ -123,7 +125,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
       </div>
 
       <div className="flex flex-col gap-2"><h2 className={GT}>{tx('Supply chain')}</h2>
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-3">
           {/* 06 · Funnel */}
           <Card title={tx('Procurement funnel')} href="/app/reports">
             {d.funnel.map((f, i) => { const base = d.funnel[0].n || 1; const w = f.of !== undefined ? (f.of ? f.n / f.of : 0) : f.n / base; return (

@@ -6,6 +6,7 @@ import Sidebar, { type SApp, type SGroup } from './Sidebar';
 import { appOfPath } from '@/lib/apps';
 import CommandPalette from './CommandPalette';
 import { tx } from '@/lib/tx';
+import { LiquidIntro } from './Liquid';
 import { WhatsNewNotice, WhatsNewDialog } from './WhatsNew';
 
 /** Module colour (#rrggbb) → "r g b" for a CSS variable (Board 48 · layer colour). */
@@ -40,8 +41,9 @@ const orgMenu = (): SGroup[] => [
  * going from /app (module picker) into a module would leave the layout without a menu. Hence it lives here.
  */
 export default function ShellFrame({
-  menus, apps, all, user, isAdmin, pending, notif, lang, version, last: initialLast, banner, children, orgName,
+  menus, apps, all, user, isAdmin, pending, notif, lang, version, last: initialLast, banner, children, orgName, intro,
 }: {
+  intro?: boolean; // play the liquid opening (once in a while, not on every page load)
   orgName?: string;
   menus: Record<string, SGroup[]>;
   apps: SApp[]; // shown in the module switcher (enabled for the company and permitted)
@@ -84,6 +86,7 @@ export default function ShellFrame({
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
       <Sidebar groups={kept === 'org' ? orgMenu() : kept === 'yonetim' ? boardMenu() : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
       <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}<WhatsNewNotice />{children}</main>
+      {intro && <LiquidIntro />}
       <WhatsNewDialog />
       <CommandPalette menus={menus} apps={apps} />
     </div>

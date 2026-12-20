@@ -10,7 +10,7 @@ export default function RecordPeek({ kind, title, href, amount, rows }: { kind: 
     <>
       <button type="button" onClick={() => d.current?.showModal()} className="btn-gold !px-3 !py-1 text-[12px]">{tx('Review record')}</button>
       <dialog ref={d} aria-label={title} onClick={(e) => { if (e.target === d.current) d.current?.close(); }}
-        className="m-0 ms-auto h-dvh max-h-dvh w-[min(440px,100vw)] border-s border-ink bg-surface p-0 text-ink backdrop:bg-black/40">
+        className="m-0 ms-auto h-dvh max-h-dvh w-[min(440px,100vw)] rounded-s-[36px] bg-surface p-0 text-ink backdrop:bg-black/40">
         <div className="flex h-full flex-col gap-4 overflow-y-auto p-6">
           <div><p className="text-[12px] text-muted">{kind}</p><h2 className="text-[26px] leading-tight">{title}</h2></div>
           <div><p className="text-[12px] text-muted">{tx('Amount')}</p><p className="big-fig mt-1 text-[38px]">{amount}</p></div>

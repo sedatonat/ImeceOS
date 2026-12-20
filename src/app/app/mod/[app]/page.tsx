@@ -165,7 +165,7 @@ export default async function ModHome({ params }: { params: { app: string } }) {
       </PageHead>
       <div className="space-y-5 p-4 sm:p-6">
         <p className="max-w-3xl text-[13px] text-muted">{app.desc}</p>
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-5">
             {extra.length > 0 && <StatGrid cols={extra.length === 3 ? 3 : 4}>{extra.map((x) => <Stat key={x.l} label={x.l} value={x.v} sub={x.s} tone={x.tone} icon={x.icon} href={x.href} ring={x.ring} />)}</StatGrid>}
             {quick.length > 0 && (
@@ -179,7 +179,7 @@ export default async function ModHome({ params }: { params: { app: string } }) {
                 <StatGrid cols={regTiles.length >= 4 ? 4 : 3}>{regTiles.map((x) => <Stat key={x.l} label={x.l} value={x.v} sub={x.s} icon={x.icon} href={x.href} ring={x.ring} tone={x.ring !== undefined && x.ring < 50 ? 'warn' : 'gold'} />)}</StatGrid>
               </div>)}
             {recent.length > 0 && (
-              <div className={`grid gap-5 ${recent.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+              <div className={`grid grid-cols-1 gap-5 ${recent.length > 1 ? 'lg:grid-cols-2' : ''}`}>
                 {recent.map((g) => (
                   <Section key={g.title} title={g.title} action={<More href={g.href} />} pad={false}>
                     {g.rows.length ? <ul className="divide-y divide-border/70">{g.rows.map((x) => (

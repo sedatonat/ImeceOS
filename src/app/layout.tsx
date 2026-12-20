@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
+import '@fontsource-variable/geist/wght.css';
 import './globals.css';
 import VisitPing from '@/components/VisitPing';
 import { PALETTES } from '@/lib/palettes';
@@ -21,7 +22,7 @@ export function generateMetadata(): Metadata {
     appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'ImeceOS' },
   };
 }
-export const viewport: Viewport = { themeColor: '#eaeae8', viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#dee4e1', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const c = cookies().get('pal')?.value ?? 'classicLight';

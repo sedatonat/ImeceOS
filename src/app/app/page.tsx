@@ -38,16 +38,15 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
       <div className="mt-6"><Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface-2/60" />}><Lobby shortcuts={SHORTCUTS.filter(([href]) => { const m = modOfPath(href); return !m || !hidden.includes(m.key); })} /></Suspense></div>
       {lastOk && last && (
         <Link href={last.home} className="mt-6 flex items-center gap-3 rounded-2xl border border-gold/50 bg-surface px-5 py-4 shadow-sm hover:border-gold">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: last.tone, color: '#111' }}>{(() => { const C = IC[last.icon] ?? Database; return <C size={20} />; })()}</span>
+          <span className="flex h-10 w-10 items-center justify-center pressed rounded-full" style={{ color: 'rgb(var(--c-gold-soft))' }}>{(() => { const C = IC[last.icon] ?? Database; return <C size={20} />; })()}</span>
           <span className="flex-1"><span className="block text-[12px] text-muted">{tx('Continue where you left off')}</span><span className="block text-lg font-semibold">{last.group ? `${APP_GROUPS[last.group]?.name} · ` : ''}{last.name}</span></span>
           <ArrowRight size={18} className="text-gold" />
         </Link>)}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((a) => { const C = IC[a.icon] ?? Database; return (
           <Link key={a.key} href={a.home} className="group relative overflow-hidden rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-0.5 hover:border-layer/60">
-            <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: a.tone }} />
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: a.tone, color: '#111' }}><C size={22} /></span>
+              <span className="flex h-11 w-11 items-center justify-center pressed rounded-full" style={{ color: 'rgb(var(--c-gold-soft))' }}><C size={22} /></span>
               <span className="min-w-0 flex-1"><span className="block text-lg font-semibold leading-tight">{a.name}</span>{a.group && <span lang="en" className="block font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{APP_GROUPS[a.group]?.name}</span>}</span>
               <span className="self-start rounded border border-border px-1.5 font-mono text-[10px] text-muted" title={tx('Layer code')}>{a.short}</span>
             </div>
