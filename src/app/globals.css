@@ -162,6 +162,7 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
   --in: inset 4px 5px 10px var(--lo), inset -3px -3px 8px var(--hi);
   --spring: linear(0, .32 10%, .86 24%, 1.09 36%, 1.1 42%, 1.02 58%, .985 70%, 1); }
 :root[data-palette$="Light"] { --hi: rgb(255 255 255 / .82); --lo: rgb(146 162 153 / .5); }
+:root[data-palette="classicDim"] { --hi: rgb(255 255 255 / .4); --lo: rgb(88 103 95 / .52); }
 html, body { font-family: var(--font); }
 h1, h2, .head-font { font-family: var(--font); font-weight: 600 !important; letter-spacing: -.03em !important; }
 .big-fig { font-family: var(--font); font-weight: 600; letter-spacing: -.045em; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
@@ -210,6 +211,18 @@ select.input { border-radius: 9999px; padding-inline: 1rem; }
 :root[data-palette="classic"] #tang stop:nth-child(2) { stop-color: rgb(210 90 38) !important; }
 :root[data-palette="classic"] #tang stop:nth-child(3) { stop-color: rgb(196 80 30) !important; }
 :root[data-palette="classic"] rect[style*="tang"] { filter: drop-shadow(2px 3px 4px rgb(0 0 0 / .35)); }
+
+/* Dimmed mode: the light tangerine, one step quieter. */
+:root[data-palette="classicDim"] :is(.btn-gold, .liquid-pill, .seg > .on, .rail-on) { background: linear-gradient(170deg, rgb(244 120 63), rgb(223 82 24)); }
+:root[data-palette="classicDim"] :is(.btn-gold:not(:active), .liquid-pill, .seg:not([data-liquid]) > .on) { box-shadow: 2px 3px 7px var(--lo); }
+:root[data-palette="classicDim"] #tang stop:nth-child(1) { stop-color: rgb(244 120 63) !important; }
+
+/* Theme menu (ThemeButton.tsx): a pressed track with the three modes, a round tangerine knob on the current one. */
+.theme-track { position: relative; display: flex; padding: 4px; border-radius: 16px; background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }
+.theme-track > button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; color: rgb(var(--c-ink)); }
+.theme-track > button[aria-pressed="true"] { color: rgb(var(--c-on-gold)); }
+.theme-knob { position: absolute; top: 4px; left: 4px; width: 40px; height: 40px; border-radius: 9999px; transition: transform .4s var(--spring);
+  background: linear-gradient(170deg, rgb(244 120 63), rgb(223 82 24)); box-shadow: 2px 3px 7px var(--lo); }
 
 /* Orange pill that slides between choices */
 .liquid-pill { position: absolute; z-index: 0; opacity: 0; border-radius: 9999px; pointer-events: none; }

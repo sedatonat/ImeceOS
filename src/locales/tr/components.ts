@@ -217,6 +217,8 @@ export const components: Record<string, string> = {
   '{n} unread': '{n} okunmamış',
   'Dark': 'Koyu',
   'Light': 'Açık',
+  'Dimmed': 'Loş',
+  'Theme': 'Tema',
   'Module': 'Modül',
   'Shortcut': 'Kısayol',
   'Back to module picker': 'Modül seçimine dön',

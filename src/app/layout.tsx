@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import '@fontsource-variable/geist/wght.css';
 import './globals.css';
 import VisitPing from '@/components/VisitPing';
-import { PALETTES } from '@/lib/palettes';
+import { DIM_PALETTE, PALETTES } from '@/lib/palettes';
 import { getLang } from '@/lib/i18n';
 import { tx } from '@/lib/tx';
 
@@ -26,7 +26,7 @@ export const viewport: Viewport = { themeColor: '#dee4e1', viewportFit: 'cover' 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const c = cookies().get('pal')?.value ?? 'classicLight';
-  const pal = PALETTES.some((p) => c === p.key || c === p.key + 'Light') ? c : 'classicLight';
+  const pal = PALETTES.some((p) => c === p.key || c === p.key + 'Light') || c === DIM_PALETTE ? c : 'classicLight';
   // Round 48 · U-25/U-26: density and motion preferences are applied on the server too (no jump on first paint).
   const dens = ['compact', 'normal', 'comfy'].includes(cookies().get('dens')?.value ?? '') ? cookies().get('dens')!.value : 'normal';
   const mot = cookies().get('mot')?.value === 'off' ? 'off' : 'on';

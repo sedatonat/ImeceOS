@@ -2,14 +2,14 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } from 'lucide-react';
 import Logo from './Logo';
 import { LiquidPill } from './Liquid';
-const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
+const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
 import { openPalette } from './CommandPalette';
 import { openWhatsNew } from './WhatsNew';
 import { tx, uiLocale } from '@/lib/tx';
-import { DEFAULT_PALETTE } from '@/lib/palettes';
+import ThemeButton from './ThemeButton';
 
 export type SItem = { href: string; key?: string; label: string; count?: number | null; icon?: string; exact?: boolean };
 export type SGroup = { title?: string; items: SItem[]; fold?: boolean };
@@ -35,8 +35,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const [shut, setShut] = useState<string[]>([]); // group headings collapsed in the module switcher
   useEffect(() => setMob(false), [path]);
   const [q, setQ] = useState('');
-  const [pal, setPal] = useState<string | null>(null);
-  const light = !!pal?.endsWith('Light');
   const loc = uiLocale();
   const [menu, setMenu] = useState<'set' | null>(null);
   const [sw, setSw] = useState(false);
@@ -62,7 +60,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
 
   useEffect(() => {
     try { setOpen(localStorage.getItem('sb3') !== '0'); setClosed(JSON.parse(localStorage.getItem('sbg') || '{}')); } catch {}
-    setPal(document.documentElement.getAttribute('data-palette') || 'classic');
   }, []);
   const keys = useMemo(() => { const m = new Map<string, string>(); groups.forEach((g) => g.items.forEach((it) => it.key && m.set(up(it.key), it.href))); return m; }, [groups]);
 
@@ -87,7 +84,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   });
   const toggle = () => setOpen((o) => { try { localStorage.setItem('sb3', o ? '0' : '1'); } catch {} return !o; });
   const fold = (t: string) => setClosed((c) => { const n = { ...c, [t]: !c[t] }; try { localStorage.setItem('sbg', JSON.stringify(n)); } catch {} return n; });
-  const choose = (p: string) => { document.documentElement.setAttribute('data-palette', p); setCookie('pal', p); setPal(p); };
   // Active row: the longest link matching the address (e.g. on /app/requisitions/new only "New MR" lights up, not "Find MR").
   const hit = (it: SItem) => { const h = it.href.split('?')[0]; return it.exact ? path === h : path === h || path.startsWith(h + '/'); };
   const best = groups.flatMap((g) => g.items).filter(hit).sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
@@ -244,7 +240,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
         <div className="mt-3 flex justify-between gap-1.5 px-1">
           <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
           <Link href="/app/account" title={tx('Profile')} aria-label={tx('Profile')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
-          <button type="button" onClick={() => choose(light ? DEFAULT_PALETTE : `${DEFAULT_PALETTE}Light`)} title={light ? tx('Dark') : tx('Light')} aria-label={light ? tx('Dark') : tx('Light')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface">{light ? <I.Moon size={15} /> : <I.Sun size={15} />}</button>
+          <ThemeButton />
           <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={tx('Settings')} aria-label={tx('Settings')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface"><I.Settings size={15} /></button>
           <form action="/auth/signout" method="post" className="grid"><button title={tx('Sign out')} aria-label={tx('Sign out')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
         </div>
