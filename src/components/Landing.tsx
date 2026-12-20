@@ -16,6 +16,7 @@ export default function Landing({ error, lang }: { error?: string; lang: 'tr' | 
   useEffect(() => { if (new URLSearchParams(window.location.search).get('next')) setSheet('signIn'); }, []);
   return (
     <main lang={lang} className="santiye">
+      <svg width="0" height="0" className="absolute" aria-hidden="true"><defs><linearGradient id="gunes" x1="0" y1="0" x2=".34" y2="1"><stop offset="0" stopColor="#ff9a66" /><stop offset="1" stopColor="#f05c1c" /></linearGradient></defs></svg>
       <header className="ust">
         <nav><a href="https://github.com/sedatonat/ImeceOS" target="_blank" rel="noreferrer">GitHub</a><a href="/privacy">{tx('Privacy')}</a><a href={`/api/lang?l=${other}`} lang={other} aria-label={other === 'tr' ? 'Türkçe' : 'English'} className="dil">{other.toUpperCase()}</a></nav>
       </header>
