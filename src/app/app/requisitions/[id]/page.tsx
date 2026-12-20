@@ -13,7 +13,10 @@ import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { roleLabel } from '@/lib/approval';
 import { ROLES } from '@/lib/master';
 import { MAT_TYPE, URGENCY } from '@/lib/grids';
-import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, revise, closeMr, updateMr, addApprover, toggleBlock, setStockReason } from '../actions';
+import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, revise, closeMr, updateMr, addApprover, toggleBlock, setStockReason, updateMrLine } from '../actions';
+import LineFields from '@/components/LineFields';
+import { MR_LINE_EXTRA } from '@/lib/line-fields';
+import { procLookups } from '@/lib/lookups';
 import MrSupplyHint from '@/components/MrSupplyHint';
 import LessonsPanel from '@/components/LessonsPanel';
 import { supplyHits } from '@/lib/mr-supply';
@@ -50,6 +53,7 @@ export default async function MrDetail({ params, searchParams }: { params: { id:
     supabase.from('v_receipt_acceptance').select('*').eq('mr_id', mr.id).order('doc_date', { ascending: false }),
   ]);
   const critical = !!catRow?.critical_spec;
+  const lk = await procLookups(supabase);
   const supplyHitRows = (supply ?? []).map((r: any) => ({ r, hits: supplyHits(r) })).filter((x) => x.hits.length);
   const who = (id?: string | null) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };
   const bal = new Map((balance ?? []).map((b: any) => [b.mr_line_id, b]));
@@ -126,7 +130,13 @@ importance (status actions first, then outputs). */}
                   return (
                     <tr key={l.id} className={l.deleted ? 'text-muted line-through' : ''}>
                       <td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.rev}</td>
-                      <td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no && tx('Tag') + ' ' + l.tag_no, l.drawing_no && tx('Dwg ') + l.drawing_no, l.manufacturer, l.notes].filter(Boolean).join(' · ')}</span></td>
+                      <td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no && tx('Tag') + ' ' + l.tag_no, l.drawing_no && tx('Dwg ') + l.drawing_no, l.manufacturer, l.notes, l.brand, l.model, l.category_code, l.third_party_code, l.item_code !== l.stock_code && l.item_code, l.classification_1, l.classification_2].filter(Boolean).join(' · ')}</span>
+                        {draft && !l.deleted && <details className="mt-1"><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary>
+                          <form action={updateMrLine} className="mt-2 grid gap-2 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} />
+                            <label className="text-[11px] text-muted">{tx('Stock code 2')}<input name="item_code" defaultValue={l.item_code ?? ''} className="input !py-1" /></label>
+                            <LineFields fields={MR_LINE_EXTRA} lk={lk} row={l} id={'ml' + l.id} />
+                            <button className="btn-ghost !py-1 sm:col-span-2">{tx('Save')}</button></form></details>}
+                      </td>
                       <td className="text-[12px] text-muted">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? l.material_type}</td>
                       <td className="font-mono text-[11px] text-muted">{l.stock_code ?? '—'}<br />{l.cost_code ?? '—'}</td>
                       <td className="num">{fmtNum(l.qty, 3)}</td><td>{l.unit}{l.entered_unit ? <span className="block text-[10px] text-muted" title={tx('Entered unit converted to the stock code unit')}>{tx('entered {a} {entered_unit}', { a: fmtNum(l.entered_qty, 3), entered_unit: l.entered_unit })}</span> : null}</td>
@@ -158,7 +168,7 @@ importance (status actions first, then outputs). */}
                 <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium"><span aria-hidden className="text-muted transition group-open:rotate-90">›</span>{tx('More details')}{' '}<span className="text-[12px] font-normal text-muted">{tx('stock and cost code, price, ROS, buyer, technical data')}</span></summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-6">
                   <div className="sm:col-span-2"><label className="label">{tx('Stock code')}{' '}<span className="normal-case">{tx('(unit comes from code)')}</span></label><StockPicker codes={stock ?? []} /></div>
-                  <div><label className="label">{tx('Material type')}</label><select name="material_type" className="input">{MAT_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                  <div><label className="label">{tx('Material type')}</label><select name="material_type" className="input">{[...MAT_TYPE.map(([k, l]) => [k, l]), ...lk.materialTypes.map((m) => [m, m])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
                   <div><label className="label">{tx('Cost code')}{' '}{mr.budget_item && <span className="normal-case">(BLIO {mr.budget_item})</span>}</label>
                     <input name="cost_code" list="dl-cc" className="input font-mono" autoComplete="off" /><datalist id="dl-cc">{ccList.map((c) => <option key={c.code} value={c.code}>{sys(c.name)}</option>)}</datalist></div>
                   <div><label className="label">{tx('Est. unit price')}</label><input name="est_unit_price" inputMode="decimal" className="input" /></div>
@@ -179,6 +189,7 @@ importance (status actions first, then outputs). */}
                   <div className="sm:col-span-2"><label className="label">{tx('Standard / specification')}</label><input name="standard_ref" placeholder={tx('e.g. EN 197-1 CEM II 42.5')} className="input" /></div>
                   <div className="sm:col-span-3"><label className="label">{tx('Acceptance test on arrival')}</label><input name="acceptance_test" className="input" /></div>
                   <label className="flex items-end gap-2 pb-2 text-[13px]"><input type="checkbox" name="sample_required" />{tx('Sample required')}</label>
+                  <LineFields fields={MR_LINE_EXTRA} lk={lk} id="ml-new" />
                 </div>
               </details>
               <MrSupplyHint projectId={mr.project_id} mrId={mr.id} />
@@ -209,6 +220,10 @@ importance (status actions first, then outputs). */}
           <div className="space-y-2">
             <p className="kicker">{tx('Requester')}</p>
             <p>{who(mr.originator)}</p>
+            <label className="label">{tx('Company')}</label>
+            <select name="company_id" defaultValue={mr.company_id ?? ''} disabled={!draft} className="input"><option value="">—</option>{lk.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <label className="label">{tx('Category')}</label>
+            <select name="category_code" defaultValue={mr.category_code ?? ''} disabled={!draft} className="input"><option value="">—</option>{lk.categories.map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select>
             <label className="label">B.L.I.O {mr.issued_once && <span className="normal-case text-warn">{tx('(locked)')}</span>}</label>
             <select name="budget_item" defaultValue={mr.budget_item ?? ''} disabled={!draft || mr.issued_once} className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {sys(b.name)}</option>)}</select>
             {mr.issued_once && <input type="hidden" name="budget_item" value={mr.budget_item ?? ''} />}

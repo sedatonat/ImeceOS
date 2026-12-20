@@ -9,4 +9,6 @@ export const DOC: Record<string, { label: string; prefix: string; sign: 1 | -1; 
 });
 // The count adjustment is created only by count approval (0053): its name shows on the document screen, it does not appear in "new document" lists.
 Object.defineProperty(DOC, 'adjust', { enumerable: false, configurable: true, value: { label: 'Count adjustment', prefix: 'ADJ', sign: 1, who: 'issued_by', desc: 'Writing the approved count difference to stock' } });
+// Written only when material accepted from another project enters (0110).
+Object.defineProperty(DOC, 'project_in', { enumerable: false, configurable: true, value: { label: 'Incoming from project', prefix: 'PIN', sign: 1, who: 'received_by', desc: 'Material accepted from another project' } });
 export const UOSD: Record<string, string> = L({ unsatisfactory: 'Unsatisfactory', over: 'Over', short: 'Short', damaged: 'Damaged' });

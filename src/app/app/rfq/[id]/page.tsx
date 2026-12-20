@@ -7,7 +7,11 @@ import { Bar, Pill, Ring, StatusPill, Stepper, type Step, StatusMark } from '@/c
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { RFQ_TYPE, RFQ_STATUS } from '@/lib/grids';
-import { updateRfq, inviteMany, setBidderPassive, addRfqLine, saveQuotes, saveTech, saveAwards, createPoFromAward, addMessage, cancelRfq, setRfqStatus, setRfqRules, addRfqMember, removeRfqMember, unlockCriteria } from '../actions';
+import { updateRfq, inviteMany, setBidderPassive, addRfqLine, saveQuotes, saveTech, saveAwards, createPoFromAward, addMessage, cancelRfq, setRfqStatus, setRfqRules, addRfqMember, removeRfqMember, unlockCriteria, saveRfqTerms, updateRfqLine } from '../actions';
+import RfqTerms from '@/components/RfqTerms';
+import LineFields from '@/components/LineFields';
+import { RFQ_LINE_EXTRA } from '@/lib/line-fields';
+import { procLookups } from '@/lib/lookups';
 import CoiBox from './CoiBox';
 import AwardDecisions from './AwardDecisions';
 import { rankBids, SPREAD_WARN_PCT } from '@/lib/bid-eval';
@@ -29,6 +33,9 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
   const { data: r } = await supabase.from('rfq_r').select('*, mr(id, number, title)').eq('id', params.id).maybeSingle();
   if (!r) notFound();
   const tab = searchParams.sekme ?? 'ana';
+  const lk = tab === 'ana' || tab === 'kalem' || tab === 'teklif' ? await procLookups(supabase) : null;
+  const [{ data: divs }, { data: coms }] = tab === 'ana' ? await Promise.all([supabase.from('divisions').select('code, name').order('code'), supabase.from('commodity_codes').select('code, name').eq('is_active', true).order('code')]) : [{ data: null }, { data: null }];
+  const { data: sealed } = await supabase.rpc('rfq_is_sealed', { p_rfq: params.id });
   const [{ data: bidders }, { data: lines }, { data: quotes }, { data: awards }, { data: msgs }, { data: people }, { data: cats }] = await Promise.all([
     supabase.from('rfq_vendors_r').select('*, vendors(id, name, status, category_codes, email)').eq('rfq_id', r.id),
     supabase.from('rfq_lines').select('*').eq('rfq_id', r.id).order('item_no'),
@@ -113,8 +120,6 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <div className="sm:col-span-2"><label className="label">{tx('Title')}</label><input name="title" defaultValue={r.title} className="input" /></div>
             <div><label className="label">{tx('Type')}</label><select name="rfq_type" defaultValue={r.rfq_type} className="input">{RFQ_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
             <div><label className="label">{tx('Category')}</label><select name="category_code" defaultValue={r.category_code ?? ''} className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select></div>
-            <div><label className="label">{tx('Quote due date {a}', { a: !open ? tx('(locked)') : '' })}</label><DateField name="due_date" defaultValue={r.due_date ?? ''} disabled={!open} className="input" /></div>
-            <div><label className="label">{tx('Q&A deadline {a}', { a: !open ? tx('(locked)') : '' })}</label><DateField name="qa_deadline" defaultValue={r.qa_deadline ?? ''} disabled={!open} className="input" /></div>
             <div><label className="label">{tx('Buyer')}</label><select name="buyer" defaultValue={r.buyer ?? ''} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></div>
             <div><label className="label">{tx('Budget (TRY)')}</label><input name="budget" defaultValue={r.budget ?? ''} className="input" /></div>
             <div className="sm:col-span-2"><label className="label">{tx('Evaluation criteria')}{r.criteria_locked_at && <span className="ms-2"><Pill tone="warn">{tx('Criteria locked (first quote: {a})', { a: fmtDate(r.criteria_locked_at) })}</Pill></span>}</label><textarea name="eval_criteria" defaultValue={r.eval_criteria ?? ''} rows={2} readOnly={!!r.criteria_locked_at} placeholder={tx('e.g. price 70%, delivery 20%, technical 10%')} className="input" /></div>
@@ -156,6 +161,16 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
         </div>
       )}
 
+      {tab === 'ana' && lk && (
+        <form action={saveRfqTerms} className="card m-4 mt-0 grid gap-3 p-4 sm:mx-6 sm:grid-cols-3">
+          <input type="hidden" name="id" value={r.id} />
+          <p className="text-[14px] font-semibold sm:col-span-full">{tx('RFQ terms')}{' '}</p>
+          <fieldset disabled={!open} className="contents"><RfqTerms lk={lk} divisions={divs ?? []} commodities={coms ?? []} r={r} /></fieldset>
+          {open && <div className="flex justify-end sm:col-span-full"><button className="btn-gold">{tx('Save terms')}</button></div>}
+        </form>
+      )}
+      {sealed && ['teklif', 'tablo', 'eval', 'odul'].includes(tab) && <p className="mx-4 mt-4 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn sm:mx-6">{tx('Sealed bid: prices are hidden until the bid closure. A recorded quote cannot be seen or changed before then.')}</p>}
+
       {tab === 'teklifci' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
           <section className="card p-4">
@@ -188,7 +203,9 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
       {tab === 'kalem' && (
         <section className="card m-4 sm:m-6 p-4">
           <table className="tbl"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th>{tx('MR item')}</th></tr></thead>
-            <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)}</td><td>{l.unit}</td><td className="text-[11px] text-muted">{l.mr_line_id ? tx('linked') : tx('free item')}</td></tr>)}</tbody></table>
+            <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}
+              {open && lk && <details><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary><form action={updateRfqLine} className="mt-2 grid gap-2 sm:grid-cols-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="rfq_id" value={r.id} /><LineFields fields={RFQ_LINE_EXTRA} lk={lk} row={l} id={'rl' + l.id} /><button className="btn-ghost !py-1 sm:col-span-3">{tx('Save')}</button></form></details>}
+            </td><td className="text-end">{fmtNum(l.qty, 3)}</td><td>{l.unit}</td><td className="text-[11px] text-muted">{l.mr_line_id ? tx('linked') : tx('free item')}</td></tr>)}</tbody></table>
           {open && <form action={addRfqLine} className="mt-3 grid gap-2 sm:grid-cols-6"><input type="hidden" name="rfq_id" value={r.id} /><input name="item_no" placeholder="#" className="input" /><input name="description" required placeholder={tx('Item description')} className="input sm:col-span-3" /><input name="qty" required placeholder={tx('Qty')} className="input" /><input name="unit" defaultValue="EA" className="input" /><button className="btn-ghost sm:col-span-6 sm:w-32">{tx('+ Item')}</button></form>}
         </section>
       )}
@@ -202,7 +219,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
               <div className="flex flex-wrap items-end gap-2">
                 <p className="me-auto font-medium">{b.vendors?.name} {b.tech_result === 'rejected' && <span className="text-danger">{tx('· technically rejected')}</span>}{r.tbe_required && (!b.tech_result || b.tech_result === 'pending') && <span className="text-warn">{' '}{tx('· technical evaluation missing, price cannot be entered')}</span>}<span className="ms-2 text-[11px] text-muted">{tx('filled: {a}%', { a: (lines ?? []).length ? Math.round(((lines ?? []).filter((l) => latest(l.id, b.vendor_id)?.unit_price !== undefined && latest(l.id, b.vendor_id)?.unit_price !== null).length / (lines ?? []).length) * 100) : 0 })}</span></p>
                 <label className="text-[11px] text-muted">{tx('Round')}<input name="round" defaultValue={maxRound} className="input !w-14 !py-1" /></label>
-                <label className="text-[11px] text-muted">{tx('Ccy')}<select name="currency" defaultValue={b.currency ?? 'TRY'} className="input !w-20 !py-1"><option>TRY</option><option>USD</option><option>EUR</option></select></label>
+                <label className="text-[11px] text-muted">{tx('Ccy')}<select name="currency" defaultValue={b.currency ?? 'TRY'} className="input !w-20 !py-1">{(lk?.currencies ?? ['TRY', 'USD', 'EUR']).map((c) => <option key={c}>{c}</option>)}</select></label>
                 <label className="text-[11px] text-muted">{tx('Delivery (days)')}<input name="lead_days" defaultValue={b.lead_days ?? ''} className="input !w-20 !py-1" /></label>
                 <label className="text-[11px] text-muted">{tx('Payment terms')}<input name="payment_terms" defaultValue={b.payment_terms ?? ''} className="input !w-36 !py-1" /></label>
                 <label className="text-[11px] text-muted">{tx('Delivery terms')}<input name="delivery_terms" defaultValue={b.delivery_terms ?? ''} className="input !w-28 !py-1" /></label>

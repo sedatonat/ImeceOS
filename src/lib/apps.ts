@@ -33,10 +33,13 @@ export const APPS: App[] = [
       ] },
       { title: tx('PO operations'), items: [
         { href: '/app/rfq', key: 'R', label: tx('RFQs'), count: c.rfqOpen, icon: 'FileQuestion' },
+        { href: '/app/rfq/items', label: tx('RFQ items'), icon: 'ListChecks' },
         { href: '/app/orders', key: 'P', label: tx('Find PO'), count: c.poOpen, icon: 'ShoppingCart' },
         { href: '/app/orders/items', key: 'L', label: tx('PO items'), icon: 'List' },
         { href: '/app/orders/prices', label: tx('Price history'), icon: 'Coins' },
         { href: '/app/orders/new', key: '2', label: tx('New order'), icon: 'PackagePlus', exact: true },
+        { href: '/app/orders/reserves', label: tx('PO awaiting reserves'), icon: 'ClipboardCheck' },
+        { href: '/app/orders/forward-rates', label: tx('Forward rates'), icon: 'Coins' },
         { href: '/app/orders/deviations', label: tx('Procedure deviations'), icon: 'ShieldAlert' },
         { href: '/app/orders/contract-policy', label: tx('Contract rules'), icon: 'FileText' },
         { href: '/app/orders/overage-policy', label: tx('Over-quantity rules'), icon: 'ShieldAlert' },
@@ -44,6 +47,12 @@ export const APPS: App[] = [
         { href: '/app/expediting/calendar', label: tx('Purchasing calendar'), icon: 'Clock' },
         { href: '/app/supply-control', label: tx('Supply control centre'), icon: 'Target' },
 
+      ] },
+      { title: tx('Blanket agreements'), items: [
+        { href: '/app/agreements', label: tx('Find agreement'), icon: 'FileText', exact: true },
+        { href: '/app/agreements/items', label: tx('Agreement items'), icon: 'List' },
+        { href: '/app/agreements/new', label: tx('New agreement'), icon: 'FilePlus2', exact: true },
+        { href: '/app/agreements/requests', label: tx('Registration requests'), icon: 'ClipboardCheck' },
       ] },
       { title: tx('Vendors'), items: [
         { href: '/app/vendors', key: 'W', label: tx('Vendors'), icon: 'Users' },
@@ -61,6 +70,7 @@ export const APPS: App[] = [
       { title: tx('Shipment'), items: [
         { href: '/app/shipments', key: 'S', label: tx('Shipments'), icon: 'Truck', exact: true },
         { href: '/app/shipments/voyages', key: 'V', label: tx('Voyages'), icon: 'Ship' },
+        { href: '/app/shipments/waybills', label: tx('Search waybill'), icon: 'FileText' },
         { href: '/app/shipments/exceptions', label: tx('Shipment exceptions'), icon: 'AlertTriangle' },
         { href: '/app/shipments/invoices', key: '3', label: tx('Invoice search'), icon: 'ReceiptText' },
       ] },
@@ -84,13 +94,41 @@ export const APPS: App[] = [
       { title: tx('Stock'), items: [
         { href: '/app/warehouse', key: 'A', label: tx('Warehouse overview'), icon: 'Warehouse', exact: true },
         { href: '/app/warehouse/envanter', key: 'E', label: tx('Inventory'), icon: 'Boxes' },
-        { href: '/app/warehouse/belgeler', key: 'G', label: tx('Warehouse documents'), icon: 'FileStack' },
-        { href: '/app/warehouse/transfer', key: 'T', label: 'Transfer', icon: 'ArrowLeftRight' },
         { href: '/app/warehouse/sayim', key: 'Y', label: tx('Stock count'), icon: 'ClipboardCheck' },
         { href: '/app/warehouse/minimum', key: '4', label: tx('Minimum stock'), icon: 'Gauge' },
         { href: '/app/warehouse/stock-health', label: tx('Stock health · dead stock'), icon: 'BarChart3' },
         { href: '/app/warehouse/qc-hold', label: tx('QC hold · inspection pending'), icon: 'SearchCheck' },
+        { href: '/app/warehouse/tanks', label: tx('Liquid tanks'), icon: 'Gauge' },
+      ] },
+      { title: tx('Reserve'), items: [
+        { href: '/app/warehouse/reserves', label: tx('Search reserve'), icon: 'Search', exact: true },
+        { href: '/app/warehouse/reserves/new', label: tx('New reserve item'), icon: 'PackagePlus', exact: true },
+        { href: '/app/warehouse/reorganize', label: tx('Inventory reorganization'), icon: 'ArrowLeftRight' },
+      ] },
+      { title: tx('Receipt'), items: [
+        { href: '/app/warehouse/belgeler?tur=receipt', label: tx('Search receipt'), icon: 'Search' },
+        { href: '/app/warehouse/new?tur=receipt', label: tx('New receipt'), icon: 'FilePlus2', exact: true },
+        { href: '/app/warehouse/items?tur=receipt', label: tx('Search receipt item'), icon: 'ListChecks' },
         { href: '/app/warehouse/uosd', label: 'UOS&D', icon: 'AlertTriangle' },
+        { href: '/app/warehouse/belgeler?tur=vendor_return', label: tx('Search vendor returns'), icon: 'Search' },
+        { href: '/app/warehouse/new?tur=vendor_return', label: tx('New vendor return'), icon: 'FilePlus2', exact: true },
+      ] },
+      { title: tx('Issue and custody'), items: [
+        { href: '/app/warehouse/new?tur=withdrawal', label: tx('New withdrawal'), icon: 'FilePlus2', exact: true },
+        { href: '/app/warehouse/new?tur=debit', label: tx('New debit'), icon: 'FilePlus2', exact: true },
+        { href: '/app/warehouse/debit-transfer', label: tx('Debit transfer'), icon: 'ArrowLeftRight' },
+        { href: '/app/warehouse/belgeler', key: 'G', label: tx('Warehouse documents'), icon: 'FileStack' },
+        { href: '/app/warehouse/items?tur=issue', label: tx('Search issue items'), icon: 'ListChecks' },
+      ] },
+      { title: tx('Returns'), items: [
+        { href: '/app/warehouse/belgeler?tur=return', label: tx('Search return'), icon: 'Search' },
+        { href: '/app/warehouse/new?tur=return', label: tx('New return'), icon: 'FilePlus2', exact: true },
+        { href: '/app/warehouse/items?tur=return', label: tx('Search return item'), icon: 'ListChecks' },
+      ] },
+      { title: tx('Transfers'), items: [
+        { href: '/app/warehouse/transfer', key: 'T', label: 'Transfer', icon: 'ArrowLeftRight' },
+        { href: '/app/warehouse/items?tur=transfer', label: tx('Search transfer items'), icon: 'ListChecks' },
+        { href: '/app/warehouse/project-transfers', label: tx('Transfers between projects'), icon: 'ArrowLeftRight' },
       ] },
       { title: tx('Layout'), items: [
         { href: '/app/warehouse/depolar', label: tx('Warehouses'), icon: 'Building2' },
@@ -321,6 +359,8 @@ export const APPS: App[] = [
     groups: () => [
       { title: tx('Master data'), items: [
         { href: '/app/master-data', key: '9', label: tx('Master data tables'), icon: 'Database' },
+        { href: '/app/warehouse/users', label: tx('Warehouse authorised users'), icon: 'Users' },
+        { href: '/app/reports/schedules', label: tx('Scheduled report mails'), icon: 'BarChart3' },
         { href: '/app/projects', key: 'J', label: tx('Projects'), icon: 'FolderKanban' },
         { href: '/app/vendors', key: 'W', label: tx('Vendors'), icon: 'Users' },
         { href: '/app/wps', key: 'Ş', label: tx('WPS & cost'), icon: 'Network' },

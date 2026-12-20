@@ -16,6 +16,20 @@ export async function saveCostCode(f: FormData) {
   if (error) fail(error.message);
   revalidatePath('/app/misc/cost');
 }
+/** Description and BLIO 1-3 of a cost code. A chosen BLIO is also linked, so it works on requisition lines. */
+export async function saveCostBlio(f: FormData) {
+  const { supabase } = await requireActive();
+  const c = str(f, 'code')!;
+  const blios = [str(f, 'blio_1'), str(f, 'blio_2'), str(f, 'blio_3')];
+  const { error } = await supabase.from('cost_codes').update({ name: str(f, 'name'), blio_1: blios[0], blio_2: blios[1], blio_3: blios[2] }).eq('code', c);
+  if (error) fail(error.message);
+  const links = Array.from(new Set(blios.filter(Boolean))).map((b) => ({ budget_code: b, cost_code: c }));
+  if (links.length) {
+    const { error: le } = await supabase.from('budget_cost_codes').upsert(links, { ignoreDuplicates: true });
+    if (le) fail(le.message);
+  }
+  revalidatePath('/app/misc/cost');
+}
 export async function saveBudgetItem(f: FormData) {
   const { supabase } = await requireActive();
   const { error } = await supabase.from('budget_items').upsert({ code: str(f, 'code'), name: str(f, 'name'), project_id: str(f, 'project_id') });

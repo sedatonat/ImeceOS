@@ -4,6 +4,9 @@ import { Field, FormBar, FormSection } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { createPo } from '../actions';
+import CodePicker from '@/components/CodePicker';
+import { displayName } from '@/lib/session';
+import { procLookups } from '@/lib/lookups';
 import { withOk } from '@/lib/fail';
 
 /** When an order is opened the new page shows the shared success banner (createPo redirects to its own page; ok is added to the address). */
@@ -11,13 +14,14 @@ async function createPoOk(f: FormData) {
   'use server';
   await withOk(() => createPo(f), tx('The order was opened as a draft. Enter the payment plan and send it for approval.'));
 }
-import { PO_TYPE, BIDDING } from '@/lib/grids';
+import { BIDDING } from '@/lib/grids';
 import { SOLE_REASONS } from '@/lib/grids';
 import { tx, sys } from '@/lib/tx';
 import { INCOTERM_CODES } from '@/lib/incoterms';
 
 export default async function NewPo({ searchParams }: { searchParams: { mr?: string } }) {
-  const { supabase } = await requireActive();
+  const { supabase, user } = await requireActive();
+  const lk = await procLookups(supabase);
   const [{ data: projects }, { data: vendors }, { data: divs }, { data: coms }, { data: blios }] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
     supabase.from('vendors').select('id, name').neq('status', 'candidate').eq('status', 'active').order('name'),
@@ -49,9 +53,13 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
           <Field label="B.L.I.O"><select name="budget_item" className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select></Field>
         </FormSection>
         <FormSection n={2} title={tx('Order type')} hint={tx('PO for material, SO for service, SC for subcontract. A blanket order is used through releases after approval.')} cols={3}>
-          <Field label={tx('PO type')}><select name="po_type" className="input">{PO_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field label={tx('PO type')}><select name="po_type" className="input">{lk.poTypes.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label={tx('Division (Div)')}><select name="division" defaultValue="200" className="input">{(divs ?? []).map((d) => <option key={d.code} value={d.code}>{d.code} · {sys(d.name)}</option>)}</select></Field>
-          <Field label={tx('Commodity')}><select name="commodity" defaultValue="GEN" className="input">{(coms ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select></Field>
+          <Field label={tx('Commodity')}><CodePicker name="commodity" defaultValue="GEN" codes={(coms ?? []).map((c) => ({ code: c.code, name: sys(c.name) }))} /></Field>
+          <Field label={tx('Company')}><select name="company_id" className="input"><option value="">—</option>{lk.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          <Field label={tx('Job number')}><select name="job_number_id" className="input"><option value="">—</option>{lk.jobs.map((j: any) => <option key={j.id} value={j.id}>{j.alias ? `${j.job_no} · ${j.alias}` : j.job_no}</option>)}</select></Field>
+          <Field label={tx('PO opening date')}><DateField name="opening_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
+          <Field label={tx('Originator')}><select name="originator" defaultValue={user.id} className="input">{lk.people.map((x) => <option key={x.id} value={x.id}>{displayName(x)}</option>)}</select></Field>
           <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-[13px] sm:col-span-full"><input type="checkbox" name="is_blanket" className="h-4 w-4 accent-[#c9a227]" />{' '}{tx('Blanket order · releases are opened after approval')}</label>
         </FormSection>
         <FormSection n={3} title={tx('Procurement method')} hint={tx('For single source or site initiative the justification is asked in audits.')}>
@@ -59,13 +67,16 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
           <Field label={tx('Single source justification')}><input name="sole_reason" list="sole-reasons" className="input" /><datalist id="sole-reasons">{SOLE_REASONS.map((r) => <option key={r} value={r} />)}</datalist></Field>
         </FormSection>
         <FormSection n={4} title={tx('Commercial terms')} hint={tx('The payment plan is entered on the order detail; it cannot go to approval until its total equals the amount incl. VAT.')} cols={3}>
-          <Field label={tx('Order currency')}><select name="currency" className="input"><option>TRY</option><option>USD</option><option>EUR</option></select></Field>
+          <Field label={tx('Order currency')}><select name="currency" className="input">{lk.currencies.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label={tx('VAT %')}><input name="vat_pct" defaultValue="20" inputMode="decimal" className="input" /></Field>
           <Field label={tx('Delivery terms (Incoterms)')}><select name="incoterm_code" defaultValue="" className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
           <Field label={tx('Named place')}><input name="incoterm_place" className="input" placeholder="Mersin" /></Field>
           <Field label={tx('Advance %')}><input name="advance_pct" defaultValue="0" inputMode="decimal" className="input" /></Field>
           <Field label={tx('Retention deduction %')}><input name="retention_pct" defaultValue="0" inputMode="decimal" className="input" /></Field>
           <span className="hidden sm:block" />
+          <Field label={tx('Country')}><input name="country" list="dl-country" autoComplete="off" className="input" /><datalist id="dl-country">{lk.countries.map((c) => <option key={c} value={c} />)}</datalist></Field>
+          <Field label={tx('City')}><input name="city" list="dl-city" autoComplete="off" className="input" /><datalist id="dl-city">{lk.cities.map((c) => <option key={c} value={c} />)}</datalist></Field>
+          <Field label={tx('Delivery address')} wide><textarea name="delivery_address" rows={2} className="input" /></Field>
           <Field label={tx('Delivery location')}><input name="delivery_place" className="input" /></Field>
           <Field label={tx('Delivery date')}><DateField name="delivery_date" className="input" /></Field>
           <Field label={tx('Description / special terms')} wide><textarea name="remarks" rows={2} className="input" /></Field>

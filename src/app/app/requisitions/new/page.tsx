@@ -4,6 +4,8 @@ import { Field, FormBar, FormSection } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { URGENCY } from '@/lib/grids';
 import { createMr } from '../actions';
+import CodePicker from '@/components/CodePicker';
+import { procLookups, mergeTypes } from '@/lib/lookups';
 import { tx, sys } from '@/lib/tx';
 
 export default async function NewMr() {
@@ -18,6 +20,8 @@ export default async function NewMr() {
     supabase.from('wps_nodes').select('code, name').order('code').limit(2000),
     supabase.from('units').select('code, name').order('code'),
   ]);
+  const lk = await procLookups(supabase);
+  const mrTypes = mergeTypes([['MR', tx('MR · material')], ['SR', tx('SR · service')], ['SC', tx('SC · subcontractor')], ['EQ', tx('EQ · equipment')]], lk.mrTypes);
   return (
     <div>
       <PageHead title={tx('New material requisition')} back={{ href: '/app/requisitions', label: tx('Material requisitions') }} kicker={tx('The number is assigned automatically as Job-Div-Type-Commodity-Sequence')} />
@@ -51,14 +55,16 @@ export default async function NewMr() {
             <Field label={tx('Urgency justification')} wide><input name="urgency_reason" placeholder={tx('Urgent / critical only')} className="input" /></Field>
           </FormSection>
           <FormSection title={tx('Type and description')}>
-            <Field label={tx('Item type')}><select name="mr_type" className="input"><option value="MR">{tx('MR · material')}</option><option value="SR">{tx('SR · service')}</option><option value="SC">{tx('SC · subcontractor')}</option><option value="EQ">{tx('EQ · equipment')}</option></select></Field>
+            <Field label={tx('Item type')}><select name="mr_type" className="input">{mrTypes.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <Field label={tx('Category')}><select name="category_code" className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select></Field>
             <Field label={tx('Description')} wide><textarea name="remarks" rows={3} placeholder={tx('Technical requirements, brand preference, delivery notes')} className="input" /></Field>
           </FormSection>
           <FormSection title={tx('Requester and number')} hint={tx('The sequence number is assigned among requisitions with the same job, division, type and commodity.')} cols={3}>
             <Field label={tx('Requester')} wide><select name="originator" defaultValue={user.id} className="input">{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></Field>
             <Field label={tx('Division (Div)')}><select name="division" defaultValue="200" className="input">{(divs ?? []).map((d) => <option key={d.code} value={d.code} title={sys(d.name)}>{d.code} · {sys(d.name)}</option>)}</select></Field>
-            <Field label={tx('Commodity')}><select name="commodity" defaultValue="GEN" className="input">{(coms ?? []).map((c) => <option key={c.code} value={c.code} title={sys(c.name)}>{c.code} · {sys(c.name)}</option>)}</select></Field>
+            <Field label={tx('Commodity')}><CodePicker name="commodity" defaultValue="GEN" codes={(coms ?? []).map((c) => ({ code: c.code, name: sys(c.name) }))} /></Field>
+            <Field label={tx('Company')}><select name="company_id" className="input"><option value="">—</option>{lk.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+            <Field label={tx('Job number')} hint={tx('Empty: the job number of the project')}><select name="job_number_id" className="input"><option value="">—</option>{lk.jobs.map((j: any) => <option key={j.id} value={j.id}>{j.alias ? `${j.job_no} · ${j.alias}` : j.job_no}</option>)}</select></Field>
             <Field label={tx('Private note')} hint={tx('Visible to the internal team only')}><input name="private_note" className="input" /></Field>
           </FormSection>
           </div>
