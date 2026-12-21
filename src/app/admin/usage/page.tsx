@@ -17,7 +17,9 @@ type Report = {
 type Person = { name: string; department: string; active_days: number; workdays: number; seconds: number; peak_hour: number | null; top_screen: string | null; last_at: string | null };
 
 const hours = (s: number) => (s < 60 ? tx('{n} s', { n: Math.round(s) }) : s < 3600 ? tx('{n} min', { n: Math.round(s / 60) }) : tx('{h} h {m} min', { h: Math.floor(s / 3600), m: Math.round((s % 3600) / 60) }));
-const moduleName = (k: string) => appByKey(k)?.name ?? tx('Other');
+const AREAS: Record<string, string> = { area_home: 'Module picker', area_org: 'Organisation structure', area_account: 'My account', area_management: 'Management boards' };
+const isArea = (k: string) => k in AREAS || k === 'other';
+const moduleName = (k: string) => appByKey(k)?.name ?? (AREAS[k] ? tx(AREAS[k]) : tx('Other'));
 const hourRange = (h: number | null) => (h === null ? '—' : `${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')}`);
 function change(now: number, before: number) {
   if (!before) return tx('No earlier data');
@@ -68,7 +70,8 @@ export default async function Usage({ searchParams }: { searchParams: { tab?: st
   }
 
   const r = data as Report;
-  const totalSecs = r.modules.reduce((a, m) => a + m.seconds, 0);
+  const mods = r.modules.filter((m) => !isArea(m.name)), areas = r.modules.filter((m) => isArea(m.name));
+  const totalSecs = mods.reduce((a, m) => a + m.seconds, 0), areaSecs = areas.reduce((a, m) => a + m.seconds, 0);
   return (
     <div>{head}
       <div className="space-y-4 p-4 sm:p-6">
@@ -81,12 +84,15 @@ export default async function Usage({ searchParams }: { searchParams: { tab?: st
         </StatGrid>
         <div className="grid gap-4 lg:grid-cols-2">
           <Section title={tx('Module use')} sub={tx('Active time')}>
-            <Rows rows={r.modules.map((m) => ({ label: moduleName(m.name), n: m.seconds, note: `${share(m.seconds, totalSecs)} · ${tx('{n} people', { n: m.users })}` }))} />
+            <Rows rows={mods.map((m) => ({ label: moduleName(m.name), n: m.seconds, note: `${share(m.seconds, totalSecs)} · ${tx('{n} people', { n: m.users })}` }))} />
           </Section>
           <Section title={tx('Most opened screens')}>
             <Rows rows={r.screens.slice(0, 10).map((s) => ({ label: s.name, n: s.views, note: moduleName(s.module) }))} />
           </Section>
         </div>
+        <Section title={tx('Organisation and common areas')} sub={tx('Not modules: organisation structure, module picker, account and management boards. Active time')}>
+          <Rows rows={areas.map((m) => ({ label: moduleName(m.name), n: m.seconds, note: `${share(m.seconds, areaSecs)} · ${tx('{n} people', { n: m.users })}` }))} />
+        </Section>
         <Section title={tx('Active people by day')}><Days rows={r.daily.map((d) => ({ day: d.day, n: d.users }))} /></Section>
         <Section title={tx('Busiest hours')} sub={tx('Active half-minutes by weekday and hour, Istanbul time')}><HourMap cells={r.hours} /></Section>
       </div>

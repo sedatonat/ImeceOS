@@ -49,4 +49,9 @@ export const usageStats: Record<string, string> = {
   'Most opened screens': 'En çok açılan ekranlar',
   'Active people by day': 'Güne göre etkin kişi',
   'Active half-minutes by weekday and hour, Istanbul time': 'Hafta günü ve saate göre etkin yarım dakikalar, İstanbul saati',
+  'Module picker': 'Modül seçimi',
+  'My account': 'Hesabım',
+  'Management boards': 'Yönetim panoları',
+  'Organisation and common areas': 'Organizasyon ve ortak alanlar',
+  'Not modules: organisation structure, module picker, account and management boards. Active time': 'Modül değil: organizasyon yapısı, modül seçimi, hesap ve yönetim panoları. Etkin süre',
 };
