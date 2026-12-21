@@ -23,11 +23,11 @@ export function generateMetadata(): Metadata {
     appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'ImeceOS' },
   };
 }
-export const viewport: Viewport = { themeColor: '#dee4e1', viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#bac2be', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const c = cookies().get('pal')?.value ?? 'classicLight';
-  const pal = PALETTES.some((p) => c === p.key || c === p.key + 'Light') || c === DIM_PALETTE ? c : 'classicLight';
+  const c = cookies().get('pal')?.value ?? DIM_PALETTE;
+  const pal = PALETTES.some((p) => c === p.key || c === p.key + 'Light') || c === DIM_PALETTE ? c : DIM_PALETTE;
   // Round 48 · U-25/U-26: density and motion preferences are applied on the server too (no jump on first paint).
   const dens = ['compact', 'normal', 'comfy'].includes(cookies().get('dens')?.value ?? '') ? cookies().get('dens')!.value : 'normal';
   const mot = cookies().get('mot')?.value === 'off' ? 'off' : 'on';
