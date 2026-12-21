@@ -25,5 +25,6 @@ import { wave4Orders } from './wave4-orders';
 import { wave4Insight } from './wave4-insight';
 import { wave4Rules } from './wave4-rules';
 import { bilingualAudit } from './bilingual-audit';
+import { messenger } from './messenger';
 
-export const TR: Record<string, string> = { ...siteVisits, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight, ...wave4Rules, ...bilingualAudit };
+export const TR: Record<string, string> = { ...siteVisits, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight, ...wave4Rules, ...bilingualAudit, ...messenger };

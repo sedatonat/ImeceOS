@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck, MessageCircle } from 'lucide-react';
 import Logo from './Logo';
-const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck } as const;
+const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck, MessageCircle } as const;
 import { openPalette } from './CommandPalette';
 import { openWhatsNew } from './WhatsNew';
 import { tx, uiLocale } from '@/lib/tx';
@@ -25,7 +25,7 @@ const initials = (name: string) => {
   return (w.length > 1 ? [w[0], w[w.length - 1]] : w).map((x) => Array.from(x)[0] ?? '').join('').toLocaleUpperCase('tr-TR');
 };
 
-export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lang, version, notif }: { groups: SGroup[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null }) {
+export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lang, version, notif, msg }: { groups: SGroup[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null; msg?: number | null }) {
   const path = usePathname();
   const router = useRouter();
   const sec = useSearchParams().get('sec');
@@ -105,6 +105,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
     </div>
     <nav lang={lang} aria-label={tx('Quick menu')} className="side-rail fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
       <Link href={app.home} className={tab(path === app.home)}><I.LayoutDashboard size={20} />{tx('Home')}</Link>
+      <Link href="/app/messages" className={`relative ${tab(path.startsWith('/app/messages'))}`}><I.MessageCircle size={20} />{tx('Messages')}{msg ? <span className="absolute left-1/2 top-1.5 ml-1.5 min-w-[18px] rounded-full bg-gold px-1 text-center text-[11px] font-bold text-on-gold">{msg > 99 ? '99+' : msg}</span> : null}</Link>
       <Link href="/app/site/ncr/scan" className={tab(path.startsWith('/app/site/ncr/scan'))}><I.QrCode size={20} />{tx('Scan QR')}</Link>
       <Link href="/app/notifications" className={`relative ${tab(path.startsWith('/app/notifications'))}`}><I.Bell size={20} />{tx('Notifications')}{notif ? <span className="absolute left-1/2 top-1.5 ml-1.5 min-w-[18px] rounded-full bg-gold px-1 text-center text-[11px] font-bold text-on-gold">{notif}</span> : null}</Link>
       <button onClick={() => setMob(true)} className={tab(mob)}><I.Menu size={20} />{tx('Menu')}</button>
@@ -113,6 +114,11 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   );
   const bell = (
     <Link href="/app/notifications" title={tx('Notifications')} aria-label={notif ? tx('Notifications ({n} unread)', { n: notif }) : tx('Notifications')} className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${path.startsWith('/app/notifications') ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.Bell size={14} />{notif ? <span className="absolute -right-1.5 -top-1.5 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{notif}</span> : null}</Link>
+  );
+
+  // Messenger: fixed in every menu, whichever module is open.
+  const chat = (
+    <Link href="/app/messages" title={tx('Messages')} aria-label={msg ? tx('Messages ({n} unread)', { n: msg }) : tx('Messages')} className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${path.startsWith('/app/messages') ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.MessageCircle size={14} />{msg ? <span className="absolute -right-1.5 -top-1.5 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{msg > 99 ? '99+' : msg}</span> : null}</Link>
   );
 
   // A collapsed menu stays in place: logo, page icons, bell. Only the top button opens and closes it.
@@ -127,6 +133,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
         {groups.flatMap((g) => g.items).map((it) => (
           <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface'}`}><Ico n={it.icon} /></Link>))}
       </nav>
+      {chat}
       {bell}
     </aside></>
   );
@@ -148,6 +155,12 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
           <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search menu')} aria-label={tx('Search menu')} className="w-full bg-transparent text-[13px] text-ink outline-none" />
         </label>
         <button onClick={() => { setMob(false); openPalette(); }} className="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-ink"><I.LayoutGrid size={13} /><span className="flex-1 text-start">{tx('Find page or record no')}</span><kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd></button>
+      </div>
+      <div className="px-3 pt-1.5">
+        <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[13px] font-semibold ${path.startsWith('/app/messages') ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
+          <I.MessageCircle size={16} aria-hidden="true" /><span className="flex-1">{tx('Messages')}</span>
+          {msg ? <span aria-label={tx('{n} unread', { n: msg })} className={`rounded-full px-1.5 text-[11px] font-bold ${path.startsWith('/app/messages') ? 'bg-on-gold text-gold' : 'bg-gold text-on-gold'}`}>{msg > 99 ? '99+' : msg}</span> : null}
+        </Link>
       </div>
       <div ref={swRef} className="relative px-3 pb-1 pt-1.5">
         <button onClick={() => setSw(!sw)} title={tx('Switch module')} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-left hover:border-gold/60">

@@ -6,9 +6,10 @@ import { wave4OrdersDb } from './wave4-orders';
 import { wave4InsightDb } from './wave4-insight';
 import { wave4RulesDb } from './wave4-rules';
 import { bilingualAuditDb } from './bilingual-audit';
+import { messengerDb } from './messenger';
 // Database error messages (% = a value). Keys match the `raise exception` texts.
 export const database: Record<string, string> = {
-  ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb, ...wave4TenderDb, ...wave4OrdersDb, ...wave4InsightDb, ...wave4RulesDb, ...bilingualAuditDb,
+  ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb, ...wave4TenderDb, ...wave4OrdersDb, ...wave4InsightDb, ...wave4RulesDb, ...bilingualAuditDb, ...messengerDb,
   'Not enough stock: available %.': 'Stok yetersiz: eldeki %.',
   'At most % can be returned from this issue.': 'Bu çıkıştan en fazla % iade edilebilir.',
   'This approval step has already been decided. Reload the page.': 'Bu onay adımı için karar zaten verilmiş. Sayfayı yenileyin.',

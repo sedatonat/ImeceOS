@@ -23,3 +23,6 @@ Diğer dosyalar kendi önekini kullanır: tedarik d*, finans e*, saha f*, İK 1a
 - Depo herkese açık: gerçek firma, kişi, e-posta, telefon yok. Kişi adları genel ad+soyad birleşimleri, e-posta yok.
 - Dosya kısa olsun (tercihen < 25 KB): satırları generate_series ile üret. Veritabanı ücretsiz planda (500 MB, şu an 58 MB): toplam < 150 MB.
 - Her dosya begin; … commit; . Sınarken commit yerine rollback.
+
+## Ekip (60_team.sql)
+Kodlu çekirdek ekip (aile, yönetim kurulu, genel müdür, yardımcılar, departman müdürleri, uzmanlar) `docs/organizasyon/EKIP.md` dosyasındadır. `60_team.sql` bu kodları mevcut çalışanlara verir ve ad/unvanlarını günceller (0108 sonrası).
