@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import '@fontsource-variable/geist/wght.css';
 import './globals.css';
 import VisitPing from '@/components/VisitPing';
+import SiteTrack from '@/components/SiteTrack';
 import { DIM_PALETTE, PALETTES } from '@/lib/palettes';
 import { getLang } from '@/lib/i18n';
 import { tx } from '@/lib/tx';
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang={lang} dir="ltr" data-palette={pal} data-density={dens} data-motion={mot}>
       {/* Must run before hydration, so a plain blocking script. */}
       {lang === 'tr' && <head><script src={`/api/i18n?v=${process.env.NEXT_PUBLIC_COMMIT_SHA || process.env.NEXT_PUBLIC_BUILD_TIME}`} /></head>}
-      <body className="min-h-screen bg-canvas text-ink">{children}<VisitPing /></body>
+      <body className="min-h-screen bg-canvas text-ink">{children}<VisitPing /><SiteTrack /></body>
     </html>
   );
 }

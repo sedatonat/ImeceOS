@@ -1,6 +1,7 @@
 import { PageHead } from '@/components/Shell';
 import { Bar, Donut, Empty, Section, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
 import AutoRefresh from '@/components/AutoRefresh';
+import { Days, HourMap, num, Rows, share, time } from '@/components/StatParts';
 import { requireAdmin } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { tx, uiLang, uiLocale } from '@/lib/tx';
@@ -15,15 +16,15 @@ type Report = {
   pages: { name: string; n: number; visitors: number; seconds: number | null; exits: number }[];
   flow: { first: string; second: string; n: number }[];
 };
+type Funnel = { home: number; scroll: number; signup_open: number; signup_start: number; signup_done: number; approved: number };
+type SourceRow = { name: string; sessions: number; seconds: number | null; per_session: number; signups: number };
+type ClickMap = { total: number; cells: { x: number; y: number; n: number }[]; targets: Count[] };
 type Live = {
   online: number; last30: number; pages: Count[]; sources: Count[]; devices: Count[];
   visitors: { visitor: string; last: string; views: number; device: string; country: string; source: string }[];
   events: { at: string; path: string; device: string; country: string }[];
 };
 
-const num = (n: number) => n.toLocaleString(uiLocale());
-const share = (n: number, total: number) => `${num(Math.round((n / Math.max(1, total)) * 1000) / 10)}%`;
-const time = (s: number | null) => (s === null ? '—' : s < 60 ? tx('{n} s', { n: Math.round(s) }) : tx('{m} min {s} s', { m: Math.floor(s / 60), s: Math.round(s % 60) }));
 const source = (s: string) => s || tx('Direct');
 const device = (d: string) => (d === 'mobile' ? tx('Phone') : d === 'tablet' ? tx('Tablet') : tx('Desktop'));
 const country = (c: string) => (c ? new Intl.DisplayNames([uiLang()], { type: 'region' }).of(c) ?? c : tx('Unknown'));
@@ -36,75 +37,58 @@ function change(now: number, before: number) {
   return tx('{p}% against the previous period', { p: p > 0 ? `+${p}` : String(p) });
 }
 
-/** Named counts with a proportion bar. */
-function Rows({ rows }: { rows: { label: string; n: number; note?: string }[] }) {
-  if (!rows.length) return <Empty compact title={tx('No visits yet')} />;
-  const max = Math.max(...rows.map((r) => r.n));
-  return (
-    <ul className="space-y-2.5">
-      {rows.map((r) => (
-        <li key={r.label} className="text-[13px]">
-          <p className="mb-1 flex justify-between gap-3"><span className="min-w-0 truncate" title={r.label}>{r.label}</span><span className="shrink-0 tabular-nums">{r.note && <span className="me-2 text-muted">{r.note}</span>}<b>{num(r.n)}</b></span></p>
-          <Bar value={r.n} max={max} h={4} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** One column per day. */
-function Days({ rows }: { rows: { day: string; n: number }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.n));
-  const label = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
-  return (
-    <div>
-      <div className="flex h-32 items-end gap-px">
-        {rows.map((r) => <span key={r.day} title={`${label(r.day)}: ${num(r.n)}`} className="min-w-0 flex-1 rounded-sm bg-gold" style={{ height: `${r.n ? Math.max(3, (r.n / max) * 100) : 1}%` }} />)}
-      </div>
-      {rows.length > 1 && <p className="mt-1 flex justify-between text-[11px] text-muted"><span>{label(rows[0].day)}</span><span>{label(rows[rows.length - 1].day)}</span></p>}
-    </div>
-  );
-}
-
-/** Views by weekday and hour (Istanbul time). */
-function HourMap({ cells }: { cells: Report['hours'] }) {
-  if (!cells.length) return <Empty compact title={tx('No visits yet')} />;
-  const max = Math.max(...cells.map((c) => c.n));
-  const at = new Map(cells.map((c) => [`${c.dow}-${c.hour}`, c.n]));
-  // 1 January 2024 was a Monday.
-  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i, 12)).toLocaleDateString(uiLocale(), { weekday: 'short' }));
-  return (
-    <div className="overflow-x-auto">
-      <div className="min-w-[560px] space-y-1 text-[10px] text-muted">
-        {days.map((d, i) => (
-          <div key={d} className="grid grid-cols-[36px_repeat(24,minmax(0,1fr))] items-center gap-1">
-            <span>{d}</span>
-            {Array.from({ length: 24 }, (_, h) => {
-              const n = at.get(`${i + 1}-${h}`) ?? 0;
-              return <span key={h} title={`${d} ${h}:00 · ${num(n)}`} className={`h-4 rounded-sm ${n ? 'bg-gold' : 'bg-surface-2'}`} style={n ? { opacity: 0.25 + (0.75 * n) / max } : undefined} />;
-            })}
-          </div>
-        ))}
-        <div className="grid grid-cols-[36px_repeat(24,minmax(0,1fr))] gap-1"><span />{Array.from({ length: 24 }, (_, h) => <span key={h}>{h % 3 === 0 ? h : ''}</span>)}</div>
-      </div>
-    </div>
-  );
-}
-
 const DeviceDonut = ({ rows }: { rows: Count[] }) => (rows.length
   ? <Donut unit={tx('sessions')} parts={rows.map((r, i) => ({ label: device(r.name), v: r.n, tone: TONES[i % 3] }))} />
   : <Empty compact title={tx('No visits yet')} />);
 
 export default async function Visits({ searchParams }: { searchParams: { tab?: string; days?: string } }) {
   const { supabase } = await requireAdmin();
-  const tab = ['live', 'traffic', 'behaviour'].includes(searchParams.tab ?? '') ? searchParams.tab! : 'overview';
+  const tab = ['live', 'traffic', 'behaviour', 'conversion'].includes(searchParams.tab ?? '') ? searchParams.tab! : 'overview';
   const days = [7, 30, 90, 365].includes(Number(searchParams.days)) ? Number(searchParams.days) : 30;
   const head = <PageHead title={tx('Site visits')} kicker={tx('Admin')} sub={tx('Visits by signed-out people and visitors without an account. Signed-in staff are not counted. No cookie, IP address or name is kept. Counting started on the day this screen was added.')} />;
 
   const { data: allowed } = await supabase.rpc('can_read_site_stats');
   if (!allowed) return <div>{head}<div className="p-4 sm:p-6"><Empty title={tx('Only installation administrators can see this report')} /></div></div>;
 
-  const tabs = <StatusTabs cur={tab} href={(k) => `?tab=${k}&days=${days}`} tabs={[{ k: 'overview', l: tx('Overview') }, { k: 'live', l: tx('Live') }, { k: 'traffic', l: tx('Traffic') }, { k: 'behaviour', l: tx('Behaviour') }]} />;
+  const tabs = <StatusTabs cur={tab} href={(k) => `?tab=${k}&days=${days}`} tabs={[{ k: 'overview', l: tx('Overview') }, { k: 'live', l: tx('Live') }, { k: 'traffic', l: tx('Traffic') }, { k: 'behaviour', l: tx('Behaviour') }, { k: 'conversion', l: tx('Sign-ups') }]} />;
+  if (tab === 'conversion') {
+    const [f, so, cm] = await Promise.all([supabase.rpc('site_funnel', { p_days: days }), supabase.rpc('site_sources', { p_days: days }), supabase.rpc('site_click_map', { p_path: '/', p_days: days })]);
+    if (f.error || so.error || cm.error) return <div>{head}<div className="space-y-4 p-4 sm:p-6">{tabs}<Empty title={tx('The report could not be read')} text={(f.error ?? so.error ?? cm.error)?.message} /></div></div>;
+    const fn = f.data as Funnel, sources = so.data as SourceRow[], map = cm.data as ClickMap;
+    const steps: [string, number][] = [[tx('Opened the home page'), fn.home], [tx('Read half of the page'), fn.scroll], [tx('Clicked “Sign up”'), fn.signup_open], [tx('Started typing in the form'), fn.signup_start], [tx('Sent the form'), fn.signup_done], [tx('Approved by an administrator'), fn.approved]];
+    const top = Math.max(1, ...steps.map(([, n]) => n));
+    return (
+      <div>{head}
+        <div className="space-y-4 p-4 sm:p-6">
+          {tabs}
+          <nav aria-label={tx('Period')} className="flex flex-wrap gap-2 text-[12px]">
+            {([[7, tx('Last 7 days')], [30, tx('Last 30 days')], [90, tx('Last 90 days')], [365, tx('Last 12 months')]] as const).map(([n, l]) => (
+              <a key={n} href={`?tab=conversion&days=${n}`} aria-current={n === days ? 'true' : undefined} className={`rounded-full border px-3 py-1 ${n === days ? 'border-gold bg-gold/10 text-gold' : 'border-border text-muted hover:text-ink'}`}>{l}</a>
+            ))}
+          </nav>
+          <Section title={tx('From visitor to approved user')} sub={tx('Sessions that reached each step. Sign-ups through Google, GitHub or Apple are not counted at “Sent the form”.')}>
+            <Rows rows={steps.map(([label, n], i) => ({ label: `${i + 1}. ${label}`, n, note: i ? share(n, steps[i - 1][1]) : share(n, top) }))} />
+          </Section>
+          <Section title={tx('Source scorecard')} sub={tx('Sessions grouped by the site they came from, with how many of them signed up')} pad={false}>
+            {sources.length ? <div className="overflow-x-auto"><table className="tbl min-w-full">
+              <thead><tr><th>{tx('Source')}</th><th className="!text-end">{tx('Sessions')}</th><th className="!text-end">{tx('Average time')}</th><th className="!text-end">{tx('Pages per session')}</th><th className="!text-end">{tx('Sign-ups')}</th><th className="!text-end">{tx('Rate')}</th></tr></thead>
+              <tbody>{sources.map((r) => <tr key={r.name}><td>{source(r.name)}</td><td className="text-end tabular-nums">{num(r.sessions)}</td><td className="text-end tabular-nums">{time(r.seconds)}</td><td className="text-end tabular-nums">{num(r.per_session)}</td><td className="text-end tabular-nums">{num(r.signups)}</td><td className="text-end tabular-nums">{share(r.signups, r.sessions)}</td></tr>)}</tbody>
+            </table></div> : <Empty compact title={tx('No visits yet')} />}
+          </Section>
+          <Section title={tx('Home page click map')} sub={tx('Darker spots are clicked more. Only the label of a button or link is kept, never typed text.')}>
+            {map.total ? (
+              <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-lg border border-border bg-surface-2 sm:aspect-[16/10]" role="img" aria-label={tx('Home page click map')}>
+                  {map.cells.map((c) => <span key={`${c.x}-${c.y}`} title={num(c.n)} className="absolute rounded-full bg-gold blur-[6px]" style={{ left: `${(c.x + 0.5) * 2.5}%`, top: `${(c.y + 0.5) * 2.5}%`, transform: 'translate(-50%, -50%)', width: '4%', aspectRatio: '1', opacity: 0.2 + (0.8 * c.n) / Math.max(...map.cells.map((k) => k.n)) }} />)}
+                </div>
+                <Rows rows={map.targets.map((t) => ({ label: t.name, n: t.n }))} />
+              </div>
+            ) : <Empty compact title={tx('No clicks recorded yet')} />}
+          </Section>
+        </div>
+      </div>
+    );
+  }
   const { data, error } = tab === 'live' ? await supabase.rpc('site_live') : await supabase.rpc('site_report', { p_days: days });
   if (error || !data) return <div>{head}<div className="space-y-4 p-4 sm:p-6">{tabs}<Empty title={tx('The report could not be read')} text={error?.message} /></div></div>;
 

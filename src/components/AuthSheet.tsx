@@ -4,6 +4,7 @@ import Captcha, { useCaptchaKey } from './Captcha';
 import { createClient } from '@/lib/supabase/client';
 import { CONSENTS } from '@/app/privacy/metin';
 import { tx } from '@/lib/tx';
+import { trackStep } from '@/lib/track';
 
 type Mode = 'signIn' | 'signUp';
 const PROVIDERS = { apple: 'Apple', google: 'Google', github: 'GitHub' } as const;
@@ -43,6 +44,8 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
   const [notice, setNotice] = useState<string | null>(null);
   const [captcha, setCaptcha] = useState<string | undefined>();
   const captchaKey = useCaptchaKey();
+  // Funnel steps for the site statistics: sheet opened on sign-up, first typing, sent.
+  useEffect(() => { if (open && mode === 'signUp') trackStep('signup_open'); }, [open, mode]);
   const needCaptcha = () => (captchaKey && !captcha ? (setError(tx('Please complete the "verify you are human" box.')), true) : false);
   const consentMissing = mode === 'signUp' && !(kvkk && terms);
   // The Apple button only shows when the Apple provider is enabled in Supabase.
@@ -93,6 +96,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
           },
         });
         if (error) throw error;
+        trackStep('signup_done');
         setNotice(tx('Your sign-up was received. Confirm your address with the link in your email; an admin then approves the account.'));
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: login, password, options: { captchaToken: captcha } });
@@ -154,7 +158,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
       onClick={(e) => e.target === ref.current && onClose()}
       className="m-auto w-[min(440px,94vw)] rounded-2xl border border-border bg-surface p-0 text-ink backdrop:bg-black/70"
     >
-      <form onSubmit={submit} className="p-7">
+      <form onSubmit={submit} onInput={() => { if (mode === 'signUp') trackStep('signup_start'); }} className="p-7">
         <p className="font-mono text-[18px] tracking-[0.18em] text-gold">ImeceOS</p>
         <p className="mt-1 text-sm text-muted">{mode === 'signIn' ? tx('Sign in to your account') : tx('Create a new account')}</p>
         <p className="mt-1 text-[12px] text-muted/80">{tx('Accounts are opened after admin approval. To try it, browse without an account.')}</p>
