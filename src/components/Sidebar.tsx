@@ -98,7 +98,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const bar = (
     <>
     <div lang={lang} className="side-rail sticky top-0 z-40 flex items-center gap-2 border-b border-border bg-side px-4 py-2.5 md:hidden">
-      <Link href={app.home} className="min-w-0 flex-1"><span className="block font-mono text-[9px] tracking-[0.18em] text-muted">ImeceOS</span><span className="block truncate text-[15px] font-semibold">{app.name}</span></Link>
+      <Link href={app.home} className="min-w-0 flex-1"><span className="block font-mono text-[9px] tracking-[0.18em] text-muted">İmeceOS</span><span className="block truncate text-[15px] font-semibold">{app.name}</span></Link>
     </div>
     <nav lang={lang} aria-label={tx('Quick menu')} className="side-rail fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
       <Link href={app.home} className={tab(path === app.home)}><I.LayoutDashboard size={20} />{tx('Home')}</Link>
@@ -135,7 +135,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-4">
         <Link href="/app/organization" className="flex min-w-0 flex-1 items-center gap-2 px-1">
           <Logo size={28} className="shrink-0 text-ink" />
-          <span className="head-font whitespace-nowrap text-[23px] leading-none text-gold">ImeceOS</span>
+          <span className="head-font whitespace-nowrap text-[23px] leading-none text-gold">İmeceOS</span>
         </Link>
         <button onClick={toggle} title={tx('Collapse menu') + ' (/)'} aria-label={tx('Collapse menu')} aria-keyshortcuts="/" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
         <button onClick={() => setMob(false)} aria-label={tx('Close menu')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
