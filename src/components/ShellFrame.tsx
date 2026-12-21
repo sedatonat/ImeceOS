@@ -41,7 +41,7 @@ const orgMenu = (): SGroup[] => [
  * going from /app (module picker) into a module would leave the layout without a menu. Hence it lives here.
  */
 export default function ShellFrame({
-  menus, apps, all, user, isAdmin, pending, notif, lang, version, last: initialLast, banner, children, orgName, intro,
+  menus, apps, all, user, isAdmin, pending, notif, msg, lang, version, last: initialLast, banner, children, orgName, intro,
 }: {
   intro?: boolean; // play the liquid opening (once in a while, not on every page load)
   orgName?: string;
@@ -52,6 +52,7 @@ export default function ShellFrame({
   isAdmin: boolean;
   pending?: number | null;
   notif?: number | null;
+  msg?: number | null;
   lang: string;
   version: string;
   last?: string | null;
@@ -84,7 +85,7 @@ export default function ShellFrame({
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
-      <Sidebar groups={kept === 'org' ? orgMenu() : kept === 'yonetim' ? boardMenu() : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} lang={lang} version={version} />
+      <Sidebar groups={kept === 'org' ? orgMenu() : kept === 'yonetim' ? boardMenu() : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} msg={msg} lang={lang} version={version} />
       <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}<WhatsNewNotice />{children}</main>
       {intro && <LiquidIntro />}
       <WhatsNewDialog />

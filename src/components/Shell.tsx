@@ -63,6 +63,7 @@ export default function Shell({
       isAdmin={profile.role === 'admin'}
       pending={counts.pending}
       notif={counts.notif}
+      msg={counts.msg}
       lang={lang}
       version={tx('Version v{v} · {built}', { v: `${ver}${sha ? `·${sha}` : ''}`, built: builtAt() })}
       last={last}
