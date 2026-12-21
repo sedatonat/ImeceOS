@@ -36,6 +36,12 @@ export const messenger: Record<string, string> = {
   "The group could not be created.": "Grup oluşturulamadı.",
   "Choose a person.": "Bir kişi seçin.",
   "The conversation could not be started.": "Yazışma başlatılamadı.",
+  "No RFQ yet": "Henüz teklif istenmedi",
+  "Needed on site": "Sahada gerekli",
+  "{a} / {b} received": "{a} / {b} geldi",
+  "Linked material request": "Bağlı malzeme talebi",
+  "Linked purchase order": "Bağlı sipariş",
+  "Linked nonconformity": "Bağlı uygunsuzluk",
   "ANTHROPIC_API_KEY missing": "ANTHROPIC_API_KEY tanımlı değil",
 };
 export const messengerDb: Record<string, string> = {

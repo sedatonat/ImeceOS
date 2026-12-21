@@ -154,12 +154,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
         </label>
         <button onClick={() => { setMob(false); openPalette(); }} className="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-ink"><I.LayoutGrid size={13} /><span className="flex-1 text-start">{tx('Find page or record no')}</span><kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd></button>
       </div>
-      <div className="px-3 pt-1.5">
-        <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[13px] font-semibold ${path.startsWith('/app/messages') ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
-          <I.MessageCircle size={16} aria-hidden="true" /><span className="flex-1">{tx('Messages')}</span>
-          {msg ? <span aria-label={tx('{n} unread', { n: msg })} className={`rounded-full px-1.5 text-[11px] font-bold ${path.startsWith('/app/messages') ? 'bg-on-gold text-gold' : 'bg-gold text-on-gold'}`}>{msg > 99 ? '99+' : msg}</span> : null}
-        </Link>
-      </div>
       <div ref={swRef} className="relative px-3 pb-1 pt-1.5">
         <button onClick={() => setSw(!sw)} title={tx('Switch module')} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-left hover:border-gold/60">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ color: 'rgb(var(--c-gold-soft))' }}><Ico n={app.icon} /></span>
@@ -224,6 +218,11 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <p className="text-muted">{`${keysOn ? tx('Letter: go to the menu page') : tx('Single-key shortcuts off')} · ${tx('⌘K / Ctrl+K find a page or record · Esc closes. Single keys are off while typing.')}`}</p>
             <Link href="/app/account" className="block text-gold">{tx('My roles and delegations')} →</Link>
           </div>)}
+        {/* Messenger: fixed at the bottom of the menu, whichever module is open. */}
+        <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`mb-2 flex items-center gap-2 rounded-[18px] border px-3 py-2 text-[13px] font-semibold ${path.startsWith('/app/messages') ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
+          <I.MessageCircle size={16} aria-hidden="true" /><span className="flex-1">{tx('Messages')}</span>
+          {msg ? <span aria-label={tx('{n} unread', { n: msg })} className={`rounded-full px-1.5 text-[11px] font-bold ${path.startsWith('/app/messages') ? 'bg-on-gold text-gold' : 'bg-gold text-on-gold'}`}>{msg > 99 ? '99+' : msg}</span> : null}
+        </Link>
         {/* Account card: initials + name; for admins a "Management" row below. */}
         <div className="pressed overflow-hidden rounded-[22px]">
           {/* For admins the name and role open the admin pages; the initials still open "My account". */}
