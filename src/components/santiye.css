@@ -15,8 +15,10 @@
 .santiye .ust { position:relative; z-index:3; display:flex; align-items:center; gap:12px; padding:20px clamp(22px,4vw,64px) 0; font-size:21px; }
 .santiye .ust nav { margin-left:auto; display:flex; gap:20px; font-size:15px; }
 .santiye .ust a:hover { color:var(--acc); }
-.santiye .soz { position:relative; z-index:3; width:max-content; max-width:100%; padding:3vh clamp(22px,4vw,64px) 0; }
-.santiye h1 { margin:.36em 0 14px; font-family:var(--baslik); font-weight:750; font-size:min(16vw,24vh,230px); line-height:.95; letter-spacing:-.06em; overflow-wrap:break-word; min-width:0; }
+.santiye .soz { --h1:min(16vw,24vh,230px); position:relative; z-index:3; width:max-content; max-width:100%; padding:3vh clamp(22px,4vw,64px) 0; }
+.santiye h1 { margin:.36em 0 14px; font-family:var(--baslik); font-weight:750; font-size:var(--h1); line-height:.95; letter-spacing:-.06em; overflow-wrap:break-word; min-width:0; }
+/* Text, buttons and captcha line up with the left edge of the İ stem (.08em into the headline, measured), not with the ring. */
+.santiye .soz > :not(h1) { margin-left:calc(var(--h1) * .08); }
 /* Headline: the Imece ring is the dot of the İ, followed by a small "os". The .016em offset (measured) compensates for the h1 letter-spacing and the side bearings of the I. */
 .santiye .nokta { position:relative; display:inline-block; }
 .santiye .nokta svg { position:absolute; left:calc(50% + .016em); top:-.34em; width:.44em; height:.44em; transform:translateX(-50%); }
@@ -48,12 +50,11 @@
 .santiye .serit li:nth-child(4) { background:var(--turuncu); color:var(--on); }
 @media (max-width:760px) {
   .santiye .vinc { display:none; }
-  .santiye .b1, .santiye .b2 { padding:13px 18px; }
+  .santiye .b1, .santiye .b2 { padding:13px 15px; }
   .santiye .fab { height:20%; bottom:108px; }
   .santiye::before { top:auto; bottom:24%; right:-12%; width:80vw; }
   .santiye .ust nav { gap:12px; font-size:13px; }
-  .santiye h1 { font-size:22vw; }
-  .santiye .soz { width:auto; }
+  .santiye .soz { --h1:22vw; width:auto; }
   .santiye ol.serit { left:8px; right:8px; bottom:8px; grid-template-columns:repeat(3,minmax(0,1fr)); height:88px; border-radius:30px; }
 }
 

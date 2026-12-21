@@ -159,7 +159,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
       className="m-auto w-[min(440px,94vw)] rounded-2xl border border-border bg-surface p-0 text-ink backdrop:bg-black/70"
     >
       <form onSubmit={submit} onInput={() => { if (mode === 'signUp') trackStep('signup_start'); }} className="p-7">
-        <p className="font-mono text-[18px] tracking-[0.18em] text-gold">ImeceOS</p>
+        <p className="font-mono text-[18px] tracking-[0.18em] text-gold">İmeceOS</p>
         <p className="mt-1 text-sm text-muted">{mode === 'signIn' ? tx('Sign in to your account') : tx('Create a new account')}</p>
         <p className="mt-1 text-[12px] text-muted/80">{tx('Accounts are opened after admin approval. To try it, browse without an account.')}</p>
 

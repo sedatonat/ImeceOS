@@ -14,7 +14,7 @@ export default async function Pending() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#0d0b08] px-4">
       <div className="card w-full max-w-md p-8 text-center">
-        <p className="font-mono text-[18px] tracking-[0.18em] text-gold">ImeceOS</p>
+        <p className="font-mono text-[18px] tracking-[0.18em] text-gold">İmeceOS</p>
         <div className="mx-auto my-6 flex h-14 w-14 items-center justify-center rounded-full border border-gold/50 text-2xl text-gold">⏳</div>
         <h1 className="text-xl font-semibold">{tx('Your account is awaiting approval')}</h1>
         <p className="mt-3 text-sm text-muted">
