@@ -1,4 +1,4 @@
-/** 0108 messenger: Turkish rows for UI and database texts. */
+/** 0114 messenger: Turkish rows for UI and database texts. */
 export const messenger: Record<string, string> = {
   "Messages": "Mesajlar",
   "Messages ({n} unread)": "Mesajlar ({n} okunmamış)",

@@ -2,13 +2,14 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck, MessageCircle } from 'lucide-react';
+import { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map as MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck, MessageCircle } from 'lucide-react';
 import Logo from './Logo';
-const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Sun, Moon, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck, MessageCircle } as const;
+import { LiquidPill } from './Liquid';
+const I = { LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck, MessageCircle } as const;
 import { openPalette } from './CommandPalette';
 import { openWhatsNew } from './WhatsNew';
 import { tx, uiLocale } from '@/lib/tx';
-import { DEFAULT_PALETTE } from '@/lib/palettes';
+import ThemeButton from './ThemeButton';
 
 export type SItem = { href: string; key?: string; label: string; count?: number | null; icon?: string; exact?: boolean };
 export type SGroup = { title?: string; items: SItem[]; fold?: boolean };
@@ -34,8 +35,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const [shut, setShut] = useState<string[]>([]); // group headings collapsed in the module switcher
   useEffect(() => setMob(false), [path]);
   const [q, setQ] = useState('');
-  const [pal, setPal] = useState<string | null>(null);
-  const light = !!pal?.endsWith('Light');
   const loc = uiLocale();
   const [menu, setMenu] = useState<'set' | null>(null);
   const [sw, setSw] = useState(false);
@@ -61,7 +60,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
 
   useEffect(() => {
     try { setOpen(localStorage.getItem('sb3') !== '0'); setClosed(JSON.parse(localStorage.getItem('sbg') || '{}')); } catch {}
-    setPal(document.documentElement.getAttribute('data-palette') || 'classic');
   }, []);
   const keys = useMemo(() => { const m = new Map<string, string>(); groups.forEach((g) => g.items.forEach((it) => it.key && m.set(up(it.key), it.href))); return m; }, [groups]);
 
@@ -86,7 +84,6 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   });
   const toggle = () => setOpen((o) => { try { localStorage.setItem('sb3', o ? '0' : '1'); } catch {} return !o; });
   const fold = (t: string) => setClosed((c) => { const n = { ...c, [t]: !c[t] }; try { localStorage.setItem('sbg', JSON.stringify(n)); } catch {} return n; });
-  const choose = (p: string) => { document.documentElement.setAttribute('data-palette', p); setCookie('pal', p); setPal(p); };
   // Active row: the longest link matching the address (e.g. on /app/requisitions/new only "New MR" lights up, not "Find MR").
   const hit = (it: SItem) => { const h = it.href.split('?')[0]; return it.exact ? path === h : path === h || path.startsWith(h + '/'); };
   const best = groups.flatMap((g) => g.items).filter(hit).sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
@@ -101,7 +98,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   const bar = (
     <>
     <div lang={lang} className="side-rail sticky top-0 z-40 flex items-center gap-2 border-b border-border bg-side px-4 py-2.5 md:hidden">
-      <Link href={app.home} className="min-w-0 flex-1"><span className="block font-mono text-[9px] tracking-[0.18em] text-muted">ImeceOS</span><span className="block truncate text-[15px] font-semibold">{app.name}</span></Link>
+      <Link href={app.home} className="min-w-0 flex-1"><span className="block font-mono text-[9px] tracking-[0.18em] text-muted">İmeceOS</span><span className="block truncate text-[15px] font-semibold">{app.name}</span></Link>
     </div>
     <nav lang={lang} aria-label={tx('Quick menu')} className="side-rail fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
       <Link href={app.home} className={tab(path === app.home)}><I.LayoutDashboard size={20} />{tx('Home')}</Link>
@@ -124,14 +121,15 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   // A collapsed menu stays in place: logo, page icons, bell. Only the top button opens and closes it.
   if (!open && !mob) return (
     <>{bar}
-    <aside lang={lang} className="side-rail sticky top-2 my-2 ml-2 hidden h-[calc(100vh-1rem)] w-12 shrink-0 flex-col items-center gap-2 rounded-2xl bg-side py-3 md:flex">
+    <aside lang={lang} className="side-rail relief sticky top-4 m-4 me-0 hidden h-[calc(100vh-2rem)] w-16 shrink-0 flex-col items-center gap-2 rounded-[32px] bg-side py-4 md:flex">
       <Link href={app.home} title={app.name} aria-label={app.name}>
         <Logo size={28} className="shrink-0 text-ink" />
       </Link>
       <button type="button" onClick={toggle} title={tx('Open menu') + ' (/)'} aria-label={tx('Open menu')} aria-keyshortcuts="/" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
-      <nav className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto">
+      <nav className="relative flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-2">
+        <LiquidPill target=".rail-on" />
         {groups.flatMap((g) => g.items).map((it) => (
-          <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface'}`}><Ico n={it.icon} /></Link>))}
+          <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}><Ico n={it.icon} /></Link>))}
       </nav>
       {chat}
       {bell}
@@ -140,11 +138,11 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
 
   return (
     <>{bar}
-    <aside lang={lang} className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail w-full shrink-0 flex-col bg-side md:sticky md:top-2 md:my-2 md:ml-2 md:flex md:h-[calc(100vh-1rem)] md:w-max md:min-w-60 md:rounded-[26px] md:shadow-xl`}>
-      <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-3">
+    <aside lang={lang} className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail relief w-full shrink-0 flex-col bg-side md:sticky md:top-4 md:m-4 md:me-0 md:flex md:h-[calc(100vh-2rem)] md:w-max md:min-w-60 md:rounded-[32px]`}>
+      <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-4">
         <Link href="/app/organization" className="flex min-w-0 flex-1 items-center gap-2 px-1">
           <Logo size={28} className="shrink-0 text-ink" />
-          <span className="whitespace-nowrap font-mono text-[17px] font-semibold tracking-[0.12em] text-gold">ImeceOS</span>
+          <span className="head-font whitespace-nowrap text-[23px] leading-none text-gold">İmeceOS</span>
         </Link>
         <button onClick={toggle} title={tx('Collapse menu') + ' (/)'} aria-label={tx('Collapse menu')} aria-keyshortcuts="/" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
         <button onClick={() => setMob(false)} aria-label={tx('Close menu')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
@@ -164,7 +162,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       </div>
       <div ref={swRef} className="relative px-3 pb-1 pt-1.5">
         <button onClick={() => setSw(!sw)} title={tx('Switch module')} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-left hover:border-gold/60">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: app.tone, color: '#111' }}><Ico n={app.icon} /></span>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ color: 'rgb(var(--c-gold-soft))' }}><Ico n={app.icon} /></span>
           <span className="min-w-0 flex-1"><span lang="en" className="block whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.18em] text-muted">{app.group ?? app.brand ? tx('Organisation structure') : tx('Module')}</span><span className="block max-w-[11rem] truncate text-[13px] font-semibold leading-tight">{app.name}</span></span>
           <I.ChevronDown size={13} className={`shrink-0 text-muted transition ${sw ? 'rotate-180' : ''}`} />
         </button>
@@ -181,7 +179,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               const hide = !!a.group && shut.includes(a.group);
               const row = (
                 <Link key={a.key} href={a.home} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2 ${a.group ? 'ml-4' : ''} ${a.key === app.key ? 'bg-surface-2 text-gold' : ''}`}>
-                  <span className="flex h-5 w-5 items-center justify-center rounded" style={{ background: a.tone, color: '#111' }}><Ico n={a.icon} /></span>
+                  <span className="flex h-5 w-5 items-center justify-center rounded" style={{ color: 'rgb(var(--c-gold-soft))' }}><Ico n={a.icon} /></span>
                   <span className="flex-1 whitespace-nowrap">{a.name}</span>{a.key === app.key && <I.Check size={13} />}
                 </Link>);
               return (
@@ -196,7 +194,8 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             })}
           </div>)}
       </div>
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-gutter:stable]">
+      <nav className="relative flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-gutter:stable]">
+        <LiquidPill target=".rail-on" />
         {groups.map((g, gi) => {
           const items = ql ? g.items.filter((it) => it.label.toLocaleLowerCase(loc).includes(ql)) : g.items;
           if (!items.length) return null;
@@ -208,16 +207,16 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               {!shut && items.map((it) => {
                 const a = active(it);
                 return (
-                  <Link key={it.href} href={it.href} title={it.key ? `${tx('Shortcut')}: ${it.key}` : undefined} className={`mb-1 flex items-center gap-3 rounded-2xl px-3 py-2 text-[13.5px] transition ${a ? 'rail-on bg-gold font-semibold text-on-gold shadow-md' : 'text-ink/90 hover:bg-surface'}`}>
+                  <Link key={it.href} href={it.href} title={it.key ? `${tx('Shortcut')}: ${it.key}` : undefined} className={`mb-1 flex items-center gap-3 rounded-full px-3.5 py-2 text-[13.5px] transition ${a ? 'rail-on bg-gold font-semibold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}>
                     <Ico n={it.icon} s={18} />
-                    <span className="flex-1 whitespace-nowrap">{it.label}</span>
+                    <span className="flex-1 whitespace-nowrap pe-4">{it.label}</span>
                     {it.count ? <span className={`rounded-full border px-1.5 text-[10px] ${a ? 'border-on-gold/40' : 'border-border text-muted'}`}>{it.count.toLocaleString(uiLocale())}</span> : null}
                   </Link>);
               })}
             </div>);
         })}
       </nav>
-      <div ref={foot} className="relative border-t border-border p-3">
+      <div ref={foot} className="relative p-3">
         {menu === 'set' && (
           <div className="absolute bottom-full left-2 right-2 mb-1 space-y-2 rounded-2xl border border-border bg-surface p-3 text-[12px] shadow-2xl">
             <p className="kicker">{tx('Shortcuts')}</p>
@@ -226,36 +225,37 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <Link href="/app/account" className="block text-gold">{tx('My roles and delegations')} →</Link>
           </div>)}
         {/* Account card: initials + name; for admins a "Management" row below. */}
-        <div className="overflow-hidden rounded-[10px] bg-surface">
-          <Link href="/app/account" title={tx('My account')} className="flex items-center gap-2 p-2 hover:bg-surface-2">
-            <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold">{initials(user.name)}</span>
-            <span className="min-w-0">
+        <div className="pressed overflow-hidden rounded-[22px]">
+          {/* For admins the name and role open the admin pages; the initials still open "My account". */}
+          <div className="flex items-center gap-2 px-3 py-2">
+            <Link href="/app/account" title={tx('My account')} aria-label={tx('My account')} className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold !no-underline hover:bg-surface/50">{initials(user.name)}</Link>
+            <Link href={isAdmin ? '/admin' : '/app/account'} title={isAdmin ? tx('Management') : tx('My account')} className="min-w-0 flex-1 rounded-lg hover:bg-surface/50">
               <span className="block truncate text-[13px] font-semibold">{user.name}</span>
               <span className="block text-[11px] text-gold">{user.role}</span>
-            </span>
-          </Link>
-          <Link href="/app/notifications" aria-current={path.startsWith('/app/notifications') ? 'page' : undefined} className="mx-2 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold text-gold">
+            </Link>
+          </div>
+          <Link href="/app/notifications" aria-current={path.startsWith('/app/notifications') ? 'page' : undefined} className="mx-3 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold !no-underline text-gold">
             <I.Bell size={15} aria-hidden="true" /><span>{tx('Notifications')}</span>
             {notif ? <span aria-label={tx('{n} unread', { n: notif })} className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{notif}</span> : null}
             <span aria-hidden="true" className="ms-auto">›</span>
           </Link>
-          <button type="button" onClick={() => { setMob(false); openWhatsNew(); }} className="mx-2 flex min-h-[34px] w-[calc(100%-1rem)] items-center gap-2 border-t border-border py-1.5 text-start text-[13px] font-semibold text-gold">
+          <button type="button" onClick={() => { setMob(false); openWhatsNew(); }} className="mx-3 flex min-h-[34px] w-[calc(100%-1.5rem)] items-center gap-2 border-t border-border py-1.5 text-start text-[13px] font-semibold !no-underline text-gold">
             <I.Megaphone size={15} aria-hidden="true" /><span>{tx("What's new")}</span>
             <span aria-hidden="true" className="ms-auto">›</span>
           </button>
           {isAdmin && (
-            <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} className="mx-2 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold text-gold">
+            <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} className="mx-3 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold !no-underline text-gold">
               <I.ShieldCheck size={15} aria-hidden="true" /><span>{tx('Management')}</span>
               {pending ? <span className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{pending}</span> : null}
               <span aria-hidden="true" className="ms-auto">›</span>
             </Link>)}
         </div>
-        <div className="mt-1.5 flex divide-x divide-border rounded-[9px] border border-border">
-          <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="grid h-[30px] flex-1 place-items-center text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
-          <Link href="/app/account" title={tx('Profile')} aria-label={tx('Profile')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
-          <button type="button" onClick={() => choose(light ? DEFAULT_PALETTE : `${DEFAULT_PALETTE}Light`)} title={light ? tx('Dark') : tx('Light')} aria-label={light ? tx('Dark') : tx('Light')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface">{light ? <I.Moon size={15} /> : <I.Sun size={15} />}</button>
-          <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={tx('Settings')} aria-label={tx('Settings')} className="grid h-[30px] flex-1 place-items-center text-gold hover:bg-surface"><I.Settings size={15} /></button>
-          <form action="/auth/signout" method="post" className="grid flex-1"><button title={tx('Sign out')} aria-label={tx('Sign out')} className="grid h-[30px] w-full place-items-center text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
+        <div className="mt-3 flex justify-between gap-1.5 px-1">
+          <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
+          <Link href="/app/account" title={tx('Profile')} aria-label={tx('Profile')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
+          <ThemeButton />
+          <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={tx('Settings')} aria-label={tx('Settings')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface"><I.Settings size={15} /></button>
+          <form action="/auth/signout" method="post" className="grid"><button title={tx('Sign out')} aria-label={tx('Sign out')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
         </div>
         <p className="mt-2 text-center text-[10px] text-muted/70">{version}</p>
       </div>

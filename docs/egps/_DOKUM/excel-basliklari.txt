@@ -1,0 +1,212 @@
+
+=== PO Tasks/PO Line Item Search.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:Status | 3:# | 4:Description | 5:Stock Code | 6:Notes | 7:Qty | 8:Unit | 9:Stock Status | 10:Rec. % | 11:Status Change Date | 12:Cost Code | 13:Buyer | 14:Vendor | 15:Bidding Type | 16:ROS Date | 17:MR # | 18:MR # | 19:Is Closed | 20:Tag # | 21:Category Code | 22:Category Code Name | 23:Stock Code | 24:3rd Party Stock Code | 25:Brand | 26:Model | 27:Material Type | 28:Equipment Brand | 29:Classification  #1 | 30:Classification  #2 | 31:Initial Supply Duration | 32:Current Supply Duration | 35:Initial ETA | 36:Current ETA | 37:Confirmed ETA | 39:Supp. Part No | 40: 
+
+=== Reports/Cost Reports/CostByCostCodeReport_2026-12-20_18-33-56-215.xlsx
+  SHEET 'CostByCostCodeReport' state=visible nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:Name | 3:Description | 4:Total Cost | 5:Currency Code
+
+=== Reports/MR Reports/EGPS_MRApprovals_20261220033723.xlsx
+  SHEET 'MRApproval' state=visible nonempty_rows=1 merges=0
+   r1: 1:MR # | 2:Title | 3:Status | 4:MR Date | 5:ROS Date | 6:Priority | 7:IsApproved | 8:Role Name | 9:Approved By | 10:Behalf Of | 11:Approved On
+
+=== Reports/MR Reports/EGPS_MRPendingApprovals_2026-12-20_18-41-01-584.xlsx
+  SHEET 'EGPS_MR_PendingApprovalExc' state=None nonempty_rows=1 merges=0
+   r1: 1:MR # | 2:MR Title | 3:MR Date | 4:ROS Date | 5:Priority | 6:Pending On | 7:Duration (Days)
+
+=== Reports/MR Reports/MRsWithoutApprovedRFQReport_2026-12-20_18_38_50.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:MR # | 2:MR # | 3:Item # | 4:RevNo | 5:Quantity | 6:In PO Quantity | 7:Unit | 8:MR Originator | 9:B.L.I.O. | 10:Buyer | 11:Title | 12:MR Status | 13:Opening Date | 14:Status Change Date | 15:Description | 16:RFQ # | 17:RFQ Status | 18:Opening Date
+
+=== Reports/MR Reports/MrFlowChart_2026-12-20_18_38_41.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:MR # | 2:PO # | 3:Title | 4:MR Date | 5:Originator | 6:Buyer | 7:PO Date | 8:Means of Transport | 9:ETD | 10:ATD | 11:ROS Date | 12:Remarks | 13:MR Closure Date | 14:PO Closure Date
+
+=== Reports/MR Reports/MrItemInquiry_2026-12-20_18_38_48.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:Originator | 3:B.L.I.O. | 4:MR # | 5:MR # | 6:Status | 7:No | 8:MR Date | 9:ROS Date | 10:Remarks | 11:Title | 12:Buyer Name | 13:PO # | 14:PO Date | 15:Vendor | 16:PO Line Item # | 17:Stock Code | 18:Cost Code | 19:Description | 20:MR Qty | 21:MR UoM | 22:PO Qty | 23:PO UoM | 24:Received Qty. | 25:Iss.Qty. | 26:Stck.Qty | 27:Rsrv. UoM | 28:Official Rec. Qty. | 29:Official Issued Qty | 30:Official Stock Qty | 31:Off. UoM | 32:Is Blocked?
+
+=== Reports/MR Reports/MrOriginatorLineItem_2026-12-20_18_38_45.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Originator | 2:BLIO | 3:MR # | 4:MR # | 5:Item # | 6:Material Type | 7:Description | 8:Project Code | 9:Buyer | 10:Qty | 11:Unit | 12:Notes | 13:ROS Date
+
+=== Reports/MR Reports/MrWithoutPoReport_2026-12-20_18_38_48.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:MR # | 2:MR # | 3:Originator | 4:Title | 5:Status | 6:Item Notes | 7:Opening Date | 8:Approved Date | 9:Remarks | 10:BLIO User | 11:Item # | 12:Buyer | 13:Description | 14:Quantity | 15:Unit | 16:PO Quantity | 17:Remaining Quantity | 18:Estimated Unit Price | 19:Curr. | 20:ROS Date | 21:Stock Code | 22:Subdivision | 23:Cost Code | 24:Material Type | 25:Tag
+
+=== Reports/PO Reports/EGPS_POApprovals_20261220035258.xlsx
+  SHEET 'POApproval' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:PO Title | 3:Status | 4:PO Date | 5:ROS Date | 6:Priority | 7:IsApproved | 8:Role Name | 9:Approved By | 10:Behalf Of | 11:Approved On
+
+=== Reports/PO Reports/EGPS_PODataForBuyout_2026-12-20_18-57-39-023.xlsx
+  SHEET 'EGPS_PO_DataForBuyoutExc' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:PO Date | 3:PO Title | 4:Cost Code | 5:Cost Code Description | 6:CC Amount ($) | 7:Vendor | 8:Street Address | 9:State/Province | 10:Zip Code | 11:City | 12:Country | 13:Note 1 | 14:Note 2 | 15:Is Closed
+
+=== Reports/PO Reports/EGPS_POPendingApprovals_2026-12-20_18-52-05-947.xlsx
+  SHEET 'EGPS_PO_PendingApprovalExc' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:PO Title | 3:PO Date | 4:ROS Date | 5:Priority | 6:Pending On | 7:Duration (Days)
+
+=== Reports/PO Reports/POItemWarehouseStatus_2026-12-20_18_57_25.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:Resrv.# | 3:MR # | 4:MR # | 5:MR Item # | 6:PO # | 7:PO Title | 8:PO Date | 9:PO Item # | 10:PO Item Description | 11:PO Cost Code | 12:Stock Code | 13:PO LI Drawing No | 14:PO LI ROS Date | 15:Material Type Name | 16:Supp. Part No | 17:Initial Supply Duration | 18:Current Supply Duration | 19:MR Qty. | 20:MR UoM | 21:PO Quantity | 22:PO Unit | 23:Size | 24:Reserve Qty. | 25:Rcpt. Qty. | 26:Iss.Qty. | 27:InStock Qty. | 28:Ret. Qty. | 29:Phys. UoM | 30:Official Q-ty | 31:Official Rec. Qty. | 32:Official Issued Qty | 33:Off. InStock Q-ty | 34:Off. UoM | 35:Unsatisfactory | 36:Over | 37:Short | 38:Damaged
+
+=== Reports/PO Reports/PO_SCReport_2026-12-20_18_51_18.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:MRs | 2:PO # | 3:Approved Date | 4:PO Title | 5:Vendor | 6:Curr. | 7:PO Item Tot. Amount | 8:Grand Total | 9:PO Date | 10:Payment Amount | 11:Payment Date
+
+=== Reports/PO Reports/PoItemBuyoutReport_2026-12-20_18_57_24.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:Project | 3:Cost Code | 4:PO Date | 5:Vendor | 6:Item # | 7:Item Desc. | 8:Qty | 9:Unit | 10:Unit Price | 11:Orig. Amount | 12:Curr. | 13:Ex. Rate | 14:Amount In (USD) | 15:Originator | 16:PO Status
+
+=== Reports/PO Reports/PoLineItemPricedReport_2026-12-20_18_51_22.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Stock Code | 2:PO # | 3:PO Type | 4:PO Type Class | 5:PO Title | 6:PO Date | 7:Vendor | 8:Status | 9:Manufacturer | 10:Buyer | 11:PO Cost Code | 12:Item # | 13:PO Item Description | 14:Stock Status | 15:Transportation Method | 16:MR Qty. | 17:MR UoM | 18:MR Est. Curr. | 19:MR Est. Tot. Price | 20:Category Code | 21:Category Code Name | 22:Qty | 23:PO Unit | 24:Received Qty. | 25:Phys. UoM | 26:Official Rec. Qty. | 27:Official Unit | 28:Curr. | 29:Unit Price | 30:Total Price | 31:VAT % | 32:VAT Total | 33:Total Price (With VAT) | 34:Tot. Inv. Qty. | 35:Tot. Inv. Price | 36:Invoice Currency | 37:Schedule-B
+
+=== Reports/PO Reports/PoLogReport_2026-12-20_18_57_21.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:PO ETD | 3:ROS Date | 4:SCN | 5:Voyage # | 6:Item Desc. | 7:Vendor | 8:Line Item # | 9:Unit Price | 10:Curr. | 11:Unit | 12:PO Quantity | 13:Line Item Total PO Value | 14:Shipped Ratio | 15:Shipped Total Amount | 16:PO Originator | 17:Cost Code | 18:MR # | 19:Shipped Quantity | 20:Total Shipped Qty | 21:Qty Balance | 22:Shipped Amount | 23:PO Title | 24:Origin Country | 25:Origin City | 26:Means of Transport | 27:Vehicle | 28:ETD | 29:ATD | 30:ETA Port | 31:ATA Port | 32:ETA Jobsite | 33:ATA Jobsite | 34:ATA | 35:Remarks | 36:IMP No | 37:ContainerNo | 38:Container Content | 39:Container Weight | 40:Container ATA Port | 41:Container Allowance | 42:Container Type | 43:Container Size | 44:Container Export Date | 45:Container Status
+
+=== Reports/PO Reports/PoShortReport_2026-12-20_18_51_18.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:RevNo | 3:Release No | 4:B.L.I.O. | 5:PO Date | 6:PO Title | 7:Vendor | 8:Vendor Country | 9:PO Status | 10:PO Amount | 11:Grand Total | 12:PO Curr. | 13:PO Amount In Proj.Curr. | 14:Grand Total In Proj.Curr. | 15:Proj. Curr. | 16:Rec. %
+
+=== Reports/PO Reports/ReserveItemPriced_2026-12-20_18_51_19.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Reserve | 2:Stock Code | 3:Material Type | 4:Classification #1 | 5:Classification #2 | 6:Desc. | 7:PO # | 8:PO Title | 9:PO Date | 10:PO Cost Code | 11:PO Item # | 12:Vendor | 13:Manufacturer | 14:MR Qty. | 15:MR UoM | 16:PO Qty | 17:PO UoM | 18:Reserve Qty. | 19:Received Qty. | 20:Iss.Qty. | 21:Ret. Qty. | 22:InStock Qty. | 23:Rsrv. UoM | 24:Official Q-ty | 25:Official Rec. Qty. | 26:Official Issued Qty | 27:Off. Returned Qty. | 28:Official Stock Qty | 29:Off. UoM | 30:Curr. | 31:Unit Price | 32:Resrv. Amnt. | 33:Received Amnt. | 34:Issued Amount | 35:Stock Amount
+
+=== Reports/PO Reports/SpoolTracingReport_2026-12-20_18_57_24.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:Supp. Part No | 3:PO Item Description | 4:System Code (Paint Code) | 5:Type | 6:Material | 7:PO Quantity | 8:PO Item UoM | 9:Tag # | 10:Drawing # | 11:Voyage # | 12:SCN | 13:Pack Item # | 14:Pack Item Quantity | 15:Pack Item UoM | 16:Pack Item Desc. | 17:Manufacturer | 18:Tag | 19:Drawing # | 20:W.Coeff. | 21:Size | 22:Size #2 | 23:Group Info | 24:Ref #1 | 25:Ref #2 | 26:Ref #3 | 27:Ref #4 | 28:ETA | 29:ATA
+
+=== Reports/PO Reports/TotalCommitmentSummary_2026-12-20_18-58-20-286.xlsx
+  SHEET 'EGPS_PO_TotalCommitmentSummary' state=None nonempty_rows=1 merges=0
+   r1: 1:Division | 2:Material Permanency | 3:Status | 4:Def. Curr. | 5:POTotal | 6:POGrand Total
+
+=== Reports/PO Reports/VendorCommitment_2026-12-20_18-56-44-930.xlsx
+  SHEET 'VendorCommitment' state=None nonempty_rows=1 merges=0
+   r1: 1:Vendor Name | 2:PONo | 3:Rel. | 4:Opening Date | 5:Status | 6:Material Permenancy | 7:PO Total | 8:PO Grand Total | 9:PO Currency | 10:Received Total | 11:Reserve Currency | 12:City | 13:Country
+
+=== Reports/PO Reports/WarehouseUncompletedCommitment_2026-12-20_18_57_25.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Vendor | 2:Resrv.# | 3:Item # | 4:Vendor | 5:Buyer | 6:Description | 7:Balance | 8:Currency | 9:Total Amount | 10:Tot. Rec. Amount | 11:PO Qty | 12:Received Qty. | 13:Phys. UoM | 14:Official Rec. Qty. | 15:Off. UoM | 16:Unit Price | 17:PO # | 18:PO Status | 19:PO Date | 20:Material Type | 21:Classification #1 | 22:Classification #2 | 23:Subdivision
+
+=== Reports/RFQ Reports/RFQ Tracking Report.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:RFQ # | 2:RFQ # | 3:Title | 4:Status | 5:Status Change Date | 6:Competitive RFQ | 7:Opening Date | 8:Originator | 9:EAuction No | 10:Bid Due Date | 11:Invited | 12:Bidders | 13:Success % | 14:First/Second Ratio % | 15:In PO Percentage % | 16: 
+
+=== Reports/Shipment Reports/AllContainers_2026-12-20_19-03-10-900.xlsx
+  SHEET 'Sheet1' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:SCN | 3:Consignment Number | 4:Voyage | 5:ContainerNo | 6:Content | 7:ATA Port | 8:Vehicle Info | 9:Means of Transport | 10:Container Type | 11:Allowance (days) | 12:Container Status | 13:Export Date | 14:ATD | 15:ATA Jobsite | 16:Shipment Type
+
+=== Reports/Shipment Reports/AtThePort_2026-12-20_19-03-10-900.xlsx
+  SHEET 'Sheet1' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:SCN | 3:Consignment # | 4:Vehicle Info | 5:Voyage | 6:SCN Date | 7:PO # | 8:Description | 9:Vendor | 10:Contract Split | 11:Incoterms | 12:Origin Country | 13:Means of Transport | 14:Gross W. | 15:Gross W. Unit | 16:ETD | 17:ATD | 18:ETA Port | 19:ATA Port | 20:ETA | 21:ATA | 22:Package Numbers | 23:Container Numbers | 24:Shipment Type | 25:From | 26:To
+
+=== Reports/Shipment Reports/AtTheSiteContainers_2026-12-20_19-03-10-900.xlsx
+  SHEET 'Sheet1' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:SCN | 3:Consignment Number | 4:Voyage | 5:ContainerNo | 6:Content | 7:ATA Port | 8:Vehicle Info | 9:Means of Transport | 10:Container Type | 11:Allowance (days) | 12:Container Status | 13:Export Date | 14:ATD | 15:ATA Jobsite | 16:Shipment Type
+
+=== Reports/Shipment Reports/AtTheSite_2026-12-20_19-03-10-900.xlsx
+  SHEET 'Sheet1' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:SCN | 3:Consignment # | 4:Vehicle Info | 5:Voyage | 6:SCN Date | 7:PO # | 8:Description | 9:Vendor | 10:Contract Split | 11:Incoterms | 12:Origin Country | 13:Means of Transport | 14:Gross W. | 15:Gross W. Unit | 16:ETD | 17:ATD | 18:ETA Port | 19:ATA Port | 20:ETA | 21:ATA | 22:Package Numbers | 23:Container Numbers | 24:Shipment Type | 25:From | 26:To
+
+=== Reports/Shipment Reports/EGPS_ShipmentRatio_2026-12-20_19-04-20-947.xlsx
+  SHEET 'Sheet1' state=visible nonempty_rows=1 merges=0
+   r1: 1:PO NO | 2:Project Code | 3:PO ETD | 4:Vendor | 5:PO Title | 6:Shipped Ratio (USD) % | 7:Originator | 8:PO Closure Date | 9:PO Amount | 10:Original Currency
+
+=== Reports/Shipment Reports/EGPS_Shipment_Statistics_20261220040421.xlsx
+  SHEET 'ShipmentStatistics' state=None nonempty_rows=1 merges=0
+   r1: 1:ReadyToShip | 2:OnTheWay | 3:AtThePort | 4:AtTheSite | 5:ProjectID | 6:ProjectCode
+
+=== Reports/Shipment Reports/OnTheWay_2026-12-20_19-03-10-900.xlsx
+  SHEET 'Sheet1' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:SCN | 3:Consignment # | 4:Vehicle Info | 5:Voyage | 6:SCN Date | 7:PO # | 8:Description | 9:Vendor | 10:Contract Split | 11:Incoterms | 12:Origin Country | 13:Means of Transport | 14:Gross W. | 15:Gross W. Unit | 16:ETD | 17:ATD | 18:ETA Port | 19:ATA Port | 20:ETA | 21:ATA | 22:Package Numbers | 23:Container Numbers | 24:Shipment Type | 25:From | 26:To
+
+=== Reports/Shipment Reports/ReadyToShip_2026-12-20_19-03-10-900.xlsx
+  SHEET 'Sheet1' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:SCN | 3:Consignment # | 4:Vehicle Info | 5:Voyage | 6:SCN Date | 7:PO # | 8:Description | 9:Vendor | 10:Contract Split | 11:Incoterms | 12:Origin Country | 13:Means of Transport | 14:Gross W. | 15:Gross W. Unit | 16:ETD | 17:ATD | 18:ETA Port | 19:ATA Port | 20:ETA | 21:ATA | 22:Package Numbers | 23:Container Numbers | 24:Shipment Type | 25:From | 26:To
+
+=== Reports/Shipment Reports/ShipmentPoPriced_2026-12-20_19_04_26.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:PO # | 2:SCN | 3:Voyage # | 4:ContainerNo | 5:Item Desc. | 6:Project Code | 7:Vendor | 8:Schedule-B | 9:ECCN-xxx | 11:Item # | 12:Unit Price | 13:Currency Code | 14:UoM | 15:PO Qty | 16:Shipped Quantity | 17:Item Amount | 18:SCN Qty | 19:Buyer | 20:PO Title | 21:SCN Remarks
+
+=== Reports/Shipment Reports/ShipmentTotalSummary_2026-12-20_19_04_26.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Container | 2:SCN | 3:Description | 4:Vendor | 5:Total SCN Value | 6:Curr. | 7:Vehicle | 8:Waybill Number | 9:Project Code
+
+=== Reports/Shipment Reports/ShipmentWithScn_2026-12-20_19_04_27.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Project | 2:PO # | 3:PO Rev. No | 4:PO ETD | 5:PO ROS | 6:SCN | 7:Item Description | 8:Vendor | 9:Voyage # | 10:Line Item # | 11:Unit Price | 12:Currency | 13:Unit | 14:PO Qty | 15:PO Total Amount | 16:Shipped Ratio | 17:Shipped Total Amount | 18:Cost Code | 19:MR # | 20:MR # | 21:MR Rev No | 22:Shipped Quantity | 23:Qty Balance | 24:Shipped Amount | 25:PO Title | 26:Origin Country | 27:Origin City | 28:Means of Trn. | 29:Vehicle | 30:ETD | 31:ATD | 32:ETA Port | 33:ATA Port | 34:ETA Jobsite | 35:ATA Jobsite | 36:Remarks
+
+=== Reports/Warehouse Reports/EGPS_Warehouse_MaterialDelivery_20261220041106.xlsx
+  SHEET 'Warehouse_MaterialDelivery' state=None nonempty_rows=1 merges=0
+   r1: 1:Receive Date | 2:MR No. | 3:PO No. | 4:MR Date | 5:PO Date | 6:Receipt  No | 7:Reserve ID | 8:Material Type | 9:Classification #1 | 10:Classification #2 | 11:Description | 12:MR Qty | 13:MR UoM | 14:Reserve Qty. | 15:Tot.Rec.Qty | 16:Received Qty. | 17:UnRecv. Q-ty | 18:UoM | 19:Resrv. Off.  Q-ty | 20:Off. Tot. Rec. Qty. | 21:Official Rec. Qty. | 22:Off. UnRecv. Q-ty | 23:Off. UoM | 24:Project Code | 25:Stock Code | 26:Cost Code | 27:Currency | 28:Unit Price | 29:Total Amount | 30:Buyer | 31:MR Originator | 32:Title | 33:Remarks | 34:B.L.I.O. | 35:Manufacturer | 36:Delivery Note | 37:Invoice # | 38:Supplier | 39:Section | 40:Receipt Note | 41:Receipt Item Note | 42:POLine ID | 43:Received By | 44:Location | 45:Warehouse Name
+
+=== Reports/Warehouse Reports/EGPS_Warehouse_VendorReturn_2026-12-20_19-22-40-339.xlsx
+  SHEET 'EGPS_WH_VendorReturnExc' state=None nonempty_rows=1 merges=0
+   r1: 1:Vendor Return # | 2:Return Date | 3:Returned By | 4:Reserve No. | 5:PO # | 6:Item Description | 7:Vendor Name | 8:Material Code | 9:Notes | 10:Q-ty | 11:UoM | 12:Off. Q-ty | 13:Off. UoM
+
+=== Reports/Warehouse Reports/LocationBased_2026-12-20_19_19_19.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Warehouse | 2:Location | 3:Expr.Date | 4:Lot # | 5:Stock Code | 6:Classification #1 | 7:Classification #2 | 8:Item Description | 9:Resrv.# | 10:Reserve Qty. | 11:Rec. Qty. | 12:In.Transfer Qty. | 13:Out.Transfer Qty. | 14:In.Total Qty. | 15:Withdrawn Qty. | 16:Rsrv.InStock Qty. | 17:Rsrv. UoM | 18:Off. Res. Qty. | 19:Official Rec. Qty. | 20:Off.In.Transfer Qty. | 21:Off.Out.Transfer Qty. | 22:Off.In.Total Qty. | 23:Off.Withdrawn Qty. | 24:Off. Res. InStock Qty. | 25:Off.Rsrv.UoM | 26:PO # | 27:Material Type | 28:PO Item # | 29:PO Qty | 30:PO Unit | 31:Unit Price | 32:Total Price | 33:InStock Tot. Price | 34:Unit Price Def. Curr. | 35:Total Price Def. Curr. | 36:InStock Tot. Price Def. Curr. | 37:Curr. | 38:PO Cost Code | 39:Supp. Part No
+
+=== Reports/Warehouse Reports/LocationBased_2026-12-20_19_19_20.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Warehouse | 2:Location | 3:Expr.Date | 4:Lot # | 5:Stock Code | 6:Classification #1 | 7:Classification #2 | 8:Item Description | 9:Resrv.# | 10:Reserve Qty. | 11:Rec. Qty. | 12:In.Transfer Qty. | 13:Out.Transfer Qty. | 14:Withdrawn Qty. | 15:Rsrv.InStock Qty. | 16:Rsrv. UoM | 17:Off. Res. Qty. | 18:Official Rec. Qty. | 19:Off.In.Transfer Qty. | 20:Off.Out.Transfer Qty. | 21:Off.Withdrawn Qty. | 22:Off. Res. InStock Qty. | 23:Off.Rsrv.UoM | 24:PO # | 25:Material Type | 26:PO Item # | 27:PO Qty | 28:PO Unit | 29:Unit Price | 30:Total Price | 31:InStock Tot. Price | 32:Unit Price(USD) | 33:Total Price (USD) | 34:InStock Tot. Price (USD) | 35:Curr. | 36:PO Cost Code | 37:Supp. Part No
+
+=== Reports/Warehouse Reports/MaterialFlowChart_2026-12-20_19_19_17.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Stock Code | 2:MR # | 3:Originator | 4:B.L.I.O. | 5:Reserve ID | 6:Description | 7:PO # | 8:PO Date | 9:Vendor | 10:Cost Code | 11:MR Qty. | 12:MR UoM | 13:PO Qty | 14:PO UoM | 15:Transaction Type | 16:Transaction Nr. | 17:Transaction Date | 18:Done By | 19:Requested By | 20:Phys. Trans. Qty. | 21:Phys. UoM | 22:Off. Trans. Qty #1 | 23:Off. UoM #1 | 24:Unit Price | 25:Curr. | 26:Transaction Amount | 27:Total Amount
+
+=== Reports/Warehouse Reports/MrBasedStock_2026-12-20_19_19_22.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:MR # | 2:MR # | 3:MR Item # | 4:MR Date | 5:Remarks | 6:Title | 7:MR Item Desc. | 8:PO # | 9:PO Item # | 10:PO Title | 11:PO Item Description | 12:PO Qty | 13:PO UoM | 14:PO Unit Price | 15:PO Tot. Price | 16:PO Curr. | 17:Vendor | 18:PO Remarks | 19:Last Payment Date | 20:% Payment | 21:To Be Inv. Qty. | 22:To Be Rec. Qty. | 23:To Be Rec. Tot. Amount | 24:Invoice # | 25:Received Qty. | 26:With. Qty. | 27:Reserve Unit | 28:InStock Qty. | 29:Warehouse | 30:Location | 31:Buyer | 32:MR Originator | 33:Material Type
+
+=== Reports/Warehouse Reports/MrItemInquiry_2026-12-20_19_13_37.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Project Code | 2:Originator | 3:B.L.I.O. | 4:MR # | 5:MR # | 6:Status | 7:No | 8:MR Date | 9:ROS Date | 10:Remarks | 11:Title | 12:Buyer Name | 13:PO # | 14:PO Date | 15:Vendor | 16:PO Line Item # | 17:Stock Code | 18:Cost Code | 19:Description | 20:MR Qty | 21:MR UoM | 22:PO Qty | 23:PO UoM | 24:Received Qty. | 25:Iss.Qty. | 26:Stck.Qty | 27:Rsrv. UoM | 28:Official Rec. Qty. | 29:Official Issued Qty | 30:Official Stock Qty | 31:Off. UoM | 32:Is Blocked?
+
+=== Reports/Warehouse Reports/Search Warehouse Transfer Items.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Trans.# | 2:Transfered By | 3:Trans.Date | 4:Notes | 5:Project | 6:From Warehouse | 7:From Location | 8:From Expr.Date | 9:From Lot # | 10:Project | 11:To Warehouse | 12:To Location | 13:To Expr.Date | 14:To Lot # | 15:Description | 16:Quantity | 17:In Stock | 18:In Debit Qty. | 19:UoM | 20:Item Notes | 21:Stock Code
+
+=== Reports/Warehouse Reports/SlowMovingItemTotalReport_2026-12-20_19-17-23-468.xlsx
+  SHEET 'EGPS_WH_Slow_Moving_Item_Total' state=visible nonempty_rows=1 merges=0
+   r1: 1:Warehouse Name | 2:Total Amount | 3:Currency Code
+
+=== Reports/Warehouse Reports/WarehouseDebitReport_2026-12-20_19_13_36.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Reserve | 2:No | 3:Date | 4:Requested By | 5:Notes | 6:Serial# | 7:Description | 8:Stock Code | 9:Issued By | 10:Classification #1 | 11:Classification #2 | 12:With. Qty. | 13:Ret. Qty. | 14:Rem. Qty. | 15:UoM | 16:Off. Withdr. Q-ty | 17:Off. Returned Qty. | 18:Off. Remaining  Q-ty. | 19:Off.Unit Alias | 20:Unit Price | 21:Curr.
+
+=== Reports/Warehouse Reports/WarehouseExpiration_2026-12-20_19_19_15.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Resrv.# | 2:PO # | 3:MR Originator | 4:MR B.L.I.O. | 5:Stock Code | 6:Description | 7:Vendor | 8:InStock Qty. | 9:Curr. Debit Qty. | 10:UoM | 11:Unit Price | 12:Stock Amount | 13:Debit Amount | 14:Curr. | 15:Expr.Date | 16:Lot # | 17:Warehouse | 18:Location
+
+=== Reports/Warehouse Reports/WarehouseShelfLife_2026-12-20_19_19_16.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Resrv. ID | 2:Desc. | 3:Manufacturer | 4:Vendor | 5:Lot # | 6:Expr. Date | 7:Rsrv.Rec.Qty. | 8:InStock Qty. | 9:Unit | 10:Rec. Del. Note | 11:Receipt Date | 12:Receipt Invoice No | 13:Res. Unit Price | 14:Total Price | 15:Res. Unit Price In USD | 16:Res. Total Unit Price In USD | 17:PO # | 18:Wh.Name | 19:Wh.Lct. | 20:Rem. Days to Expr.
+
+=== Reports/Warehouse Reports/WarehouseUncompletedCommitment_2026-12-20_19_13_35.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Vendor | 2:Resrv.# | 3:Item # | 4:Vendor | 5:Buyer | 6:Description | 7:Balance | 8:Currency | 9:Total Amount | 10:Tot. Rec. Amount | 11:PO Qty | 12:Received Qty. | 13:Phys. UoM | 14:Official Rec. Qty. | 15:Off. UoM | 16:Unit Price | 17:PO # | 18:PO Status | 19:PO Date | 20:Material Type | 21:Classification #1 | 22:Classification #2 | 23:Subdivision
+
+=== Reports/Warehouse Reports/WithdrawalReport_2026-12-20_19_19_22.xlsx
+  SHEET 'Sheet' state=visible nonempty_rows=1 merges=0
+   r1: 1:Withdrawal # | 2:With. Date | 3:Requested By | 4:Issued By | 5:Work Order# | 6:Lot # | 7:Equipment # | 8:Desc. | 9:Stock Code | 10:Classification #1 | 11:Classification #2 | 12:Serial# | 13:Notes | 14:Section | 15:With. Qty. | 16:Official Q-ty | 17:Off. UoM | 18:Unit Price | 19:Currency Code | 20:Total Price | 21:Unit Price(Def. Curr.) | 22:Total Price(Def. Curr.)
+
+=== Warehouse/Debit Withdrawal/Withdrawal_Debit Item Search.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Resrv.# | 2:Wth/Dbt # | 3:Wth/Dbt Type | 4:Wth/Dbt Date | 5:Is Liquid Operation? | 6:Ecem WO Code | 7:PO # | 8:PO Item # | 9:Stock Code | 10:Description | 11:Quantity | 12:Unit | 13:External Ref. | 14:Serial# | 15:Section | 16:Warehouse | 17:Location | 18:Expr.Date | 19:Lot # | 20:Classification #1 | 21:Classification #2 | 22:Notes | 23:Requested By | 24:Issued By
+
+=== Warehouse/Receipt/Receipt Item Search.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Receipt # | 2:Resrv.# | 3:PO # | 4:PO Item # | 5:SCN | 6:Vendor | 7:Invoice # | 8:Delivery Note | 9:Truck # | 10:Stock Code | 11:Description | 12:Quantity | 13:Unit | 14:Section | 15:Warehouse | 16:Location | 17:Expr.Date | 18:Lot # | 19:Notes | 20:Received By | 21:Receive Date | 22:Vendor Ret. Qty. | 23:UpdateBy
+
+=== Warehouse/Reserve/Search Reserve.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:# | 2:PO # | 3:PO Status | 4:PO Line Item # | 5:Description | 6:Cost Code | 7:Vendor | 8:Quantity | 9:Received Qty. | 10:With. Qty. | 11:Unit | 12:Tag | 13:Stock Code | 14:3rd Party Stock Code | 15:Category Code | 16:Material Type | 17:Classification #1 | 18:Classification #2 | 19:Groups | 20:Manf. | 21:Drawing Number | 22:Supplier | 23:Opt. 1 | 24:Opt. 2 | 25:Opt. 3 | 26:Opt. 4
+
+=== Warehouse/Warehouse Return/Search Return Item.xlsx
+  SHEET 'Sheet' state=None nonempty_rows=1 merges=0
+   r1: 1:Return # | 2:Withdrw./Debit No. | 3:Resrv.# | 4:Return Date | 5:Stock Code | 6:Description | 7:Quantity | 8:Unit | 9:Location | 10:Expr.Date | 11:Creation Date | 12:Update Date | 13:UpdateBy | 14:Lot # | 15:Section | 16:Serial# | 17:Classification #1 | 18:Classification #2 | 19:Notes | 20:Returned By | 21:Received By

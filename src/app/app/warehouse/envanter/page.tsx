@@ -29,7 +29,7 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
   const state = (i: any): [string, 'ok' | 'warn' | 'muted'] => Number(i.in_stock) > 0 ? [tx('In stock (warehouse)'), 'ok'] : Number(i.received || 0) > 0 ? [tx('Used up'), 'warn'] : [tx('Not arrived'), 'muted'];
   return (
     <div>
-      <PageHead title={tx('Inventory')} kicker={tx('Created automatically from order lines · can be split · can be opened without an order')}><Link href="/app/warehouse/belgeler" className="btn-ghost">{tx('Supporting documents')}</Link><Link href="/app/warehouse/new?tur=receipt" className="btn-gold">+ {tx('Goods receipt')}</Link></PageHead>
+      <PageHead title={tx('Inventory')} kicker={tx('Created automatically from order lines · can be split · can be opened without an order')}><Link href="/app/warehouse/reserves" className="btn-ghost">{tx('Search reserve')}</Link><Link href="/app/warehouse/reserves/new" className="btn-ghost">{tx('New reserve item')}</Link><Link href="/app/warehouse/belgeler" className="btn-ghost">{tx('Supporting documents')}</Link><Link href="/app/warehouse/new?tur=receipt" className="btn-gold">+ {tx('Goods receipt')}</Link></PageHead>
       <div className="px-4 pt-4 sm:px-6 sm:pt-6"><StatGrid>
         <Stat label={tx('Total items')} value={fmtNum(A.length, 0)} href="/app/warehouse/envanter" />
         <Stat label={tx('In stock (warehouse)')} value={fmtNum(nIn, 0)} tone="ok" href="/app/warehouse/envanter?stok=1" bar={{ v: nIn, max: Math.max(1, A.length), tone: 'ok' }} />

@@ -7,7 +7,8 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
-import { addConsignment, updateConsignmentDates, saveCustoms, addContainer, attachShipment, addCost, distributeVoyageCost } from '../../actions';
+import { addConsignment, updateConsignmentDates, saveCustoms, addContainer, attachShipment, addCost, distributeVoyageCost, updateVoyage, updateConsignment } from '../../actions';
+import VoyageFields from '../../VoyageFields';
 import CostForm from '../../CostForm';
 import RouteStrip from '@/components/RouteStrip';
 
@@ -37,6 +38,7 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
   const teu = ((cont ?? []) as any[]).reduce((a, c) => a + Number(ct.get(c.iso_type)?.teu ?? 0), 0);
   const ctLabel = (t: any) => (uiLang() === 'tr' ? t.label_tr : t.label_en);
   const today = Date.now();
+  const [{ data: projects }, { data: cur }] = await Promise.all([supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('currencies').select('code').order('code')]);
   return (
     <div>
       <PageHead title={v.description} back={{ href: '/app/shipments/voyages', label: tx('Voyages') }}
@@ -44,7 +46,9 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
         <Link href="/app/tracking" className="btn-ghost">{tx('Track on map')}</Link>
       </PageHead>
       <div className="px-4 pt-4 sm:px-6"><RouteStrip v={v} cons={cons ?? []} /></div>
-      <Tabs base={`/app/shipments/voyages/${v.id}`} cur={tab} tabs={[['konsimento', tx('Bills of lading and customs')], ['sevkiyat', `${tx('Shipments')} (${sh?.length ?? 0})`], ['konteyner', tx('Containers')], ['maliyet', tx('Voyage costs')]]} />
+      <Tabs base={`/app/shipments/voyages/${v.id}`} cur={tab} tabs={[['konsimento', tx('Bills of lading and customs')], ['sevkiyat', `${tx('Shipments')} (${sh?.length ?? 0})`], ['konteyner', tx('Containers')], ['maliyet', tx('Voyage costs')], ['ana', tx('Voyage details')]]} />
+
+      {tab === 'ana' && <form action={updateVoyage} className="card m-4 grid max-w-3xl gap-3 p-5 sm:m-6"><input type="hidden" name="id" value={v.id} /><VoyageFields projects={projects ?? []} v={v} /><button className="btn-gold sm:w-32">{tx('Save')}</button></form>}
 
       {tab === 'konsimento' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
@@ -54,6 +58,14 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
               return (
                 <section key={c.id} className="card p-4">
                   <p className="font-medium"><span className="font-mono text-gold">{c.number}</span> · {c.from_place ?? '?'} → {c.to_place ?? '?'} <span className="text-[12px] text-muted">{TRANSPORT_MODE[c.transport_mode] ?? c.transport_mode} · {c.shipping_agent}</span></p>
+                  <form action={updateConsignment} className="mt-2 grid gap-1 sm:grid-cols-3"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="voyage_id" value={v.id} />
+                    <input name="waybill_no" defaultValue={c.waybill_no ?? ''} placeholder={tx('Waybill #')} className="input" />
+                    <select name="transport_mode" defaultValue={c.transport_mode ?? ''} className="input"><option value="">—</option>{Object.entries(TRANSPORT_MODE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                    <input name="vehicle_info" defaultValue={c.vehicle_info ?? ''} placeholder={tx('Vessel / vehicle details')} className="input" />
+                    <input name="shipping_agent" defaultValue={c.shipping_agent ?? ''} placeholder={tx('Agent')} className="input" />
+                    <select name="shipment_type" defaultValue={c.shipment_type ?? ''} className="input"><option value="">—</option>{Object.entries(SHIPMENT_TYPE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                    <input name="notes" defaultValue={c.notes ?? ''} placeholder={tx('Note')} className="input" />
+                    <button className="btn-ghost !py-1 sm:col-span-3">{tx('Save waybill')}</button></form>
                   <form action={updateConsignmentDates} className="mt-2 grid grid-cols-3 gap-1 text-[12px] sm:grid-cols-6"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="voyage_id" value={v.id} />
                     {[['etd', 'ETD'], ['atd', 'ATD'], ['eta_port', tx('Port ETA')], ['ata_port', tx('Port ATA')], ['eta', tx('Site ETA')], ['ata', tx('Site ATA')]].map(([k, l]) => <label key={k}><span className="text-muted">{l}</span><DateField name={k} defaultValue={c[k] ?? ''} className="input !px-1 !py-1" /></label>)}
                     <button className="btn-ghost col-span-3 !py-1 sm:col-span-6">{tx('Save dates')}</button></form>
@@ -86,6 +98,8 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
               <div className="grid grid-cols-2 gap-1"><input name="from_place" placeholder={tx('From')} className="input" /><input name="to_place" placeholder={tx('Going to')} className="input" /></div>
               <select name="transport_mode" className="input">{Object.entries(TRANSPORT_MODE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               <input name="vehicle_info" placeholder={tx('Vessel / vehicle details')} className="input" />
+              <input name="waybill_no" placeholder={tx('Waybill #')} className="input" />
+              <input name="notes" placeholder={tx('Note')} className="input" />
               <input name="shipping_agent" placeholder={tx('Agent')} className="input" />
               <select name="shipment_type" className="input">{Object.entries(SHIPMENT_TYPE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               <label className="text-[11px] text-muted">{tx('ETD / port ETA / site ETA')}</label>
@@ -153,7 +167,7 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
             })}
             {!costs?.length && <p className="text-sm text-muted">{tx('No voyage costs.')}</p>}
           </div>
-          <section className="card h-fit p-4"><p className="kicker">{tx('Add voyage cost')}</p><CostForm level="voyage" hidden={{ voyage_id: v.id }} action={addCost} /></section>
+          <section className="card h-fit p-4"><p className="kicker">{tx('Add voyage cost')}</p><CostForm level="voyage" hidden={{ voyage_id: v.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
         </div>
       )}
     </div>

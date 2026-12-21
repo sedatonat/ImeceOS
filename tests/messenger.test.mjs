@@ -1,4 +1,4 @@
-// Company messenger (0108): open department channels, private direct chats, honest author and time.
+// Company messenger (0114): open department channels, private direct chats, honest author and time.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb } from './db.mjs';

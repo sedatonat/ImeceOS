@@ -25,4 +25,4 @@ Diğer dosyalar kendi önekini kullanır: tedarik d*, finans e*, saha f*, İK 1a
 - Her dosya begin; … commit; . Sınarken commit yerine rollback.
 
 ## Ekip (60_team.sql)
-Kodlu çekirdek ekip (aile, yönetim kurulu, genel müdür, yardımcılar, departman müdürleri, uzmanlar) `docs/organizasyon/EKIP.md` dosyasındadır. `60_team.sql` bu kodları mevcut çalışanlara verir ve ad/unvanlarını günceller (0108 sonrası).
+Kodlu çekirdek ekip (aile, yönetim kurulu, genel müdür, yardımcılar, departman müdürleri, uzmanlar) `docs/organizasyon/EKIP.md` dosyasındadır. `60_team.sql` bu kodları mevcut çalışanlara verir ve ad/unvanlarını günceller (0114 sonrası).

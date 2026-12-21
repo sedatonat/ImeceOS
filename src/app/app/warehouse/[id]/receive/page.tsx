@@ -26,20 +26,24 @@ export default async function Receive({ params, searchParams }: { params: { id: 
     const { data: pk } = await supabase.from('packs').select('pack_items(po_line_id, qty)').eq('shipment_id', d.shipment_id);
     for (const x of (pk ?? []).flatMap((p: any) => p.pack_items ?? [])) if (x.po_line_id) packed.set(x.po_line_id, (packed.get(x.po_line_id) ?? 0) + Number(x.qty));
   }
-  const open = (items ?? []).filter((i: any) => (!i.po_id || Number(i.qty) > Number(i.received)) && (!packed.size || packed.has(i.po_line_id)));
+  // Material accepted from another project is already in (0110).
+  const { data: moved } = await supabase.from('inventory_items_r').select('id').not('from_transfer_id', 'is', null);
+  const inAlready = new Set((moved ?? []).map((x: any) => x.id));
+  const open = (items ?? []).filter((i: any) => !inAlready.has(i.id) && (!i.po_id || Number(i.qty) > Number(i.received)) && (!packed.size || packed.has(i.po_line_id)));
   if (sel.length) return (
     <div>
       <PageHead back={{ href: `/app/warehouse/${d.id}`, label: d.number }} title={`${tx('Receipt items')} · ${d.number}`} kicker={tx('{n} items · received quantity and place for each', { n: open.length })}><Link href={`/app/warehouse/${d.id}/receive`} className="btn-ghost">← {tx('Back to selection')}</Link></PageHead>
       <form action={receiveSelected} className="space-y-2 p-4 sm:p-6">
         <input type="hidden" name="doc_id" value={d.id} />
         {open.map((i: any) => (
-          <section key={i.id} className="card grid items-end gap-2 p-3 text-sm sm:grid-cols-7">
+          <section key={i.id} className="card grid items-end gap-2 p-3 text-sm sm:grid-cols-4 xl:grid-cols-8">
             <input type="hidden" name="item" value={i.id} />
             <div className="sm:col-span-2"><p className="rounded bg-surface-2 p-2 text-[12px]"><b>{tx('Inv.')} {i.inv_no}</b> · {i.description}<br />{tx('ordered')} {fmtNum(i.qty, 3)} · {tx('received')} {fmtNum(i.received, 3)} {i.unit}</p></div>
             <label className="text-[11px] text-muted">{tx('Received quantity *')}<input name={'q_' + i.id} defaultValue={i.po_id ? numberInput(Math.round(Math.min(Number(i.qty) - Number(i.received), packed.get(i.po_line_id) ?? Infinity) * 1000) / 1000) : ''} className="input" /></label>
             <label className="text-[11px] text-muted">{tx('Location')}<select name={'l_' + i.id} className="input"><option value="">—</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select></label>
             <label className="text-[11px] text-muted">{tx('Serial no.')}<input name={'s_' + i.id} className="input" /></label>
             <label className="text-[11px] text-muted">{tx('Section')}<input name={'b_' + i.id} className="input" /></label>
+            <label className="text-[11px] text-muted">{tx('Lot #')}<input name={'n_' + i.id} className="input" /></label>
             <label className="text-[11px] text-muted">{tx('Use-by date')}<DateField name={'e_' + i.id} className="input" /></label>
           </section>
         ))}

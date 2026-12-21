@@ -1,7 +1,9 @@
 import DateField from '@/components/DateField';
+import { cookies } from 'next/headers';
+import Refresh from './Refresh';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Download, Search, SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { Download, Search, SlidersHorizontal, RotateCcw, Settings2 } from 'lucide-react';
 import { runGrid, gridCounts, cellText, parseRules, OPS, type GridDef, type Params } from '@/lib/grid';
 import { Empty, FilterChips, Pill, StatusTabs, toneOf } from '@/components/ui';
 import { tx, uiLocale } from '@/lib/tx';
@@ -25,7 +27,9 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
     runGrid(supabase, def, sp),
     stCol ? gridCounts(supabase, def, sp, stCol.key, stCol.options!.map(([k]) => k)) : Promise.resolve(null),
   ]);
-  const cols = def.columns.filter((c) => !c.hidden);
+  const hide = new Set((cookies().get(`grid_hide_${def.key}`)?.value ?? '').split('.'));
+  const all = def.columns.filter((c) => !c.hidden);
+  const cols = all.some((c) => !hide.has(c.key)) ? all.filter((c) => !hide.has(c.key)) : all;
   const pages = Math.max(1, Math.ceil(total / size));
   const from = total ? (page - 1) * size + 1 : 0, to = Math.min(page * size, total);
   const rules = parseRules(sp.adv);
@@ -65,7 +69,18 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
         </details>
         <span className="flex-1" />
         <span className="text-[12px] text-muted tabular-nums">{tx('{n} records', { n: total.toLocaleString(uiLocale()) })}</span>
-        <a href={`/api/grid?${exportQs}`} className="btn-ghost !py-2" title={tx('Excel (CSV) with the visible filters')}><Download size={14} />CSV</a>
+        <Refresh />
+        <a href={`/api/grid?${exportQs}&fmt=xlsx`} className="btn-ghost !py-2" title={tx('Excel with the visible filters')}><Download size={14} />Excel</a>
+        <details className="relative">
+          <summary className="btn-ghost cursor-pointer list-none !py-2" title={tx('List settings')} aria-label={tx('List settings')}><Settings2 size={14} /></summary>
+          <form action="/api/grid/cols" method="get" className="absolute end-0 top-11 z-30 w-64 rounded-xl border border-border bg-surface p-3 text-[13px] shadow-xl">
+            <input type="hidden" name="g" value={def.key} />
+            <p className="kicker">{tx('Columns')}</p>
+            <div className="mt-1 max-h-72 overflow-auto">{all.map((c) => <label key={c.key} className="flex items-center gap-2 py-0.5"><input type="checkbox" name="col" value={c.key} defaultChecked={cols.includes(c)} />{c.label}</label>)}</div>
+            <div className="mt-2 flex gap-2"><button className="btn-gold !py-1">{tx('Apply')}</button><button name="reset" value="1" className="btn-ghost !py-1">{tx('Show all columns')}</button></div>
+            <a href={`/api/grid?${exportQs}`} className="mt-2 block text-gold">{tx('Download as CSV')}</a>
+          </form>
+        </details>
       </div>
       <FilterChips chips={chips} clear={chips.length > 1 ? qs(keep, {}) : undefined} />
 
@@ -73,7 +88,7 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
       <div className="space-y-2 sm:hidden">
         {rows.map((r, i) => {
           const c0 = cols[0], c1 = cols.find((c, k) => k > 0 && (!c.type || c.type === 'text'));
-          const href = c0.href ? c0.href.replace(/\{(\w+)\}/g, (_, k) => r[k] ?? '') : null;
+          const href = c0.href && Array.from(c0.href.matchAll(/\{(\w+)\}/g)).every((m) => r[m[1]] != null) ? c0.href.replace(/\{(\w+)\}/g, (_, k) => r[k] ?? '') : null;
           const st = stCol ? r[stCol.key] : null;
           const more = cols.filter((c) => c !== c0 && c !== c1 && c !== stCol && r[c.key] !== null && r[c.key] !== '' && r[c.key] !== undefined).slice(0, 4);
           const body = (<>
@@ -125,7 +140,7 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
                 <tr key={r.id ?? i} className={r.deleted ? 'line-through opacity-50' : ''}>
                   {cols.map((c, ci) => {
                     const t = cellText(c, r[c.key]);
-                    const href = c.href ? c.href.replace(/\{(\w+)\}/g, (_, k) => r[k] ?? '') : null;
+                    const href = c.href && Array.from(c.href.matchAll(/\{(\w+)\}/g)).every((m) => r[m[1]] != null) ? c.href.replace(/\{(\w+)\}/g, (_, k) => r[k] ?? '') : null;
                     const pill = c.type === 'select' && /status|urgency|result|severity/.test(c.key) && t;
                     return (
                       <td key={c.key} className={`whitespace-nowrap ${c.type === 'num' ? 'num' : ''} ${c.key.endsWith('number') ? 'code' : ''} ${ci === 1 && !c.type ? 'max-w-[320px] truncate' : ''}`} title={ci === 1 && t ? t : undefined}>

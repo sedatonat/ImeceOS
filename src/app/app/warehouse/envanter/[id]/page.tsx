@@ -1,5 +1,5 @@
 import { tx } from '@/lib/tx';
-import { numberInput } from '@/lib/number';
+import ReserveFields from '../../ReserveFields';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
@@ -25,15 +25,9 @@ export default async function InvItem({ params, searchParams }: { params: { id: 
       <PageHead title={it.description} back={{ href: '/app/warehouse/envanter', label: tx('Inventory') }} status={<Pill tone={Number(sum?.in_stock ?? 0) > 0 ? 'ok' : 'muted'}>{Number(sum?.in_stock ?? 0) > 0 ? tx('In stock') : tx('Out of stock')}</Pill>}
         meta={<><span className="code text-ink">{it.inv_no}</span><span className="tabular-nums">{tx('In stock (warehouse)')} <b className="text-ink">{fmtNum(sum?.in_stock, 3)}</b> {it.unit}</span>{it.stock_code && <span className="code">{it.stock_code}</span>}</>} />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
-        <form action={updateInventory} className="card grid gap-2 p-4 text-sm sm:grid-cols-2 lg:col-span-2"><input type="hidden" name="id" value={it.id} />
-          <div className="sm:col-span-2"><label className="label">{tx('Item name')}</label><input name="description" defaultValue={it.description} className="input" /></div>
-          <div><label className="label">{tx('Qty.')} {locked && tx('(locked after receipt)')}</label><input name="qty" defaultValue={numberInput(it.qty)} disabled={locked} className="input" /></div>
+        <form action={updateInventory} className="card grid gap-2 p-4 text-sm sm:grid-cols-3 lg:col-span-2"><input type="hidden" name="id" value={it.id} />
           <div><label className="label">{tx('Weight coefficient')}</label><input name="weight_coef" defaultValue={it.weight_coef} className="input" /></div>
-          <div><label className="label">{tx('Stock code')}</label><input name="stock_code" defaultValue={it.stock_code ?? ''} className="input" /></div>
-          <div><label className="label">{tx('Material code')}</label><input name="item_code" defaultValue={it.item_code ?? ''} className="input" /></div>
-          <div><label className="label">Tag</label><input name="tag_no" defaultValue={it.tag_no ?? ''} className="input" /></div>
-          <div><label className="label">{tx('Extra info 1')}</label><input name="info1" defaultValue={it.info1 ?? ''} className="input" /></div>
-          <div className="sm:col-span-2"><label className="label">{tx('Note')}</label><input name="notes" defaultValue={it.notes ?? ''} className="input" /></div>
+          <ReserveFields supabase={supabase} it={it} locked={locked} />
           <button className="btn-gold sm:w-32">{tx('Save')}</button>
         </form>
         <section className="card space-y-2 p-4 text-sm">

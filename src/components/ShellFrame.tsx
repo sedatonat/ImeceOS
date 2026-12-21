@@ -6,6 +6,7 @@ import Sidebar, { type SApp, type SGroup } from './Sidebar';
 import { appOfPath } from '@/lib/apps';
 import CommandPalette from './CommandPalette';
 import { tx } from '@/lib/tx';
+import { LiquidIntro } from './Liquid';
 import { WhatsNewNotice, WhatsNewDialog } from './WhatsNew';
 
 /** Module colour (#rrggbb) → "r g b" for a CSS variable (Board 48 · layer colour). */
@@ -18,7 +19,6 @@ const boardMenu = (): SGroup[] => [{ items: [
   { href: '/app/projects', label: tx('Project list'), icon: 'FolderKanban' },
   { href: '/app/overview', label: tx('Management overview'), icon: 'BarChart3' },
   { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
-  { href: '/app/notifications', label: tx('Notifications'), icon: 'BellRing' },
 ] }];
 
 // Organisation chart: app and organisation name top left; the menu mirrors the levels of the chart.
@@ -32,7 +32,6 @@ const orgMenu = (): SGroup[] => [
   { title: tx('Common'), items: [
     { href: '/app?modul=1', label: tx('Modules'), icon: 'LayoutGrid' },
     { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
-    { href: '/app/notifications', label: tx('Notifications'), icon: 'BellRing' },
   ] },
 ];
 
@@ -42,8 +41,9 @@ const orgMenu = (): SGroup[] => [
  * going from /app (module picker) into a module would leave the layout without a menu. Hence it lives here.
  */
 export default function ShellFrame({
-  menus, apps, all, user, isAdmin, pending, notif, msg, lang, version, last: initialLast, banner, children, orgName,
+  menus, apps, all, user, isAdmin, pending, notif, msg, lang, version, last: initialLast, banner, children, orgName, intro,
 }: {
+  intro?: boolean; // play the liquid opening (once in a while, not on every page load)
   orgName?: string;
   menus: Record<string, SGroup[]>;
   apps: SApp[]; // shown in the module switcher (enabled for the company and permitted)
@@ -63,8 +63,8 @@ export default function ShellFrame({
   const [last, setLast] = useState<string | null>(initialLast ?? null);
   const home = path === '/app' || path === '/app/';
   const board = path === '/app/management' || path.startsWith('/app/management/');
-  // Admin pages are reached from the account card and belong to no module: they show the organisation menu.
-  const org = path === '/app/organization' || path === '/admin' || path.startsWith('/admin/');
+  // Admin and account pages are reached from the account card and belong to no module: they show the organisation menu.
+  const org = path === '/app/organization' || path === '/app/account' || path === '/admin' || path.startsWith('/admin/');
   // A page listed in the organisation or board menu (Alert centre, Notifications…) keeps that menu
   // instead of jumping to the module that also lists it. Remembered for reloads.
   // The module picker (/app) is reached from the organisation menu, so it keeps that menu rather than the last module's.
@@ -87,6 +87,7 @@ export default function ShellFrame({
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
       <Sidebar groups={kept === 'org' ? orgMenu() : kept === 'yonetim' ? boardMenu() : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} msg={msg} lang={lang} version={version} />
       <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}<WhatsNewNotice />{children}</main>
+      {intro && <LiquidIntro />}
       <WhatsNewDialog />
       <CommandPalette menus={menus} apps={apps} />
     </div>

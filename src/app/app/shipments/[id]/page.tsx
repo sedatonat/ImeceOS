@@ -21,7 +21,7 @@ const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre
 
 export default async function ShipmentDetail({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
   const { supabase } = await requireActive();
-  const { data: s } = await supabase.from('shipments').select('*, po(id, number, cls_inspection, cls_sds), vendors(name), projects(job_no), voyages(id, name), consignments(number, shipment_type)').eq('id', params.id).maybeSingle();
+  const { data: s } = await supabase.from('shipments').select('*, po(id, number, cls_inspection, cls_sds, blanket_id), vendors(name), projects(job_no), voyages(id, name), consignments(number, shipment_type)').eq('id', params.id).maybeSingle();
   if (!s) notFound();
   const tab = searchParams.sekme ?? 'ana';
   const [{ data: packs }, { data: lines }, { data: insp }, { data: costs }, { data: voyages }, { data: cons }, { data: receipts }, { data: alloc }] = await Promise.all([
@@ -35,6 +35,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
     supabase.from('cost_allocations').select('amount, logistics_costs(invoice_no, company, currency, level)').eq('shipment_id', s.id),
   ]);
   const { data: org } = await supabase.rpc('current_org');
+  const [{ data: jobs }, { data: cur }] = await Promise.all([supabase.from('job_numbers').select('id, job_no').eq('project_id', s.project_id).order('job_no'), supabase.from('currencies').select('code').order('code')]);
   const [{ data: excs }, { data: canExc }, { data: people }] = await Promise.all([
     supabase.from('lg_shipment_exceptions').select('*').eq('shipment_id', s.id).order('created_at', { ascending: false }),
     supabase.rpc('has_perm', { p_org: org, p_key: 'logistics.shipment_exceptions.change' }),
@@ -66,6 +67,8 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <input type="hidden" name="id" value={s.id} />
           <div className="sm:col-span-2"><label className="label">{tx('Item name')}</label><input name="description" defaultValue={s.description} className="input" /></div>
           <div><label className="label">{tx('Status')}</label><select name="status" defaultValue={s.status} className="input">{Object.entries(SH_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div><label className="label">{tx('Creation date')}</label><DateField name="creation_date" defaultValue={s.creation_date ?? String(s.created_at).slice(0, 10)} className="input" /></div>
+          <div><label className="label">{tx('Job number')}</label><select name="job_number_id" defaultValue={s.job_number_id ?? ''} className="input"><option value="">{s.projects?.job_no ?? '—'}</option>{(jobs ?? []).map((j) => <option key={j.id} value={j.id}>{j.job_no}</option>)}</select></div>
           <div><label className="label">{tx('Delivery terms (Incoterms)')}</label><select name="incoterm_code" defaultValue={s.incoterm_code ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div><label className="label">{tx('Delivery term')}</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>
           <div><label className="label">{tx('Sub-vendor')}</label><input name="sub_supplier" defaultValue={s.sub_supplier ?? ''} className="input" /></div>
@@ -187,7 +190,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
             <p className="mt-3 text-[12px] text-muted">{tx('Shipment-level invoices')}: {(costs ?? []).length}</p>
           </section>
           <section className="card h-fit p-4"><p className="kicker">{tx('Add shipment cost')}</p>
-            <CostForm level="shipment" hidden={{ shipment_id: s.id }} action={addCost} /></section>
+            <CostForm level="shipment" hidden={{ shipment_id: s.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
         </div>
       )}
     </div>

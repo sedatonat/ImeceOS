@@ -1,6 +1,6 @@
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
-import { saveCostCode, saveBudgetItem, toggleBudgetCost } from '../actions';
+import { saveCostCode, saveBudgetItem, toggleBudgetCost, saveCostBlio } from '../actions';
 import { tx } from '@/lib/tx';
 
 export default async function Maliyet() {
@@ -25,7 +25,10 @@ export default async function Maliyet() {
             );
           })}
           <p className="kicker mt-6">{tx('Cost codes')}</p>
-          <table className="tbl mt-2"><thead><tr><th>{tx('Code')}</th><th>{tx('Name')}</th><th>WPS</th></tr></thead><tbody>{(cc ?? []).map((c) => <tr key={c.code}><td className="font-mono">{c.code}</td><td>{c.name}</td><td className="font-mono">{c.wps_code ?? '—'}</td></tr>)}</tbody></table>
+          <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Cost code')}</th><th>{tx('Description')}</th><th>BLIO 1</th><th>BLIO 2</th><th>BLIO 3</th><th>WPS</th><th /></tr></thead><tbody>{(cc ?? []).map((c) => <tr key={c.code}>
+            <td className="font-mono">{c.code}</td><td><input form={'cc' + c.code} name="name" required defaultValue={c.name} className="input !py-1" /></td>
+            {[1, 2, 3].map((n) => <td key={n}><select form={'cc' + c.code} name={'blio_' + n} defaultValue={(c as any)['blio_' + n] ?? ''} aria-label={'BLIO ' + n} className="input !py-1"><option value="">—</option>{(bi ?? []).map((b: any) => <option key={b.code} value={b.code}>{b.code}</option>)}</select></td>)}
+            <td className="font-mono">{c.wps_code ?? '—'}</td><td><form id={'cc' + c.code} action={saveCostBlio}><input type="hidden" name="code" value={c.code} /><button className="text-[12px] text-gold">{tx('Save')}</button></form></td></tr>)}</tbody></table></div>
         </section>
         <div className="space-y-4">
           <section className="card p-4"><p className="kicker">{tx('Cost code')}</p>

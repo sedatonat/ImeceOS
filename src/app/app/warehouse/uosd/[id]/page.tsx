@@ -20,7 +20,7 @@ export default async function UosdDetail({ params }: { params: { id: string } })
   return (
     <div>
       <PageHead title={u.number} back={{ href: '/app/warehouse/uosd', label: 'UOS&D' }} status={<StatusMark s={u.status} label={u.status === 'open' ? tx('Open (status)') : tx('Closed')} />}
-        meta={<><span>{u.stock_docs?.number ?? tx('No receipt')}</span><span>{tx('Opened by')} {u.opened_by}</span><span>{fmtDate(u.opening_date)}</span></>}>
+        meta={<><span>{u.stock_docs?.number ?? tx('No receipt')}</span><span>{tx('Opened by')} {u.opened_by}</span><span>{fmtDate(u.opening_date)}</span>{u.notes && <span>{u.notes}</span>}</>}>
         <form action={setUosdStatus}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="status" value={u.status === 'open' ? 'closed' : 'open'} /><button className="btn-ghost">{u.status === 'open' ? tx('Close') : tx('Reopen')}</button></form>
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">

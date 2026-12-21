@@ -12,7 +12,8 @@ import { REGS } from '@/lib/registers';
 import { alertCenter } from '@/lib/alerts';
 import { shellCounts } from '@/lib/counts';
 import { ActionRow, Empty, More, QuickAction, Section, Stat, StatGrid, StatusPill, type Tone } from '@/components/ui';
-import { STATUS, ago } from '@/lib/format';
+import { STATUS, ago, fmtNum } from '@/lib/format';
+import RecordPeek from '@/components/RecordPeek';
 import { tx } from '@/lib/tx';
 
 /**
@@ -125,7 +126,7 @@ export default async function ModHome({ params }: { params: { app: string } }) {
   if (counts) {
     const mrOpen = counts.mrOpen ?? 0, wait = counts.mrWaiting ?? 0;
     extra = [
-      { l: tx('Open MRs'), v: String(mrOpen), s: tx('{n} awaiting approval', { n: wait }), tone: wait ? 'warn' : undefined, icon: FilePlus2, href: '/app/requisitions', ring: mrOpen ? Math.round(((mrOpen - wait) / mrOpen) * 100) : undefined },
+      { l: tx('Open MRs'), v: String(mrOpen), s: tx('{n} awaiting approval', { n: wait }), tone: wait ? 'warn' : undefined, icon: FilePlus2, href: '/app/requisitions',  },
       { l: tx('Open RFQs list'), v: String(counts.rfqOpen ?? 0), s: tx('Quotes being collected'), icon: FileQuestion, href: '/app/rfq?f_status=open' },
       { l: tx('Open POs'), v: String(counts.poOpen ?? 0), s: tx('In delivery and follow-up'), icon: ShoppingCart, href: '/app/orders' },
     ];
@@ -136,14 +137,18 @@ export default async function ModHome({ params }: { params: { app: string } }) {
   }));
   const quick = QUICK[app.key] ?? [];
     // Recent records: MR and PO for procurement; the first register for register-based modules
-  const recent: { title: string; href: string; rows: { href: string; code: string; text: string; s?: string; sl?: string; when?: string }[] }[] = [];
+  const recent: { title: string; href: string; rows: { href: string; code: string; text: string; s?: string; sl?: string; when?: string; job?: string; amount?: string; peek?: { kind: string; rows: [string, string][] } }[] }[] = [];
   if (app.key === 'procurement') {
     const [{ data: mrs }, { data: pos }] = await Promise.all([
-      supabase.from('v_mr').select('id, number, title, status, created_at').order('created_at', { ascending: false }).limit(6),
-      supabase.from('v_po').select('id, number, title, vendor_name, status, created_at').order('created_at', { ascending: false }).limit(6),
+      supabase.from('v_mr').select('id, number, title, status, job_no, est_total, created_at').order('created_at', { ascending: false }).limit(6),
+      supabase.from('v_po').select('id, number, title, vendor_name, status, job_no, currency, net_total, created_at').order('created_at', { ascending: false }).limit(6),
     ]);
-    recent.push({ title: tx('Recent requisitions'), href: '/app/requisitions', rows: (mrs ?? []).map((m: any) => ({ href: `/app/requisitions/${m.id}`, code: m.number, text: m.title, s: m.status, sl: STATUS[m.status]?.label, when: m.created_at })) });
-    recent.push({ title: tx('Recent orders'), href: '/app/orders', rows: (pos ?? []).map((m: any) => ({ href: `/app/orders/${m.id}`, code: m.number, text: m.vendor_name ? `${m.vendor_name} · ${m.title}` : m.title, s: m.status, sl: STATUS[m.status]?.label, when: m.created_at })) });
+    // Amounts come from the views and are empty for users who may not see prices.
+    const money = (v: number | null, c?: string | null) => (v === null || v === undefined ? undefined : `${fmtNum(v, 0)}${c ? ` ${c}` : ''}`);
+    const extraOf = (m: any, kind: string, amount: string | undefined, vendor?: string) => ({ job: m.job_no, amount,
+      peek: ['waiting', 'pending'].includes(m.status) && amount ? { kind, rows: [[tx('Number'), m.number], [tx('Project'), m.job_no ?? '—'], ...(vendor ? [[tx('Vendor'), vendor] as [string, string]] : [])] as [string, string][] } : undefined });
+    recent.push({ title: tx('Recent requisitions'), href: '/app/requisitions', rows: (mrs ?? []).map((m: any) => ({ ...extraOf(m, tx('Material requisition'), money(m.est_total)), href: `/app/requisitions/${m.id}`, code: m.number, text: m.title, s: m.status, sl: STATUS[m.status]?.label, when: m.created_at })) });
+    recent.push({ title: tx('Recent orders'), href: '/app/orders', rows: (pos ?? []).map((m: any) => ({ ...extraOf(m, tx('Purchase order'), money(m.net_total, m.currency), m.vendor_name), href: `/app/orders/${m.id}`, code: m.number, text: m.vendor_name ? `${m.vendor_name} · ${m.title}` : m.title, s: m.status, sl: STATUS[m.status]?.label, when: m.created_at })) });
   } else if (regs[0]) {
     const r = regs[0];
     const tf = r.fields.find((f) => f.list && f.key !== 'project_id' && f.key !== 'number' && !f.options && !f.ref && f.type !== 'date');
@@ -160,13 +165,13 @@ export default async function ModHome({ params }: { params: { app: string } }) {
       </PageHead>
       <div className="space-y-5 p-4 sm:p-6">
         <p className="max-w-3xl text-[13px] text-muted">{app.desc}</p>
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-5">
             {extra.length > 0 && <StatGrid cols={extra.length === 3 ? 3 : 4}>{extra.map((x) => <Stat key={x.l} label={x.l} value={x.v} sub={x.s} tone={x.tone} icon={x.icon} href={x.href} ring={x.ring} />)}</StatGrid>}
             {quick.length > 0 && (
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Quick actions')}</p>
-                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">{quick.map((q) => <QuickAction key={q.href} {...q} label={tx(q.label)} sub={q.sub ? tx(q.sub) : undefined} />)}</div>
+                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">{(app.key === 'procurement' ? quick.slice(1) : quick).map((q) => <QuickAction key={q.href} {...q} label={tx(q.label)} sub={q.sub ? tx(q.sub) : undefined} />)}</div>
               </div>)}
             {regTiles.length > 0 && (
               <div>
@@ -174,14 +179,14 @@ export default async function ModHome({ params }: { params: { app: string } }) {
                 <StatGrid cols={regTiles.length >= 4 ? 4 : 3}>{regTiles.map((x) => <Stat key={x.l} label={x.l} value={x.v} sub={x.s} icon={x.icon} href={x.href} ring={x.ring} tone={x.ring !== undefined && x.ring < 50 ? 'warn' : 'gold'} />)}</StatGrid>
               </div>)}
             {recent.length > 0 && (
-              <div className={`grid gap-5 ${recent.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+              <div className={`grid grid-cols-1 gap-5 ${recent.length > 1 ? 'lg:grid-cols-2' : ''}`}>
                 {recent.map((g) => (
                   <Section key={g.title} title={g.title} action={<More href={g.href} />} pad={false}>
                     {g.rows.length ? <ul className="divide-y divide-border/70">{g.rows.map((x) => (
-                      <li key={x.href}><Link href={x.href} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-surface-2/50">
-                        <span className="min-w-0 flex-1"><span className="block truncate text-[13px]">{x.text || x.code}</span><span className="code block truncate text-muted">{x.code}{x.when ? ` · ${ago(x.when)}` : ''}</span></span>
-                        {x.s && <StatusPill s={x.s} label={x.sl} />}
-                      </Link></li>))}</ul> : <Empty compact title={tx('No records yet')} />}
+                      <li key={x.href} className="flex items-center gap-2 pe-3 transition hover:bg-surface-2/50"><Link href={x.href} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5">
+                        <span className="min-w-0 flex-1"><span className="block truncate text-[13px]">{x.text || x.code}</span><span className="code block truncate text-muted">{x.code}{x.when ? ` · ${ago(x.when)}` : ''}</span>{x.job && <span className="block truncate text-[12px] text-muted">{tx('Project')} {x.job}</span>}</span>
+                        <span className="flex shrink-0 flex-col items-end gap-1">{x.amount && <b className="text-[13px] tabular-nums">{x.amount}</b>}{x.s && <StatusPill s={x.s} label={x.sl} />}</span></Link>
+                        {x.peek && <RecordPeek kind={x.peek.kind} title={x.text || x.code} href={x.href} amount={x.amount!} rows={x.peek.rows} />}</li>))}</ul> : <Empty compact title={tx('No records yet')} />}
                   </Section>))}
               </div>)}
           </div>

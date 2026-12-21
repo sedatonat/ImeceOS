@@ -23,7 +23,7 @@ export async function createShipment(f: FormData) {
     const { data: pc } = await supabase.from('po').select('incoterm_code').eq('id', po_id).maybeSingle();
     incoterm_code = parseIncoterm(str(f, 'incoterm_code')) ?? (pc as any)?.incoterm_code ?? parseIncoterm(incoterms);
   }
-  const { data, error } = await supabase.from('shipments').insert({ project_id, po_id, vendor_id, incoterms, ...(incoterm_code ? { incoterm_code } : {}), description: str(f, 'description'), sub_supplier: str(f, 'sub_supplier'), remarks: str(f, 'remarks'), ...flags(f) }).select('id, scn').single();
+  const { data, error } = await supabase.from('shipments').insert({ ...(str(f, 'creation_date') ? { creation_date: str(f, 'creation_date') } : {}), job_number_id: str(f, 'job_number_id'), project_id, po_id, vendor_id, incoterms, ...(incoterm_code ? { incoterm_code } : {}), description: str(f, 'description'), sub_supplier: str(f, 'sub_supplier'), remarks: str(f, 'remarks'), ...flags(f) }).select('id, scn').single();
   if (error) fail(error.message);
   await audit(supabase, user, 'create_shipment', data.scn);
   redirect(`/app/shipments/${data.id}`);
@@ -35,6 +35,7 @@ export async function updateShipment(f: FormData) {
     description: str(f, 'description'), remarks: str(f, 'remarks'), status: str(f, 'status'), incoterms: str(f, 'incoterms'), sub_supplier: str(f, 'sub_supplier'),
     net_weight: num(f, 'net_weight'), gross_weight: num(f, 'gross_weight'), shipper_info: str(f, 'shipper_info'), port_charge_payer: str(f, 'port_charge_payer'), inland_payer: str(f, 'inland_payer'),
     voyage_id: str(f, 'voyage_id'), consignment_id: str(f, 'consignment_id'), ...flags(f),
+    ...(f.has('creation_date') ? { creation_date: str(f, 'creation_date') } : {}), ...(f.has('job_number_id') ? { job_number_id: str(f, 'job_number_id') } : {}),
     ...(f.has('incoterm_code') ? { incoterm_code: parseIncoterm(str(f, 'incoterm_code')) } : {}),
   }).eq('id', id);
   if (error) fail(error.message);
@@ -73,7 +74,8 @@ export async function voyageFromShipment(f: FormData) {
   if (str(f, 'detach') === '1') { await supabase.from('shipments').update({ voyage_id: null, consignment_id: null }).eq('id', sid); revalidatePath(`/app/shipments/${sid}`); return; }
   let vid = str(f, 'voyage_id');
   if (!vid) {
-    const { data, error } = await supabase.from('voyages').insert({ description: str(f, 'description'), origin_country: str(f, 'origin_country'), origin_city: str(f, 'origin_city'), dest_country: str(f, 'dest_country'), dest_city: str(f, 'dest_city'), remarks: str(f, 'remarks') }).select('id').single();
+    const { data: own } = await supabase.from('shipments').select('project_id').eq('id', sid).maybeSingle();
+    const { data, error } = await supabase.from('voyages').insert({ project_id: own?.project_id, description: str(f, 'description'), origin_country: str(f, 'origin_country'), origin_city: str(f, 'origin_city'), dest_country: str(f, 'dest_country'), dest_city: str(f, 'dest_city'), remarks: str(f, 'remarks') }).select('id').single();
     if (error) fail(error.message);
     vid = data.id;
   }
@@ -89,7 +91,7 @@ export async function addInspection(f: FormData) {
 export async function addCost(f: FormData) {
   const { supabase, user } = await requireActive();
   const level = str(f, 'level')!;
-  const rec = { level, voyage_id: str(f, 'voyage_id'), shipment_id: str(f, 'shipment_id'), consignment_id: str(f, 'consignment_id'), invoice_no: str(f, 'invoice_no'), invoice_date: str(f, 'invoice_date'), company: str(f, 'company'), issued_to: str(f, 'issued_to'), description: str(f, 'description'), amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'USD', cost_code: str(f, 'cost_code'), is_backcharge: bool(f, 'is_backcharge'), backcharge_date: str(f, 'backcharge_date') };
+  const rec = { invoice_type: str(f, 'invoice_type'), level, voyage_id: str(f, 'voyage_id'), shipment_id: str(f, 'shipment_id'), consignment_id: str(f, 'consignment_id'), invoice_no: str(f, 'invoice_no'), invoice_date: str(f, 'invoice_date'), company: str(f, 'company'), issued_to: str(f, 'issued_to'), description: str(f, 'description'), amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'USD', cost_code: str(f, 'cost_code'), is_backcharge: bool(f, 'is_backcharge'), backcharge_date: str(f, 'backcharge_date') };
   const { data: c, error } = await supabase.from('logistics_costs').insert(rec).select('id').single();
   if (error) fail(error.message);
   if (level === 'shipment') await supabase.from('cost_allocations').insert({ cost_id: c.id, shipment_id: rec.shipment_id, amount: rec.amount });
@@ -120,9 +122,28 @@ export async function distributeVoyageCost(f: FormData) {
   revalidatePath(`/app/shipments/voyages/${voyage_id}`);
 }
 
+const voyageFields = (f: FormData) => {
+  const common = f.getAll('common_project_ids').map(String).filter(Boolean);
+  return { project_id: str(f, 'project_id'), common_project_ids: common.length ? common : null, description: str(f, 'description'), remarks: str(f, 'remarks'), origin_country: str(f, 'origin_country'), origin_city: str(f, 'origin_city'), dest_country: str(f, 'dest_country'), dest_city: str(f, 'dest_city') };
+};
+export async function updateVoyage(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!;
+  const { data, error } = await supabase.from('voyages').update(voyageFields(f)).eq('id', id).select('id');
+  if (error) fail(error.message);
+  if (!data?.length) fail(tx('You do not have permission for this action.'));
+  revalidatePath(`/app/shipments/voyages/${id}`);
+}
+export async function updateConsignment(f: FormData) {
+  const { supabase } = await requireActive();
+  const { error } = await supabase.from('consignments').update(Object.fromEntries(['waybill_no', 'transport_mode', 'vehicle_info', 'shipping_agent', 'shipment_type', 'notes'].map((k) => [k, str(f, k)]))).eq('id', str(f, 'id')!);
+  if (error) fail(error.message);
+  revalidatePath(`/app/shipments/voyages/${str(f, 'voyage_id')}`);
+}
+
 export async function createVoyage(f: FormData) {
   const { supabase } = await requireActive();
-  const { data, error } = await supabase.from('voyages').insert({ description: str(f, 'description'), remarks: str(f, 'remarks'), origin_country: str(f, 'origin_country'), origin_city: str(f, 'origin_city'), dest_country: str(f, 'dest_country'), dest_city: str(f, 'dest_city') }).select('id').single();
+  const { data, error } = await supabase.from('voyages').insert(voyageFields(f)).select('id').single();
   if (error) fail(error.message);
   redirect(`/app/shipments/voyages/${data.id}`);
 }
@@ -131,7 +152,7 @@ export async function addConsignment(f: FormData) {
   const v = str(f, 'voyage_id')!;
   const { data: voy } = await supabase.from('voyages').select('name').eq('id', v).single();
   const { count } = await supabase.from('consignments').select('id', { count: 'exact', head: true }).eq('voyage_id', v);
-  const { error } = await supabase.from('consignments').insert({ voyage_id: v, number: `${voy!.name}-C${(count ?? 0) + 1}`, from_place: str(f, 'from_place'), to_place: str(f, 'to_place'), transport_mode: str(f, 'transport_mode'), vehicle_info: str(f, 'vehicle_info'), shipping_agent: str(f, 'shipping_agent'), shipment_type: str(f, 'shipment_type'), etd: str(f, 'etd'), eta_port: str(f, 'eta_port'), eta: str(f, 'eta'), has_customs: bool(f, 'has_customs'), is_local_content: bool(f, 'is_local_content'), notes: str(f, 'notes') });
+  const { error } = await supabase.from('consignments').insert({ waybill_no: str(f, 'waybill_no'), voyage_id: v, number: `${voy!.name}-C${(count ?? 0) + 1}`, from_place: str(f, 'from_place'), to_place: str(f, 'to_place'), transport_mode: str(f, 'transport_mode'), vehicle_info: str(f, 'vehicle_info'), shipping_agent: str(f, 'shipping_agent'), shipment_type: str(f, 'shipment_type'), etd: str(f, 'etd'), eta_port: str(f, 'eta_port'), eta: str(f, 'eta'), has_customs: bool(f, 'has_customs'), is_local_content: bool(f, 'is_local_content'), notes: str(f, 'notes') });
   if (error) fail(error.message);
   revalidatePath(`/app/shipments/voyages/${v}`);
 }

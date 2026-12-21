@@ -13,7 +13,10 @@ import { roleLabel } from '@/lib/approval';
 import ApprovalSummary from '@/components/ApprovalSummary';
 import QuoteRuleHint from './QuoteRuleHint';
 import { PO_TYPE, MAT_TYPE, BIDDING, SOLE_REASONS } from '@/lib/grids';
-import { addPoLine, removePoLine, addPayment, removePayment, setPoStatus, issuePo, decidePo, revokePo, updatePoHeader, savePackItem, splitPackItem } from '../actions';
+import { addPoLine, removePoLine, addPayment, removePayment, setPoStatus, issuePo, decidePo, revokePo, updatePoHeader, savePackItem, splitPackItem, updatePoLine } from '../actions';
+import LineFields from '@/components/LineFields';
+import { PO_LINE_EXTRA, PO_FOLLOW_UP } from '@/lib/line-fields';
+import { procLookups } from '@/lib/lookups';
 import Reminders from '@/components/Reminders';
 import LessonsPanel from '@/components/LessonsPanel';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -45,6 +48,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
   const { data: po } = await supabase.from('po').select('*, vendors(name), projects(job_no, name)').eq('id', params.id).maybeSingle();
   if (!po) notFound();
   const tab = searchParams.sekme ?? 'ana';
+  const lk = await procLookups(supabase);
   const [{ data: lines }, { data: plan }, { data: steps }, { data: people }, { data: vendors }, { data: blios }, { data: packs }, { data: blanket }] = await Promise.all([
     supabase.from('po_lines_r').select('*, mr_lines(mr_id, mr(number))').eq('po_id', po.id).order('item_no'),
     supabase.from('po_payment_plan').select('*').eq('po_id', po.id).order('due_date'),
@@ -84,7 +88,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
     <div>
       <PageHead title={po.title} back={{ href: '/app/orders', label: tx('Orders') }} status={<Status s={po.status} mark />}
         cells={[[tx('Order'), <span key="n" className="code">{po.number}</span>], [tx('Project'), (po as any).projects?.job_no], [tx('Vendor'), po.vendors?.name ?? '—'], ['Rev', po.rev], ['Net', <span key="t" className="num">{fmtNum(net)} {po.currency ?? ''}</span>]]}
-        meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: po.number, rev: po.rev })}</span><span>{PO_TYPE.find(([k]) => k === po.po_type)?.[1] ?? po.po_type}</span><span className="font-medium text-ink">{po.vendors?.name ?? tx('No vendor selected')}</span><span>{(po as any).projects?.job_no}</span><span className="tabular-nums">Net {fmtNum(net)} {po.currency ?? ''}</span></>}>
+        meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: po.number, rev: po.rev })}</span><span>{lk.poTypes.find(([k]) => k === po.po_type)?.[1] ?? po.po_type}</span><span className="font-medium text-ink">{po.vendors?.name ?? tx('No vendor selected')}</span><span>{(po as any).projects?.job_no}</span><span className="tabular-nums">Net {fmtNum(net)} {po.currency ?? ''}</span></>}>
         {editable && <form action={issueOk}><input type="hidden" name="id" value={po.id} /><button className="btn-gold">{tx('Send for approval')}</button></form>}
         {po.status === 'waiting' && <S s="draft" label={tx('Recall for editing')} />}
         {po.status === 'approved' && <Link href={`/app/orders/${po.id}?sekme=revizyon`} className="btn-ghost">{tx('Revise')}</Link>}
@@ -130,7 +134,13 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
             <thead><tr><th>#</th><th>{tx('Item description')}</th><th>{tx('Item type')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('VAT')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Cost / WPS')}</th><th>MR</th><th>ROS</th><th /></tr></thead>
             <tbody>{(lines ?? []).map((l: any) => (
               <tr key={l.id} className={l.deleted ? 'text-muted line-through' : ''}>
-                <td className="font-mono">{fmtNum(l.item_no)}</td><td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no, l.stock_code, l.manufacturer].filter(Boolean).join(' · ')}</span></td>
+                <td className="font-mono">{fmtNum(l.item_no)}</td><td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no, l.stock_code, l.stock_code_2, l.third_party_code, l.manufacturer, l.brand, l.model, l.supplier_part_no, l.notes, l.current_eta && `ETA ${fmtDate(l.current_eta)}`].filter(Boolean).join(' · ')}</span>
+                  {!l.deleted && <details className="mt-1"><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary>
+                    <form action={updatePoLine} className="mt-2 grid gap-2 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="po_id" value={po.id} />
+                      {editable && <LineFields fields={PO_LINE_EXTRA} lk={lk} row={l} id={'pl' + l.id} />}
+                      <LineFields fields={PO_FOLLOW_UP} lk={lk} row={l} id={'pf' + l.id} />
+                      <button className="btn-ghost !py-1 sm:col-span-2">{tx('Save')}</button></form></details>}
+                </td>
                 <td className="text-[11px]">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? ''}</td>
                 <td className="num">{fmtNum(l.qty, 3)} <span className="text-muted">{l.unit}</span></td><td className="num">{fmtNum(l.unit_price, 4)}</td><td className="num">%{fmtNum(l.vat_pct)}</td>
                 <td className="num font-medium">{fmtNum(Number(l.qty) * Number(l.unit_price))}</td><td className="font-mono text-[11px] text-muted">{l.cost_code ?? '—'} / {l.wps_code ?? '—'}</td>
@@ -167,9 +177,14 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           </div>
           <div className="space-y-2">
             <p className="kicker">{tx('PO details')}</p>
-            <p className="text-[12px]">{tx('Originator')}: {who(po.originator ?? po.created_by)}</p>
+            <label className="text-[11px] text-muted">{tx('Originator')}<select name="originator" defaultValue={po.originator ?? po.created_by ?? ''} disabled={!editable} className="input">{lk.people.map((x) => <option key={x.id} value={x.id}>{displayName(x)}</option>)}</select></label>
+            <select name="company_id" defaultValue={po.company_id ?? ''} disabled={!editable} className="input" aria-label={tx('Company')}><option value="">{tx('Company')}</option>{lk.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <label className="text-[11px] text-muted">{tx('PO opening date')}<DateField name="opening_date" defaultValue={po.opening_date ?? String(po.created_at).slice(0, 10)} disabled={!editable} className="input" /></label>
+            <div className="grid grid-cols-2 gap-2"><input name="country" list="dl-country" defaultValue={po.country ?? ''} placeholder={tx('Country')} disabled={!editable} className="input" /><input name="city" list="dl-city" defaultValue={po.city ?? ''} placeholder={tx('City')} disabled={!editable} className="input" /></div>
+            <datalist id="dl-country">{lk.countries.map((c) => <option key={c} value={c} />)}</datalist><datalist id="dl-city">{lk.cities.map((c) => <option key={c} value={c} />)}</datalist>
+            <textarea name="delivery_address" defaultValue={po.delivery_address ?? ''} rows={2} placeholder={tx('Delivery address')} disabled={!editable} className="input" />
             <select name="vendor_id" defaultValue={po.vendor_id ?? ''} disabled={!editable} className="input"><option value="">{tx('Select vendor')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
-            <div className="grid grid-cols-2 gap-2"><select name="currency" defaultValue={po.currency} disabled={!editable} className="input"><option>TRY</option><option>USD</option><option>EUR</option></select><select name="incoterm_code" defaultValue={po.incoterm_code ?? ''} disabled={!editable} className="input" aria-label={tx('Delivery terms (Incoterms)')}><option value="">{tx('Delivery terms (Incoterms)')}</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+            <div className="grid grid-cols-2 gap-2"><select name="currency" defaultValue={po.currency} disabled={!editable} className="input">{lk.currencies.map((c) => <option key={c}>{c}</option>)}</select><select name="incoterm_code" defaultValue={po.incoterm_code ?? ''} disabled={!editable} className="input" aria-label={tx('Delivery terms (Incoterms)')}><option value="">{tx('Delivery terms (Incoterms)')}</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
             <input name="incoterm_place" defaultValue={po.incoterm_place ?? ''} placeholder={tx('Named place')} disabled={!editable} className="input" /><input type="hidden" name="incoterms" value={po.incoterms ?? ''} />
             {!po.incoterm_code && po.incoterms && <p className="text-[11px] text-muted">{tx('Delivery terms')}: {po.incoterms}</p>}
             <select name="budget_item" defaultValue={po.budget_item ?? ''} disabled={!editable} className="input"><option value="">B.L.I.O</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select>

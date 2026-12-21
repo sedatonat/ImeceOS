@@ -4,14 +4,29 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { unpackChart, type PackedChart } from '@/lib/orgchart-pack';
-import { Bar, Pill, SDot } from '@/components/ui';
+import { Pill, SDot } from '@/components/ui';
+import { LiquidPill } from '@/components/Liquid';
+import { Dial, Drops, Tube } from '@/components/LiquidParts';
 import type { Item, OrgNode } from '@/lib/orgchart';
 
 // Node level ids come from lib/orgchart; these are their display labels.
 const LEVELS = L({ Firma: 'Company', Grup: 'Group', Proje: 'Project', Departman: 'Department' });
-const HEAD = L(['COMPANY', 'GROUPS', 'PROJECTS', 'DEPARTMENTS']);
+const HEAD = L(['Company', 'Groups', 'Projects', 'Departments']);
 const FILL = { ok: 'fill-ok', warn: 'fill-warn', danger: 'fill-danger', muted: 'fill-muted' };
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+
+/** Right-angled connector with rounded elbows through the given points. */
+function elbow(...pts: [number, number][]) {
+  let d = `M${pts[0]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
+    const u = Math.hypot(b[0] - a[0], b[1] - a[1]), v = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const r = Math.min(10, u / 2, v / 2);
+    if (!r) continue;
+    d += `L${b[0] + ((a[0] - b[0]) * r) / u},${b[1] + ((a[1] - b[1]) * r) / u}Q${b} ${b[0] + ((c[0] - b[0]) * r) / v},${b[1] + ((c[1] - b[1]) * r) / v}`;
+  }
+  return `${d}L${pts[pts.length - 1]}`;
+}
 
 export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart; initial?: string }) {
   const nodes = useMemo(() => unpackChart(chart), [chart]);
@@ -32,8 +47,8 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
       return line[Math.min(depth, line.length - 1)];
     });
   }, [sec]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [ver, setVer] = useState(false);
-  useEffect(() => { try { setVer(localStorage.getItem('org-yon') === 'd'); } catch {} }, []);
+  const [ver, setVer] = useState(true);
+  useEffect(() => { try { setVer(localStorage.getItem('org-yon') !== 'y'); } catch {} }, []);
   const turn = (v: boolean) => { setVer(v); try { localStorage.setItem('org-yon', v ? 'd' : 'y'); } catch {} };
 
   const node = byId.get(sel) ?? nodes[0];
@@ -62,67 +77,85 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
       : wide[l] > 1 ? [left[l] + Math.floor(i / DOWN) * SUB, 78 + (i % DOWN) * 68]
       : [left[l], ((H - 30) * (i + 0.5)) / c.length + 28]);
   }));
-  // Vertical link: down to the level's first rail; later rows are reached over the trunk on the left.
+  // Vertical link: from the parent (or the foot of its frame) down to the level's rail, then into the box.
   const drop = (p: string, id: string) => {
-    const [px, py] = pos.get(p)!, [x, y] = pos.get(id)!;
-    const first = top[col.get(id)!] + 10, rail = y - BH / 2 - 10;
-    return `M${px + BW / 2} ${py + BH / 2}V${first}${rail > first ? `H${GUT - 10}V${rail}` : ''}H${x + BW / 2}V${y - BH / 2}`;
+    const [x, y] = pos.get(id)!, [fx, fy] = from(p);
+    const rail = top[col.get(id)!] + 10;
+    return elbow([fx, fy], [fx, rail], [x + BW / 2, rail], [x + BW / 2, y - BH / 2]);
   };
   // Horizontal link: in split columns the line runs along the rail above the boxes.
   const link = (p: string, id: string) => {
     const [px, py] = pos.get(p)!, [x, y] = pos.get(id)!;
     const l = col.get(id)!, from = wide[l - 1] > 1, to = wide[l] > 1;
-    if (!from && !to) return `M${px + BW} ${py}C${(px + BW + x) / 2} ${py} ${(px + BW + x) / 2} ${y} ${x} ${y}`;
+    const half = (px + BW + x) / 2;
+    if (!from && !to) return elbow([px + BW, py], [half, py], [half, y], [x, y]);
     const trunk = left[l] - 26;
-    return `M${px + BW} ${py}H${from ? px + BW + 10 : trunk}V${BUS}H${to ? x - 10 : trunk}V${y}H${x}`;
+    const out = from ? px + BW + 10 : trunk, into = to ? x - 10 : trunk;
+    return elbow([px + BW, py], [out, py], [out, BUS], [into, BUS], [into, y], [x, y]);
   };
   const onPath = new Set(path.map((p) => p.id));
+  // Vertical view: a level that needs several rows is framed, with one line into the frame instead of one per box.
+  const wrapped = (l: number) => ver && cols[l].length > PER;
+  const mid = (GUT - 6 + W - 4) / 2, foot = (l: number) => top[l] + band[l] - 8;
+  const from = (p: string): [number, number] => (wrapped(col.get(p)!) ? [mid, foot(col.get(p)!)] : [pos.get(p)![0] + BW / 2, pos.get(p)![1] + BH / 2]);
   // Each level's title is an arrow spanning its column (horizontal) or its rows (vertical); dashed dividers run between levels.
   const edge = cols.map((_, l) => (l === 0 ? 0 : left[l] - 36));
   const end = left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10;
-  const arrow = (l: number) => {
-    const x0 = l === 0 ? 0 : edge[l] - 5, x1 = (l === cols.length - 1 ? end : edge[l + 1] - 5) - 9;
-    return { x: (x0 + x1) / 2 + 4, y: 19, d: `M${x0} 3H${x1}L${x1 + 9} 15L${x1} 27H${x0}${l === 0 ? '' : `L${x0 + 9} 15`}Z` };
-  };
-
-  const downArrow = (l: number) => {
-    const y0 = top[l] + 2, y1 = top[l] + band[l] - 11;
-    return { x: 56, y: (y0 + y1) / 2 + 8, d: `M0 ${y0}${l === 0 ? '' : `L56 ${y0 + 9}`}L112 ${y0}V${y1}L56 ${y1 + 9}L0 ${y1}Z` };
+  // Level titles: a raised pill beside (vertical) or above (horizontal) the level; the open level is orange.
+  const pill = (l: number) => {
+    if (ver) { const h = band[l] - 24; return { x: 6, y: top[l] + 14, w: 100, h, r: Math.min(26, h / 2) }; }
+    const x = l === 0 ? left[0] : edge[l] + 6, x1 = l === cols.length - 1 ? end : edge[l + 1] - 14;
+    return { x, y: 3, w: x1 - x, h: 24, r: 12 };
   };
 
   return (
     <div className="grid items-start gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="card min-w-0 p-0">
-        <div className="flex items-center justify-end gap-1 border-b border-border p-2" role="group" aria-label={tx('Chart orientation')}>
+        <div className="flex justify-end p-4 pb-0"><div className="seg relative" role="group" aria-label={tx('Chart orientation')}>
+          <LiquidPill target=".on" />
           {([[tx('Horizontal'), false], [tx('Vertical'), true]] as const).map(([t, v]) => (
-            <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`rounded-lg px-3 py-1 text-[12px] font-medium ${ver === v ? 'bg-gold text-on-gold' : 'text-muted hover:text-ink'}`}>{t}</button>))}
-        </div>
-        <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label={tx('Organisation chart')}>
+            <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`!px-4 !py-1.5 font-medium ${ver === v ? 'on !text-on-gold' : 'hover:text-ink'}`}>{t}</button>))}
+        </div></div>
+        <div className="overflow-x-auto p-4">
+          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] overflow-visible sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label={tx('Organisation chart')}>
+            <defs>
+              <filter id="rise" x="-15%" y="-40%" width="130%" height="190%">
+                <feDropShadow dx="-4" dy="-4" stdDeviation="4" style={{ floodColor: 'var(--hi)' }} />
+                <feDropShadow dx="5" dy="6" stdDeviation="6" style={{ floodColor: 'var(--lo)' }} />
+              </filter>
+              <linearGradient id="tang" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stopColor="rgb(255 139 84)" /><stop offset=".5" stopColor="rgb(var(--c-gold))" /><stop offset="1" stopColor="rgb(var(--c-gold-soft))" /></linearGradient>
+            </defs>
             {cols.map((_, l) => {
-              const a = ver ? downArrow(l) : arrow(l), on = l === path.length - 1;
+              const a = pill(l), on = l === path.length - 1;
               return (
                 <g key={l}>
-                  {l > 0 && <path d={ver ? `M${GUT - 10} ${top[l]}H${W - 4}` : `M${edge[l]} 34V${H - 4}`} className="stroke-border" strokeDasharray="2 5" />}
-                  <path d={a.d} className={on ? 'fill-gold' : 'fill-surface-2'} />
-                  <text x={a.x} y={a.y} textAnchor="middle" className={`text-[10px] font-semibold tracking-widest ${on ? 'fill-on-gold' : 'fill-ink'}`}>{HEAD[l]}</text>
+                  <rect x={a.x} y={a.y} width={a.w} height={a.h} rx={a.r} filter="url(#rise)" className="fill-surface" fill={on ? 'url(#tang)' : undefined} style={on ? { fill: 'url(#tang)' } : undefined} />
+                  <text x={a.x + a.w / 2} y={a.y + a.h / 2 + 4} textAnchor="middle" className={`text-[11px] font-semibold ${on ? 'fill-on-gold' : 'fill-ink'}`}>{HEAD[l]}</text>
                 </g>);
             })}
-            {[...pos].sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id]) => {
+            {cols.map((c, l) => {
+              if (!l || !wrapped(l)) return null;
+              const [fx, fy] = from(c[0].parent!), hot = c.some((n) => onPath.has(n.id));
+              return (
+                <g key={`f${l}`} fill="none">
+                  <rect x={GUT - 6} y={top[l] + 14} width={W - GUT + 2} height={foot(l) - top[l] - 14} rx={28} className="stroke-border" />
+                  <path d={elbow([fx, fy], [fx, top[l] + 6], [mid, top[l] + 6], [mid, top[l] + 14])} className={hot ? 'stroke-gold' : 'stroke-border'} strokeWidth={hot ? 2.5 : 1.5} />
+                </g>);
+            })}
+            {[...pos].filter(([id]) => !wrapped(col.get(id)!)).sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
               const d = ver ? drop(p, id) : link(p, id);
-              return <path key={id} d={d} fill="none" strokeLinejoin="round" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2 : 1.2} />;
+              return <path key={id} d={d} fill="none" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2.5 : 1.5} />;
             })}
             {[...pos].map(([id, [x, y]]) => {
               const n = byId.get(id)!;
-              // Rank: the company has a double frame, a group two sheets behind it, a project one, a department none.
-              const company = n.level === 'Firma', sheets = n.level === 'Grup' ? [9, 5] : n.level === 'Proje' ? [5] : [];
+              // The company is set apart by a double frame.
+              const company = n.level === 'Firma';
               return (
                 <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
-                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={18} className="fill-surface stroke-gold" strokeWidth={2} />}
-                  {sheets.map((k) => <rect key={k} x={x + k} y={y - BH / 2 - k} width={BW - k * 2} height={BH} rx={11} className="fill-surface stroke-border" />)}
-                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={12} className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${company || id === node.id ? 'stroke-gold' : 'stroke-border'}`} strokeWidth={company || id === node.id ? 2 : 1} />
+                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={30} filter="url(#rise)" className="fill-surface" />}
+                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={22} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
                   <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, 28)}</text>
                   <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, 32)}</text>
@@ -144,11 +177,11 @@ function Legend() {
     ['bg-warn', tx('At risk'), tx('Budget above 90%, an overdue NCR or orders waiting for approval')],
     ['bg-danger', tx('Critical'), tx('Budget exceeded, 3 or more overdue NCRs (in Quality: any) or a mismatched invoice')],
     ['bg-muted', tx('Grey'), tx('Company-wide module or no permission')],
-    ['border-2 border-gold', tx('Orange frame'), tx('Selected branch')],
+    ['border-2 border-gold', tx('Bold frame'), tx('Selected branch')],
   ];
   return (
-    <div className="flex justify-end border-t border-border p-3">
-      <dl aria-label={tx('Legend')} className="space-y-1 rounded-xl border border-border bg-surface-2/40 px-3 py-2 text-[12px]">
+    <div className="flex justify-end p-4 pt-0">
+      <dl aria-label={tx('Legend')} className="pressed space-y-1 rounded-[22px] px-5 py-3 text-[12px]">
         {rows.map(([dot, name, text]) => (
           <div key={name} className="flex items-start gap-2">
             <span aria-hidden className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
@@ -165,29 +198,29 @@ function Legend() {
 function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: string) => void }) {
   return (
     <aside aria-live="polite" className="card min-w-0 overflow-hidden p-0 xl:max-h-[calc(100vh-130px)] xl:overflow-y-auto">
-      <div className="border-b border-border p-4">
+      <div className="p-5 pb-0">
         <p className="flex flex-wrap items-center gap-1 text-[12px] text-muted">
           {path.slice(0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button type="button" onClick={() => go(p.id)} className="text-gold hover:underline">{p.title}</button>›</span>)}
           <span>{LEVELS[node.level]}</span>
         </p>
         <div className="mt-2 flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[20px] font-semibold leading-tight">{node.title}</h2>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-muted"><Pill tone={node.tone}>{node.status}</Pill>{node.level !== 'Departman' && <span>{node.line}</span>}</div>
+            <h2 className="text-[28px] font-semibold leading-tight">{node.title}</h2>
+            <div className="pressed mt-3 flex flex-wrap items-center gap-2 rounded-full px-2.5 py-2 text-[12px] text-muted"><Pill tone={node.tone}>{node.status}</Pill>{node.level !== 'Departman' && <span>{node.line}</span>}</div>
           </div>
         </div>
       </div>
-      <div className="space-y-4 p-4">
+      <div className="space-y-5 p-5">
         {node.status === tx('No access') && <p className="text-[13px] text-muted">{tx('You are not allowed to see the figures on this dashboard. Ask your administrator if needed.')}</p>}
-        {node.budget && <Gauge b={node.budget} />}
+        {node.budget && <Gauge b={node.budget} health={node.lists.flatMap((l) => l.items).filter((i) => i.node)} />}
         {node.tiles.length > 0 && (
-          <div className="grid grid-cols-2 gap-2">{node.tiles.map((t) => (
-            <div key={t.l} className={`rounded-xl border p-3 ${t.tone === 'danger' ? 'border-danger/30 bg-danger/10' : t.tone === 'warn' ? 'border-warn/30 bg-warn/10' : 'border-border'}`}>
-              <p className={`text-[24px] font-semibold leading-none tabular-nums ${t.tone === 'danger' ? 'text-danger' : t.tone === 'warn' ? 'text-warn' : ''}`}>{t.v}</p>
-              <p className="mt-1.5 text-[12px] text-muted">{t.l}</p>
+          <div className="grid grid-cols-2 gap-3">{node.tiles.map((t) => (
+            <div key={t.l} className="relief-sm rounded-[24px] p-4">
+              <p className={`big-fig text-[34px] ${t.tone === 'danger' ? 'text-danger' : t.tone === 'warn' ? 'text-warn' : ''}`}>{t.v}</p>
+              <p className="mt-1 text-[12px] text-muted">{t.l}</p>
             </div>))}
           </div>)}
-        <Health items={node.lists.flatMap((l) => l.items).filter((i) => i.node)} />
+        {!node.budget && <Health items={node.lists.flatMap((l) => l.items).filter((i) => i.node)} />}
         {node.lists.map((l) => (
           <section key={l.title}>
             <h3 className="kicker">{l.title}</h3>
@@ -212,37 +245,38 @@ function Row({ it, go }: { it: Item; go: (id: string) => void }) {
       {it.pct != null && <Ticks pct={it.pct} tone={it.tone} />}
     </>
   );
-  const cls = 'block w-full rounded-lg px-1 py-2 text-start hover:bg-surface-2/60';
+  const cls = 'block w-full rounded-xl px-2 py-2 text-start hover:bg-surface-2/60';
   return it.node ? <button type="button" onClick={() => go(it.node!)} className={cls}>{body}</button> : <Link href={it.href ?? '#'} className={cls}>{body}</Link>;
 }
 
 const TICK = { ok: 'bg-ok', warn: 'bg-warn', danger: 'bg-danger', muted: 'bg-gold' };
-const MASK = 'repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 6px)';
-
-/** Striped bar: the filled part uses the status colour, the rest faded stripes. */
+/** Flat bar: the filled part uses the status colour. */
 function Ticks({ pct, tone = 'muted' }: { pct: number; tone?: keyof typeof TICK }) {
   return (
-    <span aria-hidden className="mt-1.5 block h-3 bg-surface-2" style={{ maskImage: MASK, WebkitMaskImage: MASK }}>
-      <span className={`block h-full ${TICK[tone]}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+    <span aria-hidden className="track mt-1.5 block h-2 overflow-hidden rounded-full">
+      <span className={`block h-full rounded-full ${TICK[tone]}`} style={{ width: `${Math.min(pct, 100)}%` }} />
     </span>
   );
 }
 
-/** Half ring: budget usage; actual, target and remaining below. */
-function Gauge({ b }: { b: NonNullable<OrgNode['budget']> }) {
-  const tone = b.pct > 100 ? 'text-danger' : b.pct > 90 ? 'text-warn' : 'text-gold';
-  const arc = 'M14 100a86 86 0 0 1 172 0';
+/** Budget usage on a dial, health of the sub-units as drops; actual, target and remaining below. */
+function Gauge({ b, health }: { b: NonNullable<OrgNode['budget']>; health: Item[] }) {
+  const n = (t: string) => health.filter((i) => i.tone === t).length;
+  const parts = [n('ok'), n('warn'), n('danger')], known = parts[0] + parts[1] + parts[2] > 0;
   return (
-    <div className="rounded-2xl border border-border bg-gradient-to-b from-gold/15 to-transparent p-3">
-      <p className="text-[12px] font-medium text-muted">{tx('Budget usage')}</p>
-      <div className="relative mx-auto max-w-[250px]">
-        <svg viewBox="0 0 200 112" className="block w-full" aria-hidden>
-          <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-border" />
-          {b.pct > 0 && <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" stroke="currentColor" className={tone} pathLength={100} strokeDasharray={`${Math.min(b.pct, 100)} 200`} />}
-        </svg>
-        <div className="absolute inset-x-0 bottom-1 text-center"><b className="block text-[34px] font-semibold leading-none tabular-nums">{tx('{n}%', { n: b.pct })}</b><span className="text-[11px] text-muted">{tx('of budget used')}</span></div>
+    <div>
+      <div className="flex items-center justify-between gap-4">
+        <Dial pct={b.pct} value={tx('{n}%', { n: b.pct })} label={tx('Budget usage')} size={196} bad={b.pct > 100} />
+        {known ? (
+          <div className="min-w-0 flex-1">
+            <Drops parts={parts} />
+            <dl aria-label={tx('Health summary')} className="mt-2 space-y-0.5 text-[12px]">
+              {([[tx('Healthy'), 'bg-ok'], [tx('At risk'), 'bg-warn'], [tx('Critical'), 'bg-danger']] as const).map(([l, c], i) => (
+                <div key={l} className="flex items-center gap-1.5"><span aria-hidden className={`h-2 w-2 rounded-full ${c}`} /><dt className="text-muted">{l}</dt><dd className="ms-auto font-semibold tabular-nums">{parts[i]}</dd></div>))}
+            </dl>
+          </div>) : <Tube pct={b.pct} bad={b.pct > 100} />}
       </div>
-      <dl className="mt-2 grid grid-cols-3 gap-2 rounded-xl bg-surface-2/60 p-2.5">
+      <dl className="mt-5 grid grid-cols-3 gap-2">
         {([[tx('Actual'), b.spent], [tx('Target budget'), b.total], [tx('Remaining'), b.left]] as const).map(([k, v]) => (
           <div key={k} className="min-w-0"><dd className="truncate text-[14px] font-semibold tabular-nums" title={v}>{v}</dd><dt className="text-[11px] text-muted">{k}</dt></div>))}
       </dl>
@@ -256,7 +290,7 @@ function Health({ items: all }: { items: Item[] }) {
   if (!items.length) return null;
   const parts = [[tx('Healthy'), 'ok'], [tx('At risk'), 'warn'], [tx('Critical'), 'danger']] as const;
   return (
-    <div className="rounded-2xl border border-border p-3">
+    <div className="relief-sm rounded-[24px] p-4">
       <p className="text-[12px] font-medium text-muted">{tx('Health summary')}</p>
       <p className="text-[28px] font-semibold leading-tight tabular-nums">{items.length}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">{parts.map(([label, tone]) => {
@@ -265,7 +299,7 @@ function Health({ items: all }: { items: Item[] }) {
           <div key={tone}>
             <p className="text-[12px] font-medium">{label}</p>
             <p className="text-[11px] text-muted">{n} · {tx('{n}%', { n: Math.round((n / items.length) * 100) })}</p>
-            <div className={`mt-2 h-2.5 rounded ${n ? TICK[tone] : 'bg-surface-2'}`} />
+            <div className={`mt-2 h-2.5 rounded-full ${n ? TICK[tone] : 'bg-surface-2'}`} />
           </div>);
       })}</div>
     </div>

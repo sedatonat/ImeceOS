@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { cookies } from 'next/headers';
 import ErrorBanner, { FormKeeper } from './ErrorBanner';
 import OkBanner from './OkBanner';
 import OrgBar from './OrgBar';
@@ -67,6 +68,7 @@ export default function Shell({
       version={tx('Version v{v} · {built}', { v: `${ver}${sha ? `·${sha}` : ''}`, built: builtAt() })}
       last={last}
       orgName={orgName}
+      intro={!cookies().get('liq')}
       banner={<>{profile.read_only && <p role="status" className="border-b border-border bg-surface-2 px-4 py-1.5 text-center text-[12px] text-gold">{tx('Read-only trial account: you can see everything, but you cannot add or change data.')}</p>}<Suspense fallback={null}><ErrorBanner /><OkBanner /><FormKeeper /></Suspense><Suspense fallback={null}><OrgBar /></Suspense></>}
     >
       {children}

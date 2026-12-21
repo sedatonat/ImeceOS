@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
+import '@fontsource-variable/geist/wght.css';
 import './globals.css';
 import VisitPing from '@/components/VisitPing';
-import { PALETTES } from '@/lib/palettes';
+import SiteTrack from '@/components/SiteTrack';
+import { DIM_PALETTE, PALETTES } from '@/lib/palettes';
 import { getLang } from '@/lib/i18n';
 import { tx } from '@/lib/tx';
 
@@ -21,11 +23,11 @@ export function generateMetadata(): Metadata {
     appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'ImeceOS' },
   };
 }
-export const viewport: Viewport = { themeColor: '#151513', viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#bac2be', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const c = cookies().get('pal')?.value ?? 'classic';
-  const pal = PALETTES.some((p) => c === p.key || c === p.key + 'Light') ? c : 'classic';
+  const c = cookies().get('pal')?.value ?? DIM_PALETTE;
+  const pal = PALETTES.some((p) => c === p.key || c === p.key + 'Light') || c === DIM_PALETTE ? c : DIM_PALETTE;
   // Round 48 · U-25/U-26: density and motion preferences are applied on the server too (no jump on first paint).
   const dens = ['compact', 'normal', 'comfy'].includes(cookies().get('dens')?.value ?? '') ? cookies().get('dens')!.value : 'normal';
   const mot = cookies().get('mot')?.value === 'off' ? 'off' : 'on';
@@ -34,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang={lang} dir="ltr" data-palette={pal} data-density={dens} data-motion={mot}>
       {/* Must run before hydration, so a plain blocking script. */}
       {lang === 'tr' && <head><script src={`/api/i18n?v=${process.env.NEXT_PUBLIC_COMMIT_SHA || process.env.NEXT_PUBLIC_BUILD_TIME}`} /></head>}
-      <body className="min-h-screen bg-canvas text-ink">{children}<VisitPing /></body>
+      <body className="min-h-screen bg-canvas text-ink">{children}<VisitPing /><SiteTrack /></body>
     </html>
   );
 }

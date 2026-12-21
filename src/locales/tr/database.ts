@@ -8,7 +8,11 @@ import { wave4RulesDb } from './wave4-rules';
 import { bilingualAuditDb } from './bilingual-audit';
 import { messengerDb } from './messenger';
 // Database error messages (% = a value). Keys match the `raise exception` texts.
+import { procurementExtDb } from './procurement-ext';
+import { shipmentWarehouseDb } from './shipment-warehouse';
 export const database: Record<string, string> = {
+  'Equipment work order not found.': 'Makina iş emri bulunamadı.',
+  ...procurementExtDb, ...shipmentWarehouseDb,
   ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb, ...wave4TenderDb, ...wave4OrdersDb, ...wave4InsightDb, ...wave4RulesDb, ...bilingualAuditDb, ...messengerDb,
   'Not enough stock: available %.': 'Stok yetersiz: eldeki %.',
   'At most % can be returned from this issue.': 'Bu çıkıştan en fazla % iade edilebilir.',
@@ -340,6 +344,7 @@ export const database: Record<string, string> = {
   'Recently updated': 'Son güncellenen',
   'Changed in the last day': 'Son 1 günde değişenler',
   'Enter a quantity.': 'Miktar girin.',
+  'Only the creator of the template can change who may edit it.': 'Kimin düzenleyebileceğini yalnızca şablonu oluşturan değiştirebilir.',
   'Transfer document not found.': 'Transfer belgesi bulunamadı.',
   'Select at least one line with a quantity.': 'Miktarı girilmiş en az bir satır seçin.',
 };

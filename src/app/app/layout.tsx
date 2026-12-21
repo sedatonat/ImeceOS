@@ -7,6 +7,7 @@ import { shellData } from '@/lib/shell-data';
 import { loadEff, modOfPath, PMODS } from '@/lib/perms';
 import { APPS, appOfPath, orgApps } from '@/lib/apps-server';
 import { tx } from '@/lib/tx';
+import UsagePing from '@/components/UsagePing';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <Shell profile={profile} counts={tm ? { ...counts, tm } : counts} hidden={hidden} path={path} last={last} enabled={enabled} orgName={orgName}>
       <NoDoubleSubmit />
+      <UsagePing />
       {seesPrice === false && <p className="border-b border-warn px-4 py-1.5 text-[12px] text-warn">{tx('You do not have permission to see prices and amounts: amount fields show empty or 0.')}</p>}
       {offApp || blocked ? (
         <div className="p-10">

@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
-import { fail } from '@/lib/fail';
+import { fail, ok } from '@/lib/fail';
+import { PO_LINE_EXTRA, PO_FOLLOW_UP, readFields } from '@/lib/line-fields';
 import { unitFromCode } from '@/lib/units';
 import { readNumber } from '@/lib/form-number';
 import { requirePrice } from '@/lib/price';
@@ -15,11 +16,18 @@ import { overageEnabled } from '@/lib/overage';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 const num = (v: string | null) => readNumber(v);
+/** Fields of the header that are on the form (company, place, opening date …). */
+const headerExtra = (f: FormData, keys: string[]) => Object.fromEntries(keys.filter((k) => f.has(k)).map((k) => [k, str(f, k)]));
+
+/** Line fields that travel from the requisition line to the order line. */
+const fromMrLine = (l: any) => ({ category_code: l.category_code, third_party_code: l.third_party_code, brand: l.brand, model: l.model, classification_1: l.classification_1, classification_2: l.classification_2, stock_code_2: l.item_code && l.item_code !== l.stock_code ? l.item_code : null });
 
 export async function createPo(f: FormData) {
   const { supabase, user } = await requireActive();
   const mr_id = str(f, 'mr_id');
   const { data: po, error } = await supabase.from('po').insert({
+    ...headerExtra(f, ['company_id', 'job_number_id', 'country', 'city', 'delivery_address']),
+    ...(str(f, 'opening_date') ? { opening_date: str(f, 'opening_date') } : {}),
     project_id: str(f, 'project_id'),
     vendor_id: str(f, 'vendor_id'),
     title: str(f, 'title'),
@@ -62,6 +70,7 @@ export async function createPo(f: FormData) {
         vat_pct: num(str(f, 'vat_pct')) ?? 20, cost_code: l.cost_code, wps_code: l.wps_code, ros_date: l.ros_date,
         stock_code: l.stock_code, work_code: l.work_code, material_type: l.material_type, buyer: l.buyer, tag_no: l.tag_no, drawing_no: l.drawing_no,
         manufacturer: l.manufacturer, supplier_part_no: l.supplier_part_no, system_code: l.system_code, size_info: l.size_info, material_info: l.material_info,
+        ...fromMrLine(l),
       });
     }
     if (rows.length) await supabase.from('po_lines').insert(rows);
@@ -230,7 +239,7 @@ export async function updatePoHeader(f: FormData) {
   if (po?.status !== 'draft') fail(tx('An approved / in-approval order cannot be changed; open a revision.'));
   if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail(tx('A justification is required for single source / client nominated / site initiative procurement.'));
   await assertFresh(f, () => formStamp(supabase, 'po', id, STAMP.po));
-  const { error } = await supabase.from('po').update({ title: str(f, 'title'), remarks: str(f, 'remarks'), vendor_id: str(f, 'vendor_id'), currency: str(f, 'currency'), ...incotermFields(f), budget_item: str(f, 'budget_item'), bidding_type: str(f, 'bidding_type'), sole_reason: str(f, 'sole_reason'), delivery_place: str(f, 'delivery_place'), delivery_date: str(f, 'delivery_date'), retention_pct: num(str(f, 'retention_pct')) ?? 0, advance_pct: num(str(f, 'advance_pct')) ?? 0, print_template: str(f, 'print_template') }).eq('id', id);
+  const { error } = await supabase.from('po').update({ ...headerExtra(f, ['company_id', 'country', 'city', 'delivery_address', 'opening_date', 'originator']), title: str(f, 'title'), remarks: str(f, 'remarks'), vendor_id: str(f, 'vendor_id'), currency: str(f, 'currency'), ...incotermFields(f), budget_item: str(f, 'budget_item'), bidding_type: str(f, 'bidding_type'), sole_reason: str(f, 'sole_reason'), delivery_place: str(f, 'delivery_place'), delivery_date: str(f, 'delivery_date'), retention_pct: num(str(f, 'retention_pct')) ?? 0, advance_pct: num(str(f, 'advance_pct')) ?? 0, print_template: str(f, 'print_template') }).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, 'update_po', po.number);
   revalidatePath(`/app/orders/${id}`);
@@ -263,13 +272,25 @@ export async function addAwardLines(f: FormData) {
       if (ml.mr_status !== 'approved') fail(tx('MR {mr_number} is not approved.', { mr_number: ml.mr_number }));
       if (!over && qty > Number(ml.qty) - Number(ml.ordered_qty) + 1e-9) fail(tx('{mr_number} #{item_no}: remaining quantity {a}.', { mr_number: ml.mr_number, item_no: ml.item_no, a: Number(ml.qty) - Number(ml.ordered_qty) }));
       const { data: full } = await supabase.from('mr_lines_r').select('*').eq('id', lid).single();
-      rows.push({ po_id, mr_line_id: lid, item_no: num(str(f, `no_${lid}`)) ?? ++n, description: str(f, `desc_${lid}`) ?? full.description, qty, unit: full.unit, unit_price: num(str(f, `price_${lid}`)) ?? 0, vat_pct: num(str(f, `vat_${lid}`)) ?? 20, cost_code: str(f, `cc_${lid}`) ?? full.cost_code, wps_code: full.wps_code, ros_date: str(f, `ros_${lid}`) ?? full.ros_date, buyer: str(f, `buyer_${lid}`) ?? full.buyer, stock_code: full.stock_code, work_code: full.work_code, material_type: str(f, `mt_${lid}`) ?? full.material_type, tag_no: full.tag_no, drawing_no: full.drawing_no, manufacturer: full.manufacturer, supplier_part_no: full.supplier_part_no, system_code: full.system_code, size_info: full.size_info, material_info: full.material_info, notes: str(f, `note_${lid}`) });
+      rows.push({ po_id, mr_line_id: lid, item_no: num(str(f, `no_${lid}`)) ?? ++n, description: str(f, `desc_${lid}`) ?? full.description, qty, unit: full.unit, unit_price: num(str(f, `price_${lid}`)) ?? 0, vat_pct: num(str(f, `vat_${lid}`)) ?? 20, cost_code: str(f, `cc_${lid}`) ?? full.cost_code, wps_code: full.wps_code, ros_date: str(f, `ros_${lid}`) ?? full.ros_date, buyer: str(f, `buyer_${lid}`) ?? full.buyer, stock_code: full.stock_code, work_code: full.work_code, material_type: str(f, `mt_${lid}`) ?? full.material_type, tag_no: full.tag_no, drawing_no: full.drawing_no, manufacturer: full.manufacturer, supplier_part_no: full.supplier_part_no, system_code: full.system_code, size_info: full.size_info, material_info: full.material_info, notes: str(f, `note_${lid}`), ...fromMrLine(full) });
     }
   }
   const { error } = await supabase.from('po_lines').insert(rows);
   if (error) fail(error.message);
   await audit(supabase, user, 'po_award_lines', po.number, { count: rows.length });
   redirect(`/app/orders/${po_id}`);
+}
+
+/** Extra fields of one order line. While the order is approved only the follow-up fields can change (database rule). */
+export async function updatePoLine(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!, po_id = str(f, 'po_id')!;
+  const patch = readFields(f, [...PO_LINE_EXTRA, ...PO_FOLLOW_UP]);
+  const { data, error } = await supabase.from('po_lines').update(patch).eq('id', id).eq('po_id', po_id).select('id');
+  if (error) fail(error.message);
+  if (!data?.length) fail(tx('The record was not saved: you may not have permission.'));
+  revalidatePath(`/app/orders/${po_id}`);
+  ok(tx('Line saved.'));
 }
 
 /** Edit / split a PO package item: the weight factor is used in cost allocation. */

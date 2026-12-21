@@ -8,6 +8,9 @@ import { str, num } from '@/lib/form';
 import { DOC } from './meta';
 import { fail } from '@/lib/fail';
 
+/** Reserve fields that are plain text on the form (0110). */
+const RESERVE_TEXT = ['buyer', 'material_type', 'equipment_brand', 'category_code', 'third_party_code', 'classification_1', 'classification_2', 'supplier_name', 'manufacturer', 'drawing_no', 'supplier_part_no', 'official_unit'];
+
 async function canPost(supabase: any, userId: string, role: string, warehouseId: string | null) {
   if (!warehouseId || role === 'admin') return;
   const { data } = await supabase.from('warehouse_users').select('user_id').eq('warehouse_id', warehouseId);
@@ -67,7 +70,7 @@ export async function createStockDoc(f: FormData) {
   if (type === 'transfer' && (!str(f, 'to_warehouse_id') || str(f, 'to_warehouse_id') === wh)) fail(tx('Select a different destination warehouse for the transfer.'));
   const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', type);
   const number = `${meta.prefix}-${String((count ?? 0) + 1).padStart(5, '0')}`;
-  const rec: any = { doc_type: type, number, doc_date, warehouse_id: wh, to_warehouse_id: str(f, 'to_warehouse_id'), project_id: str(f, 'project_id'), vendor_id: str(f, 'vendor_id'), shipment_id: str(f, 'shipment_id'), invoice_no: str(f, 'invoice_no'), truck_no: str(f, 'truck_no'), delivery_note_no: str(f, 'delivery_note_no'), work_order: str(f, 'work_order'), equipment_code: str(f, 'equipment_code'), requested_by: str(f, 'requested_by'), notes: str(f, 'notes'), date_reason: str(f, 'date_reason') };
+  const rec: any = { doc_type: type, number, doc_date, warehouse_id: wh, to_warehouse_id: str(f, 'to_warehouse_id'), project_id: str(f, 'project_id'), vendor_id: str(f, 'vendor_id'), shipment_id: str(f, 'shipment_id'), invoice_no: str(f, 'invoice_no'), truck_no: str(f, 'truck_no'), delivery_note_no: str(f, 'delivery_note_no'), work_order: str(f, 'work_order'), equipment_code: str(f, 'equipment_code'), requested_by: str(f, 'requested_by'), received_by: str(f, 'received_by'), is_liquid: f.get('is_liquid') === 'on', eq_wo_number: str(f, 'eq_wo_number'), notes: str(f, 'notes'), date_reason: str(f, 'date_reason') };
   rec[meta.who] = str(f, 'person');
   // A receipt opened from a shipment takes its project and vendor from the shipment.
   if (rec.shipment_id) {
@@ -95,7 +98,7 @@ export async function addMove(f: FormData) {
   const item = str(f, 'inventory_item_id')!;
   const qty = Math.abs(num(f, 'qty') ?? 0);
   if (!qty) fail(tx('Enter a quantity.'));
-  const base: Record<string, any> = { doc_id, inventory_item_id: item, location_id: str(f, 'location_id'), serial_no: str(f, 'serial_no'), section: str(f, 'section'), expiry_date: str(f, 'expiry_date'), notes: str(f, 'notes') };
+  const base: Record<string, any> = { doc_id, inventory_item_id: item, location_id: str(f, 'location_id'), serial_no: str(f, 'serial_no'), section: str(f, 'section'), expiry_date: str(f, 'expiry_date'), lot_no: str(f, 'lot_no'), external_ref: str(f, 'external_ref'), notes: str(f, 'notes') };
   const t = doc.doc_type as string;
   if (['withdrawal', 'debit', 'transfer', 'vendor_return'].includes(t) && !base.location_id) {
     // If no location is selected, deduct from the location in this warehouse holding the most of the item.
@@ -120,7 +123,7 @@ export async function addMove(f: FormData) {
     if (qty > left) fail(tx('At most {n} can be returned from this issue.', { n: left }));
     { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty, ref_move_id: ref }); if (dbErr) fail(dbErr.message); }
   } else if (t === 'transfer') {
-    const { error: dbErr } = await supabase.rpc('transfer_line', { p_doc: doc_id, p_line: { item, qty, location: base.location_id, serial_no: base.serial_no, section: base.section, expiry_date: base.expiry_date, notes: base.notes } });
+    const { error: dbErr } = await supabase.rpc('transfer_line', { p_doc: doc_id, p_line: { item, qty, location: base.location_id, serial_no: base.serial_no, section: base.section, expiry_date: base.expiry_date, lot_no: base.lot_no, notes: base.notes } });
     if (dbErr) fail(dbErr.message);
   } else {
     { const { error: dbErr } = await supabase.from('stock_moves').insert({ ...base, warehouse_id: doc.warehouse_id, qty: DOC[t].sign * qty }); if (dbErr) fail(dbErr.message); }
@@ -169,7 +172,7 @@ export async function receiveSelected(f: FormData) {
     if (!qty) continue;
     const { data: it } = await supabase.from('inventory_summary').select('qty, received, po_id, description').eq('id', id).single();
     if (it?.po_id && Number(it.received) + qty > Number(it.qty) + 1e-9) fail(tx('{item}: ordered {o}, received {r}. Open a UOS&D for the excess.', { item: it.description, o: Number(it.qty), r: Number(it.received) }));
-    rows.push({ doc_id, inventory_item_id: id, warehouse_id: doc.warehouse_id, location_id: str(f, 'l_' + id), qty, serial_no: str(f, 's_' + id), section: str(f, 'b_' + id), expiry_date: str(f, 'e_' + id) });
+    rows.push({ doc_id, inventory_item_id: id, warehouse_id: doc.warehouse_id, location_id: str(f, 'l_' + id), qty, serial_no: str(f, 's_' + id), section: str(f, 'b_' + id), expiry_date: str(f, 'e_' + id), lot_no: str(f, 'n_' + id) });
   }
   if (!rows.length) fail(tx('No items with a quantity.'));
   const { error } = await supabase.from('stock_moves').insert(rows);
@@ -236,10 +239,12 @@ export async function completeTransfer(f: FormData) {
   await canPost(supabase, user.id, profile.role, from);
   const lines = f.getAll('k').map(String).map((k) => {
     const [item, location] = k.split('|');
-    return { item, location, to_location: str(f, 'tl_' + k), qty: num(f, 'q_' + k), notes: str(f, 'n_' + k) };
+    return { item, location, to_location: str(f, 'tl_' + k), qty: num(f, 'q_' + k), notes: str(f, 'n_' + k), to_lot_no: str(f, 'lot_' + k), to_expiry_date: str(f, 'exp_' + k) };
   }).filter((l) => l.qty);
+  const date = str(f, 'date') ?? new Date().toISOString().slice(0, 10);
+  if (date < new Date().toISOString().slice(0, 10) && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.'));
   // Document and lines are saved together: if one line is refused, nothing is saved.
-  const { data, error } = await supabase.rpc('complete_transfer', { p_doc: { from, to, by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(Math.round(num(f, 'pallets') ?? 1), 1) }, p_lines: lines });
+  const { data, error } = await supabase.rpc('complete_transfer', { p_doc: { from, to, by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(Math.round(num(f, 'pallets') ?? 1), 1), project_id: str(f, 'project_id'), date, date_reason: str(f, 'date_reason'), mass: str(f, 'mass') === '1' }, p_lines: lines });
   if (error) fail(error.message);
   const doc = (data as { id: string; number: string }[])[0];
   await audit(supabase, user, 'transfer', doc.number);
@@ -362,7 +367,12 @@ export async function updateInventory(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
   const { data: s } = await supabase.from('inventory_summary').select('received').eq('id', id).single();
-  const patch: any = { description: str(f, 'description'), weight_coef: num(f, 'weight_coef') ?? 1, stock_code: str(f, 'stock_code'), item_code: str(f, 'item_code'), tag_no: str(f, 'tag_no'), notes: str(f, 'notes'), info1: str(f, 'info1'), info2: str(f, 'info2') };
+  const patch: any = { description: str(f, 'description'), weight_coef: num(f, 'weight_coef') ?? 1, stock_code: str(f, 'stock_code'), item_code: str(f, 'item_code'), tag_no: str(f, 'tag_no'), notes: str(f, 'notes'), info1: str(f, 'info1') };
+  // Only write fields the form really sends: a missing box must not clear the stored value.
+  for (const k of ['info2', 'info3', 'info4', 'unit', 'project_id', 'vendor_id', 'currency', ...RESERVE_TEXT]) if (f.has(k)) patch[k] = str(f, k);
+  for (const k of ['official_qty', 'unit_price']) if (f.has(k)) patch[k] = num(f, k);
+  if (f.has('has_groups')) { const g = f.getAll('group_codes').map(String).filter(Boolean); patch.group_codes = g.length ? g : null; }
+  if (patch.unit === null) delete patch.unit;
   if (!Number(s?.received)) patch.qty = num(f, 'qty');
   else if (num(f, 'qty') !== null && num(f, 'qty') !== undefined) { /* quantity is locked after receipt */ }
   const { error } = await supabase.from('inventory_items').update(patch).eq('id', id);

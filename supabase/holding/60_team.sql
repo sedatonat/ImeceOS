@@ -2,7 +2,7 @@
 -- The list and the reporting lines are in docs/organizasyon/EKIP.md; keep the two in step.
 -- Each position code goes to an existing active employee of the right unit (most senior first, accounts excluded),
 -- whose name and title are replaced. Re-running moves nothing: a code that is already placed stays where it is.
--- Run after 10_hr.sql and migration 0108 (position_code column).
+-- Run after 10_hr.sql and migration 0114 (position_code column).
 begin;
 create temp table t(ord int, code text, unit int, title text, first_name text, last_name text) on commit drop;
 insert into t values

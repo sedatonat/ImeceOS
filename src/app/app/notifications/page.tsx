@@ -5,7 +5,7 @@ import { ShieldAlert, AtSign, Clock, ArrowUp, CheckCircle2, Users, MessageSquare
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDateTime, ago } from '@/lib/format';
-import { markRead } from './actions';
+import { markRead, dismissAll } from './actions';
 
 const ICON: Record<string, any> = { assigned: ShieldAlert, pending: ShieldAlert, approval: CheckCircle2, mention: AtSign, due: Clock, overdue: ArrowUp, entry: MessageSquare, stage: Layers, closed: CheckCircle2 };
 const F = L<[string, string, string[] | null][]>([['tum', 'All', null], ['bende', 'Waiting on me', ['assigned', 'pending', 'approval', 'due', 'overdue']], ['bahs', 'Mentions', ['mention']], ['okunmamis', 'Unread', null]]);
@@ -14,7 +14,7 @@ const F = L<[string, string, string[] | null][]>([['tum', 'All', null], ['bende'
 export default async function Bildirimler({ searchParams }: { searchParams: { f?: string } }) {
   const { supabase, user } = await requireActive();
   const f = F.find(([k]) => k === searchParams.f) ?? F[0];
-  let q: any = supabase.from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(200);
+  let q: any = supabase.from('notifications').select('*').eq('user_id', user.id).is('dismissed_at', null).order('created_at', { ascending: false }).limit(200);
   if (f[2]) q = q.in('event', f[2]);
   if (f[0] === 'okunmamis') q = q.is('read_at', null);
   const [{ data: rows }, { count: unread }] = await Promise.all([q, supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user.id).is('read_at', null)]);
@@ -25,6 +25,7 @@ export default async function Bildirimler({ searchParams }: { searchParams: { f?
     <div>
       <PageHead title={tx('Notifications')} kicker={tx('{n} unread', { n: unread ?? 0 })}>
         <form action={markRead}><button className="btn-ghost">{tx('Mark all as read')}</button></form>
+        <form action={dismissAll}><button className="btn-ghost">{tx('Dismiss all')}</button></form>
         <Link href="/app/account/notifications" className="btn-ghost">{tx('My preferences')}</Link>
       </PageHead>
       <div className="mx-auto max-w-3xl">

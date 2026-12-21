@@ -14,15 +14,17 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
   const { supabase } = await requireActive();
   const t = DOC[searchParams.tur ?? ''] ? searchParams.tur! : 'receipt';
   const m = DOC[t];
-  const [{ data: whs }, { data: projects }, { data: vendors }, { data: sh }] = await Promise.all([
-    supabase.from('warehouses').select('id, code, name').eq('is_active', true).order('code'),
+  const [{ data: whs }, { data: projects }, { data: vendors }, { data: sh }, { data: assets }, { data: eqWo }] = await Promise.all([
+    supabase.from('warehouses').select('id, code, name, withdrawal_allowed').eq('is_active', true).order('code'),
     supabase.from('projects').select('id, job_no, name').order('job_no'),
     supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name'),
     supabase.from('shipments').select('id, scn, description, project_id, vendor_id').order('created_at', { ascending: false }).limit(100),
+    supabase.from('eq_assets').select('code, name').neq('status', 'DISPOSED').order('code').limit(1000),
+    supabase.from('eq_work_orders').select('number, title, eq_assets(code)').not('status', 'in', '(DONE,CANCELLED)').order('opened_at', { ascending: false }).limit(500),
   ]);
   const from = (sh ?? []).find((s) => s.id === searchParams.sevkiyat);
-  const W = (n: string, l: string) => <Field label={l} required><select name={n} required className="input">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></Field>;
-  const I = (n: string, l: string, p = '') => <Field label={l}><input name={n} placeholder={p} className="input" /></Field>;
+  const W = (n: string, l: string) => <Field label={l} required><select name={n} required className="input">{(whs ?? []).filter((w) => !['withdrawal', 'debit'].includes(t) || w.withdrawal_allowed !== false).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></Field>;
+  const I = (n: string, l: string, p = '', req = false) => <Field label={l} required={req}><input name={n} placeholder={p} required={req} className="input" /></Field>;
   const who = { receipt: tx('Received by'), withdrawal: tx('Issued by'), debit: tx('Custody given by'), return: tx('Returned by'), transfer: tx('Transferred by'), vendor_return: tx('Returned by') }[t]!;
   return (
     <div>
@@ -44,10 +46,13 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
         <FormSection n={2} title={tx('When, who?')} hint={tx('A reason is mandatory for a back-dated document (audit trail).')}>
           <Field label={tx('Document date')}><DateField name="doc_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
           {I('date_reason', tx('Back-dating reason'), tx('only for past dates'))}
-          {I('person', who)}
-          {['withdrawal', 'debit'].includes(t) && I('requested_by', t === 'debit' ? tx('Custodian') : tx('Requested by'))}
+          {I('person', who, '', ['receipt', 'withdrawal', 'debit', 'return', 'vendor_return'].includes(t))}
+          {['withdrawal', 'debit'].includes(t) && I('requested_by', t === 'debit' ? tx('Custodian') : tx('Requested by'), '', true)}
+          {t === 'return' && I('received_by', tx('Received by'), '', true)}
           {['withdrawal', 'debit'].includes(t) && I('work_order', tx('Work order'))}
-          {t === 'debit' && I('equipment_code', tx('Equipment / asset code'))}
+          {['withdrawal', 'debit'].includes(t) && <Field label={tx('Equipment / asset code')}><input name="equipment_code" list="eq-assets" className="input" /><datalist id="eq-assets">{(assets ?? []).map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}</datalist></Field>}
+          {['withdrawal', 'debit'].includes(t) && <Field label={tx('Equipment work order')}><select name="eq_wo_number" className="input"><option value="">—</option>{(eqWo ?? []).map((w: any) => <option key={w.number} value={w.number}>{w.number} · {w.eq_assets?.code} · {w.title}</option>)}</select></Field>}
+          {t === 'withdrawal' && <Field label={tx('Liquid operation')}><label className="flex items-center gap-2 py-2 text-sm"><input type="checkbox" name="is_liquid" />{tx('Yes')}</label></Field>}
         </FormSection>
         {['receipt', 'vendor_return'].includes(t) && (
           <FormSection n={3} title={tx('Vendor and paperwork')} hint={t === 'receipt' ? tx('If a shipment is selected, lines are suggested from its packages.') : tx('Return delivery note details.')}>

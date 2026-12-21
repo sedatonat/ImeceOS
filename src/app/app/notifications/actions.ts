@@ -15,6 +15,16 @@ export async function markRead(f: FormData) {
   revalidatePath('/app/notifications');
 }
 
+/** Dismiss all: every notification leaves the list (and counts as read); nothing is deleted. */
+export async function dismissAll() {
+  const { supabase, user } = await requireActive();
+  const now = new Date().toISOString();
+  await supabase.from('notifications').update({ read_at: now }).eq('user_id', user.id).is('read_at', null);
+  const { error } = await supabase.from('notifications').update({ dismissed_at: now }).eq('user_id', user.id).is('dismissed_at', null);
+  if (error) fail(error.message);
+  revalidatePath('/app/notifications');
+}
+
 export async function savePrefs(f: FormData) {
   const { supabase, user } = await requireActive();
   const cats = ['assigned', 'mention', 'due', 'follow', 'team'];

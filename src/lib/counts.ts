@@ -14,7 +14,7 @@ export async function shellCounts(supabase: SupabaseClient, isAdmin: boolean, us
     supabase.from('notifications').select('id', head).is('read_at', null), // RLS: own notifications only
     userId ? supabase.from('dc_mail_recipients').select('id', head).eq('user_id', userId).is('read_at', null) : Promise.resolve({ count: null }), // unread DCC
     userId ? supabase.from('dc_review_tasks').select('id', head).eq('user_id', userId).eq('status', 'pending') : Promise.resolve({ count: null }),
-    supabase.rpc('msg_unread').then((r) => r, () => ({ data: null })), // unread messages (0108)
+    supabase.rpc('msg_unread').then((r) => r, () => ({ data: null })), // unread messages (0114)
   ]);
   return { mrOpen: mrOpen.count, mrWaiting: mrWaiting.count, poOpen: poOpen.count, rfqOpen: rfqOpen.count, pending: pending.count, notif: notif.count, dccOpen: dccOpen.count, dccTasks: dccTasks.count, msg: (msg as any).data ?? null };
 }

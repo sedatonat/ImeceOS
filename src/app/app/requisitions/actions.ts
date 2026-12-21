@@ -10,6 +10,7 @@ import { buildChain, canAct, roleLabel, toTry } from '@/lib/approval';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { needsReason, supplyHits } from '@/lib/mr-supply';
+import { MR_LINE_EXTRA, readFields } from '@/lib/line-fields';
 
 const touch = () => ({ updated_at: new Date().toISOString() });
 
@@ -21,9 +22,15 @@ export async function createMr(f: FormData) {
   if (str(f, 'urgency') && str(f, 'urgency') !== 'normal' && !str(f, 'urgency_reason')) fail(tx('A justification is required for an urgent / critical requisition.'));
   const firstDesc = str(f, 'line_description'), firstQty = num(f, 'line_qty');
   if (firstDesc && !(firstQty && firstQty > 0)) fail(tx('Enter a quantity for the first item (greater than zero).'));
+  const commodity = (str(f, 'commodity') ?? 'GEN').toUpperCase();
+  if (commodity !== 'GEN') {
+    const { data: known } = await supabase.from('commodity_codes').select('code').eq('code', commodity).maybeSingle();
+    if (!known) fail(tx('Unknown commodity code: {code}. Choose one from the list.', { code: commodity }));
+  }
   const { data, error } = await supabase.from('mr').insert({
+    company_id: str(f, 'company_id'), job_number_id: str(f, 'job_number_id'),
     project_id: str(f, 'project_id'), division: str(f, 'division') ?? '200', mr_type: str(f, 'mr_type') ?? 'MR',
-    commodity: (str(f, 'commodity') ?? 'GEN').toUpperCase(), title: str(f, 'title'), remarks: str(f, 'remarks'),
+    commodity, title: str(f, 'title'), remarks: str(f, 'remarks'),
     private_note: str(f, 'private_note'), wps_code: str(f, 'wps_code'), ros_date: str(f, 'ros_date'),
     budget_item: str(f, 'budget_item'), category_code: str(f, 'category_code'), originator: str(f, 'originator') ?? user.id,
     urgency: str(f, 'urgency') ?? 'normal', urgency_reason: str(f, 'urgency_reason'),
@@ -47,6 +54,8 @@ export async function updateMr(f: FormData) {
   const { data: mr } = await supabase.from('mr').select('status, issued_once, budget_item, number').eq('id', id).single();
   if (!mr || !['draft'].includes(mr.status)) fail(tx('Only a draft (or recalled for editing) requisition can be edited.'));
   const patch: any = { title: str(f, 'title'), remarks: str(f, 'remarks'), private_note: str(f, 'private_note'), ros_date: str(f, 'ros_date'), wps_code: str(f, 'wps_code'), urgency: str(f, 'urgency') ?? 'normal', urgency_reason: str(f, 'urgency_reason'), ...touch() };
+  if (f.has('company_id')) patch.company_id = str(f, 'company_id');
+  if (f.has('category_code')) patch.category_code = str(f, 'category_code');
   if (!mr.issued_once) patch.budget_item = str(f, 'budget_item');
   else if (str(f, 'budget_item') && str(f, 'budget_item') !== mr.budget_item) fail(tx('BLIO cannot be changed once the requisition has been sent for approval.'));
   await assertFresh(f, () => formStamp(supabase, 'mr', id, STAMP.mr));
@@ -85,6 +94,7 @@ export async function addLine(f: FormData) {
     manufacturer: str(f, 'manufacturer'), system_code: str(f, 'system_code'), size_info: str(f, 'size_info'),
     supplier_part_no: str(f, 'supplier_part_no'), material_info: str(f, 'material_info'),
     standard_ref: str(f, 'standard_ref'), sample_required: f.get('sample_required') === 'on', acceptance_test: str(f, 'acceptance_test'), // M117 (0097)
+    ...readFields(f, MR_LINE_EXTRA),
   });
   if (error) fail(error);
   await supabase.from('mr').update(touch()).eq('id', mr_id);
@@ -99,6 +109,20 @@ export async function addLine(f: FormData) {
 }
 
 const supplyLabel = (k: string) => ({ own_stock: tx('Free in own warehouse'), central_stock: tx('Free in other warehouses'), open_mr: tx('Open requests'), open_po: tx('In transit / open order') } as Record<string, string>)[k] ?? k;
+
+/** Extra fields of one line (classification, brand, codes); draft only. */
+export async function updateMrLine(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!, mr_id = str(f, 'mr_id')!;
+  const { data: mr } = await supabase.from('mr').select('status').eq('id', mr_id).single();
+  if (mr?.status !== 'draft') fail(tx('Only a draft (or recalled for editing) requisition can be edited.'));
+  const patch: any = readFields(f, MR_LINE_EXTRA);
+  if (f.has('item_code')) patch.item_code = str(f, 'item_code');
+  const { error } = await supabase.from('mr_lines').update(patch).eq('id', id).eq('mr_id', mr_id);
+  if (error) fail(error);
+  revalidatePath(`/app/requisitions/${mr_id}`);
+  ok(tx('Line saved.'));
+}
 
 /** Reason to keep buying although stock or an open request / order exists (W3-09). Draft only. */
 export async function setStockReason(f: FormData) {

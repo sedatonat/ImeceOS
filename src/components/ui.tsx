@@ -19,9 +19,6 @@ const TONE_SOFT: Record<Tone, string> = {
   gold: 'border-gold/40 bg-gold/10 text-gold', info: 'border-accent/40 bg-accent/10 text-accent', muted: 'border-border bg-surface-2/60 text-muted',
 };
 
-// Background of the lobby number tile
-const TILE: Record<Tone, string> = { ok: '!border-ok/25 !bg-ok/10', warn: '!border-warn/25 !bg-warn/10', danger: '!border-danger/25 !bg-danger/10', gold: '!border-gold/25 !bg-gold/10', info: '!border-accent/25 !bg-accent/10', muted: '' };
-
 /** Donut breakdown: slices + total in the middle + legend. */
 export function Donut({ parts, unit }: { parts: { label: string; v: number; tone: Tone }[]; unit?: string }) {
   const total = parts.reduce((a, p) => a + p.v, 0);
@@ -51,7 +48,7 @@ export function Columns({ items }: { items: { label: string; v: number; text: st
       {items.map((i) => (
         <li key={i.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
           <span className="max-w-full truncate text-[11px] tabular-nums text-muted">{i.v ? i.text : ''}</span>
-          <span title={`${i.label}: ${i.text}`} className="w-full max-w-14 rounded-t-md bg-gold/80" style={{ height: `${Math.max(2, (i.v / m) * 72)}%` }} />
+          <span title={`${i.label}: ${i.text}`} className="w-full max-w-14 rounded-full bg-gold" style={{ height: `${Math.max(2, (i.v / m) * 72)}%` }} />
           <span className="text-[11px] text-muted">{i.label}</span>
         </li>))}
     </ul>
@@ -119,7 +116,7 @@ export function Bar({ value, max = 100, tone = 'gold', segments, h = 6, ticks }:
   const total = segments ? segments.reduce((a, s) => a + s.v, 0) || 1 : Math.max(max, 1);
   const parts = segments ?? [{ v: Math.max(0, Math.min(value ?? 0, max)), tone }];
   return (
-    <div className={`flex w-full overflow-hidden rounded-full bg-surface-2 ${(ticks ?? !segments) && h >= 5 ? 'olcu' : ''}`} style={{ height: h }}>
+    <div className={`flex w-full overflow-hidden rounded-full track ${(ticks ?? !segments) && h >= 5 ? 'olcu' : ''}`} style={{ height: h }}>
       {parts.map((s, i) => <span key={i} title={s.label} className={TONE_BG[s.tone]} style={{ width: `${(s.v / total) * 100}%` }} />)}
     </div>
   );
@@ -139,7 +136,7 @@ export function Spark({ values, tone = 'gold', h = 28 }: { values: number[]; ton
 export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spark }: {
   label: string; value: ReactNode; sub?: ReactNode; icon?: any; tone?: Tone; href?: string; ring?: number; bar?: { v: number; max: number; tone?: Tone }; spark?: number[];
 }) {
-  // Number tile (lobby): tinted background, big figure. Plain card without a tone.
+  // The card stays plain; only the figure takes the status colour.
   const big = tone && tone !== 'muted';
   const body = (
     <>
@@ -153,7 +150,7 @@ export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spa
       {sub && <p className="mt-1 truncate text-[12px] text-muted">{sub}</p>}
     </>
   );
-  const cls = `card block p-4 transition ${big ? TILE[tone] : ''}`;
+  const cls = 'card block p-5 transition';
   return href ? <Link href={href} className={`${cls} hover:-translate-y-0.5 hover:border-layer/60`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 

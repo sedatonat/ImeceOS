@@ -27,7 +27,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
   if (!d) notFound();
   const m = DOC[d.doc_type];
   const [{ data: moves }, { data: locs }, { data: items }, { data: stock }, { data: outs }] = await Promise.all([
-    supabase.from('stock_moves').select('*, inventory_items(inv_no, description, unit), locations(code), warehouses(code)').eq('doc_id', d.id).order('created_at'),
+    supabase.from('stock_moves').select('*, inventory_items(inv_no, description, unit), locations(code), warehouses(code), ref:ref_move_id(stock_docs(number))').eq('doc_id', d.id).order('created_at'),
     supabase.from('locations').select('id, code').eq('warehouse_id', d.warehouse_id).order('code'),
     d.doc_type === 'receipt'
       ? supabase.from('inventory_summary').select('id, inv_no, description, qty, received, unit').order('inv_no', { ascending: false }).limit(500)
@@ -55,7 +55,8 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
   const { data: files } = await supabase.from('attachments').select('*').eq('doc_type', 'stock_doc').eq('doc_id', d.id).order('created_at', { ascending: false });
   const SD_CATS: [string, string][] = [['delivery_photo', tx('Delivery photo (mandatory for permanent material)')], ['delivery_note', tx('Delivery note / invoice copy')], ['signed', tx('Signed document scan')], ['general', tx('Other')]];
   const nextA = (appr ?? []).find((a) => a.decision === 'waiting');
-  const locked = d.doc_type === 'receipt' && d.status !== 'draft';
+  const locked = (d.doc_type === 'receipt' && d.status !== 'draft') || d.doc_type === 'project_in';
+  const arrive = new Map((moves ?? []).filter((x: any) => d.doc_type === 'transfer' && Number(x.qty) > 0).map((x: any) => [x.ref_move_id, x]));
   const shown = (moves ?? []).filter((x: any) => d.doc_type !== 'transfer' || Number(x.qty) < 0);
   const F = (l: string, v: any) => (v ? <div><p className="text-muted">{l}</p><p>{v}</p></div> : null);
   return (
@@ -73,7 +74,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card grid grid-cols-2 gap-3 p-4 text-sm sm:grid-cols-4 lg:col-span-3">
           {F(tx('Project'), d.projects?.job_no)}{F(tx('Vendor'), d.vendors?.name)}{F(tx('Shipment'), d.shipments?.scn)}{F(tx('Invoice'), d.invoice_no)}{F(tx('Delivery note'), d.delivery_note_no)}{F(tx('Licence plate'), d.truck_no)}{F(tx('Work order'), d.work_order)}{F(tx('Equipment'), d.equipment_code)}
-          {F(tx('Received by'), d.received_by)}{F(tx('Issued by'), d.issued_by)}{F(tx('Requester / custodian'), d.requested_by)}{F(tx('Returned by'), d.returned_by)}{F(tx('Transferred by'), d.transferred_by)}{F(tx('Back-dating reason'), d.date_reason)}{F(tx('Note'), d.notes)}
+          {F(tx('Received by'), d.received_by)}{F(tx('Issued by'), d.issued_by)}{F(tx('Requester / custodian'), d.requested_by)}{F(tx('Returned by'), d.returned_by)}{F(tx('Transferred by'), d.transferred_by)}{F(tx('Back-dating reason'), d.date_reason)}{F(tx('Liquid operation'), d.is_liquid ? tx('Yes') : null)}{F(tx('Equipment work order'), d.eq_wo_number && <Link className="text-gold" href={`/app/equipment/maintenance/${d.eq_wo_number}`}>{d.eq_wo_number}</Link>)}{F(tx('Mass process'), d.mass_process ? tx('Yes') : null)}{F(tx('Update date'), d.updated_at && fmtDateTime(d.updated_at))}{F(tx('Note'), d.notes)}
         </section>
         {(appr ?? []).length > 0 && (
           <section className="card p-4 text-sm lg:col-span-3">
@@ -86,7 +87,9 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
           <p className="kicker">{tx('Document lines')}</p>
           <table className="tbl mt-2"><thead><tr><th>{tx('Inv.')}</th><th>{tx('Item name')}</th><th>{tx('Location')}</th><th>{tx('Serial / section')}</th><th className="text-end">{tx('Qty.')}</th><th /></tr></thead>
             <tbody>{shown.map((x: any) => (
-              <tr key={x.id}><td className="font-mono">{x.inventory_items?.inv_no}</td><td>{x.inventory_items?.description}</td><td>{x.locations?.code ?? '—'}</td><td className="text-[12px]">{[x.serial_no, x.section, x.expiry_date && `${tx('Exp.')} ${fmtDate(x.expiry_date)}`].filter(Boolean).join(' · ') || '—'}</td><td className="text-end">{fmtNum(Math.abs(Number(x.qty)), 3)} {x.inventory_items?.unit}</td>
+              <tr key={x.id}><td className="font-mono">{x.inventory_items?.inv_no}</td><td>{x.inventory_items?.description}</td><td>{x.locations?.code ?? '—'}</td><td className="text-[12px]">{[x.serial_no, x.section, x.lot_no && `${tx('Lot #')} ${x.lot_no}`, x.expiry_date && `${tx('Exp.')} ${fmtDate(x.expiry_date)}`].filter(Boolean).join(' · ') || '—'}
+                {(x.notes || x.external_ref || x.ref?.stock_docs) && <span className="block text-muted">{[x.ref?.stock_docs?.number, x.external_ref, x.notes].filter(Boolean).join(' · ')}</span>}
+                {arrive.get(x.id) && (() => { const y: any = arrive.get(x.id); return <span className="block text-ok">→ {[y.warehouses?.code, y.locations?.code, y.lot_no && `${tx('Lot #')} ${y.lot_no}`, y.expiry_date && `${tx('Exp.')} ${fmtDate(y.expiry_date)}`].filter(Boolean).join(' · ')}</span>; })()}</td><td className="text-end">{fmtNum(Math.abs(Number(x.qty)), 3)} {x.inventory_items?.unit}</td>
                 <td>{!locked && <form action={removeMoveOk}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="doc_id" value={d.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>}</td></tr>))}</tbody></table>
           {!shown.length && <p className="mt-3 text-sm text-muted">{tx('No lines.')}</p>}
         </section>
@@ -104,6 +107,9 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
             <input name="qty" required placeholder={tx('Qty.')} className="input" />
             <select name="location_id" className="input"><option value="">{tx('Location')}</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select>
             <div className="grid grid-cols-2 gap-2"><input name="serial_no" placeholder={tx('Serial no.')} className="input" /><input name="section" placeholder={tx('Section')} className="input" /></div>
+            <input name="lot_no" placeholder={tx('Lot #')} className="input" />
+            <input name="external_ref" placeholder={tx('External ref.')} className="input" />
+            <input name="notes" placeholder={tx('Item note')} className="input" />
             {d.doc_type === 'receipt' ? <ExpiryField projectEnd={projectEnd} /> : <DateField name="expiry_date" className="input" title={tx('Use-by date')} />}
             <button className="btn-gold">+ {tx('Add')}</button>
           </form>

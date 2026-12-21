@@ -9,7 +9,7 @@ body { -webkit-font-smoothing: antialiased; }
 
 @layer components {
   .card { @apply rounded-2xl border border-border bg-surface; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
+  .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
   .btn-gold { @apply btn bg-gold text-on-gold hover:bg-gold-soft; }
   .btn-ghost { @apply btn border border-border text-ink hover:bg-surface-2; }
   .btn-danger { @apply btn border border-danger/60 text-danger hover:bg-danger/10; }
@@ -151,21 +151,114 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
 .head-menu > div > form > .btn-danger { color: rgb(var(--c-danger)); }
 .head-menu > div > form > button[hidden] { display: none; }
 
-/* 13.12.2026 · Soft relief: cards and buttons rise from the background, text fields are pressed in. */
-:root[data-palette^="classic"] .card { border-color: rgb(var(--c-border) / .55); border-radius: 18px;
-  box-shadow: 6px 6px 16px rgb(122 101 68 / .13), -5px -5px 14px rgb(255 255 255 / .7); }
-:root[data-palette^="classic"] .btn-gold { box-shadow: 3px 3px 8px rgb(13 60 66 / .28), -2px -2px 6px rgb(255 255 255 / .7); }
-:root[data-palette^="classic"] .btn-ghost { background: rgb(var(--c-surface)); box-shadow: 3px 3px 8px rgb(122 101 68 / .14), -2px -2px 6px rgb(255 255 255 / .75); }
-:root[data-palette^="classic"] .btn-gold:active, :root[data-palette^="classic"] .btn-ghost:active { box-shadow: inset 2px 2px 6px rgb(0 0 0 / .22); }
-:root[data-palette^="classic"] .input { border-radius: 10px; box-shadow: inset 2px 2px 5px rgb(122 101 68 / .12), inset -2px -2px 5px rgb(255 255 255 / .6); }
 :root[data-palette^="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .18); }
-:root[data-palette^="classic"] .seg > .on { background: rgb(var(--c-gold)); color: rgb(var(--c-on-gold)); }
-@media print { :root[data-palette^="classic"] .card { box-shadow: none; } }
-/* Dark: same relief, dark shadow and very faint light. */
-:root[data-palette="classic"] .card { box-shadow: 6px 6px 16px rgb(0 0 0 / .34), -4px -4px 12px rgb(255 255 255 / .025); }
-:root[data-palette="classic"] .btn-gold, :root[data-palette="classic"] .btn-ghost { box-shadow: 3px 3px 8px rgb(0 0 0 / .34), -2px -2px 6px rgb(255 255 255 / .03); }
-:root[data-palette="classic"] .input { box-shadow: inset 2px 2px 5px rgb(0 0 0 / .35), inset -2px -2px 5px rgb(255 255 255 / .03); }
-:root[data-palette="classic"] .input:focus { box-shadow: 0 0 0 3px rgb(var(--c-gold) / .2); }
-/* Dark: the selected menu row is quiet (faint rust + left line), bright rust is left to the main button; table rows more visible. */
-:root[data-palette="classic"] .side-rail .rail-on { background: rgb(var(--c-gold) / .16); color: rgb(var(--c-gold-soft)); box-shadow: inset 3px 0 0 rgb(var(--c-gold)); }
 :root[data-palette="classic"] .tbl td { border-color: rgb(var(--c-border)); }
+
+/* ═══ Liquid relief: one surface; cards rise from it, fields are pressed in, one tangerine accent, drops that melt ═══ */
+:root { --r-sm: 14px; --r-md: 20px; --r-lg: 28px; --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --hi: rgb(255 255 255 / .05); --lo: rgb(0 0 0 / .42);
+  --up: 9px 11px 24px var(--lo), -8px -8px 20px var(--hi), inset 1px 1px 0 var(--hi);
+  --up-sm: 4px 5px 11px var(--lo), -3px -3px 9px var(--hi), inset 1px 1px 0 var(--hi);
+  --in: inset 4px 5px 10px var(--lo), inset -3px -3px 8px var(--hi);
+  --spring: linear(0, .32 10%, .86 24%, 1.09 36%, 1.1 42%, 1.02 58%, .985 70%, 1); }
+:root[data-palette$="Light"] { --hi: rgb(255 255 255 / .82); --lo: rgb(146 162 153 / .5); }
+:root[data-palette="classicDim"] { --hi: rgb(255 255 255 / .4); --lo: rgb(88 103 95 / .52); }
+html, body { font-family: var(--font); }
+h1, h2, .head-font { font-family: var(--font); font-weight: 600 !important; letter-spacing: -.03em !important; }
+.big-fig { font-family: var(--font); font-weight: 600; letter-spacing: -.045em; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.uppercase, .label, .kicker, .tbl th, .antet-cell > span:first-child { text-transform: none !important; letter-spacing: 0 !important; }
+.kicker { font-size: 12px; }
+.font-mono, .code { font-family: var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0 !important; }
+a.text-gold, button.text-gold { text-decoration: underline; text-decoration-color: rgb(var(--c-gold)); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+
+.relief, .card { background: rgb(var(--c-surface)); box-shadow: var(--up); }
+.card { border-color: transparent; }
+.card .card, .card .relief-sm, .relief-sm { box-shadow: var(--up-sm); }
+.pressed { background: rgb(var(--c-surface-2)); box-shadow: var(--in); }
+.antet { border-bottom-color: transparent; background: none; padding-bottom: .25rem; }
+/* Boxes drawn with a thin border elsewhere in the app take the same relief. */
+.bg-surface.border:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-color: transparent; box-shadow: var(--up-sm); }
+.bg-canvas.border:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-color: transparent; background: rgb(var(--c-surface-2)); box-shadow: var(--in); }
+.bg-surface:is(.shadow-xl, .shadow-2xl) { box-shadow: 0 18px 50px rgb(20 30 25 / .28), inset 1px 1px 0 var(--hi); }
+
+.btn { border-radius: 9999px; }
+.btn-gold, .rail-on, .liquid-pill, .seg > .on { color: rgb(var(--c-on-gold)); background: linear-gradient(170deg, rgb(255 139 84), rgb(var(--c-gold)) 45%, rgb(var(--c-gold-soft)));
+  box-shadow: 3px 5px 12px rgb(var(--c-gold) / .34), -2px -2px 7px var(--hi), inset 2px 2px 5px rgb(255 190 155 / .75), inset -2px -3px 6px rgb(190 60 10 / .35); }
+.btn-gold { font-weight: 600; }
+.btn-gold:hover { filter: brightness(1.04); }
+.btn-ghost, .btn-danger { border-color: transparent; background: rgb(var(--c-surface)); box-shadow: var(--up-sm); }
+.btn-ghost:hover { background: rgb(var(--c-surface)); color: rgb(var(--c-ink)); filter: brightness(1.02); }
+.btn-ghost:active, .btn-danger:active { box-shadow: var(--in); }
+.btn-gold:active { box-shadow: inset 3px 4px 9px rgb(170 50 5 / .55); }
+.btn:active { transform: scale(.97); }
+.btn { transition: transform .4s var(--spring), box-shadow .16s, filter .16s; }
+.input { border-color: transparent; border-radius: 16px; background-color: rgb(var(--c-surface-2)); box-shadow: var(--in); }
+select.input { border-radius: 9999px; padding-inline: 1rem; }
+:root[data-palette^="classic"] .input:focus { box-shadow: var(--in), 0 0 0 2.5px rgb(var(--c-gold) / .75); }
+.seg { border-color: transparent; border-radius: 9999px; background: rgb(var(--c-surface-2)); box-shadow: var(--in); padding: 4px; }
+.seg > a, .seg > button { border-radius: 9999px; }
+.pill, .chip { border-radius: 9999px; }
+.olcu, .track { background: rgb(var(--c-surface-2)); box-shadow: inset 1px 2px 4px var(--lo), inset -1px -1px 3px var(--hi); }
+.tbl tbody tr:hover td:first-child { border-start-start-radius: 14px; border-end-start-radius: 14px; }
+.tbl tbody tr:hover td:last-child { border-start-end-radius: 14px; border-end-end-radius: 14px; }
+.rail-on { box-shadow: none; }
+[data-liquid="on"] > .rail-on, [data-liquid="on"] .rail-on, [data-liquid="on"] > .on { background: transparent !important; box-shadow: none; }
+
+/* Dark mode: a deeper tangerine without the halo, so the buttons do not glare on the dark surface. */
+:root[data-palette="classic"] :is(.btn-gold, .liquid-pill, .seg > .on, .rail-on) { background: linear-gradient(170deg, rgb(222 98 44), rgb(196 80 30)); }
+:root[data-palette="classic"] :is(.btn-gold:not(:active), .liquid-pill, .seg:not([data-liquid]) > .on) { box-shadow: 2px 3px 6px rgb(0 0 0 / .3); }
+:root[data-palette="classic"] #tang stop:nth-child(1) { stop-color: rgb(222 98 44) !important; }
+:root[data-palette="classic"] #tang stop:nth-child(2) { stop-color: rgb(210 90 38) !important; }
+:root[data-palette="classic"] #tang stop:nth-child(3) { stop-color: rgb(196 80 30) !important; }
+:root[data-palette="classic"] rect[style*="tang"] { filter: drop-shadow(2px 3px 4px rgb(0 0 0 / .35)); }
+
+/* Dimmed mode: the light tangerine, one step quieter. */
+:root[data-palette="classicDim"] :is(.btn-gold, .liquid-pill, .seg > .on, .rail-on) { background: linear-gradient(170deg, rgb(244 120 63), rgb(223 82 24)); }
+:root[data-palette="classicDim"] :is(.btn-gold:not(:active), .liquid-pill, .seg:not([data-liquid]) > .on) { box-shadow: 2px 3px 7px var(--lo); }
+:root[data-palette="classicDim"] #tang stop:nth-child(1) { stop-color: rgb(244 120 63) !important; }
+
+/* Maps and the 3D warehouse bring their own near-white colours: turn them down. The wall screen is always dark and stays as it is. */
+:root[data-palette="classicDim"] :is(iframe.dim-soft, .dim-soft .maplibregl-canvas) { filter: brightness(.82); }
+:root[data-palette="classicDim"] { scrollbar-color: rgb(120 132 126) transparent; }
+
+/* Theme menu (ThemeButton.tsx): a pressed track with the three modes, a round tangerine knob on the current one. */
+.theme-track { position: relative; display: flex; padding: 4px; border-radius: 16px; background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }
+.theme-track > button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; color: rgb(var(--c-ink)); }
+.theme-track > button[aria-pressed="true"] { color: rgb(var(--c-on-gold)); }
+.theme-knob { position: absolute; top: 4px; left: 4px; width: 40px; height: 40px; border-radius: 9999px; transition: transform .4s var(--spring);
+  background: linear-gradient(170deg, rgb(244 120 63), rgb(223 82 24)); box-shadow: 2px 3px 7px var(--lo); }
+
+/* Orange pill that slides between choices */
+.liquid-pill { position: absolute; z-index: 0; opacity: 0; border-radius: 9999px; pointer-events: none; }
+[data-liquid="on"] a, [data-liquid="on"] button { position: relative; z-index: 1; }
+
+/* Gauges */
+.liquid-fill { position: absolute; inset-inline: 0; bottom: 0; color: rgb(255 139 84); background: linear-gradient(180deg, rgb(255 139 84), rgb(var(--c-gold)) 60%, rgb(var(--c-gold-soft)));
+  box-shadow: inset 5px 0 9px rgb(255 205 175 / .6), inset -5px 0 9px rgb(190 60 10 / .3); animation: fill-up 1.1s var(--spring) backwards; }
+.liquid-fill.is-bad { color: rgb(var(--c-danger)); background: rgb(var(--c-danger)); }
+.liquid-wave { position: absolute; bottom: calc(100% - 1px); left: 0; width: 200%; height: 7px; animation: wave 3.2s linear infinite; }
+@keyframes fill-up { from { height: 0; } }
+@keyframes wave { to { transform: translateX(-50%); } }
+.dial-arc { animation: dial 1s var(--ease) backwards; }
+@keyframes dial { from { stroke-dasharray: 0 var(--c); } }
+.drops { background: radial-gradient(circle at 30% 25%, rgb(82 96 90), rgb(36 44 40) 75%); box-shadow: var(--up-sm), inset 2px 3px 8px rgb(0 0 0 / .45); }
+.drop-0 { animation: drift-a 9s ease-in-out infinite alternate; }
+.drop-1 { animation: drift-b 11s ease-in-out infinite alternate; }
+.drop-2 { animation: drift-c 8s ease-in-out infinite alternate; }
+.drop-3 { animation: drift-d 7s ease-in-out infinite alternate; }
+@keyframes drift-a { to { transform: translate(16px, 12px); } }
+@keyframes drift-b { to { transform: translate(-20px, -14px); } }
+@keyframes drift-c { to { transform: translate(18px, -20px); } }
+@keyframes drift-d { from { transform: translate(26px, -22px); } to { transform: translate(-24px, 24px); } }
+
+/* Cards of a newly opened page settle with a small spring. */
+.card { animation: settle .55s var(--spring) backwards; }
+.card .card { animation: none; }
+@keyframes settle { from { transform: scale(.965); } }
+
+/* Opening cover (components/Liquid.tsx). It fades by itself, so the page shows even without script. */
+.liquid-intro { position: fixed; inset: 0; z-index: 70; pointer-events: none; background: rgb(var(--c-canvas)); animation: cover-out .3s 2.2s forwards; }
+@keyframes cover-out { to { opacity: 0; visibility: hidden; } }
+:root[data-motion="off"] .liquid-intro { display: none; }
+@media (prefers-reduced-motion: reduce) { .liquid-intro { display: none; } }
+@media print { .liquid-intro { display: none; } .card, .relief, .relief-sm { box-shadow: none !important; } }

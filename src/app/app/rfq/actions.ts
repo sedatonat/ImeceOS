@@ -9,6 +9,8 @@ import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { vendorBlockReason, blockText } from '@/lib/vendors';
 import { notify } from '@/lib/notify';
+import { rfqTerms } from '@/lib/rfq-terms';
+import { RFQ_LINE_EXTRA, readFields } from '@/lib/line-fields';
 
 const path = (id: string, tab?: string) => `/app/rfq/${id}${tab ? '?sekme=' + tab : ''}`;
 
@@ -16,9 +18,9 @@ const path = (id: string, tab?: string) => `/app/rfq/${id}${tab ? '?sekme=' + ta
 export async function createRfqFromMr(f: FormData) {
   const { supabase, user } = await requireActive();
   const mr_id = str(f, 'mr_id');
-  const { data: mr } = await supabase.from('mr').select('title, status, project_id, category_code').eq('id', mr_id).single();
+  const { data: mr } = await supabase.from('mr').select('title, status, project_id, category_code, division, commodity, company_id, job_number_id').eq('id', mr_id).single();
   if (mr?.status !== 'approved') fail(tx('An RFQ can only be opened from an approved requisition.'));
-  const { data: rfq, error } = await supabase.from('rfq').insert({ mr_id, title: mr.title, project_id: mr.project_id, category_code: mr.category_code, buyer: user.id }).select('id, number').single();
+  const { data: rfq, error } = await supabase.from('rfq').insert({ mr_id, title: mr.title, project_id: mr.project_id, category_code: mr.category_code, buyer: user.id, originator: user.id, division: mr.division, commodity: mr.commodity, company_id: mr.company_id, job_number_id: mr.job_number_id }).select('id, number').single();
   if (error) fail(error.message);
   const { data: lines } = await supabase.from('v_mr_lines').select('id, item_no, description, qty, unit, ordered_qty, deleted').eq('mr_id', mr_id);
   const rows = (lines ?? []).filter((l: any) => !l.deleted && Number(l.qty) > Number(l.ordered_qty)).map((l: any) => ({ rfq_id: rfq.id, mr_line_id: l.id, item_no: l.item_no, description: l.description, qty: Number(l.qty) - Number(l.ordered_qty), unit: l.unit }));
@@ -29,21 +31,46 @@ export async function createRfqFromMr(f: FormData) {
 
 export async function createRfq(f: FormData) {
   const { supabase, user } = await requireActive();
-  const { data, error } = await supabase.from('rfq').insert({ title: str(f, 'title'), due_date: str(f, 'due_date'), project_id: str(f, 'project_id'), category_code: str(f, 'category_code'), buyer: user.id }).select('id, number').single();
+  const t = rfqTerms(f);
+  const { data, error } = await supabase.from('rfq').insert({ ...t, originator: t.originator ?? user.id, title: str(f, 'title'), rfq_type: str(f, 'rfq_type') ?? 'competitive', project_id: str(f, 'project_id'), category_code: str(f, 'category_code'), buyer: user.id }).select('id, number').single();
   if (error) fail(error.message);
+  if (str(f, 'tech_admin')) {
+    const { error: me } = await supabase.from('rfq_members').upsert({ rfq_id: data.id, user_id: str(f, 'tech_admin'), role: 'tech_admin' });
+    if (me) fail(me.message);
+  }
   await audit(supabase, user, 'create_rfq', data.number);
   redirect(path(data.id));
+}
+
+/** Delivery, payment, instruction, contact and closing terms of an open RFQ. */
+export async function saveRfqTerms(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const id = str(f, 'id')!;
+  const { data: r } = await supabase.from('rfq_r').select('status, number').eq('id', id).single();
+  if (r?.status !== 'open') fail(tx('Only an open RFQ can be edited.'));
+  const { error } = await supabase.from('rfq').update(rfqTerms(f)).eq('id', id);
+  if (error) fail(error.message);
+  await audit(supabase, user, 'update_rfq_terms', r.number);
+  revalidatePath(path(id));
+}
+
+export async function updateRfqLine(f: FormData) {
+  const { supabase } = await requireActive();
+  const id = str(f, 'id')!, rfq_id = str(f, 'rfq_id')!;
+  const { data: r } = await supabase.from('rfq_r').select('status').eq('id', rfq_id).single();
+  if (r?.status !== 'open') fail(tx('Only an open RFQ can be edited.'));
+  const { error } = await supabase.from('rfq_lines').update(readFields(f, RFQ_LINE_EXTRA)).eq('id', id).eq('rfq_id', rfq_id);
+  if (error) fail(error.message);
+  revalidatePath(path(rfq_id, 'kalem'));
 }
 
 export async function updateRfq(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
   const { data: r } = await supabase.from('rfq_r').select('status, eval_criteria').eq('id', id).single();
-  const locked = r?.status !== 'open';
   const patch: any = { title: str(f, 'title'), rfq_type: str(f, 'rfq_type'), category_code: str(f, 'category_code'), budget: num(f, 'budget'), buyer: str(f, 'buyer') };
   // Evaluation criteria are sent only when changed: after the first quote they are locked (0092).
   if ((str(f, 'eval_criteria') ?? null) !== (r?.eval_criteria ?? null)) patch.eval_criteria = str(f, 'eval_criteria');
-  if (!locked) { patch.due_date = str(f, 'due_date'); patch.qa_deadline = str(f, 'qa_deadline'); }
   const { error } = await supabase.from('rfq').update(patch).eq('id', id);
   if (error) fail(error.message);
   revalidatePath(path(id));
@@ -70,8 +97,8 @@ export async function setBidderPassive(f: FormData) {
   const on = str(f, 'on') === '1';
   // When undone the quote is kept and "participation" is not asked again
   // Whether a quote exists is read from the quotes themselves, so it does not depend on the right to see prices.
-  const { count } = await supabase.from('rfq_quotes').select('id', { count: 'exact', head: true }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id')!);
-  await supabase.from('rfq_vendors').update({ status: on ? 'declined' : (count ?? 0) > 0 ? 'quoted' : 'invited', passive_at: on ? new Date().toISOString() : null }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
+  const { data: hasQuote } = await supabase.rpc('rfq_has_quote', { p_rfq: rfq_id, p_vendor: str(f, 'vendor_id')! });
+  await supabase.from('rfq_vendors').update({ status: on ? 'declined' : hasQuote ? 'quoted' : 'invited', passive_at: on ? new Date().toISOString() : null }).eq('rfq_id', rfq_id).eq('vendor_id', str(f, 'vendor_id'));
   revalidatePath(path(rfq_id));
 }
 
@@ -96,7 +123,9 @@ export async function saveQuotes(f: FormData) {
   for (const l of lines ?? []) { const v = num(f, 'p_' + l.id); if (v === 0 && f.get('free_' + l.id) !== 'on') fail(tx('Unit price was entered as 0. Leave it blank if there is no quote; if it really is free, tick the "free of charge" box on the line.')); if (v !== null && v < 0) fail(tx('Unit price cannot be negative.')); }
   const rows = (lines ?? []).map((l) => ({ rfq_id, rfq_line_id: l.id, vendor_id, round, unit_price: num(f, 'p_' + l.id), currency: str(f, 'currency') ?? 'TRY', lead_days: num(f, 'lead_days'), compliant: f.get('nc_' + l.id) !== 'on', remarks: str(f, 'r_' + l.id) })).filter((r) => r.unit_price !== null);
   if (!rows.length) fail(tx('Enter at least one item price.'));
-  const { error } = await supabase.from('rfq_quotes').upsert(rows, { onConflict: 'rfq_line_id,vendor_id,round' });
+  const { data: sealed } = await supabase.rpc('rfq_is_sealed', { p_rfq: rfq_id });
+  const { error } = sealed ? await supabase.from('rfq_quotes').insert(rows) : await supabase.from('rfq_quotes').upsert(rows, { onConflict: 'rfq_line_id,vendor_id,round' });
+  if (error?.code === '23505') fail(tx('This vendor\'s quote is already recorded and sealed until the bid closure.'));
   if (error) fail(error.message);
   // Quote total = Σ quantity × unit price (last round per item). The database writes it when rfq_quotes changes (0053);
   // it is not written here so the two calculations cannot diverge (the sum of unit prices used to be written).
@@ -165,7 +194,7 @@ export async function createPoFromAward(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!, vendor_id = str(f, 'vendor_id')!;
   await requirePrice(supabase);
   const { data: rfq } = await supabase.from('rfq_r').select('*, mr(division, commodity, budget_item, project_id)').eq('id', rfq_id).single();
-  const { data: aw } = await supabase.from('rfq_awards').select('qty, rfq_lines(id, item_no, description, unit, mr_line_id)').eq('vendor_id', vendor_id).in('rfq_line_id', ((await supabase.from('rfq_lines').select('id').eq('rfq_id', rfq_id)).data ?? []).map((x) => x.id));
+  const { data: aw } = await supabase.from('rfq_awards').select('qty, rfq_lines(id, item_no, description, unit, mr_line_id, stock_code, material_type, category_code, third_party_code, brand, model)').eq('vendor_id', vendor_id).in('rfq_line_id', ((await supabase.from('rfq_lines').select('id').eq('rfq_id', rfq_id)).data ?? []).map((x) => x.id));
   if (!aw?.length) fail(tx('No award for this vendor.'));
   const { data: dec } = await supabase.from('rfq_award_decisions').select('outcome').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).maybeSingle();
   if (dec?.outcome !== 'selected') fail(tx('Record the award decision and its reason before creating the order (Award decision table).'));
@@ -175,7 +204,7 @@ export async function createPoFromAward(f: FormData) {
   const { data: po, error } = await supabase.from('po').insert({ project_id, vendor_id, title: rfq.title, currency: price((aw[0] as any).rfq_lines.id)?.currency ?? 'TRY', division: rfq.mr?.division ?? '200', commodity: rfq.mr?.commodity ?? 'GEN', budget_item: rfq.mr?.budget_item, rfq_id, bidding_type: rfq.rfq_type === 'sole_source' ? 'sole_source' : rfq.rfq_type === 'e_auction' ? 'e_auction' : 'competitive' }).select('id, number').single();
   if (error) fail(error.message);
   const { data: mls } = await supabase.from('mr_lines_r').select('*').in('id', aw.map((a: any) => a.rfq_lines.mr_line_id).filter(Boolean));
-  const rows = aw.map((a: any, i: number) => { const ml = mls?.find((m) => m.id === a.rfq_lines.mr_line_id); return { po_id: po.id, mr_line_id: a.rfq_lines.mr_line_id, item_no: i + 1, description: a.rfq_lines.description, qty: a.qty, unit: a.rfq_lines.unit, unit_price: price(a.rfq_lines.id)?.unit_price ?? 0, cost_code: ml?.cost_code, wps_code: ml?.wps_code, ros_date: ml?.ros_date, tag_no: ml?.tag_no, drawing_no: ml?.drawing_no, stock_code: ml?.stock_code, material_type: ml?.material_type, buyer: ml?.buyer }; });
+  const rows = aw.map((a: any, i: number) => { const ml = mls?.find((m) => m.id === a.rfq_lines.mr_line_id); return { po_id: po.id, mr_line_id: a.rfq_lines.mr_line_id, item_no: i + 1, description: a.rfq_lines.description, qty: a.qty, unit: a.rfq_lines.unit, unit_price: price(a.rfq_lines.id)?.unit_price ?? 0, cost_code: ml?.cost_code, wps_code: ml?.wps_code, ros_date: ml?.ros_date, tag_no: ml?.tag_no, drawing_no: ml?.drawing_no, stock_code: a.rfq_lines.stock_code ?? ml?.stock_code, material_type: a.rfq_lines.material_type ?? ml?.material_type, buyer: ml?.buyer, category_code: a.rfq_lines.category_code ?? ml?.category_code, third_party_code: a.rfq_lines.third_party_code ?? ml?.third_party_code, brand: a.rfq_lines.brand ?? ml?.brand, model: a.rfq_lines.model ?? ml?.model, classification_1: ml?.classification_1, classification_2: ml?.classification_2 }; });
   const { error: e2 } = await supabase.from('po_lines').insert(rows);
   if (e2) fail(e2.message);
   await audit(supabase, user, 'po_from_rfq', po.number, { rfq_id });

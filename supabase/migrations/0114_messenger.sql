@@ -1,4 +1,4 @@
--- 0108: in-company messenger (Telegram-like) and position codes.
+-- 0114: in-company messenger (Telegram-like) and position codes.
 --   · One company-wide channel and one channel per organisation unit (department, company, branch), created on demand.
 --   · Group and direct conversations between users.
 --   · Messages are written either by a user (author_user_id = auth.uid()) or, for demo staff without an account,
@@ -241,4 +241,4 @@ language sql stable security invoker set search_path = public as $$
   from (select current_org() as id) o;
 $$;
 
-insert into ops.schema_versions(version) values ('0108_messenger') on conflict do nothing;
+insert into ops.schema_versions(version) values ('0114_messenger') on conflict do nothing;

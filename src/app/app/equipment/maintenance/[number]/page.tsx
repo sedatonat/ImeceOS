@@ -18,6 +18,7 @@ export default async function WorkOrder({ params, searchParams: sp }: { params: 
   const L = await lookups(supabase);
   const { data: w } = await supabase.from('eq_work_orders').select('*, eq_assets(code, name, class_code, hour_meter), eq_pm_plans(name, tasks), eq_inspections(number, items)').eq('number', params.number).maybeSingle();
   if (!w) notFound();
+  const { data: issued } = await supabase.from('v_stock_move_list').select('id, doc_id, number, doc_date, status, stock_code, description, qty, unit').eq('eq_wo_number', w.number).order('doc_date', { ascending: false });
   const a = (w as any).eq_assets, plan = (w as any).eq_pm_plans, ins = (w as any).eq_inspections;
   const total = Number(w.labor_cost) + Number(w.parts_cost) + Number(w.external_cost);
   const down = w.down_start ? Math.round(((w.down_end ? new Date(w.down_end).getTime() : Date.now()) - new Date(w.down_start).getTime()) / 3600000) : null;
@@ -38,6 +39,9 @@ export default async function WorkOrder({ params, searchParams: sp }: { params: 
             {ins && <p className="text-danger">{tx('Source inspection')} {ins.number}: {(ins.items ?? []).filter((x: any) => !x.ok).map((x: any) => `${x.item}${x.note ? ' (' + x.note + ')' : ''}`).join(' · ')}</p>}
           </section>
           {plan && <section className="card p-4"><p className="font-semibold">{plan.name} · {tx('tasks')}</p><ul className="mt-2 list-inside list-disc text-[13px]">{(plan.tasks ?? []).map((t: string) => <li key={t}>{t}</li>)}</ul></section>}
+          {!!issued?.length && <section className="card overflow-x-auto p-4"><p className="font-semibold">{tx('Issued materials')}</p>
+            <table className="tbl mt-2"><thead><tr><th>{tx('Document')}</th><th>{tx('Date')}</th><th>{tx('Stock code')}</th><th>{tx('Item description')}</th><th>{tx('Qty')}</th><th>{tx('Unit')}</th></tr></thead>
+              <tbody>{issued.map((m: any) => <tr key={m.id}><td><Link className="text-gold" href={`/app/warehouse/${m.doc_id}`}>{m.number}</Link></td><td>{m.doc_date}</td><td>{m.stock_code}</td><td>{m.description}</td><td>{num(m.qty, 3)}</td><td>{m.unit}</td></tr>)}</tbody></table></section>}
           <div className="flex flex-wrap gap-2">{(NEXT[w.status] ?? []).map(([s, l]) => <form key={s} action={updateWorkOrder.bind(null, w.number)}><input type="hidden" name="status" value={s} /><button className={s === 'DONE' ? 'btn-gold' : s === 'CANCELLED' ? 'btn-danger' : 'btn-ghost'}>{l}</button></form>)}</div>
         </div>
         <form action={updateWorkOrder.bind(null, w.number)} className="card h-fit space-y-2 p-4">

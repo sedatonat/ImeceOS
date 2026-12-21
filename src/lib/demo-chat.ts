@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 /**
  * Demo company chat: once a working day Claude writes the day's messenger conversations of the fictitious team
  * (docs/organizasyon/EKIP.md) from the records the daily demo flow produced. Messages get times across the working
- * day and appear on screen at those times (0108: future messages are hidden).
+ * day and appear on screen at those times (0114: future messages are hidden).
  * Runs only for the organisation in DEMO_CHAT_ORG_ID; a normal installation never gets invented messages.
  */
 export const MODEL = 'claude-opus-5-5';

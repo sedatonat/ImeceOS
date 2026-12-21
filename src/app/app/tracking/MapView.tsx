@@ -93,5 +93,5 @@ export default function MapView(props: Props) {
     m.easeTo({ padding: { right: 0, bottom: 0, left: 0, top: 0 }, duration: 300 });
   }, [!!f]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>;
+  return <div className={`absolute inset-0 ${props.dark ? '' : 'dim-soft'}`}><div ref={box} className="h-full w-full" /></div>;
 }
