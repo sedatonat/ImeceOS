@@ -134,7 +134,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
     <aside lang={lang} className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail relief w-full shrink-0 flex-col bg-side md:sticky md:top-4 md:m-4 md:me-0 md:flex md:h-[calc(100vh-2rem)] md:w-max md:min-w-60 md:rounded-[32px]`}>
       <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-4">
         <Link href="/app/organization" className="flex min-w-0 flex-1 items-center gap-2 px-1">
-          <Logo size={28} className="shrink-0 text-ink" />
+          <Logo size={28} className="shrink-0 -translate-y-[2px] text-ink" />
           <span className="head-font whitespace-nowrap text-[23px] leading-none text-gold">İmeceOS</span>
         </Link>
         <button onClick={toggle} title={tx('Collapse menu') + ' (/)'} aria-label={tx('Collapse menu')} aria-keyshortcuts="/" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
