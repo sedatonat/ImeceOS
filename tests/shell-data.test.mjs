@@ -43,7 +43,7 @@ for (const [name, uid] of [['admin', admin], ['member', member], ['user without 
       mrOpen: await n("mr where status in ('draft','waiting','approved')"), mrWaiting: await n("mr where status = 'waiting'"),
       poOpen: await n("po where status in ('draft','waiting','approved')"), rfqOpen: await n("rfq_r where status = 'open'"),
       pending: await n("profiles where status = 'pending'"), notif: await n('notifications where read_at is null'),
-      dccOpen: await n('dc_mail_recipients where user_id = auth.uid() and read_at is null'), dccTasks: await n("dc_review_tasks where user_id = auth.uid() and status = 'pending'"),
+      dccOpen: await n('dc_mail_recipients where user_id = auth.uid() and read_at is null'), dccTasks: await n("dc_review_tasks where user_id = auth.uid() and status = 'pending'"), msg: Number((await q('select msg_unread() n'))[0].n),
     });
   }));
 }

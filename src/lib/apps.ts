@@ -6,7 +6,7 @@ import { tx } from '@/lib/tx';
  * The module picker (/app) opens after sign-in; the company chooses its modules in Admin > Settings.
  * Labels go through tx() at read time (inside groups() and getters), because the language is per request.
  */
-export type Counts = { tm?: { starred: { key: string; name: string }[]; recent: { key: string; name: string }[]; filters: { id: string; name: string }[]; approvals: number; admin: boolean }; mrOpen?: number | null; mrWaiting?: number | null; poOpen?: number | null; pending?: number | null; rfqOpen?: number | null; notif?: number | null; dccOpen?: number | null; dccTasks?: number | null };
+export type Counts = { tm?: { starred: { key: string; name: string }[]; recent: { key: string; name: string }[]; filters: { id: string; name: string }[]; approvals: number; admin: boolean }; mrOpen?: number | null; mrWaiting?: number | null; poOpen?: number | null; pending?: number | null; rfqOpen?: number | null; notif?: number | null; dccOpen?: number | null; dccTasks?: number | null; msg?: number | null };
 export type App = { key: string; name: string; short: string; desc: string; icon: string; tone: string; home: string; group?: string; groups: (c: Counts) => SGroup[] };
 
 /** Modules grouped under one heading (shown as a tree in the module switcher). */
