@@ -15,6 +15,19 @@ const HEAD = L(['Company', 'Groups', 'Projects', 'Departments']);
 const FILL = { ok: 'fill-ok', warn: 'fill-warn', danger: 'fill-danger', muted: 'fill-muted' };
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
+/** Right-angled connector with rounded elbows through the given points. */
+function elbow(...pts: [number, number][]) {
+  let d = `M${pts[0]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
+    const u = Math.hypot(b[0] - a[0], b[1] - a[1]), v = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const r = Math.min(10, u / 2, v / 2);
+    if (!r) continue;
+    d += `L${b[0] + ((a[0] - b[0]) * r) / u},${b[1] + ((a[1] - b[1]) * r) / u}Q${b} ${b[0] + ((c[0] - b[0]) * r) / v},${b[1] + ((c[1] - b[1]) * r) / v}`;
+  }
+  return `${d}L${pts[pts.length - 1]}`;
+}
+
 export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart; initial?: string }) {
   const nodes = useMemo(() => unpackChart(chart), [chart]);
   const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -67,15 +80,18 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
   // Vertical link: from the parent (or the foot of its frame) down to the level's rail, then into the box.
   const drop = (p: string, id: string) => {
     const [x, y] = pos.get(id)!, [fx, fy] = from(p);
-    return `M${fx} ${fy}V${top[col.get(id)!] + 10}H${x + BW / 2}V${y - BH / 2}`;
+    const rail = top[col.get(id)!] + 10;
+    return elbow([fx, fy], [fx, rail], [x + BW / 2, rail], [x + BW / 2, y - BH / 2]);
   };
   // Horizontal link: in split columns the line runs along the rail above the boxes.
   const link = (p: string, id: string) => {
     const [px, py] = pos.get(p)!, [x, y] = pos.get(id)!;
     const l = col.get(id)!, from = wide[l - 1] > 1, to = wide[l] > 1;
-    if (!from && !to) return `M${px + BW} ${py}C${(px + BW + x) / 2} ${py} ${(px + BW + x) / 2} ${y} ${x} ${y}`;
+    const half = (px + BW + x) / 2;
+    if (!from && !to) return elbow([px + BW, py], [half, py], [half, y], [x, y]);
     const trunk = left[l] - 26;
-    return `M${px + BW} ${py}H${from ? px + BW + 10 : trunk}V${BUS}H${to ? x - 10 : trunk}V${y}H${x}`;
+    const out = from ? px + BW + 10 : trunk, into = to ? x - 10 : trunk;
+    return elbow([px + BW, py], [out, py], [out, BUS], [into, BUS], [into, y], [x, y]);
   };
   const onPath = new Set(path.map((p) => p.id));
   // Vertical view: a level that needs several rows is framed, with one line into the frame instead of one per box.
@@ -123,23 +139,22 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
               return (
                 <g key={`f${l}`} fill="none">
                   <rect x={GUT - 6} y={top[l] + 14} width={W - GUT + 2} height={foot(l) - top[l] - 14} rx={28} className="stroke-border" />
-                  <path d={`M${fx} ${fy}V${top[l] + 6}H${mid}V${top[l] + 14}`} className={hot ? 'stroke-gold' : 'stroke-border'} strokeWidth={hot ? 2 : 1.2} />
+                  <path d={elbow([fx, fy], [fx, top[l] + 6], [mid, top[l] + 6], [mid, top[l] + 14])} className={hot ? 'stroke-gold' : 'stroke-border'} strokeWidth={hot ? 2.5 : 1.5} />
                 </g>);
             })}
             {[...pos].filter(([id]) => !wrapped(col.get(id)!)).sort(([a], [b]) => Number(onPath.has(a)) - Number(onPath.has(b))).map(([id]) => {
               const p = byId.get(id)!.parent; if (!p) return null;
               const d = ver ? drop(p, id) : link(p, id);
-              return <path key={id} d={d} fill="none" strokeLinejoin="round" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2 : 1.2} />;
+              return <path key={id} d={d} fill="none" className={onPath.has(id) ? 'stroke-gold' : 'stroke-border'} strokeWidth={onPath.has(id) ? 2.5 : 1.5} />;
             })}
             {[...pos].map(([id, [x, y]]) => {
               const n = byId.get(id)!;
-              // Rank: the company has a double frame, a group two sheets behind it, a project one, a department none.
-              const company = n.level === 'Firma', sheets = n.level === 'Grup' ? [9, 5] : n.level === 'Proje' ? [5] : [];
+              // The company is set apart by a double frame.
+              const company = n.level === 'Firma';
               return (
                 <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
                   {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={30} filter="url(#rise)" className="fill-surface" />}
-                  {sheets.map((k) => <rect key={k} x={x + k} y={y - BH / 2 - k} width={BW - k * 2} height={BH} rx={22} className="fill-surface stroke-border" />)}
                   <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={22} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
                   <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, 28)}</text>
