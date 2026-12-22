@@ -10,7 +10,7 @@ export default function AdminTabs({ pending }: { pending?: number | null }) {
   const tabs = ADMIN_LINKS.map(([h, l]) => [h, l, h === '/admin/approvals' ? pending ?? 0 : null] as const);
   return (
     <div className="flex items-center gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
-      <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted hover:text-ink" title={tx('Back to module picker')}>‹</Link>
+      <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:text-ink" title={tx('Back to module picker')}>‹</Link>
       <span className="me-3 shrink-0 text-[14px] font-semibold">Admin</span>
       {tabs.map(([h, l, n]) => {
         const a = h === '/admin' ? path === h : path.startsWith(h);

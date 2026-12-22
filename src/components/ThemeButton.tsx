@@ -59,7 +59,7 @@ export default function ThemeButton() {
       onContextMenu={(e) => { e.preventDefault(); clearTimeout(timer.current); setOpen(true); }}>
       <button ref={button} type="button" onClick={() => { clearTimeout(timer.current); choose(MODES[(MODES.indexOf(mode) + 1) % 3]); }}
         aria-label={`${tx('Theme')}: ${names[mode]}`} aria-expanded={open}
-        className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface">{icon(mode, 15)}</button>
+        className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-gold hover:bg-surface">{icon(mode, 15)}</button>
       {open && (
         <div className="absolute bottom-full left-1/2 z-50 -translate-x-1/2 pb-2">
           <div role="group" aria-label={tx('Theme')} className="theme-track">

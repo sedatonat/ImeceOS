@@ -21,7 +21,7 @@ export function Head({ kicker, title, sub, children }: { kicker: string; title: 
 export function Chips({ items, cur, href }: { items: [string, string, number?][]; cur: string; href: (k: string) => string }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {items.map(([k, l, n]) => <Link key={k} href={href(k)} scroll={false} className={`rounded-full px-3 py-1.5 text-[13px] transition ${cur === k ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{l}{n !== undefined && <span className="ms-1 tabular-nums opacity-70">{n}</span>}</Link>)}
+      {items.map(([k, l, n]) => <Link key={k} href={href(k)} scroll={false} className={`rounded-lg px-3 py-1.5 text-[13px] transition ${cur === k ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{l}{n !== undefined && <span className="ms-1 tabular-nums opacity-70">{n}</span>}</Link>)}
     </div>
   );
 }

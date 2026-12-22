@@ -73,7 +73,7 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
               <div className="flex gap-2"><button className="btn-gold">{tx('Open event')}</button><a href={`/app/cost/changes?p=${pid}`} className="btn-ghost">{tx('Cancel')}</a></div>
             </form>
           </Section>)}
-        {nUrgent > 0 && !searchParams.bild && <a href={`${base}&bild=1`} className="inline-flex items-center gap-1.5 rounded-full border border-danger/50 px-3 py-1 text-[12px] text-danger hover:bg-danger/10">{tx('Notice period due / passed · {nUrgent}', { nUrgent })}</a>}
+        {nUrgent > 0 && !searchParams.bild && <a href={`${base}&bild=1`} className="inline-flex items-center gap-1.5 rounded-lg border border-danger/50 px-3 py-1 text-[12px] text-danger hover:bg-danger/10">{tx('Notice period due / passed · {nUrgent}', { nUrgent })}</a>}
         <FilterChips chips={searchParams.bild ? [{ label: tx('Only notice period due / passed'), href: base }] : []} />
         <StatusTabs cur={durum} href={(k) => `/app/cost/changes?p=${pid}&durum=${k}`} tabs={[{ k: 'open', l: tx('Open'), n: cnt('open'), tone: 'gold' }, { k: 'closed', l: tx('Closed'), n: cnt('closed'), tone: 'ok' }, { k: 'void', l: tx('Cancelled'), n: cnt('void') }, { k: 'all', l: tx('All'), n: evs?.length }]} />
         <div className="card overflow-x-auto">

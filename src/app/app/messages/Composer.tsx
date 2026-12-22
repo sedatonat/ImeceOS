@@ -31,7 +31,7 @@ export default function Composer({ channel, readOnly }: { channel: string; readO
           placeholder={readOnly ? tx('Read-only account: you cannot write.') : tx('Write a message…')} aria-label={tx('Message')}
           className="max-h-40 min-h-[40px] flex-1 resize-none rounded-2xl border border-border bg-canvas px-3 py-2 text-[14px] outline-none focus:border-gold/70" />
         <button type="button" onClick={send} disabled={busy || !text.trim() || readOnly} title={tx('Send')} aria-label={tx('Send')}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold text-on-gold disabled:opacity-40"><Send size={17} /></button>
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gold text-on-gold disabled:opacity-40"><Send size={17} /></button>
       </div>
     </div>
   );

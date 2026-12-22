@@ -1,0 +1,9 @@
+/* Corner radius: the only place these sizes are set. Change a value here and every screen follows.
+   Tailwind classes (rounded-*), the CSS files and the organisation chart all read these variables. */
+:root {
+  --r-inner: 6px;    /* fields, list rows, small boxes inside a card */
+  --r-btn: 10px;     /* buttons, segmented controls, menu items */
+  --r-card: 10px;    /* cards */
+  --r-panel: 12px;   /* side menu and large panels */
+  --r-round: 9999px; /* tags, status dots, progress bars, avatars */
+}

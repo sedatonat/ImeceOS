@@ -267,7 +267,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     return (
       <section className="card m-4 sm:m-6 p-4">
         <div className="flex flex-wrap gap-1.5">
-          {views.map(([k, l]) => <Link key={k} href={`${base}?sekme=gecmis&gecmis=${k}`} className={`rounded-full border px-3 py-1 text-[12px] ${v === k ? 'border-gold text-gold' : 'border-border text-muted'}`}>{l}</Link>)}
+          {views.map(([k, l]) => <Link key={k} href={`${base}?sekme=gecmis&gecmis=${k}`} className={`rounded-lg border px-3 py-1 text-[12px] ${v === k ? 'border-gold text-gold' : 'border-border text-muted'}`}>{l}</Link>)}
         </div>
         {v === 'satir' && (
           <form className="mt-3 flex gap-2"><input type="hidden" name="sekme" value="gecmis" /><input type="hidden" name="gecmis" value="satir" />

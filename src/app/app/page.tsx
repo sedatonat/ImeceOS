@@ -82,7 +82,7 @@ async function Waiting({ allowed }: { allowed: string[] }) {
     <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Pending work in the company')}</p><Link href="/app/alerts" className="text-[12px] text-gold">{tx('Alert center →')}</Link></div>
       <div className="mt-3 flex flex-wrap gap-2">{per.map((x) => (
-        <Link key={x.app!.key} href={x.app!.home} className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[13px] transition hover:border-layer/60">
+        <Link key={x.app!.key} href={x.app!.home} className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-[13px] transition hover:border-layer/60">
           <SDot tone={x.red ? 'danger' : 'warn'} />{x.app!.name}<b className="tabular-nums">{x.n}</b></Link>))}</div>
     </div>
   );

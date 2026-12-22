@@ -151,7 +151,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
                 {(projects?.length ?? 0) > 1 && <select name="p" defaultValue={sp.p ?? ''} className="input !w-auto max-w-[220px]"><option value="">{tx('All projects')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>}
                 <button className="btn-ghost !py-2">{tx('Search')}</button>
               </form>
-              {lateRows.length > 0 && <Link href={href({ g: sp.g === '1' ? undefined : '1' })} scroll={false} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] ${sp.g === '1' ? 'border-danger bg-danger/15 text-danger' : 'border-danger/40 text-danger hover:bg-danger/10'}`}><AlertTriangle size={13} />{lateRows.length}{' '}{tx('past due')}</Link>}
+              {lateRows.length > 0 && <Link href={href({ g: sp.g === '1' ? undefined : '1' })} scroll={false} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-[12px] ${sp.g === '1' ? 'border-danger bg-danger/15 text-danger' : 'border-danger/40 text-danger hover:bg-danger/10'}`}><AlertTriangle size={13} />{lateRows.length}{' '}{tx('past due')}</Link>}
               {r.status && <div className="seg">
                 <Link href={href({ v: undefined })} scroll={false} className={!board ? 'on' : ''} title={tx('List')}><LayoutList size={15} /></Link>
                 <Link href={href({ v: 'pano' })} scroll={false} className={board ? 'on' : ''} title={tx('Board')}><Columns3 size={15} /></Link>
@@ -159,7 +159,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
             </div>
             {dist.length > 1 && (
               <div className="flex gap-1.5 overflow-x-auto pb-0.5 min-[1880px]:hidden">
-                {dist.map((d) => <Link key={d.k} href={href({ t: sp.t === d.k ? undefined : d.k })} scroll={false} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] transition ${sp.t === d.k ? 'border-gold bg-gold/15 text-ink' : 'border-border text-muted hover:border-gold/50 hover:text-ink'}`}><span className={`h-1.5 w-1.5 rounded-full ${DOT[toneOf(d.k) === 'muted' ? 'gold' : toneOf(d.k)]}`} />{d.l}<b className="tabular-nums text-ink">{d.n}</b></Link>)}
+                {dist.map((d) => <Link key={d.k} href={href({ t: sp.t === d.k ? undefined : d.k })} scroll={false} className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] transition ${sp.t === d.k ? 'border-gold bg-gold/15 text-ink' : 'border-border text-muted hover:border-gold/50 hover:text-ink'}`}><span className={`h-1.5 w-1.5 rounded-full ${DOT[toneOf(d.k) === 'muted' ? 'gold' : toneOf(d.k)]}`} />{d.l}<b className="tabular-nums text-ink">{d.n}</b></Link>)}
               </div>)}
             <FilterChips chips={chips} clear={chips.length > 1 ? `/app/site/${r.key}${sp.v ? '?v=' + sp.v : ''}` : undefined} />
 

@@ -37,7 +37,7 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
         <section className="card p-3">
           <p className="kicker mb-2">{tx('Difficulty (Kraljic) · supply risk × profit impact · ordered strategic → routine')}</p>
           <div className="flex flex-wrap gap-2 text-[12px]">
-            {[['strategic', tx('Strategic')], ['bottleneck', tx('Bottleneck')], ['leverage', tx('Leverage')], ['routine', tx('Routine')], ['none', tx('Unrated')]].map(([k, l]) => { const n = rowsAll.filter((p: any) => (kq(p)?.k ?? 'none') === k).length; return <Link key={k} href={searchParams.k === k ? '?' : `?k=${k}`} className={`rounded-full border px-3 py-1 ${searchParams.k === k ? 'border-gold text-gold' : 'border-border text-muted'}`}>{l} · {n}</Link>; })}
+            {[['strategic', tx('Strategic')], ['bottleneck', tx('Bottleneck')], ['leverage', tx('Leverage')], ['routine', tx('Routine')], ['none', tx('Unrated')]].map(([k, l]) => { const n = rowsAll.filter((p: any) => (kq(p)?.k ?? 'none') === k).length; return <Link key={k} href={searchParams.k === k ? '?' : `?k=${k}`} className={`rounded-lg border px-3 py-1 ${searchParams.k === k ? 'border-gold text-gold' : 'border-border text-muted'}`}>{l} · {n}</Link>; })}
           </div>
           <p className="mt-2 text-[11px] text-muted">{tx('Strategic: start early, alternative source, weekly follow-up · Bottleneck: buffer stock, long-lead monitoring · Leverage: competition, bulk buying · Routine: catalogue, minimum stock.')}</p>
         </section>

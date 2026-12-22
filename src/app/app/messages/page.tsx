@@ -139,7 +139,7 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
         <div className="flex items-center gap-2 px-4 pb-2 pt-4">
           <MessageCircle size={18} className="text-gold" />
           <h1 className="flex-1 text-[17px] font-semibold">{tx('Messages')}</h1>
-          <Link href="/app/messages?yeni=1" title={tx('New conversation')} aria-label={tx('New conversation')} className="grid h-8 w-8 place-items-center rounded-full border border-border text-gold hover:bg-surface-2"><Plus size={16} /></Link>
+          <Link href="/app/messages?yeni=1" title={tx('New conversation')} aria-label={tx('New conversation')} className="grid h-8 w-8 place-items-center rounded-lg border border-border text-gold hover:bg-surface-2"><Plus size={16} /></Link>
         </div>
         <form className="px-3 pb-2"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search conversations')} aria-label={tx('Search conversations')} className="w-full rounded-full border border-border bg-canvas px-3 py-1.5 text-[13px] outline-none focus:border-gold/70" /></form>
         <nav aria-label={tx('Organisation chart')} className="flex-1 overflow-y-auto px-2 pb-4">

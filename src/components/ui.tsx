@@ -330,7 +330,7 @@ export function FilterChips({ chips, clear }: { chips: { label: ReactNode; href:
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {chips.map((c, i) => (
-        <Link key={i} href={c.href} scroll={false} className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[12px] text-ink hover:border-gold">{c.label}<X size={12} className="text-muted" /></Link>))}
+        <Link key={i} href={c.href} scroll={false} className="inline-flex items-center gap-1 rounded-lg border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[12px] text-ink hover:border-gold">{c.label}<X size={12} className="text-muted" /></Link>))}
       {clear && <Link href={clear} scroll={false} className="text-[12px] text-muted hover:text-ink">{tx('Clear')}</Link>}
     </div>
   );

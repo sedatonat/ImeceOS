@@ -78,7 +78,7 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
           <button className="btn-ghost">{tx('Open item')}</button>
         </form>
         {(schedules ?? []).length > 0 && (
-          <nav className="flex flex-wrap gap-1">{(schedules ?? []).map((x) => <Link key={x.id} href={`/app/planning?p=${pid}&s=${x.id}&sekme=${tab}`} className={`rounded-full border px-3 py-1 text-[12px] ${x.id === sch?.id ? 'border-gold bg-gold/15 text-ink' : 'border-border text-muted hover:text-ink'}`}>{x.name}{x.baseline_no ? ` · BL${x.baseline_no}` : ''}</Link>)}</nav>)}
+          <nav className="flex flex-wrap gap-1">{(schedules ?? []).map((x) => <Link key={x.id} href={`/app/planning?p=${pid}&s=${x.id}&sekme=${tab}`} className={`rounded-lg border px-3 py-1 text-[12px] ${x.id === sch?.id ? 'border-gold bg-gold/15 text-ink' : 'border-border text-muted hover:text-ink'}`}>{x.name}{x.baseline_no ? ` · BL${x.baseline_no}` : ''}</Link>)}</nav>)}
         {canCreate && pid && (
           <form action={createSchedule} className="ms-auto flex items-end gap-2"><H n="project_id" v={pid} />
             <input name="name" required placeholder={tx('New schedule name')} className="input !w-48" /><button className="btn-ghost">{tx('+ Schedule')}</button></form>)}

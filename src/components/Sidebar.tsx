@@ -133,7 +133,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       <nav className="relative flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-2">
         <LiquidPill target=".rail-on" />
         {groups.flatMap((g) => g.items).map((it) => (
-          <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}><Ico n={it.icon} /></Link>))}
+          <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}><Ico n={it.icon} /></Link>))}
       </nav>
       {chat}
       {bell}
@@ -149,7 +149,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
           <span className="head-font whitespace-nowrap text-[23px] leading-none text-gold">İmece<span className="text-[#f05c1c]">OS</span></span>
         </Link>
         <button onClick={toggle} title={tx('Collapse menu') + (keysOn ? ' (/)' : '')} aria-label={tx('Collapse menu')} aria-keyshortcuts={keysOn ? '/' : undefined} className="hidden items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} />{keysOn && <kbd aria-hidden className="rounded border border-border px-1 font-mono text-[10px] leading-4">/</kbd>}</button>
-        <button onClick={() => setMob(false)} aria-label={tx('Close menu')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
+        <button onClick={() => setMob(false)} aria-label={tx('Close menu')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border md:hidden"><I.X size={18} /></button>
       </div>
       <div className="px-3 pb-1">
         <label className="flex items-center gap-2 rounded-lg border border-border bg-canvas px-2 py-1.5 text-muted focus-within:border-gold/70">
@@ -205,7 +205,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               {!shut && items.map((it) => {
                 const a = active(it);
                 return (
-                  <Link key={it.href} href={it.href} title={it.key ? `${tx('Shortcut')}: ${it.key}` : undefined} className={`mb-1 flex items-center gap-3 rounded-full px-3.5 py-2 text-[13.5px] transition ${a ? 'rail-on bg-gold font-semibold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}>
+                  <Link key={it.href} href={it.href} title={it.key ? `${tx('Shortcut')}: ${it.key}` : undefined} className={`mb-1 flex items-center gap-3 rounded-lg px-3.5 py-2 text-[13.5px] transition ${a ? 'rail-on bg-gold font-semibold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}>
                     <Ico n={it.icon} s={18} />
                     <span className="flex-1 whitespace-nowrap pe-4">{it.label}</span>
                     {it.count ? <span className={`rounded-full border px-1.5 text-[10px] ${a ? 'border-on-gold/40' : 'border-border text-muted'}`}>{it.count.toLocaleString(uiLocale())}</span> : null}
@@ -254,11 +254,11 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             </Link>)}
         </div>
         <div className="mt-3 flex justify-between gap-1.5 px-1">
-          <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
-          <Link href="/app/account" title={tx('Profile')} aria-label={tx('Profile')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
+          <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>
+          <Link href="/app/account" title={tx('Profile')} aria-label={tx('Profile')} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
           <ThemeButton />
-          <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={tx('Settings')} aria-label={tx('Settings')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface"><I.Settings size={15} /></button>
-          <form action="/auth/signout" method="post" className="grid"><button title={tx('Sign out')} aria-label={tx('Sign out')} className="relief-sm grid h-9 w-9 place-items-center rounded-full !no-underline text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
+          <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={tx('Settings')} aria-label={tx('Settings')} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-gold hover:bg-surface"><I.Settings size={15} /></button>
+          <form action="/auth/signout" method="post" className="grid"><button title={tx('Sign out')} aria-label={tx('Sign out')} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
         </div>
         <p className="mt-2 text-center text-[10px] text-muted/70">{version}</p>
       </div>

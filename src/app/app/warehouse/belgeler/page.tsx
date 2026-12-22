@@ -15,7 +15,7 @@ export default function Belgeler({ searchParams }: { searchParams: Record<string
     actions={<>{tur && ITEMS[tur] && <Link href={`/app/warehouse/items?tur=${ITEMS[tur]}`} className="btn-ghost">{tx('Search items')}</Link>}
       <Link href={tur === 'transfer' ? '/app/warehouse/transfer' : `/app/warehouse/new${tur ? `?tur=${tur}` : ''}`} className="btn-gold">+ {tx('New {doc}', { doc: tur ? DOC[tur].label.toLocaleLowerCase(uiLocale()) : tx('document') })}</Link></>}
     above={<div className="flex flex-wrap gap-1.5" aria-label={tx('Document type')}>
-      <Link href="/app/warehouse/belgeler" className={`rounded-full border px-3 py-1 text-[12px] ${!tur ? 'border-gold text-gold' : 'border-border text-muted hover:text-ink'}`}>{tx('All types')}</Link>
-      {Object.entries(DOC).map(([k, v]) => <Link key={k} href={`/app/warehouse/belgeler?tur=${k}`} className={`rounded-full border px-3 py-1 text-[12px] ${tur === k ? 'border-gold text-gold' : 'border-border text-muted hover:text-ink'}`}>{v.label}</Link>)}
+      <Link href="/app/warehouse/belgeler" className={`rounded-lg border px-3 py-1 text-[12px] ${!tur ? 'border-gold text-gold' : 'border-border text-muted hover:text-ink'}`}>{tx('All types')}</Link>
+      {Object.entries(DOC).map(([k, v]) => <Link key={k} href={`/app/warehouse/belgeler?tur=${k}`} className={`rounded-lg border px-3 py-1 text-[12px] ${tur === k ? 'border-gold text-gold' : 'border-border text-muted hover:text-ink'}`}>{v.label}</Link>)}
     </div>} />;
 }
