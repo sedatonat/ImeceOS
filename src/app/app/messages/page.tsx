@@ -132,7 +132,7 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
       <ul>{items.map((c) => <li key={c.id}><Row c={c} label={chName(c)} depth={0} icon={<Ic size={14} className="shrink-0 text-muted" />} /></li>)}</ul></>) : null;
 
   return (
-    <div className="flex h-[calc(100vh-1rem)] min-h-[480px] md:my-2 md:mr-2 md:overflow-hidden md:rounded-[26px] md:border md:border-border">
+    <div className="flex h-[calc(100vh-1rem)] min-h-[480px] md:my-2 md:mr-2 md:overflow-hidden md:rounded-3xl md:border md:border-border">
       <AutoRefresh seconds={6} />
       {/* Organisation chart */}
       <aside className={`${cur || searchParams.yeni ? 'hidden md:flex' : 'flex'} w-full shrink-0 flex-col border-e border-border bg-surface md:w-72`}>

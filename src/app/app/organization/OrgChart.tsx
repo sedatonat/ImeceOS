@@ -181,7 +181,7 @@ function Legend() {
   ];
   return (
     <div className="flex justify-end p-4 pt-0">
-      <dl aria-label={tx('Legend')} className="pressed space-y-1 rounded-[22px] px-5 py-3 text-[12px]">
+      <dl aria-label={tx('Legend')} className="pressed space-y-1 rounded-3xl px-5 py-3 text-[12px]">
         {rows.map(([dot, name, text]) => (
           <div key={name} className="flex items-start gap-2">
             <span aria-hidden className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
@@ -215,7 +215,7 @@ function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: str
         {node.budget && <Gauge b={node.budget} health={node.lists.flatMap((l) => l.items).filter((i) => i.node)} />}
         {node.tiles.length > 0 && (
           <div className="grid grid-cols-2 gap-3">{node.tiles.map((t) => (
-            <div key={t.l} className="relief-sm rounded-[24px] p-4">
+            <div key={t.l} className="relief-sm rounded-3xl p-4">
               <p className={`big-fig text-[34px] ${t.tone === 'danger' ? 'text-danger' : t.tone === 'warn' ? 'text-warn' : ''}`}>{t.v}</p>
               <p className="mt-1 text-[12px] text-muted">{t.l}</p>
             </div>))}
@@ -290,7 +290,7 @@ function Health({ items: all }: { items: Item[] }) {
   if (!items.length) return null;
   const parts = [[tx('Healthy'), 'ok'], [tx('At risk'), 'warn'], [tx('Critical'), 'danger']] as const;
   return (
-    <div className="relief-sm rounded-[24px] p-4">
+    <div className="relief-sm rounded-3xl p-4">
       <p className="text-[12px] font-medium text-muted">{tx('Health summary')}</p>
       <p className="text-[28px] font-semibold leading-tight tabular-nums">{items.length}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">{parts.map(([label, tone]) => {

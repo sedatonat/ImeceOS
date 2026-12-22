@@ -6,7 +6,7 @@ const config: Config = {
   safelist: [{ pattern: /^sdot-(ok|warn|danger|gold|info|muted)$/ }],
   theme: {
     // Liquid relief: everything is round.
-    borderRadius: { none: '0', sm: '6px', DEFAULT: '8px', md: '10px', lg: '14px', xl: '18px', '2xl': '22px', '3xl': '30px', full: '9999px', pafta: 'var(--r-lg)' },
+    borderRadius: { none: '0', sm: '4px', DEFAULT: '6px', md: '6px', lg: '8px', xl: '10px', '2xl': '10px', '3xl': '12px', full: '9999px', pafta: 'var(--r-lg)' },
     extend: {
       transitionTimingFunction: { pafta: 'var(--ease)' },
       // Text in the accent colour is drawn in gold-text where a palette sets it.
