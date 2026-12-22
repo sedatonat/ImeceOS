@@ -142,7 +142,7 @@ export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spa
     <>
       <p className="flex items-center gap-2 text-[12px] font-medium text-muted">{Icon && <Icon size={15} className="shrink-0" />}<span className="truncate">{label}</span></p>
       <div className="mt-1 flex items-end justify-between gap-3">
-        <p className={`min-w-0 text-[30px] font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{value}</p>
+        <p className={`min-w-0 text-[26px] font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{value}</p>
         {ring !== undefined && <Ring value={ring} tone={tone ?? 'gold'} />}
         {spark && <Spark values={spark} tone={tone ?? 'gold'} />}
       </div>
@@ -150,7 +150,7 @@ export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spa
       {sub && <p className="mt-1 truncate text-[12px] text-muted">{sub}</p>}
     </>
   );
-  const cls = 'card block p-5 transition';
+  const cls = 'card ink block px-4 py-3 transition';
   return href ? <Link href={href} className={`${cls} hover:-translate-y-0.5 hover:border-layer/60`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 

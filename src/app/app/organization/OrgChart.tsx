@@ -119,7 +119,7 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
             <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`!px-4 !py-1.5 font-medium ${ver === v ? 'on !text-on-gold' : 'hover:text-ink'}`}>{t}</button>))}
         </div></div>
         <div className="overflow-x-auto p-4">
-          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] overflow-visible sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${Math.round(H * 1.15)}px, calc(100vh - 220px))` }} role="group" aria-label={tx('Organisation chart')}>
+          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] overflow-visible sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${H}px, calc(100vh - 220px))` }} role="group" aria-label={tx('Organisation chart')}>
             <defs>
               <filter id="rise" x="-15%" y="-40%" width="130%" height="190%">
                 <feDropShadow dx="-4" dy="-4" stdDeviation="4" style={{ floodColor: 'var(--hi)' }} />
@@ -156,11 +156,13 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
               return (
                 <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
-                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={rad.card + 4} filter="url(#rise)" className="fill-surface" />}
-                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={rad.card} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
+                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={rad.card + 4} className="fill-none stroke-gold" strokeWidth={id === node.id ? 2.5 : 1.5} />}
+                  <g className={company ? 'ink' : undefined}>
+                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={rad.card} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id && !company ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
                   <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, 28)}</text>
                   <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, 32)}</text>
+                  </g>
                 </g>);
             })}
           </svg>
@@ -199,7 +201,7 @@ function Legend() {
 /** Dashboard card of the selected level. */
 function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: string) => void }) {
   return (
-    <aside aria-live="polite" className="card min-w-0 overflow-hidden p-0 xl:max-h-[calc(100vh-130px)] xl:overflow-y-auto">
+    <aside aria-live="polite" className="card ink min-w-0 overflow-hidden p-0 xl:max-h-[calc(100vh-130px)] xl:overflow-y-auto">
       <div className="p-5 pb-0">
         <p className="flex flex-wrap items-center gap-1 text-[12px] text-muted">
           {path.slice(0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button type="button" onClick={() => go(p.id)} className="text-gold hover:underline">{p.title}</button>›</span>)}

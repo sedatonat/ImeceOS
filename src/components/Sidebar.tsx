@@ -205,7 +205,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               {!shut && items.map((it) => {
                 const a = active(it);
                 return (
-                  <Link key={it.href} href={it.href} title={it.key ? `${tx('Shortcut')}: ${it.key}` : undefined} className={`mb-1 flex items-center gap-3 rounded-lg px-3.5 py-2 text-[13.5px] transition ${a ? 'rail-on bg-gold font-semibold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}>
+                  <Link key={it.href} href={it.href} title={it.key ? `${tx('Shortcut')}: ${it.key}` : undefined} className={`mb-0.5 flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13px] transition ${a ? 'rail-on bg-gold font-semibold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}>
                     <Ico n={it.icon} s={18} />
                     <span className="flex-1 whitespace-nowrap pe-4">{it.label}</span>
                     {it.count ? <span className={`rounded-full border px-1.5 text-[10px] ${a ? 'border-on-gold/40' : 'border-border text-muted'}`}>{it.count.toLocaleString(uiLocale())}</span> : null}
