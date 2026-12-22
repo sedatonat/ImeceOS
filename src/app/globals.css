@@ -219,7 +219,7 @@ select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
 
 /* Maps and the 3D warehouse bring their own near-white colours: turn them down. The wall screen is always dark and stays as it is. */
 :root[data-palette="classicDim"] :is(iframe.dim-soft, .dim-soft .maplibregl-canvas) { filter: brightness(.82); }
-:root[data-palette="classicDim"] { scrollbar-color: rgb(120 132 126) transparent; }
+:root[data-palette="classicLight"], :root[data-palette="classicDim"] { scrollbar-color: rgb(120 132 126) transparent; }
 
 /* Theme menu (ThemeButton.tsx): a pressed track with the three modes, a round tangerine knob on the current one. */
 .theme-track { position: relative; display: flex; padding: 4px; border-radius: var(--r-panel); background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }
