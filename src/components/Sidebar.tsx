@@ -125,7 +125,11 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       <Link href={app.home} title={app.name} aria-label={app.name}>
         <Logo size={28} className="shrink-0 text-ink" />
       </Link>
-      <button type="button" onClick={toggle} title={tx('Open menu') + ' (/)'} aria-label={tx('Open menu')} aria-keyshortcuts="/" className="flex h-6 w-6 items-center justify-center rounded border border-border text-muted hover:text-ink"><I.ChevronsRight size={13} /></button>
+      <button type="button" onClick={toggle} title={tx('Open menu') + (keysOn ? ' (/)' : '')} aria-label={tx('Open menu')} aria-keyshortcuts={keysOn ? '/' : undefined} className="flex flex-col items-center gap-1 rounded-md border border-border px-1 py-1.5 text-muted hover:text-ink">
+        <I.ChevronsRight size={13} />
+        {keysOn && <kbd aria-hidden className="rounded border border-border px-1 font-mono text-[10px] leading-4">/</kbd>}
+        <span aria-hidden className="font-mono text-[9px] uppercase tracking-[0.18em] [writing-mode:vertical-rl]">{tx('Menu')}</span>
+      </button>
       <nav className="relative flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-2">
         <LiquidPill target=".rail-on" />
         {groups.flatMap((g) => g.items).map((it) => (
@@ -144,7 +148,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
           <Logo size={28} className="shrink-0 -translate-y-[2px] text-ink" />
           <span className="head-font whitespace-nowrap text-[23px] leading-none text-gold">İmece<span className="text-[#f05c1c]">OS</span></span>
         </Link>
-        <button onClick={toggle} title={tx('Collapse menu') + ' (/)'} aria-label={tx('Collapse menu')} aria-keyshortcuts="/" className="hidden items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} /></button>
+        <button onClick={toggle} title={tx('Collapse menu') + (keysOn ? ' (/)' : '')} aria-label={tx('Collapse menu')} aria-keyshortcuts={keysOn ? '/' : undefined} className="hidden items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-muted hover:text-ink md:flex"><I.ChevronsLeft size={12} />{keysOn && <kbd aria-hidden className="rounded border border-border px-1 font-mono text-[10px] leading-4">/</kbd>}</button>
         <button onClick={() => setMob(false)} aria-label={tx('Close menu')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border md:hidden"><I.X size={18} /></button>
       </div>
       <div className="px-3 pb-1">

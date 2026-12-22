@@ -181,7 +181,7 @@ a.text-gold, button.text-gold { text-decoration: underline; text-decoration-colo
 .bg-canvas.border:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-color: transparent; background: rgb(var(--c-surface-2)); box-shadow: var(--in); }
 .bg-surface:is(.shadow-xl, .shadow-2xl) { box-shadow: 0 18px 50px rgb(20 30 25 / .28), inset 1px 1px 0 var(--hi); }
 
-.btn { border-radius: 9999px; }
+.btn { border-radius: 10px; }
 .btn-gold, .rail-on, .liquid-pill, .seg > .on { color: rgb(var(--c-on-gold)); background: linear-gradient(170deg, rgb(255 139 84), rgb(var(--c-gold)) 45%, rgb(var(--c-gold-soft)));
   box-shadow: 3px 5px 12px rgb(var(--c-gold) / .34), -2px -2px 7px var(--hi), inset 2px 2px 5px rgb(255 190 155 / .75), inset -2px -3px 6px rgb(190 60 10 / .35); }
 .btn-gold { font-weight: 600; }
