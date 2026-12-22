@@ -155,7 +155,7 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
 :root[data-palette="classic"] .tbl td { border-color: rgb(var(--c-border)); }
 
 /* ═══ Liquid relief: one surface; cards rise from it, fields are pressed in, one tangerine accent, drops that melt ═══ */
-:root { --r-sm: 14px; --r-md: 20px; --r-lg: 28px; --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+:root { --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --hi: rgb(255 255 255 / .05); --lo: rgb(0 0 0 / .42);
   --up: 9px 11px 24px var(--lo), -8px -8px 20px var(--hi), inset 1px 1px 0 var(--hi);
   --up-sm: 4px 5px 11px var(--lo), -3px -3px 9px var(--hi), inset 1px 1px 0 var(--hi);
@@ -192,7 +192,7 @@ a.text-gold, button.text-gold { text-decoration: underline; text-decoration-colo
 .btn-gold:active { box-shadow: inset 3px 4px 9px rgb(170 50 5 / .55); }
 .btn:active { transform: scale(.97); }
 .btn { transition: transform .4s var(--spring), box-shadow .16s, filter .16s; }
-.input { border-color: transparent; border-radius: 16px; background-color: rgb(var(--c-surface-2)); box-shadow: var(--in); }
+.input { border-color: transparent; border-radius: 6px; background-color: rgb(var(--c-surface-2)); box-shadow: var(--in); }
 select.input { border-radius: 9999px; padding-inline: 1rem; }
 :root[data-palette^="classic"] .input:focus { box-shadow: var(--in), 0 0 0 2.5px rgb(var(--c-gold) / .75); }
 .seg { border-color: transparent; border-radius: 9999px; background: rgb(var(--c-surface-2)); box-shadow: var(--in); padding: 4px; }
@@ -222,7 +222,7 @@ select.input { border-radius: 9999px; padding-inline: 1rem; }
 :root[data-palette="classicDim"] { scrollbar-color: rgb(120 132 126) transparent; }
 
 /* Theme menu (ThemeButton.tsx): a pressed track with the three modes, a round tangerine knob on the current one. */
-.theme-track { position: relative; display: flex; padding: 4px; border-radius: 16px; background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }
+.theme-track { position: relative; display: flex; padding: 4px; border-radius: 8px; background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }
 .theme-track > button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; color: rgb(var(--c-ink)); }
 .theme-track > button[aria-pressed="true"] { color: rgb(var(--c-on-gold)); }
 .theme-knob { position: absolute; top: 4px; left: 4px; width: 40px; height: 40px; border-radius: 9999px; transition: transform .4s var(--spring);

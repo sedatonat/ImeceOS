@@ -121,7 +121,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   // A collapsed menu stays in place: logo, page icons, bell. Only the top button opens and closes it.
   if (!open && !mob) return (
     <>{bar}
-    <aside lang={lang} className="side-rail relief sticky top-4 m-4 me-0 hidden h-[calc(100vh-2rem)] w-16 shrink-0 flex-col items-center gap-2 rounded-[32px] bg-side py-4 md:flex">
+    <aside lang={lang} className="side-rail relief sticky top-4 m-4 me-0 hidden h-[calc(100vh-2rem)] w-16 shrink-0 flex-col items-center gap-2 rounded-3xl bg-side py-4 md:flex">
       <Link href={app.home} title={app.name} aria-label={app.name}>
         <Logo size={28} className="shrink-0 text-ink" />
       </Link>
@@ -142,7 +142,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
 
   return (
     <>{bar}
-    <aside lang={lang} className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail relief w-full shrink-0 flex-col bg-side md:sticky md:top-4 md:m-4 md:me-0 md:flex md:h-[calc(100vh-2rem)] md:w-max md:min-w-60 md:rounded-[32px]`}>
+    <aside lang={lang} className={`${mob ? 'fixed inset-0 z-50 flex' : 'hidden'} side-rail relief w-full shrink-0 flex-col bg-side md:sticky md:top-4 md:m-4 md:me-0 md:flex md:h-[calc(100vh-2rem)] md:w-max md:min-w-60 md:rounded-3xl`}>
       <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-4">
         <Link href="/app/organization" className="flex min-w-0 flex-1 items-center gap-2 px-1">
           <Logo size={28} className="shrink-0 -translate-y-[2px] text-ink" />
@@ -223,12 +223,12 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <Link href="/app/account" className="block text-gold">{tx('My roles and delegations')} →</Link>
           </div>)}
         {/* Messenger: fixed at the bottom of the menu, whichever module is open. */}
-        <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`mb-2 flex items-center gap-2 rounded-[18px] border px-3 py-2 text-[13px] font-semibold ${path.startsWith('/app/messages') ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
+        <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`mb-2 flex items-center gap-2 rounded-3xl border px-3 py-2 text-[13px] font-semibold ${path.startsWith('/app/messages') ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
           <I.MessageCircle size={16} aria-hidden="true" /><span className="flex-1">{tx('Messages')}</span>
           {msg ? <span aria-label={tx('{n} unread', { n: msg })} className={`rounded-full px-1.5 text-[11px] font-bold ${path.startsWith('/app/messages') ? 'bg-on-gold text-gold' : 'bg-gold text-on-gold'}`}>{msg > 99 ? '99+' : msg}</span> : null}
         </Link>
         {/* Account card: initials + name; for admins a "Management" row below. */}
-        <div className="pressed overflow-hidden rounded-[22px]">
+        <div className="pressed overflow-hidden rounded-3xl">
           {/* For admins the name and role open the admin pages; the initials still open "My account". */}
           <div className="flex items-center gap-2 px-3 py-2">
             <Link href="/app/account" title={tx('My account')} aria-label={tx('My account')} className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold !no-underline hover:bg-surface/50">{initials(user.name)}</Link>

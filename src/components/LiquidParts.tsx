@@ -39,7 +39,7 @@ export function Drops({ parts }: { parts: number[] }) {
   const total = parts.reduce((a, n) => a + n, 0) || 1;
   const at = [[42, 44], [66, 58], [48, 74]];
   return (
-    <div aria-hidden className="drops aspect-square w-full overflow-hidden rounded-[26px]">
+    <div aria-hidden className="drops aspect-square w-full overflow-hidden rounded-3xl">
       <svg viewBox="0 0 110 110" className="h-full w-full">
         <defs>
           <filter id="goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" /></filter>
