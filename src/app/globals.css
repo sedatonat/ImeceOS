@@ -262,3 +262,22 @@ select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
 :root[data-motion="off"] .liquid-intro { display: none; }
 @media (prefers-reduced-motion: reduce) { .liquid-intro { display: none; } }
 @media print { .liquid-intro { display: none; } .card, .relief, .relief-sm { box-shadow: none !important; } }
+
+/* ═══ S6: layered sage surfaces, black side menu and black summary cards (classic light and dim) ═══ */
+:root[data-palette="classicLight"], :root[data-palette="classicDim"] {
+  --hi: rgb(255 255 255 / .7); --lo: rgb(70 86 78 / .4);
+  --up: 7px 9px 18px var(--lo), -5px -5px 13px var(--hi), inset 1px 1px 0 rgb(255 255 255);
+  --up-sm: 3px 4px 9px var(--lo), -2px -2px 6px var(--hi), inset 1px 1px 0 rgb(255 255 255);
+  --in: inset 3px 3px 7px rgb(70 86 78 / .3), inset -2px -2px 5px rgb(255 255 255); }
+:root:is([data-palette="classicLight"], [data-palette="classicDim"]) .input { border: 1px solid #76847d; }
+/* .ink = a black block: everything inside it reads the dark values. */
+:root:is([data-palette="classicLight"], [data-palette="classicDim"]) :is(.side-rail, .ink) {
+  --c-canvas: 33 36 39; --c-surface: 51 55 59; --c-surface-2: 33 36 39; --c-border: 72 78 83; --c-side: 42 45 48;
+  --c-ink: 236 237 239; --c-muted: 196 201 206; --c-gold-text: 236 237 239;
+  --c-danger: 255 154 144; --c-ok: 134 208 160; --c-warn: 240 192 112;
+  --hi: rgb(255 255 255 / .07); --lo: rgb(0 0 0 / .5);
+  --up: 8px 10px 20px rgb(50 62 56 / .5), -5px -5px 13px rgb(255 255 255 / .55), inset 1px 1px 0 rgb(255 255 255 / .16);
+  --up-sm: 3px 4px 8px var(--lo), -2px -2px 5px var(--hi), inset 1px 1px 0 rgb(255 255 255 / .12);
+  --in: inset 3px 4px 8px var(--lo), inset -2px -2px 5px var(--hi);
+  color: rgb(var(--c-ink)); }
+:root:is([data-palette="classicLight"], [data-palette="classicDim"]) :is(aside.side-rail, .card.ink) { background-color: rgb(var(--c-side)); box-shadow: var(--up); }

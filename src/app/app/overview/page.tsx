@@ -66,7 +66,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
 
       {/* Three columns: figures (variance first) · WPS · watch today */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(250px,.9fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
-        <section className="card min-w-0 p-5">
+        <section className="card ink min-w-0 p-5">
           <div className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold">{prj.job_no} {prj.name}</span><Link href={`/app/cost?p=${prj.id}`} className="shrink-0 text-[12px] text-gold">{tx('Open →')}</Link></div>
           <div className="my-4 flex items-center justify-between gap-4"><div className="min-w-0"><p className="text-[12px] text-muted">{tx('Variance')}</p>
           <p className={`big-fig text-[58px] ${varc < 0 ? 'text-danger' : ''}`}>{M(varc)}</p>
@@ -146,7 +146,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
             {!d.track.length && <p className="text-[12px] text-muted">{tx('No orders under expediting.')}</p>}
           </Card>
           {/* 08 · Warehouse */}
-          <Card title={tx('Warehouse')} href="/app/warehouse">
+          <Card title={tx('Warehouse')} href="/app/warehouse" className="ink">
             <div className="grid grid-cols-3 divide-x divide-border text-center">
               <div><p className="font-mono text-[18px] font-semibold">{d.stock.items}</p><p className="text-[10px] text-muted">{tx('inventory items')}</p></div>
               <div><p className="font-mono text-[18px] font-semibold">{M(d.stock.received)}</p><p className="text-[10px] text-muted">{tx('quantity received')}</p></div>
