@@ -54,7 +54,7 @@ export default async function Users({ searchParams }: { searchParams: { sirala?:
                       <form action={setRole} className="flex gap-1"><input type="hidden" name="id" value={p.id} />
                         <select name="role" defaultValue={p.role} className="input w-28 py-1 text-[12px]"><option value="user">{tx('User')}</option><option value="manager">{tx('Manager')}</option><option value="admin">Admin</option></select>
                         <button className="text-[12px] text-gold">{tx('Save')}</button></form>)}</td>
-                    <td className="max-w-[280px]">{rolesOf(p.id).length ? <div className="flex flex-wrap gap-1">{rolesOf(p.id).map((r) => <Link key={r} href={`/admin/permissions/${r}`} className="rounded-full border border-border px-2 py-0.5 text-[11px] hover:border-gold">{rn(r)}</Link>)}</div> : <span className="text-[12px] text-muted">—</span>}
+                    <td className="max-w-[280px]">{rolesOf(p.id).length ? <div className="flex flex-wrap gap-1">{rolesOf(p.id).map((r) => <Link key={r} href={`/admin/permissions/${r}`} className="rounded-lg border border-border px-2 py-0.5 text-[11px] hover:border-gold">{rn(r)}</Link>)}</div> : <span className="text-[12px] text-muted">—</span>}
                       <Link href={`/admin/users/${p.id}`} className="mt-1 block text-[11px] text-gold">{tx('Change roles →')}</Link></td>
                     <td className="text-[12px]">{p.role === 'admin' ? <span className="text-gold">{tx('Full (admin)')}</span> : restricted(p.id) ? <Link href={`/admin/permissions/effective?u=${p.id}`} className="text-ok">{tx('Restricted')}</Link> : <span className="text-muted">{tx('Unrestricted')}</span>}</td>
                     <td className="text-muted">{fmtDateTime(p.created_at)}</td>

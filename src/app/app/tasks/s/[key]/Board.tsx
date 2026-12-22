@@ -189,7 +189,7 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
         </label>
         <div className="flex items-center -space-x-1">
           {people.slice(0, 6).map((p) => <button key={p.id} onClick={() => setWho((w) => (w.includes(p.id) ? w.filter((x) => x !== p.id) : [...w, p.id]))} title={p.name}><Av n={p.id === me ? `${p.name}` : p.name} size={26} ring={who.includes(p.id)} /></button>)}
-          {people.length > 6 && <button onClick={() => setMenu('filter')} className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full border border-border bg-surface px-1 text-[11px] text-muted">+{people.length - 6}</button>}
+          {people.length > 6 && <button onClick={() => setMenu('filter')} className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-lg border border-border bg-surface px-1 text-[11px] text-muted">+{people.length - 6}</button>}
         </div>
         <button onClick={() => setMenu(menu === 'filter' ? null : 'filter')} className={btn(activeFilters > 0 || menu === 'filter')}><Filter size={13} />{tx('Filter view')}{activeFilters ? ` · ${activeFilters}` : ''}<ChevronDown size={12} /></button>
         <button onClick={() => setMenu(menu === 'group' ? null : 'group')} className={btn(grp !== 'none' || menu === 'group')}><Layers size={13} />{tx('Group by')}{grp !== 'none' ? `: ${GROUP_BY.find((g) => g[0] === grp)?.[1] ?? tx('Board swimlane')}` : ''}<ChevronDown size={12} /></button>

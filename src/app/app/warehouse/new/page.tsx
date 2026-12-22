@@ -33,7 +33,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Document type')}</p>
         <div className="flex gap-1.5 overflow-x-auto pb-2">{Object.entries(DOC).map(([k, v]) => (
           <Link key={k} href={k === 'transfer' ? '/app/warehouse/transfer' : `/app/warehouse/new?tur=${k}${searchParams.sevkiyat ? `&sevkiyat=${searchParams.sevkiyat}` : ''}`} scroll={false}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] transition ${k === t ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{v.label}</Link>))}</div>
+            className={`shrink-0 rounded-lg px-3 py-1.5 text-[13px] transition ${k === t ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{v.label}</Link>))}</div>
       </div>
       <form action={createOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-4 sm:px-6">
         <div className="min-w-0">

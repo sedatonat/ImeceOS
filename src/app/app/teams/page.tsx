@@ -47,7 +47,7 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
       <div className="flex flex-col gap-5 p-4 md:flex-row md:p-6">
         <section className={`${showDetail ? 'hidden md:block' : ''} md:w-80 md:shrink-0`}>
           <div className="mb-2 flex gap-1.5">
-            {[['', tx('All')], ['central', tx('Central')], ['project', tx('Project')]].map(([k, l]) => <Link key={k} href={k ? `?s=${k}` : '?'} className={`rounded-full px-3 py-1 text-[12px] ${(scopeF ?? '') === k ? 'bg-ink text-canvas' : 'bg-surface-2'}`}>{l}</Link>)}
+            {[['', tx('All')], ['central', tx('Central')], ['project', tx('Project')]].map(([k, l]) => <Link key={k} href={k ? `?s=${k}` : '?'} className={`rounded-lg px-3 py-1 text-[12px] ${(scopeF ?? '') === k ? 'bg-ink text-canvas' : 'bg-surface-2'}`}>{l}</Link>)}
           </div>
           {deps.map((d) => {
             const g = list.filter((t) => (t.department ?? tx('Other')) === d);

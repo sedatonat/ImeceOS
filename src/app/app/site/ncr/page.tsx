@@ -55,7 +55,7 @@ export default async function NcrList({ searchParams }: { searchParams: { f?: st
       </PageHead>
       <div className="space-y-3 p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-1.5">
-          {F.map(([k, l]) => <Link key={k} href={href(k)} className={`rounded-full px-3 py-1.5 text-[13px] ${k === f ? 'bg-ink text-canvas' : 'bg-surface-2 hover:bg-border'}`} scroll={false}>{l}</Link>)}
+          {F.map(([k, l]) => <Link key={k} href={href(k)} className={`rounded-lg px-3 py-1.5 text-[13px] ${k === f ? 'bg-ink text-canvas' : 'bg-surface-2 hover:bg-border'}`} scroll={false}>{l}</Link>)}
           <span className="seg ms-auto"><Link href={view()} className={board ? '' : 'on'}>{tx('List')}</Link><Link href={view('pano')} className={board ? 'on' : ''}>{tx('Life cycle')}</Link></span>
           <form className="flex gap-1.5">
             {board && <input type="hidden" name="v" value="pano" />}

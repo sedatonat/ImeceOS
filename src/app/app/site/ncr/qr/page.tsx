@@ -35,7 +35,7 @@ export default async function MahalQR({ searchParams }: { searchParams: { p?: st
             <button className="btn-ghost">{tx('Show')}</button>
           </form>
           <div className="flex flex-wrap gap-1.5">
-            {[['', tx('All')], ['mahal', tx('Rooms only')], ['yok', tx('QR not printed')]].map(([k, l]) => <Link key={k} href={href({ f: k || undefined })} className={`rounded-full px-3 py-1.5 text-[12px] ${(searchParams.f ?? '') === k ? 'bg-ink text-canvas' : 'bg-surface-2'}`}>{l}</Link>)}
+            {[['', tx('All')], ['mahal', tx('Rooms only')], ['yok', tx('QR not printed')]].map(([k, l]) => <Link key={k} href={href({ f: k || undefined })} className={`rounded-lg px-3 py-1.5 text-[12px] ${(searchParams.f ?? '') === k ? 'bg-ink text-canvas' : 'bg-surface-2'}`}>{l}</Link>)}
           </div>
           <form action={`/api/label/secili/${pid}`} method="get" target="_blank" className="card overflow-x-auto p-2">
             <table className="tbl min-w-[560px]">

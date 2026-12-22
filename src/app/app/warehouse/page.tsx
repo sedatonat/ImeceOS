@@ -62,7 +62,7 @@ export default async function Ambar() {
                       {/* Dominant pattern on Pinterest WMS boards: shelf-slot grid coloured by occupancy (see KURUL-48 evidence table) */}
                       <div className="mt-3 flex items-center gap-3">
                         <div className="grid flex-1 grid-cols-10 gap-1" aria-label={tx('{n} items in stock', { n: lines(w.id) })}>
-                          {Array.from({ length: 20 }, (_, i) => <span key={i} className={`h-2.5 rounded-[3px] ${i < Math.round((lines(w.id) / max) * 20) ? 'bg-gold' : 'bg-surface-2'}`} />)}
+                          {Array.from({ length: 20 }, (_, i) => <span key={i} className={`h-2.5 rounded-sm ${i < Math.round((lines(w.id) / max) * 20) ? 'bg-gold' : 'bg-surface-2'}`} />)}
                         </div>
                         <span className="w-12 text-end text-[12px] tabular-nums text-muted">{lines(w.id)}</span>
                       </div>

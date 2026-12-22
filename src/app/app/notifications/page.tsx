@@ -30,7 +30,7 @@ export default async function Bildirimler({ searchParams }: { searchParams: { f?
       </PageHead>
       <div className="mx-auto max-w-3xl">
         <div className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-3">
-          {F.map(([k, l]) => <Link key={k} href={`?f=${k}`} className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] ${f[0] === k ? 'bg-ink text-canvas' : 'bg-surface-2 hover:bg-border'}`}>{l}</Link>)}
+          {F.map(([k, l]) => <Link key={k} href={`?f=${k}`} className={`shrink-0 rounded-lg px-3 py-1.5 text-[13px] ${f[0] === k ? 'bg-ink text-canvas' : 'bg-surface-2 hover:bg-border'}`}>{l}</Link>)}
         </div>
         {groups.map((g) => (
           <section key={g}>

@@ -9,7 +9,7 @@ export default function OrgTabs({ name, users, events, work }: { name: string; u
     ...(users ? [['/company/members', tx('Members')]] : []), ['/company/profiles', tx('Permission profiles')], ...(work ? [['/company/jobs', tx('Work tracking')]] : []), ...(events ? [['/company/history', tx('History')]] : [])];
   return (
     <div className="flex items-center gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
-      <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted hover:text-ink" title={tx('Back to module selection')}>‹</Link>
+      <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:text-ink" title={tx('Back to module selection')}>‹</Link>
       <span className="me-3 max-w-[220px] shrink-0 truncate text-[14px] font-semibold">{name}</span>
       {tabs.map(([h, l]) => {
         const on = h === '/company' ? path === h : path.startsWith(h);

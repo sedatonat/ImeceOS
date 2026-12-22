@@ -41,8 +41,8 @@ export default async function ModulePage({ params, searchParams }: { params: { d
       )}
       <div className="px-6 pb-6 pt-4">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Link href={path} className={`rounded-full border px-3 py-1 text-[12px] ${!searchParams.durum ? 'border-gold text-gold' : 'border-border text-muted'}`}>{tx('All')}</Link>
-          {Object.entries(REC_STATUS).map(([k, v]) => <Link key={k} href={`${path}?durum=${k}`} className={`rounded-full border px-3 py-1 text-[12px] ${searchParams.durum === k ? 'border-gold text-gold' : 'border-border text-muted'}`}>{v}</Link>)}
+          <Link href={path} className={`rounded-lg border px-3 py-1 text-[12px] ${!searchParams.durum ? 'border-gold text-gold' : 'border-border text-muted'}`}>{tx('All')}</Link>
+          {Object.entries(REC_STATUS).map(([k, v]) => <Link key={k} href={`${path}?durum=${k}`} className={`rounded-lg border px-3 py-1 text-[12px] ${searchParams.durum === k ? 'border-gold text-gold' : 'border-border text-muted'}`}>{v}</Link>)}
           <form className="ms-auto"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search in title')} className="input !py-1" /></form>
         </div>
         <div className="card mt-3 overflow-x-auto p-2">

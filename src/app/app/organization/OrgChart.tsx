@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { unpackChart, type PackedChart } from '@/lib/orgchart-pack';
 import { Pill, SDot } from '@/components/ui';
+import { useRadius } from '@/components/useRadius';
 import { LiquidPill } from '@/components/Liquid';
 import { Dial, Drops, Tube } from '@/components/LiquidParts';
 import type { Item, OrgNode } from '@/lib/orgchart';
@@ -101,11 +102,12 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
   // Each level's title is an arrow spanning its column (horizontal) or its rows (vertical); dashed dividers run between levels.
   const edge = cols.map((_, l) => (l === 0 ? 0 : left[l] - 36));
   const end = left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10;
+  const rad = useRadius();
   // Level titles: a raised pill beside (vertical) or above (horizontal) the level; the open level is orange.
   const pill = (l: number) => {
-    if (ver) { const h = band[l] - 24; return { x: 6, y: top[l] + 14, w: 100, h, r: Math.min(26, h / 2) }; }
+    if (ver) { const h = band[l] - 24; return { x: 6, y: top[l] + 14, w: 100, h, r: rad.btn }; }
     const x = l === 0 ? left[0] : edge[l] + 6, x1 = l === cols.length - 1 ? end : edge[l + 1] - 14;
-    return { x, y: 3, w: x1 - x, h: 24, r: 12 };
+    return { x, y: 3, w: x1 - x, h: 24, r: rad.inner };
   };
 
   return (
@@ -138,7 +140,7 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
               const [fx, fy] = from(c[0].parent!), hot = c.some((n) => onPath.has(n.id));
               return (
                 <g key={`f${l}`} fill="none">
-                  <rect x={GUT - 6} y={top[l] + 14} width={W - GUT + 2} height={foot(l) - top[l] - 14} rx={28} className="stroke-border" />
+                  <rect x={GUT - 6} y={top[l] + 14} width={W - GUT + 2} height={foot(l) - top[l] - 14} rx={rad.panel} className="stroke-border" />
                   <path d={elbow([fx, fy], [fx, top[l] + 6], [mid, top[l] + 6], [mid, top[l] + 14])} className={hot ? 'stroke-gold' : 'stroke-border'} strokeWidth={hot ? 2.5 : 1.5} />
                 </g>);
             })}
@@ -154,8 +156,8 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
               return (
                 <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
-                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={30} filter="url(#rise)" className="fill-surface" />}
-                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={22} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
+                  {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={rad.card + 4} filter="url(#rise)" className="fill-surface" />}
+                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={rad.card} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
                   <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, 28)}</text>
                   <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, 32)}</text>
@@ -206,7 +208,7 @@ function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: str
         <div className="mt-2 flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-[28px] font-semibold leading-tight">{node.title}</h2>
-            <div className="pressed mt-3 flex flex-wrap items-center gap-2 rounded-full px-2.5 py-2 text-[12px] text-muted"><Pill tone={node.tone}>{node.status}</Pill>{node.level !== 'Departman' && <span>{node.line}</span>}</div>
+            <div className="pressed mt-3 flex flex-wrap items-center gap-2 rounded-xl px-2.5 py-2 text-[12px] text-muted"><Pill tone={node.tone}>{node.status}</Pill>{node.level !== 'Departman' && <span>{node.line}</span>}</div>
           </div>
         </div>
       </div>

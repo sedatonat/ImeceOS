@@ -85,7 +85,7 @@ export default async function Maliyet({ searchParams }: { searchParams: { p?: st
 
         <div className="flex flex-wrap items-center gap-1">
           <span className="me-1 text-[12px] text-muted">{tx('View:')}</span>
-          {Object.entries(VIEWS).map(([k, x]) => <Link key={k} href={q({ v: k })} className={`rounded-full border px-3 py-1 text-[12px] ${k === v ? 'border-gold bg-gold/10 text-ink' : 'border-border text-muted hover:text-ink'}`}>{x.l}</Link>)}
+          {Object.entries(VIEWS).map(([k, x]) => <Link key={k} href={q({ v: k })} className={`rounded-lg border px-3 py-1 text-[12px] ${k === v ? 'border-gold bg-gold/10 text-ink' : 'border-border text-muted hover:text-ink'}`}>{x.l}</Link>)}
           <a href={`/app/cost/general?p=${pid}`} className="ms-auto text-[12px] text-gold hover:underline">{tx('S-curve and WIP → Overview')}</a>
         </div>
         <div className="card overflow-x-auto">

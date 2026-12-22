@@ -5,8 +5,8 @@ const config: Config = {
   // Board decision 48: shape-coded status dots are built from the name (sdot-${tone})
   safelist: [{ pattern: /^sdot-(ok|warn|danger|gold|info|muted)$/ }],
   theme: {
-    // Liquid relief: everything is round.
-    borderRadius: { none: '0', sm: '4px', DEFAULT: '6px', md: '6px', lg: '8px', xl: '10px', '2xl': '10px', '3xl': '12px', full: '9999px', pafta: 'var(--r-lg)' },
+    // Sizes live in src/app/radius.css.
+    borderRadius: { none: '0', sm: 'calc(var(--r-inner) - 2px)', DEFAULT: 'var(--r-inner)', md: 'var(--r-inner)', lg: 'var(--r-btn)', xl: 'var(--r-card)', '2xl': 'var(--r-card)', '3xl': 'var(--r-panel)', full: 'var(--r-round)', pafta: 'var(--r-card)' },
     extend: {
       transitionTimingFunction: { pafta: 'var(--ease)' },
       // Text in the accent colour is drawn in gold-text where a palette sets it.

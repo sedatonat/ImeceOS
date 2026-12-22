@@ -53,7 +53,7 @@ export default async function SatinalmaPanosu({ params }: { params: { id: string
           <nav aria-label={tx('Choose project')} className="flex flex-wrap gap-2">
             {(projects.data ?? []).filter((x) => access.procurement(x.id)).map((x) => (
               <Link key={x.id} href={`/app/management/${x.id}/purchasing`} aria-current={x.id === p.id ? 'page' : undefined}
-                className={`rounded-full border px-3 py-1 text-[12px] ${x.id === p.id ? 'border-gold text-gold' : 'border-border text-muted hover:text-ink'}`}>{x.job_no} · {x.name}</Link>))}
+                className={`rounded-lg border px-3 py-1 text-[12px] ${x.id === p.id ? 'border-gold text-gold' : 'border-border text-muted hover:text-ink'}`}>{x.job_no} · {x.name}</Link>))}
           </nav>)}
         <StatGrid>
           <Stat icon={FileText} label={tx('Open MRs')} value={mrOpen.length} sub={tx('{n} in approval', { n: mrs.filter((m) => m.status === 'waiting').length })} href="/app/requisitions" />

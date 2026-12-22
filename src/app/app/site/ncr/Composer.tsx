@@ -53,7 +53,7 @@ export default function Composer({ ncrId, category = 'evidence', compact = false
   const onFiles = (fl: FileList | null) => { Array.from(fl ?? []).forEach((f) => send(f, f.name)); };
   const mic = useRecorder((b, sec) => send(b, `audio-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${b.type.includes('mp4') ? 'm4a' : 'webm'}`, { seconds: String(sec) }));
   const Btn = ({ onClick, label, children, hot }: { onClick: () => void; label: string; children: React.ReactNode; hot?: boolean }) => (
-    <button type="button" onClick={onClick} aria-label={label} title={label} disabled={busy} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${hot ? 'bg-danger text-white' : 'bg-surface-2 text-ink hover:bg-border'} disabled:opacity-50`}>{children}</button>
+    <button type="button" onClick={onClick} aria-label={label} title={label} disabled={busy} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${hot ? 'bg-danger text-white' : 'bg-surface-2 text-ink hover:bg-border'} disabled:opacity-50`}>{children}</button>
   );
   return (
     <div className={compact ? '' : 'border-t border-border bg-surface'}>
@@ -62,7 +62,7 @@ export default function Composer({ ncrId, category = 'evidence', compact = false
       <input ref={file} type="file" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
       {!compact && (
         <div className="flex gap-1.5 overflow-x-auto px-3 pt-2">
-          {CMD_HINTS.map((h) => <button key={h} type="button" onClick={() => setText((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}${h} `)} className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-[12px] text-ink hover:bg-border">{h}</button>)}
+          {CMD_HINTS.map((h) => <button key={h} type="button" onClick={() => setText((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}${h} `)} className="shrink-0 rounded-lg bg-surface-2 px-2.5 py-1 text-[12px] text-ink hover:bg-border">{h}</button>)}
         </div>
       )}
       {msg && <p className="px-3 pt-2 text-[12px] text-muted">{msg}</p>}
@@ -71,7 +71,7 @@ export default function Composer({ ncrId, category = 'evidence', compact = false
         <Btn onClick={() => video.current?.click()} label={tx('Record video')}><Video size={19} /></Btn>
         <Btn onClick={() => mic.toggle().catch((e) => setMsg(tx('Could not open the microphone: {v0}', { v0: e?.message ?? e })))} label={mic.on ? tx('Stop recording') : tx('Voice recording')} hot={mic.on}>{mic.on ? <Square size={17} /> : <Mic size={19} />}</Btn>
         {!compact && <Btn onClick={() => file.current?.click()} label={tx('Add file')}><Paperclip size={18} /></Btn>}
-        {!compact && planHref && <a href={planHref} aria-label={tx('Mark on floor plan')} title={tx('Mark on floor plan')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink hover:bg-border"><MapPin size={18} /></a>}
+        {!compact && planHref && <a href={planHref} aria-label={tx('Mark on floor plan')} title={tx('Mark on floor plan')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink hover:bg-border"><MapPin size={18} /></a>}
         {!compact && (
           <form action={(f) => start(async () => {
             // The typed note stays in the box until the server has it.
@@ -84,7 +84,7 @@ export default function Composer({ ncrId, category = 'evidence', compact = false
             <input type="hidden" name="ncr_id" value={ncrId} />
             <label htmlFor="ncr-composer" className="sr-only">{tx('Write a note')}</label>
             <input id="ncr-composer" name="body" value={text} onChange={(e) => setText(e.target.value)} placeholder={tx('Write a note · / to link · /assign to assign · @ to mention')} autoComplete="off" className="input h-11 min-w-0 flex-1 rounded-full" />
-            <button aria-label={tx('Send')} disabled={busy || !text.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold text-on-gold disabled:opacity-40"><Send size={18} /></button>
+            <button aria-label={tx('Send')} disabled={busy || !text.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gold text-on-gold disabled:opacity-40"><Send size={18} /></button>
           </form>
         )}
         {compact && <span className="text-[12px] text-muted">{mic.on ? tx('Saving… press again to finish') : tx('Add evidence: photo, video or audio')}</span>}

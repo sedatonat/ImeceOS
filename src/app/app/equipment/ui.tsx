@@ -28,7 +28,7 @@ export function Kpi({ l, v, s, tone, href }: { l: string; v: React.ReactNode; s?
 export function Chips({ items, cur, param, base = '' }: { items: [string, string][]; cur: string; param: string; base?: string }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {items.map(([k, l]) => <Link key={k} href={`${base}?${param}=${k}`} scroll={false} className={`rounded-full px-3 py-1.5 text-[13px] transition ${cur === k ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{l}</Link>)}
+      {items.map(([k, l]) => <Link key={k} href={`${base}?${param}=${k}`} scroll={false} className={`rounded-lg px-3 py-1.5 text-[13px] transition ${cur === k ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{l}</Link>)}
     </div>
   );
 }

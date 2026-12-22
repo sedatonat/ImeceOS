@@ -25,7 +25,7 @@
 .santiye .os { margin-left:.07em; font-size:.45em; letter-spacing:-.03em; color:var(--acc); }
 .santiye p { margin:0 0 18px; font-size:19px; font-weight:500; }
 .santiye .tus { display:flex; flex-wrap:wrap; gap:10px; }
-.santiye .b1, .santiye .b2 { border-radius:99px; padding:14px 26px; font-weight:700; }
+.santiye .b1, .santiye .b2 { border-radius:var(--r-btn); padding:14px 26px; font-weight:700; }
 .santiye .b1 { background:var(--turuncu); color:var(--on); box-shadow:4px 6px 14px rgb(240 92 28 / .28); }
 .santiye .b2 { background:var(--bg); box-shadow:5px 6px 13px var(--golge),-4px -4px 10px #fff; }
 .santiye .tus [aria-disabled='true'] { opacity:.6; }
@@ -46,7 +46,7 @@
 .santiye .vinc .vurgu { fill:url(#gunes); filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
 .santiye .vinc text { fill:var(--ink); font-family:var(--metin); font-weight:800; font-size:27px; text-anchor:middle; }
 .santiye ol.serit { position:absolute; left:24px; right:24px; bottom:18px; z-index:3; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); height:58px; margin:0; padding:7px; gap:6px; list-style:none; border-radius:99px; background:var(--koyu); color:var(--serityazi); box-shadow:8px 10px 22px var(--golge); }
-.santiye .serit li { display:flex; align-items:center; justify-content:center; border-radius:99px; font-size:15px; font-weight:700; }
+.santiye .serit li { display:flex; align-items:center; justify-content:center; border-radius:var(--r-btn); font-size:15px; font-weight:700; }
 .santiye .serit li:nth-child(4) { background:var(--turuncu); color:var(--on); }
 @media (max-width:760px) {
   .santiye .vinc { display:none; }
@@ -55,7 +55,7 @@
   .santiye::before { top:auto; bottom:24%; right:-12%; width:80vw; }
   .santiye .ust nav { gap:12px; font-size:13px; }
   .santiye .soz { --h1:22vw; width:auto; }
-  .santiye ol.serit { left:8px; right:8px; bottom:8px; grid-template-columns:repeat(3,minmax(0,1fr)); height:88px; border-radius:30px; }
+  .santiye ol.serit { left:8px; right:8px; bottom:8px; grid-template-columns:repeat(3,minmax(0,1fr)); height:88px; border-radius:var(--r-panel); }
 }
 
 /* Language button: no border, shows only the language you would switch to. */

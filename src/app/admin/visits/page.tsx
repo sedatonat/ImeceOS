@@ -63,7 +63,7 @@ export default async function Visits({ searchParams }: { searchParams: { tab?: s
           {tabs}
           <nav aria-label={tx('Period')} className="flex flex-wrap gap-2 text-[12px]">
             {([[7, tx('Last 7 days')], [30, tx('Last 30 days')], [90, tx('Last 90 days')], [365, tx('Last 12 months')]] as const).map(([n, l]) => (
-              <a key={n} href={`?tab=conversion&days=${n}`} aria-current={n === days ? 'true' : undefined} className={`rounded-full border px-3 py-1 ${n === days ? 'border-gold bg-gold/10 text-gold' : 'border-border text-muted hover:text-ink'}`}>{l}</a>
+              <a key={n} href={`?tab=conversion&days=${n}`} aria-current={n === days ? 'true' : undefined} className={`rounded-lg border px-3 py-1 ${n === days ? 'border-gold bg-gold/10 text-gold' : 'border-border text-muted hover:text-ink'}`}>{l}</a>
             ))}
           </nav>
           <Section title={tx('From visitor to approved user')} sub={tx('Sessions that reached each step. Sign-ups through Google, GitHub or Apple are not counted at “Sent the form”.')}>
@@ -133,7 +133,7 @@ export default async function Visits({ searchParams }: { searchParams: { tab?: s
   const periods = (
     <nav aria-label={tx('Period')} className="flex flex-wrap gap-2 text-[12px]">
       {([[7, tx('Last 7 days')], [30, tx('Last 30 days')], [90, tx('Last 90 days')], [365, tx('Last 12 months')]] as const).map(([n, l]) => (
-        <a key={n} href={`?tab=${tab}&days=${n}`} aria-current={n === days ? 'true' : undefined} className={`rounded-full border px-3 py-1 ${n === days ? 'border-gold bg-gold/10 text-gold' : 'border-border text-muted hover:text-ink'}`}>{l}</a>
+        <a key={n} href={`?tab=${tab}&days=${n}`} aria-current={n === days ? 'true' : undefined} className={`rounded-lg border px-3 py-1 ${n === days ? 'border-gold bg-gold/10 text-gold' : 'border-border text-muted hover:text-ink'}`}>{l}</a>
       ))}
     </nav>
   );

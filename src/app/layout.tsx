@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import '@fontsource-variable/geist/wght.css';
+import './radius.css';
 import './globals.css';
 import VisitPing from '@/components/VisitPing';
 import SiteTrack from '@/components/SiteTrack';

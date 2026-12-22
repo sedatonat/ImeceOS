@@ -32,7 +32,7 @@ export default async function ReviewList({ params, searchParams: sp }: { params:
     <form>
       <input type="hidden" name="review_id" value={w.id} />
       <div className="sticky top-10 z-20 flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
-        <Link href={`${DCC_BASE}/workflows/${w.id}`} aria-label={tx('Back')} className="rounded-full border border-border p-1.5 text-muted hover:text-ink"><ArrowLeft size={15} /></Link>
+        <Link href={`${DCC_BASE}/workflows/${w.id}`} aria-label={tx('Back')} className="rounded-lg border border-border p-1.5 text-muted hover:text-ink"><ArrowLeft size={15} /></Link>
         <h1 className="text-[18px] font-semibold">{tx('Document review (list)')} · <span className="font-mono">{w.number}</span> : {step?.name ?? tx('all steps')}</h1>
         <span className="text-[12px] text-muted">{tx('{number}: {n} documents assigned to you', { number: w.number, n: (rows ?? []).length })}</span>
         <button formAction={submitReview} disabled={!(rows ?? []).length} className="ml-auto flex h-9 items-center gap-1.5 rounded-md bg-ink px-5 text-[13px] font-semibold text-canvas disabled:opacity-40"><Send size={14} />{tx('Submit selected')}</button>

@@ -66,7 +66,7 @@ export default async function Lokasyon({ params }: { params: { token: string } }
         {!!c.kids.length && (
           <section>
             <p className="kicker mb-1">{tx('Sub-locations')}</p>
-            <div className="flex flex-wrap gap-1.5">{c.kids.map((k) => <Link key={k.id} href={`${NCR_BASE}/lok/${k.qr_token}`} className="rounded-full border border-border px-3 py-1 text-[13px] hover:border-gold/60">{k.code} · {k.name}</Link>)}</div>
+            <div className="flex flex-wrap gap-1.5">{c.kids.map((k) => <Link key={k.id} href={`${NCR_BASE}/lok/${k.qr_token}`} className="rounded-lg border border-border px-3 py-1 text-[13px] hover:border-gold/60">{k.code} · {k.name}</Link>)}</div>
           </section>)}
       </div>
     </div>

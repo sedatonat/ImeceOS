@@ -55,7 +55,7 @@ details > summary::-webkit-details-marker { display: none; }
    the ImeceOS palette; this layer only adds tone relations, sizing and behaviour.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  --r-sm: 8px; --r-md: 12px; --r-lg: 14px;
+  
   --ease: cubic-bezier(.2, .7, .2, 1); --dur: 160ms;
   --row-y: 8px;              /* table row padding (density) */
   --grid: 24px;              /* sheet grid */
@@ -73,7 +73,7 @@ details > summary::-webkit-details-marker { display: none; }
 
 @layer components {
   /* Cards: thin border + very slight elevation; they sit on the background grid like paper */
-  .card { border-radius: var(--r-lg); box-shadow: 0 1px 0 rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .04); }
+  .card { border-radius: var(--r-card); box-shadow: 0 1px 0 rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .04); }
   .btn, .card, .input, .chip, a { transition-timing-function: var(--ease); transition-duration: var(--dur); }
   .tbl td { padding-top: var(--row-y); padding-bottom: var(--row-y); }
   .tbl th { letter-spacing: 0; text-transform: none; font-size: 12px; }
@@ -93,12 +93,12 @@ details > summary::-webkit-details-marker { display: none; }
 
   /* U-20 · Shape-coded status dot: colour + shape (safe for colour blindness) */
   .sdot { display: inline-block; width: 7px; height: 7px; flex-shrink: 0; background: currentColor; }
-  .sdot-ok { border-radius: 9999px; }
-  .sdot-gold { border-radius: 9999px; background: linear-gradient(90deg, currentColor 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px currentColor; }
+  .sdot-ok { border-radius: var(--r-round); }
+  .sdot-gold { border-radius: var(--r-round); background: linear-gradient(90deg, currentColor 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px currentColor; }
   .sdot-warn { clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 8px; }
   .sdot-danger { border-radius: 1.5px; }
   .sdot-info { transform: rotate(45deg) scale(.85); border-radius: 1px; }
-  .sdot-muted { border-radius: 9999px; background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .sdot-muted { border-radius: var(--r-round); background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 
   /* U-21 · Dimension line: 25/50/75% ticks on progress bars */
   .olcu { position: relative; }
@@ -134,7 +134,7 @@ details > summary::-webkit-details-marker { display: none; }
 .pafta { background-image: none !important; }
 .antet::before { display: none !important; }
 .olcu::after { display: none !important; }
-.sdot { border-radius: 9999px !important; clip-path: none !important; transform: none !important; width: 7px !important; box-shadow: none !important; background: currentColor !important; }
+.sdot { border-radius: var(--r-round) !important; clip-path: none !important; transform: none !important; width: 7px !important; box-shadow: none !important; background: currentColor !important; }
 
 /* A form being sent: show it, so nobody taps again. */
 form[aria-busy="true"] button { opacity: .55; cursor: progress; }
@@ -146,7 +146,7 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
 /* Block 3 · The "More" menu in the header: links and form buttons inside it share the same menu-row look
    (direct children only, so a confirmation window's own buttons are not affected). */
 .head-menu > div > a, .head-menu > div > button, .head-menu > div > form > button { display: flex; width: 100%; align-items: center; justify-content: flex-start;
-  gap: .5rem; min-height: 36px; border: 0; border-radius: .5rem; background: transparent; padding: .5rem .75rem; text-align: start; font-size: 13px; font-weight: 400; color: rgb(var(--c-ink)); }
+  gap: .5rem; min-height: 36px; border: 0; border-radius: var(--r-inner); background: transparent; padding: .5rem .75rem; text-align: start; font-size: 13px; font-weight: 400; color: rgb(var(--c-ink)); }
 .head-menu > div > a:hover, .head-menu > div > button:hover, .head-menu > div > form > button:hover { background: rgb(var(--c-surface-2)); }
 .head-menu > div > form > .btn-danger { color: rgb(var(--c-danger)); }
 .head-menu > div > form > button[hidden] { display: none; }
@@ -155,7 +155,7 @@ input::placeholder, textarea::placeholder { color: color-mix(in srgb, rgb(var(--
 :root[data-palette="classic"] .tbl td { border-color: rgb(var(--c-border)); }
 
 /* ═══ Liquid relief: one surface; cards rise from it, fields are pressed in, one tangerine accent, drops that melt ═══ */
-:root { --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+:root { --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --hi: rgb(255 255 255 / .05); --lo: rgb(0 0 0 / .42);
   --up: 9px 11px 24px var(--lo), -8px -8px 20px var(--hi), inset 1px 1px 0 var(--hi);
   --up-sm: 4px 5px 11px var(--lo), -3px -3px 9px var(--hi), inset 1px 1px 0 var(--hi);
@@ -181,7 +181,7 @@ a.text-gold, button.text-gold { text-decoration: underline; text-decoration-colo
 .bg-canvas.border:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-color: transparent; background: rgb(var(--c-surface-2)); box-shadow: var(--in); }
 .bg-surface:is(.shadow-xl, .shadow-2xl) { box-shadow: 0 18px 50px rgb(20 30 25 / .28), inset 1px 1px 0 var(--hi); }
 
-.btn { border-radius: 10px; }
+.btn { border-radius: var(--r-btn); }
 .btn-gold, .rail-on, .liquid-pill, .seg > .on { color: rgb(var(--c-on-gold)); background: linear-gradient(170deg, rgb(255 139 84), rgb(var(--c-gold)) 45%, rgb(var(--c-gold-soft)));
   box-shadow: 3px 5px 12px rgb(var(--c-gold) / .34), -2px -2px 7px var(--hi), inset 2px 2px 5px rgb(255 190 155 / .75), inset -2px -3px 6px rgb(190 60 10 / .35); }
 .btn-gold { font-weight: 600; }
@@ -192,15 +192,15 @@ a.text-gold, button.text-gold { text-decoration: underline; text-decoration-colo
 .btn-gold:active { box-shadow: inset 3px 4px 9px rgb(170 50 5 / .55); }
 .btn:active { transform: scale(.97); }
 .btn { transition: transform .4s var(--spring), box-shadow .16s, filter .16s; }
-.input { border-color: transparent; border-radius: 6px; background-color: rgb(var(--c-surface-2)); box-shadow: var(--in); }
-select.input { border-radius: 9999px; padding-inline: 1rem; }
+.input { border-color: transparent; border-radius: var(--r-inner); background-color: rgb(var(--c-surface-2)); box-shadow: var(--in); }
+select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
 :root[data-palette^="classic"] .input:focus { box-shadow: var(--in), 0 0 0 2.5px rgb(var(--c-gold) / .75); }
-.seg { border-color: transparent; border-radius: 9999px; background: rgb(var(--c-surface-2)); box-shadow: var(--in); padding: 4px; }
-.seg > a, .seg > button { border-radius: 9999px; }
-.pill, .chip { border-radius: 9999px; }
+.seg { border-color: transparent; border-radius: var(--r-panel); background: rgb(var(--c-surface-2)); box-shadow: var(--in); padding: 4px; }
+.seg > a, .seg > button { border-radius: var(--r-btn); }
+.pill, .chip { border-radius: var(--r-round); }
 .olcu, .track { background: rgb(var(--c-surface-2)); box-shadow: inset 1px 2px 4px var(--lo), inset -1px -1px 3px var(--hi); }
-.tbl tbody tr:hover td:first-child { border-start-start-radius: 14px; border-end-start-radius: 14px; }
-.tbl tbody tr:hover td:last-child { border-start-end-radius: 14px; border-end-end-radius: 14px; }
+.tbl tbody tr:hover td:first-child { border-start-start-radius: var(--r-card); border-end-start-radius: var(--r-card); }
+.tbl tbody tr:hover td:last-child { border-start-end-radius: var(--r-card); border-end-end-radius: var(--r-card); }
 .rail-on { box-shadow: none; }
 [data-liquid="on"] > .rail-on, [data-liquid="on"] .rail-on, [data-liquid="on"] > .on { background: transparent !important; box-shadow: none; }
 
@@ -222,14 +222,14 @@ select.input { border-radius: 9999px; padding-inline: 1rem; }
 :root[data-palette="classicDim"] { scrollbar-color: rgb(120 132 126) transparent; }
 
 /* Theme menu (ThemeButton.tsx): a pressed track with the three modes, a round tangerine knob on the current one. */
-.theme-track { position: relative; display: flex; padding: 4px; border-radius: 8px; background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }
-.theme-track > button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; color: rgb(var(--c-ink)); }
+.theme-track { position: relative; display: flex; padding: 4px; border-radius: var(--r-panel); background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }
+.theme-track > button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-btn); color: rgb(var(--c-ink)); }
 .theme-track > button[aria-pressed="true"] { color: rgb(var(--c-on-gold)); }
-.theme-knob { position: absolute; top: 4px; left: 4px; width: 40px; height: 40px; border-radius: 9999px; transition: transform .4s var(--spring);
+.theme-knob { position: absolute; top: 4px; left: 4px; width: 40px; height: 40px; border-radius: var(--r-btn); transition: transform .4s var(--spring);
   background: linear-gradient(170deg, rgb(244 120 63), rgb(223 82 24)); box-shadow: 2px 3px 7px var(--lo); }
 
 /* Orange pill that slides between choices */
-.liquid-pill { position: absolute; z-index: 0; opacity: 0; border-radius: 9999px; pointer-events: none; }
+.liquid-pill { position: absolute; z-index: 0; opacity: 0; border-radius: var(--r-btn); pointer-events: none; }
 [data-liquid="on"] a, [data-liquid="on"] button { position: relative; z-index: 1; }
 
 /* Gauges */
