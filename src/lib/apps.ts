@@ -245,6 +245,7 @@ export const APPS: App[] = [
       { title: tx('Site operations'), items: [
         { href: '/app/planning', key: 'İ', label: tx('Schedule'), icon: 'GanttChart', exact: true },
         { href: '/app/planning/lookahead', key: 'H', label: tx('6-week work plan'), icon: 'ClipboardCheck' },
+        { href: '/phone', label: tx('On site, from the phone'), icon: 'Smartphone' },
         { href: '/app/site/daily', key: 'G', label: tx('Daily report'), icon: 'NotebookPen' },
         { href: '/app/site/puantaj', key: 'P', label: tx('Timesheets'), icon: 'Clock' },
         { href: '/app/site/kira', key: 'K', label: tx('Site rentals'), icon: 'Clock' },

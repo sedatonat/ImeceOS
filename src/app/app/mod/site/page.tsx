@@ -41,6 +41,7 @@ export default async function SiteCentre({ searchParams: sp }: { searchParams: {
     <div>
       <PageTitle title={tx('Site centre')} sub={day === today ? fmtDate(day) : tx('Last day with timesheets: {d}', { d: fmtDate(day) })}>
         {tab('a', tx('Site cards'))}{tab('b', tx('List and detail'))}
+        <Link href="/phone" className="btn-ghost">{tx('On site, from the phone')}</Link>
         <Link href="/app/site/daily" className="btn-ghost">{tx('Daily report')}</Link>
       </PageTitle>
       {!rows.length ? <div className="p-6"><Empty title={tx('No site has worked in the last 7 days')} text={tx('Sites appear here once a timesheet or a daily report is entered.')} action={<Link href="/app/site/puantaj?yeni=1" className="btn-gold">{tx('Enter timesheet')}</Link>} /></div> : (
