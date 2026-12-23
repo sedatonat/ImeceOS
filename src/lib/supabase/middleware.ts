@@ -64,7 +64,7 @@ async function session(request: NextRequest, picked: string | null) {
     return NextResponse.redirect(url);
   }
 
-  if (!user) return isPublic ? response : redirect('/', path.startsWith('/app') || path.startsWith('/q/') ? path + request.nextUrl.search : undefined);
+  if (!user) return isPublic ? response : redirect('/', path.startsWith('/app') || path.startsWith('/q/') || path === '/phone' ? path + request.nextUrl.search : undefined);
 
   // Signed in: redirect according to profile status
   const { data: profile } = await supabase.from('profiles').select('status, role, read_only').eq('id', user.id).maybeSingle();

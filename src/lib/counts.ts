@@ -11,7 +11,7 @@ export async function shellCounts(supabase: SupabaseClient, isAdmin: boolean, us
     supabase.from('po').select('id', head).in('status', ['draft', 'waiting', 'approved']),
     supabase.from('rfq_r').select('id', head).eq('status', 'open'),
     isAdmin ? supabase.from('profiles').select('id', head).eq('status', 'pending') : Promise.resolve({ count: null }),
-    supabase.from('notifications').select('id', head).is('read_at', null), // RLS: own notifications only
+    supabase.rpc('notice_count').then((r) => ({ count: (r.data as number | null) ?? null })), // topics with something new (0125)
     userId ? supabase.from('dc_mail_recipients').select('id', head).eq('user_id', userId).is('read_at', null) : Promise.resolve({ count: null }), // unread DCC
     userId ? supabase.from('dc_review_tasks').select('id', head).eq('user_id', userId).eq('status', 'pending') : Promise.resolve({ count: null }),
     supabase.rpc('msg_unread').then((r) => r, () => ({ data: null })), // unread messages (0114)

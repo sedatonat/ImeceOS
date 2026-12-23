@@ -54,7 +54,7 @@ export const components: Record<string, string> = {
   'Search work': 'İş ara',
   'All filters': 'Tüm filtreler',
   'Boards': 'Panolar',
-  'HSE overview': 'HSE özeti',
+
   'Safety': 'İSG',
   'Incidents · near misses': 'Olaylar · ramak kala',
   'Work permits': 'Çalışma izinleri',

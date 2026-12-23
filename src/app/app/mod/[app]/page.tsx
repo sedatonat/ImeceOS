@@ -28,7 +28,7 @@ const ALERTS: Record<string, string[]> = {
   procurement: ['onay-mr', 'onay-po', 'alicisiz', 'rfqsuz', 'rfq-suresi', 'vdr', 'teslim-alinmamis'],
   logistics: ['kapi-bekleme'],
   wms: ['transfer', 'mrr', 'skt', 'minimum', 'uosd'],
-  gorev: ['koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon'], hse: [], qaqc: ['ncr'], saha: ['kira'],
+  gorev: ['koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon'], qaqc: ['ncr'],
 };
 const REG_ICON: Record<string, any> = {
   ncr: ShieldAlert, ir: SearchCheck, isg: HardHat, izin: KeyRound, yuruyus: Footprints, teslim: PackageCheck, ders: NotebookPen, arac: Truck, beton: Truck, tup: ClipboardCheck,
@@ -53,25 +53,16 @@ const QUICK: Record<string, { href: string; icon: any; label: string; sub?: stri
     { href: '/app/warehouse/transfer', icon: ArrowLeftRight, label: 'Transfer', sub: '4-step wizard' },
     { href: '/app/warehouse/3d', icon: Shapes, label: '3D warehouse', sub: 'Map, walkthrough, designer', tone: 'muted' },
   ],
-  hse: [
-    { href: '/app/site/isg?yeni=1', icon: AlertTriangle, label: 'Report incident', sub: 'Near miss, first aid, accident', tone: 'danger' },
-    { href: '/app/site/permits?yeni=1', icon: KeyRound, label: 'Open work permit', sub: 'Hot work, work at height…', tone: 'warn' },
-    { href: '/app/site/yuruyus?yeni=1', icon: Footprints, label: 'Site walkdown', sub: 'Finding and due date' },
-  ],
   qaqc: [
     { href: '/app/site/ncr/scan', icon: QrCode, label: 'Scan QR · open NCR', sub: 'Record directly from the location', tone: 'danger' },
     { href: '/app/site/ir?yeni=1', icon: SearchCheck, label: 'Inspection request (IR)', sub: 'ITP hold point' },
     { href: '/app/site/ncr/locations', icon: Building2, label: 'Floor plans', sub: 'Locations and QR', tone: 'muted' },
   ],
-  saha: [
-    { href: '/app/site/daily', icon: NotebookPen, label: 'Daily report', sub: 'Weather, crew, production' },
-    { href: '/app/site/puantaj?yeni=1', icon: Users, label: 'Enter timesheet', sub: 'Man-hours', tone: 'info' },
-    { href: '/app/site/kira?yeni=1', icon: Clock, label: 'Hire and rentals', sub: 'Scaffolding, containers', tone: 'muted' },
-  ],
 };
 
 export default async function ModHome({ params }: { params: { app: string } }) {
   if (params.app === 'qaqc') redirect('/app/qaqc'); // Board 47: QA/QC has its own home page
+  if (params.app === 'saha') redirect('/app/mod/site'); // the site centre replaced this overview
   const app = appByKey(params.app);
   if (!app) notFound();
   if (app.key === 'gorev') redirect(app.home);
@@ -89,26 +80,6 @@ export default async function ModHome({ params }: { params: { app: string } }) {
   // Module-specific top indicators
   type K = { l: string; v: string; s?: string; tone?: Tone; icon?: any; href?: string; ring?: number };
   let extra: K[] = [];
-  if (app.key === 'hse') {
-    const y = new Date().getFullYear() + '-01-01';
-    const [{ data: ev }, { data: pm }, { data: wk }] = await Promise.all([
-      supabase.from('hse_events').select('event_type, lost_days, event_date, status').gte('event_date', y),
-      supabase.from('work_permits').select('valid_to, status').eq('status', 'open'),
-      supabase.from('walkdowns').select('due_date, status').not('status', 'in', '(closed,void)'),
-    ]);
-    const now = new Date().toISOString();
-    const c = (t: string) => (ev ?? []).filter((e) => e.event_type === t).length;
-    const lastLti = (ev ?? []).filter((e) => e.event_type === 'lti').map((e) => e.event_date).sort().pop();
-    const safeDays = lastLti ? Math.floor((Date.now() - new Date(lastLti).getTime()) / 864e5) : null;
-    const pmLate = (pm ?? []).filter((p) => p.valid_to && p.valid_to < now).length;
-    const wkLate = (wk ?? []).filter((w) => w.due_date && w.due_date < now.slice(0, 10)).length;
-    extra = [
-      { l: tx('Accident-free days'), v: safeDays === null ? tx('All year') : String(safeDays), s: tx('{n} lost-time accidents · {d} lost days', { n: c('lti'), d: (ev ?? []).reduce((a, e) => a + Number(e.lost_days ?? 0), 0) }), tone: c('lti') ? 'warn' : 'ok', icon: HardHat, href: '/app/site/isg' },
-      { l: tx('Near misses (year)'), v: String(c('near_miss')), s: tx('{n} observations · reporting culture', { n: c('observation') }), icon: AlertTriangle, href: '/app/site/isg?s=open' },
-      { l: tx('Open work permits'), v: String((pm ?? []).length), s: pmLate ? tx('{n} expired', { n: pmLate }) : tx('None expired'), tone: pmLate ? 'danger' : undefined, icon: KeyRound, href: '/app/site/permits?s=open' },
-      { l: tx('Open walkdown findings'), v: String((wk ?? []).length), s: tx('{n} past due', { n: wkLate }), tone: wkLate ? 'warn' : undefined, icon: Footprints, href: '/app/site/yuruyus' },
-    ];
-  }
   if (app.key === 'qaqc') {
     const [{ data: n }, { data: ir }] = await Promise.all([supabase.from('ncr').select('severity, status, due_date'), supabase.from('inspection_requests').select('result')]);
     const open = (n ?? []).filter((x) => !['closed', 'void'].includes(x.status));

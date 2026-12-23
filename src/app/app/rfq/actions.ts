@@ -177,13 +177,9 @@ export async function saveAwards(f: FormData) {
       if (sum > Number(l.qty) + 1e-9) fail(tx('The award total of an item exceeds the RFQ quantity.'));
     }
   }
-  let del = supabase.from('rfq_awards').delete().in('rfq_line_id', lineIds);
-  if (lockedV.size) del = del.not('vendor_id', 'in', `(${Array.from(lockedV).join(',')})`);
-  const { error: delError } = await del;
-  if (delError) fail(delError.message);
-  if (rows.length) { const { error } = await supabase.from('rfq_awards').insert(rows); if (error) fail(error.message); }
-  const { error: stError } = await supabase.from('rfq').update({ status: rows.length || kept.length ? 'awarded' : 'open' }).eq('id', rfq_id);
-  if (stError) fail(stError.message);
+  // One step in the database (0121): when a rule refuses the new award, the old one stays.
+  const { error } = await supabase.rpc('rfq_save_awards', { p_rfq: rfq_id, p_rows: rows });
+  if (error) fail(error);
   await audit(supabase, user, 'rfq_award', rfq_id, { rows: rows.length });
   revalidatePath(path(rfq_id, 'odul'));
 }

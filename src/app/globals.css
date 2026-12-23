@@ -280,4 +280,4 @@ select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
   --up-sm: 3px 4px 8px var(--lo), -2px -2px 5px var(--hi), inset 1px 1px 0 rgb(255 255 255 / .12);
   --in: inset 3px 4px 8px var(--lo), inset -2px -2px 5px var(--hi);
   color: rgb(var(--c-ink)); }
-:root:is([data-palette="classicLight"], [data-palette="classicDim"]) :is(aside.side-rail, .card.ink) { background-color: rgb(var(--c-side)); box-shadow: var(--up); }
+:root:is([data-palette="classicLight"], [data-palette="classicDim"]) :is(aside.side-rail, header.side-rail, .card.ink) { background-color: rgb(var(--c-side)); box-shadow: var(--up); }
