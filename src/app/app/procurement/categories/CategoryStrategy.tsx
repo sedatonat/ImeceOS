@@ -33,11 +33,11 @@ export default function CategoryStrategy({ vendors, categories, open }: { vendor
           <div className="relative h-[480px]">
             <div aria-hidden className="grid h-full grid-cols-2 grid-rows-2 gap-1.5">{BOX.map(([z, bg]) => <div key={z} className={`flex rounded-lg p-3 text-[15px] font-semibold ${bg} ${z === 'strategic' || z === 'leverage' ? 'justify-end' : ''} ${z === 'routine' || z === 'leverage' ? 'items-end' : ''}`}>{ZONE[z]}</div>)}</div>
             {rows.map((r) => {
-              const on = r === sel, up = rows.filter((o) => o.x < r.x).length % 2 === 1, d = 18 + Math.sqrt(r.usd / max) * 26;
+              const on = r === sel, left = r.x > 0.65 || (r.x > 0.15 && rows.some((o) => o !== r && o.x > r.x && o.x - r.x < 0.25 && Math.abs(o.y - r.y) < 0.075)), d = 18 + Math.sqrt(r.usd / max) * 26;
               return (
-                <button key={r.code} type="button" aria-pressed={on} onClick={() => setCode(r.code)} title={`${shortUsd(r.usd)} · ${percent(r.otif)}`} className={`absolute flex -translate-x-1/2 translate-y-1/2 items-center gap-1 ${up ? 'flex-col-reverse' : 'flex-col'}`} style={{ left: `${6 + r.x * 88}%`, bottom: `${9 + r.y * 80}%` }}>
-                  <span aria-hidden className={`rounded-full border-2 border-surface shadow ${on ? 'bg-gold' : 'bg-ink'}`} style={{ width: d, height: d }} />
-                  <span className={`max-w-[110px] text-center text-[12px] leading-tight sm:max-w-[170px] ${on ? 'font-semibold' : ''}`}>{r.name}</span>
+                <button key={r.code} type="button" aria-pressed={on} onClick={() => setCode(r.code)} title={`${shortUsd(r.usd)} · ${percent(r.otif)}`} className={`absolute flex translate-y-1/2 items-center gap-1.5 ${left ? 'flex-row-reverse' : ''}`} style={{ [left ? 'right' : 'left']: `calc(${left ? 94 - r.x * 88 : 6 + r.x * 88}% - ${d / 2}px)`, bottom: `${9 + r.y * 80}%` }}>
+                  <span aria-hidden className={`shrink-0 rounded-full border-2 border-surface shadow ${on ? 'bg-gold' : 'bg-ink'}`} style={{ width: d, height: d }} />
+                  <span className={`max-w-[110px] text-[12px] leading-tight sm:max-w-[170px] ${left ? 'text-end' : 'text-start'} ${on ? 'font-semibold' : ''}`}>{r.name}</span>
                 </button>);
             })}
           </div>
