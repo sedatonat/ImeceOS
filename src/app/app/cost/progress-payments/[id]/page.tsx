@@ -8,13 +8,15 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { hakedisCalc } from '@/lib/cost';
 import { CostNav } from '../../nav';
 import { saveHakedis, setHakedisStatus } from '../../actions';
+import PayDocs from '@/components/PayDocs';
+import { payDocs } from '@/lib/payment-docs';
 import { tx, L } from '@/lib/tx';
 
 const ST: Record<string, string> = L({ draft: 'Draft', waiting: 'In approval', approved: 'Approved', paid: 'Paid' });
 
 export default async function Hakedis({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
-  const { data: h } = await supabase.from('hakedis').select('*, po(id, number, title, currency, vendors(name))').eq('id', params.id).maybeSingle();
+  const { data: h } = await supabase.from('hakedis').select('*, po(id, number, title, currency, vendor_id, project_id, vendors(name))').eq('id', params.id).maybeSingle();
   if (!h) notFound();
   const [{ data: lines }, { data: all }] = await Promise.all([
     supabase.from('v_hakedis_lines').select('*').eq('hakedis_id', h.id).order('item_no'),
@@ -30,6 +32,8 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
   }
   const c = hakedisCalc((lines ?? []) as any, h as any, cumEx(h.period_no), prevPayableCum);
   const draft = h.status === 'draft';
+  const firm = (h as any).po as { vendor_id: string | null; project_id: string | null } | null;
+  const docs = h.status === 'paid' || !firm ? null : await payDocs(supabase, [firm]);
   const cur = (h as any).po?.currency ?? '';
   const N = (v: number) => fmtNum(v, 2);
   return (
@@ -42,6 +46,7 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={flowSteps(Object.entries(ST) as [string, string][], h.status)} /></div>
       <CostNav at="/app/cost/progress-payments" />
+      {docs && <div className="px-4 pt-4 sm:px-6"><PayDocs docs={docs.of(firm!.vendor_id, firm!.project_id)} vendorId={firm!.vendor_id} error={docs.error} /></div>}
       <form action={saveHakedis} className="space-y-4 p-4 sm:p-6">
         <input type="hidden" name="id" value={h.id} />
         <input type="hidden" name="_stamp" value={await hakedisStamp(supabase, h.id)} />

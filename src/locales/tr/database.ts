@@ -398,4 +398,13 @@ export const database: Record<string, string> = {
   'This report cannot be built.': 'Bu rapor bu seçimlerle kurulamıyor.',
   'This record is no longer waiting for approval.': 'Bu kayıt artık onay beklemiyor.',
   'Nobody can decide on this record yet. An administrator has to give the role to someone.': 'Bu kayda henüz karar verecek kimse yok. Yöneticinin rolü birine vermesi gerekiyor.',
+  'An offer of a decided change cannot be removed': 'Karara bağlanmış değişikliğin teklifi silinemez.',
+  'Offers can only be added to an open change': 'Teklif yalnız açık değişikliğe girilir.',
+  'A change on hold cannot be approved: meet its condition first': 'Bekletilen değişiklik onaylanamaz: önce koşulu tamamla.',
+  'Unknown kind of change': 'Bilinmeyen değişiklik türü.',
+  'An agreement can only be saved on an open change': 'Yalnız açık değişiklikte anlaşma kaydedilir.',
+  'Every line needs a decision and an amount': 'Her kalem için karar ve tutar gerekli.',
+  'Accept at least one line, or reject the change': 'En az bir kalem kabul edilmeli; hiçbiri kabul değilse değişikliği reddet.',
+  'Record not found': 'Kayıt bulunamadı.',
+  'You are not authorized for this action': 'Bu işlem için yetkin yok.',
 };

@@ -9,6 +9,7 @@ import { fmtDate } from '@/lib/format';
 import { COST_TYPES, ctName, fxTo, loadProjects, loadRevenue, resolveCur, STATUS_TR } from '@/lib/finance';
 import { CostNav, Help, N0, Nz, P0, ProjectBar } from '../nav';
 import { createCco, createPco, saveCoLine, savePrimeContract, saveSovLine, setCcoStatus, setPcoStatus } from '../fin-actions';
+import Negotiation from '../changes/Negotiation';
 import { tx } from '@/lib/tx';
 
 /** Contracts: client contract + progress payment schedule (SOV) + client changes (PCO) · commitments (PO/SC) + commitment changes (CCO). */
@@ -134,8 +135,8 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
 
           {k && <Section title={tx('Client changes (PCO)')} sub={tx('Draft → submitted to client → approved · an approved PCO is added to the revised budget (column C) and the contract')} pad={false} action={<a href={`${base}&co=new`} className="btn-ghost !py-1 text-[12px]">{tx('New PCO')}</a>}>
             <div className="px-3"><StatusTabs cur={pcoTabs} href={(x) => `${base}&durum=${x}`} tabs={[{ k: 'all', l: tx('All'), n: rev.cos.length }, { k: 'open', l: tx('Open'), n: rev.cos.filter((c: any) => ['draft', 'submitted', 'pending'].includes(c.status)).length, tone: 'warn' }, { k: 'approved', l: tx('Approved'), n: rev.cos.filter((c: any) => c.status === 'approved').length, tone: 'ok' }, { k: 'rejected', l: tx('Rejected'), n: rev.cos.filter((c: any) => c.status === 'rejected').length, tone: 'danger' }]} /></div>
-            <table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Title')}</th><th className="text-end">{tx('Revenue')}</th><th className="text-end">{tx('Cost (budget)')}</th><th className="text-end">{tx('Margin')}</th><th>{tx('Status')}</th><th>{tx('Event')}</th></tr></thead>
-              <tbody>{pcoList.map((c: any) => { const x = coLine(c); return <tr key={c.id}><td><Link href={`${base}&co=${c.id}`} scroll={false} className="code text-gold">{c.number}</Link></td><td>{c.title}</td><td className="text-end tabular-nums">{N0(x.r)}</td><td className="text-end tabular-nums">{N0(x.c)}</td><td className={`text-end tabular-nums ${x.r - x.c < 0 ? 'text-danger' : ''}`}>{N0(x.r - x.c)}</td><td><StatusPill s={c.status} label={STATUS_TR[c.status]} /></td><td>{c.event_id ? <Link href={`/app/cost/changes/${c.event_id}`} className="text-[12px] text-gold">{tx('event →')}</Link> : '—'}</td></tr>; })}</tbody></table>
+            <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Title')}</th><th className="text-end">{tx('Revenue')}</th><th className="text-end">{tx('Cost (budget)')}</th><th className="text-end">{tx('Margin')}</th><th>{tx('Status')}</th><th>{tx('Event')}</th></tr></thead>
+              <tbody>{pcoList.map((c: any) => { const x = coLine(c); return <tr key={c.id}><td><Link href={`${base}&co=${c.id}`} scroll={false} className="code text-gold">{c.number}</Link></td><td>{c.title}</td><td className="text-end tabular-nums">{N0(x.r)}</td><td className="text-end tabular-nums">{N0(x.c)}</td><td className={`text-end tabular-nums ${x.r - x.c < 0 ? 'text-danger' : ''}`}>{N0(x.r - x.c)}</td><td><StatusPill s={c.status} label={STATUS_TR[c.status]} /></td><td>{c.event_id ? <Link href={`/app/cost/changes/${c.event_id}`} className="text-[12px] text-gold">{tx('event →')}</Link> : '—'}</td></tr>; })}</tbody></table></div>
             {!pcoList.length && <Empty compact title={tx('No PCO')} text={tx('Created from a change event or with \'New PCO\'.')} />}
           </Section>}
         </>}
@@ -151,8 +152,8 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
             {!commit.length && <Empty title={tx('No commitments')} text={tx('Orders and subcontracts approved in Procurement appear here.')} />}
           </div>
           <Section title={tx('Commitment changes (CCO)')} sub={tx('Draft → pending approval → approved · an approved CCO is posted to the commitment (G), a pending CCO to \'pending cost change\' (I)')} pad={false} action={<a href={`${base}&cco=new`} className="btn-ghost !py-1 text-[12px]">{tx('New CCO')}</a>}>
-            <table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Contract')}</th><th>{tx('Title')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Status')}</th><th>{tx('Event')}</th></tr></thead>
-              <tbody>{ccos.map((c) => <tr key={c.id}><td><Link href={`${base}&cco=${c.id}`} scroll={false} className="code text-gold">{c.number}</Link></td><td className="code">{c.po?.number}</td><td>{c.title}</td><td className="text-end tabular-nums">{N0((c.fin_commitment_co_lines ?? []).reduce((a: number, l: any) => a + Number(l.amount), 0))}</td><td><StatusPill s={c.status} label={STATUS_TR[c.status]} /></td><td>{c.event_id ? <Link href={`/app/cost/changes/${c.event_id}`} className="text-[12px] text-gold">{tx('event →')}</Link> : '—'}</td></tr>)}</tbody></table>
+            <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Contract')}</th><th>{tx('Title')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Status')}</th><th>{tx('Event')}</th></tr></thead>
+              <tbody>{ccos.map((c) => <tr key={c.id}><td><Link href={`${base}&cco=${c.id}`} scroll={false} className="code text-gold">{c.number}</Link></td><td className="code">{c.po?.number}</td><td>{c.title}</td><td className="text-end tabular-nums">{N0((c.fin_commitment_co_lines ?? []).reduce((a: number, l: any) => a + Number(l.amount), 0))}</td><td><StatusPill s={c.status} label={STATUS_TR[c.status]} /></td><td>{c.event_id ? <Link href={`/app/cost/changes/${c.event_id}`} className="text-[12px] text-gold">{tx('event →')}</Link> : '—'}</td></tr>)}</tbody></table></div>
             {!ccos.length && <Empty compact title={tx('No CCO')} />}
           </Section>
         </>}
@@ -188,6 +189,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
             {['submitted', 'pending', 'rejected'].includes(openCo.status) && <form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form>}
             {openCo.status !== 'void' && openCo.status !== 'approved' && <form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="void" /><button className="text-[12px] text-muted hover:text-danger">{tx('Cancel record')}</button></form>}
           </div>
+          <Negotiation supabase={supabase} kind="pco" id={openCo.id} userId={user.id} currency={rev.contracts.find((x: any) => x.id === openCo.contract_id)?.currency ?? ''} base={base} />
         </SidePanel>)}
       {searchParams.cco === 'new' && (
         <SidePanel title={tx('New commitment change (CCO)')} close={base}>
@@ -199,7 +201,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
           </form>
         </SidePanel>)}
       {openCco && searchParams.cco !== 'new' && (
-        <SidePanel title={<><span className="code text-gold">{openCco.number}</span> {openCco.title}</>} sub={<>{openCco.po?.number} · <StatusPill s={openCco.status} label={STATUS_TR[openCco.status]} /></>} close={base}>
+        <SidePanel wide title={<><span className="code text-gold">{openCco.number}</span> {openCco.title}</>} sub={<>{openCco.po?.number} · <StatusPill s={openCco.status} label={STATUS_TR[openCco.status]} /></>} close={base}>
           <div className="space-y-1">
             {(openCco.fin_commitment_co_lines ?? []).map((l: any) => openCco.status === 'draft' ? (
               <form key={l.id} action={saveCoLine} className="grid grid-cols-[90px_60px_1fr_110px_auto] gap-1"><input type="hidden" name="kind" value="cco" /><input type="hidden" name="co_id" value={openCco.id} /><input type="hidden" name="id" value={l.id} />
@@ -214,6 +216,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
             {['pending', 'rejected'].includes(openCco.status) && <form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form>}
             {!['approved', 'void'].includes(openCco.status) && <form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="void" /><button className="text-[12px] text-muted hover:text-danger">{tx('Cancel record')}</button></form>}
           </div>
+          <Negotiation supabase={supabase} kind="cco" id={openCco.id} userId={user.id} currency={openCco.po?.currency ?? ''} base={base} />
         </SidePanel>)}
     </div>
   );
