@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
 import { todayTR } from '@/lib/tasks';
-import { applyTransition, history, loadCatalog, notifyUsers, spaceRole, isLeadRole, spawnFromRecurrence } from '@/lib/tasks-server';
+import { applyTransition, history, loadCatalog, notifyUsers, spaceRole, isLeadRole } from '@/lib/tasks-server';
 import { readNumber } from '@/lib/form-number';
 import { tx } from '@/lib/tx';
 
@@ -18,6 +18,15 @@ async function itemByKey(s: any, key: string) {
   if (!item) return null;
   const { data: space } = await s.from('tm_spaces').select('*').eq('id', item.space_id).single();
   return { item: item as Item, space: space as Space };
+}
+
+const LINES = (fd: FormData, k: string) => (S(fd, k) ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+/** Card fields taken over from Jira (0123); only those present in the form. */
+function extraFields(fd: FormData) {
+  const o: Record<string, any> = {};
+  for (const k of ['category', 'time_class', 'complexity', 'impact', 'routine_code', 'eta_date', 'meeting_date']) if (fd.has(k)) o[k] = S(fd, k);
+  if (fd.has('related_set')) o.related_ids = fd.getAll('related').map(String).filter(Boolean);
+  return o;
 }
 
 /** ERP record links: parses free input such as "WPS:03.02.04, CC:C-3240, PO-2026-0418". */
@@ -40,6 +49,7 @@ export async function createItem(fd: FormData) {
   const space_id = S(fd, 'space_id'), title = S(fd, 'title'), type = S(fd, 'type_code') ?? 'TSK';
   const to = S(fd, 'back') ?? '/app/tasks/new';
   if (!space_id || !title) back(to, { err: tx('Space and summary are required') });
+  if (fd.has('due_date') && !S(fd, 'due_date')) back(to, { err: tx('A due date is required') });
   const cat = await loadCatalog(supabase);
   const wf = cat.W[cat.T[type]?.workflow_code ?? 'STANDARD'];
   let parent_id = S(fd, 'parent_id');
@@ -50,7 +60,7 @@ export async function createItem(fd: FormData) {
     status: wf?.initial ?? 'TODO', priority: S(fd, 'priority') ?? 'normal', assignee_id: S(fd, 'assignee_id'), reporter_id: user.id,
     start_date: S(fd, 'start_date'), due_date: S(fd, 'due_date'), estimate_min: N(fd, 'estimate_h') != null ? Math.round(N(fd, 'estimate_h')! * 60) : null,
     confidential: fd.get('confidential') === 'on', labels: (S(fd, 'labels') ?? '').split(',').map((x) => x.trim()).filter(Boolean),
-    meeting_id: S(fd, 'meeting_id'),
+    meeting_id: S(fd, 'meeting_id'), ...extraFields(fd),
   }).select('id, key, assignee_id').single();
   if (error || !it) back(to, { err: why(error?.message ?? tx('Could not be saved')) });
   const recs = parseRecords(S(fd, 'records'));
@@ -58,6 +68,7 @@ export async function createItem(fd: FormData) {
   const cl = (S(fd, 'checklist') ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
   if (cl.length) await supabase.from('tm_checklist').insert(cl.map((text, i) => ({ item_id: it!.id, text, sort: i })));
   await history(supabase, it!.id, 'created', null, it!.key);
+  await notifyUsers(supabase, extraFields(fd).related_ids ?? [], user.id, { event: 'task_follow', title: tx('You were added to {key}', { key: it!.key }), body: title!, link: `/app/tasks/i/${it!.key}` });
   await notifyUsers(supabase, [it!.assignee_id], user.id, { event: 'task_assigned', title: tx('Assigned to you: {key}', { key: it!.key }), body: title!, link: `/app/tasks/i/${it!.key}` });
   revalidatePath('/app/tasks');
   if (S(fd, 'stay')) back(to, { ok: tx('{key} created', { key: it!.key }) });
@@ -110,8 +121,11 @@ export async function updateItem(fd: FormData) {
   ];
   for (const [k, f] of fields) if (fd.has(k)) { const v = f(S(fd, k)); if ((item as any)[k] !== v) patch[k] = v; }
   if (fd.has('labels')) patch.labels = (S(fd, 'labels') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (fd.has('confidential_set')) patch.confidential = fd.get('confidential') === 'on';
+  if (String(patch.labels) === String(item.labels ?? [])) delete patch.labels;
+  if (fd.has('confidential_set') && (fd.get('confidential') === 'on') !== !!item.confidential) patch.confidential = fd.get('confidential') === 'on';
   if (fd.has('estimate_h')) patch.estimate_min = N(fd, 'estimate_h') != null ? Math.round(N(fd, 'estimate_h')! * 60) : null;
+  if ((patch.estimate_min ?? null) === (item.estimate_min ?? null)) delete patch.estimate_min;
+  for (const [k, v] of Object.entries(extraFields(fd))) if (String((item as any)[k] ?? '') !== String(v ?? '')) patch[k] = v;
   if (S(fd, 'space_id') && S(fd, 'space_id') !== item.space_id) {
     if (!isLeadRole(role)) back(`/app/tasks/i/${key}`, { err: tx('Only the space lead / admin can move') });
     patch.space_id = S(fd, 'space_id');
@@ -121,6 +135,7 @@ export async function updateItem(fd: FormData) {
   if (error) back(`/app/tasks/i/${key}`, { err: why(error.message) });
   for (const k of Object.keys(patch)) if (k !== 'space_id') await history(supabase, item.id, k, (item as any)[k], patch[k]);
   if (patch.space_id) await history(supabase, item.id, 'key', item.key, upd!.key);
+  if (patch.related_ids) await notifyUsers(supabase, patch.related_ids.filter((x: string) => !(item.related_ids ?? []).includes(x)), user.id, { event: 'task_follow', title: tx('You were added to {key}', { key: upd!.key }), body: item.title, link: `/app/tasks/i/${upd!.key}` });
   if ('assignee_id' in patch) await notifyUsers(supabase, [patch.assignee_id], user.id, { event: 'task_assigned', title: tx('Assigned to you: {key}', { key: upd!.key }), body: item.title, link: `/app/tasks/i/${upd!.key}` });
   revalidatePath('/app/tasks');
   back(`/app/tasks/i/${upd!.key}`, { ok: tx('Saved') });
@@ -265,7 +280,7 @@ export async function updateSpace(fd: FormData) {
   const wip: Record<string, number> = {};
   for (const [k, v] of Array.from(fd.entries())) if (k.startsWith('wip_') && String(v).trim()) wip[k.slice(4)] = Number(v);
   const { error } = await supabase.from('tm_spaces').update({
-    name: S(fd, 'name') ?? sp.name, ...(fd.has('company_id') ? { company_id: S(fd, 'company_id') } : {}), lead_id: S(fd, 'lead_id'), team_code: S(fd, 'team_code'), description: S(fd, 'description'), wip, cycles: fd.get('cycles') === 'on',
+    name: S(fd, 'name') ?? sp.name, ...(fd.has('company_id') ? { company_id: S(fd, 'company_id') } : {}), lead_id: S(fd, 'lead_id'), team_code: S(fd, 'team_code'), description: S(fd, 'description'), wip, ...(fd.has('categories') ? { categories: Array.from(new Set(LINES(fd, 'categories'))) } : {}), cycles: fd.get('cycles') === 'on',
   }).eq('id', sp.id);
   if (error) back(S(fd, 'back') ?? `/app/tasks/s/${key}/settings`, { err: why(error.message) });
   back(S(fd, 'back') ?? `/app/tasks/s/${key}/settings`, { ok: tx('Saved') });
@@ -288,25 +303,28 @@ export async function saveRecurrence(fd: FormData) {
   const days = fd.getAll('wd').map(String).sort().join('') || '12345';
   const row = {
     space_id: S(fd, 'space_id'), title: S(fd, 'title'), description: S(fd, 'description'), type_code: S(fd, 'type_code') ?? 'TSK', assignee_id: S(fd, 'assignee_id'),
-    checklist: (S(fd, 'checklist') ?? '').split('\n').map((x) => x.trim()).filter(Boolean), freq: S(fd, 'freq') ?? 'daily', weekdays: days,
+    checklist: LINES(fd, 'checklist'), subtasks: LINES(fd, 'subtasks'), priority: S(fd, 'priority') ?? 'normal', start_on: S(fd, 'start_on'), ...extraFields(fd), freq: S(fd, 'freq') ?? 'daily', weekdays: days,
     at_time: S(fd, 'at_time') ?? '08:00', due_days: N(fd, 'due_days') ?? 0, mode: S(fd, 'mode') ?? 'on_schedule', active: fd.get('active') !== 'off',
   };
   if (!row.space_id || !row.title) back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', { err: tx('Space and title are required') });
+  if (row.freq === 'yearly' && !row.start_on) back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', { err: tx('Enter the first day for a yearly rule') });
   const { error } = id ? await supabase.from('tm_recurrences').update(row).eq('id', id) : await supabase.from('tm_recurrences').insert(row);
   if (error) back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', { err: why(error.message) });
   back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', { ok: id ? tx('Rule updated') : tx('Rule added') });
 }
 export async function recurrenceToggle(fd: FormData) {
   const { supabase } = await requireActive();
-  await supabase.from('tm_recurrences').update({ active: S(fd, 'active') === '1' }).eq('id', S(fd, 'id')!);
-  back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', { ok: tx('Last updated') });
+  const to = S(fd, 'back') ?? '/app/tasks/admin?tab=automation';
+  const { data, error } = await supabase.from('tm_recurrences').update({ active: S(fd, 'active') === '1' }).eq('id', S(fd, 'id')!).select('id');
+  if (error || !data?.length) back(to, { err: error ? why(error.message) : tx('You are not allowed to take this step.') });
+  back(to, { ok: tx('Last updated') });
 }
 export async function recurrenceRunNow(fd: FormData) {
   const { supabase } = await requireActive();
-  const { data: r } = await supabase.from('tm_recurrences').select('*').eq('id', S(fd, 'id')!).single();
-  if (!r) back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', { err: tx('Not found') });
-  const it = await spawnFromRecurrence(supabase, { ...r, last_run: null }, todayTR());
-  back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', it ? { ok: tx('{key} opened', { key: it.key }) } : { err: tx('It may already have been opened for today') });
+  const to = S(fd, 'back') ?? '/app/tasks/admin?tab=automation';
+  const { data: key, error } = await supabase.rpc('tm_spawn', { p_rule: S(fd, 'id')! });
+  if (error) back(to, { err: why(error.message) });
+  back(to, key ? { ok: tx('{key} opened', { key }) } : { err: tx('It may already have been opened for today') });
 }
 
 // ───────── Meetings ─────────

@@ -14,19 +14,26 @@ export type WorkType = { code: string; name: string; level: number; workflow_cod
 export type Workflow = { code: string; name: string; version: number; statuses: string[]; initial: string; note: string | null };
 export type Space = {
   id: string; key: string; name: string; category: 'central' | 'project' | 'site' | 'personal'; project_id: string | null; department: string | null;
-  team_code: string | null; company_id?: string | null; lead_id: string | null; wip: Record<string, number>; cycles: boolean; seq: number; description: string | null; archived_at: string | null;
+  team_code: string | null; company_id?: string | null; lead_id: string | null; categories?: string[]; wip: Record<string, number>; cycles: boolean; seq: number; description: string | null; archived_at: string | null;
 };
 export type Item = {
   id: string; space_id: string; seq: number; key: string; type_code: string; parent_id: string | null; title: string; description: string | null;
-  status: string; resolution: string | null; priority: 'highest' | 'high' | 'normal' | 'low'; assignee_id: string | null; reporter_id: string | null;
+  status: string; resolution: string | null; priority: 'highest' | 'high' | 'normal' | 'low' | 'lowest'; assignee_id: string | null; reporter_id: string | null;
   start_date: string | null; due_date: string | null; sent_by?: string | null; estimate_min: number | null; rank: number; confidential: boolean; labels: string[];
+  category?: string | null; time_class?: string | null; complexity?: string | null; impact?: string | null; routine_code?: string | null;
+  eta_date?: string | null; meeting_date?: string | null; related_ids?: string[];
   recurrence_id: string | null; meeting_id: string | null; source: string | null; source_ref: string | null;
   created_at: string; updated_at: string; resolved_at: string | null; archived_at: string | null;
 };
 
 export const PRIORITY: [Item['priority'], string, string][] = LC([
-  ['highest', 'Highest', 'text-danger'], ['high', 'High', 'text-warn'], ['normal', 'Normal', 'text-muted'], ['low', 'Low', 'text-muted'],
+  ['highest', 'Highest', 'text-danger'], ['high', 'High', 'text-warn'], ['normal', 'Normal', 'text-muted'], ['low', 'Low', 'text-muted'], ['lowest', 'Lowest', 'text-muted'],
 ]);
+export const prioRank = (p?: string | null) => { const n = PRIORITY.findIndex((x) => x[0] === p); return n < 0 ? 9 : n; };
+export const PRIO_MARK: Record<string, string> = { highest: '▲▲', high: '▲', normal: '=', low: '▼', lowest: '▼▼' };
+/** Card fields taken over from Jira (0123). */
+export const TIME_CLASS: [string, string][] = LC([['A', 'A · 0–5 min'], ['B', 'B · 5–15 min'], ['C', 'C · 15–30 min'], ['D', 'D · 30–60 min'], ['E', 'E · 1–2 hours'], ['F', 'F · over 2 hours']]);
+export const GRADES = ['A', 'B', 'C', 'D', 'E'];
 export const prioLabel = (p?: string | null) => PRIORITY.find((x) => x[0] === p)?.[1] ?? '—';
 export const prioTone = (p?: string | null) => PRIORITY.find((x) => x[0] === p)?.[2] ?? 'text-muted';
 
@@ -112,7 +119,7 @@ export const POST_TEXT: Record<string, string> = LC({
 });
 export const SCREEN_TEXT: Record<string, string> = LC({ hold: 'Reason for hold', reject: 'Reason', resolve: 'Resolution note' });
 export const RESOLUTION: Record<string, string> = LC({ done: 'Fully complete', cancelled: 'Cancelled', skipped: 'Not done', duplicate: 'Duplicate' });
-export const FREQ: [string, string][] = LC([['daily', 'Daily'], ['weekly', 'Weekly'], ['biweekly', 'Every two weeks'], ['monthly', 'Monthly'], ['last_workday', 'Last working day of the month']]);
+export const FREQ: [string, string][] = LC([['daily', 'Daily'], ['nightly', 'Every night'], ['weekly', 'Weekly'], ['biweekly', 'Every two weeks'], ['monthly', 'Monthly'], ['last_workday', 'Last working day of the month'], ['yearly', 'Yearly']]);
 export const WEEKDAYS: [string, string][] = LC([['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['7', 'Sun']]);
 
 // ───────── Date ─────────
@@ -120,41 +127,22 @@ export const todayTR = () => new Date().toLocaleDateString('sv-SE', { timeZone: 
 export const addDays = (d: string, n: number) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 export const isLate = (i: Pick<Item, 'due_date' | 'resolved_at'>, t = todayTR()) => !i.resolved_at && !!i.due_date && i.due_date < t;
 export const staleDays = (i: Pick<Item, 'updated_at'>) => Math.floor((Date.now() - Date.parse(i.updated_at)) / 864e5);
-const wd = (d: string) => String(((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7) + 1); // Mon=1
 
-/** Does the recurrence rule open a task on this day? */
-export function recursOn(r: { freq: string; weekdays: string; last_run: string | null; created_at?: string }, d: string): boolean {
-  if (r.last_run === d) return false;
-  if (r.freq === 'daily') return r.weekdays.includes(wd(d));
-  if (r.freq === 'weekly') return r.weekdays.includes(wd(d)) && (!r.last_run || r.last_run <= addDays(d, -6));
-  if (r.freq === 'biweekly') return r.weekdays.includes(wd(d)) && (!r.last_run || r.last_run <= addDays(d, -13));
-  const work = (x: string) => ['1', '2', '3', '4', '5'].includes(wd(x));
-  if (r.freq === 'monthly') { // first working day of the month
-    let x = d.slice(0, 8) + '01';
-    while (!work(x)) x = addDays(x, 1);
-    return x === d;
-  }
-  if (r.freq === 'last_workday') { // last working day of the month
-    let x = addDays(addDays(d.slice(0, 8) + '01', 32).slice(0, 8) + '01', -1);
-    while (!work(x)) x = addDays(x, -1);
-    return x === d;
-  }
-  return false;
-}
 export const freqText = (r: { freq: string; weekdays: string; at_time: string }) => {
   const days = r.weekdays.split('').map((c) => WEEKDAYS.find((w) => w[0] === c)?.[1]).filter(Boolean).join(' ');
   const f = FREQ.find((x) => x[0] === r.freq)?.[1] ?? r.freq;
-  return ['daily', 'weekly', 'biweekly'].includes(r.freq) ? `${f} · ${days} · ${r.at_time}` : `${f} · ${r.at_time}`;
+  return ['daily', 'nightly', 'weekly', 'biweekly'].includes(r.freq) ? `${f} · ${days} · ${r.at_time}` : `${f} · ${r.at_time}`;
 };
 
 // ───────── TQL (a simple version of Jira JQL) ─────────
 // Example: space = IST01-PRC AND statusCategory != Done AND assignee = currentUser() AND due < endOfWeek() ORDER BY due
-// Fields: space, type, status, statusCategory, assignee, reporter, priority, due, created, updated, label, wps, cc, record, text, parent, resolution
+// Fields: space, type, status, statusCategory, assignee, reporter, priority, due, created, updated, label, wps, cc, record, text, parent, resolution,
+//         category, timeclass, complexity, impact, routine, related, eta, meeting
 // Operators: = != IN NOT IN ~ > < >= <= IS EMPTY IS NOT EMPTY
 // Functions: currentUser() now() startOfWeek() endOfWeek() startOfMonth() endOfMonth() and relative days such as -7d / +3d
 export type Clause = { f: string; op: string; v: string[] };
 export type Tql = { clauses: Clause[]; order?: { f: string; desc: boolean }; error?: string };
-export const TQL_FIELDS = ['space', 'type', 'status', 'statuscategory', 'assignee', 'reporter', 'priority', 'due', 'created', 'updated', 'label', 'wps', 'cc', 'record', 'text', 'parent', 'resolution', 'key'];
+export const TQL_FIELDS = ['space', 'type', 'status', 'statuscategory', 'assignee', 'reporter', 'priority', 'due', 'created', 'updated', 'label', 'wps', 'cc', 'record', 'text', 'parent', 'resolution', 'key', 'category', 'timeclass', 'complexity', 'impact', 'routine', 'related', 'eta', 'meeting'];
 
 export function parseTql(q: string): Tql {
   const src = q.trim();
@@ -222,12 +210,20 @@ export function runTql(items: Item[], q: Tql, c: Ctx): Item[] {
       case 'parent': return [i.parent_id ? c.keyOf[i.parent_id] ?? '' : ''];
       case 'resolution': return [i.resolution ?? ''];
       case 'key': return [i.key];
+      case 'category': return [i.category ?? ''];
+      case 'timeclass': return [i.time_class ?? ''];
+      case 'complexity': return [i.complexity ?? ''];
+      case 'impact': return [i.impact ?? ''];
+      case 'routine': return [i.routine_code ?? ''];
+      case 'related': return (i.related_ids ?? []).flatMap((x) => [x, c.people[x] ?? '']);
+      case 'eta': return [i.eta_date ?? ''];
+      case 'meeting': return [i.meeting_date ?? ''];
     }
     return [];
   };
   const want = (v: string, f: string) => {
     if (v.toLowerCase() === 'currentuser()') return c.me;
-    if (['due', 'created', 'updated'].includes(f)) return resolveDate(v, t);
+    if (['due', 'created', 'updated', 'eta', 'meeting'].includes(f)) return resolveDate(v, t);
     if (f === 'statuscategory') { const x = v.toLowerCase().replace(/\s/g, ''); return x === 'todo' ? 'TODO' : x === 'inprogress' ? 'IN_PROGRESS' : x === 'done' ? 'DONE' : v; }
     return v;
   };
@@ -252,7 +248,7 @@ export function runTql(items: Item[], q: Tql, c: Ctx): Item[] {
   }));
   if (q.order) {
     const f = q.order.f, d = q.order.desc ? -1 : 1;
-    const k = (i: Item) => f === 'rank' ? String(i.rank).padStart(20, '0') : f === 'priority' ? String(PRIORITY.findIndex((p) => p[0] === i.priority)) : f === 'key' ? `${c.spaces[i.space_id]?.key}-${String(i.seq).padStart(8, '0')}` : (val(i, f)[0] ?? '');
+    const k = (i: Item) => f === 'rank' ? String(i.rank).padStart(20, '0') : f === 'priority' ? String(prioRank(i.priority)) : f === 'key' ? `${c.spaces[i.space_id]?.key}-${String(i.seq).padStart(8, '0')}` : (val(i, f)[0] ?? '');
     out.sort((a, b) => (k(a) < k(b) ? -d : k(a) > k(b) ? d : 0));
   }
   return out;
@@ -294,11 +290,11 @@ export const SWIMLANES: [Board['swimlane'], string, string][] = LC([
 ]);
 export const CARD_COLORS: [Board['card_color'], string][] = LC([['type', 'Work type'], ['priority', 'Priority'], ['assignee', 'Assignee'], ['query', 'Query'], ['none', 'None']]);
 /** Extra fields that can be shown on a card (Card layout: at most 3). */
-export const CARD_FIELDS: [string, string][] = LC([['due', 'Final date'], ['priority', 'Priority'], ['labels', 'Labels'], ['wps', 'WPS'], ['record', 'Linked record'], ['reporter', 'Reporter'], ['created', 'Creation date'], ['start', 'Start'], ['estimate', 'Estimation']]);
-export const GROUP_BY: [string, string][] = LC([['none', 'None'], ['assignee', 'Assignee'], ['epic', 'Epic'], ['priority', 'Priority'], ['label', 'Label'], ['type', 'Work type'], ['subtask', 'Subtask']]);
+export const CARD_FIELDS: [string, string][] = LC([['due', 'Final date'], ['priority', 'Priority'], ['labels', 'Labels'], ['wps', 'WPS'], ['record', 'Linked record'], ['reporter', 'Reporter'], ['created', 'Creation date'], ['start', 'Start'], ['estimate', 'Estimation'], ['category', 'Category'], ['eta', 'Expected finish'], ['timeclass', 'Time class']]);
+export const GROUP_BY: [string, string][] = LC([['none', 'None'], ['assignee', 'Assignee'], ['epic', 'Epic'], ['priority', 'Priority'], ['label', 'Label'], ['category', 'Category'], ['type', 'Work type'], ['subtask', 'Subtask']]);
 export const HIDE_DONE: [number, string][] = LC([[0, 'Never'], [1, '1 day'], [7, '1 week'], [14, '2 weeks'], [30, '4 weeks'], [60, '8 weeks']]);
 export const TYPE_COLOR: Record<string, string> = { INI: '#9d7cd8', EPC: '#bb9af7', TSK: '#7aa2f7', ACT: '#2ac3de', REQ: '#e0af68', APR: '#ff9e64', EXP: '#f7768e', WDN: '#73daca', ISS: '#db4b4b', MLS: '#c0caf5', SUB: '#565f89' };
-export const PRIO_COLOR: Record<string, string> = { highest: '#db4b4b', high: '#ff9e64', normal: '#7aa2f7', low: '#9ece6a' };
+export const PRIO_COLOR: Record<string, string> = { highest: '#db4b4b', high: '#ff9e64', normal: '#7aa2f7', low: '#9ece6a', lowest: '#c0caf5' };
 export const hueOf = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 50% 50%)`; };
 /** Column category: as in Jira the first column is "new", the last "done", the rest "in progress". */
 export const colTone = (i: number, n: number) => (i === 0 ? 'TODO' : i === n - 1 ? 'DONE' : 'IN_PROGRESS');

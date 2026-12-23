@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 17, date: '2026-12-23', note: 'Task Management now works like the boards many teams know: every company has its own spaces, a finished card goes to your manager and then to their manager, and once it has moved up you cannot take it back. Cards have a category, time class, complexity, impact, routine code, related people and an expected finish date. Recurring work waits in its own column and finished recurring cards go to the archive at night.' },
   { rev: 15, date: '2026-12-23', note: 'WMS has five new pages: one search box that tells everything about a material, a warehouse plan where the search lights up the shelf, a stock health chart, a count programme for the next two weeks, and the daily pulse of goods in and out.' },
   { rev: 14, date: '2026-12-23', note: 'Logistics has five new pages: corridors that show every lane as a straight road with its vehicles, an arrival calendar where a vehicle can be dragged to another unloading day, a document check for trips abroad, a freight analysis that compares each trip with similar ones, and the site gate with waiting times.' },
   { rev: 13, date: '2026-12-23', note: 'Procurement has six new pages: a flow board where a card is dropped on a buyer to hand it over, buyer desks with the first jobs of the day and a suggestion that evens out the load, a quote comparison with weights you can change, a vendor league, a category strategy matrix, and price tracking for every material.' },

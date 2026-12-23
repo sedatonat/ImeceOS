@@ -652,7 +652,7 @@ export const tasks: Record<string, string> = {
   'Attendees': 'Katılımcılar',
   'Create meeting': 'Toplantı aç',
   'Meetings · all spaces': 'Toplantılar · tüm alanlar',
-  'Technical evaluation table\\nCommercial comparison\\nDelivery time consistent with ROS': 'Teknik değerlendirme tablosu\\nTicari karşılaştırma\\nTeslim süresi ROS ile uyumlu',
+  'Technical evaluation table\nCommercial comparison\nDelivery time consistent with ROS': 'Teknik değerlendirme tablosu\nTicari karşılaştırma\nTeslim süresi ROS ile uyumlu',
   'The key is generated from the space key (IST01-PRC-143). A linked record (PO, voyage, MR) shows as a chip in the header (T-04).': 'Anahtar alanın anahtarından üretilir (IST01-PRC-143). Bağlı kayıt (PO, sefer, MR) başlıkta çip olarak görünür (T-04).',
   'ERP links (comma separated) — WPS, cost code, item code, MR/RFQ/PO/voyage': 'ERP bağlantıları (virgülle) — WPS, maliyet kodu, kalem kodu, MR/RFQ/PO/sefer',
   'Checklist (one item per line)': 'Checklist (satır başına bir madde)',
