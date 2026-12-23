@@ -32,6 +32,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
     supabase.from('hr_holidays').select('day, name, half_day').gte('day', `${today.slice(0, 4)}-01-01`).lte('day', until).order('day'),
     supabase.from('hr_settings').select('saturday_workday').maybeSingle(),
   ]);
+  const bosses = (emps ?? []).filter((e) => !e.end_date || e.end_date >= today);
   const byId = new Map((emps ?? []).map((e) => [e.id as string, e]));
     const expiring = certs ?? [];
   const { data: selCerts } = searchParams.id && searchParams.id !== 'yeni'
@@ -161,6 +162,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
             <Field label={tx('Termination date')}><DateField name="end_date" defaultValue={sel.end_date ?? ''} /></Field>
             <Field label={tx('Annual leave by contract (days)')} hint={tx('The statutory entitlement is calculated by the system; enter this if the contract grants more.')}><input name="annual_leave_days" inputMode="decimal" defaultValue={sel.annual_leave_days ?? 14} className="input" /></Field>
             <Field label={tx('Unit')}><select name="unit_id" defaultValue={sel.unit_id ?? ''} className="input"><option value="">{tx('— No unit —')}</option>{(units ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+            <Field label={tx('Reports to')} wide hint={tx('Cards this person sends for approval go to this manager first, then to the manager above.')}><select name="manager_id" defaultValue={sel.manager_id ?? ''} className="input"><option value="">{tx('— Nobody —')}</option>{bosses.filter((e) => e.id !== sel.id).map((e) => <option key={e.id} value={e.id}>{e.first_name} {e.last_name}{e.title ? ` · ${e.title}` : ''}</option>)}</select></Field>
             {canChange && (
               <Field label={tx('User account')} wide hint={tx('So the person can request leave and see their own card.')}>
                 <select name="user_id" defaultValue={sel.user_id ?? ''} className="input"><option value="">{tx('— Not linked —')}</option>

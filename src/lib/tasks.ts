@@ -14,12 +14,12 @@ export type WorkType = { code: string; name: string; level: number; workflow_cod
 export type Workflow = { code: string; name: string; version: number; statuses: string[]; initial: string; note: string | null };
 export type Space = {
   id: string; key: string; name: string; category: 'central' | 'project' | 'site' | 'personal'; project_id: string | null; department: string | null;
-  team_code: string | null; lead_id: string | null; wip: Record<string, number>; cycles: boolean; seq: number; description: string | null; archived_at: string | null;
+  team_code: string | null; company_id?: string | null; lead_id: string | null; wip: Record<string, number>; cycles: boolean; seq: number; description: string | null; archived_at: string | null;
 };
 export type Item = {
   id: string; space_id: string; seq: number; key: string; type_code: string; parent_id: string | null; title: string; description: string | null;
   status: string; resolution: string | null; priority: 'highest' | 'high' | 'normal' | 'low'; assignee_id: string | null; reporter_id: string | null;
-  start_date: string | null; due_date: string | null; estimate_min: number | null; rank: number; confidential: boolean; labels: string[];
+  start_date: string | null; due_date: string | null; sent_by?: string | null; estimate_min: number | null; rank: number; confidential: boolean; labels: string[];
   recurrence_id: string | null; meeting_id: string | null; source: string | null; source_ref: string | null;
   created_at: string; updated_at: string; resolved_at: string | null; archived_at: string | null;
 };
@@ -46,8 +46,8 @@ export const DEPTS: [string, string][] = LC([
 export const deptLabel = (d?: string | null) => DEPTS.find((x) => x[0] === d)?.[1] ?? d ?? '—';
 
 export const SPACE_ROLES: [string, string, string][] = LC([
-  ['admin', 'Administrator', 'Space settings, members, workflow approvals'],
-  ['lead', 'Space lead', 'Assign, reopen, cancel, approval step'],
+  ['admin', 'Administrator', 'Space settings, members, archive, reopen'],
+  ['lead', 'Space lead', 'Assigns, edits, cancels'],
   ['member', 'Member', 'Creates, edits and progresses tasks'],
   ['contributor', 'Contributor', 'Progresses only tasks assigned to them'],
   ['viewer', 'Viewer', 'View only'],
@@ -78,9 +78,12 @@ export function recordHref(t: string, ref: string): string | null {
 }
 
 export const CONDITION_TEXT: Record<string, string> = LC({
-  assignee_or_lead: 'Assignee, space lead or administrator',
+  can_act: 'Assignee, reporter or a member of the space',
   lead: 'Space lead / administrator only',
-  current_approver: 'Next approver only (including delegate)',
+  sender: 'Only the person who sent it, until the chief sends it on',
+  chief: "The sender's manager (or deputy)",
+  manager: 'The manager above that manager (or deputy)',
+  approver: 'Whoever gave the last approval, or the space administrator',
   no_approval_needed: 'If this type has no approval step',
 });
 export const VALIDATOR_TEXT: Record<string, string> = LC({
@@ -92,7 +95,13 @@ export const VALIDATOR_TEXT: Record<string, string> = LC({
 export const POST_TEXT: Record<string, string> = LC({
   set_start: 'Today if the start date is empty',
   start_approvals: 'Start approval steps, notify approvers',
-  reset_approvals: 'Reset approval steps, notify assignee',
+  void_approvals: 'Close the open approval step',
+  approve_step: 'Record the approval',
+  reject_step: 'Record the rejection, tell the sender',
+  back_step: 'Return to the chief step, tell the sender',
+  revoke_step: 'Ask the manager step again',
+  archive: 'Take the card off the board',
+  unarchive: 'Bring the card back to the board',
   resolution_done: 'Resolution = Completed · if recurring, open the next one',
   resolution_cancelled: 'Resolution = Cancelled',
   resolution_skipped: 'Resolution = Not done',
@@ -253,7 +262,7 @@ export const TQL_EXAMPLES: [string, string][] = L([
   ['My open tasks', 'assignee = currentUser() AND statusCategory != Done ORDER BY due'],
   ['Due this week', 'statusCategory != Done AND due <= endOfWeek() ORDER BY due'],
   ['Overdue tasks', 'statusCategory != Done AND due < now() ORDER BY due'],
-  ['Waiting for approval', 'status = IN_REVIEW'],
+  ['Waiting for approval', 'status IN (APPROVAL_CHIEF, APPROVAL_MANAGER)'],
   ['HVAC work package (including sub-WPS)', 'wps = 03.02.04 AND statusCategory != Done'],
   ['Tasks linked to an order', 'record = PO-2026-0418'],
   ['Meeting actions', 'type = ACT AND statusCategory != Done ORDER BY due'],
