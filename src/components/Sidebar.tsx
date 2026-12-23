@@ -26,6 +26,10 @@ const initials = (name: string) => {
   return (w.length > 1 ? [w[0], w[w.length - 1]] : w).map((x) => Array.from(x)[0] ?? '').join('').toLocaleUpperCase('tr-TR');
 };
 
+/* Small raised tile at the bottom of the menu; the open page's tile is tangerine. */
+const tile = (on: boolean) => `relief-sm relative grid min-w-0 content-center justify-items-center gap-1 rounded-xl px-1 py-2.5 text-[12px] font-semibold !no-underline ${on ? 'bg-gold text-on-gold' : 'bg-surface text-gold hover:brightness-110'}`;
+const tileCount = (on: boolean) => `absolute left-1/2 top-1 ms-1 rounded-full px-1.5 text-[11px] font-bold ${on ? 'bg-on-gold text-gold' : 'bg-gold text-on-gold'}`;
+
 export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lang, version, notif, msg }: { groups: SGroup[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null; msg?: number | null }) {
   const path = usePathname();
   const router = useRouter();
@@ -230,39 +234,36 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <Link href="/app/account" className="block text-gold">{tx('My roles and delegations')} →</Link>
           </div>)}
         {tasks && (
-          <Link href={tasks.home} aria-current={inTasks ? 'page' : undefined} className={`mb-2 flex items-center gap-2 rounded-3xl border px-3 py-2 text-[13px] font-semibold ${inTasks ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
+          <Link href={tasks.home} aria-current={inTasks ? 'page' : undefined} className={`relief-sm mb-2 flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold !no-underline ${inTasks ? 'bg-gold text-on-gold' : 'bg-surface text-gold hover:brightness-110'}`}>
             <Ico n={tasks.icon} s={16} /><span className="flex-1">{tasks.name}</span>
           </Link>)}
         {/* Messenger: fixed at the bottom of the menu, whichever module is open. */}
-        <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`mb-2 flex items-center gap-2 rounded-3xl border px-3 py-2 text-[13px] font-semibold ${path.startsWith('/app/messages') ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
+        <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`relief-sm mb-2 flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold !no-underline ${path.startsWith('/app/messages') ? 'bg-gold text-on-gold' : 'bg-surface text-gold hover:brightness-110'}`}>
           <I.MessageCircle size={16} aria-hidden="true" /><span className="flex-1">{tx('Messages')}</span>
           {msg ? <span aria-label={tx('{n} unread', { n: msg })} className={`rounded-full px-1.5 text-[11px] font-bold ${path.startsWith('/app/messages') ? 'bg-on-gold text-gold' : 'bg-gold text-on-gold'}`}>{msg > 99 ? '99+' : msg}</span> : null}
         </Link>
-        {/* Account card: initials + name; for admins a "Management" row below. */}
-        <div className="pressed overflow-hidden rounded-3xl">
-          {/* For admins the name and role open the admin pages; the initials still open "My account". */}
-          <div className="flex items-center gap-2 px-3 py-2">
-            <Link href="/app/account" title={tx('My account')} aria-label={tx('My account')} className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold !no-underline hover:bg-surface/50">{initials(user.name)}</Link>
-            <Link href={isAdmin ? '/admin' : '/app/account'} title={isAdmin ? tx('Management') : tx('My account')} className="min-w-0 flex-1 rounded-lg hover:bg-surface/50">
-              <span className="block truncate text-[13px] font-semibold">{user.name}</span>
-              <span className="block text-[11px] text-gold">{user.role}</span>
-            </Link>
-          </div>
-          <Link href="/app/notifications" aria-current={path.startsWith('/app/notifications') ? 'page' : undefined} className="mx-3 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold !no-underline text-gold">
-            <I.Bell size={15} aria-hidden="true" /><span>{tx('Notifications')}</span>
-            {notif ? <span aria-label={tx('{n} unread', { n: notif })} className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{notif}</span> : null}
-            <span aria-hidden="true" className="ms-auto">›</span>
+        {/* Raised tiles: notifications, what's new and, for admins, management. */}
+        <div className={`mb-2 grid gap-2 ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <Link href="/app/notifications" aria-current={path.startsWith('/app/notifications') ? 'page' : undefined} className={tile(path.startsWith('/app/notifications'))}>
+            <I.Bell size={16} aria-hidden="true" /><span className="max-w-full truncate">{tx('Notifications')}</span>
+            {notif ? <span aria-label={tx('{n} unread', { n: notif })} className={tileCount(path.startsWith('/app/notifications'))}>{notif > 999 ? '999+' : notif}</span> : null}
           </Link>
-          <button type="button" onClick={() => { setMob(false); openWhatsNew(); }} className="mx-3 flex min-h-[34px] w-[calc(100%-1.5rem)] items-center gap-2 border-t border-border py-1.5 text-start text-[13px] font-semibold !no-underline text-gold">
-            <I.Megaphone size={15} aria-hidden="true" /><span>{tx("What's new")}</span>
-            <span aria-hidden="true" className="ms-auto">›</span>
+          <button type="button" onClick={() => { setMob(false); openWhatsNew(); }} className={tile(false)}>
+            <I.Megaphone size={16} aria-hidden="true" /><span className="max-w-full truncate">{tx("What's new")}</span>
           </button>
           {isAdmin && (
-            <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} className="mx-3 flex min-h-[34px] items-center gap-2 border-t border-border py-1.5 text-[13px] font-semibold !no-underline text-gold">
-              <I.ShieldCheck size={15} aria-hidden="true" /><span>{tx('Management')}</span>
-              {pending ? <span className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{pending}</span> : null}
-              <span aria-hidden="true" className="ms-auto">›</span>
+            <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} className={tile(path.startsWith('/admin'))}>
+              <I.ShieldCheck size={16} aria-hidden="true" /><span className="max-w-full truncate">{tx('Management')}</span>
+              {pending ? <span className={tileCount(path.startsWith('/admin'))}>{pending}</span> : null}
             </Link>)}
+        </div>
+        {/* Account card. For admins the name and role open the admin pages; the initials still open "My account". */}
+        <div className="relief-sm flex items-center gap-2 rounded-xl bg-surface px-3 py-2">
+          <Link href="/app/account" title={tx('My account')} aria-label={tx('My account')} className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-gold text-[11px] font-bold tracking-wide text-gold !no-underline hover:bg-surface/50">{initials(user.name)}</Link>
+          <Link href={isAdmin ? '/admin' : '/app/account'} title={isAdmin ? tx('Management') : tx('My account')} className="min-w-0 flex-1 rounded-lg !no-underline hover:bg-surface/50">
+            <span className="block truncate text-[13px] font-semibold">{user.name}</span>
+            <span className="block text-[11px] text-gold">{user.role}</span>
+          </Link>
         </div>
         <div className="mt-3 flex justify-between gap-1.5 px-1">
           <a href={`/api/lang?l=${lang === 'en' ? 'tr' : 'en'}`} lang={lang === 'en' ? 'tr' : 'en'} title={lang === 'en' ? 'Türkçe' : 'English'} aria-label={lang === 'en' ? 'Türkçe' : 'English'} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-[12px] font-bold text-gold hover:bg-surface">{lang === 'en' ? 'TR' : 'EN'}</a>

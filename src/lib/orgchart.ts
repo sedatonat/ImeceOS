@@ -4,12 +4,12 @@ import { fmtDateS } from '@/lib/format';
 import type { boardAccess } from '@/lib/board-access';
 import { tx, L, uiLocale, uiLang } from './tx';
 
-/** Organisation chart: Company → Group → Project → Department. The dashboard card of each node is built here. */
+/** Organisation chart: Company → Group → Project → Department → Module (Supply Chain only). The dashboard card of each node is built here. */
 export type CardTone = 'ok' | 'warn' | 'danger' | 'muted';
 export type Tile = { v: string; l: string; tone?: CardTone };
 export type Item = { label: string; sub?: string; right?: string; pct?: number; tone?: CardTone; node?: string; href?: string };
 export type OrgNode = {
-  id: string; parent: string | null; level: 'Firma' | 'Grup' | 'Proje' | 'Departman';
+  id: string; parent: string | null; level: 'Firma' | 'Grup' | 'Proje' | 'Departman' | 'Modul';
   title: string; line: string; tone: CardTone; status: string;
   pct?: number; tiles: Tile[];
   budget?: { pct: number; spent: string; total: string; left: string };
@@ -20,7 +20,9 @@ export type OrgNode = {
 type Po = { id: string; number: string; title: string; delivery_date: string; project_id: string; vendors: { name: string } | null };
 
 /** Module keys of the four departments with their own figures in the chart; other modules arrive via `mods`. */
-const OWN = ['procurement', 'logistics', 'maliyet', 'qaqc'];
+const OWN = ['supply', 'procurement', 'logistics', 'maliyet', 'qaqc'];
+/** Departments that sit under the Supply Chain box of a project. */
+const CHAIN = ['sa', 'lo', 'wms'];
 export type Mod = { key: string; name: string; desc: string; home: string };
 
 /** Lower-cases the first letter only, so abbreviations inside a label (HSE, NCR) stay as they are. */
@@ -51,6 +53,8 @@ const MOD_LABEL = L<Record<string, string>>({
   'Doküman': 'Documents on file', 'Yazışma': 'Correspondence', 'Satış faturası': 'Sales invoice records', 'Tahsil edilmemiş': 'Uncollected',
   'Puantaj kaydı': 'Timesheet entries', 'Personel kaydı': 'Personnel records', 'Ekip': 'Crew',
 });
+
+type Dept = { key: string; title: string; show: boolean; tone: CardTone; main: string; tiles: Tile[]; lists: OrgNode['lists']; link: { href: string; label: string } };
 
 export async function orgChart(s: SupabaseClient, orgName: string, access: Awaited<ReturnType<typeof boardAccess>>, mods: Mod[] = []) {
   const today = new Date().toISOString().slice(0, 10);
@@ -122,7 +126,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
       const rfqOpen = (rfq.data ?? []).filter((x: any) => x.project_id === r.id).length;
       const nShip = ships.filter((x) => x.project_id === r.id).length;
       const wait = d.waiting.filter((w) => w.project === r.job_no);
-      const depts: { key: string; title: string; show: boolean; tone: CardTone; main: string; tiles: Tile[]; lists: OrgNode['lists']; link: { href: string; label: string } }[] = [
+      const all: Dept[] = [
         { key: 'sa', title: tx('Procurement'), show: proc, tone: r.poWait ? 'warn' : 'ok', main: tx('{n} open requisitions', { n: r.mrOpen }),
           tiles: [{ v: String(r.mrOpen), l: tx('Open requisitions') }, { v: String(rfqOpen), l: tx('Open quote requests') }, { v: String(r.poWait), l: tx('Orders in approval'), tone: r.poWait ? 'warn' : undefined }],
           lists: [{ title: tx('Items awaiting decision'), empty: tx('No requisition or order is awaiting approval.'), items: waitItems(wait.filter((w) => !w.key.startsWith('hk'))) }, deliveries(ids)],
@@ -141,18 +145,26 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
       for (const m of mods.filter((m) => !OWN.includes(m.key))) {
         const project = m.key in PROJECT_MODS;
         const tiles: Tile[] = project ? PROJECT_MODS[m.key].map((label) => ({ v: String(counts.get(`${r.id}|${m.key}|${label}`) ?? 0), l: MOD_LABEL[label] ?? label })) : [];
-        depts.push({ key: m.key, title: m.name, show: full || !project, tone: project ? 'ok' : 'muted',
+        all.push({ key: m.key, title: m.name, show: full || !project, tone: project ? 'ok' : 'muted',
           main: project ? perCount(tiles[0].v, lowerFirst(MOD_LABEL[PROJECT_MODS[m.key][0]])) : tx('Company-wide'), tiles,
           lists: project ? [] : [{ title: tx('Module'), empty: tx('{desc} Records of this module belong to the company, not to a project.', { desc: m.desc }), items: [] }],
           link: { href: m.home, label: tx('{name} module', { name: m.name }) } });
       }
       const t = full ? total([r]) : hidden();
       const status = (x: CardTone) => (x === 'ok' ? tx('On track') : x === 'warn' ? tx('Watch') : x === 'danger' ? tx('Needs attention') : tx('Module'));
+      // Supply Chain is one box; Procurement, Logistics and WMS open under it. Its colour is the worst of the three.
+      const row = (id: string, x: Dept): Item => ({ node: id, label: x.title, right: x.show ? x.main : tx('No permission'), tone: x.show ? x.tone : 'muted', sub: x.show ? status(x.tone) : undefined });
+      const chain = all.filter((x) => CHAIN.includes(x.key)), seen = chain.filter((x) => x.show);
+      const supply: Dept = { key: 'supply', title: 'Supply Chain', show: seen.length > 0, tone: (['danger', 'warn', 'ok'] as const).find((t) => seen.some((x) => x.tone === t)) ?? 'muted',
+        main: chain.map((x) => x.title).join(' · '), tiles: [...(proc ? [all[0].tiles[0], all[0].tiles[2]] : []), ...seen.filter((x) => x.key !== 'sa').flatMap((x) => x.tiles.slice(0, 1))],
+        lists: [{ title: tx('Modules'), items: chain.map((x) => row(`${r.id}:supply:${x.key}`, x)) }, ...(proc ? all[0].lists : seen[0]?.lists ?? [])],
+        link: { href: '/app/supply-chain', label: tx('{name} module', { name: 'Supply Chain' }) } };
+      const depts = [supply, ...all.filter((x) => !CHAIN.includes(x.key))];
       nodes.push({ id: r.id, parent: `g:${g}`, level: 'Proje', title: r.name, line: r.job_no, ...t,
-        lists: full ? [{ title: tx('Departments'), items: depts.map((x) => ({ node: `${r.id}:${x.key}`, label: x.title, right: x.main, tone: x.tone, sub: status(x.tone) })) }, ...t.lists] : [],
+        lists: full ? [{ title: tx('Departments'), items: depts.map((x) => row(`${r.id}:${x.key}`, x)) }, ...t.lists] : [],
         link: full ? { href: `/app/management/${r.id}`, label: tx('Project dashboard') } : undefined });
-      for (const x of depts) {
-        nodes.push({ id: `${r.id}:${x.key}`, parent: r.id, level: 'Departman', title: x.title,
+      for (const [x, parent, level] of [...depts.map((x) => [x, r.id, 'Departman'] as const), ...chain.map((x) => [x, `${r.id}:supply`, 'Modul'] as const)]) {
+        nodes.push({ id: `${parent}:${x.key}`, parent, level, title: x.title,
           ...(x.show ? { line: x.main, tone: x.tone, status: status(x.tone), tiles: x.tiles, lists: x.lists, link: x.link, pct: x.key === 'ma' ? r.usedPct ?? undefined : undefined, budget: x.key === 'ma' ? (t as Partial<OrgNode>).budget : undefined } : { line: tx('No permission'), ...hidden() }) });
       }
     }
