@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { requireActive } from '@/lib/session';
-import { PRIORITY, RESOLUTION } from '@/lib/tasks';
+import { PRIORITY, PRIO_MARK, RESOLUTION } from '@/lib/tasks';
 import { loadCatalog } from '@/lib/tasks-server';
 import Automation from '../automation';
 import { addLevel, removeLevel, saveHierarchy, saveWorkType } from '../actions';
@@ -95,7 +95,7 @@ export default async function TaskAdmin({ searchParams }: { searchParams: { tab?
                 <td className="text-[13px]">{wfOf(s.code).map((w) => <Link key={w.code} href={`/app/tasks/admin?tab=workflows&w=${w.code}`} className="me-2 text-gold">{sys(w.name)}</Link>)}{!wfOf(s.code).length && <span className="text-muted">{tx('not used')}</span>}</td></tr>)}</tbody></table>)}
           {tab === 'priorities' && (
             <table className="tbl max-w-3xl"><thead><tr><th>{tx('Priority')}</th><th>{tx('Code')}</th></tr></thead>
-              <tbody>{PRIORITY.map(([k, l, tone]) => <tr key={k}><td className={tone}>{k === 'highest' ? '▲▲' : k === 'high' ? '▲' : k === 'low' ? '▼' : '='} {l}</td><td className="font-mono text-[12px]">{k}</td></tr>)}</tbody></table>)}
+              <tbody>{PRIORITY.map(([k, l, tone]) => <tr key={k}><td className={tone}>{PRIO_MARK[k]} {l}</td><td className="font-mono text-[12px]">{k}</td></tr>)}</tbody></table>)}
           {tab === 'resolutions' && (
             <table className="tbl max-w-3xl"><thead><tr><th>{tx('Resolution')}</th><th>{tx('Code')}</th></tr></thead>
               <tbody>{Object.entries(RESOLUTION).map(([k, l]) => <tr key={k}><td>{l}</td><td className="font-mono text-[12px]">{k}</td></tr>)}</tbody></table>)}

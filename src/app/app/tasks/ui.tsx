@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type { Item, Space, Status } from '@/lib/tasks';
 import { Empty as KitEmpty, HeadActions, Antet } from '@/components/ui';
-import { isLate, prioLabel, prioTone, statusTone } from '@/lib/tasks';
-import { tx, uiLocale } from '@/lib/tx';
+import { GRADES, PRIO_MARK, TIME_CLASS, isLate, prioLabel, prioTone, statusTone } from '@/lib/tasks';
+import { tx, sys, uiLocale } from '@/lib/tx';
 
 export function Head({ kicker, title, sub, children }: { kicker: string; title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
   return <Antet kicker={`Task Management · ${kicker}`} title={title} meta={sub} actions={children} />;
@@ -25,7 +25,7 @@ export const NotInstalled = () => (
 
 export const TypeBadge = ({ t }: { t: string }) => <span className="rounded border border-border bg-surface-2 px-1.5 py-px font-mono text-[10px] font-semibold">{t}</span>;
 export const StatusPill = ({ s }: { s?: Status | null }) => <span className={`pill whitespace-nowrap ${statusTone(s)}`}>{s?.name ?? '—'}</span>;
-export const Prio = ({ p }: { p: string }) => (p === 'normal' ? null : <span className={`text-[11px] ${prioTone(p)}`}>{p === 'highest' ? '▲▲' : p === 'high' ? '▲' : '▼'} {prioLabel(p)}</span>);
+export const Prio = ({ p }: { p: string }) => (p === 'normal' ? null : <span className={`text-[11px] ${prioTone(p)}`}>{PRIO_MARK[p]} {prioLabel(p)}</span>);
 
 export function Avatar({ name, size = 22 }: { name?: string | null; size?: number }) {
   if (!name) return <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-border text-[10px] text-muted" style={{ width: size, height: size }} title={tx('Unassigned')}>?</span>;
@@ -52,6 +52,27 @@ export function SpaceTabs({ space, at }: { space: Space; at: 'board' | 'list' | 
 export const Field = ({ l, children, className }: { l: string; children: React.ReactNode; className?: string }) => (
   <label className={`block ${className ?? ''}`}><span className="label">{l}</span>{children}</label>
 );
+
+type Extra = Pick<Item, 'category' | 'time_class' | 'complexity' | 'impact' | 'routine_code' | 'related_ids'>;
+/** Card fields taken over from Jira (0121): category, routine code, time class, complexity, impact, related people. Used on the card, the create form and the recurrence rule. */
+export function ExtraFields({ v, categories, people }: { v?: Partial<Extra> | null; categories: string[]; people: { id: string; name: string }[] }) {
+  const cats = v?.category && !categories.includes(v.category) ? [v.category, ...categories] : categories;
+  const grade = (name: 'complexity' | 'impact', l: string) => <Field l={l}><select name={name} defaultValue={v?.[name] ?? ''} className="input"><option value="">—</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field>;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <Field l={tx('Category')}>{cats.length
+          ? <select name="category" defaultValue={v?.category ?? ''} className="input"><option value="">—</option>{cats.map((c) => <option key={c} value={c}>{sys(c)}</option>)}</select>
+          : <input name="category" className="input" />}</Field>
+        <Field l={tx('Routine code')}><input name="routine_code" defaultValue={v?.routine_code ?? ''} className="input font-mono" placeholder="R-001" /></Field>
+      </div>
+      <Field l={tx('Time class')}><select name="time_class" defaultValue={v?.time_class ?? ''} className="input"><option value="">—</option>{TIME_CLASS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      <div className="grid grid-cols-2 gap-2">{grade('complexity', tx('Complexity'))}{grade('impact', tx('Impact'))}</div>
+      <input type="hidden" name="related_set" value="1" />
+      <Field l={tx('Related people')}><select name="related" multiple defaultValue={v?.related_ids ?? []} className="input h-24">{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+    </>
+  );
+}
 
 /** Task row (list, my items). */
 export function Row({ i, s, who, space }: { i: Item; s?: Status; who?: string | null; space?: string }) {

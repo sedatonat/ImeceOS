@@ -1,26 +1,28 @@
 import Link from 'next/link';
+import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
-import { FREQ, WEEKDAYS, addDays, freqText, todayTR } from '@/lib/tasks';
+import { FREQ, PRIORITY, WEEKDAYS, addDays, freqText, todayTR } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { recurrenceRunNow, recurrenceToggle, saveRecurrence } from './actions';
-import { Empty, Field, KeyLink, NotInstalled, StatusPill } from './ui';
+import { Empty, ExtraFields, Field, KeyLink, NotInstalled, StatusPill } from './ui';
 import { tx, sys } from '@/lib/tx';
 
 /** Recurring tasks: recurrence is a property of a task, not a status (instead of separate statuses and automations).
   *  When due, a rule opens a task (cron /api/cron/tasks). Compliance = share of the last 8 weeks' tasks closed on time. */
-export default async function Automation({ searchParams, spaceId, base }: { searchParams: { ok?: string; err?: string; id?: string }; spaceId?: string; base: string }) {
+export default async function Automation({ searchParams, spaceId, base, canEdit = true, categories = [] }: { searchParams: { ok?: string; err?: string; id?: string }; spaceId?: string; base: string; canEdit?: boolean; categories?: string[] }) {
   const { supabase } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;
   const from = addDays(todayTR(), -56);
   const [{ data: rr }, { data: sp }, { P, people }, { data: its }] = await Promise.all([
     (spaceId ? supabase.from('tm_recurrences').select('*').eq('space_id', spaceId) : supabase.from('tm_recurrences').select('*')).order('title'),
-    supabase.from('tm_spaces').select('id, key, name').is('archived_at', null).order('key'),
+    supabase.from('tm_spaces').select('id, key, name, categories').is('archived_at', null).order('key'),
     loadPeople(supabase),
     supabase.from('tm_items').select('id, key, recurrence_id, status, resolution, resolved_at, due_date, start_date').not('recurrence_id', 'is', null).gte('start_date', from).order('start_date', { ascending: false }).limit(10000),
   ]);
   const SP = Object.fromEntries(((sp ?? []) as Space[]).map((s) => [s.id, s]));
+  const SPC = Object.fromEntries(((sp ?? []) as Space[]).map((s) => [s.id, s.categories ?? []]));
   const runs = (its ?? []) as Item[];
   const comp = (id: string) => {
     const x = runs.filter((i) => i.recurrence_id === id && i.due_date && i.due_date < todayTR());
@@ -32,7 +34,7 @@ export default async function Automation({ searchParams, spaceId, base }: { sear
   return (
     <div className="min-w-0">
       <h2 className="text-[17px] font-semibold">{tx('Automation · recurring tasks')}</h2>
-      <p className="mt-1 max-w-3xl text-[13px] text-muted">{tx('When due, each rule opens a new task in the space (checklist included). The scheduler runs at 5 past every hour. The “Not done” transition requires a reason.')}</p>
+      <p className="mt-1 max-w-3xl text-[13px] text-muted">{tx('When due, each rule opens a card in the Recurring column with its fields, checklist and subtasks. Waiting copies return to that column at 07:00 and 18:00, and finished ones go to the archive at 23:00.')}</p>
       <div className="mt-4 grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="overflow-x-auto">
           {(rr ?? []).length ? <table className="tbl min-w-[760px]"><thead><tr><th>{tx('Rule')}</th><th>{tx('Frequency')}</th><th>{tx('Space')}</th><th>{tx('Assigned to')}</th><th>{tx('Last task')}</th><th className="text-end">{tx('Compliance · 8 weeks')}</th><th /></tr></thead>
@@ -45,12 +47,12 @@ export default async function Automation({ searchParams, spaceId, base }: { sear
                 <td>{c.last ? <span className="inline-flex items-center gap-1.5"><KeyLink k={c.last.key} /><StatusPill s={cat.S[c.last.status]} /></span> : <span className="text-[12px] text-muted">—</span>}</td>
                 <td className="min-w-[140px] text-end text-[12px]">{c.pct == null ? '—' : <>{c.pct}% <span className="text-muted">({c.ok}/{c.n})</span><div className="mt-1 h-1.5 rounded bg-surface-2"><div className={`h-1.5 rounded ${c.pct >= 90 ? 'bg-ok' : c.pct >= 75 ? 'bg-warn' : 'bg-danger'}`} style={{ width: `${c.pct}%` }} /></div></>}</td>
                 <td className="whitespace-nowrap text-end">
-                  <form action={recurrenceRunNow} className="inline"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={base} /><button className="text-[11px] text-gold underline">{tx('open now')}</button></form>{' '}
-                  <form action={recurrenceToggle} className="inline"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={base} /><input type="hidden" name="active" value={r.active ? '0' : '1'} /><button className="text-[11px] text-muted underline">{r.active ? tx('stop') : tx('start')}</button></form>
+                  {canEdit && <><form action={recurrenceRunNow} className="inline"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={base} /><button className="text-[11px] text-gold underline">{tx('open now')}</button></form>{' '}
+                  <form action={recurrenceToggle} className="inline"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={base} /><input type="hidden" name="active" value={r.active ? '0' : '1'} /><button className="text-[11px] text-muted underline">{r.active ? tx('stop') : tx('start')}</button></form></>}
                 </td>
               </tr>); })}</tbody></table> : <Empty t={tx('No recurrence rules.')} />}
         </div>
-        <form action={saveRecurrence} className="card h-fit space-y-3 p-4">
+        {canEdit ? <form action={saveRecurrence} className="card h-fit space-y-3 p-4">
           <p className="font-semibold">{cur ? tx('Edit rule') : tx('New rule')}</p>
           {cur && <input type="hidden" name="id" value={cur.id} />}<input type="hidden" name="back" value={base} />
           <Field l={`${tx('Space')} *`}><select name="space_id" defaultValue={cur?.space_id ?? spaceId ?? ''} required className="input"><option value="">{tx('Choose…')}</option>{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
@@ -66,11 +68,15 @@ export default async function Automation({ searchParams, spaceId, base }: { sear
             <Field l={tx('Due (days after opening)')}><input name="due_days" type="number" min={0} defaultValue={cur?.due_days ?? 0} className="input" /></Field>
             <Field l={tx('Mode')}><select name="mode" defaultValue={cur?.mode ?? 'on_schedule'} className="input"><option value="on_schedule">{tx('By calendar')}</option><option value="on_complete">{tx('New one on completion')}</option></select></Field>
           </div>
+          <Field l={tx('First day (required for yearly)')}><DateField name="start_on" defaultValue={cur?.start_on ?? ''} className="input" /></Field>
+          <Field l={tx('Priority')}><select name="priority" defaultValue={cur?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <ExtraFields key={cur?.id ?? 'new'} v={cur} categories={cur ? SPC[cur.space_id] ?? [] : categories} people={people} />
+          <Field l={tx('Subtasks (one per line)')}><textarea name="subtasks" rows={3} defaultValue={(cur?.subtasks ?? []).join('\n')} className="input" /></Field>
           <Field l={tx('Checklist (one per line)')}><textarea name="checklist" rows={4} defaultValue={(cur?.checklist ?? []).join('\n')} className="input" /></Field>
           <Field l={tx('Description (purpose, method, evidence)')}><textarea name="description" rows={3} defaultValue={cur?.description ?? ''} className="input" /></Field>
           <button className="btn-gold w-full">{cur ? tx('Save') : tx('Add rule')}</button>
           {cur && <Link href={base} className="block text-center text-[12px] text-muted underline">{tx('new rule')}</Link>}
-        </form>
+        </form> : <p className="text-[13px] text-muted">{tx('Recurrence rules are set up by the space lead or administrator.')}</p>}
       </div>
     </div>
   );

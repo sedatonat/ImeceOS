@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Board, Item, Space, Status, Transition, Workflow, WorkType } from './tasks';
-import { addDays, todayTR } from './tasks';
 import { L, tx, sys } from './tx';
 
 /** Catalogue (status, workflow, transition, type) — once per request. */
@@ -99,28 +98,12 @@ export async function applyTransition(s: SupabaseClient, cat: Catalog, o: { item
   const { data: w } = await s.from('tm_watchers').select('user_id').eq('item_id', item.id);
   await notifyUsers(s, [...(w ?? []).map((x: any) => x.user_id), item.reporter_id, item.assignee_id].filter((x) => !waiting.includes(x)), uid, { event: 'task_follow', title: `${item.key}: ${name(data.from)} → ${name(to)}`, body: note || item.title, link });
 
-  // Recurring (next one on completion); calendar-based ones are opened by cron
+  // The database opens the next card of an "on completion" rule itself (tm_after_status).
   if (to === 'DONE' && item.recurrence_id) {
-    const { data: r } = await s.from('tm_recurrences').select('*').eq('id', item.recurrence_id).maybeSingle();
-    if (r?.active && r.mode === 'on_complete') { await spawnFromRecurrence(s, r, todayTR()); msg += tx(' · next occurrence opened'); }
+    const { data: r } = await s.from('tm_recurrences').select('mode, active').eq('id', item.recurrence_id).maybeSingle();
+    if (r?.active && r.mode === 'on_complete') msg += tx(' · next occurrence opened');
   }
   return { msg };
-}
-
-/** Opens a task from a recurrence rule (checklist included). */
-export async function spawnFromRecurrence(s: SupabaseClient, r: any, day: string) {
-  const ref = `${r.id}:${day}`;
-  const { data: ex } = await s.from('tm_items').select('id').eq('source', 'recurrence').eq('source_ref', ref).maybeSingle();
-  if (ex) return null; // already opened today (do not advance the counter for nothing)
-  const { data: it, error } = await s.from('tm_items').insert({
-    space_id: r.space_id, type_code: r.type_code ?? 'TSK', title: r.title, description: r.description, status: 'TODO', priority: 'normal',
-    assignee_id: r.assignee_id, reporter_id: r.created_by ?? null, start_date: day, due_date: addDays(day, r.due_days ?? 0),
-    recurrence_id: r.id, source: 'recurrence', source_ref: ref,
-  }).select('id, key').single();
-  if (error || !it) return null;
-  if (r.checklist?.length) await s.from('tm_checklist').insert(r.checklist.map((text: string, i: number) => ({ item_id: it.id, text, sort: i })));
-  await s.from('tm_recurrences').update({ last_run: day }).eq('id', r.id);
-  return it;
 }
 
 // ───────── Board · star · recently viewed (0027) ─────────

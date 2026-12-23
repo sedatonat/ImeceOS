@@ -90,11 +90,11 @@ export default function TopBar({ spaces, types, people, admin, me }: { spaces: O
               <label className="block"><span className="label">{tx('Description')}</span><textarea name="description" rows={4} className="input" /></label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block"><span className="label">{tx('Assigned to')}</span><select name="assignee_id" defaultValue="" className="input"><option value="">{tx('Automatic (unassigned)')}</option><option value={me}>{tx('Me')}</option>{people.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}</select></label>
-                <label className="block"><span className="label">{tx('Priority')}</span><select name="priority" defaultValue="normal" className="input"><option value="highest">{tx('Highest')}</option><option value="high">{tx('High')}</option><option value="normal">Normal</option><option value="low">{tx('Low')}</option></select></label>
+                <label className="block"><span className="label">{tx('Priority')}</span><select name="priority" defaultValue="normal" className="input"><option value="highest">{tx('Highest')}</option><option value="high">{tx('High')}</option><option value="normal">Normal</option><option value="low">{tx('Low')}</option><option value="lowest">{tx('Lowest')}</option></select></label>
                 <label className="block"><span className="label">{tx('Parent item')}</span><input name="parent_key" placeholder="IST01-PRC-12" className="input font-mono" /></label>
                 <label className="block"><span className="label">{tx('Labels')}</span><input name="labels" placeholder={tx('urgent, hse')} className="input" /></label>
                 <label className="block"><span className="label">{tx('Start')}</span><DateField name="start_date" className="input" /></label>
-                <label className="block"><span className="label">{tx('Finish-by date')}</span><DateField name="due_date" className="input" /></label>
+                <label className="block"><span className="label">{tx('Finish-by date')} *</span><DateField name="due_date" required className="input" /></label>
               </div>
               <label className="block"><span className="label">{tx('Linked records')}</span><input name="records" placeholder="WPS:03.02.04, PO-2026-0418" className="input" /></label>
             </div>
