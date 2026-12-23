@@ -2,7 +2,7 @@
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { unpackChart, type PackedChart } from '@/lib/orgchart-pack';
 import { Pill, SDot } from '@/components/ui';
 import { useRadius } from '@/components/useRadius';
@@ -11,8 +11,8 @@ import { Dial, Drops, Tube } from '@/components/LiquidParts';
 import type { Item, OrgNode } from '@/lib/orgchart';
 
 // Node level ids come from lib/orgchart; these are their display labels.
-const LEVELS = L({ Firma: 'Company', Grup: 'Group', Proje: 'Project', Departman: 'Department' });
-const HEAD = L(['Company', 'Groups', 'Projects', 'Departments']);
+const LEVELS = L({ Firma: 'Company', Grup: 'Group', Proje: 'Project', Departman: 'Department', Modul: 'Module' });
+const HEAD = L(['Company', 'Groups', 'Projects', 'Departments', 'Modules']);
 const FILL = { ok: 'fill-ok', warn: 'fill-warn', danger: 'fill-danger', muted: 'fill-muted' };
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
@@ -51,6 +51,10 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
   const [ver, setVer] = useState(true);
   useEffect(() => { try { setVer(localStorage.getItem('org-yon') !== 'y'); } catch {} }, []);
   const turn = (v: boolean) => { setVer(v); try { localStorage.setItem('org-yon', v ? 'd' : 'y'); } catch {} };
+
+  // Horizontally a branch opens to the right, often outside the visible part: move there.
+  const view = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!ver) view.current?.scrollTo({ left: view.current.scrollWidth, behavior: 'smooth' }); }, [sel, ver]);
 
   const node = byId.get(sel) ?? nodes[0];
   const path: OrgNode[] = [];
@@ -118,7 +122,7 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
           {([[tx('Horizontal'), false], [tx('Vertical'), true]] as const).map(([t, v]) => (
             <button key={t} type="button" aria-pressed={ver === v} onClick={() => turn(v)} className={`!px-4 !py-1.5 font-medium ${ver === v ? 'on !text-on-gold' : 'hover:text-ink'}`}>{t}</button>))}
         </div></div>
-        <div className="overflow-x-auto p-4">
+        <div ref={view} className="overflow-x-auto p-4">
           <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full min-w-[600px] overflow-visible sm:min-w-0" style={{ minWidth: !ver && wide.some((k) => k > 1) ? Math.round(W * 0.75) : undefined, maxHeight: `min(${H}px, calc(100vh - 220px))` }} role="group" aria-label={tx('Organisation chart')}>
             <defs>
               <filter id="rise" x="-15%" y="-40%" width="130%" height="190%">
@@ -158,10 +162,12 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
                   {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={rad.card + 4} className="fill-none stroke-gold" strokeWidth={id === node.id ? 2.5 : 1.5} />}
                   <g className={company ? 'ink' : undefined}>
-                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={rad.card} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${id === node.id && !company ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
+                  <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={rad.card} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${(id === node.id || (onPath.has(id) && wrapped(col.get(id)!))) && !company ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
                   <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, 28)}</text>
                   <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, 32)}</text>
+                  {/* A department with modules under it shows an arrow: down when they are open. */}
+                  {n.level === 'Departman' && nodes.some((k) => k.parent === id) && <path d={onPath.has(id) ? `M${x + BW - 24},${y - 11}l5,5l5,-5` : `M${x + BW - 21},${y - 13}l5,5l-5,5`} fill="none" className="stroke-ink" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
                   </g>
                 </g>);
             })}
@@ -210,7 +216,7 @@ function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: str
         <div className="mt-2 flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-[28px] font-semibold leading-tight">{node.title}</h2>
-            <div className="pressed mt-3 flex flex-wrap items-center gap-2 rounded-xl px-2.5 py-2 text-[12px] text-muted"><Pill tone={node.tone}>{node.status}</Pill>{node.level !== 'Departman' && <span>{node.line}</span>}</div>
+            <div className="pressed mt-3 flex flex-wrap items-center gap-2 rounded-xl px-2.5 py-2 text-[12px] text-muted"><Pill tone={node.tone}>{node.status}</Pill>{node.level !== 'Departman' && node.level !== 'Modul' && <span>{node.line}</span>}</div>
           </div>
         </div>
       </div>
