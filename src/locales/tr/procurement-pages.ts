@@ -122,4 +122,6 @@ export const procurementPages: Record<string, string> = {
   'Unit price by month': 'Aylara göre birim fiyat',
   'The axis does not start at zero, so small differences can be seen. Dashed line: average before the last purchase.': 'Eksen sıfırdan başlamaz, böylece küçük farklar görünür. Kesik çizgi son alımdan önceki ortalama.',
   'See the purchases': 'Alımları gör',
+  'An item is shared between vendors by quantity. Change this award on the RFQ page.': 'Bir kalem miktar olarak tedarikçiler arasında bölünmüş. Bu kararı RFQ sayfasında değiştirin.',
+  'First fill in the conflict-of-interest declaration below. Then you can choose.': 'Önce aşağıdaki çıkar çatışması beyanını doldurun. Sonra seçim yapabilirsiniz.',
 };
