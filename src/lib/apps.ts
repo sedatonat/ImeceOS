@@ -241,7 +241,7 @@ export const APPS: App[] = [
   { key: 'saha', get name() { return tx('Site operations'); }, short: 'SH', icon: 'Tractor', tone: '#bb9af7', home: '/app/mod/site',
     get desc() { return tx('Daily site report, timesheets, rentals (scaffolding, containers). Plant and machinery live in their own module (Equipment).'); },
     groups: () => [
-      { items: [{ href: '/app/mod/site', key: 'B', label: tx('Site overview'), icon: 'LayoutDashboard', exact: true }] },
+      { items: [{ href: '/app/mod/site', key: 'B', label: tx('Site centre'), icon: 'LayoutDashboard', exact: true }] },
       { title: tx('Site operations'), items: [
         { href: '/app/planning', key: 'İ', label: tx('Schedule'), icon: 'GanttChart', exact: true },
         { href: '/app/planning/lookahead', key: 'H', label: tx('6-week work plan'), icon: 'ClipboardCheck' },
@@ -427,7 +427,8 @@ const hit = (path: string, href: string, exact?: boolean) => (exact ? path === b
 
 /** Module a path belongs to: the longest matching menu row. Shared pages listed in several modules keep the last visited module. */
 export function appOfPath(path: string, last?: string | null): App | undefined {
-  if (path.startsWith('/app/mod/')) return appByKey(path.split('/')[3]);
+  const mod = path.startsWith('/app/mod/') ? appByKey(path.split('/')[3]) : undefined; // /app/mod/site is found through its menu row below
+  if (mod) return mod;
   if (path === '/app/tasks' || path.startsWith('/app/tasks/')) return appByKey('gorev'); // sub-pages not in the menu, such as a space board or a task detail
   let best: { a: App; len: number }[] = [];
   for (const a of APPS) for (const g of a.groups({})) for (const it of g.items) if (hit(path, it.href, it.exact)) {
