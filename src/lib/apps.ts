@@ -129,6 +129,13 @@ export const APPS: App[] = [
     get desc() { return tx('Inventory, warehouse documents, transfer, stock count, minimum stock, warehouses and site materials.'); },
     groups: () => [
       { items: [{ href: '/app/mod/wms', key: 'B', label: tx('WMS overview'), icon: 'LayoutDashboard', exact: true }] },
+      { title: tx('Boards and analysis'), items: [
+        { href: '/app/wms/find', label: tx('Search and find'), icon: 'Search' },
+        { href: '/app/wms/plan', label: tx('Warehouse plan'), icon: 'Warehouse' },
+        { href: '/app/wms/stock-health', label: tx('Stock health'), icon: 'Gauge' },
+        { href: '/app/wms/counts', label: tx('Count programme'), icon: 'ClipboardCheck' },
+        { href: '/app/wms/pulse', label: tx('In and out pulse'), icon: 'BarChart3' },
+      ] },
       { title: tx('Stock'), items: [
         { href: '/app/warehouse', key: 'A', label: tx('Warehouse overview'), icon: 'Warehouse', exact: true },
         { href: '/app/warehouse/envanter', key: 'E', label: tx('Inventory'), icon: 'Boxes' },
