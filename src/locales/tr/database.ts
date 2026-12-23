@@ -295,6 +295,7 @@ export const database: Record<string, string> = {
   'Certificate expired: %': 'Belgenin süresi doldu: %',
   'Certificate expiring: %': 'Belgenin süresi doluyor: %',
   'Safety training expired: %': 'İSG eğitiminin süresi doldu: %',
+  'Waiting for your approval: %': 'Onayını bekliyor: %',
   'NOTICE: unknown time.': 'Bilinmeyen zaman seçimi.',
   'PHONE: the report of this day has already been sent. Open it at the desk to change it.': 'Bu günün raporu zaten gönderilmiş. Değiştirmek için raporu bilgisayarda aç.',
   'PHONE: this site already has a report for this day.': 'Bu şantiyenin bu güne ait bir raporu zaten var.',
@@ -393,4 +394,8 @@ export const database: Record<string, string> = {
   'A reason / note is required for this transition.': 'Bu adım için gerekçe ya da not yazılmalı.',
   'Choose a company of the group.': 'Gruptaki bir firmayı seç.',
   'Not found': 'Kayıt bulunamadı.',
+  'You are not authorized for this action.': 'Bu işlem için yetkin yok.',
+  'This report cannot be built.': 'Bu rapor bu seçimlerle kurulamıyor.',
+  'This record is no longer waiting for approval.': 'Bu kayıt artık onay beklemiyor.',
+  'Nobody can decide on this record yet. An administrator has to give the role to someone.': 'Bu kayda henüz karar verecek kimse yok. Yöneticinin rolü birine vermesi gerekiyor.',
 };
