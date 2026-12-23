@@ -371,10 +371,11 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
-  { key: 'hr', get name() { return tx('Human Resources'); }, get short() { return tx('HR'); }, icon: 'Users', tone: '#c3a6ff', home: '/app/hr',
+  { key: 'hr', get name() { return tx('Human Resources'); }, get short() { return tx('HR'); }, icon: 'Users', tone: '#c3a6ff', home: '/app/hr/centre',
     get desc() { return tx('Personnel cards, leave and documents.'); },
     groups: () => [
       { title: tx('Personnel'), items: [
+        { href: '/app/hr/centre', key: 'M', label: tx('People centre'), icon: 'LayoutDashboard' },
         { href: '/app/hr', key: 'B', label: tx('Personnel and leave'), icon: 'Users' },
         { href: '/app/hr/holidays', key: 'T', label: tx('Public holidays'), icon: 'CalendarDays' },
       ] },
