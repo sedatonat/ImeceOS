@@ -34,5 +34,6 @@ import { messenger } from './messenger';
 import { supplyChain } from './supply-chain';
 import { procurementPages } from './procurement-pages';
 import { logisticsPages } from './logistics-pages';
+import { wmsPages } from './wms-pages';
 
-export const TR: Record<string, string> = { ...reportCenter, ...siteVisits, ...usageStats, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight, ...wave4Rules, ...bilingualAudit, ...lookups, ...procurementExt, ...shipmentWarehouse, ...messenger, ...supplyChain, ...procurementPages, ...logisticsPages };
+export const TR: Record<string, string> = { ...reportCenter, ...siteVisits, ...usageStats, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight, ...wave4Rules, ...bilingualAudit, ...lookups, ...procurementExt, ...shipmentWarehouse, ...messenger, ...supplyChain, ...procurementPages, ...logisticsPages, ...wmsPages };

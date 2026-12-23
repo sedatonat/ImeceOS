@@ -8,7 +8,8 @@ import CodePicker from '@/components/CodePicker';
 import { procLookups, mergeTypes } from '@/lib/lookups';
 import { tx, sys } from '@/lib/tx';
 
-export default async function NewMr() {
+/** ?item= and ?unit= fill in the first item, for links from the warehouse pages. */
+export default async function NewMr({ searchParams }: { searchParams: { item?: string; unit?: string } }) {
   const { supabase, user } = await requireActive();
   const [{ data: projects }, { data: divs }, { data: coms }, { data: blios }, { data: cats }, { data: people }, { data: wps }, { data: units }] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
@@ -29,7 +30,7 @@ export default async function NewMr() {
         <div className="min-w-0">
         {/* Philosophy 2: save with few fields, complete later. Visible: title, project and an optional first item; the rest is under "More details". */}
         <FormSection n={1} title={tx('What do you need?')} hint={tx('Write a short, searchable title and select the project. You can complete the rest later.')}>
-          <Field label={tx('Title')} required wide><input name="title" required placeholder={tx('e.g. Foundation concrete C30/37 — Block B')} className="input" autoFocus /></Field>
+          <Field label={tx('Title')} required wide><input name="title" required defaultValue={searchParams.item} placeholder={tx('e.g. Foundation concrete C30/37 — Block B')} className="input" autoFocus /></Field>
           <Field label={tx('Project (Job)')} required wide>
             <select name="project_id" required defaultValue="" className="input">
               <option value="" disabled>{tx('Select project')}</option>
@@ -38,9 +39,9 @@ export default async function NewMr() {
           </Field>
         </FormSection>
         <FormSection n={2} title={tx('First item')} hint={tx('Optional. Description, quantity and unit are enough; stock code, cost code and price are added in the item list.')} cols={3}>
-          <Field label={tx('Item description')}><input name="line_description" placeholder={tx('e.g. Ready-mix concrete C30/37')} className="input" /></Field>
+          <Field label={tx('Item description')}><input name="line_description" defaultValue={searchParams.item} placeholder={tx('e.g. Ready-mix concrete C30/37')} className="input" /></Field>
           <Field label={tx('Qty')}><input name="line_qty" inputMode="decimal" placeholder={tx('e.g. 120')} className="input" /></Field>
-          <Field label={tx('Unit')}><select name="line_unit" defaultValue="EA" className="input">{(units ?? []).map((u) => <option key={u.code} value={u.code}>{u.code} · {sys(u.name)}</option>)}</select></Field>
+          <Field label={tx('Unit')}><select name="line_unit" defaultValue={(units ?? []).some((u) => u.code === searchParams.unit) ? searchParams.unit : 'EA'} className="input">{(units ?? []).map((u) => <option key={u.code} value={u.code}>{u.code} · {sys(u.name)}</option>)}</select></Field>
         </FormSection>
         <details className="group border-t border-border/70 py-4">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-[14px] font-semibold"><span aria-hidden className="text-muted transition group-open:rotate-90">›</span>{tx('More details')}{' '}<span className="text-[12px] font-normal text-muted">{tx('WPS, ROS, urgency, type, budget item, requester')}</span></summary>

@@ -34,6 +34,7 @@ const CORE: PMod[] = [
   { key: 'logpages', label: 'Logistics boards and analysis', group: 'Logistics', prefix: '/app/logistics', tables: [] },
   { key: 'sevkiyat', label: 'Shipments · logistics', group: 'Logistics', prefix: '/app/shipments', tables: ['shipments', 'voyages', 'containers', 'customs', 'logistics_costs'] },
   { key: 'lojistik', label: 'Truck tracking · driver', group: 'Logistics', prefix: '/app/tracking', tables: ['lg_trip', 'lg_consignment', 'lg_driver_report', 'lg_position_event', 'lg_transport_contract'] },
+  { key: 'wmspages', label: 'WMS boards and analysis', group: 'Warehouse', prefix: '/app/wms', tables: [] },
   { key: 'ambar', label: 'Warehouse · stock · transfer', group: 'Warehouse', prefix: '/app/warehouse', tables: ['stock_docs', 'stock_moves', 'inventory_items', 'uosd', 'cycle_counts', 'min_stock', 'warehouses'] },
   { key: 'maliyet', label: 'Cost report', group: 'Cost', prefix: '/app/cost', tables: ['cost_forecasts', 'cost_allocations'] },
   { key: 'butce', label: 'Budget · work items', group: 'Cost', prefix: '/app/cost/budget', tables: ['budget_lines', 'work_items'] },
