@@ -295,6 +295,7 @@ export const database: Record<string, string> = {
   'Certificate expired: %': 'Belgenin süresi doldu: %',
   'Certificate expiring: %': 'Belgenin süresi doluyor: %',
   'Safety training expired: %': 'İSG eğitiminin süresi doldu: %',
+  'NOTICE: unknown time.': 'Bilinmeyen zaman seçimi.',
   'PERMIT: a closed permit cannot be changed.': 'Kapanmış izin değiştirilemez.',
   'PERMIT: this person does not work for this organisation.': 'Bu kişi bu organizasyonda çalışmıyor.',
   'PERMIT: this person has left the company.': 'Bu kişi işten ayrılmış.',
