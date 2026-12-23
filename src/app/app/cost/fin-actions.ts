@@ -241,6 +241,7 @@ export async function setPcoStatus(f: FormData) {
   if (to === 'submitted') patch.submitted_at = now();
   if (to === 'approved') {
     if (!['submitted', 'pending'].includes(c!.status)) fail(tx('Submit to the client first.'));
+    if (c!.hold_condition) fail(tx('This change is on hold: {c}. Lift the hold first.', { c: c!.hold_condition }));   // checked before the SOV lines are written
     patch.approved_at = now(); patch.approved_by = user.id;
     const ls = ((c!.fin_prime_co_lines ?? []) as any[]).filter((l) => Number(l.revenue_amount));
     if (ls.length) await supabase.from('fin_prime_sov').insert(ls.map((l, i) => ({ contract_id: c!.contract_id, co_id: id, code: `${c!.number}.${i + 1}`, description: l.description ?? c!.title, wps_code: l.wps_code, amount: l.revenue_amount, sort: 1000 + i })));

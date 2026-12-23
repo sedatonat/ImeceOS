@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 25, date: '2026-12-24', note: 'Changes can now be negotiated in the same record: offers of both sides round by round, a decision for each line, lines left for later in a new draft, and a hold with a condition. A new page shows every open change, the gap and who has to answer.' },
   { rev: 24, date: '2026-12-24', note: 'Before a payment, ImeceOS checks the documents you want to see: social security and tax clearance, insurance and others. A missing or expired document shows a warning on the payment list, the invoice and the progress payment. The payment is not stopped; what was missing is kept on it.' },
   { rev: 23, date: '2026-12-24', note: 'Approval tracking shows every record you sent for approval, who has it now, for how many days it has waited, and what was decided. You can remind the people who decide once a day. Administrators see the whole company and the roles that nobody holds.' },
   { rev: 22, date: '2026-12-24', note: 'Reports has a report builder for the whole company: choose from 13 kinds of record, group and add up, set rules and a period, see the chart, open the records behind a number, keep the report, share it, or take it to Excel. Amounts in different currencies are never added together.' },

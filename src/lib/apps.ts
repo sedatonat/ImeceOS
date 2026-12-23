@@ -289,6 +289,7 @@ export const APPS: App[] = [
         { href: '/app/cost', key: 'C', label: tx('Cost report'), icon: 'PieChart', exact: true },
         { href: '/app/cost/budget', key: 'Ü', label: tx('Budget'), icon: 'Wallet' },
         { href: '/app/cost/work-items', key: 'İ', label: tx('Work items (BOQ)'), icon: 'ListChecks' },
+        { href: '/app/cost/changes/negotiations', label: tx('Change negotiations'), icon: 'Scale' },
         { href: '/app/cost/invoices', key: 'F', label: tx('Invoices · matching'), icon: 'Scale' },
         { href: '/app/cost/progress-payments', key: 'H', label: tx('Progress payments'), icon: 'HandCoins' },
         { href: '/app/cost/payments', key: 'O', label: tx('Payment list'), icon: 'HandCoins' },
