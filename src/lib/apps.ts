@@ -399,6 +399,7 @@ export const APPS: App[] = [
         { href: '/app/kpi/portfolio', label: tx('KPI portfolio'), icon: 'Gauge' },
         { href: '/app/kpi/pareto', label: tx('Pareto analysis'), icon: 'BarChart3' },
         { href: '/app/reports', key: 'Ö', label: tx('Reports'), icon: 'BarChart3', exact: true },
+        { href: '/app/approvals', label: tx('Approval tracking'), icon: 'Stamp' },
         { href: '/app/reports/builder', label: tx('Build your own report'), icon: 'PenSquare' },
         { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
         { href: '/app/red-flags', label: tx('Red-flag board'), icon: 'ShieldAlert', exact: true },

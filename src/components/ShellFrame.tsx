@@ -18,6 +18,7 @@ const boardMenu = (): SGroup[] => [{ items: [
   { href: '/app/management', key: 'P', label: tx('Projects board'), icon: 'LayoutDashboard' },
   { href: '/app/projects', label: tx('Project list'), icon: 'FolderKanban' },
   { href: '/app/overview', label: tx('Management overview'), icon: 'BarChart3' },
+  { href: '/app/approvals', label: tx('Approval tracking'), icon: 'Stamp' },
   { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
 ] }];
 

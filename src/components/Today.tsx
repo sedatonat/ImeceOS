@@ -31,7 +31,7 @@ export default async function Today() {
     <div className="mt-6 grid gap-4">
       {approvals.length > 0 && (
         <section className="rounded-2xl border border-gold/50 bg-surface">
-          <p className="border-b border-border px-4 py-3 text-[14px] font-semibold">{tx('Waiting for your approval')} <span className="num text-muted">{approvals.length}</span></p>
+          <p className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 text-[14px] font-semibold"><span>{tx('Waiting for your approval')} <span className="num text-muted">{approvals.length}</span></span><Link href="/app/approvals" className="text-[12px] font-normal text-gold hover:underline">{tx('What you sent')} →</Link></p>
           <ul className="max-h-[420px] divide-y divide-border overflow-y-auto">
             {approvals.map((a) => { const k = KIND[a.kind]; return (
               <li key={a.kind + a.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
