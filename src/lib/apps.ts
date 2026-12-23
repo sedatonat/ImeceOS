@@ -212,7 +212,7 @@ export const APPS: App[] = [
   { key: 'hse', get name() { return tx('HSE'); }, short: 'HSE', icon: 'HardHat', tone: '#e0884a', home: '/app/mod/hse',
     get desc() { return tx('Incidents and near misses, work permits, site walks, environment.'); },
     groups: () => [
-      { items: [{ href: '/app/mod/hse', key: 'B', label: tx('HSE overview'), icon: 'LayoutDashboard', exact: true }] },
+      { items: [{ href: '/app/mod/hse', key: 'B', label: tx('HSE centre'), icon: 'LayoutDashboard', exact: true }] },
       { title: tx('Safety'), items: [
         { href: '/app/site/isg', key: 'I', label: tx('Incidents · near misses'), icon: 'HardHat' },
         { href: '/app/site/permits', key: 'Z', label: tx('Work permits'), icon: 'KeyRound' },
