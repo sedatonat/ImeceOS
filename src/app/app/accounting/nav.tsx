@@ -9,7 +9,7 @@ const L: [string, string][] = labels([
   ['/app/accounting', 'Summary'], ['/app/accounting/entries', 'Entries'], ['/app/accounting/ledger', 'General ledger'], ['/app/accounting/trial-balance', 'Trial balance'],
   ['/app/accounting/accounts', 'Accounts'], ['/app/accounting/sales', 'Sales invoices'], ['/app/accounting/collections', 'Collection'],
   ['/app/accounting/bank', 'Bank · cash'], ['/app/accounting/reports', 'Balance sheet · income statement'], ['/app/accounting/chart-of-accounts', 'Chart of accounts'],
-  ['/app/accounting/periods', 'Periods'],
+  ['/app/accounting/assets', 'Fixed assets'], ['/app/accounting/month-end', 'Month end'], ['/app/accounting/periods', 'Periods'],
 ]);
 
 /** Accounting sub-navigation: underlined tabs, scrolls horizontally on phones. */

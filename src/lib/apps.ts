@@ -344,6 +344,8 @@ export const APPS: App[] = [
         { href: '/app/accounting/collections', key: 'T', label: tx('Customer collections'), icon: 'HandCoins' },
         { href: '/app/accounting/bank', key: 'K', label: tx('Bank · cash'), icon: 'Landmark' },
         { href: '/app/accounting/accounts', key: 'C', label: tx('Accounts'), icon: 'Users' },
+        { href: '/app/accounting/assets', label: tx('Fixed assets'), icon: 'Boxes' },
+        { href: '/app/accounting/month-end', label: tx('Month end'), icon: 'CalendarCheck' },
       ] },
       { title: tx('Reports'), items: [
         { href: '/app/accounting/ledger', key: 'D', label: tx('General ledger'), icon: 'BookOpen' },
