@@ -38,6 +38,12 @@ export async function spaceRole(s: SupabaseClient, space: Space, uid: string, pr
 }
 export const isLeadRole = (r: string | null) => r === 'admin' || r === 'lead';
 
+/** Companies of the group (0120), for grouping spaces and choosing where a space belongs. */
+export async function loadCompanies(s: SupabaseClient): Promise<{ id: string; name: string }[]> {
+  const { data } = await s.from('org_units').select('id, name').eq('kind', 'company').order('name');
+  return data ?? [];
+}
+
 export async function notifyUsers(s: SupabaseClient, ids: (string | null | undefined)[], actor: string, n: { event: string; title: string; body?: string; link: string }) {
   const to = Array.from(new Set(ids.filter((x): x is string => !!x && x !== actor)));
   if (!to.length) return;
@@ -54,9 +60,9 @@ const BLOCKED: Record<string, string> = L({
   can_act: 'Only the assignee, the reporter and members of the space',
   lead: 'Space lead / administrator only',
   sender: 'Only the person who sent it for approval',
-  chief: 'Only the chief approver (or their deputy)',
-  manager: 'Only the manager approver (or their deputy)',
-  approver: 'Approver only',
+  chief: "Only the sender's manager (or their deputy)",
+  manager: 'Only the manager above that manager (or their deputy)',
+  approver: 'Only whoever gave the last approval, or the space administrator',
   in_approval: 'The card is in approval; wait for the decision',
 });
 
@@ -86,7 +92,7 @@ export async function applyTransition(s: SupabaseClient, cat: Catalog, o: { item
   if (note) await s.from('tm_comments').insert({ item_id: item.id, author_id: uid, body: `${t.name}: ${note}` });
 
   if (waiting.length) await notifyUsers(s, waiting, uid, { event: 'task_approval', title: tx('Your approval is awaited: {key}', { key: item.key }), body: `${item.title} · ${name(to)}`, link });
-  if (['APPROVAL_CHIEF', 'APPROVAL_MANAGER'].includes(to) && !waiting.length) msg += ` · ${tx('No approver is defined; the site administrator can decide.')}`;
+  if (['APPROVAL_CHIEF', 'APPROVAL_MANAGER'].includes(to) && !waiting.length) msg += ` · ${tx('No manager is recorded on the employee card; the site administrator can decide.')}`;
   const posts: string[] = t.post;
   if (posts.includes('notify_lead')) await notifyUsers(s, [space.lead_id], uid, { event: 'task_status', title: `${item.key} ${name(to)}`, body: note || item.title, link });
   if (posts.includes('reject_step') || posts.includes('back_step')) await notifyUsers(s, [data.sent_by, item.assignee_id], uid, { event: 'task_status', title: tx('Rejected: {key}', { key: item.key }), body: note, link });

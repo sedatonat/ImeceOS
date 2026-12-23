@@ -7,8 +7,9 @@ import { tx } from '@/lib/tx';
 
 export default async function Units() {
   const { supabase, orgId, orgName, can } = await requireOrg();
-  const { data } = await supabase.from('org_units').select('id, parent_id, kind, name').eq('org_id', orgId);
+  const { data } = await supabase.from('org_units').select('id, parent_id, kind, name, sees_group').eq('org_id', orgId);
   const units = tree(data ?? []);
+  const group = new Set((data ?? []).filter((u) => u.sees_group).map((u) => u.id));
   const parents = (self?: string) => [<option key="" value="">{tx('— Top level —')}</option>, ...units.filter((u) => u.id !== self).map((u) => <option key={u.id} value={u.id}>{u.path}</option>)];
   const kinds = Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>);
   return (
@@ -38,6 +39,7 @@ export default async function Units() {
                         <input name="name" defaultValue={u.name} className="input w-56" aria-label={tx('Name')} />
                         <select name="kind" defaultValue={u.kind} className="input w-40" aria-label={tx('Type')}>{kinds}</select>
                         <select name="parent_id" defaultValue={u.parent_id ?? ''} className="input w-56" aria-label={tx('Parent unit')}>{parents(u.id)}</select>
+                        <label className="flex items-center gap-1.5 pb-2 text-[12px]"><input type="checkbox" name="sees_group" defaultChecked={group.has(u.id)} /> {tx('Sees the task spaces of all group companies')}</label>
                         <button className="btn-ghost">{tx('Save')}</button>
                       </form>
                       <form action={removeUnit}><input type="hidden" name="id" value={u.id} /><button className="btn-danger">{tx('Delete')}</button></form>

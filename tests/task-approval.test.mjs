@@ -16,9 +16,14 @@ async function as(uid, sql, params) {
   try { return await db.query(sql, params); } finally { await db.exec('reset role'); await db.query(`select set_config('test.uid', '', false)`); }
 }
 const admin = await user('admin', 'admin');
-const [worker, chief, manager, other, boss1, boss2, member] = [await user('worker'), await user('chief'), await user('manager'), await user('other'), await user('boss1'), await user('boss2'), await user('member')];
+const [worker, chief, manager, other, deputy, member] = [await user('worker'), await user('chief'), await user('manager'), await user('other'), await user('deputy'), await user('member')];
 const space = (await as(admin, `insert into tm_spaces(key, name) values ('TST', 'Test') returning id`)).rows[0].id;
-for (const [u, r] of [[chief, 'pre_approver'], [manager, 'approver'], [member, 'member']]) await as(admin, 'insert into tm_space_members(space_id, user_id, role) values ($1,$2,$3)', [space, u, r]);
+await as(admin, `insert into tm_space_members(space_id, user_id, role) values ($1,$2,'member')`, [space, member]);
+const org = (await one('select org_id from tm_spaces where id=$1', [space])).org_id;
+let no = 0;
+const emp = async (u, boss = null, unit = null) => (await one(`insert into hr_employees(org_id, user_id, reg_no, first_name, last_name, start_date, manager_id, unit_id) values ($1,$2,$3,'A','B','2024-01-01',$4,$5) returning id`, [org, u, `E${++no}`, boss, unit])).id;
+const eManager = await emp(manager), eChief = await emp(chief, eManager);
+await emp(worker, eChief);
 const card = async (sp = space, who = worker) => (await as(who, `insert into tm_items(space_id, type_code, title, status, assignee_id) values ($1,'TSK','t','TODO',$2) returning id`, [sp, who])).rows[0].id;
 const move = async (u, id, tr, note = null) => (await as(u, 'select tm_move($1,$2,$3) v', [id, tr, note])).rows[0].v;
 const status = async (id) => (await one('select status from tm_items where id=$1', [id])).status;
@@ -78,7 +83,7 @@ test('no shortcut around the workflow', async () => {
   await refused(as(manager, `update tm_items set status='DONE' where id=$1`, [id]), /workflow buttons/);
   await refused(as(worker, `insert into tm_items(space_id, type_code, title, status) values ($1,'TSK','t','DONE')`, [space]), /beginning/);
   await refused(as(worker, `insert into tm_approvals(item_id, step, label, approver_id, decision) values ($1,1,'x',$2,'approved')`, [id, worker]), /row-level security/);
-  await refused(as(worker, `insert into tm_space_members(space_id, user_id, role) values ($1,$2,'approver')`, [space, worker]), /row-level security/);
+  await refused(as(worker, `insert into tm_space_members(space_id, user_id, role) values ($1,$2,'admin')`, [space, worker]), /row-level security/);
   assert.equal((await as(worker, `update tm_spaces set lead_id=$2 where id=$1`, [space, worker])).affectedRows, 0);
 });
 
@@ -91,31 +96,57 @@ test('a person without a role acts only on their own cards', async () => {
   assert.ok(rows.length && rows.every((r) => r.blocked));
 });
 
-test('nobody approves what they sent', async () => {
-  const id = await card(space, manager);
-  await move(manager, id, 'STD-SEND1'); await move(chief, id, 'STD-FORWARD');
-  await refused(move(manager, id, 'STD-APPROVE'));
-  await move(admin, id, 'STD-APPROVE');
+test('the manager of a chief is the last step when nobody is above', async () => {
+  const id = await card(space, chief);                       // chief reports to manager, manager to nobody
+  assert.deepEqual((await move(chief, id, 'STD-SEND1')).notify, [manager]);
+  await refused(move(chief, id, 'STD-FORWARD'));
+  assert.equal((await move(manager, id, 'STD-FORWARD')).to, 'DONE');
 });
 
-test('without chosen approvers the card follows the management line', async () => {
-  const org = (await one('select org_id from tm_spaces where id=$1', [space])).org_id;
-  const emp = async (u, no, m) => (await one(`insert into hr_employees(org_id, user_id, reg_no, first_name, last_name, start_date, manager_id) values ($1,$2,$3,'A','B','2024-01-01',$4) returning id`, [org, u, no, m])).id;
-  const b2 = await emp(boss2, 'E1', null), b1 = await emp(boss1, 'E2', b2);
-  await emp(worker, 'E3', b1);
-  const sp = (await as(admin, `insert into tm_spaces(key, name) values ('LINE', 'Line') returning id`)).rows[0].id;
-  const id = await card(sp);
-  assert.deepEqual((await move(worker, id, 'STD-SEND1')).notify, [boss1]);
-  assert.deepEqual((await move(boss1, id, 'STD-FORWARD')).notify, [boss2]);
-  await refused(move(boss1, id, 'STD-APPROVE'));
-  await move(boss2, id, 'STD-APPROVE');
-  assert.equal(await status(id), 'DONE');
+test('a person without a manager waits for the site administrator', async () => {
+  const id = await card(space, manager);
+  assert.deepEqual((await move(manager, id, 'STD-SEND1')).notify, []);
+  await refused(move(manager, id, 'STD-FORWARD'));
+  await move(admin, id, 'STD-FORWARD'); await move(admin, id, 'STD-APPROVE');
 });
 
 test('a deputy decides while the approver is away', async () => {
-  await db.query(`insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,current_date - 1,current_date + 2)`, [chief, other]);
+  await db.query(`insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,current_date - 1,current_date + 2)`, [chief, deputy]);
   const id = await card();
-  assert.ok((await move(worker, id, 'STD-SEND1')).notify.includes(other));
-  await move(other, id, 'STD-FORWARD');
+  assert.ok((await move(worker, id, 'STD-SEND1')).notify.includes(deputy));
+  await move(deputy, id, 'STD-FORWARD');
   assert.equal(await status(id), 'APPROVAL_MANAGER');
+});
+
+test('nobody makes themselves the deputy of somebody else', async () => {
+  await refused(as(other, `insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,current_date,current_date)`, [manager, other]), /row-level security/);
+  await as(manager, `insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,current_date - 9,current_date - 8)`, [chief, other]);
+});
+
+test('each group company sees its own spaces; the management sees all (0120)', async () => {
+  const unit = async (kind, name, parent, all = false) => (await one('insert into org_units(org_id, kind, name, parent_id, sees_group) values ($1,$2,$3,$4,$5) returning id', [org, kind, name, parent, all])).id;
+  const holding = await unit('company', 'Holding', null), a = await unit('company', 'A', holding), b = await unit('company', 'B', holding);
+  const board = await unit('department', 'Board', holding, true), office = await unit('department', 'Office', holding), branch = await unit('branch', 'A branch', a);
+  const [ua, ub, uboard, uoffice, ubranch] = [await user('ua'), await user('ub'), await user('uboard'), await user('uoffice'), await user('ubranch')];
+  for (const [u, x] of [[ua, a], [ub, b], [uboard, board], [uoffice, office], [ubranch, branch]]) await db.query('update org_members set unit_id=$2 where user_id=$1', [u, x]);
+  const mk = async (k, c) => (await as(admin, 'insert into tm_spaces(key, name, company_id) values ($1,$1,$2) returning id', [k, c])).rows[0].id;
+  const sa = await mk('CA', a), sb = await mk('CB', b), sh = await mk('CH', holding);
+  const ia = await card(sa, admin), ib = await card(sb, admin);
+  const sees = async (u) => (await as(u, `select key from tm_spaces where key in ('CA','CB','CH') order by key`)).rows.map((r) => r.key).join();
+  const cards = async (u) => (await as(u, 'select id from tm_items where id = any($1)', [[ia, ib]])).rows.map((r) => r.id);
+  assert.equal(await sees(ua), 'CA'); assert.equal(await sees(ub), 'CB'); assert.equal(await sees(ubranch), 'CA');
+  assert.equal(await sees(uoffice), 'CH'); assert.equal(await sees(uboard), 'CA,CB,CH');
+  assert.deepEqual(await cards(ua), [ia]); assert.deepEqual(await cards(uoffice), []); assert.equal((await cards(uboard)).length, 2);
+  await refused(as(ua, `insert into tm_items(space_id, type_code, title, status) values ($1,'TSK','x','TODO')`, [sb]), /row-level security/);
+  assert.equal((await as(ua, 'select id from tm_boards where space_id=$1', [sb])).rows.length, 0);
+  // a card given across companies is visible to that person, the rest of the space is not
+  await as(admin, 'update tm_items set assignee_id=$2 where id=$1', [ib, ua]);
+  assert.equal((await cards(ua)).length, 2);
+  assert.equal(await sees(ua), 'CA,CB');
+  await card(sb, admin);
+  assert.equal((await as(ua, 'select id from tm_items where space_id=$1', [sb])).rows.length, 1);
+  // a new space takes the company of the person who opens it
+  const own = (await as(ua, `insert into tm_spaces(key, name) values ('OWN','Own') returning company_id`)).rows[0];
+  assert.equal(own.company_id, a);
+  assert.ok(sh);
 });

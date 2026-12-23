@@ -245,7 +245,7 @@ export async function createSpace(fd: FormData) {
   if (!key || !S(fd, 'name')) back('/app/tasks/spaces?new=1', { err: tx('Key (or project + department) and name are required') });
   const { data: sp, error } = await supabase.from('tm_spaces').insert({
     key, name: S(fd, 'name'), category: S(fd, 'category') ?? (proj ? 'project' : 'central'), project_id: proj, department: dept,
-    team_code: S(fd, 'team_code'), lead_id: S(fd, 'lead_id') ?? user.id, description: S(fd, 'description'),
+    company_id: S(fd, 'company_id'), team_code: S(fd, 'team_code'), lead_id: S(fd, 'lead_id') ?? user.id, description: S(fd, 'description'),
   }).select('id, key').single();
   if (error || !sp) back('/app/tasks/spaces?new=1', { err: why(error?.message ?? tx('Could not be saved')) });
   await supabase.from('tm_space_members').insert({ space_id: sp!.id, user_id: user.id, role: 'admin' });
@@ -265,7 +265,7 @@ export async function updateSpace(fd: FormData) {
   const wip: Record<string, number> = {};
   for (const [k, v] of Array.from(fd.entries())) if (k.startsWith('wip_') && String(v).trim()) wip[k.slice(4)] = Number(v);
   const { error } = await supabase.from('tm_spaces').update({
-    name: S(fd, 'name') ?? sp.name, lead_id: S(fd, 'lead_id'), team_code: S(fd, 'team_code'), description: S(fd, 'description'), wip, cycles: fd.get('cycles') === 'on',
+    name: S(fd, 'name') ?? sp.name, ...(fd.has('company_id') ? { company_id: S(fd, 'company_id') } : {}), lead_id: S(fd, 'lead_id'), team_code: S(fd, 'team_code'), description: S(fd, 'description'), wip, cycles: fd.get('cycles') === 'on',
   }).eq('id', sp.id);
   if (error) back(S(fd, 'back') ?? `/app/tasks/s/${key}/settings`, { err: why(error.message) });
   back(S(fd, 'back') ?? `/app/tasks/s/${key}/settings`, { ok: tx('Saved') });

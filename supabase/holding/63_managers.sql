@@ -62,3 +62,6 @@ from (values
 ) v(code, boss)
 join public.hr_employees m on m.position_code = v.boss
 where e.position_code = v.code and e.org_id = m.org_id and e.manager_id is distinct from m.id;
+
+-- The holding's management sees the task spaces of all group companies.
+update public.org_units set sees_group = true where kind = 'department' and name = 'Yönetim' and not sees_group;

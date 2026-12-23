@@ -3,7 +3,7 @@
 --  * The sender can take the card back only until the chief sends it on. After that only the approvers decide.
 --  * While a card is in approval its content is locked for everybody except the people who decide on it.
 --  * Status changes go through tm_move() only; a direct update is refused.
--- Approvers: people with the role in the space; without one, the sender's manager and that manager's manager.
+-- Approvers come from the organization chart: the sender's manager, then that manager's manager. Nobody is picked by hand.
 
 -- ───────────── Who reports to whom ─────────────
 alter table public.hr_employees add column if not exists manager_id uuid;
@@ -19,10 +19,6 @@ alter table public.delegations add column if not exists handover_note text, add 
 -- Catalogue rows are shared by all organisations (org_id empty), so the filler is off while they are added.
 alter table public.tm_statuses disable trigger aa_fill_org;
 alter table public.tm_transitions disable trigger aa_fill_org;
-alter table public.tm_space_members drop constraint if exists tm_space_members_role_check;
-alter table public.tm_space_members add constraint tm_space_members_role_check
-  check (role in ('admin', 'lead', 'approver', 'pre_approver', 'member', 'contributor', 'viewer', 'external'));
-
 insert into public.tm_statuses (code, name, name_en, category, color, sort) values
   ('RECURRING', 'Tekrarlanan', 'Recurring', 'TODO', 'muted', 15),
   ('APPROVAL_CHIEF', 'Şef onayı', 'Chief approval', 'IN_PROGRESS', 'gold', 42),
@@ -41,7 +37,7 @@ update public.tm_workflows set version = version + 1, statuses = array['TODO','A
 delete from public.tm_transitions where id in ('STD-REVIEW','STD-APPROVE','STD-REJECT','STD-DONE','STD-REOPEN','APR-SUBMIT','APR-APPROVE','APR-REJECT');
 insert into public.tm_transitions (id, workflow_code, from_status, to_status, name, conditions, validators, post, screen, approval, sort)
 select w.p || '-' || v.id, w.code, v.f, v.t, v.name, v.c::jsonb, v.val::jsonb, v.post::jsonb, v.screen,
-       case when v.id like 'SEND%' then '[{"label":"Şef onayı","rule":"pre_approver"},{"label":"Müdür onayı","rule":"approver"}]'::jsonb end, v.sort
+       case when v.id like 'SEND%' then '[{"label":"Şef onayı","rule":"manager_1"},{"label":"Müdür onayı","rule":"manager_2"}]'::jsonb end, v.sort
 from (values ('STANDARD', 'STD'), ('APPROVAL', 'APR')) w(code, p)
 cross join (values
   ('STOP',     'IN_PROGRESS',      'TODO',             'Durdur',              '["can_act"]',  '[]', '[]', null, 12),
@@ -85,19 +81,23 @@ create or replace function public.tm_manager_of(p_org uuid, p_uid uuid) returns 
 language sql stable security definer set search_path = public as $$
   select p.id from hr_employees e join hr_employees m on m.id = e.manager_id
     join profiles p on p.id = coalesce(m.user_id, m.id)
-  where e.org_id = p_org and coalesce(e.user_id, e.id) = p_uid limit 1;
+  where e.org_id = p_org and coalesce(e.user_id, e.id) = p_uid and (m.end_date is null or m.end_date >= current_date) limit 1;
 $$;
 create or replace function public.tm_mine(i public.tm_items) returns boolean
 language sql stable security definer set search_path = public as $$
   select i.assignee_id = auth.uid() or i.reporter_id = auth.uid()
       or exists (select 1 from tm_item_assignees a where a.item_id = i.id and a.user_id = auth.uid());
 $$;
-/* May the signed-in person decide on the card at this step (1 chief, 2 manager)? Nobody decides on what they sent, except the site admin. */
+/* May the signed-in person decide on the card at this step (1 chief, 2 manager)? Only the person the step went to, or the site admin. */
 create or replace function public.tm_can_decide(i public.tm_items, p_step int) returns boolean
 language sql stable security definer set search_path = public as $$
-  select is_admin() or (i.sent_by is distinct from auth.uid() and (
-    coalesce(tm_role(i.space_id, auth.uid()), '') = any(case p_step when 1 then array['admin','approver','pre_approver'] else array['admin','approver'] end)
-    or exists (select 1 from tm_approvals a where a.item_id = i.id and a.decision = 'pending' and a.step = p_step and a.approver_id = auth.uid())));
+  select is_admin() or (i.sent_by is distinct from auth.uid()
+    and exists (select 1 from tm_approvals a where a.item_id = i.id and a.decision = 'pending' and a.step = p_step and auth.uid() in (a.approver_id, a.delegated_from)));
+$$;
+/* Has the signed-in person given the last approval of this card? They may reopen, revoke or archive it. */
+create or replace function public.tm_gave_last(p_item uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select a.approver_id = auth.uid() from tm_approvals a where a.item_id = p_item and a.decision = 'approved' order by a.decided_at desc limit 1), false);
 $$;
 /* May the signed-in person change the content of the card? */
 create or replace function public.tm_can_edit(i public.tm_items) returns boolean
@@ -106,9 +106,9 @@ language sql stable security definer set search_path = public as $$
     when is_admin() then true
     when i.status = 'APPROVAL_CHIEF' then tm_can_decide(i, 1)
     when i.status = 'APPROVAL_MANAGER' then tm_can_decide(i, 2)
-    when i.resolved_at is not null then coalesce(tm_role(i.space_id, auth.uid()), '') in ('admin', 'lead', 'approver')
+    when i.resolved_at is not null then coalesce(tm_role(i.space_id, auth.uid()), '') in ('admin', 'lead')
     when tm_role(i.space_id, auth.uid()) = 'viewer' then false
-    else i.reporter_id = auth.uid() or coalesce(tm_role(i.space_id, auth.uid()), '') in ('admin', 'lead', 'approver', 'pre_approver', 'member')
+    else i.reporter_id = auth.uid() or coalesce(tm_role(i.space_id, auth.uid()), '') in ('admin', 'lead', 'member')
   end;
 $$;
 create or replace function public.tm_can_edit_id(p_item uuid) returns boolean
@@ -134,13 +134,12 @@ declare v_role text := tm_role(i.space_id, auth.uid()); c text;
 begin
   if v_role = 'viewer' then return 'viewer'; end if;
   for c in select jsonb_array_elements_text(t.conditions) loop
-    if c = 'can_act' and not (tm_mine(i) or coalesce(v_role, '') in ('admin', 'lead', 'approver', 'pre_approver', 'member')) then return 'can_act'; end if;
+    if c = 'can_act' and not (tm_mine(i) or coalesce(v_role, '') in ('admin', 'lead', 'member')) then return 'can_act'; end if;
     if c = 'lead' and coalesce(v_role, '') not in ('admin', 'lead') then return 'lead'; end if;
     if c = 'sender' and i.sent_by is distinct from auth.uid() and not is_admin() then return 'sender'; end if;
     if c = 'chief' and not tm_can_decide(i, 1) then return 'chief'; end if;
     if c = 'manager' and not tm_can_decide(i, 2) then return 'manager'; end if;
-    if c = 'approver' and coalesce(v_role, '') not in ('admin', 'approver')
-       and not exists (select 1 from tm_approvals a where a.item_id = i.id and a.step = 2 and a.decision = 'approved' and a.approver_id = auth.uid()) then return 'approver'; end if;
+    if c = 'approver' and v_role is distinct from 'admin' and not tm_gave_last(i.id) then return 'approver'; end if;
   end loop;
   -- a card in approval leaves it only by a decision
   if t.from_status is null and i.status in ('APPROVAL_CHIEF', 'APPROVAL_MANAGER') then return 'in_approval'; end if;
@@ -157,44 +156,32 @@ language sql stable security definer set search_path = public as $$
   order by t.sort;
 $$;
 
-/* The people a card goes to at a step: role holders first, otherwise the management line of the sender. Deputies replace people on leave. */
-create or replace function public.tm_step_people(i public.tm_items, p_step int) returns uuid[]
+/* Who decides at a step: the sender's manager, then that manager's manager. Null = nobody above. */
+create or replace function public.tm_step_person(i public.tm_items, p_step int) returns uuid
 language plpgsql stable security definer set search_path = public as $$
-declare v uuid[]; v_boss uuid := tm_manager_of(i.org_id, i.sent_by);
+declare v uuid := tm_manager_of(i.org_id, i.sent_by); n int;
 begin
-  select array_agg(m.user_id order by m.user_id) into v from tm_space_members m
-    where m.space_id = i.space_id and m.role = case p_step when 1 then 'pre_approver' else 'approver' end and m.user_id is distinct from i.sent_by;
-  if v is null then
-    if p_step = 1 then v := array_remove(array[v_boss], null);
-    else
-      v := array_remove(array[tm_manager_of(i.org_id, coalesce((select a.approver_id from tm_approvals a where a.item_id = i.id and a.step = 1 and a.decision <> 'void' order by a.created_at desc limit 1), v_boss))], null);
-    end if;
-  end if;
-  if coalesce(cardinality(v), 0) = 0 and p_step = 1 then
-    select array_remove(array[s.lead_id], i.sent_by) into v from tm_spaces s where s.id = i.space_id and s.lead_id is not null;
-  end if;
-  if coalesce(cardinality(v), 0) = 0 then
-    select array_agg(m.user_id order by m.user_id) into v from tm_space_members m where m.space_id = i.space_id and m.role = 'admin' and m.user_id is distinct from i.sent_by;
-  end if;
-  return array_remove(coalesce(v, '{}'), i.sent_by);
+  for n in 2 .. p_step loop v := tm_manager_of(i.org_id, v); end loop;
+  return nullif(v, i.sent_by);
 end $$;
 
+/* Opens a step and returns the people to tell. A person on leave is replaced by their deputy. */
 create or replace function public.tm_open_step(i public.tm_items, p_step int) returns uuid[]
 language plpgsql security definer set search_path = public as $$
-declare v uuid[] := tm_step_people(i, p_step); v_first uuid := v[1]; v_dep uuid; d date := (now() at time zone 'Europe/Istanbul')::date;
+declare v uuid := tm_step_person(i, p_step); v_dep uuid; d date := (now() at time zone 'Europe/Istanbul')::date;
 begin
-  select g.to_user into v_dep from delegations g where g.from_user = v_first and g.status = 'active' and g.start_date <= d and g.end_date >= d
+  select g.to_user into v_dep from delegations g where g.from_user = v and g.org_id = i.org_id and g.status = 'active' and g.start_date <= d and g.end_date >= d
     and g.to_user is distinct from i.sent_by limit 1;
   insert into tm_approvals (org_id, item_id, step, label, approver_id, delegated_from)
-  values (i.org_id, i.id, p_step, case p_step when 1 then 'Şef onayı' else 'Müdür onayı' end, coalesce(v_dep, v_first), case when v_dep is not null then v_first end);
-  return case when v_dep is not null then array_append(v, v_dep) else v end;
+  values (i.org_id, i.id, p_step, case p_step when 1 then 'Şef onayı' else 'Müdür onayı' end, coalesce(v_dep, v), case when v_dep is not null then v end);
+  return array_remove(array[v, v_dep], null);
 end $$;
 
 /* The only way to change the status of a card. Returns the new status and who has to be told. */
 create or replace function public.tm_move(p_item uuid, p_transition text, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-  i tm_items; t tm_transitions; v_note text := nullif(btrim(p_note), ''); v_why text; n int; v_post jsonb; v_notify uuid[] := '{}';
+  i tm_items; t tm_transitions; v_note text := nullif(btrim(p_note), ''); v_why text; n int; v_post jsonb; v_notify uuid[] := '{}'; v_to text;
   v_today date := (now() at time zone 'Europe/Istanbul')::date;
 begin
   select * into i from tm_items where id = p_item and org_id = current_org() for update;
@@ -217,7 +204,7 @@ begin
   if v_post ? 'approve_step' or v_post ? 'reject_step' or v_post ? 'back_step' then
     n := case i.status when 'APPROVAL_CHIEF' then 1 else 2 end;
     update tm_approvals set decision = case when v_post ? 'approve_step' then 'approved' else 'rejected' end, reason = v_note, decided_at = now(),
-      delegated_from = case when approver_id is distinct from auth.uid() then coalesce(delegated_from, approver_id) else delegated_from end, approver_id = auth.uid()
+      delegated_from = case when auth.uid() = delegated_from then null when approver_id is distinct from auth.uid() then coalesce(delegated_from, approver_id) else delegated_from end, approver_id = auth.uid()
       where item_id = i.id and step = n and decision = 'pending';
     if not found then
       insert into tm_approvals (org_id, item_id, step, label, approver_id, decision, reason, decided_at)
@@ -228,10 +215,15 @@ begin
     update tm_approvals set decision = 'void' where item_id = i.id and decision = 'pending';
   end if;
   if v_post ? 'start_approvals' then i.sent_by := auth.uid(); v_notify := tm_open_step(i, 1); end if;
-  if t.to_status = 'APPROVAL_MANAGER' then v_notify := tm_open_step(i, 2); end if;
+  v_to := t.to_status;
+  -- Nobody above the chief: that approval was the last one.
+  if v_to = 'APPROVAL_MANAGER' and i.status = 'APPROVAL_CHIEF' and tm_step_person(i, 1) is not null and tm_step_person(i, 2) is null then
+    v_to := 'DONE'; v_post := v_post || '["resolution_done"]'::jsonb;
+  end if;
+  if v_to = 'APPROVAL_MANAGER' then v_notify := tm_open_step(i, 2); end if;
   if v_post ? 'back_step' then v_notify := tm_open_step(i, 1); end if;
 
-  update tm_items set status = t.to_status, sent_by = i.sent_by,
+  update tm_items set status = v_to, sent_by = i.sent_by,
     start_date = case when v_post ? 'set_start' then coalesce(start_date, v_today) else start_date end,
     assignee_id = case when v_post ? 'assign_me' then coalesce(assignee_id, auth.uid()) else assignee_id end,
     resolution = case when v_post ? 'resolution_done' then 'done' when v_post ? 'resolution_cancelled' then 'cancelled' when v_post ? 'resolution_skipped' then 'skipped'
@@ -239,7 +231,7 @@ begin
     resolved_at = case when v_post ?| array['resolution_done', 'resolution_cancelled', 'resolution_skipped'] then now() when v_post ? 'clear_resolution' then null else resolved_at end,
     archived_at = case when v_post ? 'archive' then now() when v_post ? 'unarchive' then null else archived_at end
   where id = i.id;
-  return jsonb_build_object('from', i.status, 'to', t.to_status, 'sent_by', i.sent_by, 'notify', to_jsonb(v_notify));
+  return jsonb_build_object('from', i.status, 'to', v_to, 'sent_by', i.sent_by, 'notify', to_jsonb(v_notify));
 end $$;
 
 -- ───────────── Guards ─────────────
@@ -270,6 +262,11 @@ end $$;
 drop trigger if exists ab_guard on public.tm_items;
 create trigger ab_guard before insert or update on public.tm_items for each row execute function public.tm_guard_item();
 
+-- A deputy is appointed by the person, their manager or the site admin; otherwise anybody could hand themselves an approval.
+drop policy if exists own_only on public.delegations;
+create policy own_only on public.delegations as restrictive for insert to authenticated
+  with check (from_user = auth.uid() or (select public.is_admin()) or public.tm_manager_of(org_id, from_user) = auth.uid());
+
 -- Approval steps: read only for people; tm_move() writes them.
 drop policy if exists tm_write on public.tm_approvals;
 -- Spaces and members: only the people who run the space.
@@ -296,12 +293,12 @@ create policy tm_ins on public.tm_comments for insert to authenticated with chec
 create policy tm_upd on public.tm_comments for update to authenticated using (author_id = auth.uid()) with check (author_id = auth.uid());
 create policy tm_del on public.tm_comments for delete to authenticated using (author_id = auth.uid() or (select public.is_admin()));
 
-revoke all on function public.tm_role(uuid, uuid), public.tm_manager_of(uuid, uuid), public.tm_mine(public.tm_items), public.tm_can_decide(public.tm_items, int),
+revoke all on function public.tm_role(uuid, uuid), public.tm_manager_of(uuid, uuid), public.tm_mine(public.tm_items), public.tm_gave_last(uuid), public.tm_can_decide(public.tm_items, int),
   public.tm_can_edit(public.tm_items), public.tm_can_edit_id(uuid), public.tm_can_work_id(uuid), public.tm_can_run_space(uuid), public.tm_blocked(public.tm_items, public.tm_transitions),
-  public.tm_moves(uuid), public.tm_step_people(public.tm_items, int), public.tm_open_step(public.tm_items, int), public.tm_move(uuid, text, text) from public, anon;
-grant execute on function public.tm_role(uuid, uuid), public.tm_can_edit(public.tm_items), public.tm_can_edit_id(uuid), public.tm_can_work_id(uuid), public.tm_can_run_space(uuid),
+  public.tm_moves(uuid), public.tm_step_person(public.tm_items, int), public.tm_open_step(public.tm_items, int), public.tm_move(uuid, text, text) from public, anon;
+grant execute on function public.tm_role(uuid, uuid), public.tm_manager_of(uuid, uuid), public.tm_can_edit(public.tm_items), public.tm_can_edit_id(uuid), public.tm_can_work_id(uuid), public.tm_can_run_space(uuid),
   public.tm_moves(uuid), public.tm_move(uuid, text, text) to authenticated;
-revoke execute on function public.tm_open_step(public.tm_items, int), public.tm_step_people(public.tm_items, int), public.tm_blocked(public.tm_items, public.tm_transitions), public.tm_manager_of(uuid, uuid) from authenticated;
+revoke execute on function public.tm_open_step(public.tm_items, int), public.tm_step_person(public.tm_items, int), public.tm_blocked(public.tm_items, public.tm_transitions) from authenticated;
 
 -- ───────────── Existing cards and boards ─────────────
 update public.tm_items set status = 'APPROVAL_CHIEF', sent_by = coalesce(assignee_id, reporter_id) where status = 'IN_REVIEW';

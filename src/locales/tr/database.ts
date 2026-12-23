@@ -364,4 +364,5 @@ export const database: Record<string, string> = {
   'Only the space lead or administrator can do this.': 'Bunu yalnız alan lideri ya da yöneticisi yapabilir.',
   'A WPS and a cost code must be linked.': 'WPS ve maliyet kodu bağlanmalı.',
   'A reason / note is required for this transition.': 'Bu adım için gerekçe ya da not yazılmalı.',
+  'Choose a company of the group.': 'Gruptaki bir firmayı seç.',
 };

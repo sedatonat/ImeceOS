@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { requireActive } from '@/lib/session';
 import type { Space } from '@/lib/tasks';
 import { SPACE_CAT, SPACE_ROLES, deptLabel } from '@/lib/tasks';
-import { isLeadRole, loadCatalog, loadPeople, spaceRole } from '@/lib/tasks-server';
+import { isLeadRole, loadCatalog, loadCompanies, loadPeople, spaceRole } from '@/lib/tasks-server';
 import { setMember, updateSpace } from '../../../actions';
 import Automation from '../../../automation';
 import { Field, Flash, NotInstalled } from '../../../ui';
@@ -23,12 +23,13 @@ export default async function SpaceSettings({ params, searchParams }: { params: 
   if (!space) notFound();
   const sp = space as Space;
   const tab = TABS.some((t) => t[0] === searchParams.tab) ? searchParams.tab! : 'details';
-  const [{ data: mem }, { P, people }, role, { data: teams }, { data: used }] = await Promise.all([
+  const [{ data: mem }, { P, people }, role, { data: teams }, { data: used }, companies] = await Promise.all([
     supabase.from('tm_space_members').select('user_id, role').eq('space_id', sp.id),
     loadPeople(supabase),
     spaceRole(supabase, sp, user.id, profile.role),
     supabase.from('teams').select('code, name').order('code'),
     supabase.from('tm_items').select('type_code').eq('space_id', sp.id).limit(20000),
+    loadCompanies(supabase),
   ]);
   const can = isLeadRole(role);
   const here = `/app/tasks/s/${sp.key}/settings?tab=${tab}`;
@@ -60,7 +61,8 @@ export default async function SpaceSettings({ params, searchParams }: { params: 
             </div>
             <p className="-mt-1 text-[12px] text-muted">{tx('The key is the prefix of item numbers ({key}-142) and does not change. Department: {dept}.', { key: sp.key, dept: deptLabel(sp.department) })}</p>
             <Field l={tx('Description')}><textarea name="description" defaultValue={sp.description ?? ''} rows={3} className="input" disabled={!can} /></Field>
-            <Field l={tx('Space lead (first step in approvals)')}><select name="lead_id" defaultValue={sp.lead_id ?? ''} className="input" disabled={!can}><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+            <Field l={tx('Company (its people see this space)')}><select name="company_id" defaultValue={sp.company_id ?? ''} className="input" disabled={!can}>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+            <Field l={tx('Space lead')}><select name="lead_id" defaultValue={sp.lead_id ?? ''} className="input" disabled={!can}><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
             <Field l={tx('Team')}><select name="team_code" defaultValue={sp.team_code ?? ''} className="input" disabled={!can}><option value="">—</option>{(teams ?? []).map((t: any) => <option key={t.code} value={t.code}>{t.code} · {t.name}</option>)}</select></Field>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="cycles" defaultChecked={sp.cycles} disabled={!can} /> {tx('Use cycles (weekly plan / sprint)')}</label>
             {can && <button className="btn-gold">{tx('Save')}</button>}

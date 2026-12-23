@@ -14,7 +14,7 @@ export type WorkType = { code: string; name: string; level: number; workflow_cod
 export type Workflow = { code: string; name: string; version: number; statuses: string[]; initial: string; note: string | null };
 export type Space = {
   id: string; key: string; name: string; category: 'central' | 'project' | 'site' | 'personal'; project_id: string | null; department: string | null;
-  team_code: string | null; lead_id: string | null; wip: Record<string, number>; cycles: boolean; seq: number; description: string | null; archived_at: string | null;
+  team_code: string | null; company_id?: string | null; lead_id: string | null; wip: Record<string, number>; cycles: boolean; seq: number; description: string | null; archived_at: string | null;
 };
 export type Item = {
   id: string; space_id: string; seq: number; key: string; type_code: string; parent_id: string | null; title: string; description: string | null;
@@ -46,10 +46,8 @@ export const DEPTS: [string, string][] = LC([
 export const deptLabel = (d?: string | null) => DEPTS.find((x) => x[0] === d)?.[1] ?? d ?? '—';
 
 export const SPACE_ROLES: [string, string, string][] = LC([
-  ['admin', 'Administrator', 'Space settings, members, both approval steps'],
-  ['lead', 'Space lead', 'Assign, cancel; chief step when no pre-approver is chosen'],
-  ['approver', 'Approver (manager)', 'Second approval step: approves, sends back, reopens, archives'],
-  ['pre_approver', 'Pre-approver (chief)', 'First approval step: sends the card on to the manager or rejects it'],
+  ['admin', 'Administrator', 'Space settings, members, archive, reopen'],
+  ['lead', 'Space lead', 'Assigns, edits, cancels'],
   ['member', 'Member', 'Creates, edits and progresses tasks'],
   ['contributor', 'Contributor', 'Progresses only tasks assigned to them'],
   ['viewer', 'Viewer', 'View only'],
@@ -83,9 +81,9 @@ export const CONDITION_TEXT: Record<string, string> = LC({
   can_act: 'Assignee, reporter or a member of the space',
   lead: 'Space lead / administrator only',
   sender: 'Only the person who sent it, until the chief sends it on',
-  chief: 'Chief approver (or deputy)',
-  manager: 'Manager approver (or deputy)',
-  approver: 'Approver only',
+  chief: "The sender's manager (or deputy)",
+  manager: 'The manager above that manager (or deputy)',
+  approver: 'Whoever gave the last approval, or the space administrator',
   no_approval_needed: 'If this type has no approval step',
 });
 export const VALIDATOR_TEXT: Record<string, string> = LC({
