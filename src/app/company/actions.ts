@@ -54,7 +54,7 @@ export async function addUnit(f: FormData) {
 }
 export async function saveUnit(f: FormData) {
   const { supabase, orgId } = await requireOrg();
-  done(await supabase.from('org_units').update({ name: str(f, 'name'), kind: str(f, 'kind'), parent_id: str(f, 'parent_id') }).eq('org_id', orgId).eq('id', str(f, 'id')!).select('id'));
+  done(await supabase.from('org_units').update({ name: str(f, 'name'), kind: str(f, 'kind'), parent_id: str(f, 'parent_id'), sees_group: f.get('sees_group') === 'on' }).eq('org_id', orgId).eq('id', str(f, 'id')!).select('id'));
 }
 export async function removeUnit(f: FormData) {
   const { supabase, orgId } = await requireOrg();
