@@ -111,7 +111,7 @@ export function shortUsd(n: number | null | undefined): string {
   const a = Math.abs(n), sign = n < 0 ? '-' : '';
   return a >= 999_500 ? sign + tx('${n} M', { n: n1(a / 1e6, 1) }) : a >= 1000 ? sign + tx('${n} K', { n: n1(a / 1000, 0) }) : `${sign}$${n1(a, 0)}`;
 }
-export const percent = (n: number | null | undefined, d = 0) => (n === null || n === undefined ? '—' : uiLocale() === 'tr-TR' ? `${n < 0 ? '-' : ''}%${n1(Math.abs(n), d)}` : `${n1(n, d)}%`);
+export const percent = (n: number | null | undefined, d = 0) => (n === null || n === undefined ? '—' : uiLocale() === 'tr-TR' ? `${n < 0 && +n.toFixed(d) !== 0 ? '-' : ''}%${n1(Math.abs(n), d)}` : `${n1(n, d)}%`);
 /** 23 Dec */
 export const shortDay = (day: string | null | undefined) => (day ? new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
 export const weekday = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString(uiLocale(), { weekday: 'short', timeZone: 'UTC' });

@@ -31,6 +31,7 @@ const CORE: PMod[] = [
   { key: 'koordinasyon', label: 'Coordination board', group: 'Follow-up', prefix: '/app/expediting/coordination', tables: ['coord_items', 'coord_notes'] },
   { key: 'rutin', label: 'Routine tasks · handover', group: 'Follow-up', prefix: '/app/routines', tables: ['routine_templates', 'routine_runs', 'delegations'] },
   { key: 'tasks', label: 'Task management', group: 'Follow-up', prefix: '/app/tasks', tables: ['tm_spaces', 'tm_space_members', 'tm_items', 'tm_checklist', 'tm_comments', 'tm_approvals', 'tm_recurrences', 'tm_meetings', 'tm_record_links', 'tm_links'] },
+  { key: 'logpages', label: 'Logistics boards and analysis', group: 'Logistics', prefix: '/app/logistics', tables: [] },
   { key: 'sevkiyat', label: 'Shipments · logistics', group: 'Logistics', prefix: '/app/shipments', tables: ['shipments', 'voyages', 'containers', 'customs', 'logistics_costs'] },
   { key: 'lojistik', label: 'Truck tracking · driver', group: 'Logistics', prefix: '/app/tracking', tables: ['lg_trip', 'lg_consignment', 'lg_driver_report', 'lg_position_event', 'lg_transport_contract'] },
   { key: 'ambar', label: 'Warehouse · stock · transfer', group: 'Warehouse', prefix: '/app/warehouse', tables: ['stock_docs', 'stock_moves', 'inventory_items', 'uosd', 'cycle_counts', 'min_stock', 'warehouses'] },

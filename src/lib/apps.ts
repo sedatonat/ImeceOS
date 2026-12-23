@@ -98,6 +98,13 @@ export const APPS: App[] = [
     get desc() { return tx('Shipments, voyages, vehicle tracking, driver app, gate and unloading.'); },
     groups: () => [
       { items: [{ href: '/app/mod/logistics', key: 'B', label: tx('Logistics overview'), icon: 'LayoutDashboard', exact: true }] },
+      { title: tx('Boards and analysis'), items: [
+        { href: '/app/logistics/corridors', label: tx('Corridors'), icon: 'GitBranch' },
+        { href: '/app/logistics/arrivals', label: tx('Arrival calendar'), icon: 'CalendarDays' },
+        { href: '/app/logistics/documents', label: tx('Document check'), icon: 'ClipboardCheck' },
+        { href: '/app/logistics/freight', label: tx('Freight analysis'), icon: 'BarChart3' },
+        { href: '/app/logistics/gate', label: tx('Gate at the site'), icon: 'Clock' },
+      ] },
       { title: tx('Shipment'), items: [
         { href: '/app/shipments', key: 'S', label: tx('Shipments'), icon: 'Truck', exact: true },
         { href: '/app/shipments/voyages', key: 'V', label: tx('Voyages'), icon: 'Ship' },
