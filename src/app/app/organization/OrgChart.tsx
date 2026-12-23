@@ -2,6 +2,7 @@
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { unpackChart, type PackedChart } from '@/lib/orgchart-pack';
 import { Pill, SDot } from '@/components/ui';
@@ -51,6 +52,11 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
   const [ver, setVer] = useState(true);
   useEffect(() => { try { setVer(localStorage.getItem('org-yon') !== 'y'); } catch {} }, []);
   const turn = (v: boolean) => { setVer(v); try { localStorage.setItem('org-yon', v ? 'd' : 'y'); } catch {} };
+
+  // The summary panel: closed on small screens until opened; what the person last chose is remembered.
+  const [panel, setPanel] = useState<boolean | null>(null); // null: nothing chosen, the screen width decides (in CSS, so it does not flash)
+  useEffect(() => { try { const v = localStorage.getItem('org-panel'); if (v) setPanel(v === '1'); } catch {} }, []);
+  const show = (v: boolean) => { setPanel(v); try { localStorage.setItem('org-panel', v ? '1' : '0'); } catch {} };
 
   // Horizontally a branch opens to the right, often outside the visible part: move there.
   const view = useRef<HTMLDivElement>(null);
@@ -115,7 +121,7 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
   };
 
   return (
-    <div className="grid items-start gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
+    <div className={`grid items-start gap-4 p-4 sm:p-6 ${PANEL[panel === null ? 'auto' : panel ? 'open' : 'shut'].grid}`}>
       <div className="card min-w-0 p-0">
         <div className="flex justify-end p-4 pb-0"><div className="seg relative" role="group" aria-label={tx('Chart orientation')}>
           <LiquidPill target=".on" />
@@ -175,7 +181,13 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
         </div>
         <Legend />
       </div>
-      <Card node={node} path={path} go={setSel} />
+      <Card node={node} path={path} go={setSel} className={PANEL[panel === null ? 'auto' : panel ? 'open' : 'shut'].card} close={() => show(false)} />
+      <button type="button" onClick={() => show(true)} aria-expanded={false} aria-label={tx('Open summary')} title={tx('Open summary')}
+        className={`card ink flex min-w-0 items-center gap-3 !p-3 text-start xl:flex-col ${PANEL[panel === null ? 'auto' : panel ? 'open' : 'shut'].tab}`}>
+        <PanelRightOpen size={18} aria-hidden className="shrink-0 text-gold" />
+        <SDot tone={node.tone} />
+        <span className="min-w-0 truncate text-[13px] font-semibold xl:max-h-[50vh] xl:[writing-mode:vertical-rl]">{node.title}</span>
+      </button>
     </div>
   );
 }
@@ -204,14 +216,22 @@ function Legend() {
   );
 }
 
+const WIDE = 'xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]', SLIM = 'xl:grid-cols-[minmax(0,1fr)_3.5rem]';
+const PANEL = {
+  auto: { grid: `${SLIM} min-[1800px]:grid-cols-[minmax(0,1fr)_420px]`, card: 'hidden min-[1800px]:block', tab: 'min-[1800px]:hidden' },
+  open: { grid: WIDE, card: '', tab: 'hidden' },
+  shut: { grid: SLIM, card: 'hidden', tab: '' },
+};
+
 /** Dashboard card of the selected level. */
-function Card({ node, path, go }: { node: OrgNode; path: OrgNode[]; go: (id: string) => void }) {
+function Card({ node, path, go, className, close }: { node: OrgNode; path: OrgNode[]; go: (id: string) => void; className: string; close: () => void }) {
   return (
-    <aside aria-live="polite" className="card ink min-w-0 overflow-hidden p-0 xl:max-h-[calc(100vh-130px)] xl:overflow-y-auto">
+    <aside aria-live="polite" className={`card ink min-w-0 overflow-hidden p-0 xl:max-h-[calc(100vh-130px)] xl:overflow-y-auto ${className}`}>
       <div className="p-5 pb-0">
         <p className="flex flex-wrap items-center gap-1 text-[12px] text-muted">
           {path.slice(0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button type="button" onClick={() => go(p.id)} className="text-gold hover:underline">{p.title}</button>›</span>)}
           <span>{LEVELS[node.level]}</span>
+          <button type="button" onClick={close} aria-label={tx('Close summary')} title={tx('Close summary')} className="-my-1 ms-auto p-1 text-muted hover:text-ink"><PanelRightClose size={16} aria-hidden /></button>
         </p>
         <div className="mt-2 flex items-center gap-3">
           <div className="min-w-0 flex-1">

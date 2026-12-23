@@ -310,6 +310,8 @@ export const dcc: Record<string, string> = {
   'Critical': 'Kritik',
   'You are not allowed to see the figures on this dashboard. Ask your administrator if needed.': 'Bu panodaki sayıları görme yetkiniz yok. Gerekiyorsa yöneticinizden isteyin.',
   'of budget used': 'bütçenin kullanılanı',
+  'Open summary': 'Özeti aç',
+  'Close summary': 'Özeti kapat',
   'Organisation chart': 'Organizasyon şeması',
   'Budget usage': 'Bütçe kullanımı',
   'Health summary': 'Sağlık özeti',
