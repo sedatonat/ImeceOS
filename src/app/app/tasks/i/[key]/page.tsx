@@ -44,7 +44,8 @@ export default async function ItemView({ params, searchParams }: { params: { key
     item.recurrence_id ? supabase.from('tm_recurrences').select('id, title, freq').eq('id', item.recurrence_id).maybeSingle() : Promise.resolve({ data: null as any }),
     item.meeting_id ? supabase.from('tm_meetings').select('number, title, meeting_date').eq('id', item.meeting_id).maybeSingle() : Promise.resolve({ data: null as any }),
   ]);
-  const trs = await transitionsFor(supabase, cat, item, space, user.id, role);
+  const trs = await transitionsFor(supabase, cat, item);
+  const { data: canEdit } = await supabase.rpc('tm_can_edit_id', { p_item: item.id });
   const wfx = cat.W[cat.T[item.type_code]?.workflow_code ?? 'STANDARD'];
   await touchView(supabase, 'item', item.key);
   const subsL = (subs.data ?? []) as Item[];
@@ -88,11 +89,11 @@ export default async function ItemView({ params, searchParams }: { params: { key
         <div className="min-w-0 space-y-6">
           {(ap.data ?? []).length > 0 && (
             <section className="card p-4">
-              <p className="font-semibold">{tx('Approval')} {pendingStep ? <span className="text-[12px] font-normal text-warn">· {tx('next: {x}', { x: pendingStep.label })}</span> : <span className="text-[12px] font-normal text-ok">· {tx('completed')}</span>}</p>
+              <p className="font-semibold">{tx('Approval')} {pendingStep ? <span className="text-[12px] font-normal text-warn">· {tx('next: {x}', { x: sys(pendingStep.label) })}</span> : <span className="text-[12px] font-normal text-ok">· {tx('completed')}</span>}</p>
               <ul className="mt-2 space-y-1.5 text-[13px]">{(ap.data ?? []).map((a: any) => (
                 <li key={a.id} className="flex flex-wrap items-center gap-2">
                   <span className={`h-2.5 w-2.5 rounded-full ${a.decision === 'approved' ? 'bg-ok' : a.decision === 'rejected' ? 'bg-danger' : 'bg-warn'}`} />
-                  <span>{a.step}. {a.label} — {P[a.approver_id] ?? '—'}{a.delegated_from && <span className="text-muted"> ({tx('delegate · original: {name}', { name: P[a.delegated_from] })})</span>}</span>
+                  <span>{a.step}. {sys(a.label)} — {P[a.approver_id] ?? '—'}{a.delegated_from && <span className="text-muted"> ({tx('delegate · original: {name}', { name: P[a.delegated_from] })})</span>}</span>
                   <span className="ms-auto text-[12px] text-muted">{a.decision === 'pending' ? tx('Pending decision') : `${a.decision === 'approved' ? tx('Gave approval') : tx('Turned down')} · ${fmtDateTime(a.decided_at)}`}</span>
                   {a.reason && <span className="w-full ps-5 text-[12px] text-muted">“{a.reason}”</span>}
                 </li>))}</ul>
@@ -168,7 +169,9 @@ export default async function ItemView({ params, searchParams }: { params: { key
             <form action={addRecords} className="mt-2 flex gap-2"><input type="hidden" name="key" value={item.key} /><input name="records" placeholder="WPS:03.02.04, CC:C-3240, PO-2026-0418" className="input flex-1 text-[12px]" /><button className="btn-ghost !px-3">+</button></form>
           </section>
 
-          <form action={updateItem} className="card space-y-3 p-4">
+          <form action={updateItem} className="card p-4">
+            {!canEdit && <p className="mb-3 text-[12px] text-warn">{item.status.startsWith('APPROVAL_') ? tx('The card is in approval; its content is locked.') : tx('You can read this card but not change it.')}</p>}
+            <fieldset disabled={!canEdit} className="space-y-3">
             <input type="hidden" name="key" value={item.key} /><input type="hidden" name="confidential_set" value="1" />
             <Field l={tx('Summary')}><input name="title" defaultValue={item.title} className="input" /></Field>
             <Field l={tx('Assigned to')}><select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
@@ -182,14 +185,15 @@ export default async function ItemView({ params, searchParams }: { params: { key
             <Field l={tx('Description')}><textarea name="description" defaultValue={item.description ?? ''} rows={4} className="input" /></Field>
             <Field l={tx('Space (moving gives a new key)')}><select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="confidential" defaultChecked={item.confidential} /> {tx('Confidential (space members only)')}</label>
-            <button className="btn-gold w-full">{tx('Save')}</button>
+            {canEdit && <button className="btn-gold w-full">{tx('Save')}</button>}
+            </fieldset>
           </form>
 
           <form action={setCoAssignees} className="card space-y-2 p-4">
             <input type="hidden" name="key" value={item.key} />
             <p className="label">{tx('Co-assignees')}</p>
-            <select name="co" multiple defaultValue={coIds} className="input h-28">{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-            <button className="btn-ghost w-full">{tx('Save')}</button>
+            <select name="co" multiple disabled={!canEdit} defaultValue={coIds} className="input h-28">{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            {canEdit && <button className="btn-ghost w-full">{tx('Save')}</button>}
           </form>
 
           <section className="card space-y-1 p-4 text-[12px] text-muted">

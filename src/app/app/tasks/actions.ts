@@ -11,7 +11,7 @@ import { tx } from '@/lib/tx';
 const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
 const N = (fd: FormData, k: string) => readNumber(String(fd.get(k) ?? ''));
 const back = (to: string, q: Record<string, string>): never => redirect(`${to}${to.includes('?') ? '&' : '?'}${new URLSearchParams(q)}`);
-const why = (m: string) => (/row-level security/i.test(m) ? tx('You do not have permission for this action (space membership / role).') : /duplicate key/i.test(m) ? tx('This record already exists.') : m);
+const why = (m: string) => (/row-level security/i.test(m) ? tx('You do not have permission for this action (space membership / role).') : /duplicate key/i.test(m) ? tx('This record already exists.') : tx(m));
 
 async function itemByKey(s: any, key: string) {
   const { data: item } = await s.from('tm_items').select('*').eq('key', key).maybeSingle();
@@ -66,27 +66,26 @@ export async function createItem(fd: FormData) {
 
 /** Transition from the form (task detail). */
 export async function transition(fd: FormData) {
-  const { supabase, user, profile } = await requireActive();
+  const { supabase, user } = await requireActive();
   const key = S(fd, 'key')!, tid = S(fd, 'transition')!;
   const to = S(fd, 'back') ?? `/app/tasks/i/${key}`;
-  const r = await moveCore(supabase, user.id, profile.role, key, tid, S(fd, 'comment'));
+  const r = await moveCore(supabase, user.id, key, tid, S(fd, 'comment'));
   if (r.err) back(to, { err: r.err });
   revalidatePath('/app/tasks');
   back(to, { ok: r.msg ?? tx('Last updated') });
 }
 
-async function moveCore(supabase: any, uid: string, prole: string, key: string, tid: string, comment: string | null) {
+async function moveCore(supabase: any, uid: string, key: string, tid: string, comment: string | null) {
   const x = await itemByKey(supabase, key);
   if (!x) return { err: tx('Task not found') };
   const cat = await loadCatalog(supabase);
-  const role = await spaceRole(supabase, x.space, uid, prole);
-  return applyTransition(supabase, cat, { item: x.item, space: x.space, uid, role, transitionId: tid, comment });
+  return applyTransition(supabase, cat, { item: x.item, space: x.space, uid, transitionId: tid, comment });
 }
 
 /** Drag and drop on the board: the client picks the transition, the result returns as text. */
 export async function boardMove(key: string, tid: string, comment: string | null): Promise<{ err?: string; msg?: string }> {
-  const { supabase, user, profile } = await requireActive();
-  const r = await moveCore(supabase, user.id, profile.role, key, tid, comment);
+  const { supabase, user } = await requireActive();
+  const r = await moveCore(supabase, user.id, key, tid, comment);
   if (!r.err) revalidatePath('/app/tasks');
   return r;
 }
@@ -132,7 +131,7 @@ export async function addComment(fd: FormData) {
   const key = S(fd, 'key')!, body = S(fd, 'body');
   const x = await itemByKey(supabase, key);
   if (!x || !body) back(`/app/tasks/i/${key}`, { err: tx('Comment is empty') });
-  const { error } = await supabase.from('tm_comments').insert({ item_id: x!.item.id, body, internal: fd.get('internal') === 'on' });
+  const { error } = await supabase.from('tm_comments').insert({ item_id: x!.item.id, author_id: user.id, body, internal: fd.get('internal') === 'on' });
   if (error) back(`/app/tasks/i/${key}`, { err: why(error.message) });
   await supabase.from('tm_items').update({ updated_at: new Date().toISOString() }).eq('id', x!.item.id);
     // @mention: notify active users whose "@First Last" appears
@@ -226,6 +225,8 @@ export async function setCoAssignees(fd: FormData) {
   const x = await itemByKey(supabase, key);
   if (!x) back('/app/tasks', { err: tx('Not found') });
   const ids = fd.getAll('co').map(String).filter(Boolean);
+  const { data: can } = await supabase.rpc('tm_can_edit_id', { p_item: x!.item.id });
+  if (!can) back(`/app/tasks/i/${key}`, { err: tx('You are not allowed to change this card.') });
   await supabase.from('tm_item_assignees').delete().eq('item_id', x!.item.id);
   if (ids.length) await supabase.from('tm_item_assignees').insert(ids.map((user_id) => ({ item_id: x!.item.id, user_id })));
   await history(supabase, x!.item.id, 'co_assignees', null, String(ids.length));
@@ -274,8 +275,9 @@ export async function setMember(fd: FormData) {
   const key = S(fd, 'key')!, uid = S(fd, 'user_id'), role = S(fd, 'role');
   const sp = await requireSpaceAdmin(supabase, user.id, profile.role, key);
   if (!uid) back(S(fd, 'back') ?? `/app/tasks/s/${key}/settings`, { err: tx('Select a person') });
-  if (role === 'remove') await supabase.from('tm_space_members').delete().eq('space_id', sp.id).eq('user_id', uid!);
-  else await supabase.from('tm_space_members').upsert({ space_id: sp.id, user_id: uid, role: role ?? 'member' });
+  const { error } = role === 'remove' ? await supabase.from('tm_space_members').delete().eq('space_id', sp.id).eq('user_id', uid!)
+    : await supabase.from('tm_space_members').upsert({ space_id: sp.id, user_id: uid, role: role ?? 'member' });
+  if (error) back(S(fd, 'back') ?? `/app/tasks/s/${key}/settings`, { err: why(error.message) });
   back(S(fd, 'back') ?? `/app/tasks/s/${key}/settings`, { ok: tx('Membership updated') });
 }
 
