@@ -30,3 +30,5 @@ Kodlu çekirdek ekip (aile, yönetim kurulu, genel müdür, yardımcılar, depar
 ## Kayıt sahipleri (61_record_owners.sql)
 Ekibin her kişisi giriş yapamayan bir hesapla temsil edilir (e-posta `<kod>@imece-ekip.invalid`, şifresiz, süresiz engelli; `hr_employees.user_id` = hesap). `61_record_owners.sql`, demoyu yükleyen ilk yöneticinin üstündeki talep, teklif, sipariş, onay, takip ve depo kayıtlarını bu kişilere dağıtır: talepler projenin şantiye/proje müdürüne, satın alma işleri SA-01..03'e, onaylar rolüne göre (PL-02, proje müdürü, SA-MD, GM-01), takip LJ-01/02'ye, depo fişleri INS-DP1'e. Kişinin işe giriş tarihinden önceki kayıtlar uzun süredir çalışan bir meslektaşa gider.
 `62_ncr_owners.sql`: uygunsuzlukları (NCR) Kalite ekibine bağlar; açan KL-01 ya da KL-02, doğrulayan öteki, karar ve onay KL-MD.
+`63_managers.sql`: kimin kime bağlı olduğu (EKIP.md, "Bağlı" sütunu); 0119 gerekir.
+`64_task_owners.sql`: demo görevleri, yorumlarını, tekrarları ve alan sorumlularını ekibe verir; konuya göre MT-01..03, SA-01..03, LJ-01/02 ya da şantiye. Elle açılan kartlara dokunmaz. Onaydaki kartlar gönderenin yöneticisine düşer.
