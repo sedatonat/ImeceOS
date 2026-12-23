@@ -16,6 +16,7 @@
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.4",
     "@types/qrcode": "^1.5.5",
+    "@zxing/library": "^0.23.0",
     "lucide-react": "^0.460.0",
     "maplibre-gl": "^4.7.1",
     "next": "14.2.35",

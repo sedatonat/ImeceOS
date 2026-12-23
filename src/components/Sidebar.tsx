@@ -1,4 +1,5 @@
 'use client';
+import { clearPhone } from '@/lib/phone-store';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +29,7 @@ const initials = (name: string) => {
 
 /* Small raised tile at the bottom of the menu; the open page's tile is tangerine. */
 const tile = (on: boolean) => `relief-sm relative grid min-w-0 content-center justify-items-center gap-1 rounded-xl px-1 py-2.5 text-[12px] font-semibold !no-underline ${on ? 'bg-gold text-on-gold' : 'bg-surface text-gold hover:brightness-110'}`;
-const tileCount = (on: boolean) => `absolute left-1/2 top-1 ms-1 rounded-full px-1.5 text-[11px] font-bold ${on ? 'bg-on-gold text-gold' : 'bg-gold text-on-gold'}`;
+const tileCount = (on: boolean) => `absolute left-1/2 top-1 ms-1 rounded-full px-1.5 text-[11px] font-bold ${on ? 'bg-canvas text-ink' : 'bg-gold text-on-gold'}`;
 
 export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lang, version, notif, msg }: { groups: SGroup[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null; msg?: number | null }) {
   const path = usePathname();
@@ -275,7 +276,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
           <Link href="/app/account" title={tx('Profile')} aria-label={tx('Profile')} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-gold hover:bg-surface"><I.Pencil size={15} /></Link>
           <ThemeButton />
           <button type="button" onClick={() => setMenu(menu === 'set' ? null : 'set')} title={tx('Settings')} aria-label={tx('Settings')} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-gold hover:bg-surface"><I.Settings size={15} /></button>
-          <form action="/auth/signout" method="post" className="grid"><button title={tx('Sign out')} aria-label={tx('Sign out')} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
+          <form action="/auth/signout" method="post" className="grid" onSubmit={() => { clearPhone(); }}><button title={tx('Sign out')} aria-label={tx('Sign out')} className="relief-sm grid h-9 w-9 place-items-center rounded-lg !no-underline text-gold hover:bg-surface hover:text-danger"><I.LogOut size={15} /></button></form>
         </div>
         <p className="mt-2 text-center text-[10px] text-muted/70">{version}</p>
       </div>

@@ -213,7 +213,7 @@ export const APPS: App[] = [
   { key: 'hse', get name() { return tx('HSE'); }, short: 'HSE', icon: 'HardHat', tone: '#e0884a', home: '/app/mod/hse',
     get desc() { return tx('Incidents and near misses, work permits, site walks, environment.'); },
     groups: () => [
-      { items: [{ href: '/app/mod/hse', key: 'B', label: tx('HSE overview'), icon: 'LayoutDashboard', exact: true }] },
+      { items: [{ href: '/app/mod/hse', key: 'B', label: tx('HSE centre'), icon: 'LayoutDashboard', exact: true }] },
       { title: tx('Safety'), items: [
         { href: '/app/site/isg', key: 'I', label: tx('Incidents · near misses'), icon: 'HardHat' },
         { href: '/app/site/permits', key: 'Z', label: tx('Work permits'), icon: 'KeyRound' },
@@ -242,9 +242,11 @@ export const APPS: App[] = [
   { key: 'saha', get name() { return tx('Site operations'); }, short: 'SH', icon: 'Tractor', tone: '#bb9af7', home: '/app/mod/site',
     get desc() { return tx('Daily site report, timesheets, rentals (scaffolding, containers). Plant and machinery live in their own module (Equipment).'); },
     groups: () => [
-      { items: [{ href: '/app/mod/site', key: 'B', label: tx('Site overview'), icon: 'LayoutDashboard', exact: true }] },
+      { items: [{ href: '/app/mod/site', key: 'B', label: tx('Site centre'), icon: 'LayoutDashboard', exact: true }] },
       { title: tx('Site operations'), items: [
-        { href: '/app/planning', key: 'İ', label: tx('Schedule'), icon: 'GanttChart' },
+        { href: '/app/planning', key: 'İ', label: tx('Schedule'), icon: 'GanttChart', exact: true },
+        { href: '/app/planning/lookahead', key: 'H', label: tx('6-week work plan'), icon: 'ClipboardCheck' },
+        { href: '/phone', label: tx('On site, from the phone'), icon: 'Smartphone' },
         { href: '/app/site/daily', key: 'G', label: tx('Daily report'), icon: 'NotebookPen' },
         { href: '/app/site/puantaj', key: 'P', label: tx('Timesheets'), icon: 'Clock' },
         { href: '/app/site/kira', key: 'K', label: tx('Site rentals'), icon: 'Clock' },
@@ -371,10 +373,11 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
-  { key: 'hr', get name() { return tx('Human Resources'); }, get short() { return tx('HR'); }, icon: 'Users', tone: '#c3a6ff', home: '/app/hr',
+  { key: 'hr', get name() { return tx('Human Resources'); }, get short() { return tx('HR'); }, icon: 'Users', tone: '#c3a6ff', home: '/app/hr/centre',
     get desc() { return tx('Personnel cards, leave and documents.'); },
     groups: () => [
       { title: tx('Personnel'), items: [
+        { href: '/app/hr/centre', key: 'M', label: tx('People centre'), icon: 'LayoutDashboard' },
         { href: '/app/hr', key: 'B', label: tx('Personnel and leave'), icon: 'Users' },
         { href: '/app/hr/holidays', key: 'T', label: tx('Public holidays'), icon: 'CalendarDays' },
       ] },
@@ -390,6 +393,7 @@ export const APPS: App[] = [
     get desc() { return tx('Management overview, KPI centre, reports, alerts, roadmap.'); },
     groups: () => [
       { title: tx('Analysis'), items: [
+        { href: '/app/projects/compare', label: tx('Project 360'), icon: 'Gauge' },
         { href: '/app/overview', key: 'B', label: tx('Management overview'), icon: 'LayoutDashboard', exact: true },
         { href: '/app/kpi', key: 'O', label: tx('KPI centre'), icon: 'Target' },
         { href: '/app/kpi/portfolio', label: tx('KPI portfolio'), icon: 'Gauge' },
@@ -427,7 +431,8 @@ const hit = (path: string, href: string, exact?: boolean) => (exact ? path === b
 
 /** Module a path belongs to: the longest matching menu row. Shared pages listed in several modules keep the last visited module. */
 export function appOfPath(path: string, last?: string | null): App | undefined {
-  if (path.startsWith('/app/mod/')) return appByKey(path.split('/')[3]);
+  const mod = path.startsWith('/app/mod/') ? appByKey(path.split('/')[3]) : undefined; // /app/mod/site is found through its menu row below
+  if (mod) return mod;
   if (path === '/app/tasks' || path.startsWith('/app/tasks/')) return appByKey('gorev'); // sub-pages not in the menu, such as a space board or a task detail
   let best: { a: App; len: number }[] = [];
   for (const a of APPS) for (const g of a.groups({})) for (const it of g.items) if (hit(path, it.href, it.exact)) {

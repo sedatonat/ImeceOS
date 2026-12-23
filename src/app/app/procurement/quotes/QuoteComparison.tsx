@@ -12,7 +12,7 @@ import { useUrlState } from '../../supply-chain/parts';
 import { awardQuotes } from '../actions';
 
 export type RfqOption = { id: string; number: string; title: string; open: boolean; due: string | null; project: string; bids: number };
-type Rfq = RfqOption & { sealed: boolean; ordered: boolean; awarded: Record<string, string> };
+type Rfq = RfqOption & { sealed: boolean; ordered: boolean; shared: boolean; undeclared: boolean; awarded: Record<string, string> };
 
 const TECH: Record<string, string> = L({ accepted: 'Acceptable', conditional: 'Acceptable with conditions', rejected: 'Not acceptable', pending: 'Awaiting decision' });
 const TECH_TONE: Record<string, Tone> = { accepted: 'ok', conditional: 'warn', rejected: 'danger', pending: 'muted' };
@@ -33,8 +33,8 @@ export default function QuoteComparison({ options, rfq, lines = [], vendors = []
   const low = Math.min(...bids.filter((b) => b.full).map((b) => b.total)), need = lines.map((l) => l.need).filter((d): d is string => !!d).sort()[0];
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }), left = need ? daysBetween(today, need) : null;
   const chosen = lines.filter((l) => pick[l.id]), chosenUsd = total(chosen, (l) => (quoteOf(quotes, l.id, pick[l.id])?.price ?? 0) * l.qty);
-  const locked = rfq.sealed || rfq.ordered;
-  const can = (l: BidLine, v: BidVendor) => { const q = quoteOf(quotes, l.id, v.id); return !!q?.price && q.compliant && v.tech !== 'rejected'; };
+  const locked = rfq.sealed || rfq.ordered || rfq.shared || rfq.undeclared;
+  const can = (l: BidLine, v: BidVendor) => { const q = quoteOf(quotes, l.id, v.id); return !!q?.price && q.compliant && v.tech !== 'rejected' && !v.conflict; };
   const giveAll = (v: BidVendor) => setPick(Object.fromEntries(lines.filter((l) => can(l, v)).map((l) => [l.id, v.id])));
   const slider = (i: number, label: string) => (
     <label key={i} className="min-w-[150px] flex-1 text-[13px]"><span className="flex justify-between"><span>{label}</span><b className="font-semibold tabular-nums">{percent((part(i) / sum) * 100)}</b></span>
@@ -100,7 +100,9 @@ export default function QuoteComparison({ options, rfq, lines = [], vendors = []
             </section>
             <section className="card p-5 text-[13px]">
               <h2 className="text-[15px] font-semibold">{tx('Your choice')}</h2>
-              {rfq.ordered ? <p className="mt-2 text-muted">{tx('An order has been opened from this RFQ, so the award can no longer be changed here.')}</p> : chosen.length ? (
+              {rfq.ordered ? <p className="mt-2 text-muted">{tx('An order has been opened from this RFQ, so the award can no longer be changed here.')}</p> : rfq.shared ? (
+                <p className="mt-2 text-muted">{tx('An item is shared between vendors by quantity. Change this award on the RFQ page.')}</p>) : rfq.undeclared ? (
+                <p className="mt-2 text-warn">{tx('First fill in the conflict-of-interest declaration below. Then you can choose.')}</p>) : chosen.length ? (
                 <form action={awardQuotes}>
                   <input type="hidden" name="rfq_id" value={rfq.id} />
                   {chosen.map((l) => <input key={l.id} type="hidden" name={`a_${l.id}_${pick[l.id]}`} value={l.qty} />)}

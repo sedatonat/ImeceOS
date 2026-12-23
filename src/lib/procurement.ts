@@ -42,7 +42,7 @@ export function balance(lines: SupplyLine[], buyers: Buyer[]): { from: Buyer; to
 
 // ── Quote comparison ──────────────────────────────────────────────────────────
 export type BidLine = { id: string; description: string; qty: number; unit: string; est: number | null; need: string | null };
-export type BidVendor = { id: string; name: string; tech: string; terms: string | null; otif: number | null };
+export type BidVendor = { id: string; name: string; tech: string; terms: string | null; otif: number | null; conflict?: boolean };
 /** Unit price in USD. */
 export type Quote = { line: string; vendor: string; price: number | null; lead: number | null; compliant: boolean; round: number };
 export type Weights = { price: number; lead: number; record: number };

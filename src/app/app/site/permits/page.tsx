@@ -7,6 +7,7 @@ import { loadEff } from '@/lib/perms';
 import { fmtDateTime } from '@/lib/format';
 import { regByKey } from '@/lib/registers';
 import Register from '../[reg]/page';
+import PermitCrew, { type CrewRow } from './PermitCrew';
 import { savePermit, setPermitStatus } from './actions';
 
 type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string };
@@ -56,10 +57,12 @@ export default async function Izin({ searchParams: sp }: { searchParams: SP }) {
 async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: { rec: any; sp: SP; can: { create: boolean; edit: boolean }; close: string; conflicts: any[]; label: (k?: string | null) => string; me: string; supabase: any }) {
   const r = regByKey('izin')!;
   const pid = rec?.project_id ?? sp.p;
-  const [{ data: projects }, { data: ras }, closer] = await Promise.all([
+  const [{ data: projects }, { data: ras }, closer, crew, mayCrew] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').order('job_no'),
     supabase.from('hse_risk_assessments').select('id, number, title, status, project_id, valid_until').in('status', ['approved', 'draft']).order('created_at', { ascending: false }).limit(300),
     rec?.closed_by ? supabase.from('profiles').select('first_name, last_name, email').eq('id', rec.closed_by).maybeSingle() : Promise.resolve({ data: null }),
+    rec ? supabase.rpc('hse_permit_people', { p_permit: rec.id }) : Promise.resolve({ data: [] }),
+    rec ? supabase.rpc('has_perm', { p_org: rec.org_id, p_key: 'hse.hse_permit_crew.change' }) : Promise.resolve({ data: false }),
   ]);
   const flow = r.status!.flow;
   const st = rec?.status as string | undefined;
@@ -92,6 +95,7 @@ async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: 
           {st === 'closed' && <p className="text-[13px]">{tx('Closed by')}{' '}<b>{closer.data ? displayName(closer.data) : '—'}</b> · {fmtDateTime(rec.closed_at)}{rec.close_note ? ` · ${rec.close_note}` : ''}</p>}
           {conflicts.map((c) => <p key={c.other_id} className="rounded-lg border border-danger/40 bg-danger/10 px-2.5 py-1.5 text-[12px] text-danger">{tx('Conflict:')}{' '}{c.other_number} ({label(c.other_type)}{tx(') at the same place')}{' '}{fmtDateTime(c.overlap_from)} – {fmtDateTime(c.overlap_to)}</p>)}
         </div>)}
+      {rec && (mayCrew.data || !!crew.data?.length) && <PermitCrew permit={rec.id} rows={(crew.data ?? []) as CrewRow[]} editable={!!mayCrew.data && !['closed', 'cancelled'].includes(st!)} />}
       <form action={savePermit} className="grid gap-3 sm:grid-cols-2">
         {rec && <H n="_id" v={rec.id} />}
         <label className="text-[12px] text-muted sm:col-span-2">{tx('Project *')}<select name="project_id" required disabled={ro} defaultValue={pid ?? projects?.[0]?.id ?? ''} className="input mt-1">{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></label>

@@ -89,3 +89,22 @@ test('chronic policy is admin only; receipt guard has no override', async () => 
   const src = (await one(`select prosrc from pg_proc where proname='wh_receipt_sod_guard'`)).prosrc;
   assert.ok(!src.includes('own_po'));
 });
+
+test('0121: the award is saved in one step; a refused award leaves the old one in place', async () => {
+  const other = (await as(admin, `insert into vendors(name) values ('Vendor B') returning id`)).rows[0].id;
+  const rfq = (await as(admin, `insert into rfq(title, project_id) values ('Valves', $1) returning id`, [p])).rows[0].id;
+  const line = (await as(admin, `insert into rfq_lines(rfq_id,item_no,description,qty,unit) values ($1,1,'Valve',10,'EA') returning id`, [rfq])).rows[0].id;
+  const save = (vendor, l = line) => as(clerk, 'select rfq_save_awards($1,$2) n', [rfq, JSON.stringify(vendor ? [{ rfq_line_id: l, vendor_id: vendor, qty: 10 }] : [])]);
+  const state = () => one('select r.status, (select a.vendor_id from rfq_awards a where a.rfq_line_id=$2) vendor from rfq r where r.id=$1', [rfq, line]);
+  await save(v);
+  assert.deepEqual(await state(), { status: 'awarded', vendor: v });
+  await as(admin, `insert into rfq_bid_eval(rfq_id, currency, technical_weight, commercial_weight, coi_required) values ($1,'USD',40,60,true)`, [rfq]);
+  await assert.rejects(save(other), /COI: declare/);
+  assert.deepEqual(await state(), { status: 'awarded', vendor: v }, 'the old award is still there');
+  await as(clerk, `insert into rfq_coi(rfq_id, user_id, has_conflict) values ($1,$2,false)`, [rfq, clerk]);
+  await assert.rejects(save(other, rfq), /does not belong/);
+  await save(other);
+  assert.deepEqual(await state(), { status: 'awarded', vendor: other });
+  await save(null);
+  assert.deepEqual(await state(), { status: 'open', vendor: null });
+});

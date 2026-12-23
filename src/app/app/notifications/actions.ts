@@ -7,12 +7,22 @@ import { fail } from '@/lib/fail';
 import { createAdminClient } from '@/lib/supabase/server';
 import { pushToUser, pushReady } from '@/lib/push';
 
+/** Marks everything, or one topic, as read. What still waits for a summary stays unread. */
 export async function markRead(f: FormData) {
   const { supabase, user } = await requireActive();
-  const id = str(f, 'id');
-  const q = supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', user.id).is('read_at', null);
-  await (id ? q.eq('id', id) : q);
-  revalidatePath('/app/notifications');
+  const topic = str(f, 'topic'), now = new Date().toISOString();
+  const q = supabase.from('notifications').update({ read_at: now }).eq('user_id', user.id).is('read_at', null).or(`hold_until.is.null,hold_until.lte.${now}`);
+  const { error } = await (topic ? q.eq('topic', topic) : q);
+  if (error) fail(error);
+  revalidatePath('/app', 'layout');
+}
+
+/** When a topic tells you: at once, morning summary, weekly summary or not at all. */
+export async function setTiming(f: FormData) {
+  const { supabase } = await requireActive();
+  const { error } = await supabase.rpc('notice_set_timing', { p_topic: str(f, 'topic'), p_timing: str(f, 'timing') });
+  if (error) fail(error);
+  revalidatePath('/app', 'layout');
 }
 
 /** Dismiss all: every notification leaves the list (and counts as read); nothing is deleted. */
@@ -22,7 +32,7 @@ export async function dismissAll() {
   await supabase.from('notifications').update({ read_at: now }).eq('user_id', user.id).is('read_at', null);
   const { error } = await supabase.from('notifications').update({ dismissed_at: now }).eq('user_id', user.id).is('dismissed_at', null);
   if (error) fail(error.message);
-  revalidatePath('/app/notifications');
+  revalidatePath('/app', 'layout');
 }
 
 export async function savePrefs(f: FormData) {
