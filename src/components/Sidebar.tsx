@@ -118,6 +118,9 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
     <Link href="/app/messages" title={tx('Messages')} aria-label={msg ? tx('Messages ({n} unread)', { n: msg }) : tx('Messages')} className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${path.startsWith('/app/messages') ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.MessageCircle size={14} />{msg ? <span className="absolute -right-1.5 -top-1.5 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold leading-4 text-on-gold">{msg > 99 ? '99+' : msg}</span> : null}</Link>
   );
 
+  // Task Management: fixed above the messenger, for those who may open the module.
+  const tasks = apps.find((a) => a.key === 'gorev'), inTasks = path === '/app/tasks' || path.startsWith('/app/tasks/');
+
   // A collapsed menu stays in place: logo, page icons, bell. Only the top button opens and closes it.
   if (!open && !mob) return (
     <>{bar}
@@ -135,6 +138,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
         {groups.flatMap((g) => g.items).map((it) => (
           <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}><Ico n={it.icon} /></Link>))}
       </nav>
+      {tasks && <Link href={tasks.home} title={tasks.name} aria-label={tasks.name} aria-current={inTasks ? 'page' : undefined} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${inTasks ? 'text-gold' : 'text-muted hover:text-ink'}`}><Ico n={tasks.icon} s={14} /></Link>}
       {chat}
       {bell}
     </aside></>
@@ -225,6 +229,10 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <p className="text-muted">{`${keysOn ? tx('Letter: go to the menu page') : tx('Single-key shortcuts off')} · ${tx('⌘K / Ctrl+K find a page or record · Esc closes. Single keys are off while typing.')}`}</p>
             <Link href="/app/account" className="block text-gold">{tx('My roles and delegations')} →</Link>
           </div>)}
+        {tasks && (
+          <Link href={tasks.home} aria-current={inTasks ? 'page' : undefined} className={`mb-2 flex items-center gap-2 rounded-3xl border px-3 py-2 text-[13px] font-semibold ${inTasks ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
+            <Ico n={tasks.icon} s={16} /><span className="flex-1">{tasks.name}</span>
+          </Link>)}
         {/* Messenger: fixed at the bottom of the menu, whichever module is open. */}
         <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`mb-2 flex items-center gap-2 rounded-3xl border px-3 py-2 text-[13px] font-semibold ${path.startsWith('/app/messages') ? 'border-gold bg-gold text-on-gold' : 'border-border bg-surface text-gold hover:border-gold/60'}`}>
           <I.MessageCircle size={16} aria-hidden="true" /><span className="flex-1">{tx('Messages')}</span>
