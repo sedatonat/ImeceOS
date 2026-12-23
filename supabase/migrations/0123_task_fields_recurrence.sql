@@ -1,4 +1,4 @@
--- 0121 · Task Management: card fields (Jira) and recurring cards.
+-- 0123 · Task Management: card fields (Jira) and recurring cards.
 --  Fields: category (list per space), time class A–F, complexity A–E, impact A–E, routine code, related people, current ETA, meeting date, fifth priority.
 --  A recurring card opens in "Recurring" with its fields, checklist and subtasks. At 07 and 18 waiting copies go back to "Recurring"; at 23 finished ones go to the archive.
 
@@ -178,4 +178,4 @@ do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') th
 update public.tm_items i set status = 'RECURRING' from public.tm_work_types y join public.tm_workflows w on w.code = y.workflow_code
   where y.code = i.type_code and 'RECURRING' = any(w.statuses) and i.status = 'TODO' and i.recurrence_id is not null and i.archived_at is null;
 
-insert into ops.schema_versions(version) values ('0121_task_fields_recurrence') on conflict do nothing;
+insert into ops.schema_versions(version) values ('0123_task_fields_recurrence') on conflict do nothing;

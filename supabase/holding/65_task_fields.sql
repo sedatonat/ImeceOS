@@ -1,4 +1,4 @@
--- İmece Holding: categories per department space, and card fields on the recurring work. Needs 0121. Re-runnable: only empty fields are filled.
+-- İmece Holding: categories per department space, and card fields on the recurring work. Needs 0123. Re-runnable: only empty fields are filled.
 -- Triggers are skipped (replica mode) so statuses, dates and the history stay as they are.
 begin;
 set local session_replication_role = replica;

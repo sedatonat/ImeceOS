@@ -21,7 +21,7 @@ async function itemByKey(s: any, key: string) {
 }
 
 const LINES = (fd: FormData, k: string) => (S(fd, k) ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
-/** Card fields taken over from Jira (0121); only those present in the form. */
+/** Card fields taken over from Jira (0123); only those present in the form. */
 function extraFields(fd: FormData) {
   const o: Record<string, any> = {};
   for (const k of ['category', 'time_class', 'complexity', 'impact', 'routine_code', 'eta_date', 'meeting_date']) if (fd.has(k)) o[k] = S(fd, k);

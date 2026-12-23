@@ -31,7 +31,7 @@ export const PRIORITY: [Item['priority'], string, string][] = LC([
 ]);
 export const prioRank = (p?: string | null) => { const n = PRIORITY.findIndex((x) => x[0] === p); return n < 0 ? 9 : n; };
 export const PRIO_MARK: Record<string, string> = { highest: '▲▲', high: '▲', normal: '=', low: '▼', lowest: '▼▼' };
-/** Card fields taken over from Jira (0121). */
+/** Card fields taken over from Jira (0123). */
 export const TIME_CLASS: [string, string][] = LC([['A', 'A · 0–5 min'], ['B', 'B · 5–15 min'], ['C', 'C · 15–30 min'], ['D', 'D · 30–60 min'], ['E', 'E · 1–2 hours'], ['F', 'F · over 2 hours']]);
 export const GRADES = ['A', 'B', 'C', 'D', 'E'];
 export const prioLabel = (p?: string | null) => PRIORITY.find((x) => x[0] === p)?.[1] ?? '—';

@@ -54,7 +54,7 @@ export const Field = ({ l, children, className }: { l: string; children: React.R
 );
 
 type Extra = Pick<Item, 'category' | 'time_class' | 'complexity' | 'impact' | 'routine_code' | 'related_ids'>;
-/** Card fields taken over from Jira (0121): category, routine code, time class, complexity, impact, related people. Used on the card, the create form and the recurrence rule. */
+/** Card fields taken over from Jira (0123): category, routine code, time class, complexity, impact, related people. Used on the card, the create form and the recurrence rule. */
 export function ExtraFields({ v, categories, people }: { v?: Partial<Extra> | null; categories: string[]; people: { id: string; name: string }[] }) {
   const cats = v?.category && !categories.includes(v.category) ? [v.category, ...categories] : categories;
   const grade = (name: 'complexity' | 'impact', l: string) => <Field l={l}><select name={name} defaultValue={v?.[name] ?? ''} className="input"><option value="">—</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field>;
