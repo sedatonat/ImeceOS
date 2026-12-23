@@ -38,5 +38,6 @@ import { taskApproval } from './task-approval';
 import { wmsPages } from './wms-pages';
 import { lookahead } from './lookahead';
 import { siteCentre } from './site-centre';
+import { project360 } from './project-360';
 
-export const TR: Record<string, string> = { ...reportCenter, ...siteVisits, ...usageStats, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight, ...wave4Rules, ...bilingualAudit, ...lookups, ...procurementExt, ...shipmentWarehouse, ...messenger, ...supplyChain, ...procurementPages, ...logisticsPages, ...wmsPages, ...taskApproval, ...lookahead, ...siteCentre };
+export const TR: Record<string, string> = { ...reportCenter, ...siteVisits, ...usageStats, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight, ...wave4Rules, ...bilingualAudit, ...lookups, ...procurementExt, ...shipmentWarehouse, ...messenger, ...supplyChain, ...procurementPages, ...logisticsPages, ...wmsPages, ...taskApproval, ...lookahead, ...siteCentre, ...project360 };

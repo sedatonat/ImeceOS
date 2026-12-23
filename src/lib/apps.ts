@@ -390,6 +390,7 @@ export const APPS: App[] = [
     get desc() { return tx('Management overview, KPI centre, reports, alerts, roadmap.'); },
     groups: () => [
       { title: tx('Analysis'), items: [
+        { href: '/app/projects/compare', label: tx('Project 360'), icon: 'Gauge' },
         { href: '/app/overview', key: 'B', label: tx('Management overview'), icon: 'LayoutDashboard', exact: true },
         { href: '/app/kpi', key: 'O', label: tx('KPI centre'), icon: 'Target' },
         { href: '/app/kpi/portfolio', label: tx('KPI portfolio'), icon: 'Gauge' },
