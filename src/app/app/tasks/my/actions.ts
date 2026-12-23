@@ -4,7 +4,7 @@ import { requireActive } from '@/lib/session';
 import { dbMessage } from '@/lib/db-message';
 import { TODO_FIELDS, type Mark, type Todo, type TodoList } from '@/lib/todos';
 
-// Personal to-dos. Row rules (0124) keep every row to its owner, so these only pass values on.
+// Personal to-dos. Row rules (0126) keep every row to its owner, so these only pass values on.
 type R<T> = { row?: T; error?: string };
 const pick = (v: Record<string, unknown>, keys: readonly string[]) => Object.fromEntries(Object.entries(v).filter(([k]) => keys.includes(k)));
 const out = <T,>(r: { data: any; error: any }): R<T> => (r.error ? { error: dbMessage(r.error.message) } : { row: (r.data ?? undefined) as T });

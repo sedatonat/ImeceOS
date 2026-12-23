@@ -1,4 +1,4 @@
-// Card conversations in the messenger (0125).
+// Card conversations in the messenger (0127).
 export const cardChats: Record<string, string> = {
   'Find a card by number or name': 'Kartı numarası ya da adıyla bul',
   'No card found.': 'Kart bulunamadı.',

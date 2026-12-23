@@ -1,4 +1,4 @@
--- 0124 · My to-dos (structure of the owner's Taakkul app): personal lists and list groups, My Day, Important, Planned, steps, reminder,
+-- 0126 · My to-dos (structure of the owner's Taakkul app): personal lists and list groups, My Day, Important, Planned, steps, reminder,
 --   repeat, 30-day trash. Cards assigned to the person appear in the same panes; tm_item_marks keeps the person's own marks on a card.
 --   Personal: only the owner reads or writes these rows, administrators included.
 
@@ -139,4 +139,4 @@ do $$ begin
   end if;
 end $$;
 
-insert into ops.schema_versions(version) values ('0124_my_todos') on conflict do nothing;
+insert into ops.schema_versions(version) values ('0126_my_todos') on conflict do nothing;

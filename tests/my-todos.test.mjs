@@ -1,4 +1,4 @@
-// My to-dos (0124): personal lists, repeat, reminder, trash, turning a to-do into a card.
+// My to-dos (0126): personal lists, repeat, reminder, trash, turning a to-do into a card.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb } from './db.mjs';

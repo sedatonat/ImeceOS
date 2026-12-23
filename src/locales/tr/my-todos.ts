@@ -1,4 +1,4 @@
-// My to-dos: personal lists (0124).
+// My to-dos: personal lists (0126).
 export const myTodos: Record<string, string> = {
   'My to-dos': 'Yapılacaklarım',
   'My Day': 'Bugünüm',

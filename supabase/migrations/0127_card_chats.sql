@@ -1,4 +1,4 @@
--- 0125 · Card conversations in the messenger: a card's comments are its conversation, so nothing is stored twice.
+-- 0127 · Card conversations in the messenger: a card's comments are its conversation, so nothing is stored twice.
 --   The messenger lists the cards the person takes part in, with the last comment and the unread count.
 
 create table public.tm_comment_reads (
@@ -47,4 +47,4 @@ language sql stable security invoker set search_path = public as $$
       and (c.kind <> 'direct' or c.created_by = (select auth.uid()) or exists (select 1 from msg_members x where x.channel_id = c.id and x.user_id = (select auth.uid()))))
     + (select coalesce(sum(unread), 0)::bigint from tm_card_chats(30)) $$;
 
-insert into ops.schema_versions(version) values ('0125_card_chats') on conflict do nothing;
+insert into ops.schema_versions(version) values ('0127_card_chats') on conflict do nothing;
