@@ -7,7 +7,7 @@ export const DOC_KINDS = L<[string, string][]>([
   ['nda', 'Confidentiality agreement (NDA)'], ['code_of_conduct', 'Code of conduct'], ['anti_bribery', 'Anti-bribery declaration'],
   ['iso9001', 'ISO 9001'], ['iso14001', 'ISO 14001'], ['iso45001', 'ISO 45001'], ['ce', 'CE'], ['tse', 'TSE'],
   ['tax_certificate', 'Tax certificate'], ['activity_certificate', 'Activity certificate'], ['financial_statement', 'Financial statements'],
-  ['insurance', 'Insurance'], ['other', 'Other'],
+  ['insurance', 'Insurance'], ['sgk_clearance', 'Social security clearance'], ['tax_clearance', 'Tax clearance'], ['payroll', 'Payroll of the workers'], ['other', 'Other'],
 ]);
 export const DOC_SCOPES = L<[string, string][]>([['company', 'Company'], ['project', 'Project'], ['rfq', 'RFQ']]);
 

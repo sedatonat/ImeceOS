@@ -89,6 +89,7 @@ export const APPS: App[] = [
         { href: '/app/vendors', key: 'W', label: tx('Vendors'), icon: 'Users' },
         { href: '/app/misc/rating', key: '8', label: tx('Vendor rating'), icon: 'Star' },
         { href: '/app/vendors/claims', label: tx('Vendor claims'), icon: 'Scale' },
+        { href: '/app/vendors/documents', label: tx('Documents before payment'), icon: 'ShieldCheck' },
         { href: '/app/supply-risks', label: tx('Supply risk register'), icon: 'ShieldAlert' },
 
       ] },
@@ -291,6 +292,7 @@ export const APPS: App[] = [
         { href: '/app/cost/invoices', key: 'F', label: tx('Invoices · matching'), icon: 'Scale' },
         { href: '/app/cost/progress-payments', key: 'H', label: tx('Progress payments'), icon: 'HandCoins' },
         { href: '/app/cost/payments', key: 'O', label: tx('Payment list'), icon: 'HandCoins' },
+        { href: '/app/vendors/documents', label: tx('Documents before payment'), icon: 'ShieldCheck' },
         { href: '/app/cost/cash-flow', key: 'Q', label: tx('Cash flow'), icon: 'Banknote' },
         { href: '/app/cost/expenses', label: tx('Expenses'), icon: 'Coins' },
         { href: '/app/cost/opportunities', label: tx('Bids and opportunities'), icon: 'Radar' },

@@ -14,12 +14,12 @@ export async function VendorDocuments({ supabase, vendorId, today }: { supabase:
   const [{ data: docs }, { data: files }, { data: projects }, { data: rfqs }] = await Promise.all([
     supabase.from('vendor_documents').select('*').eq('vendor_id', vendorId).order('valid_until', { ascending: true, nullsFirst: false }),
     supabase.from('attachments').select('id, doc_id, file_name').eq('doc_type', 'vendor_document'),
-    supabase.from('projects').select('id, code, name').order('code').limit(200),
+    supabase.from('projects').select('id, job_no, name').order('job_no').limit(200),
     supabase.from('rfq_vendors').select('rfq_id, rfq(number, title)').eq('vendor_id', vendorId),
   ]);
   const F = new Map((files ?? []).map((a: any) => [a.doc_id, a]));
   const soon = new Date(Date.parse(today + 'T00:00:00Z') + 30 * 864e5).toISOString().slice(0, 10);
-  const pName = (id: string) => (projects ?? []).find((p: any) => p.id === id)?.code ?? '';
+  const pName = (id: string) => (projects ?? []).find((p: any) => p.id === id)?.job_no ?? '';
   const rName = (id: string) => ((rfqs ?? []).find((r: any) => r.rfq_id === id) as any)?.rfq?.number ?? '';
   return (
     <section className="card overflow-x-auto p-3">
@@ -42,7 +42,7 @@ export async function VendorDocuments({ supabase, vendorId, today }: { supabase:
         <input type="hidden" name="vendor_id" value={vendorId} />
         <label className="text-[11px] text-muted">{tx('Type')}<select name="kind" className="input mt-1" required>{DOC_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="text-[11px] text-muted">{tx('Scope')}<select name="scope" className="input mt-1">{DOC_SCOPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label className="text-[11px] text-muted">{tx('Project')}<select name="project_id" className="input mt-1"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></label>
+        <label className="text-[11px] text-muted">{tx('Project')}<select name="project_id" className="input mt-1"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></label>
         <label className="text-[11px] text-muted">RFQ<select name="rfq_id" className="input mt-1"><option value="">—</option>{(rfqs ?? []).map((r: any) => <option key={r.rfq_id} value={r.rfq_id}>{r.rfq?.number} · {r.rfq?.title}</option>)}</select></label>
         <label className="text-[11px] text-muted">{tx('Number')}<input name="number" className="input mt-1" /></label>
         <label className="text-[11px] text-muted">{tx('Issuer')}<input name="issuer" className="input mt-1" /></label>

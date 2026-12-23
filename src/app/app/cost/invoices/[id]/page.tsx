@@ -8,6 +8,8 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { CostNav } from '../../nav';
 import { saveInvoiceLine, setInvoiceStatus } from '../../actions';
+import PayDocs from '@/components/PayDocs';
+import { payDocs } from '@/lib/payment-docs';
 import { tx, L } from '@/lib/tx';
 
 const ST: Record<string, [string, string]> = L({ received: ['Received', 'text-muted'], matched: ['Matched', 'text-ok'], exception: ['Exception', 'text-danger'], approved: ['Approved', 'text-gold'], paid: ['Paid', 'text-ok'] });
@@ -18,6 +20,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
   if (!inv) notFound();
   const [{ data: lines }, { data: m }] = await Promise.all([supabase.from('invoice_lines').select('*').eq('invoice_id', inv.id), supabase.from('v_match').select('*').eq('po_id', inv.po_id ?? '').order('item_no')]);
   const locked = ['approved', 'paid'].includes(inv.status);
+  const docs = inv.status === 'paid' ? null : await payDocs(supabase, [inv]);
   return (
     <div>
       <PageHead title={tx('Invoice {invoice_no}', { invoice_no: inv.invoice_no })} back={{ href: '/app/cost/invoices', label: tx('Invoices') }} status={inv.status ? <StatusMark s={inv.status} /> : undefined}
@@ -36,6 +39,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
               <Stat label={tx('Due date')} value={fmtDate(inv.due_date)} sub={inv.paid_date ? tx('Paid {paid_date}', { paid_date: fmtDate(inv.paid_date) }) : undefined} tone={inv.paid_date ? 'ok' : undefined} />
             </StatGrid>);
         })()}
+        {docs && <PayDocs docs={docs.of(inv.vendor_id, inv.project_id)} vendorId={inv.vendor_id} error={docs.error} />}
         <div className="card flex flex-wrap items-end gap-2 p-3">
           {inv.status === 'matched' && <form action={setInvoiceStatus}><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">{tx('Approve for payment')}</button></form>}
           {inv.status === 'exception' && <form action={setInvoiceStatus} className="flex gap-2"><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="approved" /><input name="reason" required placeholder={tx('Exception approval reason')} className="input !w-72" /><button className="btn-gold">{tx('Approve with reason')}</button></form>}

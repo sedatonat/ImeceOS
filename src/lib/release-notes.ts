@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 24, date: '2026-12-24', note: 'Before a payment, ImeceOS checks the documents you want to see: social security and tax clearance, insurance and others. A missing or expired document shows a warning on the payment list, the invoice and the progress payment. The payment is not stopped; what was missing is kept on it.' },
   { rev: 23, date: '2026-12-24', note: 'Approval tracking shows every record you sent for approval, who has it now, for how many days it has waited, and what was decided. You can remind the people who decide once a day. Administrators see the whole company and the roles that nobody holds.' },
   { rev: 22, date: '2026-12-24', note: 'Reports has a report builder for the whole company: choose from 13 kinds of record, group and add up, set rules and a period, see the chart, open the records behind a number, keep the report, share it, or take it to Excel. Amounts in different currencies are never added together.' },
   { rev: 21, date: '2026-12-24', note: 'My to-dos has its own button at the bottom of the menu, above Task Management. On laptop screens the summary panel next to the organisation chart now starts closed; one click opens it.' },
