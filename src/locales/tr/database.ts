@@ -345,6 +345,7 @@ export const database: Record<string, string> = {
   'The RFC certificate is not signed': 'RFC sertifikası imzalı değil',
   'Provisional acceptance (PAC) is not signed': 'Geçici kabul (PAC) imzalı değil',
   'Due tomorrow: %': 'Yarın termin: %',
+  'Reminder: %': 'Hatırlatma: %',
   'Overdue: %': 'Gecikti: %',
   '% · due %': '% · termin %',
   'Not updated for 7 days: %': '7 gündür güncellenmedi: %',

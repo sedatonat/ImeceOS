@@ -1,7 +1,7 @@
 -- 0125: calm notifications. One line per topic, a chosen time per topic, and a task that stays late no longer opens a new notice every day.
 -- Nothing is deleted: a repeated notice raises the counter of the first one; a topic that is off is stored as read.
 alter table public.notifications
-  add column topic text generated always as (case when dedupe_key like 'cert:%' then 'documents' when dedupe_key like 'permit-training:%' then 'permit_training' else event end) stored,
+  add column topic text generated always as (case when dedupe_key like 'cert:%' then 'documents' when dedupe_key like 'permit-training:%' then 'permit_training' when dedupe_key like 'todo-%' then 'todo_reminder' else event end) stored,
   add column subject text generated always as (case when dedupe_key like 'tm-%' then regexp_replace(dedupe_key, '-\d{4}-\d{2}-\d{2}$', '') end) stored,  -- the task the notice is about
   add column times int not null default 1,       -- how many days the same notice came up
   add column last_at timestamptz,                -- the last of them
@@ -29,7 +29,7 @@ declare v_topic text; v_subject text; chosen text; way text; o record; today dat
 begin
   if new.critical then return new; end if;
   -- generated columns are not filled yet in a BEFORE trigger
-  v_topic := case when new.dedupe_key like 'cert:%' then 'documents' when new.dedupe_key like 'permit-training:%' then 'permit_training' else new.event end;
+  v_topic := case when new.dedupe_key like 'cert:%' then 'documents' when new.dedupe_key like 'permit-training:%' then 'permit_training' when new.dedupe_key like 'todo-%' then 'todo_reminder' else new.event end;
   select timing->>v_topic into chosen from notify_settings where user_id = new.user_id;
   way := notice_timing(chosen, v_topic);
   if new.dedupe_key like 'tm-%' then

@@ -36,6 +36,8 @@ import { procurementPages } from './procurement-pages';
 import { logisticsPages } from './logistics-pages';
 import { taskApproval } from './task-approval';
 import { taskFields } from './task-fields';
+import { myTodos } from './my-todos';
+import { cardChats } from './card-chats';
 import { wmsPages } from './wms-pages';
 import { lookahead } from './lookahead';
 import { siteCentre } from './site-centre';
@@ -45,4 +47,4 @@ import { peopleCentre } from './people-centre';
 import { noticeTopics } from './notice-topics';
 import { phone } from './phone';
 
-export const TR: Record<string, string> = { ...reportCenter, ...siteVisits, ...usageStats, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight, ...wave4Rules, ...bilingualAudit, ...lookups, ...procurementExt, ...shipmentWarehouse, ...messenger, ...supplyChain, ...procurementPages, ...logisticsPages, ...wmsPages, ...taskApproval, ...taskFields, ...lookahead, ...siteCentre, ...project360, ...hseCentre, ...peopleCentre, ...noticeTopics, ...phone };
+export const TR: Record<string, string> = { ...reportCenter, ...siteVisits, ...usageStats, ...wave2Warehouse, ...warehouse3d,...lib, ...components, ...dcc, ...finance, ...tasks, ...quality, ...assets, ...rest, ...privacy, ...inventory, ...procureFin, ...supplyPerf, ...releaseNotes, ...wave2Control, ...wave2Procurement, ...wave3Procurement, ...wave3Supply, ...wave3Control, ...wave4Tender, ...wave4Orders, ...wave4Insight, ...wave4Rules, ...bilingualAudit, ...lookups, ...procurementExt, ...shipmentWarehouse, ...messenger, ...supplyChain, ...procurementPages, ...logisticsPages, ...wmsPages, ...taskApproval, ...taskFields, ...myTodos, ...cardChats, ...lookahead, ...siteCentre, ...project360, ...hseCentre, ...peopleCentre, ...noticeTopics, ...phone };

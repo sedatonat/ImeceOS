@@ -65,3 +65,23 @@ test('demo messages written for later in the day stay hidden until their time', 
   assert.ok(!t.some((m) => m.body === 'öğleden sonra'));
   assert.equal((await as(c, () => q("select id from msg_messages where body = 'öğleden sonra'"))).length, 0);
 });
+
+test('card conversations list the cards a person takes part in, with unread comments', async () => {
+  const mk = async (n, role = 'user') => { const { id } = (await q('insert into auth.users(email) values ($1) returning id', [`${n}@example.com`]))[0]; await db.query(`insert into profiles(id, email, status, role) values ($1,$2,'active',$3) on conflict (id) do update set status='active', role=$3`, [id, `${n}@example.com`, role]); return id; };
+  const adm = await mk('cardadm', 'admin'), w1 = await mk('cardw'), out = await mk('cardo');
+  const [s] = await as(adm, () => q(`insert into tm_spaces(key, name) values ('CHT', 'Chat') returning id`));
+  await as(adm, () => q(`insert into tm_space_members(space_id, user_id, role) values ($1,$2,'member')`, [s.id, w1]));
+  const [i] = await as(adm, () => q(`insert into tm_items(space_id, type_code, title, status, assignee_id, due_date) values ($1,'TSK','Pump','TODO',$2,current_date) returning id, key`, [s.id, w1]));
+  const chats = (u) => as(u, () => q('select key, unread::int n, last_body from tm_card_chats()'));
+  assert.equal((await chats(w1)).length, 0);
+  await as(adm, () => q('insert into tm_comments(item_id, body) values ($1, $2)', [i.id, 'Hello']));
+  assert.deepEqual(await chats(w1), [{ key: i.key, n: 1, last_body: 'Hello' }]);
+  assert.equal((await chats(adm))[0].n, 0);
+  assert.equal((await chats(out)).length, 0);
+  await as(w1, () => q(`insert into tm_comment_reads(item_id, read_at) values ($1, now() + interval '1 second')`, [i.id]));
+  assert.equal((await chats(w1))[0].n, 0);
+  await as(adm, () => q('insert into tm_comments(item_id, body, created_at) values ($1, $2, now() + interval \'2 seconds\')', [i.id, 'Again']));
+  assert.equal(Number((await as(w1, () => q('select msg_unread() - (select count(*) from msg_messages m where m.author_user_id is distinct from auth.uid()) n')))[0].n) >= 0, true);
+  await as(adm, () => q('update tm_items set confidential = true where id = $1', [i.id]));
+  await assert.rejects(as(out, () => q('insert into tm_comment_reads(item_id) values ($1)', [i.id])), /row-level security/);
+});

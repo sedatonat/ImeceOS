@@ -193,6 +193,7 @@ export const APPS: App[] = [
     groups: (c) => [
       { items: [
         { href: '/app/tasks', key: 'F', label: tx('For you'), icon: 'UserRoundCheck', exact: true, count: c.tm?.approvals || null },
+        { href: '/app/tasks/my', key: 'T', label: tx('My to-dos'), icon: 'ListChecks', exact: true },
         { href: '/app/tasks?tab=viewed', key: 'R', label: tx('Recently viewed'), icon: 'Clock', exact: true },
         { href: '/app/tasks?tab=starred', key: 'S', label: tx('Starred'), icon: 'Star', exact: true },
       ] },

@@ -4,6 +4,7 @@ import { tx } from './tx';
 const T: Record<string, [string, string]> = {
   task_overdue: ['Late tasks', 'A task that stays late keeps one line; no new notification is opened every day.'],
   task_due: ['Tasks due tomorrow', 'Only those assigned to you.'],
+  todo_reminder: ['Reminders you set', 'From your own to-do list, at the time you chose.'],
   task_stale: ['Tasks nobody touched', 'Work that was not updated for 7 or 14 days.'],
   task_assigned: ['Tasks assigned to you', 'New work given to you.'],
   task_approval: ['Task approvals', 'Cards waiting for your approval.'],

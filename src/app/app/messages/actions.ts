@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { str } from '@/lib/form';
 import { fail } from '@/lib/fail';
 import { tx } from '@/lib/tx';
+import { commentOn } from '@/lib/tasks-server';
 
 /** messenger.message.send — writes into a channel the user can read (RLS: msg_can_read). Returns an error text or null. */
 export async function sendMessage(channel: string, body: string, replyTo?: string | null): Promise<string | null> {
@@ -17,6 +18,25 @@ export async function sendMessage(channel: string, body: string, replyTo?: strin
   await supabase.from('msg_reads').upsert({ user_id: user.id, channel_id: channel, read_at: new Date().toISOString() }, { onConflict: 'user_id,channel_id' });
   revalidatePath('/app/messages');
   return null;
+}
+
+/** messenger.card.write — a line in a card's conversation is a comment on the card. */
+export async function sendCardComment(key: string, body: string): Promise<string | null> {
+  const { supabase, user } = await requireActive();
+  if (!body.trim()) return null;
+  const err = await commentOn(supabase, user.id, key, body.slice(0, 4000));
+  if (!err) revalidatePath('/app/messages');
+  return err;
+}
+
+/** messenger.message.todo — puts a message on the person's own to-do list, with a link back to the conversation. */
+export async function messageToTodo(f: FormData) {
+  const { supabase } = await requireActive();
+  const { data: m } = await supabase.from('msg_messages').select('channel_id, body').eq('id', str(f, 'id')!).maybeSingle();
+  if (!m) fail(tx('The message was not found.'));
+  const { error } = await supabase.from('tm_todos').insert({ title: m!.body.split('\n')[0].slice(0, 500), note: m!.body.includes('\n') || m!.body.length > 500 ? m!.body : null, source_link: `/app/messages?c=${m!.channel_id}` });
+  if (error) fail(error.message);
+  redirect('/app/tasks/my?pane=unlisted');
 }
 
 /** messenger.message.delete — only your own message. */

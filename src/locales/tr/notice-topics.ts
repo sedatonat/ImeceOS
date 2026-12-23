@@ -1,5 +1,6 @@
 // Notifications by topic and the time of each topic.
 export const noticeTopics: Record<string, string> = {
+  'Reminders you set': 'Kurduğun hatırlatmalar', 'From your own to-do list, at the time you chose.': 'Kendi yapılacaklar listenden, senin seçtiğin saatte.',
   'Few, but useful': 'Az ama işe yarayan haber', 'No notifications': 'Bildirim yok', 'New ones appear here, one line per topic.': 'Yeni bildirimler burada konu başına tek satır görünür.',
   'Topics with something new': 'Yeni haber olan konu', 'one line per topic': 'konu başına tek satır', 'Everything has been read.': 'Hepsi okundu.', 'Unread records in them': 'İçlerindeki okunmamış kayıt', 'nothing is deleted, only grouped': 'hiçbiri silinmez, yalnız gruplanır',
   'Topics': 'Konular', '{n} waiting for the summary': '{n} tanesi özeti bekliyor', 'When should it tell you?': 'Ne zaman haber versin?',
