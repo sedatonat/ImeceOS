@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 19, date: '2026-12-24', note: 'Messages and Task Management are linked: every card has its own conversation in Messages, and what is written there is also on the card. A card number in a message shows the card next to the chat, the card button attaches one, and any message can be made into a card or put on your to-do list.' },
   { rev: 18, date: '2026-12-24', note: 'My to-dos is a personal page in Task Management: My Day, Important, Planned, your own lists and list groups, steps, reminders, repeats and a 30-day trash. Cards assigned to you appear among them, and a to-do can be turned into a card. Only you see your list.' },
   { rev: 17, date: '2026-12-23', note: 'Task Management now works like the boards many teams know: every company has its own spaces, a finished card goes to your manager and then to their manager, and once it has moved up you cannot take it back. Cards have a category, time class, complexity, impact, routine code, related people and an expected finish date. Recurring work waits in its own column and finished recurring cards go to the archive at night.' },
   { rev: 15, date: '2026-12-23', note: 'WMS has five new pages: one search box that tells everything about a material, a warehouse plan where the search lights up the shelf, a stock health chart, a count programme for the next two weeks, and the daily pulse of goods in and out.' },

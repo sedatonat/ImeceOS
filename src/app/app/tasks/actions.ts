@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
 import { todayTR } from '@/lib/tasks';
-import { applyTransition, history, loadCatalog, notifyUsers, spaceRole, isLeadRole } from '@/lib/tasks-server';
+import { applyTransition, commentOn, history, loadCatalog, notifyUsers, spaceRole, isLeadRole } from '@/lib/tasks-server';
 import { readNumber } from '@/lib/form-number';
 import { tx } from '@/lib/tx';
 
@@ -60,7 +60,7 @@ export async function createItem(fd: FormData) {
     status: wf?.initial ?? 'TODO', priority: S(fd, 'priority') ?? 'normal', assignee_id: S(fd, 'assignee_id'), reporter_id: user.id,
     start_date: S(fd, 'start_date'), due_date: S(fd, 'due_date'), estimate_min: N(fd, 'estimate_h') != null ? Math.round(N(fd, 'estimate_h')! * 60) : null,
     confidential: fd.get('confidential') === 'on', labels: (S(fd, 'labels') ?? '').split(',').map((x) => x.trim()).filter(Boolean),
-    meeting_id: S(fd, 'meeting_id'), ...extraFields(fd),
+    meeting_id: S(fd, 'meeting_id'), ...extraFields(fd), ...(S(fd, 'msg_id') ? { source: 'message', source_ref: S(fd, 'msg_id') } : {}),
   }).select('id, key, assignee_id').single();
   if (error || !it) back(to, { err: why(error?.message ?? tx('Could not be saved')) });
   const recs = parseRecords(S(fd, 'records'));
@@ -70,6 +70,8 @@ export async function createItem(fd: FormData) {
   await history(supabase, it!.id, 'created', null, it!.key);
   await notifyUsers(supabase, extraFields(fd).related_ids ?? [], user.id, { event: 'task_follow', title: tx('You were added to {key}', { key: it!.key }), body: title!, link: `/app/tasks/i/${it!.key}` });
   await notifyUsers(supabase, [it!.assignee_id], user.id, { event: 'task_assigned', title: tx('Assigned to you: {key}', { key: it!.key }), body: title!, link: `/app/tasks/i/${it!.key}` });
+  // Opened from a message: the conversation gets the card's number, so everyone there can follow it.
+  if (S(fd, 'msg_channel') && fd.get('msg_tell') === 'on') await supabase.from('msg_messages').insert({ channel_id: S(fd, 'msg_channel'), author_user_id: user.id, body: tx('Card opened: {key} · {title}', { key: it!.key, title: title! }), reply_to: S(fd, 'msg_id') });
   revalidatePath('/app/tasks');
   if (S(fd, 'stay')) back(to, { ok: tx('{key} created', { key: it!.key }) });
   redirect(`/app/tasks/i/${it!.key}?ok=${encodeURIComponent(tx('Task created'))}`);
@@ -143,18 +145,9 @@ export async function updateItem(fd: FormData) {
 
 export async function addComment(fd: FormData) {
   const { supabase, user } = await requireActive();
-  const key = S(fd, 'key')!, body = S(fd, 'body');
-  const x = await itemByKey(supabase, key);
-  if (!x || !body) back(`/app/tasks/i/${key}`, { err: tx('Comment is empty') });
-  const { error } = await supabase.from('tm_comments').insert({ item_id: x!.item.id, author_id: user.id, body, internal: fd.get('internal') === 'on' });
-  if (error) back(`/app/tasks/i/${key}`, { err: why(error.message) });
-  await supabase.from('tm_items').update({ updated_at: new Date().toISOString() }).eq('id', x!.item.id);
-    // @mention: notify active users whose "@First Last" appears
-  const { data: ppl } = await supabase.from('profiles').select('id, first_name, last_name').eq('status', 'active');
-  const men = (ppl ?? []).filter((p: any) => { const n = [p.first_name, p.last_name].filter(Boolean).join(' '); return n && body!.includes('@' + n); }).map((p: any) => p.id);
-  const { data: w } = await supabase.from('tm_watchers').select('user_id').eq('item_id', x!.item.id);
-  await notifyUsers(supabase, men, user.id, { event: 'task_mention', title: tx('You were mentioned in {key}', { key: x!.item.key }), body: body!.slice(0, 200), link: `/app/tasks/i/${key}` });
-  await notifyUsers(supabase, [x!.item.assignee_id, x!.item.reporter_id, ...(w ?? []).map((r: any) => r.user_id)].filter((u) => !men.includes(u)), user.id, { event: 'task_comment', title: tx('Comment: {key}', { key: x!.item.key }), body: body!.slice(0, 200), link: `/app/tasks/i/${key}` });
+  const key = S(fd, 'key')!;
+  const err = await commentOn(supabase, user.id, key, S(fd, 'body'), fd.get('internal') === 'on');
+  if (err) back(`/app/tasks/i/${key}`, { err });
   revalidatePath(`/app/tasks/i/${key}`);
   back(`/app/tasks/i/${key}`, { ok: tx('Comment added') });
 }

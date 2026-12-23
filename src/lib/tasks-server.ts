@@ -106,6 +106,24 @@ export async function applyTransition(s: SupabaseClient, cat: Catalog, o: { item
   return { msg };
 }
 
+/** Adds a comment to a card and tells the people on it. Used by the card page and by its conversation in Messages. Returns an error text or null. */
+export async function commentOn(s: SupabaseClient, uid: string, key: string, body: string | null, internal = false): Promise<string | null> {
+  if (!body?.trim()) return tx('Comment is empty');
+  const { data: item } = await s.from('tm_items').select('id, key, assignee_id, reporter_id').eq('key', key).maybeSingle();
+  if (!item) return tx('Task not found');
+  const { error } = await s.from('tm_comments').insert({ item_id: item.id, author_id: uid, body: body.trim(), internal });
+  if (error) return /row-level security/i.test(error.message) ? tx('You do not have permission for this action (space membership / role).') : tx(error.message);
+  await s.from('tm_items').update({ updated_at: new Date().toISOString() }).eq('id', item.id);
+  // @mention: notify active users whose "@First Last" appears
+  const { people } = await loadPeople(s);
+  const men = people.filter((p) => body.includes('@' + p.name)).map((p) => p.id as string);
+  const { data: w } = await s.from('tm_watchers').select('user_id').eq('item_id', item.id);
+  const link = `/app/tasks/i/${item.key}`;
+  await notifyUsers(s, men, uid, { event: 'task_mention', title: tx('You were mentioned in {key}', { key: item.key }), body: body.slice(0, 200), link });
+  await notifyUsers(s, [item.assignee_id, item.reporter_id, ...(w ?? []).map((r: any) => r.user_id)].filter((u) => !men.includes(u)), uid, { event: 'task_comment', title: tx('Comment: {key}', { key: item.key }), body: body.slice(0, 200), link });
+  return null;
+}
+
 // ───────── Board · star · recently viewed (0027) ─────────
 /** The board of a space (first board). null if 0027 is not installed. */
 export async function loadBoard(s: SupabaseClient, spaceId: string): Promise<Board | null> {

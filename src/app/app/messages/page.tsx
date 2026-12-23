@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
-import { Hash, Users, User, Building2, Plus, MessageCircle, Trash2, ChevronRight, MapPin } from 'lucide-react';
+import { Hash, Users, User, Building2, Plus, MessageCircle, Trash2, KanbanSquare, ListChecks, ChevronRight, MapPin } from 'lucide-react';
 import { requireActive } from '@/lib/session';
-import { tx, L, uiLocale } from '@/lib/tx';
+import { tx, L, sys, uiLocale } from '@/lib/tx';
 import { fmtTime, fmtDateS, STATUS } from '@/lib/format';
+import { loadPeople } from '@/lib/tasks-server';
 import AutoRefresh from '@/components/AutoRefresh';
 import Composer, { StickBottom } from './Composer';
-import { createGroup, openDirect, deleteMessage } from './actions';
+import { createGroup, openDirect, deleteMessage, messageToTodo } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,8 @@ type Author = { name?: string; title?: string | null; code?: string | null } | n
 type Chan = { id: string; kind: 'company' | 'unit' | 'group' | 'direct'; code: string | null; name: string; unit_id: string | null; last_at: string; unread: number; last_body: string | null; last_author: Author };
 type Msg = { id: string; body: string; created_at: string; edited_at: string | null; source: string; mine: boolean; author: Author };
 type Unit = { id: string; parent_id: string | null; kind: string; name: string };
-type Rec = { kind: 'mr' | 'po' | 'ncr'; number: string; href: string; rows: [string, ReactNode][] };
+type CardChat = { id: string; key: string; title: string; last_at: string; unread: number };
+type Rec = { kind: 'mr' | 'po' | 'ncr' | 'card'; number: string; href: string; rows: [string, ReactNode][] };
 
 const ICON = { company: Building2, unit: Hash, group: Users, direct: User } as const;
 const HUES = [24, 48, 140, 170, 200, 230, 260, 290, 320, 350];
@@ -24,15 +26,16 @@ const day = (d: string) => new Date(d).toLocaleDateString('sv-SE', { timeZone: '
 const KIND_ORDER: Record<string, number> = { department: 0, company: 1, branch: 2, site: 3, warehouse: 4 };
 const URGENCY = L<Record<string, string>>({ normal: 'Normal', urgent: 'Urgent', critical: 'Critical' });
 const NCR_STATUS = L<Record<string, string>>({ draft: 'Draft', open: 'Open', action: 'Corrective action', verify: 'Verification', approval: 'In approval', closed: 'Closed' });
-// Record numbers people write in messages: 20004-200-MR-M100-00297, 20006-200-PO-GEN-00388, NCR-20006-057.
-const REC_RE = /\b(\d{5}-\d{3}-(?:MR|PO)-[A-Z0-9]+-\d{5}|NCR-\d{5}-\d{3})\b/g;
+// Record numbers people write in messages: 20004-200-MR-M100-00297, 20006-200-PO-GEN-00388, NCR-20006-057, and cards: PRC-12, 10001-PRC-17.
+const REC_RE = /\b(\d{5}-\d{3}-(?:MR|PO)-[A-Z0-9]+-\d{5}|NCR-\d{5}-\d{3}|(?:\d{5}-)?[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{1,6})\b/g;
 
 /** Company messenger: channels follow the organisation chart on the left, the chat in the middle, and the unit's team and the records the chat talks about on the right. */
-export default async function Messages({ searchParams }: { searchParams: { c?: string; q?: string; yeni?: string } }) {
+export default async function Messages({ searchParams }: { searchParams: { c?: string; q?: string; yeni?: string; k?: string } }) {
   const { supabase, user, profile } = await requireActive();
   await supabase.rpc('msg_ensure_channels');
-  const [{ data: inbox }, { data: unitRows }] = await Promise.all([
+  const [{ data: inbox }, { data: chats }, { data: unitRows }] = await Promise.all([
     supabase.rpc('msg_inbox'),
+    supabase.rpc('tm_card_chats', { p_limit: 30 }),
     supabase.from('org_units').select('id, parent_id, kind, name'),
   ]);
   const all = (inbox ?? []) as Chan[];
@@ -41,7 +44,10 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
   const chanByUnit = new Map(all.filter((c) => c.kind === 'unit' && c.unit_id).map((c) => [c.unit_id!, c]));
   const chName = (c: Chan) => (c.code === 'general' ? tx('General') : c.name);
   const ql = (searchParams.q ?? '').trim().toLocaleLowerCase('tr-TR');
-  const cur = all.find((c) => c.id === searchParams.c) ?? (searchParams.yeni ? undefined : all.find((c) => c.kind === 'company') ?? all[0]);
+  // A card's conversation (?k=PRC-12): its comments, shown like a channel.
+  const { data: card } = searchParams.k ? await supabase.from('tm_items').select('id, key, title, created_at').eq('key', searchParams.k).maybeSingle() : { data: null };
+  const cardChats = (chats ?? []) as CardChat[];
+  const cur: Chan | undefined = card ? { id: card.id, kind: 'group', code: 'card', name: `${card.key} · ${card.title}`, unit_id: null, last_at: card.created_at, unread: 0, last_body: null, last_author: null } : all.find((c) => c.id === searchParams.c) ?? (searchParams.yeni ? undefined : all.find((c) => c.kind === 'company') ?? all[0]);
 
   // Path of the open channel in the organisation chart: İmece Holding › İmece İnşaat › Rusya Şubesi.
   const trail: string[] = [];
@@ -49,24 +55,34 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
   const root = units.find((u) => !u.parent_id);
 
   const [{ data: rows }, { data: people }, { data: team }] = await Promise.all([
-    cur ? supabase.rpc('msg_thread', { p_channel: cur.id, p_limit: 200 }) : Promise.resolve({ data: [] }),
+    card ? supabase.from('tm_comments').select('id, body, created_at, author_id').eq('item_id', card.id).order('created_at', { ascending: false }).limit(200) : cur ? supabase.rpc('msg_thread', { p_channel: cur.id, p_limit: 200 }) : Promise.resolve({ data: [] }),
     searchParams.yeni ? supabase.rpc('msg_people') : Promise.resolve({ data: [] }),
     cur?.kind === 'unit' && cur.unit_id
       ? supabase.from('hr_employees').select('id, first_name, last_name, title, position_code').eq('unit_id', cur.unit_id).is('end_date', null).order('position_code', { nullsFirst: false }).limit(40)
       : Promise.resolve({ data: [] }),
   ]);
-  const msgs = ((rows ?? []) as Msg[]).slice().reverse();
-  if (cur && !profile.read_only) await supabase.from('msg_reads').upsert({ user_id: user.id, channel_id: cur.id, read_at: new Date().toISOString() }, { onConflict: 'user_id,channel_id' });
+  const { people: staff, P } = card ? await loadPeople(supabase) : { people: [], P: {} as Record<string, string> };
+  const msgs = (card ? ((rows ?? []) as any[]).map((c): Msg => ({ id: c.id, body: c.body, created_at: c.created_at, edited_at: null, source: 'card', mine: c.author_id === user.id, author: { name: P[c.author_id] ?? tx('Unknown'), title: staff.find((p) => p.id === c.author_id)?.title } }))
+    : ((rows ?? []) as Msg[]).slice()).reverse();
+  if (card) { if (!profile.read_only) await supabase.from('tm_comment_reads').upsert({ user_id: user.id, item_id: card.id, read_at: new Date().toISOString() }, { onConflict: 'user_id,item_id' }); }
+  else if (cur && !profile.read_only) await supabase.from('msg_reads').upsert({ user_id: user.id, channel_id: cur.id, read_at: new Date().toISOString() }, { onConflict: 'user_id,channel_id' });
 
   // Records the conversation talks about, newest mention first (at most 3 cards).
-  const nums: string[] = [];
+  const nums: string[] = card ? [card.key] : [];
   for (const m of msgs.slice().reverse()) for (const x of m.body.match(REC_RE) ?? []) if (!nums.includes(x)) nums.push(x);
   const mrN = nums.filter((n) => n.includes('-MR-')), poN = nums.filter((n) => n.includes('-PO-')), ncrN = nums.filter((n) => n.startsWith('NCR-'));
-  const [mrQ, poQ, ncrQ] = await Promise.all([
+  const tmN = nums.filter((n) => !n.startsWith('NCR-') && !mrN.includes(n) && !poN.includes(n));
+  const [mrQ, poQ, ncrQ, tmQ, stQ, madeQ, myQ] = await Promise.all([
     mrN.length ? supabase.from('mr').select('id, number, title, status, urgency, ros_date, projects(name), rfq(rfq_vendors(status))').in('number', mrN) : Promise.resolve({ data: [] }),
     poN.length ? supabase.from('po').select('id, number, title, status, currency, projects(name), vendors(name)').in('number', poN) : Promise.resolve({ data: [] }),
     ncrN.length ? supabase.from('ncr').select('id, number, title, status, severity, due_date, projects(name)').in('number', ncrN) : Promise.resolve({ data: [] }),
+    tmN.length ? supabase.from('tm_items').select('key, title, status, due_date, assignee:profiles!tm_items_assignee_id_fkey(first_name, last_name)').in('key', tmN.slice(0, 60)) : Promise.resolve({ data: [] }),
+    supabase.from('tm_statuses').select('code, name'),
+    !card && msgs.length ? supabase.from('tm_items').select('key, source_ref').eq('source', 'message').in('source_ref', msgs.map((m) => m.id)) : Promise.resolve({ data: [] }),
+    supabase.from('tm_items').select('key, title').or(`assignee_id.eq.${user.id},reporter_id.eq.${user.id}`).is('archived_at', null).order('updated_at', { ascending: false }).limit(200),
   ]);
+  const made = new Map(((madeQ.data ?? []) as any[]).map((x) => [x.source_ref as string, x.key as string])); // messages already turned into a card
+  const tmStatus = new Map(((stQ.data ?? []) as any[]).map((x) => [x.code, sys(x.name)]));
   const one = (x: any) => (Array.isArray(x) ? x[0] : x);
   const st = (s: string) => STATUS[s]?.label ?? s;
   const recs = new Map<string, Rec>();
@@ -85,10 +101,14 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
     [tx('Project'), one(r.projects)?.name ?? '—'], [tx('Subject'), r.title], [tx('Status'), NCR_STATUS[r.status] ?? r.status],
     ...(r.due_date ? [[tx('Due'), fmtDateS(r.due_date)] as [string, ReactNode]] : []),
   ] });
+  for (const r of (tmQ.data ?? []) as any[]) { const a = one(r.assignee); recs.set(r.key, { kind: 'card', number: r.key, href: `/app/tasks/i/${r.key}`, rows: [
+    [tx('Subject'), r.title], [tx('Status'), tmStatus.get(r.status) ?? r.status], [tx('Assigned to'), a ? [a.first_name, a.last_name].filter(Boolean).join(' ') : '—'],
+    ...(r.due_date ? [[tx('Due'), fmtDateS(r.due_date)] as [string, ReactNode]] : []),
+  ] }); }
   const cards = nums.filter((n) => recs.has(n)).slice(0, 3).map((n) => recs.get(n)!);
   const withLinks = (body: string) => body.split(REC_RE).map((part, i) => (i % 2 && recs.has(part) ? <Link key={i} href={recs.get(part)!.href} className="font-semibold text-gold underline decoration-gold/40 underline-offset-2">{part}</Link> : <Fragment key={i}>{part}</Fragment>));
 
-  const link = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(); const v = { q: searchParams.q, c: cur?.id, ...o }; Object.entries(v).forEach(([k, x]) => x && p.set(k, x)); return `/app/messages?${p}`; };
+  const link = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(); const v = { q: searchParams.q, c: card ? undefined : cur?.id, ...o }; Object.entries(v).forEach(([k, x]) => x && p.set(k, x)); return `/app/messages?${p}`; };
   const today = day(new Date().toISOString()), yest = day(new Date(Date.now() - 86400000).toISOString());
   const dayLabel = (d: string) => (d === today ? tx('Today') : d === yest ? tx('Yesterday') : new Date(d).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric' }));
   const others = ((people ?? []) as { user_id: string; name: string; title: string | null }[]).filter((p) => p.user_id !== user.id);
@@ -153,6 +173,10 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
               {general && <ul><li><Row c={general} label={chName(general)} depth={0} icon={<Building2 size={14} className="shrink-0 text-gold" />} /></li></ul>}
               <p className="px-2 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{tx('Organisation chart')}</p>
               {root && <ul><Tree u={root} depth={0} /></ul>}
+              {cardChats.length > 0 && <><p className="px-2 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{tx('Card conversations')}</p>
+                <ul>{cardChats.map((c) => <li key={c.id}><Link href={`/app/messages?k=${c.key}`} title={c.title} aria-current={c.id === cur?.id ? 'page' : undefined} className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-2 text-[13px] ${c.id === cur?.id ? 'bg-gold/15 font-semibold' : 'hover:bg-surface-2'}`}>
+                  <KanbanSquare size={14} className="shrink-0 text-muted" /><span className={`min-w-0 flex-1 truncate ${c.unread ? 'font-semibold' : ''}`}>{c.title}</span><span className="shrink-0 font-mono text-[10.5px] text-muted">{c.key}</span>
+                  {c.unread ? <span className="shrink-0 rounded-full bg-gold px-1.5 text-[11px] font-bold text-on-gold">{c.unread > 99 ? '99+' : c.unread}</span> : null}</Link></li>)}</ul></>}
               <Section title={tx('Groups')} items={groups} Ic={Users} />
               <Section title={tx('Direct')} items={directs} Ic={User} />
             </>
@@ -190,10 +214,10 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
           <section className="flex min-w-0 flex-1 flex-col bg-canvas">
             <header className="flex items-center gap-3 border-b border-border bg-surface px-4 py-2.5">
               <Link href="/app/messages" className="text-gold md:hidden" aria-label={tx('Messages')}>←</Link>
-              <span className="grid h-9 w-9 place-items-center rounded-full text-[#111]" style={{ background: `hsl(${hue(cur.name)} 55% 80%)` }}>{(() => { const Ic = ICON[cur.kind]; return <Ic size={16} />; })()}</span>
+              <span className="grid h-9 w-9 place-items-center rounded-full text-[#111]" style={{ background: `hsl(${hue(cur.name)} 55% 80%)` }}>{(() => { const Ic = card ? KanbanSquare : ICON[cur.kind]; return <Ic size={16} />; })()}</span>
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-semibold">{chName(cur)}</p>
-                <p className="truncate text-[11.5px] text-muted">{trail.length ? trail.join(' › ') : cur.kind === 'company' ? tx('Company-wide channel') : cur.kind === 'group' ? tx('Group') : tx('One-to-one chat')}</p>
+                <p className="truncate text-[11.5px] text-muted">{card ? tx('Card conversation: what is written here is also on the card') : trail.length ? trail.join(' › ') : cur.kind === 'company' ? tx('Company-wide channel') : cur.kind === 'group' ? tx('Group') : tx('One-to-one chat')}</p>
               </div>
             </header>
             <div id="msg-scroll" className="flex-1 overflow-y-auto px-3 py-4 md:px-8">
@@ -210,14 +234,19 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
                         <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{withLinks(m.body)}</p>
                         <p className={`mt-0.5 text-end text-[10px] ${m.mine ? 'text-on-gold/70' : 'text-muted'}`}>{m.edited_at ? `${tx('edited')} · ` : ''}{fmtTime(m.created_at)}</p>
                       </div>
-                      {m.mine && <form action={deleteMessage} className="self-center opacity-0 transition group-hover:opacity-100"><input type="hidden" name="id" value={m.id} /><button title={tx('Delete')} aria-label={tx('Delete')} className="text-muted hover:text-danger"><Trash2 size={13} /></button></form>}
+                      {!card && !profile.read_only && <span className="flex items-center gap-1.5 self-center opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
+                        {!made.has(m.id) && <Link href={`/app/tasks/new?msg=${m.id}`} title={tx('Make a card')} aria-label={tx('Make a card')} className="text-muted hover:text-gold"><KanbanSquare size={14} /></Link>}
+                        <form action={messageToTodo}><input type="hidden" name="id" value={m.id} /><button title={tx('Add to my to-dos')} aria-label={tx('Add to my to-dos')} className="text-muted hover:text-gold"><ListChecks size={14} /></button></form>
+                      </span>}
+                      {made.has(m.id) && <Link href={`/app/tasks/i/${made.get(m.id)}`} className="pill self-center font-mono text-[11px] text-gold">{made.get(m.id)}</Link>}
+                      {m.mine && !card && <form action={deleteMessage} className="self-center opacity-0 transition group-hover:opacity-100"><input type="hidden" name="id" value={m.id} /><button title={tx('Delete')} aria-label={tx('Delete')} className="text-muted hover:text-danger"><Trash2 size={13} /></button></form>}
                     </div>
                   </div>);
               })}
               {!msgs.length && <p className="py-16 text-center text-[13px] text-muted">{tx('No messages yet. Write the first one.')}</p>}
             </div>
             <StickBottom id="msg-scroll" n={msgs.length} />
-            <Composer channel={cur.id} readOnly={!!profile.read_only} />
+            <Composer channel={cur.id} card={card?.key} cards={(myQ.data ?? []) as { key: string; title: string }[]} readOnly={!!profile.read_only} />
           </section>
 
           {/* Team of the unit and the records the conversation talks about */}
@@ -236,7 +265,7 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
                 </div>) : null}
               {cards.map((r) => (
                 <div key={r.number} className="border-t border-border px-5 py-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{r.kind === 'mr' ? tx('Linked material request') : r.kind === 'po' ? tx('Linked purchase order') : tx('Linked nonconformity')}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{r.kind === 'mr' ? tx('Linked material request') : r.kind === 'po' ? tx('Linked purchase order') : r.kind === 'card' ? tx('Linked card') : tx('Linked nonconformity')}</p>
                   <p className="mt-1 break-all font-mono text-[14px] font-bold">{r.number}</p>
                   <dl className="mt-2 text-[12.5px]">
                     {r.rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-border py-1.5 last:border-0"><dt className="shrink-0 text-muted">{k}</dt><dd className="text-end font-semibold">{v}</dd></div>)}
