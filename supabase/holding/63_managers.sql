@@ -65,3 +65,7 @@ where e.position_code = v.code and e.org_id = m.org_id and e.manager_id is disti
 
 -- The holding's management sees the task spaces of all group companies.
 update public.org_units set sees_group = true where kind = 'department' and name = 'Yönetim' and not sees_group;
+
+-- Cards that were already in approval before the reporting lines were filled go to the right person.
+update public.tm_approvals a set approver_id = public.tm_step_person(i, a.step)
+from public.tm_items i where i.id = a.item_id and a.decision = 'pending' and a.approver_id is null;
