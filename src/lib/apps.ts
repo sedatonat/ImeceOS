@@ -47,6 +47,14 @@ export const APPS: App[] = [
     get desc() { return tx('Material requisition (MR), request for quotation, purchase order, expediting and vendors.'); },
     groups: (c) => [
       { items: [{ href: '/app/mod/procurement', key: 'B', label: tx('Procurement overview'), icon: 'LayoutDashboard', exact: true }] },
+      { title: tx('Boards and analysis'), items: [
+        { href: '/app/procurement/board', label: tx('Flow board'), icon: 'KanbanSquare' },
+        { href: '/app/procurement/desks', label: tx('Buyer desks'), icon: 'Users' },
+        { href: '/app/procurement/quotes', label: tx('Quote comparison'), icon: 'Scale' },
+        { href: '/app/procurement/league', label: tx('Vendor league'), icon: 'Star' },
+        { href: '/app/procurement/categories', label: tx('Category strategy'), icon: 'Shapes' },
+        { href: '/app/procurement/prices', label: tx('Price tracking'), icon: 'BarChart3' },
+      ] },
       { title: tx('MR operations'), items: [
         { href: '/app/requisitions', key: 'M', label: tx('Find MR'), count: c.mrOpen, icon: 'Search' },
         { href: '/app/requisitions/items', key: 'K', label: tx('MR items'), icon: 'ListChecks' },
