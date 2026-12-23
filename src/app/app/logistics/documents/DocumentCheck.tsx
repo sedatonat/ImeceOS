@@ -21,8 +21,10 @@ export default function DocumentCheck({ trips, projects, today, canChange }: { t
   const [open, setOpen] = useState('');
   const [error, setError] = useState('');
   const [, start] = useTransition();
-  // The order comes from the saved state, so a row does not jump away while its cells are being marked.
-  const rows = checked(trips).filter((t) => !project || t.job === project).map((t) => (mine[t.code] ? { ...t, docs: mine[t.code] } : t));
+  // The order of the first load stays, so a row does not jump away when a mark is saved and the page data comes back.
+  const [order] = useState(() => new Map(checked(trips).map((t, i) => [t.code, i])));
+  const place = (t: Trip) => order.get(t.code) ?? order.size;
+  const rows = checked(trips).sort((a, b) => place(a) - place(b)).filter((t) => !project || t.job === project).map((t) => (mine[t.code] ? { ...t, docs: mine[t.code] } : t));
   const lacking = rows.filter((t) => missing(t).length), shownAll = only ? lacking : rows, shown = all ? shownAll : shownAll.slice(0, FIRST), noList = lacking.filter((t) => t.docs === null).length;
   const name = (job: string) => projects.find((p) => p.job === job)?.name ?? job;
   const most = DOCS.map((d) => ({ d, n: rows.filter((t) => needs(t, d) && !hasDoc(t, d)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 5);
