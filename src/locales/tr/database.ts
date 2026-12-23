@@ -347,4 +347,8 @@ export const database: Record<string, string> = {
   'Only the creator of the template can change who may edit it.': 'Kimin düzenleyebileceğini yalnızca şablonu oluşturan değiştirebilir.',
   'Transfer document not found.': 'Transfer belgesi bulunamadı.',
   'Select at least one line with a quantity.': 'Miktarı girilmiş en az bir satır seçin.',
+  'Trip not found': 'Sefer bulunamadı',
+  'You may not change trips (logistics.trips.change)': 'Seferleri değiştirme yetkin yok (logistics.trips.change)',
+  'The day must be between today and one year from now': 'Gün, bugün ile bir yıl sonrası arasında olmalı',
+  'Unknown document': 'Bilinmeyen belge',
 };
