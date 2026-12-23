@@ -80,7 +80,8 @@ export default async function ItemView({ params, searchParams }: { params: { key
             statuses={(wfx?.statuses ?? []).map((c) => ({ code: c, name: cat.S[c]?.name ?? c, category: cat.S[c]?.category ?? 'TODO' }))}
             edges={cat.transitions.filter((t) => t.workflow_code === wfx?.code).map((t) => ({ from: t.from_status, to: t.to_status, name: t.name }))} />{item.resolution && <span className="text-[12px] text-muted">· {RESOLUTION[item.resolution] ?? item.resolution}</span>}
           {item.confidential && <span className="pill border-danger/50 text-danger">{tx('Confidential')}</span>}
-          <form action={toggleWatch} className="ms-auto"><input type="hidden" name="key" value={item.key} /><input type="hidden" name="on" value={watching ? '0' : '1'} /><button className="btn-ghost !py-1.5 text-[12px]">{watching ? `★ ${tx('Watching')}` : `☆ ${tx('Watch item')}`} · {(wt.data ?? []).length}</button></form>
+          <Link href={`/app/messages?k=${item.key}`} className="btn-ghost ms-auto !py-1.5 text-[12px]">{tx('Conversation')} · {(cm.data ?? []).length}</Link>
+          <form action={toggleWatch}><input type="hidden" name="key" value={item.key} /><input type="hidden" name="on" value={watching ? '0' : '1'} /><button className="btn-ghost !py-1.5 text-[12px]">{watching ? `★ ${tx('Watching')}` : `☆ ${tx('Watch item')}`} · {(wt.data ?? []).length}</button></form>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2"><h1 className="tracking-[-0.01em] text-[22px] font-semibold leading-tight">{item.title}</h1>{st?.category === 'DONE' && <Damga tone={item.resolution && /cancel|skip|dup/i.test(item.resolution) ? 'muted' : 'ok'}>{item.resolution ? (RESOLUTION[item.resolution] ?? item.resolution) : (st?.name ?? tx('Completed state'))}</Damga>}</div>
       </div>
