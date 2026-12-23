@@ -10,7 +10,10 @@ export type Counts = { tm?: { starred: { key: string; name: string }[]; recent: 
 export type App = { key: string; name: string; short: string; desc: string; icon: string; tone: string; home: string; group?: string; groups: (c: Counts) => SGroup[] };
 
 /** Modules grouped under one heading (shown as a tree in the module switcher). */
-export const APP_GROUPS: Record<string, { name: string; icon: string; tone: string }> = { supply: { name: 'Supply Chain', icon: 'ShoppingCart', tone: '#d4a64a' } };
+export const APP_GROUPS: Record<string, { name: string; icon: string; tone: string; lead?: string }> = { supply: { name: 'Supply Chain', icon: 'Workflow', tone: '#d4a64a', lead: 'supply' } };
+/** The lead module of a group sees the group as a whole; it is on when any other module of the group is on. */
+export const isLead = (a: { key: string; group?: string }) => !!a.group && APP_GROUPS[a.group]?.lead === a.key;
+export const withLeads = (keys: string[]) => [...APPS.filter((a) => isLead(a) && !keys.includes(a.key) && APPS.some((b) => b.group === a.group && keys.includes(b.key))).map((a) => a.key), ...keys];
 /** Old keys: "tedarik" was split into three sub-modules (cookie, company setting, old links). */
 export const LEGACY_APPS: Record<string, string[]> = { tedarik: ['procurement', 'logistics', 'wms'] };
 
@@ -20,6 +23,26 @@ const common = (): SGroup => ({ title: tx('Common'), items: [
 ] });
 
 export const APPS: App[] = [
+  { key: 'supply', group: 'supply', name: 'Supply Chain', short: 'SC', icon: 'Workflow', tone: '#d4a64a', home: '/app/supply-chain',
+    get desc() { return tx('The whole chain on one screen, from requisition to warehouse: metro line, map, scorecard and scenarios.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/supply-chain', key: 'B', label: tx('Metro line'), icon: 'GitBranch', exact: true },
+        { href: '/app/supply-chain/map', key: 'H', label: tx('Map'), icon: 'Map' },
+        { href: '/app/supply-chain/scorecard', key: 'K', label: tx('Scorecard'), icon: 'Gauge' },
+        { href: '/app/supply-chain/scenario', key: 'S', label: tx('Scenario desk'), icon: 'Workflow' },
+      ] },
+      { title: tx('Modules'), items: [
+        { href: '/app/mod/procurement', key: 'P', label: tx('Procurement'), icon: 'ShoppingCart' },
+        { href: '/app/mod/logistics', key: 'L', label: tx('Logistics'), icon: 'Truck' },
+        { href: '/app/mod/wms', key: 'W', label: 'WMS', icon: 'Warehouse' },
+      ] },
+      { title: tx('Control'), items: [
+        { href: '/app/supply-control', label: tx('Supply control centre'), icon: 'Target' },
+        { href: '/app/supply-risks', label: tx('Supply risk register'), icon: 'ShieldAlert' },
+      ] },
+      common(),
+    ] },
   { key: 'procurement', group: 'supply', get name() { return tx('Procurement'); }, short: 'PR', icon: 'ShoppingCart', tone: '#e0b04f', home: '/app/mod/procurement',
     get desc() { return tx('Material requisition (MR), request for quotation, purchase order, expediting and vendors.'); },
     groups: (c) => [

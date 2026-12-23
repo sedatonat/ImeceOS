@@ -22,6 +22,7 @@ export const accLabel = (a?: string | null) => ACCS.find(([k]) => k === a)?.[1] 
 
 const CORE: PMod[] = [
   { key: 'dashboard', label: 'Management summary', group: 'General', prefix: '/app/overview', tables: [] },
+  { key: 'supplychain', label: 'Supply Chain (whole chain)', group: 'Supply Chain', prefix: '/app/supply-chain', tables: [] },
   { key: 'talepler', label: 'Material / service requisitions (MR)', group: 'Procurement', prefix: '/app/requisitions', tables: ['mr', 'mr_lines'] },
   { key: 'rfq', label: 'Requests for quotation (RFQ)', group: 'Procurement', prefix: '/app/rfq', tables: ['rfq', 'rfq_lines', 'rfq_quotes', 'rfq_vendors'] },
   { key: 'siparisler', label: 'Orders (PO / SO / SC)', group: 'Procurement', prefix: '/app/orders', tables: ['po', 'po_lines', 'po_payment_plan'] },

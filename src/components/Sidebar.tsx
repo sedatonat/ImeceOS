@@ -18,7 +18,7 @@ const Ico = ({ n, s = 15 }: { n?: string; s?: number }) => { const C = (n && (I 
 const up = (k: string) => k.toLocaleUpperCase('tr-TR'); // key matching: menu shortcuts include Turkish letters
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax`; };
 
-export type SApp = { key: string; name: string; icon: string; tone: string; home: string; group?: string; brand?: boolean };
+export type SApp = { key: string; name: string; icon: string; tone: string; home: string; group?: string; lead?: boolean; brand?: boolean };
 
 // "Jane Doe" → "JD" (upper-cased with Turkish rules, for Turkish names)
 const initials = (name: string) => {
@@ -183,11 +183,14 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
               return (
                 <div key={a.key}>
                   {head && (
-                    <button onClick={() => setShut(shut.includes(a.group!) ? shut.filter((g) => g !== a.group) : [...shut, a.group!])} aria-expanded={!hide} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold hover:bg-surface-2">
-                      <I.ChevronDown size={13} className={`text-muted transition ${hide ? '-rotate-90' : ''}`} />
-                      <span className="flex-1 whitespace-nowrap">{a.group}</span>
-                    </button>)}
-                  {!hide && row}
+                    <div className={`flex items-center rounded-lg text-[13px] font-semibold hover:bg-surface-2 ${a.lead && a.key === app.key ? 'bg-surface-2 text-gold' : ''}`}>
+                      <button onClick={() => setShut(shut.includes(a.group!) ? shut.filter((g) => g !== a.group) : [...shut, a.group!])} aria-expanded={!hide} aria-label={a.group} className={`flex items-center gap-2 py-1.5 ps-2 ${a.lead ? '' : 'flex-1 pe-2 text-left'}`}>
+                        <I.ChevronDown size={13} className={`text-muted transition ${hide ? '-rotate-90' : ''}`} />
+                        {!a.lead && <span className="flex-1 whitespace-nowrap">{a.group}</span>}
+                      </button>
+                      {a.lead && <Link href={a.home} className="flex flex-1 items-center gap-2 whitespace-nowrap px-2 py-1.5"><span className="flex-1">{a.name}</span>{a.key === app.key && <I.Check size={13} />}</Link>}
+                    </div>)}
+                  {!hide && !a.lead && row}
                 </div>);
             })}
           </div>)}

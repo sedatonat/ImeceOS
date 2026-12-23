@@ -7,13 +7,14 @@ import { alertCenter } from '@/lib/alerts';
 import { cookies } from 'next/headers';
 import { requireActive, displayName } from '@/lib/session';
 import { APPS, APP_GROUPS, appByKey, orgApps } from '@/lib/apps-server';
+import { isLead } from '@/lib/apps';
 import { loadEff, modOfPath, PMODS } from '@/lib/perms';
 import { SDot } from '@/components/ui';
 import Today from '@/components/Today';
-import { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database, Settings, ArrowRight } from 'lucide-react';
+import { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database, Settings, ArrowRight, Workflow } from 'lucide-react';
 import { tx } from '@/lib/tx';
 
-const IC: Record<string, any> = { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database };
+const IC: Record<string, any> = { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database, Workflow };
 
 /** Module selection: first screen after sign-in. Modules enabled for the company and visible to the user; the last used one is highlighted. */
 export default async function Launcher({ searchParams }: { searchParams?: { modul?: string } }) {
@@ -39,7 +40,7 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
       {lastOk && last && (
         <Link href={last.home} className="mt-6 flex items-center gap-3 rounded-2xl border border-gold/50 bg-surface px-5 py-4 shadow-sm hover:border-gold">
           <span className="flex h-10 w-10 items-center justify-center pressed rounded-full" style={{ color: 'rgb(var(--c-gold-soft))' }}>{(() => { const C = IC[last.icon] ?? Database; return <C size={20} />; })()}</span>
-          <span className="flex-1"><span className="block text-[12px] text-muted">{tx('Continue where you left off')}</span><span className="block text-lg font-semibold">{last.group ? `${APP_GROUPS[last.group]?.name} · ` : ''}{last.name}</span></span>
+          <span className="flex-1"><span className="block text-[12px] text-muted">{tx('Continue where you left off')}</span><span className="block text-lg font-semibold">{last.group && !isLead(last) ? `${APP_GROUPS[last.group]?.name} · ` : ''}{last.name}</span></span>
           <ArrowRight size={18} className="text-gold" />
         </Link>)}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -47,7 +48,7 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
           <Link key={a.key} href={a.home} className="group relative overflow-hidden rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-0.5 hover:border-layer/60">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center pressed rounded-full" style={{ color: 'rgb(var(--c-gold-soft))' }}><C size={22} /></span>
-              <span className="min-w-0 flex-1"><span className="block text-lg font-semibold leading-tight">{a.name}</span>{a.group && <span lang="en" className="block font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{APP_GROUPS[a.group]?.name}</span>}</span>
+              <span className="min-w-0 flex-1"><span className="block text-lg font-semibold leading-tight">{a.name}</span>{a.group && !isLead(a) && <span lang="en" className="block font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{APP_GROUPS[a.group]?.name}</span>}</span>
               <span className="self-start rounded border border-border px-1.5 font-mono text-[10px] text-muted" title={tx('Layer code')}>{a.short}</span>
             </div>
             <p className="mt-3 text-sm text-muted">{a.desc}</p>
