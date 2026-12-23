@@ -11,6 +11,7 @@ const item = (on: boolean) => `mt-1 block rounded-lg px-3 py-1.5 text-[13px] ${o
 export default function ReportNav({ current, prj }: { current: string; prj?: string }) {
   return (
     <nav className="space-y-2 lg:w-64 lg:shrink-0 print:hidden">
+      <Link href="/app/reports/builder" className="btn-gold w-full">{tx('Build your own report')}</Link>
       {REPORT_GROUPS.map((g) => {
         const keys = REPORT_KEYS.filter((k) => REPORT_GRIDS[k].group === g);
         return (
