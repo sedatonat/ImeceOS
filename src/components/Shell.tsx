@@ -9,7 +9,7 @@ import type { SApp, SGroup } from './Sidebar';
 import { displayName, type Profile } from '@/lib/session';
 import { getLang } from '@/lib/i18n';
 import { tx, uiLocale } from '@/lib/tx';
-import { APPS, APP_GROUPS, type Counts } from '@/lib/apps';
+import { APPS, APP_GROUPS, isLead, type Counts } from '@/lib/apps';
 import { modOfPath } from '@/lib/perms';
 
 const ver = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0';
@@ -43,7 +43,7 @@ export default function Shell({
 }) {
   const lang = getLang();
   const role = tx(profile.role === 'admin' ? 'Admin' : profile.role === 'manager' ? 'Manager' : 'Standard user');
-  const meta = (a: (typeof APPS)[number]): SApp => ({ key: a.key, name: a.name, icon: a.icon, tone: a.tone, home: a.home, group: a.group ? APP_GROUPS[a.group]?.name : undefined });
+  const meta = (a: (typeof APPS)[number]): SApp => ({ key: a.key, name: a.name, icon: a.icon, tone: a.tone, home: a.home, group: a.group ? APP_GROUPS[a.group]?.name : undefined, lead: isLead(a) });
 
   // Menu of each module: rows of modules the user may not view are hidden.
   const menus: Record<string, SGroup[]> = {};
