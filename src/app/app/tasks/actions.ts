@@ -121,8 +121,10 @@ export async function updateItem(fd: FormData) {
   ];
   for (const [k, f] of fields) if (fd.has(k)) { const v = f(S(fd, k)); if ((item as any)[k] !== v) patch[k] = v; }
   if (fd.has('labels')) patch.labels = (S(fd, 'labels') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (fd.has('confidential_set')) patch.confidential = fd.get('confidential') === 'on';
+  if (String(patch.labels) === String(item.labels ?? [])) delete patch.labels;
+  if (fd.has('confidential_set') && (fd.get('confidential') === 'on') !== !!item.confidential) patch.confidential = fd.get('confidential') === 'on';
   if (fd.has('estimate_h')) patch.estimate_min = N(fd, 'estimate_h') != null ? Math.round(N(fd, 'estimate_h')! * 60) : null;
+  if ((patch.estimate_min ?? null) === (item.estimate_min ?? null)) delete patch.estimate_min;
   for (const [k, v] of Object.entries(extraFields(fd))) if (String((item as any)[k] ?? '') !== String(v ?? '')) patch[k] = v;
   if (S(fd, 'space_id') && S(fd, 'space_id') !== item.space_id) {
     if (!isLeadRole(role)) back(`/app/tasks/i/${key}`, { err: tx('Only the space lead / admin can move') });

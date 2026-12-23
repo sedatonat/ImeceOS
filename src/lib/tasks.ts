@@ -290,7 +290,7 @@ export const SWIMLANES: [Board['swimlane'], string, string][] = LC([
 ]);
 export const CARD_COLORS: [Board['card_color'], string][] = LC([['type', 'Work type'], ['priority', 'Priority'], ['assignee', 'Assignee'], ['query', 'Query'], ['none', 'None']]);
 /** Extra fields that can be shown on a card (Card layout: at most 3). */
-export const CARD_FIELDS: [string, string][] = LC([['due', 'Final date'], ['priority', 'Priority'], ['labels', 'Labels'], ['wps', 'WPS'], ['record', 'Linked record'], ['reporter', 'Reporter'], ['created', 'Creation date'], ['start', 'Start'], ['estimate', 'Estimation'], ['category', 'Category'], ['eta', 'Current ETA'], ['timeclass', 'Time class']]);
+export const CARD_FIELDS: [string, string][] = LC([['due', 'Final date'], ['priority', 'Priority'], ['labels', 'Labels'], ['wps', 'WPS'], ['record', 'Linked record'], ['reporter', 'Reporter'], ['created', 'Creation date'], ['start', 'Start'], ['estimate', 'Estimation'], ['category', 'Category'], ['eta', 'Expected finish'], ['timeclass', 'Time class']]);
 export const GROUP_BY: [string, string][] = LC([['none', 'None'], ['assignee', 'Assignee'], ['epic', 'Epic'], ['priority', 'Priority'], ['label', 'Label'], ['category', 'Category'], ['type', 'Work type'], ['subtask', 'Subtask']]);
 export const HIDE_DONE: [number, string][] = LC([[0, 'Never'], [1, '1 day'], [7, '1 week'], [14, '2 weeks'], [30, '4 weeks'], [60, '8 weeks']]);
 export const TYPE_COLOR: Record<string, string> = { INI: '#9d7cd8', EPC: '#bb9af7', TSK: '#7aa2f7', ACT: '#2ac3de', REQ: '#e0af68', APR: '#ff9e64', EXP: '#f7768e', WDN: '#73daca', ISS: '#db4b4b', MLS: '#c0caf5', SUB: '#565f89' };

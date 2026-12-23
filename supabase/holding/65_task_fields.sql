@@ -16,9 +16,9 @@ update public.tm_spaces s set categories = v.c
 -- Category by subject: the first pattern that fits, and only if the space has that category.
 create or replace function pg_temp.cat(title text, cats text[]) returns text language sql immutable as $$
   select c from (values
-    (1, 'gümrük|TUP', 'Gümrük'), (2, 'sayım', 'Sayım'), (3, 'taşıyıcı', 'Taşıyıcı'), (4, 'eğitim', 'Eğitim'), (5, 'yürüyüş', 'Saha turu'), (6, 'talimat', 'Talimat takibi'),
+    (1, 'gümrük|\mTUP\M', 'Gümrük'), (2, 'sayım', 'Sayım'), (3, 'taşıyıcı', 'Taşıyıcı'), (4, 'eğitim', 'Eğitim'), (5, 'yürüyüş', 'Saha turu'), (6, 'talimat', 'Talimat takibi'),
     (7, 'onay', 'Onay takibi'), (8, 'koordinasyon|mesajlaşma', 'Koordinasyon'), (9, 'takvim|plan', 'Plan'), (10, 'veri|KPI', 'Veri kontrolü'),
-    (11, 'tedarikçi|firma', 'Tedarikçi'), (12, 'fiyat|maliyet|ödeme', 'Fiyat ve maliyet'), (13, 'temizli', 'Sistem bakımı'), (14, 'MR|talep', 'Talep takibi'), (15, 'PO|sipariş|teslimat', 'Sipariş takibi'),
+    (11, 'tedarikçi|firma', 'Tedarikçi'), (12, 'fiyat|maliyet|ödeme', 'Fiyat ve maliyet'), (13, 'temizli', 'Sistem bakımı'), (14, '\mMR\M|talep', 'Talep takibi'), (15, '\mPO\M|sipariş|teslimat', 'Sipariş takibi'),
     (16, 'arşiv|evrak|MSDS|irsaliye|form', 'Evrak ve arşiv'), (17, 'yangın|sıcaklık|kimyasal|KKD', 'Güvenlik'), (18, 'stok|surplus|yaşlandırma|yavaş|kullanma', 'Stok kontrolü'),
     (19, 'rapor', 'Rapor'), (20, 'transfer|giriş|çıkış|zimmet|konteyner|sipariş', 'Giriş ve çıkış')
   ) x(n, p, c) where title ~* p and c = any(cats) order by n limit 1 $$;
@@ -30,7 +30,7 @@ update public.tm_recurrences r set
     routine_code = coalesce(r.routine_code, n.code), category = coalesce(r.category, n.cat),
     time_class = coalesce(r.time_class, case r.freq when 'daily' then 'B' when 'nightly' then 'B' when 'weekly' then 'D' when 'biweekly' then 'D' else 'E' end),
     complexity = coalesce(r.complexity, case r.freq when 'daily' then 'D' when 'weekly' then 'C' else 'B' end),
-    impact = coalesce(r.impact, case when r.title ~* 'gümrük|minimum|ödeme|teslimat|yangın|kimyasal|İSG' then 'A' when r.title ~* 'rapor|sayım|MR|PO' then 'B' else 'C' end)
+    impact = coalesce(r.impact, case when r.title ~* 'gümrük|minimum|ödeme|teslimat|yangın|kimyasal|İSG' then 'A' when r.title ~* 'rapor|sayım|\mMR\M|\mPO\M' then 'B' else 'C' end)
   from n where n.id = r.id;
 
 update public.tm_items i set

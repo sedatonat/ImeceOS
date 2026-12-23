@@ -30,7 +30,7 @@ export default async function NewItem({ searchParams }: { searchParams: { space?
           <Field l={`${tx('Summary')} *`}><input name="title" required autoFocus defaultValue={searchParams.title ?? ''} className="input" placeholder={tx('Chiller PO approval — 2 units 450 kW')} /></Field>
           <Field l={tx('Description')}><textarea name="description" rows={6} className="input" /></Field>
           <Field l={tx('ERP links (comma separated) — WPS, cost code, item code, MR/RFQ/PO/voyage')}><input name="records" defaultValue={searchParams.records ?? ''} className="input font-mono text-[13px]" placeholder="WPS:03.02.04, CC:C-3240, ITM:MEC-CHL-0450, PO-2026-0418" /></Field>
-          <Field l={tx('Checklist (one item per line)')}><textarea name="checklist" rows={4} className="input" placeholder={tx('Technical evaluation table\\nCommercial comparison\\nDelivery time consistent with ROS')} /></Field>
+          <Field l={tx('Checklist (one item per line)')}><textarea name="checklist" rows={4} className="input" placeholder={tx('Technical evaluation table\nCommercial comparison\nDelivery time consistent with ROS')} /></Field>
         </div>
         <div className="card h-fit space-y-3 p-4">
           <Field l={tx('Assigned to')}><select name="assignee_id" defaultValue={searchParams.assignee ?? user.id} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>

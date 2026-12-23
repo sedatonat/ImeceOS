@@ -17,4 +17,12 @@ export const taskFields: Record<string, string> = {
   'Complexity': 'Zorluk',
   'Impact': 'Etki',
   'Related people': 'İlgili kişiler',
+  'Expected finish': 'Tahmini bitiş',
+  'A · 0–5 min': 'A · 0–5 dk',
+  'B · 5–15 min': 'B · 5–15 dk',
+  'C · 15–30 min': 'C · 15–30 dk',
+  'D · 30–60 min': 'D · 30–60 dk',
+  'E · 1–2 hours': 'E · 1–2 saat',
+  'F · over 2 hours': 'F · 2 saatten fazla',
+  'Every night': 'Her gece',
 };

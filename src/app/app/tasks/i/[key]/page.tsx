@@ -60,7 +60,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
     ...(cm.data ?? []).map((c: any) => ({ at: c.created_at, kind: 'c' as const, c })),
     ...(hi.data ?? []).map((h: any) => ({ at: h.at, kind: 'h' as const, h })),
   ].filter((x) => tab === 'all' || (tab === 'comments' && x.kind === 'c') || (tab === 'history' && x.kind === 'h')).sort((a, b) => (a.at < b.at ? 1 : -1));
-  const H: Record<string, string> = L({ status: 'Status', assignee_id: 'Assigned to', priority: 'Priority', due_date: 'Due', start_date: 'Start', title: 'Summary', description: 'Description', labels: 'Labels', approval: 'Approval', checklist: 'Checklist', link: 'Connection', record: 'ERP link', created: 'Created on', key: 'Key (moved)', co_assignees: 'Co-assignees', confidential: 'Confidential', estimate_min: 'Estimated time', category: 'Category', time_class: 'Time class', complexity: 'Complexity', impact: 'Impact', routine_code: 'Routine code', eta_date: 'Current ETA', meeting_date: 'Meeting date', related_ids: 'Related people' });
+  const H: Record<string, string> = L({ status: 'Status', assignee_id: 'Assigned to', priority: 'Priority', due_date: 'Due', start_date: 'Start', title: 'Summary', description: 'Description', labels: 'Labels', approval: 'Approval', checklist: 'Checklist', link: 'Connection', record: 'ERP link', created: 'Created on', key: 'Key (moved)', co_assignees: 'Co-assignees', confidential: 'Confidential', estimate_min: 'Estimated time', category: 'Category', time_class: 'Time class', complexity: 'Complexity', impact: 'Impact', routine_code: 'Routine code', eta_date: 'Expected finish', meeting_date: 'Meeting date', related_ids: 'Related people' });
   const hv = (f: string, v: string | null) => (v == null ? '—' : f === 'assignee_id' ? P[v] ?? v : f === 'related_ids' ? v.split(',').map((x) => P[x] ?? '').filter(Boolean).join(', ') || '—' : f === 'category' ? sys(v) : f === 'priority' ? prioLabel(v) : f === 'checklist' && v === 'tamam' ? tx('done') : f === 'checklist' && v === 'açık' ? tx('not done') : v);
   const pendingStep = (ap.data ?? []).find((a: any) => a.decision === 'pending');
 
@@ -180,7 +180,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
               <Field l={tx('Estimate (hours)')}><input name="estimate_h" type="number" step="0.5" defaultValue={item.estimate_min != null ? item.estimate_min / 60 : ''} className="input" /></Field>
               <Field l={tx('Start')}><DateField name="start_date" defaultValue={item.start_date ?? ''} className="input" /></Field>
               <Field l={`${tx('Due')}${isLate(item) ? ` · ${tx('past due date')}` : ''}`}><DateField name="due_date" defaultValue={item.due_date ?? ''} className={`input ${isLate(item) ? '!border-danger' : ''}`} /></Field>
-              <Field l={tx('Current ETA')}><DateField name="eta_date" defaultValue={item.eta_date ?? ''} className="input" /></Field>
+              <Field l={tx('Expected finish')}><DateField name="eta_date" defaultValue={item.eta_date ?? ''} className="input" /></Field>
               <Field l={tx('Meeting date')}><DateField name="meeting_date" defaultValue={item.meeting_date ?? ''} className="input" /></Field>
             </div>
             <ExtraFields v={item} categories={space.categories ?? []} people={people} />
