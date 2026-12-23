@@ -61,6 +61,7 @@ export default async function SpaceSettings({ params, searchParams }: { params: 
             </div>
             <p className="-mt-1 text-[12px] text-muted">{tx('The key is the prefix of item numbers ({key}-142) and does not change. Department: {dept}.', { key: sp.key, dept: deptLabel(sp.department) })}</p>
             <Field l={tx('Description')}><textarea name="description" defaultValue={sp.description ?? ''} rows={3} className="input" disabled={!can} /></Field>
+            <Field l={tx('Card categories (one per line)')}><textarea name="categories" defaultValue={(sp.categories ?? []).join('\n')} rows={5} className="input" disabled={!can} /></Field>
             <Field l={tx('Company (its people see this space)')}><select name="company_id" defaultValue={sp.company_id ?? ''} className="input" disabled={!can}>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
             <Field l={tx('Space lead')}><select name="lead_id" defaultValue={sp.lead_id ?? ''} className="input" disabled={!can}><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
             <Field l={tx('Team')}><select name="team_code" defaultValue={sp.team_code ?? ''} className="input" disabled={!can}><option value="">—</option>{(teams ?? []).map((t: any) => <option key={t.code} value={t.code}>{t.code} · {t.name}</option>)}</select></Field>
@@ -88,7 +89,7 @@ export default async function SpaceSettings({ params, searchParams }: { params: 
             <p className="mt-3 text-[12px] text-muted">{tx('Internal users who are not members can see the space and open items. Only members see confidential items. External parties see only items linked to them.')}</p>
           </div>)}
 
-        {tab === 'automation' && <div className="mt-4"><Automation searchParams={searchParams} spaceId={sp.id} base={`/app/tasks/s/${sp.key}/settings?tab=automation`} /></div>}
+        {tab === 'automation' && <div className="mt-4"><Automation searchParams={searchParams} spaceId={sp.id} canEdit={can} categories={sp.categories ?? []} base={`/app/tasks/s/${sp.key}/settings?tab=automation`} /></div>}
 
         {tab === 'workflows' && (
           <div className="mt-4 max-w-4xl">

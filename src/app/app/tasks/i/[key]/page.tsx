@@ -4,14 +4,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
-import { LINK_TYPES, POST_TEXT, PRIORITY, RECORD_TYPES, RESOLUTION, SCREEN_TEXT, VALIDATOR_TEXT, isLate, recordHref } from '@/lib/tasks';
+import { LINK_TYPES, POST_TEXT, PRIORITY, RECORD_TYPES, RESOLUTION, SCREEN_TEXT, VALIDATOR_TEXT, freqText, isLate, prioLabel, recordHref } from '@/lib/tasks';
 import { loadCatalog, loadPeople, spaceRole, touchView, transitionsFor } from '@/lib/tasks-server';
 import StatusButton from './StatusButton';
 import { fmtDateTime } from '@/lib/format';
 import {
   addComment, addLink, addRecords, checklistAdd, checklistToSub, checklistToggle, createItem, removeLink, removeRecord, setCoAssignees, toggleWatch, transition, updateItem,
 } from '../../actions';
-import { Avatar, Due, Field, Flash, KeyLink, NotInstalled, Prio, StatusPill, TypeBadge } from '../../ui';
+import { Avatar, Due, ExtraFields, Field, Flash, KeyLink, NotInstalled, Prio, StatusPill, TypeBadge } from '../../ui';
 import { tx, L, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +41,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
     supabase.from('tm_watchers').select('user_id').eq('item_id', item.id),
     supabase.from('tm_item_assignees').select('user_id').eq('item_id', item.id),
     supabase.from('tm_spaces').select('id, key, name').is('archived_at', null).order('key'),
-    item.recurrence_id ? supabase.from('tm_recurrences').select('id, title, freq').eq('id', item.recurrence_id).maybeSingle() : Promise.resolve({ data: null as any }),
+    item.recurrence_id ? supabase.from('tm_recurrences').select('id, title, freq, weekdays, at_time').eq('id', item.recurrence_id).maybeSingle() : Promise.resolve({ data: null as any }),
     item.meeting_id ? supabase.from('tm_meetings').select('number, title, meeting_date').eq('id', item.meeting_id).maybeSingle() : Promise.resolve({ data: null as any }),
   ]);
   const trs = await transitionsFor(supabase, cat, item);
@@ -60,8 +60,8 @@ export default async function ItemView({ params, searchParams }: { params: { key
     ...(cm.data ?? []).map((c: any) => ({ at: c.created_at, kind: 'c' as const, c })),
     ...(hi.data ?? []).map((h: any) => ({ at: h.at, kind: 'h' as const, h })),
   ].filter((x) => tab === 'all' || (tab === 'comments' && x.kind === 'c') || (tab === 'history' && x.kind === 'h')).sort((a, b) => (a.at < b.at ? 1 : -1));
-  const H: Record<string, string> = L({ status: 'Status', assignee_id: 'Assigned to', priority: 'Priority', due_date: 'Due', start_date: 'Start', title: 'Summary', description: 'Description', labels: 'Labels', approval: 'Approval', checklist: 'Checklist', link: 'Connection', record: 'ERP link', created: 'Created on', key: 'Key (moved)', co_assignees: 'Co-assignees', confidential: 'Confidential', estimate_min: 'Estimated time' });
-  const hv = (f: string, v: string | null) => (v == null ? '—' : f === 'assignee_id' ? P[v] ?? v : f === 'checklist' && v === 'tamam' ? tx('done') : f === 'checklist' && v === 'açık' ? tx('not done') : v);
+  const H: Record<string, string> = L({ status: 'Status', assignee_id: 'Assigned to', priority: 'Priority', due_date: 'Due', start_date: 'Start', title: 'Summary', description: 'Description', labels: 'Labels', approval: 'Approval', checklist: 'Checklist', link: 'Connection', record: 'ERP link', created: 'Created on', key: 'Key (moved)', co_assignees: 'Co-assignees', confidential: 'Confidential', estimate_min: 'Estimated time', category: 'Category', time_class: 'Time class', complexity: 'Complexity', impact: 'Impact', routine_code: 'Routine code', eta_date: 'Expected finish', meeting_date: 'Meeting date', related_ids: 'Related people' });
+  const hv = (f: string, v: string | null) => (v == null ? '—' : f === 'assignee_id' ? P[v] ?? v : f === 'related_ids' ? v.split(',').map((x) => P[x] ?? '').filter(Boolean).join(', ') || '—' : f === 'category' ? sys(v) : f === 'priority' ? prioLabel(v) : f === 'checklist' && v === 'tamam' ? tx('done') : f === 'checklist' && v === 'açık' ? tx('not done') : v);
   const pendingStep = (ap.data ?? []).find((a: any) => a.decision === 'pending');
 
   return (
@@ -102,7 +102,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
           <section>
             <p className="label">{tx('Description')}</p>
             {item.description ? <p className="whitespace-pre-wrap text-[14px] leading-relaxed">{item.description}</p> : <p className="text-[13px] text-muted">{tx('No description.')}</p>}
-            {(rec.data || mtg.data) && <p className="mt-2 text-[12px] text-muted">{rec.data && <>↻ {tx('Opened by recurrence rule:')} <Link className="text-gold" href="/app/tasks/recurring">{rec.data.title}</Link> </>}{mtg.data && <>· {tx('Meeting:')} <Link className="text-gold" href={`/app/tasks/meetings?m=${mtg.data.number}`}>{mtg.data.number} {mtg.data.title}</Link></>}</p>}
+            {(rec.data || mtg.data) && <p className="mt-2 text-[12px] text-muted">{rec.data && <>↻ {tx('Opened by recurrence rule:')} <Link className="text-gold" href="/app/tasks/recurring">{rec.data.title}</Link> ({freqText(rec.data)}) </>}{mtg.data && <>· {tx('Meeting:')} <Link className="text-gold" href={`/app/tasks/meetings?m=${mtg.data.number}`}>{mtg.data.number} {mtg.data.title}</Link></>}</p>}
           </section>
 
           <section>
@@ -180,7 +180,10 @@ export default async function ItemView({ params, searchParams }: { params: { key
               <Field l={tx('Estimate (hours)')}><input name="estimate_h" type="number" step="0.5" defaultValue={item.estimate_min != null ? item.estimate_min / 60 : ''} className="input" /></Field>
               <Field l={tx('Start')}><DateField name="start_date" defaultValue={item.start_date ?? ''} className="input" /></Field>
               <Field l={`${tx('Due')}${isLate(item) ? ` · ${tx('past due date')}` : ''}`}><DateField name="due_date" defaultValue={item.due_date ?? ''} className={`input ${isLate(item) ? '!border-danger' : ''}`} /></Field>
+              <Field l={tx('Expected finish')}><DateField name="eta_date" defaultValue={item.eta_date ?? ''} className="input" /></Field>
+              <Field l={tx('Meeting date')}><DateField name="meeting_date" defaultValue={item.meeting_date ?? ''} className="input" /></Field>
             </div>
+            <ExtraFields v={item} categories={space.categories ?? []} people={people} />
             <Field l={tx('Labels (comma separated)')}><input name="labels" defaultValue={item.labels.join(', ')} className="input" /></Field>
             <Field l={tx('Description')}><textarea name="description" defaultValue={item.description ?? ''} rows={4} className="input" /></Field>
             <Field l={tx('Space (moving gives a new key)')}><select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>

@@ -4,13 +4,13 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Check, ChevronDown, Filter, Layers, MoreHorizontal, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { Transition } from '@/lib/tasks';
-import { CARD_FIELDS, GROUP_BY, TYPE_COLOR, prioLabel } from '@/lib/tasks';
+import { CARD_FIELDS, GROUP_BY, PRIO_MARK, TIME_CLASS, TYPE_COLOR, prioLabel, prioRank } from '@/lib/tasks';
 import { boardMove, boardRank } from '../../actions';
 import { tx, uiLocale } from '@/lib/tx';
 
 export type Card = {
   key: string; title: string; type: string; status: string; priority: string; due: string | null; late: boolean; rank: number;
-  whoId: string | null; who: string | null; reporter: string | null; labels: string[]; created: string; start: string | null; estimate: number | null;
+  whoId: string | null; who: string | null; reporter: string | null; labels: string[]; created: string; start: string | null; estimate: number | null; category: string | null; eta: string | null; timeClass: string | null;
   subs: [number, number] | null; wps: string | null; record: string | null; epic: string | null; parent: string | null; sub: boolean; space: string;
   days: number; blocked: string | null; color: string | null; text: string; qf: number[]; lane: number;
 };
@@ -119,8 +119,9 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
     switch (grp) {
       case 'assignee': case 'lane:assignee': return c.who ?? `￿${tx('Unassigned')}`;
       case 'epic': case 'lane:epic': return c.epic ?? `￿${tx('No epic')}`;
-      case 'priority': return `${['highest', 'high', 'normal', 'low'].indexOf(c.priority)}${prioLabel(c.priority)}`;
+      case 'priority': return `${prioRank(c.priority)}${prioLabel(c.priority)}`;
       case 'label': return c.labels[0] ?? `￿${tx('No label')}`;
+      case 'category': return c.category ?? `￿${tx('No category')}`;
       case 'type': return c.type;
       case 'subtask': case 'lane:story': return c.sub && c.parent ? c.parent : `${c.key} · ${c.title}`;
       case 'lane:space': return c.space;
@@ -144,13 +145,16 @@ export default function Board({ k, board, cards: initial, cols, transitions, typ
   const fieldView = (c: Card, f: string) => {
     switch (f) {
       case 'due': return c.due ? <span key={f} className={c.late ? 'font-semibold text-danger' : ''}>{c.late ? '⚠ ' : ''}{dd(c.due)}</span> : null;
-      case 'priority': return <span key={f}>{c.priority === 'highest' ? '▲▲' : c.priority === 'high' ? '▲' : c.priority === 'low' ? '▼' : '='} {prioLabel(c.priority)}</span>;
+      case 'priority': return <span key={f}>{PRIO_MARK[c.priority]} {prioLabel(c.priority)}</span>;
       case 'labels': return c.labels.length ? <span key={f} className="flex gap-1">{c.labels.slice(0, 3).map((l) => <span key={l} className="rounded bg-surface px-1">{l}</span>)}</span> : null;
       case 'wps': return c.wps ? <span key={f} className="rounded border border-border px-1 font-mono">{c.wps}</span> : null;
       case 'record': return c.record ? <span key={f} className="rounded border border-gold/60 px-1 font-mono text-gold">{c.record}</span> : null;
       case 'reporter': return c.reporter ? <span key={f}>{tx('Reporter:')} {c.reporter}</span> : null;
       case 'created': return <span key={f}>{dd(c.created)}</span>;
       case 'start': return c.start ? <span key={f}>{tx('Start {d}', { d: dd(c.start) })}</span> : null;
+      case 'category': return c.category ? <span key={f} className="rounded bg-surface px-1">{c.category}</span> : null;
+      case 'eta': return c.eta ? <span key={f}>{tx('ETA {d}', { d: dd(c.eta) })}</span> : null;
+      case 'timeclass': return c.timeClass ? <span key={f}>{TIME_CLASS.find((x) => x[0] === c.timeClass)?.[1]}</span> : null;
       case 'estimate': return c.estimate ? <span key={f}>{tx('{n} h', { n: Math.round(c.estimate / 60 * 10) / 10 })}</span> : null;
     }
     return null;
