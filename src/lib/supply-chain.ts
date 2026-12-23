@@ -11,6 +11,8 @@ export const STATION: Record<Station, string> = L({
 /** One row of the supply_lines() database function (0115). */
 export type RawLine = {
   id: string; mr_id: string; mr: string; job: string | null; description: string; stage: string; ros: string | null; qty: number; unit: string;
+  /** set since 0116 */
+  buyer_id?: string | null;
   buyer: string | null; rfq: string | null; po_id: string | null; po: string | null; vendor_id: string | null; vendor: string | null; shipment: string | null;
   usd: number | null; lead: number | null; po_age: number | null;
 };
@@ -109,7 +111,7 @@ export function shortUsd(n: number | null | undefined): string {
   const a = Math.abs(n), sign = n < 0 ? '-' : '';
   return a >= 999_500 ? sign + tx('${n} M', { n: n1(a / 1e6, 1) }) : a >= 1000 ? sign + tx('${n} K', { n: n1(a / 1000, 0) }) : `${sign}$${n1(a, 0)}`;
 }
-export const percent = (n: number | null | undefined, d = 0) => (n === null || n === undefined ? '—' : uiLocale() === 'tr-TR' ? `%${n1(n, d)}` : `${n1(n, d)}%`);
+export const percent = (n: number | null | undefined, d = 0) => (n === null || n === undefined ? '—' : uiLocale() === 'tr-TR' ? `${n < 0 ? '-' : ''}%${n1(Math.abs(n), d)}` : `${n1(n, d)}%`);
 /** 23 Dec */
 export const shortDay = (day: string | null | undefined) => (day ? new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
 export const weekday = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString(uiLocale(), { weekday: 'short', timeZone: 'UTC' });
