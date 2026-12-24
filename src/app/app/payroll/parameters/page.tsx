@@ -3,6 +3,7 @@ import { PageHead } from '@/components/Shell';
 import { Field, Pill, Props, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { grossToNet, netToGross, noticePay, pickParams, severancePay, toParams } from '@/lib/payroll';
 import { saveEmployer, saveParams } from '../actions';
 import { PayNav, tl } from '../nav';
@@ -96,6 +97,8 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
             <Field label={tx('Tax no.')}><input name="tax_no" defaultValue={employer?.tax_no ?? ''} inputMode="numeric" className="input" disabled={!canManage} /></Field>
             <Field label={tx('Monthly working hours')}><input name="monthly_hours" defaultValue={employer?.monthly_hours ?? 225} inputMode="decimal" className="input" disabled={!canManage} /></Field>
             <Field label={tx('Overtime multiplier')}><input name="overtime_factor" defaultValue={employer?.overtime_factor ?? 1.5} inputMode="decimal" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Declaration day')} hint={tx('Of the next month')}><input name="declare_day" defaultValue={employer?.declare_day ?? 26} inputMode="numeric" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Minimum labour, share asked %')} hint={tx('The office asks for the ratio less a quarter')}><input name="labour_share" defaultValue={numberInput(employer?.labour_share ?? 75)} inputMode="decimal" className="input" disabled={!canManage} /></Field>
             {canManage && <button className="btn-ghost sm:col-span-3 lg:col-span-5">{tx('Save')}</button>}
           </form>
         </Section>

@@ -36,4 +36,5 @@ Ekibin her kişisi giriş yapamayan bir hesapla temsil edilir (e-posta `<kod>@im
 `72_site_day.sql`: ekiplerin firması ve işi, saat maliyeti, puantaj ve günlük raporların düzeltilmesi, ek iş fişleri, işbaşı konuşmaları. 0147 ve `../demo_daily_feed.sql` gerekir.
 `73_roles.sql`: onay rolleri ve departman profilleri pozisyon sahiplerine (maliyet kontrol PL-02, satın alma SA-MD, bütçe ve proje INS-PM1/ALT-PM1, …). Yeni bir rol eklerken buraya da yaz.
 `74_trips.sql`: eski TRP ve AH-TRP seferlerini günlük akışın kurallarıyla bugüne kadar oynatır (çoğu varır, azı sebebiyle bekler). `../demo_daily_feed.sql` gerekir; yarıda kesilirse yeniden çalıştırılabilir.
-Sıra: 0147 → `demo_daily_feed.sql` → 72 → 73 → 74.
+`75_rent_labour.sql`: çalışanların şantiyesi, taşeron ekiplerinin doğru firması, kiralık makinelerin fişleri ve kira faturaları, asgari işçilik kayıtları ve aylık SGK bildirgeleri. 0148 ve `../demo_daily_feed.sql` gerekir. Üç ayrı parçadır; her parça tek başına ve yeniden çalıştırılabilir.
+Sıra: 0147 → `demo_daily_feed.sql` → 72 → 73 → 74 → 0148 → `demo_daily_feed.sql` → 75.

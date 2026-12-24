@@ -41,7 +41,7 @@ export async function saveCompanyCurrency(f: FormData) {
   const cur = (str(f, 'reporting_currency') ?? '').toUpperCase();
   if (!/^[A-Z]{3}$/.test(cur)) fail(tx('Currency must be a 3-letter ISO code (EUR, USD…).'));
   const fx_mode = str(f, 'fx_mode') === 'period' ? 'period' : 'current';
-  const { error } = await supabase.from('fin_company_settings').upsert({ id: true, reporting_currency: cur, fx_mode, updated_at: now() }, { onConflict: 'org_id,id' });
+  const { error } = await supabase.from('fin_company_settings').upsert({ id: true, reporting_currency: cur, fx_mode, invoice_object_days: Math.min(Math.max(Math.round(num(f, 'invoice_object_days') ?? 8), 1), 60), updated_at: now() }, { onConflict: 'org_id,id' });
   if (error) fail(error.message);
   R('/app/cost/settings');
 }
