@@ -45,7 +45,7 @@ export const assets: Record<string, string> = {
   '(then for the demo:': '(demo için ardından:',
   'All →': 'Tümü →',
   'Plant & Equipment department': 'Makina Ekipman departmanı',
-  'Equipment overview': 'Equipment özeti',
+  'Equipment overview': 'Ekipman özeti',
   'Plant & Equipment is a department separate from Site: it owns the fleet, rents it to projects internally and manages maintenance and documents. Projects request equipment and log daily usage.': 'Makina Ekipman Saha\'dan bağımsız bir departmandır: filoyu sahiplenir, projelere iç kira ile verir, bakım ve belgeleri yönetir. Projeler ekipmanı talep eder ve günlük kullanımı girer.',
   'Requisitions · dispatch': 'Talepler · sevk',
   'Log daily usage': 'Günlük kullanım gir',

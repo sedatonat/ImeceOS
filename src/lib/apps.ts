@@ -278,6 +278,7 @@ export const APPS: App[] = [
         { href: '/app/equipment/requests', key: 'T', label: tx('Requests · dispatch'), icon: 'Truck', exact: true },
         { href: '/app/equipment/requests?v=board', key: 'P', label: tx('Dispatch board'), icon: 'Clock' },
         { href: '/app/equipment/rentals', key: 'K', label: tx('External rental'), icon: 'HandCoins' },
+        { href: '/app/equipment/rental-invoices', key: 'F', label: tx('Rental invoice check'), icon: 'ReceiptText' },
       ] },
       { title: tx('Site operations'), items: [
         { href: '/app/equipment/usage', key: 'G', label: tx('Daily usage'), icon: 'NotebookPen' },
@@ -457,6 +458,10 @@ export const APPS: App[] = [
         { href: '/app/payroll', key: 'B', label: tx('Periods'), icon: 'CalendarDays', exact: true },
         { href: '/app/payroll/employees', key: 'P', label: tx('Salary cards'), icon: 'Users' },
         { href: '/app/payroll/parameters', key: 'A', label: tx('Parameters and calculation'), icon: 'Calculator' },
+      ] },
+      { title: tx('Social security'), items: [
+        { href: '/app/payroll/min-labour', key: 'M', label: tx('Minimum labour'), icon: 'Scale' },
+        { href: '/app/payroll/firms', key: 'T', label: tx('Subcontractor social security'), icon: 'ShieldCheck' },
       ] },
       common(),
     ] },

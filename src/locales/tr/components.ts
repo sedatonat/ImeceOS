@@ -72,7 +72,7 @@ export const components: Record<string, string> = {
   'Schedule': 'İş programı',
   'Daily report': 'Günlük rapor',
   'Timesheets': 'Puantaj',
-  'Equipment overview': 'Equipment özeti',
+  'Equipment overview': 'Ekipman özeti',
   'Fleet': 'Filo',
   'Equipment list': 'Ekipman listesi',
   'Requests · dispatch': 'Talepler · sevk',

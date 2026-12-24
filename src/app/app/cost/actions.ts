@@ -50,6 +50,12 @@ export async function createInvoice(f: FormData) {
 }
 async function recalcInvoice(supabase: any, id: string) {
   const [{ data: inv }, { data: lines }] = await Promise.all([supabase.from('invoices').select('id, po_id, status').eq('id', id).single(), supabase.from('invoice_lines').select('po_line_id, qty, unit_price').eq('invoice_id', id)]);
+  // Without an order there are no lines to match and the amount stays as entered; a rental invoice is matched with the daily slips (0148).
+  if (!inv.po_id) {
+    const { data: rent } = await supabase.from('eq_rental_bills').select('status').eq('invoice_id', id).maybeSingle();
+    if (rent && !['approved', 'paid'].includes(inv.status)) await supabase.from('invoices').update({ status: rent.status === 'agreed' ? 'matched' : rent.status === 'objected' ? 'exception' : 'received' }).eq('id', id);
+    return;
+  }
   const { data: m } = await supabase.from('v_match').select('*').eq('po_id', inv.po_id);
   const { data: pl } = await supabase.from('po_lines_r').select('id, vat_pct').eq('po_id', inv.po_id);
   const { data: tol } = await supabase.from('match_tolerance').select('scope, category, price_pct, price_abs, qty_pct, qty_abs'); // 0073; empty → old rule

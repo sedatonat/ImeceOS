@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { tx, L as labels, uiLocale } from '@/lib/tx';
 
-const L: [string, string][] = labels([['/app/payroll', 'Periods'], ['/app/payroll/employees', 'Employee salary card'], ['/app/payroll/parameters', 'Parameters and calculator']]);
+const L: [string, string][] = labels([['/app/payroll', 'Periods'], ['/app/payroll/employees', 'Employee salary card'], ['/app/payroll/parameters', 'Parameters and calculator'], ['/app/payroll/min-labour', 'Minimum labour'], ['/app/payroll/firms', 'Subcontractor social security']]);
 
 /** Payroll sub-navigation. */
 export function PayNav({ at }: { at: string }) {

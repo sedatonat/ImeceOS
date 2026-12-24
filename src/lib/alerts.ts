@@ -14,6 +14,7 @@ import { completionAlerts } from './completion-alerts';
 import { campAlerts, peopleAlerts } from './camp-alerts';
 import { propertyAlerts } from './property-alerts';
 import { siteDayAlerts } from './site-day-alerts';
+import { rentLabourAlerts } from './rent-labour-alerts';
 import { designAlerts } from './design-alerts';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
@@ -59,6 +60,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('kadro-acik', 'aday-bekler', 'giris-eksik', 'cikis-acik') ? peopleAlerts(s, today) : [],
     want('emlak-gec', 'emlak-kira', 'emlak-borc', 'emlak-ayir') ? propertyAlerts(s, today) : [],
     want('ekis-imza', 'ekis-fiyat', 'isg-konusma') ? siteDayAlerts(s, today) : [],
+    want('kira-itiraz', 'asgari-iscilik', 'taseron-sgk') ? rentLabourAlerts(s, today, want) : [],
   ]);
   const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
     want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type') : none,
@@ -145,7 +147,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     { key: 'teslim-ros-sonra', group: tx('Purchasing'), level: 'r', title: tx('Expected delivery later than ROS'), owner: tx('Expeditor · buyer'), why: tx('The vendor forecast or PO delivery date is after the required-on-site date.'), rows: floats.filter((f) => f.lateVsRos && f.basis === 'forecast').map(pkgRow) },
     { key: 'teminat-bitis', group: tx('Finance'), level: 'a', title: tx('Bond or guarantee expiring within 30 days'), owner: tx('Bond owner · finance'), why: tx('Extend, release or call it before it expires.'), rows: ((bonds ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${Number(b.amount).toLocaleString()} ${b.currency} · ${nm(b.owner) ?? tx('no owner')}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date })) },
   );
-  const [supplyRisk, earnedValue, vendorDocs, chronicNcr, contracts, tenders, design, handover, camps, people, property, siteDay] = await more;
+  const [supplyRisk, earnedValue, vendorDocs, chronicNcr, contracts, tenders, design, handover, camps, people, property, siteDay, rentLabour] = await more;
   // Single-source strategic/bottleneck packages and supply risks past review (0080).
   A.push(...supplyRisk);
   // Earned value: cost codes with CPI below the project threshold (0085).
@@ -168,5 +170,6 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   A.push(...people);
   A.push(...property);
   A.push(...siteDay);
+  A.push(...rentLabour);
   return A;
 }

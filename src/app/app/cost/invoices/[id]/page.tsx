@@ -3,13 +3,14 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { StatusMark, Stat, StatGrid, SectionBar, MatchBadge, type Tone } from '@/components/ui';
+import { Empty, StatusMark, Stat, StatGrid, SectionBar, MatchBadge, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { CostNav } from '../../nav';
 import { saveInvoiceLine, setInvoiceStatus } from '../../actions';
 import PayDocs from '@/components/PayDocs';
 import { payDocs } from '@/lib/payment-docs';
+import { BILL_STATUS, type BillStatus } from '@/lib/rental-bills';
 import { tx, L } from '@/lib/tx';
 
 const ST: Record<string, [string, string]> = L({ received: ['Received', 'text-muted'], matched: ['Matched', 'text-ok'], exception: ['Exception', 'text-danger'], approved: ['Approved', 'text-gold'], paid: ['Paid', 'text-ok'] });
@@ -18,12 +19,14 @@ export default async function Fatura({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
   const { data: inv } = await supabase.from('invoices').select('*, vendors(name), po(id, number, title)').eq('id', params.id).maybeSingle();
   if (!inv) notFound();
-  const [{ data: lines }, { data: m }] = await Promise.all([supabase.from('invoice_lines').select('*').eq('invoice_id', inv.id), supabase.from('v_match').select('*').eq('po_id', inv.po_id ?? '').order('item_no')]);
+  const [{ data: lines }, { data: m }, { data: rent }] = await Promise.all([supabase.from('invoice_lines').select('*').eq('invoice_id', inv.id), inv.po_id ? supabase.from('v_match').select('*').eq('po_id', inv.po_id).order('item_no') : { data: [] as any[] },
+    inv.po_id ? { data: null } : supabase.from('eq_rental_bills').select('id, period, status').eq('invoice_id', inv.id).maybeSingle()]);
+  const check = rent ? `/app/equipment/rental-invoices?m=${rent.period}&id=${rent.id}` : '';
   const locked = ['approved', 'paid'].includes(inv.status);
   const docs = inv.status === 'paid' ? null : await payDocs(supabase, [inv]);
   return (
     <div>
-      <PageHead title={tx('Invoice {invoice_no}', { invoice_no: inv.invoice_no })} back={{ href: '/app/cost/invoices', label: tx('Invoices') }} status={inv.status ? <StatusMark s={inv.status} /> : undefined}
+      <PageHead title={tx('Invoice {invoice_no}', { invoice_no: inv.invoice_no })} back={{ href: '/app/cost/invoices', label: tx('Invoices') }} status={inv.status ? <StatusMark s={inv.status} label={ST[inv.status]?.[0]} /> : undefined}
         meta={<><span className="font-medium text-ink">{(inv as any).vendors?.name ?? ''}</span>{(inv as any).po && <Link href={`/app/orders/${(inv as any).po.id}`} className="text-gold hover:underline">{(inv as any).po.number}</Link>}<span>{fmtDate(inv.invoice_date)}</span></>} />
       <CostNav at="/app/cost/invoices" />
       <div className="space-y-4 p-4 sm:p-6">
@@ -32,7 +35,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
           const gr: Tone = !rows.length ? 'muted' : rows.some((r) => r.over) ? 'danger' : 'ok', pr: Tone = !rows.length ? 'muted' : rows.some((r) => r.price) ? 'danger' : 'ok';
           return (
             <StatGrid cols={5}>
-              <Stat label={tx('3-way match')} value={<MatchBadge po={inv.po_id ? 'ok' : 'danger'} gr={gr} inv={pr} />} sub={!inv.po_id ? tx('Not linked to an order') : !rows.length ? tx('No lines yet') : gr === 'ok' && pr === 'ok' ? tx('{length} lines OK', { length: rows.length }) : tx('{length} lines differ', { length: rows.filter((r) => r.over || r.price).length })} tone={gr === 'danger' || pr === 'danger' ? 'danger' : 'ok'} />
+              {rent ? <Stat label={tx('Rental invoice check')} value={<span className="text-[17px]">{BILL_STATUS[rent.status as BillStatus]}</span>} tone={rent.status === 'objected' ? 'warn' : rent.status === 'agreed' ? 'ok' : undefined} sub={tx('against our daily machine slips')} href={check} /> : <Stat label={tx('3-way match')} value={<MatchBadge po={inv.po_id ? 'ok' : 'danger'} gr={gr} inv={pr} />} sub={!inv.po_id ? tx('Not linked to an order') : !rows.length ? tx('No lines yet') : gr === 'ok' && pr === 'ok' ? tx('{length} lines OK', { length: rows.length }) : tx('{length} lines differ', { length: rows.filter((r) => r.over || r.price).length })} tone={gr === 'danger' || pr === 'danger' ? 'danger' : 'ok'} />}
               <Stat label={tx('Net')} value={<span className="num">{fmtNum(inv.net_amount)}</span>} sub={inv.currency} />
               <Stat label={tx('VAT')} value={<span className="num">{fmtNum(inv.vat_amount)}</span>} />
               <Stat label={tx('Gross')} value={<span className="num">{fmtNum(Number(inv.net_amount) + Number(inv.vat_amount))}</span>} sub={ST[inv.status]?.[0]} />
@@ -47,7 +50,8 @@ export default async function Fatura({ params }: { params: { id: string } }) {
           {locked && <form action={setInvoiceStatus}><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="received" /><button className="btn-ghost">{tx('Revoke approval')}</button></form>}
           {inv.notes && <p className="text-[12px] text-muted">{inv.notes}</p>}
         </div>
-        <div className="card overflow-hidden">
+        {!inv.po_id && <div className="card"><Empty compact title={rent ? tx('Checked against the daily machine slips, not against an order') : tx('Not linked to an order')} text={rent ? undefined : tx('There are no lines to compare; the amount stays as entered.')} action={rent ? <Link href={check} className="btn-ghost">{tx('Rental invoice check')}</Link> : undefined} /></div>}
+        {inv.po_id && <div className="card overflow-hidden">
           <SectionBar title={tx('3-way match')} sub={tx('Order (PO) · goods receipt (GR) · invoice (INV) — line by line')} n={(m ?? []).length} />
           <div className="overflow-x-auto p-2">
           <table className="tbl"><thead><tr><th>#</th><th>{tx('Item')}</th><th className="text-end">{tx('PO qty')}</th><th className="text-end">{tx('PO price')}</th><th className="text-end">{tx('Received into warehouse')}</th><th className="text-end">{tx('Total invoiced')}</th><th className="text-end">{tx('This invoice qty')}</th><th className="text-end">{tx('This invoice price')}</th><th>{tx('Check')}</th><th></th></tr></thead>
@@ -64,7 +68,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
             })}</tbody></table>
           <p className="p-2 text-[12px] text-muted">{tx('Setting the quantity to 0 and updating removes the line from the invoice. For service/subcontract contracts, actuals are tracked via progress payments.')}</p>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

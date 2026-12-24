@@ -398,7 +398,7 @@ begin
     end loop;
   end if;
   if p_day = demo_feed.office_day(p_day, 2) then
-    for p in select id from projects loop
+    for p in select id from projects where is_active loop
       perform demo_feed.echo(p_day, p.id, 'lessons_learned', w, jsonb_build_object('source', null, 'source_ref', null));
       perform demo_feed.echo(p_day, p.id, 'scrap_sales', w);
       perform demo_feed.echo(p_day, p.id, 'eq_charges', w, jsonb_build_object('period', to_char(p_day - 2, 'YYYY-MM'), 'posted_at', null, 'posted_by', null));
@@ -678,7 +678,7 @@ begin
       perform demo_feed.ins(p_day, null, 'it_assets', jsonb_build_object('org_id', x.org_id, 'tag', 'DF-' || substr(md5(v_id::text), 1, 8), 'kind', (select kind from it_assets order by created_at limit 1), 'model', (select model from it_assets order by created_at limit 1), 'status', 'in_use', 'employee_id', v_id));
     end loop;
     perform demo_feed.echo(p_day, null, 'eq_documents', '$1::uuid is null and t.expires_on is not null', jsonb_build_object('issued_on', p_day, 'expires_on', p_day + 365, 'file_path', null, 'dcc_document_id', null));
-    for p in select id from projects loop
+    for p in select id from projects where is_active loop
       v_id := demo_feed.echo(p_day, p.id, 'hse_risk_assessments', w, jsonb_build_object('status', 'draft', 'approved_by', null, 'approved_at', null, 'decision_note', null, 'valid_until', p_day + 180));
       if v_id is not null then
         insert into hse_risk_items (org_id, assessment_id, hazard, consequence, likelihood, severity, controls, residual_likelihood, residual_severity, sort)
@@ -776,7 +776,7 @@ begin
   -- Monday: coordination actions per project and one tender step
   if extract(isodow from p_day) = 1 then
     update meeting_actions a set status = 'closed', closed_date = p_day from demo_feed.log g where g.row_id = a.id and g.table_name = 'meeting_actions' and g.run_day <= p_day - 7 and a.status = 'open';
-    for p in select id, job_no from projects loop
+    for p in select id, job_no from projects where is_active loop
       select org_id, discipline, owner into e from meeting_actions a where a.project_id = p.id order by a.id limit 1;
       continue when e.org_id is null;
       select count(*) into i from demo_feed.flow f where f.project_id = p.id and f.stage = 'arrive';
@@ -821,7 +821,7 @@ begin
   update qc_tests q set tested_on = p_day, result = case when demo_feed.pct(q.id::text) < 3 then 'FAIL' else 'PASS' end, result_value = case when demo_feed.pct(q.id::text) < 3 then q.spec_min * 0.92 else q.spec_min * 1.12 end
     from demo_feed.log g where g.row_id = q.id and g.table_name = 'qc_tests' and q.result = 'PENDING' and q.due_on <= p_day;
   if extract(isodow from p_day) < 7 then
-    for p in select id, job_no from projects loop
+    for p in select id, job_no from projects where is_active loop
       if demo_feed.pct(p.id::text || p_day || 'con') < 40 then
         v_id := demo_feed.echo(p_day, p.id, 'concrete_orders', w, jsonb_build_object('status', 'poured', 'qty_invoiced', 0, 'ticket_nos', null));
         if v_id is not null then
@@ -866,7 +866,7 @@ begin
 
   if p_day <> demo_feed.office_day(p_day, 1) then return; end if;
   v_period := to_char(date_trunc('month', p_day) - interval '1 day', 'YYYY-MM');
-  for p in select id from projects loop
+  for p in select id from projects where is_active loop
     begin
       for x in select distinct on (h.po_id) h.* from hakedis h join po o on o.id = h.po_id where o.project_id = p.id order by h.po_id, h.period_no desc limit 3 loop
         continue when x.period_end >= (p_day - interval '1 month')::date + 27;
@@ -1023,6 +1023,7 @@ begin
          'event_type', e.event_type, 'severity', e.severity, 'location', e.location, 'description', e.description, 'injured_count', 0, 'lost_days', 0, 'status', 'open'));
     end if;
   end if;
+  perform demo_feed.rent_slips(p_day, p_project);
   for x in select q.id, q.asset_id, q.wps_code, q.cost_code, q.org_id from eq_assignments q where q.project_id = p_project and q.status = 'ON_SITE'
              and coalesce(q.actual_start, q.start_date) <= p_day and coalesce(q.actual_end, p_day) >= p_day
              and not exists (select 1 from eq_usage u where u.asset_id = q.asset_id and u.work_date = p_day)
@@ -1320,6 +1321,123 @@ AS $function$
   update lg_tracker d set last_fetch = k.last_ping from lg_trip k where k.code = d.trip_code and k.status <> 'UNLOADED' and d.active and d.last_fetch < k.last_ping $function$
 ;
 
+-- Some steps are done by the app's own functions, which ask who is calling: this names the person of the demo company for the rest of the transaction.
+CREATE OR REPLACE FUNCTION demo_feed.act_as(p_user uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select set_config('request.jwt.claims', case when p_user is null then '' else json_build_object('sub', p_user, 'role', 'authenticated')::text end, true), set_config('request.jwt.claim.sub', coalesce(p_user::text, ''), true),
+    set_config('test.uid', coalesce(p_user::text, ''), true) $function$
+;
+
+-- A rented machine has its slip every working day, because its invoice is checked against the slips; now and then one is forgotten or the machine breaks down.
+CREATE OR REPLACE FUNCTION demo_feed.rent_slips(p_day date, p_project uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; h int; w int;
+begin
+  for x in select distinct on (r.asset_id) q.id, q.asset_id, q.wps_code, q.cost_code, q.org_id from eq_rentals r join eq_assignments q on q.asset_id = r.asset_id and q.project_id = p_project and q.status = 'ON_SITE' and coalesce(q.actual_start, q.start_date) <= p_day and coalesce(q.actual_end, p_day) >= p_day
+             where r.status in ('ON_HIRE', 'OFF_HIRE_REQ', 'OFF_HIRED') and r.on_hire <= p_day and coalesce(r.off_hire, p_day) >= p_day and not exists (select 1 from eq_usage u where u.asset_id = r.asset_id and u.work_date = p_day) order by r.asset_id, q.id loop
+    h := demo_feed.pct(x.asset_id::text || p_day || 'kira'); w := demo_feed.pct(x.asset_id::text || p_day || 'u') % 4;
+    continue when h < 3;
+    perform demo_feed.ins(p_day, p_project, 'eq_usage', jsonb_build_object('asset_id', x.asset_id, 'assignment_id', x.id, 'project_id', p_project, 'org_id', x.org_id, 'work_date', p_day, 'work_hours', case when h > 97 then 3 else 9 - w end,
+       'standby_hours', case when h > 97 then 2 else w end, 'breakdown_hours', case when h > 97 then 4 else 0 end, 'wps_code', x.wps_code, 'cost_code', x.cost_code, 'source', 'MANUAL', 'note', case when h > 97 then 'Arıza nedeniyle duruş.' end));
+  end loop;
+end $function$
+;
+
+-- The invoice of a rental firm for one month: as our own slips count, now and then with a mistake that the check finds.
+CREATE OR REPLACE FUNCTION demo_feed.rent_bill(p_period text, p_vendor uuid, p_day date)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_id uuid; v_lines jsonb; v_first date := (p_period || '-01')::date; v_last date := (v_first + interval '1 month')::date - 1; v_no text;
+begin
+  if exists (select 1 from eq_rental_bills b where b.vendor_id = p_vendor and b.period = p_period) then return null; end if;
+  select upper(string_agg(left(w, 1), '' order by n)) into v_no from vendors v, regexp_split_to_table(translate(v.name, 'ıİçÇğĞöÖşŞüÜ', 'iIcCgGoOsSuU') || ' X', '\s+') with ordinality q(w, n) where v.id = p_vendor and n <= 3;
+  perform demo_feed.act_as(demo_feed.someone('invoices', null, p_period));
+  select jsonb_agg(jsonb_build_object('rental', x.id, 'amount', x.due + x.extra + case when x.off_hire between v_first and v_last then x.rate - x.due when x.down_days >= 0.8 and x.h < 45 then round(x.rate * x.days / x.month_days, 2) - x.due when x.h = 7 then round(x.due * 0.05, 2) else 0 end,
+           'accepted', x.extra, 'reason', case when x.extra > 0 then 'Şantiyeler arası nakliye, sözleşmeye göre bizde' end)) into v_lines
+    from (select r.id, r.rate, r.off_hire, d.due, d.days, d.month_days, d.down_days, demo_feed.pct(r.number || p_period) as h, case when demo_feed.pct(r.number || p_period || 'nakliye') < 2 then 450 else 0 end as extra
+            from eq_rental_due(p_period, p_vendor) d join eq_rentals r on r.id = d.rental_id where d.due > 0) x;
+  if v_lines is null then perform demo_feed.act_as(null); return null; end if;
+  v_id := eq_rental_bill_save(jsonb_build_object('vendor', p_vendor, 'period', p_period, 'invoice_no', v_no || to_char(v_last, 'YYYY') || lpad((extract(month from v_last)::int * 37 + demo_feed.pct(p_vendor::text))::text, 9, '0'), 'invoice_date', v_last, 'received_on', p_day,
+     'due_date', v_last + 30, 'vat_pct', 20, 'lines', v_lines));
+  update eq_rental_bills set created_at = p_day + time '10:00' where id = v_id;
+  update invoices i set created_at = p_day + time '10:00' from eq_rental_bills b where b.id = v_id and i.id = b.invoice_id;
+  insert into demo_feed.log(run_day, project_id, table_name, row_id) values (p_day, null, 'eq_rental_bills', v_id);
+  perform demo_feed.act_as(null);
+  return v_id;
+end $function$
+;
+
+-- Rental invoices from arrival to payment: right ones are passed after two days, an objection goes out on the day before the last one, the firm answers with a credit note.
+CREATE OR REPLACE FUNCTION demo_feed.rentals(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; v_prev text := to_char(date_trunc('month', p_day) - interval '1 day', 'YYYY-MM');
+begin
+  for x in select distinct k.vendor_id from eq_rentals k where k.status in ('ON_HIRE', 'OFF_HIRE_REQ', 'OFF_HIRED') loop
+    if p_day = demo_feed.office_day(p_day, 2 + demo_feed.pct(x.vendor_id::text || v_prev) % 6) then perform demo_feed.rent_bill(v_prev, x.vendor_id, p_day); end if;
+  end loop;
+  perform demo_feed.act_as(demo_feed.someone('eq_rentals', null, ''));
+  for x in select b.id, b.received_on, b.object_by, exists (select 1 from eq_rental_bill_lines l left join eq_rental_due(b.period, b.vendor_id) d on d.rental_id = l.rental_id where l.bill_id = b.id and l.amount - coalesce(d.due, 0) - l.accepted >= 1) as wrong
+             from eq_rental_bills b where b.status = 'open' loop
+    continue when p_day < case when x.wrong then x.object_by - 1 else x.received_on + 2 end;
+    perform eq_rental_decide(x.id);
+    update eq_rental_bills b set decided_at = least(p_day, case when x.wrong then x.object_by - 1 else x.received_on + 2 end) + time '15:00' where b.id = x.id;
+  end loop;
+  perform demo_feed.act_as(null);
+  update vendor_claims c set status = 'credit_note' from eq_rental_bills b where c.id = b.claim_id and c.status = 'open' and b.decided_at::date <= p_day - 12;
+  update invoices i set status = 'approved', approved_at = least(p_day, b.decided_at::date + case when b.status = 'objected' then 14 else 3 end) from eq_rental_bills b
+   where i.id = b.invoice_id and (i.status = 'matched' or i.status = 'exception' and exists (select 1 from vendor_claims c where c.id = b.claim_id and c.status = 'credit_note')) and b.decided_at::date + case when b.status = 'objected' then 14 else 3 end <= p_day;
+  for x in select i.id, i.org_id, i.created_by, i.net_amount + i.vat_amount as total, greatest(i.due_date, i.approved_at::date + 1) as pay_on from invoices i join eq_rental_bills b on b.invoice_id = i.id where i.status = 'approved' and greatest(i.due_date, i.approved_at::date + 1) <= p_day loop
+    perform demo_feed.ins(x.pay_on, null, 'fin_payments', jsonb_build_object('org_id', x.org_id, 'invoice_id', x.id, 'paid_on', x.pay_on, 'amount', x.total, 'created_by', x.created_by, 'note', 'Vadesinde ödeme',
+      'cash_account_id', (select a.id from acc_cash_accounts a join invoices i on i.id = x.id where a.org_id = x.org_id order by (a.currency = i.currency) desc, a.is_default desc, a.id limit 1)));
+  end loop;
+end $function$
+;
+
+-- Social security: our own line of last month comes from payroll on the 22nd, the subcontractors send theirs around the 26th (a few are late, unpaid or name too few people), premiums are paid at the end of the month.
+CREATE OR REPLACE FUNCTION demo_feed.declarations(p_day date, p_from text DEFAULT NULL::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; v_from text := coalesce(p_from, to_char(p_day - interval '5 months', 'YYYY-MM'));
+begin
+  perform demo_feed.act_as((select e.user_id from hr_employees e where e.position_code = 'IK-01'));
+  for x in select r.period from pr_runs r where r.period >= v_from and to_date(r.period, 'YYYY-MM') + interval '1 month 21 days' <= p_day and exists (select 1 from pr_sites s where to_char(coalesce(s.started_on, '2000-01-01'), 'YYYY-MM') <= r.period
+             and to_char(coalesce(s.finished_on, '2100-01-01'), 'YYYY-MM') >= r.period and not exists (select 1 from pr_declarations d where d.project_id = s.project_id and d.vendor_id is null and d.period = r.period)) loop
+    perform pr_take_own(x.period);
+  end loop;
+  perform demo_feed.act_as(null);
+  delete from pr_declarations d using pr_sites s where s.project_id = d.project_id and d.vendor_id is null and d.period >= v_from and (d.period < to_char(s.started_on, 'YYYY-MM') or d.period > to_char(s.finished_on, 'YYYY-MM'));
+  -- a firm that named too few people sends an additional declaration in the third month
+  update pr_declarations d set people = round(d.people / 0.68), days = round(d.days / 0.68), base = round(d.base / 0.68, 2), premium = round(d.premium / 0.68, 2), note = 'Ek bildirge ile düzeltildi' where d.note = 'Kişi sayısı az, firmaya soruldu' and p_day >= to_date(d.period, 'YYYY-MM') + 100;
+  insert into pr_declarations(id, org_id, project_id, vendor_id, period, people, days, base, premium, note, created_by, created_at)
+    select md5('bildirge' || q.project_id || q.vendor_id || q.period)::uuid, q.org_id, q.project_id, q.vendor_id, q.period, greatest(round(q.md / q.d * q.share), 1), round(q.md * q.share * 30 / 26), round(q.md * q.share * 30 / 26 * q.wage, 2), round(q.md * q.share * 30 / 26 * q.wage * q.rate, 2), case when q.share < 1 then 'Kişi sayısı az, firmaya soruldu' end,
+           (select e.user_id from hr_employees e where e.position_code = 'IK-01'), q.sent + time '14:00'
+      from (select m.*, case when demo_feed.pct(m.project_id::text || m.vendor_id || m.period || 'kisi') < 7 and p_day < to_date(m.period, 'YYYY-MM') + 100 then 0.68 else 1 end as share, k.wage, k.rate,
+                (to_date(m.period, 'YYYY-MM') + interval '1 month 25 days')::date + case when demo_feed.pct(m.project_id::text || m.vendor_id || m.period || 'gec') < 7 then 40 else -(demo_feed.pct(m.project_id::text || m.vendor_id || m.period) % 8) end as sent
+              from (select t.org_id, t.project_id, coalesce(t.vendor_id, c.vendor_id) as vendor_id, to_char(t.work_date, 'YYYY-MM') as period, count(distinct t.work_date)::numeric as d, sum(t.headcount)::numeric as md
+                      from timesheets t join projects p on p.id = t.project_id and p.country = 'TR' left join st_crews c on c.project_id = t.project_id and c.crew = t.crew
+                     where coalesce(t.vendor_id, c.vendor_id) is not null and t.work_date >= to_date(v_from, 'YYYY-MM') and t.work_date < date_trunc('month', p_day) group by 1, 2, 3, 4) m
+              join lateral (select coalesce((select sum(l.sgk_base) / nullif(sum(l.days), 0) from pr_lines l join pr_runs r on r.id = l.run_id and r.period = m.period) * 0.72, a.min_wage_gross / 30 * 1.15) as wage,
+                       a.sgk_employee_rate + a.unemp_employee_rate + a.sgk_employer_rate + a.unemp_employer_rate - a.employer_incentive_rate as rate
+                      from pr_params a where a.valid_from <= to_date(m.period, 'YYYY-MM') order by a.valid_from desc limit 1) k on true) q
+     where q.sent <= p_day on conflict do nothing;
+  update pr_declarations d set paid_on = q.paid from (select b.id, (to_date(b.period, 'YYYY-MM') + interval '2 months')::date - 1 + case when b.vendor_id is not null and demo_feed.pct(b.project_id::text || b.vendor_id || b.period || 'kontrol') < 7 then 35 else -(demo_feed.pct(b.project_id::text || b.period) % 4) end as paid
+     from pr_declarations b where b.paid_on is null and b.period >= v_from) q where q.id = d.id and q.paid <= p_day;
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION demo_feed.step(p_day date DEFAULT ((now() AT TIME ZONE 'Europe/Istanbul'::text))::date)
  RETURNS void
  LANGUAGE plpgsql
@@ -1334,7 +1452,7 @@ begin
   -- Sundays and public holidays: no office or site work, only vehicles on the road
   v_off := extract(isodow from p_day) = 7 or demo_feed.holiday(p_day);
   if not v_off then
-    for p in select id from projects loop
+    for p in select id, is_active from projects loop
       for f in select * from demo_feed.flow where project_id = p.id and due <= p_day order by due, id loop
         begin
           perform demo_feed.advance(p_day, f);
@@ -1342,6 +1460,7 @@ begin
           insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, p.id, f.stage, sqlerrm);
         end;
       end loop;
+      continue when not p.is_active;   -- finished: what was ordered still arrives and is paid, nothing new starts
       begin
         if extract(isodow from p_day) < 6 and demo_feed.pct(p.id::text || p_day) < 25 + demo_feed.pct(p.id::text) % 40 then
           perform demo_feed.new_purchase(p_day, p.id);
@@ -1356,7 +1475,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','others','extra','more','payroll','enrich','crews'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','others','extra','more','payroll','enrich','crews','rentals','declarations'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then

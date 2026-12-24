@@ -23,7 +23,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   const soon = new Date(Date.parse(today) + 30 * 864e5).toISOString().slice(0, 10);
   const until = `${Number(today.slice(0, 4)) + 1}-12-31`;
-  const [canAdd, canChange, canDecide, canOffboard, canHolidays, { data: emps }, { data: leaves }, { data: units }, { data: certs }, { data: hols }, { data: set }] = await Promise.all([
+  const [canAdd, canChange, canDecide, canOffboard, canHolidays, { data: emps }, { data: leaves }, { data: units }, { data: certs }, { data: hols }, { data: set }, { data: sites }] = await Promise.all([
     has('hr.employees.create'), has('hr.employees.change'), has('hr.leaves.decide'), has('hr.employees.offboard'), has('hr.holidays.change'),
     fetchAll(() => supabase.from('hr_employees').select('*').order('last_name')),
     supabase.from('hr_leaves').select('*').order('start_date', { ascending: false }).limit(300),
@@ -31,6 +31,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
     fetchAll(() => supabase.from('hr_certificates').select('*').lte('expires_on', soon).order('expires_on')),
     supabase.from('hr_holidays').select('day, name, half_day').gte('day', `${today.slice(0, 4)}-01-01`).lte('day', until).order('day'),
     supabase.from('hr_settings').select('saturday_workday').maybeSingle(),
+    supabase.from('projects').select('id, job_no, name, is_active').order('job_no').limit(500),
   ]);
   const bosses = (emps ?? []).filter((e) => !e.end_date || e.end_date >= today);
   const byId = new Map((emps ?? []).map((e) => [e.id as string, e]));
@@ -162,6 +163,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
             <Field label={tx('Termination date')}><DateField name="end_date" defaultValue={sel.end_date ?? ''} /></Field>
             <Field label={tx('Annual leave by contract (days)')} hint={tx('The statutory entitlement is calculated by the system; enter this if the contract grants more.')}><input name="annual_leave_days" inputMode="decimal" defaultValue={sel.annual_leave_days ?? 14} className="input" /></Field>
             <Field label={tx('Unit')}><select name="unit_id" defaultValue={sel.unit_id ?? ''} className="input"><option value="">{tx('— No unit —')}</option>{(units ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+            <Field label={tx('Construction site')} hint={tx('Social security declarations are counted for this site')}><select name="project_id" defaultValue={sel.project_id ?? ''} className="input"><option value="">{tx('— Not on a site —')}</option>{(sites ?? []).filter((p) => p.is_active || p.id === sel.project_id).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
             <Field label={tx('Reports to')} wide hint={tx('Cards this person sends for approval go to this manager first, then to the manager above.')}><select name="manager_id" defaultValue={sel.manager_id ?? ''} className="input"><option value="">{tx('— Nobody —')}</option>{bosses.filter((e) => e.id !== sel.id).map((e) => <option key={e.id} value={e.id}>{e.first_name} {e.last_name}{e.title ? ` · ${e.title}` : ''}</option>)}</select></Field>
             {canChange && (
               <Field label={tx('User account')} wide hint={tx('So the person can request leave and see their own card.')}>
