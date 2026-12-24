@@ -25,7 +25,7 @@ create or replace function public.lg_cost_kind(p text) returns text language sql
     when p ~* '(insurance|sigorta)' then 'insurance'
     else 'other' end
 $$;
-alter table public.logistics_costs add column kind text generated always as (public.lg_cost_kind(invoice_type)) stored;
+alter table public.logistics_costs add column kind text generated always as (public.lg_cost_kind(coalesce(nullif(btrim(invoice_type), ''), description))) stored;   -- older rows often have only a description
 alter table public.logistics_costs add column invoice_id uuid references public.invoices(id) on delete set null;     -- the supplier invoice this cost was taken from
 create index logistics_costs_invoice on public.logistics_costs(invoice_id) where invoice_id is not null;
 -- An order without a shipment record (bought in the same town) can carry a cost too.
@@ -42,6 +42,10 @@ create or replace view public.v_logistics_invoice_list with (security_invoker = 
     from logistics_costs l left join shipments s on s.id = l.shipment_id left join voyages y on y.id = coalesce(l.voyage_id, s.voyage_id) left join profiles p on p.id = l.created_by;
 
 -- One entry for the invoice and its shares. p: kind, company, issued_to, number, on, amount, currency, note, voyage | shipments[] | orders[], basis (weight, value, equal), invoice, cost_code, charge_back, charge_on
+-- The rate of a day, or nothing when none was ever entered: a missing rate leaves one amount open instead of stopping the whole list.
+create or replace function public.lg_rate(p_org uuid, p_cur text, p_day date) returns numeric language sql stable security definer set search_path = public as $$
+  select case when p_cur is null or p_cur = 'TRY' then 1 else (select x.rate_try from exchange_rates x where x.currency = p_cur and (x.org_id = p_org or x.org_id is null) and x.rate_try > 0 order by (x.rate_date <= p_day) desc, abs(x.rate_date - p_day), (x.org_id is not null) desc limit 1) end
+$$;
 create or replace function public.lg_cost_save(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
 declare v_org uuid := current_org(); v uuid; v_amount numeric := nullif(p->>'amount', '')::numeric; v_basis text := coalesce(nullif(p->>'basis', ''), 'weight'); v_voyage uuid := nullif(p->>'voyage', '')::uuid; n int; v_sum numeric := 0; v_all numeric; r record; v_share numeric; i int := 0; v_on date := nullif(p->>'on', '')::date;
 begin
@@ -57,12 +61,13 @@ begin
   create temp table if not exists lg_share(shipment_id uuid, po_id uuid, weight numeric, worth numeric) on commit drop;
   truncate lg_share;
   insert into lg_share(shipment_id, weight, worth)
-    select s.id, coalesce(s.gross_weight, 0), coalesce((select sum(k.qty * l.unit_price) from packs q join pack_items k on k.pack_id = q.id join po_lines l on l.id = k.po_line_id where q.shipment_id = s.id), (select sum(l.qty * l.unit_price) from po_lines l where l.po_id = s.po_id and not l.deleted), 0)
+    select s.id, coalesce(s.gross_weight, 0), coalesce((select sum(k.qty * l.unit_price) from packs q join pack_items k on k.pack_id = q.id join po_lines l on l.id = k.po_line_id where q.shipment_id = s.id), (select sum(l.qty * l.unit_price) from po_lines l where l.po_id = s.po_id and not l.deleted), 0) * case when v_basis = 'value' then lg_rate(v_org, (select q.currency from po q where q.id = s.po_id), v_on) else 1 end
       from shipments s where s.org_id = v_org and (s.voyage_id = v_voyage or s.id in (select x::uuid from jsonb_array_elements_text(coalesce(p->'shipments', '[]')) x) or s.po_id in (select x::uuid from jsonb_array_elements_text(coalesce(p->'orders', '[]')) x));
   insert into lg_share(po_id, weight, worth)
-    select o.id, 0, coalesce((select sum(l.qty * l.unit_price) from po_lines l where l.po_id = o.id and not l.deleted), 0) from po o
+    select o.id, 0, coalesce((select sum(l.qty * l.unit_price) from po_lines l where l.po_id = o.id and not l.deleted), 0) * case when v_basis = 'value' then lg_rate(v_org, o.currency, v_on) else 1 end from po o
      where o.org_id = v_org and o.id in (select x::uuid from jsonb_array_elements_text(coalesce(p->'orders', '[]')) x) and not exists (select 1 from shipments s where s.po_id = o.id);
   select count(*), case v_basis when 'weight' then sum(weight) when 'value' then sum(worth) end into n, v_all from lg_share;
+  if v_basis = 'value' and exists (select 1 from lg_share where worth is null) then raise exception 'An exchange rate is missing for one of the orders. Share the invoice by weight or equally.'; end if;
   if n = 0 and v_voyage is null then raise exception 'Choose what was carried: a voyage, a shipment or an order.'; end if;   -- a voyage may get its shipments later
   insert into logistics_costs(org_id, level, voyage_id, shipment_id, invoice_type, invoice_no, invoice_date, company, issued_to, description, amount, currency, cost_code, is_backcharge, backcharge_date, invoice_id, created_by)
     values (v_org, case when v_voyage is not null then 'voyage' when n = 1 and (select shipment_id from lg_share) is not null then 'shipment' else 'order' end, v_voyage, case when v_voyage is null and n = 1 then (select shipment_id from lg_share) end, p->>'kind', btrim(p->>'number'), v_on, btrim(p->>'company'),
@@ -90,8 +95,8 @@ create or replace function public.lg_real_costs(p_from date default null) return
   -- the price agreed for the trips that carried it, shared by weight
   tw as (select c.trip_code, sum(c.weight_kg) as kg, count(*) as n from o join lg_consignment c on c.org_id = o.org group by 1),
   tr as (select c.po_code, sum(t.freight_eur * coalesce(c.weight_kg / nullif(tw.kg, 0), 1.0 / tw.n)) as eur, max(t.departed_at)::date as day from o join lg_consignment c on c.org_id = o.org join tw on tw.trip_code = c.trip_code join lg_trip t on t.code = c.trip_code and t.org_id = o.org where t.freight_eur is not null group by 1),
-  r as materialized (select z.cur, z.day, acc_fx_rate(o.org, z.cur, z.day) as rate from o, (select distinct currency as cur, day from a union select distinct p.currency, a.day from a join p on p.id = a.po_id union select distinct 'EUR', tr.day from tr union select distinct p.currency, tr.day from tr join p on p.number = tr.po_code) z where z.cur is not null and z.day is not null),
-  c as (select a.po_id, jsonb_agg(jsonb_build_object('id', a.id, 'kind', a.kind, 'no', a.invoice_no, 'firm', a.company, 'on', a.day, 'amount', a.amount, 'cur', a.currency, 'own', round(a.amount * r1.rate / r2.rate, 2)) order by a.day, a.kind) as rows
+  r as materialized (select z.cur, z.day, lg_rate(o.org, z.cur, z.day) as rate from o, (select distinct currency as cur, day from a union select distinct p.currency, a.day from a join p on p.id = a.po_id union select distinct 'EUR', tr.day from tr union select distinct p.currency, tr.day from tr join p on p.number = tr.po_code) z where z.cur is not null and z.day is not null),
+  c as (select a.po_id, jsonb_agg(jsonb_build_object('id', a.id, 'kind', a.kind, 'no', a.invoice_no, 'firm', a.company, 'on', a.day, 'amount', a.amount, 'cur', a.currency, 'own', case when a.currency = p.currency then a.amount else round(a.amount * r1.rate / r2.rate, 2) end) order by a.day, a.kind) as rows
           from a join p on p.id = a.po_id join r r1 on r1.cur = a.currency and r1.day = a.day join r r2 on r2.cur = p.currency and r2.day = a.day group by 1)
   select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'number', p.number, 'title', p.title, 'project_id', p.project_id, 'vendor_id', p.vendor_id, 'vendor', w.name, 'cur', p.currency, 'term', coalesce(p.incoterm_code, upper(left(btrim(p.incoterms), 3))), 'worth', round(g.worth, 2),
       'carried', round(least(coalesce(k.worth, g.worth), g.worth), 2), 'n', coalesce(m.n, 0), 'here', coalesce(m.here, 0), 'last_on', m.last_on, 'from', m.f, 'to', m.t, 'agreed', round(tr.eur * r1.rate / r2.rate, 2), 'costs', coalesce(c.rows, '[]')) order by m.last_on desc nulls first, p.number), '[]')
@@ -106,15 +111,17 @@ create or replace function public.po_close_list() returns jsonb language sql sta
   l as materialized (select x.id, x.po_id, x.qty, x.unit_price, coalesce(x.material_type, 'permanent') = 'service' as service from p join po_lines x on x.po_id = p.id and not x.deleted),
   r as materialized (select i.po_line_id as id, coalesce(sum(m.qty) filter (where d.doc_type in ('receipt', 'vendor_return') and stock_doc_final(d.doc_type, d.status)), 0) as got, max(d.doc_date) filter (where d.doc_type = 'receipt' and d.status = 'approved') as last_on, bool_or(d.doc_type = 'receipt' and d.status in ('draft', 'waiting')) as waits
                        from l join inventory_items i on i.po_line_id = l.id join stock_moves m on m.inventory_item_id = i.id join stock_docs d on d.id = m.doc_id group by 1),
-  v as materialized (select y.po_line_id as id, sum(y.qty) as billed from l join invoice_lines y on y.po_line_id = l.id group by 1),
-  t as (select l.po_id, count(*) as lines, sum(l.qty * l.unit_price) as worth, sum(case when l.service then 0 else greatest(l.qty - coalesce(r.got, 0), 0) * l.unit_price end) as open_worth, count(*) filter (where not l.service and l.qty - coalesce(r.got, 0) > 1e-6) as open_lines,
-               count(*) filter (where not l.service and coalesce(r.got, 0) - coalesce(v.billed, 0) > 1e-6) as unbilled, sum(case when l.service then 0 else greatest(coalesce(r.got, 0) - coalesce(v.billed, 0), 0) * l.unit_price end) as unbilled_worth, max(r.last_on) as last_on, coalesce(bool_or(r.waits), false) as waits
-          from l left join r on r.id = l.id left join v on v.id = l.id group by 1),
+  v as materialized (select y.po_line_id as id, sum(y.qty) as billed, max(h.invoice_date) as last_on from l join invoice_lines y on y.po_line_id = l.id left join invoices h on h.id = y.invoice_id group by 1),
+  -- a service never enters a warehouse: what was invoiced counts as done
+  d as (select l.*, case when l.service then coalesce(v.billed, 0) else coalesce(r.got, 0) end as done, coalesce(v.billed, 0) as billed, case when l.service then v.last_on else r.last_on end as last_on, r.waits from l left join r on r.id = l.id left join v on v.id = l.id),
+  t as (select d.po_id, count(*) as lines, sum(d.qty * d.unit_price) as worth, sum(greatest(d.qty - d.done, 0) * d.unit_price) as open_worth, count(*) filter (where d.qty - d.done > 1e-6) as open_lines,
+               count(*) filter (where not d.service and d.done - d.billed > 1e-6) as unbilled, sum(case when d.service then 0 else greatest(d.done - d.billed, 0) * d.unit_price end) as unbilled_worth, max(d.last_on) as last_on, coalesce(bool_or(d.waits), false) as waits, bool_and(d.service) as service
+          from d group by 1),
   b as (select i.po_id, count(*) filter (where i.status not in ('approved', 'paid')) as open_bills from invoices i join p on p.id = i.po_id group by 1),
   n as (select distinct on (e.po_id) e.po_id, e.body, e.created_at::date as day, e.next_action_date as next_on from expediting_log e join p on p.id = e.po_id order by e.po_id, e.created_at desc),
   h as (select s.po_id, count(*) filter (where s.status <> 'at_site') as moving from shipments s join p on p.id = s.po_id group by 1)
   select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'number', p.number, 'title', p.title, 'project_id', p.project_id, 'vendor_id', p.vendor_id, 'vendor', w.name, 'cur', p.currency, 'due', p.delivery_date, 'buyer', p.originator, 'worth', case when p.price then round(t.worth, 2) end, 'open_worth', case when p.price then round(t.open_worth, 2) end,
-      'share', case when t.worth > 0 then round(1 - t.open_worth / t.worth, 4) end, 'lines', t.lines, 'open_lines', t.open_lines, 'unbilled', t.unbilled, 'unbilled_worth', case when p.price then round(t.unbilled_worth, 2) end, 'waits', t.waits, 'open_bills', coalesce(b.open_bills, 0), 'last_on', t.last_on, 'moving', coalesce(h.moving, 0), 'note', n.body, 'note_on', n.day, 'next_on', n.next_on) order by p.delivery_date nulls last, p.number), '[]')
+      'share', case when t.worth > 0 then round(1 - t.open_worth / t.worth, 4) end, 'lines', t.lines, 'service', t.service, 'open_lines', t.open_lines, 'unbilled', t.unbilled, 'unbilled_worth', case when p.price then round(t.unbilled_worth, 2) end, 'waits', t.waits, 'open_bills', coalesce(b.open_bills, 0), 'last_on', t.last_on, 'moving', coalesce(h.moving, 0), 'note', n.body, 'note_on', n.day, 'next_on', n.next_on) order by p.delivery_date nulls last, p.number), '[]')
     from p join t on t.po_id = p.id left join vendors w on w.id = p.vendor_id left join b on b.po_id = p.id left join n on n.po_id = p.id left join h on h.po_id = p.id
 $$;
 
@@ -127,6 +134,10 @@ do $do$ declare d text := pg_get_functiondef('public.po_lines_lock()'::regproced
   if position(a in d) = 0 then raise exception 'patch: po_lines_lock'; end if;
   execute replace(d, a, 'if auth.uid() is null or current_setting(''role'') <> ''authenticated'' or pg_trigger_depth() > 1 or (tg_op = ''UPDATE'' and current_setting(''app.po_short'', true) = new.po_id::text) then');
 end $do$;
+create or replace function public.po_line_done(p_line uuid) returns numeric language sql stable security definer set search_path = public as $$
+  select case when coalesce(l.material_type, 'permanent') = 'service' then coalesce((select sum(i.qty) from invoice_lines i where i.po_line_id = l.id), 0)
+              else coalesce((select sum(s.received - s.vendor_returned) from inventory_summary s where s.po_line_id = l.id), 0) end from po_lines l where l.id = p_line and l.org_id = current_org()
+$$;
 -- The rest will not come: the order keeps what came, the open amount leaves the commitments and the old state stays readable as a revision. No new approval, because the amount only goes down.
 create or replace function public.po_close_short(p_po uuid, p_reason text, p_note text default null) returns void language plpgsql security definer set search_path = public as $$
 declare x po; v_org uuid := current_org(); v_text text;
@@ -145,9 +156,9 @@ begin
   -- what is no longer needed leaves the requisition as well, so that nobody buys it again
   if p_reason = 'not_needed' then
     update mr_lines m set deleted = true from po_lines l where l.po_id = p_po and not l.deleted and l.mr_line_id = m.id and not m.deleted and not exists (select 1 from po_lines y join po q on q.id = y.po_id where y.mr_line_id = m.id and not y.deleted and y.id <> l.id and q.status not in ('cancelled', 'declined'))
-      and coalesce((select sum(s.received - s.vendor_returned) from inventory_summary s where s.po_line_id = l.id), 0) <= 0;
+      and po_line_done(l.id) <= 0;
   end if;
-  update po_lines l set qty = g.got, deleted = g.got <= 0 from (select y.id, coalesce((select sum(s.received - s.vendor_returned) from inventory_summary s where s.po_line_id = y.id), 0) as got from po_lines y where y.po_id = p_po and not y.deleted and coalesce(y.material_type, 'permanent') <> 'service') g
+  update po_lines l set qty = g.got, deleted = g.got <= 0 from (select y.id, po_line_done(y.id) as got from po_lines y where y.po_id = p_po and not y.deleted) g
    where l.id = g.id and l.qty - g.got > 1e-6;
   perform set_config('app.po_short', '', true);
   update po set status = 'closed', closed_reason = p_reason where id = p_po;
@@ -489,6 +500,7 @@ $$;
 revoke all on function public.wh__tell(uuid[], text, text, text), public.wh_ask_follow(), public.tm__skip(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.tm_my_cards(), public.tm_my_closed_spaces() from public, anon;
 grant execute on function public.tm_my_cards(), public.tm_my_closed_spaces() to authenticated;
+revoke all on function public.po_line_done(uuid), public.lg_rate(uuid, text, date) from public, anon, authenticated;                     -- only for the functions above
 revoke all on function public.lg_cost_save(jsonb), public.lg_real_costs(date), public.po_close_list(), public.po_close_short(uuid, text, text), public.po_close_many(uuid[]), public.lg_container_clock(int), public.lg_container_step(uuid, text, jsonb), public.wh_elsewhere(uuid), public.wh_ask(jsonb),
   public.wh_ask_answer(uuid, boolean, numeric, date, text), public.wh_ask_cancel(uuid), public.wh_ask_send(uuid, date), public.tm_away(date, date), public.tm_workload(), public.tm_hand_out(uuid[], uuid[], uuid), public.tm_clear_piles(uuid[]) from public, anon;
 grant execute on function public.lg_cost_save(jsonb), public.lg_real_costs(date), public.po_close_list(), public.po_close_short(uuid, text, text), public.po_close_many(uuid[]), public.lg_container_clock(int), public.lg_container_step(uuid, text, jsonb), public.wh_elsewhere(uuid), public.wh_ask(jsonb),

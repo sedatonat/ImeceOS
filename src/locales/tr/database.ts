@@ -618,6 +618,7 @@ export const database: Record<string, string> = {
   'Write the amount that was paid.': 'Ödenen tutarı yazın.',
   'Write the reason.': 'Nedenini yazın.',
   // Supply gaps (0150)
+  'An exchange rate is missing for one of the orders. Share the invoice by weight or equally.': 'Siparişlerden birinin para birimi için kur yok. Faturayı ağırlığa göre ya da eşit paylaştırın.',
   'A goods receipt of this order is awaiting approval. Decide it first.': 'Bu siparişin bir mal kabulü onay bekliyor. Önce onu sonuçlandırın.',
   'A subcontract or a blanket agreement is not closed here.': 'Taşeron sözleşmesi ya da çerçeve anlaşma buradan kapatılmaz.',
   'An invoice of this order is not approved yet. Decide it first.': 'Bu siparişin bir faturası henüz onaylanmadı. Önce onu sonuçlandırın.',

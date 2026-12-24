@@ -69,6 +69,14 @@ test('one freight invoice is shared out over the orders it carried and turned in
   await cost({ kind: 'waiting', orders: [c.id], amount: 99, charge_back: true }); assert.equal(C.extra(await real(c.id)), 40, 'what somebody else pays is not a cost of the order');
 });
 
+test('sharing by value looks at the same money, and a missing rate leaves only one amount open', async () => {
+  const a = await order([{ qty: 100, price: 32 }], { term: 'FCA' }), b = await order([{ qty: 100, price: 40 }], { cur: 'USD', term: 'FCA' }), c = await order([{ qty: 1, price: 100 }], { cur: 'GBP' });
+  const id = (await cost({ kind: 'insurance', orders: [a.id, b.id], basis: 'value', amount: 100 }))[0].id; assert.deepEqual((await db.query('select amount::float8 a from cost_allocations where cost_id=$1', [id])).rows.map((r) => r.a), [50, 50], '3,200 EUR and 4,000 USD are worth the same');
+  await assert.rejects(cost({ kind: 'insurance', orders: [a.id, c.id], basis: 'value' }), /exchange rate is missing/); await cost({ orders: [c.id], amount: 30 }); await cost({ kind: 'port', orders: [c.id], amount: 7, currency: 'GBP' });
+  assert.deepEqual((await real(c.id)).costs.map((x) => [x.kind, x.amount, x.own]), [['freight', 30, null], ['port', 7, 7]]);
+  assert.deepEqual((await db.query(`select lg_cost_kind(x) k from unnest(array['Navlun bedeli','Gümrükleme ve elleçleme','İç nakliye','Demurrage 4 days','customs','anything']) x`)).rows.map((r) => r.k), ['freight', 'customs', 'inland', 'waiting', 'customs', 'other']);
+});
+
 test('the usual add-on of a route comes from finished orders, and the odd one stands out', () => {
   const o = (id, own, p = {}) => ({ id, number: id, title: '', project_id: 'p', vendor_id: null, vendor: null, cur: 'EUR', term: 'FCA', worth: 1000, carried: 1000, n: 1, here: 1, last_on: '2026-01-01', from: 'TR', to: 'TR', agreed: null, costs: own ? [{ id: 'c', kind: 'freight', no: '', firm: '', on: '2026-01-02', amount: own, cur: 'EUR', own }] : [], ...p });
   const list = [o('a', 50), o('b', 60), o('c', 70), o('d', 160), o('e', 0)], l = C.lanes(list, '2026-02-01');
@@ -95,6 +103,13 @@ test('orders are closed when nothing is open, and a rest that will not come is l
   await assert.rejects(as(admin, 'update po_lines set qty=1 where po_id=$1', [far.id]), /lock|approved|revis/i, 'the lines of an approved order stay locked otherwise');
   const need = (await one(`insert into mr(org_id, project_id, title, status, originator) values ($1,$2,'Need','approved',$3) returning id`, [org, s1, clerk])).id, line = (await one(`insert into mr_lines(org_id, mr_id, item_no, description, qty, unit) values ($1,$2,1,'Valve',4,'EA') returning id`, [org, need])).id;
   const dropped = await order([{ qty: 4, need: line }]); await short(dropped.id, 'not_needed'); assert.equal((await one('select deleted from mr_lines where id=$1', [line])).deleted, true, 'what is not needed is not bought again');
+});
+
+test('a service has no goods receipt: what was invoiced counts as done', async () => {
+  const o = await order([{ qty: 100, price: 5 }]); await db.query(`update po_lines set material_type='service' where po_id=$1`, [o.id]);
+  const get = async () => (await as(admin, 'select po_close_list() v'))[0].v.find((x) => x.id === o.id); assert.deepEqual([(await get()).open_lines, (await get()).share, K.closeGroup(await get(), today)], [1, 0, 'silent'], 'an order that was not billed yet is not offered as ready');
+  await bill(o.id, [[o.lines[0].pl, 60]]); const x = await get(); assert.deepEqual([x.share, x.open_worth, x.unbilled, x.last_on, K.closeGroup(x, today)], [0.6, 200, 0, day(-20), 'running']);
+  await as(admin, 'select po_close_short($1,$2)', [o.id, 'not_needed']); assert.deepEqual(await one('select qty::float8 q, deleted from po_lines where po_id=$1', [o.id]), { q: 60, deleted: false });
 });
 
 test('groups of open orders: small rest, silent and still running', () => {

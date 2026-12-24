@@ -75,6 +75,13 @@ begin
 end $function$
 ;
 
+CREATE OR REPLACE FUNCTION demo_feed.mr_money(p_mr uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$ select coalesce((select l.currency from mr_lines l where l.mr_id = p_mr and l.currency is not null order by l.item_no limit 1), 'TRY') $function$
+;
 CREATE OR REPLACE FUNCTION demo_feed.advance(p_day date, f demo_feed.flow)
  RETURNS void
  LANGUAGE plpgsql
@@ -109,7 +116,7 @@ begin
                select p.vendor_id, min(case when p.commodity = m.commodity then 0 when p.project_id = f.project_id then 1 else 2 end) rnk
                  from po p where p.org_id = m.org_id and p.vendor_id is not null group by 1) x
               order by x.rnk, demo_feed.pct(x.vendor_id::text || v_id::text) limit 4 loop
-      insert into rfq_vendors (rfq_id, vendor_id, status, currency, invited_at, org_id) values (v_id, v.vendor_id, 'invited', 'TRY', p_day, m.org_id);
+      insert into rfq_vendors (rfq_id, vendor_id, status, currency, invited_at, org_id) values (v_id, v.vendor_id, 'invited', demo_feed.mr_money(f.mr_id), p_day, m.org_id);
     end loop;
     update demo_feed.flow set stage = 'quotes', due = p_day + 2 + demo_feed.pct(v_key || 'q') % 4, rfq_id = v_id where id = f.id;
   elsif f.stage = 'quotes' then
@@ -121,9 +128,9 @@ begin
       else
         for l in select r.id, r.org_id, ml.est_unit_price from rfq_lines r join mr_lines ml on ml.id = r.mr_line_id where r.rfq_id = f.rfq_id loop
           perform demo_feed.ins(p_day, f.project_id, 'rfq_quotes', jsonb_build_object('rfq_id', f.rfq_id, 'rfq_line_id', l.id, 'vendor_id', v.vendor_id,
-             'unit_price', round(l.est_unit_price * (85 + demo_feed.pct(v.vendor_id::text || l.id::text) % 31) / 100.0, 2), 'currency', 'TRY', 'lead_days', 7 + demo_feed.pct(v.vendor_id::text) % 24, 'compliant', true, 'round', 1, 'org_id', l.org_id));
+             'unit_price', round(l.est_unit_price * (85 + demo_feed.pct(v.vendor_id::text || l.id::text) % 31) / 100.0, 2), 'currency', demo_feed.mr_money(f.mr_id), 'lead_days', 7 + demo_feed.pct(v.vendor_id::text) % 24, 'compliant', true, 'round', 1, 'org_id', l.org_id));
         end loop;
-        update rfq_vendors set status = 'quoted', currency = 'TRY', lead_days = 7 + demo_feed.pct(v.vendor_id::text) % 24,
+        update rfq_vendors set status = 'quoted', currency = demo_feed.mr_money(f.mr_id), lead_days = 7 + demo_feed.pct(v.vendor_id::text) % 24,
            quote_total = (select round(sum(q.unit_price * r.qty), 2) from rfq_quotes q join rfq_lines r on r.id = q.rfq_line_id where q.rfq_id = f.rfq_id and q.vendor_id = v.vendor_id)
          where rfq_id = f.rfq_id and vendor_id = v.vendor_id;
       end if;
@@ -164,7 +171,7 @@ begin
     delete from demo_feed.flow where id = f.id;
   elsif f.stage = 'ship' then
     v_id := demo_feed.ins(p_day, f.project_id, 'shipments', jsonb_build_object('project_id', f.project_id, 'org_id', o.org_id, 'po_id', o.id, 'vendor_id', o.vendor_id,
-       'scn', v_no || '-' || f.part, 'description', o.title || ' · ' || o.number, 'status', 'on_way', 'incoterms', o.incoterms));
+       'scn', v_no || '-' || f.part, 'description', o.title || ' · ' || o.number, 'status', 'on_way', 'incoterms', o.incoterms, 'incoterm_code', o.incoterm_code, 'gross_weight', round((5200 + demo_feed.pct(o.id::text || 'kg') * 170) * f.share)));
     update demo_feed.flow set stage = 'arrive', shipment_id = v_id,
        due = greatest(p_day + 3, o.delivery_date + 7 * (f.part - 1) + case when demo_feed.pct(o.id::text || 'late') < 15 then 7 else 0 end) where id = f.id;
   elsif f.stage = 'arrive' then
@@ -567,9 +574,9 @@ CREATE OR REPLACE FUNCTION demo_feed.logistics(p_day date)
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare x record; t record; tr record; l record; v_code text; v_veh text; v_drv text; v_trk text; v_eta date; v_frac numeric; v_voy uuid; v_con uuid; a record;
+declare x record; t record; tr record; l record; v_code text; v_veh text; v_drv text; v_trk text; v_eta date; v_frac numeric; v_voy uuid; v_con uuid; a record; v_no text; v_from text; v_city text; v_abroad boolean; v_sea boolean; v_box uuid;
 begin
-  for x in select s.id, s.scn, s.org_id, s.project_id, p.id po_id, p.number po_no, p.title, p.currency, p.delivery_date, pr.job_no, v.name vendor, f.due
+  for x in select s.id, s.scn, s.org_id, s.project_id, s.gross_weight, p.id po_id, p.number po_no, p.title, p.currency, p.delivery_date, pr.job_no, coalesce(pr.country, 'TR') country, v.name vendor, f.due
              from shipments s join demo_feed.log g on g.row_id = s.id and g.table_name = 'shipments' and g.run_day = p_day
              join po p on p.id = s.po_id join projects pr on pr.id = s.project_id join vendors v on v.id = p.vendor_id
              left join demo_feed.flow f on f.shipment_id = s.id and f.stage = 'arrive' loop
@@ -582,8 +589,8 @@ begin
         select code into v_trk from lg_tracker where vehicle_id = v_veh limit 1;
         v_eta := coalesce(x.due, p_day + 5);
         select lat, lng, name into a from lg_trip_leg where trip_code = t.code order by seq limit 1;
-        insert into lg_trip (code, project_code, corridor, corridor_name, route_km, km_done, vehicle_id, trailer_id, driver_id, load_type, status, origin, destination, lat, lng, place, next_point, last_ping, last_src, departed_at, eta_contract, eta_carrier, eta_system, ros, ros_risk, org_id)
-          values (v_code, x.job_no, t.corridor, t.corridor_name, t.route_km, 0, v_veh, t.trailer_id, v_drv, t.load_type, 'IN_TRANSIT', t.origin, t.destination, a.lat, a.lng, a.name, t.destination, p_day + time '05:00', 'SIM', p_day + time '05:00', x.delivery_date, v_eta, v_eta, x.delivery_date, v_eta > x.delivery_date, x.org_id);
+        insert into lg_trip (code, project_code, corridor, corridor_name, route_km, km_done, vehicle_id, trailer_id, driver_id, load_type, status, origin, destination, lat, lng, place, next_point, last_ping, last_src, departed_at, eta_contract, eta_carrier, eta_system, ros, ros_risk, freight_eur, org_id)
+          values (v_code, x.job_no, t.corridor, t.corridor_name, t.route_km, 0, v_veh, t.trailer_id, v_drv, t.load_type, 'IN_TRANSIT', t.origin, t.destination, a.lat, a.lng, a.name, t.destination, p_day + time '05:00', 'SIM', p_day + time '05:00', x.delivery_date, v_eta, v_eta, x.delivery_date, v_eta > x.delivery_date, t.freight_eur, x.org_id);
         insert into lg_trip_leg (trip_code, seq, name, lat, lng, border_point, org_id) select v_code, seq, name, lat, lng, border_point, x.org_id from lg_trip_leg where trip_code = t.code;
         update lg_trip set documents = demo_feed.trip_docs(v_code) where code = v_code;
         update lg_tracker set trip_code = v_code where code = v_trk;
@@ -592,13 +599,22 @@ begin
             values (v_code, 'OWN', x.scn, x.scn || '-P' || l.item_no::int, x.po_no, l.item_no::int, x.vendor, l.description, l.qty, l.unit, l.wps_code, x.org_id);
         end loop;
       end if;
-      if x.currency <> 'TRY' then
-        v_voy := demo_feed.ins(p_day, x.project_id, 'voyages', jsonb_build_object('name', 'DF-' || x.scn, 'description', 'İthalat: ' || x.title, 'dest_country', 'Türkiye', 'org_id', x.org_id));
-        v_con := demo_feed.ins(p_day, x.project_id, 'consignments', jsonb_build_object('voyage_id', v_voy, 'number', 'DF-CN-' || x.scn, 'transport_mode', 'sea', 'etd', p_day, 'atd', p_day, 'eta_port', greatest(p_day + 1, coalesce(x.due, p_day + 5) - 2), 'eta', coalesce(x.due, p_day + 5), 'has_customs', true, 'org_id', x.org_id));
-        perform demo_feed.ins(p_day, x.project_id, 'customs', jsonb_build_object('consignment_id', v_con, 'customs_type', 'import', 'importer', 'İmece Holding', 'org_id', x.org_id));
-        perform demo_feed.echo(p_day, x.project_id, 'containers', '$1::uuid is not null', jsonb_build_object('voyage_id', v_voy, 'container_no', 'DFCU' || lpad((hashtext(x.scn) & 9999999)::text, 7, '0'), 'ata_port', null, 'export_date', null));
-        update shipments set voyage_id = v_voy, consignment_id = v_con where id = x.id;
+      v_no := x.job_no || '-' || (select coalesce(max(substring(name from '^V-' || x.job_no || '-(\d+)$')::int), 0) + 1 from voyages where name like 'V-' || x.job_no || '-%');
+      v_from := case when t.origin in ('Hamburg', 'Duisburg', 'Frankfurt') then 'DE' else 'TR' end; v_abroad := v_from <> x.country; v_sea := x.country = 'IQ' and v_abroad and demo_feed.pct(x.scn || 'deniz') < 65; v_eta := coalesce(x.due, p_day + 5);
+      v_city := coalesce((select v.dest_city from voyages v join shipments s on s.voyage_id = v.id where s.project_id = x.project_id and v.dest_city is not null order by v.created_at desc limit 1), x.job_no);
+      v_voy := demo_feed.ins(p_day, x.project_id, 'voyages', jsonb_build_object('name', 'V-' || v_no, 'description', 'Sevkiyat seferi ' || x.po_no, 'remarks', 'Planlı sefer', 'origin_country', v_from, 'origin_city', coalesce(t.origin, 'İstanbul'),
+        'dest_country', x.country, 'dest_city', v_city, 'org_id', x.org_id));
+      v_con := demo_feed.ins(p_day, x.project_id, 'consignments', jsonb_build_object('voyage_id', v_voy, 'number', 'CNS-' || v_no, 'transport_mode', case when v_sea then 'Deniz' else 'Kara' end, 'shipping_agent', 'Örnek Forwarder (demo)', 'shipment_type', 'FCL', 'contract_split', 'Malzeme', 'to_place', v_city,
+        'etd', p_day, 'atd', p_day, 'eta_port', greatest(p_day + 1, v_eta - 4), 'eta', v_eta, 'has_customs', v_abroad, 'is_local_content', not v_abroad, 'org_id', x.org_id));
+      v_box := null;
+      if v_abroad then
+        perform demo_feed.ins(p_day, x.project_id, 'customs', jsonb_build_object('consignment_id', v_con, 'customs_type', 'Import', 'importer', 'İmece İnşaat (demo)', 'custom_duty', true, 'declaration_no', 'DEMO-GB-' || v_no, 'declaration_date', greatest(p_day, v_eta - 5), 'final_destination', v_city,
+          'customs_point', case x.country when 'IQ' then 'İbrahim Halil / Umm Qasr' when 'RU' then 'Verkhny Lars' else 'Kapıkule' end, 'org_id', x.org_id));
+        v_box := demo_feed.ins(p_day, x.project_id, 'containers', jsonb_build_object('voyage_id', v_voy, 'container_no', demo_feed.box_no(x.scn), 'container_type', (array['40HC', '20DC'])[1 + demo_feed.pct(x.scn || 'tip') % 2], 'tare_weight', 2300 + 1500 * (1 - demo_feed.pct(x.scn || 'tip') % 2),
+          'ownership', case when v_sea or demo_feed.pct(x.scn || 'sahip') < 35 then 'carrier' else 'shipper' end, 'line', case when v_sea or demo_feed.pct(x.scn || 'sahip') < 35 then demo_feed.line(x.scn) end, 'org_id', x.org_id));
       end if;
+      perform demo_feed.ins(p_day, x.project_id, 'packs', jsonb_build_object('shipment_id', x.id, 'container_id', v_box, 'pack_no', 'PK-' || v_no, 'pack_type', 'package', 'gross_weight', x.gross_weight, 'org_id', x.org_id));
+      update shipments set voyage_id = v_voy, consignment_id = v_con where id = x.id;
     exception when others then
       insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'trip', sqlerrm);
     end;
@@ -618,7 +634,6 @@ begin
         perform demo_feed.echo(p_day, tr.project_id, 'truck_orders', '$1::uuid is not null', jsonb_build_object('project_id', tr.project_id, 'org_id', tr.org_id, 'ref_doc', tr.code, 'plate', (select plate from lg_vehicle where id = tr.vehicle_id), 'driver_name', (select name from lg_driver where id = tr.driver_id), 'cargo', 'Sevkiyat ' || tr.code));
         perform demo_feed.echo(p_day, tr.project_id, 'truck_unloadings', '$1::uuid is not null', jsonb_build_object('project_id', tr.project_id, 'org_id', tr.org_id, 'shipment_ref', tr.code, 'plate', (select plate from lg_vehicle where id = tr.vehicle_id), 'discrepancy', null));
         update consignments set ata = p_day, ata_port = coalesce(ata_port, p_day - 1) where id = tr.consignment_id;
-        perform demo_feed.ins(p_day, tr.project_id, 'logistics_costs', jsonb_build_object('level', 'shipment', 'shipment_id', tr.shipment_id, 'invoice_no', 'DF-NAV-' || substr(tr.code, 8), 'invoice_date', p_day, 'company', 'Nakliyeci', 'issued_to', 'İmece Holding', 'description', 'Navlun ' || tr.code, 'amount', round(coalesce(tr.route_km, 100) * 55), 'currency', 'TRY', 'org_id', tr.org_id));
       end if;
     exception when others then
       insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, tr.project_id, 'trip_move', sqlerrm);
@@ -1686,6 +1701,229 @@ begin
 end $function$
 ;
 
+-- ───────────── Supply: containers, what carriage cost, orders to close, material between sites ─────────────
+-- The shipping lines of the demo company.
+CREATE OR REPLACE FUNCTION demo_feed.line(p_key text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ select (array['Örnek Hat (demo)', 'Deneme Denizcilik (demo)', 'Numune Konteyner (demo)'])[1 + demo_feed.pct(p_key || 'hat') % 3] $function$
+;
+-- What a road usually costs in euro.
+CREATE OR REPLACE FUNCTION demo_feed.road(p_from text, p_to text)
+ RETURNS numeric
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ select case p_from || '>' || p_to when 'TR>TR' then 780 when 'TR>IQ' then 3400 when 'DE>IQ' then 5100 when 'TR>RU' then 4450 when 'DE>RU' then 4550 when 'TR>DE' then 3080 when 'DE>DE' then 1150 when 'DE>TR' then 3800 when 'IQ>IQ' then 900 when 'RU>RU' then 1300 else 3600 end $function$
+;
+-- A container number with a valid check digit (ISO 6346).
+CREATE OR REPLACE FUNCTION demo_feed.box_no(p_key text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$ select k.a || d from (select 'DEMU' || lpad(((hashtext(p_key) & 2147483647) % 1000000)::text, 6, '0') as a) k, generate_series(0, 9) d where iso6346_valid(k.a || d) limit 1 $function$
+;
+-- Nothing is handed over on a Sunday.
+CREATE OR REPLACE FUNCTION demo_feed.workday(p_day date)
+ RETURNS date
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ select p_day + (extract(isodow from p_day) = 7)::int $function$
+;
+
+-- The way of a box: port, gate, site, empty, back to the line. The days follow from its id, so a day that was missed is caught up; a slow site or a forgotten box costs money.
+CREATE OR REPLACE FUNCTION demo_feed.boxes(p_day date, p_back int DEFAULT 45)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare k record; a int; b int; v_port date; v_out date; v_empty date; v_back date; v_over int; v_on date;
+begin
+  update customs u set at_in = coalesce(u.at_in, p_day) from consignments q join shipments s on s.consignment_id = q.id where q.id = u.consignment_id and u.at_in is null and s.status = 'at_port';
+  update customs u set at_in = coalesce(u.at_in, q.ata - 2), at_out = greatest(coalesce(u.at_in, q.ata - 2), q.ata - 1) from consignments q join shipments s on s.consignment_id = q.id where q.id = u.consignment_id and u.at_out is null and s.status = 'at_site' and q.ata <= p_day;
+  for k in select c.id, c.ata_port, c.gate_out, c.site_on, c.emptied_on, q.ata, q.ata_port as reached, s.status as ship from containers c
+             join lateral (select x.status, x.consignment_id from packs p join shipments x on x.id = p.shipment_id where p.container_id = c.id order by x.id limit 1) s on true left join consignments q on q.id = s.consignment_id
+            where c.export_date is null loop
+    begin
+      a := demo_feed.pct(k.id::text || 'bosalt'); b := demo_feed.pct(k.id::text || 'iade');
+      v_port := coalesce(k.ata_port, case when k.ship = 'at_port' then p_day when k.ship = 'at_site' then coalesce(k.reached, k.ata - 2) end);
+      continue when v_port is null or v_port > p_day;
+      v_out := coalesce(k.gate_out, case when k.ata is not null then least(greatest(v_port + 1, k.ata - 1 - a % 2), k.ata) end);
+      v_empty := coalesce(k.emptied_on, demo_feed.workday(k.ata + case when a < 14 then 8 + a else 1 + a % 3 end));
+      v_back := demo_feed.workday(v_empty + case when b < 14 then 7 + b else 1 + b % 3 end);
+      update containers set ata_port = v_port, gate_out = case when v_out <= p_day then v_out end, site_on = case when k.ata <= p_day then coalesce(k.site_on, k.ata) end, at_site = coalesce(k.ata <= p_day, false),
+        emptied_on = case when v_empty <= p_day then v_empty end, export_date = case when v_back <= p_day then v_back end,
+        return_place = case when v_back <= p_day then coalesce(return_place, (array['Liman boş konteyner sahası', 'Hattın iç terminali', 'Demiryolu terminali'])[1 + b % 3]) else return_place end where id = k.id;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'box ' || k.id, sqlerrm); end;
+  end loop;
+  -- the line sends its invoice about a week after a late box; one in eight counts too many days
+  perform demo_feed.act_as(demo_feed.who('LJ-02'));
+  for k in select z.*, c.late_reason from jsonb_to_recordset(lg_container_clock(p_back)) as z(id uuid, no text, line text, free int, steps jsonb, cur text, port_on date, out_on date, site_on date, empty_on date, back_on date, billed_days int) join containers c on c.id = z.id
+            where z.port_on is not null and z.free is not null and (z.back_on is not null and z.billed_days is null or c.late_reason is null) loop
+    begin
+      v_over := coalesce(k.back_on, p_day) - k.port_on + 1 - k.free;
+      continue when v_over <= 0;
+      if k.late_reason is null then
+        update containers set late_reason = case when coalesce(k.out_on, p_day) - k.port_on >= 6 then 'customs' when k.site_on is null then 'truck' when coalesce(k.empty_on, p_day) - k.site_on >= 6 then 'site' when k.empty_on is null then 'site' else 'return' end where id = k.id;
+      end if;
+      b := demo_feed.pct(k.id::text || 'fatura'); v_on := k.back_on + 5 + b % 8;
+      if k.back_on is not null and k.line is not null and v_on <= p_day then
+        a := v_over + case when b % 8 = 3 then 2 else 0 end;
+        perform lg_container_step(k.id, 'bill', jsonb_build_object('company', k.line, 'number', 'DEM-' || k.no, 'on', v_on, 'amount', lg_container_charge(a, k.steps), 'currency', k.cur, 'days', a));
+      end if;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'box bill ' || k.no, sqlerrm); end;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- The papers after a load: the carrier's invoice, the customs broker, the duty, the port. Some come late, a few are forgotten for months.
+CREATE OR REPLACE FUNCTION demo_feed.carriage(p_day date, p_back int DEFAULT 120)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; a int; b int; v_rate numeric; v_cur text;
+begin
+  perform demo_feed.act_as(demo_feed.who('LJ-01'));
+  for x in select s.id, s.scn, q.ata, q.transport_mode = 'Deniz' as sea, v.origin_country as f, v.dest_country as t, u.at_out, u.paper, p.currency as cur, w.worth, k.kinds, t.freight,
+                  t.freight is not null or coalesce(p.incoterm_code, upper(left(btrim(p.incoterms), 3))) in ('EXW', 'FCA', 'FAS', 'FOB') as ours
+             from shipments s join po p on p.id = s.po_id join voyages v on v.id = s.voyage_id join consignments q on q.id = s.consignment_id
+             left join lateral (select max(c.at_out) as at_out, max(c.declaration_no) as paper from customs c where c.consignment_id = q.id) u on true
+             left join lateral (select min(g.freight_eur) as freight from lg_consignment c join lg_trip g on g.code = c.trip_code where c.shipment_code = s.scn) t on true
+             cross join lateral (select coalesce(sum(l.qty * l.unit_price), 0) as worth from po_lines l where l.po_id = p.id and not l.deleted) w
+             cross join lateral (select coalesce(array_agg(distinct c.kind), '{}') as kinds from cost_allocations y join logistics_costs c on c.id = y.cost_id where y.shipment_id = s.id) k
+            where s.status = 'at_site' and q.ata between p_day - p_back and p_day - 2 order by q.ata, s.scn loop
+    a := demo_feed.pct(x.id::text || 'navlun'); b := demo_feed.pct(x.id::text || 'gumruk'); v_cur := case when x.cur in ('USD', 'EUR') then x.cur else 'USD' end;
+    begin
+      if x.ours and not 'freight' = any(x.kinds) and x.ata + (case when a < 4 then 70 + a * 9 else 3 + a % 11 end) <= p_day then
+        perform lg_cost_save(jsonb_build_object('kind', 'freight', 'company', case when x.sea then 'Örnek Forwarder (demo)' else 'Demo Nakliyat' end, 'number', 'NAV-' || x.scn, 'on', x.ata + 1 + a % 3, 'currency', 'EUR', 'shipments', jsonb_build_array(x.id),
+          'amount', round(case when x.freight is not null then x.freight * case when a < 70 then 1 when a < 88 then 1.03 else 1.12 end else demo_feed.road(x.f, x.t) * (0.86 + b * 0.003) end, 2), 'note', case when x.freight is not null and a >= 88 then 'Bekleme ve ek durak farkı dahil' end));
+      end if;
+      continue when x.f = x.t;
+      if not 'customs' = any(x.kinds) and x.ata + (case when b < 3 then 60 + b * 11 else 4 + b % 12 end) <= p_day then
+        perform lg_cost_save(jsonb_build_object('kind', 'customs', 'company', 'Demo Gümrük Müşavirliği', 'number', 'GMR-' || x.scn, 'on', x.ata + 2 + b % 3, 'currency', v_cur, 'shipments', jsonb_build_array(x.id), 'amount', case x.t when 'IQ' then 520 when 'RU' then 640 else 410 end + a * 3));
+      end if;
+      v_rate := case x.t when 'IQ' then 0.05 when 'RU' then 0.075 when 'TR' then 0.04 else 0 end;
+      if v_rate > 0 and not 'duty' = any(x.kinds) and x.worth > 0 then                                          -- paid on the day the goods are released; now and then customs sets a higher value
+        perform lg_cost_save(jsonb_build_object('kind', 'duty', 'company', 'Gümrük idaresi', 'number', coalesce(x.paper, 'VRG-' || x.scn), 'on', coalesce(x.at_out, x.ata - 1), 'currency', x.cur, 'shipments', jsonb_build_array(x.id),
+          'amount', round(x.worth * (v_rate + case when b between 40 and 44 then 0.035 + (b - 40) * 0.006 else 0 end), 2), 'note', case when b between 40 and 44 then 'Gümrük kıymet farkı buldu, ek vergi ödendi' end));
+      end if;
+      if x.sea and not 'port' = any(x.kinds) then
+        perform lg_cost_save(jsonb_build_object('kind', 'port', 'company', 'Deneme Liman İşletmesi (demo)', 'number', 'LIM-' || x.scn, 'on', x.ata - 1, 'currency', 'USD', 'shipments', jsonb_build_array(x.id), 'amount', 290 + b * 2));
+      end if;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'carriage ' || x.scn, sqlerrm); end;
+  end loop;
+  if p_day = demo_feed.office_day(p_day, 2) then perform demo_feed.policy((date_trunc('month', p_day) - interval '1 month')::date, p_day); end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+-- One insurance invoice a month for all loads from abroad, shared by the value of the goods.
+CREATE OR REPLACE FUNCTION demo_feed.policy(p_month date, p_on date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record;
+begin
+  perform demo_feed.act_as(demo_feed.who('LJ-02'));
+  select jsonb_agg(s.id) as ids, round(sum(w.worth * lg_rate(s.org_id, p.currency, p_on)) / nullif(max(lg_rate(s.org_id, 'USD', p_on)), 0) * 0.0012, 2) as amount into x from shipments s join po p on p.id = s.po_id join voyages v on v.id = s.voyage_id join consignments q on q.id = s.consignment_id
+    cross join lateral (select coalesce(sum(l.qty * l.unit_price), 0) as worth from po_lines l where l.po_id = p.id and not l.deleted) w
+   where s.status = 'at_site' and q.ata >= p_month and q.ata < p_month + interval '1 month' and v.origin_country <> v.dest_country;
+  if x.amount > 0 and not exists (select 1 from logistics_costs where invoice_no = 'NAK-' || to_char(p_month, 'YYYYMM')) then
+    perform lg_cost_save(jsonb_build_object('kind', 'insurance', 'company', 'Örnek Sigorta (demo)', 'number', 'NAK-' || to_char(p_month, 'YYYYMM'), 'on', p_on, 'amount', x.amount, 'currency', 'USD', 'shipments', x.ids, 'basis', 'value', 'note', to_char(p_month, 'MM.YYYY') || ' nakliyat sigortası, abonman poliçe'));
+  end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- The buyers look at their open orders: finished ones are closed on Wednesdays, small rests that will not come are cancelled on Thursdays, silent suppliers are called on Tuesdays.
+CREATE OR REPLACE FUNCTION demo_feed.closing(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare d int := extract(isodow from p_day); r record; v_boss uuid := demo_feed.who('SA-MD'); v_why text; h int;
+begin
+  if d not in (2, 3, 4) then return; end if;
+  perform demo_feed.act_as(v_boss);
+  create temp table if not exists open_order(id uuid, number text, project_id uuid, buyer uuid, due date, share numeric, open_lines int, unbilled int, waits boolean, open_bills int, moving int, last_on date, note_on date) on commit drop;
+  truncate open_order;
+  insert into open_order select z.* from jsonb_to_recordset(po_close_list()) as z(id uuid, number text, project_id uuid, buyer uuid, due date, share numeric, open_lines int, unbilled int, waits boolean, open_bills int, moving int, last_on date, note_on date);
+  if d = 3 then
+    for r in select o.buyer, array_agg(o.id) as ids from open_order o where o.open_lines = 0 and o.unbilled = 0 and o.open_bills = 0 and not o.waits and coalesce(o.last_on, o.due) < p_day - 10 and demo_feed.pct(o.id::text || p_day) < 70 group by 1 loop
+      perform demo_feed.act_as(coalesce(r.buyer, v_boss)); perform po_close_many(r.ids);
+    end loop;
+  elsif d = 4 then
+    for r in select * from open_order o where o.open_lines > 0 and o.share >= 0.9 and o.moving = 0 and not o.waits and o.open_bills = 0 and o.last_on < p_day - 30 order by o.last_on, o.id limit 2 loop
+      h := demo_feed.pct(r.id::text || 'kalan'); v_why := case when h < 50 then 'measure' when h < 75 then 'vendor' when h < 90 then 'not_needed' else 'elsewhere' end;
+      perform demo_feed.act_as(coalesce(r.buyer, v_boss));
+      begin perform po_close_short(r.id, v_why, case v_why when 'measure' then 'Kantar farkı, saha mutabık' when 'vendor' then 'Tedarikçi kalan miktarı üretmeyeceğini yazdı' when 'not_needed' then 'Saha artık istemiyor' else 'Acil olduğu için yerel satıcıdan alındı' end);
+      exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, r.project_id, 'close short ' || r.number, sqlerrm); end;
+    end loop;
+  else
+    for r in select * from open_order o where o.open_lines > 0 and o.moving = 0 and not o.waits and o.due < p_day - 30 and coalesce(o.last_on, o.due) < p_day - 30 and (o.note_on is null or o.note_on < p_day - 20) order by demo_feed.pct(o.id::text || p_day), o.id limit 3 loop
+      h := demo_feed.pct(r.id::text || p_day || 'not');
+      perform demo_feed.ins(p_day, r.project_id, 'expediting_log', jsonb_build_object('po_id', r.id, 'org_id', (select org_id from po where id = r.id), 'kind', (array['call', 'email'])[1 + h % 2], 'risk', 'medium', 'author', coalesce(r.buyer, v_boss), 'next_action_date', p_day + 7,
+        'body', (array['Tedarikçi arandı, kalan miktar için bu hafta tarih verecek.', 'Kalan kalemler için yazılı teyit istendi.', 'Üretici stoğu bekliyor, kalanı parti halinde gönderecek.', 'Satış sorumlusu değişmiş, yeni kişiye sipariş yeniden iletildi.'])[1 + h % 4]));
+    end loop;
+  end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- A site asks another site for material it has over: asked, answered the next day, sent, received a few days later.
+CREATE OR REPLACE FUNCTION demo_feed.asks(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare k record; h int; v_store uuid := demo_feed.who('INS-DP1'); v_wh uuid; v uuid;
+begin
+  for k in select * from wh_asks where status = 'sent' and send_on + 2 + demo_feed.pct(id::text || 'yol') % 4 <= p_day loop
+    begin
+      select d.warehouse_id into v_wh from stock_docs d where d.project_id = k.to_project_id and d.doc_type = 'receipt' and d.warehouse_id is not null group by 1 order by count(*) desc, 1 limit 1;
+      perform demo_feed.act_as(v_store); set local role authenticated;
+      perform decide_project_transfer(k.transfer_id, 'accepted', v_wh, null, 'Sayıldı, eksiksiz teslim alındı.');
+      set local role none;
+    exception when others then set local role none; insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, k.to_project_id, 'ask receive', sqlerrm); end;
+  end loop;
+  for k in select * from wh_asks where status = 'agreed' and send_on <= p_day loop
+    begin
+      perform demo_feed.act_as(v_store); set local role authenticated;
+      perform wh_ask_send(k.id, p_day);
+      set local role none;
+    exception when others then set local role none; insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, k.from_project_id, 'ask send', sqlerrm); end;
+  end loop;
+  for k in select * from wh_asks where status = 'asked' and (asked_at at time zone 'Europe/Istanbul')::date < p_day - demo_feed.pct(id::text || 'gec') % 3 loop
+    begin
+      h := demo_feed.pct(k.id::text || 'cevap'); perform demo_feed.act_as(v_store);
+      if h < 78 then perform wh_ask_answer(k.id, true, case when h < 58 then k.qty else ceil(k.qty * 0.7) end, demo_feed.workday(p_day + 1 + h % 3), case when h >= 58 and ceil(k.qty * 0.7) < k.qty then 'Kalanı bizde kullanılacak.' end);
+      else perform wh_ask_answer(k.id, false, null, null, (array['Ocak programında bizim işte kullanılacak.', 'Paketleri açılmış, sevke uygun değil.', 'Kalite blokajı kalkmadan veremeyiz.'])[1 + h % 3]); end if;
+      update wh_asks set answered_at = p_day + time '08:30' where id = k.id;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, k.from_project_id, 'ask answer', sqlerrm); end;
+  end loop;
+  if extract(isodow from p_day) < 6 and demo_feed.pct(p_day || 'talep') < 24 then
+    perform demo_feed.act_as(demo_feed.who('SA-MD'));
+    -- the nearest need that another site of the same country can cover in full
+    select z.id, z.who, z.qty, z.need_on, z.project_id, s.site->>'project_id' as from_id, s.site->>'warehouse_id' as wh into k
+      from jsonb_to_recordset(wh_elsewhere()) as z(id uuid, who uuid, qty numeric, need_on date, project_id uuid, at jsonb) cross join lateral (select q.site from jsonb_array_elements(z.at) q(site) limit 1) s
+     where (s.site->>'spare')::numeric >= z.qty and (select country from projects where id = z.project_id) = (select country from projects where id = (s.site->>'project_id')::uuid) and z.need_on > p_day
+       and not exists (select 1 from wh_asks w where w.mr_line_id = z.id) order by demo_feed.pct(z.id::text || p_day), z.id limit 1;
+    if k.id is not null then
+      begin
+        perform demo_feed.act_as(coalesce(k.who, demo_feed.who('SA-01')));
+        v := wh_ask(jsonb_build_object('line', k.id, 'from', k.from_id, 'warehouse', k.wh, 'qty', k.qty, 'needed_on', least(k.need_on, p_day + 12), 'note', 'Bizde bitti, sizde fazla görünüyor. Yeni sipariş vermeden önce soruyoruz.'));
+        update wh_asks set asked_at = p_day + time '07:40' where id = v;
+      exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, k.project_id, 'ask', sqlerrm); end;
+    end if;
+  end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+
 CREATE OR REPLACE FUNCTION demo_feed.step(p_day date DEFAULT ((now() AT TIME ZONE 'Europe/Istanbul'::text))::date)
  RETURNS void
  LANGUAGE plpgsql
@@ -1723,7 +1961,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then

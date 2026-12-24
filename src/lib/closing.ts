@@ -4,7 +4,7 @@ import { L } from './tx';
 
 export type OpenOrder = {
   id: string; number: string; title: string; project_id: string; vendor_id: string | null; vendor: string | null; cur: string; due: string | null; buyer: string | null; worth: number | null; open_worth: number | null; share: number | null;
-  lines: number; open_lines: number; unbilled: number; unbilled_worth: number | null; waits: boolean; open_bills: number; last_on: string | null; moving: number; note: string | null; note_on: string | null; next_on: string | null;
+  lines: number; /** only services: nothing enters a warehouse, the invoices count */ service: boolean; open_lines: number; unbilled: number; unbilled_worth: number | null; waits: boolean; open_bills: number; last_on: string | null; moving: number; note: string | null; note_on: string | null; next_on: string | null;
 };
 export type CloseGroup = 'ready' | 'rest' | 'invoice' | 'silent' | 'running';
 export const CLOSE_GROUPS: CloseGroup[] = ['ready', 'rest', 'invoice', 'silent'];
