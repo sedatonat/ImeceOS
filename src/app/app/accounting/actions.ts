@@ -124,7 +124,7 @@ export async function setPeriod(f: FormData) {
   const { data, error } = await supabase.from(t).update({ status: to, ...(to === 'open' ? { reopen_reason: str(f, 'reason') } : {}) }).eq('id', str(f, 'id')!).select('id');
   must(error, to === 'open' ? tx('reopen period') : tx('close period'));
   if (!data?.length) fail(tx('No permission: period.'));
-  R('/app/accounting/periods');
+  R('/app/accounting/periods', '/app/accounting/month-end');
 }
 
 // ───────── Account ─────────

@@ -40,6 +40,7 @@ export const SOURCE: Record<string, [string, (id: string) => string]> = L({
   hakedis: ['Subcontractor progress payment', (id: string) => `/app/cost/progress-payments/${id}`],
   fin_payments: ['Payment', () => '/app/cost/payments'],
   acc_sales_invoices: ['Sales invoice', (id: string) => `/app/accounting/sales/${id}`],
+  acc_depreciation_runs: ['Depreciation', () => '/app/accounting/assets'],
   acc_receipts: ['Collection', () => '/app/accounting/collections'],
 });
 
