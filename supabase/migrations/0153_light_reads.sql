@@ -31,6 +31,69 @@ create or replace view public.v_inventory_totals with (security_invoker = true) 
   select count(*) as items, count(*) filter (where in_stock > 0) as in_stock, count(*) filter (where in_stock <= 0 and received > 0) as used_up, count(*) filter (where in_stock <= 0 and received <= 0) as not_arrived from inventory_summary;
 grant select on public.v_wh_lines, public.v_inventory_totals to authenticated, service_role;
 
+-- Stock value and the value of what was used added dollars, euros and liras as if they were one currency; the A/B/C classes come from that value. Everything is in TRY now, at the latest rate.
+create or replace view public.v_fx_now with (security_invoker = true) as
+  select distinct on (currency) currency, rate_try from exchange_rates where rate_date <= current_date and rate_try > 0 order by currency, rate_date desc, org_id nulls last;
+grant select on public.v_fx_now to authenticated, service_role;
+
+create or replace view public.v_wh_item_lines with (security_invoker = true) as
+  select i.id, i.org_id, i.description, i.unit, i.abc_override, coalesce(i.stock_code, pl.stock_code) as stock_code, wh_item_key(coalesce(i.stock_code, pl.stock_code), i.description) as item_key,
+    coalesce(ip.unit_price, pl.unit_price) as unit_price,
+    (coalesce(pl.material_type, 'permanent') not in ('consumable', 'service') and (i.project_id is not null or pl.mr_line_id is not null)) as reserved,
+    coalesce(ip.unit_price, pl.unit_price) * coalesce(x.rate_try, 1) as unit_try
+  from inventory_items i left join private.inventory_item_price ip on ip.id = i.id left join po_lines_r pl on pl.id = i.po_line_id left join v_fx_now x on x.currency = i.currency;
+
+create or replace view public.v_wh_consumption with (security_invoker = true) as
+  select i.org_id, m.warehouse_id, i.id as inventory_item_id, coalesce(i.stock_code, pl.stock_code) as stock_code, i.description, wh_item_key(coalesce(i.stock_code, pl.stock_code), i.description) as item_key,
+    d.doc_date, -m.qty as qty, -m.qty * coalesce(ip.unit_price, pl.unit_price, 0) * coalesce(x.rate_try, 1) as value
+  from stock_moves m join stock_docs d on d.id = m.doc_id join inventory_items i on i.id = m.inventory_item_id
+  left join private.inventory_item_price ip on ip.id = i.id left join po_lines_r pl on pl.id = i.po_line_id left join v_fx_now x on x.currency = i.currency
+  where d.doc_type = 'withdrawal' and stock_doc_final(d.doc_type, d.status) and m.qty < 0;
+
+do $$
+declare d text := pg_get_viewdef('public.v_wh_stock_health'::regclass); n text := replace(d, 'COALESCE(l.unit_price, (0)::numeric)', 'COALESCE(l.unit_try, (0)::numeric)');
+begin
+  if n = d and position('l.unit_try' in d) = 0 then raise exception 'v_wh_stock_health could not be changed'; end if;
+  execute 'create or replace view public.v_wh_stock_health with (security_invoker = true) as ' || n;
+end $$;
+
+-- The minimum stock page looked through all issues and receipts again for every rule and every week. With some 500 rules that never finished in time, and the page came without its suggestions.
+-- Now each list is read once and handed to the rules that mean it. The figures are the same, apart from the unit cost, which is in TRY as well.
+create or replace view public.v_min_stock_usage with (security_invoker = true) as
+with issued as materialized (                         -- the last 13 weeks per place, item and week; a date still to come has no week
+  select warehouse_id, stock_code, lower(description) as words, case when doc_date <= current_date then (current_date - doc_date) / 7 end as week, sum(qty) as qty
+    from v_wh_consumption where doc_date > current_date - 91 group by 1, 2, 3, 4
+), came as materialized (                             -- final receipts: the price, and for the last two years the days since the order
+  select d.id as doc_id, d.doc_date, d.created_at, coalesce(i.stock_code, pl.stock_code) as stock_code, lower(i.description) as words, coalesce(i.unit_price, pl.unit_price) * coalesce(x.rate_try, 1) as price,
+    case when d.doc_date > current_date - 730 then greatest(d.doc_date - o.created_at::date, 0) end as days
+    from stock_docs d join stock_moves m on m.doc_id = d.id join inventory_items_r i on i.id = m.inventory_item_id left join po o on o.id = i.po_id left join po_lines_r pl on pl.id = i.po_line_id left join v_fx_now x on x.currency = i.currency
+   where d.doc_type = 'receipt' and stock_doc_final(d.doc_type, d.status)
+), bought as materialized (
+  select pl.stock_code, lower(pl.description) as words, pl.unit_price * coalesce(x.rate_try, 1) as price, o.created_at from po_lines_r pl join po o on o.id = pl.po_id left join v_fx_now x on x.currency = o.currency
+   where not pl.deleted and pl.unit_price > 0 and o.status in ('approved', 'closed')
+), goods as materialized (select stock_code, words from issued union select stock_code, words from came union select stock_code, words from bought
+), means as materialized (                            -- what a rule means: its stock code, or without one its words in the description
+  select r.id, r.warehouse_id, g.stock_code, g.words from min_stock r join goods g on g.stock_code = r.stock_code
+  union all select r.id, r.warehouse_id, g.stock_code, g.words from min_stock r join goods g on strpos(g.words, lower(r.description)) > 0 where r.stock_code is null
+), weeks as materialized (
+  select k.id, x.week, sum(x.qty) as qty from means k join issued x on x.warehouse_id = k.warehouse_id and x.words = k.words and x.stock_code is not distinct from k.stock_code group by 1, 2
+), used as (select id, sum(qty) as qty from weeks group by id
+), spread as (select r.id, stddev_samp(coalesce(w.qty, 0)) as sd_week from min_stock r cross join generate_series(0, 12) g left join weeks w on w.id = r.id and w.week = g group by r.id
+), waited as (
+  select id, avg(days)::numeric as lt_avg, stddev_samp(days)::numeric as lt_sd, count(*) as lt_n from (
+    select distinct k.id, c.doc_id, c.days from means k join came c on c.words = k.words and c.stock_code is not distinct from k.stock_code where c.days is not null) t group by id
+), paid as (
+  select distinct on (k.id) k.id, c.price from means k join came c on c.words = k.words and c.stock_code is not distinct from k.stock_code where c.price > 0 order by k.id, c.doc_date desc, c.created_at desc, c.price desc
+), ordered as (
+  select distinct on (k.id) k.id, b.price from means k join bought b on b.words = k.words and b.stock_code is not distinct from k.stock_code order by k.id, b.created_at desc, b.price desc
+)
+select r.id, r.org_id, coalesce(u.qty, 0) / 91.0 as d_avg, d.sd_week / sqrt(7.0) as d_sd, w.lt_avg, w.lt_sd, coalesce(w.lt_n, 0) as lt_n, coalesce(p.price, o.price)::numeric(18,4) as unit_cost,
+  coalesce(r.abc_override, a.abc_class, 'C') as abc_class, coalesce(r.ordering_cost, s.ordering_cost) as ordering_cost, coalesce(r.holding_pct, s.holding_pct) as holding_pct,
+  coalesce(s.service_a, 98) as service_a, coalesce(s.service_b, 95) as service_b, coalesce(s.service_c, 90) as service_c
+from min_stock r left join wh_stock_settings s on s.org_id = r.org_id
+left join v_wh_abc a on a.org_id is not distinct from r.org_id and a.item_key = wh_item_key(r.stock_code, r.description)
+left join used u on u.id = r.id left join spread d on d.id = r.id left join waited w on w.id = r.id left join paid p on p.id = r.id left join ordered o on o.id = r.id;
+
 -- Runs on every page. The right to read a channel was asked again for every new message; now once per channel, with the same rule as msg_can_read.
 create or replace function public.msg_unread() returns bigint
 language sql stable security definer set search_path = public as $$
