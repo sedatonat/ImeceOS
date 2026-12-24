@@ -37,7 +37,7 @@ insert into t values
  (29,'MT-03',16,'Doküman Kontrol Sorumlusu','Taylan','Ekinci'),
  (30,'PL-MD',17,'Planlama ve Maliyet Kontrol Müdürü','Emre','Yalvaçlı'),
  (31,'PL-01',17,'Planlama Mühendisi','İlker','Ozansoy'),
- (32,'PL-02',17,'Maliyet Kontrol Uzmanı','Gizem','Tatlıdil'),
+ (32,'PL-02',17,'Maliyet Kontrol Şefi','Gizem','Tatlıdil'),
  (33,'KL-MD',18,'Kalite Müdürü','Zerrin','Kutlubay'),
  (34,'KL-01',18,'Kalite Mühendisi','Ramazan','Pekcan'),
  (35,'KL-02',18,'QA/QC Kontrol Sorumlusu','Nurcan','Elverir'),

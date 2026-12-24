@@ -28,13 +28,13 @@ export default async function ResultSetup({ searchParams: sp }: { searchParams: 
     <Field label={tx('Unit')}><input name="unit" required maxLength={20} defaultValue={j?.unit} className="input" placeholder="m²" /></Field>
     <Field label={tx('Hours per unit')}><input name="hours" required inputMode="decimal" defaultValue={numberInput(j?.hours ?? null)} className="input text-end" /></Field>
     <Field label={tx('Usual crew')}><select name="crew" defaultValue={j?.crew ?? ''} className="input"><option value="">—</option>{names.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
-    <Field label={tx('Work item')}><input name="work_code" list="job-wps" defaultValue={j?.work_code ?? ''} className="input" /></Field>
+    <Field label={tx('Work item code')}><input name="work_code" list="job-wps" defaultValue={j?.work_code ?? ''} className="input" /></Field>
     <span className="flex items-center gap-3 pb-0.5">{j && <label className="flex items-center gap-1.5 text-[12px]"><input type="checkbox" name="is_active" defaultChecked={j.is_active} />{tx('in use')}</label>}<button className={j ? 'btn-ghost' : 'btn-gold'}>{j ? tx('Save') : tx('Add')}</button></span></form>;
   return (
     <div>
       <PageTitle title={tx('Norms and crews')} sub={tx('Four or five jobs are enough: those that take most of the hours')}><ProjectPick list={projects.live} cur={project.id} one /><Link href={`/app/site/result?p=${project.id}`} className="btn-ghost">{tx('Back to the result')}</Link></PageTitle>
+      <datalist id="job-wps">{wps.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
       <div className="space-y-4 p-4 sm:p-6">
-        <datalist id="job-wps">{wps.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
         <Section title={tx('Jobs')} n={jobs.length} sub={tx('The real figure comes from the daily reports and timesheets of the last 60 days')} pad={false}>
           {jobs.length ? <ul className="divide-y divide-border/60">{jobs.map((j) => { const r = real.get(j.id), per = r && r.qty > 0 ? r.hours / r.qty : null, d = per === null ? 0 : drift(j.hours, per); return (
             <li key={j.id} className={`px-4 py-2.5 text-[13px] ${j.is_active ? '' : 'opacity-60'}`}><details><summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 lg:grid-cols-[minmax(0,1fr)_150px_170px_200px]">
@@ -42,7 +42,7 @@ export default async function ResultSetup({ searchParams: sp }: { searchParams: 
               <span className="text-end tabular-nums">{tx('{h} h for one {u}', { h: fmtNum(j.hours, 2), u: j.unit })}</span>
               <span className="hidden text-end tabular-nums text-muted lg:block">{per === null ? tx('no quantity yet') : tx('really {h} h', { h: fmtNum(per, 2) })}</span>
               <span className="hidden text-end lg:block">{per !== null && <Pill tone={d > 10 ? 'danger' : d > 3 ? 'warn' : 'ok'}>{Math.abs(d) <= 3 ? tx('as written') : d > 0 ? tx('{n}% more than written', { n: fmtNum(d, 0) }) : tx('{n}% less than written', { n: fmtNum(-d, 0) })}</Pill>}</span>
-            </summary>{can && <div className="space-y-3 pt-3"><JobForm j={j} />{per !== null && Math.abs(d) > 3 && <form action={takeRealRate} className="flex flex-wrap items-center gap-2 text-[12px] text-muted"><input type="hidden" name="id" value={j.id} /><input type="hidden" name="project_id" value={project.id} /><input type="hidden" name="hours" value={per.toFixed(3)} /><button className="btn-ghost">{tx('Take the real figure, {h} h', { h: fmtNum(per, 2) })}</button>{tx('Only if the norm was wrong; otherwise the loss disappears from sight.')}</form>}</div>}</details></li>); })}</ul>
+            </summary>{can && <div className="space-y-3 pt-3"><JobForm j={j} />{per !== null && Math.abs(d) > 3 && <form action={takeRealRate} className="flex flex-wrap items-center gap-2 text-[12px] text-muted"><input type="hidden" name="id" value={j.id} /><input type="hidden" name="project_id" value={project.id} /><input type="hidden" name="hours" value={numberInput(per.toFixed(3))} /><button className="btn-ghost">{tx('Take the real figure, {h} h', { h: fmtNum(per, 2) })}</button>{tx('Only if the norm was wrong; otherwise the loss disappears from sight.')}</form>}</div>}</details></li>); })}</ul>
             : <Empty compact title={tx('No jobs yet')} />}
           {can && <div className="border-t border-border/60 p-4"><JobForm /></div>}
         </Section>

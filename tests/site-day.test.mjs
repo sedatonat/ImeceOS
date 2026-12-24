@@ -3,9 +3,11 @@ import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { freshDb } from './db.mjs';
 
 const { addDays } = await import('../src/lib/claims.ts');
+const S = await import('../src/lib/site-day.ts');
 const db = await freshDb();
 const one = async (sql, p) => (await db.query(sql, p)).rows[0];
 async function user(name, role = 'user') {
@@ -95,6 +97,11 @@ test('yesterday: hours the finished work should have taken against hours spent, 
   const report = await save(foreman, day, [{ crew: 'Carpenters', out: [{ job: forms, qty: 60 }, { job: props, qty: 40 }, { job: foreign, qty: 500 }], reason: 'material', lost: 6, note: 'Plywood came at noon' }]);
   assert.deepEqual((await db.query('select category, description, qty::float8 q, unit, wps_code w from daily_report_lines where report_id=$1 order by category, description', [report])).rows, [{ category: 'delay', description: 'Plywood came at noon', q: 6, unit: 'h', w: null }, { category: 'progress', description: 'Formwork', q: 60, unit: 'm2', w: '03.01' }, { category: 'progress', description: 'Props', q: 40, unit: 'pcs', w: null }], 'the job of another site is left out');
   assert.deepEqual(await results(day, day), [{ d: day, crew: 'Carpenters', vendor_id: firm, people: 10, spent: 80, extra: 0, earned: 84, lost: 6, reason: 'material' }, { d: day, crew: 'Cleaners', vendor_id: null, people: 4, spent: 32, extra: 0, earned: null, lost: null, reason: null }]);
+  const words = async () => (await one('select description from daily_report_lines where report_id=$1 and reason is not null', [report])).description;
+  await save(foreman, day, [{ crew: 'Carpenters', out: [{ job: forms, qty: 60 }], reason: 'material', lost: 4 }]); assert.equal(await words(), 'Plywood came at noon', 'the words stay as long as the reason stays');
+  assert.deepEqual((await as(reader, 'select reason, hours::float8 h, times from st_lost_hours($1,$2,$3)', [day, day, site])), [{ reason: 'material', h: 4, times: 1 }]); assert.equal((await as(reader, 'select * from st_lost_hours($1,$2,$3)', [day, day, far])).length, 0);
+  await save(foreman, day, [{ crew: 'Carpenters', out: [{ job: forms, qty: 60 }], reason: 'weather', lost: 4 }]); assert.equal(await words(), 'Carpenters', 'another reason has not been explained yet');
+  assert.deepEqual((await as(reader, 'select people::float8 p, spent::float8 s, measured::float8 m, earned::float8 e, crews, measured_crews mc from st_site_days($1,$1)', [day])), [{ p: 14, s: 112, m: 80, e: 72, crews: 2, mc: 1 }], 'the day of a site: only crews with a quantity are measured');
   assert.equal(await save(foreman, day, [{ crew: 'Carpenters', out: [{ job: forms, qty: 50 }] }]), report, 'the same report'); assert.equal((await results(day, day))[0].earned, 60, 'saving again replaces the figures of this crew');
   await ticket(foreman, { day, crew: 'Carpenters', lines: [{ kind: 'labour', what: 'Carpenter', people: 2, qty: 5 }, { kind: 'machine', what: 'Saw', people: 1, qty: 5 }] }); assert.equal((await results(day, day))[0].extra, 10, 'hours on a ticket do not count against the crew');
   await save(foreman, D(-1), [{ crew: 'Carpenters', out: [{ job: forms, qty: 50 }, { job: props, qty: 100 }] }]);
@@ -115,6 +122,7 @@ test('what to talk about today: open permits and fresh incidents first, not what
   const talk = (uid, code, o = {}) => as(uid, 'insert into hse_talks(project_id, held_on, topic_id, title, crew, led_by, people) values ($1,$2,$3,$4,$5,$6,$7) returning id', [site, o.day ?? today, topic[code], code, o.crew ?? null, 'Foreman', 12]);
   await assert.rejects(talk(reader, 'crane'), /row-level security/); await talk(foreman, 'crane'); assert.equal((await best())[0].code, 'hot_work', 'told today, so the next one comes first');
   await db.query(`insert into daily_reports(project_id, report_date, weather, temp_min, org_id) values ($1,$2,'Karlı',-4,$3)`, [far, today, org]); const cold = await best(far); assert.equal(cold[0].code, 'cold'); assert.equal(cold[0].weather, 'cold');
+  assert.ok(cold.findIndex((t) => t.code === 'heat') > cold.length - 6, 'heat is no topic on a day with frost');
   await assert.rejects(as(foreman, `update hse_topics set title='x' where code='crane' returning id`).then((r) => { if (!r.length) throw new Error('nothing changed'); }), /nothing changed/);
 });
 
@@ -132,4 +140,24 @@ test('from the phone: a signed ticket, a talk, and quantities with the daily rep
   await as(foreman, 'select field_photo($1,$2,10)', [id, `${org}/st_ticket/${a.record}/${id}-0.jpg`]); assert.equal((await one(`select count(*)::int n from attachments where doc_type='st_ticket' and doc_id=$1`, [a.record])).n, 1);
   const forms = start.more.jobs.find((j) => j.name === 'Formwork').id, day = await send(foreman, 'daily', { project: site, date: today, text: 'Formwork on floor 3', hours: 8, crews: [{ crew: 'Carpenters', n: 6 }], out: [{ crew: 'Carpenters', out: [{ job: forms, qty: 44 }] }] });
   assert.equal(day.type, 'daily_report'); const r = (await results(today, today)).find((x) => x.crew === 'Carpenters'); assert.equal(r.spent, 48); assert.equal(r.earned, 52.8);
+});
+
+test('the figures on the screens', () => {
+  const t = (status, day) => ({ status, work_date: D(day) }), r = (o) => ({ people: 5, spent: 40, extra: 0, earned: 40, ...o });
+  assert.deepEqual([S.lateToSign(t('open', -1), today), S.lateToSign(t('open', -2), today), S.lateToSign(t('signed', -9), today)], [false, true, false]);
+  assert.deepEqual([S.lateToPass(t('signed', -5), today), S.lateToPass(t('refused', -6), today), S.lateToPass(t('open', -9), today)], [false, true, false]);
+  assert.deepEqual(S.ticketHours([{ kind: 'labour', total: 12 }, { kind: 'labour', total: '3' }, { kind: 'machine', total: 2 }, { kind: 'material', total: 90 }]), { labour: 15, machine: 2, material: 1 });
+  assert.equal(S.balance(r({ earned: 44, extra: 8 })), 12); assert.equal(S.balance(r({ earned: null })), null);
+  assert.deepEqual([S.verdict(null, 40), S.verdict(42, 40), S.verdict(41, 40), S.verdict(30, 40), S.verdict(10, 0)], ['none', 'won', 'level', 'lost', 'none']);
+  const day = S.sumDay([r({}), r({ earned: null, spent: 60 }), r({ earned: 20, extra: 10 })]); assert.deepEqual([day.people, day.spent, day.extra, day.measured, day.earned, day.balance, day.crews], [15, 130, 10, 70, 60, -10, 3]);
+  assert.deepEqual(S.lastDays('2026-03-01', 3), ['2026-02-27', '2026-02-28', '2026-03-01']); assert.equal(Math.round(S.drift(1.2, 1.5)), 25); assert.equal(S.drift(0, 5), 0);
+  assert.deepEqual(S.topReasons([{ reason: 'weather', hours: 3, times: 1 }, { reason: 'material', hours: 2, times: 1 }, { reason: 'material', hours: '4', times: 2 }]), [{ reason: 'material', hours: 6, times: 3 }, { reason: 'weather', hours: 3, times: 1 }]);
+  const crew = { project_id: site, crew: 'Carpenters' }, talks = [{ project_id: site, crew: null, held_on: D(-1) }, { project_id: site, crew: 'Fitters', held_on: D(0) }, { project_id: site, crew: 'Carpenters', held_on: D(-8) }, { project_id: far, crew: null, held_on: D(0) }];
+  assert.deepEqual(S.heard(crew, talks, today), [0, 0, 1, 1]); assert.deepEqual(S.silent([crew, { project_id: 'x', crew: 'Y' }], talks, today).map((c) => c.crew), ['Y']);
+});
+
+test('every record that offers files has a right behind it', async () => {
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(`${d}/${f.name}`) : f.name.endsWith('.tsx') ? [`${d}/${f.name}`] : []));
+  const types = new Set(walk('src/app').flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<Files\b[^>]*?\btype=(?:"(\w+)"|\{([^}]+)\})/g)].flatMap((m) => (m[1] ? [m[1]] : [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1])))));
+  assert.ok(types.size >= 10, 'found the places'); for (const t of types) assert.ok((await one('select core_file_perm($1) p', [t])).p, `core_file_perm does not know ${t}: files of this record are refused`);
 });

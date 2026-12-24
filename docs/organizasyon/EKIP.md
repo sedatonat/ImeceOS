@@ -92,7 +92,7 @@ Yönetim Kurulu (YK-01 … YK-05)
 |---|---|---|---|---|
 | `PL-MD` | Emre Yalvaçlı | Planlama ve Maliyet Kontrol Müdürü | GMY-PRJ | İş programı, hakediş, kazanılmış değer. |
 | `PL-01` | İlker Ozansoy | Planlama Mühendisi | PL-MD | Haftalık ilerleme, gecikme analizi. |
-| `PL-02` | Gizem Tatlıdil | Maliyet Kontrol Uzmanı | PL-MD | Bütçe-gerçekleşen, maliyet kodları. |
+| `PL-02` | Gizem Tatlıdil | Maliyet Kontrol Şefi | PL-MD | Bütçe-gerçekleşen, maliyet kodları; talep ve siparişte maliyet onayı. |
 
 ### Kalite
 | Kod | İsim | Görev | Bağlı | Not |

@@ -78,19 +78,19 @@ export type Phase = { kind: 'drive' | 'break' | 'rest' | 'stop'; label: string; 
 export type Pos = { lat: number; lng: number; km: number; prev?: string; next?: string; seg: number; phase: Phase; speed: number };
 const hm = (h: number) => (h >= 1 ? tx('{h} h {m} min', { h: Math.floor(h), m: Math.round((h % 1) * 60) }) : tx('{n} min', { n: Math.max(1, Math.round(h * 60)) }));
 /**
- * Current position: vehicles on the way or delayed advance in real time since SEED_NOW, following the drive–break–rest cycle.
- * A delayed vehicle moves at half speed. Vehicles at the border, in customs, on a ferry, loading or arrived stay put.
+ * Current position: vehicles on the way or delayed advance in real time since their last signal, following the drive–break–rest cycle.
+ * A delayed vehicle moves at half speed. Vehicles at the border, in customs, on a ferry, loading or arrived stay put; so does a delayed one whose driver's last word was the reason of the delay.
  */
 export function pos(t: LgTrip, g: Geo, now: number): Pos {
   const seg0 = Math.max(1, g.cum.findIndex((c) => c * g.k >= t.km_done));
-  const moving = t.status === 'IN_TRANSIT' || t.status === 'DELAYED';
+  const moving = t.status === 'IN_TRANSIT' || (t.status === 'DELAYED' && t.reports.at(-1)?.kind !== 'DELAY');
   if (!moving) {
     const label = ({ BORDER: tx('Waiting at the border crossing'), CUSTOMS: tx('Customs processing'), ON_FERRY: tx('On the ferry'), LOADING: tx('At the loading ramp'), ARRIVED: tx('On site, waiting to unload') } as Record<string, string>)[t.status] ?? tx('Stopped');
     return { lat: t.lat, lng: t.lng, km: t.km_done, prev: t.route[seg0 - 1]?.n, next: t.route[seg0]?.n, seg: seg0, phase: { kind: 'stop', label }, speed: 0 };
   }
-  const h = Math.max(0, (now - SEED_NOW) / 3600000);
+  const h = Math.max(0, (now - SEED_NOW) / 3600000), h0 = Math.min(h, Math.max(0, (ms(t.last_ping) - SEED_NOW) / 3600000));
   const factor = t.status === 'DELAYED' ? 0.5 : 1;
-  const driven = drivenUntil(g.st, g.off + h) - drivenUntil(g.st, g.off);
+  const driven = drivenUntil(g.st, g.off + h) - drivenUntil(g.st, g.off + h0);
   const maxKm = t.route_km - 3;
   const km = Math.min(maxKm, t.km_done + driven * g.spd * factor);
   const ph = phaseAt(g.st, g.off + h);

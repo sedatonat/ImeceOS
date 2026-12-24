@@ -26,8 +26,8 @@ export function Output({ d, set, start, crew }: Part & { crew: string }) {
 const lines = (d: Record<string, any>) => clean((d.draft ?? []) as LineDraft[]);
 /** [what is missing, title] */
 export function checkTicket(d: Record<string, any>): [string, string] {
-  const miss = !d.project ? tx('Choose the site.') : d.side === 'firm' && !d.vendor ? tx('Choose the firm that did the work.') : !String(d.text ?? '').trim() ? tx('Write what was done.') : !lines(d).length ? tx('Write at least one line with hours or an amount.')
-    : d.signature && !String(d.signer ?? '').trim() ? tx('Write the name of the person who signs.') : '';
+  const miss = !d.project ? tx('Choose the site.') : d.side === 'firm' && !d.vendor ? tx('Choose the firm that did the work.') : !String(d.text ?? '').trim() ? tx('Write the work that was done.') : !lines(d).length ? tx('Write at least one line with hours or an amount.')
+    : d.signature && !String(d.signer ?? '').trim() ? tx('Write the name of the person who signs.') : !d.signature && String(d.signer ?? '').trim() ? tx('There is a name but no signature. Let them sign or clear the name.') : '';
   return [miss, String(d.text ?? '').split('\n')[0]];
 }
 /** Work outside the contract: who asked, what was done, the hours and the signature, while everybody is still there. */
@@ -63,7 +63,7 @@ export function TalkForm({ d, set, start }: Part) {
   const more = start.more, crews = (more?.crews ?? []).filter((c) => c.p === d.project), all = crews.reduce((a, c) => a + c.n, 0), best = (more?.advice ?? []).filter((a) => a.p === d.project).map((a) => more!.topics.find((t) => t.id === a.t)).filter((t) => !!t), cur = topicOf(d, start);
   return (
     <>
-      <Choose label={tx('Which site?')} value={d.project} rows={start.projects} onChange={(v) => set({ project: v, crew: undefined, people: undefined })} />
+      <Choose label={tx('Which site?')} value={d.project} rows={start.projects} onChange={(v) => set({ project: v, crew: undefined, people: String((more?.crews ?? []).filter((c) => c.p === v).reduce((a, c) => a + c.n, 0) || '') })} />
       {!cur && best.length > 0 && <section className="space-y-2"><h2 className="text-[13px] font-medium">{tx('It fits today')} <span className="font-normal text-muted">{tx('(open permits, recent incidents, weather)')}</span></h2>
         {best.map((t) => <button key={t!.id} type="button" onClick={() => set({ topic: t!.id })} className="btn-ghost relief-sm min-h-[52px] w-full !justify-start text-start text-[15px]">{name(t!)}</button>)}</section>}
       <F label={cur ? tx('Topic') : tx('or another topic')}><select value={d.topic ?? ''} onChange={(e) => set({ topic: e.target.value || undefined })} className={INPUT}><option value="">{tx('Written below')}</option>{(more?.topics ?? []).map((t) => <option key={t.id} value={t.id}>{name(t)}</option>)}</select></F>

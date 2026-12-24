@@ -24,7 +24,7 @@ export default async function TicketPrint({ searchParams }: { searchParams: { id
       </tbody></table>
       <h2 className="mb-2 mt-6 border-b border-border pb-1 text-[15px] font-semibold">{tx('What was done')}</h2><p className="whitespace-pre-line text-[14px]">{t.work}</p>
       <h2 className="mb-2 mt-6 border-b border-border pb-1 text-[15px] font-semibold">{tx('Hours, machines and material')}</h2>
-      <table className="tbl w-full"><thead><tr><th>{tx('Kind')}</th><th>{tx('Description')}</th><th className="num">{tx('Number')}</th><th className="num">{tx('Hours or amount')}</th><th className="num">{tx('Total')}</th></tr></thead>
+      <table className="tbl w-full"><thead><tr><th>{tx('Kind')}</th><th>{tx('Description')}</th><th className="!text-end">{tx('Count')}</th><th className="!text-end">{tx('Hours or amount')}</th><th className="!text-end">{tx('Total')}</th></tr></thead>
         <tbody>{lines.map((l) => <tr key={l.id}><td>{LINE_KIND[l.kind]}</td><td>{l.what}</td><td className="num">{l.people === null ? '—' : fmtNum(l.people, 0)}</td><td className="num">{fmtNum(l.qty, 2)}</td><td className="num">{fmtNum(l.total, 2)} {l.kind === 'material' ? l.unit : tx('h')}</td></tr>)}</tbody></table>
       <p className="mt-6 text-[12px] text-muted">{tx('The signature confirms that this work was done with these hours, machines and material. Price and entitlement are settled under the contract.')}</p>
       <div className="mt-3 grid grid-cols-2 gap-4"><Box title={tx('For the site')} />

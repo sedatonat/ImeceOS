@@ -44,7 +44,7 @@ async function All({ supabase, projects, day, Head }: { supabase: Client; projec
     <div><Head />
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
-          <Stat label={tx('Hours won or lost')} value={measured ? signed(diff) : '—'} icon={Scale} tone={measured && v !== 'level' ? (v === 'won' ? 'ok' : 'danger') : undefined} sub={measured ? tx('{a} would have been enough, {b} were spent', { a: fmtNum(earned, 0), b: fmtNum(measured, 0) }) : tx('nobody wrote a quantity')} />
+          <Stat label={tx('Hours won or lost')} value={measured ? signed(diff) : '—'} icon={Scale} tone={measured && v !== 'level' ? (v === 'won' ? 'ok' : 'danger') : undefined} sub={measured ? tx('{a} were enough, {b} spent', { a: fmtNum(earned, 0), b: fmtNum(measured, 0) }) : tx('nobody wrote a quantity')} />
           <Stat label={tx('Hours with a quantity')} value={spent ? tx('{n}%', { n: Math.round((measured / spent) * 100) }) : '—'} icon={Ruler} bar={spent ? { v: measured, max: spent } : undefined} sub={tx('of {n} man-hours in all', { n: fmtNum(spent, 0) })} />
           <Stat label={tx('Sites without a quantity')} value={blank.length} icon={CloudOff} tone={blank.length ? 'warn' : 'ok'} sub={blank.map((s) => s.p?.name).slice(0, 2).join(', ') || tx('every site wrote its figures')} />
           <Stat label={tx('Lost hours in 30 days')} value={fmtNum(reasons.reduce((a, r) => a + r.hours, 0), 0)} icon={Clock} sub={reasons[0] ? tx('most often: {r}', { r: REASON[reasons[0].reason as keyof typeof REASON] }) : tx('nothing was written down')} />
@@ -80,7 +80,7 @@ async function Site({ supabase, project, day, today, Head }: { supabase: Client;
     <div><Head>{rights.has('saha.jobs.change') && <Link href={`/app/site/result/setup?p=${project.id}`} className="btn-ghost">{tx('Norms and crews')}</Link>}</Head>
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
-          <Stat label={tx('Hours won or lost')} value={s.seen ? signed(s.balance) : '—'} icon={Scale} tone={s.seen && v !== 'level' ? (v === 'won' ? 'ok' : 'danger') : undefined} sub={s.seen ? [tx('{a} would have been enough, {b} were spent', { a: fmtNum(s.earned, 0), b: fmtNum(s.measured, 0) }), c && `${signed(s.balance * c.cost)} ${c.currency}`].filter(Boolean).join(' · ') : tx('nobody wrote a quantity')} />
+          <Stat label={tx('Hours won or lost')} value={s.seen ? signed(s.balance) : '—'} icon={Scale} tone={s.seen && v !== 'level' ? (v === 'won' ? 'ok' : 'danger') : undefined} sub={s.seen ? [tx('{a} were enough, {b} spent', { a: fmtNum(s.earned, 0), b: fmtNum(s.measured, 0) }), c && `${signed(s.balance * c.cost)} ${c.currency}`].filter(Boolean).join(' · ') : tx('nobody wrote a quantity')} />
           <Stat label={tx('Hours with a quantity')} value={s.spent ? tx('{n}%', { n: Math.round(s.share * 100) }) : '—'} icon={Ruler} bar={s.spent ? { v: s.measured, max: s.spent } : undefined} sub={tx('{a} of {b} crews', { a: s.seen, b: s.crews })} />
           <Stat label={tx('Hours on extra work')} value={fmtNum(s.extra, 0)} icon={Clock} href={`/app/site/extra?p=${project.id}`} sub={tx('written on tickets, not counted here')} />
           <Stat label={tx('Lost hours in 30 days')} value={fmtNum(reasons.reduce((a, r) => a + r.hours, 0), 0)} icon={CloudOff} sub={reasons[0] ? tx('most often: {r}', { r: REASON[reasons[0].reason as keyof typeof REASON] }) : tx('nothing was written down')} />

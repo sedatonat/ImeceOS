@@ -56,9 +56,9 @@ export default function HistoryClient({ trips, trip, events }: { trips: Lite[]; 
     for (let t = start, n = 0; t <= now && n < 2500; t += 1800000, n++) {
       const p = pos(trip, g, t);
       const type = p.phase.kind === 'drive' ? 'DRIVE' : p.phase.kind === 'break' ? 'STOP_BREAK' : p.phase.kind === 'rest' ? 'STOP_REST'
-        : ({ BORDER: 'STOP_BORDER', CUSTOMS: 'STOP_BORDER', ON_FERRY: 'STOP_FERRY', ARRIVED: 'STOP_UNLOAD', LOADING: 'STOP_LOAD' } as Record<string, string>)[trip.status] ?? 'STOP_UNLOAD';
+        : ({ BORDER: 'STOP_BORDER', CUSTOMS: 'STOP_BORDER', ON_FERRY: 'STOP_FERRY', ARRIVED: 'STOP_UNLOAD', LOADING: 'STOP_LOAD', DELAYED: 'STOP_REST' } as Record<string, string>)[trip.status] ?? 'STOP_UNLOAD';
       const d = new Date(t + 3 * 3600000).toISOString().slice(0, 16);
-      live.push({ ts: d, lat: p.lat, lng: p.lng, place: p.prev ?? trip.place, src: 'SIM', speed: p.speed, type, tracker: null, acc: null });
+      live.push({ ts: d, lat: p.lat, lng: p.lng, place: p.phase.kind === 'stop' ? trip.place : p.prev ?? trip.place, src: 'SIM', speed: p.speed, type, tracker: null, acc: null });
     }
     return [...events, ...live];
   }, [events, trip, now]);

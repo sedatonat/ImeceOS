@@ -241,17 +241,19 @@ create trigger aa_fill_org before insert or update on public.daily_report_lines 
 
 -- [{crew, out: [{job, qty}], reason, lost, note}] replaces what these crews had in the report of that day.
 create or replace function public.st_day_lines(p_report uuid, p_rows jsonb) returns int language plpgsql security invoker set search_path = public as $$
-declare v_project uuid; c record; o record; n int := 0;
+declare v_project uuid; c record; o record; n int := 0; v_was text;
 begin
   select project_id into v_project from daily_reports where id = p_report;
   if v_project is null then raise exception 'The record was not found.'; end if;
   for c in select btrim(x.crew) as crew, x.out, nullif(x.reason, '') as reason, x.lost, nullif(btrim(x.note), '') as note from jsonb_to_recordset(coalesce(p_rows, '[]')) as x(crew text, out jsonb, reason text, lost numeric, note text) where btrim(coalesce(x.crew, '')) <> '' loop
+    -- the words written for a lost hour stay as long as its reason stays
+    select l.description into v_was from daily_report_lines l where l.report_id = p_report and l.crew = c.crew and l.reason = c.reason limit 1;
     delete from daily_report_lines where report_id = p_report and crew = c.crew and (job_id is not null or reason is not null);
     for o in select j.*, x.qty from jsonb_to_recordset(coalesce(c.out, '[]')) as x(job uuid, qty numeric) join st_jobs j on j.id = x.job and j.project_id = v_project where x.qty > 0 loop
       insert into daily_report_lines(report_id, category, description, qty, unit, wps_code, crew, job_id) values (p_report, 'progress', o.name, o.qty, o.unit, o.work_code, c.crew, o.id); n := n + 1;
     end loop;
     if c.reason is not null or c.lost > 0 then
-      insert into daily_report_lines(report_id, category, description, qty, unit, crew, reason) values (p_report, 'delay', coalesce(c.note, c.crew), nullif(c.lost, 0), 'h', c.crew, coalesce(c.reason, 'other')); n := n + 1;
+      insert into daily_report_lines(report_id, category, description, qty, unit, crew, reason) values (p_report, 'delay', coalesce(c.note, v_was, c.crew), nullif(c.lost, 0), 'h', c.crew, coalesce(c.reason, 'other')); n := n + 1;
     end if;
   end loop;
   return n;
