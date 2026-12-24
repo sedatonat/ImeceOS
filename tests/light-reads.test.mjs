@@ -41,6 +41,9 @@ await bought(1, 'CAB', 'Cable 3x2.5', 'USD', -50, -40, 2); await bought(2, 'CAB'
 for (const [on, qty] of [[-3, 5], [-10, 2], [-80, 4], [-200, 7], [2, 1]]) await moved(1, on, 'withdrawal', -qty);
 await put('warehouses', { id: id(4), code: 'W2', name: 'Second', project_id: id(1) });
 for (const [n, wh, stock_code, description] of [[1, 3, 'CAB', 'Cable'], [2, 3, null, 'grease'], [3, 4, 'CAB', 'Cable'], [4, 3, 'NONE', 'Nothing bought']]) await put('min_stock', { id: id(800 + n), warehouse_id: id(wh), stock_code, description, unit: 'M', min_qty: 1 });
+// cards of the project: no due date, due tomorrow, late; late but done, late but put away
+await put('tm_spaces', { id: id(6), key: 'S1', name: 'Site', project_id: id(1) });
+for (const [seq, due_date, more] of [[1, null], [2, day(2)], [3, day(-2)], [4, day(-2), { resolved_at: day(-1) }], [5, day(-2), { archived_at: day(-1) }]]) await put('tm_items', { space_id: id(6), seq, key: `S1-${seq}`, type_code: 'task', title: `Card ${seq}`, status: 'OPEN', due_date, ...more });
 await db.exec('set session_replication_role = origin');
 const nums = async (sql, p) => (await q(sql, p)).map((r) => Object.values(r).map(Number));
 
@@ -72,6 +75,10 @@ test('stock and use are valued in one currency, at the latest rate that is not i
   assert.deepEqual(await nums(`select unit_price, unit_try from v_wh_item_lines where id in ('${id(702)}', '${id(703)}') order by id`), [[3, 120], [7, 350]]);
   const [h] = await q("select on_hand, stock_value from v_wh_stock_health where item_key = 'CAB'");
   assert.deepEqual([h.on_hand, h.stock_value].map(Number), [181, 81 * 80 + 100 * 120]);
+});
+
+test('the organisation chart counts the cards of a project: open ones, and those past their due date', async () => {
+  assert.deepEqual(await q("select label, n::int as n from org_module_counts() where module = 'gorev' order by pos"), [{ label: 'Açık görev', n: 3 }, { label: 'Geciken görev', n: 1 }]);
 });
 
 test('no page counts through a table with a locked price column: that request is refused and the page stays empty', () => {

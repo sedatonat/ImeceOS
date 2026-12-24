@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { rateFn, under, hakedisCalc } from './cost';
 import { tx } from './tx';
 import { fetchAll } from './fetch-all';
+import { pmDue } from './equipment';
 
 /** `.in()` filter in pieces, so the address stays short; every row of every piece is read. */
 async function inChunks(ids: string[], build: (part: string[]) => any) {
@@ -28,9 +29,9 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
     supabase.from('rfq_r').select('id, status').eq('project_id', pid), // 9
     supabase.from('po').select('id, number, title, status, created_at, vendors(name)').eq('project_id', pid), // 10
     supabase.from('timesheets').select('work_date, headcount, hours, overtime_hours, vendor_id').eq('project_id', pid).gte('work_date', d14ago), // 11
-    supabase.from('equipment').select('id, code, name, status, hour_meter, next_service_hours').eq('project_id', pid), // 12
+    supabase.from('eq_assets').select('id, code, class_code, status, hour_meter, eq_classes(grp)').eq('project_id', pid).in('status', ['ASSIGNED', 'BREAKDOWN', 'SERVICE']).order('code'), // 12 · machines on the project
     supabase.from('ncr').select('number, title, severity, status, due_date').eq('project_id', pid), // 13
-    supabase.from('inspection_requests').select('number, activity, result, requested_date').eq('project_id', pid), // 14
+    supabase.from('qc_inspections').select('id', { count: 'exact', head: true }).eq('project_id', pid).in('status', ['SUBMITTED', 'SCHEDULED', 'INSPECTED', 'AWAIT_WET']), // 14 · inspections not closed yet
     supabase.from('hse_events').select('number, event_type, event_date, lost_days, status').eq('project_id', pid).order('event_date', { ascending: false }), // 15
     supabase.from('work_permits').select('number, permit_type, status, valid_to').eq('project_id', pid).eq('status', 'open'), // 16
     supabase.from('dc_documents').select('id, number, title, cur:dc_revisions!dc_documents_current_rev_fk(purpose, review_code)').eq('project_id', pid).eq('status', 'active'), // 17 · DCC current revision
@@ -39,13 +40,16 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
     supabase.from('uosd').select('id', { count: 'exact', head: true }).eq('status', 'open'), // 20
     supabase.from('stock_docs').select('id, doc_type, number, doc_date, status').eq('project_id', pid).order('doc_date', { ascending: false }).limit(5), // 21
     supabase.from('wps_nodes').select('code, name'), // 22
+    supabase.from('eq_usage').select('asset_id, work_date, work_hours').eq('project_id', pid).gte('work_date', d14ago), // 23
+    supabase.from('eq_pm_plans').select('id, name, asset_id, class_code, every_hours, every_days').eq('is_active', true), // 24
   ]);
   const D = q.map((x: any) => x?.data ?? []) as any[][]; // 4 and 19 are filled in the second round
-  const [bl, pol, inv, hks, , fc, plan, mrs, mrl, rfqs, pos, ts, eq, ncr, ir, hse, ptw, dcDocs, dr, , , sd, nodes] = D;
+  const [bl, pol, inv, hks, , fc, plan, mrs, mrl, rfqs, pos, ts, eq, ncr, , hse, ptw, dcDocs, dr, , , sd, nodes, use, pms] = D;
   // Second round: only the rows that belong to what was just read, instead of the whole company's tables.
   const poIds = [...new Set(pol.filter((l) => l.po_status === 'approved').map((l) => l.po_id))];
-  const [hkl, invs] = (await Promise.all([inChunks(hks.map((h) => h.id), (ids) => supabase.from('v_hakedis_lines').select('id, hakedis_id, po_id, period_no, cum_qty, prev_qty, unit_price, wps_code').in('hakedis_id', ids)),
-    inChunks(poIds, (ids) => supabase.from('inventory_summary').select('id, in_stock, received, po_id').in('po_id', ids))])) as any[][];
+  const [hkl, invs, serviced] = (await Promise.all([inChunks(hks.map((h) => h.id), (ids) => supabase.from('v_hakedis_lines').select('id, hakedis_id, po_id, period_no, cum_qty, prev_qty, unit_price, wps_code').in('hakedis_id', ids)),
+    inChunks(poIds, (ids) => supabase.from('inventory_summary').select('id, in_stock, received, po_id').in('po_id', ids)),
+    inChunks(eq.map((a) => a.id), (ids) => supabase.from('eq_work_orders').select('asset_id, pm_plan_id, meter_at, done_at').eq('kind', 'PM').eq('status', 'DONE').in('asset_id', ids))])) as any[][];
   const docs = dcDocs.map((d: any) => ({ id: d.id, number: d.number, title: d.title, status: d.cur?.purpose, review_code: d.cur?.review_code }));
   const uosd = (q[20] as any).count ?? 0;
 
@@ -111,7 +115,13 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   const days: string[] = []; for (let i = 13; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
   const mh = days.map((d) => ({ d, v: ts.filter((t) => t.work_date === d).reduce((a, t) => a + t.headcount * (Number(t.hours) + Number(t.overtime_hours)), 0), hc: ts.filter((t) => t.work_date === d).reduce((a, t) => a + t.headcount, 0) }));
   const lastDay = [...mh].reverse().find((x) => x.v > 0);
-  const eqStat = { working: eq.filter((e) => e.status === 'working').length, idle: eq.filter((e) => e.status === 'idle').length, down: eq.filter((e) => ['breakdown', 'service'].includes(e.status)).length, service: eq.filter((e) => e.next_service_hours && Number(e.hour_meter) >= Number(e.next_service_hours)).map((e) => e.code) };
+  // Machines of the project (hand tools left out): those that ran on the last day with a usage record, those that stood, and those out of order.
+  const machines = eq.filter((a) => a.eq_classes?.grp !== 'TOOL'), lastUse = use.reduce((d, u) => (u.work_date > d ? u.work_date : d), '');
+  const ran = new Set(use.filter((u) => u.work_date === lastUse && Number(u.work_hours) > 0).map((u) => u.asset_id));
+  const onSite = machines.filter((a) => a.status === 'ASSIGNED');
+  const plansOf = (a: any) => pms.filter((m) => m.asset_id === a.id || (!m.asset_id && m.class_code === a.class_code));
+  const eqStat = { working: onSite.filter((a) => ran.has(a.id)).length, idle: onSite.filter((a) => !ran.has(a.id)).length, down: machines.length - onSite.length,
+    service: machines.filter((a) => pmDue(a, plansOf(a), serviced.filter((w) => w.asset_id === a.id)).some((x) => x.state === 'over')).map((a) => a.code as string) };
 
   // Quality & HSE
   const ncrOpen = ncr.filter((n) => !['closed', 'void'].includes(n.status));
@@ -130,7 +140,7 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   hkRows.filter((h) => h.status === 'waiting').forEach((h) => att.push({ lvl: 'a', t: tx('Progress payment {no} in approval', { no: h.no }), s: `${h.po} · ${h.vendor ?? ''}`, href: `/app/cost/progress-payments/${h.id}` }));
   ncrOpen.filter((n) => n.due_date && n.due_date < today).forEach((n) => att.push({ lvl: 'r', t: tx('{number} is past due', { number: n.number }), s: n.title, href: '/app/site/ncr' }));
   ptw.filter((p) => p.valid_to && p.valid_to < new Date().toISOString()).forEach((p) => att.push({ lvl: 'r', t: tx('Permit {number} expired, still open', { number: p.number }), s: tx('Must be closed at end of shift'), href: '/app/site/permits' }));
-  if (eqStat.service.length) att.push({ lvl: 'a', t: tx('Service due: {codes}', { codes: eqStat.service.join(', ') }), s: tx('Meter passed the service value'), href: '/app/site/ekipman' });
+  if (eqStat.service.length) att.push({ lvl: 'a', t: tx('Service due: {codes}', { codes: eqStat.service.slice(0, 3).join(', ') + (eqStat.service.length > 3 ? ` +${eqStat.service.length - 3}` : '') }), s: tx('Planned maintenance is overdue'), href: '/app/equipment/maintenance?tab=pm' });
   docs.filter((x) => x.review_code === 'C').forEach((x) => att.push({ lvl: 'a', t: tx('{number} returned with code C', { number: x.number }), s: tx('Must be revised and resubmitted'), href: `/app/dcc/documents/${x.id}` }));
   if (noBuyer) att.push({ lvl: 'b', t: tx('{n} MR items without a buyer', { n: noBuyer }), s: tx('Must be assigned to purchasing'), href: '/app/requisitions/items' });
   if (overdue > 0) att.push({ lvl: 'r', t: tx('Overdue payment plan'), s: tx('In the "earlier" column of the cash flow'), href: '/app/cost/cash-flow' });
@@ -140,8 +150,8 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   return {
     T, wps, cash, overdue, next30, funnel, noBuyer, rfqOpen: rfqs.filter((r) => r.status === 'open').length, track, trackLate: track.filter((p) => p.late).length,
     stock: { items: stockItems.length, received, uosd, recent: sd },
-    hkRows, invExc, invOpen, mh, lastDay, eqStat, eqTotal: eq.length,
-    q: { ncrOpen, ncrMajor: ncrOpen.filter((n) => n.severity !== 'minor').length, irPending: ir.filter((x) => x.result === 'pending').length, irRej: ir.filter((x) => x.result === 'rejected').length, safeDays, nearMiss: hseCount('near_miss'), firstAid: hseCount('first_aid'), lti: lti.length, lostDays: hse.reduce((a, h) => a + Number(h.lost_days), 0), ptwOpen: ptw.length, docC: docs.filter((x) => x.review_code === 'C').length, docIfc: docs.filter((x) => x.status === 'IFC').length, docs: docs.length, hseOpen: hse.filter((h) => h.status !== 'closed').length },
+    hkRows, invExc, invOpen, mh, lastDay, eqStat,
+    q: { ncrOpen, ncrMajor: ncrOpen.filter((n) => n.severity !== 'minor').length, irPending: (q[14] as any).count ?? 0, safeDays, nearMiss: hseCount('near_miss'), firstAid: hseCount('first_aid'), lti: lti.length, lostDays: hse.reduce((a, h) => a + Number(h.lost_days), 0), ptwOpen: ptw.length, docC: docs.filter((x) => x.review_code === 'C').length, docIfc: docs.filter((x) => x.status === 'IFC').length, docs: docs.length, hseOpen: hse.filter((h) => h.status !== 'closed').length },
     daily: dr[0] ?? null, att, poCount: byPo.size,
   };
 }

@@ -134,3 +134,17 @@ language sql stable security definer set search_path = public as $$
   order by e.last_name, e.first_name, e.id $$;
 
 insert into ops.schema_versions(version) values ('0153_light_reads') on conflict do nothing;
+
+-- The organisation chart counted the open coordination cards and meeting actions of the old lists. All of these are cards in Task Management now, so it counts those: open, and past their due date.
+do $$
+declare d text := pg_get_functiondef('public.org_module_counts'::regproc); a int := position('  select g.project_id, ''gorev''' in d); z int := position('  select g.project_id, ''hse''' in d);
+begin
+  if position('tm_items' in d) > 0 then return; end if;
+  if a = 0 or z < a then raise exception 'org_module_counts could not be changed'; end if;
+  execute left(d, a - 1) || $q$  select g.project_id, 'gorev', v.pos, v.label, v.n
+  from (select s.project_id, count(*) as n3, count(*) filter (where i.due_date < current_date) as n4 from public.tm_items i join public.tm_spaces s on s.id = i.space_id
+         where s.project_id is not null and i.resolved_at is null and i.archived_at is null group by s.project_id) g
+  cross join lateral (values (3, 'Açık görev', g.n3), (4, 'Geciken görev', g.n4)) v(pos, label, n) where v.n > 0
+  union all
+$q$ || substr(d, z);
+end $$;

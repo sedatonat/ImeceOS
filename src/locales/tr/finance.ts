@@ -1391,6 +1391,8 @@ export const finance: Record<string, string> = {
   'Quality, delivery time, communication…': 'Kalite, teslim süresi, iletişim…',
   '{a}{b} B': '{a}{b} Mr',
   '{a}{b} M': '{a}{b} Mn',
+  '{a}{b} K': '{a}{b} B',
+  'standing still': 'duruyor',
   'Open →': 'Aç →',
   'No projects yet.': 'Henüz proje yok.',
   'Add a project →': 'Proje ekleyin →',

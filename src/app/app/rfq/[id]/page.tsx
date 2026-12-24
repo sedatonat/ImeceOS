@@ -114,7 +114,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
 
       {tab === 'ana' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
-          <form action={updateRfq} className="card grid gap-3 p-4 sm:grid-cols-2 lg:col-span-2">
+          <form action={updateRfq} className="card grid content-start gap-3 p-4 sm:grid-cols-2 lg:col-span-2">
             <input type="hidden" name="id" value={r.id} />
             <div className="sm:col-span-2"><label className="label">{tx('Title')}</label><input name="title" defaultValue={r.title} className="input" /></div>
             <div><label className="label">{tx('Type')}</label><select name="rfq_type" defaultValue={r.rfq_type} className="input">{RFQ_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>

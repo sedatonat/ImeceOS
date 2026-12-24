@@ -6,7 +6,7 @@ import Tabs from '@/components/Tabs';
 import { Empty, Props, Section, SidePanel, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, pctText } from '@/lib/format';
-import { COST_TYPES, ctName, fxTo, loadProjects, loadRevenue, resolveCur, STATUS_TR } from '@/lib/finance';
+import { COST_TYPES, ctName, escWeights, fxTo, loadProjects, loadRevenue, resolveCur, STATUS_TR } from '@/lib/finance';
 import { CostNav, Help, N0, Nz, P0, ProjectBar } from '../nav';
 import { createCco, createPco, saveCoLine, savePrimeContract, saveSovLine, setCcoStatus, setPcoStatus } from '../fin-actions';
 import Negotiation from '../changes/Negotiation';
@@ -93,7 +93,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
                   <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" name="escalation_enabled" defaultChecked={!!k?.escalation_enabled} /> {tx('Price escalation (index-based) applies')}</label>
                   <label className="text-[11px] text-muted">{tx('Fixed coefficient B (share subject to escalation)')}<input name="escalation_b" defaultValue={k?.escalation_b ?? 0.9} className="input" /></label>
                   <label className="text-[11px] text-muted">{tx('Indices · each line: code;name;weight;base index (weights total 1)')}
-                    <textarea name="escalation_weights" rows={4} className="input font-mono text-[12px]" defaultValue={((k?.escalation_weights ?? []) as any[]).map((w) => `${w.code};${w.name};${w.weight};${w.base}`).join('\n')} placeholder={tx('UFE;PPI general;0,40;3421,50\nIS;Minimum wage index;0,30;100\nDEM;Rebar;0,20;2985,10\nCIM;Cement;0,10;2710,30')} /></label>
+                    <textarea name="escalation_weights" rows={4} className="input font-mono text-[12px]" defaultValue={escWeights(k).map((w) => `${w.code};${w.name};${w.weight};${w.base}`).join('\n')} placeholder={tx('UFE;PPI general;0,40;3421,50\nIS;Minimum wage index;0,30;100\nDEM;Rebar;0,20;2985,10\nCIM;Cement;0,10;2710,30')} /></label>
                   <p className="text-[11px] text-muted">{tx('F = this period\'s work × B × (Pn − 1), Pn = Σ weight × (period index ÷ base index).')}</p>
                 </fieldset>
                 <fieldset className="grid content-start gap-2 rounded-xl border border-border p-3 sm:col-span-3">

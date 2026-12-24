@@ -31,10 +31,10 @@ const lowerFirst = (s: string) => (/^.\p{Lu}/u.test(s) ? s : s.charAt(0).toLocal
 /** "3 open items"; in English a count of 1 takes the singular noun. */
 const perCount = (n: string, label: string) => (uiLang() === 'en' ? tx(`{n} ${label}`, { n }, 'en') : `${n} ${label}`);
 
-/** Modules with a per-project count; labels are the same as in 0066_org_module_counts. */
+/** Modules with a per-project count; labels are the same as in org_module_counts (0066, 0153). */
 export const PROJECT_MODS: Record<string, string[]> = {
   wms: ['Depo', 'Ambar belgesi', 'Taslak belge'],
-  gorev: ['Açık koordinasyon işi', 'Açık aksiyon'],
+  gorev: ['Açık görev', 'Geciken görev'],
   hse: ['Açık İSG olayı', 'Açık iş izni', 'Risk değerlendirmesi'],
   saha: ['Günlük rapor', 'Beton siparişi', 'Açık saha turu'],
   equipment: ['Ekipman', 'Arızalı ekipman', 'Açık iş emri', 'Bekleyen talep'],
@@ -46,7 +46,7 @@ export const PROJECT_MODS: Record<string, string[]> = {
 /** Display text for the labels above. */
 const MOD_LABEL = L<Record<string, string>>({
   'Depo': 'Stores', 'Ambar belgesi': 'Warehouse document records', 'Taslak belge': 'Draft documents',
-  'Açık koordinasyon işi': 'Open coordination items', 'Açık aksiyon': 'Open actions',
+  'Açık görev': 'Open tasks', 'Geciken görev': 'Overdue tasks',
   'Açık İSG olayı': 'Open HSE events', 'Açık iş izni': 'Open permits to work', 'Risk değerlendirmesi': 'Risk assessments',
   'Günlük rapor': 'Daily report records', 'Beton siparişi': 'Concrete order records', 'Açık saha turu': 'Open site walks',
   'Ekipman': 'Equipment', 'Arızalı ekipman': 'Broken equipment', 'Açık iş emri': 'Open work orders', 'Bekleyen talep': 'Pending requests',

@@ -57,7 +57,7 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
               <td className="text-end">{fmtNum(Number(l.cum_qty) - Number(l.prev_qty), 2)}</td><td className="text-end">{Number(l.contract_qty) ? fmtNum((Number(l.cum_qty) / Number(l.contract_qty)) * 100, 0) : '—'}%</td><td className="text-end">{N(Number(l.cum_qty) * Number(l.unit_price))}</td></tr>)}</tbody></table>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="card grid gap-2 p-4 sm:grid-cols-2">
+          <div className="card grid content-start gap-2 p-4 sm:grid-cols-2">
             <p className="font-semibold sm:col-span-2">{tx('Period and deductions (for this period)')}</p>
             {[['period_start', tx('Period start'), 'date'], ['period_end', tx('Period end'), 'date'], ['retention_pct', tx('Retention deduction %')], ['vat_pct', tx('VAT %')], ['advance_deduction', tx('Advance recovery (this period)')], ['price_escalation', tx('Price escalation (this period)')], ['other_deductions', tx('Other deduction (penalty, materials, HSE…)')], ['deduction_note', tx('Deduction description')]].map(([k, l, t]) => (
               <label key={k} className="text-[12px] text-muted">{l}<input name={k} type={t === 'date' ? 'date' : 'text'} defaultValue={(h as any)[k] ?? ''} disabled={!draft} className="input mt-1" /></label>))}

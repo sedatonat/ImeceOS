@@ -39,6 +39,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('kira') ? s.from('rentals').select('id, number, item, planned_end').not('status', 'in', '(returned,cancelled)').lt('planned_end', today) : none,
     want('kapi-bekleme') ? s.from('truck_orders').select('id, number, plate, gate_arrived_at, free_minutes').not('gate_arrived_at', 'is', null).is('gate_entered_at', null) : none,
     want('kapi-bekleme') ? s.from('stock_docs').select('id, number, truck_no, gate_arrived_at, free_minutes').eq('doc_type', 'receipt').not('gate_arrived_at', 'is', null).is('gate_entered_at', null) : none,
+    want('kira') ? s.from('eq_rentals').select('id, number, description, planned_off_hire').eq('status', 'ON_HIRE').lt('planned_off_hire', today) : none,
   ]);
   const logistics = Promise.all([
     want('takip-gunu') ? s.from('expediting_log').select('po_id, body, next_action_date, created_at, po(number)').order('created_at', { ascending: false }).limit(2000) : none,
@@ -114,7 +115,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   ];
   // From the work tracking archive: due dates / stalled items, official instruction deadlines, routines with no entry for yesterday
   const y = new Date(Date.now() - 864e5); if (y.getDay() === 0) y.setTime(y.getTime() - 864e5); const yIso = y.toISOString().slice(0, 10);
-  const [[{ data: co }, { data: tal }], [{ data: kira }, { data: gateT }, { data: gateR }]] = await Promise.all([tracking, gate]);
+  const [[{ data: co }, { data: tal }], [{ data: kira }, { data: gateT }, { data: gateR }, { data: hired }]] = await Promise.all([tracking, gate]);
   const overFree = (x: any) => (Date.now() - Date.parse(x.gate_arrived_at)) / 60000 > (x.free_minutes ?? 120);
   // Task management (tm_items, T-08): the alerts of the old coordination card / routine / meeting action are fed from here
   const tm = (co ?? []) as any[];
@@ -124,7 +125,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     { key: 'koord-durgun', group: tx('Work tracking'), level: 'a', title: tx('Task not updated for 7+ days'), owner: tx('Assigned person'), why: tx('The system reminds before anyone has to write "status update, please".'), rows: tm.filter((c) => c.source !== 'recurrence' && Date.now() - Date.parse(c.updated_at) >= 7 * 864e5).map((c) => ({ ...ti(c), when: c.updated_at?.slice(0, 10) })) },
     { key: 'rutin-dun', group: tx('Work tracking'), level: 'b', title: tx('Recurring task left open since yesterday'), owner: tx('Assigned person'), why: tx('No "done" entry and no "not done" entry with a reason.'), rows: tm.filter((c) => c.source === 'recurrence' && c.due_date && c.due_date <= yIso).map(ti) },
     { key: 'talimat', group: tx('Quality'), level: 'r', title: tx('Official instruction past its closing date'), owner: tx('QA/QC · related discipline'), why: tx('The time for a client / audit instruction has expired.'), rows: (tal ?? []).map((n: any) => ({ label: n.number, sub: n.title, href: `/app/site/talimat?id=${n.id}`, when: n.due_date })) },
-    { key: 'kira', group: tx('Cost'), level: 'r', title: tx('Rental past its planned return date'), owner: tx('Using team · purchasing'), why: tx('Rent keeps running on equipment not returned.'), rows: (kira ?? []).map((r: any) => ({ label: r.number, sub: r.item, href: `/app/site/kira?id=${r.id}`, when: r.planned_end })) },
+    { key: 'kira', group: tx('Cost'), level: 'r', title: tx('Rental past its planned return date'), owner: tx('Using team · purchasing'), why: tx('Rent keeps running on equipment not returned.'), rows: [...(kira ?? []).map((r: any) => ({ label: r.number, sub: r.item, href: `/app/site/kira?id=${r.id}`, when: r.planned_end })), ...(hired ?? []).map((r: any) => ({ label: r.number, sub: r.description, href: '/app/equipment/rentals', when: r.planned_off_hire }))] },
     { key: 'kapi-bekleme', group: tx('Warehouse'), level: 'a', title: tx('Truck past free time at the gate'), owner: tx('Warehouse · gate'), why: tx('Risk of a waiting-time invoice: let the truck in or record the reason.'), rows: [...(gateT ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.plate ?? '', href: `/app/site/arac?id=${x.id}`, when: x.gate_arrived_at?.slice(0, 16) })), ...(gateR ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.truck_no ?? '', href: `/app/warehouse/${x.id}`, when: x.gate_arrived_at?.slice(0, 16) }))] },
     { key: 'aksiyon', group: tx('Work tracking'), level: 'a', title: tx('Overdue meeting action'), owner: tx('Action owner'), why: tx('Minutes item not closed.'), rows: tm.filter((c) => c.type_code === 'ACT' && c.due_date && c.due_date < today).map(ti) },
   );

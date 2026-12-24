@@ -1,10 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { similarity } from '@/lib/vendors';
-import { tx, L } from './tx';
+import { tx, L, uiLang } from './tx';
 import { fxTo } from './finance';
+import { fetchAll } from './fetch-all';
+import { RENTAL_STATUS } from './equipment';
+import { RESOLUTION } from './tasks';
+import { regByKey } from './registers';
 
 export type Report = { key: string; group: string; title: string; desc: string; run: (s: SupabaseClient) => Promise<{ cols: string[]; rows: (string | number | null)[][] }> };
 const n = (v: any) => (v === null || v === undefined ? null : Number(v));
+const who = (p: any) => [p?.first_name, p?.last_name].filter(Boolean).join(' ') || '—';
 
 export const REPORTS: Report[] = L<Report[]>([
 
@@ -49,10 +54,15 @@ export const REPORTS: Report[] = L<Report[]>([
       const rows = [...(t ?? []).map((x: any) => [tx('Truck request'), x.number, x.plate, vn(x.carrier_id), x.gate_arrived_at?.slice(0, 16).replace('T', ' '), x.gate_entered_at ? x.gate_entered_at.slice(0, 16).replace('T', ' ') : tx('pending entry'), w(x.gate_arrived_at, x.gate_entered_at), x.free_minutes ?? 120, x.demurrage_note]),
         ...(r ?? []).map((x: any) => [tx('Material intake'), x.number, x.truck_no, vn(x.vendor_id), x.gate_arrived_at?.slice(0, 16).replace('T', ' '), x.gate_entered_at ? x.gate_entered_at.slice(0, 16).replace('T', ' ') : tx('pending entry'), w(x.gate_arrived_at, x.gate_entered_at), x.free_minutes ?? 120, null])];
       return { cols: [tx('Source'), tx('Source document'), tx('Plate'), tx('Company'), tx('Arrived at gate'), tx('Admitted'), tx('Waiting (min)'), tx('Free (min)'), tx('Note')], rows: rows.map((x) => [...x.slice(0, 8), x[6] > x[7] ? tx('over by {n} min', { n: x[6] - x[7] }) + (x[8] ? ' · ' + x[8] : '') : x[8] ?? '']).sort((a: any, b: any) => (b[6] - b[7]) - (a[6] - a[7])) }; } },
-  { key: 'kiralama', group: 'Cost', title: 'Rental duration and estimated amount', desc: 'Days on hire, days past planned return, estimated amount from the unit rate; unreturned and overdue first',
-    run: async (s) => { const [{ data }, { data: vs }] = await Promise.all([s.from('rentals').select('*'), s.from('vendors').select('id, name').neq('status', 'candidate')]); const now = Date.now(); const per: Record<string, number> = { day: 1, week: 7, month: 30 };
-      return { cols: [tx('No.'), tx('Rented item'), tx('Company'), tx('Start'), tx('Planned ret.'), tx('Return'), tx('Days'), tx('Delay (days)'), tx('Rate per unit'), tx('Estimated amount'), tx('Curr.'), tx('Status')], rows: (data ?? []).map((r: any) => { const end = r.returned_date ? Date.parse(r.returned_date) : now; const days = Math.max(Math.round((end - Date.parse(r.start_date)) / 864e5), 0); const late = r.planned_end ? Math.max(Math.round((end - Date.parse(r.planned_end)) / 864e5), 0) : 0; const periods = Math.max(Math.ceil(days / (per[r.rate_period] ?? 30)), r.min_period ?? 0);
-        return [r.number, r.item, (vs ?? []).find((v: any) => v.id === r.vendor_id)?.name ?? '—', r.start_date, r.planned_end, r.returned_date ?? (r.status === 'returned' ? '?' : tx('on hire')), days, late || '', n(r.rate), r.rate ? Math.round(periods * Number(r.rate) * Number(r.qty ?? 1)) : null, r.currency, r.status]; }).sort((a: any, b: any) => (Number(b[7]) || 0) - (Number(a[7]) || 0)) }; } },
+  { key: 'kiralama', group: 'Cost', title: 'Rental duration and estimated amount', desc: 'Site rentals and machines hired from outside: days on hire, days past the planned return, estimated amount from the rate; the latest first',
+    run: async (s) => {
+      const [{ data: site }, { data: mach }] = await Promise.all([s.from('rentals').select('*, vendors(name)').neq('status', 'cancelled'), s.from('eq_rentals').select('*, vendors(name)').not('status', 'in', '(PLANNED,CANCELLED)')]);
+      const now = Date.now(), days = (a: string, b: number) => Math.max(Math.round((b - Date.parse(a)) / 864e5), 0), flow = Object.fromEntries(regByKey('kira')?.status?.flow ?? []);
+      const all = [...(site ?? []).map((r: any) => ({ ...r, from: r.start_date, due: r.planned_end, back: r.returned_date, over: r.status === 'returned', per: ({ day: 1, week: 7, month: 30 } as any)[r.rate_period] ?? 30, least: Number(r.min_period ?? 0), pieces: Number(r.qty ?? 1), label: flow[r.status] })),
+        ...(mach ?? []).map((r: any) => { const per = ({ HOUR: 0.1, DAY: 1, WEEK: 7, MONTH: 30 } as any)[r.rate_basis] ?? 30; return { ...r, item: r.description ?? r.class_code, from: r.on_hire, due: r.planned_off_hire, back: r.off_hire, over: r.status === 'OFF_HIRED', per, least: Number(r.min_days ?? 0) / per, pieces: 1, label: RENTAL_STATUS[r.status]?.l }; })].filter((r) => r.from);
+      return { cols: [tx('No.'), tx('Rented item'), tx('Company'), tx('Start'), tx('Planned ret.'), tx('Return'), tx('Days'), tx('Delay (days)'), tx('Rate per unit'), tx('Estimated amount'), tx('Curr.'), tx('Status')],
+        rows: all.map((r) => { const end = r.back ? Date.parse(r.back) : now, d = days(r.from, end); return [r.number, r.item, r.vendors?.name ?? '—', r.from, r.due, r.back ?? (r.over ? '?' : tx('on hire')), d, (r.due && days(r.due, end)) || '', n(r.rate), r.rate ? Math.round(Math.max(Math.ceil(d / r.per), r.least) * Number(r.rate) * r.pieces) : null, r.currency, r.label ?? r.status]; })
+          .sort((a: any, b: any) => (Number(b[7]) || 0) - (Number(a[7]) || 0) || b[6] - a[6]) }; } },
   { key: 'birim-uyumsuz', group: 'Analysis', title: 'Unit ↔ stock code mismatch', desc: 'Requisition and order lines whose unit differs from the stock code unit (breaks unit price analysis)',
     run: async (s) => { const [{ data: sc }, { data: ml }, { data: pl }, { data: mr }, { data: po }] = await Promise.all([s.from('stock_codes').select('code, unit, description'), s.from('mr_lines_r').select('mr_id, item_no, stock_code, unit, qty, description').eq('deleted', false).not('stock_code', 'is', null), s.from('po_lines_r').select('po_id, item_no, stock_code, unit, qty, unit_price, description').eq('deleted', false).not('stock_code', 'is', null), s.from('mr').select('id, number'), s.from('po').select('id, number')]);
       const U = new Map((sc ?? []).map((x: any) => [x.code, x.unit])); const rows: any[] = [];
@@ -110,12 +120,21 @@ export const REPORTS: Report[] = L<Report[]>([
   { key: 'giris-gecikme', group: 'Warehouse', title: 'Goods receipt: document date ↔ system entry', desc: 'Difference between the document date and the day the record was entered; entries more than 3 days late or dated ahead',
     run: async (s) => { const { data } = await s.from('stock_docs').select('number, doc_type, doc_date, created_at, delivery_note_no, invoice_no').in('doc_type', ['receipt', 'withdrawal', 'transfer']).limit(5000);
       return { cols: [tx('Source document'), tx('Type'), tx('Date on document'), tx('Entered on'), tx('Difference (days)'), tx('Delivery note'), tx('Invoice')], rows: (data ?? []).map((d: any) => [d.number, d.doc_type, d.doc_date, d.created_at?.slice(0, 10), Math.round((Date.parse(d.created_at.slice(0, 10)) - Date.parse(d.doc_date)) / 864e5), d.delivery_note_no, d.invoice_no]).filter((r: any) => Math.abs(r[4]) > 3).sort((a: any, b: any) => Math.abs(b[4]) - Math.abs(a[4])) }; } },
-  { key: 'rutin-uyum', group: 'General', title: 'Routine task records (last 30 days)', desc: 'Done / not done / reason by template',
-    run: async (s) => { const since = new Date(Date.now() - 30 * 864e5).toISOString(); const [{ data: t }, { data: r }] = await Promise.all([s.from('routine_templates').select('id, title, freq'), s.from('routine_runs').select('template_id, period, status, note').gte('done_at', since)]);
-      return { cols: [tx('Routine'), tx('Period'), tx('Status'), tx('Justification')], rows: (r ?? []).map((x: any) => [(t ?? []).find((y: any) => y.id === x.template_id)?.title ?? '—', x.period, ({ done: tx('Carried out'), skipped: tx('Not done'), na: tx('Not applicable') } as any)[x.status], x.note]).sort((a: any, b: any) => String(b[1]).localeCompare(String(a[1]))) }; } },
-  { key: 'koordinasyon', group: 'General', title: 'Coordination cards · stagnation and due date', desc: 'Open cards: days without update, times status was asked, times the due date slipped',
-    run: async (s) => { const [{ data: c }, { data: n }] = await Promise.all([s.from('coord_items').select('id, number, title, status, waiting_on, initial_due, revised_due, nudges, last_update_at').neq('status', 'done'), s.from('coord_notes').select('item_id, kind').eq('kind', 'due')]);
-      return { cols: [tx('Card'), tx('Title'), tx('Status'), tx('Waiting for'), tx('First due date'), tx('Revised'), tx('Due date slip'), tx('Stagnant days'), tx('Times asked')], rows: (c ?? []).map((x: any) => [x.number, x.title, x.status, x.waiting_on, x.initial_due, x.revised_due, (n ?? []).filter((y: any) => y.item_id === x.id).length, Math.floor((Date.now() - Date.parse(x.last_update_at)) / 864e5), x.nudges]).sort((a: any, b: any) => b[7] - a[7]) }; } },
+  { key: 'rutin-uyum', group: 'General', title: 'Recurring tasks (last 30 days)', desc: 'Every recurring card: done on time, done late, not done or still open, with its owner and the day it was finished',
+    run: async (s) => {
+      const from = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
+      const { data } = await fetchAll(() => s.from('tm_items').select('key, title, due_date, resolved_at, resolution, assignee:profiles!tm_items_assignee_id_fkey(first_name, last_name)').eq('source', 'recurrence').gte('due_date', from).order('due_date', { ascending: false }).order('id'));
+      const state = (x: any) => (!x.resolved_at ? (x.due_date < today ? tx('Late, still open') : tx('Still open')) : x.resolution !== 'done' ? RESOLUTION[x.resolution] ?? tx('Not done') : x.resolved_at.slice(0, 10) > x.due_date ? tx('Done late') : tx('Done on time'));
+      return { cols: [tx('Task'), tx('Routine'), tx('Assigned person'), tx('Due date'), tx('Finished on'), tx('Status')], rows: (data ?? []).map((x: any) => [x.key, x.title, who(x.assignee), x.due_date, x.resolved_at?.slice(0, 10), state(x)]) }; } },
+  { key: 'koordinasyon', group: 'General', title: 'Open tasks · days without update and due date changes', desc: 'Open cards: who has it, days since the last change, how often and by how many days the due date moved',
+    run: async (s) => {
+      const [{ data: items }, { data: moves }, { data: st }] = await Promise.all([
+        fetchAll(() => s.from('tm_items').select('id, key, title, status, source, due_date, updated_at, assignee:profiles!tm_items_assignee_id_fkey(first_name, last_name)').is('resolved_at', null).is('archived_at', null).order('id')),
+        fetchAll(() => s.from('tm_history').select('item_id, old_value, at').eq('field', 'due_date').order('at').order('id')), s.from('tm_statuses').select('code, name, name_en')]);
+      const M = new Map<string, any[]>(); (moves ?? []).forEach((m: any) => M.set(m.item_id, [...(M.get(m.item_id) ?? []), m])); const S = new Map((st ?? []).map((x: any) => [x.code, uiLang() === 'en' ? x.name_en : x.name]));
+      return { cols: [tx('Task'), tx('Title'), tx('Status'), tx('Assigned person'), tx('First due date'), tx('Due date now'), tx('Moved (days)'), tx('Times moved'), tx('Days without update')],
+        rows: (items ?? []).filter((x: any) => x.source !== 'recurrence').map((x: any) => { const h = M.get(x.id) ?? [], first = h.find((m) => m.old_value)?.old_value?.slice(0, 10) ?? x.due_date;
+          return [x.key, x.title, S.get(x.status) ?? x.status, who(x.assignee), first, x.due_date, first && x.due_date ? Math.round((Date.parse(x.due_date) - Date.parse(first)) / 864e5) || '' : '', h.length || '', Math.floor((Date.now() - Date.parse(x.updated_at)) / 864e5)]; }).sort((a: any, b: any) => b[8] - a[8]) }; } },
   { key: 'malzeme-yas', group: 'Warehouse', title: 'Stock ageing', desc: 'Lines in stock by days since receipt (0–30 / 31–90 / 91–180 / 180+)',
     run: async (s) => { const [{ data: sm }, { data: it }] = await Promise.all([s.from('stock_moves').select('inventory_item_id, qty, created_at'), s.from('inventory_items_r').select('id, inv_no, description, unit, stock_code')]);
       const by = new Map<string, { q: number; first: string }>(); (sm ?? []).forEach((m: any) => { const v = by.get(m.inventory_item_id) ?? { q: 0, first: m.created_at }; v.q += Number(m.qty); if (m.created_at < v.first) v.first = m.created_at; by.set(m.inventory_item_id, v); });

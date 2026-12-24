@@ -299,6 +299,11 @@ export const billingOpts = (k: any) => ({ withholdingPct: k?.withholding_enabled
 
 /** Price escalation (C-16): F = An × B × (Pn − 1), Pn = Σ weight × (period index ÷ base index). */
 export type EscW = { code: string; name: string; weight: number; base: number };
+/** The contract's indices as a list. A record that only names the weights ({ fuel: 0.2, … }) has no base index yet, so nothing is calculated until it is entered. */
+export const escWeights = (k: { escalation_weights?: unknown } | null | undefined): EscW[] => {
+  const w = k?.escalation_weights ?? [];
+  return Array.isArray(w) ? w : Object.entries(w).map(([code, weight]) => ({ code, name: code, weight: Number(weight), base: 0 }));
+};
 export function escalationCalc(periodGross: number, b: number, weights: EscW[], indices: Record<string, number>) {
   const ok = weights.length > 0 && weights.every((w) => Number(w.base) > 0 && Number(indices?.[w.code]) > 0);
   if (!ok) return { pn: null as number | null, amount: 0, ok: false };
