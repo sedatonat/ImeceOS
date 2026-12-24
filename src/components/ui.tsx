@@ -311,7 +311,7 @@ export function Timeline({ items, empty = tx('No activity yet.') }: { items: { w
 /** Status tabs + counts (order management pattern, U-07). */
 export function StatusTabs({ tabs, cur, href }: { tabs: { k: string; l: string; n?: number | null; tone?: Tone }[]; cur: string; href: (k: string) => string }) {
   return (
-    <nav aria-label={tx('Status')} className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label={tx('Status')} className="tabrow gap-1 border-b border-border">
       {tabs.map((t) => {
         const on = t.k === cur;
         return (

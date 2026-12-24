@@ -73,7 +73,7 @@ export default async function DocView({ params, searchParams: sp }: { params: { 
       </div>
       {sp.ok && <Ok>{sp.ok === 'revizyon' ? tx('The new revision has been entered into the register; the old revision is now “superseded”.') : tx('Saved.')}</Ok>}
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-border px-4 sm:px-6" aria-label={tx('Tabs')}>
+      <nav className="tabrow gap-1 border-b border-border px-4 sm:px-6" aria-label={tx('Tabs')}>
         {TABS.map(([k, l]) => <Link key={k} href={`?tab=${k}`} className={`whitespace-nowrap border-b-2 px-3 py-2 text-[13px] ${k === tab ? 'border-gold font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>{l}{k === 'versions' ? ` (${(revs ?? []).length})` : ''}</Link>)}
       </nav>
 

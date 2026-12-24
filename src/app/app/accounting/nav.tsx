@@ -15,7 +15,7 @@ const L: [string, string][] = labels([
 /** Accounting sub-navigation: underlined tabs, scrolls horizontally on phones. */
 export function AccNav({ at }: { at: string }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
+    <nav className="tabrow gap-1 border-b border-border px-4 sm:px-6">
       {L.map(([h, l]) => <Link key={h} href={h} className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[13px] transition ${at === h ? 'border-gold font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}
     </nav>
   );

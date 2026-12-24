@@ -68,7 +68,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
         <div className="flex gap-2"><Link href={`/app/equipment/usage?asset=${a.id}`} className="btn-ghost">{tx('Log usage')}</Link><Link href={`/app/equipment/inspections/new?asset=${a.id}`} className="btn-ghost">{tx('Daily check')}</Link></div>
       </div>
       <Flash sp={sp} />
-      <div className="flex gap-1 overflow-x-auto border-b border-border px-6 pt-3">
+      <div className="tabrow gap-1 border-b border-border px-6 pt-3">
         {TABS.map(([k, l]) => <Link key={k} href={`?tab=${k}`} className={`whitespace-nowrap rounded-t-lg px-3 py-2 text-[13px] ${tab === k ? 'border border-b-0 border-border bg-surface font-semibold' : 'text-muted hover:text-ink'}`}>{l}</Link>)}
       </div>
       <div className="p-4 sm:p-6">

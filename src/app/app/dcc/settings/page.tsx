@@ -22,7 +22,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { t
   return (
     <div>
       <DHead title={tx('Settings')} sub={tx('Project: {project} · changes are made only by the home company ({company})', { project: p ? tx('selected project') : tx('all projects (defaults)'), company: org.is_home ? org.name : tx('contractor') })} />
-      <nav className="flex gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">{TABS.map(([k, l]) => <Link key={k} href={`?tab=${k}`} className={`whitespace-nowrap border-b-2 px-3 py-2 text-[13px] ${k === tab ? 'border-gold font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}</nav>
+      <nav className="tabrow gap-1 border-b border-border px-4 sm:px-6">{TABS.map(([k, l]) => <Link key={k} href={`?tab=${k}`} className={`whitespace-nowrap border-b-2 px-3 py-2 text-[13px] ${k === tab ? 'border-gold font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}</nav>
       {ro && <p className="mx-4 mt-3 rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-muted sm:mx-6">{tx('Only home company users can change settings.')}</p>}
       <div className="space-y-4 p-4 sm:p-6">
         {tab === 'orgs' && <Orgs ro={ro} />}

@@ -224,6 +224,11 @@ select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
 :root[data-palette="classicDim"] :is(iframe.dim-soft, .dim-soft .maplibregl-canvas) { filter: brightness(.82); }
 :root[data-palette="classicLight"], :root[data-palette="classicDim"] { scrollbar-color: rgb(120 132 126) transparent; }
 
+/* A row of tabs. On a wide screen it wraps, so that every tab is in sight; on the phone it slides sideways. It never shows a scroll bar. */
+.tabrow { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tabrow::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .tabrow { flex-wrap: wrap; overflow: visible; } }
+
 /* Theme menu (ThemeButton.tsx): a pressed track with the three modes, a round tangerine knob on the current one. */
 .theme-track { position: relative; display: flex; padding: 4px; border-radius: var(--r-panel); background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }
 .theme-track > button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-btn); color: rgb(var(--c-ink)); }

@@ -15,7 +15,7 @@ export function SpaceTabs({ k }: { k: string }) {
   ];
   const at = (t: string) => (t === '' ? path === base || path.startsWith(`${base}/board`) : path.startsWith(`${base}/${t}`));
   return (
-    <nav className="flex gap-0.5 overflow-x-auto px-4 sm:px-6">
+    <nav className="tabrow gap-0.5 px-4 sm:px-6">
       {tabs.map(([t, l, I]) => (
         <Link key={t || 'board'} href={t ? `${base}/${t}` : base} className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-[13px] ${at(t) ? 'border-gold font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
           <I size={14} />{l}

@@ -34,7 +34,7 @@ export default async function Yonetim() {
           <Stat icon={ShieldAlert} label={tx('NCRs still open')} value={d.sum.ncrOpen} sub={d.sum.ncrLate ? tx('{n} past due', { n: d.sum.ncrLate }) : tx('None past due')} tone={d.sum.ncrLate ? 'danger' : undefined} href="/app/site/ncr" />
         </StatGrid>
         {d.rows.length > 1 && (
-          <nav aria-label={tx('Choose project')} className="flex gap-2 overflow-x-auto pb-1">
+          <nav aria-label={tx('Choose project')} className="tabrow gap-2 pb-1">
             <span className="chip shrink-0 !border-gold/60 !text-ink">{tx('All projects')}</span>
             {d.rows.filter((p) => p.active).map((p) => <Link key={p.id} href={`/app/management/${p.id}`} className="chip shrink-0 hover:border-gold">{p.job_no} · {p.name}</Link>)}
           </nav>)}

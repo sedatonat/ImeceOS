@@ -6,7 +6,7 @@ const L: [string, string][] = labels([['/app/payroll', 'Periods'], ['/app/payrol
 /** Payroll sub-navigation. */
 export function PayNav({ at }: { at: string }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-border px-4 sm:px-6" aria-label={tx('Payroll')}>
+    <nav className="tabrow gap-1 border-b border-border px-4 sm:px-6" aria-label={tx('Payroll')}>
       {L.map(([h, l]) => <Link key={h} href={h} className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[13px] ${at === h ? 'border-gold font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}
     </nav>
   );
