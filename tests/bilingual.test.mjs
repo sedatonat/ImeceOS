@@ -19,7 +19,7 @@ const BILINGUAL = ['src/app/global-error.tsx'];
 const ATTRS = /^(placeholder|title|alt|aria-label|label|sub|hint|empty|subtitle|description|kicker|confirm|message|heading|caption)$/;
 const ATTR_SAME = /^(TR\.\.|34ABC123|EDOC_COMPANY|Mersin|Program|Gantt|English|Türkçe|.*[0-9].*|space = .*|Teltonika, Apple…|UOS&D)$/;
 
-const found = { missing: [], text: [], locale: [] };
+const found = { missing: [], text: [], locale: [], ids: [] };
 for (const f of files) {
   const rel = f.slice(root.length);
   const sf = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -34,6 +34,15 @@ for (const f of files) {
       if (ts.isJsxAttribute(n) && ATTRS.test(n.name.getText()) && n.initializer)
         for (const l of lits(ts.isStringLiteral(n.initializer) ? n.initializer : n.initializer.expression)) if (words(l.text) && !ATTR_SAME.test(l.text)) found.text.push(at(l, l.text));
     }
+    // L() translates every text it reads. A code in capitals is left alone in a list; one in small letters with a space ('open it') would change in Turkish, and nothing would be found under it.
+    if (ts.isCallExpression(n) && /^LC?$/.test(n.expression.getText()) && n.arguments.length) {
+      const look = (m) => {
+        const first = ts.isArrayLiteralExpression(m) && m.elements.length > 1 && ts.isArrayLiteralExpression(m.parent) ? m.elements[0] : ts.isPropertyAssignment(m) && ts.isArrayLiteralExpression(m.parent.parent) && /^(k|key|code|id|kind|stage|status|type|value)$/.test(m.name.getText()) ? m.initializer : null;
+        if (first && ts.isStringLiteralLike(first) && /^[a-z]+ /.test(first.text)) found.ids.push(at(first, first.text));
+        ts.forEachChild(m, look);
+      };
+      look(n.arguments[0]);
+    }
     // Dates and numbers shown to the user follow uiLocale(). Search / sort folding with a fixed locale is fine.
     if (ts.isCallExpression(n) && /\.toLocale(Date|Time)?String$/.test(n.expression.getText())) {
       const [loc, opt] = n.arguments;
@@ -46,6 +55,17 @@ for (const f of files) {
 
 test('every tx() text has a Turkish row', () => assert.deepEqual(found.missing, []));
 test('no screen text is written outside tx()', () => assert.deepEqual(found.text, []));
+test('codes in label lists stay codes', async () => {
+  assert.deepEqual(found.ids, []);
+  const { L } = await import('../src/lib/tx.ts'), had = globalThis.document;
+  globalThis.document = { documentElement: { lang: 'tr' } };
+  try {
+    const pairs = L([['PO', 'PO'], ['draft', 'Draft']]), items = L([{ key: 'HSE', label: 'HSE' }]);
+    assert.deepEqual(pairs.map(([k, l]) => [k, l]), [['PO', TR.PO], ['draft', TR.Draft]]);
+    assert.deepEqual([items[0].key, items[0].label], ['HSE', TR.HSE]);
+    assert.equal(L({ PO: 'PO' }).PO, TR.PO);
+  } finally { globalThis.document = had; }
+});
 test('day and month names follow the user language', () => assert.deepEqual(found.locale, []));
 
 test('every database error message has a Turkish text', async () => {

@@ -1,6 +1,6 @@
 // Turkish texts of the design module and the prints on site (0142).
 export const design: Record<string, string> = {
-  'Design': 'Tasarım', 'DS': 'TS', 'Design status': 'Tasarım durumu', 'Drawing list': 'Çizim listesi', 'Open questions': 'Cevap bekleyen sorular', 'Interfaces': 'Arayüzler', 'Prints on site': 'Sahadaki baskılar',
+  'Design': 'Tasarım', 'DES': 'TS', 'Design status': 'Tasarım durumu', 'Drawing list': 'Çizim listesi', 'Open questions': 'Cevap bekleyen sorular', 'Interfaces': 'Arayüzler', 'Prints on site': 'Sahadaki baskılar',
   'Is each drawing on time, which work waits for it, who holds a question, and what one discipline owes another.': 'Hangi çizim zamanında, hangi iş onu bekliyor, soru kimde kaldı, bir disiplin diğerine hangi bilgiyi borçlu.',
   // Status
   'Are the drawings on time, and what does the site wait for': 'Çizimler zamanında mı, saha neyi bekliyor', 'No document in this project yet': 'Bu projede henüz doküman yok',

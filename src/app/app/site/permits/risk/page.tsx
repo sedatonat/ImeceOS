@@ -9,7 +9,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { decideRa, deleteRa, saveRa, saveRaItem } from '../actions';
 
 type SP = { id?: string; s?: string; q?: string; p?: string; yeni?: string };
-const ST: [string, string][] = L([['in draft', 'Draft'], ['approved', 'Signed off'], ['rejected', 'Was rejected'], ['superseded', 'Invalid']]);
+const ST: [string, string][] = L([['draft', 'Draft'], ['approved', 'Signed off'], ['rejected', 'Was rejected'], ['superseded', 'Invalid']]);
 const stLabel = (k: string) => ST.find(([x]) => x === k)?.[1] ?? k;
 /** 5×5 matrix: 1–4 low, 5–9 medium, 10–14 high, 15–25 unacceptable. */
 const band = (n: number): [Tone, string] => (n >= 15 ? ['danger', tx('Unacceptable')] : n >= 10 ? ['warn', tx('High')] : n >= 5 ? ['gold', tx('Medium')] : ['ok', tx('Low')]);
