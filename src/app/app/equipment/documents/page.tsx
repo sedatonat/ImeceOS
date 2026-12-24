@@ -39,7 +39,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
         <Link href="/app/dcc/documents/upload" className="btn-ghost">{tx('Upload to DCC')}</Link>
       </Head>
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-1.5">{[['all', tx('All')], ['locked', `${tx('Locked')} · ${(cp.data ?? []).filter((c: any) => c.locked).length}`], ['onsite', tx('Locked and on site')], ['expiring', tx('Expiring (warning window)')]].map(([k, l]) => <Link key={k} href={`?f=${k}`} className={f === k ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{l}</Link>)}</div>
           {assets.length ? <div className="overflow-x-auto rounded-xl border border-border">

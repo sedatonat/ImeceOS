@@ -17,7 +17,7 @@ export default async function Roles() {
   return (
     <div>
       <PageHead title={tx('Roles and permissions')} kicker={tx('Admin · {a} roles · {length} modules', { a: roles?.length ?? 0, length: PMODS.length })} />
-      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="card overflow-hidden"><SectionBar title={tx('Roles')} n={roles?.length ?? 0} sub={tx('Click a role name: module and field permissions')} /><div className="overflow-x-auto p-3">
           <table className="tbl">
             <thead><tr><th>{tx('Role')}</th><th>{tx('Users')}</th><th className="text-end">{tx('Modules visible')}</th><th className="text-end">{tx('Writable')}</th><th className="text-end">{tx('Field rule count')}</th><th>{tx('Status')}</th><th /></tr></thead>

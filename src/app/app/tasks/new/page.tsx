@@ -23,7 +23,7 @@ export default async function NewItem({ searchParams }: { searchParams: { space?
     <div className="min-w-0">
       <Head kicker={tx('Create new')} title={tx('Create task')} sub={tx('The key is generated from the space key (IST01-PRC-143). A linked record (PO, voyage, MR) shows as a chip in the header (T-04).')} />
       <Flash sp={searchParams} />
-      <form action={createItem} className="grid max-w-5xl gap-6 p-6 lg:grid-cols-[1fr_320px]">
+      <form action={createItem} className="grid grid-cols-1 max-w-5xl gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <input type="hidden" name="back" value={msg ? `/app/tasks/new?msg=${msg.id}` : '/app/tasks/new'} />
         {msg && <><input type="hidden" name="msg_id" value={msg.id} /><input type="hidden" name="msg_channel" value={msg.channel_id} /></>}
         <div className="space-y-3">

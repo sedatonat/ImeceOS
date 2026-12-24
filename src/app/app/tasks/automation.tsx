@@ -35,7 +35,7 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
     <div className="min-w-0">
       <h2 className="text-[17px] font-semibold">{tx('Automation · recurring tasks')}</h2>
       <p className="mt-1 max-w-3xl text-[13px] text-muted">{tx('When due, each rule opens a card in the Recurring column with its fields, checklist and subtasks. Waiting copies return to that column at 07:00 and 18:00, and finished ones go to the archive at 23:00.')}</p>
-      <div className="mt-4 grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="overflow-x-auto">
           {(rr ?? []).length ? <table className="tbl min-w-[760px]"><thead><tr><th>{tx('Rule')}</th><th>{tx('Frequency')}</th><th>{tx('Space')}</th><th>{tx('Assigned to')}</th><th>{tx('Last task')}</th><th className="text-end">{tx('Compliance · 8 weeks')}</th><th /></tr></thead>
             <tbody>{(rr ?? []).map((r: any) => { const c = comp(r.id); return (

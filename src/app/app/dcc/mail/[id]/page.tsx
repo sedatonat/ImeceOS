@@ -78,7 +78,7 @@ export default async function MailView({ params, searchParams }: { params: { id:
       </div>
       {searchParams.ok && <Ok>{searchParams.ok === 'kayit' ? tx('Incoming mail registered; the people it was distributed to have been notified.') : tx('Sent: {number}. This mail can no longer be changed.', { number: m.number })}</Ok>}
 
-      <div className="grid gap-0 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-0 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Thread */}
         <aside className="border-b border-border bg-surface-2/30 lg:min-h-[calc(100vh-7rem)] lg:border-b-0 lg:border-e">
           <p className="border-b border-border px-4 py-2.5 text-[13px] font-semibold">{(ordered[0] ?? m).subject}<span className="block text-[11px] font-normal uppercase tracking-wider text-muted">{cfg.mtype((ordered[0] ?? m).mail_type)?.label} · {tx('{n} mail', { n: ordered.length })}</span></p>

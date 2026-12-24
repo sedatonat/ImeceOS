@@ -36,7 +36,7 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ok
         <Link href="/app/requisitions/new" className="btn-ghost">{tx('Open rental MR')}</Link>
       </Head>
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="card p-4"><p className="kicker">{tx('On hire')}</p><p className="mt-1 text-2xl font-semibold">{live.length}</p></div>

@@ -73,7 +73,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
       </div>
       <div className="p-4 sm:p-6">
         {tab === 'info' && (
-          <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="card p-4"><p className="kicker">{tx('Meter')}</p><p className="mt-1 text-xl font-semibold">{a.hour_meter !== null ? `${num(a.hour_meter, 0)} ${tx('h')}` : '—'}</p><p className="text-[12px] text-muted">{a.odometer ? `${num(a.odometer, 0)} km · ` : ''}{a.meter_at ? tx('updated {date}', { date: String(a.meter_at).slice(0, 10) }) : ''}</p></div>
@@ -176,7 +176,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
         )}
 
         {tab === 'maint' && (
-          <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full min-w-[800px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Type'), tx('Title'), tx('Priority'), tx('Status'), tx('Meter'), tx('Opened on'), tx('Cost')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
                 <tbody>{(wos.data ?? []).map((w: any) => (
@@ -211,7 +211,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
         )}
 
         {tab === 'docs' && (
-          <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="space-y-3">
               <div className="grid gap-2 md:grid-cols-2">{(ds.data ?? []).filter((d: any) => d.mandatory).map((d: any) => (
                 <div key={d.doc_type} className="card flex items-center justify-between p-3 text-[13px]"><span>{DOC_TYPE[d.doc_type] ?? d.doc_type} <span className="text-muted">· {tx('mandatory')}</span></span><span className="flex items-center gap-2">{d.expires_on && <span className="text-muted">{d.expires_on}</span>}<Pill p={pill(DOC_STATE, d.state)} /></span></div>))}</div>

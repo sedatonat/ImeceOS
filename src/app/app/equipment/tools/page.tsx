@@ -28,7 +28,7 @@ export default async function Tools({ searchParams: sp }: { searchParams: { ok?:
     <div className="min-w-0">
       <Head kicker={tx('small tools · custody')} title={tx('Tool custody')} sub={tx('Pick a tool by QR or code and issue it to a person / subcontractor / project. Overdue rows are red; a damaged return opens a maintenance work order, a lost tool leaves the fleet.')} />
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="card p-4"><p className="kicker">{tx('Tool')}</p><p className="mt-1 text-2xl font-semibold">{(as.data ?? []).length}</p></div>

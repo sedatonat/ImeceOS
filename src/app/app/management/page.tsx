@@ -39,7 +39,7 @@ export default async function Yonetim() {
             {d.rows.filter((p) => p.active).map((p) => <Link key={p.id} href={`/app/management/${p.id}`} className="chip shrink-0 hover:border-gold">{p.job_no} · {p.name}</Link>)}
           </nav>)}
         <Lobby />
-        <div className="grid gap-4 xl:grid-cols-[1.8fr_1fr]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
           <Section title={tx('Projects')} sub={tx('Click a project name to open its board')} pad={false} action={<More href="/app/projects">{tx('Master data')}</More>}>
             {d.rows.length === 0 ? <Empty title={tx('No projects yet')} text={tx('Add projects under Master data › Projects.')} /> : (
               <div className="overflow-x-auto"><table className="tbl">

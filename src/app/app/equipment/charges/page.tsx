@@ -55,7 +55,7 @@ export default async function Charges({ searchParams: sp }: { searchParams: { p?
         </div>
         <div className="flex flex-wrap gap-1.5">{[['project', tx('By project')], ['wps', 'WPS'], ['cost', tx('Cost code')], ['class', tx('Equipment class')]].map(([k, l]) => <Link key={k} href={`?p=${per}&by=${k}`} className={by === k ? 'btn-gold !py-1' : 'btn-ghost !py-1'}>{l}</Link>)}</div>
         {groups.length ? (
-          <div className="grid gap-4 xl:grid-cols-[1fr_1.4fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <section className="card p-4"><table className="tbl text-[12px]"><thead><tr><th>{tx('Breakdown by')}</th><th className="text-end">{tx('Line count')}</th><th className="text-end">{tx('Work h')}</th><th className="text-end">{tx('Standby h')}</th><th className="text-end">{tx('Amount')}</th></tr></thead>
               <tbody>{groups.map((g) => <tr key={g.k}><td>{g.k}</td><td className="text-end">{g.n}</td><td className="text-end">{num(g.work, 0)}</td><td className="text-end">{num(g.sb, 0)}</td><td className="text-end font-semibold">{money(g.amt)}</td></tr>)}</tbody></table></section>
             <section className="card overflow-x-auto p-4"><table className="tbl min-w-[720px] text-[12px]"><thead><tr><th>{tx('Equipment')}</th><th>{tx('Project')}</th><th>{tx('WPS · code')}</th><th>{tx('Charging basis')}</th><th className="text-end">{tx('Qty.')}</th><th className="text-end">{tx('Unit charge')}</th><th className="text-end">{tx('Fuel used')}</th><th className="text-end">{tx('Amount')}</th><th /></tr></thead>

@@ -30,7 +30,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { t
         {tab === 'dist' && (p ? <Dist pid={p} ro={ro} cfg={cfg} /> : <Pick />)}
 
         {tab === 'types' && (
-          <div className="grid gap-4 xl:grid-cols-[1fr_440px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_440px]">
             <div className="card overflow-x-auto"><table className="tbl min-w-[700px]"><thead><tr><th>{tx('Code')}</th><th>{tx('Type')}</th><th>{tx('Response')}</th><th>{tx('Days')}</th><th>{tx('Detail fields')}</th><th /></tr></thead>
               <tbody>{cfg.allTypes.map((m) => (
                 <tr key={m.code} className={m.active ? '' : 'text-muted'}><td className="font-mono font-semibold">{m.code}</td><td>{m.label}{m.transmittal && <Tag tone="info">transmittal</Tag>}<div className="text-[11px] text-muted">{m.en} · {m.description}</div></td><td className="text-[13px]">{respLabel(m.response)}</td><td>{m.days || '—'}</td><td className="text-[12px]">{m.fields.map((f) => f.label).join(', ') || '—'}</td><td><Link href={`?tab=types&type=${m.code}`} className="text-[12px] text-gold">{tx('Edit')}</Link></td></tr>
@@ -62,7 +62,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { t
         )}
 
         {tab === 'lists' && (
-          <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
             <nav className="card h-fit p-2">{[...LIST_KEYS, ['label', tx('Field labels (Attribute 1–4)')] as [string, string]].map(([k, l]) => <Link key={k} href={`?tab=lists&list=${k}`} className={`block rounded-lg px-3 py-1.5 text-[13px] ${(sp.list ?? 'reason_for_issue') === k ? 'bg-surface-2 font-semibold' : 'hover:bg-surface-2'}`}>{l}</Link>)}</nav>
             {(() => {
               const k = sp.list ?? 'reason_for_issue';
@@ -93,7 +93,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { t
         )}
 
         {tab === 'sets' && (
-          <div className="grid gap-4 xl:grid-cols-[1fr_460px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_460px]">
             <div className="space-y-3">{cfg.sets.map((x) => (
               <div key={x.id} className="card p-4">
                 <p className="flex items-center gap-2 font-semibold">{x.name}{x.is_default && <Tag tone="ok">{tx('Default')}</Tag>}<span className="text-[12px] font-normal text-muted">{x.project_id ? tx('project set') : tx('all projects')}</span><Link href={`?tab=sets&set=${x.id}`} className="ms-auto text-[12px] font-normal text-gold">{tx('Edit')}</Link></p>

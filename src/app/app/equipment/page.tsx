@@ -107,7 +107,7 @@ export default async function EquipmentHome() {
             rows={toolsLate.map((x: any) => A[x.asset_id] && <AL key={x.id} a={A[x.asset_id]} tone="text-danger" right={`${x.to_name} · ${x.due_back}`} />).filter(Boolean)} />
         </div>
 
-        <div className="grid gap-3 xl:grid-cols-[1.4fr_1fr]">
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <section className="card overflow-x-auto p-4">
             <p className="font-semibold">{tx('Projects · this month')}</p>
             {projects.length ? <table className="tbl mt-2 min-w-[520px]"><thead><tr><th>{tx('Project')}</th><th className="text-end">{tx('Equipment')}</th><th className="text-end">{tx('Utilisation')}</th><th className="text-end">{tx('Standby')}</th><th className="text-end">{tx('Internal rent (month)')}</th></tr></thead>

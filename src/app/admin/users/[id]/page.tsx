@@ -28,7 +28,7 @@ export default async function UserCard({ params }: { params: { id: string } }) {
       <PageHead title={displayName(p)} back={{ href: '/admin/users', label: tx('Users') }} kicker={tx('User · {email} · {a}', { email: p.email, a: [p.company, p.department, p.title].filter(Boolean).join(' · ') || '—' })}>
         <Link href={`/admin/permissions/effective?u=${p.id}`} className="btn-ghost">{tx('Effective permission breakdown')}</Link>
       </PageHead>
-      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[360px_1fr]">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         <div className="space-y-4">
           <section className="card space-y-2 p-4 text-sm">
             <div className="flex items-center justify-between"><p className="font-semibold">{tx('Account details')}</p><Status s={p.status} /></div>

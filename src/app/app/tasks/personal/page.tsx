@@ -31,7 +31,7 @@ export default async function Personal({ searchParams }: { searchParams: { id?: 
       <div className="antet bg-canvas border-b border-border px-4 py-4 sm:px-6"><p className="text-[12px] text-muted">{tx('Settings / Personal settings')}</p><h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold">{tx('Delegation (leave · handover)')}</h1>
         <p className="mt-1 max-w-3xl text-[13px] text-muted">{tx('While you are on leave, your approval steps are assigned to the delegate automatically. Your open items and recurrence rules show in the handover list. Notification preferences:')} <a href="/app/account/notifications" className="text-gold">{tx('My account › Notifications')}</a>.</p></div>
       <Flash sp={searchParams} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <table className="tbl"><thead><tr><th>{tx('Delegator')}</th><th>{tx('Deputy')}</th><th>{tx('Date range')}</th><th>{tx('Why')}</th><th>{tx('Status')}</th><th /></tr></thead>
             <tbody>{(dels ?? []).map((d: any) => { const live = d.status === 'active' && d.start_date <= t && d.end_date >= t; return (

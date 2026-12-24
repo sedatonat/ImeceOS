@@ -59,7 +59,7 @@ export default async function NcrAgeing({ searchParams }: { searchParams: { duru
           <Stat label={tx('Chronic NCRs')} value={all.filter((n) => chronic.has(n.id) && !n.closed).length} icon={Repeat} sub={tx('{m}+ of the same within {d} days', { m: rule.min_count, d: rule.window_days })} tone={all.some((n) => chronic.has(n.id) && !n.closed) ? 'danger' : 'ok'} href={keep({ durum: 'chronic' })} />
           <Stat label={tx('Corrective actions (CAR)')} value={carDays.length ? fmtNum(mean(carDays), 1) : '—'} icon={ShieldCheck} sub={tx('avg days to close · {n} overdue', { n: carLate })} tone={carLate ? 'warn' : undefined} />
         </StatGrid>
-        <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="card p-4"><p className="kicker mb-2">{tx('Open NCRs by age')}</p>
             <Donut unit={tx('open')} parts={[{ label: tx('0-7 days'), v: buckets[0], tone: 'ok' }, { label: tx('8-30 days'), v: buckets[1], tone: 'warn' }, { label: tx('over 30 days'), v: buckets[2], tone: 'danger' }]} /></div>
           <div className="space-y-3">

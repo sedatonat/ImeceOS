@@ -12,7 +12,7 @@ import { todayIst } from '@/lib/day';
 export default async function Takip({ searchParams }: { searchParams: { risk?: string } }) {
   const { supabase } = await requireActive();
   const [{ data: pos }, { data: lines }, { data: logs }, { data: vdr }] = await Promise.all([
-    supabase.from('v_po').select('id, number, title, vendor_name, status, gross_total, currency').eq('status', 'approved').order('number'),
+    supabase.from('v_po').select('id, number, title, vendor_name, status, gross_total, currency').eq('status', 'approved').neq('po_type', 'SC').order('number'),   // a subcontract brings no material to chase
     supabase.from('v_po_lines').select('po_id, qty, received_qty, ros_date, deleted').eq('deleted', false).eq('po_status', 'approved'),
     supabase.from('expediting_log').select('po_id, created_at, risk, next_action_date, body').order('created_at', { ascending: false }),
     supabase.from('vdr_items').select('po_id, due_date, submitted_date, review_code'),

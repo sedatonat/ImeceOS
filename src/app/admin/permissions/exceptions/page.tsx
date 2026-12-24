@@ -17,7 +17,7 @@ export default async function Overrides() {
   return (
     <div>
       <PageHead title={tx('User exceptions')} kicker={tx('Permissions · {length} exceptions · applied on top of roles', { length: (ov ?? []).length })} />
-      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="card overflow-hidden"><SectionBar title={tx('Exceptions')} n={(ov ?? []).length} sub={tx('Applied on top of roles; expired ones are struck through')} /><div className="overflow-x-auto p-3">
           <table className="tbl">
             <thead><tr><th>{tx('User')}</th><th>{tx('Module')}</th><th>{tx('Field name')}</th><th>{tx('Access')}</th><th>{tx('Expires')}</th><th>{tx('Note')}</th><th /></tr></thead>

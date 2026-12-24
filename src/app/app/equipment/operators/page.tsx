@@ -18,7 +18,7 @@ export default async function Operators({ searchParams: sp }: { searchParams: { 
     <div className="min-w-0">
       <Head kicker={tx('operators')} title={tx('Operators and drivers')} sub={tx('A warning is shown if usage is logged with an operator whose certificate expired or who is not authorised for the class. Operators of wet-hired equipment are kept here too.')} />
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full min-w-[860px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Name'), tx('Employer'), tx('Staff no.'), tx('Licence / certificate'), tx('No.'), tx('Expiry'), tx('Classes'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
             <tbody>{(data ?? []).map((o: any) => (

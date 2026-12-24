@@ -26,7 +26,7 @@ export default async function RoleModules({ params }: { params: { role: string }
         <Link href={`/admin/permissions/${role.code}/fields`} className="btn-ghost">{tx('Field permissions ({length})', { length: (fp ?? []).length })}</Link>
         <Link href={`/admin/permissions/compare?a=${role.code}`} className="btn-ghost">{tx('Compare')}</Link>
       </PageHead>
-      <div className="grid gap-4 p-4 sm:p-6 2xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
         <PermMatrix mods={PMODS.map(({ key, label, group }) => ({ key, label: label + (fieldMods.includes(key) ? tx(' ·  has field rules') : ''), group }))} acts={ACTS} init={init} role={role.code} action={saveModulePerms} />
         <aside className="space-y-4">
           <form action={saveRole} className="card space-y-2 p-4">

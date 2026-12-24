@@ -68,7 +68,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
           <p className="mt-2 text-[11px] text-muted">{tx('Yellow: on site · blue: planned / in transit · grey: returned · red dot: locked equipment. The highlighted column is today.')}</p>
         </div>
       ) : (
-        <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_360px]">
+        <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <section className="min-w-0 space-y-4">
             <p className="font-semibold">{tx('Pending requisitions')} <span className="text-muted">{open.length}</span></p>
             {open.length ? open.map((r: any) => {

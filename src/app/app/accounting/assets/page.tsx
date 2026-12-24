@@ -26,13 +26,15 @@ export default async function Page({ searchParams: sp }: { searchParams: { id?: 
   ]);
   for (const r of [assets, periods, runs]) if (r.error) throw new Error(dbMessage(r.error));
   const list = (assets.data ?? []) as any[], today = todayIst(), p = pickPeriod(periods.data ?? [], today, sp.d), run = (runs.data ?? []).find((r) => r.period_id === p?.id);
-  const { data: due } = p ? await supabase.rpc('acc_depreciation_preview', { p_period: p.id }) : { data: [] };
+  // A booked month shows what was booked for each card; an open one what would be booked.
+  const { data: due } = run ? await supabase.from('acc_depreciation_lines').select('asset_id, due:amount').eq('run_id', run.id) : p ? await supabase.rpc('acc_depreciation_preview', { p_period: p.id }) : { data: [] };
   const dueOf = new Map(((due ?? []) as any[]).map((d) => [d.asset_id as string, Number(d.due)])), dueSum = Array.from(dueOf.values()).reduce((a, b) => a + b, 0);
   const start = new Map((periods.data ?? []).map((x) => [x.id, x.start_date])), last = [...(runs.data ?? [])].sort((a, b) => (start.get(b.period_id) ?? '').localeCompare(start.get(a.period_id) ?? ''));
   const month = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
   const without = (machines.data ?? []).filter((m) => !list.some((a) => a.eq_asset_id === m.id)).length, sum = (k: string) => list.filter((a) => !a.disposed_on).reduce((s, a) => s + Number(a[k]), 0);
   const cur = sp.id && sp.id !== 'new' ? list.find((a) => a.id === sp.id) : null, group = (from: string[]) => (accounts.data ?? []).filter((a) => from.some((x) => a.code.startsWith(x)) && !/^(257|268)/.test(a.code));
   const N = (v: number) => fmtNum(v, 2);
+  const accName = new Map((accounts.data ?? []).map((a) => [a.code, a.name]));   // in the language of the screen
   // The list opens with what still loses value; a machine that is written off or gone is one click away.
   const kind = (a: any) => (a.disposed_on ? 'gone' : Number(a.book_value) > 0 ? '' : 'worn'), show = sp.show ?? '', q = (sp.q ?? '').trim(), low = (s: string) => s.toLocaleLowerCase('tr');
   const found = q ? list.filter((a) => low(`${a.number} ${a.name}`).includes(low(q))) : list, rows = found.filter((a) => show === 'all' || kind(a) === show), n = (k: string) => found.filter((a) => kind(a) === k).length;
@@ -75,8 +77,8 @@ export default async function Page({ searchParams: sp }: { searchParams: { id?: 
         </div>}
         <section className="card overflow-x-auto">
           {rows.length ? <table className="tbl min-w-full">
-            <thead><tr><th>{tx('No.')}</th><th>{tx('Fixed asset')}</th><th>{tx('Ledger account')}</th><th>{tx('Purchased')}</th><th className="text-end">{tx('Life (years)')}</th><th className="text-end">{tx('Cost')}</th><th className="text-end">{tx('Depreciation so far')}</th><th className="text-end">{tx('Net book value')}</th><th className="text-end">{tx('This month')}</th></tr></thead>
-            <tbody>{rows.map((a) => <tr key={a.id}><td className="whitespace-nowrap"><Link href={at({ id: a.id })} scroll={false} className="code text-gold hover:underline">{a.number}</Link></td><td className="min-w-[180px]">{a.name}{a.disposed_on && <span className="ms-2"><Pill>{tx('Left on {d}', { d: fmtDay(a.disposed_on) })}</Pill></span>}</td><td className="whitespace-nowrap text-[12px]">{a.account_code} {a.account_name}</td><td className="whitespace-nowrap">{fmtDay(a.acquired_on)}</td><td className="num">{fmtNum(a.life_months / 12, 1)}</td><td className="num">{fmtNum(Number(a.cost), 0)}</td><td className="num">{fmtNum(Number(a.accumulated), 0)}</td><td className="num font-semibold">{fmtNum(Number(a.book_value), 0)}</td><td className="num">{dueOf.has(a.id) ? fmtNum(dueOf.get(a.id)!, 0) : '—'}</td></tr>)}</tbody>
+            <thead><tr><th>{tx('No.')}</th><th>{tx('Fixed asset')}</th><th>{tx('Ledger account')}</th><th>{tx('Purchased')}</th><th className="text-end">{tx('Life (years)')}</th><th className="text-end">{tx('Cost')}</th><th className="text-end">{tx('Depreciation so far')}</th><th className="text-end">{tx('Net book value')}</th><th className="text-end">{p ? month(p.start_date) : tx('This month')}</th></tr></thead>
+            <tbody>{rows.map((a) => <tr key={a.id}><td className="whitespace-nowrap"><Link href={at({ id: a.id })} scroll={false} className="code text-gold hover:underline">{a.number}</Link></td><td className="min-w-[180px]">{a.name}{a.disposed_on && <span className="ms-2"><Pill>{tx('Left on {d}', { d: fmtDay(a.disposed_on) })}</Pill></span>}</td><td className="whitespace-nowrap text-[12px]">{a.account_code} {accName.get(a.account_code) ?? a.account_name}</td><td className="whitespace-nowrap">{fmtDay(a.acquired_on)}</td><td className="num">{fmtNum(a.life_months / 12, 1)}</td><td className="num">{fmtNum(Number(a.cost), 0)}</td><td className="num">{fmtNum(Number(a.accumulated), 0)}</td><td className="num font-semibold">{fmtNum(Number(a.book_value), 0)}</td><td className="num">{dueOf.has(a.id) ? fmtNum(dueOf.get(a.id)!, 0) : '—'}</td></tr>)}</tbody>
           </table> : list.length ? <Empty title={tx('No records match the filter')} /> : <Empty title={tx('No fixed asset card yet')} text={tx('Open a card for each machine, vehicle or fixture you depreciate.')} />}
         </section>
       </div>

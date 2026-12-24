@@ -89,7 +89,7 @@ export default async function QaqcHome() {
           <QuickAction href={`${QC}/tests?new=1`} icon={FlaskConical} label={tx('Sample / test')} sub={tx('Cube set 7 + 28 days')} tone="warn" />
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-[1fr_1.3fr]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
           <Section title={tx('Waiting for you')} sub={tx('Items whose turn has come in the quality process')}>
             <div className="-mx-3 -my-1">
               {toSign.length > 0 && <ActionRow href={`${QC}/inspections?tab=mine`} title={tx('Inspection awaiting your signature')} n={toSign.length} tone="danger" sub={tx('your party: {v0}', { v0: party })} />}

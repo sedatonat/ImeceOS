@@ -1,6 +1,7 @@
 // Wave 3 · procurement (OneNote commission). UI texts and database messages (% = a value).
 export const wave3Procurement: Record<string, string> = {
   // W3-01 vendor usability
+  'another company won': 'başka firma kazandı',
   'Vendor cannot be used: {a}': 'Tedarikçi kullanılamaz: {a}',
   'Approval expired on {a}': 'Onay süresi {a} tarihinde doldu',
   'Status: {a}': 'Durum: {a}',
