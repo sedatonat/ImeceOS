@@ -12,7 +12,7 @@ import { todayIst } from '@/lib/day';
 export default async function Takip({ searchParams }: { searchParams: { risk?: string } }) {
   const { supabase } = await requireActive();
   const [{ data: pos }, { data: lines }, { data: logs }, { data: vdr }] = await Promise.all([
-    supabase.from('v_po').select('id, number, title, vendor_name, status, gross_total, currency').eq('status', 'approved').order('number'),
+    supabase.from('v_po').select('id, number, title, vendor_name, status, gross_total, currency').eq('status', 'approved').neq('po_type', 'SC').order('number'),   // a subcontract brings no material to chase
     supabase.from('v_po_lines').select('po_id, qty, received_qty, ros_date, deleted').eq('deleted', false).eq('po_status', 'approved'),
     supabase.from('expediting_log').select('po_id, created_at, risk, next_action_date, body').order('created_at', { ascending: false }),
     supabase.from('vdr_items').select('po_id, due_date, submitted_date, review_code'),
@@ -51,7 +51,7 @@ export default async function Takip({ searchParams }: { searchParams: { risk?: s
 
         <Section title={tx('ROS timeline')} sub={tx('Each dot is an order\'s earliest required-on-site (ROS) date · 30 days back, 90 days ahead')} pad={false}>
           <div className="px-4 py-3">
-            <div className="relative ms-[180px] h-5 text-[10px] text-muted">{[-30, 0, 30, 60, 90].map((d) => <span key={d} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: xp(d) }}>{d === 0 ? tx('Today') : `${d > 0 ? '+' : ''}${d} g`}</span>)}</div>
+            <div className="relative ms-[180px] h-5 text-[10px] text-muted">{[-30, 0, 30, 60, 90].map((d) => <span key={d} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: xp(d) }}>{d === 0 ? tx('Today') : tx('{n} days', { n: `${d > 0 ? '+' : ''}${d}` })}</span>)}</div>
             <div className="space-y-1.5">{shown.slice(0, 14).map((r) => { const d = dd(r.ros); return (
               <Link key={r.id} href={`/app/orders/${r.id}?sekme=takip`} className="group flex items-center gap-3">
                 <span className="w-[168px] shrink-0 truncate text-[12px]"><span className="code text-gold group-hover:underline">{r.number}</span> <span className="text-muted">{r.vendor_name}</span></span>

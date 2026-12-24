@@ -4,7 +4,7 @@ import { csvResponse } from '@/lib/csv';
 import { displayName } from '@/lib/session';
 import { mailTypeLabel, respLabel, mailStatus } from '@/lib/dcc';
 import { tx } from '@/lib/tx';
-import { todayIst } from '@/lib/day';
+import { istDay, todayIst } from '@/lib/day';
 
 // DCC export (CSV, opens in Excel): document register (MDR), correspondence log, comment sheet (CRS). RLS visibility applies.
 export async function GET(req: NextRequest) {
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     if (q.get('type')) mq = mq.eq('mail_type', q.get('type')!);
     const { data } = await mq;
     const rows: any[][] = [[tx('Project'), 'No', tx('Type'), tx('Subject'), tx('Sending company'), tx('Sender'), tx('Recipient companies'), tx('Sent on'), tx('Purpose'), tx('Reply'), tx('Reply date'), tx('Status')]];
-    for (const m of data ?? []) rows.push([(m as any).projects?.job_no, m.number, mailTypeLabel(m.mail_type), m.subject, (m as any).dc_orgs?.code, (m as any).sender ? displayName((m as any).sender) : '', Array.from(new Set(((m as any).rcp ?? []).filter((r: any) => r.kind === 'to').map((r: any) => r.dc_orgs?.code))).join(' '), m.sent_at?.slice(0, 10), m.purpose, respLabel(m.response_type), m.due_date, mailStatus(m, (m as any).rcp ?? []).label]);
+    for (const m of data ?? []) rows.push([(m as any).projects?.job_no, m.number, mailTypeLabel(m.mail_type), m.subject, (m as any).dc_orgs?.code, (m as any).sender ? displayName((m as any).sender) : '', Array.from(new Set(((m as any).rcp ?? []).filter((r: any) => r.kind === 'to').map((r: any) => r.dc_orgs?.code))).join(' '), istDay(m.sent_at), m.purpose, respLabel(m.response_type), m.due_date, mailStatus(m, (m as any).rcp ?? []).label]);
     return csvResponse(rows, `yazisma-kutugu-${stamp}`);
   }
   if (kind === 'transmittals') {
@@ -42,14 +42,14 @@ export async function GET(req: NextRequest) {
     if (q.get('p')) mq = mq.eq('project_id', q.get('p')!);
     const { data } = await mq;
     const rows: any[][] = [[tx('Project'), tx('Transmittal no.'), tx('Date'), tx('Sender'), tx('Recipient companies'), tx('Reason for issue'), tx('Document no.'), 'Rev', tx('Title')]];
-    for (const m of (data ?? []) as any[]) for (const d of m.dc_mail_docs ?? []) rows.push([m.projects?.job_no, m.number, m.sent_at?.slice(0, 10), m.dc_orgs?.code, Array.from(new Set((m.rcp ?? []).filter((r: any) => r.kind === 'to').map((r: any) => r.dc_orgs?.code))).join(' '), m.purpose, d.dc_revisions?.dc_documents?.number, d.dc_revisions?.rev, d.dc_revisions?.dc_documents?.title]);
+    for (const m of (data ?? []) as any[]) for (const d of m.dc_mail_docs ?? []) rows.push([m.projects?.job_no, m.number, istDay(m.sent_at), m.dc_orgs?.code, Array.from(new Set((m.rcp ?? []).filter((r: any) => r.kind === 'to').map((r: any) => r.dc_orgs?.code))).join(' '), m.purpose, d.dc_revisions?.dc_documents?.number, d.dc_revisions?.rev, d.dc_revisions?.dc_documents?.title]);
     return csvResponse(rows, `transmittal-raporu-${stamp}`);
   }
   if (kind === 'crs' && q.get('review')) {
     const { data: w } = await s.from('dc_reviews').select('number').eq('id', q.get('review')!).maybeSingle();
     const { data } = await s.from('dc_review_comments').select('ref, comment, severity, response, status, created_at, response_at, author:profiles!dc_review_comments_created_by_fkey(first_name, last_name, email), dc_revisions(rev, dc_documents!dc_revisions_document_id_fkey(number))').eq('review_id', q.get('review')!).order('created_at');
     const rows: any[][] = [['#', tx('Controlled document'), 'Rev', tx('Place'), tx('Severity'), tx('Comment'), tx('Commented by'), tx('Date'), tx('Reply'), tx('Reply date'), tx('Status')]];
-    (data ?? []).forEach((c: any, i) => rows.push([i + 1, c.dc_revisions?.dc_documents?.number, c.dc_revisions?.rev, c.ref, c.severity, c.comment, c.author ? displayName(c.author) : '', c.created_at?.slice(0, 10), c.response, c.response_at?.slice(0, 10), c.status]));
+    (data ?? []).forEach((c: any, i) => rows.push([i + 1, c.dc_revisions?.dc_documents?.number, c.dc_revisions?.rev, c.ref, c.severity, c.comment, c.author ? displayName(c.author) : '', istDay(c.created_at), c.response, istDay(c.response_at), c.status]));
     return csvResponse(rows, `CRS-${w?.number ?? tx('review')}`);
   }
   return new NextResponse(tx('Unknown type'), { status: 400 });

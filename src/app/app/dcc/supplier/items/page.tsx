@@ -17,7 +17,10 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
   if (sp.st) q = q.eq('submission_status', sp.st);
   if (sp.pkg) q = q.eq('package_id', sp.pkg);
   if (sp.q) q = q.or(`code.ilike.${like(sp.q)},title.ilike.${like(sp.q)}`);
-  const { data: rows } = await q;
+  const { data } = await q;
+  // What is awaited and what is in review come first, the finished ones last (the newest of them on top).
+  const place = (x: any) => ['submission_required', 'submitted', 'not_started', 'completed', 'canceled'].indexOf(x.submission_status), day = (x: any) => String(x.required_date ?? '9999');
+  const rows = ((data ?? []) as any[]).sort((a, b) => place(a) - place(b) || (place(a) < 3 ? day(a).localeCompare(day(b)) : day(b).localeCompare(day(a))));
   const t = today();
   return (
     <div>
@@ -31,8 +34,8 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
         </form>
         <div className="card overflow-x-auto">
           <table className="tbl min-w-[1000px]">
-            <thead><tr><th>{tx('Package')}</th><th>{org.is_home ? tx('Vendor') : tx('Requesting company')}</th><th>{tx('Code')}</th><th>{tx('Controlled document')}</th><th>{tx('Status')}</th><th>{tx('Required date')}</th><th>{tx('Last submission')}</th><th>{tx('Submissions')}</th><th>{tx('Last outcome')}</th><th /></tr></thead>
-            <tbody>{(rows ?? []).map((x: any) => {
+            <thead><tr><th>{tx('Package')}</th><th>{org.is_home ? tx('Vendor') : tx('Requesting company')}</th><th>{tx('Code')}</th><th>{tx('Controlled document')}</th><th>{tx('Status')}</th><th>{tx('Required date')}</th><th>{tx('Last submission')}</th><th className="text-center">{tx('Submissions')}</th><th>{tx('Last outcome')}</th><th /></tr></thead>
+            <tbody>{rows.map((x) => {
               const st = SD_ST[x.submission_status];
               const late = x.submission_status === 'submission_required' && x.required_date && x.required_date < t;
               const oc = x.last_outcome ? outcomeOf(cfg.set(x.dc_reviews?.review_set_id), x.last_outcome) : null;
@@ -54,7 +57,7 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
               );
             })}</tbody>
           </table>
-          {!(rows ?? []).length && <p className="py-10 text-center text-sm text-muted">{tx('No items.')}</p>}
+          {!rows.length && <p className="py-10 text-center text-sm text-muted">{tx('No items.')}</p>}
         </div>
       </div>
     </div>

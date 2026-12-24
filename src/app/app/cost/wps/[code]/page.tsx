@@ -31,7 +31,7 @@ export default async function WpsDetail({ params, searchParams }: { params: { co
   const fc = d.fc.get(code);
   const q = `?p=${pid}`;
   const T = ({ cols, rows, empty }: { cols: string[]; rows: React.ReactNode[][]; empty: string }) => rows.length
-    ? <table className="tbl min-w-full"><thead><tr>{cols.map((c, i) => <th key={i} className={[tx('Amount'), tx('Budget'), tx('Revenue'), tx('Cost'), tx('Cost code'), tx('Change')].includes(c) ? 'text-end' : ''}>{c}</th>)}</tr></thead><tbody>{rows.map((rr, i) => <tr key={i}>{rr.map((c, j) => <td key={j} className={typeof c === 'number' ? 'text-end tabular-nums' : ''}>{typeof c === 'number' ? N0(c) : c}</td>)}</tr>)}</tbody></table>
+    ? <table className="tbl min-w-full"><thead><tr>{cols.map((c, i) => <th key={i} className={[tx('Amount'), tx('Budget'), tx('Revenue'), tx('Cost'), tx('Change')].includes(c) ? 'text-end' : ''}>{c}</th>)}</tr></thead><tbody>{rows.map((rr, i) => <tr key={i}>{rr.map((c, j) => <td key={j} className={typeof c === 'number' ? 'text-end tabular-nums' : ''}>{typeof c === 'number' ? N0(c) : c}</td>)}</tr>)}</tbody></table>
     : <p className="p-4 text-[12px] text-muted">{empty}</p>;
   return (
     <div>

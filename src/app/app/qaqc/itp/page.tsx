@@ -39,12 +39,12 @@ export default async function Itps({ searchParams: sp }: { searchParams: { tab?:
               const a = acts.filter((y: any) => y.itp_id === x.id), done = stat.filter((s: any) => a.some((y: any) => y.id === s.activity_id) && ['A', 'B'].includes(s.result)).length;
               return (
                 <Link key={x.id} href={`${QC}/itp/${x.id}`} className="card flex flex-wrap items-center gap-3 p-4 transition hover:border-layer/60">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-60">
                     <p className="flex flex-wrap items-center gap-2"><span className="code">{x.number}</span><span className="text-muted text-[12px]">{tx('rev')}{' '}{x.rev}</span><Pill tone={ITP_STATUS[x.status]?.tone}>{ITP_STATUS[x.status]?.l}</Pill></p>
                     <p className="mt-1 truncate text-[15px] font-medium">{x.title}</p>
                     <p className="text-[12px] text-muted">{discLabel(x.discipline)}{x.work_type ? ` · ${x.work_type}` : ''}{x.project_id ? ` · ${L.pj[x.project_id]?.job_no}` : ''}{x.vendor_id ? ` · ${L.vn[x.vendor_id]}` : ''}{x.wps_code ? ` · WPS ${x.wps_code}` : ''}</p>
                   </div>
-                  <div className="flex items-center gap-4 text-[12px] text-muted">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
                     <span><b className="text-ink">{a.length}</b>{' '}{tx('activities')}</span>
                     <span className="flex items-center gap-1"><span className={`inline-flex h-5 w-5 items-center justify-center rounded border text-[10px] font-bold ${POINT.H.c}`}>H</span>{holds(x.id)}</span>
                     {!x.is_template && <span><b className="text-ink">{done}</b>{' '}{tx('activity×location passed')}</span>}

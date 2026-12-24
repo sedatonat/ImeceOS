@@ -140,7 +140,7 @@ export default function Upload({ projects, init, lists, attrs }: { projects: { i
         </div>
       )}
 
-      <div className="grid gap-3 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }} className="card overflow-x-auto">
           <table className="tbl min-w-[980px]">
             <thead><tr>

@@ -5,6 +5,7 @@ import { Pill, StatusTabs } from '@/components/ui';
 import { CAL_STATE, INSTR_STATUS, QC, today } from '@/lib/qaqc';
 import { Empty, F, Flash, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { calibrate, saveInstrument } from '../actions';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,8 +35,8 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
                   <td>{r.name}<span className="block text-[11px] text-muted">{[r.kind, r.make, r.model].filter(Boolean).join(' · ')} · {INSTR_STATUS[r.status]}</span></td>
                   <td className="text-[12px]">{r.serial_no}</td>
                   <td className="text-[12px]">{r.holder}{r.project_id ? <span className="block text-muted">{L.pj[r.project_id]?.job_no}</span> : null}</td>
-                  <td className="text-[12px] tabular-nums">{r.last_cal ?? '—'}<span className="block text-muted">{r.cert_no}</span></td>
-                  <td className={`text-[12px] tabular-nums ${r.cal_state === 'EXPIRED' ? 'text-danger' : r.cal_state === 'EXPIRING' ? 'text-warn' : ''}`}>{r.cal_due ?? '—'}<span className="block text-muted">{r.interval_months}{' '}{tx('mo')}</span></td>
+                  <td className="text-[12px] tabular-nums">{fmtDay(r.last_cal)}<span className="block text-muted">{r.cert_no}</span></td>
+                  <td className={`text-[12px] tabular-nums ${r.cal_state === 'EXPIRED' ? 'text-danger' : r.cal_state === 'EXPIRING' ? 'text-warn' : ''}`}>{fmtDay(r.cal_due)}<span className="block text-muted">{r.interval_months}{' '}{tx('mo')}</span></td>
                   <td><Pill tone={CAL_STATE[r.cal_state]?.tone}>{CAL_STATE[r.cal_state]?.l}</Pill></td>
                   <td>{dept ? <form action={calibrate.bind(null, r.id)} className="flex gap-1"><DateField name="last_cal" defaultValue={today()} className="input !w-36 !py-1 text-[12px]" /><input name="cert_no" placeholder={tx('Certificate')} className="input !w-24 !py-1 text-[12px]" /><button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Record it')}</button></form> : <span className="text-[11px] text-muted">{tx('Quality')}</span>}</td>
                 </tr>))}</tbody></table></div>) : <Empty t={tx('No instruments')} />}

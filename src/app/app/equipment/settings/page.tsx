@@ -19,7 +19,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { c
     <div className="min-w-0">
       <Head kicker={tx('settings')} title={tx('Plant & Equipment settings')} sub={tx('A rate change applies only to new assignments: an open assignment keeps the rate at the time of assignment (no surprises for the project budget).')} />
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[300px_1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[300px_minmax(0,1fr)_320px]">
         <nav className="card h-fit p-2">{Object.entries(GROUPS).map(([g, gl]) => (
           <div key={g} className="mb-2"><p className="kicker px-2 py-1">{gl}</p>{L.classes.filter((x: any) => x.grp === g).map((x: any) => (
             <Link key={x.code} href={`?c=${x.code}`} className={`flex justify-between rounded-lg px-2 py-1.5 text-[13px] ${x.code === c?.code ? 'bg-surface-2 font-semibold' : 'hover:bg-surface-2'}`}><span>{x.code} · {x.name}</span><span className="text-[11px] text-muted">{rateLabel(rates({}, x))}</span></Link>))}</div>))}</nav>

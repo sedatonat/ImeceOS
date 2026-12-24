@@ -7,7 +7,7 @@ const { vendorBlockReason } = await import('../src/lib/vendors.ts');
 const { rankBids, awardReasonNeeded } = await import('../src/lib/bid-eval.ts');
 const { canScore } = await import('../src/lib/coi.ts');
 const { effectivePolicy, quoteRuleCheck, splitSuspects } = await import('../src/lib/quote-policy.ts');
-const { validDoc, expiringDocs } = await import('../src/lib/vendor-docs.ts');
+const { validDoc } = await import('../src/lib/vendor-docs.ts');
 const { prequalSuggestion, DEFAULT_CHECKS } = await import('../src/lib/prequal.ts');
 
 const today = '2026-12-14';
@@ -77,8 +77,6 @@ test('W3-07 vendor documents: company NDA covers any RFQ; RFQ NDA only its own; 
   assert.equal(validDoc(rfq, 'nda', { rfq_id: 'r2' }, today), false);
   assert.equal(validDoc([{ kind: 'nda', scope: 'company', valid_until: '2026-12-13' }], 'nda', { rfq_id: 'r1' }, today), false);
   assert.equal(validDoc(company, 'code_of_conduct', { rfq_id: 'r1' }, today), false);
-  const ex = expiringDocs([{ kind: 'iso9001', valid_until: '2027-06-01' }, { kind: 'nda', valid_until: '2027-01-05' }, { kind: 'ce', valid_until: '2026-12-01' }, { kind: 'tse', valid_until: null }], 30, today);
-  assert.deepEqual(ex.map((d) => d.kind), ['ce', 'nda']);
 });
 
 test('W3-08 prequalification suggestion', () => {

@@ -5,6 +5,7 @@ import { PRIORITY, WO_KIND, WO_OPEN, WO_STATUS, money, num, pill, pmDue } from '
 import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
 import { createWorkOrder } from '../actions';
 import { todayIst } from '@/lib/day';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
     <tr className="border-t border-border/70"><td className="px-3 py-2 font-mono"><Link className="text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number}</Link></td>
       <td className="px-3 py-2"><Link className="hover:text-gold" href={`/app/equipment/assets/${A[w.asset_id]?.code}?tab=maint`}>{A[w.asset_id]?.code}</Link> <span className="text-muted">{A[w.asset_id]?.name}</span></td>
       <td className="px-3 py-2">{WO_KIND[w.kind]}</td><td className="px-3 py-2">{w.title}</td><td className="px-3 py-2"><Pill p={pill(PRIORITY, w.priority)} /></td><td className="px-3 py-2"><Pill p={pill(WO_STATUS, w.status)} /></td>
-      <td className="px-3 py-2">{w.mechanic ?? '—'}</td><td className="px-3 py-2">{L.pj[w.project_id]?.job_no ?? 'yard'}</td><td className="px-3 py-2">{String(w.opened_at).slice(0, 10)}</td></tr>
+      <td className="px-3 py-2">{w.mechanic ?? '—'}</td><td className="px-3 py-2">{L.pj[w.project_id]?.job_no ?? 'yard'}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(w.opened_at)}</td></tr>
   );
   return (
     <div className="min-w-0">
@@ -42,7 +43,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
         <Link href="?tab=all" className={tab === 'all' ? 'btn-gold' : 'btn-ghost'}>{tx('All')}</Link>
       </Head>
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0 space-y-3">
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="card p-4"><p className="kicker">{tx('Site reports')}</p><p className="mt-1 text-2xl font-semibold text-warn">{open.filter((w: any) => w.status === 'REQUESTED').length}</p></div>
@@ -50,7 +51,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
             <div className="card p-4"><p className="kicker">{tx('Awaiting parts')}</p><p className="mt-1 text-2xl font-semibold">{open.filter((w: any) => w.status === 'WAIT_PARTS').length}</p></div>
             <div className="card p-4"><p className="kicker">{tx('Maintenance cost this month')}</p><p className="mt-1 text-2xl font-semibold">{money(mtdCost)}</p></div>
           </div>
-          {tab === 'pm' ? (dues.length ? <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[760px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Equipment'), 'Plan', tx('Meter'), tx('Next due'), tx('Remaining'), tx('Where'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+          {tab === 'pm' ? (dues.length ? <div className="card overflow-x-auto"><table className="w-full min-w-[760px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Equipment'), 'Plan', tx('Meter'), tx('Next due'), tx('Remaining'), tx('Where'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
             <tbody>{dues.map(({ a, d }, i) => (
               <tr key={i} className="border-t border-border/70"><td className="px-3 py-2"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=maint`}>{a.code}</Link> {a.name}</td><td className="px-3 py-2">{d.plan}</td><td className="px-3 py-2">{num(a.hour_meter, 0)}</td>
                 <td className="px-3 py-2">{d.unit === 'h' ? `${num(d.next, 0)} ${tx('h')}` : d.next}</td><td className={`px-3 py-2 ${d.state === 'over' ? 'text-danger' : 'text-warn'}`}>{d.left < 0 ? tx('{n} {u} overdue', { n: -d.left, u: d.unit === 'h' ? tx('h') : tx('days') }) : `${d.left} ${d.unit === 'h' ? tx('h') : tx('days')}`}</td>
@@ -61,7 +62,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
               <div key={m} className="card p-3"><p className="font-semibold">{m} <span className="text-muted">{open.filter((w: any) => (w.mechanic ?? tx('Unassigned')) === m).length}</span></p>
                 <ul className="mt-2 space-y-1.5 text-[12px]">{open.filter((w: any) => (w.mechanic ?? tx('Unassigned')) === m).map((w: any) => (
                   <li key={w.id} className="rounded-lg border border-border px-2 py-1.5"><Link href={`/app/equipment/maintenance/${w.number}`} className="hover:text-gold"><b>{A[w.asset_id]?.code}</b> · {w.title}</Link><div className="mt-1 flex gap-1"><Pill p={pill(WO_STATUS, w.status)} /><Pill p={pill(PRIORITY, w.priority)} /></div></li>))}</ul></div>))}</div>)
-          : (() => { const list = tab === 'all' ? wos : open; return list.length ? <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[980px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Type'), tx('Title'), tx('Priority'), tx('Status'), tx('Mechanic'), tx('Where'), tx('Opened on')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead><tbody>{list.map((w: any) => <Row key={w.id} w={w} />)}</tbody></table></div> : <Empty t={tx('No open work orders.')} />; })()}
+          : (() => { const list = tab === 'all' ? wos : open; return list.length ? <div className="card overflow-x-auto"><table className="w-full min-w-[980px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Type'), tx('Title'), tx('Priority'), tx('Status'), tx('Mechanic'), tx('Where'), tx('Opened on')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead><tbody>{list.map((w: any) => <Row key={w.id} w={w} />)}</tbody></table></div> : <Empty t={tx('No open work orders.')} />; })()}
         </section>
         <form action={createWorkOrder} className="card h-fit space-y-2 p-4">
           <p className="font-semibold">{tx('Report breakdown / open work order')}</p>

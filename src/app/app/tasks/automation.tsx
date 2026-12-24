@@ -7,6 +7,7 @@ import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { recurrenceRunNow, recurrenceToggle, saveRecurrence } from './actions';
 import { Empty, ExtraFields, Field, KeyLink, NotInstalled, StatusPill } from './ui';
 import { tx, sys } from '@/lib/tx';
+import { istDay } from '@/lib/day';
 
 /** Recurring tasks: recurrence is a property of a task, not a status (instead of separate statuses and automations).
   *  When due, a rule opens a task (cron /api/cron/tasks). Compliance = share of the last 8 weeks' tasks closed on time. */
@@ -26,7 +27,7 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
   const runs = (its ?? []) as Item[];
   const comp = (id: string) => {
     const x = runs.filter((i) => i.recurrence_id === id && i.due_date && i.due_date < todayTR());
-    const ok = x.filter((i) => i.resolution === 'done' && i.resolved_at && i.resolved_at.slice(0, 10) <= (i.due_date ?? '')).length;
+    const ok = x.filter((i) => i.resolution === 'done' && i.resolved_at && istDay(i.resolved_at) <= (i.due_date ?? '')).length;
     return { n: x.length, ok, pct: x.length ? Math.round((ok / x.length) * 100) : null, last: runs.find((i) => i.recurrence_id === id) };
   };
   const cur: any = (rr ?? []).find((r: any) => r.id === searchParams.id);
@@ -35,9 +36,9 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
     <div className="min-w-0">
       <h2 className="text-[17px] font-semibold">{tx('Automation · recurring tasks')}</h2>
       <p className="mt-1 max-w-3xl text-[13px] text-muted">{tx('When due, each rule opens a card in the Recurring column with its fields, checklist and subtasks. Waiting copies return to that column at 07:00 and 18:00, and finished ones go to the archive at 23:00.')}</p>
-      <div className="mt-4 grid gap-6 xl:grid-cols-[1fr_380px]">
-        <div className="overflow-x-auto">
-          {(rr ?? []).length ? <table className="tbl min-w-[760px]"><thead><tr><th>{tx('Rule')}</th><th>{tx('Frequency')}</th><th>{tx('Space')}</th><th>{tx('Assigned to')}</th><th>{tx('Last task')}</th><th className="text-end">{tx('Compliance · 8 weeks')}</th><th /></tr></thead>
+      <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0">
+          {(rr ?? []).length ? <div className="card overflow-x-auto"><table className="tbl min-w-[760px]"><thead><tr><th>{tx('Rule')}</th><th>{tx('Frequency')}</th><th>{tx('Space')}</th><th>{tx('Assigned to')}</th><th>{tx('Last task')}</th><th className="text-end">{tx('Compliance · 8 weeks')}</th><th /></tr></thead>
             <tbody>{(rr ?? []).map((r: any) => { const c = comp(r.id); return (
               <tr key={r.id} className={r.active ? '' : 'opacity-50'}>
                 <td><Link href={`${base}${base.includes('?') ? '&' : '?'}id=${r.id}`} className="hover:text-gold">{r.title}</Link>{r.checklist?.length ? <span className="ms-1 text-[11px] text-muted">· {tx('{n} checklist items', { n: r.checklist.length })}</span> : null}<span className="block text-[11px] text-muted">{r.mode === 'on_complete' ? tx('New one on completion') : tx('By calendar')}</span></td>
@@ -50,7 +51,7 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
                   {canEdit && <><form action={recurrenceRunNow} className="inline"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={base} /><button className="text-[11px] text-gold underline">{tx('open now')}</button></form>{' '}
                   <form action={recurrenceToggle} className="inline"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={base} /><input type="hidden" name="active" value={r.active ? '0' : '1'} /><button className="text-[11px] text-muted underline">{r.active ? tx('stop') : tx('start')}</button></form></>}
                 </td>
-              </tr>); })}</tbody></table> : <Empty t={tx('No recurrence rules.')} />}
+              </tr>); })}</tbody></table></div> : <Empty t={tx('No recurrence rules.')} />}
         </div>
         {canEdit ? <form action={saveRecurrence} className="card h-fit space-y-3 p-4">
           <p className="font-semibold">{cur ? tx('Edit rule') : tx('New rule')}</p>

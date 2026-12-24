@@ -5,8 +5,17 @@ import { GRADES, PRIO_MARK, TIME_CLASS, isLate, prioLabel, prioTone, statusTone 
 import { tx, sys, uiLocale } from '@/lib/tx';
 
 export function Head({ kicker, title, sub, children }: { kicker: string; title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
-  return <Antet kicker={`Task Management · ${kicker}`} title={title} meta={sub} actions={children} />;
+  return <Antet kicker={`${tx('Task Management')} · ${kicker}`} title={title} meta={sub} actions={children} />;
 }
+
+/** The menu of a settings page: a column beside the page, one sliding row above it on the phone. */
+export const SETTINGS = {
+  page: 'flex min-h-[calc(100vh-49px)] min-w-0 flex-col md:flex-row',
+  nav: 'shrink-0 border-b border-border bg-side/40 p-3 text-[13px] md:w-60 md:border-b-0 md:border-e',
+  links: 'tabrow gap-1 max-md:mt-2 md:!block',
+  link: (on: boolean) => `mb-0.5 block shrink-0 whitespace-nowrap rounded-md px-2 py-1.5 md:whitespace-normal ${on ? 'bg-gold text-on-gold' : 'hover:bg-surface'}`,
+  body: 'min-w-0 flex-1 px-4 py-5 md:px-6',
+};
 
 export function Flash({ sp }: { sp: { ok?: string; err?: string } }) {
   return (

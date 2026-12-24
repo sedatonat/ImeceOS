@@ -7,6 +7,7 @@ import { Pill, Section } from '@/components/ui';
 import { INSP_STATUS, KIND, PUNCH_OPEN, PUNCH_STATUS, QC, RESULT, dayOf, hm, isHold } from '@/lib/qaqc';
 import { sevCls, sevLabel, stageLabel } from '@/lib/ncr';
 import { Cat, Empty, NotInstalled, Point, lookups } from '../../ui';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,7 +62,7 @@ export default async function LocQuality({ params }: { params: { id: string } })
         </Section>
         <Section title={tx('Inspections')} pad={false}>
           {I.length ? <ul className="divide-y divide-border/60">{I.slice(0, 15).map((i: any) => (
-            <li key={i.id}><Link href={`${QC}/inspections/${i.number}`} className="flex items-center gap-3 px-4 py-2 text-[13px] hover:text-gold"><span className="chip">{KIND[i.kind]?.short}</span><span className="min-w-0 flex-1 truncate">{i.title}</span><span className="text-[11px] text-muted">{dayOf(i.planned_at)} {hm(i.planned_at)}</span>
+            <li key={i.id}><Link href={`${QC}/inspections/${i.number}`} className="flex items-center gap-3 px-4 py-2 text-[13px] hover:text-gold"><span className="chip">{KIND[i.kind]?.short}</span><span className="min-w-0 flex-1 truncate">{i.title}</span><span className="text-[11px] text-muted">{fmtDay(i.planned_at)} {hm(i.planned_at)}</span>
               {i.result ? <Pill tone={RESULT[i.result].tone}>{i.result}</Pill> : <Pill tone={INSP_STATUS[i.status]?.tone}>{INSP_STATUS[i.status]?.l}</Pill>}<ChevronRight size={14} className="text-muted" /></Link></li>))}</ul> : <div className="p-4"><Empty t={tx('No inspections at this location')} /></div>}
         </Section>
         <Section title={tx('Open NCR · {v0}', { v0: (ncr ?? []).length })} pad={false}>

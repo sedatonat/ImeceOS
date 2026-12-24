@@ -1,6 +1,9 @@
 // Closing times are typed in the time zone of the request for quotation and stored as an instant.
 export const TIME_ZONES = (): string[] => ['UTC', ...((Intl as any).supportedValuesOf?.('timeZone') ?? ['Europe/Istanbul'])];
 
+/** The clock of the sites: times in the registers are typed and read in it. */
+export const SITE_TZ = 'Europe/Istanbul';
+
 const wall = (t: number, tz: string) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(t).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;

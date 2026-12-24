@@ -9,6 +9,7 @@ import { loadTenders, tenderRights } from '@/lib/tender-server';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { short } from '../parts';
+import { istDay } from '@/lib/day';
 
 const Rows = ({ list, name, value }: { list: Won[]; name: (k: string) => string; value?: boolean }) => (
   <ul className="space-y-2.5">{list.map((w) => (
@@ -22,7 +23,7 @@ export default async function Results({ searchParams }: { searchParams: { y?: st
   const { supabase } = await requireActive();
   const [all, can, rate] = await Promise.all([loadTenders(supabase), tenderRights(supabase), rateFn(supabase)]);
   if (!can.sees) return <div><PageTitle title={tx('Results')} /><div className="p-4 sm:p-6"><div className="card"><Empty title={tx('This page requires price permission')} text={tx('Because it contains bid amounts, it is closed to those without the “See prices and amounts” permission.')} /></div></div></div>;
-  const day = (t: Tender) => t.result_on ?? t.decided_on ?? t.due_date ?? t.created_at.slice(0, 10), closed = all.filter((t) => ['won', 'lost', 'declined'].includes(t.stage)).sort((a, b) => day(b).localeCompare(day(a)));
+  const day = (t: Tender) => t.result_on ?? t.decided_on ?? t.due_date ?? istDay(t.created_at), closed = all.filter((t) => ['won', 'lost', 'declined'].includes(t.stage)).sort((a, b) => day(b).localeCompare(day(a)));
   const years = [...new Set(closed.map((t) => day(t).slice(0, 4)))].sort().reverse(), y = years.includes(searchParams.y ?? '') ? searchParams.y! : '';
   const list = closed.filter((t) => !y || day(t).startsWith(y)), won = list.filter((t) => t.stage === 'won'), lost = list.filter((t) => t.stage === 'lost'), left = list.filter((t) => t.stage === 'declined'), bids = won.length + lost.length;
   const inTry = (t: Tender) => Number(t.amount ?? 0) * rate(t.currency), valueWon = won.reduce((a, t) => a + inTry(t), 0), valueAll = valueWon + lost.reduce((a, t) => a + inTry(t), 0);

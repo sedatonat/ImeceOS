@@ -6,6 +6,7 @@ import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
 import { DISC, PUNCH_CAT, PUNCH_NEXT, PUNCH_OPEN, PUNCH_STATUS, QC, ballInCourt, discLabel, today } from '@/lib/qaqc';
 import { Cat, Chips, Empty, F, Flash, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups, systemScope } from '../ui';
 import { createPunch, deductPunch, movePunch, ncrFromPunch } from '../actions';
+import { fmtDay, fmtDateTimeS } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +72,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
                       <td className="text-[12px]">{L.loc[p.location_id]?.code ?? p.location_text ?? '—'}</td>
                       <td className="max-w-[150px] truncate text-[12px]">{L.vn[p.vendor_id] ?? '—'}</td>
                       <td className="text-[12px]">{ballInCourt(p)}</td>
-                      <td className={`whitespace-nowrap text-[12px] tabular-nums ${PUNCH_OPEN.includes(p.status) && p.due_date && p.due_date < t ? 'text-danger' : ''}`}>{p.due_date ?? '—'}</td>
+                      <td className={`whitespace-nowrap text-[12px] tabular-nums ${PUNCH_OPEN.includes(p.status) && p.due_date && p.due_date < t ? 'text-danger' : ''}`}>{fmtDay(p.due_date)}</td>
                       <td><Pill tone={PUNCH_STATUS[p.status]?.tone}>{PUNCH_STATUS[p.status]?.l}</Pill></td>
                     </tr>))}</tbody></table>
               </div>) : <Empty t={tx('No punch matches this filter')} />}
@@ -131,8 +132,8 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
             <Props rows={[
               [tx('Site location'), L.loc[cur.location_id] ? <Link href={`${QC}/loc/${cur.location_id}`} className="text-gold">{L.loc[cur.location_id].code} · {L.loc[cur.location_id].name}</Link> : cur.location_text],
               [tx('Subsystem'), L.sys[cur.system_id]?.code], [tx('Company'), L.vn[cur.vendor_id]], [tx('Fixer'), L.who[cur.assignee_id]], [tx('Punch manager'), L.who[cur.manager_id]], [tx('Approver'), L.who[cur.approver_id]],
-              [tx('Target date'), cur.due_date], [tx('Root cause'), (rc ?? []).find((r: any) => r.code === cur.root_cause)?.name], [tx('Cost'), cur.cost_est ? `${Number(cur.cost_est).toLocaleString(uiLocale())} ${cur.currency}${cur.backcharge ? ' · back-charge' : ''}` : null],
-              [tx('Source'), cur.inspection_id ? tx('Inspection checklist') : tx('Work site')], [tx('Opened by'), L.who[cur.created_by]], [tx('Ready for check'), cur.ready_at?.slice(0, 16).replace('T', ' ')], [tx('Closed on'), cur.closed_at ? `${cur.closed_at.slice(0, 10)} · ${L.who[cur.closed_by] ?? ''}` : null],
+              [tx('Target date'), cur.due_date && fmtDay(cur.due_date)], [tx('Root cause'), (rc ?? []).find((r: any) => r.code === cur.root_cause)?.name], [tx('Cost'), cur.cost_est ? `${Number(cur.cost_est).toLocaleString(uiLocale())} ${cur.currency}${cur.backcharge ? ' · back-charge' : ''}` : null],
+              [tx('Source'), cur.inspection_id ? tx('Inspection checklist') : tx('Work site')], [tx('Opened by'), L.who[cur.created_by]], [tx('Ready for check'), cur.ready_at && fmtDateTimeS(cur.ready_at)], [tx('Closed on'), cur.closed_at ? `${fmtDay(cur.closed_at)} · ${L.who[cur.closed_by] ?? ''}` : null],
             ]} />
             <form action={movePunch.bind(null, cur.number)} className="card space-y-2 p-3"><input type="hidden" name="back" value={keep({ id: cur.number })} /><input type="hidden" name="deduct_form" value="1" />
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Back-charge · progress payment deduction')}</p>
@@ -147,7 +148,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
             </form>
             {cur.deduct && cur.backcharge && (cur.hakedis_id ? (
               <form action={deductPunch.bind(null, cur.number)} className="flex items-center gap-2 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-[13px]"><input type="hidden" name="undo" value="1" />
-                <span className="flex-1">{tx('Deducted from progress payment:')}{' '}{Number(cur.deduct_amount).toLocaleString(uiLocale())} {cur.currency} · {String(cur.deducted_at).slice(0, 10)}</span>
+                <span className="flex-1">{tx('Deducted from progress payment:')}{' '}{Number(cur.deduct_amount).toLocaleString(uiLocale())} {cur.currency} · {fmtDay(cur.deducted_at)}</span>
                 <Link href={`/app/cost/progress-payments/${cur.hakedis_id}`} className="text-[12px] text-gold">{tx('Progress payment →')}</Link><button className="text-[12px] text-muted hover:text-danger">{tx('Undo')}</button></form>
             ) : (
               <form action={deductPunch.bind(null, cur.number)} className="flex flex-wrap items-end gap-2">

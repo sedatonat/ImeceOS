@@ -373,13 +373,6 @@ begin
   end loop;
   if extract(isodow from p_day) > 5 then return; end if;
 
-  -- engineering review of each new vendor document
-  for x in select d.project_id, d.current_rev_id from dc_documents d join demo_feed.log g on g.row_id = d.id and g.table_name = 'dc_documents' and g.run_day = p_day loop
-    begin
-      perform demo_feed.review_start(p_day, x.current_rev_id);
-    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'dc_reviews', sqlerrm); end;
-  end loop;
-
   -- comments on new tasks
   for x in select t.id, t.org_id, t.assignee_id from tm_items t join demo_feed.log g on g.row_id = t.id and g.table_name = 'tm_items' and g.run_day = p_day loop
     perform demo_feed.ins(p_day, null, 'tm_comments', jsonb_build_object('item_id', x.id, 'org_id', x.org_id, 'author_id', x.assignee_id, 'body', 'İş alındı, takip ediliyor.'));
@@ -793,14 +786,6 @@ CREATE OR REPLACE FUNCTION demo_feed.others(p_day date)
 AS $function$
 declare p record; x record; e record; v_id uuid; v_run uuid; v_prev uuid; v_period text; w text := 't.project_id = $1';
 begin
-  -- transmittal for every vendor data package
-  for x in select d.id, d.project_id, d.current_rev_id, d.number, d.title, d.org_id from dc_documents d join demo_feed.log g on g.row_id = d.id and g.table_name = 'dc_documents' and g.run_day = p_day loop
-    v_id := demo_feed.echo(p_day, x.project_id, 'dc_mail', 't.project_id = $1 and t.status = ''sent''', jsonb_build_object('number', 'DF-TR-' || x.number, 'subject', 'Doküman iletimi: ' || x.title, 'body', x.number || ' numaralı belge ektedir.', 'thread_id', null, 'parent_id', null, 'closed_at', null, 'closed_by', null, 'sent_at', p_day + time '06:00', 'external_ref', null));
-    continue when v_id is null;
-    insert into dc_mail_docs (mail_id, revision_id, document_id, sort, org_id) values (v_id, x.current_rev_id, x.id, 1, x.org_id);
-    insert into dc_mail_recipients (mail_id, kind, user_id, org_id, tenant_id)
-      select v_id, r.kind, r.user_id, r.org_id, r.tenant_id from dc_mail_recipients r where r.mail_id = (select m.id from dc_mail m join dc_mail_recipients q on q.mail_id = m.id where m.project_id = x.project_id and m.id <> v_id order by m.id limit 1);
-  end loop;
   -- concrete test results after 7 days
   update qc_tests q set tested_on = p_day, result = case when demo_feed.pct(q.id::text) < 3 then 'FAIL' else 'PASS' end, result_value = case when demo_feed.pct(q.id::text) < 3 then q.spec_min * 0.92 else q.spec_min * 1.12 end
     from demo_feed.log g where g.row_id = q.id and g.table_name = 'qc_tests' and q.result = 'PENDING' and q.due_on <= p_day;
@@ -951,16 +936,6 @@ begin
   if extract(isodow from p_day) = 7 then return; end if;
   select job_no into v_job from projects where id = p_project;
   v_no := 'DF-' || to_char(p_day, 'YYMMDD') || '-' || v_job;
-  for x in select p.id, p.title, p.number, p.org_id, p.created_by from po p join demo_feed.log g on g.row_id = p.id and g.table_name = 'po'
-            where p.project_id = p_project and p.vendor_ack_at = p_day loop
-    select d.owner_org_id, d.discipline, d.doc_type into e from dc_documents d where d.project_id = p_project order by (d.po_id is not null) desc, d.id limit 1;
-    continue when e.owner_org_id is null;
-    v_id := demo_feed.ins(p_day, p_project, 'dc_documents', jsonb_build_object('project_id', p_project, 'org_id', x.org_id, 'owner_org_id', e.owner_org_id,
-       'number', 'VD-' || x.number, 'title', 'Tedarikçi veri paketi: ' || x.title, 'discipline', e.discipline, 'doc_type', e.doc_type, 'po_id', x.id, 'status', 'active', 'created_by', x.created_by));
-    v_rev := demo_feed.ins(p_day, p_project, 'dc_revisions', jsonb_build_object('document_id', v_id, 'org_id', x.org_id, 'rev', 'A', 'version', 1, 'state', 'current',
-       'review_status', 'none', 'revision_date', p_day, 'title', 'Tedarikçi veri paketi: ' || x.title, 'created_by', x.created_by, 'placeholder', true));
-    update dc_documents set current_rev_id = v_rev where id = v_id;
-  end loop;
   select * into v_prev from daily_reports r where r.project_id = p_project and r.report_date < p_day order by r.report_date desc limit 1;
   if v_prev.id is null or exists (select 1 from daily_reports where project_id = p_project and report_date = p_day) then return; end if;
   -- A finished job or one that has not started has nobody on site.
@@ -2054,7 +2029,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -2371,7 +2346,7 @@ begin
   if extract(isodow from p_day) > 5 then return; end if;
   for x in select * from (
       select s.id, s.assignees, row_number() over (partition by s.assignees order by s.date_due, s.id) as n
-        from dc_wf_doc_steps s join dc_reviews r on r.id = s.review_id and r.status = 'active' and demo_feed.ours(r.initiator)
+        from dc_wf_doc_steps s join dc_reviews r on r.id = s.review_id and r.status = 'active' and r.sd_item_id is null and demo_feed.ours(r.initiator)
        where s.status = 'in_progress' and s.date_in::date < p_day - case when s.assignees = '{}' then 2 + demo_feed.pct(s.id::text) % 6 else 0 end) q
       where q.n <= case when q.assignees = '{}' then 14 else 6 + demo_feed.pct(q.assignees::text || p_day) % 5 end loop
     v := demo_feed.pct(x.id::text || 'answer');
@@ -2381,7 +2356,7 @@ begin
   for x in select v.*, d.project_id as job from dc_documents d join dc_revisions v on v.id = d.current_rev_id and v.review_code = 'C' and v.review_status = 'reviewed' and (v.rev ~ '^\d+$' or v.rev ~ '^[A-Y]$')
              join projects p on p.id = d.project_id and p.is_active
              join lateral (select max(r.completed_at)::date as done from dc_review_docs k join dc_reviews r on r.id = k.review_id where k.revision_id = v.id and demo_feed.ours(r.initiator)) l on l.done between p_day - 45 and p_day - 5 - demo_feed.pct(v.id::text) % 8
-            where d.status = 'active' and not d.locked order by l.done, v.id limit 1 + demo_feed.pct(p_day || 'rev') % 4 loop
+            where d.status = 'active' and not d.locked and d.po_id is null order by l.done, v.id limit 1 + demo_feed.pct(p_day || 'rev') % 4 loop
     v_next := case when x.rev ~ '^\d+$' then lpad((x.rev::int + 1)::text, length(x.rev), '0') else chr(ascii(x.rev) + 1) end;
     v_id := demo_feed.ins(p_day, x.job, 'dc_revisions', to_jsonb(x) - 'job' - 'id' - 'created_at' || jsonb_build_object('rev', v_next, 'version', 1, 'state', 'current', 'review_code', null, 'review_status', 'none',
       'revision_date', p_day, 'file_name', replace(x.file_name, '_' || x.rev || '.', '_' || v_next || '.'), 'created_by', demo_feed.who('MT-02')));
@@ -2460,6 +2435,222 @@ begin
     'due_date', p_day + case t.kind when 'TQ' then 5 when 'SUB' then 10 when 'VOR' then 14 else 7 end, 'is_response', false, 'reply_type', 'original', 'sent_at', v_at, 'attributes', '{}'::jsonb, 'details', '{}'::jsonb,
     'confidential', false, 'broadcast', false, 'registered', t.own = '', 'registered_by', case t.own when '' then demo_feed.who('MT-03') end));
   insert into dc_mail_recipients (mail_id, kind, user_id, org_id, tenant_id) values (v_id, 'to', case t.own when '' then v_ask end, case t.own when '' then v_home else v_firm end, p.org_id);
+end $function$
+;
+
+-- ───────────── Suppliers' documents and papers, agreements, tanks, fixed assets (0159) ─────────────
+-- Documents asked from the suppliers of larger equipment: a package per order, each document asked for four weeks before its day. It comes in around that day, is reviewed like our own drawings, and what was sent back comes again.
+CREATE OR REPLACE FUNCTION demo_feed.supplier_docs(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; v_home uuid := (select id from dc_orgs where is_home limit 1); v_firm uuid; v_id uuid; v_doc uuid; v_review uuid; v_rev text; v_no text; v_code text; dc uuid := demo_feed.who('MT-03'); v_at timestamptz := p_day + time '07:10';
+        v_notes text[] := array['Kaide ölçüleri bizim çizimle karşılaştırılıp yazılacak.', 'Kablo girişi alttan gösterilecek.', 'Deney raporunun tarihi eklenecek.'];
+        v_wrong text[] := array['Değerler şartnameyle uyuşmuyor, düzeltip yeniden gönderin.', 'Standart ve sınıf bilgisi eksik.', 'Çizim okunmuyor, ölçekli hâlini gönderin.'];
+begin
+  if extract(isodow from p_day) > 5 or v_home is null then return; end if;
+  -- our engineer answers first, then the consultant; document control enters the consultant's answer
+  for x in select s.id, s.assignees, demo_feed.pct(i.id::text || i.submissions || t.seq) as h, i.submissions as n from dc_wf_doc_steps s join dc_review_steps t on t.id = s.step_id join dc_reviews r on r.id = s.review_id and r.status = 'active' join vdr_items i on i.id = r.sd_item_id
+            where s.status = 'in_progress' and s.date_in::date <= p_day - 2 - demo_feed.pct(i.id::text || t.seq) % 6 loop
+    v_code := case when x.h < case when x.n > 1 then 70 else 55 end then 'A' when x.h < case when x.n > 1 then 96 else 83 end then 'B' else 'C' end;
+    perform demo_feed.review_answer(p_day, x.id, coalesce(x.assignees[1], dc), v_code, case v_code when 'B' then v_notes[1 + x.h % 3] when 'C' then v_wrong[1 + x.h % 3] end);
+  end loop;
+  for x in select i.id, i.org_id, i.submissions, r.id as review, r.completed_at, k.outcome, s.supplier_days from vdr_items i join dc_sd_packages s on s.id = i.package_id join dc_reviews r on r.id = i.review_id and r.status = 'completed' join dc_review_docs k on k.review_id = r.id where i.submission_status = 'submitted' loop
+    update vdr_items set submission_status = case x.outcome when 'C' then 'submission_required' else 'completed' end, status = case x.outcome when 'C' then 'returned' else 'accepted' end, last_outcome = x.outcome, review_code = x.outcome, returned_date = p_day,
+      required_date = case x.outcome when 'C' then p_day + x.supplier_days else required_date end where id = x.id;
+    insert into dc_sd_history(org_id, item_id, cycle, event, review_id, outcome, by_user, by_org, at) values (x.org_id, x.id, x.submissions, 'reviewed', x.review, x.outcome, dc, v_home, x.completed_at);
+  end loop;
+  for x in update vdr_items i set submission_status = 'submission_required', requested_at = v_at from dc_sd_packages s where s.id = i.package_id and s.status = 'active' and i.submission_status = 'not_started' and i.required_date <= p_day + 28 returning i.id, i.org_id, i.required_date loop
+    insert into dc_sd_history(org_id, item_id, cycle, event, note, by_user, by_org, at) values (x.org_id, x.id, 1, 'requested', x.required_date::text, dc, v_home, v_at);
+  end loop;
+  for x in select i.*, j.job_no, s.number as pack, s.description as what, demo_feed.pct(i.id::text || i.submissions || 'geldi') as h from vdr_items i join dc_sd_packages s on s.id = i.package_id and s.status = 'active' join projects j on j.id = i.project_id
+            where i.submission_status = 'submission_required' and i.requested_at::date < p_day loop
+    continue when p_day < x.required_date + case when x.h < 60 then -(x.h % 5) when x.h < 88 then x.h % 7 else 8 + x.h % 15 end;
+    v_no := x.job_no || '-' || x.pack || '-' || x.code; v_doc := x.document_id; v_rev := case when v_doc is null then 'A' else chr(ascii(x.rev) + 1) end;
+    if v_doc is null then
+      v_doc := demo_feed.ins(p_day, x.project_id, 'dc_documents', jsonb_build_object('project_id', x.project_id, 'org_id', x.org_id, 'owner_org_id', v_home, 'number', v_no, 'title', x.title || ' · ' || x.what, 'discipline', x.discipline, 'doc_type', x.doc_type, 'po_id', x.po_id, 'confidential', false, 'locked', false, 'status', 'active', 'updated_at', v_at, 'created_by', dc));
+    end if;
+    v_id := demo_feed.ins(p_day, x.project_id, 'dc_revisions', jsonb_build_object('document_id', v_doc, 'org_id', x.org_id, 'rev', v_rev, 'version', 1, 'state', 'current', 'review_status', 'none', 'revision_date', p_day, 'purpose', x.required_for, 'doc_status', case x.required_for when 'IFI' then 'FI' else 'FA' end,
+      'file_name', v_no || '_' || v_rev || '.pdf', 'mime', 'application/pdf', 'size_bytes', 300000 + x.h * 7100, 'title', x.title || ' · ' || x.what, 'placeholder', false, 'created_by', dc));
+    insert into dc_doc_events(document_id, revision_id, event, detail, actor, org_id, at, tenant_id) values (v_doc, v_id, case v_rev when 'A' then 'registered' else 'superseded' end, 'rev ' || v_rev, dc, v_home, v_at, x.org_id);
+    v_review := case when x.required_for <> 'IFI' then demo_feed.review_start(p_day, v_id) end;   -- papers for information are not reviewed
+    update dc_reviews set sd_item_id = x.id where id = v_review;
+    update vdr_items set document_id = v_doc, last_revision_id = v_id, rev = v_rev, submissions = x.submissions + 1, submitted_date = p_day, last_submitted_at = v_at, review_id = v_review, submission_status = case when v_review is null then 'completed' else 'submitted' end, status = case when v_review is null then 'accepted' else 'in_review' end where id = x.id;
+    insert into dc_sd_history(org_id, item_id, cycle, event, revision_id, by_user, by_org, at) values (x.org_id, x.id, x.submissions + 1, 'marked_submitted', v_id, dc, v_home, v_at);
+    if v_review is null then insert into dc_sd_history(org_id, item_id, cycle, event, revision_id, by_user, by_org, at) values (x.org_id, x.id, x.submissions + 1, 'completed', v_id, dc, v_home, v_at + interval '2 hours'); end if;
+  end loop;
+  update dc_sd_packages s set status = 'closed' where s.status = 'active' and exists (select 1 from vdr_items i where i.package_id = s.id) and not exists (select 1 from vdr_items i where i.package_id = s.id and i.submission_status not in ('completed', 'canceled'));
+  -- a new order for equipment gets its package in the second week; one open package per site and kind
+  select o.id, o.org_id, o.project_id, o.vendor_id, v.name, g.grp, g.disc into x from po o join projects j on j.id = o.project_id and j.is_active join vendors v on v.id = o.vendor_id
+      join (values ('Trafo ve Jeneratör', 'ELE'), ('Asansör ve Yürüyen Merdiven', 'MEC'), ('HVAC ve Mekanik Ekipman', 'HVAC')) g(grp, disc) on o.title like g.grp || ' siparişi%'
+   where o.status = 'approved' and o.po_type = 'PO' and o.created_at::date between p_day - 26 and p_day - 7 and exists (select 1 from dc_project_orgs k where k.project_id = o.project_id)
+     and not exists (select 1 from dc_sd_packages s where s.po_id = o.id or s.project_id = o.project_id and s.description = g.grp and s.status <> 'closed') order by o.created_at, o.id limit 1;
+  if x.id is null then return; end if;
+  select id into v_firm from dc_orgs where vendor_id = x.vendor_id limit 1;
+  if v_firm is null then
+    v_code := (select string_agg(left(w, 1), '' order by n) from unnest(string_to_array(translate(x.name, 'ÇĞİÖŞÜçğıöşü', 'CGIOSUcgiosu'), ' ')) with ordinality t(w, n) where w <> 've' and n < 5);
+    insert into dc_orgs(org_id, code, name, kind, vendor_id, created_at) values (x.org_id, upper(v_code), x.name, 'vendor', x.vendor_id, v_at) returning id into v_firm;
+  end if;
+  insert into dc_project_orgs(project_id, org_id, role, tenant_id) values (x.project_id, v_firm, 'vendor', x.org_id) on conflict do nothing;
+  insert into dc_sd_packages(id, org_id, project_id, number, description, owner_org, supplied_by, po_id, status, created_by, created_at, activated_at)
+    values (md5('sdp' || x.id)::uuid, x.org_id, x.project_id, 'SD-' || lpad((select count(*) + 1 from dc_sd_packages where project_id = x.project_id)::text, 3, '0'), x.grp, v_home, v_firm, x.id, 'active', dc, v_at, v_at) returning id into v_id;
+  insert into vdr_items(id, org_id, package_id, po_id, project_id, vendor_org_id, code, title, discipline, doc_type, required_for, required_date, due_date, created_at)
+    select md5(v_id::text || t.code)::uuid, x.org_id, v_id, x.id, x.project_id, v_firm, t.code, t.title, x.disc, t.kind, t.purpose, p_day + 7 * t.weeks, p_day + 7 * t.weeks, v_at
+      from (values ('V01', 'Genel yerleşim çizimi (GA)', 'DWG', 'IFA', 2), ('V02', 'Teknik bilgi föyü', 'DS', 'IFA', 2), ('V03', 'Kontrol ve deney planı (ITP)', 'ITP', 'IFA', 3), ('V04', 'İmalat programı', 'SCH', 'IFI', 2), ('V05', 'Malzeme sertifikaları (EN 10204 3.1)', 'CRT', 'IFA', 8),
+                   ('V06', 'İşletme ve bakım kılavuzu', 'MAN', 'IFA', 12), ('V07', 'İmalat dosyası (MDR)', 'RPT', 'IFA', 14)) t(code, title, kind, purpose, weeks);
+end $function$
+;
+
+-- What the suppliers have on file: every paper is renewed around its end, new ones are checked within days, qualifications are renewed before they run out.
+CREATE OR REPLACE FUNCTION demo_feed.papers(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; sa uuid := demo_feed.who('SA-03'); v_mark text := to_char(p_day, 'YYYY');
+begin
+  if extract(isodow from p_day) > 5 then return; end if;
+  for x in select q.*, demo_feed.pct(q.id::text) as h from (select distinct on (d.vendor_id, d.kind) d.* from vendor_documents d where d.scope = 'company' and demo_feed.ours(d.created_by) order by d.vendor_id, d.kind, d.signed_on desc, d.id) q join vendors v on v.id = q.vendor_id and v.status in ('active', 'approved') where q.valid_until <= p_day + 7 loop
+    continue when p_day < x.valid_until - case when x.h < 72 then 1 + x.h % 6 when x.h < 93 then -(x.h % 5) else -(8 + x.h % 20) end;
+    insert into vendor_documents(org_id, vendor_id, kind, number, issuer, signed_on, valid_until, created_by, created_at)
+      values (x.org_id, x.vendor_id, x.kind, regexp_replace(case when x.kind in ('sgk_clearance', 'tax_clearance') then to_char(p_day, 'YYYY/MM') || substring(x.number from '-.*$') else replace(x.number, to_char(x.signed_on, 'YYYY'), v_mark) end, '\d{2}$', lpad(demo_feed.pct(x.id::text || p_day)::text, 2, '0')),
+              x.issuer, p_day - 1, p_day - 1 + (x.valid_until - x.signed_on), sa, p_day + time '07:20');
+  end loop;
+  perform demo_feed.act_as(sa);
+  update vendor_documents d set verified_at = now() where d.verified_at is null and demo_feed.ours(d.created_by) and d.created_at::date < p_day - demo_feed.pct(d.id::text || 'bak') % 6;
+  insert into vendor_prequal(org_id, vendor_id, started_on, result, notes, created_by) select v.org_id, v.id, p_day, 'pending', 'Onay süresi dolmadan yenileniyor.', sa from vendors v
+    where v.status in ('active', 'approved') and v.approved_until <= p_day + 40 and exists (select 1 from vendor_prequal q where q.vendor_id = v.id and demo_feed.ours(q.created_by)) and not exists (select 1 from vendor_prequal q where q.vendor_id = v.id and q.result = 'pending') order by v.approved_until, v.id limit 1;
+  -- one check of each open file a day, the decision when all of them are in
+  insert into vendor_prequal_checks(prequal_id, check_code, org_id, result, checked_by, checked_on)
+    select distinct on (q.id) q.id, c.code, q.org_id, case when demo_feed.pct(q.id::text || c.code) < 4 then 'nok' else 'ok' end, sa, p_day from vendor_prequal q join prequal_policy y on y.org_id = q.org_id cross join lateral unnest(y.check_codes) with ordinality c(code, n)
+     where q.result = 'pending' and demo_feed.ours(q.created_by) and demo_feed.pct(q.id::text || p_day) < 45 and not exists (select 1 from vendor_prequal_checks k where k.prequal_id = q.id and k.check_code = c.code) order by q.id, c.n;
+  perform demo_feed.act_as(demo_feed.who('SA-MD'));
+  update vendor_prequal q set result = case when exists (select 1 from vendor_prequal_checks k where k.prequal_id = q.id and k.result = 'nok') then 'conditional' else 'approved' end
+   where q.result = 'pending' and demo_feed.ours(q.created_by) and not exists (select 1 from prequal_policy y cross join unnest(y.check_codes) c(code) where y.org_id = q.org_id and not exists (select 1 from vendor_prequal_checks k where k.prequal_id = q.id and k.check_code = c.code and k.checked_on < p_day));
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- Blanket agreements, deviations from the purchasing rules, material that came before its order, agreed exchange rates: each waits a few days for its answer, and now and then a new one comes.
+CREATE OR REPLACE FUNCTION demo_feed.deals(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; boss uuid := demo_feed.who('SA-MD');
+begin
+  if extract(isodow from p_day) > 5 then return; end if;
+  update ba set status = 'closed' where status = 'approved' and end_date < p_day and demo_feed.ours(created_by);
+  perform demo_feed.act_as(boss);
+  update ba set status = 'approved' where status = 'waiting' and demo_feed.ours(created_by) and status_changed_at::date < p_day - 2;
+  for x in select r.*, demo_feed.pct(r.id::text) as h from ba_requests r where r.status = 'waiting' and demo_feed.ours(r.applicant_user) and r.created_at::date < p_day - 1 loop
+    update ba_requests set status = case when x.h < 88 then 'approved' else 'declined' end, reason = case when x.h < 88 then x.reason else 'Bu şantiyenin miktarı ayrı bir teklif alacak kadar büyük.' end where id = x.id;
+  end loop;
+  for x in select d.id, demo_feed.pct(d.id::text) as h from proc_deviations d where d.status = 'pending' and demo_feed.ours(d.requested_by) and d.created_at::date < p_day - 1 loop
+    update proc_deviations set status = case when x.h < 85 then 'approved' else 'rejected' end, decision_note = case when x.h < 85 then null else 'Önce üçüncü teklif alınsın.' end where id = x.id;
+  end loop;
+  perform demo_feed.act_as(null);
+  update po_reserves r set po_id = (select o.id from po o where o.vendor_id = r.vendor_id and o.project_id = r.project_id and o.status = 'approved' order by o.created_at desc, o.id limit 1) where r.po_id is null and demo_feed.ours(r.buyer) and r.created_at::date < p_day - 28 - demo_feed.pct(r.id::text) % 15;
+  if demo_feed.pct(p_day || 'katılım') < 9 then
+    select b.id, b.org_id, p.id as project into x from ba b cross join projects p where b.status = 'approved' and b.end_date > p_day + 30 and demo_feed.ours(b.created_by) and p.is_active and p.id <> b.project_id and exists (select 1 from po o where o.project_id = p.id and o.currency = b.currency and o.created_at > p_day - 60)
+       and not exists (select 1 from ba_requests r where r.ba_id = b.id and r.project_id = p.id) order by demo_feed.pct(b.id::text || p.id || p_day), b.id, p.id limit 1;
+    if x.id is not null then perform demo_feed.ins(p_day, x.project, 'ba_requests', jsonb_build_object('org_id', x.org_id, 'ba_id', x.id, 'project_id', x.project, 'applicant_user', demo_feed.holder('project_manager', x.project, x.id::text), 'status', 'waiting')); end if;
+  end if;
+  -- a larger order with fewer than three offers needs a reason
+  select o.id, o.org_id, o.project_id, o.rfq_id, o.created_by into x from po o join projects p on p.id = o.project_id cross join lateral (select sum(l.qty * l.unit_price) * acc_fx_rate(o.org_id, o.currency, p_day) as worth from po_lines l where l.po_id = o.id and not l.deleted) w
+   where o.po_type = 'PO' and o.status in ('draft', 'waiting') and demo_feed.ours(o.created_by) and o.created_at::date between p_day - 6 and p_day and w.worth >= 2500000 and (select count(distinct q.vendor_id) from rfq_quotes q where q.rfq_id = o.rfq_id) < 3
+     and not exists (select 1 from proc_deviations d where d.po_id = o.id) order by demo_feed.pct(o.id::text), o.id limit 1;
+  if x.id is not null and demo_feed.pct(x.id::text || 'usul') < 40 then
+    insert into proc_deviations(org_id, project_id, po_id, rfq_id, deviation_type, justification, requested_by) values (x.org_id, x.project_id, x.id, x.rfq_id, 'below_min_quotes', case when demo_feed.pct(x.id::text) < 50 then 'Davet edilen firmaların ikisi teklif vermedi; teslim tarihi yeni bir tur beklemeye uygun değildi.' else 'Tek teklif geldi; iki firmadan cevap beklenirse montaj tarihi kaçar.' end, x.created_by);
+  end if;
+  if demo_feed.pct(p_day || 'rezerv') < 6 then
+    insert into po_reserves(org_id, project_id, description, buyer, vendor_id, qty, received_qty, withdrawn_qty, unit, stock_code, created_at)
+      select o.org_id, o.project_id, l.description, demo_feed.who('SA-02'), o.vendor_id, w.want, w.want, round(w.want * 0.4), l.unit, l.stock_code, p_day + time '06:50' from po o join projects p on p.id = o.project_id and p.is_active join po_lines l on l.po_id = o.id and not l.deleted and l.unit <> '%' and l.qty > 20
+         cross join lateral (select greatest(least(round(l.qty * 0.15), case l.unit when 'EA' then 160 when 'M3' then 120 when 'KG' then 900 else 2500 end), 2) as want) w
+       where o.status = 'approved' and o.po_type = 'PO' and o.title ~ '^(Hazır Beton|Hırdavat|Akaryakıt|Sıhhi Tesisat|Duvar ve Yalıtım)' and o.created_at > p_day - 60 order by demo_feed.pct(l.id::text || p_day), l.id limit 1;
+  end if;
+  insert into forward_rates(org_id, po_id, rate_date, from_currency, to_currency, rate, created_by, created_at)
+    select o.org_id, o.id, o.delivery_date + 30, o.currency, 'TRY', round(acc_fx_rate(o.org_id, o.currency, p_day) * (1 + 0.0008 * (o.delivery_date + 30 - p_day)), 4), demo_feed.who('MI-03'), p_day + time '11:20' from po o join vendors v on v.id = o.vendor_id and coalesce(v.country, 'TR') = 'TR'
+     where o.status = 'approved' and o.po_type = 'PO' and o.currency in ('USD', 'EUR') and demo_feed.ours(o.created_by) and o.created_at::date between p_day - 20 and p_day - 3 and o.delivery_date > p_day + 20 and demo_feed.pct(o.id::text || 'kur') < 30 and not exists (select 1 from forward_rates f where f.po_id = o.id) order by o.created_at, o.id limit 1;
+end $function$
+;
+
+-- The diesel tank of a site: a little goes out every working day for the generators and small machines, and it is filled from the barrels of the same store before it runs low.
+CREATE OR REPLACE FUNCTION demo_feed.tanks(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; s record; v_doc uuid; v_left numeric; v numeric; v_by uuid := demo_feed.who('INS-DP1');
+begin
+  for x in select t.*, w.project_id, p.job_no, coalesce((select sum(b.qty) from stock_balance b where b.location_id = t.location_id), 0) as level from liquid_tanks t join warehouses w on w.id = t.warehouse_id join projects p on p.id = w.project_id and p.is_active loop
+    v_left := least(round(x.capacity * (7 + demo_feed.pct(x.id::text || p_day) % 9) / 1000, -1), x.level);
+    if v_left > 0 then
+      v_doc := demo_feed.ins(p_day, x.project_id, 'stock_docs', jsonb_build_object('doc_type', 'withdrawal', 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || x.job_no || '-YKT', 'project_id', x.project_id, 'org_id', x.org_id, 'doc_date', p_day, 'warehouse_id', x.warehouse_id, 'status', 'approved', 'is_liquid', true, 'mass_process', false,
+        'notes', 'Jeneratör ve küçük makinelere yakıt', 'requested_by', 'Makine parkı', 'issued_by', 'Ambar sorumlusu', 'created_by', v_by));
+      for s in select b.inventory_item_id, b.qty from stock_balance b where b.location_id = x.location_id and b.qty > 0 order by b.qty, b.inventory_item_id loop
+        exit when v_left <= 0;
+        v := least(v_left, s.qty); v_left := v_left - v;
+        perform demo_feed.ins(p_day, x.project_id, 'stock_moves', jsonb_build_object('doc_id', v_doc, 'inventory_item_id', s.inventory_item_id, 'warehouse_id', x.warehouse_id, 'location_id', x.location_id, 'qty', -v, 'org_id', x.org_id));
+      end loop;
+    end if;
+    continue when x.level > x.capacity * 0.4 or extract(isodow from p_day) not in (2, 5) or demo_feed.pct(x.id::text || p_day || 'dolum') < 25;
+    v_left := round(x.capacity * 0.85 - x.level, -2); v_doc := null;
+    for s in select b.inventory_item_id, b.location_id, floor(b.qty) as qty from stock_balance b join inventory_items i on i.id = b.inventory_item_id where b.warehouse_id = x.warehouse_id and b.location_id is not null and b.location_id <> x.location_id and b.qty >= 1 and i.description ilike 'motorin%' order by b.qty desc, b.inventory_item_id loop
+      exit when v_left <= 0;
+      v_doc := coalesce(v_doc, demo_feed.ins(p_day, x.project_id, 'stock_docs', jsonb_build_object('doc_type', 'transfer', 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || x.job_no || '-DLM', 'project_id', x.project_id, 'org_id', x.org_id, 'doc_date', p_day, 'warehouse_id', x.warehouse_id, 'to_warehouse_id', x.warehouse_id, 'status', 'approved', 'is_liquid', true, 'mass_process', false,
+        'notes', 'Tank dolumu', 'transferred_by', 'Ambar sorumlusu', 'created_by', v_by)));
+      v := least(v_left, s.qty); v_left := v_left - v;
+      perform demo_feed.ins(p_day, x.project_id, 'stock_moves', jsonb_build_object('doc_id', v_doc, 'inventory_item_id', s.inventory_item_id, 'warehouse_id', x.warehouse_id, 'location_id', s.location_id, 'qty', -v, 'org_id', x.org_id));
+      perform demo_feed.ins(p_day, x.project_id, 'stock_moves', jsonb_build_object('doc_id', v_doc, 'inventory_item_id', s.inventory_item_id, 'warehouse_id', x.warehouse_id, 'location_id', x.location_id, 'qty', v, 'org_id', x.org_id));
+    end loop;
+  end loop;
+end $function$
+;
+
+-- Depreciation of the last month, on the third office day.
+CREATE OR REPLACE FUNCTION demo_feed.wear(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_period uuid;
+begin
+  if p_day <> demo_feed.office_day(p_day, 3) then return; end if;
+  select q.id into v_period from acc_periods q where q.start_date = (date_trunc('month', p_day) - interval '1 month')::date and q.status = 'open' and exists (select 1 from acc_fixed_assets a where a.org_id = q.org_id)
+     and not exists (select 1 from acc_depreciation_runs r where r.period_id = q.id and r.undone_at is null) limit 1;
+  if v_period is null then return; end if;
+  perform demo_feed.act_as(demo_feed.who('MI-01'));
+  perform acc_depreciation_run(v_period);
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- Two people call the vendors about the open orders: a late order every few days, one that is far off every second week.
+CREATE OR REPLACE FUNCTION demo_feed.calls(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare r record; h int; v_late int; v_next date;
+begin
+  if extract(isodow from p_day) > 5 then return; end if;
+  for r in
+    select o.id, o.org_id, o.project_id, l.ros, l.share, c.last_on from po o join projects p on p.id = o.project_id and p.job_no like '20%'
+      join lateral (select min(x.ros_date) as ros, sum(least(x.received_qty, x.qty)) / nullif(sum(x.qty), 0) as share from v_po_lines x where x.po_id = o.id and not x.deleted) l on l.share < 1
+      left join lateral (select e.created_at::date as last_on, e.next_action_date as next_on from expediting_log e where e.po_id = o.id order by e.created_at desc limit 1) c on true
+     where o.status = 'approved' and o.po_type = 'PO' and (case when c.last_on is null then l.ros < p_day + 14 else c.last_on < p_day - 2 and coalesce(c.next_on, c.last_on + 7) <= p_day end)
+     order by l.ros >= p_day + 14, c.last_on is not null, coalesce(c.next_on, l.ros), o.id limit 12
+  loop
+    h := demo_feed.pct(r.id::text || p_day); v_late := p_day - r.ros;
+    v_next := p_day + case when v_late > 14 then 5 when v_late > -14 then 7 else 14 end; v_next := v_next + case extract(isodow from v_next) when 6 then 2 when 7 then 1 else 0 end;
+    perform demo_feed.ins(p_day, r.project_id, 'expediting_log', jsonb_build_object('po_id', r.id, 'org_id', r.org_id, 'author', demo_feed.who(case when demo_feed.pct(r.id::text) < 55 then 'LJ-01' else 'LJ-02' end),
+      'kind', case when h % 10 < 6 then 'call' when h % 10 < 9 then 'email' else 'visit' end, 'risk', case when v_late > 14 then 'high' when v_late > 0 then 'medium' else 'low' end, 'next_action_date', v_next,
+      'body', case when v_late > 14 then (array['Üretim gecikmiş, yeni sevk tarihi yazılı istendi.', 'Kalan miktar için hafta sonuna kadar kesin tarih verecekler.', 'Hammadde beklediklerini söylediler; satın alma müdürüne bilgi verildi.', 'Kısmi sevk önerdiler, şantiye kabul etti.'])[1 + h % 4]
+        when v_late > 0 then (array['Kalan kalemler paketleniyor, sevk bu hafta.', 'Araç bulunamadığı için iki gün kaydı.', 'Kalite kontrolü bitince yüklenecek.', 'Sevk irsaliyesi bekleniyor.'])[1 + h % 4]
+        else (array['Üretim programa uygun, tarih değişmedi.', 'Sevke hazır, araç günü şantiyeyle konuşulacak.', 'Termin yazılı olarak teyit edildi.', 'Son muayene bu hafta, ardından sevk edilecek.'])[1 + h % 4] end));
+  end loop;
 end $function$
 ;
 

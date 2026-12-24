@@ -7,6 +7,7 @@ import { todayTR } from '@/lib/tasks';
 import { applyTransition, commentOn, history, loadCatalog, notifyUsers, spaceRole, isLeadRole } from '@/lib/tasks-server';
 import { readNumber } from '@/lib/form-number';
 import { tx } from '@/lib/tx';
+import { fmtDay } from '@/lib/format';
 
 const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
 const N = (fd: FormData, k: string) => readNumber(String(fd.get(k) ?? ''));
@@ -339,7 +340,7 @@ export async function saveDelegationTM(fd: FormData) {
   if (row.from_user === row.to_user) back(S(fd, 'back') ?? '/app/tasks/personal', { err: tx('Delegator and delegate cannot be the same person') });
   const { error } = await supabase.from('delegations').insert(row);
   if (error) back(S(fd, 'back') ?? '/app/tasks/personal', { err: why(error.message) });
-  await notifyUsers(supabase, [row.to_user], '', { event: 'task_delegation', title: tx('You have been made a delegate'), body: `${row.start_date} – ${row.end_date}`, link: '/app/tasks/personal' });
+  await notifyUsers(supabase, [row.to_user], '', { event: 'task_delegation', title: tx('You have been made a delegate'), body: `${fmtDay(row.start_date)} – ${fmtDay(row.end_date)}`, link: '/app/tasks/personal' });
   back(S(fd, 'back') ?? '/app/tasks/personal', { ok: tx('Delegation started: approval steps go to the delegate during this period') });
 }
 export async function closeDelegationTM(fd: FormData) {

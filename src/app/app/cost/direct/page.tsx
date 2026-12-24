@@ -11,9 +11,11 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Direct costs (Procore Direct Costs): cost without a contract — payroll, expense, cash, internal hire, journal adjustment. */
-export default async function Dogrudan({ searchParams }: { searchParams: { p?: string; durum?: string; tur?: string; mesaj?: string } }) {
+export default async function Dogrudan({ searchParams }: { searchParams: { p?: string; durum?: string; tur?: string; mesaj?: string; id?: string } }) {
   const { supabase, user } = await requireActive();
-  const { projects, pid } = await loadProjects(supabase, searchParams.p);
+  // A link from a journal entry names the record: open its project and show that one line.
+  const one = searchParams.id ? (await supabase.from('fin_direct_costs').select('id, project_id').eq('id', searchParams.id).maybeSingle()).data : null;
+  const { projects, pid } = await loadProjects(supabase, one?.project_id ?? searchParams.p);
   const [{ data: all }, { data: wps }, { data: vendors }, { count: eqN }] = await Promise.all([
     supabase.from('fin_direct_costs').select('*, vendors(name)').eq('project_id', pid).order('cost_date', { ascending: false }).limit(500),
     supabase.from('wps_nodes').select('code, name').order('code'),
@@ -21,7 +23,7 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
     supabase.from('eq_charges').select('id', { count: 'exact', head: true }).eq('project_id', pid).eq('status', 'POSTED'),
   ]);
   const durum = searchParams.durum ?? 'all';
-  const list = (all ?? []).filter((d) => (durum === 'all' || d.status === durum) && (!searchParams.tur || d.dc_type === searchParams.tur));
+  const list = (all ?? []).filter((d) => (one ? d.id === one.id : (durum === 'all' || d.status === durum) && (!searchParams.tur || d.dc_type === searchParams.tur)));
   const cnt = (s: string) => (all ?? []).filter((d) => d.status === s).length;
   const tot = list.reduce((a, d) => a + (d.currency === 'TRY' ? Number(d.amount) : 0), 0);
   const imported = (all ?? []).filter((d) => d.source === 'equipment').length;
@@ -58,7 +60,7 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
             <button className="btn-gold sm:col-span-1">{tx('Save')}</button>
           </form>
         </Section>
-        <StatusTabs cur={durum} href={(k) => `/app/cost/direct?p=${pid}&durum=${k}${searchParams.tur ? `&tur=${searchParams.tur}` : ''}`} tabs={[{ k: 'all', l: tx('All'), n: all?.length }, { k: 'pending', l: tx('Pending approval'), n: cnt('pending'), tone: 'warn' }, { k: 'approved', l: tx('Approved'), n: cnt('approved'), tone: 'ok' }, { k: 'rejected', l: tx('Rejected'), n: cnt('rejected'), tone: 'danger' }]} />
+        <StatusTabs cur={one ? '' : durum} href={(k) => `/app/cost/direct?p=${pid}&durum=${k}${searchParams.tur ? `&tur=${searchParams.tur}` : ''}`} tabs={[{ k: 'all', l: tx('All'), n: all?.length }, { k: 'pending', l: tx('Pending approval'), n: cnt('pending'), tone: 'warn' }, { k: 'approved', l: tx('Approved'), n: cnt('approved'), tone: 'ok' }, { k: 'rejected', l: tx('Rejected'), n: cnt('rejected'), tone: 'danger' }]} />
         <form action={setDirectCostStatus} className="card overflow-x-auto">
           <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2 text-[12px]">
             <span className="text-muted">{tx('Selected:')}</span>

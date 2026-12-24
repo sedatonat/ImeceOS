@@ -15,7 +15,7 @@ import { SH_STATUS, FLAGS } from '../meta';
 import CostForm from '../CostForm';
 import ExceptionForm from '../exceptions/ExceptionForm';
 import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
-import { todayIst } from '@/lib/day';
+import { istDay, todayIst } from '@/lib/day';
 
 /** Keys are the values stored in the database. */
 const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre-shipment inspection', 'Fabrika kabul testi (FAT)': 'Factory acceptance test (FAT)', 'Ara muayene': 'Interim inspection', 'Saha kabul (SAT)': 'Site acceptance (SAT)', 'Feragat': 'Waiver' });
@@ -68,7 +68,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <input type="hidden" name="id" value={s.id} />
           <div className="sm:col-span-2"><label className="label">{tx('Item name')}</label><input name="description" defaultValue={s.description} className="input" /></div>
           <div><label className="label">{tx('Status')}</label><select name="status" defaultValue={s.status} className="input">{Object.entries(SH_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-          <div><label className="label">{tx('Creation date')}</label><DateField name="creation_date" defaultValue={s.creation_date ?? String(s.created_at).slice(0, 10)} className="input" /></div>
+          <div><label className="label">{tx('Creation date')}</label><DateField name="creation_date" defaultValue={s.creation_date ?? istDay(s.created_at)} className="input" /></div>
           <div><label className="label">{tx('Job number')}</label><select name="job_number_id" defaultValue={s.job_number_id ?? ''} className="input"><option value="">{s.projects?.job_no ?? '—'}</option>{(jobs ?? []).map((j) => <option key={j.id} value={j.id}>{j.job_no}</option>)}</select></div>
           <div><label className="label">{tx('Delivery terms (Incoterms)')}</label><select name="incoterm_code" defaultValue={s.incoterm_code ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div><label className="label">{tx('Delivery term')}</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>

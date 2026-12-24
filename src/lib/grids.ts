@@ -13,6 +13,8 @@ export const URGENCY = L<[string, string][]>([['normal', 'Normal'], ['urgent', '
 export const RFQ_STATUS = L<[string, string][]>([['open', 'Still open'], ['awarded', 'Award made'], ['closed', 'Closed'], ['cancelled', 'Cancelled']]);
 export const RFQ_TYPE = L<[string, string][]>([['competitive', 'Competitive RFQ'], ['competitive_rfq', 'Live competitive RFQ'], ['e_auction', 'E-auction'], ['sole_source', 'Sole source'], ['client_nominated', 'Client nominated'], ['framework', 'From framework agreement']]);
 
+export const TECH_RESULT = L<[string, string][]>([['pending', 'Awaiting decision'], ['accepted', 'Acceptable'], ['conditional', 'Acceptable with conditions'], ['rejected', 'Not acceptable']]);
+
 export const BA_STATUS = L<[string, string][]>([['draft', 'Draft'], ['waiting', 'In approval'], ['approved', 'Approved'], ['declined', 'Rejected'], ['closed', 'Closed']]);
 
 /** Tabs of the blanket agreement searches: registered for the chosen project, not registered, all; and the "active" switch. */

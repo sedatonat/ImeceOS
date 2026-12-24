@@ -145,7 +145,7 @@ async function One({ b, me, who }: { b: any; me: string; who: (u: string | null)
         {b.status === 'undoing' && <form action={undoUpdate}><input type="hidden" name="id" value={b.id} /><button className="btn-gold">{tx('Continue with the rest')}</button></form>}
         {b.status === 'applied' && n.done > 0 && (
           <form action={undoUpdate}><input type="hidden" name="id" value={b.id} />
-            <ConfirmButton className="btn-danger" title={tx('Take back this bulk update?')} message={tx('{n} records return to their old values. A record that was changed again afterwards stays as it is.', { n: n.done })} confirmLabel={tx('Take back')}>{tx('Take back this update')}</ConfirmButton></form>
+            <ConfirmButton className="btn-danger" title={tx('Take back this bulk update?')} message={tx('{n} records return to their old values. A record that was changed again afterwards stays as it is.', { n: n.done })} confirmLabel={tx('Undo')}>{tx('Take back this update')}</ConfirmButton></form>
         )}
         <Link href={t.href} className="text-[13px] text-gold hover:underline">{tx('Open the list')}</Link>
       </div>

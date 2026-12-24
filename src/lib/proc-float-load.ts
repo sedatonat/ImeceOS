@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { earliest, procFloat, type FloatResult } from './proc-float';
-import { todayIst } from './day';
+import { istDay, todayIst } from './day';
 
 export type PkgFloat = FloatResult & { id: string; package_code: string; title: string; po_id: string | null; po_number: string | null; ros: string | null; buyer: string | null; expeditor: string | null; order_date: string | null; delivered: boolean };
 
@@ -21,7 +21,7 @@ export async function loadPackageFloats(s: SupabaseClient, today = todayIst()): 
     const open = ls.filter((l: any) => Number(l.received_qty) < Number(l.qty));
     const delivered = !!po && ls.length > 0 && open.length === 0;
     const ros = p.ros_date ?? earliest(open.map((l: any) => l.ros_date)) ?? (mrs ?? []).find((m: any) => m.id === p.mr_id)?.ros_date ?? null;
-    const ordered = po && ['approved', 'closed'].includes(po.status) ? String(po.created_at).slice(0, 10) : null;
+    const ordered = po && ['approved', 'closed'].includes(po.status) ? istDay(po.created_at) : null;
     const r = procFloat({ ros, leadWeeks: p.lead_weeks, approvalWeeks: p.approval_weeks, inspectionWeeks: p.inspection_weeks, orderDate: ordered, expectedDelivery: p.expected_delivery ?? po?.delivery_date ?? null, delivered, today });
     return { ...r, id: p.id, package_code: p.package_code, title: p.title, po_id: p.po_id, po_number: po?.number ?? null, ros, buyer: p.buyer, expeditor: p.expeditor, order_date: ordered, delivered };
   });

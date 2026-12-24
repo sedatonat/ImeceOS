@@ -19,7 +19,7 @@ export default async function Fb({ params }: { params: { id: string } }) {
       <PageHead title={r.title} back={{ href: '/app/feedback', label: tx('Feedback board') }} kicker={`FB-${String(r.ticket_no).padStart(4, '0')} · ${fbModuleLabel(r.module)} · ${FB_KIND.find((k) => k[0] === r.kind)?.[1]} · ${fmtDateTime(r.created_at)}`}>
                 <form action={toggleVote}><input type="hidden" name="id" value={r.id} /><button className="btn-ghost">▲ {tx('Votes')} · {count ?? 0}</button></form>
       </PageHead>
-      <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">
           <section className="card p-4"><p className={`pill ${st?.[2]} border-current`}>{st?.[1]}</p><p className="mt-2 whitespace-pre-wrap text-[14px]">{r.body || '—'}</p>{r.page_url && <p className="mt-2 text-[12px]">{tx('Page')}: <Link href={r.page_url} className="text-gold">{r.page_url}</Link></p>}</section>
           {r.release_note && <section className="card border-ok/40 p-4"><p className="kicker text-ok">{tx('Release note')} · {r.release_version}</p><p className="mt-1 whitespace-pre-wrap text-[13px]">{r.release_note}</p></section>}

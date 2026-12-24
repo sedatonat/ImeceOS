@@ -3,6 +3,7 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { MR_STATUS, PO_STATUS } from '@/lib/grids';
 import { tx } from '@/lib/tx';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,7 @@ export default async function EquipmentProcurement() {
         <section className="card overflow-x-auto p-4">
           {rows.length ? (
             <table className="tbl"><thead><tr><th>{tx('No.')}</th><th>{tx('Type')}</th><th>{tx('Title')}</th><th>{tx('Status')}</th><th>{tx('Opened')}</th></tr></thead>
-              <tbody>{rows.map((r) => <tr key={r.kind + r.id}><td><Link className="text-gold" href={r.href}>{r.number}</Link></td><td>{r.kind} · {r.type}</td><td>{r.title}</td><td>{r.st ?? r.status}</td><td>{String(r.created_at).slice(0, 10)}</td></tr>)}</tbody></table>
+              <tbody>{rows.map((r) => <tr key={r.kind + r.id}><td><Link className="text-gold" href={r.href}>{r.number}</Link></td><td>{r.kind} · {r.type}</td><td>{r.title}</td><td>{r.st ?? r.status}</td><td className="whitespace-nowrap">{fmtDay(r.created_at)}</td></tr>)}</tbody></table>
           ) : <p className="text-[13px] text-muted">{tx('No record of a linked type yet.')}</p>}
         </section>
       </div>

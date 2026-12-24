@@ -1,3 +1,4 @@
+import { istDay } from './day';
 // QC hold (inspection pending) on received stock: pure calculations, mirrored by the views in migration 0083.
 
 export type HoldStatus = 'pending' | 'released' | 'rejected';
@@ -27,7 +28,7 @@ export function decide(qty: number, status: 'released' | 'rejected', rejectQty?:
 /** Whole days between the hold date and today (or the decision date); dates as YYYY-MM-DD. */
 export function ageDays(heldAt: string, today: string, decidedAt?: string | null): number {
   const end = (decidedAt ?? today).slice(0, 10);
-  const d = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${heldAt.slice(0, 10)}T00:00:00Z`)) / 86400000;
+  const d = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${istDay(heldAt)}T00:00:00Z`)) / 86400000;
   return Number.isFinite(d) ? Math.max(0, Math.round(d)) : 0;
 }
 

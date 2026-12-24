@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { Pill } from '@/components/ui';
 import DateField from '@/components/DateField';
 import { fmtDate } from '@/lib/format';
-import { DOC_KINDS, DOC_SCOPES } from '@/lib/vendor-docs';
+import { DOC_KINDS, DOC_SCOPES, newestDocs, warnOn } from '@/lib/vendor-docs';
 import { PREQUAL_CHECKS, PREQUAL_RESULTS, DEFAULT_CHECKS, prequalSuggestion } from '@/lib/prequal';
 import { addVendorDoc, verifyVendorDoc, removeVendorDoc, startPrequal, savePrequalChecks, decidePrequal, savePrequalPolicy } from '../compliance-actions';
 import { tx } from '@/lib/tx';
@@ -18,25 +18,29 @@ export async function VendorDocuments({ supabase, vendorId, today }: { supabase:
     supabase.from('rfq_vendors').select('rfq_id, rfq(number, title)').eq('vendor_id', vendorId),
   ]);
   const F = new Map((files ?? []).map((a: any) => [a.doc_id, a]));
-  const soon = new Date(Date.parse(today + 'T00:00:00Z') + 30 * 864e5).toISOString().slice(0, 10);
   const pName = (id: string) => (projects ?? []).find((p: any) => p.id === id)?.job_no ?? '';
   const rName = (id: string) => ((rfqs ?? []).find((r: any) => r.rfq_id === id) as any)?.rfq?.number ?? '';
+  const { now, earlier } = newestDocs((docs ?? []) as any[]);
+  // Only the paper that counts gets a colour: an earlier one has done its work.
+  const list = (rows: any[], old = false) => (
+    <table className="tbl"><thead><tr><th>{tx('Type')}</th><th>{tx('Scope')}</th><th>{tx('Number')}</th><th>{tx('Valid until')}</th><th>{tx('Verified')}</th><th /></tr></thead>
+      <tbody>{rows.map((d) => {
+        const expired = !old && d.valid_until && d.valid_until < today, near = !old && !expired && d.valid_until && warnOn(d)! <= today, file: any = F.get(d.id);
+        return (
+          <tr key={d.id}>
+            <td>{kindLabel(d.kind)}{file && <a href={`/api/file/${file.id}`} className="ms-2 text-[12px] text-gold">{tx('File ↗')}</a>}</td>
+            <td className="text-[12px]">{DOC_SCOPES.find((x) => x[0] === d.scope)?.[1]}{d.project_id ? ` · ${pName(d.project_id)}` : ''}{d.rfq_id ? ` · ${rName(d.rfq_id)}` : ''}</td>
+            <td className="text-[12px]">{d.number ?? '—'}{d.issuer ? ` · ${d.issuer}` : ''}</td>
+            <td className="text-[12px]">{d.valid_until ? fmtDate(d.valid_until) : tx('Open-ended')}{expired && <span className="ms-2"><Pill tone="danger">{tx('Expired')}</Pill></span>}{near && <span className="ms-2"><Pill tone="warn">{tx('Ending soon')}</Pill></span>}</td>
+            <td className="text-[12px]">{d.verified_at ? fmtDate(d.verified_at) : <form action={verifyVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><button className="text-gold">{tx('Mark verified')}</button></form>}</td>
+            <td><form action={removeVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><button className="text-[12px] text-muted hover:text-danger">{tx('Remove')}</button></form></td>
+          </tr>);
+      })}</tbody></table>);
   return (
     <section className="card overflow-x-auto p-3">
       <p className="mb-2 font-semibold">{tx('Vendor documents')}</p>
-      <table className="tbl"><thead><tr><th>{tx('Type')}</th><th>{tx('Scope')}</th><th>{tx('Number')}</th><th>{tx('Valid until')}</th><th>{tx('Verified')}</th><th /></tr></thead>
-        <tbody>{(docs ?? []).map((d: any) => {
-          const expired = d.valid_until && d.valid_until < today, near = !expired && d.valid_until && d.valid_until <= soon, file: any = F.get(d.id);
-          return (
-            <tr key={d.id}>
-              <td>{kindLabel(d.kind)}{file && <a href={`/api/file/${file.id}`} className="ms-2 text-[12px] text-gold">{tx('File ↗')}</a>}</td>
-              <td className="text-[12px]">{DOC_SCOPES.find((x) => x[0] === d.scope)?.[1]}{d.project_id ? ` · ${pName(d.project_id)}` : ''}{d.rfq_id ? ` · ${rName(d.rfq_id)}` : ''}</td>
-              <td className="text-[12px]">{d.number ?? '—'}{d.issuer ? ` · ${d.issuer}` : ''}</td>
-              <td className="text-[12px]">{d.valid_until ? fmtDate(d.valid_until) : tx('Open-ended')}{expired && <span className="ms-2"><Pill tone="danger">{tx('Expired')}</Pill></span>}{near && <span className="ms-2"><Pill tone="warn">{tx('Expires within 30 days')}</Pill></span>}</td>
-              <td className="text-[12px]">{d.verified_at ? fmtDate(d.verified_at) : <form action={verifyVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><button className="text-gold">{tx('Mark verified')}</button></form>}</td>
-              <td><form action={removeVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><button className="text-[12px] text-muted hover:text-danger">{tx('Remove')}</button></form></td>
-            </tr>);
-        })}</tbody></table>
+      {now.length > 0 && list(now)}
+      {earlier.length > 0 && <details className="mt-2"><summary className="cursor-pointer text-[12px] text-gold">{tx('Earlier papers ({n})', { n: earlier.length })}</summary><div className="mt-2">{list(earlier, true)}</div></details>}
       {!docs?.length && <p className="text-[12px] text-muted">{tx('No documents yet.')}</p>}
       <form action={addVendorDoc} className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-4">
         <input type="hidden" name="vendor_id" value={vendorId} />

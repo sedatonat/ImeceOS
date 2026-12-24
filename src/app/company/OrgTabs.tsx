@@ -8,7 +8,7 @@ export default function OrgTabs({ name, users, events, work, exportAll }: { name
   const tabs = [['/company', tx('General')], ['/company/units', tx('Units')], ['/company/modules', tx('Modules')],
     ...(users ? [['/company/members', tx('Members')]] : []), ['/company/profiles', tx('Permission profiles')], ...(work ? [['/company/jobs', tx('Work tracking')]] : []), ...(events ? [['/company/history', tx('History')]] : []), ...(exportAll ? [['/company/export', tx('Take out the data')]] : [])];
   return (
-    <div className="flex items-center gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
+    <div className="tabrow items-center gap-1 border-b border-border px-4 sm:px-6">
       <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:text-ink" title={tx('Back to module selection')}>‹</Link>
       <span className="me-3 max-w-[220px] shrink-0 truncate text-[14px] font-semibold">{name}</span>
       {tabs.map(([h, l]) => {

@@ -3,6 +3,7 @@ import { addDays, todayTR } from '@/lib/tasks';
 import { NotInstalled } from '../../../ui';
 import { spaceData } from '../data';
 import { tx } from '@/lib/tx';
+import { istDay } from '@/lib/day';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,8 +19,8 @@ export default async function SpaceReports({ params }: { params: { key: string }
   const who = Array.from(new Set(items.filter((i) => !i.resolved_at).map((i) => i.assignee_id ?? '')));
   const byWho = who.map((w) => [P[w] ?? tx('Unassigned'), items.filter((i) => !i.resolved_at && (i.assignee_id ?? '') === w).length] as [string, number]).sort((a, b) => b[1] - a[1]).slice(0, 12);
   const days = Array.from({ length: 14 }, (_, n) => addDays(t, n - 13));
-  const created = days.map((d) => items.filter((i) => i.created_at.slice(0, 10) === d).length);
-  const resolved = days.map((d) => items.filter((i) => i.resolved_at?.slice(0, 10) === d).length);
+  const created = days.map((d) => items.filter((i) => istDay(i.created_at) === d).length);
+  const resolved = days.map((d) => items.filter((i) => istDay(i.resolved_at) === d).length);
   const mx = Math.max(1, ...created, ...resolved);
   const cyc = items.filter((i) => i.resolved_at).map((i) => (Date.parse(i.resolved_at!) - Date.parse(i.created_at)) / 864e5);
   const avg = cyc.length ? Math.round((cyc.reduce((a, b) => a + b, 0) / cyc.length) * 10) / 10 : null;

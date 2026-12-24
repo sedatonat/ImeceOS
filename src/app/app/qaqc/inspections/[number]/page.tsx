@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive, displayName } from '@/lib/session';
 import { DetailLayout, Pill, Props, Section, Stepper, Timeline, flowSteps } from '@/components/ui';
-import { DECISION, INSP_STATUS, inspFlow, ITEM_KIND, KIND, PARTY, PUNCH_STATUS, QC, RESULT, discLabel, dt, itemFails, limits, today, type Answer, type CItem } from '@/lib/qaqc';
+import { DECISION, INSP_STATUS, inspFlow, ITEM_KIND, KIND, PARTY, PUNCH_STATUS, QC, RESULT, dayOf, discLabel, dt, itemFails, limits, today, type Answer, type CItem } from '@/lib/qaqc';
 import { Cat, Flash, NotInstalled, Point, lookups } from '../../ui';
 import { decideHold, markNoShow, moveInspection, ncrFromInspection, recordResult, reinspect, setWetRequired } from '../../actions';
 import WetUpload from '../../WetUpload';
+import { fmtTime } from '@/lib/format';
+import { istDay } from '@/lib/day';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +43,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
   const canSign = open && !mine && party !== 'QC' && !!myRole;           // consultant / employer / 3rd party: own decision
   const parties = [...(i.required_parties ?? []).map((p: string) => [p, 'H']), ...(i.witness_parties ?? []).map((p: string) => [p, 'W'])] as [string, string][];
   const steps = i.status === 'CANCELLED' ? flowSteps(inspFlow(!!wetNeed), 'DRAFT', { bad: ['DRAFT'] }) : flowSteps(inspFlow(!!wetNeed), i.status, { bad: i.result === 'C' ? ['INSPECTED'] : [] });
-  const late = ['SUBMITTED', 'SCHEDULED'].includes(i.status) && i.planned_at && i.planned_at.slice(0, 10) < today();
+  const late = ['SUBMITTED', 'SCHEDULED'].includes(i.status) && i.planned_at && istDay(i.planned_at) < today();
 
   return (
     <div className="min-w-0">
@@ -194,7 +196,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
                 <button className="w-full py-1 text-[12px] text-warn">{tx('Request override (Quality manager approves)')}</button></form>)}
             {i.status === 'SUBMITTED' && (
               <form action={moveInspection.bind(null, i.number)} className="space-y-2"><input type="hidden" name="to" value="SCHEDULED" />
-                <div className="grid grid-cols-2 gap-2"><DateField name="planned_date" defaultValue={i.planned_at?.slice(0, 10)} className="input" /><input type="time" name="planned_time" defaultValue="09:00" className="input" /></div>
+                <div className="grid grid-cols-2 gap-2"><DateField name="planned_date" defaultValue={dayOf(i.planned_at)} className="input" /><input type="time" name="planned_time" defaultValue={i.planned_at ? fmtTime(i.planned_at) : '09:00'} className="input" /></div>
                 <button className="btn-ghost w-full">{tx('Scheduled with consultant')}</button></form>)}
             <p className="text-[11px] text-muted">{tx('Your party:')}{' '}<b>{PARTY[party] ?? party}</b>{myRole ? ` · ${myRole === 'H' ? tx('signature required') : tx('witness')}` : ''}</p>
             {!i.ncr_id && i.result && i.result !== 'A' && <form action={ncrFromInspection.bind(null, i.number)}><button className="btn-ghost w-full">{tx('Raise NCR')}</button></form>}

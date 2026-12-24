@@ -4,6 +4,7 @@ import { fmtDateTime } from '@/lib/format';
 import { Avatar, NotInstalled } from '../../../ui';
 import { spaceData } from '../data';
 import { tx } from '@/lib/tx';
+import { istDay } from '@/lib/day';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,9 @@ export default async function SpaceSummary({ params }: { params: { key: string }
   const ids = items.map((i) => i.id);
   const { data: hist } = ids.length ? await supabase.from('tm_history').select('item_id, actor_id, field, old_value, new_value, at').in('item_id', ids.slice(0, 1000)).order('at', { ascending: false }).limit(15) : { data: [] as any[] };
   const K = Object.fromEntries(items.map((i) => [i.id, i]));
-  const done7 = items.filter((i) => i.resolved_at && i.resolved_at.slice(0, 10) >= wk).length;
-  const upd7 = items.filter((i) => i.updated_at.slice(0, 10) >= wk).length;
-  const new7 = items.filter((i) => i.created_at.slice(0, 10) >= wk).length;
+  const done7 = items.filter((i) => i.resolved_at && istDay(i.resolved_at) >= wk).length;
+  const upd7 = items.filter((i) => istDay(i.updated_at) >= wk).length;
+  const new7 = items.filter((i) => istDay(i.created_at) >= wk).length;
   const soon = items.filter((i) => !i.resolved_at && i.due_date && i.due_date >= t && i.due_date <= addDays(t, 7)).length;
   const byStatus = cat.statuses.map((s) => ({ s, n: items.filter((i) => i.status === s.code).length })).filter((x) => x.n);
   const total = items.length || 1;

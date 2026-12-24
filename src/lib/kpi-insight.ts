@@ -3,6 +3,7 @@ import type { KItem, KRes } from './kpi';
 import { avgDays, daysBetween } from './kpi-control';
 import { NCR_TARGET_DAYS } from './ncr-ageing';
 import { tx } from './tx';
+import { istDay } from './day';
 
 /** Wave 4 KPIs (0098): NCRCLOSE, CARCLOSE (days to close, lower is better) and LATEMR, CANC (shares, lower is better). */
 const chunks = <T,>(a: T[], n = 100) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -25,13 +26,13 @@ export async function insightKpis(s: SupabaseClient, pid: string, job: string, i
   // NCRCLOSE: closed NCRs of the project, period = month of closing.
   const { data: ncr, error: e1 } = await s.from('ncr').select('id, number, title, created_at, closed_date, vendors:vendor_id(name)').eq('project_id', pid).not('closed_date', 'is', null).limit(20000);
   if (!e1) {
-    const rows = ((ncr ?? []) as any[]).filter((n) => inP(n.closed_date)).map((n) => ({ n, d: daysBetween(String(n.created_at).slice(0, 10), n.closed_date) })).filter((x) => x.d !== null).map((x) => ({ ...x, d: Math.max(0, x.d as number) }));
+    const rows = ((ncr ?? []) as any[]).filter((n) => inP(n.closed_date)).map((n) => ({ n, d: daysBetween(istDay(n.created_at), n.closed_date) })).filter((x) => x.d !== null).map((x) => ({ ...x, d: Math.max(0, x.d as number) }));
     out.NCRCLOSE = days('NCRCLOSE', rows.map(({ n, d }) => ({ ref_type: 'ncr', ref_id: n.id, label: n.number, sub: `${n.vendors?.name ?? ''} ${n.title ?? ''}`.trim(), amount: d, ok: d <= NCR_TARGET_DAYS, why: d > NCR_TARGET_DAYS ? tx('{d} days to close (target {t})', { d, t: NCR_TARGET_DAYS }) : undefined, href: `/app/site/ncr/${n.id}` })), avgDays(rows.map((x) => x.d)));
   }
   // CARCLOSE: audit findings (CAR) closed, period = month of closing.
   const { data: car, error: e2 } = await s.from('qc_findings').select('id, number, description, created_at, closed_at').eq('project_id', pid).not('closed_at', 'is', null).limit(20000);
   if (!e2) {
-    const rows = ((car ?? []) as any[]).filter((c) => inP(c.closed_at)).map((c) => ({ c, d: daysBetween(String(c.created_at).slice(0, 10), String(c.closed_at).slice(0, 10)) })).filter((x) => x.d !== null).map((x) => ({ ...x, d: Math.max(0, x.d as number) }));
+    const rows = ((car ?? []) as any[]).filter((c) => inP(c.closed_at)).map((c) => ({ c, d: daysBetween(istDay(c.created_at), istDay(c.closed_at)) })).filter((x) => x.d !== null).map((x) => ({ ...x, d: Math.max(0, x.d as number) }));
     const avg = avgDays(rows.map((x) => x.d)) ?? 0;
     out.CARCLOSE = days('CARCLOSE', rows.map(({ c, d }) => ({ ref_type: 'car', ref_id: c.id, label: c.number, sub: String(c.description ?? '').slice(0, 80), amount: d, ok: d <= avg, why: d > avg ? tx('{d} days to close', { d }) : undefined, href: '/app/qaqc/audits' })), avg);
   }

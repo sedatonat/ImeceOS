@@ -36,12 +36,12 @@ export default async function IsKalemleri({ searchParams }: { searchParams: { p?
       </PageHead>
       <CostNav at="/app/cost/work-items" />
       <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-4">
-        <div className="overflow-x-auto xl:col-span-3">
-          <table className="tbl"><thead><tr><th>{tx('Code')}</th><th>{tx('Work item')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('WPS count')}</th><th className="text-end">{tx('Budget quantity')}</th><th className="text-end">{tx('Budget amount')} (TRY)</th><th className="text-end">{tx('Requisition quantity')}</th><th className="text-end">{tx('Order quantity')}</th><th className="text-end">{tx('Order amount')} (TRY)</th><th className="text-end">{tx('Order / budget')}</th></tr></thead>
+        <div className="min-w-0 xl:col-span-3">
+          <div className="card overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Code')}</th><th>{tx('Work item')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('WPS count')}</th><th className="text-end">{tx('Budget quantity')}</th><th className="text-end">{tx('Budget amount')} (TRY)</th><th className="text-end">{tx('Requisition quantity')}</th><th className="text-end">{tx('Order quantity')}</th><th className="text-end">{tx('Order amount')} (TRY)</th><th className="text-end">{tx('Order / budget')}</th></tr></thead>
             <tbody>{(wi ?? []).map((w: any) => { const r = roll(w.code); const pct = r.bq ? Math.round((r.pq / r.bq) * 100) : null; return (
               <tr key={w.code} className={depth(w.code) === 0 ? 'font-semibold' : ''}><td className="font-mono" style={{ paddingLeft: 8 + depth(w.code) * 16 }}>{w.code}</td><td>{sys(w.name)}</td><td>{w.unit ?? '—'}</td><td className="text-end">{r.wps || ''}</td>
                 <td className="text-end">{r.bq ? fmtNum(r.bq, 1) : ''}</td><td className="text-end">{r.ba ? fmtNum(r.ba, 0) : ''}</td><td className="text-end">{r.mq ? fmtNum(r.mq, 1) : ''}</td><td className="text-end">{r.pq ? fmtNum(r.pq, 1) : ''}</td><td className="text-end">{r.pa ? fmtNum(r.pa, 0) : ''}</td>
-                <td className={`text-end ${pct != null && pct > 100 ? 'text-danger' : ''}`}>{pct != null ? pctText(pct) : ''}</td></tr>); })}</tbody></table>
+                <td className={`text-end ${pct != null && pct > 100 ? 'text-danger' : ''}`}>{pct != null ? pctText(pct) : ''}</td></tr>); })}</tbody></table></div>
           <p className="mt-2 text-[12px] text-muted">{tx('When units are mixed, the parent level total becomes meaningless; so if a work item has a unit, budget lines must be entered in the same unit.')}</p>
         </div>
         <form action={saveWorkItem} className="card h-fit space-y-2 p-4">

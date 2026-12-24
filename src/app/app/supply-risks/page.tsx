@@ -49,7 +49,7 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { du
       <PageHead title={tx('Supply risk register')} kicker={tx('Probability × impact (5×5) · response · owner · review date')} />
       <div className="space-y-4 p-4 sm:p-6">
         <StatusTabs cur={durum} href={(k) => qs({ durum: k })} tabs={[{ k: 'open', l: tx('Open'), n: open.length }, { k: 'overdue', l: tx('Review overdue'), n: all.filter(overdue).length, tone: 'danger' }, { k: 'closed', l: tx('Closed'), n: all.filter((r) => r.status === 'closed').length }, { k: 'all', l: tx('Everything'), n: all.length }]} />
-        <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-3">
             <form className="flex flex-wrap items-center gap-2">
               {searchParams.durum && <input type="hidden" name="durum" value={searchParams.durum} />}

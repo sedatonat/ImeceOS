@@ -8,7 +8,7 @@ import { Pill, StatusPill, Stepper, StatusMark } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
-import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, fmtDateTimeS } from '@/lib/format';
 import { NCR_MOD, NCR_BASE, STAGES, NEXT, BACK, SEVERITY, CATEGORY, LINK_TYPES, stageIdx, stageLabel, sevLabel, sevCls, KIND_LABEL } from '@/lib/ncr';
 import { signed } from '@/lib/ncr-server';
 import Composer from '../Composer';
@@ -74,7 +74,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
       <div className="space-y-2.5 p-4">
         {(entries ?? []).map((e: any) => {
           const mine = e.created_by === user.id;
-          if (e.kind === 'system') return <p key={e.id} className="mx-auto w-fit max-w-[90%] rounded-xl bg-surface-2 px-3 py-1 text-center text-[12px] text-muted">{e.body} · {fmtDateTime(e.created_at).slice(11)}</p>;
+          if (e.kind === 'system') return <p key={e.id} className="mx-auto w-fit max-w-[90%] rounded-xl bg-surface-2 px-3 py-1 text-center text-[12px] text-muted">{e.body} · {fmtDateTimeS(e.created_at)}</p>;
           return (
             <div key={e.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
               {!mine && <span className="mb-0.5 px-1 text-[11px] text-muted">{e.profiles ? displayName(e.profiles) : '—'}</span>}
@@ -83,7 +83,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
                 {e.attachments?.category === 'closure' && <p className="mt-1 text-[11px] opacity-80">{tx('Closing evidence')}</p>}
                 {e.body && <p className={e.kind !== 'text' ? 'mt-1' : ''}>{e.body}</p>}
               </div>
-              <span className="mt-0.5 flex items-center gap-2 px-1 text-[10px] text-muted">{fmtDateTime(e.created_at).slice(11)}{String(e.meta?.via ?? '').startsWith('email') && <span title={e.meta?.subject ?? undefined}>{tx('· by email')}</span>}
+              <span className="mt-0.5 flex items-center gap-2 px-1 text-[10px] text-muted">{fmtDateTimeS(e.created_at)}{String(e.meta?.via ?? '').startsWith('email') && <span title={e.meta?.subject ?? undefined}>{tx('· by email')}</span>}
                 {mine && canEdit && <form action={removeEntry}><H n="ncr_id" v={n.id} /><H n="entry_id" v={e.id} /><button className="hover:text-danger" aria-label={tx('Delete entry')}>{tx('delete')}</button></form>}</span>
             </div>);
         })}

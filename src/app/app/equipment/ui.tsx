@@ -16,7 +16,7 @@ export function Flash({ sp }: { sp: { ok?: string; err?: string; warn?: string }
 }
 
 export function Head({ kicker, title, sub, children }: { kicker: string; title: string; sub?: string; children?: React.ReactNode }) {
-  return <Antet kicker={`Equipment · ${kicker}`} title={title} sub={sub} actions={children} />;
+  return <Antet kicker={`${tx('Equipment')} · ${kicker}`} title={title} sub={sub} actions={children} />;
 }
 
 export function Kpi({ l, v, s, tone, href }: { l: string; v: React.ReactNode; s?: React.ReactNode; tone?: string; href?: string }) {

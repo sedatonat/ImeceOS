@@ -3115,6 +3115,73 @@ Gece çalışması kısıtı|Restriction on night work
 Konutların bulunduğu tarafta saat 22.00 sonrasında gürültülü iş yapılmayacaktır. Programınızı buna göre düzenleyin.|No noisy work after 22:00 on the side of the homes. Adjust your programme accordingly.
 Ziyaret günü saha düzeni|Site order on the day of the visit
 Gelecek hafta sahaya resmi ziyaret yapılacaktır. Ana yol ve giriş çevresinin düzenlenmesini rica ederiz.|There will be an official visit to the site next week. Please tidy the main road and the entrance area.
+Kaide ölçüleri bizim çizimle karşılaştırılıp yazılacak.|Compare the base dimensions with our drawing and state them.
+Kablo girişi alttan gösterilecek.|Show the cable entry from below.
+Deney raporunun tarihi eklenecek.|Add the date of the test report.
+Değerler şartnameyle uyuşmuyor, düzeltip yeniden gönderin.|The values do not match the specification; correct and send again.
+Standart ve sınıf bilgisi eksik.|Standard and class are missing.
+Çizim okunmuyor, ölçekli hâlini gönderin.|The drawing cannot be read; send it to scale.
+Genel yerleşim çizimi (GA)|General arrangement drawing (GA)
+Teknik bilgi föyü|Technical data sheet
+Kontrol ve deney planı (ITP)|Inspection and test plan (ITP)
+İmalat programı|Manufacturing schedule
+Malzeme sertifikaları (EN # #)|Material certificates (EN # #)
+İmalat dosyası (MDR)|Manufacturing record book (MDR)
+Onay süresi dolmadan yenileniyor.|Being renewed before the approval ends.
+Eksik denetim altı ay içinde tamamlanacak; o güne kadar tek siparişte üst sınır uygulanır.|The missing audit will be done within six months; until then a limit applies to a single order.
+Denetim yapılmadı, tarih istendi.|No audit yet, a date has been asked for.
+Bu şantiyenin miktarı ayrı bir teklif alacak kadar büyük.|The quantity of this site is large enough for a quotation of its own.
+Santral bu şantiyeye # km uzakta; beton yolda priz almaya başlar.|The plant is # km from this site; the concrete would start to set on the way.
+Önce üçüncü teklif alınsın.|Get a third quotation first.
+Davet edilen firmaların ikisi teklif vermedi; teslim tarihi yeni bir tur beklemeye uygun değildi.|Two of the invited companies did not quote; the delivery date left no time for another round.
+Tek teklif geldi; iki firmadan cevap beklenirse montaj tarihi kaçar.|One quotation came; waiting for the other two would miss the installation date.
+Bu kapasitede tek yetkili satıcı var; ikinci teklif alınamadı.|There is only one authorised dealer at this capacity; no second quotation could be had.
+En ucuz teklifin teslimi dört hafta geçti; ikinci sıradaki firma seçildi.|The cheapest quotation delivered four weeks late; the second company was chosen.
+Arıza yüzünden malzeme aynı gün alındı, sipariş sonradan açıldı.|Because of a breakdown the material was bought the same day; the order was opened afterwards.
+Talepte fire payı unutulmuş; miktar yüzde # artırıldı.|The requisition left out the waste allowance; the quantity was raised by # percent.
+Teslimler ayrı katlara olduğu için sipariş ikiye bölündü.|The order was split in two because the deliveries go to different floors.
+Jeneratör ve küçük makinelere yakıt|Fuel for generators and small machines
+Makine parkı|Machine park
+Tank dolumu|Tank refill
+Motorin tankı #|Diesel tank #
+Ticaret odası|Chamber of commerce
+Sosyal güvenlik kurumu|Social security institution
+Sigorta şirketi|Insurance company
+Hazır beton çerçeve anlaşması|Ready-mix concrete blanket agreement
+Hazır beton çerçeve anlaşması, yeni dönem|Ready-mix concrete blanket agreement, new period
+İnşaat demiri çerçeve anlaşması|Rebar blanket agreement
+Akaryakıt ve sarf çerçeve anlaşması|Fuel and consumables blanket agreement
+Kişisel koruyucu donanım çerçeve anlaşması|Personal protective equipment blanket agreement
+Kalıp ve iskele çerçeve anlaşması|Formwork and scaffolding blanket agreement
+Kablo ve pano çerçeve anlaşması|Cable and panel blanket agreement
+El aleti çerçeve anlaşması|Hand tool blanket agreement
+Duvar ve yalıtım çerçeve anlaşması|Masonry and insulation blanket agreement
+Fatura tarihinden # gün sonra|# days after the invoice date
+Haftalık ekstre, # gün vade|Weekly statement, # days to pay
+Fiyatlar pompa hariç, şantiye teslimidir.|Prices are delivered to site, without the pump.
+Biten anlaşmanın yerine geçer; miktarlar son on iki ayın alımına göredir.|Replaces the agreement that ended; the quantities follow the purchases of the last twelve months.
+Fiyat, her ayın ilk iş günü demir endeksine göre güncellenir.|The price is updated on the first working day of each month by the rebar index.
+Motorin fiyatı teslim günü pompa fiyatına göre belirlenir.|The diesel price is set by the pump price of the day of delivery.
+Beden değişimi # gün içinde ücretsizdir.|Changing the size is free within # days.
+Bakır fiyatı yüzde #’ten çok değişirse fiyatlar yeniden görüşülür.|Prices are discussed again if the copper price changes by more than # percent.
+Fiyatlar son alımların üstünde; yeniden teklif istendi.|The prices are above the last purchases; a new quotation was asked for.
+Şantiye teslimi|Delivered to site
+Demirbaş listesinin açılışı|Opening of the fixed asset list
+Trafo ve Jeneratör|Transformer and generator
+Asansör ve Yürüyen Merdiven|Lift and escalator
+HVAC ve Mekanik Ekipman|HVAC and mechanical equipment
+Üretim gecikmiş, yeni sevk tarihi yazılı istendi.|Production is late; a new dispatch date was asked for in writing.
+Kalan miktar için hafta sonuna kadar kesin tarih verecekler.|They will give a firm date for the rest by the end of the week.
+Hammadde beklediklerini söylediler; satın alma müdürüne bilgi verildi.|They are waiting for raw material; the purchasing manager was told.
+Kısmi sevk önerdiler, şantiye kabul etti.|They offered a partial dispatch and the site accepted.
+Kalan kalemler paketleniyor, sevk bu hafta.|The remaining items are being packed; dispatch is this week.
+Araç bulunamadığı için iki gün kaydı.|Moved by two days because no truck was found.
+Kalite kontrolü bitince yüklenecek.|It will be loaded when the quality check is done.
+Sevk irsaliyesi bekleniyor.|The dispatch note is awaited.
+Üretim programa uygun, tarih değişmedi.|Production is on schedule; the date has not changed.
+Sevke hazır, araç günü şantiyeyle konuşulacak.|Ready to go; the day of the truck will be agreed with the site.
+Termin yazılı olarak teyit edildi.|The delivery date was confirmed in writing.
+Son muayene bu hafta, ardından sevk edilecek.|The final inspection is this week, dispatch follows.
 `;
 
 const CATEGORIES: [string, string][] = [

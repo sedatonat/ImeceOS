@@ -11,7 +11,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { isLate, mustCollect, PLACE_NAME, PSTATE_NAME, PSTATE_TONE, type Doc, type Print } from '@/lib/design';
 import { loadNames, loadPrints, loadProjects } from '@/lib/design-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/day';
+import { istDay, todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PeopleSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
@@ -63,7 +63,7 @@ export default async function Prints({ searchParams: sp }: { searchParams: SP })
             <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
               <span className="min-w-0 flex-1 basis-64"><Link href={`/app/dcc/documents/${p.document_id}`} className="block text-[14px] font-medium hover:text-gold">{p.title}</Link><span className="block text-[12px] text-muted"><span className="code">{p.number}</span>{!cur && <> · {projects.of(p.project_id)?.job_no}</>}</span></span>
               <span className="min-w-0 basis-52 text-[13px]"><span className="block">{where(p)}</span><span className="block text-[12px] text-muted">{p.holder ?? '—'} · {p.copies === 1 ? tx('1 copy') : tx('{n} copies', { n: p.copies })} · {fmtDay(p.handed_on)}</span></span>
-              <span className="basis-44 text-[13px]"><Pill tone={PSTATE_TONE[p.state]}>{PSTATE_NAME[p.state]}</Pill><span className="mt-1 block text-[12px] text-muted">{p.state === 'old' ? tx('Rev {a} is out, Rev {b} is valid since {d}', { a: p.rev, b: p.valid_rev ?? '', d: fmtDay(p.valid_since) }) : tx('Rev {r}', { r: p.rev })}{p.state === 'old' && p.last_scan_at && p.valid_since && p.last_scan_at.slice(0, 10) > p.valid_since && <span className="block text-danger">{tx('still scanned on {d}', { d: fmtDay(p.last_scan_at) })}</span>}</span></span>
+              <span className="basis-44 text-[13px]"><Pill tone={PSTATE_TONE[p.state]}>{PSTATE_NAME[p.state]}</Pill><span className="mt-1 block text-[12px] text-muted">{p.state === 'old' ? tx('Rev {a} is out, Rev {b} is valid since {d}', { a: p.rev, b: p.valid_rev ?? '', d: fmtDay(p.valid_since) }) : tx('Rev {r}', { r: p.rev })}{p.state === 'old' && p.last_scan_at && p.valid_since && istDay(p.last_scan_at) > p.valid_since && <span className="block text-danger">{tx('still scanned on {d}', { d: fmtDay(p.last_scan_at) })}</span>}</span></span>
               {can && !p.returned_on && <span className="flex flex-wrap gap-2"><a href={`/api/label/baski/${p.project_id}?ids=${p.id}`} target="_blank" rel="noreferrer" className="btn-ghost" aria-label={tx('Label of {n}', { n: p.number })} title={tx('Print the label')}><QrCode size={15} /></a>
                 <form action={takeBack} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={url({})} /><button className="btn-ghost">{tx('It came back')}</button>{p.state === 'old' && siteRev.has(p.document_id) && <button name="again" value={siteRev.get(p.document_id)} className="btn-ghost">{tx('Give the new one')}</button>}</form></span>}
               {p.returned_on && <span className="text-[12px] text-muted">{fmtDay(p.returned_on)}</span>}

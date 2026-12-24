@@ -2,6 +2,7 @@ import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import { CERT, addDays, today } from '@/lib/equipment';
+import { fmtDay } from '@/lib/format';
 import { Field, Flash, Head, NotInstalled, lookups } from '../ui';
 import { addOperator, toggleOperator } from '../actions';
 
@@ -18,13 +19,13 @@ export default async function Operators({ searchParams: sp }: { searchParams: { 
     <div className="min-w-0">
       <Head kicker={tx('operators')} title={tx('Operators and drivers')} sub={tx('A warning is shown if usage is logged with an operator whose certificate expired or who is not authorised for the class. Operators of wet-hired equipment are kept here too.')} />
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
-        <div className="overflow-x-auto rounded-xl border border-border">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="card overflow-x-auto">
           <table className="w-full min-w-[860px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Name'), tx('Employer'), tx('Staff no.'), tx('Licence / certificate'), tx('No.'), tx('Expiry'), tx('Classes'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
             <tbody>{(data ?? []).map((o: any) => (
               <tr key={o.id} className={`border-t border-border/70 ${o.is_active ? '' : 'opacity-50'}`}><td className="px-3 py-2">{o.name}</td><td className="px-3 py-2">{o.employer_vendor_id ? L.vn[o.employer_vendor_id] : tx('Our own staff')}</td><td className="px-3 py-2">{o.employee_no ?? '—'}</td>
                 <td className="px-3 py-2">{CERT[o.cert_type] ?? o.cert_type ?? '—'}</td><td className="px-3 py-2 font-mono">{o.cert_no ?? '—'}</td>
-                <td className={`px-3 py-2 ${o.cert_expires && o.cert_expires < t ? 'text-danger' : o.cert_expires && o.cert_expires < soon ? 'text-warn' : ''}`}>{o.cert_expires ?? '—'}</td>
+                <td className={`px-3 py-2 ${o.cert_expires && o.cert_expires < t ? 'text-danger' : o.cert_expires && o.cert_expires < soon ? 'text-warn' : ''}`}>{fmtDay(o.cert_expires)}</td>
                 <td className="px-3 py-2">{(o.classes ?? []).map((c: string) => L.cls[c]?.name ?? c).join(', ')}</td>
                 <td className="px-3 py-2"><form action={toggleOperator.bind(null, o.id, !o.is_active)}><button className="text-[12px] text-gold">{o.is_active ? tx('Set inactive') : tx('Set active')}</button></form></td></tr>))}</tbody></table>
         </div>

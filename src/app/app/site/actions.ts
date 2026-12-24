@@ -9,6 +9,7 @@ import { regByKey } from '@/lib/registers';
 import { loadEff } from '@/lib/perms';
 import { parseCodes, parseWhys } from '@/lib/lessons';
 import { todayIst } from '@/lib/day';
+import { SITE_TZ, zonedToUtc } from '@/lib/tz';
 
 async function gate(supabase: any, user: any, profile: any, key: string, act: 'create' | 'edit' | 'delete') {
   const eff = await loadEff(supabase, user.id, profile.role);
@@ -24,7 +25,7 @@ export async function saveReg(f: FormData) {
   const row: Record<string, any> = {};
   for (const fd of r.fields) {
     if (eff.field(`saha/${r.key}`, fd.key) !== 'write') { f.delete(fd.key); continue; } // unauthorised fields are not written
-    const v = fd.type === 'num' || fd.type === 'int' ? num(f, fd.key) : str(f, fd.key);
+    const v = fd.type === 'num' || fd.type === 'int' ? num(f, fd.key) : fd.type === 'datetime' ? zonedToUtc(str(f, fd.key), SITE_TZ) : str(f, fd.key);
     if (f.has(fd.key)) row[fd.key] = fd.type === 'int' && v !== null ? Math.round(Number(v)) : v;
     if (fd.required && (row[fd.key] === null || row[fd.key] === undefined)) fail(tx('{label} is required.', { label: fd.label }));
   }

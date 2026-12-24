@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { ASG_NEXT, ASG_STATUS, PRIORITY, REQ_STATUS, addDays, daysBetween, pill, rateLabel, rates, today } from '@/lib/equipment';
 import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups, pjName } from '../ui';
 import { cancelRequest, createRequest, decideRequest, moveAssignment } from '../actions';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,7 +47,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
       <Flash sp={sp} />
       {sp.v === 'board' ? (
         <div className="p-4 sm:p-6">
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <div className="min-w-[1100px]">
               <div className="grid border-b border-border bg-surface-2 text-[10px] text-muted" style={{ gridTemplateColumns: `220px repeat(${span}, 1fr)` }}>
                 <div className="px-2 py-1">{tx('Equipment')}</div>
@@ -59,7 +60,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
                   {(sg.data ?? []).filter((x: any) => x.asset_id === a.id).map((x: any) => {
                     const s = col(x.actual_start ?? x.start_date), e = col(x.actual_end ?? x.end_date ?? addDays(t, span));
                     if (e <= 0 || s >= span) return null;
-                    return <div key={x.id} title={`${x.number} · ${pjName(L.pj[x.project_id])}`} className={`absolute top-1 h-5 truncate rounded px-1 text-[10px] leading-5 ${x.status === 'ON_SITE' ? 'bg-gold/70 text-on-gold' : x.status === 'RETURNED' ? 'bg-surface-2 text-muted' : 'bg-sky-500/60 text-white'}`}
+                    return <div key={x.id} title={`${x.number} · ${pjName(L.pj[x.project_id])}`} className={`absolute top-1 h-5 truncate rounded px-1 text-[10px] leading-5 ${x.status === 'ON_SITE' ? 'bg-gold/70 text-on-gold' : x.status === 'RETURNED' ? 'bg-surface-2 text-muted' : 'bg-accent/40 text-white'}`}
                       style={{ left: `calc(220px + (100% - 220px) * ${s / span})`, width: `calc((100% - 220px) * ${Math.max(1, e - s) / span})` }}>{L.pj[x.project_id]?.job_no} · {x.wps_code}</div>;
                   })}
                 </div>))}
@@ -68,7 +69,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
           <p className="mt-2 text-[11px] text-muted">{tx('Yellow: on site · blue: planned / in transit · grey: returned · red dot: locked equipment. The highlighted column is today.')}</p>
         </div>
       ) : (
-        <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_360px]">
+        <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <section className="min-w-0 space-y-4">
             <p className="font-semibold">{tx('Pending requisitions')} <span className="text-muted">{open.length}</span></p>
             {open.length ? open.map((r: any) => {
@@ -77,7 +78,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
                 <div key={r.id} className="card p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div><p className="font-semibold"><span className="font-mono">{r.number}</span> · {r.qty}× {L.cls[r.class_code]?.name}</p>
-                      <p className="text-[13px] text-muted">{pjName(L.pj[r.project_id])} · {r.need_from} → {r.need_to ?? tx('open-ended')} · WPS {r.wps_code ?? '—'} · {tx('cost code')} {r.cost_code ?? '—'}{r.operator_required ? ` · ${tx('with operator')}` : ''} · {r.requested_name ?? ''}</p>
+                      <p className="text-[13px] text-muted">{pjName(L.pj[r.project_id])} · {fmtDay(r.need_from)} → {r.need_to ? fmtDay(r.need_to) : tx('open-ended')} · WPS {r.wps_code ?? '—'} · {tx('cost code')} {r.cost_code ?? '—'}{r.operator_required ? ` · ${tx('with operator')}` : ''} · {r.requested_name ?? ''}</p>
                       {r.description && <p className="mt-1 text-[13px]">{r.description}</p>}
                       {r.decision_note && <p className="mt-1 text-[12px] text-gold">{r.decision_note}{r.mr_code ? ` · MR ${r.mr_code}` : ''}</p>}</div>
                     <div className="flex gap-1.5"><Pill p={pill(PRIORITY, r.priority)} /><Pill p={pill(REQ_STATUS, r.status)} /></div>
@@ -104,10 +105,10 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
             }) : <Empty t={tx('No open requisitions.')} />}
 
             <p className="pt-2 font-semibold">{tx('Assignments awaiting dispatch / in transit')} <span className="text-muted">{moving.length}</span></p>
-            {moving.length ? <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[820px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Project'), 'Plan', tx('Trip'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+            {moving.length ? <div className="card overflow-x-auto"><table className="w-full min-w-[820px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Project'), 'Plan', tx('Trip'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{moving.map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono">{x.number}</td><td className="px-3 py-2"><Link className="text-gold" href={`/app/equipment/assets/${A[x.asset_id]?.code}`}>{A[x.asset_id]?.code}</Link> {locked.has(x.asset_id) && <span className="pill border-danger/60 text-danger">{tx('Locked')}</span>}</td>
-                  <td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="px-3 py-2">{x.start_date}</td><td className="px-3 py-2">{x.trip_code ?? <Link className="text-gold" href="/app/requisitions/new">{tx('open a transport MR')}</Link>}</td>
+                  <td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(x.start_date)}</td><td className="px-3 py-2">{x.trip_code ?? <Link className="text-gold" href="/app/requisitions/new">{tx('open a transport MR')}</Link>}</td>
                   <td className="px-3 py-2"><Pill p={pill(ASG_STATUS, x.status)} /></td>
                   <td className="px-3 py-2">{isDept && <div className="flex flex-wrap gap-2">{(ASG_NEXT[x.status] ?? []).map(([s, l]) => <form key={s} action={moveAssignment.bind(null, x.id, s, '/app/equipment/requests')}><button className="text-[12px] text-gold">{l}</button></form>)}</div>}</td></tr>))}</tbody></table></div> : <Empty t={tx('No assignments awaiting dispatch.')} />}
 

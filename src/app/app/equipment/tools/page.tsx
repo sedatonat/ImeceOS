@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { TOOL_STATUS, addDays, pill, today } from '@/lib/equipment';
 import { Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
 import { checkoutTool, returnTool } from '../actions';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export default async function Tools({ searchParams: sp }: { searchParams: { ok?:
     <div className="min-w-0">
       <Head kicker={tx('small tools · custody')} title={tx('Tool custody')} sub={tx('Pick a tool by QR or code and issue it to a person / subcontractor / project. Overdue rows are red; a damaged return opens a maintenance work order, a lost tool leaves the fleet.')} />
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="card p-4"><p className="kicker">{tx('Tool')}</p><p className="mt-1 text-2xl font-semibold">{(as.data ?? []).length}</p></div>
@@ -36,12 +37,12 @@ export default async function Tools({ searchParams: sp }: { searchParams: { ok?:
             <div className="card p-4"><p className="kicker">{tx('Return overdue')}</p><p className="mt-1 text-2xl font-semibold text-danger">{out.filter((x: any) => x.due_back && x.due_back < t).length}</p></div>
             <div className="card p-4"><p className="kicker">{tx('Calibration lock')}</p><p className="mt-1 text-2xl font-semibold text-warn">{(as.data ?? []).filter((a: any) => comp[a.id]?.locked).length}</p></div>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <table className="w-full min-w-[900px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Tool'), tx('To'), tx('Project'), tx('Issued on'), tx('Due back'), tx('Status'), tx('Take back')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{(co.data ?? []).map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2"><Link className="font-mono text-gold" href={`/app/equipment/assets/${A[x.asset_id]?.code}`}>{A[x.asset_id]?.code}</Link> {A[x.asset_id]?.name}</td>
                   <td className="px-3 py-2">{x.to_name} <span className="text-muted">({x.to_kind === 'PERSON' ? tx('person') : x.to_kind === 'VENDOR' ? tx('subcontractor') : tx('project')})</span></td><td className="px-3 py-2">{L.pj[x.project_id]?.job_no ?? '—'}</td>
-                  <td className="px-3 py-2">{String(x.out_at).slice(0, 10)}</td><td className={`px-3 py-2 ${x.status === 'OUT' && x.due_back && x.due_back < t ? 'font-semibold text-danger' : ''}`}>{x.due_back ?? '—'}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{fmtDay(x.out_at)}</td><td className={`px-3 py-2 ${x.status === 'OUT' && x.due_back && x.due_back < t ? 'font-semibold text-danger' : ''}`}>{fmtDay(x.due_back)}</td>
                   <td className="px-3 py-2"><Pill p={pill(TOOL_STATUS, x.status)} />{x.back_condition && <span className="ms-1 text-muted">{x.back_condition}</span>}</td>
                   <td className="px-3 py-2">{x.status === 'OUT' && <form action={returnTool.bind(null, x.id)} className="flex gap-1"><select name="status" className="input !py-1 text-[12px]"><option value="RETURNED">{tx('Intact')}</option><option value="DAMAGED">{tx('Damaged')}</option><option value="LOST">{tx('Lost item')}</option></select><input name="back_condition" placeholder={tx('condition')} className="input !w-28 !py-1 text-[12px]" /><button className="text-[12px] text-gold">{tx('Receive')}</button></form>}</td></tr>))}</tbody></table>
           </div>

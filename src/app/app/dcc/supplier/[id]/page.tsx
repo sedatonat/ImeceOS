@@ -11,7 +11,7 @@ import { DCC_BASE, SD_ST, SD_PKG, today, daysLate } from '@/lib/dcc';
 import { Tag, Btn, Ok } from '../../kit';
 import SelectAll from '../../SelectAll';
 import { addItems, requestItems, markSubmitted, cancelItems, setItemDate, closePackage } from '../../sd-actions';
-import { dayIst } from '@/lib/day';
+import { istDay, dayIst } from '@/lib/day';
 
 /** Package details (Aconex Supplier Documents package): progress summary, items, request, submission, review, submission history. */
 export default async function PackageView({ params, searchParams: sp }: { params: { id: string }; searchParams: { st?: string; ok?: string; hist?: string } }) {
@@ -28,7 +28,7 @@ export default async function PackageView({ params, searchParams: sp }: { params
   const t = today();
   const all = (items ?? []) as any[];
   const n = (st: string) => all.filter((x) => x.submission_status === st).length;
-  const over = (st: string) => all.filter((x) => x.submission_status === st && (st === 'submission_required' ? x.required_date && x.required_date < t : x.last_submitted_at && x.last_submitted_at.slice(0, 10) < dayIst(-(k.review_days ?? 10)))).length;
+  const over = (st: string) => all.filter((x) => x.submission_status === st && (st === 'submission_required' ? x.required_date && x.required_date < t : x.last_submitted_at && istDay(x.last_submitted_at) < dayIst(-(k.review_days ?? 10)))).length;
   const rows = sp.st ? all.filter((x) => x.submission_status === sp.st) : all;
   const hItem = sp.hist ? all.find((x) => x.id === sp.hist) : null;
 
@@ -127,10 +127,10 @@ export default async function PackageView({ params, searchParams: sp }: { params
         )}
 
         {owner && k.status !== 'closed' && (
-          <div className="grid gap-3 lg:grid-cols-[1fr_320px]">
-            <form action={addItems} className="card grid gap-2 p-4 sm:grid-cols-[90px_1fr_140px_140px_120px_150px_auto]">
+          <div className="grid gap-3 2xl:grid-cols-[minmax(0,1fr)_320px]">
+            <form action={addItems} className="card grid min-w-0 content-start gap-2 p-4 sm:grid-cols-[90px_minmax(0,1fr)] xl:grid-cols-[90px_minmax(220px,1fr)_140px_140px_120px_150px_auto]">
               <input type="hidden" name="package_id" value={k.id} />
-              <p className="text-[13px] font-semibold sm:col-span-7">{tx('Add a document to request')}</p>
+              <p className="text-[13px] font-semibold sm:col-span-full">{tx('Add a document to request')}</p>
               <input aria-label={tx('Code')} name="code" placeholder="V08" className="input h-9 py-1" />
               <input aria-label={tx('Requested document name')} name="title" required placeholder={tx('Document name (e.g. Pump performance curve)')} className="input h-9 py-1" />
               <select aria-label={tx('Discipline')} name="discipline" className="input h-9 py-1"><option value="">{tx('Discipline')}</option>{cfg.list('discipline').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>

@@ -19,7 +19,8 @@ import { designAlerts } from './design-alerts';
 import { cashDeskAlerts } from './cash-desk-alerts';
 import { supplyGapAlerts, unownedAlert } from './supply-gap-alerts';
 import { oversightAlerts } from './oversight-alerts';
-import { dayIst, todayIst } from './day';
+import { istDay, dayIst, todayIst } from './day';
+import { fmtDay } from './format';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -71,7 +72,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   ]);
   const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }, { data: counted }] = await Promise.all([
     want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type').gt('invoiced_ahead', 1e-6) : none,
-    want('teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik') ? s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false) : none,
+    want('teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik', 'takip-gunu') ? s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false) : none,
     want('transfer') ? s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved') : none,
     want('mrr') ? s.from('stock_docs').select('id, number, doc_date').eq('doc_type', 'receipt').eq('status', 'waiting') : none,
     want('skt') ? s.from('stock_moves').select('expiry_date, qty, inventory_items(id, description, inv_no)').not('expiry_date', 'is', null).lte('expiry_date', in30) : none,
@@ -89,7 +90,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   ]);
   const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service');
   const notRec = new Map<string, ARow>();
-  (pol ?? []).filter((l: any) => Number(l.received_qty) < Number(l.qty) && l.ros_date && l.ros_date < today).forEach((l: any) => notRec.set(l.po_id, { label: l.po_number, sub: `${l.vendor_name ?? ''} · ROS ${l.ros_date}`, href: `/app/orders/${l.po_id}?sekme=takip`, when: l.ros_date }));
+  (pol ?? []).filter((l: any) => Number(l.received_qty) < Number(l.qty) && l.ros_date && l.ros_date < today).forEach((l: any) => notRec.set(l.po_id, { label: l.po_number, sub: `${l.vendor_name ?? ''} · ROS ${fmtDay(l.ros_date)}`, href: `/app/orders/${l.po_id}?sekme=takip`, when: l.ros_date }));
   // Same rule as the minimum stock screen (v_min_stock + minStockPlan): on hand + on the way + already requested.
   const { data: vmin } = (mins ?? []).length ? await s.from('v_min_stock').select('id, on_hand, on_order, open_req').in('id', (mins ?? []).map((m: any) => m.id)) : { data: [] as any[] };
   const vBy = new Map((vmin ?? []).map((v: any) => [v.id, v]));
@@ -108,8 +109,8 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     { key: 'rfqsuz', group: tx('Purchasing'), level: 'b', title: tx('Items not sent to RFQ, not ordered'), owner: tx('Buyer'), why: tx('Approved requisition line not sent out for quotes yet.'), rows: open.filter((l: any) => !Number(l.rfq_qty)).map((l: any) => ({ label: l.mr_number, sub: l.description, href: `/app/requisitions/${l.mr_id}` })) },
     { key: 'rfq-suresi', group: tx('Purchasing'), level: 'a', title: tx('Open RFQ past its bid due date'), owner: tx('Buyer'), why: tx('Waiting for evaluation or extension.'), rows: (rfqOld ?? []).map((r: any) => ({ label: r.number, sub: r.title, href: `/app/rfq/${r.id}`, when: r.due_date })) },
     { key: 'vdr', group: tx('Purchasing'), level: 'a', title: tx('Overdue vendor document (VDR)'), owner: tx('Expediting · VDR follower'), why: tx('Past due, not submitted.'), rows: (vdr ?? []).map((v: any) => ({ label: v.code, sub: v.title, href: `/app/orders/${v.po_id}?sekme=takip`, when: v.due_date })) },
-    { key: 'onay-mr', group: tx('Approval'), level: 'a', title: tx('MR awaiting approval'), owner: tx('Approvers'), why: tx('Requisitions waiting in the approval chain.'), rows: (mrW ?? []).map((m: any) => ({ label: m.number, sub: m.title, href: `/app/requisitions/${m.id}`, when: m.created_at?.slice(0, 10) })) },
-    { key: 'onay-po', group: tx('Approval'), level: 'a', title: tx('PO awaiting approval'), owner: tx('Approvers'), why: tx('Orders waiting in the approval chain.'), rows: (poW ?? []).map((m: any) => ({ label: m.number, sub: m.title, href: `/app/orders/${m.id}`, when: m.created_at?.slice(0, 10) })) },
+    { key: 'onay-mr', group: tx('Approval'), level: 'a', title: tx('MR awaiting approval'), owner: tx('Approvers'), why: tx('Requisitions waiting in the approval chain.'), rows: (mrW ?? []).map((m: any) => ({ label: m.number, sub: m.title, href: `/app/requisitions/${m.id}`, when: istDay(m.created_at) })) },
+    { key: 'onay-po', group: tx('Approval'), level: 'a', title: tx('PO awaiting approval'), owner: tx('Approvers'), why: tx('Orders waiting in the approval chain.'), rows: (poW ?? []).map((m: any) => ({ label: m.number, sub: m.title, href: `/app/orders/${m.id}`, when: istDay(m.created_at) })) },
     { key: 'onay-hakedis', group: tx('Approval'), level: 'a', title: tx('Progress payment awaiting approval'), owner: tx('Progress payment chief · project manager'), why: tx('Subcontractor payment is waiting.'), rows: (hkW ?? []).map((h: any) => ({ label: `${h.po?.number} · #${h.period_no}`, href: `/app/cost/progress-payments/${h.id}` })) },
     { key: 'fatura-istisna', group: tx('Finance'), level: 'r', title: tx('Invoice in exception (3-way match)'), owner: tx('Accounting · buyer'), why: tx('Quantity or price does not match the order/receipt.'), rows: (invE ?? []).map((i: any) => ({ label: i.invoice_no, href: `/app/cost/invoices/${i.id}`, when: i.invoice_date })) },
     { key: 'ncr', group: tx('Quality'), level: 'r', title: tx('Overdue NCR'), owner: 'QA/QC', why: tx('Corrective action is late.'), rows: (ncr ?? []).map((n: any) => ({ label: n.number, sub: n.title, href: '/app/site/ncr', when: n.due_date })) },
@@ -123,11 +124,11 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   const ti = (c: any) => ({ label: c.key, sub: c.title, href: `/app/tasks/i/${c.key}`, when: c.due_date });
   A.push(
     { key: 'koord-gecik', group: tx('Work tracking'), level: 'r', title: tx('Overdue task'), owner: tx('Assigned person'), why: tx('Due date passed: close it or set a new date with a reason.'), rows: tm.filter((c) => c.type_code !== 'ACT' && c.source !== 'recurrence' && c.due_date && c.due_date < today).map(ti) },
-    { key: 'koord-durgun', group: tx('Work tracking'), level: 'a', title: tx('Task not updated for 7+ days'), owner: tx('Assigned person'), why: tx('The system reminds before anyone has to write "status update, please".'), rows: tm.filter((c) => c.source !== 'recurrence' && Date.now() - Date.parse(c.updated_at) >= 7 * 864e5).map((c) => ({ ...ti(c), when: c.updated_at?.slice(0, 10) })) },
+    { key: 'koord-durgun', group: tx('Work tracking'), level: 'a', title: tx('Task not updated for 7+ days'), owner: tx('Assigned person'), why: tx('The system reminds before anyone has to write "status update, please".'), rows: tm.filter((c) => c.source !== 'recurrence' && Date.now() - Date.parse(c.updated_at) >= 7 * 864e5).map((c) => ({ ...ti(c), when: istDay(c.updated_at) })) },
     { key: 'rutin-dun', group: tx('Work tracking'), level: 'b', title: tx('Recurring task left open since yesterday'), owner: tx('Assigned person'), why: tx('No "done" entry and no "not done" entry with a reason.'), rows: tm.filter((c) => c.source === 'recurrence' && c.due_date && c.due_date <= yIso).map(ti) },
     { key: 'talimat', group: tx('Quality'), level: 'r', title: tx('Official instruction past its closing date'), owner: tx('QA/QC · related discipline'), why: tx('The time for a client / audit instruction has expired.'), rows: (tal ?? []).map((n: any) => ({ label: n.number, sub: n.title, href: `/app/site/talimat?id=${n.id}`, when: n.due_date })) },
     { key: 'kira', group: tx('Cost'), level: 'r', title: tx('Rental past its planned return date'), owner: tx('Using team · purchasing'), why: tx('Rent keeps running on equipment not returned.'), rows: [...(kira ?? []).map((r: any) => ({ label: r.number, sub: r.item, href: `/app/site/kira?id=${r.id}`, when: r.planned_end })), ...(hired ?? []).map((r: any) => ({ label: r.number, sub: r.description, href: '/app/equipment/rentals', when: r.planned_off_hire }))] },
-    { key: 'kapi-bekleme', group: tx('Warehouse'), level: 'a', title: tx('Truck past free time at the gate'), owner: tx('Warehouse · gate'), why: tx('Risk of a waiting-time invoice: let the truck in or record the reason.'), rows: [...(gateT ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.plate ?? '', href: `/app/site/arac?id=${x.id}`, when: x.gate_arrived_at?.slice(0, 16) })), ...(gateR ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.truck_no ?? '', href: `/app/warehouse/${x.id}`, when: x.gate_arrived_at?.slice(0, 16) }))] },
+    { key: 'kapi-bekleme', group: tx('Warehouse'), level: 'a', title: tx('Truck past free time at the gate'), owner: tx('Warehouse · gate'), why: tx('Risk of a waiting-time invoice: let the truck in or record the reason.'), rows: [...(gateT ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.plate ?? '', href: `/app/site/arac?id=${x.id}`, when: x.gate_arrived_at })), ...(gateR ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.truck_no ?? '', href: `/app/warehouse/${x.id}`, when: x.gate_arrived_at }))] },
     { key: 'aksiyon', group: tx('Work tracking'), level: 'a', title: tx('Overdue meeting action'), owner: tx('Action owner'), why: tx('Minutes item not closed.'), rows: tm.filter((c) => c.type_code === 'ACT' && c.due_date && c.due_date < today).map(ti) },
   );
   A.push(unownedAlert(tm));
@@ -136,11 +137,12 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   // Only the newest note of an order says when to follow up next.
   const latest = new Map<string, any>();
   for (const x of (follow ?? []) as any[]) if (!latest.has(x.po_id)) latest.set(x.po_id, x);
+  const undelivered = new Set(((pol ?? []) as any[]).filter((x) => Number(x.received_qty) < Number(x.qty)).map((x) => x.po_id)); // nobody calls about an order that has arrived
   const ros = new Map<string, string>();
   for (const x of (pol ?? []) as any[]) if (x.ros_date && Number(x.received_qty) < Number(x.qty) && (!ros.has(x.po_id) || x.ros_date < ros.get(x.po_id)!)) ros.set(x.po_id, x.ros_date);
   const late = ((ships ?? []) as any[]).filter((x) => x.consignments?.eta && ros.has(x.po_id) && x.consignments.eta.slice(0, 10) > ros.get(x.po_id)!);
   A.push(
-    { key: 'takip-gunu', group: tx('Logistics'), level: 'a', title: tx('Order due for follow-up'), owner: tx('Expediting'), why: tx('The date written in the last follow-up note has arrived.'), rows: Array.from(latest.values()).filter((x) => x.next_action_date && x.next_action_date <= today).map((x) => ({ label: x.po?.number ?? tx('Order'), sub: x.body, href: `/app/orders/${x.po_id}?sekme=takip`, when: x.next_action_date })) },
+    { key: 'takip-gunu', group: tx('Logistics'), level: 'a', title: tx('Order due for follow-up'), owner: tx('Expediting'), why: tx('The date written in the last follow-up note has arrived.'), rows: Array.from(latest.values()).filter((x) => undelivered.has(x.po_id) && x.next_action_date && x.next_action_date <= today).map((x) => ({ label: x.po?.number ?? tx('Order'), sub: x.body, href: `/app/orders/${x.po_id}?sekme=takip`, when: x.next_action_date })) },
     { key: 'eta-ros', group: tx('Logistics'), level: 'r', title: tx('Estimated arrival is after the required date'), owner: tx('Logistics · expediting'), why: tx('The shipment looks unlikely to arrive in time.'), rows: late.map((x) => ({ label: x.scn, sub: tx('arrival {eta} · required {ros}', { eta: x.consignments.eta.slice(0, 10), ros: ros.get(x.po_id) }), href: `/app/shipments/${x.id}`, when: ros.get(x.po_id) })) },
     { key: 'gecici-ithalat', group: tx('Logistics'), level: 'r', title: tx('Customs record expiring within 30 days'), owner: tx('Customs'), why: tx('Exit or extension is needed before it expires.'), rows: ((temp ?? []) as any[]).map((c) => ({ label: c.declaration_no ?? c.consignments?.number ?? tx('Declaration'), href: c.consignments?.voyage_id ? `/app/shipments/voyages/${c.consignments.voyage_id}` : '/app/shipments', when: c.expiration_date })) },
   );
@@ -149,7 +151,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   const ids = Array.from(new Set([...floats.flatMap((f) => [f.buyer, f.expeditor]), ...((bonds ?? []) as any[]).map((b) => b.owner)].filter(Boolean))) as string[];
   const { data: ppl } = ids.length ? await s.from('profiles').select('id, first_name, last_name, email').in('id', ids) : { data: [] as any[] };
   const nm = (id?: string | null) => { const p = (ppl ?? []).find((x: any) => x.id === id); return p ? ([p.first_name, p.last_name].filter(Boolean).join(' ') || p.email) : null; };
-  const pkgRow = (f: any) => ({ label: f.package_code, sub: `${f.title} · ${tx('float {f} d · ROS {ros} · expected {e}', { f: f.float, ros: f.ros, e: f.expected })} · ${[nm(f.buyer), nm(f.expeditor)].filter(Boolean).join(' / ') || tx('no owner')}`, href: f.po_id ? `/app/orders/${f.po_id}?sekme=takip` : `/app/expediting/calendar?p=${f.id}`, when: f.ros });
+  const pkgRow = (f: any) => ({ label: f.package_code, sub: `${f.title} · ${tx('float {f} d · ROS {ros} · expected {e}', { f: f.float, ros: fmtDay(f.ros), e: fmtDay(f.expected) })} · ${[nm(f.buyer), nm(f.expeditor)].filter(Boolean).join(' / ') || tx('no owner')}`, href: f.po_id ? `/app/orders/${f.po_id}?sekme=takip` : `/app/expediting/calendar?p=${f.id}`, when: f.ros });
   A.push(
     { key: 'float-negatif', group: tx('Purchasing'), level: 'r', title: tx('Negative procurement float'), owner: tx('Buyer · expeditor'), why: tx('ROS minus lead time and buffers is already behind: order now or agree a new ROS.'), rows: floats.filter((f) => f.float !== null && f.float < 0 && f.basis !== 'forecast').map(pkgRow) },
     { key: 'teslim-ros-sonra', group: tx('Purchasing'), level: 'r', title: tx('Expected delivery later than ROS'), owner: tx('Expeditor · buyer'), why: tx('The vendor forecast or PO delivery date is after the required-on-site date.'), rows: floats.filter((f) => f.lateVsRos && f.basis === 'forecast').map(pkgRow) },

@@ -9,6 +9,7 @@ import Status from '@/components/Status';
 import { ApprovalTrail, Bar, DetailLayout, Pill, Props, Section, Stepper, type Step } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, pctText } from '@/lib/format';
+import { istDay } from '@/lib/day';
 import { roleLabel } from '@/lib/approval';
 import ApprovalSummary from '@/components/ApprovalSummary';
 import QuoteRuleHint from './QuoteRuleHint';
@@ -179,7 +180,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
             <p className="kicker">{tx('PO details')}</p>
             <label className="text-[11px] text-muted">{tx('Originator')}<select name="originator" defaultValue={po.originator ?? po.created_by ?? ''} disabled={!editable} className="input">{lk.people.map((x) => <option key={x.id} value={x.id}>{displayName(x)}</option>)}</select></label>
             <select name="company_id" defaultValue={po.company_id ?? ''} disabled={!editable} className="input" aria-label={tx('Company')}><option value="">{tx('Company')}</option>{lk.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-            <label className="text-[11px] text-muted">{tx('PO opening date')}<DateField name="opening_date" defaultValue={po.opening_date ?? String(po.created_at).slice(0, 10)} disabled={!editable} className="input" /></label>
+            <label className="text-[11px] text-muted">{tx('PO opening date')}<DateField name="opening_date" defaultValue={po.opening_date ?? istDay(po.created_at)} disabled={!editable} className="input" /></label>
             <div className="grid grid-cols-2 gap-2"><input name="country" list="dl-country" defaultValue={po.country ?? ''} placeholder={tx('Country')} disabled={!editable} className="input" /><input name="city" list="dl-city" defaultValue={po.city ?? ''} placeholder={tx('City')} disabled={!editable} className="input" /></div>
             <datalist id="dl-country">{lk.countries.map((c) => <option key={c} value={c} />)}</datalist><datalist id="dl-city">{lk.cities.map((c) => <option key={c} value={c} />)}</datalist>
             <textarea name="delivery_address" defaultValue={po.delivery_address ?? ''} rows={2} placeholder={tx('Delivery address')} disabled={!editable} className="input" />

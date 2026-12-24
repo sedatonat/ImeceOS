@@ -6,6 +6,7 @@ import { DOC_STATE, DOC_TYPE, STATUS, pill } from '@/lib/equipment';
 import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
 import { addDocument } from '../actions';
 import { todayIst } from '@/lib/day';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,10 +40,10 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
         <Link href="/app/dcc/documents/upload" className="btn-ghost">{tx('Upload to DCC')}</Link>
       </Head>
       <Flash sp={sp} />
-      <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-1.5">{[['all', tx('All')], ['locked', `${tx('Locked')} · ${(cp.data ?? []).filter((c: any) => c.locked).length}`], ['onsite', tx('Locked and on site')], ['expiring', tx('Expiring (warning window)')]].map(([k, l]) => <Link key={k} href={`?f=${k}`} className={f === k ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{l}</Link>)}</div>
-          {assets.length ? <div className="overflow-x-auto rounded-xl border border-border">
+          {assets.length ? <div className="card overflow-x-auto">
             <table className="w-full min-w-[980px] text-[11px]">
               <thead className="bg-surface-2 text-start text-muted"><tr><th className="px-3 py-2 font-medium">{tx('Equipment')}</th><th className="px-3 py-2 font-medium">{tx('Status')}</th>{types.map((t) => <th key={t} className="px-2 py-2 font-medium">{DOC_TYPE[t]}</th>)}<th className="px-3 py-2 font-medium">{tx('Result')}</th></tr></thead>
               <tbody>{assets.map((a: any) => {
@@ -52,7 +53,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
                     <td className="px-3 py-1.5"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=docs`}>{a.code}</Link> <span className="text-muted">{a.name}</span></td>
                     <td className="px-3 py-1.5"><Pill p={pill(STATUS as any, a.status) as any} /></td>
                     {types.map((t) => { const d = D[a.id]?.[t]; if (!req.includes(t) && !d) return <td key={t} className="px-2 py-1.5 text-muted">·</td>;
-                      const s = d?.state ?? 'MISSING'; return <td key={t} className="px-2 py-1.5"><span className={`pill ${DOC_STATE[s].c}`}>{s === 'MISSING' ? tx('none on file') : d.expires_on ?? tx('no expiry')}</span></td>; })}
+                      const s = d?.state ?? 'MISSING'; return <td key={t} className="px-2 py-1.5"><span className={`pill ${DOC_STATE[s].c}`}>{s === 'MISSING' ? tx('none on file') : d.expires_on ? fmtDay(d.expires_on) : tx('no expiry')}</span></td>; })}
                     <td className="px-3 py-1.5">{comp[a.id]?.locked ? <span className="pill border-danger/60 text-danger">{tx('Locked')}{comp[a.id]?.last_insp_fail ? ` · ${tx('FAILED')}` : ''}</span> : <span className="pill border-ok/50 text-ok">{tx('OK')}</span>}</td>
                   </tr>);
               })}</tbody>

@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { addDays, num, today } from '@/lib/equipment';
 import { Empty, Field, Flash, Head, NotInstalled, lookups, pjName } from '../ui';
 import { addUsage, addUsageBulk } from '../actions';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
 
         <form action={addUsageBulk} className="space-y-2">
           <input type="hidden" name="project_id" value={p} /><input type="hidden" name="work_date" value={d} />
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <table className="w-full min-w-[1000px] text-[12px]">
               <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Equipment'), tx('Meter'), tx('Work h'), tx('Standby h'), tx('Breakdown h'), tx('Fuel lt'), tx('End-of-day meter'), tx('Operator'), tx('Status')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{machines.map((a: any) => {
@@ -79,13 +80,13 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
               })}</tbody>
             </table>
           </div>
-          {machines.length ? <div className="flex items-center justify-between"><p className="text-[12px] text-muted">{tx('{n} equipment items have no record for {d}.', { n: machines.length - Object.keys(have).length, d })}</p><button className="btn-gold">{tx('Save filled rows')}</button></div> : <Empty t={tx('No equipment on site on this project.')} />}
+          {machines.length ? <div className="flex items-center justify-between"><p className="text-[12px] text-muted">{tx('{n} equipment items have no record for {d}.', { n: machines.length - Object.keys(have).length, d: fmtDay(d) })}</p><button className="btn-gold">{tx('Save filled rows')}</button></div> : <Empty t={tx('No equipment on site on this project.')} />}
         </form>
 
         <section className="card p-4">
           <p className="font-semibold">{tx('Last 7 days · all projects')}</p>
           <div className="mt-2 overflow-x-auto"><table className="tbl min-w-[860px] text-[12px]"><thead><tr><th>{tx('Date')}</th><th>{tx('Equipment')}</th><th>{tx('Project')}</th><th>{tx('Work')}</th><th>{tx('Standby')}</th><th>{tx('Breakdown')}</th><th>{tx('Fuel used')}</th><th>{tx('Operator')}</th><th>{tx('WPS · cost code')}</th><th>{tx('Source')}</th></tr></thead>
-            <tbody>{(recent.data ?? []).map((u: any) => <tr key={u.id}><td>{u.work_date}</td><td className="font-mono">{u.eq_assets?.code}</td><td>{L.pj[u.project_id]?.job_no ?? '—'}</td><td>{num(u.work_hours)}</td><td>{num(u.standby_hours)}</td><td className={Number(u.breakdown_hours) ? 'text-danger' : ''}>{num(u.breakdown_hours)}</td><td>{num(u.fuel_lt)}</td><td>{u.operator_name ?? '—'}</td><td>{u.wps_code ?? '—'} · {u.cost_code ?? '—'}</td><td className="text-muted">{u.source}</td></tr>)}</tbody></table></div>
+            <tbody>{(recent.data ?? []).map((u: any) => <tr key={u.id}><td className="whitespace-nowrap">{fmtDay(u.work_date)}</td><td className="font-mono">{u.eq_assets?.code}</td><td>{L.pj[u.project_id]?.job_no ?? '—'}</td><td>{num(u.work_hours)}</td><td>{num(u.standby_hours)}</td><td className={Number(u.breakdown_hours) ? 'text-danger' : ''}>{num(u.breakdown_hours)}</td><td>{num(u.fuel_lt)}</td><td>{u.operator_name ?? '—'}</td><td>{u.wps_code ?? '—'} · {u.cost_code ?? '—'}</td><td className="text-muted">{u.source}</td></tr>)}</tbody></table></div>
         </section>
       </div>
     </div>

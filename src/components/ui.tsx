@@ -201,8 +201,8 @@ export function Section({ title, sub, action, children, className = '', pad = tr
   return (
     <section className={`card ${className}`}>
       {(title || action) && (
-        <header className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
-          <div className="min-w-0 flex-1"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{n !== undefined && <span className="font-mono text-[11px] font-medium text-muted">{String(n).padStart(2, '0')}</span>}{title}</h2>{sub && <p className="text-[12px] text-muted sm:truncate">{sub}</p>}</div>
+        <header className="flex flex-wrap items-center gap-3 border-b border-border/70 px-4 py-3">
+          <div className="min-w-0 flex-1 basis-48"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{n !== undefined && <span className="font-mono text-[11px] font-medium text-muted">{String(n).padStart(2, '0')}</span>}{title}</h2>{sub && <p className="text-[12px] text-muted sm:truncate">{sub}</p>}</div>
           {action}
         </header>)}
       <div className={pad ? 'p-4' : ''}>{children}</div>
@@ -311,7 +311,7 @@ export function Timeline({ items, empty = tx('No activity yet.') }: { items: { w
 /** Status tabs + counts (order management pattern, U-07). */
 export function StatusTabs({ tabs, cur, href }: { tabs: { k: string; l: string; n?: number | null; tone?: Tone }[]; cur: string; href: (k: string) => string }) {
   return (
-    <nav aria-label={tx('Status')} className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label={tx('Status')} className="tabrow gap-1 border-b border-border">
       {tabs.map((t) => {
         const on = t.k === cur;
         return (

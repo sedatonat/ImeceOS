@@ -23,7 +23,7 @@ export default async function Templates({ searchParams: sp }: { searchParams: { 
     <div>
       <DHead title={tx('Workflow template list')} sub={tx('{org} · every project works with at least one template; a workflow is started with an active template', { org: org.name })} right={<Btn href="?new=1" gold>{tx('New template')}</Btn>} />
       {sp.ok && <Ok>{sp.ok === 'etkin' ? tx('Template active: it can be selected when starting a workflow.') : tx('Template saved as draft.')}</Ok>}
-      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[380px_1fr]">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 xl:grid-cols-[380px_minmax(0,1fr)]">
         <div className="card h-fit overflow-hidden">
           <table className="tbl">
             <thead><tr><th>{tx('Template')}</th><th>{tx('Step')}</th><th>{tx('Status')}</th><th /></tr></thead>

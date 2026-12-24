@@ -6,7 +6,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { freshDb } from './db.mjs';
 
-const { dayIst, todayIst } = await import('../src/lib/day.ts');
+const { dayIst, istDay, todayIst } = await import('../src/lib/day.ts');
+const { SITE_TZ, utcToZoned, zonedToUtc } = await import('../src/lib/tz.ts');
 const db = await freshDb();
 const rows = async (sql) => (await db.query(sql)).rows;
 
@@ -31,4 +32,19 @@ test('nothing in the site asks the server clock for the day', () => {
   const files = readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f));
   const found = files.filter((f) => /new Date\(\)\.(toISOString\(\)\.slice\(|getFullYear|getMonth|getDate\(|getDay)/.test(readFileSync(join('src', f), 'utf8')));
   assert.deepEqual(found, [], 'use todayIst() or dayIst(shift) from src/lib/day.ts');
+});
+
+test('a time stamp is read and typed on the clock of the site', () => {
+  assert.equal(istDay('2026-12-24T22:30:00+00:00'), '2026-12-25');
+  assert.equal(istDay('2026-12-24'), '2026-12-24');
+  assert.equal(istDay(null), '');
+  assert.equal(zonedToUtc('2026-12-25T14:30', SITE_TZ), '2026-12-25T11:30:00.000Z');
+  assert.equal(utcToZoned('2026-12-25T11:30:00+00:00', SITE_TZ), '2026-12-25T14:30');
+});
+
+test('no page prints a day as it comes from the database, or cuts it out of a time stamp', () => {
+  const files = readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !f.includes('tracking'));
+  const cut = /_at\)?\??\.slice\(0, ?1[06]\)/, raw = /(?<![=$])\{[\w.?]+\.\w+(?:_on|_date|_at|_due|_back|_hire|_expires)(?: \?\? (?:'[^']*'|tx\([^)]*\)))?\}/;
+  const found = files.filter((f) => { const s = readFileSync(join('src', f), 'utf8'); return cut.test(s) || (f.endsWith('.tsx') && raw.test(s)); });
+  assert.deepEqual(found, [], 'use fmtDay() or fmtDateTimeS() from src/lib/format.ts, istDay() from src/lib/day.ts');
 });

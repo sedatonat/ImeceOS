@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { cronAuthorized } from '../auth';
 import { addDays, todayTR } from '@/lib/tasks';
 import { tx } from '@/lib/tx';
+import { fmtDay } from '@/lib/format';
 
 // Task management scheduled job (hourly):
 //  1) Recurring cards: due rules open a card, waiting copies return to "Recurring", finished ones go to the archive (tm_run_recurring).
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
   for (const i of open ?? []) {
     const link = `/app/tasks/i/${i.key}`;
     if (i.due_date === addDays(day, 1)) { rows.push({ user_id: i.assignee_id, event: 'task_due', title: tx('Due tomorrow: {key}', { key: i.key }), body: i.title, link, dedupe_key: `tm-due-${i.id}-${day}` }); out.due++; }
-    if (i.due_date && i.due_date < day) { rows.push({ user_id: i.assignee_id, event: 'task_overdue', title: tx('Late: {key}', { key: i.key }), body: `${i.title} · ${tx('due {date}', { date: i.due_date })}`, link, dedupe_key: `tm-over-${i.id}-${day}` }); out.overdue++; }
+    if (i.due_date && i.due_date < day) { rows.push({ user_id: i.assignee_id, event: 'task_overdue', title: tx('Late: {key}', { key: i.key }), body: `${i.title} · ${tx('due {date}', { date: fmtDay(i.due_date) })}`, link, dedupe_key: `tm-over-${i.id}-${day}` }); out.overdue++; }
     const idle = Math.floor((Date.now() - Date.parse(i.updated_at)) / 864e5);
     if (idle === 7) { rows.push({ user_id: i.assignee_id, event: 'task_stale', title: tx('Not updated for 7 days: {key}', { key: i.key }), body: i.title, link, dedupe_key: `tm-stale7-${i.id}` }); out.stale++; }
     if (idle === 14 && lead[i.space_id]) { rows.push({ user_id: lead[i.space_id], event: 'task_stale', title: tx('Not updated for 14 days: {key}', { key: i.key }), body: i.title, link, dedupe_key: `tm-stale14-${i.id}` }); out.stale++; }

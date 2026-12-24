@@ -6,15 +6,16 @@ import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Columns3, Flame, Gaug
 import { PageHead } from '@/components/Shell';
 import { Bar, Empty, FilterChips, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum, pctText } from '@/lib/format';
+import { fmtDate, fmtNum, pctText, fmtDateTimeS } from '@/lib/format';
 import { regByKey, type RF, type Reg } from '@/lib/registers';
 import { roles, isClosed, weekBuckets } from '@/lib/reg-view';
 import { loadEff } from '@/lib/perms';
-import { todayIst } from '@/lib/day';
+import { istDay, todayIst } from '@/lib/day';
+import { SITE_TZ, utcToZoned } from '@/lib/tz';
 import { saveReg, setRegStatus, deleteReg, addEqLog } from '../actions';
 
 type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string };
-const DAY = 864e5;
+const DAY = 864e5, LIMIT = 2000;
 
 export default async function Register({ params, searchParams: sp }: { params: { reg: string }; searchParams: SP }) {
   if (params.reg === 'ir') redirect('/app/qaqc/inspections'); // old IR register → QA/QC inspection requests (0028_qaqc migrates)
@@ -28,7 +29,8 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const R = roles(r, vis);
 
   // Project filter on the server; status / type / search / overdue filters in memory — so the summary cards stay independent of the filter.
-  let q: any = supabase.from(r.table).select('*').order(r.order, { ascending: !/date|_at/.test(r.order) }).limit(2000);
+  const dated = r.fields.some((f) => f.key === r.order && (f.type === 'date' || f.type === 'datetime')); // newest first, so that a long register loses its oldest records and not the open ones
+  let q: any = supabase.from(r.table).select('*').order(r.order, { ascending: !dated }).limit(LIMIT);
   if (sp.p) q = q.eq('project_id', sp.p);
   const [{ data: base }, { data: projects }, { data: vendors }, cur, logs] = await Promise.all([
     q, supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name').limit(2000),
@@ -46,13 +48,13 @@ export default async function Register({ params, searchParams: sp }: { params: {
     if (fd.ref === 'projects') return projName.get(v) ?? '—';
     if (fd.ref === 'vendors' || /vendor_id|buyer_id|carrier_id/.test(fd.key)) return vendName.get(v) ?? '—';
     if (fd.type === 'date') return fmtDate(v);
-    if (fd.type === 'datetime') return String(v).slice(0, 16).replace('T', ' ');
+    if (fd.type === 'datetime') return fmtDateTimeS(v);
     if (fd.type === 'num') return fmtNum(v, 1);
     return String(v);
   };
   const stLabel = (v: string) => r.status?.flow.find(([k]) => k === v)?.[1] ?? v;
   const nowIso = new Date().toISOString(), today = todayIst(), month = today.slice(0, 7);
-  const late = (x: any) => (r.key === 'izin' && x.status === 'open' && x.valid_to && x.valid_to < nowIso) || (r.key === 'ncr' && !['closed', 'void'].includes(x.status) && x.due_date && x.due_date < today) || (r.key === 'ekipman' && x.next_service_hours && Number(x.hour_meter) >= Number(x.next_service_hours)) || (!!r.due && !!x[r.due] && String(x[r.due]).slice(0, 10) < today && !(r.done ?? []).includes(x[r.status?.key ?? 'status'])) || (!r.due && !!r.status && !isClosed(r, x) && !!x.due_date && String(x.due_date) < today);
+  const late = (x: any) => (r.key === 'izin' && x.status === 'open' && x.valid_to && x.valid_to < nowIso) || (r.key === 'ncr' && !['closed', 'void'].includes(x.status) && x.due_date && x.due_date < today) || (r.key === 'ekipman' && x.next_service_hours && Number(x.hour_meter) >= Number(x.next_service_hours)) || (!!r.due && !!x[r.due] && istDay(x[r.due]) < today && !(r.done ?? []).includes(x[r.status?.key ?? 'status'])) || (!r.due && !!r.status && !isClosed(r, x) && !!x.due_date && String(x.due_date) < today);
   const open = (x: any) => !!r.status && !isClosed(r, x);
 
   // Filters
@@ -70,7 +72,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const close = href({ id: undefined, yeni: undefined });
   const lateRows = all.filter(late);
   const openRows = all.filter(open);
-  const dates = all.map((x) => (R.date ? x[R.date.key] : x.created_at));
+  const dates = all.map((x) => istDay(R.date ? x[R.date.key] : x.created_at));
   const weeks = weekBuckets(dates, 12);
   const thisMonth = dates.filter((d) => d && String(d).slice(0, 7) === month).length;
   const multiProj = !sp.p && new Set(all.map((x) => x.project_id)).size > 1;
@@ -111,7 +113,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
         {o ? <select name={fd.key} disabled={ro} defaultValue={v === null || v === undefined ? '' : String(v)} className="input mt-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           : fd.type === 'area' ? <textarea name={fd.key} disabled={ro} defaultValue={v ?? ''} rows={3} className="input mt-1" />
           : fd.type === 'date' ? <DateField name={fd.key} disabled={ro} defaultValue={v ?? ''} className="input mt-1" />
-          : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' && v ? String(v).slice(0, 16) : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? tx('{v0}-{v1}-#### (automatic if empty)', { v0: r.prefix, v1: today.slice(0, 4) }) : ''} className="input mt-1" />}
+          : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' ? utcToZoned(v, SITE_TZ) : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? tx('{v0}-{v1}-#### (automatic if empty)', { v0: r.prefix, v1: today.slice(0, 4) }) : ''} className="input mt-1" />}
       </label>
     );
   };
@@ -211,7 +213,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
                     <tbody>{rows.slice(0, 500).map((x) => <tr key={x.id} className={sp.id === x.id ? '[&>td]:!bg-gold/10' : ''}><RowCells x={x} /></tr>)}</tbody>
                   </table>
                 </div>
-                <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{rows.length.toLocaleString(uiLocale())}{' '}{tx('records')}{rows.length !== all.length ? tx(' · total {n}', { n: all.length.toLocaleString(uiLocale()) }) : ''}{rows.length > 500 ? tx(' · showing first 500') : ''}</p>
+                <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{rows.length.toLocaleString(uiLocale())}{' '}{tx('records')}{rows.length !== all.length ? tx(' · total {n}', { n: all.length.toLocaleString(uiLocale()) }) : ''}{rows.length > 500 ? tx(' · showing first 500') : ''}{all.length >= LIMIT ? tx(' · only the newest {n} are read; choose a project to go further back', { n: LIMIT.toLocaleString(uiLocale()) }) : ''}</p>
               </section>
             )}
           </div>
@@ -298,10 +300,10 @@ function StatusBtn({ r, id, to, gold, children }: { r: Reg; id: string; to: stri
 /** Date + relative expression ("3 days ago", "tomorrow"). */
 function Ago({ v, fd, today }: { v: any; fd: RF; today: string }) {
   if (!v) return <>—</>;
-  const d = String(v).slice(0, 10);
+  const d = istDay(String(v));
   const diff = Math.round((new Date(d + 'T00:00:00Z').getTime() - new Date(today + 'T00:00:00Z').getTime()) / DAY);
   const rel = diff === 0 ? tx('today') : diff === -1 ? tx('yesterday') : diff === 1 ? tx('tomorrow') : diff < 0 ? tx('{n} days ago', { n: -diff }) : tx('in {n} days', { n: diff });
-  return <span title={rel}>{fd.type === 'datetime' ? String(v).slice(0, 16).replace('T', ' ') : fmtDate(d)}<span className="ms-1.5 hidden text-[11px] opacity-70 xl:inline">{Math.abs(diff) <= 30 ? rel : ''}</span></span>;
+  return <span title={rel}>{fd.type === 'datetime' ? fmtDateTimeS(v) : fmtDate(d)}<span className="ms-1.5 hidden text-[11px] opacity-70 xl:inline">{Math.abs(diff) <= 30 ? rel : ''}</span></span>;
 }
 
 function lateText(r: Reg, x: any, today: string, nowIso: string) {
@@ -309,7 +311,7 @@ function lateText(r: Reg, x: any, today: string, nowIso: string) {
   if (r.key === 'ekipman') return tx('service overdue · meter {v0}', { v0: fmtNum(x.hour_meter, 0) });
   const due = x[r.due ?? 'due_date'];
   if (!due) return tx('late');
-  const d = Math.round((Date.parse(today) - Date.parse(String(due).slice(0, 10))) / DAY);
+  const d = Math.round((Date.parse(today) - Date.parse(istDay(String(due)))) / DAY);
   return tx('{v0} days past due', { v0: d });
 }
 
@@ -342,7 +344,7 @@ function kpis(r: Reg, all: any[], c: { lateRows: any[]; openRows: any[]; weeks: 
     }
     case 'izin': {
       const active = all.filter((x) => x.status === 'open' && (!x.valid_from || x.valid_from <= c.nowIso) && (!x.valid_to || x.valid_to >= c.nowIso));
-      const endToday = active.filter((x) => x.valid_to && String(x.valid_to).slice(0, 10) === c.today);
+      const endToday = active.filter((x) => x.valid_to && istDay(x.valid_to) === c.today);
       return [
         { label: tx('Permits valid now'), value: active.length, icon: Flame, tone: 'gold', sub: tx('{v0} different types', { v0: new Set(active.map((x) => x.permit_type)).size }), href: c.href({ s: 'open' }) },
         { label: tx('Ending today'), value: endToday.length, icon: Timer, tone: endToday.length ? 'warn' : 'muted', sub: tx('must be closed at end of shift') },

@@ -81,7 +81,7 @@ export default async function QcHold({ searchParams }: { searchParams: { t?: str
           </table>
           {!shown.length && <Empty title={tx('No lines on QC hold')} text={tx('Goods received and approved can be put on hold below; held quantity is not counted as free stock.')} />}
         </div>
-        <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           {canHold ? (
             <Section title={tx('Put a received line on hold')}>
               <form action={holdLine} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">

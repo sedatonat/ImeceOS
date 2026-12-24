@@ -222,7 +222,7 @@ export const assets: Record<string, string> = {
   'Yellow: on site · blue: planned / in transit · grey: returned · red dot: locked equipment. The highlighted column is today.': 'Sarı: sahada · mavi: planlı / yolda · gri: iade edildi · kırmızı nokta: kilitli ekipman. Bugün vurgulu sütun.',
   'requisitions · assignment · dispatch': 'talepler · tahsis · sevk',
   'Equipment requisitions and dispatch': 'Ekipman talepleri ve sevk',
-  'The project team writes the need (class, quantity, dates, WPS, cost code). The department assigns a suitable unlocked owned unit; otherwise it decides on external rental and an MR is opened in Procurement.': 'Proje ekibi ihtiyacı (sınıf, adet, tarih, WPS, maliyet kodu) yazar. Departman uygun ve kilitsiz bir özmal ekipman tahsis eder; yoksa dış kiralama kararı verir ve Procurement\'ta MR açılır.',
+  'The project team writes the need (class, quantity, dates, WPS, cost code). The department assigns a suitable unlocked owned unit; otherwise it decides on external rental and an MR is opened in Procurement.': 'Proje ekibi ihtiyacı (sınıf, adet, tarih, WPS, maliyet kodu) yazar. Departman uygun ve kilitsiz bir özmal ekipman tahsis eder; yoksa dış kiralama kararı verir ve Satın alma\'da MR açılır.',
   'Dispatch board': 'Sevk panosu',
   'Assign from own fleet': 'Özmal / filodan tahsis',
   'No suitable idle equipment': 'Boşta uygun ekipman yok',

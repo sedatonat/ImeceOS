@@ -1,6 +1,6 @@
 import { sevLabel, stageLabel } from '@/lib/ncr';
 import { formStamp, STAMP } from '@/lib/stale';
-import { RFQ_STATUS, PO_STATUS } from '@/lib/grids';
+import { RFQ_STATUS, PO_STATUS, BIDDING, TECH_RESULT } from '@/lib/grids';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -17,19 +17,23 @@ import { tx, uiLocale, L } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 const INV_ST: Record<string, string> = L({ received: 'Received', matched: 'Matched', exception: 'Exception', approved: 'Approved', paid: 'Paid' });
 
-export default async function Vendor({ params }: { params: { id: string } }) {
+const NEWEST = 8; // rows of a list before the rest is asked for
+
+export default async function Vendor({ params, searchParams }: { params: { id: string }; searchParams: { all?: string } }) {
   const { supabase, user } = await requireActive();
   const isNew = params.id === 'yeni';
   const { data: v } = isNew ? { data: null as any } : await supabase.from('vendors').select('*').eq('id', params.id).maybeSingle();
   if (!isNew && !v) notFound();
   const [{ data: pos }, { data: rv }, { data: rt }, { data: inv }, { data: ncr }, { data: target }] = isNew ? [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: null }] as any[] : await Promise.all([
     supabase.from('v_po').select('id, number, title, status, gross_total, currency, created_at, bidding_type').eq('vendor_id', v.id).order('created_at', { ascending: false }),
-    supabase.from('rfq_vendors_r').select('rfq_id, status, quote_total, currency, tech_result, invited_at, passive_at, rfq(number, title, status)').eq('vendor_id', v.id),
+    supabase.from('rfq_vendors_r').select('rfq_id, status, quote_total, currency, tech_result, invited_at, passive_at, rfq(number, title, status)').eq('vendor_id', v.id).order('invited_at', { ascending: false, nullsFirst: false }),
     supabase.from('vendor_ratings').select('score, comment, created_at').eq('vendor_id', v.id).order('created_at', { ascending: false }),
     supabase.from('invoices').select('id, invoice_no, invoice_date, status, net_amount, currency').eq('vendor_id', v.id).order('invoice_date', { ascending: false }).limit(20),
     supabase.from('ncr').select('number, title, status, severity').eq('vendor_id', v.id),
     v?.merged_into ? supabase.from('vendors').select('id, name').eq('id', v.merged_into).single() : Promise.resolve({ data: null }),
   ]);
+  const cut = <T,>(rows: T[] | null, list: string) => (searchParams.all === list ? rows ?? [] : (rows ?? []).slice(0, NEWEST));
+  const more = (rows: unknown[] | null, list: string) => (rows?.length ?? 0) > NEWEST && <p className="pt-2 text-[12px]"><Link href={searchParams.all === list ? '?' : `?all=${list}`} scroll={false} className="text-gold">{searchParams.all === list ? tx('Show only the newest') : tx('Show all {n}', { n: rows!.length })}</Link></p>;
   const { data: pr } = isNew ? { data: [] as any[] } : await supabase.from('po').select('rfq_id').eq('vendor_id', v.id).not('rfq_id', 'is', null);
   const won = new Set((pr ?? []).map((p: any) => p.rfq_id));
   const quoted = (rv ?? []).filter((x: any) => x.quote_total !== null || x.status === 'quoted');
@@ -47,7 +51,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
       </PageHead>
       {!isNew && block && <div className="mx-4 mt-4 sm:mx-6"><Pill tone="danger">{tx('Vendor cannot be used: {a}', { a: block })}</Pill></div>}
       {target && <div className="mx-4 mt-4 sm:mx-6 rounded-lg border border-warn/40 p-3 text-sm text-warn">{tx('This record was merged')}{' '}<Link href={`/app/vendors/${target.id}`} className="underline">{target.name}</Link>{' '}{tx('; new transactions are on that record.')}</div>}
-      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <form action={saveVendor} className="card grid gap-3 p-4 sm:grid-cols-4">
             {!isNew && <input type="hidden" name="id" value={v.id} />}
@@ -74,9 +78,9 @@ export default async function Vendor({ params }: { params: { id: string } }) {
           {!isNew && <>
             <section className="card overflow-x-auto p-3"><p className="mb-2 font-semibold">{tx('RFQ history · {a} invitations · {length} quotes · {length2} wins', { a: rv?.length ?? 0, length: quoted.length, length2: (rv ?? []).filter((x: any) => won.has(x.rfq_id)).length })}</p>
               <table className="tbl"><thead><tr><th>RFQ</th><th>{tx('Title')}</th><th>{tx('Invitation')}</th><th>{tx('Quote')}</th><th>{tx('Technical')}</th><th>{tx('Deactivated on')}</th><th>{tx('Result')}</th></tr></thead>
-                <tbody>{(rv ?? []).map((x: any) => <tr key={x.rfq_id}><td><Link href={`/app/rfq/${x.rfq_id}`} className="font-mono text-[12px] text-gold">{x.rfq?.number}</Link></td><td className="text-[12px]">{x.rfq?.title}</td><td className="text-[12px]">{fmtDate(x.invited_at)}</td><td className="text-end font-mono">{x.quote_total !== null ? `${fmtNum(x.quote_total)} ${x.currency ?? ''}` : '—'}</td><td className="text-[12px]">{x.tech_result ?? <span className="text-warn">{tx('none')}</span>}</td><td className="text-[12px]">{fmtDate(x.passive_at)}</td><td className="text-[12px]">{won.has(x.rfq_id) ? <span className="text-ok">{tx('won')}</span> : RFQ_STATUS.find(([k]) => k === x.rfq?.status)?.[1] ?? x.rfq?.status}</td></tr>)}</tbody></table></section>
+                <tbody>{cut<any>(rv, 'rfq').map((x) => <tr key={x.rfq_id}><td><Link href={`/app/rfq/${x.rfq_id}`} className="font-mono text-[12px] text-gold">{x.rfq?.number}</Link></td><td className="text-[12px]">{x.rfq?.title}</td><td className="text-[12px]">{fmtDate(x.invited_at)}</td><td className="text-end font-mono">{x.quote_total !== null ? `${fmtNum(x.quote_total)} ${x.currency ?? ''}` : '—'}</td><td className="text-[12px]">{x.tech_result ? TECH_RESULT.find(([k]) => k === x.tech_result)?.[1] ?? x.tech_result : <span className="text-warn">{tx('none')}</span>}</td><td className="text-[12px]">{fmtDate(x.passive_at)}</td><td className="text-[12px]">{won.has(x.rfq_id) ? <span className="text-ok">{tx('won')}</span> : x.rfq?.status === 'awarded' ? tx('another company won') : RFQ_STATUS.find(([k]) => k === x.rfq?.status)?.[1] ?? x.rfq?.status}</td></tr>)}</tbody></table>{more(rv, 'rfq')}</section>
             <section className="card overflow-x-auto p-3"><p className="mb-2 font-semibold">{tx('Orders · {a}', { a: pos?.length ?? 0 })}</p>
-              <table className="tbl"><tbody>{(pos ?? []).map((p: any) => <tr key={p.id}><td><Link href={`/app/orders/${p.id}`} className="font-mono text-[12px] text-gold">{p.number}</Link></td><td>{p.title}</td><td className="text-[12px] text-muted">{p.bidding_type}</td><td className="text-end font-mono">{fmtNum(p.gross_total)} {p.currency}</td><td className="text-[12px]">{PO_STATUS.find(([k]) => k === p.status)?.[1] ?? p.status}</td><td className="text-[12px]">{fmtDate(p.created_at)}</td></tr>)}</tbody></table></section>
+              <table className="tbl"><tbody>{cut<any>(pos, 'po').map((p) => <tr key={p.id}><td><Link href={`/app/orders/${p.id}`} className="font-mono text-[12px] text-gold">{p.number}</Link></td><td>{p.title}</td><td className="text-[12px] text-muted">{BIDDING.find(([k]) => k === p.bidding_type)?.[1] ?? p.bidding_type}</td><td className="text-end font-mono">{fmtNum(p.gross_total)} {p.currency}</td><td className="text-[12px]">{PO_STATUS.find(([k]) => k === p.status)?.[1] ?? p.status}</td><td className="text-[12px]">{fmtDate(p.created_at)}</td></tr>)}</tbody></table>{more(pos, 'po')}</section>
             <VendorDocuments supabase={supabase} vendorId={v.id} today={today} />
           </>}
         </div>

@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { Avatar } from '../tasks/ui';
 import { requireActive, displayName } from '@/lib/session';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, fmtDay } from '@/lib/format';
 import PasswordForm from './PasswordForm';
 import { ROLES } from '@/lib/master';
 import { addDelegation, removeDelegation } from '@/app/admin/roles/actions';
@@ -45,7 +45,7 @@ export default async function Account() {
         </section>
         <section className="card p-4 text-sm">
           <p className="text-[14px] font-semibold">{tx('Delegations')}</p><p className="text-[12px] text-muted">{tx('Someone else approves for you while you are on leave')}</p>
-          <ul className="mt-2 space-y-1">{(dels ?? []).map((d) => <li key={d.id} className="flex gap-2"><span className="flex-1">{d.from_user === user.id ? `${tx('Me')} → ${who(d.to_user)}` : `${who(d.from_user)} → ${tx('Me')}`} · {rl(d.role_name)} · {d.start_date} – {d.end_date}</span>{d.from_user === user.id && <form action={removeDelegation}><input type="hidden" name="id" value={d.id} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form>}</li>)}</ul>
+          <ul className="mt-2 space-y-1">{(dels ?? []).map((d) => <li key={d.id} className="flex gap-2"><span className="flex-1">{d.from_user === user.id ? `${tx('Me')} → ${who(d.to_user)}` : `${who(d.from_user)} → ${tx('Me')}`} · {rl(d.role_name)} · {fmtDay(d.start_date)} – {fmtDay(d.end_date)}</span>{d.from_user === user.id && <form action={removeDelegation}><input type="hidden" name="id" value={d.id} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form>}</li>)}</ul>
           <form action={addDelegation} className="mt-3 grid gap-2">
             <select name="to_user" required className="input"><option value="">{tx('Choose a delegate')}</option>{(people ?? []).filter((p) => p.id !== user.id).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select>
             <select name="role_name" className="input"><option value="">{tx('All my roles')}</option>{(myRoles ?? []).map((r) => <option key={r.role_name} value={r.role_name}>{rl(r.role_name)}</option>)}</select>

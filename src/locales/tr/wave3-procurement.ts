@@ -1,6 +1,7 @@
 // Wave 3 · procurement (OneNote commission). UI texts and database messages (% = a value).
 export const wave3Procurement: Record<string, string> = {
   // W3-01 vendor usability
+  'another company won': 'başka firma kazandı',
   'Vendor cannot be used: {a}': 'Tedarikçi kullanılamaz: {a}',
   'Approval expired on {a}': 'Onay süresi {a} tarihinde doldu',
   'Status: {a}': 'Durum: {a}',
@@ -105,7 +106,6 @@ export const wave3Procurement: Record<string, string> = {
   'No valid NDA': 'Geçerli NDA yok',
   'Signed on': 'İmza tarihi',
   'Open-ended': 'Süresiz',
-  'Expires within 30 days': '30 gün içinde bitiyor',
   'Verified': 'Doğrulandı',
   'Mark verified': 'Doğrulandı olarak işaretle',
   'Verified against the original': 'Aslıyla karşılaştırıldı',
@@ -117,8 +117,10 @@ export const wave3Procurement: Record<string, string> = {
   'The file is larger than 15 MB.': 'Dosya 15 MB\'tan büyük.',
   'Document saved.{note}': 'Belge kaydedildi.{note}',
   ' The file could not be uploaded; the record was saved without it.': ' Dosya yüklenemedi; kayıt dosyasız kaydedildi.',
-  'Vendor document expiring within 30 days': '30 gün içinde süresi dolacak tedarikçi belgesi',
-  'Renew the NDA, certificate or declaration before it expires.': 'NDA, sertifika ya da beyanı süresi dolmadan yenileyin.',
+  'Supplier papers that end soon or have ended': 'Süresi dolan ya da dolmak üzere olan tedarikçi belgeleri',
+  'Ask the supplier for the new paper; payments and tenders may wait for it.': 'Yeni belgeyi tedarikçiden isteyin; ödeme ve ihaleler onu bekleyebilir.',
+  'Earlier papers ({n})': 'Önceki belgeler ({n})', 'Show only the newest': 'Yalnız en yenileri göster', '{a} / {b} days': '{a} / {b} gün',
+  'Waiting for the person who runs purchasing': 'Satın almayı yöneten kişinin kararını bekliyor',
   'Expired NDA on an open RFQ': 'Açık RFQ\'da süresi dolmuş NDA',
   'RFQ buyer': 'RFQ alıcısı',
   'The RFQ requires a confidentiality agreement; the bidder\'s NDA has expired.': 'RFQ gizlilik sözleşmesi istiyor; teklifçinin NDA\'sının süresi doldu.',

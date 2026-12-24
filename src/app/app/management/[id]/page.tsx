@@ -65,7 +65,7 @@ export default async function ProjePanosu({ params }: { params: { id: string } }
               <p className="mt-1 truncate text-[12px] text-muted">{x.sub}</p>
             </Link>))}
         </div>
-        <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [&>*]:min-w-0">
           <Section title={tx('Upcoming deliveries')} sub={tx('Approved orders, by delivery date')} pad={false} action={<More href="/app/expediting/calendar">{tx('Calendar')}</More>}>
             {(po.data ?? []).length === 0 ? <Empty compact title={tx('No orders with a delivery date')} text={tx('Appears here once a delivery date is entered on the order.')} /> : (
               <ul className="divide-y divide-border/70">{(po.data as any[]).map((o) => (

@@ -7,6 +7,7 @@ import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { deleteFilter, saveFilterV2 } from '../actions';
 import { Avatar, Due, Empty, Flash, KeyLink, NotInstalled, StatusPill, TypeBadge } from '../ui';
 import { tx } from '@/lib/tx';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,7 +60,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
           <form action={saveFilterV2} className="flex flex-wrap items-center gap-2"><input type="hidden" name="tql" value={q} /><input type="hidden" name="back" value={`/app/tasks/search?q=${encodeURIComponent(q)}`} /><input type="hidden" name="star" value="on" /><input name="name" placeholder={tx('Filter name')} className="input w-44" /><label className="flex items-center gap-1 text-[12px] text-muted"><input type="checkbox" name="shared" /> {tx('share')}</label><button className="btn-ghost !py-1.5">{tx('Save filter')}</button></form>
         </div>
         {shown.length ? (
-          <div className="overflow-x-auto"><table className="tbl min-w-[900px]">
+          <div className="card overflow-x-auto"><table className="tbl min-w-[900px]">
             <thead><tr><th>{tx('Item type')}</th><th>{tx('Key')}</th><th>{tx('Summary')}</th><th>{tx('Status')}</th><th>{tx('Assigned to')}</th><th>{tx('Priority')}</th><th>{tx('Due')}</th><th>{tx('Space')}</th><th>{tx('Last updated')}</th></tr></thead>
             <tbody>{shown.map((i) => (
               <tr key={i.id} className={isLate(i) ? 'bg-danger/5' : ''}>
@@ -69,7 +70,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
                 <td><span className="inline-flex items-center gap-1.5"><Avatar name={P[i.assignee_id ?? '']} size={20} /><span className="text-[12px]">{P[i.assignee_id ?? ''] ?? '—'}</span></span></td>
                 <td className="text-[12px]">{prioLabel(i.priority)}</td><td><Due i={i} /></td>
                 <td><Link href={`/app/tasks/s/${spaces[i.space_id]?.key}`} className="font-mono text-[12px] text-muted hover:text-gold">{spaces[i.space_id]?.key}</Link></td>
-                <td className="text-[12px] text-muted">{i.updated_at.slice(0, 10)}</td>
+                <td className="text-[12px] text-muted">{fmtDay(i.updated_at)}</td>
               </tr>))}</tbody></table></div>
         ) : !tql.error && <Empty t={tx('No tasks match the query.')} />}
       </div>

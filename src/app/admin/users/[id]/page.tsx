@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import Status from '@/components/Status';
 import { requireAdmin, displayName, type Profile } from '@/lib/session';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, fmtDay } from '@/lib/format';
 import { ACTS, PMODS, PGROUPS, compute, ACCS, accLabel, modByKey } from '@/lib/perms';
 import { setRole } from '../../actions';
 import { setUserRoles, addOverride, removeOverride } from '../../permissions/actions';
@@ -28,7 +28,7 @@ export default async function UserCard({ params }: { params: { id: string } }) {
       <PageHead title={displayName(p)} back={{ href: '/admin/users', label: tx('Users') }} kicker={tx('User · {email} · {a}', { email: p.email, a: [p.company, p.department, p.title].filter(Boolean).join(' · ') || '—' })}>
         <Link href={`/admin/permissions/effective?u=${p.id}`} className="btn-ghost">{tx('Effective permission breakdown')}</Link>
       </PageHead>
-      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[360px_1fr]">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         <div className="space-y-4">
           <section className="card space-y-2 p-4 text-sm">
             <div className="flex items-center justify-between"><p className="font-semibold">{tx('Account details')}</p><Status s={p.status} /></div>
@@ -74,7 +74,7 @@ export default async function UserCard({ params }: { params: { id: string } }) {
           <section className="card p-4">
             <p className="font-semibold">{tx('Personal exceptions')}</p>
             <ul className="mt-2 space-y-1 text-sm">{(ov ?? []).map((o) => (
-              <li key={o.module + o.field} className="flex items-center gap-2"><span className="flex-1">{modByKey(o.module)?.label ?? o.module}{o.field && <span className="font-mono text-[11px]"> · {o.field}</span>} → {accLabel(o.access)}{o.expires_on && <span className="text-muted">{' '}{tx('· until {expires_on}', { expires_on: o.expires_on })}</span>}{o.note && <span className="text-muted"> · {o.note}</span>}</span>
+              <li key={o.module + o.field} className="flex items-center gap-2"><span className="flex-1">{modByKey(o.module)?.label ?? o.module}{o.field && <span className="font-mono text-[11px]"> · {o.field}</span>} → {accLabel(o.access)}{o.expires_on && <span className="text-muted">{' '}{tx('· until {expires_on}', { expires_on: fmtDay(o.expires_on) })}</span>}{o.note && <span className="text-muted"> · {o.note}</span>}</span>
                 <form action={removeOverride}><input type="hidden" name="user_id" value={p.id} /><input type="hidden" name="module" value={o.module} /><input type="hidden" name="field" value={o.field} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form></li>))}</ul>
             <form action={addOverride} className="mt-3 grid gap-2 sm:grid-cols-6">
               <input type="hidden" name="user_id" value={p.id} />

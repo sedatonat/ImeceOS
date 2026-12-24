@@ -7,6 +7,7 @@ import { sevLabel, stageLabel } from '@/lib/ncr';
 import { pushToUser, pushReady } from '@/lib/push';
 import { ncrReplyTo } from '@/lib/inbound';
 import { tx } from '@/lib/tx';
+import { fmtDay } from '@/lib/format';
 
 // NCR scheduled job (hourly, or once a day between 08:00 and 08:59 as in vercel.json): e-mails and push notifications held in quiet hours,
 // due date reminder, delay + escalation, the 24-hour rule for "lead first" teams, daily summary (business days).
@@ -119,7 +120,7 @@ export async function GET(req: Request) {
       const mine = (open ?? []).filter((n) => (asg ?? []).some((a) => a.ncr_id === n.id && ((a.kind === 'user' && a.ref === p.id) || (a.kind === 'team' && teams.some((m) => m.team_code === a.ref && m.org_id === n.org_id)))));
       if (!mine.length) continue;
       const late = mine.filter((n) => n.due_date && n.due_date < T.date), today = mine.filter((n) => n.due_date === T.date);
-      const li = (n: any) => `<li style="margin:4px 0"><a href="${site()}/app/site/ncr/${n.id}" style="color:#83652E">${n.number}</a> · ${n.title} · ${stageLabel(n.status)}${n.due_date ? `${tx(' · due {date}', { date: n.due_date })}` : ''}</li>`;
+      const li = (n: any) => `<li style="margin:4px 0"><a href="${site()}/app/site/ncr/${n.id}" style="color:#83652E">${n.number}</a> · ${n.title} · ${stageLabel(n.status)}${n.due_date ? `${tx(' · due {date}', { date: fmtDay(n.due_date) })}` : ''}</li>`;
       const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px"><p style="font-family:Menlo,monospace;letter-spacing:.18em;color:#83652E">ImeceOS</p><h1 style="font-size:20px">${tx('Good morning {name} · NCR summary', { name: p.first_name ?? '' })}</h1>
         ${late.length ? `<h2 style="font-size:15px;color:#B33434">${tx('Late · {n}', { n: late.length })}</h2><ul>${late.map(li).join('')}</ul>` : ''}${today.length ? `<h2 style="font-size:15px">${tx('Due today · {n}', { n: today.length })}</h2><ul>${today.map(li).join('')}</ul>` : ''}
         <h2 style="font-size:15px">${tx('Open with you / your team · {n}', { n: mine.length })}</h2><ul>${mine.slice(0, 30).map(li).join('')}</ul><p style="font-size:12px;color:#5B6472"><a href="${site()}/app/account/notifications" style="color:#83652E">${tx('Notification preferences')}</a></p></div>`;

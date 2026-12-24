@@ -77,7 +77,7 @@ export default async function Visits({ searchParams }: { searchParams: { tab?: s
           </Section>
           <Section title={tx('Home page click map')} sub={tx('Darker spots are clicked more. Only the label of a button or link is kept, never typed text.')}>
             {map.total ? (
-              <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-lg border border-border bg-surface-2 sm:aspect-[16/10]" role="img" aria-label={tx('Home page click map')}>
                   {map.cells.map((c) => <span key={`${c.x}-${c.y}`} title={num(c.n)} className="absolute rounded-full bg-gold blur-[6px]" style={{ left: `${(c.x + 0.5) * 2.5}%`, top: `${(c.y + 0.5) * 2.5}%`, transform: 'translate(-50%, -50%)', width: '4%', aspectRatio: '1', opacity: 0.2 + (0.8 * c.n) / Math.max(...map.cells.map((k) => k.n)) }} />)}
                 </div>

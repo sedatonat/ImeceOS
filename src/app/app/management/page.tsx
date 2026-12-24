@@ -34,16 +34,16 @@ export default async function Yonetim() {
           <Stat icon={ShieldAlert} label={tx('NCRs still open')} value={d.sum.ncrOpen} sub={d.sum.ncrLate ? tx('{n} past due', { n: d.sum.ncrLate }) : tx('None past due')} tone={d.sum.ncrLate ? 'danger' : undefined} href="/app/site/ncr" />
         </StatGrid>
         {d.rows.length > 1 && (
-          <nav aria-label={tx('Choose project')} className="flex gap-2 overflow-x-auto pb-1">
+          <nav aria-label={tx('Choose project')} className="tabrow gap-2 pb-1">
             <span className="chip shrink-0 !border-gold/60 !text-ink">{tx('All projects')}</span>
             {d.rows.filter((p) => p.active).map((p) => <Link key={p.id} href={`/app/management/${p.id}`} className="chip shrink-0 hover:border-gold">{p.job_no} · {p.name}</Link>)}
           </nav>)}
         <Lobby />
-        <div className="grid gap-4 xl:grid-cols-[1.8fr_1fr]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
           <Section title={tx('Projects')} sub={tx('Click a project name to open its board')} pad={false} action={<More href="/app/projects">{tx('Master data')}</More>}>
             {d.rows.length === 0 ? <Empty title={tx('No projects yet')} text={tx('Add projects under Master data › Projects.')} /> : (
               <div className="overflow-x-auto"><table className="tbl">
-                <thead><tr><th>{tx('Project')}</th><th className="min-w-[150px]">{tx('Budget use')}</th><th>{tx('Open MRs')}</th><th>{tx('Awaiting approval')}</th><th>NCR</th><th>{tx('Status')}</th></tr></thead>
+                <thead><tr><th>{tx('Project')}</th><th className="min-w-[150px]">{tx('Budget use')}</th><th className="text-end">{tx('Open MRs')}</th><th className="text-end">{tx('Awaiting approval')}</th><th className="text-end">NCR</th><th>{tx('Status')}</th></tr></thead>
                 <tbody>{d.rows.map((p) => (
                   <tr key={p.id} className={p.active ? '' : 'opacity-60'}>
                     <td><Link href={`/app/management/${p.id}`} className="hover:underline"><span className="font-mono text-[11px] text-muted">{p.job_no}</span><div className="font-medium">{p.name}</div></Link></td>

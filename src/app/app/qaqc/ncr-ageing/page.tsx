@@ -7,7 +7,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { BUCKETS, NCR_TARGET_DAYS, bucketOf, chronicMap, chronicRule, daysOpen, mean, median } from '@/lib/ncr-ageing';
 import { NCR_BASE } from '@/lib/ncr';
 import { tx } from '@/lib/tx';
-import { todayIst } from '@/lib/day';
+import { istDay, todayIst } from '@/lib/day';
 
 /** NCR ageing (M62): days open, target 15 days, 0-7 / 8-30 / 31+ buckets, chronic causes, corrective-action close time. */
 export default async function NcrAgeing({ searchParams }: { searchParams: { durum?: string; q?: string; p?: string; c?: string } }) {
@@ -33,7 +33,7 @@ export default async function NcrAgeing({ searchParams }: { searchParams: { duru
   const within = closedYear.filter((n) => n.days <= NCR_TARGET_DAYS).length;
   const over = open.filter((n) => n.days > NCR_TARGET_DAYS);
   const buckets = BUCKETS.map((b) => open.filter((n) => bucketOf(n.days) === b).length);
-  const carClosed = ((cars ?? []) as any[]).filter((c) => c.closed_at && String(c.closed_at).slice(0, 10) >= year);
+  const carClosed = ((cars ?? []) as any[]).filter((c) => c.closed_at && istDay(c.closed_at) >= year);
   const carDays = carClosed.map((c) => daysOpen(c.created_at, String(c.closed_at), today) ?? 0);
   const carLate = ((cars ?? []) as any[]).filter((c) => c.status !== 'CLOSED' && c.due_date && c.due_date < today).length;
 
@@ -59,7 +59,7 @@ export default async function NcrAgeing({ searchParams }: { searchParams: { duru
           <Stat label={tx('Chronic NCRs')} value={all.filter((n) => chronic.has(n.id) && !n.closed).length} icon={Repeat} sub={tx('{m}+ of the same within {d} days', { m: rule.min_count, d: rule.window_days })} tone={all.some((n) => chronic.has(n.id) && !n.closed) ? 'danger' : 'ok'} href={keep({ durum: 'chronic' })} />
           <Stat label={tx('Corrective actions (CAR)')} value={carDays.length ? fmtNum(mean(carDays), 1) : '—'} icon={ShieldCheck} sub={tx('avg days to close · {n} overdue', { n: carLate })} tone={carLate ? 'warn' : undefined} />
         </StatGrid>
-        <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="card p-4"><p className="kicker mb-2">{tx('Open NCRs by age')}</p>
             <Donut unit={tx('open')} parts={[{ label: tx('0-7 days'), v: buckets[0], tone: 'ok' }, { label: tx('8-30 days'), v: buckets[1], tone: 'warn' }, { label: tx('over 30 days'), v: buckets[2], tone: 'danger' }]} /></div>
           <div className="space-y-3">
