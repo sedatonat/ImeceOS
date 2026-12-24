@@ -437,6 +437,7 @@ drop policy tm_read on public.tm_items;
 create policy tm_read on public.tm_items for select to authenticated using ((select is_active()) and (
   (not confidential and not (select tm_is_external()) and space_id = any ((select tm_my_spaces())::uuid[]))
   or (confidential and not (select tm_is_external()) and space_id = any ((select tm_my_spaces())::uuid[]) and space_id = any ((select tm_my_closed_spaces())::uuid[]))
+  or assignee_id = (select auth.uid()) or (not (select tm_is_external()) and (reporter_id = (select auth.uid()) or related_ids @> array[(select auth.uid())]))   -- read from the row itself: a card just written is not in the list below yet
   or id = any ((select tm_my_cards())::uuid[])));
 
 -- Open cards as the reader may see them (row rules apply): the ones with an owner, routines without an owner as one row each, other cards without an owner.

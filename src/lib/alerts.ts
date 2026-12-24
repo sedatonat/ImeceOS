@@ -149,7 +149,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     { key: 'teslim-ros-sonra', group: tx('Purchasing'), level: 'r', title: tx('Expected delivery later than ROS'), owner: tx('Expeditor · buyer'), why: tx('The vendor forecast or PO delivery date is after the required-on-site date.'), rows: floats.filter((f) => f.lateVsRos && f.basis === 'forecast').map(pkgRow) },
     { key: 'teminat-bitis', group: tx('Finance'), level: 'a', title: tx('Bond or guarantee expiring within 30 days'), owner: tx('Bond owner · finance'), why: tx('Extend, release or call it before it expires.'), rows: ((bonds ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${Number(b.amount).toLocaleString()} ${b.currency} · ${nm(b.owner) ?? tx('no owner')}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date })) },
   );
-  const [supplyRisk, earnedValue, vendorDocs, chronicNcr, contracts, tenders, design, handover, camps, people, property, siteDay, rentLabour, cashDesk] = await more;
+  const [supplyRisk, earnedValue, vendorDocs, chronicNcr, contracts, tenders, design, handover, camps, people, property, siteDay, rentLabour, cashDesk, supplyGaps] = await more;
   // Single-source strategic/bottleneck packages and supply risks past review (0080).
   A.push(...supplyRisk);
   // Earned value: cost codes with CPI below the project threshold (0085).
@@ -174,5 +174,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   A.push(...siteDay);
   A.push(...rentLabour);
   A.push(...cashDesk);
+  // Free days of containers, orders to close, the same material at another site (0150).
+  A.push(...supplyGaps);
   return A;
 }
