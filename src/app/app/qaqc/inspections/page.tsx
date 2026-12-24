@@ -3,24 +3,27 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, StatusTabs } from '@/components/ui';
 import { INSP_STATUS, KIND, QC, RESULT, dayOf, discLabel, hm, today } from '@/lib/qaqc';
-import { Chips, Empty, Flash, Head, NotInstalled, lookups } from '../ui';
+import { Chips, Empty, Flash, Head, NotInstalled, lookups, systemScope } from '../ui';
 
 export const dynamic = 'force-dynamic';
 
 const TABS: [string, string][] = L([['mine', 'Awaiting my signature'], ['open', 'Waiting'], ['hold', 'Awaiting override approval'], ['wet', 'Awaiting wet signature'], ['today', 'Today'], ['late', 'Past due'], ['rejected', 'Rejected (C)'], ['draft', 'Draft'], ['done', 'Completed'], ['all', 'All']]);
 
 /** Inspection request register (WIR / MIR / test / surveillance). Procore Inspections + Gulf WIR/MIR register. */
-export default async function Inspections({ searchParams: sp }: { searchParams: { tab?: string; k?: string; p?: string; v?: string; q?: string; ok?: string; err?: string } }) {
+export default async function Inspections({ searchParams: sp }: { searchParams: { tab?: string; k?: string; p?: string; v?: string; q?: string; sys?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
-  let q = supabase.from('qc_inspections').select('id, number, kind, title, discipline, status, result, attempt, planned_at, vendor_id, location_id, location_text, project_id, short_notice, items_failed, ncr_id, hold_override, required_parties, witness_parties').order('planned_at', { ascending: false }).limit(800);
+  let q = supabase.from('qc_inspections').select('id, number, kind, title, discipline, status, result, attempt, planned_at, vendor_id, system_id, parent_id, location_id, location_text, project_id, short_notice, items_failed, ncr_id, hold_override, required_parties, witness_parties').order('planned_at', { ascending: false }).limit(800);
   if (sp.k) q = q.eq('kind', sp.k);
   if (sp.p) q = q.eq('project_id', sp.p);
   if (sp.v) q = q.eq('vendor_id', sp.v);
   if (sp.q) q = q.or(`number.ilike.%${sp.q.replace(/[%,()]/g, '')}%,title.ilike.%${sp.q.replace(/[%,()]/g, '')}%`);
+  // One system: only what still keeps its certificate from being signed (no result, or rejected without a good re-inspection).
+  const scope = sp.sys ? systemScope(L, sp.sys) : null;
+  if (scope) q = q.eq('project_id', L.sys[sp.sys!]?.project_id ?? '00000000-0000-0000-0000-000000000000').or('result.is.null,result.eq.C,status.eq.AWAIT_WET').not('status', 'in', '(CANCELLED,DRAFT)');
   const { data } = await q;
-  const rows = data ?? [], t = today();
+  const rows = (data ?? []).filter((i: any) => !scope || scope.has(i)), t = today();
   const [{ data: party }, { data: sg }] = await Promise.all([supabase.rpc('qc_party'), supabase.from('qc_signoffs').select('inspection_id, party').in('inspection_id', rows.filter((r: any) => ['SUBMITTED', 'SCHEDULED', 'INSPECTED'].includes(r.status) && !r.result).map((r: any) => r.id))]);
   const signed = new Set((sg ?? []).filter((x: any) => x.party === party).map((x: any) => x.inspection_id));
   const f: Record<string, (i: any) => boolean> = {
@@ -31,9 +34,9 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
     late: (i) => ['SUBMITTED', 'SCHEDULED'].includes(i.status) && !!i.planned_at && dayOf(i.planned_at) < t, rejected: (i) => i.result === 'C' && i.status === 'INSPECTED',
     draft: (i) => i.status === 'DRAFT', done: (i) => !!i.result, all: () => true,
   };
-  const tab = sp.tab && f[sp.tab] ? sp.tab : rows.some(f.mine) ? 'mine' : 'open';
+  const tab = scope ? 'all' : sp.tab && f[sp.tab] ? sp.tab : rows.some(f.mine) ? 'mine' : 'open';
   const list = rows.filter(f[tab]).sort((a: any, b: any) => (['mine', 'open', 'today', 'late'].includes(tab) ? String(a.planned_at).localeCompare(String(b.planned_at)) : 0));
-  const keep = (o: Record<string, string | undefined>) => `${QC}/inspections?${new URLSearchParams(Object.entries({ tab, k: sp.k, p: sp.p, v: sp.v, q: sp.q, ...o }).filter(([, v]) => v) as [string, string][])}`;
+  const keep = (o: Record<string, string | undefined>) => `${QC}/inspections?${new URLSearchParams(Object.entries({ tab, k: sp.k, p: sp.p, v: sp.v, q: sp.q, sys: sp.sys, ...o }).filter(([, v]) => v) as [string, string][])}`;
   return (
     <div className="min-w-0">
       <Head kicker={tx('inspection requests')} title={tx('Inspection requests')}
@@ -43,7 +46,8 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
       </Head>
       <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
-        <StatusTabs tabs={TABS.map(([k, l]) => ({ k, l, n: rows.filter(f[k]).length, tone: k === 'late' || k === 'rejected' || k === 'hold' ? 'danger' : k === 'mine' ? 'gold' : k === 'wet' ? 'warn' : undefined }))} cur={tab} href={(k) => keep({ tab: k })} />
+        {scope ? <p className="text-[13px] text-muted">{tx('What still stands before the signature')}: {scope.name} · <Link href={keep({ sys: undefined, tab: undefined })} className="text-gold hover:underline">{tx('Show all systems')}</Link></p> :
+        <StatusTabs tabs={TABS.map(([k, l]) => ({ k, l, n: rows.filter(f[k]).length, tone: k === 'late' || k === 'rejected' || k === 'hold' ? 'danger' : k === 'mine' ? 'gold' : k === 'wet' ? 'warn' : undefined }))} cur={tab} href={(k) => keep({ tab: k })} />}
         <div className="flex flex-wrap items-center gap-3">
           <Chips items={[['', tx('All types')], ...Object.entries(KIND).map(([k, v]) => [k, v.short] as [string, string])]} cur={sp.k ?? ''} href={(k) => keep({ k: k || undefined })} />
           <form className="ms-auto flex gap-2"><input type="hidden" name="tab" value={tab} />{sp.k && <input type="hidden" name="k" value={sp.k} />}

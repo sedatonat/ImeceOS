@@ -10,12 +10,12 @@ export const KIND_ICON: Record<Kind, any> = { claim: Scale, instruction: Message
 export const Left = ({ days }: { days: number | null }) => days === null ? <span className="text-muted">—</span>
   : <Pill tone={days < 0 ? 'danger' : days <= 7 ? 'warn' : days <= 30 ? 'gold' : 'muted'}>{days < 0 ? tx('{n} days late', { n: -days }) : days === 0 ? tx('Today') : tx('{n} days left', { n: days })}</Pill>;
 
-/** Project filter of the module; the other filters stay as they are. */
-export function ProjectPick({ list, cur, keep = {}, children }: { list: Project[]; cur?: string; keep?: Record<string, string | undefined>; children?: React.ReactNode }) {
+/** Project filter of the module; the other filters stay as they are. `one`: the page always shows a single project. */
+export function ProjectPick({ list, cur, keep = {}, one, children }: { list: Project[]; cur?: string; keep?: Record<string, string | undefined>; one?: boolean; children?: React.ReactNode }) {
   return (
     <form className="flex flex-wrap items-center gap-2" data-nodraft>
       {Object.entries(keep).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
-      <select name="p" defaultValue={cur ?? ''} aria-label={tx('Project')} className="input !w-56"><option value="">{tx('All projects')}</option>{list.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
+      <select name="p" defaultValue={cur ?? ''} aria-label={tx('Project')} className="input !w-56">{!one && <option value="">{tx('All projects')}</option>}{list.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
       {children}
       <button className="btn-ghost">{tx('Show')}</button>
     </form>

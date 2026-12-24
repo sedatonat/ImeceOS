@@ -11,7 +11,7 @@ import { tx } from '@/lib/tx';
  */
 const OWN = ['/app/tasks', '/app/dcc', '/app/qaqc', '/app/equipment', '/app/tracking/devices', '/app/teams', '/app/site/ncr/qr'];
 /** Newer pages inside those modules that rely on this banner. */
-const SHARED = ['/app/dcc/prints'];
+const SHARED = ['/app/dcc/prints', '/app/qaqc/welds'];
 
 export default function OkBanner() {
   const sp = useSearchParams();

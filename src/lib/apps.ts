@@ -230,14 +230,25 @@ export const APPS: App[] = [
     groups: () => [
       { items: [{ href: '/app/mod/qaqc', key: 'B', label: tx('Quality overview'), icon: 'LayoutDashboard', exact: true }] },
       { title: tx('Quality'), items: [
+        { href: '/app/qaqc/inspections', key: 'İ', label: tx('Inspection requests'), icon: 'SearchCheck' },
         { href: '/app/site/ncr', key: 'N', label: 'NCR', icon: 'ShieldAlert' },
+        { href: '/app/qaqc/punch', key: 'P', label: tx('Punch list'), icon: 'ListTodo' },
+        { href: '/app/qaqc/tests', key: 'M', label: tx('Material tests'), icon: 'FlaskConical' },
+        { href: '/app/qaqc/welds', key: 'K', label: tx('Weld log'), icon: 'Flame' },
         { href: '/app/qaqc/ncr-ageing', label: tx('NCR ageing'), icon: 'Clock' },
-        { href: '/app/qaqc/chronic-policy', label: tx('Chronic rule'), icon: 'Clock' },
-        { href: '/app/site/ncr/qr', key: 'Q', label: tx('Area QR codes'), icon: 'Hash' },
-        { href: '/app/site/ncr/locations', label: tx('Locations · floor plans'), icon: 'Map' },
-        { href: '/app/site/ir', key: 'İ', label: tx('Inspection requests (IR)'), icon: 'SearchCheck' },
+      ] },
+      { title: tx('Handover'), items: [
+        { href: '/app/completions', label: tx('Commissioning and handover'), icon: 'Power' },
         { href: '/app/site/teslim', key: 'T', label: tx('Client handover'), icon: 'PackageCheck' },
         { href: '/app/site/ders', key: 'D', label: tx('Lessons learned'), icon: 'NotebookPen' },
+      ] },
+      { title: tx('Plans and settings'), items: [
+        { href: '/app/qaqc/itp', label: tx('Inspection plans (ITP)'), icon: 'ClipboardCheck' },
+        { href: '/app/qaqc/instruments', label: tx('Calibration'), icon: 'Gauge' },
+        { href: '/app/qaqc/audits', label: tx('Audits'), icon: 'ScanSearch' },
+        { href: '/app/site/ncr/locations', label: tx('Locations · floor plans'), icon: 'Map' },
+        { href: '/app/site/ncr/qr', key: 'Q', label: tx('Area QR codes'), icon: 'Hash' },
+        { href: '/app/qaqc/chronic-policy', label: tx('Chronic rule'), icon: 'Clock' },
       ] },
       common(),
     ] },
@@ -354,6 +365,23 @@ export const APPS: App[] = [
         { href: '/app/dcc/documents', label: tx('Register'), icon: 'FolderOpen' },
         { href: '/app/dcc/prints', label: tx('Prints on site'), icon: 'QrCode' },
         { href: '/app/planning/lookahead', label: tx('6-week work plan'), icon: 'CalendarRange' },
+      ] },
+      common(),
+    ] },
+  { key: 'completions', get name() { return tx('Commissioning and handover'); }, get short() { return tx('CMS'); }, icon: 'Power', tone: '#9ab8e0', home: '/app/completions',
+    get desc() { return tx('What stands before each signature, the tests week by week, the handover file and the warranty time.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/completions', key: 'B', label: tx('Handover status'), icon: 'Power', exact: true },
+        { href: '/app/completions/weeks', key: 'H', label: tx('Week plan'), icon: 'CalendarRange' },
+        { href: '/app/completions/file', key: 'D', label: tx('Handover file'), icon: 'FolderCheck' },
+        { href: '/app/completions/warranty', key: 'G', label: tx('Warranty time'), icon: 'Wrench' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/qaqc/completions', label: tx('Certificates'), icon: 'Stamp' },
+        { href: '/app/qaqc/punch', label: tx('Punch list'), icon: 'ListTodo' },
+        { href: '/app/qaqc/welds', label: tx('Weld log'), icon: 'Flame' },
+        { href: '/app/site/teslim', label: tx('Client handover'), icon: 'PackageCheck' },
       ] },
       common(),
     ] },
@@ -488,7 +516,7 @@ export const appByKey = (k?: string | null) => APPS.find((a) => a.key === (k && 
 const base = (h: string) => h.split('?')[0];
 const hit = (path: string, href: string, exact?: boolean) => (exact ? path === base(href) : path === base(href) || path.startsWith(base(href) + '/'));
 
-/** Module a path belongs to: the longest matching menu row. Shared pages listed in several modules keep the last visited module. */
+/** Module a path belongs to: the longest matching menu row. A module's own home is always its own; other pages listed in several modules keep the last visited one. */
 export function appOfPath(path: string, last?: string | null): App | undefined {
   const mod = path.startsWith('/app/mod/') ? appByKey(path.split('/')[3]) : undefined; // /app/mod/site is found through its menu row below
   if (mod) return mod;
@@ -500,5 +528,5 @@ export function appOfPath(path: string, last?: string | null): App | undefined {
     if (!best.length || len > best[0].len) best = [{ a, len }]; else if (len === best[0].len && !best.some((b) => b.a === a)) best.push({ a, len });
   }
   if (!best.length) return APPS.find((x) => path.startsWith(`${x.home}/`)) ?? appByKey(last); // a record page of a module whose first menu row is exact
-  return best.find((b) => b.a.key === last)?.a ?? best[0].a;
+  return (best.find((b) => b.a.home === path) ?? best.find((b) => b.a.key === last) ?? best[0]).a;
 }
