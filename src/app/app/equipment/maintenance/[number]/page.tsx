@@ -2,7 +2,7 @@ import { tx, L as labels } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive } from '@/lib/session';
-import { PRIORITY, WO_KIND, WO_STATUS, money, num, pill } from '@/lib/equipment';
+import { PRIORITY, WO_KIND, WO_STATUS, failedPoints, money, num, pill } from '@/lib/equipment';
 import { Field, Flash, Pill, lookups, pjName } from '../../ui';
 import { updateWorkOrder } from '../../actions';
 import { fmtDay, fmtDateTimeS } from '@/lib/format';
@@ -37,7 +37,7 @@ export default async function WorkOrder({ params, searchParams: sp }: { params: 
             <p><b>{tx('Reported by:')}</b> {w.requested_by ?? '—'} · <b>{tx('Opened:')}</b> {fmtDateTimeS(w.opened_at)} {w.started_at && <>· <b>{tx('Started:')}</b> {fmtDateTimeS(w.started_at)}</>} {w.done_at && <>· <b>{tx('Finished:')}</b> {fmtDateTimeS(w.done_at)}</>}</p>
             <p><b>{tx('Meter:')}</b> {num(w.meter_at, 0)} {tx('h')} {down !== null && <>· <b>{tx('Downtime:')}</b> {down} {tx('h')}</>}</p>
             {w.description && <p className="whitespace-pre-wrap">{w.description}</p>}
-            {ins && <p className="text-danger">{tx('Source inspection')} {ins.number}: {(ins.items ?? []).filter((x: any) => !x.ok).map((x: any) => `${x.item}${x.note ? ' (' + x.note + ')' : ''}`).join(' · ')}</p>}
+            {ins && <p className="text-danger">{tx('Source inspection')} {ins.number}: {failedPoints(ins.items)}</p>}
           </section>
           {plan && <section className="card p-4"><p className="font-semibold">{plan.name} · {tx('tasks')}</p><ul className="mt-2 list-inside list-disc text-[13px]">{(plan.tasks ?? []).map((t: string) => <li key={t}>{t}</li>)}</ul></section>}
           {!!issued?.length && <section className="card overflow-x-auto p-4"><p className="font-semibold">{tx('Issued materials')}</p>

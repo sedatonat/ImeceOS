@@ -47,7 +47,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
       <Flash sp={sp} />
       {sp.v === 'board' ? (
         <div className="p-4 sm:p-6">
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <div className="min-w-[1100px]">
               <div className="grid border-b border-border bg-surface-2 text-[10px] text-muted" style={{ gridTemplateColumns: `220px repeat(${span}, 1fr)` }}>
                 <div className="px-2 py-1">{tx('Equipment')}</div>
@@ -105,7 +105,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
             }) : <Empty t={tx('No open requisitions.')} />}
 
             <p className="pt-2 font-semibold">{tx('Assignments awaiting dispatch / in transit')} <span className="text-muted">{moving.length}</span></p>
-            {moving.length ? <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[820px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Project'), 'Plan', tx('Trip'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+            {moving.length ? <div className="card overflow-x-auto"><table className="w-full min-w-[820px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Project'), 'Plan', tx('Trip'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{moving.map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono">{x.number}</td><td className="px-3 py-2"><Link className="text-gold" href={`/app/equipment/assets/${A[x.asset_id]?.code}`}>{A[x.asset_id]?.code}</Link> {locked.has(x.asset_id) && <span className="pill border-danger/60 text-danger">{tx('Locked')}</span>}</td>
                   <td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(x.start_date)}</td><td className="px-3 py-2">{x.trip_code ?? <Link className="text-gold" href="/app/requisitions/new">{tx('open a transport MR')}</Link>}</td>

@@ -37,7 +37,7 @@ export const REG_DEFS: Reg[] = [
     help: ['Lost time injuries require official notification within the legal period; after notifying, write the date in the notes.', 'HSE statistics on the Reports page: totals by event type and lost days.'],
   },
   {
-    key: 'izin', table: 'work_permits', title: 'Work permits (PTW)', kicker: 'HSE · hot work, work at height, confined space, excavation, electrical, lifting', group: 'Health & safety', prefix: 'PTW', order: 'number',
+    key: 'izin', table: 'work_permits', title: 'Work permits (PTW)', kicker: 'HSE · hot work, work at height, confined space, excavation, electrical, lifting', group: 'Health & safety', prefix: 'PTW', order: 'valid_from',
     fields: [P, { key: 'number', label: 'No.', list: true }, { key: 'permit_type', label: 'Permit type', required: true, list: true, options: [['hot', 'Hot work'], ['height', 'Work at height'], ['confined', 'Confined space'], ['excavation', 'Excavation'], ['electrical', 'Electrical / LOTO'], ['lifting', 'Critical lift'], ['general', 'General']] },
       { key: 'location', label: 'Place', list: true }, { key: 'description', label: 'Work description and precautions', type: 'area' }, { key: 'valid_from', label: 'Start', type: 'datetime', list: true, half: true }, { key: 'valid_to', label: 'End', type: 'datetime', list: true, half: true },
       { key: 'issuer', label: 'Permit issuer', half: true }, { key: 'receiver', label: 'Permit receiver (responsible)', list: true, half: true }],

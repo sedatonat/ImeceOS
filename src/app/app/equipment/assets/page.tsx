@@ -75,7 +75,7 @@ export default async function Assets({ searchParams: sp }: { searchParams: SP })
                 <p className="mt-2 truncate text-[12px] text-muted">{a.project_id ? `${L.pj[a.project_id]?.job_no} · ${L.pj[a.project_id]?.name ?? ''}` : a.yard ?? tx('In the warehouse')}{a.hour_meter !== null ? ` · ${num(a.hour_meter, 0)} ${tx('h')}` : ''}</p>
               </Link>);
           })}</div>
-          <div className={`overflow-x-auto rounded-xl border border-border ${cards ? 'hidden' : 'hidden sm:block'}`}>
+          <div className={`card overflow-x-auto ${cards ? 'hidden' : 'hidden sm:block'}`}>
             <table className="w-full min-w-[1100px] text-[12px]">
               <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Code'), tx('Item name'), tx('Class'), tx('Ownership'), tx('Status'), tx('Project · location'), tx('Meter'), tx('Usage 30 d'), tx('Compliance'), tx('Internal rent')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{rows.map((a: any) => {

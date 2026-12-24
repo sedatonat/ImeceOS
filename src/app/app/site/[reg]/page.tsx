@@ -15,7 +15,7 @@ import { SITE_TZ, utcToZoned } from '@/lib/tz';
 import { saveReg, setRegStatus, deleteReg, addEqLog } from '../actions';
 
 type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string };
-const DAY = 864e5;
+const DAY = 864e5, LIMIT = 2000;
 
 export default async function Register({ params, searchParams: sp }: { params: { reg: string }; searchParams: SP }) {
   if (params.reg === 'ir') redirect('/app/qaqc/inspections'); // old IR register → QA/QC inspection requests (0028_qaqc migrates)
@@ -29,7 +29,8 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const R = roles(r, vis);
 
   // Project filter on the server; status / type / search / overdue filters in memory — so the summary cards stay independent of the filter.
-  let q: any = supabase.from(r.table).select('*').order(r.order, { ascending: !/date|_at/.test(r.order) }).limit(2000);
+  const dated = r.fields.some((f) => f.key === r.order && (f.type === 'date' || f.type === 'datetime')); // newest first, so that a long register loses its oldest records and not the open ones
+  let q: any = supabase.from(r.table).select('*').order(r.order, { ascending: !dated }).limit(LIMIT);
   if (sp.p) q = q.eq('project_id', sp.p);
   const [{ data: base }, { data: projects }, { data: vendors }, cur, logs] = await Promise.all([
     q, supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name').limit(2000),
@@ -71,7 +72,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const close = href({ id: undefined, yeni: undefined });
   const lateRows = all.filter(late);
   const openRows = all.filter(open);
-  const dates = all.map((x) => (R.date ? x[R.date.key] : x.created_at));
+  const dates = all.map((x) => istDay(R.date ? x[R.date.key] : x.created_at));
   const weeks = weekBuckets(dates, 12);
   const thisMonth = dates.filter((d) => d && String(d).slice(0, 7) === month).length;
   const multiProj = !sp.p && new Set(all.map((x) => x.project_id)).size > 1;
@@ -212,7 +213,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
                     <tbody>{rows.slice(0, 500).map((x) => <tr key={x.id} className={sp.id === x.id ? '[&>td]:!bg-gold/10' : ''}><RowCells x={x} /></tr>)}</tbody>
                   </table>
                 </div>
-                <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{rows.length.toLocaleString(uiLocale())}{' '}{tx('records')}{rows.length !== all.length ? tx(' · total {n}', { n: all.length.toLocaleString(uiLocale()) }) : ''}{rows.length > 500 ? tx(' · showing first 500') : ''}</p>
+                <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{rows.length.toLocaleString(uiLocale())}{' '}{tx('records')}{rows.length !== all.length ? tx(' · total {n}', { n: all.length.toLocaleString(uiLocale()) }) : ''}{rows.length > 500 ? tx(' · showing first 500') : ''}{all.length >= LIMIT ? tx(' · only the newest {n} are read; choose a project to go further back', { n: LIMIT.toLocaleString(uiLocale()) }) : ''}</p>
               </section>
             )}
           </div>

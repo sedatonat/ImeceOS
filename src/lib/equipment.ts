@@ -37,6 +37,9 @@ export const WO_STATUS: Record<string, { l: string; c: string }> = L({
 });
 export const WO_OPEN = ['REQUESTED', 'OPEN', 'IN_PROGRESS', 'WAIT_PARTS'];
 export const INSP_KIND: Record<string, string> = L({ DAILY: 'Daily pre-use', PERIODIC: 'Statutory periodic inspection', MOBILIZATION: 'Before mobilization', RETURN: 'Return / demobilization' });
+/** The points of a check that did not pass, each with its note. Older records hold the point under `text`. */
+export const failedPoints = (items: { ok?: boolean; item?: string; text?: string; note?: string }[] | null | undefined) =>
+  (items ?? []).filter((x) => !x.ok).map((x) => `${x.item ?? x.text ?? '?'}${x.note ? ': ' + x.note : ''}`).join(' · ');
 export const INSP_RESULT: Record<string, { l: string; c: string }> = L({ PASS: { l: 'Pass', c: 'border-ok/50 text-ok' }, PASS_NOTES: { l: 'Pass with notes', c: 'border-warn/60 text-warn' }, FAIL: { l: 'FAIL', c: 'border-danger/60 text-danger' } });
 export const DOC_TYPE: Record<string, string> = L({
   PERIODIC: 'Periodic inspection report', INSURANCE: 'Insurance (third party / hull)', TRAFFIC: 'Traffic insurance', REGISTRATION: 'Registration certificate', VEH_INSPECTION: 'Vehicle roadworthiness test', EMISSION: 'Exhaust emission',

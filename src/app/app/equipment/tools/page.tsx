@@ -37,7 +37,7 @@ export default async function Tools({ searchParams: sp }: { searchParams: { ok?:
             <div className="card p-4"><p className="kicker">{tx('Return overdue')}</p><p className="mt-1 text-2xl font-semibold text-danger">{out.filter((x: any) => x.due_back && x.due_back < t).length}</p></div>
             <div className="card p-4"><p className="kicker">{tx('Calibration lock')}</p><p className="mt-1 text-2xl font-semibold text-warn">{(as.data ?? []).filter((a: any) => comp[a.id]?.locked).length}</p></div>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <table className="w-full min-w-[900px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Tool'), tx('To'), tx('Project'), tx('Issued on'), tx('Due back'), tx('Status'), tx('Take back')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{(co.data ?? []).map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2"><Link className="font-mono text-gold" href={`/app/equipment/assets/${A[x.asset_id]?.code}`}>{A[x.asset_id]?.code}</Link> {A[x.asset_id]?.name}</td>

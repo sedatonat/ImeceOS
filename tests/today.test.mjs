@@ -44,7 +44,7 @@ test('a time stamp is read and typed on the clock of the site', () => {
 
 test('no page prints a day as it comes from the database, or cuts it out of a time stamp', () => {
   const files = readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !f.includes('tracking'));
-  const cut = /_at\)?\??\.slice\(0, ?1[06]\)/, raw = /(?<![=$])\{[\w.?]+\.\w+(?:_on|_date|_at|_due|_back|_hire)(?: \?\? (?:'[^']*'|tx\([^)]*\)))?\}/;
+  const cut = /_at\)?\??\.slice\(0, ?1[06]\)/, raw = /(?<![=$])\{[\w.?]+\.\w+(?:_on|_date|_at|_due|_back|_hire|_expires)(?: \?\? (?:'[^']*'|tx\([^)]*\)))?\}/;
   const found = files.filter((f) => { const s = readFileSync(join('src', f), 'utf8'); return cut.test(s) || (f.endsWith('.tsx') && raw.test(s)); });
   assert.deepEqual(found, [], 'use fmtDay() or fmtDateTimeS() from src/lib/format.ts, istDay() from src/lib/day.ts');
 });

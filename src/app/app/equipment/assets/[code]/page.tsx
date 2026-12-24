@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 import { requireActive } from '@/lib/session';
 import {
   ASG_NEXT, ASG_STATUS, DOC_STATE, DOC_TYPE, INSP_KIND, INSP_RESULT, OWNERSHIP, PRIORITY, STATUS, WO_KIND, WO_OPEN, WO_STATUS, BASIS,
-  addDays, money, num, pct, pill, pmDue, rateLabel, rates, today, utilization,
+  addDays, failedPoints, money, num, pct, pill, pmDue, rateLabel, rates, today, utilization,
 } from '@/lib/equipment';
 import { Field, Flash, NotInstalled, Pill, lookups, pjName } from '../../ui';
 import { addDocument, addUsage, createWorkOrder, moveAssignment, updateAsset } from '../../actions';
@@ -153,7 +153,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
         )}
 
         {tab === 'assign' && (
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <table className="w-full min-w-[900px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Project'), tx('WPS · cost code'), 'Plan', tx('Actuals'), tx('Basis · rate'), tx('Trip'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{(asg.data ?? []).map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono">{x.number}</td><td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="px-3 py-2">{x.wps_code ?? '—'} · {x.cost_code ?? '—'}</td>
@@ -167,7 +167,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
         )}
 
         {tab === 'usage' && (
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <table className="w-full min-w-[900px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Date'), tx('Project'), tx('Work'), tx('Standby'), tx('Breakdown'), tx('Meter'), tx('Fuel used'), tx('Operator'), tx('WPS · cost code'), tx('Source')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{usage.slice(0, 120).map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="whitespace-nowrap px-3 py-1.5">{fmtDay(x.work_date)}</td><td className="px-3 py-1.5">{L.pj[x.project_id]?.job_no ?? '—'}</td><td className="px-3 py-1.5">{num(x.work_hours)}</td><td className="px-3 py-1.5">{num(x.standby_hours)}</td>
@@ -178,7 +178,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
 
         {tab === 'maint' && (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="overflow-x-auto rounded-xl border border-border">
+            <div className="card overflow-x-auto">
               <table className="w-full min-w-[800px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Type'), tx('Title'), tx('Priority'), tx('Status'), tx('Meter'), tx('Opened on'), tx('Cost')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
                 <tbody>{(wos.data ?? []).map((w: any) => (
                   <tr key={w.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono"><Link className="text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number}</Link></td><td className="px-3 py-2">{WO_KIND[w.kind]}</td><td className="px-3 py-2">{w.title}</td>
@@ -201,11 +201,11 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
         {tab === 'insp' && (
           <div className="space-y-3">
             <div className="flex gap-2"><Link href={`/app/equipment/inspections/new?asset=${a.id}`} className="btn-gold">{tx('Daily check')}</Link><Link href={`/app/equipment/inspections/new?asset=${a.id}&kind=PERIODIC`} className="btn-ghost">{tx('Enter periodic inspection report')}</Link></div>
-            <div className="overflow-x-auto rounded-xl border border-border">
+            <div className="card overflow-x-auto">
               <table className="w-full min-w-[800px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Date'), tx('Type'), tx('Inspector'), tx('Result'), tx('Failed items'), tx('Report · next')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
                 <tbody>{(ins.data ?? []).map((i: any) => (
                   <tr key={i.id} className="border-t border-border/70"><td className="px-3 py-1.5 font-mono">{i.number}</td><td className="whitespace-nowrap px-3 py-1.5">{fmtDay(i.insp_date)}</td><td className="px-3 py-1.5">{INSP_KIND[i.kind]}</td><td className="px-3 py-1.5">{i.inspector}{i.company ? ` · ${i.company}` : ''}</td>
-                    <td className="px-3 py-1.5"><Pill p={pill(INSP_RESULT, i.result)} /></td><td className="px-3 py-1.5">{(i.items ?? []).filter((x: any) => !x.ok).map((x: any) => `${x.item}${x.note ? ': ' + x.note : ''}`).join(' · ') || '—'}</td>
+                    <td className="px-3 py-1.5"><Pill p={pill(INSP_RESULT, i.result)} /></td><td className="px-3 py-1.5">{failedPoints(i.items) || '—'}</td>
                     <td className="px-3 py-1.5">{i.report_no ?? '—'}{i.next_due ? ` · ${fmtDay(i.next_due)}` : ''}</td></tr>))}</tbody></table>
             </div>
           </div>
@@ -216,7 +216,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
             <div className="space-y-3">
               <div className="grid gap-2 md:grid-cols-2">{(ds.data ?? []).filter((d: any) => d.mandatory).map((d: any) => (
                 <div key={d.doc_type} className="card flex items-center justify-between p-3 text-[13px]"><span>{DOC_TYPE[d.doc_type] ?? d.doc_type} <span className="text-muted">· {tx('mandatory')}</span></span><span className="flex items-center gap-2">{d.expires_on && <span className="text-muted">{fmtDay(d.expires_on)}</span>}<Pill p={pill(DOC_STATE, d.state)} /></span></div>))}</div>
-              <div className="overflow-x-auto rounded-xl border border-border">
+              <div className="card overflow-x-auto">
                 <table className="w-full min-w-[760px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Type'), tx('No.'), tx('Issuer'), tx('Date of issue'), tx('Expiry'), tx('File'), 'DCC'].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
                   <tbody>{(att.data ?? []).map((d: any) => (
                     <tr key={d.id} className="border-t border-border/70"><td className="px-3 py-1.5">{DOC_TYPE[d.doc_type]}</td><td className="px-3 py-1.5 font-mono">{d.number ?? '—'}</td><td className="px-3 py-1.5">{d.issuer ?? '—'}</td><td className="whitespace-nowrap px-3 py-1.5">{fmtDay(d.issued_on)}</td>
@@ -248,7 +248,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
               <div className="card p-4"><p className="kicker">{tx('Purchase · book value')}</p><p className="mt-1 text-xl font-semibold">{money(a.purchase_cost)}</p><p className="text-[12px] text-muted">{tx('book')} {money(a.book_value)}</p></div>
               <div className="card p-4"><p className="kicker">{tx('Rent / own')}</p><p className="mt-1 text-[13px]">{rent.data ? tx('Monthly rent {amount}. Utilisation {util}: {verdict}', { amount: money(rent.data.rate_basis === 'MONTH' ? rent.data.rate : Number(rent.data.rate) * (rent.data.rate_basis === 'DAY' ? 26 : 1), rent.data.currency), util: pct(u30.util), verdict: (u30.util ?? 0) < 0.4 ? tx('low, consider returning it.') : tx('sufficient.') }) : a.purchase_cost ? tx('Purchase price equals {n} months of internal rent revenue.', { n: Math.round(Number(a.purchase_cost) / Math.max(1, revenue / Math.max(1, (chg.data ?? []).length))) }) : '—'}</p></div>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-border">
+            <div className="card overflow-x-auto">
               <table className="w-full min-w-[800px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Period'), tx('Project'), tx('WPS · cost code'), tx('Charging basis'), tx('Qty.'), tx('Standby'), tx('Fuel used'), tx('Amount'), tx('Status')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
                 <tbody>{(chg.data ?? []).map((x: any) => (
                   <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-1.5">{x.period}</td><td className="px-3 py-1.5">{L.pj[x.project_id]?.job_no}</td><td className="px-3 py-1.5">{x.wps_code ?? '—'} · {x.cost_code ?? '—'}</td><td className="px-3 py-1.5">{BASIS[x.basis]}</td>

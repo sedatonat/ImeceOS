@@ -58,7 +58,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
 
         <form action={addUsageBulk} className="space-y-2">
           <input type="hidden" name="project_id" value={p} /><input type="hidden" name="work_date" value={d} />
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <table className="w-full min-w-[1000px] text-[12px]">
               <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Equipment'), tx('Meter'), tx('Work h'), tx('Standby h'), tx('Breakdown h'), tx('Fuel lt'), tx('End-of-day meter'), tx('Operator'), tx('Status')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{machines.map((a: any) => {
@@ -80,7 +80,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
               })}</tbody>
             </table>
           </div>
-          {machines.length ? <div className="flex items-center justify-between"><p className="text-[12px] text-muted">{tx('{n} equipment items have no record for {d}.', { n: machines.length - Object.keys(have).length, d })}</p><button className="btn-gold">{tx('Save filled rows')}</button></div> : <Empty t={tx('No equipment on site on this project.')} />}
+          {machines.length ? <div className="flex items-center justify-between"><p className="text-[12px] text-muted">{tx('{n} equipment items have no record for {d}.', { n: machines.length - Object.keys(have).length, d: fmtDay(d) })}</p><button className="btn-gold">{tx('Save filled rows')}</button></div> : <Empty t={tx('No equipment on site on this project.')} />}
         </form>
 
         <section className="card p-4">

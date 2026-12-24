@@ -44,7 +44,7 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ok
             <div className="card p-4"><p className="kicker">{tx('Monthly rent load')}</p><p className="mt-1 text-2xl font-semibold">{money(monthly)}</p></div>
             <div className="card p-4"><p className="kicker">{tx('Accrued to date (estimate)')}</p><p className="mt-1 text-2xl font-semibold">{money(accrued)}</p></div>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="card overflow-x-auto">
             <table className="w-full min-w-[1100px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Rental company'), tx('Project'), 'MR · PO', tx('Unit charge'), tx('Start'), tx('Planned off-hire'), tx('Days'), tx('Usage 7 d'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{(rn.data ?? []).map((r: any) => {
                 const days = r.on_hire ? daysBetween(r.on_hire, r.off_hire ?? t) : 0;

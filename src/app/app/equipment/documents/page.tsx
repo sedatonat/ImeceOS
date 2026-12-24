@@ -43,7 +43,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-1.5">{[['all', tx('All')], ['locked', `${tx('Locked')} · ${(cp.data ?? []).filter((c: any) => c.locked).length}`], ['onsite', tx('Locked and on site')], ['expiring', tx('Expiring (warning window)')]].map(([k, l]) => <Link key={k} href={`?f=${k}`} className={f === k ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{l}</Link>)}</div>
-          {assets.length ? <div className="overflow-x-auto rounded-xl border border-border">
+          {assets.length ? <div className="card overflow-x-auto">
             <table className="w-full min-w-[980px] text-[11px]">
               <thead className="bg-surface-2 text-start text-muted"><tr><th className="px-3 py-2 font-medium">{tx('Equipment')}</th><th className="px-3 py-2 font-medium">{tx('Status')}</th>{types.map((t) => <th key={t} className="px-2 py-2 font-medium">{DOC_TYPE[t]}</th>)}<th className="px-3 py-2 font-medium">{tx('Result')}</th></tr></thead>
               <tbody>{assets.map((a: any) => {
