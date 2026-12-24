@@ -60,10 +60,10 @@ export function signalText(s: Signal): { title: string; why: string } {
     default: return { title: s.key, why: '' };
   }
 }
-/** The form filled in from a signal: chance and money are a first guess that the person corrects. */
+/** The form filled in from a signal: chance and money are a first guess that the person corrects. Money that waits, or an order that may stop, is not lost: there the person writes the loss. */
 export function draftOf(s: Signal): Partial<Risk> {
   const t = signalText(s), kind = s.key.split(':')[0];
-  return { title: t.title, cause: t.why || null, kind: s.kind, project_id: s.project_id, amount: s.amount, currency: s.cur ?? 'TRY', days: s.days, chance: kind === 'late' || kind === 'over' ? 4 : 3, source: s.key, link: s.href };
+  return { title: t.title, cause: t.why || null, kind: s.kind, project_id: s.project_id, amount: kind === 'unpaid' || kind === 'vendor' ? null : s.amount, currency: s.cur ?? 'TRY', days: s.days, chance: kind === 'late' || kind === 'over' ? 4 : 3, source: s.key, link: s.href };
 }
 
 export const riskHref = (id: string) => `/app/reports/risks?id=${id}`;

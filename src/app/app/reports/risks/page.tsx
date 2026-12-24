@@ -65,7 +65,7 @@ export default async function Risks({ searchParams: sp }: { searchParams: SP }) 
 
         <div className="card">
           <div className="flex flex-wrap items-center justify-between gap-x-4 px-2"><StatusTabs cur={view} href={(k) => url({ v: k === 'open' ? undefined : k })} tabs={[{ k: 'open', l: tx('Open'), n: open.length }, { k: 'look', l: tx('To look at'), n: new Set([...due, ...late].map((r) => r.id)).size, tone: 'warn' }, { k: 'happened', l: tx('It happened'), n: all.filter((r) => r.status === 'happened').length }, { k: 'closed', l: tx('Gone by'), n: all.filter((r) => r.status === 'closed').length }]} />
-            {!!supply.count && <Link href="/app/supply-risks" className="px-2 py-2 text-[13px] text-muted hover:text-foreground">{tx('{n} supply risks are on their own page', { n: supply.count })} →</Link>}</div>
+            {!!supply.count && <Link href="/app/supply-risks" className="px-2 py-2 text-[13px] text-muted hover:text-ink">{tx('{n} supply risks are on their own page', { n: supply.count })} →</Link>}</div>
           {!rows.length ? <Empty title={view === 'open' ? tx('No risk is written down') : tx('Nothing here')} text={view === 'open' ? tx('Start with the three things that would hurt this project most.') : undefined} />
             : <ul className="divide-y divide-border/60">{rows.map((r) => { const Icon = ICON[r.kind], e = expected(r); return (
               <li key={r.id}><Link href={url({ id: r.id })} scroll={false} className={`grid ${grid} px-4 py-2.5 text-[13px] hover:bg-surface-2/50 ${sel?.id === r.id ? 'bg-gold/10' : ''}`}>
@@ -121,7 +121,7 @@ export default async function Risks({ searchParams: sp }: { searchParams: SP }) 
     return <li key={s.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 text-[13px]"><Icon size={16} className="shrink-0 text-warn" /><span className="min-w-0 flex-1 basis-64"><b className="block font-medium">{t.title}</b><span className="block text-[12px] text-muted">{[place(s.project_id), t.why].filter(Boolean).join(' · ')}</span></span>
       {s.amount !== null && <span className="tabular-nums">{money(s.amount, s.cur ?? 'TRY')}</span>}
       <span className="flex items-center gap-2"><Link href={s.href} className="btn-ghost !px-3 !py-1.5 text-[12px]">{tx('See')}</Link>{write && <Link href={url({ new: '1', s: s.key })} scroll={false} className="btn-ghost !px-3 !py-1.5 text-[12px]">{tx('Write it down')}</Link>}
-        {manage && <form action={passSignal}><input type="hidden" name="key" value={s.key} /><input type="hidden" name="back" value={url({})} /><button className="px-1 text-[12px] text-muted hover:text-foreground" title={tx('The hint stays away for 30 days')}>{tx('Not now')}</button></form>}</span></li>;
+        {manage && <form action={passSignal}><input type="hidden" name="key" value={s.key} /><input type="hidden" name="back" value={url({})} /><button className="px-1 text-[12px] text-muted hover:text-ink" title={tx('The hint stays away for 30 days')}>{tx('Not now')}</button></form>}</span></li>;
   }
   function form(r: Partial<Risk>) {
     const more = !!(r.id && (r.sign || r.days || r.action_due));

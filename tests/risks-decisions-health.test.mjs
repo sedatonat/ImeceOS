@@ -176,7 +176,10 @@ test('closing lists what is open, lays out the steps and asks for a reason when 
   await as(planner, 'select pc_start($1,$2,$3)', [s3, today, JSON.stringify([{ key: 'sgk', title: 'Clearance of the site from the social security', sort: 10, owner: clerk, due: day(20) }, { key: 'archive', title: 'Archive', sort: 20 }])]);
   s = await state(s3); assert.equal(s.since, today); assert.equal(s.steps_open, 2); assert.deepEqual((await told(clerk)).slice(-1), ['project.closing: S3 is being closed: 1 steps are yours']);
   await assert.rejects(as(clerk, 'select pc_start($1,$2)', [s3, today]), /not authorised/); await assert.rejects(as(planner, 'select pc_close($1)', [s3]), /still open/);
-  await as(planner, `update pc_steps set status = 'done', done_on = $2 where project_id = $1`, [s3, today]); await as(planner, 'select pc_close($1,$2)', [s3, 'The bond is returned at the end of the warranty']);
+  const step = async (key) => (await one('select id from pc_steps where project_id=$1 and key=$2', [s3, key])).id;
+  await assert.rejects(as(clerk, 'select pc_step($1,$2)', [await step('archive'), 'done']), /not authorised/); await as(clerk, 'select pc_step($1,$2,$3,$4)', [await step('sgk'), 'done', today, 'The letter came']); assert.equal((await state(s3)).steps_open, 1);
+  await assert.rejects(as(planner, 'select pc_step($1,$2)', [await step('archive'), 'skipped']), /why this step/); await as(planner, 'select pc_step($1,$2,null,$3)', [await step('archive'), 'skipped', 'Kept by the client']); assert.equal((await state(s3)).steps_open, 0);
+  await as(planner, 'select pc_close($1,$2)', [s3, 'The bond is returned at the end of the warranty']);
   s = await state(s3); assert.equal(s.active, false); assert.equal(s.closed_on, today); assert.equal(s.closed_by, planner); assert.match(s.note, /warranty/); assert.equal((await db.query('select is_active from projects where id=$1', [s3])).rows[0].is_active, false);
   await as(planner, 'select pc_reopen($1)', [s3]); s = await state(s3); assert.equal(s.active, true); assert.equal(s.closed_on, null); assert.equal(s.since, null);
 });

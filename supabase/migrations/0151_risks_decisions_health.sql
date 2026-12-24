@@ -512,7 +512,7 @@ create or replace function public.dh_find(p_org uuid) returns table(key text, re
   select 'vendor_twin', v.tax, string_agg(v.name, ' · ' order by v.name), jsonb_build_object('n', count(*), 'tax', v.tax), '/app/vendors/duplicates' from firms v where v.tax <> '' group by v.tax having count(*) > 1
   -- materials
   union all
-  select 'code_twin', min(c.code), min(c.description), jsonb_build_object('n', count(*), 'codes', left(string_agg(c.code, ', ' order by c.code), 120)), '/app/master-data?t=stock_codes&q=' || min(c.code) from stock_codes c
+  select 'code_twin', min(c.code), min(c.description), jsonb_build_object('n', count(*), 'codes', left(string_agg(c.code, ', ' order by c.code), 120)), '/app/master-data?t=stok&q=' || min(c.code) from stock_codes c
     where c.org_id = p_org and c.status not in ('passive', 'cancelled', 'rejected') group by lower(regexp_replace(btrim(c.description), '\s+', ' ', 'g')), lower(coalesce(c.unit, '')), coalesce(c.size_info, ''), c.group_code having count(*) > 1
   union all
   select 'code_free', md5(lower(regexp_replace(btrim(l.description), '\s+', ' ', 'g'))), min(l.description), jsonb_build_object('n', count(*)), '/app/requisitions/items' from d, mr_lines l join mr q on q.id = l.mr_id and q.status in ('waiting', 'approved')
@@ -664,6 +664,18 @@ begin
   end loop;
 end $$;
 
+-- One step: done, not needed (with the reason), or open again. The person it belongs to may do this without the right to close projects.
+create or replace function public.pc_step(p_id uuid, p_status text, p_on date default null, p_note text default null) returns void language plpgsql security definer set search_path = public as $$
+declare v_org uuid := current_org(); o pc_steps; v_on date := coalesce(p_on, core_today()); v_note text := nullif(btrim(p_note), '');
+begin
+  select * into o from pc_steps where id = p_id and org_id = v_org for update;
+  if o.id is null or core_is_external() or not (has_perm(v_org, 'anaveri.projects.change') or o.owner_id = auth.uid()) then raise exception 'You are not authorised to close projects.' using errcode = '42501'; end if;
+  if p_status not in ('open', 'done', 'skipped') then raise exception 'unknown value'; end if;
+  if p_status = 'done' and v_on > core_today() then raise exception 'The day cannot be in the future.'; end if;
+  if p_status = 'skipped' and v_note is null then raise exception 'Write why this step is not needed.'; end if;
+  update pc_steps set status = p_status, done_on = case when p_status = 'done' then v_on end, note = coalesce(v_note, note) where id = p_id;
+end $$;
+
 -- The last word. What is still open is counted; closing over it needs a reason, and the reason stays on the project.
 create or replace function public.pc_close(p_project uuid, p_note text default null) returns void language plpgsql security definer set search_path = public as $$
 declare v_org uuid := current_org(); v_n bigint; v_steps bigint;
@@ -712,8 +724,8 @@ end $do$;
 
 revoke all on function public.rk_defaults(uuid), public.core_tell(uuid, uuid, text, text, text, text, text), public.dh_find(uuid), public.dh_daily(), public.pc__open(uuid, boolean), public.rk_remind(), public.bd__may(uuid) from public, anon, authenticated;
 revoke all on function public.core_today(), public.rk_save(jsonb), public.rk_review(uuid, jsonb), public.rk_end(uuid, text, jsonb), public.rk_pass(text, date, text), public.rk_reserves(), public.rk_signals(), public.bd_mine(), public.bd_board_save(jsonb), public.bd_ask(jsonb), public.bd_meeting_save(jsonb),
-  public.bd_decide(uuid, text, jsonb), public.bd_step(uuid, text, jsonb), public.bd_sign(uuid, uuid, date), public.dh_state(), public.dh_skip(text, text, text, date), public.pc_state(uuid), public.pc_start(uuid, date, jsonb), public.pc_close(uuid, text), public.pc_reopen(uuid) from public, anon;
+  public.bd_decide(uuid, text, jsonb), public.bd_step(uuid, text, jsonb), public.bd_sign(uuid, uuid, date), public.dh_state(), public.dh_skip(text, text, text, date), public.pc_state(uuid), public.pc_start(uuid, date, jsonb), public.pc_step(uuid, text, date, text), public.pc_close(uuid, text), public.pc_reopen(uuid) from public, anon;
 grant execute on function public.core_today(), public.rk_save(jsonb), public.rk_review(uuid, jsonb), public.rk_end(uuid, text, jsonb), public.rk_pass(text, date, text), public.rk_reserves(), public.rk_signals(), public.bd_mine(), public.bd_board_save(jsonb), public.bd_ask(jsonb), public.bd_meeting_save(jsonb),
-  public.bd_decide(uuid, text, jsonb), public.bd_step(uuid, text, jsonb), public.bd_sign(uuid, uuid, date), public.dh_state(), public.dh_skip(text, text, text, date), public.pc_state(uuid), public.pc_start(uuid, date, jsonb), public.pc_close(uuid, text), public.pc_reopen(uuid) to authenticated;
+  public.bd_decide(uuid, text, jsonb), public.bd_step(uuid, text, jsonb), public.bd_sign(uuid, uuid, date), public.dh_state(), public.dh_skip(text, text, text, date), public.pc_state(uuid), public.pc_start(uuid, date, jsonb), public.pc_step(uuid, text, date, text), public.pc_close(uuid, text), public.pc_reopen(uuid) to authenticated;
 
 insert into ops.schema_versions(version) values ('0151_risks_decisions_health') on conflict do nothing;
