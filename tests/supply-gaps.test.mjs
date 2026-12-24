@@ -34,6 +34,7 @@ const s1 = await site('S1'), s2 = await site('S2'), s3 = await site('S3', 'IQ');
 const vendor = (await one(`insert into vendors(name, org_id, vendor_type) values ('Steel firm',$1,'supplier') returning id`, [org])).id;
 const house = async (code, project) => (await one(`insert into warehouses(code, name, project_id, org_id) values ($1,$1,$2,$3) returning id`, [code, project, org])).id;
 const w1 = await house('W1', s1), w2 = await house('W2', s2), w3 = await house('W3', s3);
+await db.query('delete from exchange_rates'); // a new installation brings rates for the day it is set up; that day is yesterday here between midnight and three in the morning
 for (const [c, r] of [['EUR', 40], ['USD', 32]]) await db.query('insert into exchange_rates(currency, rate_date, rate_try) values ($1,$2,$3) on conflict (rate_date, currency) do update set rate_try = excluded.rate_try', [c, day(-60), r]);
 let n = 0;
 /** An approved order with its lines; every line has a stock item like after an approval. */
