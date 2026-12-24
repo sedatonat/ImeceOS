@@ -3,6 +3,7 @@ import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { localizedFetch } from '@/lib/localize-names';
 import { uiLang } from '@/lib/tx';
+import { ask } from './fetch';
 
 export function createClient() {
   const cookieStore = cookies();
@@ -10,7 +11,7 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: localizedFetch(() => uiLang() === 'en') },
+      global: { fetch: localizedFetch(() => uiLang() === 'en', ask()) },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -33,5 +34,6 @@ export function createAdminClient() {
   if (!key) return null;
   return createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: ask() },
   });
 }
