@@ -18,6 +18,9 @@ function build(): [RegExp, string][] {
     });
 }
 
+/** The database writes 4,750,000.50; Turkish readers expect 4.750.000,50. */
+const AMOUNT = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/;
+
 export function dbMessage(message: string): string {
   if (uiLang() !== 'tr') return message;
   for (const [re, tr] of (rules ??= build())) {
@@ -25,7 +28,7 @@ export function dbMessage(message: string): string {
     if (!m) continue;
     let i = 2;
     // A value can itself be a known text ('invoice', a nested reason), so translate it too.
-    return (m[1] ?? '') + tr.replace(/%%|%/g, (p) => { if (p === '%%') return '%'; const v = m[i++] ?? ''; return dbMessage(v); });
+    return (m[1] ?? '') + tr.replace(/%%|%/g, (p) => { if (p === '%%') return '%'; const v = m[i++] ?? ''; return AMOUNT.test(v) ? v.replace(/[.,]/g, (c) => (c === ',' ? '.' : ',')) : dbMessage(v); });
   }
   return message;
 }

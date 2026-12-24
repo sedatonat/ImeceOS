@@ -66,6 +66,6 @@ test('the link on a refused action: the permission in the message, otherwise the
   assert.equal(whyLink('Yetkiniz yok: Sipariş: değiştir (procurement.po.change)', '/app/orders/1'), '/app/why?p=procurement.po.change');
   assert.equal(whyLink('You are not authorized for this action.', '/app/orders/1'), '/app/why?from=%2Fapp%2Forders%2F1');
   assert.equal(whyLink('The amount must be greater than zero.', '/app/orders/1'), null);
-  const known = new Set(['acc', 'anaveri', 'camp', 'completions', 'contracts', 'core', 'design', 'dokuman', 'edoc', 'equipment', 'gorev', 'hr', 'hse', 'it', 'logistics', 'maliyet', 'payroll', 'procurement', 'qaqc', 'rapor', 'saha', 'tender', 'warehouse']);
+  const known = new Set(['acc', 'anaveri', 'camp', 'completions', 'contracts', 'core', 'design', 'dokuman', 'edoc', 'equipment', 'gorev', 'hr', 'hse', 'it', 'logistics', 'maliyet', 'payroll', 'procurement', 'property', 'qaqc', 'rapor', 'saha', 'tender', 'warehouse']);
   for (const a of APPS) { const m = modulesOf(a.key); assert.ok(m.length, a.key); for (const x of m) assert.ok(known.has(x), `${a.key} ${x}`); }
 });
