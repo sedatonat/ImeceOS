@@ -12,7 +12,7 @@ import { saveTender } from './actions';
 export const MARK_ICON: Record<Mark['k'], any> = { visit: Footprints, questions: HelpCircle, bid: Stamp, opening: Gavel, validity: Hourglass };
 export const money = (v: number | null | undefined, cur?: string) => (v === null || v === undefined ? '—' : `${fmtNum(v, 0)}${cur ? ` ${cur}` : ''}`);
 /** Large sums in words that fit a card: 2.400 M TRY. */
-export const short = (v: number | null | undefined, cur: string) => (v === null || v === undefined ? '—' : Math.abs(v) >= 1e6 ? `${fmtNum(v / 1e6, Math.abs(v) < 1e7 ? 1 : 0)} M ${cur}` : `${fmtNum(v, 0)} ${cur}`);
+export const short = (v: number | null | undefined, cur: string) => (v === null || v === undefined ? '—' : (Math.abs(v) >= 1e6 ? `${fmtNum(v / 1e6, Math.abs(v) < 1e7 ? 1 : 0)} M ${cur}` : `${fmtNum(v, 0)} ${cur}`).trimEnd());
 export const CURRENCIES = ['TRY', 'EUR', 'USD', 'GBP'];
 
 /** What the tender is, for whom, and its dates. The same form opens a new one and corrects an old one. */

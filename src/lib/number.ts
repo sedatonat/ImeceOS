@@ -24,6 +24,14 @@ export function parseNumber(raw: string | null | undefined, lang: 'tr' | 'en' = 
   return sign * Number(s.replace(',', '.'));
 }
 
+/** An amount of money has at most two decimals, so "283.125" can only be 283125. Empty or unreadable text gives null. */
+export function parseMoney(raw: string, lang: 'tr' | 'en' = 'tr'): number | null {
+  const v = raw.replace(/\s/g, '');
+  if (/^[1-9]\d{0,2}([.,]\d{3})+$/.test(v)) return Number(v.replace(/[.,]/g, ''));
+  const n = parseNumber(v, lang);
+  return n === null || Number.isNaN(n) ? null : n;
+}
+
 /** A stored value put back into a text box, so that reading it again cannot change it. */
 export const numberInput = (v: number | string | null | undefined) =>
   v === null || v === undefined ? '' : String(v).replace(/(\.\d{3})$/, '$10');

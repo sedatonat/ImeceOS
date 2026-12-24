@@ -473,6 +473,21 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
+  { key: 'property', get name() { return tx('Property'); }, short: 'GYM', icon: 'Building2', tone: '#9ccfb4', home: '/app/property',
+    get desc() { return tx('Flats, offices and warehouses that are ours: what is free, sold and rented, and who is late.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/property', key: 'B', label: tx('Flats and offices'), icon: 'Building2', exact: true },
+        { href: '/app/property/sales', key: 'S', label: tx('Sales'), icon: 'Tag' },
+        { href: '/app/property/rents', key: 'K', label: tx('Leases'), icon: 'KeyRound' },
+        { href: '/app/property/money', key: 'T', label: tx('Collections'), icon: 'Banknote' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/accounting', label: tx('Accounting'), icon: 'BookOpen' },
+        { href: '/app/property/setup', label: tx('Property set-up'), icon: 'Settings' },
+      ] },
+      common(),
+    ] },
   { key: 'hr', get name() { return tx('Human Resources'); }, get short() { return tx('HR'); }, icon: 'Users', tone: '#c3a6ff', home: '/app/hr/centre',
     get desc() { return tx('Personnel cards, leave and documents.'); },
     groups: () => [
