@@ -303,6 +303,7 @@ export const database: Record<string, string> = {
   'Unknown record type': 'Bilinmeyen kayıt türü',
   'Invalid file path': 'Geçersiz dosya yolu',
   'PHONE: write what is wrong.': 'Neyin yanlış olduğunu yaz.',
+  'PHONE: write who gave the instruction and what was asked.': 'Talimatı kimin verdiğini ve ne istendiğini yaz.',
   'PHONE: this location no longer exists. Choose another one.': 'Bu konum artık yok. Başka bir konum seç.',
   'PHONE: choose the location.': 'Konumu seç.',
   'PHONE: enter the quantity that arrived.': 'Gelen miktarı yaz.',
@@ -432,4 +433,10 @@ export const database: Record<string, string> = {
   'The permission you asked for is open': 'İstediğin yetki açıldı',
   'Your permission request was refused': 'Yetki isteğin reddedildi',
   'All data of the company is being exported': 'Şirketin bütün verisi dışarı alınıyor',
+  'An instruction cannot be dated in the future': 'Talimat tarihi gelecekte olamaz.',
+  'The change event belongs to another project': 'Bu değişiklik olayı başka bir projeye ait.',
+  'The letter belongs to another project': 'Bu yazı başka bir projeye ait.',
+  'The new end date must be later than the old one': 'Yeni bitiş tarihi eskisinden sonra olmalı.',
+  'Time limit in % days: %': 'Sürenin dolmasına % gün kaldı: %',
+  'Time limit passed: %': 'Süre doldu: %',
 };

@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Camera, ChevronLeft, ChevronRight, CloudOff, NotebookPen, PackageCheck, ScanLine, Trash2, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Camera, ChevronLeft, ChevronRight, CloudOff, MessageSquareQuote, NotebookPen, PackageCheck, ScanLine, Trash2, type LucideIcon } from 'lucide-react';
 import CodeScanner, { loadReader } from '@/components/CodeScanner';
 import { findItems, findPlace, search, type PhoneItem, type PhonePlace } from '@/lib/phone-codes';
 import { clearPhone, drop, entries, kvDel, kvGet, kvSet, put, sendAll, shrink, type Entry, type Kind, type Net } from '@/lib/phone-store';
@@ -13,14 +13,16 @@ type Start = {
 };
 type Form = { data: Record<string, any>; photos: Blob[] };
 const blank = (): Form => ({ data: {}, photos: [] });
-const KINDS: Kind[] = ['daily', 'ncr', 'receipt'];
-const kindName = (k: Kind) => (k === 'daily' ? tx('Daily report') : k === 'ncr' ? tx('Report a defect') : tx('Receive goods'));
-const ICON: Record<Kind, LucideIcon> = { daily: NotebookPen, ncr: Camera, receipt: PackageCheck };
+const KINDS: Kind[] = ['daily', 'ncr', 'receipt', 'instruction'];
+const kindName = (k: Kind) => ({ daily: tx('Daily report'), ncr: tx('Report a defect'), receipt: tx('Receive goods'), instruction: tx('Verbal instruction') })[k];
+const kindAbout = (k: Kind) => ({ daily: tx('Weather, crews and the work of the day'), ncr: tx('Photo, location and what is wrong'), receipt: tx('Read the label, count, save'), instruction: tx('Who asked for what, before it is forgotten') })[k];
+const photoName = (k: Kind) => ({ daily: '', ncr: tx('Photos of the defect'), receipt: tx('Photo of the delivery'), instruction: tx('Photo of the place') })[k];
+const ICON: Record<Kind, LucideIcon> = { daily: NotebookPen, ncr: Camera, receipt: PackageCheck, instruction: MessageSquareQuote };
 const WEATHER = [['Açık', 'Sunny'], ['Parçalı bulutlu', 'Partly cloudy'], ['Kapalı', 'Overcast'], ['Yağmurlu', 'Rainy'], ['Karlı', 'Snowy'], ['Sisli', 'Foggy'], ['Fırtına', 'Storm']]; // first: stored value
 const dayIst = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 const num = (v: unknown) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 
-/** Three jobs that also work without a connection. What is saved waits on the phone and is sent when this screen is open and the connection is back. */
+/** The jobs that also work without a connection. What is saved waits on the phone and is sent when this screen is open and the connection is back. */
 export default function Phone() {
   const [start, setStart] = useState<Start | null>(null);
   const [net, setNet] = useState<Net | 'try'>('try');
@@ -106,7 +108,7 @@ export default function Phone() {
               <nav className="grid gap-3">{can.map((k) => { const I = ICON[k]; return (
                 <a key={k} href={`#${k}`} className="card flex min-h-[84px] items-center gap-4 p-4 !no-underline">
                   <I size={28} className="shrink-0 text-gold" aria-hidden="true" />
-                  <span className="min-w-0 flex-1"><b className="block text-[17px] font-semibold">{kindName(k)}</b><span className="text-[13px] text-muted">{k === 'daily' ? tx('Weather, crews and the work of the day') : k === 'ncr' ? tx('Photo, location and what is wrong') : tx('Read the label, count, save')}</span></span>
+                  <span className="min-w-0 flex-1"><b className="block text-[17px] font-semibold">{kindName(k)}</b><span className="text-[13px] text-muted">{kindAbout(k)}</span></span>
                   <ChevronRight size={20} className="text-muted" aria-hidden="true" />
                 </a>); })}</nav>
               {list.length > 0 && <Queue list={[...list].reverse()} change={change} />}
@@ -149,7 +151,7 @@ function Queue({ list, change }: { list: Entry[]; change: (e: Entry, how: 'retry
   );
 }
 
-/** One of the three forms. What is typed is kept as it is typed, so a closed browser loses nothing. */
+/** One of the forms. What is typed is kept as it is typed, so a closed browser loses nothing. */
 function Fill({ kind, start, save }: { kind: Kind; start: Start; save: (k: Kind, title: string, f: Form) => Promise<boolean> }) {
   const [form, setForm] = useState<Form | null>(null);
   const [miss, setMiss] = useState('');
@@ -175,6 +177,7 @@ function Fill({ kind, start, save }: { kind: Kind; start: Start; save: (k: Kind,
       const p = start.projects.find((x) => x.id === d.project);
       return [!p ? tx('Choose the site.') : !String(d.text ?? '').trim() ? tx('Write the work of the day.') : '', p?.name ?? ''];
     }
+    if (kind === 'instruction') return [!d.project ? tx('Choose the site.') : !String(d.who ?? '').trim() ? tx('Write who gave the instruction.') : !String(d.text ?? '').trim() ? tx('Write what was asked.') : '', String(d.text ?? '').split('\n')[0]];
     if (kind === 'ncr') return [!d.location && !(d.project && String(d.place ?? '').trim()) ? tx('Choose the location or type it.') : !String(d.text ?? '').trim() ? tx('Write what is wrong.') : '', String(d.text ?? '').split('\n')[0]];
     return [!d.item ? tx('Choose the material.') : !d.warehouse ? tx('Choose the warehouse.') : !num(d.count) && !num(d.expected) ? tx('Enter the quantity that arrived.') : '', d.name ?? ''];
   };
@@ -189,8 +192,8 @@ function Fill({ kind, start, save }: { kind: Kind; start: Start; save: (k: Kind,
   };
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (!busy) submit(); }} className="space-y-4">
-      {kind === 'daily' ? <Daily d={d} set={set} start={start} /> : kind === 'ncr' ? <Defect d={d} set={set} start={start} /> : <Receipt d={d} set={set} start={start} />}
-      {kind !== 'daily' && <Photos list={form.photos} set={setPhotos} label={kind === 'ncr' ? tx('Photos of the defect') : tx('Photo of the delivery')} />}
+      {kind === 'daily' ? <Daily d={d} set={set} start={start} /> : kind === 'ncr' ? <Defect d={d} set={set} start={start} /> : kind === 'instruction' ? <Told d={d} set={set} start={start} /> : <Receipt d={d} set={set} start={start} />}
+      {kind !== 'daily' && <Photos list={form.photos} set={setPhotos} label={photoName(kind)} />}
       {miss && <p role="alert" className="text-[14px] font-medium text-danger">{miss}</p>}
       <button className="btn-gold min-h-[52px] w-full text-[16px]" disabled={busy}>{tx('Save')}</button>
     </form>
@@ -289,6 +292,21 @@ function Receipt({ d, set, start }: Part) {
       </>}
       <Choose label={tx('Warehouse')} value={d.warehouse} rows={start.warehouses} onChange={(v) => set({ warehouse: v })} />
       <div className="grid grid-cols-2 gap-3"><F label={tx('Delivery note no.')}><input value={d.note ?? ''} onChange={(e) => set({ note: e.target.value })} className={INPUT} /></F><F label={tx('Truck plate')}><input value={d.truck ?? ''} onChange={(e) => set({ truck: e.target.value })} className={INPUT} autoCapitalize="characters" /></F></div>
+    </>
+  );
+}
+
+/** An instruction given by word of mouth: who, what, and whether it costs something. The office puts it in writing. */
+function Told({ d, set, start }: Part) {
+  const Yes = ({ k, label }: { k: string; label: string }) => <button type="button" aria-pressed={!!d[k]} onClick={() => set({ [k]: !d[k] })} className={d[k] ? 'btn-gold min-h-[44px]' : 'btn-ghost relief-sm min-h-[44px]'}>{label}</button>;
+  return (
+    <>
+      <Choose label={tx('Which site?')} value={d.project} rows={start.projects} onChange={(v) => set({ project: v })} />
+      <F label={tx('Who gave it? (name and duty)')}><input value={d.who ?? ''} onChange={(e) => set({ who: e.target.value })} className={INPUT} /></F>
+      <Chips label={tx('From which side')} value={d.side ?? 'consultant'} rows={[['client', tx('Client')], ['consultant', tx('Consultant')], ['other', tx('Other')]]} onChange={(v) => set({ side: v })} />
+      <F label={tx('What was asked, in their words')}><textarea rows={4} value={d.text ?? ''} onChange={(e) => set({ text: e.target.value })} className={INPUT} placeholder={tx('e.g. Move the partition on axis C two metres')} /></F>
+      <F label={tx('Site location')}><input value={d.place ?? ''} onChange={(e) => set({ place: e.target.value })} className={INPUT} /></F>
+      <fieldset><legend className="mb-1.5 text-[13px] font-medium">{tx('What does it cost us?')}</legend><div className="flex flex-wrap gap-2"><Yes k="cost" label={tx('It costs money')} /><Yes k="time" label={tx('It costs time')} /></div></fieldset>
     </>
   );
 }
