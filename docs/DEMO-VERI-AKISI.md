@@ -63,3 +63,4 @@ Bütün modüller kuruldu (araç takibi dahil). 24 günlük geri alınan denemed
 Pazar ve resmi tatilde yalnız araçlar hareket eder; ay sonu işleri ayın ilk iş gününde yapılır.
 Bilerek beslenmeyen: kullanıcı, rol, yetki, ayar ve ana liste tabloları; e-belge gönderimi (yalnız taslak).
 Ek (17 Aralık): bordro puantaj yerine personel ücret kartı ve ücretsiz izinden, uygulamadaki kurallarla hesaplanır; işe girenler sonraki bordroya girer. İki haftada bir demo tedarikçi açılır. E-belgeler demo olarak "kabul edildi"ye ilerler; gerçek gönderim yok. Kullanıcı hesabı, rol ve ayarlar otomatik değiştirilmez.
+Ek (25 Aralık): İnsan Kaynakları süresi dolan ya da 30 gün içinde dolacak çalışan belgelerini her iş günü azar azar yeniler; yeni belge eskisi kadar geçerlidir. İşe yeni girene ilk gün İSG temel eğitimi açılır.

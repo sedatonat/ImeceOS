@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { canAct, roleLabel } from './approval';
+import { documentsDue } from './hr-documents';
 import { tx, uiLocale } from './tx';
 import { stepLabel } from './overage';
 
@@ -70,14 +71,11 @@ export async function expensesToDecide(s: SupabaseClient, userId: string) {
   return count ?? 0;
 }
 
-/** For HR: number of staff certificates expired or expiring within 30 days. */
+/** For those who keep the employee cards: number of staff documents that have run out or run out within 30 days. */
 export async function expiringCertificates(s: SupabaseClient) {
   const { data: org } = await s.rpc('current_org');
-  const { data: may } = await s.rpc('has_perm', { p_org: org, p_key: 'hr.employees.view' });
-  if (!may) return 0;
-  const soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
-  const { count } = await s.from('hr_certificates').select('id', { count: 'exact', head: true }).lte('expires_on', soon);
-  return count ?? 0;
+  const { data: may } = await s.rpc('has_perm', { p_org: org, p_key: 'hr.employees.change' });
+  return may ? (await documentsDue(s).catch(() => [])).length : 0;
 }
 
 /** For leave approvers: pending leave requests of others ("waiting for your approval" rows). Own leave is not listed. */

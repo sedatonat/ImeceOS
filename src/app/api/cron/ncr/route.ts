@@ -8,8 +8,9 @@ import { pushToUser, pushReady } from '@/lib/push';
 import { ncrReplyTo } from '@/lib/inbound';
 import { tx } from '@/lib/tx';
 
-// NCR scheduled job (hourly): e-mails and push notifications held in quiet hours, due date reminder,
-// delay + escalation, the 24-hour rule for "lead first" teams, daily summary (business days 08:30).
+// NCR scheduled job (hourly, or once a day between 08:00 and 08:59 as in vercel.json): e-mails and push notifications held in quiet hours,
+// due date reminder, delay + escalation, the 24-hour rule for "lead first" teams, daily summary (business days).
+// The once-a-day run must fall into that hour: earlier there is no delay reminder and no summary.
 // Vercel Cron sends Authorization: Bearer <CRON_SECRET>. Manually: curl -H "Authorization: Bearer $CRON_SECRET" …/api/cron/ncr
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -70,8 +71,8 @@ export async function GET(req: Request) {
     out.due += await notify(s, { event: 'due', ncr: n, userIds: ids, viaTeam, title: `${n.number} · ${tx('due')} ${left === 0 ? tx('today') : left === 1 ? tx('tomorrow') : tx('in 2 days')}`, body: `${n.title} · ${stageLabel(n.status)}`, dedupe: (uid) => `due:${n.id}:${n.due_date}:${left}:${uid}` });
   }
 
-  // 3) Delay (every day after 09:00) and escalation levels
-  if (T.hour >= 9) {
+  // 3) Delay (every day from 08:00) and escalation levels
+  if (T.hour >= 8) {
     for (const n of (open ?? []).filter((x) => x.due_date && x.due_date < T.date)) {
       const late = daysBetween(n.due_date!, T.date), crit = n.severity === 'critical';
       const resp = await assigneeUsers(s, n.id);

@@ -132,4 +132,4 @@ export function watched(f: typeof fetch, lost: () => void): typeof fetch {
 }
 
 /** The usual rules for every client: a few at a time, whole lists, long filters. */
-export const ask = (): typeof fetch => longFilters(wholeLists(gentle((...a) => fetch(...a))));
+export const ask = (max?: number): typeof fetch => longFilters(wholeLists(gentle((...a) => fetch(...a), max)));

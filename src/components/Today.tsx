@@ -51,7 +51,7 @@ export default async function Today() {
           </ul>
         </section>)}
       {certificates > 0 && (
-        <Link href="/app/hr" className="rounded-2xl border border-border bg-surface px-4 py-3 text-[14px] hover:border-gold"><b className="num">{certificates}</b> {tx('personnel documents are expiring')} →</Link>)}
+        <Link href="/app/hr/centre" className="rounded-2xl border border-border bg-surface px-4 py-3 text-[14px] hover:border-gold"><b className="num">{certificates}</b> {tx('personnel documents are expiring')} →</Link>)}
       {reminders.length > 0 && (
         <section className="rounded-2xl border border-border bg-surface">
           <p className="border-b border-border px-4 py-3 text-[14px] font-semibold">{tx('Your reminders')} <span className="num text-muted">{reminders.length}</span></p>

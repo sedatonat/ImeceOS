@@ -9,6 +9,8 @@ import { addCertificate, askLeave, cancelLeave, completeExit, decideLeave, remov
 import LeaveForm from './LeaveForm';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
+import { documentsDue } from '@/lib/hr-documents';
+import { loadRights } from '@/lib/rights';
 
 const SHOW = 200;
 const d1 = (n: unknown) => fmtNum(Number(n ?? 0), 1);
@@ -19,23 +21,20 @@ type Private = { birth_date?: string | null; address?: string | null; emergency_
 export default async function HR({ searchParams }: { searchParams: { id?: string; q?: string; durum?: string; kisisel?: string } }) {
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
-  const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
-  const soon = new Date(Date.parse(today) + 30 * 864e5).toISOString().slice(0, 10);
   const until = `${Number(today.slice(0, 4)) + 1}-12-31`;
-  const [canAdd, canChange, canDecide, canOffboard, canHolidays, { data: emps }, { data: leaves }, { data: units }, { data: certs }, { data: hols }, { data: set }, { data: sites }] = await Promise.all([
-    has('hr.employees.create'), has('hr.employees.change'), has('hr.leaves.decide'), has('hr.employees.offboard'), has('hr.holidays.change'),
+  const [rights, due, { data: emps }, { data: leaves }, { data: units }, { data: hols }, { data: set }, { data: sites }] = await Promise.all([
+    loadRights(supabase, 'hr'), documentsDue(supabase),
     fetchAll(() => supabase.from('hr_employees').select('*').order('last_name')),
     supabase.from('hr_leaves').select('*').order('start_date', { ascending: false }).limit(300),
     supabase.from('org_units').select('id, name').eq('org_id', org).order('name'),
-    fetchAll(() => supabase.from('hr_certificates').select('*').lte('expires_on', soon).order('expires_on')),
     supabase.from('hr_holidays').select('day, name, half_day').gte('day', `${today.slice(0, 4)}-01-01`).lte('day', until).order('day'),
     supabase.from('hr_settings').select('saturday_workday').maybeSingle(),
     supabase.from('projects').select('id, job_no, name, is_active').order('job_no').limit(500),
   ]);
+  const canAdd = rights.has('hr.employees.create'), canChange = rights.has('hr.employees.change'), canDecide = rights.has('hr.leaves.decide'), canOffboard = rights.has('hr.employees.offboard'), canHolidays = rights.has('hr.holidays.change');
   const bosses = (emps ?? []).filter((e) => !e.end_date || e.end_date >= today);
   const byId = new Map((emps ?? []).map((e) => [e.id as string, e]));
-    const expiring = certs ?? [];
   const { data: selCerts } = searchParams.id && searchParams.id !== 'yeni'
     ? await supabase.from('hr_certificates').select('*').eq('employee_id', searchParams.id).order('expires_on', { nullsFirst: false })
     : { data: [] };
@@ -102,15 +101,15 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
           {!list.length && <Empty compact title={tx('No employee card you can view')} text={tx('To view cards, your organization admin must grant you the “Human resources” profile.')} />}
         </Section>
 
-        {!!expiring.length && (
-          <Section title={tx('Documents expired and expiring within 30 days')} sub={expiring.length > SHOW ? tx('Showing the first {n} of {total}. Search to narrow the list.', { n: SHOW, total: fmtNum(expiring.length, 0) }) : undefined} pad={false}>
-            <ul className="divide-y divide-border">{expiring.slice(0, SHOW).map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13px]">
-                <Link href={`/app/hr?id=${c.employee_id}`} scroll={false} className="text-gold hover:underline">{who(c.employee_id)}</Link>
-                <span className="flex-1">{c.name}</span>
+        {due.length > 0 && (rights.has('hr.employees.view') ? (
+          <Link href="/app/hr/centre" className="card flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[13px] hover:border-gold"><span className="min-w-0 flex-1">{tx('{a} documents of employees have run out, {b} more run out within 30 days.', { a: fmtNum(due.filter((d) => d.expires_on < today).length, 0), b: fmtNum(due.filter((d) => d.expires_on >= today).length, 0) })}</span><span className="text-gold">{tx('Renew them in the people centre')} →</span></Link>
+        ) : (
+          <Section title={tx('Your documents that run out')} pad={false}>
+            <ul className="divide-y divide-border">{due.map((c) => (
+              <li key={c.name} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13px]"><span className="flex-1">{c.name}</span>
                 <span className={`num ${c.expires_on < today ? 'text-danger' : 'text-muted'}`}>{c.expires_on < today ? tx('Expired · ') : ''}{fmtDate(c.expires_on)}</span>
               </li>))}</ul>
-          </Section>)}
+          </Section>))}
 
         <Section title={tx('Leave request')} sub={tx(LEGAL_NOTE)}>
           {askFor.length

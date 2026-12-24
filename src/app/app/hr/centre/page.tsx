@@ -1,28 +1,35 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CalendarClock, FileWarning, FileX2, Users } from 'lucide-react';
-import { Empty, Pill, Section, Stat, StatGrid } from '@/components/ui';
+import DateField from '@/components/DateField';
+import { Empty, Field, Pill, Section, Stat, StatGrid } from '@/components/ui';
+import { addMonths } from '@/lib/completions';
 import { fmtDay, fmtNum } from '@/lib/format';
+import { documentsDue } from '@/lib/hr-documents';
+import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/supply-chain-server';
 import { tx, uiLocale } from '@/lib/tx';
+import SelectAll from '../../dcc/SelectAll';
 import { PageTitle } from '../../supply-chain/PageTitle';
+import { renewDocuments } from '../actions';
 
 type Doc = { name: string; expired: number; soon: number };
 type Overview = { active: number; units: { name: string | null; n: number }[]; months: { month: number; hired: number; left: number }[]; documents: Doc[]; leaves: number; leaves_started: number };
 const SHOW = 200;
 
-/** People centre: documents that ran out, pending leave, who came and left, where employees are. ?d=<document> lists the people to renew. */
-export default async function PeopleCentre({ searchParams: sp }: { searchParams: { d?: string } }) {
+/** People centre: documents that ran out, pending leave, who came and left, where employees are. ?d=<document> lists the people to renew, &p=<project> only those of one project. */
+export default async function PeopleCentre({ searchParams: sp }: { searchParams: { d?: string; p?: string } }) {
   const { supabase } = await requireActive();
-  const { data: org } = await supabase.rpc('current_org');
-  const { data: may } = await supabase.rpc('has_perm', { p_org: org, p_key: 'hr.employees.view' });
-  if (!may) redirect('/app/hr'); // without the permission everyone sees only their own card there
+  const rights = await loadRights(supabase, 'hr'), canRenew = rights.has('hr.employees.change');
+  if (!rights.has('hr.employees.view')) redirect('/app/hr'); // without the permission everyone sees only their own card there
   const { data, error } = await supabase.rpc('hr_people_overview');
   if (error) throw new Error(error.message);
   const D = data as Overview, today = todayIst(), sum = (k: 'expired' | 'soon') => D.documents.reduce((a, d) => a + d[k], 0);
   const doc = D.documents.find((d) => d.name === sp.d);
-  const list = doc ? await renewals(supabase, doc.name) : [];
+  const [all, { data: months }] = await Promise.all([doc ? renewals(supabase, doc.name) : [], doc && canRenew ? supabase.rpc('hr_document_months', { p_name: doc.name }) : { data: null }]);
+  const sites = [...new Map(all.map((p) => [p.site?.id ?? '', p.site?.name ?? tx('No project')]))].map(([id, name]) => ({ id: id || 'none', name, n: all.filter((p) => (p.site?.id ?? '') === id).length })).sort((a, b) => Number(a.id === 'none') - Number(b.id === 'none') || a.name.localeCompare(b.name, uiLocale(), { numeric: true }));
+  const list = sites.some((s) => s.id === sp.p) ? all.filter((p) => (p.site?.id ?? 'none') === sp.p) : all;
   const most = Math.max(1, ...D.documents.map((d) => d.expired + d.soon)), top = Math.max(1, ...D.units.map((u) => u.n)), peak = Math.max(1, ...D.months.flatMap((m) => [m.hired, m.left]));
   const month = (m: number) => new Date(Date.UTC(Number(today.slice(0, 4)), m - 1, 1)).toLocaleDateString(uiLocale(), { month: 'short', timeZone: 'UTC' });
   return (
@@ -40,10 +47,10 @@ export default async function PeopleCentre({ searchParams: sp }: { searchParams:
         </StatGrid>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-5">
-            <Section title={tx('Employee documents')} sub={tx('Choose a document to see whose it is.')} pad={false}>
+            <Section title={tx('Employee documents')} sub={tx('Choose a document to see whose it is and to renew them together.')} pad={false}>
               {!D.documents.length ? <Empty compact title={tx('No document has expired or runs out within 30 days')} /> : (
                 <div className="overflow-x-auto"><table className="tbl min-w-full">
-                  <thead><tr><th>{tx('Document')}</th><th className="!text-end">{tx('Run out')}</th><th className="!text-end">{tx('30 days')}</th><th className="hidden w-[34%] sm:table-cell"><span className="sr-only">{tx('Share')}</span></th></tr></thead>
+                  <thead><tr><th>{tx('Document')}</th><th className="whitespace-nowrap !text-end">{tx('Run out')}</th><th className="whitespace-nowrap !text-end">{tx('30 days')}</th><th className="hidden w-[34%] sm:table-cell"><span className="sr-only">{tx('Share')}</span></th></tr></thead>
                   <tbody>{D.documents.map((d) => (
                     <tr key={d.name} className={d === doc ? 'bg-gold/10' : ''}>
                       <td><Link href={`?d=${encodeURIComponent(d.name)}`} scroll={false} aria-current={d === doc ? 'true' : undefined} className="block py-1 font-medium hover:text-gold">{d.name}</Link></td>
@@ -54,9 +61,26 @@ export default async function PeopleCentre({ searchParams: sp }: { searchParams:
             </Section>
             {doc && (
               <Section title={tx('To renew: {d}', { d: doc.name })} sub={list.length > SHOW ? tx('Showing the first {n} of {total}.', { n: SHOW, total: list.length }) : tx('{n} people, longest overdue first', { n: list.length })} action={<Link href="?" scroll={false} className="text-[12px] text-gold">{tx('Close')}</Link>} pad={false}>
-                <ul className="divide-y divide-border/70">{list.slice(0, SHOW).map((p) => (
-                  <li key={p.id}><Link href={`/app/hr?id=${p.id}`} className="flex min-h-[44px] items-center gap-3 px-4 py-2 text-[13px] hover:bg-gold/5"><span className="min-w-0 flex-1"><b className="block truncate font-medium">{p.name}</b><span className="block truncate text-[12px] text-muted">{[p.reg_no, p.title, p.unit].filter(Boolean).join(', ')}</span></span>
-                    <Pill tone={p.until < today ? 'danger' : 'warn'}>{p.until < today ? tx('Expired {d}', { d: fmtDay(p.until) }) : tx('Until {d}', { d: fmtDay(p.until) })}</Pill></Link></li>))}</ul>
+                {sites.length > 1 && (
+                  <form className="flex items-center gap-2 border-b border-border/70 px-4 py-2.5" data-nodraft><input type="hidden" name="d" value={doc.name} />
+                    <select key={sp.p} name="p" defaultValue={sp.p ?? ''} aria-label={tx('Project')} className="input min-w-0 !w-72"><option value="">{tx('All projects')} ({all.length})</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.n})</option>)}</select>
+                    <button className="btn-ghost">{tx('Show')}</button></form>)}
+                <form action={renewDocuments} data-reset><input type="hidden" name="name" value={doc.name} />
+                  {!canRenew ? <p className="border-b border-border/70 px-4 py-2.5 text-[12px] text-muted">{tx('Those who keep the employee cards renew them here.')} <Link href="/app/why?p=hr.employees.change&m=hr" className="text-gold">{tx('Who can?')}</Link></p> : list.length > 0 && (
+                    <div className="space-y-3 border-b border-border/70 px-4 py-3">
+                      <p className="text-[12px] text-muted">{tx('Tick everybody who came to the training or brought a new document, and write its dates once. The old document stays on the card.')}</p>
+                      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                        <Field label={tx('Renewed on')} required><DateField name="issued_on" defaultValue={today} required /></Field>
+                        <Field label={months ? tx('Valid until (usually {n} months)', { n: months }) : tx('Valid until')} required><DateField name="expires_on" defaultValue={addMonths(today, months ?? 12)} required /></Field>
+                        <button className="btn-gold col-span-2 sm:col-span-1">{tx('Renew the ticked ones')}</button>
+                      </div>
+                      <SelectAll name="who" />
+                    </div>)}
+                  <ul className="divide-y divide-border/70">{list.slice(0, SHOW).map((p) => (
+                    <li key={p.id} className="flex items-center gap-3 px-4 hover:bg-gold/5">{canRenew && <input type="checkbox" name="who" value={p.id} aria-label={p.name} className="shrink-0" />}
+                      <Link href={`/app/hr?id=${p.id}`} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 py-2 text-[13px]"><span className="min-w-0 flex-1"><b className="block truncate font-medium">{p.name}</b><span className="block truncate text-[12px] text-muted">{[p.reg_no, p.title, p.unit, p.site?.no].filter(Boolean).join(', ')}</span></span>
+                        <Pill tone={p.until < today ? 'danger' : 'warn'}>{p.until < today ? tx('Expired {d}', { d: fmtDay(p.until) }) : tx('Until {d}', { d: fmtDay(p.until) })}</Pill></Link></li>))}</ul>
+                </form>
               </Section>)}
             <Section title={tx('Hired and left, {y}', { y: today.slice(0, 4) })}>
               <ul className="flex h-52 gap-1 sm:gap-2">{D.months.map((m) => (
@@ -82,13 +106,12 @@ export default async function PeopleCentre({ searchParams: sp }: { searchParams:
 
 /** People whose newest document of this name has run out or runs out within 30 days, longest overdue first. */
 async function renewals(supabase: Awaited<ReturnType<typeof requireActive>>['supabase'], name: string) {
-  const { data, error } = await supabase.rpc('hr_document_watch').eq('name', name).order('expires_on').limit(1000);
-  if (error) throw new Error(error.message);
-  const due = (data ?? []) as { employee_id: string; expires_on: string }[], people = new Map<string, any>();
+  const due = (await documentsDue(supabase)).filter((d) => d.name === name).sort((a, b) => a.expires_on.localeCompare(b.expires_on)), people = new Map<string, any>();
   for (let i = 0; i < due.length; i += 150) {
-    const { data: e, error: err } = await supabase.from('hr_employees').select('id, reg_no, first_name, last_name, title, org_units(name)').in('id', due.slice(i, i + 150).map((x) => x.employee_id));
-    if (err) throw new Error(err.message);
+    const { data: e, error } = await supabase.from('hr_employees').select('id, reg_no, first_name, last_name, title, org_units(name), projects(id, job_no, name)').in('id', due.slice(i, i + 150).map((x) => x.employee_id));
+    if (error) throw new Error(error.message);
     for (const x of e ?? []) people.set(x.id, x);
   }
-  return due.filter((x) => people.has(x.employee_id)).map((x) => { const e = people.get(x.employee_id); return { id: x.employee_id, name: `${e.first_name} ${e.last_name}`, reg_no: e.reg_no as string, title: e.title as string | null, unit: e.org_units?.name as string | undefined, until: x.expires_on }; });
+  return due.filter((x) => people.has(x.employee_id)).map((x) => { const e = people.get(x.employee_id), s = e.projects as { id: string; job_no: string; name: string } | null;
+    return { id: x.employee_id, name: `${e.first_name} ${e.last_name}`, reg_no: e.reg_no as string, title: e.title as string | null, unit: e.org_units?.name as string | undefined, site: s && { id: s.id, no: s.job_no, name: `${s.job_no} ${s.name}` }, until: x.expires_on }; });
 }

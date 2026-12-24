@@ -28,7 +28,7 @@ export default function OkBanner() {
   }, [msg, own]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!msg || own) return null;
   return (
-    <div role="status" aria-live="polite" className="sticky top-0 z-30 flex items-start gap-3 border-b border-ok/50 bg-ok/15 px-4 py-3 text-sm sm:px-6">
+    <div role="status" aria-live="polite" className="flex items-start gap-3 border-b border-ok/50 bg-ok/15 px-4 py-3 text-sm sm:px-6">
       <CheckCircle2 size={17} aria-hidden className="mt-0.5 shrink-0 text-ok" />
       <span className="flex-1 text-ink">{msg}</span>
       <button type="button" onClick={close} aria-label={tx('Close message')} className="rounded p-1 text-muted hover:text-ink"><X size={16} aria-hidden /></button>

@@ -16,7 +16,7 @@ export default function ErrorBanner() {
   const why = whyLink(raw, path);
   const close = () => { const p = new URLSearchParams(sp.toString()); p.delete('hata'); router.replace(p.toString() ? `${path}?${p}` : path, { scroll: false }); };
   return (
-    <div role="alert" className="sticky top-0 z-30 flex items-start gap-3 border-b border-danger/50 bg-danger/15 px-4 py-3 text-sm text-danger sm:px-6">
+    <div role="alert" className="flex items-start gap-3 border-b border-danger/50 bg-danger/15 px-4 py-3 text-sm text-danger sm:px-6">
       <span className="font-semibold">{tx('Action not completed:')}</span><span className="flex-1 text-ink">{msg}{why && <> <Link href={why} className="font-semibold text-gold underline">{tx('Why?')}</Link></>}</span>
       <button type="button" onClick={close} aria-label={tx('Close error message')} className="rounded p-1 text-muted hover:text-ink"><X size={16} aria-hidden /></button>
     </div>
