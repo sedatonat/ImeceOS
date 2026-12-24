@@ -85,6 +85,8 @@ export const rest: Record<string, string> = {
   'Basis': 'Dayanak',
   'Save': 'Kaydet',
   'No retention rules': 'Saklama kuralı yok',
+  'There is no such page or record.': 'Böyle bir sayfa ya da kayıt yok.', 'Open ImeceOS': 'ImeceOS’u aç',
+  'It may have been deleted, or you may not have the right to see it. If somebody sent you the link, ask them to check it.': 'Silinmiş olabilir ya da görme yetkiniz olmayabilir. Bağlantıyı biri gönderdiyse doğru olup olmadığını ona sorun.',
   'Unexpected error': 'Beklenmeyen hata',
   'This screen could not be opened.': 'Bu ekran açılamadı.',
   'The action may not have been saved. Refresh the page and try again; if it persists, tell your administrator.': 'İşlem kaydedilmemiş olabilir. Sayfayı yenileyip tekrar deneyin; sürerse yöneticiye bildirin.',

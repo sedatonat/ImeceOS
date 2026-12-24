@@ -1245,6 +1245,15 @@ Yeni bilgi yok|No news
 İlk parti üç hafta kaydı|The first lot slipped by three weeks
 İşveren iki tomografi cihazını değiştirmek istiyor|The client wants to change two CT scanners
 Denetim Komitesi|Audit Committee
+A blok|Block A
+B blok|Block B
+C blok|Block C
+Blok #|Block #
+Kat #|Floor #
+Teknik hacim|Plant room
+Aks C-D / #|Axes C-D / #
+Yaralanma|Injury
+Ankatepe Park AVM, Kazan (demo)|Ankatepe Park Shopping Mall, Kazan (demo)
 Yönetim Kurulu|Board of Directors
 İSG Kurulu|OHS Committee
 İhale ve Risk Komitesi|Tender and Risk Committee
@@ -3119,6 +3128,7 @@ const RULES: [RegExp, (m: RegExpExecArray, t: Tr) => string | undefined][] = [
   [/^([\p{L} .-]+), ([\p{L} ]+)$/u, (m) => { const r = role(m[2]); return r && `${m[1]}, ${r}`; }],
   // Notifications: the beginning is already English, the title of the record follows.
   [/^((?:[A-Z][A-Za-z\d ,]* )?(?:is late|is today|is due today|are late|in \d+ days|passed|expired|expiring|failed|again|now|soon|needed|found|down|out|for|from you|for you|for it|for material|to you|it|site|missing|approval|came)|Reminder|Overdue|Accepted|Interface): (.+)$/, (m, t) => one(t, m[2], (a) => `${m[1]}: ${a}`)],
+  [/^(.+) meets on (\d\d\.\d\d\.\d{4})$/, (m, t) => one(t, m[1], (a) => `${a} meets on ${m[2]}`)],
   [/^(EW-\S+) · (.+)$/, (m, t) => { const all = m[2].split(', ').map((x) => TRADES[x] ?? t(x)); return all.some((x) => !x) ? undefined : `${m[1]} · ${all.join(', ')}`; }],
   [/^([A-F]) blok (.+)$/, (m, t) => one(t, m[2], (a) => `Block ${m[1]} ${lowerFirst(a)}`)],
   [/^(.+) devam etti; (.+) için hazırlık yapıldı\.$/, (m, t) => both(t, m[1], m[2], (a, b) => `${a} continued; preparations were made for ${lowerFirst(b)}.`)],
@@ -3171,10 +3181,11 @@ function place(s: string) {
   return s.replace(' Sınır Kapısı', ' Border Gate').replace(/ Sınır$/, ' Border').replace(/ Limanı/, ' Port').replace('Boğazı Feribotu', 'Strait Ferry').replace('Hazar Feribotu', 'Caspian Ferry');
 }
 
-/** Words that mean this only in one column: a role on a signature, a trade on an extra work ticket. */
+/** Words that mean this only in one column: a role on a signature, a trade on an extra work ticket, the sky in a daily report. */
 export const BY_COLUMN: Record<string, Tr> = {
   signer_role: role,
   what: (v) => TRADES[v],
+  weather: (v) => (v === 'Kapalı' ? 'Overcast' : undefined), // elsewhere the same word means "closed"
 };
 
 // Texts that are followed by a company or person name: the name is kept.
