@@ -8,6 +8,7 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { saveDaily, addDailyLine, delDailyLine, setDailyStatus } from '../../actions';
 import ConfirmButton from '@/components/ConfirmButton';
 import { withOk } from '@/lib/fail';
+import { REASON } from '@/lib/lookahead';
 
 // Record actions are in site/actions.ts; wrapped here for the common success banner (src/lib/fail.ts · withOk).
 const ST_MSG: Record<string, string> = L({ draft: 'Report moved back to draft.', submitted: 'Report sent; awaiting approval.', approved: 'Report approved.' });
@@ -26,7 +27,7 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
   const [{ data: lines }, { data: ts }, { data: eq }, { data: hse }, { data: ir }, { data: permits }] = await Promise.all([
     supabase.from('daily_report_lines').select('*').eq('report_id', r.id).order('category'),
     supabase.from('timesheets').select('crew, trade, headcount, hours, overtime_hours, wps_code, vendors(name)').eq('project_id', r.project_id).eq('work_date', d),
-    supabase.from('equipment_logs').select('hours, idle_hours, fuel_lt, kind, equipment!inner(code, name, project_id)').eq('log_date', d).eq('equipment.project_id', r.project_id),
+    supabase.from('eq_usage').select('work_hours, standby_hours, breakdown_hours, fuel_lt, operator_name, eq_assets(code, name)').eq('project_id', r.project_id).eq('work_date', d).limit(300),
     supabase.from('hse_events').select('number, event_type, description').eq('project_id', r.project_id).eq('event_date', d),
     supabase.from('inspection_requests').select('number, activity, result').eq('project_id', r.project_id).eq('inspection_date', d),
     supabase.from('work_permits').select('number, permit_type, location, status').eq('project_id', r.project_id).lte('valid_from', d + 'T23:59').gte('valid_to', d + 'T00:00'),
@@ -53,13 +54,13 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
         </form>
         <div className="space-y-4">
           <section className="card p-4">
-            <p className="mb-2 font-semibold">{tx('Manpower ·')}{' '}{(ts ?? []).reduce((a, t) => a + t.headcount, 0)}{' '}{tx('people ·')}{' '}{fmtNum(mh, 0)}{' '}{tx('man-hours')}{' '}<Link href={`/app/site/puantaj?yeni=1&p=${r.project_id}`} className="ms-2 text-[12px] text-gold">{tx('+ timesheet')}</Link></p>
+            <p className="mb-2 font-semibold">{tx('Manpower ·')}{' '}{(ts ?? []).reduce((a, t) => a + t.headcount, 0)}{' '}{tx('people ·')}{' '}{fmtNum(mh, 0)}{' '}{tx('man-hours')}{' '}<Link href={`/app/site/puantaj?yeni=1&p=${r.project_id}`} className="ms-2 text-[12px] text-gold">{tx('+ timesheet')}</Link><Link href={`/app/site/result?p=${r.project_id}&d=${d}`} className="ms-3 text-[12px] text-gold">{tx('Result of the crews')}</Link></p>
             <table className="tbl"><thead><tr><th>{tx('Crew')}</th><th>{tx('Trade')}</th><th>{tx('Company')}</th><th>{tx('WPS')}</th><th className="text-end">{tx('Headcount')}</th><th className="text-end">{tx('Hours')}</th></tr></thead>
               <tbody>{(ts ?? []).map((t: any, i) => <tr key={i}><td>{t.crew}</td><td>{t.trade}</td><td>{t.vendors?.name ?? tx('Own')}</td><td>{t.wps_code}</td><td className="text-end">{t.headcount}</td><td className="text-end">{fmtNum(Number(t.hours) + Number(t.overtime_hours), 1)}</td></tr>)}</tbody></table>
           </section>
           <section className="card p-4">
             <p className="mb-2 font-semibold">{tx('Equipment')}</p>
-            <table className="tbl"><tbody>{(eq ?? []).map((e: any, i) => <tr key={i}><td>{e.equipment.code}</td><td>{e.equipment.name}</td><td>{({ usage: tx('Usage'), fuel: tx('Fuel use'), service: tx('Service'), breakdown: tx('Breakdown') } as Record<string, string>)[e.kind] ?? e.kind}</td><td className="text-end">{fmtNum(e.hours, 1)} {tx('h')}</td><td className="text-end">{tx('idle')}{' '}{fmtNum(e.idle_hours, 1)}</td></tr>)}</tbody></table>
+            <table className="tbl">{!!eq?.length && <thead><tr><th>{tx('Machine')}</th><th className="text-end">{tx('Worked')}</th><th className="text-end">{tx('Waited')}</th><th className="text-end">{tx('Broken')}</th><th className="hidden text-end sm:table-cell">{tx('Fuel, l')}</th></tr></thead>}<tbody>{(eq ?? []).map((e: any, i) => <tr key={i}><td>{e.eq_assets?.name}<span className="block text-[11px] text-muted">{[e.eq_assets?.code, e.operator_name].filter(Boolean).join(' · ')}</span></td><td className="text-end">{fmtNum(e.work_hours, 1)}</td><td className="text-end">{fmtNum(e.standby_hours, 1)}</td><td className={`text-end ${Number(e.breakdown_hours) > 0 ? 'text-danger' : ''}`}>{fmtNum(e.breakdown_hours, 1)}</td><td className="hidden text-end sm:table-cell">{fmtNum(e.fuel_lt, 0)}</td></tr>)}</tbody></table>
             {!eq?.length && <p className="text-[12px] text-muted">{tx('No equipment records on this date.')}</p>}
           </section>
           <section className="card p-4 text-[13px]">
@@ -83,7 +84,7 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
           </form>
           {Object.entries(CAT).map(([k, l]) => { const L = (lines ?? []).filter((x) => x.category === k); return L.length ? (
             <div key={k} className="mt-3"><p className="kicker">{l}</p>
-              <table className="tbl"><tbody>{L.map((x) => <tr key={x.id}><td>{x.description}</td><td className="text-end">{x.qty !== null ? `${fmtNum(x.qty, 2)} ${x.unit ?? ''}` : ''}</td><td>{x.wps_code}</td><td className="w-10"><form action={delLineOk}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="report_id" value={r.id} /><ConfirmButton className="rounded p-1 text-danger" title={tx('Delete the item?')} message={<>“{x.description}{tx('” is removed from the report; this cannot be undone.')}</>} confirmLabel={tx('Delete')}><span aria-hidden>✕</span><span className="sr-only">{tx('Delete item')}</span></ConfirmButton></form></td></tr>)}</tbody></table></div>) : null; })}
+              <table className="tbl"><tbody>{L.map((x) => <tr key={x.id}><td>{x.description}{(x.crew || x.reason) && <span className="block text-[11px] text-muted">{[x.reason && REASON[x.reason as keyof typeof REASON], x.crew !== x.description && x.crew].filter(Boolean).join(' · ')}</span>}</td><td className="text-end">{x.qty !== null ? `${fmtNum(x.qty, 2)} ${x.unit ?? ''}` : ''}</td><td>{x.wps_code}</td><td className="w-10"><form action={delLineOk}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="report_id" value={r.id} /><ConfirmButton className="rounded p-1 text-danger" title={tx('Delete the item?')} message={<>“{x.description}{tx('” is removed from the report; this cannot be undone.')}</>} confirmLabel={tx('Delete')}><span aria-hidden>✕</span><span className="sr-only">{tx('Delete item')}</span></ConfirmButton></form></td></tr>)}</tbody></table></div>) : null; })}
         </section>
       </div>
     </div>

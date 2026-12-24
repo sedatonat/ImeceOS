@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { str } from '@/lib/form';
@@ -7,15 +8,15 @@ import { audit } from '@/lib/audit';
 import { orgPath } from '@/lib/storage-path';
 import { tx } from '@/lib/tx';
 
-/** Record types whose files are kept with the Files component. Who may add or delete is decided in the database (core_file_perm, 0140). */
-const TYPES = ['ct_claim', 'ct_paper', 'ct_case', 'ct_instruction'];
+/** Which record types keep files this way, and who may add or delete them, is written in one place: the database (core_file_perm). */
+const known = async (s: SupabaseClient, type: string) => !!(await s.rpc('core_file_perm', { p_type: type })).data;
 const refresh = (f: FormData) => { const b = str(f, 'back') ?? '/app'; if (b.startsWith('/app')) revalidatePath(b.split('?')[0]); };
 
 export async function addRecordFile(f: FormData) {
   const { supabase, user } = await requireActive();
   const file = f.get('file') as File | null, doc_type = str(f, 'doc_type') ?? '', doc_id = str(f, 'doc_id') ?? '';
   if (!file?.size) fail(tx('Select a file.'));
-  if (!TYPES.includes(doc_type) || !/^[0-9a-f-]{36}$/.test(doc_id)) fail(tx('Record not found'));
+  if (!/^[0-9a-f-]{36}$/.test(doc_id) || !(await known(supabase, doc_type))) fail(tx('Record not found'));
   const path = await orgPath(supabase, `${doc_type}/${doc_id}/${Date.now()}-${file!.name.replace(/[^\w.\-]+/g, '_')}`);
   const up = await supabase.storage.from('attachments').upload(path, file!, { contentType: file!.type || 'application/octet-stream' });
   if (up.error) fail(up.error.message);
@@ -28,8 +29,8 @@ export async function addRecordFile(f: FormData) {
 
 export async function removeRecordFile(f: FormData) {
   const { supabase, user } = await requireActive();
-  const { data } = await supabase.from('attachments').select('id, doc_type, doc_id, file_name, storage_path').eq('id', str(f, 'id') ?? '').in('doc_type', TYPES).maybeSingle();
-  if (!data) return fail(tx('Record not found'));
+  const { data } = await supabase.from('attachments').select('id, doc_type, doc_id, file_name, storage_path').eq('id', str(f, 'id') ?? '').maybeSingle();
+  if (!data || !(await known(supabase, data.doc_type))) return fail(tx('Record not found'));
   const { data: gone, error } = await supabase.from('attachments').delete().eq('id', data.id).select('id');
   if (error || !gone?.length) fail(error?.message ?? tx('You do not have permission for this action.'));
   await supabase.storage.from('attachments').remove([data.storage_path]);
