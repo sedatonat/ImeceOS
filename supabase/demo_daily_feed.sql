@@ -2011,7 +2011,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -2044,6 +2044,172 @@ AS $function$
   select coalesce(sum(greatest(0, least(greatest(0, p_before) + p_base, coalesce(upto, 1e15)) - greatest(greatest(0, p_before), lo)) * rate), 0)
   from (select (b->>'rate')::numeric rate, (b->>'upto')::numeric upto, coalesce(lag((b->>'upto')::numeric) over (order by n), 0) lo from jsonb_array_elements(p_br) with ordinality t(b, n)) x
   where p_base > 0 $function$
+;
+
+-- ───────────── Risks, boards, closing (0151) ─────────────
+-- Each due risk is looked at by its owner, a few days late now and then; measures are carried out near their day, some risks end, a new one is reported about twice a month.
+CREATE OR REPLACE FUNCTION demo_feed.risks(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare r record; t record; h int; v_done boolean; v_chance int; v_note text; v_new jsonb; v_same text[] := array['Değişen bir şey yok.', 'Durum aynı, izleniyor.', 'Yeni bilgi yok.', ''];
+begin
+  for r in select * from rk_risks x where x.status = 'open' order by x.review_on, x.number loop
+    perform demo_feed.act_as(coalesce(r.owner_id, demo_feed.who('GMY-PRJ')));
+    v_done := r.action is not null and r.action_done is null and r.action_due <= p_day + 3 and demo_feed.pct(r.id::text || p_day || 'tedbir') < 22;
+    continue when not v_done and not (r.review_on <= p_day and (p_day - r.review_on >= 6 or demo_feed.pct(r.id::text || p_day) < 60));
+    h := demo_feed.pct(r.id::text || p_day || 'bak');
+    if r.created_at::date < p_day - 60 and r.chance <= 2 and h >= 88 then perform rk_end(r.id, 'closed', jsonb_build_object('note', 'Konu kapandı, artık beklenmiyor.')); continue; end if;
+    if r.created_at::date < p_day - 30 and r.chance = 5 and h >= 75 then
+      perform rk_end(r.id, 'happened', jsonb_build_object('amount', round(r.amount * (0.6 + demo_feed.pct(r.id::text || 'tutar') / 200.0), -3), 'days', round(r.days * 0.8), 'note', 'Beklediğimiz oldu, gideri bütçeye işledik.')); continue;
+    end if;
+    select x.c, x.n into v_chance, v_note from (select case when v_done or (h < 26 and r.chance > 1) then greatest(r.chance - 1, 1) when h < 36 and r.chance < 5 then r.chance + 1 else r.chance end as c,
+      case when v_done then 'Tedbir uygulandı.' when h < 26 and r.chance > 1 then 'Durum daha iyi görünüyor, olasılığı düşürdük.' when h < 36 and r.chance < 5 then 'Olasılık arttı, iki haftada bir bakacağız.' else v_same[1 + h % 4] end as n) x;
+    perform rk_review(r.id, jsonb_build_object('chance', v_chance, 'amount', r.amount, 'days', r.days, 'note', v_note, 'action_done', v_done or r.action_done is not null));
+  end loop;
+  if demo_feed.pct(p_day || 'yenirisk') < 9 then
+    select x.*, p.id as project into t from (values
+      ('20001', 'people', 'Boya ekibi bayramdan sonra geç dönebilir', 'Geçen yıl ekibin üçte biri bir hafta geç geldi.', 3, 6, 'TRY', 7, 'İkinci bir ekiple ön anlaşma yap', 'INS-PM1'),
+      ('20002', 'supply', 'Kazan parçaları ağır yük iznine takılabilir', 'Karayolu izni her sefer için ayrı isteniyor.', 3, 0.8, 'USD', 12, 'İzin başvurusunu gemi kalkarken yap', 'LJ-MD'),
+      ('20003', 'time', 'Köprü kirişleri için vinç bulunamayabilir', 'Bu kapasitede vinçten ülkede dört tane var.', 3, 18, 'TRY', 14, 'Vinci üç ay önceden ayırt', 'MAK-GM'),
+      ('20004', 'money', 'İthal aydınlatmanın gümrük vergisi artabilir', null, 2, 0.3, 'EUR', null, 'Siparişi vergi değişmeden ver', 'SA-01'),
+      ('20005', 'safety', 'Köprü altında tekne trafiği kazaya yol açabilir', 'Nehirden günde 40 tekne geçiyor.', 2, 0.5, 'USD', 5, 'Şamandıra ve gözcü koy', 'ISG-02'),
+      ('20006', 'time', 'Ameliyathane tavanları geç kapanabilir', 'Altı ayrı ekip aynı tavanda çalışıyor.', 4, 14, 'TRY', 20, 'Tavan işleri için ortak günlük plan yap', 'INS-PM1'),
+      ('20007', 'people', 'Kalıpçı ekip başka işe geçebilir', null, 3, 0.9, 'EUR', 15, 'Ekiple iş sonuna kadar sözleşme yap', 'DE-MD'),
+      ('20008', 'permit', 'Kazan ruhsatı için ek deney istenebilir', null, 3, 0.7, 'USD', 25, 'Deney planını ruhsat kurumuna önceden göster', 'KL-02'),
+      ('20011', 'supply', 'Hazır beton santrali bayramda durabilir', null, 2, 5, 'TRY', 4, 'İkinci santralle yedek anlaşma yap', 'SA-02'),
+      (null, 'money', 'Kredi faizleri yükselebilir', null, 3, 25, 'TRY', null, 'Kısa vadeli krediyi uzun vadeye çevir', 'GMY-MAL'),
+      ('20003', 'contract', 'Süre uzatımı kabul edilmeyebilir', 'İşveren yağışlı günlerin yarısını saymıyor.', 3, 60, 'TRY', 20, 'Yağış kayıtlarını ayda bir işverene imzalat', 'HK-MD'),
+      ('20001', 'design', 'Cephe detayı yangın yönetmeliğine takılabilir', null, 2, 9, 'TRY', 15, 'Detayı itfaiyeye önceden göster', 'MT-MD'),
+      ('20007', 'money', 'Enerji fiyatları ısıtma giderini artırabilir', null, 3, 0.25, 'EUR', null, 'Kış için sabit fiyatlı sözleşme yap', 'DE-MD'),
+      ('20012', 'permit', 'Ağaç kesim izni gecikebilir', 'Kesim mart başında yasaklanıyor.', 3, 0.4, 'EUR', 30, 'Başvuruyu ocak ortasında yap', 'DE-MD')) x(job, kind, title, cause, chance, amount, cur, days, action, own)
+      left join projects p on p.job_no = x.job where (x.job is null or p.is_active) and not exists (select 1 from rk_risks k where k.title = x.title) order by demo_feed.pct(x.title || p_day), x.title limit 1;
+    if t.title is not null then
+      perform demo_feed.act_as(demo_feed.who('GMY-PRJ'));
+      v_new := jsonb_build_object('title', t.title, 'kind', t.kind, 'cause', t.cause, 'project', t.project, 'chance', t.chance, 'amount', t.amount * 1000000, 'currency', t.cur, 'days', t.days, 'response', 'reduce', 'action', t.action, 'action_due', demo_feed.workday(p_day + 25 + demo_feed.pct(t.title) % 20), 'owner', demo_feed.who(t.own));
+      set local role authenticated; perform rk_save(v_new); set local role none;   -- the number is given only to a signed-in person
+    end if;
+  end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- What comes before the boards, with the words of the decision, who carries it out, in how many days and what is reported back. ISG = the OHS committee of any site.
+CREATE OR REPLACE FUNCTION demo_feed.topics()
+ RETURNS TABLE(board text, title text, reason text, body text, asker text, own text, days int, done text, registry boolean)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select * from (values
+    ('YK', '2027 yılı bütçesi', null, '2027 yılı bütçesi sunulan haliyle onaylandı.', 'GMY-MAL', 'GMY-MAL', 15, 'Bütçe projelere dağıtıldı.', false),
+    ('YK', 'Viyadük parselleri için erken ödeme', null, 'Son parselin bedeli hemen ödenecek.', 'ALT-PM1', 'ALT-PM1', 14, 'Ödeme yapıldı, parsel teslim alındı.', false),
+    ('YK', 'Tuzla''da depo arsası', null, 'Arsa için pazarlık başlatılacak.', 'LJ-MD', 'GMY-TIC', 45, 'Satıcıyla ön anlaşma imzalandı.', false),
+    ('IRK', 'Liman genişletme ihalesi', null, 'Teklif verilecek.', 'TK-MD', 'TK-MD', 35, 'Teklif verildi.', false),
+    ('IRK', 'Veri merkezi ihalesi için ortaklık', null, 'Deneyimli bir firmayla iş ortaklığı kurulacak.', 'TK-01', 'TK-01', 21, 'Ortaklık sözleşmesi imzalandı.', false),
+    ('ISG', 'Buzlu yolda kum ve zincir', null, 'Şantiye yollarına her sabah kum dökülecek.', 'ISG-02', 'INS-SS1', 7, 'Kum deposu kuruldu.', false),
+    ('YK', 'Genel kurul tarihi', null, 'Genel kurul nisan sonunda toplanacak.', 'YON-01', 'HK-MD', 30, 'Çağrı ilan edildi, ortaklara yazıldı.', false),
+    ('YK', 'Bağımsız denetçi seçimi', null, 'Geçen yılki denetçi yeniden önerilecek.', 'GMY-MAL', 'GMY-MAL', 30, 'Denetçiyle sözleşme imzalandı.', false),
+    ('YK', 'Merkez giderlerinin sınırı', null, 'Merkez giderleri geçen yılı yüzde 10''dan fazla aşmayacak.', 'GMY-KUR', 'GMY-KUR', 15, 'Birimlere yazıldı.', false),
+    ('YK', 'Boştaki kule vinçlerin kiraya verilmesi', 'İki vinç şubattan sonra boşta kalıyor.', 'Boşta kalan vinçler kiraya verilecek.', 'MAK-GM', 'MAK-GM', 30, 'Bir vinç için sözleşme yapıldı.', false),
+    ('YK', 'Sağlık sigortasının yenilenmesi', 'Poliçe gelecek ay bitiyor.', 'Poliçe aynı firmayla yenilenecek.', 'IK-MD', 'IK-MD', 15, 'Poliçe yenilendi.', false),
+    ('YK', 'Kazan şubesine ikinci imza yetkilisi', 'Şube müdürü izindeyken ödeme yapılamıyor.', 'Şube muhasebecisine ikinci imza yetkisi verildi.', 'RU-MD', 'HK-MD', 20, 'Sicile işlendi.', true),
+    ('YK', 'Boş arsaların satışı', 'Dört arsa beş yıldır kullanılmıyor.', 'İki arsa satılacak, ikisi elde tutulacak.', 'GYK-GM', 'GYK-GM', 60, 'Satış ilanı verildi.', false),
+    ('YK', 'Yıllık ücret artışı', null, 'Ücret artışı önerildiği gibi uygulanacak.', 'IK-MD', 'IK-MD', 15, 'Yeni ücretler bordroya işlendi.', false),
+    ('YK', 'Banka kredi sınırının artırılması', 'Üç proje aynı ayda malzeme alıyor.', 'Bankalarla yeni sınır konuşulacak.', 'GMY-MAL', 'GMY-MAL', 30, 'İki bankayla anlaşıldı.', false),
+    ('YK', 'Araçlara takip cihazı', null, 'Bütün şirket araçlarına takip cihazı takılacak.', 'LJ-MD', 'LJ-MD', 45, 'Cihazlar takıldı.', false),
+    ('IRK', 'Üniversite kampüsü için fiyat indirimi', 'İşveren ikinci turda yeni fiyat istedi.', 'En fazla yüzde 2 indirim yapılacak.', 'TK-01', 'TK-01', 10, 'Yeni fiyat verildi.', false),
+    ('IRK', 'Atık su arıtma işinde ortaklık payı', null, 'Payımız yüzde 60 olarak kalacak.', 'TK-MD', 'TK-MD', 14, 'Ortakla mutabık kalındı.', false),
+    ('IRK', 'Kentsel dönüşüm ihalesi', null, 'Teklif verilecek.', 'TK-02', 'TK-02', 30, 'Teklif verildi.', false),
+    ('IRK', 'Nehir taşımasında ikinci nakliyeci', 'İlk sefer tek bir nakliyeciye bağlı.', 'İkinci bir nakliyeciyle de anlaşma yapılacak.', 'LJ-MD', 'LJ-MD', 30, 'Anlaşma imzalandı.', false),
+    ('IRK', 'Geciken hakedişler için faiz yazısı', 'Üç hakediş 30 günü geçti.', 'İşverene faiz yazısı gönderilecek.', 'MI-MD', 'HK-MD', 10, 'Yazı gönderildi.', false),
+    ('IRK', 'Taşeron teminatları', 'İki taşeron teminatını yenilemedi.', 'Teminatı biten taşerona ödeme yapılmayacak.', 'HK-MD', 'HK-01', 14, 'İki taşeron da teminatını yeniledi.', false),
+    ('IRK', 'Soğuk günler için yedek işler', null, 'Her şantiye soğukta yapılabilecek işleri listeleyecek.', 'PL-MD', 'PL-MD', 10, 'Listeler toplandı.', false),
+    ('IRK', 'Risk listesinin özeti', null, 'Üç aylık özet yönetim kuruluna sunulacak.', 'PL-MD', 'PL-MD', 20, 'Özet sunuldu.', false),
+    ('DK', 'Habersiz kasa sayımları', null, 'Her şantiyede ayda bir habersiz kasa sayımı yapılacak.', 'YK-05', 'MI-MD', 30, 'İlk sayımlar yapıldı, fark yok.', false),
+    ('DK', 'Tek teklifle yapılan alımlar', null, 'Tek teklifli her alımın gerekçesi yazılacak.', 'YK-05', 'SA-MD', 30, 'Kural uygulanıyor.', false),
+    ('DK', 'Kullanıcı yetkilerinin gözden geçirilmesi', null, 'Bütün yetkilere yılda iki kez bakılacak.', 'YK-05', 'BT-MD', 30, 'İlk inceleme bitti.', false),
+    ('ISG', 'Acil durum tatbikatı', null, 'Gündüz ve gece birer tatbikat yapılacak.', 'ISG', 'SS', 21, 'Tatbikat yapıldı, herkes altı dakikada toplandı.', false),
+    ('ISG', 'Yangın tüplerinin yeri', null, 'Her katta iki yangın tüpü bulunacak.', 'ISG', 'SS', 10, 'Eksik tüpler yerleştirildi.', false),
+    ('ISG', 'Elektrik panolarının kilidi', null, 'Bütün panolar kilitli tutulacak.', 'ISG', 'SS', 7, 'Panolar kilitlendi.', false),
+    ('ISG', 'Yaya yolunun ayrılması', 'Kamyonlar ve yayalar aynı kapıdan giriyor.', 'Araç yolu ile yaya yolu bariyerle ayrılacak.', 'ISG', 'SS', 14, 'Bariyerler kondu.', false),
+    ('ISG', 'Yeni gelenlerin eğitimi', null, 'Eğitim almayan kimse sahaya girmeyecek.', 'ISG', 'SS', 5, 'Kapıda kontrol başladı.', false),
+    ('ISG', 'Yüksekte çalışma kemerleri', null, 'Eski kemerler toplanıp yenileri dağıtılacak.', 'ISG', 'SS', 14, 'Kemerler değiştirildi.', false),
+    ('ISG', 'Gürültülü işlerde kulaklık', null, 'Kırım ve kesim işlerinde kulaklık zorunlu olacak.', 'ISG', 'SS', 10, 'Kulaklıklar dağıtıldı.', false),
+    ('ISG', 'İlk yardım dolabı', null, 'Dolaplar tamamlanacak ve ayda bir bakılacak.', 'ISG', 'SS', 7, 'Dolaplar tamamlandı.', false),
+    ('ISG', 'Kaldırma halatlarının kontrolü', null, 'Halatlar her ay kontrol edilip etiketlenecek.', 'ISG', 'SS', 14, 'İlk kontrol yapıldı, üç halat değiştirildi.', false),
+    ('ISG', 'Akşam aydınlatması', null, 'Karanlık kalan geçişlere lamba konacak.', 'ISG', 'SS', 10, 'Lambalar takıldı.', false)) x(board, title, reason, body, asker, own, days, done, registry) $function$
+;
+
+-- Yesterday's meeting is written into the book, the topics get their answer, signatures come in, decisions are carried out near their day, the next meeting is called and new topics are put forward.
+CREATE OR REPLACE FUNCTION demo_feed.boards(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare b record; m record; d record; t record; g record; h int; v uuid; v_next date; v_kind text;
+begin
+  for b in select x.*, (select z.person_id from bd_members z where z.board_id = x.id and z.duty = 'secretary' order by z.sort limit 1) as sec, (select e.user_id from hr_employees e join bd_members z on z.person_id = e.user_id and z.board_id = x.id where e.position_code like '%-SS1' limit 1) as site
+             from bd_boards x where x.is_active order by x.short loop
+    continue when b.sec is null;
+    begin
+      perform demo_feed.act_as(b.sec); v_kind := case b.kind when 'safety' then 'ISG' else b.short end;
+      for m in select * from bd_meetings q where q.board_id = b.id and not q.held and q.on_day < p_day order by q.on_day loop
+        perform bd_meeting_save(jsonb_build_object('id', m.id, 'on', m.on_day, 'place', m.place, 'held', true, 'minutes', (select q.minutes from bd_meetings q where q.board_id = b.id and q.held order by q.on_day desc limit 1),
+          'present', (select jsonb_agg(z.person_id order by z.sort) from bd_members z where z.board_id = b.id and not (z.duty = 'member' and z.sort = 2 + demo_feed.pct(m.id::text || 'yok') % 9))));
+        for d in select * from bd_decisions q where q.board_id = b.id and q.status = 'waiting' and q.asked_on <= m.on_day order by q.asked_on, q.id loop
+          h := case b.kind when 'safety' then 99 else demo_feed.pct(d.id::text || m.on_day) end; select * into t from demo_feed.topics() x where x.title = d.title limit 1;
+          if h < 12 then perform bd_decide(d.id, 'later', '{}');
+          elsif h < 22 then perform bd_decide(d.id, 'rejected', jsonb_build_object('meeting', m.id, 'body', 'Şimdilik onaylanmadı. Konu üç ay sonra yeniden görüşülecek.'));
+          else perform bd_decide(d.id, 'decided', jsonb_build_object('meeting', m.id, 'body', coalesce(t.body, 'Öneri kabul edildi.'), 'due', demo_feed.workday(m.on_day + coalesce(t.days, 21)), 'registry', coalesce(t.registry, false),
+                 'owner', coalesce(case t.own when 'SS' then b.site else demo_feed.who(t.own) end, d.asked_by, b.sec))); end if;
+        end loop;
+      end loop;
+      for g in select s.decision_id, s.person_id from bd_signs s join bd_decisions q on q.id = s.decision_id where q.board_id = b.id and s.signed_on is null and q.decided_on < p_day loop
+        if (demo_feed.pct(g.decision_id::text || g.person_id || p_day) < case when g.person_id = demo_feed.who('YK-04') then 3 else 24 end) then perform bd_sign(g.decision_id, g.person_id, p_day); end if;
+      end loop;
+      for d in select * from bd_decisions q where q.board_id = b.id and (q.status = 'decided' and q.due_on <= p_day + 4 and q.decided_on < p_day or q.registry = 'needed' and q.decided_on < p_day - 9) order by q.due_on, q.id loop
+        if d.registry = 'needed' and demo_feed.pct(d.id::text || p_day || 'sicil') < 20 then perform bd_step(d.id, 'registered', jsonb_build_object('on', p_day)); end if;
+        if d.status = 'decided' and d.due_on <= p_day + 4 and demo_feed.pct(d.id::text || p_day || 'is') < 28 then
+          perform bd_step(d.id, 'done', jsonb_build_object('on', p_day, 'note', coalesce((select x.done from demo_feed.topics() x where x.title = d.title limit 1), (array['Tamamlandı.', 'Yapıldı, belgesi dosyada.', 'Karar uygulandı.'])[1 + demo_feed.pct(d.id::text) % 3])));
+        end if;
+      end loop;
+      -- the next meeting is called two weeks ahead; now and then a site forgets it for a while
+      select greatest(max(q.on_day) + coalesce(b.every_days, 90), p_day + 5) into v_next from bd_meetings q where q.board_id = b.id and q.held;
+      if v_next is not null and v_next <= p_day + 14 and not exists (select 1 from bd_meetings q where q.board_id = b.id and not q.held) and (demo_feed.pct(b.short || to_char(p_day, 'YYYY-MM') || 'unut') >= case b.kind when 'safety' then 12 else 0 end) then
+        while extract(isodow from v_next) > 5 or demo_feed.holiday(v_next) loop v_next := v_next + 1; end loop;
+        perform bd_meeting_save(jsonb_build_object('board', b.id, 'on', v_next, 'place', (select q.place from bd_meetings q where q.board_id = b.id and q.place is not null order by q.on_day desc limit 1)));
+      end if;
+      if extract(isodow from p_day) < 6 and (demo_feed.pct(b.short || p_day || 'konu') < case v_kind when 'YK' then 13 when 'IRK' then 14 when 'DK' then 4 else 6 end) and (select count(*) from bd_decisions q where q.board_id = b.id and q.status = 'waiting') < 5 then
+        select x.* into t from demo_feed.topics() x where x.board = v_kind and not exists (select 1 from bd_decisions q where q.board_id = b.id and q.title = x.title and q.asked_on > p_day - 250) and x.title not in ('2027 yılı bütçesi', 'Viyadük parselleri için erken ödeme', 'Buzlu yolda kum ve zincir')
+         order by demo_feed.pct(x.title || b.short || p_day), x.title limit 1;
+        if t.title is not null then
+          v := bd_ask(jsonb_build_object('board', b.id, 'title', t.title, 'reason', t.reason, 'project', b.project_id, 'needed_on', case when b.kind <> 'safety' and demo_feed.pct(t.title || 'gun') < 60 then p_day + 20 + demo_feed.pct(t.title) % 25 end));
+          update bd_decisions set asked_by = coalesce(case t.asker when 'ISG' then b.sec else demo_feed.who(t.asker) end, b.sec) where id = v;
+        end if;
+      end if;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, b.project_id, 'boards ' || b.short, sqlerrm); end;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- The steps of a closing are done near their day; the release, the bank account and the final acceptance wait for the steps before them.
+CREATE OR REPLACE FUNCTION demo_feed.project_end(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare s record;
+begin
+  for s in select c.* from pc_steps c where c.status = 'open' and c.due_on <= p_day + 3 and c.owner_id is not null and demo_feed.pct(c.id::text || p_day) < 8
+              and not (c.key in ('release', 'bank', 'final') and exists (select 1 from pc_steps z where z.project_id = c.project_id and z.status = 'open' and z.sort < c.sort)) order by c.sort loop
+    perform demo_feed.act_as(s.owner_id);
+    perform pc_step(s.id, 'done', p_day, case s.key when 'account' then 'İşverenle mutabık kalındı.' when 'retention' then 'Kesinti hesaba geçti.' when 'archive' then 'Arşiv tamamlandı, merkeze gönderildi.' when 'release' then 'İbraname karşılıklı imzalandı.' when 'bank' then 'Hesap kapatıldı.' when 'final' then 'Kesin kabul tutanağı imzalandı.' end);
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
 ;
 
 -- Schedule: 05:00 UTC = 08:00 Turkey. Stop with: select cron.unschedule('demo-daily-feed');
