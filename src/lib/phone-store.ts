@@ -3,7 +3,7 @@
 // so sending it again after a lost answer never writes it twice (0128).
 import { createClient } from './supabase/client';
 
-export type Kind = 'daily' | 'ncr' | 'receipt' | 'instruction';
+export type Kind = 'daily' | 'ncr' | 'receipt' | 'instruction' | 'ticket' | 'talk';
 export type Result = { record: string | null; type: string; number: string | null; link: string; note: string; org: string };
 export type Entry = {
   id: string; user: string; kind: Kind; title: string; data: Record<string, any>; photos: Blob[]; at: string;

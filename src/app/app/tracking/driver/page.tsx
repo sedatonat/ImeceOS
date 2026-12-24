@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Sofor({ searchParams }: { searchParams: { t?: string } }) {
   const { supabase } = await requireActive();
-  const data = await loadLojistik(supabase);
+  const data = await loadLojistik(supabase, { open: true });
   if (!data) return <div className="p-10 text-sm text-muted">{tx('Logistics tables are not set up yet')} (0020_lojistik_arac_takibi.sql).</div>;
   return <SoforClient data={data} initial={searchParams.t} />;
 }

@@ -1,26 +1,22 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Camera, ChevronLeft, ChevronRight, CloudOff, MessageSquareQuote, NotebookPen, PackageCheck, ScanLine, Trash2, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Camera, ChevronLeft, ChevronRight, CloudOff, FileSignature, Megaphone, MessageSquareQuote, NotebookPen, PackageCheck, ScanLine, Trash2, type LucideIcon } from 'lucide-react';
 import CodeScanner, { loadReader } from '@/components/CodeScanner';
 import { findItems, findPlace, search, type PhoneItem, type PhonePlace } from '@/lib/phone-codes';
 import { clearPhone, drop, entries, kvDel, kvGet, kvSet, put, sendAll, shrink, type Entry, type Kind, type Net } from '@/lib/phone-store';
 import { fmtNum } from '@/lib/format';
 import { tx, uiLocale } from '@/lib/tx';
+import { Choose, Chips, dayIst, F, INPUT, num, Step, type Part, type Start } from './parts';
+import { checkTalk, checkTicket, Output, outRows, TalkForm, TicketForm } from './site-day';
 
-type Start = {
-  me: string; can: Partial<Record<Kind | 'crews', boolean>>; projects: { id: string; code: string; name: string }[];
-  crews: { p: string; crew: string; trade: string | null; n: number }[]; places: PhonePlace[]; warehouses: { id: string; name: string }[]; items: PhoneItem[];
-};
 type Form = { data: Record<string, any>; photos: Blob[] };
 const blank = (): Form => ({ data: {}, photos: [] });
-const KINDS: Kind[] = ['daily', 'ncr', 'receipt', 'instruction'];
-const kindName = (k: Kind) => ({ daily: tx('Daily report'), ncr: tx('Report a defect'), receipt: tx('Receive goods'), instruction: tx('Verbal instruction') })[k];
-const kindAbout = (k: Kind) => ({ daily: tx('Weather, crews and the work of the day'), ncr: tx('Photo, location and what is wrong'), receipt: tx('Read the label, count, save'), instruction: tx('Who asked for what, before it is forgotten') })[k];
-const photoName = (k: Kind) => ({ daily: '', ncr: tx('Photos of the defect'), receipt: tx('Photo of the delivery'), instruction: tx('Photo of the place') })[k];
-const ICON: Record<Kind, LucideIcon> = { daily: NotebookPen, ncr: Camera, receipt: PackageCheck, instruction: MessageSquareQuote };
+const KINDS: Kind[] = ['daily', 'talk', 'ticket', 'ncr', 'receipt', 'instruction'];
+const kindName = (k: Kind) => ({ daily: tx('Daily report'), talk: tx('Toolbox talk'), ticket: tx('Extra-work ticket'), ncr: tx('Report a defect'), receipt: tx('Receive goods'), instruction: tx('Verbal instruction') })[k];
+const kindAbout = (k: Kind) => ({ daily: tx('Weather, crews and the work of the day'), talk: tx('Read the points out, take a photo of the signed list'), ticket: tx('Hours and material of work outside the contract, signed on the spot'), ncr: tx('Photo, location and what is wrong'), receipt: tx('Read the label, count, save'), instruction: tx('Who asked for what, before it is forgotten') })[k];
+const photoName = (k: Kind) => ({ daily: '', talk: tx('Photo of the signed list'), ticket: tx('Photo of the work'), ncr: tx('Photos of the defect'), receipt: tx('Photo of the delivery'), instruction: tx('Photo of the place') })[k];
+const ICON: Record<Kind, LucideIcon> = { daily: NotebookPen, talk: Megaphone, ticket: FileSignature, ncr: Camera, receipt: PackageCheck, instruction: MessageSquareQuote };
 const WEATHER = [['Açık', 'Sunny'], ['Parçalı bulutlu', 'Partly cloudy'], ['Kapalı', 'Overcast'], ['Yağmurlu', 'Rainy'], ['Karlı', 'Snowy'], ['Sisli', 'Foggy'], ['Fırtına', 'Storm']]; // first: stored value
-const dayIst = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-const num = (v: unknown) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 
 /** The jobs that also work without a connection. What is saved waits on the phone and is sent when this screen is open and the connection is back. */
 export default function Phone() {
@@ -177,6 +173,8 @@ function Fill({ kind, start, save }: { kind: Kind; start: Start; save: (k: Kind,
       const p = start.projects.find((x) => x.id === d.project);
       return [!p ? tx('Choose the site.') : !String(d.text ?? '').trim() ? tx('Write the work of the day.') : '', p?.name ?? ''];
     }
+    if (kind === 'ticket') return checkTicket(d);
+    if (kind === 'talk') return checkTalk(d, start);
     if (kind === 'instruction') return [!d.project ? tx('Choose the site.') : !String(d.who ?? '').trim() ? tx('Write who gave the instruction.') : !String(d.text ?? '').trim() ? tx('Write what was asked.') : '', String(d.text ?? '').split('\n')[0]];
     if (kind === 'ncr') return [!d.location && !(d.project && String(d.place ?? '').trim()) ? tx('Choose the location or type it.') : !String(d.text ?? '').trim() ? tx('Write what is wrong.') : '', String(d.text ?? '').split('\n')[0]];
     return [!d.item ? tx('Choose the material.') : !d.warehouse ? tx('Choose the warehouse.') : !num(d.count) && !num(d.expected) ? tx('Enter the quantity that arrived.') : '', d.name ?? ''];
@@ -187,12 +185,12 @@ function Fill({ kind, start, save }: { kind: Kind; start: Start; save: (k: Kind,
     setBusy(true); saved.current = true;
     const last = (await kvGet<Record<string, string>>('last').catch(() => undefined)) ?? {};
     await kvSet('last', { ...last, ...(d.project ? { project: d.project } : {}), ...(d.warehouse ? { warehouse: d.warehouse } : {}) }).catch(() => {});
-    const data = kind === 'receipt' ? { ...d, count: num(d.count), expected: num(d.expected) } : kind === 'daily' ? { ...d, stopped: num(d.stopped), hours: num(d.hours) || 8, crews: (d.crews ?? []).map((c: any) => ({ ...c, n: Math.round(num(c.n)) })) } : d;
+    const data = kind === 'receipt' ? { ...d, count: num(d.count), expected: num(d.expected) } : kind === 'daily' ? { ...d, stopped: num(d.stopped), hours: num(d.hours) || 8, out: outRows(d.out), crews: (d.crews ?? []).map((c: any) => ({ ...c, n: Math.round(num(c.n)) })) } : d;
     if (!(await save(kind, title, { ...form, data }))) { saved.current = false; setBusy(false); }
   };
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (!busy) submit(); }} className="space-y-4">
-      {kind === 'daily' ? <Daily d={d} set={set} start={start} /> : kind === 'ncr' ? <Defect d={d} set={set} start={start} /> : kind === 'instruction' ? <Told d={d} set={set} start={start} /> : <Receipt d={d} set={set} start={start} />}
+      {kind === 'daily' ? <Daily d={d} set={set} start={start} /> : kind === 'ncr' ? <Defect d={d} set={set} start={start} /> : kind === 'instruction' ? <Told d={d} set={set} start={start} /> : kind === 'ticket' ? <TicketForm d={d} set={set} start={start} /> : kind === 'talk' ? <TalkForm d={d} set={set} start={start} /> : <Receipt d={d} set={set} start={start} />}
       {kind !== 'daily' && <Photos list={form.photos} set={setPhotos} label={photoName(kind)} />}
       {miss && <p role="alert" className="text-[14px] font-medium text-danger">{miss}</p>}
       <button className="btn-gold min-h-[52px] w-full text-[16px]" disabled={busy}>{tx('Save')}</button>
@@ -200,30 +198,10 @@ function Fill({ kind, start, save }: { kind: Kind; start: Start; save: (k: Kind,
   );
 }
 
-type Part = { d: Record<string, any>; set: (x: Record<string, any>) => void; start: Start };
-const F = ({ label, children }: { label: string; children: React.ReactNode }) => <label className="block text-[13px] font-medium">{label}<span className="mt-1.5 block">{children}</span></label>;
-const INPUT = 'input w-full !min-h-[48px] !text-[16px]';
-function Choose({ label, value, rows, onChange }: { label: string; value?: string; rows: { id: string; name: string }[]; onChange: (v: string) => void }) {
-  return <F label={label}><select value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={INPUT}><option value="" disabled>{tx('Choose')}</option>{rows.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></F>;
-}
-function Chips({ label, value, rows, onChange }: { label: string; value?: string; rows: [string, string][]; onChange: (v: string) => void }) {
-  return <fieldset><legend className="mb-1.5 text-[13px] font-medium">{label}</legend><div className="flex flex-wrap gap-2">{rows.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={value === k ? 'btn-gold min-h-[44px]' : 'btn-ghost relief-sm min-h-[44px]'}>{l}</button>)}</div></fieldset>;
-}
-function Step({ name, value, onChange, big }: { name: string; value: unknown; onChange: (v: string) => void; big?: boolean }) {
-  const b = 'btn-ghost relief-sm !h-12 !w-12 !px-0 text-[22px]', by = (n: number) => onChange(String(Math.max(0, num(value) + n)));
-  return (
-    <span className="flex items-center gap-2">
-      <button type="button" className={b} onClick={() => by(-1)} aria-label={tx('{v0}: one less', { v0: name })}>−</button>
-      <input inputMode="decimal" value={String(value ?? '')} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={(e) => e.target.select()} aria-label={name} placeholder="0" className={`input !min-h-[48px] text-center font-semibold tabular-nums ${big ? '!w-32 !text-[26px]' : '!w-20 !text-[18px]'}`} />
-      <button type="button" className={b} onClick={() => by(1)} aria-label={tx('{v0}: one more', { v0: name })}>+</button>
-    </span>
-  );
-}
-
 function Daily({ d, set, start }: Part) {
   const crews: { crew: string; trade: string | null; n: number | string }[] = d.crews ?? [];
   const project = d.project as string | undefined, forP = d.crewsOf as string | undefined;
-  useEffect(() => { if (project && forP !== project) set({ crewsOf: project, crews: start.can.crews ? start.crews.filter((c) => c.p === project).map(({ crew, trade, n }) => ({ crew, trade, n })) : [] }); });
+  useEffect(() => { if (project && forP !== project) set({ crewsOf: project, crews: start.can.crews ? start.crews.filter((c) => c.p === project).map(({ crew, trade, n }) => ({ crew, trade, n })) : [], out: [] }); });
   return (
     <>
       <Choose label={tx('Which site?')} value={project} rows={start.projects} onChange={(v) => set({ project: v })} />
@@ -231,7 +209,7 @@ function Daily({ d, set, start }: Part) {
       <Chips label={tx('Weather')} value={d.weather} rows={WEATHER.map(([k, en]) => [k, tx(en)])} onChange={(v) => set({ weather: v })} />
       {crews.length > 0 && <section className="space-y-2">
         <h2 className="text-[13px] font-medium">{tx('Crews')} <span className="font-normal text-muted">{tx('(numbers of the last timesheet, correct them)')}</span></h2>
-        {crews.map((c, i) => <div key={c.crew} className="card flex items-center justify-between gap-2 px-4 py-2.5"><b className="min-w-0 text-[15px] font-semibold">{c.crew}</b><Step name={c.crew} value={c.n} onChange={(v) => set({ crews: crews.map((x, j) => (j === i ? { ...x, n: v } : x)) })} /></div>)}
+        {crews.map((c, i) => <div key={c.crew} className="card px-4 py-2.5"><div className="flex items-center justify-between gap-2"><b className="min-w-0 text-[15px] font-semibold">{c.crew}</b><Step name={c.crew} value={c.n} onChange={(v) => set({ crews: crews.map((x, j) => (j === i ? { ...x, n: v } : x)) })} /></div><Output d={d} set={set} start={start} crew={c.crew} /></div>)}
         <F label={tx('Working hours per person')}><input inputMode="decimal" value={d.hours ?? '8'} onChange={(e) => set({ hours: e.target.value })} className={INPUT} /></F>
       </section>}
       <F label={tx('Work of the day')}><textarea rows={4} value={d.text ?? ''} onChange={(e) => set({ text: e.target.value })} className={INPUT} placeholder={tx('e.g. Block B, floor 3 slab concrete poured')} /></F>

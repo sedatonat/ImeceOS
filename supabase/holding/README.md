@@ -33,3 +33,7 @@ Ekibin her kişisi giriş yapamayan bir hesapla temsil edilir (e-posta `<kod>@im
 `63_managers.sql`: kimin kime bağlı olduğu (EKIP.md, "Bağlı" sütunu); 0119 gerekir.
 `64_task_owners.sql`: demo görevleri, yorumlarını, tekrarları ve alan sorumlularını ekibe verir; konuya göre MT-01..03, SA-01..03, LJ-01/02 ya da şantiye. Elle açılan kartlara dokunmaz. Onaydaki kartlar gönderenin yöneticisine düşer.
 `65_task_fields.sql`: bölüm alanlarının kart kategorileri; tekrarlanan işlere kategori, süre sınıfı, zorluk, etki ve rutin kodu (R-001…). 0123 gerekir. Yalnız boş alanları doldurur.
+`72_site_day.sql`: ekiplerin firması ve işi, saat maliyeti, puantaj ve günlük raporların düzeltilmesi, ek iş fişleri, işbaşı konuşmaları. 0147 ve `../demo_daily_feed.sql` gerekir.
+`73_roles.sql`: onay rolleri ve departman profilleri pozisyon sahiplerine (maliyet kontrol PL-02, satın alma SA-MD, bütçe ve proje INS-PM1/ALT-PM1, …). Yeni bir rol eklerken buraya da yaz.
+`74_trips.sql`: eski TRP ve AH-TRP seferlerini günlük akışın kurallarıyla bugüne kadar oynatır (çoğu varır, azı sebebiyle bekler). `../demo_daily_feed.sql` gerekir; yarıda kesilirse yeniden çalıştırılabilir.
+Sıra: 0147 → `demo_daily_feed.sql` → 72 → 73 → 74.

@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Lojistik() {
   const { supabase } = await requireActive();
-  const data = await loadLojistik(supabase);
+  const data = await loadLojistik(supabase, { open: true });
   if (!data) return (
     <div className="p-10">
       <p className="kicker">{tx('Logistics · vehicle tracking')}</p>

@@ -53,14 +53,17 @@ async function all(sb: SupabaseClient | any, table: string, select = '*', order?
   return out;
 }
 
-/** Collects all logistics data in one pass. Returns null if the tables do not exist (migration not run yet). */
-export async function loadLojistik(sb: SupabaseClient): Promise<LgData | null> {
+/** Collects all logistics data in one pass. Returns null if the tables do not exist (migration not run yet). With `open`, unloaded trips and everything that hangs on them stay out: the map shows what is on the move. */
+export async function loadLojistik(sb: SupabaseClient, { open = false } = {}): Promise<LgData | null> {
   const probe = await sb.from('lg_trip').select('code', { head: true, count: 'exact' });
   if (probe.error) return null;
-  const [projects, carriers, contracts, vehicles, trailers, drivers, trips, legs, cons, hus, trk, reps, tasks, notes, chain] = await Promise.all([
+  const trips = await all(open ? sb.from('lg_trip').select('*').neq('status', 'UNLOADED') : sb.from('lg_trip').select('*'), 'lg_trip', '*', 'code');
+  const codes = trips.map((t) => t.code as string), parts = Array.from({ length: Math.ceil(codes.length / 100) }, (_, i) => codes.slice(i * 100, i * 100 + 100));
+  const of = async (table: string, order?: string) => (open ? (await Promise.all(parts.map((c) => all(sb.from(table).select('*').in('trip_code', c), table, '*', order)))).flat() : all(sb, table, '*', order));
+  const [projects, carriers, contracts, vehicles, trailers, drivers, legs, cons, hus, trk, reps, tasks, notes, chain] = await Promise.all([
     all(sb, 'lg_project'), all(sb, 'lg_carrier'), all(sb, 'lg_transport_contract'), all(sb, 'lg_vehicle'), all(sb, 'lg_trailer'), all(sb, 'lg_driver'),
-    all(sb, 'lg_trip'), all(sb, 'lg_trip_leg', '*', 'seq'), all(sb, 'lg_consignment', '*', 'id'), all(sb, 'lg_handling_unit'), trackersOrEmpty(sb),
-    all(sb, 'lg_driver_report', '*', 'ts'), all(sb, 'lg_trip_task', '*', 'key'), all(sb, 'lg_trip_note', '*', 'ts'), all(sb, 'lg_demo_chain'),
+    of('lg_trip_leg', 'seq'), of('lg_consignment', 'id'), of('lg_handling_unit'), trackersOrEmpty(sb),
+    of('lg_driver_report', 'ts'), of('lg_trip_task', 'key'), of('lg_trip_note', 'ts'), all(sb, 'lg_demo_chain'),
   ]);
   const by = <T,>(arr: any[], k: string) => { const m: Record<string, T[]> = {}; arr.forEach((x) => (m[x[k]] ??= []).push(x)); return m; };
   const V = Object.fromEntries(vehicles.map((v) => [v.id, v])), TR = Object.fromEntries(trailers.map((v) => [v.id, v])), DR = Object.fromEntries(drivers.map((v) => [v.id, v]));
