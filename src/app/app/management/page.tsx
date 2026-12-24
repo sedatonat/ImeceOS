@@ -43,7 +43,7 @@ export default async function Yonetim() {
           <Section title={tx('Projects')} sub={tx('Click a project name to open its board')} pad={false} action={<More href="/app/projects">{tx('Master data')}</More>}>
             {d.rows.length === 0 ? <Empty title={tx('No projects yet')} text={tx('Add projects under Master data › Projects.')} /> : (
               <div className="overflow-x-auto"><table className="tbl">
-                <thead><tr><th>{tx('Project')}</th><th className="min-w-[150px]">{tx('Budget use')}</th><th>{tx('Open MRs')}</th><th>{tx('Awaiting approval')}</th><th>NCR</th><th>{tx('Status')}</th></tr></thead>
+                <thead><tr><th>{tx('Project')}</th><th className="min-w-[150px]">{tx('Budget use')}</th><th className="text-end">{tx('Open MRs')}</th><th className="text-end">{tx('Awaiting approval')}</th><th className="text-end">NCR</th><th>{tx('Status')}</th></tr></thead>
                 <tbody>{d.rows.map((p) => (
                   <tr key={p.id} className={p.active ? '' : 'opacity-60'}>
                     <td><Link href={`/app/management/${p.id}`} className="hover:underline"><span className="font-mono text-[11px] text-muted">{p.job_no}</span><div className="font-medium">{p.name}</div></Link></td>

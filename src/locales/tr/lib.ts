@@ -701,6 +701,7 @@ export const lib: Record<string, string> = {
   'Est. unit price': 'Tah. birim fiyat',
   'Drawing no.': 'Çizim no',
   'Manufacturer': 'Üretici',
+  'Manufacturer / supplier': 'Üretici / tedarikçi',
   'Note': 'Not',
   'Stock code not found: {code}': 'Stok kodu bulunamadı: {code}',
   'Stock code is closed and cannot be selected: {code}': 'Stok kodu kapalı, seçilemez: {code}',

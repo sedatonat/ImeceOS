@@ -82,7 +82,7 @@ export default async function SpaceSettings({ params, searchParams }: { params: 
               <tbody>{(mem ?? []).map((m: any) => (
                 <tr key={m.user_id}><td>{P[m.user_id] ?? m.user_id}{sp.lead_id === m.user_id && <span className="ms-2 rounded border border-gold/60 px-1 text-[10px] text-gold">{tx('lead')}</span>}</td>
                   <td>{can ? <form action={setMember} className="flex gap-1"><input type="hidden" name="key" value={sp.key} /><input type="hidden" name="back" value={here} /><input type="hidden" name="user_id" value={m.user_id} />
-                    <select name="role" defaultValue={m.role} className="input !py-1 text-[13px]">{SPACE_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="text-[12px] text-gold">{tx('save')}</button></form>
+                    <select name="role" defaultValue={m.role} className="input min-w-[120px] !py-1 text-[13px]">{SPACE_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="text-[12px] text-gold">{tx('save')}</button></form>
                     : SPACE_ROLES.find((r) => r[0] === m.role)?.[1] ?? m.role}</td>
                   <td className="text-[12px] text-muted">{SPACE_ROLES.find((r) => r[0] === m.role)?.[2]}</td>
                   <td className="text-end">{can && <form action={setMember}><input type="hidden" name="key" value={sp.key} /><input type="hidden" name="back" value={here} /><input type="hidden" name="user_id" value={m.user_id} /><input type="hidden" name="role" value="remove" /><button className="text-[12px] text-muted underline">{tx('remove member')}</button></form>}</td></tr>))}</tbody></table></div>

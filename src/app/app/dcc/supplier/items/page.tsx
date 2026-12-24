@@ -34,7 +34,7 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
         </form>
         <div className="card overflow-x-auto">
           <table className="tbl min-w-[1000px]">
-            <thead><tr><th>{tx('Package')}</th><th>{org.is_home ? tx('Vendor') : tx('Requesting company')}</th><th>{tx('Code')}</th><th>{tx('Controlled document')}</th><th>{tx('Status')}</th><th>{tx('Required date')}</th><th>{tx('Last submission')}</th><th>{tx('Submissions')}</th><th>{tx('Last outcome')}</th><th /></tr></thead>
+            <thead><tr><th>{tx('Package')}</th><th>{org.is_home ? tx('Vendor') : tx('Requesting company')}</th><th>{tx('Code')}</th><th>{tx('Controlled document')}</th><th>{tx('Status')}</th><th>{tx('Required date')}</th><th>{tx('Last submission')}</th><th className="text-center">{tx('Submissions')}</th><th>{tx('Last outcome')}</th><th /></tr></thead>
             <tbody>{rows.map((x) => {
               const st = SD_ST[x.submission_status];
               const late = x.submission_status === 'submission_required' && x.required_date && x.required_date < t;

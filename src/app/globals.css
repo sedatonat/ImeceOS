@@ -20,7 +20,7 @@ body { -webkit-font-smoothing: antialiased; }
   .label { @apply mb-1 block text-[11px] font-medium uppercase tracking-[0.12em] text-muted; }
   .kicker { @apply text-[10px] uppercase tracking-[0.22em] text-muted; }
   .tbl { @apply w-full text-sm; }
-  .tbl th { @apply border-b border-border px-3 py-2 text-start text-[11px] font-medium uppercase tracking-[0.1em] text-muted; }
+  .tbl th { @apply border-b border-border px-3 py-2 text-[11px] font-medium uppercase tracking-[0.1em] text-muted; }
   .tbl td { @apply border-b border-border/60 px-3 py-2 align-top; }
   .pill { @apply inline-flex items-center rounded-full border px-2 py-0.5 text-[11px]; }
 }
@@ -228,8 +228,8 @@ select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
 .tabrow { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tabrow::-webkit-scrollbar { display: none; }
 @media (min-width: 768px) { .tabrow { flex-wrap: wrap; overflow: visible; } }
-/* A heading stands over its column: the browser centres every <th> unless told otherwise, and text-start on the row above does not reach it. */
-:where(thead.text-start, tr.text-start) th { text-align: start; }
+/* A heading stands over its column: the browser centres every <th> unless told otherwise. Without weight of its own, so that `text-end` on the heading of a number column still counts. */
+:where(.tbl th, thead.text-start th, tr.text-start th) { text-align: start; }
 
 /* Theme menu (ThemeButton.tsx): a pressed track with the three modes, a round tangerine knob on the current one. */
 .theme-track { position: relative; display: flex; padding: 4px; border-radius: var(--r-panel); background: rgb(var(--c-surface-2)); box-shadow: var(--in), 0 6px 18px var(--lo); }

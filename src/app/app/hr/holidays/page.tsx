@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Pill, Section, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate } from '@/lib/format';
+import { fmtDay } from '@/lib/format';
 import { weekday } from '@/lib/holidays';
 import { removeHoliday, saveHoliday, saveWorkWeek } from '../actions';
 import { tx } from '@/lib/tx';
@@ -48,7 +48,7 @@ export default async function Holidays({ searchParams }: { searchParams: { yil?:
             <thead><tr><th>{tx('Date')}</th><th>{tx('Day')}</th><th>{tx('Name')}</th><th>{tx('Duration')}</th><th /></tr></thead>
             <tbody>{(rows ?? []).map((h) => (
               <tr key={h.id}>
-                <td className="num">{fmtDate(h.day)}</td><td>{weekday(h.day)}</td>
+                <td className="whitespace-nowrap">{fmtDay(h.day)}</td><td>{weekday(h.day)}</td>
                 <td>{h.name}{h.needs_check && <span className="ms-2"><Pill tone="warn" dot={false}>{tx('To be verified')}</Pill></span>}</td>
                 <td>{h.half_day ? tx('Half day') : tx('Full day')}</td>
                 <td>{can && (
