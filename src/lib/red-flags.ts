@@ -72,7 +72,7 @@ export async function redFlagBoard(s: SupabaseClient, today = todayIst()): Promi
     { key: 'unacknowledged', title: tx('Unacknowledged orders'), why: tx('Approved more than 7 days ago and the vendor acknowledgement is not recorded.'), level: 'a', owner: tx('Buyer'), rows: unack.v, error: unack.error },
     { key: 'milestones', title: tx('Late milestones'), why: tx('Expected date passed without an actual date, or the forecast is later than ROS.'), level: 'a', owner: tx('Milestone owner · expeditor'), rows: mil.v, error: mil.error },
     { key: 'chronic', title: tx('Chronic'), why: tx('The same group came back {m} or more times within {d} days.', { m: rule.min_count, d: rule.window_days }), level: 'r', owner: 'QA/QC', rows: chronic.v, error: chronic.error },
-    { key: 'docs-expiring', title: tx('Vendor documents expiring within 30 days'), why: tx('Renew the NDA, certificate or declaration before it expires.'), level: 'a', owner: tx('Buyer'), rows: doc('tedarikci-belge'), error: docs.error },
+    { key: 'docs-expiring', title: tx('Supplier papers that end soon or have ended'), why: tx('Ask the supplier for the new paper; payments and tenders may wait for it.'), level: 'a', owner: tx('Buyer'), rows: doc('tedarikci-belge'), error: docs.error },
     { key: 'nda-expired', title: tx('Expired NDA on an open RFQ'), why: tx('The RFQ requires a confidentiality agreement; the bidder\'s NDA has expired.'), level: 'r', owner: tx('RFQ buyer'), rows: doc('nda-bitti'), error: docs.error },
   ];
 }

@@ -5,6 +5,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { procLookups } from '@/lib/lookups';
+import { loadRights } from '@/lib/rights';
 import { updateBa, setBaStatus, saveBaItem, removeBaItem, requestRegistration } from '../actions';
 import BaFields from '../Fields';
 import { tx, sys } from '@/lib/tx';
@@ -13,8 +14,9 @@ export default async function Agreement({ params }: { params: { id: string } }) 
   const { supabase } = await requireActive();
   const { data: a } = await supabase.from('ba').select('*').eq('id', params.id).maybeSingle();
   if (!a) notFound();
-  const [lk, { data: projects }, { data: vendors }, { data: coms }, { data: regs }, { data: items }] = await Promise.all([
+  const [lk, rights, { data: projects }, { data: vendors }, { data: coms }, { data: regs }, { data: items }] = await Promise.all([
     procLookups(supabase),
+    loadRights(supabase, 'procurement'),
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
     supabase.from('vendors').select('id, name').eq('status', 'active').order('name'),
     supabase.from('commodity_codes').select('code, name').eq('is_active', true).order('code'),
@@ -42,7 +44,8 @@ export default async function Agreement({ params }: { params: { id: string } }) 
       <PageHead title={a.title} back={{ href: '/app/agreements', label: tx('Blanket agreements') }} status={<Status s={a.status} mark />}
         meta={<span className="code text-ink">{tx('{number} · Rev {rev}', { number: a.number, rev: a.rev })}</span>}>
         {draft && move('waiting', tx('Send for approval'), 'btn-gold')}
-        {a.status === 'waiting' && <>{move('approved', tx('Approve'), 'btn-gold')}{move('declined', tx('Reject'))}{move('draft', tx('Recall for editing'))}</>}
+        {a.status === 'waiting' && (rights.has('procurement.ba.decide') ? <>{move('approved', tx('Approve'), 'btn-gold')}{move('declined', tx('Reject'))}</> : <span className="text-[12px] text-muted">{tx('Waiting for the person who runs purchasing')}</span>)}
+        {a.status === 'waiting' && move('draft', tx('Recall for editing'))}
         {(a.status === 'approved' || a.status === 'declined') && move('draft', tx('Revise'))}
         {a.status === 'approved' && move('closed', tx('Close'))}
       </PageHead>

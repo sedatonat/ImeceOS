@@ -133,7 +133,6 @@ export const wave4Insight: Record<string, string> = {
   'First paid invoice {n} day(s) after the vendor was created': 'Tedarikçi açıldıktan {n} gün sonra ilk fatura ödendi',
   'Unacknowledged orders': 'Teyitsiz siparişler',
   'Late milestones': 'Geciken kilometre taşları',
-  'Vendor documents expiring within 30 days': '30 gün içinde süresi dolacak tedarikçi belgeleri',
   'Procurement manager': 'Satın alma müdürü',
   'Deviation approver': 'Sapma onaylayıcı',
   'Finance · administrator': 'Finans · yönetici',
