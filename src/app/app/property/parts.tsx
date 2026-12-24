@@ -47,7 +47,7 @@ export function Facade({ building, units, board, money, show, on, href }: { buil
         {b.block && <p className="mb-2 text-[13px] font-semibold">{tx('Block {b}', { b: b.block })}</p>}
         <div className="space-y-1.5">{b.floors.map((f) => (
           <div key={f.floor} className="flex items-stretch gap-1.5">
-            <span className="flex w-[46px] shrink-0 items-center text-[11px] text-muted">{floorName(f.floor)}</span>
+            <span className="flex w-[32px] shrink-0 items-center text-[11px] text-muted sm:w-[46px]">{floorName(f.floor)}</span>
             {f.units.map((u) => { const r = board.get(u.id), s: State = r?.state ?? 'own', open = OPEN.includes(s), paid = r?.sale_id ? pctPaid(money.get(r.sale_id)) : null, late = (money.get(r?.sale_id ?? r?.lease_id ?? '')?.late ?? 0) > 0.5;
               const line = s === 'for_sale' || s === 'held' ? short(u.list_price ?? u.list_rent, '') : s === 'for_rent' || s === 'leaving' ? short(u.list_rent, '') : r?.who ?? STATE_NAME[s];
               return (

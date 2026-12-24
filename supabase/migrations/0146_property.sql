@@ -371,7 +371,7 @@ declare s numeric;
 begin
   if exists (select 1 from jsonb_array_elements(p_plan) x where coalesce((x->>'amount')::numeric, 0) <= 0 or x->>'due_on' is null) then raise exception 'Every payment needs a day and an amount'; end if;
   select coalesce(sum((x->>'amount')::numeric), 0) into s from jsonb_array_elements(p_plan) x;
-  if abs(s - p_total) > 0.5 then raise exception 'The payments add up to %, it should be %', to_char(s, 'FM999,999,999,990.00'), to_char(p_total, 'FM999,999,999,990.00'); end if;
+  if abs(s - p_total) > 0.5 then raise exception 'The payments add up to %, it should be %', to_char(s, 'FM999,999,999,990'), to_char(p_total, 'FM999,999,999,990'); end if;
   insert into re_dues(org_id, deal_id, kind, due_on, amount) select d.org_id, d.id, coalesce(x->>'kind', 'instalment'), (x->>'due_on')::date, (x->>'amount')::numeric from re_deals d cross join jsonb_array_elements(p_plan) x where d.id = p_deal;
 end $$;
 -- One rent for every month of a stretch of the lease: on the pay day, or on the day of the month the lease began.
@@ -481,7 +481,7 @@ begin
   if lim is not null and pct > lim + 0.05 and length(btrim(coalesce(p_note, ''))) < 5 then raise exception 'The law allows % percent in that month. Write why the rent goes up more.', trim_scale(lim); end if;
   insert into re_rent_steps(org_id, deal_id, from_on, old_amount, amount, cap, note) values (o, d.id, p_from, d.amount, p_amount, lim, nullif(btrim(p_note), ''));
   update re_deals set amount = p_amount, raised_on = p_from, end_on = greatest(d.end_on, coalesce(p_until, d.end_on)) where id = d.id returning * into d;
-  delete from re_dues q where q.deal_id = d.id and q.kind = 'rent' and q.due_on >= p_from;
+  delete from re_dues q where q.deal_id = d.id and q.kind = 'rent' and q.due_on >= p_from and q.claim_id is null;
   perform re__rents(d.id, p_from, least(d.end_on, (p_from + interval '1 year')::date - 1));
 end $$;
 
@@ -603,7 +603,7 @@ declare o uuid := re__may('property.money.change'); q record; who uuid; v uuid; 
 begin
   if not re_books(o, (m + interval '1 month')::date - 1) then raise exception 'Payments are not written in accounting yet: choose the first day in Setup'; end if;
   perform set_config('imeceos.property_bill', 'on', true);
-  for q in select x.id, x.due_on, x.amount, d.id as deal, d.amount as net, d.vat_pct, d.currency, b.name || ' · ' || concat_ws(' ', nullif(u.block, ''), u.code) || ' · ' || to_char(m, 'MM/YYYY') as text
+  for q in select x.id, x.due_on, x.amount, d.id as deal, d.amount as net, d.vat_pct, d.currency, b.name || ' · ' || concat_ws('-', nullif(u.block, ''), u.code) || ' · ' || to_char(m, 'MM/YYYY') as text
       from re_dues x join re_deals d on d.id = x.deal_id join re_units u on u.id = d.unit_id join re_buildings b on b.id = u.building_id
      where x.org_id = o and x.kind = 'rent' and x.period = m and d.status = 'active' and (x.invoice_id is null or exists (select 1 from acc_sales_invoices i where i.id = x.invoice_id and i.status = 'cancelled')) and re_books(o, x.due_on) order by b.name, u.code loop
     who := re__party(q.deal);
@@ -644,7 +644,7 @@ language plpgsql security definer set search_path = public as $$
 declare r record; today date := (now() at time zone 'Europe/Istanbul')::date; n int := 0; k int;
 begin
   for r in
-    select h.org_id, h.created_by as who, 'The hold has run out: ' || h.person || ' · ' || b.name || ' ' || concat_ws(' ', nullif(u.block, ''), u.code) as title, '/app/property?b=' || b.id || '&u=' || u.id as link, 'rehold:' || h.id || ':' || h.until_on as rec
+    select h.org_id, h.created_by as who, 'The hold has run out: ' || h.person || ' · ' || b.name || ' ' || concat_ws('-', nullif(u.block, ''), u.code) as title, '/app/property?b=' || b.id || '&u=' || u.id as link, 'rehold:' || h.id || ':' || h.until_on as rec
       from re_holds h join re_units u on u.id = h.unit_id join re_buildings b on b.id = u.building_id where h.closed_on is null and h.until_on < today
     union all select d.org_id, b.manager_id, 'The lease ends soon: ' || d.person || ' · ' || to_char(d.end_on, 'DD.MM.YYYY'), '/app/property/rents?id=' || d.id, 'reend:' || d.id || ':' || d.end_on
       from re_deals d join re_units u on u.id = d.unit_id join re_buildings b on b.id = u.building_id where d.kind = 'lease' and d.status = 'active' and d.end_on between today and today + 60

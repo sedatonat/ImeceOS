@@ -21,3 +21,10 @@ test('an amount of money never has three decimals', () => {
   for (const lang of ['tr', 'en']) for (const [text, n] of [['283.125', 283125], ['283,125', 283125], ['1.234.567', 1234567], ['1.250', 1250], ['1250', 1250], ['', null], ['abc', null], ['1.', 1], ['12,5', 12.5]]) assert.equal(parseMoney(text, lang), n, `${text} ${lang}`);
   assert.equal(parseMoney('1.234,56', 'tr'), 1234.56);
 });
+
+test('amounts in database messages follow the language', async () => {
+  const { dbMessage } = await import('../src/lib/db-message.ts'), had = globalThis.document, m = 'More is given back than was paid (1,250,000)';
+  assert.equal(dbMessage(m), m);
+  globalThis.document = { documentElement: { lang: 'tr' } };
+  try { assert.match(dbMessage(m), /1\.250\.000/); } finally { globalThis.document = had; }
+});
