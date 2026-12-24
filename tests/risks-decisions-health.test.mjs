@@ -141,13 +141,15 @@ test('without a meeting the paper goes round, a topic may be turned down, put of
 const health = async (uid = planner) => { const v = (await as(uid, 'select dh_state() v'))[0].v; return { ...v, of: (k) => v.checks.find((c) => c.key === k) ?? { n: 0, skipped: 0, rows: [], out: [] } }; };
 
 test('a role nobody holds, a double tax number and a project without a plan are found and named', async () => {
-  await db.query(`insert into approval_matrix(org_id, doc_type, step, role_name, min_amount) values ($1,'mr',9,'cost_control',0) on conflict do nothing`, [org]);
+  assert.equal((await one(`select count(*)::int n from approval_matrix where org_id is null and role_name = 'cost_control'`)).n > 0, true);   // the standard steps belong to no organisation
   let h = await health(); assert.ok(h.of('role_empty').rows.some((r) => r.ref === 'cost_control'));
   await db.query(`insert into user_roles(org_id, user_id, role_name, project_id) values ($1,$2,'cost_control',$3)`, [org, planner, s1]); h = await health();
   assert.equal(h.of('role_empty').rows.some((r) => r.ref === 'cost_control'), false); assert.equal(h.of('role_part').rows.find((r) => r.ref === 'cost_control').a.projects.includes('S2'), true);
   await db.query(`update user_roles set project_id = null where role_name = 'cost_control'`); assert.equal((await health()).of('role_part').rows.some((r) => r.ref === 'cost_control'), false);
   for (const n of ['Steel One', 'Steel One Ltd']) await db.query(`insert into vendors(org_id, name, vendor_type, tax_no, country) values ($1,$2,'supplier','1234567890',$3)`, [org, n, n === 'Steel One' ? 'TR' : 'DE']).catch(async () => { await db.query(`insert into vendors(org_id, name, vendor_type, tax_no) values ($1,$2,'supplier',$3)`, [org, n, '1234567890 ']); });
   h = await health(); assert.equal(h.of('vendor_twin').rows[0].a.n, 2);
+  for (const c of ['SHR.1', 'SHR.2']) await db.query(`insert into stock_codes(org_id, code, description, status) values (null,$1,'Shared bolt M20','approved')`, [c]);
+  assert.equal((await health()).of('code_twin').rows.find((r) => r.ref === 'SHR.1').a.codes, 'SHR.1, SHR.2');
   const g = h.of('project_gap').rows.find((r) => r.ref === s2); assert.deepEqual(g.a.missing, ['contract', 'budget', 'plan', 'store', 'places']); assert.deepEqual((await as(clerk, 'select dh_state() v'))[0].v.checks, []);
 });
 

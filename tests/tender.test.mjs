@@ -101,7 +101,9 @@ test('hand-over: only a won job, only once, never over an existing budget; the c
   await assert.rejects(as(admin, 'update td_files set project_id=$2 where tender_id=$1', [t1, p1]), /its own button/);
   await db.query(`insert into budget_lines(org_id, project_id, wps_code, cost_code, description, original_amount, currency) values ($1,$2,'01','01','Old',1,'TRY')`, [org, p2]);
   await assert.rejects(as(admin, 'select td_hand_over($1,$2)', [t1, p2]), /already has a budget/);
+  await db.query(`insert into work_items(code, name, org_id) values ('03','Structural works',null) on conflict (code) do update set name = excluded.name, org_id = null`);   // a standard work item, shared by all companies
   assert.equal((await as(admin, 'select td_hand_over($1,$2) n', [t1, p1]))[0].n, 6);
+  assert.deepEqual((await db.query(`select distinct description from budget_lines where project_id=$1 and wps_code='03'`, [p1])).rows.map((x) => x.description), ['Structural works']);
   const b = Object.fromEntries((await db.query('select wps_code||cost_type||description k, original_amount v from budget_lines where project_id=$1', [p1])).rows.map((x) => [x.k, Number(x.v)]));
   const direct = 100 * 650 + 40 * 2100 + 800, sum = Object.values(b).reduce((a, x) => a + x, 0);
   assert.equal(Math.round(sum), Math.round(direct * 1.15), 'direct cost, general costs and risk; no profit');
