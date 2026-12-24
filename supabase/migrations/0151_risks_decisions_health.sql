@@ -131,7 +131,7 @@ begin
   if v is null or (w.chance, w.amount, w.currency, w.days) is distinct from (o.chance, o.amount, o.currency, o.days) then
     insert into rk_notes(org_id, risk_id, on_day, status, chance, amount, currency, days) values (v_org, w.id, v_day, 'open', w.chance, w.amount, w.currency, w.days);
   end if;
-  if w.owner_id is distinct from o.owner_id then perform core_tell(v_org, w.owner_id, 'risk.owner', format('You look after risk %s', w.number), w.title, '/app/reports/risks?id=' || w.id); end if;
+  if w.owner_id is distinct from o.owner_id then perform core_tell(v_org, w.owner_id, 'risk', format('You look after risk %s', w.number), w.title, '/app/reports/risks?id=' || w.id); end if;
   return w.id;
 end $$;
 
@@ -347,7 +347,7 @@ begin
     insert into bd_decisions(org_id, board_id, project_id, title, reason, needed_on, amount, currency, link, asked_by, asked_on)
       values (v_org, v_board, nullif(p->>'project', '')::uuid, left(btrim(p->>'title'), 200), nullif(btrim(p->>'reason'), ''), nullif(p->>'needed_on', '')::date, nullif(p->>'amount', '')::numeric, nullif(p->>'currency', ''), nullif(p->>'link', ''), auth.uid(), core_today()) returning id into v;
     for r in select m.person_id from bd_members m where m.board_id = v_board and m.duty in ('chair', 'secretary') loop
-      perform core_tell(v_org, r.person_id, 'board.topic', format('A topic waits for %s', (select name from bd_boards where id = v_board)), left(btrim(p->>'title'), 200), '/app/reports/decisions?id=' || v);
+      perform core_tell(v_org, r.person_id, 'board', format('A topic waits for %s', (select name from bd_boards where id = v_board)), left(btrim(p->>'title'), 200), '/app/reports/decisions?id=' || v);
     end loop;
   else
     select * into o from bd_decisions where id = v and org_id = v_org for update;
@@ -374,7 +374,7 @@ begin
     insert into bd_meetings(org_id, board_id, on_day, place, held, present, minutes) values (v_org, v_board, v_on, nullif(btrim(p->>'place'), ''), v_held, v_here, nullif(btrim(p->>'minutes'), '')) returning id into v;
     if not v_held then
       for r in select m.person_id from bd_members m where m.board_id = v_board loop
-        perform core_tell(v_org, r.person_id, 'board.meeting', format('%s meets on %s', (select name from bd_boards where id = v_board), to_char(v_on, 'DD.MM.YYYY')), nullif(btrim(p->>'place'), ''), '/app/reports/decisions/agenda?m=' || v);
+        perform core_tell(v_org, r.person_id, 'board', format('%s meets on %s', (select name from bd_boards where id = v_board), to_char(v_on, 'DD.MM.YYYY')), nullif(btrim(p->>'place'), ''), '/app/reports/decisions/agenda?m=' || v);
       end loop;
     end if;
   else
@@ -408,9 +408,9 @@ begin
   update bd_decisions set status = p_result, number = b.short || '-' || extract(year from v_on)::int || '/' || lpad(v_no::text, 2, '0'), way = case when v_meet is null then 'circulation' else 'meeting' end, meeting_id = v_meet, decided_on = v_on, body = btrim(p->>'body'),
     owner_id = case when p_result = 'decided' then v_owner end, due_on = case when p_result = 'decided' then nullif(p->>'due', '')::date end, registry = case when p_result = 'decided' and coalesce((p->>'registry')::boolean, false) then 'needed' else 'none' end where id = p_id;
   insert into bd_signs(decision_id, person_id, org_id, vote) select p_id, x, v_org, case when coalesce(p->'against', '[]') ? x::text then 'against' else 'for' end from unnest(v_who) x where exists (select 1 from bd_members m where m.board_id = b.id and m.person_id = x and m.duty <> 'secretary');
-  if p_result = 'decided' then perform core_tell(v_org, v_owner, 'board.owner', format('A decision of %s is yours to carry out', b.name), o.title, '/app/reports/decisions?id=' || p_id); end if;
+  if p_result = 'decided' then perform core_tell(v_org, v_owner, 'board', format('A decision of %s is yours to carry out', b.name), o.title, '/app/reports/decisions?id=' || p_id); end if;
   if o.asked_by is distinct from v_owner or p_result = 'rejected' then
-    perform core_tell(v_org, o.asked_by, 'board.answer', format(case p_result when 'decided' then '%s has decided' else '%s has turned it down' end, b.name), o.title, '/app/reports/decisions?id=' || p_id);
+    perform core_tell(v_org, o.asked_by, 'board', format(case p_result when 'decided' then '%s has decided' else '%s has turned it down' end, b.name), o.title, '/app/reports/decisions?id=' || p_id);
   end if;
 end $$;
 
@@ -660,7 +660,7 @@ begin
     insert into pc_steps(org_id, project_id, key, title, sort, owner_id, due_on) values (v_org, p_project, r.key, r.title, r.sort, r.owner, r.due) on conflict do nothing;
   end loop;
   for r in select s.owner_id, count(*) as n from pc_steps s where s.project_id = p_project and s.status = 'open' and s.owner_id is not null group by 1 loop
-    perform core_tell(v_org, r.owner_id, 'project.closing', format('%s is being closed: %s steps are yours', (select job_no from projects where id = p_project), r.n), null, '/app/projects/closing?p=' || p_project, 'pc:' || p_project || ':' || r.owner_id);
+    perform core_tell(v_org, r.owner_id, 'project_closing', format('%s is being closed. Your steps: %s', (select job_no from projects where id = p_project), r.n), (select name from projects where id = p_project), '/app/projects/closing?p=' || p_project, 'pc:' || p_project || ':' || r.owner_id);
   end loop;
 end $$;
 
@@ -708,11 +708,11 @@ create or replace function public.rk_remind() returns void language plpgsql secu
 declare v_day date := core_today();
 begin
   insert into notifications(org_id, user_id, event, title, body, link, dedupe_key)
-    select r.org_id, r.owner_id, 'risk.review', format('Look at risk %s again', r.number), r.title, '/app/reports/risks?id=' || r.id, 'rk:' || r.id || ':' || r.review_on from rk_risks r where r.status = 'open' and r.owner_id is not null and r.review_on <= v_day
+    select r.org_id, r.owner_id, 'risk', format('Look at risk %s again', r.number), r.title, '/app/reports/risks?id=' || r.id, 'rk:' || r.id || ':' || r.review_on from rk_risks r where r.status = 'open' and r.owner_id is not null and r.review_on <= v_day
     union all
-    select d.org_id, d.owner_id, 'board.due', format('Decision %s is due', d.number), d.title, '/app/reports/decisions?id=' || d.id, 'bd:' || d.id || ':' || d.due_on from bd_decisions d where d.status = 'decided' and d.owner_id is not null and d.due_on <= v_day + 3
+    select d.org_id, d.owner_id, 'board', format('Decision %s is due', d.number), d.title, '/app/reports/decisions?id=' || d.id, 'bd:' || d.id || ':' || d.due_on from bd_decisions d where d.status = 'decided' and d.owner_id is not null and d.due_on <= v_day + 3
     union all
-    select s.org_id, s.owner_id, 'project.step', format('A closing step of %s is late', p.job_no), s.title, '/app/projects/closing?p=' || s.project_id, 'pc:' || s.id || ':' || s.due_on from pc_steps s join projects p on p.id = s.project_id where s.status = 'open' and s.owner_id is not null and s.due_on < v_day
+    select s.org_id, s.owner_id, 'project_closing', format('A closing step of %s is late', p.job_no), s.title, '/app/projects/closing?p=' || s.project_id, 'pc:' || s.id || ':' || s.due_on from pc_steps s join projects p on p.id = s.project_id where s.status = 'open' and s.owner_id is not null and s.due_on < v_day
   on conflict (dedupe_key) do nothing;
 end $$;
 do $do$ begin

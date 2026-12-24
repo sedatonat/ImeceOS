@@ -39,7 +39,7 @@ const told = async (uid) => (await db.query('select event, title from notificati
 test('anybody with the right may report a risk; it gets a number, an owner and a day for the next look', async () => {
   const id = await save({ title: '  Ground water in the second basement  ', project: s1, kind: 'ground', chance: 4, amount: '1200000', currency: 'TRY', days: '20', owner: planner }, clerk), r = await risk(id);
   assert.equal(r.number, 'R-0001'); assert.equal(r.title, 'Ground water in the second basement'); assert.equal(r.owner_id, planner); assert.equal(r.review_on, day(14)); assert.equal(r.created_by, clerk);
-  assert.deepEqual(await told(planner), ['risk.owner: You look after risk R-0001']);
+  assert.deepEqual(await told(planner), ['risk: You look after risk R-0001']);
   const own = await save({ title: 'Strike at the port' }, clerk); assert.equal((await risk(own)).number, 'R-0002'); assert.equal((await risk(own)).owner_id, clerk); assert.equal((await risk(own)).review_on, day(30));
   await assert.rejects(save({ title: 'No right' }, chair), /not authorised to report/); await assert.rejects(save({ title: ' ' }), /Write what may go wrong/);
 });
@@ -102,7 +102,7 @@ let yk;
 test('a board has members, a short code and its own people see what it decides', async () => {
   yk = await setUp({}); assert.equal((await db.query('select 1 from bd_members where board_id=$1', [yk])).rows.length, 3);
   await assert.rejects(setUp({ name: 'Another' }), /uses this short code/); await assert.rejects(setUp({ short: 'X Y' }), /short code of letters/); await assert.rejects(setUp({ short: 'ZZ', members: [] }), /Choose the members/); await assert.rejects(setUp({ short: 'ZZ' }, clerk), /not authorised/);
-  const id = await ask(yk); assert.equal((await topic(id)).status, 'waiting'); assert.deepEqual(await told(chair), ['board.topic: A topic waits for Board of directors']);
+  const id = await ask(yk); assert.equal((await topic(id)).status, 'waiting'); assert.deepEqual(await told(chair), ['board: A topic waits for Board of directors']);
   for (const [u, n] of [[clerk, 1], [member, 1], [planner, 0], [admin, 1]]) assert.equal((await as(u, 'select id from bd_decisions')).length, n);
   await assert.rejects(ask(yk, {}, planner), /not authorised/); await assert.rejects(ask(yk, { title: '' }), /what the board should decide/);
 });
@@ -111,7 +111,7 @@ test('a meeting is recorded, the topic gets its number, its owner is told and th
   const id = await ask(yk, { title: 'Open a branch in Erbil' });
   await assert.rejects(as(member, 'select bd_meeting_save($1)', [JSON.stringify({ board: yk, on: today, held: true, present: [chair] })]), /not authorised/);
   await assert.rejects(as(secretary, 'select bd_meeting_save($1)', [JSON.stringify({ board: yk, on: today, held: true })]), /Mark who was there/); await assert.rejects(as(secretary, 'select bd_meeting_save($1)', [JSON.stringify({ board: yk, on: day(3), held: true, present: [chair] })]), /coming day/);
-  const plan = (await as(secretary, 'select bd_meeting_save($1) id', [JSON.stringify({ board: yk, on: today, place: 'Head office' })]))[0].id; assert.ok((await told(member)).some((x) => x.startsWith('board.meeting: Board of directors meets on')));
+  const plan = (await as(secretary, 'select bd_meeting_save($1) id', [JSON.stringify({ board: yk, on: today, place: 'Head office' })]))[0].id; assert.ok((await told(member)).some((x) => x.startsWith('board: Board of directors meets on')));
   const text = { body: 'The branch is opened.', owner: planner, due: day(30), registry: true, against: [member], meeting: plan };
   await assert.rejects(as(secretary, 'select bd_decide($1,$2,$3)', [id, 'decided', JSON.stringify(text)]), /as held first/);
   await as(secretary, 'select bd_meeting_save($1)', [JSON.stringify({ id: plan, on: today, held: true, present: [chair, member, secretary], minutes: 'All were there.' })]);
@@ -119,7 +119,7 @@ test('a meeting is recorded, the topic gets its number, its owner is told and th
   await as(secretary, 'select bd_decide($1,$2,$3)', [id, 'decided', JSON.stringify(text)]);
   const d = await topic(id), year = today.slice(0, 4); assert.equal(d.number, `YK-${year}/01`); assert.equal(d.way, 'meeting'); assert.equal(d.registry, 'needed'); assert.equal(d.due_on, day(30));
   const s = (await db.query('select person_id, vote, signed_on from bd_signs where decision_id=$1', [id])).rows; assert.equal(s.length, 2); assert.equal(s.find((x) => x.person_id === member).vote, 'against'); // the secretary does not vote
-  assert.ok((await told(planner)).includes('board.owner: A decision of Board of directors is yours to carry out')); assert.ok((await told(clerk)).includes('board.answer: Board of directors has decided'));
+  assert.ok((await told(planner)).includes('board: A decision of Board of directors is yours to carry out')); assert.ok((await told(clerk)).includes('board: Board of directors has decided'));
   assert.equal((await as(planner, 'select id from bd_decisions')).length, 1); // the owner sees the own decision only
   await as(member, 'select bd_sign($1,$2,$3)', [id, member, today]); await assert.rejects(as(member, 'select bd_sign($1,$2,$3)', [id, chair, today]), /not authorised/); await as(secretary, 'select bd_sign($1,$2,$3)', [id, chair, today]);
   assert.equal((await db.query('select 1 from bd_signs where decision_id=$1 and signed_on is null', [id])).rows.length, 0); await assert.rejects(as(secretary, 'select bd_sign($1,$2,$3)', [id, planner, today]), /did not take part/);
@@ -131,7 +131,7 @@ test('a meeting is recorded, the topic gets its number, its owner is told and th
 test('without a meeting the paper goes round, a topic may be turned down, put off or taken back', async () => {
   const a = await ask(yk, { title: 'Guarantee letter for the bank' }), b = await ask(yk, { title: 'Sponsor a football team' }), c = await ask(yk, { title: 'Change the auditor' }), year = today.slice(0, 4);
   await as(chair, 'select bd_decide($1,$2,$3)', [a, 'decided', JSON.stringify({ body: 'The letter is given.', on: today })]); assert.equal((await topic(a)).number, `YK-${year}/02`); assert.equal((await topic(a)).way, 'circulation'); assert.equal((await db.query('select 1 from bd_signs where decision_id=$1', [a])).rows.length, 2);
-  await as(chair, 'select bd_decide($1,$2,$3)', [b, 'rejected', JSON.stringify({ body: 'Not this year.' })]); assert.equal((await topic(b)).owner_id, null); assert.ok((await told(clerk)).includes('board.answer: Board of directors has turned it down'));
+  await as(chair, 'select bd_decide($1,$2,$3)', [b, 'rejected', JSON.stringify({ body: 'Not this year.' })]); assert.equal((await topic(b)).owner_id, null); assert.ok((await told(clerk)).includes('board: Board of directors has turned it down'));
   await as(chair, 'select bd_decide($1,$2)', [c, 'later']); await as(chair, 'select bd_decide($1,$2)', [c, 'later']); assert.equal((await topic(c)).moved, 2); assert.equal((await topic(c)).status, 'waiting');
   await as(clerk, 'select bd_step($1,$2)', [c, 'withdraw']); assert.equal((await topic(c)).status, 'withdrawn'); await assert.rejects(as(chair, 'select bd_decide($1,$2,$3)', [c, 'decided', JSON.stringify({ body: 'x' })]), /already decided/);
   await assert.rejects(as(admin, `insert into bd_decisions(board_id, title, asked_on) values ($1,'x',current_date)`, [yk]), /row-level security/);
@@ -174,7 +174,7 @@ test('closing lists what is open, lays out the steps and asks for a reason when 
   await db.query(`insert into fin_bonds(org_id, bond_type, direction, project_id, amount, currency, issue_date, expiry_date, status) values ($1,'performance','given',$2,250000,'TRY',$3,$4,'active')`, [org, s3, day(-300), day(60)]);
   let s = await state(s3); assert.deepEqual(s.rows.map((r) => r.key), ['bond_out', 'ncr', 'lesson']); assert.deepEqual(s.rows[0].sums, { TRY: 250000 }); assert.equal(s.since, null);
   await as(planner, 'select pc_start($1,$2,$3)', [s3, today, JSON.stringify([{ key: 'sgk', title: 'Clearance of the site from the social security', sort: 10, owner: clerk, due: day(20) }, { key: 'archive', title: 'Archive', sort: 20 }])]);
-  s = await state(s3); assert.equal(s.since, today); assert.equal(s.steps_open, 2); assert.deepEqual((await told(clerk)).slice(-1), ['project.closing: S3 is being closed: 1 steps are yours']);
+  s = await state(s3); assert.equal(s.since, today); assert.equal(s.steps_open, 2); assert.deepEqual((await told(clerk)).slice(-1), ['project_closing: S3 is being closed. Your steps: 1']);
   await assert.rejects(as(clerk, 'select pc_start($1,$2)', [s3, today]), /not authorised/); await assert.rejects(as(planner, 'select pc_close($1)', [s3]), /still open/);
   const step = async (key) => (await one('select id from pc_steps where project_id=$1 and key=$2', [s3, key])).id;
   await assert.rejects(as(clerk, 'select pc_step($1,$2)', [await step('archive'), 'done']), /not authorised/); await as(clerk, 'select pc_step($1,$2,$3,$4)', [await step('sgk'), 'done', today, 'The letter came']); assert.equal((await state(s3)).steps_open, 1);
@@ -195,5 +195,5 @@ test('an empty person column opens no door', async () => {
 
 test('every morning each due look, decision and step sends one message', async () => {
   const id = await save({ title: 'Late permit', project: s1, owner: clerk }); await db.query('update rk_risks set review_on = $2 where id = $1', [id, today]);
-  const n = async () => (await told(clerk)).filter((x) => x.startsWith('risk.review')).length, b = await n(); await db.query('select rk_remind()'); assert.equal(await n(), b + 1); await db.query('select rk_remind()'); assert.equal(await n(), b + 1);
+  const n = async () => (await told(clerk)).filter((x) => x.startsWith('risk: Look at')).length, b = await n(); await db.query('select rk_remind()'); assert.equal(await n(), b + 1); await db.query('select rk_remind()'); assert.equal(await n(), b + 1);
 });

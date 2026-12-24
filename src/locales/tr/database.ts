@@ -712,7 +712,7 @@ export const database: Record<string, string> = {
   'A decision of % is yours to carry out': '% kararını siz uygulayacaksınız',
   '% has decided': '% karar verdi',
   '% has turned it down': '% konuyu kabul etmedi',
-  '% is being closed: % steps are yours': '% kapatılıyor: % adım sizin',
+  '% is being closed. Your steps: %': '% kapatılıyor. Size düşen adım: %',
   'Look at risk % again': 'Riski yeniden değerlendirin: %',
   'Decision % is due': 'Kararın günü geldi: %',
   'A closing step of % is late': 'Proje kapatmada bir adım gecikti: %',
