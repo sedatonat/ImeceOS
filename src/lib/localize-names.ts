@@ -25,7 +25,7 @@ const CATALOG_TABLES = new Set(('wps_nodes cost_codes work_items category_codes 
   + 'profiles routine_templates routine_runs acc_accounts acc_cash_accounts acc_posting_rules warehouses site_locations budget_items daily_reports').split(' '));
 
 // Free texts of the demo records (src/locales/demo.ts): translated for English users only, whole values only.
-const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|answer|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|delays|weather|reference|actions|items?|t|tasks|checklist|issued_by|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
+const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|answer|goods|trouble|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|delays|weather|reference|actions|items?|t|tasks|checklist|issued_by|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
 const DEMO_NOT = new Set(['feedback', 'vendors']); // what people really typed, and company records (their status reason and note excepted)
 // Feedback: only the listed demo entries (src/locales/demo-feedback.ts) are translated, never by pattern.
 let demo: Promise<Demo> | undefined;

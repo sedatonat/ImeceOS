@@ -13,6 +13,8 @@ export const BOX_SIZE: Record<BoxSize, string> = L({ '20': "20'", '40': "40'", s
 export const LATE_REASONS = ['customs', 'documents', 'truck', 'site', 'return', 'line'] as const;
 export type LateReason = (typeof LATE_REASONS)[number];
 export const LATE_REASON: Record<LateReason, string> = L({ customs: 'Customs took long', documents: 'A document was missing', truck: 'No truck from the port', site: 'Not unloaded at the site', return: 'The empty box was not taken back', line: 'The line or the port caused it' });
+/** The same reasons for a summary card, where there is room for two or three words. */
+export const MOSTLY: Record<LateReason, string> = L({ customs: 'mostly at customs', documents: 'mostly missing papers', truck: 'mostly no truck', site: 'mostly slow unloading', return: 'mostly late empties', line: 'mostly the carrier' });
 
 export type BoxStage = 'sea' | 'customs' | 'truck' | 'road' | 'full' | 'empty' | 'back';
 export const BOX_STAGE: Record<BoxStage, string> = L({ sea: 'Not at the port yet', customs: 'At the port, in customs', truck: 'At the port, customs done', road: 'On the road to the site', full: 'At the site, not emptied', empty: 'Empty, to be handed back', back: 'Handed back' });

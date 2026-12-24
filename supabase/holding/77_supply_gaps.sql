@@ -102,7 +102,7 @@ do $$ declare d date := coalesce((select max(run_day) from demo_feed.days), (now
     update wh_asks set asked_at = d - (array[9, 6, 3, 4, 0])[n] + time '07:40' where id = v;
     continue when n = 5;
     perform demo_feed.act_as(v_store);
-    if n = 4 then perform wh_ask_answer(v, false, null, null, 'Ocak programında bizim işte kullanılacak.');
+    if n = 4 then perform wh_ask_answer(v, false, null, null, 'Önümüzdeki ay bizim işte kullanılacak.');
     else perform wh_ask_answer(v, true, case when n = 3 then ceil(k.qty * 0.7) else k.qty end, d - (array[7, 3, -2])[n], case when n = 3 and ceil(k.qty * 0.7) < k.qty then 'Kalanı bizde kullanılacak.' end); end if;
     update wh_asks set answered_at = d - (array[8, 5, 2, 3])[n] + time '08:30' where id = v;
     continue when n > 2;

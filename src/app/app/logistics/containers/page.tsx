@@ -5,7 +5,7 @@ import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
 import { addDays } from '@/lib/claims';
-import { billedTooMuch, BOX_SIZE, BOX_STAGE, byClock, charge, daysLeft, dueSoFar, isRunning, lastFree, LATE_REASON, LATE_REASONS, NEXT_STEP, overDays, perDay, stageOf, usedDays, WARN, type Box, type BoxStage } from '@/lib/containers';
+import { billedTooMuch, BOX_SIZE, BOX_STAGE, byClock, charge, daysLeft, dueSoFar, isRunning, lastFree, LATE_REASON, LATE_REASONS, MOSTLY, NEXT_STEP, overDays, perDay, stageOf, usedDays, WARN, type Box, type BoxStage } from '@/lib/containers';
 import { loadProjects } from '@/lib/design-server';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { sums } from '@/lib/money-sums';
@@ -46,7 +46,7 @@ export default async function Containers({ searchParams: sp }: { searchParams: S
           <Stat label={tx('Clock is running')} value={running.length} icon={Container} href={url({ v: undefined, id: undefined })} sub={tx('{a} at the port, {b} at a site, {c} empty', { a: running.filter((b) => ['customs', 'truck'].includes(stageOf(b))).length, b: running.filter((b) => stageOf(b) === 'full').length, c: running.filter((b) => stageOf(b) === 'empty').length })} />
           <Stat label={tx('Free time ends soon')} value={soon.length} icon={AlarmClock} tone={soon.length ? 'warn' : 'ok'} sub={first ? tx('the first on {d}: {c}', { d: fmtDay(lastFree(first)), c: first.no }) : tx('none within {n} days', { n: WARN })} />
           <Stat label={tx('Costs money now')} value={late.length} icon={TimerReset} tone={late.length ? 'danger' : 'ok'} sub={!late.length ? tx('no container is over its free time') : late.some((b) => b.steps.length) ? tx('{a} every day', { a: sums(late.map((b) => ({ amount: perDay(b, today), cur: b.cur }))) }) : tx('the daily rates are not entered yet')} />
-          <Stat label={tx('Paid for waiting, 12 months')} value={billed.length} icon={ReceiptText} sub={billed.length ? [sums(billed.map((b) => ({ amount: b.billed, cur: b.billed_cur }))), reasons[0] ? LATE_REASON[reasons[0].r] : ''].filter(Boolean).join(' · ') : tx('no line has charged anything')} />
+          <Stat label={tx('Paid for waiting, 12 months')} value={billed.length} icon={ReceiptText} sub={billed.length ? [sums(billed.map((b) => ({ amount: b.billed, cur: b.billed_cur }))), reasons[0] ? MOSTLY[reasons[0].r] : ''].filter(Boolean).join(' · ') : tx('no line has charged anything')} />
         </StatGrid>
         <div className="card">
           <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k === 'run' ? undefined : k, id: undefined })} tabs={[{ k: 'run', l: tx('Clock is running'), n: running.length, tone: late.length ? 'danger' : 'ok' }, { k: 'coming', l: tx('Not at the port yet'), n: coming.length, tone: 'info' }, { k: 'done', l: tx('Handed back'), n: done.length, tone: 'muted' }, { k: 'terms', l: tx('Free time and rates'), n: tariffs.length }]} /></div>

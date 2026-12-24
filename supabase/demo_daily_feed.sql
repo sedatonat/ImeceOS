@@ -88,7 +88,7 @@ CREATE OR REPLACE FUNCTION demo_feed.advance(p_day date, f demo_feed.flow)
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 declare m mr%rowtype; o po%rowtype; t po%rowtype; v record; l record; i int; v_id uuid; v_doc uuid; v_wh uuid; v_loc uuid;
-        v_net numeric := 0; v_qty numeric; v_key text := f.id::text; v_no text;
+        v_net numeric := 0; v_qty numeric; v_key text := f.id::text; v_no text; v_leave date;
 begin
   v_no := 'DF-' || to_char(p_day, 'YYMMDD') || '-' || substr(replace(f.id::text, '-', ''), 1, 6);
   if f.mr_id is not null then select * into m from mr where id = f.mr_id; end if;
@@ -161,12 +161,14 @@ begin
     end if;
     update po set status = 'approved', vendor_ack_at = p_day, vendor_ack_ref = v_no where id = f.po_id;
     perform demo_feed.ins(p_day, f.project_id, 'expediting_log', jsonb_build_object('po_id', f.po_id, 'org_id', o.org_id, 'kind', 'note', 'body', 'Tedarikçi siparişi ve termini teyit etti.', 'next_action_date', p_day + 7, 'author', o.created_by));
+    -- the goods leave the vendor only as many days before the promised day as the road takes
+    v_leave := greatest(p_day + 1, o.delivery_date - case when (select country from projects where id = f.project_id) = 'TR' then 3 + demo_feed.pct(o.id::text || 'road') % 4 else 8 + demo_feed.pct(o.id::text || 'road') % 6 end);
     if demo_feed.pct(o.id::text || 'split') < 25 then
       insert into demo_feed.flow(project_id, kind, stage, due, mr_id, rfq_id, po_id, share, part) values
-        (f.project_id, 'dlv', 'ship', p_day + 1, f.mr_id, f.rfq_id, f.po_id, 0.6, 1),
-        (f.project_id, 'dlv', 'ship', p_day + 8, f.mr_id, f.rfq_id, f.po_id, 0.4, 2);
+        (f.project_id, 'dlv', 'ship', v_leave, f.mr_id, f.rfq_id, f.po_id, 0.6, 1),
+        (f.project_id, 'dlv', 'ship', v_leave + 7, f.mr_id, f.rfq_id, f.po_id, 0.4, 2);
     else
-      insert into demo_feed.flow(project_id, kind, stage, due, mr_id, rfq_id, po_id) values (f.project_id, 'dlv', 'ship', p_day + 1, f.mr_id, f.rfq_id, f.po_id);
+      insert into demo_feed.flow(project_id, kind, stage, due, mr_id, rfq_id, po_id) values (f.project_id, 'dlv', 'ship', v_leave, f.mr_id, f.rfq_id, f.po_id);
     end if;
     delete from demo_feed.flow where id = f.id;
   elsif f.stage = 'ship' then
@@ -783,7 +785,7 @@ begin
     for p in select id, job_no from projects where is_active loop
       select org_id, discipline, owner into e from meeting_actions a where a.project_id = p.id order by a.id limit 1;
       continue when e.org_id is null;
-      select count(*) into i from demo_feed.flow f where f.project_id = p.id and f.stage = 'arrive';
+      select count(*) into i from demo_feed.flow f where f.project_id = p.id and f.stage in ('ship', 'arrive');
       perform demo_feed.ins(p_day, p.id, 'meeting_actions', jsonb_build_object('project_id', p.id, 'org_id', e.org_id, 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || p.job_no || '-ACT',
          'meeting_date', p_day, 'due_date', p_day + 7, 'title', 'Beklenen ' || i || ' teslimatın termin kontrolü', 'discipline', e.discipline, 'owner', e.owner, 'status', 'open'));
     end loop;
@@ -1900,7 +1902,7 @@ begin
     begin
       h := demo_feed.pct(k.id::text || 'cevap'); perform demo_feed.act_as(v_store);
       if h < 78 then perform wh_ask_answer(k.id, true, case when h < 58 then k.qty else ceil(k.qty * 0.7) end, demo_feed.workday(p_day + 1 + h % 3), case when h >= 58 and ceil(k.qty * 0.7) < k.qty then 'Kalanı bizde kullanılacak.' end);
-      else perform wh_ask_answer(k.id, false, null, null, (array['Ocak programında bizim işte kullanılacak.', 'Paketleri açılmış, sevke uygun değil.', 'Kalite blokajı kalkmadan veremeyiz.'])[1 + h % 3]); end if;
+      else perform wh_ask_answer(k.id, false, null, null, (array['Önümüzdeki ay bizim işte kullanılacak.', 'Paketleri açılmış, sevke uygun değil.', 'Kalite blokajı kalkmadan veremeyiz.'])[1 + h % 3]); end if;
       update wh_asks set answered_at = p_day + time '08:30' where id = k.id;
     exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, k.from_project_id, 'ask answer', sqlerrm); end;
   end loop;
@@ -1910,7 +1912,8 @@ begin
     select z.id, z.who, z.qty, z.need_on, z.project_id, s.site->>'project_id' as from_id, s.site->>'warehouse_id' as wh into k
       from jsonb_to_recordset(wh_elsewhere()) as z(id uuid, who uuid, qty numeric, need_on date, project_id uuid, at jsonb) cross join lateral (select q.site from jsonb_array_elements(z.at) q(site) limit 1) s
      where (s.site->>'spare')::numeric >= z.qty and (select country from projects where id = z.project_id) = (select country from projects where id = (s.site->>'project_id')::uuid) and z.need_on > p_day
-       and not exists (select 1 from wh_asks w where w.mr_line_id = z.id) order by demo_feed.pct(z.id::text || p_day), z.id limit 1;
+       and not exists (select 1 from wh_asks w where w.mr_line_id = z.id) and not exists (select 1 from mr_lines l where l.id = z.id and lower(l.unit) in ('l', 'lt', 'litre', 'm3', 'm³'))
+     order by demo_feed.pct(z.id::text || p_day), z.id limit 1;
     if k.id is not null then
       begin
         perform demo_feed.act_as(coalesce(k.who, demo_feed.who('SA-01')));

@@ -1084,6 +1084,35 @@ Talep sahibi vazgeçti.|Requester withdrew.
 Sıraya alındı.|Queued.
 Yetki tanımlandı.|Permission granted.
 Sorun giderildi.|Problem solved.
+
+# Supply gaps: shared freight, containers, orders to close, material at another site
+Yeni sipariş vermeden önce soruyoruz, sizde fazla görünüyor.|We ask before we place a new order; you seem to have more than you need.
+Bizde bitti, sizde fazla görünüyor.|We have run out and you seem to have more than you need.
+Yeni sipariş vermeden önce soruyoruz.|We ask before we place a new order.
+Önümüzdeki ay bizim işte kullanılacak.|It will be used on our job next month.
+Paketleri açılmış, sevke uygun değil.|The packs are open, not fit to send.
+Kalite blokajı kalkmadan veremeyiz.|We cannot give it before the quality hold is lifted.
+Kalanı bizde kullanılacak.|We will use the rest here.
+Sayıldı, eksiksiz teslim alındı.|Counted, received complete.
+Tedarikçi kalan miktarı üretmeyeceğini yazdı|The vendor wrote that the rest will not be made
+Saha artık istemiyor|The site no longer wants it
+Kantar farkı, saha mutabık|Weighbridge difference, agreed with the site
+Acil olduğu için yerel satıcıdan alındı|Bought from a local seller because it was urgent
+Proje bitti, kesin hesap imzalandı|The project is over, the final account is signed
+Kalan kalemler için yazılı teyit istendi.|Written confirmation asked for the remaining lines.
+Tedarikçi arandı, kalan miktar için bu hafta tarih verecek.|The vendor was called and will give a date for the rest this week.
+Satış sorumlusu değişmiş, yeni kişiye sipariş yeniden iletildi.|The sales contact has changed; the order was sent again to the new person.
+Üretici stoğu bekliyor, kalanı parti halinde gönderecek.|The maker is waiting for stock and will send the rest in lots.
+Bekleme ve ek durak farkı dahil|Waiting and an extra stop included
+Gümrük kıymet farkı buldu, ek vergi ödendi|Customs found a value difference, extra duty was paid
+Evrak ve numune masrafı|Papers and sample charges
+Gümrük müşavirliği|Customs brokerage
+İndirme ve elleçleme|Unloading and handling
+Hattın iç terminali|Inland terminal of the line
+Liman boş konteyner sahası|Empty container yard at the port
+Yıllık anlaşma, 14 gün serbest|Yearly agreement, 14 days free
+20 fitlik kutular için|For 20-foot boxes
+Yıl sonu izni|Year-end leave
 `;
 
 const CATEGORIES: [string, string][] = [

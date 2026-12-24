@@ -46,7 +46,7 @@ export default async function Workload({ searchParams: sp }: { searchParams: SP 
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
           <Stat label={tx('Cards without an owner')} value={load.loose.length + copies} icon={UserRoundX} tone={load.loose.length + copies ? 'warn' : 'ok'} href={url({ v: copies ? 'rules' : 'loose', s: undefined })} sub={copies ? tx('{n} of them are copies of routines', { n: fmtNum(copies, 0) }) : tx('every routine has an owner')} />
-          <Stat label={tx('People with too much work')} value={over.length} icon={UsersRound} tone={over.length ? 'danger' : 'ok'} href={url({ v: undefined, s: undefined })} sub={tx('of {n} people with open cards, in four weeks', { n: list.length })} />
+          <Stat label={tx('People with too much work')} value={over.length} icon={UsersRound} tone={over.length ? 'danger' : 'ok'} href={url({ v: undefined, s: undefined })} sub={tx('of {n} people with cards, in four weeks', { n: list.length })} />
           <Stat label={tx('Late cards')} value={late} icon={CalendarClock} tone={late ? 'warn' : 'ok'} href={url({ v: undefined, s: undefined })} sub={tx('with an owner and past their date')} />
           <Stat label={tx('Forgotten cards')} value={old.length} icon={AlarmClockOff} href={url({ v: 'old', s: undefined })} sub={tx('a month late and untouched for a month')} />
         </StatGrid>
