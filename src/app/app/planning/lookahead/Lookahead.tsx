@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Check, CircleHelp, Hourglass, OctagonX } from 'lucide-react';
@@ -83,7 +84,7 @@ export default function Lookahead({ projects, current, activities, pledges, toda
                   })}</tbody>
                 </table>
               </div>)}
-            <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border px-4 py-3 text-[12px] text-muted">{(Object.keys(STATE) as State[]).map((s) => { const I = ICON[s]; return <span key={s} className="inline-flex items-center gap-1.5"><I size={14} aria-hidden />{STATE[s]}</span>; })}<span>{tx('Material and previous work come from the records. A due date in red has passed.')}</span></p>
+            <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border px-4 py-3 text-[12px] text-muted">{(Object.keys(STATE) as State[]).map((s) => { const I = ICON[s]; return <span key={s} className="inline-flex items-center gap-1.5"><I size={14} aria-hidden />{STATE[s]}</span>; })}<span>{tx('Material, chosen drawings and previous work come from the records. A due date in red has passed.')}</span></p>
           </section>
         ) : (
           <>
@@ -116,7 +117,7 @@ export default function Lookahead({ projects, current, activities, pledges, toda
           </>)}
       </div>
       <div role="status">{(busy || (msg && !open && !plan)) && <p className={`card ink fixed bottom-20 end-4 z-50 max-w-[420px] px-4 py-3 text-[13px] sm:bottom-6 sm:end-6 ${msg?.bad && !busy ? 'text-danger' : ''}`}>{busy ? tx('Saving…') : msg?.text}</p>}</div>
-      {cur && open && <ConstraintDrawer key={`${cur.id}${open.kind}`} a={cur} kind={open.kind} project={name} can={canClear} busy={busy} error={msg?.bad ? msg.text : ''} onClose={() => setOpen(null)}
+      {cur && open && <ConstraintDrawer key={`${cur.id}${open.kind}`} a={cur} kind={open.kind} project={name} projectId={current} can={canClear} busy={busy} error={msg?.bad ? msg.text : ''} onClose={() => setOpen(null)}
         onSave={(s, note) => run(() => setConstraint(cur.id, open.kind, s, note), s === 'clear' && KINDS.every((k) => k === open.kind || cur.c[k].s === 'clear') ? tx('{n} is now ready to start.', { n: cur.name }) : tx('Saved'), () => setOpen(null))} />}
       {planned && <PromiseDrawer key={planned.id} a={planned} weeks={weeks} today={today} project={name} busy={busy} error={msg?.bad ? msg.text : ''} onClose={() => setPlan(null)}
         onSave={(w, t) => run(() => promise(planned.id, w, t), tx('{n} was promised for the week of {d}.', { n: planned.name, d: shortDay(w) }), () => setPlan(null))} />}
@@ -124,9 +125,9 @@ export default function Lookahead({ projects, current, activities, pledges, toda
   );
 }
 
-function ConstraintDrawer({ a, kind, project, can, busy, error, onClose, onSave }: { a: Activity; kind: Kind; project: string; can: boolean; busy: boolean; error: string; onClose: () => void; onSave: (s: 'clear' | 'open' | 'blocked' | null, note: string) => void }) {
+function ConstraintDrawer({ a, kind, project, projectId, can, busy, error, onClose, onSave }: { a: Activity; kind: Kind; project: string; projectId: string; can: boolean; busy: boolean; error: string; onClose: () => void; onSave: (s: 'clear' | 'open' | 'blocked' | null, note: string) => void }) {
   const c = a.c[kind], [note, setNote] = useState(c.note ?? '');
-  const fromRecords = kind === 'material' || kind === 'previous';
+  const fromRecords = kind === 'material' || kind === 'previous' || (kind === 'drawing' && c.n !== undefined);
   return (
     <Drawer title={`${KIND[kind]}: ${a.name}`} sub={`${a.code} · ${project}`} onClose={onClose}>
       <Facts rows={[
@@ -134,6 +135,7 @@ function ConstraintDrawer({ a, kind, project, can, busy, error, onClose, onSave 
         [tx('Who clears it'), OWNER[kind]],
         [tx('Due date of the work'), fmtDate(a.finish)],
         ...(kind === 'material' && c.n !== undefined ? [[tx('Material not in the warehouse'), c.n ? tx('{n} lines of work package {w}', { n: c.n, w: a.wps ?? '—' }) : tx('none')] as [string, string]] : []),
+        ...(kind === 'drawing' ? [[tx('Drawings not finished'), <span key="d">{c.n === undefined ? tx('nobody has chosen them yet') : c.n ? tx('{n} drawings', { n: c.n }) : tx('none')} · <Link href={`/app/design/list?p=${projectId}&activity=${a.id}`} className="text-gold hover:underline">{can ? tx('Choose the drawings') : tx('Show them')}</Link></span>] as [string, React.ReactNode]] : []),
         ...(kind === 'previous' && c.n !== undefined ? [[tx('Previous work not finished'), c.n ? tx('{n} activities', { n: c.n }) : tx('none')] as [string, string]] : []),
         [tx('Source'), c.auto ? tx('From the records') : c.s === 'unchecked' ? '—' : [c.by, c.at && fmtDate(c.at)].filter(Boolean).join(', ') || '—'],
       ]} />

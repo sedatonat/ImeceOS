@@ -62,7 +62,7 @@ export default async function Price({ params, searchParams }: { params: { id: st
                 {edit && offer > 0 && Math.abs(Number(t.amount ?? 0) - offer) >= 1 && <form action={useTotal}><input type="hidden" name="id" value={t.id} /><button className="btn-gold">{tx('Use as our offer')}</button><p className="mt-1 text-end text-[11px] text-muted">{tx('now {v}', { v: short(t.amount, t.currency) })}</p></form>}
               </div>
               <div className="track mt-5 flex h-3.5 gap-px overflow-hidden rounded-full">{parts.map((p) => <span key={p.l} title={p.l} className={p.c} style={{ width: `${(p.v / (sum.bid || 1)) * 100}%` }} />)}</div>
-              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">{parts.map((p) => <span key={p.l} className="flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-full ${p.c}`} />{p.l} <b className="font-medium text-ink">%{fmtNum((p.v / (sum.bid || 1)) * 100, 0)}</b></span>)}</p>
+              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">{parts.map((p) => <span key={p.l} className="flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-full ${p.c}`} />{p.l} <b className="font-medium text-ink">{tx('{n}%', { n: fmtNum((p.v / (sum.bid || 1)) * 100, 0) })}</b></span>)}</p>
             </section>
             <Section title={tx('On top of the direct cost')} sub={tx('1 of direct cost is offered for {k}', { k: fmtNum(factorOf(t), 3) })}>
               <form action={saveRates} className="grid grid-cols-2 gap-3"><input type="hidden" name="id" value={t.id} />

@@ -52,7 +52,7 @@ export function Gantt({ rows, today }: { rows: GRow[]; today: string }) {
 }
 
 /** S-curve: planned (thin) and actual (thick) cumulative %; today line. */
-export function SCurve({ pts, today }: { pts: { date: string; planned: number; actual: number | null }[]; today: string }) {
+export function SCurve({ pts, today, label }: { pts: { date: string; planned: number; actual: number | null }[]; today: string; label?: string }) {
   const W = 720, Hh = 240, pad = { l: 36, r: 12, t: 10, b: 26 };
   const n = Math.max(1, pts.length - 1);
   const X = (i: number) => pad.l + (i / n) * (W - pad.l - pad.r);
@@ -63,7 +63,7 @@ export function SCurve({ pts, today }: { pts: { date: string; planned: number; a
   const step = Math.max(1, Math.ceil(pts.length / 8));
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${Hh}`} className="h-auto w-full" role="img" aria-label={tx('Schedule S-curve: planned and actual progress')}>
+      <svg viewBox={`0 0 ${W} ${Hh}`} className="h-auto w-full" role="img" aria-label={label ?? tx('Schedule S-curve: planned and actual progress')}>
         {[0, 25, 50, 75, 100].map((v) => <g key={v}><line x1={pad.l} x2={W - pad.r} y1={Y(v)} y2={Y(v)} className="stroke-border" strokeWidth={1} /><text x={pad.l - 6} y={Y(v) + 4} textAnchor="end" className="fill-muted text-[10px]">{v}</text></g>)}
         {pts.map((p, i) => (i % step === 0 ? <text key={p.date} x={X(i)} y={Hh - 8} textAnchor="middle" className="fill-muted text-[10px]">{fmtDate(p.date).slice(0, 5)}</text> : null))}
         {ti >= 0 && <line x1={X(ti)} x2={X(ti)} y1={pad.t} y2={Hh - pad.b} className="stroke-gold" strokeWidth={1} strokeDasharray="3 3" />}
