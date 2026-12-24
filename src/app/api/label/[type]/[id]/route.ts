@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { createClient } from '@/lib/supabase/server';
+import { fmtDay } from '@/lib/format';
 import { tx, uiLang } from '@/lib/tx';
 
 /** QR labels: PO no + item no + inventory no (stuck on the material; scanned at counting and issue). */
@@ -27,6 +28,17 @@ export async function GET(req: Request, { params }: { params: { type: string; id
       ? '.g{display:grid;grid-template-columns:repeat(2,1fr);gap:6mm}.c{height:62mm;padding:5mm}.c svg{width:42mm;height:42mm}b{font-size:20pt}span{font-size:11pt}small{font-size:7pt}'
       : '.g{display:grid;grid-template-columns:repeat(auto-fill,100mm);gap:4mm}.c{width:100mm;height:70mm;padding:5mm}.c svg{width:48mm;height:48mm}b{font-size:22pt}span{font-size:11pt}small{font-size:7pt}';
     const html = `<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${tx('Location QR labels')}</title><style>@page{margin:8mm}body{font-family:Arial,sans-serif;margin:0}.c{display:flex;gap:4mm;align-items:center;border:0.6mm solid #000;border-radius:3mm;box-sizing:border-box;break-inside:avoid}.c svg{flex:none}b{display:block}span{display:block;margin:1mm 0 2mm}small{display:block;color:#444}.bar{padding:8px;font:13px Arial}@media print{.bar{display:none}}${css}</style></head><body><div class="bar"><button onclick="print()">${tx('Print')}</button> ${tx('{n} labels · size:', { n: locs.length })} <a href="?s=50${ids.length ? '&ids=' + ids.join(',') : ''}">50×50 mm</a> · <a href="?s=70${ids.length ? '&ids=' + ids.join(',') : ''}">70×100 mm</a> · <a href="?s=a4${ids.length ? '&ids=' + ids.join(',') : ''}">${tx('A4 8-up')}</a></div><div class="g">${cards.join('')}</div></body></html>`;
+    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  }
+  if (params.type === 'baski') {
+    // Label of a paper copy: scanning it says whether the copy is still valid. ?ids=a,b,c
+    const u = new URL(req.url), ids = u.searchParams.getAll('ids').flatMap((x) => x.split(',')).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 200);
+    const { data: ps } = await s.from('v_dc_prints').select('id, token, number, title, rev, copies, holder, place, location_name, handed_on').in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']).order('number');
+    if (!ps?.length) return new Response(tx('No document'), { status: 404 });
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || u.origin, esc = (x: any) => String(x ?? '').replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
+    const cards = (await Promise.all(ps.map(async (p: any) => { const qr = await QRCode.toString(`${origin}/q/${p.token}`, { type: 'svg', margin: 0, width: 150, errorCorrectionLevel: 'M' });
+      return Array.from({ length: Math.min(p.copies, 50) }, (_, i) => `<div class="c">${qr}<div class="t"><b>${esc(p.number)}</b><strong>${tx('Rev {r}', { r: esc(p.rev) })}</strong><span>${esc(p.title)}</span><small>${esc([p.location_name, p.place, p.holder].filter(Boolean).join(' · '))}</small><small>${esc(fmtDay(p.handed_on))}${p.copies > 1 ? ` · ${i + 1}/${p.copies}` : ''}</small><em>${tx('Scan it before you build: is this copy still valid?')}</em></div></div>`).join(''); }))).join('');
+    const html = `<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${tx('Labels of the prints')}</title><style>@page{margin:8mm}body{font-family:Arial,sans-serif;margin:0}.g{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm}.c{display:flex;gap:4mm;align-items:center;border:0.5mm solid #000;border-radius:2mm;padding:4mm;break-inside:avoid}.c svg{width:34mm;height:34mm;flex:none}.t{display:grid;gap:1mm;min-width:0}b{font-size:10pt}strong{font-size:16pt}span{font-size:9pt}small{font-size:7.5pt}em{font-size:7pt}</style></head><body onload="print()"><div class="g">${cards}</div></body></html>`;
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   }
   if (params.type === 'palet') {

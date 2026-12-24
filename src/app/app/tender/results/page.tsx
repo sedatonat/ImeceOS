@@ -40,9 +40,9 @@ export default async function Results({ searchParams }: { searchParams: { y?: st
       </PageTitle>
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
-          <Stat label={tx('Bids won')} value={bids ? `%${Math.round((won.length / bids) * 100)}` : '—'} icon={Trophy} sub={tx('{a} of {b} bids', { a: won.length, b: bids })} />
-          <Stat label={tx('Won by value')} value={valueAll ? `%${Math.round((valueWon / valueAll) * 100)}` : '—'} icon={Percent} sub={tx('about {v}', { v: short(valueWon, 'TRY') })} />
-          <Stat label={tx('Above the winner')} value={gap === null ? '—' : `%${fmtNum(gap, 1)}`} icon={Ruler} sub={gap === null ? tx('The winning price is not entered') : tx('middle value of bids lost on price; {n} of them within 5%', { n: near })} />
+          <Stat label={tx('Bids won')} value={bids ? tx('{n}%', { n: Math.round((won.length / bids) * 100) }) : '—'} icon={Trophy} sub={tx('{a} of {b} bids', { a: won.length, b: bids })} />
+          <Stat label={tx('Won by value')} value={valueAll ? tx('{n}%', { n: Math.round((valueWon / valueAll) * 100) }) : '—'} icon={Percent} sub={tx('about {v}', { v: short(valueWon, 'TRY') })} />
+          <Stat label={tx('Above the winner')} value={gap === null ? '—' : tx('{n}%', { n: fmtNum(gap, 1) })} icon={Ruler} sub={gap === null ? tx('The winning price is not entered') : tx('middle value of bids lost on price; {n} of them within 5%', { n: near })} />
           <Stat label={tx('Score of won and lost bids')} value={scoreWon === null ? '—' : `${fmtNum(scoreWon, 0)} / ${scoreLost === null ? '—' : fmtNum(scoreLost, 0)}`} icon={Target} sub={scoreWon !== null && scoreLost !== null ? (scoreWon - scoreLost >= 8 ? tx('The eight questions tell them apart') : tx('The questions do not tell them apart yet')) : tx('Score the leads before deciding')} />
         </StatGrid>
         {!bids ? <div className="card"><Empty title={tx('No result yet')} text={tx('When a bid is won or lost, enter the result on its page; the pictures here draw themselves.')} /></div> : <>
@@ -68,7 +68,7 @@ export default async function Results({ searchParams }: { searchParams: { y?: st
         <section className="card overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Date')}</th><th>{tx('Tender')}</th><th>{tx('State')}</th><th className="num">{tx('Our offer')}</th><th className="num">{tx('Winner')}</th><th className="num">{tx('Difference')}</th><th className="num">{tx('Our place')}</th><th>{tx('Reason')}</th></tr></thead>
           <tbody>{shown.slice(0, 200).map((t) => { const g = gapOf(t); return (
             <tr key={t.id}><td className="whitespace-nowrap">{fmtDay(day(t))}</td><td className="min-w-[220px]"><Link href={`/app/tender/${t.id}`} className="font-medium hover:text-gold">{t.title}</Link><span className="block text-[11px] text-muted">{t.client}</span></td><td><Pill tone={STAGE_TONE[t.stage]}>{STAGE_NAME[t.stage]}</Pill></td>
-              <td className="num whitespace-nowrap">{short(t.amount, t.currency)}</td><td className="num whitespace-nowrap">{t.winner_amount ? short(t.winner_amount, t.currency) : '—'}</td><td className="num">{g === null ? '—' : `%${fmtNum(g, 1)}`}</td><td className="num">{t.our_rank ? `${t.our_rank}/${t.bidders ?? '?'}` : '—'}</td><td className="text-[12px] text-muted">{t.stage === 'lost' ? t.lost_reason : t.stage === 'declined' ? t.decision_note : ''}</td></tr>); })}</tbody></table></section>
+              <td className="num whitespace-nowrap">{short(t.amount, t.currency)}</td><td className="num whitespace-nowrap">{t.winner_amount ? short(t.winner_amount, t.currency) : '—'}</td><td className="num">{g === null ? '—' : tx('{n}%', { n: fmtNum(g, 1) })}</td><td className="num">{t.our_rank ? `${t.our_rank}/${t.bidders ?? '?'}` : '—'}</td><td className="text-[12px] text-muted">{t.stage === 'lost' ? t.lost_reason : t.stage === 'declined' ? t.decision_note : ''}</td></tr>); })}</tbody></table></section>
       </div>
     </div>
   );

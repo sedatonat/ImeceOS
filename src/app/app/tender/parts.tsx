@@ -54,7 +54,7 @@ export function TenderForm({ t, people }: { t: Partial<Tender>; people: { id: st
 export function Ready({ t }: { t: Pick<Tender, 'tasks' | 'tasks_done'> }) {
   if (!t.tasks) return <span className="text-[11px] text-muted">{tx('No list yet')}</span>;
   const p = Math.round((t.tasks_done / t.tasks) * 100);
-  return <span className="block"><span className="flex justify-between text-[11px] text-muted"><span>{tx('{a} of {b} ready', { a: t.tasks_done, b: t.tasks })}</span><span className="tabular-nums">%{p}</span></span><span className="track mt-1 block h-1.5 overflow-hidden rounded-full"><span className={`block h-full rounded-full ${p === 100 ? 'bg-ok' : 'bg-gold'}`} style={{ width: `${p}%` }} /></span></span>;
+  return <span className="block"><span className="flex justify-between text-[11px] text-muted"><span>{tx('{a} of {b} ready', { a: t.tasks_done, b: t.tasks })}</span><span className="tabular-nums">{tx('{n}%', { n: p })}</span></span><span className="track mt-1 block h-1.5 overflow-hidden rounded-full"><span className={`block h-full rounded-full ${p === 100 ? 'bg-ok' : 'bg-gold'}`} style={{ width: `${p}%` }} /></span></span>;
 }
 /** The dates of one tender on a line of `span` days. */
 export function MarkLine({ marks, today, span, at, lines }: { marks: (Mark & { left: number })[]; today: string; span: number; at: string; lines: number[] }) {

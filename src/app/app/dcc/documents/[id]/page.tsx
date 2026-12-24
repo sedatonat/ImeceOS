@@ -2,7 +2,7 @@ import { tx, L } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { FileText, Lock, Download, Upload, Send, GitBranch, Pencil } from 'lucide-react';
+import { FileText, Lock, Download, Upload, Send, GitBranch, Pencil, QrCode } from 'lucide-react';
 import { dccPage } from '@/lib/dcc-server';
 import { loadCfg, outcomeOf, ATTR_KEYS } from '@/lib/dcc-config';
 import { displayName } from '@/lib/session';
@@ -10,6 +10,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { DCC_BASE, EVENT, WF_ST, fileSize, STATE } from '@/lib/dcc';
 import { Tag, Menu, MSubmit, MSep, Ok } from '../../kit';
 import { bulkDocs, restoreVersion, editMeta } from '../../doc-actions';
+import { loadRights } from '@/lib/rights';
 
 const TABS = L<[string, string][]>([['details', 'Document overview tab'], ['versions', 'Versions'], ['transmittals', 'Transmittals'], ['workflows', 'Workflows'], ['shares', 'Distribution'], ['events', 'Event log']]);
 
@@ -33,6 +34,9 @@ export default async function DocView({ params, searchParams: sp }: { params: { 
   // View record (once an hour)
   const { data: seen } = await s.from('dc_doc_events').select('id').eq('document_id', d.id).eq('actor', user.id).eq('event', 'viewed').gte('at', new Date(Date.now() - 3600000).toISOString()).limit(1);
   if (!seen?.length) await s.from('dc_doc_events').insert({ document_id: d.id, revision_id: cur?.id ?? null, event: 'viewed', org_id: org.id });
+  // paper copies out on site; the button shows once a revision is released for the site
+  const [{ data: out }, { data: stage }, rights] = await Promise.all([s.from('v_dc_prints').select('copies, state').eq('document_id', d.id).is('returned_on', null), s.from('v_en_documents').select('site_rev_id').eq('id', d.id).maybeSingle(), loadRights(s, 'dokuman')]);
+  const outside = (out ?? []) as { copies: number; state: string }[], printable = !!stage?.site_rev_id && rights.has('dokuman.prints.change');
   const revOf = (id: string) => (revs ?? []).find((r: any) => r.id === id);
   const oc = cur?.review_code ? outcomeOf(cfg.defSet, cur.review_code) : null;
   const P = ({ k, v }: { k: string; v: React.ReactNode }) => <><dt className="text-muted">{k}</dt><dd>{v || <span className="text-muted/60">—</span>}</dd></>;
@@ -56,6 +60,7 @@ export default async function DocView({ params, searchParams: sp }: { params: { 
           {mine && <Link href={`${DCC_BASE}/documents/upload?doc=${d.id}`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><Upload size={13} />{tx('Update (new revision)')}</Link>}
           <button formAction={`${DCC_BASE}/mail/new`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><Send size={13} />Transmittal</button>
           <button formAction={`${DCC_BASE}/workflows/new`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><GitBranch size={13} />{tx('Start workflow')}</button>
+          {printable && <Link href={`${DCC_BASE}/prints?p=${d.project_id}&new=1&doc=${d.id}`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><QrCode size={13} />{tx('Hand out a print')}</Link>}
           {mine && <Link href={`?tab=details&edit=1`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><Pencil size={13} />{tx('Edit details')}</Link>}
           {mine && (
             <Menu label={tx('More')}>
@@ -99,6 +104,7 @@ export default async function DocView({ params, searchParams: sp }: { params: { 
               <p className="mt-1 text-muted">{fileSize(cur.size_bytes)} {cur.mime}</p>
               <p className="label mt-4">{tx('Owner')}</p><p>{d.dc_orgs?.name}</p>
               <p className="label mt-4">{tx('Project')}</p><p>{d.projects?.job_no} · {d.projects?.name}</p>
+              {!!outside.length && <><p className="label mt-4">{tx('Prints on site')}</p><p><Link href={`${DCC_BASE}/prints?p=${d.project_id}&q=${encodeURIComponent(d.number)}`} className="text-gold hover:underline">{outside.reduce((n, x) => n + x.copies, 0) === 1 ? tx('1 copy') : tx('{n} copies', { n: outside.reduce((n, x) => n + x.copies, 0) })}</Link>{outside.some((x) => x.state === 'old') && <span className="text-danger"> · {tx('Old')}</span>}</p></>}
             </aside>
           </div>
         )}

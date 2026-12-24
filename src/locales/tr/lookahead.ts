@@ -13,7 +13,7 @@ export const lookahead: Record<string, string> = {
   'Ready': 'Hazır', 'No unfinished work in these six weeks': 'Bu altı haftada bitmemiş iş yok', 'Work item': 'İş',
   '{c}, {p} done, due {d}': '{c}, {p} bitti, son gün {d}', '{p} done, due {d}': '{p} bitti, son gün {d}',
   'Promise for a week': 'Bir haftaya söz ver', 'Promise': 'Söz ver', 'Promise: {n}': 'Söz ver: {n}',
-  'Material and previous work come from the records. A due date in red has passed.': 'Malzeme ve önceki iş bilgisi kayıtlardan gelir. Son günü kırmızı yazılan işin süresi geçmiştir.',
+  'Material, chosen drawings and previous work come from the records. A due date in red has passed.': 'Malzeme, seçilen çizimler ve önceki iş bilgisi kayıtlardan gelir. Son günü kırmızı yazılan işin süresi geçmiştir.',
   'Week of {d}': '{d} haftası', '{n} works': '{n} iş', 'promised {a}, now {b}': 'söz {a}, şu an {b}', 'promised {a}, reached {b}': 'söz {a}, varılan {b}',
   'The promise was withdrawn.': 'Söz geri çekildi.', 'Nothing promised': 'Söz verilen iş yok',
   'Ready, not promised yet': 'Hazır, henüz söz verilmedi', 'Clear all constraints of a work and it appears here.': 'Bir işin bütün kısıtları kalkınca burada görünür.',

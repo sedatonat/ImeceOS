@@ -10,13 +10,15 @@ import { tx } from '@/lib/tx';
  * Remove them from the list as they move to the shared banner.
  */
 const OWN = ['/app/tasks', '/app/dcc', '/app/qaqc', '/app/equipment', '/app/tracking/devices', '/app/teams', '/app/site/ncr/qr'];
+/** Newer pages inside those modules that rely on this banner. */
+const SHARED = ['/app/dcc/prints'];
 
 export default function OkBanner() {
   const sp = useSearchParams();
   const router = useRouter();
   const path = usePathname();
   const msg = sp.get('ok');
-  const own = OWN.some((p) => path === p || path.startsWith(p + '/'));
+  const own = OWN.some((p) => path === p || path.startsWith(p + '/')) && !SHARED.includes(path);
   const close = () => { const p = new URLSearchParams(sp.toString()); p.delete('ok'); router.replace(p.toString() ? `${path}?${p}` : path, { scroll: false }); };
   // The banner closes itself after 8 seconds (the address is cleaned; a reload does not bring it back).
   useEffect(() => {

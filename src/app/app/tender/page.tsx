@@ -44,7 +44,7 @@ export default async function Tenders({ searchParams }: { searchParams: { new?: 
           <Stat label={tx('Next bid day')} value={next ? tx('{n} days', { n: dayDiff(today, next.due_date!) }) : '—'} icon={CalendarClock} tone={next && dayDiff(today, next.due_date!) <= 7 ? 'danger' : undefined} sub={next ? `${fmtDay(next.due_date)} · ${next.title}` : tx('No bid day entered')} href={next ? `/app/tender/${next.id}` : undefined} />
           <Stat label={tx('Being prepared')} value={prep.length} icon={ListChecks} tone={late ? 'warn' : undefined} sub={late ? tx('{n} things to prepare, {l} of them late', { n: left, l: late }) : tx('{n} things to prepare', { n: left })} />
           <Stat label={tx('Waiting for the result')} value={waiting.length} icon={Hourglass} tone={over.length ? 'danger' : undefined} sub={over.length ? tx('{n} of our offers have run out', { n: over.length }) : waiting.length ? tx('about {v}', { v: short(waiting.reduce((a, t) => a + inTry(t), 0), 'TRY') }) : tx('No offer is out')} />
-          <Stat label={tx('Won in three years')} value={decided.length ? `%${Math.round((won / decided.length) * 100)}` : '—'} icon={Trophy} sub={tx('{a} of {b} bids', { a: won, b: decided.length })} href="/app/tender/results" />
+          <Stat label={tx('Won in three years')} value={decided.length ? tx('{n}%', { n: Math.round((won / decided.length) * 100) }) : '—'} icon={Trophy} sub={tx('{a} of {b} bids', { a: won, b: decided.length })} href="/app/tender/results" />
         </StatGrid>
 
         {!!handover.length && can.handover && (

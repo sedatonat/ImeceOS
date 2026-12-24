@@ -341,6 +341,22 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
+  { key: 'design', get name() { return tx('Design'); }, get short() { return tx('DS'); }, icon: 'PencilRuler', tone: '#5cc8c0', home: '/app/design',
+    get desc() { return tx('Is each drawing on time, which work waits for it, who holds a question, and what one discipline owes another.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/design', key: 'B', label: tx('Design status'), icon: 'PencilRuler', exact: true },
+        { href: '/app/design/list', key: 'L', label: tx('Drawing list'), icon: 'ListChecks' },
+        { href: '/app/design/questions', key: 'S', label: tx('Open questions'), icon: 'HelpCircle' },
+        { href: '/app/design/interfaces', key: 'A', label: tx('Interfaces'), icon: 'ArrowLeftRight' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/dcc/documents', label: tx('Register'), icon: 'FolderOpen' },
+        { href: '/app/dcc/prints', label: tx('Prints on site'), icon: 'QrCode' },
+        { href: '/app/planning/lookahead', label: tx('6-week work plan'), icon: 'CalendarRange' },
+      ] },
+      common(),
+    ] },
   { key: 'dokuman', get name() { return tx('Documents (DCC)'); }, short: 'DC', icon: 'FolderOpen', tone: '#7dcfff', home: '/app/dcc',
     get desc() { return tx('Document control centre (Aconex layout): My tasks, Correspondence (Mail), Documents (register, transmittal), Workflows, Vendor documents, Settings.'); },
     groups: (c) => [
@@ -354,6 +370,7 @@ export const APPS: App[] = [
       { title: tx('Documents'), items: [
         { href: '/app/dcc/documents', key: 'D', label: tx('Register'), icon: 'FolderOpen', exact: true },
         { href: '/app/dcc/documents/upload', key: '1', label: tx('Add / update document'), icon: 'FileUp' },
+        { href: '/app/dcc/prints', key: 'P', label: tx('Prints on site'), icon: 'QrCode' },
       ] },
       { title: tx('Workflows'), items: [
         { href: '/app/dcc/workflows?mine=1', key: 'İ', label: tx('Reviews assigned to me'), count: c.dccTasks, icon: 'ClipboardCheck' },
@@ -476,6 +493,7 @@ export function appOfPath(path: string, last?: string | null): App | undefined {
   const mod = path.startsWith('/app/mod/') ? appByKey(path.split('/')[3]) : undefined; // /app/mod/site is found through its menu row below
   if (mod) return mod;
   if (path === '/app/tasks' || path.startsWith('/app/tasks/')) return appByKey('gorev'); // sub-pages not in the menu, such as a space board or a task detail
+  if (path.startsWith('/app/site/print/')) return appByKey('dokuman'); // the page behind the label of a paper copy
   let best: { a: App; len: number }[] = [];
   for (const a of APPS) for (const g of a.groups({})) for (const it of g.items) if (hit(path, it.href, it.exact)) {
     const len = base(it.href).length;
