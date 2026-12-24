@@ -1,6 +1,6 @@
 -- Daily demo flow. Demo installations only, NOT a migration.
 -- Purchasing chain, site, equipment, planning, documents, engineering, quality, HSE, logistics and vehicles,
--- warehouse, finance, accounting, suppliers, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
+-- warehouse, finance, accounting, bank, taxes, cheques, property, suppliers, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
 -- One day: select demo_feed.step();  Inserts are listed in demo_feed.log, failures in demo_feed.errors.
 -- Sundays and public holidays: only vehicles move. Month-end runs happen on the first office day.
 
@@ -13,6 +13,7 @@ create table if not exists demo_feed.days (run_day date primary key);
 create table if not exists demo_feed.flow (
   id uuid primary key default gen_random_uuid(), project_id uuid not null, kind text not null, stage text not null, due date not null,
   mr_id uuid, rfq_id uuid, po_id uuid, shipment_id uuid, doc_id uuid, insp_id uuid, invoice_id uuid, share numeric not null default 1, part int not null default 1);
+alter table demo_feed.flow add column if not exists inbox_id uuid, add column if not exists tries int not null default 0;
 create index if not exists flow_due on demo_feed.flow(project_id, due);
 create index if not exists log_row on demo_feed.log(row_id);
 set check_function_bodies = off;
@@ -205,10 +206,24 @@ begin
       perform demo_feed.ins(p_day, f.project_id, 'stock_moves', jsonb_build_object('doc_id', v_doc, 'inventory_item_id', l.inventory_item_id, 'warehouse_id', v_wh, 'location_id', l.location_id, 'qty', -v_qty, 'org_id', o.org_id));
     end loop;
     delete from demo_feed.flow where id = f.id;
-  elsif f.stage = 'invoice' then
+  elsif f.stage = 'invoice' and (select v2.country = 'TR' from vendors v2 where v2.id = o.vendor_id) then
+    -- the e-invoice arrives; some ask for more than what was agreed
+    select round(sum(sm.qty * ii.unit_price), 2) * case when f.tries = 0 and demo_feed.pct(v_key || 'high') < 7 then 1.06 else 1 end into v_net from stock_moves sm join inventory_items ii on ii.id = sm.inventory_item_id where sm.doc_id = f.doc_id;
+    v_id := demo_feed.e_invoice(p_day, o.vendor_id, v_no || '-INV' || case when f.tries > 0 then '-' || f.tries + 1 else '' end, o.currency, round(v_net, 2), 0.2, case when demo_feed.pct(v_key || 'ref') < 85 then o.number end);
+    update demo_feed.flow set stage = 'take', due = p_day + 1 + demo_feed.pct(v_key || 'take') % 4, inbox_id = v_id where id = f.id;
+  elsif f.stage in ('invoice', 'take') then
     select round(sum(sm.qty * ii.unit_price), 2) into v_net from stock_moves sm join inventory_items ii on ii.id = sm.inventory_item_id where sm.doc_id = f.doc_id;
-    v_id := demo_feed.ins(p_day, f.project_id, 'invoices', jsonb_build_object('project_id', f.project_id, 'org_id', o.org_id, 'po_id', o.id, 'vendor_id', o.vendor_id, 'invoice_no', v_no || '-INV',
-       'invoice_date', p_day, 'due_date', p_day + 30, 'currency', o.currency, 'net_amount', v_net, 'vat_amount', round(v_net * 0.2, 2), 'status', 'received', 'received_at', p_day, 'created_by', o.created_by));
+    select x.id, x.number, x.net_amount, x.received_at, x.status into v from edoc_inbox x where x.id = f.inbox_id;
+    if v.id is not null and v.status <> 'received' then delete from demo_feed.flow where id = f.id; return; end if;   -- a person has already decided on the screen
+    if v.net_amount > v_net * 1.02 then
+      update edoc_inbox set status = 'rejected', by_letter = scenario <> 'TICARI', answered_by = demo_feed.who('MI-01'), answered_at = p_day + time '14:00',
+        answer_note = 'Sahamıza teslim edilen maldan %' || to_char(round((v.net_amount / v_net - 1) * 100), 'FM990') || ' fazla fatura edilmiş. Sipariş fiyatı geçerlidir.' where id = v.id;
+      update demo_feed.flow set stage = 'invoice', due = p_day + 4, inbox_id = null, tries = f.tries + 1 where id = f.id;
+      return;
+    end if;
+    v_id := demo_feed.ins(p_day, f.project_id, 'invoices', jsonb_build_object('project_id', f.project_id, 'org_id', o.org_id, 'po_id', o.id, 'vendor_id', o.vendor_id, 'invoice_no', coalesce(v.number, v_no || '-INV'),
+       'invoice_date', coalesce((select x.issue_date from edoc_inbox x where x.id = v.id), p_day), 'due_date', p_day + 30, 'currency', o.currency, 'net_amount', v_net, 'vat_amount', round(v_net * 0.2, 2), 'status', 'received', 'received_at', coalesce(v.received_at, p_day + time '09:00'), 'created_by', demo_feed.who('MI-01')));
+    update edoc_inbox set status = 'accepted', invoice_id = v_id, vendor_id = o.vendor_id, po_id = o.id, answered_by = demo_feed.who('MI-01'), answered_at = p_day + time '11:00' where id = v.id;
     for l in select ii.po_line_id, ii.description, sm.qty, ii.unit_price, pl.cost_code, pl.wps_code, pl.org_id from stock_moves sm
                join inventory_items ii on ii.id = sm.inventory_item_id join po_lines pl on pl.id = ii.po_line_id where sm.doc_id = f.doc_id loop
       perform demo_feed.ins(p_day, f.project_id, 'invoice_lines', jsonb_build_object('invoice_id', v_id, 'po_line_id', l.po_line_id, 'description', l.description, 'qty', l.qty, 'unit_price', l.unit_price, 'cost_code', l.cost_code, 'wps_code', l.wps_code, 'org_id', l.org_id));
@@ -218,12 +233,9 @@ begin
     end if;
     update demo_feed.flow set stage = 'approve_invoice', due = p_day + case when demo_feed.pct(v_key || 'mis') < 5 then 7 else 3 end, invoice_id = v_id where id = f.id;
   elsif f.stage = 'approve_invoice' then
-    update invoices set status = 'approved', approved_at = p_day where id = f.invoice_id;
-    update demo_feed.flow set stage = 'pay', due = (select due_date from invoices where id = f.invoice_id) where id = f.id;
+    update invoices set status = 'approved', approved_at = p_day where id = f.invoice_id and status in ('received', 'matched', 'exception');
+    delete from demo_feed.flow where id = f.id;                                                      -- paid by the payment run on a Tuesday or a Friday
   elsif f.stage = 'pay' then
-    select net_amount + vat_amount into v_net from invoices where id = f.invoice_id;
-    perform demo_feed.ins(p_day, f.project_id, 'fin_payments', jsonb_build_object('org_id', o.org_id, 'invoice_id', f.invoice_id, 'paid_on', p_day, 'amount', v_net,
-       'cash_account_id', (select id from acc_cash_accounts where org_id = o.org_id order by is_default desc, id limit 1), 'created_by', o.created_by, 'note', 'Vadesinde ödeme'));
     delete from demo_feed.flow where id = f.id;
   end if;
 end $function$
@@ -412,8 +424,10 @@ begin
       continue when x.period_end >= p_day - 25;
       begin
         continue when not exists (select 1 from fin_client_billing_lines l where l.billing_id = x.id and l.cum_pct < 100);
-        v_id := demo_feed.ins(p_day, x.project_id, 'fin_client_billings', jsonb_build_object('contract_id', x.contract_id, 'org_id', x.org_id, 'period_no', x.period_no + 1, 'period_end', p_day - 2, 'status', (select status from fin_client_billings where certified_at is null order by period_end desc limit 1), 'retention_pct', x.retention_pct, 'advance_recovery', 0, 'other_deductions', 0, 'vat_pct', x.vat_pct, 'escalation_amount', 0, 'escalation_manual', false, 'withholding_amount', 0, 'vat_withheld_amount', 0, 'created_by', x.created_by));
+        v_id := demo_feed.ins(p_day, x.project_id, 'fin_client_billings', jsonb_build_object('contract_id', x.contract_id, 'org_id', x.org_id, 'period_no', x.period_no + 1, 'period_end', date_trunc('month', p_day)::date - 1, 'status', 'submitted', 'retention_pct', x.retention_pct, 'advance_recovery', 0, 'other_deductions', 0, 'vat_pct', x.vat_pct, 'escalation_amount', 0, 'escalation_manual', false, 'withholding_amount', 0, 'vat_withheld_amount', 0, 'created_by', x.created_by));
         insert into fin_client_billing_lines (billing_id, sov_id, cum_pct, org_id) select v_id, l.sov_id, least(100, l.cum_pct + 4), l.org_id from fin_client_billing_lines l where l.billing_id = x.id;
+        insert into fin_client_billing_lines (billing_id, sov_id, cum_pct, org_id) select v_id, sov.id, 100, x.org_id from fin_prime_sov sov join fin_prime_cos co on co.id = sov.co_id and co.status = 'approved' and co.approved_at < p_day - 30
+          where sov.contract_id = x.contract_id and demo_feed.pct(sov.id::text || p_day) < 55 and not exists (select 1 from fin_client_billing_lines l where l.billing_id = v_id and l.sov_id = sov.id);
       exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'client_billing', sqlerrm); end;
     end loop;
   end if;
@@ -450,21 +464,11 @@ begin
        'data', jsonb_build_object('note', 'Ambar çıkışı ' || x.number), 'source_type', 'manual', 'created_by', x.created_by));
   end loop;
 
-  -- collections on the due date of sales invoices the flow issued
-  for x in select s.* from acc_sales_invoices s join demo_feed.log g on g.row_id = s.id and g.table_name = 'acc_sales_invoices' where s.status = 'issued' and s.due_date <= p_day loop
-    begin
-      perform demo_feed.ins(p_day, x.project_id, 'acc_receipts', jsonb_build_object('org_id', x.org_id, 'kind', 'invoice', 'party_id', x.party_id, 'sales_invoice_id', x.id,
-         'cash_account_id', (select id from acc_cash_accounts where org_id = x.org_id order by is_default desc, id limit 1), 'received_on', p_day, 'amount', x.receivable, 'currency', x.currency, 'status', 'posted', 'created_by', x.created_by));
-    exception when others then
-      insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'acc_receipts', sqlerrm);
-    end;
-  end loop;
-
   -- payroll approval a few days after it was entered
   update fin_direct_costs c set status = 'approved', approved_at = p_day, approved_by = (select approved_by from fin_direct_costs where approved_by is not null limit 1)
     from demo_feed.log g where g.row_id = c.id and g.table_name = 'fin_direct_costs' and g.run_day <= p_day - 3 and c.status = 'pending';
 
-  -- month start: payroll from last month's timesheets, then the progress invoice to the client
+  -- month start: labour cost from last month's timesheets
   if p_day <> demo_feed.office_day(p_day, 1) then return; end if;
   v_from := (date_trunc('month', p_day) - interval '1 month')::date;
   for p in select id, job_no from projects loop
@@ -478,21 +482,6 @@ begin
         if e.org_id is not null then
           perform demo_feed.ins(p_day, p.id, 'fin_direct_costs', jsonb_build_object('project_id', p.id, 'org_id', e.org_id, 'number', 'DF-' || to_char(v_from, 'YYMM') || '-' || p.job_no || '-PAY', 'cost_date', p_day - 1,
              'dc_type', 'PAYROLL', 'wps_code', v_wps, 'description', to_char(v_from, 'MM/YYYY') || ' bordro: puantaj saatlerinden', 'amount', v_amt, 'currency', 'TRY', 'status', 'pending', 'created_by', e.created_by));
-        end if;
-      end if;
-      -- client invoice = last month's payroll and accepted supplier invoices plus 12 %
-      v_net := coalesce(v_amt * (case when v_wps is null then 0 else 1 end), 0) + coalesce((select sum(i.net_amount * coalesce((select r.rate_try from exchange_rates r where r.org_id = i.org_id and r.currency = i.currency and r.rate_date <= i.invoice_date order by r.rate_date desc limit 1), 1))
-                 from invoices i join demo_feed.log g on g.row_id = i.id and g.table_name = 'invoices' where i.project_id = p.id and i.invoice_date >= v_from and i.invoice_date < p_day and i.status in ('approved', 'paid')), 0);
-      select c.org_id, c.party_id, c.payment_days, c.vat_pct, (select s.party_id from acc_sales_invoices s where s.project_id = p.id order by s.id limit 1) other_party,
-             (select s.created_by from acc_sales_invoices s where s.project_id = p.id order by s.id limit 1) author into e from fin_prime_contracts c where c.project_id = p.id order by c.id limit 1;
-      if v_net > 0 and coalesce(e.party_id, e.other_party) is not null then
-        v_net := round(v_net * 1.12, 2);
-        v_id := demo_feed.ins(p_day, p.id, 'acc_sales_invoices', jsonb_build_object('org_id', e.org_id, 'project_id', p.id, 'party_id', coalesce(e.party_id, e.other_party), 'invoice_date', p_day, 'due_date', p_day + coalesce(e.payment_days, 30),
-           'currency', 'TRY', 'description', to_char(v_from, 'MM/YYYY') || ' ilerleme faturası', 'net_amount', v_net, 'vat_pct', 20, 'vat_amount', round(v_net * 0.2, 2), 'vat_withheld', 0, 'withholding', 0, 'retention', 0, 'advance_recovery', 0, 'other_deductions', 0, 'status', 'issued', 'created_by', e.author));
-        if e.author is not null then
-          perform demo_feed.ins(p_day, null, 'edoc_documents', jsonb_build_object('org_id', e.org_id, 'kind', 'efatura', 'scenario', 'TICARI', 'type_code', 'SATIS', 'status', 'draft', 'ettn', gen_random_uuid(), 'issue_date', p_day, 'currency', 'TRY', 'fx_rate', 1,
-             'receiver_vkn', '1111111111', 'receiver_name', (select name from acc_parties where id = coalesce(e.party_id, e.other_party)), 'line_total', v_net, 'tax_total', round(v_net * 0.2, 2), 'withheld_total', 0, 'payable_amount', v_net + round(v_net * 0.2, 2),
-             'data', jsonb_build_object('note', 'İlerleme faturası taslağı'), 'source_type', 'sales_invoice', 'source_id', v_id, 'created_by', e.author));
         end if;
       end if;
     exception when others then
@@ -855,14 +844,9 @@ begin
   -- breakdowns repaired after 3 days
   update eq_work_orders o set status = 'DONE', done_at = p_day + time '12:00', started_at = coalesce(started_at, o.opened_at) from demo_feed.log g where g.row_id = o.id and g.table_name = 'eq_work_orders' and g.run_day <= p_day - 3 and o.status = 'OPEN';
 
-  -- subcontractor progress payments approved after 5 days, paid after 30
+  -- subcontractor progress payments approved after 5 days; the payment run pays them
   update hakedis h set status = 'approved' from demo_feed.log g where g.row_id = h.id and g.table_name = 'hakedis' and g.run_day <= p_day - 5 and h.status = 'draft';
-  for x in select h.id, h.org_id, h.created_by, v.payable from hakedis h join demo_feed.log g on g.row_id = h.id and g.table_name = 'hakedis' join v_hakedis_payable v on v.id = h.id where h.status = 'approved' and g.run_day <= p_day - 30 and v.payable > 0 loop
-    begin
-      perform demo_feed.ins(p_day, null, 'fin_payments', jsonb_build_object('org_id', x.org_id, 'hakedis_id', x.id, 'paid_on', p_day, 'amount', x.payable, 'created_by', x.created_by, 'note', 'Hakediş ödemesi', 'cash_account_id', (select id from acc_cash_accounts where org_id = x.org_id order by is_default desc, id limit 1)));
-    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'hakedis_pay', sqlerrm); end;
-  end loop;
-  update pr_runs r set status = 'approved', approved_at = p_day, approved_by = demo_feed.holder('finance', null, r.id::text) from demo_feed.log g where g.row_id = r.id and g.table_name = 'pr_runs' and g.run_day <= p_day - 3 and r.status = 'calculated';
+  update pr_runs r set status = 'approved', approved_at = p_day, approved_by = demo_feed.holder('finance', null, r.id::text) from demo_feed.log g where g.row_id = r.id and g.table_name = 'pr_runs' and g.run_day < p_day and r.status = 'calculated';
 
   if p_day <> demo_feed.office_day(p_day, 1) then return; end if;
   v_period := to_char(date_trunc('month', p_day) - interval '1 day', 'YYYY-MM');
@@ -1397,10 +1381,6 @@ begin
   update vendor_claims c set status = 'credit_note' from eq_rental_bills b where c.id = b.claim_id and c.status = 'open' and b.decided_at::date <= p_day - 12;
   update invoices i set status = 'approved', approved_at = least(p_day, b.decided_at::date + case when b.status = 'objected' then 14 else 3 end) from eq_rental_bills b
    where i.id = b.invoice_id and (i.status = 'matched' or i.status = 'exception' and exists (select 1 from vendor_claims c where c.id = b.claim_id and c.status = 'credit_note')) and b.decided_at::date + case when b.status = 'objected' then 14 else 3 end <= p_day;
-  for x in select i.id, i.org_id, i.created_by, i.net_amount + i.vat_amount as total, greatest(i.due_date, i.approved_at::date + 1) as pay_on from invoices i join eq_rental_bills b on b.invoice_id = i.id where i.status = 'approved' and greatest(i.due_date, i.approved_at::date + 1) <= p_day loop
-    perform demo_feed.ins(x.pay_on, null, 'fin_payments', jsonb_build_object('org_id', x.org_id, 'invoice_id', x.id, 'paid_on', x.pay_on, 'amount', x.total, 'created_by', x.created_by, 'note', 'Vadesinde ödeme',
-      'cash_account_id', (select a.id from acc_cash_accounts a join invoices i on i.id = x.id where a.org_id = x.org_id order by (a.currency = i.currency) desc, a.is_default desc, a.id limit 1)));
-  end loop;
 end $function$
 ;
 
@@ -1435,6 +1415,274 @@ begin
      where q.sent <= p_day on conflict do nothing;
   update pr_declarations d set paid_on = q.paid from (select b.id, (to_date(b.period, 'YYYY-MM') + interval '2 months')::date - 1 + case when b.vendor_id is not null and demo_feed.pct(b.project_id::text || b.vendor_id || b.period || 'kontrol') < 7 then 35 else -(demo_feed.pct(b.project_id::text || b.period) % 4) end as paid
      from pr_declarations b where b.paid_on is null and b.period >= v_from) q where q.id = d.id and q.paid <= p_day;
+end $function$
+;
+
+-- ───────────── Money: bank, taxes, salaries, cheques, clients, property ─────────────
+CREATE OR REPLACE FUNCTION demo_feed.who(p_code text)
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$ select user_id from hr_employees where position_code = p_code and user_id is not null limit 1 $function$
+;
+-- The bank account in a currency.
+CREATE OR REPLACE FUNCTION demo_feed.till(p_currency text)
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$ select id from acc_cash_accounts where kind = 'bank' and is_active order by (currency = p_currency) desc, is_default desc, id limit 1 $function$
+;
+-- An e-invoice that reached us: nothing is transmitted, the row is what the provider would have brought.
+CREATE OR REPLACE FUNCTION demo_feed.e_invoice(p_day date, p_vendor uuid, p_number text, p_currency text, p_net numeric, p_vat numeric, p_order text, p_scenario text default null)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v uuid; k int := demo_feed.pct(p_number || p_day);
+begin
+  insert into edoc_inbox(org_id, kind, scenario, ettn, number, sender_vkn, sender_name, issue_date, currency, payable_amount, net_amount, vat_amount, order_ref, received_at, status)
+    select f.org_id, 'efatura', coalesce(p_scenario, case when k < 65 then 'TICARI' else 'TEMEL' end), md5(p_number || p_vendor || p_day)::uuid, p_number, coalesce(nullif(btrim(f.tax_no), ''), 'DEMO-' || (910000 + k)), f.name, p_day - k % 3, p_currency, round(p_net * (1 + p_vat), 2), p_net, round(p_net * p_vat, 2), p_order,
+      (p_day + time '08:00' + make_interval(mins => k * 5)) at time zone 'Europe/Istanbul', 'received' from vendors f where f.id = p_vendor on conflict (org_id, ettn) do nothing returning id into v;
+  if v is not null then insert into demo_feed.log(run_day, project_id, table_name, row_id) values (p_day, null, 'edoc_inbox', v); end if;
+  return v;
+end $function$
+;
+-- An entry written by the accountant. p_lines: [{ code | account, amount (above zero: debit), currency, rate, fc, party, project, wps, text }]
+CREATE OR REPLACE FUNCTION demo_feed.je(p_day date, p_text text, p_lines jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v uuid; v_org uuid := (select org_id from acc_cash_accounts order by created_at limit 1); v_by uuid := demo_feed.who('MI-01');
+begin
+  insert into acc_journals(org_id, entry_date, description, kind, created_by) values (v_org, p_day, p_text, 'manual', v_by) returning id into v;
+  insert into acc_journal_lines(org_id, journal_id, line_no, account_id, party_id, project_id, wps_code, description, debit, credit, currency, fx_rate, amount_fc)
+    select v_org, v, l.n, a.id, (l.e->>'party')::uuid, (l.e->>'project')::uuid, nullif(l.e->>'wps', ''), coalesce(l.e->>'text', p_text), greatest(l.amt, 0), greatest(-l.amt, 0), coalesce(l.e->>'currency', 'TRY'), coalesce((l.e->>'rate')::numeric, 1), abs(round((l.e->>'fc')::numeric, 2))
+      from (select e, n, round((e->>'amount')::numeric, 2) as amt from jsonb_array_elements(p_lines) with ordinality t(e, n)) l join acc_accounts a on a.org_id = v_org and (a.id::text = l.e->>'account' or a.code = l.e->>'code') where l.amt <> 0;
+  update acc_journals set status = 'posted' where id = v;
+  return v;
+end $function$
+;
+-- What the books say is on the account in a currency at the end of a day.
+CREATE OR REPLACE FUNCTION demo_feed.bank(p_currency text, p_day date)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select coalesce(sum(case when p_currency = 'TRY' then l.debit - l.credit when l.currency = p_currency then sign(l.debit - l.credit) * l.amount_fc else 0 end), 0)
+    from acc_cash_accounts c join acc_journal_lines l on l.account_id = c.account_id join acc_journals j on j.id = l.journal_id and j.status = 'posted' and j.entry_date <= p_day where c.id = demo_feed.till(p_currency) $function$
+;
+-- The end of a month: the currency accounts are brought to the rate of the day, the difference is a gain or a loss.
+CREATE OR REPLACE FUNCTION demo_feed.value(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare c record; v numeric; v_lines jsonb := '[]';
+begin
+  for c in select k.org_id, k.account_id, k.currency, coalesce(sum(l.debit - l.credit), 0) as book, coalesce(sum(case when l.currency = k.currency then sign(l.debit - l.credit) * l.amount_fc else 0 end), 0) as fc
+             from acc_cash_accounts k join acc_journal_lines l on l.account_id = k.account_id join acc_journals j on j.id = l.journal_id and j.status = 'posted' and j.entry_date <= p_day where k.kind = 'bank' and k.currency <> 'TRY' group by 1, 2, 3 order by 3 desc loop
+    v := round(c.fc * acc_fx_rate(c.org_id, c.currency, p_day) - c.book, 2);
+    continue when abs(v) < 1;
+    v_lines := v_lines || jsonb_build_object('account', c.account_id, 'amount', v, 'text', 'Kur değerlemesi ' || c.currency) || jsonb_build_object('code', case when v > 0 then '646' else '656' end, 'amount', -v, 'text', 'Kur değerlemesi ' || c.currency);
+  end loop;
+  if jsonb_array_length(v_lines) > 0 then perform demo_feed.je(p_day, 'Dönem sonu kur değerlemesi ' || to_char(p_day, 'MM.YYYY'), v_lines); end if;
+end $function$
+;
+-- Currency first: what is too much is sold, what is short is bought. Then the loan: drawn when the lira account runs low, paid back when it is full. The three amounts are the balances to look at.
+CREATE OR REPLACE FUNCTION demo_feed.treasury(p_day date, p_usd numeric, p_eur numeric, p_try numeric, p_from text DEFAULT '400'::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare c record; v numeric; r numeric; l numeric := p_try; debt numeric; v_org uuid := (select org_id from acc_cash_accounts order by created_at limit 1);
+begin
+  for c in select * from (values ('USD', p_usd, 2e6, 6e6, 25e6, 10e6), ('EUR', p_eur, 1e6, 3e6, 12e6, 5e6)) t(cur, low, least_, up_to, most, down_to) loop
+    v := case when c.low < c.least_ then ceil((c.up_to - c.low) / 1e5) * 1e5 when c.low > c.most then -floor((c.low - c.down_to) / 1e5) * 1e5 else 0 end;
+    continue when v = 0;
+    r := acc_fx_rate(v_org, c.cur, p_day);
+    perform demo_feed.je(p_day, case when v > 0 then 'Döviz alımı · ' else 'Döviz satışı · ' end || replace(to_char(abs(v), 'FM999,999,990'), ',', '.') || ' ' || c.cur, jsonb_build_array(
+      jsonb_build_object('account', (select account_id from acc_cash_accounts where id = demo_feed.till(c.cur)), 'amount', round(v * r, 2), 'currency', c.cur, 'rate', r, 'fc', abs(v)), jsonb_build_object('account', (select account_id from acc_cash_accounts where id = demo_feed.till('TRY')), 'amount', -round(v * r, 2))));
+    l := l - round(v * r, 2);
+  end loop;
+  select coalesce(sum(x.credit - x.debit), 0) into debt from acc_accounts a join acc_journal_lines x on x.account_id = a.id join acc_journals j on j.id = x.journal_id and j.status = 'posted' and j.entry_date <= p_day where a.org_id = v_org and a.code = '400';
+  v := case when l < 120e6 then ceil((300e6 - l) / 50e6) * 50e6 when l > 900e6 and debt >= 50e6 then -least(floor(debt / 50e6), floor((l - 450e6) / 50e6)) * 50e6 else 0 end;
+  if v <> 0 then
+    perform demo_feed.je(p_day, case when v < 0 then 'Banka kredisi erken geri ödeme' when p_from = '500' then 'Sermaye artırımı' when p_from = '331' then 'Ortaklardan alınan borç' else 'Banka kredisi kullanımı' end, jsonb_build_array(
+      jsonb_build_object('account', (select account_id from acc_cash_accounts where id = demo_feed.till('TRY')), 'amount', v), jsonb_build_object('code', case when v < 0 then '400' else p_from end, 'amount', -v)));
+  end if;
+end $function$
+;
+-- What is approved and due is paid on Tuesdays and Fridays, each from the account in its currency. A payment that somebody moved or held on the weekly cash page waits.
+CREATE OR REPLACE FUNCTION demo_feed.pay_run(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; v_by uuid := demo_feed.who('MI-02');
+begin
+  if extract(isodow from p_day) not in (2, 5) then return; end if;
+  for x in
+    select t.* from (
+      select 'invoice:' || i.id as item, i.id as invoice_id, null::uuid as hakedis_id, i.org_id, i.project_id, i.currency, i.net_amount + i.vat_amount as total, coalesce(i.due_date, i.invoice_date + 30) as due from invoices i where i.status = 'approved'
+      union all select 'hakedis:' || h.id, null, h.id, h.org_id, o.project_id, o.currency, v.payable, h.period_end + 55 from hakedis h join po o on o.id = h.po_id join v_hakedis_payable v on v.id = h.id where h.status = 'approved') t
+      left join fin_cash_dates m on m.org_id = t.org_id and m.item = t.item where not coalesce(m.hold, false) and coalesce(m.plan_on, t.due) <= p_day order by t.due, t.item loop
+    x.total := x.total - coalesce((select sum(f.amount) from fin_payments f where f.invoice_id = x.invoice_id or f.hakedis_id = x.hakedis_id), 0);
+    continue when x.total < 0.01;
+    begin
+      perform demo_feed.ins(p_day, x.project_id, 'fin_payments', jsonb_build_object('org_id', x.org_id, 'invoice_id', x.invoice_id, 'hakedis_id', x.hakedis_id, 'paid_on', p_day, 'amount', x.total, 'cash_account_id', demo_feed.till(x.currency), 'created_by', v_by, 'note', case when x.hakedis_id is null then 'Vadesinde ödeme' else 'Hakediş ödemesi' end));
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'pay_run', sqlerrm); end;
+  end loop;
+end $function$
+;
+-- Flat buyers and tenants: the rent invoices go out on the first office day, buyers pay their instalments within a few days, a few much later.
+CREATE OR REPLACE FUNCTION demo_feed.property(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; v_from date := (select books_from from re_settings limit 1);
+begin
+  if v_from is null or p_day < v_from then return; end if;
+  perform demo_feed.act_as(demo_feed.who('GYK-GM'));
+  if p_day = demo_feed.office_day(p_day, 1) then
+    perform re_bill(p_day);
+    perform demo_feed.act_as(demo_feed.who('MI-01'));
+    update acc_sales_invoices s set status = 'issued' where s.status = 'draft' and s.id in (select q.invoice_id from re_dues q where q.period = date_trunc('month', p_day)::date);
+    perform demo_feed.act_as(demo_feed.who('GYK-GM'));
+  end if;
+  for x in select e.id, least(sum(q.amount), sum(q.amount) - coalesce((select sum(r.amount) from re_receipts r where r.deal_id = e.id and r.cancelled_on is null), 0)) as owed from re_deals e join re_dues q on q.deal_id = e.id
+             where e.status = 'active' and e.kind = 'sale' and q.due_on + case when demo_feed.pct(e.id::text) < 6 then 45 else demo_feed.pct(q.id::text) % 8 end <= p_day group by e.id loop
+    continue when x.owed < 1;
+    begin
+      perform re_receive(x.id, p_day, x.owed);
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 're_receive', sqlerrm); end;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+CREATE OR REPLACE FUNCTION demo_feed.money(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; c record; v numeric; v_id uuid; part text; v_try uuid := demo_feed.till('TRY'); v_org uuid := (select org_id from acc_cash_accounts order by created_at limit 1); a uuid := demo_feed.who('MI-01'); b uuid := demo_feed.who('MI-02'); m uuid := demo_feed.who('MI-MD');
+begin
+  foreach part in array array['claims', 'collections', 'taxes', 'salaries', 'cheques', 'letters', 'payments', 'own', 'treasury', 'value', 'count'] loop
+    begin
+      if part = 'claims' then
+        -- the claim of last month is certified in the second half of the month; the invoice goes out the same day
+        for x in select k.id, k.contract_id, k.period_no, y.project_id, y.number, coalesce(y.payment_days, 30) as days from fin_client_billings k join fin_prime_contracts y on y.id = k.contract_id where k.status = 'submitted' and p_day >= k.period_end + 16 + demo_feed.pct(k.id::text) % 8 loop
+          update fin_client_billings set status = 'certified', certified_at = p_day + time '11:00', certified_by = m, due_date = p_day + x.days where id = x.id;
+          perform demo_feed.act_as(a);
+          v_id := acc_invoice_from_billing(x.id, p_day);
+          perform demo_feed.act_as(null);
+          insert into demo_feed.log(run_day, project_id, table_name, row_id) values (p_day, x.project_id, 'acc_sales_invoices', v_id);
+          perform demo_feed.ins(p_day, null, 'edoc_documents', jsonb_build_object('org_id', s.org_id, 'kind', 'efatura', 'scenario', 'TICARI', 'type_code', 'SATIS', 'status', 'draft', 'ettn', gen_random_uuid(), 'issue_date', p_day, 'currency', s.currency, 'fx_rate', coalesce(acc_fx_rate(s.org_id, s.currency, p_day), 1),
+             'receiver_vkn', '1111111111', 'receiver_name', p.name, 'line_total', s.net_amount, 'tax_total', s.vat_amount, 'withheld_total', s.vat_withheld, 'payable_amount', s.net_amount + s.vat_amount - s.vat_withheld, 'data', jsonb_build_object('note', 'Hakediş faturası taslağı'), 'source_type', 'sales_invoice', 'source_id', s.id, 'created_by', a))
+            from acc_sales_invoices s join acc_parties p on p.id = s.party_id where s.id = v_id;
+        end loop;
+      elsif part = 'collections' then
+        -- a client pays when it usually pays; so does a tenant
+        for x in select s.id, s.org_id, s.project_id, s.party_id, s.currency, s.receivable - coalesce((select sum(r.amount) from acc_receipts r where r.sales_invoice_id = s.id and r.status = 'posted'), 0) as open from acc_sales_invoices s left join fin_client_billings k on k.id = s.billing_id
+                   where s.status = 'issued' and not exists (select 1 from fin_cheques q where q.party_id = s.party_id and q.status = 'bounced' and q.due_on > p_day - 90) and p_day >= demo_feed.pct(s.id::text) % 9
+                     + case when k.id is not null then k.period_end + coalesce((select round(avg(h.paid_date - h.period_end))::int from (select z.paid_date, z.period_end from fin_client_billings z where z.contract_id = k.contract_id and z.paid_date is not null order by z.period_no desc limit 6) h), 45) else coalesce(s.due_date, s.invoice_date + 30) end loop
+          continue when x.open < 0.01;
+          perform demo_feed.ins(p_day, x.project_id, 'acc_receipts', jsonb_build_object('org_id', x.org_id, 'kind', 'invoice', 'party_id', x.party_id, 'sales_invoice_id', x.id, 'cash_account_id', demo_feed.till(x.currency), 'received_on', p_day, 'amount', x.open, 'currency', x.currency, 'status', 'posted', 'created_by', b));
+        end loop;
+      elsif part = 'taxes' then
+        -- returns are sent a few days before, paid on the last day
+        perform demo_feed.act_as(a);
+        for x in select * from acc_tax_due(p_day - 45, p_day + 4) t where t.paid_on is null and not (t.filed_on is not null and (not t.pays or t.amount = 0 and not t.guess)) loop
+          if x.filed_on is null then
+            v := case when x.source <> 'manual' or not x.guess then x.amount when x.code = 'stamp' then 900000 + demo_feed.pct(x.period) * 8150.25 when x.code = 'vat_held' then 2400000 + demo_feed.pct(x.period || 'k') * 26110.4 when x.code like 'vehicle%' then 2318400 when x.code like 'property%' then 803250 else 0 end;
+            if x.source = 'manual' and x.guess and v > 0 then
+              perform demo_feed.je(least(x.ends, p_day), x.name || ' ' || x.period, jsonb_build_array(jsonb_build_object('code', case when x.code = 'vat_held' then '191' else '770' end, 'amount', v), jsonb_build_object('code', '360', 'amount', -v)));
+            end if;
+            perform acc_tax_save(x.rule_id, x.period, jsonb_build_object('amount', case when x.source <> 'vat' or not x.guess then v end, 'filed', p_day, 'note', x.note));
+          elsif x.pays and p_day >= x.due_on then
+            perform acc_tax_save(x.rule_id, x.period, jsonb_build_object('amount', x.amount, 'filed', x.filed_on, 'paid', p_day, 'account', v_try, 'note', x.note));
+          end if;
+        end loop;
+      elsif part = 'salaries' then
+        for x in select r.id from pr_runs r where r.status = 'approved' and r.paid_on is null and p_day >= core_next_workday(r.org_id, ((r.period || '-01')::date + interval '1 month')::date + coalesce((select s.pay_day from pr_settings s where s.org_id = r.org_id), 5) - 1) loop
+          perform demo_feed.act_as(b);
+          perform pr_run_pay(x.id, p_day, v_try);
+        end loop;
+      elsif part = 'cheques' then
+        -- a cheque in hand goes to the bank three days before its date and is money the day after; ours are paid on their date
+        perform demo_feed.act_as(m);
+        for x in select q.* from fin_cheques q where q.status in ('portfolio', 'bank', 'given') order by q.due_on loop
+          if x.side = 'out' and p_day >= x.due_on then perform fin_cheque_move(x.id, 'paid', jsonb_build_object('on', p_day));
+          elsif x.side = 'in' and x.status = 'portfolio' and p_day >= x.due_on - 3 then perform fin_cheque_move(x.id, 'bank', jsonb_build_object('on', p_day, 'account', demo_feed.till(x.currency)));
+          elsif x.side = 'in' and x.status = 'bank' and p_day > x.due_on then perform fin_cheque_move(x.id, 'collected', jsonb_build_object('on', p_day)); end if;
+        end loop;
+        if p_day = demo_feed.office_day(p_day, 6) then                                                 -- once a month a supplier takes a cheque instead of a transfer
+          select i.id, i.vendor_id, i.project_id, i.net_amount + i.vat_amount as total into c from invoices i where i.status = 'approved' and i.currency = 'TRY' and i.due_date between p_day - 5 and p_day + 12 and i.net_amount + i.vat_amount between 2e6 and 16e6
+            and not exists (select 1 from fin_payments f where f.invoice_id = i.id) order by demo_feed.pct(i.id::text), i.id limit 1;
+          if c.id is not null then
+            perform fin_cheque_give(jsonb_build_object('number', '88' || to_char(p_day, 'YYMMDD'), 'account', v_try, 'vendor', c.vendor_id, 'project', c.project_id, 'amount', c.total, 'on', p_day, 'due', core_next_workday(v_org, p_day + 45)), jsonb_build_array(jsonb_build_object('kind', 'invoice', 'id', c.id, 'amount', c.total)));
+          end if;
+        end if;
+        if p_day = demo_feed.office_day(p_day, 8) then                                                 -- one tenant pays its rent with a cheque
+          select s.id, s.party_id, s.receivable into c from acc_sales_invoices s join acc_parties p on p.id = s.party_id where s.status = 'issued' and s.billing_id is null and s.currency = 'TRY' and s.invoice_date > p_day - 20
+            and exists (select 1 from fin_cheques q where q.party_id = p.id and q.status <> 'bounced') and not exists (select 1 from acc_receipts r where r.sales_invoice_id = s.id and r.status = 'posted') order by s.receivable desc limit 1;
+          if c.id is not null then
+            perform fin_cheque_take(jsonb_build_object('number', '41' || to_char(p_day, 'YYMMDD'), 'bank', 'Demo Katılım Bankası', 'party', c.party_id, 'amount', c.receivable, 'on', p_day, 'due', core_next_workday(v_org, p_day + 30)), jsonb_build_array(jsonb_build_object('id', c.id, 'amount', c.receivable)));
+          end if;
+        end if;
+      elsif part = 'letters' then
+        -- now and then an invoice comes that belongs to nobody, or one that came before; both are objected to before the days run out
+        if extract(isodow from p_day) = 3 and demo_feed.pct(p_day::text || 'letter') < 45 then
+          if demo_feed.pct(p_day::text || 'twin') < 50 then
+            select i.vendor_id, i.invoice_no, i.currency, i.net_amount into c from invoices i join vendors f on f.id = i.vendor_id and f.country = 'TR' where i.status in ('approved', 'paid') and i.invoice_date > p_day - 60 and i.net_amount > 0 order by demo_feed.pct(i.id::text || p_day), i.id limit 1;
+            if c.vendor_id is not null then
+              v_id := demo_feed.e_invoice(p_day, c.vendor_id, c.invoice_no, c.currency, c.net_amount, 0.2, null, 'TICARI');
+            end if;
+          else
+            insert into edoc_inbox(org_id, kind, scenario, ettn, number, sender_vkn, sender_name, issue_date, currency, payable_amount, net_amount, vat_amount, received_at)
+              values (v_org, 'efatura', 'TEMEL', md5('nobody' || p_day)::uuid, 'KRG' || to_char(p_day, 'YYYYMMDD') || '01', 'DEMO-99' || lpad(demo_feed.pct(p_day::text)::text, 4, '0'), (array['Kurgu Temizlik ve Bakım', 'Kurgu Reklam Ajansı', 'Kurgu Araç Yıkama'])[1 + demo_feed.pct(p_day::text || 'n') % 3], p_day - 1, 'TRY', 54000, 45000, 9000, (p_day + time '10:00') at time zone 'Europe/Istanbul') on conflict do nothing;
+          end if;
+        end if;
+        for x in select i.id, i.scenario, exists (select 1 from invoices y where y.org_id = i.org_id and y.invoice_no = i.number) as twin from edoc_inbox i where i.kind = 'efatura' and i.status = 'received' and i.invoice_id is null and (i.received_at at time zone 'Europe/Istanbul')::date <= p_day - 5
+                   and not exists (select 1 from demo_feed.flow f where f.inbox_id = i.id) and (exists (select 1 from invoices y where y.org_id = i.org_id and y.invoice_no = i.number) or not exists (select 1 from vendors f where f.org_id = i.org_id and f.tax_no = i.sender_vkn)) loop
+          update edoc_inbox set status = 'rejected', by_letter = scenario <> 'TICARI', answered_by = a, answered_at = p_day + time '15:00', answer_note = case when x.twin then 'Bu numaralı fatura daha önce gönderilmiş ve kaydedilmiştir.' else 'Şirketimiz sizden mal ya da hizmet almamıştır. Sipariş kaydı yoktur.' end where id = x.id;
+        end loop;
+      elsif part = 'payments' then
+        perform demo_feed.pay_run(p_day);
+      elsif part = 'own' then
+        -- lines that people added to the weekly cash: on their day they are paid and written in the books
+        for x in select l.name, l.currency, l.amount from fin_cash_lines l cross join lateral generate_series(l.first_on::timestamp, case l.every when 'once' then l.first_on else coalesce(l.until, p_day) end, case l.every when 'week' then interval '1 week' when 'quarter' then interval '3 months' else interval '1 month' end) g
+                   where l.org_id = v_org and l.currency = 'TRY' and l.sure = 'known' and core_next_workday(v_org, g::date) = p_day loop
+          perform demo_feed.je(p_day, x.name, case when x.amount > 0 then jsonb_build_array(jsonb_build_object('account', (select account_id from acc_cash_accounts where id = v_try), 'amount', x.amount), jsonb_build_object('code', '649', 'amount', -x.amount))
+            when x.name ilike '%kredi%' then jsonb_build_array(jsonb_build_object('code', '400', 'amount', -round(x.amount * 0.7, 2)), jsonb_build_object('code', '780', 'amount', -x.amount + round(x.amount * 0.7, 2)), jsonb_build_object('account', (select account_id from acc_cash_accounts where id = v_try), 'amount', x.amount))
+            else jsonb_build_array(jsonb_build_object('code', '770', 'amount', -x.amount), jsonb_build_object('account', (select account_id from acc_cash_accounts where id = v_try), 'amount', x.amount)) end);
+        end loop;
+      elsif part = 'treasury' then
+        perform demo_feed.treasury(p_day, demo_feed.bank('USD', p_day), demo_feed.bank('EUR', p_day), demo_feed.bank('TRY', p_day));
+      elsif part = 'value' then
+        if date_trunc('month', core_next_workday(v_org, p_day + 1)) > date_trunc('month', p_day) then perform demo_feed.value(p_day); end if;
+      elsif part = 'count' and extract(isodow from p_day) = 1 then
+        insert into fin_cash_counts(org_id, cash_account_id, on_date, amount, created_by) select q.org_id, q.id, p_day, round(demo_feed.bank(q.currency, p_day), 2), b from acc_cash_accounts q where q.org_id = v_org and q.kind = 'bank' and q.is_active on conflict (cash_account_id, on_date) do nothing;
+      end if;
+    exception when others then
+      insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'money: ' || part, sqlerrm);
+    end;
+    perform demo_feed.act_as(null);
+  end loop;
+  -- now and then the client accepts a change that has waited for months; the contract line is sometimes forgotten
+  if p_day = demo_feed.office_day(p_day, 12) then
+    select q.id, q.number, q.title, q.contract_id into c from fin_prime_cos q where q.status = 'submitted' and q.submitted_at < p_day - 150 order by demo_feed.pct(q.id::text || p_day), q.id limit 1;
+    if c.id is not null then
+      update fin_prime_cos set status = 'approved', approved_at = p_day + time '10:00', approved_by = demo_feed.who('GMY-PRJ') where id = c.id;
+      if demo_feed.pct(c.id::text || 'line') < 70 then
+        insert into fin_prime_sov(contract_id, co_id, code, description, wps_code, amount, sort, org_id) select c.contract_id, c.id, c.number || '.' || row_number() over (order by l.id), coalesce(l.description, c.title), l.wps_code, l.revenue_amount, 1000, l.org_id from fin_prime_co_lines l where l.co_id = c.id and l.revenue_amount <> 0;
+      end if;
+    end if;
+  end if;
 end $function$
 ;
 
@@ -1475,7 +1723,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','others','extra','more','payroll','enrich','crews','rentals','declarations'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then

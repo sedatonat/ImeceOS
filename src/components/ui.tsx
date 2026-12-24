@@ -202,7 +202,7 @@ export function Section({ title, sub, action, children, className = '', pad = tr
     <section className={`card ${className}`}>
       {(title || action) && (
         <header className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
-          <div className="min-w-0 flex-1"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{n !== undefined && <span className="font-mono text-[11px] font-medium text-muted">{String(n).padStart(2, '0')}</span>}{title}</h2>{sub && <p className="truncate text-[12px] text-muted">{sub}</p>}</div>
+          <div className="min-w-0 flex-1"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{n !== undefined && <span className="font-mono text-[11px] font-medium text-muted">{String(n).padStart(2, '0')}</span>}{title}</h2>{sub && <p className="text-[12px] text-muted sm:truncate">{sub}</p>}</div>
           {action}
         </header>)}
       <div className={pad ? 'p-4' : ''}>{children}</div>
@@ -213,7 +213,7 @@ export function Section({ title, sub, action, children, className = '', pad = tr
 /** Header bar of a section card (Board 44 leftover: section-card layout on permission and admin screens). */
 export const SectionBar = ({ title, sub, n, action }: { title: ReactNode; sub?: ReactNode; n?: number; action?: ReactNode }) => (
   <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-    <div className="min-w-0 flex-1"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{title}{n !== undefined && <span className="rounded-full bg-surface-2 px-1.5 font-mono text-[10px] font-normal text-muted">{n}</span>}</h2>{sub && <p className="truncate text-[12px] text-muted">{sub}</p>}</div>{action}
+    <div className="min-w-0 flex-1"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{title}{n !== undefined && <span className="rounded-full bg-surface-2 px-1.5 font-mono text-[10px] font-normal text-muted">{n}</span>}</h2>{sub && <p className="text-[12px] text-muted sm:truncate">{sub}</p>}</div>{action}
   </div>
 );
 

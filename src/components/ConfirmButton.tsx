@@ -44,7 +44,8 @@ export default function ConfirmButton({
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog">{children}</button>
+      {/* A field left empty is shown at once, not after the question. */}
+      <button type="button" className={className} onClick={() => { if (submit.current?.form?.reportValidity() !== false) setOpen(true); }} aria-haspopup="dialog">{children}</button>
       {/* The real submitter is hidden; name/value go with it. */}
       <button ref={submit} type="submit" name={name} value={value} hidden tabIndex={-1} aria-hidden />
       {reason && <input type="hidden" name={reason.name} value={why} />}

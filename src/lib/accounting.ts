@@ -42,6 +42,10 @@ export const SOURCE: Record<string, [string, (id: string) => string]> = L({
   acc_sales_invoices: ['Sales invoice', (id: string) => `/app/accounting/sales/${id}`],
   acc_depreciation_runs: ['Depreciation', () => '/app/accounting/assets'],
   acc_receipts: ['Collection', () => '/app/accounting/collections'],
+  pr_runs: ['Payroll', (id: string) => `/app/payroll/${id}`],
+  pr_payments: ['Salary payment', () => '/app/payroll'],
+  acc_tax_items: ['Tax calendar', () => '/app/accounting/taxes'],
+  fin_cheque_moves: ['Cheques and notes', () => '/app/cost/cheques'],
 });
 
 /** Income statement order (classes 6 and 7 of the Turkish Uniform Chart of Accounts). */

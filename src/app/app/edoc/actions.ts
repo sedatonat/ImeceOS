@@ -176,14 +176,6 @@ export async function deleteDraft(f: FormData) {
   revalidatePath('/app/edoc');
 }
 
-export async function answerInbox(f: FormData) {
-  const { supabase, org } = await ctx();
-  const { error } = await supabase.rpc('edoc_answer', { p_inbox: str(f, 'id'), p_accept: str(f, 'accept') === '1', p_note: str(f, 'note') });
-  if (error) fail(why(error.message));
-  await drainNow(org);
-  revalidatePath('/app/edoc');
-}
-
 export async function processNow() {
   const { supabase, org } = await ctx();
   if (!(await supabase.rpc('has_perm', { p_org: org, p_key: 'edoc.documents.view' })).data) fail(tx('You are not authorised for this.'));

@@ -19,7 +19,7 @@ export default async function Tahsilat({ searchParams: sp }: { searchParams: { c
     supabase.from('acc_receipts').select('*, acc_parties(name), acc_sales_invoices(number), acc_cash_accounts(name)').eq('status', durum).order('received_on', { ascending: false }).limit(300),
     supabase.from('acc_parties').select('id, code, name').eq('is_active', true).order('name'),
     supabase.from('v_acc_aging').select('doc_id, ref, party_id, party_name, open_amount, currency, due_date').eq('side', 'receivable').order('due_date'),
-    supabase.from('acc_cash_accounts').select('id, name, currency, is_default').eq('is_active', true).order('name'),
+    supabase.from('acc_cash_accounts').select('id, name, currency, is_default').eq('is_active', true).in('kind', ['bank', 'cash']).order('name'),
   ]);
   const inv = (open ?? []).filter((o: any) => !sp.cari || o.party_id === sp.cari);
   const pick = inv.find((o: any) => o.doc_id === sp.fatura);
@@ -30,7 +30,7 @@ export default async function Tahsilat({ searchParams: sp }: { searchParams: { c
       <AccNav at="/app/accounting/collections" />
       <div className="space-y-4 p-4 sm:p-6">
         {P.receipt && (
-          <Section title={tx('New collection')}>
+          <Section title={tx('New collection')} action={<Link href="/app/cost/cheques?new=in" className="text-[13px] text-gold hover:underline">{tx('It is a cheque or a note')} →</Link>}>
             {!(cash ?? []).length ? <Empty compact title={tx('Open a bank / cash account first')} action={<Link href="/app/accounting/bank" className="btn-ghost">{tx('Bank and cash')}</Link>} /> : (
               <form action={addReceipt} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
                 <Field label={tx('Invoice')} hint={tx('Empty means no invoice (advance or on account)')}>

@@ -1,17 +1,17 @@
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Props, Section, SidePanel, StatusPill, StatusTabs, Timeline } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { PROVIDERS } from '@/lib/edoc/providers';
 import { WITHHOLDING_CODES } from '@/lib/edoc/sources';
-import { answerInbox, cancelDoc, deleteDraft, draftFromBilling, draftFromShipment, draftManual, processNow, refreshDoc, saveSettings, sendDoc } from './actions';
+import { cancelDoc, deleteDraft, draftFromBilling, draftFromShipment, draftManual, processNow, refreshDoc, saveSettings, sendDoc } from './actions';
 
 const ST: Record<string, string> = L({ draft: 'Draft', queued: 'Queued', sent: 'Sent', accepted: 'Accept invoice', rejected: 'Reject invoice', cancelled: 'Cancelled' });
 const KIND: Record<string, string> = L({ efatura: 'e-Invoice', earsiv: 'e-Archive', eirsaliye: 'e-Despatch' });
-const IN_ST: Record<string, string> = L({ received: 'Awaiting reply', accepted: 'Accepted', rejected: 'Rejected' });
-const TABS = L([['giden', 'Outgoing documents'], ['gelen', 'Inbox'], ['ayar', 'Settings']] as const);
+const TABS = L([['giden', 'Outgoing documents'], ['gelen', 'Incoming invoices'], ['ayar', 'Settings']] as const);
 
 type SP = { sekme?: string; durum?: string; q?: string; id?: string; yeni?: string };
 
@@ -36,8 +36,9 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;
   const sekme = searchParams.sekme ?? 'giden';
-  const [canView, canPrepare, canSend, canAnswer, canSettings] = await Promise.all(
-    ['edoc.documents.view', 'edoc.documents.prepare', 'edoc.documents.send', 'edoc.inbox.answer', 'edoc.settings.manage'].map(has));
+  if (sekme === 'gelen') redirect('/app/edoc/incoming');
+  const [canView, canPrepare, canSend, canSettings] = await Promise.all(
+    ['edoc.documents.view', 'edoc.documents.prepare', 'edoc.documents.send', 'edoc.settings.manage'].map(has));
 
   if (!canView && !canSettings) {
     return (
@@ -48,9 +49,8 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
     );
   }
 
-  const [{ data: docs }, { data: inbox }, { data: settings }, { data: outbox }] = await Promise.all([
+  const [{ data: docs }, { data: settings }, { data: outbox }] = await Promise.all([
     supabase.from('edoc_documents').select('id, kind, scenario, type_code, status, number, ettn, issue_date, currency, receiver_vkn, receiver_name, payable_amount, source_type, answer_note, created_at').order('created_at', { ascending: false }).limit(500),
-    supabase.from('edoc_inbox').select('id, kind, scenario, number, ettn, sender_vkn, sender_name, issue_date, currency, payable_amount, status, answer_note').order('issue_date', { ascending: false }).limit(300),
     supabase.from('edoc_settings').select('*').eq('org_id', org).maybeSingle(),
     supabase.from('edoc_outbox').select('document_id, op, state, attempts, last_error, next_at').in('state', ['pending', 'working', 'dead']).limit(500),
   ]);
@@ -78,7 +78,7 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
       {testBand && <p className="border-b border-warn px-4 py-1.5 text-[12px] text-warn">{tx('Trial mode: documents are not sent to the Revenue Administration. For real sending choose an integrator in the Settings tab (src/lib/edoc/providers/README.md).')}</p>}
       <div className="space-y-4 p-4 sm:p-6">
         <nav className="flex gap-1 border-b border-border text-[13px]" aria-label={tx('E-document tabs')}>
-          {TABS.map(([k, l]) => <Link key={k} href={`/app/edoc?sekme=${k}`} className={`-mb-px border-b-2 px-3 py-2 ${sekme === k ? 'border-gold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}
+          {TABS.map(([k, l]) => <Link key={k} href={k === 'gelen' ? '/app/edoc/incoming' : `/app/edoc?sekme=${k}`} className={`-mb-px border-b-2 px-3 py-2 ${sekme === k ? 'border-gold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}
         </nav>
 
         {sekme === 'giden' && (
@@ -117,37 +117,6 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
               {!list.length && <Empty compact title={tx('No e-documents')} text={canPrepare ? tx('Create an invoice draft from an approved progress payment or manually.') : undefined} />}
             </div>
           </>
-        )}
-
-        {sekme === 'gelen' && (
-          <Section title={tx('Incoming e-invoices')} sub={tx('A commercial invoice is accepted or rejected within 8 days; a basic invoice gets no reply.')} pad={false}
-            action={<form action={processNow}><button className="btn-ghost text-[12px]">{tx('Refresh inbox')}</button></form>}>
-            <div className="overflow-x-auto">
-              <table className="tbl">
-                <thead><tr><th>{tx('Number')}</th><th>{tx('Sender')}</th><th>{tx('Date')}</th><th>{tx('Scenario')}</th><th className="num">{tx('Amount')}</th><th>{tx('Status')}</th><th /></tr></thead>
-                <tbody>{(inbox ?? []).map((i) => (
-                  <tr key={i.id}>
-                    <td className="code">{i.number}</td>
-                    <td>{i.sender_name}<span className="block text-[11px] text-muted">{i.sender_vkn}</span></td>
-                    <td>{fmtDate(i.issue_date)}</td>
-                    <td>{i.scenario === 'TICARI' ? tx('Commercial') : tx('Basic')}</td>
-                    <td className="num">{fmtNum(i.payable_amount)} {i.currency}</td>
-                    <td><StatusPill s={i.status === 'received' ? 'pending' : i.status} label={IN_ST[i.status]} />{i.answer_note && <span className="block text-[11px] text-muted">{i.answer_note}</span>}</td>
-                    <td>
-                      <div className="flex justify-end gap-2">
-                        {canAnswer && i.status === 'received' && i.scenario === 'TICARI' && (
-                          <form action={answerInbox} className="flex flex-wrap items-center gap-2"><input type="hidden" name="id" value={i.id} />
-                            <input name="note" placeholder={tx('Invoice rejection reason')} className="input !py-1 text-[12px]" />
-                            <button name="accept" value="1" className="btn-ghost !py-1 text-[12px]">{tx('Accept invoice')}</button>
-                            <button name="accept" value="0" className="btn-danger !py-1 text-[12px]">{tx('Reject invoice')}</button></form>)}
-                        <a href={`/app/edoc/xml/${i.id}?gelen=1`} className="btn-ghost !py-1 text-[12px]">XML</a>
-                      </div>
-                    </td>
-                  </tr>))}</tbody>
-              </table>
-              {!inbox?.length && <Empty compact title={tx('No incoming documents')} text={tx('After settings are saved the inbox is fetched every 10 minutes.')} />}
-            </div>
-          </Section>
         )}
 
         {sekme === 'ayar' && (

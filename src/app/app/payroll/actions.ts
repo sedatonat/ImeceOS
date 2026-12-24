@@ -119,7 +119,7 @@ export async function saveEmployer(f: FormData) {
   const { data: org } = await supabase.rpc('current_org');
   const { error } = await supabase.from('pr_settings').upsert({
     org_id: org, employer_name: str(f, 'employer_name'), sgk_workplace_no: (str(f, 'sgk_workplace_no') ?? '').replace(/\D/g, '') || null,
-    tax_no: (str(f, 'tax_no') ?? '').replace(/\D/g, '') || null, monthly_hours: num(f, 'monthly_hours') ?? 225, overtime_factor: num(f, 'overtime_factor') ?? 1.5, declare_day: Math.min(Math.max(num(f, 'declare_day') ?? 26, 1), 28), labour_share: num(f, 'labour_share') ?? 75, updated_at: new Date().toISOString(),
+    tax_no: (str(f, 'tax_no') ?? '').replace(/\D/g, '') || null, monthly_hours: num(f, 'monthly_hours') ?? 225, overtime_factor: num(f, 'overtime_factor') ?? 1.5, declare_day: Math.min(Math.max(num(f, 'declare_day') ?? 26, 1), 28), pay_day: Math.min(Math.max(num(f, 'pay_day') ?? 5, 1), 28), books_from: str(f, 'books_from'), labour_share: num(f, 'labour_share') ?? 75, updated_at: new Date().toISOString(),
   }, { onConflict: 'org_id' });
   if (error) fail(why(error.message));
   revalidatePath('/app/payroll/parameters');
