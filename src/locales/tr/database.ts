@@ -442,7 +442,7 @@ export const database: Record<string, string> = {
   'You are not allowed to decide whether we bid': 'İhaleye girip girmeme kararını verme yetkiniz yok.',
   'You are not allowed to change the tender price': 'Teklif fiyatını değiştirme yetkiniz yok.',
   'A tender is handed over with its own button': 'İhale yalnızca kendi devir düğmesiyle devredilir.',
-  'Tender not found': 'İhale bulunamadı.',
+  'Tender not found': 'İhale bulunamadı.', 'Choose the project': 'Projeyi seçin',
   'Only a won tender can be handed over': 'Yalnız kazanılan ihale devredilebilir.',
   'This tender has already been handed over': 'Bu ihale zaten devredilmiş.',
   'This project already has a budget. Hand over without the bill, or empty the budget first.': 'Bu projenin zaten bütçesi var. Keşfi yazmadan devredin ya da önce bütçeyi boşaltın.',
