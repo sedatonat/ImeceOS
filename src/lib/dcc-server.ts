@@ -103,6 +103,12 @@ export async function expand(s: SupabaseClient, vals: string[]) {
   return out;
 }
 
+/** Gives the names of the companies among the participants of a step: shown where nobody of them uses the system. */
+export async function companyNames(s: SupabaseClient) {
+  const { data } = await s.from('dc_orgs').select('id, name').order('name');
+  return (vals?: string[] | null) => (data ?? []).filter((o) => vals?.includes(`o:${o.id}`)).map((o) => o.name).join(', ');
+}
+
 /** Picker options: people (with company), companies, teams. */
 export async function pickerOptions(s: SupabaseClient, projectId?: string | null) {
   const [{ data: profs }, { data: orgs }, { data: mem }, { data: teams }, { data: po }] = await Promise.all([

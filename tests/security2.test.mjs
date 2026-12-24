@@ -41,7 +41,7 @@ test('1 · the preparer cannot approve alone: chain length comes from the approv
   await assert.rejects(as(prep, `delete from po_approvals where po_id=$1 and step>0`, [po]), /with approval permission/);
   // even with the steps gone, the lone originator step does not approve
   await db.query(`delete from po_approvals where po_id=$1 and step>0`, [po]);
-  await assert.rejects(as(prep, `update po set status='approved' where id=$1`, [po]), /eksik: procurement_manager, cost_control/);
+  await assert.rejects(as(prep, `update po set status='approved' where id=$1`, [po]), /missing: procurement_manager, cost_control/);
   // a step born approved for a role nobody holds needs the decide right (admin stands in)
   await assert.rejects(as(prep, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,1,'procurement_manager',$2,'approved')`, [po, prep]), /not authorised/);
   await as(admin, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,1,'procurement_manager',$2,'approved'), ($1,2,'cost_control',$2,'approved')`, [po, admin]);
@@ -50,7 +50,7 @@ test('1 · the preparer cannot approve alone: chain length comes from the approv
   // back from approved: to waiting resets the decisions, to draft removes the chain
   await as(admin, `update po set status='waiting' where id=$1`, [po]);
   assert.deepEqual((await steps(po)).map((s) => s.decision), ['approved', 'waiting', 'waiting']);
-  await assert.rejects(as(admin, `update po set status='approved' where id=$1`, [po]), /eksik/);
+  await assert.rejects(as(admin, `update po set status='approved' where id=$1`, [po]), /missing/);
   await as(admin, `update po set status='draft' where id=$1`, [po]);
   assert.equal((await steps(po)).length, 0);
   // draft → approved with only the preparer's step is refused while the matrix asks for roles
@@ -78,7 +78,7 @@ test('2 · a goods receipt cannot be set to approved directly', async () => {
   // through the chain it works
   await as(clerk, `insert into stock_doc_approvals(doc_id, step, role_name, approver, decision) values ($1,0,'originator',$2,'approved')`, [doc, clerk]);
   await as(clerk, `update stock_docs set status='waiting' where id=$1`, [doc]);
-  await assert.rejects(as(clerk, `update stock_docs set status='approved' where id=$1`, [doc]), /eksik: warehouse_manager, buyer, qc_manager/);
+  await assert.rejects(as(clerk, `update stock_docs set status='approved' where id=$1`, [doc]), /missing: warehouse_manager, buyer, qc_manager/);
   await as(admin, `insert into stock_doc_approvals(doc_id, step, role_name, approver, decision) values ($1,1,'warehouse_manager',$2,'approved'), ($1,2,'buyer',$2,'approved'), ($1,3,'qc_manager',$2,'approved')`, [doc, admin]);
   await as(clerk, `update stock_docs set status='approved' where id=$1`, [doc]);
   assert.equal((await one('select status from stock_docs where id=$1', [doc])).status, 'approved');

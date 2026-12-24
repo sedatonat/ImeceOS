@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FileText, ArrowLeft, Send } from 'lucide-react';
-import { dccPage, pickerOptions } from '@/lib/dcc-server';
+import { companyNames, dccPage, pickerOptions } from '@/lib/dcc-server';
 import { loadCfg, outcomeOf } from '@/lib/dcc-config';
 import { fmtDate } from '@/lib/format';
 import { DCC_BASE, today, daysLate } from '@/lib/dcc';
@@ -16,13 +16,18 @@ export default async function ReviewList({ params, searchParams: sp }: { params:
   const { supabase: s, user, org } = await dccPage();
   const { data: w } = await s.from('dc_reviews').select('id, number, title, note, project_id, review_set_id, status, outcome_rule').eq('id', params.id).maybeSingle();
   if (!w) notFound();
-  const { data: step } = sp.step ? await s.from('dc_review_steps').select('id, name, seq, days').eq('id', sp.step).maybeSingle() : { data: null };
-  let q = s.from('dc_wf_doc_steps').select('id, revision_id, status, outcome, comment, date_due, assignees, sub_review_id, dc_revisions(id, rev, version, file_name, doc_status, dc_documents!dc_revisions_document_id_fkey(id, number, title))').eq('review_id', w.id).eq('status', 'in_progress').contains('assignees', [user.id]);
-  if (step) q = q.eq('step_id', step.id);
-  const [{ data: rows }, cfg, opts, { count: ncom }] = await Promise.all([
-    q, loadCfg(s, w.project_id), pickerOptions(s, w.project_id),
+  const { data: step } = sp.step ? await s.from('dc_review_steps').select('id, name, seq, days, reviewers').eq('id', sp.step).maybeSingle() : { data: null };
+  const open = () => {
+    const q = s.from('dc_wf_doc_steps').select('id, revision_id, status, outcome, comment, date_due, assignees, sub_review_id, dc_revisions(id, rev, version, file_name, doc_status, dc_documents!dc_revisions_document_id_fkey(id, number, title))').eq('review_id', w.id).eq('status', 'in_progress');
+    return step ? q.eq('step_id', step.id) : q;
+  };
+  const [{ data: mine }, cfg, opts, { count: ncom }] = await Promise.all([
+    open().contains('assignees', [user.id]), loadCfg(s, w.project_id), pickerOptions(s, w.project_id),
     s.from('dc_review_comments').select('id', { count: 'exact', head: true }).eq('review_id', w.id),
   ]);
+  // A company with nobody on the system answers by letter or e-mail: our document control enters what it wrote.
+  const outside = !mine?.length && step && org.is_home ? (await companyNames(s))(step.reviewers as string[]) : '';
+  const rows = outside ? (await open().eq('assignees', '{}')).data : mine;
   const set = cfg.set(w.review_set_id);
   const labels = set?.labels ?? [];
   const t = today();
@@ -34,7 +39,7 @@ export default async function ReviewList({ params, searchParams: sp }: { params:
       <div className="sticky top-10 z-20 flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
         <Link href={`${DCC_BASE}/workflows/${w.id}`} aria-label={tx('Back')} className="rounded-lg border border-border p-1.5 text-muted hover:text-ink"><ArrowLeft size={15} /></Link>
         <h1 className="text-[18px] font-semibold">{tx('Document review (list)')} · <span className="font-mono">{w.number}</span> : {step?.name ?? tx('all steps')}</h1>
-        <span className="text-[12px] text-muted">{tx('{number}: {n} documents assigned to you', { number: w.number, n: (rows ?? []).length })}</span>
+        <span className="text-[12px] text-muted">{outside ? tx('Answer of {company}: enter what they wrote about {n} documents', { company: outside, n: (rows ?? []).length }) : tx('{number}: {n} documents assigned to you', { number: w.number, n: (rows ?? []).length })}</span>
         <button formAction={submitReview} disabled={!(rows ?? []).length} className="ml-auto flex h-9 items-center gap-1.5 rounded-md bg-ink px-5 text-[13px] font-semibold text-canvas disabled:opacity-40"><Send size={14} />{tx('Submit selected')}</button>
       </div>
       <nav className="flex gap-1 border-b border-border px-4 sm:px-6">
@@ -47,11 +52,13 @@ export default async function ReviewList({ params, searchParams: sp }: { params:
           <>
             <div className="card flex flex-wrap items-end gap-3 p-3 text-[13px]">
               <SelectAll name="sel" />
-              <div><label htmlFor="b-o" className="text-[11px] text-muted">{tx('Bulk review · outcome')}</label>
+              <div><label htmlFor="b-o" className="block text-[11px] text-muted">{tx('Bulk review · outcome')}</label>
                 <select id="b-o" name="bulk_outcome" defaultValue="" className="input h-8 w-56 py-1"><option value="">{tx('— row selection applies —')}</option>{labels.map((l) => <option key={l.code} value={l.code}>{l.code} · {l.label}</option>)}</select></div>
               <div className="min-w-[200px] flex-1"><label htmlFor="b-c" className="text-[11px] text-muted">{tx('Bulk comment')}</label><input id="b-c" name="bulk_comment" className="input h-8 py-1" /></div>
-              <div className="min-w-[240px]"><Picker name="to" options={opts.filter((o: any) => o.v.startsWith('u:'))} single placeholder={tx('Person to delegate to')} /></div>
-              <button formAction={delegate} className="btn-ghost h-8 py-1">{tx('Delegate selected')}</button>
+              {!outside && <>
+                <div className="min-w-[240px]"><Picker name="to" options={opts.filter((o: any) => o.v.startsWith('u:'))} single placeholder={tx('Person to delegate to')} /></div>
+                <button formAction={delegate} className="btn-ghost h-8 py-1">{tx('Delegate selected')}</button>
+              </>}
             </div>
             <div className="card overflow-x-auto">
               <table className="tbl min-w-[1100px]">

@@ -19,6 +19,16 @@ test('templates, composed titles, numbers and codes', () => {
   assert.equal(en('Yangın senaryosu revizyonu. Talep durumu ve süre etkisi kayıt altında.'), 'Fire scenario revision. Claim status and time impact are recorded.');
 });
 
+test('texts the database writes when something is undone, closed, marked or refused', () => {
+  const pairs = {
+    'Ters kayıt: 2026-000123 · bordro ödemesi geri alındı': 'Reversal: 2026-000123 · payroll payment undone', 'Bordro 11.2026 · SGK ve işsizlik': 'Payroll 11.2026 · Social security and unemployment',
+    '2025 yılı kapanış fişi (6 ve 7. sınıf → 590 / 591)': 'Closing entry of 2025 (classes 6 and 7 → 590 / 591)', 'SGK primleri 2026-11 ödemesi geri alındı': 'Social security premiums 2026-11 payment undone',
+    'Verilen çek 0012345 · hesaba mahsuben': 'Cheque given 0012345 · on account', 'Çek 0012345 karşılıksız çıktı: imza farklı': 'Cheque 0012345 bounced: imza farklı', 'Senet 7 iade edildi: Hesapta karşılığı yok': 'Promissory note 7 returned: No funds in the account',
+    'Belge eksik işaretlendi: Güzergâh etüdü': 'Document marked as missing: Route survey', 'Boşaltma günü: 24.12.2026': 'Unloading day: 24.12.2026', 'Sayım farkı · SAY-20001-0004': 'Count difference · SAY-20001-0004',
+  };
+  for (const [stored, shown] of Object.entries(pairs)) assert.equal(en(stored), shown);
+});
+
 test('anything not wholly recognised stays as typed', () => {
   for (const s of ['Yarın sahaya gelin', 'İSG Ekipman siparişi · kırmızı olanlardan', 'Baret lazım', 'Uygun. Ama boyası dökülmüş.']) assert.equal(en(s), s);
   assert.equal(en('Baret', 'body', 'feedback'), 'Baret'); // real users write feedback

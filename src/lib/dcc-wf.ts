@@ -1,6 +1,6 @@
 import { fail } from '@/lib/fail';
 import { audit } from '@/lib/audit';
-import { nextNo, expand, dccNotify, docEvent, who, type Ctx } from '@/lib/dcc-server';
+import { nextNo, expand, companyNames, dccNotify, docEvent, who, type Ctx } from '@/lib/dcc-server';
 import { createMail } from '@/lib/dcc-mail';
 import { loadCfg, lowest, isReject, outcomeOf, type RSet } from '@/lib/dcc-config';
 import { sdReviewed } from '@/lib/dcc-sd';
@@ -38,8 +38,12 @@ export async function startWorkflow(c: Ctx, x: WStart) {
   const { data: rv } = await s.from('dc_revisions').select('id, rev, document_id, dc_documents!dc_revisions_document_id_fkey(project_id, number, title, locked)').in('id', revs);
   if (!rv?.length) fail(tx('Documents not found.'));
   const project_id = (rv![0] as any).dc_documents.project_id;
-  const { data: busy } = await s.from('dc_wf_doc_steps').select('revision_id, dc_reviews!inner(number, status)').in('revision_id', revs).in('status', ['in_progress', 'not_started']).eq('dc_reviews.status', 'active').limit(1);
+  const { data: busy } = await s.from('dc_wf_doc_steps').select('revision_id, dc_reviews!dc_wf_doc_steps_review_id_fkey!inner(number, status)').in('revision_id', revs).in('status', ['in_progress', 'not_started']).eq('dc_reviews.status', 'active').limit(1);
   if (busy?.length && !x.parent) fail(tx('One of the selected revisions is already in workflow {number}.', { number: (busy[0] as any).dc_reviews?.number }));
+  // Participants are resolved first (for visibility and the task list), so a refused start leaves nothing behind.
+  // A company with nobody on the system answers by letter or e-mail: its step has no assignee and our document control enters the answer.
+  const people = await Promise.all(steps.map(async (v) => Array.from((await expand(s, v.participants)).keys())));
+  steps.forEach((v, i) => { if (!people[i].length && !v.participants.some((p) => p.startsWith('o:'))) fail(tx('No user found in step “{step}” (the company has no user or the team has no member).', { step: v.name || tx('Step {n}', { n: i + 1 }) })); });
   const total = totalDays(steps);
   const name = x.name?.trim() || (rv!.length === 1 ? `${(rv![0] as any).dc_documents.number} rev ${rv![0].rev} · ${(rv![0] as any).dc_documents.title}` : tx('{n} documents', { n: rv!.length }));
   const number = await nextNo(s, project_id, c.org, 'WF');
@@ -49,16 +53,12 @@ export async function startWorkflow(c: Ctx, x: WStart) {
     outcome_rule: x.outcome_rule ?? 'final', parallel_rule: x.parallel_rule ?? 'all', on_reject: x.on_reject ?? 'continue', review_set_id: x.review_set_id || null,
     reason_for_issue: x.reason_for_issue || null, final_cc: x.final_cc ?? [], return_to_org: x.return_to_org || null, sd_item_id: x.sd_item_id || null, vdr_item_id: x.sd_item_id || null,
     parent_review_id: x.parent?.review_id ?? null, parent_doc_step_id: x.parent?.doc_step_id ?? null,
-  }).select('id, number, title, project_id, review_set_id').single();
+  }).select('id, number, title, project_id, review_set_id, initiator').single();
   if (error) fail(error.message);
   await s.from('dc_review_docs').insert(revs.map((r) => ({ review_id: w!.id, revision_id: r })));
   const { data: st, error: e2 } = await s.from('dc_review_steps').insert(steps.map((v, i) => ({ review_id: w!.id, seq: i + 1, stage: v.stage, name: v.name || tx('Step {n}', { n: i + 1 }), mode: 'any', days: v.days || 1, reviewers: v.participants, cc: v.cc ?? [] }))).select('id, seq, stage, name, days, reviewers').order('seq');
   if (e2) fail(e2.message);
-  // Participants are resolved up front (for visibility and the task list)
-  const people = new Map<string, string[]>();
-  for (const x2 of st ?? []) people.set(x2.id, Array.from((await expand(s, x2.reviewers as string[])).keys()));
-  for (const x2 of st ?? []) if (!people.get(x2.id)?.length) fail(tx('No user found in step “{step}” (the company has no user or the team has no member).', { step: x2.name }));
-  const rows = revs.flatMap((r) => (st ?? []).map((x2) => ({ review_id: w!.id, step_id: x2.id, revision_id: r, status: 'not_started', assignees: people.get(x2.id) ?? [] })));
+  const rows = revs.flatMap((r) => (st ?? []).map((x2) => ({ review_id: w!.id, step_id: x2.id, revision_id: r, status: 'not_started', assignees: people[x2.seq - 1] ?? [] })));
   const { error: e3 } = await s.from('dc_wf_doc_steps').insert(rows);
   if (e3) fail(e3.message);
   const set = await setFor(c, w!);
@@ -73,10 +73,10 @@ export async function startWorkflow(c: Ctx, x: WStart) {
 }
 
 /** Opens steps for the selected documents: due date, task, notification. */
-async function openSteps(c: Ctx, w: { id: string; number: string; title: string }, stepIds: string[], revs: string[]) {
+async function openSteps(c: Ctx, w: { id: string; number: string; title: string; initiator?: string | null }, stepIds: string[], revs: string[]) {
   const s = c.supabase;
   if (!stepIds.length || !revs.length) return;
-  const { data: steps } = await s.from('dc_review_steps').select('id, name, days, seq').in('id', stepIds);
+  const { data: steps } = await s.from('dc_review_steps').select('id, name, days, seq, reviewers').in('id', stepIds);
   const notify = new Map<string, Set<string>>();
   for (const st of steps ?? []) {
     const due = addDays(today(), st.days || 1);
@@ -91,6 +91,12 @@ async function openSteps(c: Ctx, w: { id: string; number: string; title: string 
   for (const [sid, us] of Array.from(notify.entries())) {
     const st = (steps ?? []).find((x) => x.id === sid)!;
     await dccNotify(s, { event: 'dc_review', userIds: Array.from(us), actorId: c.user.id, title: tx('Review · {number} : {step}', { number: w.number, step: st.name }), body: `${w.title}\n${tx('{n} documents · review by {date}.', { n: revs.length, date: addDays(today(), st.days || 1) })}`, link: `${DCC_BASE}/workflows/${w.id}/review?step=${sid}`, rows: [[tx('Workflow'), w.number], [tx('Step'), st.name], [tx('Due by'), addDays(today(), st.days || 1)]] });
+  }
+  const outside = (steps ?? []).filter((x) => !notify.has(x.id));
+  const firm = outside.length ? await companyNames(s) : null;
+  for (const st of outside) {
+    await dccNotify(s, { event: 'dc_review', userIds: [w.initiator ?? ''], actorId: c.user.id, title: tx('Answer awaited from {company} · {number}', { company: firm!(st.reviewers as string[]), number: w.number }),
+      body: `${w.title}\n${tx('Nobody of this company uses the system: send them the documents and enter their answer when it arrives, by {date}.', { date: addDays(today(), st.days || 1) })}`, link: `${DCC_BASE}/workflows/${w.id}/review?step=${st.id}` });
   }
 }
 
@@ -138,7 +144,7 @@ async function closeTasks(c: Ctx, reviewId: string) {
 export async function advanceDoc(c: Ctx, reviewId: string, revisionId: string) {
   const s = c.supabase;
   const [{ data: w }, { data: steps }, { data: ds }] = await Promise.all([
-    s.from('dc_reviews').select('id, number, title, project_id, status, outcome_rule, parallel_rule, on_reject, review_set_id').eq('id', reviewId).single(),
+    s.from('dc_reviews').select('id, number, title, project_id, status, initiator, outcome_rule, parallel_rule, on_reject, review_set_id').eq('id', reviewId).single(),
     s.from('dc_review_steps').select('id, stage, seq').eq('review_id', reviewId).order('seq'),
     s.from('dc_wf_doc_steps').select('id, step_id, status, outcome, completed_at').eq('review_id', reviewId).eq('revision_id', revisionId),
   ]);
@@ -216,7 +222,7 @@ export async function finishIfDone(c: Ctx, reviewId: string) {
 export async function reassignDocSteps(c: Ctx, ids: string[], users: string[]) {
   const s = c.supabase;
   if (!users.length) fail(tx('Select a person.'));
-  const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, status, dc_reviews(number, title, initiator_org)').in('id', ids);
+  const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, status, dc_reviews!dc_wf_doc_steps_review_id_fkey(number, title, initiator_org)').in('id', ids);
   for (const d of ds ?? []) {
     if ((d as any).dc_reviews?.initiator_org !== c.org.id && !c.org.is_home) fail(tx('Only the initiating company can reassign.'));
     if (d.status !== 'in_progress' && d.status !== 'not_started') continue;
@@ -259,7 +265,7 @@ export async function terminateWorkflow(c: Ctx, reviewId: string, reason?: strin
 /** Reviewer delegates the document to someone else. */
 export async function delegateDocSteps(c: Ctx, ids: string[], to: string) {
   const s = c.supabase;
-  const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, status, assignees, dc_reviews(number, title)').in('id', ids).eq('status', 'in_progress');
+  const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, status, assignees, dc_reviews!dc_wf_doc_steps_review_id_fkey(number, title)').in('id', ids).eq('status', 'in_progress');
   for (const d of ds ?? []) {
     if (!(d.assignees as string[]).includes(c.user.id)) fail(tx('You can only delegate documents assigned to you.'));
     await s.from('dc_wf_doc_steps').update({ assignees: uniq([...(d.assignees as string[]).filter((u) => u !== c.user.id), to]), delegated_from: c.user.id }).eq('id', d.id);

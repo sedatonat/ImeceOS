@@ -106,7 +106,7 @@ export const toneCls = (t?: string | null) => TONE[t ?? 'muted'] ?? TONE.muted;
 /** Aconex mail statuses (per recipient): Outstanding · Overdue · Partial · N/A · Responded · Closed-Out. */
 export const MAIL_ST: Record<string, { label: string; en: string; tone: Tone }> = LC({
   outstanding: { label: 'Response pending', en: 'Outstanding', tone: 'warn' },
-  overdue: { label: 'Gone overdue', en: 'Gone overdue', tone: 'danger' },
+  overdue: { label: 'Late', en: 'Overdue', tone: 'danger' },
   partial: { label: 'Partially answered', en: 'Partial', tone: 'warn' },
   na: { label: 'Not needed here', en: 'N/A', tone: 'muted' },
   responded: { label: 'Answered', en: 'Responded', tone: 'ok' },
@@ -137,7 +137,7 @@ export const WF_ST: Record<string, { label: string; tone: Tone }> = LC({
   active: { label: 'Ongoing', tone: 'warn' }, completed: { label: 'Fully complete', tone: 'ok' }, terminated: { label: 'Terminated', tone: 'muted' },
 });
 export const STEP_ST: Record<string, { label: string; tone: Tone }> = LC({
-  not_started: { label: 'Not started', tone: 'muted' }, in_progress: { label: 'In review', tone: 'warn' }, overdue: { label: 'Gone overdue', tone: 'danger' },
+  not_started: { label: 'Not started', tone: 'muted' }, in_progress: { label: 'In review', tone: 'warn' }, overdue: { label: 'Late', tone: 'danger' },
   completed: { label: 'Fully complete', tone: 'ok' }, skipped: { label: 'Skipped', tone: 'muted' }, terminated: { label: 'Terminated', tone: 'muted' },
 });
 export const stepSt = (x: { status: string; date_due?: string | null }) => (x.status === 'in_progress' && x.date_due && x.date_due < today() ? 'overdue' : x.status);

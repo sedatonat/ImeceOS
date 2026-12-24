@@ -1,26 +1,31 @@
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
-import { Megaphone, Mail, GitBranch, PackageCheck, FileEdit, Send } from 'lucide-react';
-import { dccPage, curProject } from '@/lib/dcc-server';
+import { Megaphone, Mail, GitBranch, PackageCheck, FileEdit, Send, Building2 } from 'lucide-react';
+import { companyNames, dccPage, curProject } from '@/lib/dcc-server';
+import { loadEff } from '@/lib/perms';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { DCC_BASE, MAIL_ST, aconexRcp, today, daysLate, mailTypeLabel, SD_ST } from '@/lib/dcc';
+import { DCC_BASE, DCC_MOD, MAIL_ST, aconexRcp, today, daysLate, mailTypeLabel, SD_ST } from '@/lib/dcc';
 import { MAIL_SEL, senderName, myCounts, isOpen } from '../q';
 import { DHead, Tag, Btn } from '../kit';
 import { Stat, StatGrid } from '@/components/ui';
 
 /** My Tasks (Aconex Tasks › My Tasks): mail awaiting reply, documents to review, supplier document tasks. */
 export default async function MyTasks() {
-  const { supabase: s, user, org } = await dccPage();
+  const { supabase: s, user, profile, org } = await dccPage();
   const p = curProject();
   const t = today();
-  const [cnt, { data: notices }, { data: myRcp }, { data: steps }, { data: sd }, { data: sentOpen }, { data: drafts }] = await Promise.all([
+  // Document control also enters the answers of companies that have nobody on the system.
+  const enters = org.is_home && (await loadEff(s, user.id, profile.role)).can(DCC_MOD.workflows, 'edit');
+  const [cnt, { data: notices }, { data: myRcp }, { data: steps }, { data: sd }, { data: sentOpen }, { data: drafts }, { data: owed }, firm] = await Promise.all([
     myCounts(s, user.id),
     s.from('dc_mail').select('id, number, subject, body, sent_at, pinned_until, dc_orgs(code, name)').eq('mail_type', 'NOT').eq('status', 'sent').gte('pinned_until', t).order('sent_at', { ascending: false }).limit(5),
     s.from('dc_mail_recipients').select('mail_id').eq('user_id', user.id).eq('kind', 'to').is('responded_at', null).limit(1000),
-    s.from('dc_wf_doc_steps').select('id, review_id, step_id, date_due, date_in, dc_review_steps(name, seq), dc_reviews(id, number, title, project_id, initiator_org, dc_orgs!dc_reviews_initiator_org_fkey(code, name))').contains('assignees', [user.id]).eq('status', 'in_progress').order('date_due').limit(1000),
+    s.from('dc_wf_doc_steps').select('id, review_id, step_id, date_due, date_in, dc_review_steps(name, seq), dc_reviews!dc_wf_doc_steps_review_id_fkey(id, number, title, project_id, initiator_org, dc_orgs!dc_reviews_initiator_org_fkey(code, name))').contains('assignees', [user.id]).eq('status', 'in_progress').order('date_due').limit(1000),
     s.from('vdr_items').select('id, code, title, submission_status, required_date, last_submitted_at, review_id, package_id, dc_sd_packages!inner(id, number, description, project_id, owner_org, supplied_by, status, owner:dc_orgs!dc_sd_packages_owner_org_fkey(code, name), supplier:dc_orgs!dc_sd_packages_supplied_by_fkey(code, name))').in('submission_status', ['submission_required', 'submitted']).eq('dc_sd_packages.status', 'active').limit(2000),
     s.from('dc_mail').select(MAIL_SEL).eq('status', 'sent').eq('from_org', org.id).in('response_type', ['reply', 'action', 'approval']).is('closed_at', null).not('due_date', 'is', null).order('due_date').limit(500),
     s.from('dc_mail').select('id, number, subject, mail_type, created_at').eq('status', 'draft').eq('from_user', user.id).order('created_at', { ascending: false }).limit(20),
+    enters ? s.from('dc_wf_doc_steps').select('id, review_id, step_id, date_due, date_in, dc_review_steps(name, reviewers), dc_reviews!dc_wf_doc_steps_review_id_fkey!inner(number, title, project_id, status), dc_revisions(rev, dc_documents!dc_revisions_document_id_fkey(id, number))').eq('status', 'in_progress').eq('assignees', '{}').eq('dc_reviews.status', 'active').order('date_due').limit(1000) : Promise.resolve({ data: [] as any[] }),
+    companyNames(s),
   ]);
   const ids = Array.from(new Set((myRcp ?? []).map((x) => x.mail_id)));
   let mq: any = ids.length ? s.from('dc_mail').select(MAIL_SEL).in('id', ids).eq('status', 'sent').in('response_type', ['reply', 'action', 'approval']).is('closed_at', null).not('due_date', 'is', null).order('due_date') : null;
@@ -50,6 +55,8 @@ export default async function MyTasks() {
     }
     return Array.from(m.values());
   };
+  const answers = ((owed ?? []) as any[]).filter((x) => (!p || x.dc_reviews.project_id === p) && firm(x.dc_review_steps?.reviewers));
+  const byFirm = Array.from(answers.reduce((m, x) => { const f = firm(x.dc_review_steps?.reviewers), g = m.get(f) ?? { n: 0, late: 0 }; g.n++; if (x.date_due < t) g.late++; return m.set(f, g); }, new Map<string, { n: number; late: number }>())) as [string, { n: number; late: number }][];
   const waiting = ((sentOpen ?? []) as any[]).filter(isOpen).filter((m) => !p || m.project_id === p);
 
   const Sec = ({ id, icon, title, n, children, empty }: { id: string; icon: React.ReactNode; title: string; n: number; children: React.ReactNode; empty: string }) => (
@@ -103,7 +110,7 @@ export default async function MyTasks() {
         <Sec id="wf" icon={<GitBranch size={15} />} title={tx('Documents to review (Workflows)')} n={groups.size} empty={tx('No review step is assigned to you.')}>
           <div className="overflow-x-auto"><table className="tbl min-w-[860px]">
             <thead><tr><th>{tx('Workflow')}</th><th>{tx('Step')}</th><th>{tx('Initiator')}</th><th>{tx('Controlled document')}</th><th>{tx('In')}</th><th>{tx('Due by')}</th><th /></tr></thead>
-            <tbody>{Array.from(groups.values()).map((g) => (
+            <tbody>{Array.from(groups.values()).slice(0, 50).map((g) => (
               <tr key={`${g.wf?.id}:${g.step_id}`}>
                 <td className="whitespace-nowrap"><Link href={`${DCC_BASE}/workflows/${g.wf?.id}`} className="text-gold">{g.wf?.number}</Link><div className="max-w-[300px] truncate text-[12px] text-muted">{g.wf?.title}</div></td>
                 <td className="text-[13px]">{g.step?.name}</td>
@@ -115,7 +122,28 @@ export default async function MyTasks() {
               </tr>
             ))}</tbody>
           </table></div>
+          {groups.size > 50 && <p className="px-4 pb-3 text-[12px] text-muted">{tx('The 50 oldest are shown.')} <Link href={`${DCC_BASE}/workflows?mine=1`} className="text-gold">{tx('All my reviews')}</Link></p>}
         </Sec>
+
+        {enters && (
+          <Sec id="answers" icon={<Building2 size={15} />} title={tx('Answers awaited from outside companies')} n={answers.length} empty={tx('No outside company owes an answer on a document.')}>
+            <p className="px-4 pt-3 text-[13px] text-muted">{tx('These companies do not use the system. When their letter arrives, enter the answer and the document moves on.')} {byFirm.map(([f, g]) => <span key={f} className="me-3 whitespace-nowrap text-ink">{f}: {g.n}{g.late ? <span className="text-danger"> ({tx('{n} late records', { n: g.late })})</span> : null}</span>)}</p>
+            <div className="overflow-x-auto"><table className="tbl min-w-[860px]">
+              <thead><tr><th>{tx('Controlled document')}</th><th>{tx('Workflow')}</th><th>{tx('Step')}</th><th>{tx('Company')}</th><th>{tx('In')}</th><th>{tx('Due by')}</th><th /></tr></thead>
+              <tbody>{answers.slice(0, 50).map((x) => (
+                <tr key={x.id}>
+                  <td className="whitespace-nowrap font-mono text-[12px]"><Link href={`${DCC_BASE}/documents/${x.dc_revisions?.dc_documents?.id}`} className="hover:text-gold">{x.dc_revisions?.dc_documents?.number} · {x.dc_revisions?.rev}</Link></td>
+                  <td><Link href={`${DCC_BASE}/workflows/${x.review_id}`} className="text-gold">{x.dc_reviews.number}</Link><div className="max-w-[300px] truncate text-[12px] text-muted">{x.dc_reviews.title}</div></td>
+                  <td className="text-[13px]">{x.dc_review_steps?.name}</td>
+                  <td className="text-[13px]">{firm(x.dc_review_steps?.reviewers)}</td>
+                  <td className="whitespace-nowrap text-[13px]">{fmtDate(x.date_in)}</td>
+                  <td className={`whitespace-nowrap text-[13px] ${x.date_due < t ? 'font-semibold text-danger' : ''}`}>{fmtDate(x.date_due)}{x.date_due < t && <div className="text-[11px]">{tx('{n} days late', { n: daysLate(x.date_due) })}</div>}</td>
+                  <td><Link href={`${DCC_BASE}/workflows/${x.review_id}/review?step=${x.step_id}`} className="btn-ghost h-8 px-3 py-1 text-[12px]">{tx('Enter the answer')}</Link></td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+            {answers.length > 50 && <p className="px-4 pb-3 text-[12px] text-muted">{tx('The 50 oldest are shown.')} <Link href={`${DCC_BASE}/workflows?wst=active&sst=in_progress`} className="text-gold">{tx('All running workflows')}</Link></p>}
+          </Sec>)}
 
         <Sec id="sd" icon={<PackageCheck size={15} />} title={org.is_home ? tx('Supplier submissions · awaiting review') : tx('Supplier documents · submission required')} n={org.is_home ? toReview.length : toSubmit.length} empty={tx('No pending supplier document tasks.')}>
           <div className="overflow-x-auto"><table className="tbl min-w-[760px]">
@@ -139,7 +167,7 @@ export default async function MyTasks() {
               <tr key={m.id}>
                 <td className="whitespace-nowrap"><Link href={`${DCC_BASE}/mail/${m.id}`} className="text-gold">{m.number}</Link></td>
                 <td className="max-w-[380px] truncate">{m.subject}</td>
-                <td className="text-[13px]">{(m.rcp ?? []).filter((r: any) => r.kind === 'to' && !r.responded_at).length} {tx('recipients')}</td>
+                <td className="text-[13px]">{firm((m.rcp ?? []).filter((r: any) => r.kind === 'to' && !r.responded_at).map((r: any) => `o:${r.org_id}`)) || '—'}</td>
                 <td className={`whitespace-nowrap text-[13px] ${m.due_date < t ? 'font-semibold text-danger' : ''}`}>{fmtDate(m.due_date)}</td>
               </tr>
             ))}</tbody>

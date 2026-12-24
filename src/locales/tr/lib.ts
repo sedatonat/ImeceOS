@@ -1919,7 +1919,6 @@ export const lib: Record<string, string> = {
   'Material certificates (EN 10204 3.1)': 'Malzeme sertifikaları (EN 10204 3.1)',
   'Operation and maintenance manual (O&M)': 'Kullanım ve bakım kılavuzu (O&M)',
   'Manufacturing data record (MDR)': 'İmalat dosyası (MDR)',
-  'Gone overdue': 'Gecikti',
   'Partially answered': 'Kısmi',
   'Not needed here': 'Gerekmiyor',
   'Ongoing': 'Devam ediyor',

@@ -56,7 +56,7 @@ export const Count = ({ n, total, shown }: { n: number; total?: number; shown?: 
 );
 
 export const Ok = ({ children }: { children: React.ReactNode }) => (
-  <p className="mx-4 mt-3 rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-[13px] text-ok sm:mx-6">{children}</p>
+  <p role="status" className="mx-4 mt-3 rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-[13px] text-ok sm:mx-6">{children}</p>
 );
 
 /** Changes URL parameters while keeping the others. */
