@@ -71,6 +71,23 @@ test('the client reads English and writes the stored text, in any table and in R
   }
 });
 
+test('documents to renew: the list is compared as it is shown, and the renewal is stored under the Turkish name', async () => {
+  const { createClient } = await import('@supabase/supabase-js'), { documentsDue } = await import('../src/lib/hr-documents.ts');
+  const rows = [{ employee_id: 'e1', name: 'İSG temel eğitimi', expires_on: '2026-12-01' }, { employee_id: 'e2', name: 'Kaynakçı sertifikası', expires_on: '2026-12-02' }], asked = [], sent = [], real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (init?.method === 'POST' && !String(url).includes('/rpc/')) { sent.push(...[JSON.parse(init.body)].flat()); return new Response(null, { status: 201 }); }
+    if (String(url).includes('hr_document_watch')) asked.push(new URL(String(url)).searchParams.get('name'));
+    return new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const s = createClient('https://x.test', 'anon', { auth: { persistSession: false }, global: { fetch: localizedFetch(() => true) } });
+    const due = (await documentsDue(s)).filter((d) => d.name === 'Basic HSE training');
+    assert.deepEqual(due.map((d) => d.employee_id), ['e1']); assert.deepEqual(asked, [null], 'the database is not asked for the English name');
+    await s.from('hr_certificates').insert(due.map((d) => ({ employee_id: d.employee_id, name: d.name })));
+    assert.deepEqual(sent, [{ employee_id: 'e1', name: 'İSG temel eğitimi' }]);
+  } finally { globalThis.fetch = real; }
+});
+
 test('a save from another request keeps the stored texts: the old row is read first', async () => {
   const real = globalThis.fetch;
   let calls = [], english = true, may = true;

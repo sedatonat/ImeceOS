@@ -4,6 +4,8 @@ import { requireActive } from '@/lib/session';
 import { str, num, bool } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
 import { leaveAsked, leaveDecided } from './notices';
+import { fmtDay } from '@/lib/format';
+import { documentsDue } from '@/lib/hr-documents';
 import { tx } from '@/lib/tx';
 
 const why = (m: string) => (/row-level security/.test(m) ? tx('You do not have permission for this.') : /duplicate/.test(m) ? tx('This employee number, account or date is already recorded.') : /check constraint/.test(m) ? tx('Check the dates.') : m);
@@ -81,6 +83,19 @@ export async function addCertificate(f: FormData) {
   const name = str(f, 'name');
   if (!name) fail(tx('Document name is required.'));
   done(await supabase.from('hr_certificates').insert({ employee_id: str(f, 'employee_id'), name, issued_on: str(f, 'issued_on'), expires_on: str(f, 'expires_on') }));
+}
+/** One training or renewal for many people: each gets a new document with the same name, the old one stays as history. */
+export async function renewDocuments(f: FormData) {
+  const { supabase } = await requireActive();
+  const name = str(f, 'name'), issued_on = str(f, 'issued_on'), expires_on = str(f, 'expires_on'), who = new Set(f.getAll('who').map(String));
+  if (!who.size) fail(tx('Tick the people whose document was renewed.'));
+  if (!issued_on || !expires_on) fail(tx('Write the day it was renewed and until when it is valid.'));
+  if (expires_on! <= issued_on!) fail(tx('Check the dates.'));
+  const due = (await documentsDue(supabase)).filter((d) => d.name === name && who.has(d.employee_id)), rows = due.filter((d) => d.expires_on < expires_on!);
+  if (!due.length) fail(tx('These documents are already renewed.'));
+  if (!rows.length) fail(tx('The new end date must be later than the old one.'));
+  done(await supabase.from('hr_certificates').insert(rows.map((d) => ({ employee_id: d.employee_id, name: d.name, issued_on, expires_on }))), '/app/hr/centre');
+  ok(rows.length === 1 ? tx('The document is renewed until {d}.', { d: fmtDay(expires_on!) }) : tx('{n} documents are renewed until {d}.', { n: rows.length, d: fmtDay(expires_on!) }));
 }
 export async function removeCertificate(f: FormData) {
   const { supabase } = await requireActive();

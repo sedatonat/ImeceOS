@@ -392,10 +392,6 @@ begin
   for x in select t.id, t.org_id, t.assignee_id from tm_items t join demo_feed.log g on g.row_id = t.id and g.table_name = 'tm_items' and g.run_day = p_day loop
     perform demo_feed.ins(p_day, null, 'tm_comments', jsonb_build_object('item_id', x.id, 'org_id', x.org_id, 'author_id', x.assignee_id, 'body', 'İş alındı, takip ediliyor.'));
   end loop;
-  -- HR certificates, vendor scores
-  if extract(isodow from p_day) = 2 then
-    perform demo_feed.echo(p_day, null, 'hr_certificates', '$1::uuid is null', jsonb_build_object('issued_on', p_day, 'expires_on', p_day + 730));
-  end if;
   -- weekly meeting per task space
   if extract(isodow from p_day) = 3 then
     for x in select id, org_id, name, created_by from tm_spaces where archived_at is null order by demo_feed.pct(id::text || p_day), id limit 6 loop
@@ -2066,7 +2062,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -2264,6 +2260,29 @@ begin
     perform pc_step(s.id, 'done', p_day, case s.key when 'account' then 'İşverenle mutabık kalındı.' when 'retention' then 'Kesinti hesaba geçti.' when 'archive' then 'Arşiv tamamlandı, merkeze gönderildi.' when 'release' then 'İbraname karşılıklı imzalandı.' when 'bank' then 'Hesap kapatıldı.' when 'final' then 'Kesin kabul tutanağı imzalandı.' end);
   end loop;
   perform demo_feed.act_as(null);
+end $function$
+;
+
+-- Human Resources renews employee documents every working day, sooner when one has run out, each for as long as it lasted before; a new employee gets the safety training on the first day.
+CREATE OR REPLACE FUNCTION demo_feed.documents(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare d record;
+begin
+  if extract(isodow from p_day) > 5 then return; end if;
+  for d in select c.org_id, c.employee_id, c.name, max(c.expires_on) as until, (array_agg(c.expires_on - c.issued_on order by c.expires_on desc))[1] as days
+             from hr_certificates c join hr_employees e on e.id = c.employee_id
+            where e.exit_completed_at is null and (e.end_date is null or e.end_date >= p_day)
+            group by c.org_id, c.employee_id, c.name having bool_and(c.expires_on is not null) and max(c.expires_on) <= p_day + 30 loop
+    continue when demo_feed.pct(d.employee_id::text || d.name || p_day) >= case when d.until < p_day then 9 else 5 end;
+    perform demo_feed.ins(p_day, null, 'hr_certificates', jsonb_build_object('org_id', d.org_id, 'employee_id', d.employee_id, 'name', d.name, 'issued_on', p_day, 'expires_on', p_day + coalesce(d.days, 365)));
+  end loop;
+  for d in select e.org_id, e.id, e.start_date from hr_employees e where e.start_date <= p_day and e.exit_completed_at is null and (e.end_date is null or e.end_date >= p_day)
+              and not exists (select 1 from hr_certificates c where c.employee_id = e.id) loop
+    perform demo_feed.ins(p_day, null, 'hr_certificates', jsonb_build_object('org_id', d.org_id, 'employee_id', d.id, 'name', 'İSG temel eğitimi', 'issued_on', d.start_date, 'expires_on', d.start_date + 365));
+  end loop;
 end $function$
 ;
 

@@ -26,7 +26,7 @@ Design: the "SOPS008XA · NCR Site Flow v1" canvas. Flow: **start with QR → (o
 - When an order is linked, the WPS and cost codes on its lines are added as **suggestions**; they are confirmed in Detail.
 
 ## M7 · Teams, notifications, room QR, all platforms
-Setup: run `supabase/migrations/0014_ekip_bildirim_qr.sql`. Vercel environment variables: `CRON_SECRET` (long random string), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_SITE_URL`. `vercel.json` calls the job once a day (the free Vercel plan allows nothing more frequent). For hourly reminders call `/api/cron/ncr` from an external scheduler (header: `Authorization: Bearer <CRON_SECRET>`; the key is not accepted in the URL).
+Setup: run `supabase/migrations/0014_ekip_bildirim_qr.sql`. Vercel environment variables: `CRON_SECRET` (long random string), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_SITE_URL`. `vercel.json` calls the job once a day at 08:35 Turkey time (the free Vercel plan allows nothing more frequent); keep it between 08:00 and 08:59, otherwise the late reminders and the summary do not go out. For hourly reminders call `/api/cron/ncr` from an external scheduler (header: `Authorization: Bearer <CRON_SECRET>`; the key is not accepted in the URL).
 
 | Path | What it does |
 |---|---|

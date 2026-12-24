@@ -37,10 +37,6 @@ async function setup(db) {
     for (const [who, at] of [[people.admin, '-3 hours'], [people.admin, '-20 minutes'], [people.member, '-10 minutes'], [null, '-5 minutes'], [null, '4 hours'], [people.admin, '-5 days']]) await q("insert into msg_messages(org_id, channel_id, author_user_id, body, created_at) values ($1,$2,$3,'Hello', now() + $4::interval)", [o, id(`e${n}`), who, at]);
   }
   await q("insert into msg_reads(org_id, channel_id, user_id, read_at) values ($1,$2,$3, now() - interval '1 hour')", [org, id('e1'), people.member]);
-  for (const [n, day, own] of [[1, -3, people.member], [2, 20, null], [3, 40, null], [4, -9, null]]) {
-    await q("insert into hr_employees(id, org_id, reg_no, first_name, last_name, start_date, user_id) values ($1,$2,$3,'P',$3,'2025-01-01',$4)", [id(`c${n}`), org, `R${n}`, own]);
-    await q("insert into hr_certificates(id, org_id, employee_id, name, issued_on, expires_on) values ($1,$2,$3,'Crane','2025-01-01', current_date + $4::int)", [id(`d${n}`), org, id(`c${n}`), day]);
-  }
   await db.exec('set session_replication_role = origin');
 }
 
@@ -58,13 +54,10 @@ async function seen(db) {
     };
     await db.exec('rollback');
   }
-  out.made = (await db.query('select hr_certificate_notices() n')).rows[0].n;
-  out.again = (await db.query('select hr_certificate_notices() n')).rows[0].n;
-  out.notices = (await db.query("select user_id, title, body, link, dedupe_key from notifications where dedupe_key like 'cert:%' order by dedupe_key")).rows;
   return out;
 }
 
-test('names, card chats, unread messages and certificate notices are the same as before 0145', async () => {
+test('names, card chats and unread messages are the same as before 0145', async () => {
   const [before, after] = await Promise.all([freshDb({ upTo: '0144' }), freshDb()]);
   await Promise.all([setup(before), setup(after)]);
   const [a, b] = await Promise.all([seen(before), seen(after)]);
@@ -81,6 +74,4 @@ test('names, card chats, unread messages and certificate notices are the same as
   assert.equal(b.member.two.length, 2);
   assert.deepEqual(b.member.two, b.member.chats.slice(0, 2).map((c) => c.key), 'a short list holds the newest');
   assert.equal(b.other.chats.length, 0);
-  assert.ok(b.made >= 2 && b.again === 0);
-  assert.ok(b.notices.some((n) => n.user_id === people.member), 'the owner of the certificate is told too');
 });

@@ -1257,7 +1257,6 @@ export const finance: Record<string, string> = {
   '{remaining} days': '{remaining} gün',
   'No employee card you can view': 'Görebileceğiniz personel kartı yok',
   'To view cards, your organization admin must grant you the “Human resources” profile.': 'Kartları görmek için kuruluş yöneticisi size “İnsan kaynakları” profilini vermeli.',
-  'Documents expired and expiring within 30 days': 'Süresi dolan ve 30 gün içinde dolacak belgeler',
   'Expired · ': 'Süresi doldu · ',
   'Leave request': 'İzin talebi',
   'You have no employee card to request leave with': 'İzin isteyebileceğiniz bir personel kartı yok',
