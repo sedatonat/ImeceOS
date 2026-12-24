@@ -1,5 +1,6 @@
 // e-document use cases and composition root: database store + provider + queue.
 // Use cases: issue a draft (number → XML → queue), drain the outbox, poll statuses, pull the inbox.
+import { readUbl } from './read-ubl';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx } from '../tx';
 import type { EdocSettings } from './port';
@@ -93,7 +94,7 @@ export async function pullInbox(admin: SupabaseClient, orgId?: string) {
       const { data: last } = await admin.from('edoc_inbox').select('issue_date').eq('org_id', st.org_id).order('issue_date', { ascending: false }).limit(1).maybeSingle();
       const items = await providerFor(st, st.org_id).fetchInbox(last?.issue_date ?? undefined);
       if (!items.length) continue;
-      const rows = items.map((i) => ({ org_id: st.org_id, kind: i.kind, scenario: i.scenario, ettn: i.ettn, number: i.number, sender_vkn: i.senderId, sender_name: i.senderName, issue_date: i.issueDate, currency: i.currency, payable_amount: i.payableAmount, xml: i.xml, provider_ref: i.providerRef }));
+      const rows = items.map((i) => { const x = readUbl(i.xml); return { org_id: st.org_id, kind: i.kind, scenario: i.scenario, ettn: i.ettn, number: i.number, sender_vkn: i.senderId, sender_name: i.senderName, issue_date: i.issueDate, currency: i.currency, payable_amount: i.payableAmount, net_amount: x?.net ?? null, vat_amount: x?.vat ?? null, order_ref: x?.order_ref?.slice(0, 120) ?? null, xml: i.xml, provider_ref: i.providerRef }; });
       const { data: ins } = await admin.from('edoc_inbox').upsert(rows, { onConflict: 'org_id,ettn', ignoreDuplicates: true }).select('id');
       n += ins?.length ?? 0;
     } catch (e) {

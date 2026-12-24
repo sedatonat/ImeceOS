@@ -42,6 +42,7 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
   return (
     <div>
       <PageHead title={tx('Change management')} kicker={tx('Change event (CE) → client change (PCO) · subcontractor change (CCO) · budget change (BCH)')}>
+        <Link href="/app/cost/changes/unbilled" className="btn-ghost">{tx('Changes nobody has billed')}</Link>
         <Link href="/app/cost/changes/negotiations" className="btn-ghost">{tx('Change negotiations')}</Link>
         <a href={`/app/cost/changes?p=${pid}&yeni=1`} className="btn-gold">{tx('New event')}</a>
       </PageHead>

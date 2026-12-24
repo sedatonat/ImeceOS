@@ -2,20 +2,25 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Props, SidePanel, Stat, StatGrid, StatusPill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDateTime } from '@/lib/format';
+import DateField from '@/components/DateField';
+import { loadTills, tillFor } from '@/lib/cash-desk-server';
+import { fmtDateTime, fmtDay, fmtNum } from '@/lib/format';
+import { todayIst } from '@/lib/supply-chain-server';
 import { MISSING_DAY_REASONS, SGK_FORMAT_NOTE } from '@/lib/sgk';
 import { approveRun, calcRun, deleteRun, saveLineInputs } from '../actions';
 import { PayNav, RUN_ST, tl } from '../nav';
+import { paySalaries } from '../../cost/cash-weeks/actions';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 
+const whole = (v?: number | null) => fmtNum(v ?? 0, 0);
 /** Payroll breakdown: per-person items, period totals, calculate / approve, APHB file. */
 export default async function Run({ params, searchParams }: { params: { id: string }; searchParams: { kisi?: string; q?: string } }) {
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;
-  const [canCalc, canApprove, { data: run }, { data: lines }, { data: emps }] = await Promise.all([
-    has('payroll.runs.calculate'), has('payroll.runs.approve'),
+  const [canCalc, canApprove, canPay, tills, { data: run }, { data: lines }, { data: emps }] = await Promise.all([
+    has('payroll.runs.calculate'), has('payroll.runs.approve'), has('maliyet.cash.change'), loadTills(supabase),
     supabase.from('pr_runs').select('*, pr_params(valid_from, responsible, verified_at)').eq('id', params.id).maybeSingle(),
     fetchAll(() => supabase.from('pr_lines').select('*').eq('run_id', params.id)),
     fetchAll(() => supabase.from('hr_employees').select('id, reg_no, first_name, last_name')),
@@ -50,13 +55,20 @@ export default async function Run({ params, searchParams }: { params: { id: stri
         </div>
         {rows.length > 0 && (
           <StatGrid cols={5}>
-            <Stat label={tx('Total gross')} value={tl(t.total_gross)} sub={tx('{a} people', { a: t.people ?? 0 })} />
-            <Stat label={tx('Net payable')} value={tl(t.payout)} />
-            <Stat label={tx('Income + stamp tax')} value={tl((t.income_tax ?? 0) + (t.stamp_tax ?? 0))} />
-            <Stat label={tx('SGK + unemployment (employee + employer)')} value={tl((t.sgk_employee ?? 0) + (t.unemp_employee ?? 0) + (t.sgk_employer ?? 0) + (t.unemp_employer ?? 0))} />
-            <Stat label={tx('Employer cost')} value={tl(t.employer_cost)} tone="gold" />
+            <Stat label={tx('Total gross')} value={whole(t.total_gross)} sub={tx('{a} people', { a: t.people ?? 0 })} />
+            <Stat label={tx('Net payable')} value={whole(t.payout)} />
+            <Stat label={tx('Income + stamp tax')} value={whole((t.income_tax ?? 0) + (t.stamp_tax ?? 0))} />
+            <Stat label={tx('SGK + unemployment (employee + employer)')} value={whole((t.sgk_employee ?? 0) + (t.unemp_employee ?? 0) + (t.sgk_employer ?? 0) + (t.unemp_employer ?? 0))} />
+            <Stat label={tx('Employer cost')} value={whole(t.employer_cost)} tone="gold" />
           </StatGrid>
         )}
+        {run.status === 'approved' && (
+          <div className="card flex flex-wrap items-end gap-3 px-4 py-3 text-[13px]">
+            {run.paid_on ? <><span className="flex-1">{tx('The salaries were paid on {d}.', { d: fmtDay(run.paid_on) })}{run.paid_from ? ` ${tills.find((x) => x.id === run.paid_from)?.name ?? ''}` : ''}</span>{(canApprove || canPay) && <form action={paySalaries}><input type="hidden" name="run" value={run.id} /><input type="hidden" name="how" value="undo" /><input type="hidden" name="back" value={`/app/payroll/${run.id}`} /><button className="text-[12px] text-muted hover:text-danger">{tx('Take the payment back')}</button></form>}</>
+              : <><span className="min-w-0 flex-1"><b className="block font-medium">{tx('The salaries are not recorded as paid')}</b><span className="text-muted">{tx('Until then they stay in the weekly cash as a payment to come.')}</span></span>
+                {(canApprove || canPay) && <form action={paySalaries} className="flex flex-wrap items-end gap-2"><input type="hidden" name="run" value={run.id} /><input type="hidden" name="back" value={`/app/payroll/${run.id}`} />
+                  <DateField name="on" max={todayIst()} defaultValue={todayIst()} aria-label={tx('Paid on')} className="input !w-36" /><select name="account" defaultValue={tillFor(tills, 'TRY')?.id} aria-label={tx('From which account')} className="input !w-56">{tills.filter((x) => x.currency === 'TRY').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><button className="btn-gold">{tx('Paid')}</button></form>}</>}
+          </div>)}
         {rows.length > 200 && (
           <form className="flex flex-wrap items-center gap-2"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search emp. no., name')} className="input max-w-xs" /><button className="btn-ghost">{tx('Search')}</button>
             {list.length > 200 && <span className="text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</span>}</form>

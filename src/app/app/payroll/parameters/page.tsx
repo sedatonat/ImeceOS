@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Field, Pill, Props, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
+import { addMonths, monthLabel } from '@/lib/finance';
 import { fmtDate } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { grossToNet, netToGross, noticePay, pickParams, severancePay, toParams } from '@/lib/payroll';
@@ -25,6 +26,7 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
   ]);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   const onDate = searchParams.tarih ?? today;
+  const months = [...new Set([...(employer?.books_from ? [employer.books_from as string] : []), ...Array.from({ length: 6 }, (_, i) => addMonths(today.slice(0, 7), 1 - i))])].sort().reverse();
   const cur = pickParams((rows ?? []) as any[], onDate);
   const edit = searchParams.duzenle ? (rows ?? []).find((r) => r.id === searchParams.duzenle) : undefined;
   const brs = (edit?.tax_brackets ?? cur?.tax_brackets ?? []) as { upto: number | null; rate: number }[];
@@ -99,6 +101,8 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
             <Field label={tx('Overtime multiplier')}><input name="overtime_factor" defaultValue={employer?.overtime_factor ?? 1.5} inputMode="decimal" className="input" disabled={!canManage} /></Field>
             <Field label={tx('Declaration day')} hint={tx('Of the next month')}><input name="declare_day" defaultValue={employer?.declare_day ?? 26} inputMode="numeric" className="input" disabled={!canManage} /></Field>
             <Field label={tx('Minimum labour, share asked %')} hint={tx('The office asks for the ratio less a quarter')}><input name="labour_share" defaultValue={numberInput(employer?.labour_share ?? 75)} inputMode="decimal" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Pay day')} hint={tx('Of the next month')}><input name="pay_day" defaultValue={employer?.pay_day ?? 5} inputMode="numeric" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('In the books since')} hint={tx('An approved payroll of this month or later is booked by itself')}><select name="books_from" defaultValue={employer?.books_from ?? ''} className="input" disabled={!canManage}><option value="">{tx('Not booked')}</option>{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></Field>
             {canManage && <button className="btn-ghost sm:col-span-3 lg:col-span-5">{tx('Save')}</button>}
           </form>
         </Section>

@@ -306,10 +306,13 @@ export const APPS: App[] = [
         { href: '/app/cost/budget', key: 'Ü', label: tx('Budget'), icon: 'Wallet' },
         { href: '/app/cost/work-items', key: 'İ', label: tx('Work items (BOQ)'), icon: 'ListChecks' },
         { href: '/app/cost/changes/negotiations', label: tx('Change negotiations'), icon: 'Scale' },
+        { href: '/app/cost/changes/unbilled', label: tx('Changes nobody has billed'), icon: 'FileText' },
         { href: '/app/cost/invoices', key: 'F', label: tx('Invoices · matching'), icon: 'Scale' },
         { href: '/app/cost/progress-payments', key: 'H', label: tx('Progress payments'), icon: 'HandCoins' },
         { href: '/app/cost/payments', key: 'O', label: tx('Payment list'), icon: 'HandCoins' },
         { href: '/app/vendors/documents', label: tx('Documents before payment'), icon: 'ShieldCheck' },
+        { href: '/app/cost/cash-weeks', label: tx('Weekly cash'), icon: 'CalendarCheck' },
+        { href: '/app/cost/cheques', label: tx('Cheques and notes'), icon: 'ReceiptText' },
         { href: '/app/cost/cash-flow', key: 'Q', label: tx('Cash flow'), icon: 'Banknote' },
         { href: '/app/cost/expenses', label: tx('Expenses'), icon: 'Coins' },
         { href: '/app/cost/opportunities', label: tx('Bids and opportunities'), icon: 'Radar' },
@@ -428,6 +431,7 @@ export const APPS: App[] = [
         { href: '/app/accounting/bank', key: 'K', label: tx('Bank · cash'), icon: 'Landmark' },
         { href: '/app/accounting/accounts', key: 'C', label: tx('Accounts'), icon: 'Users' },
         { href: '/app/accounting/assets', label: tx('Fixed assets'), icon: 'Boxes' },
+        { href: '/app/accounting/taxes', label: tx('Tax calendar'), icon: 'CalendarCheck' },
         { href: '/app/accounting/month-end', label: tx('Month end'), icon: 'CalendarCheck' },
       ] },
       { title: tx('Reports'), items: [
@@ -446,7 +450,7 @@ export const APPS: App[] = [
     groups: () => [
       { title: tx('E-documents'), items: [
         { href: '/app/edoc', key: 'B', label: tx('Outgoing documents'), icon: 'FileCode', exact: true },
-        { href: '/app/edoc?sekme=gelen', key: 'G', label: tx('Inbox'), icon: 'Inbox' },
+        { href: '/app/edoc/incoming', key: 'G', label: tx('Incoming invoices'), icon: 'Inbox' },
         { href: '/app/edoc?sekme=ayar', key: 'A', label: tx('Provider settings'), icon: 'Settings' },
       ] },
       common(),

@@ -8,7 +8,7 @@ import { tx, L as labels } from '@/lib/tx';
 const L: [string, string][] = labels([
   ['/app/accounting', 'Summary'], ['/app/accounting/entries', 'Entries'], ['/app/accounting/ledger', 'General ledger'], ['/app/accounting/trial-balance', 'Trial balance'],
   ['/app/accounting/accounts', 'Accounts'], ['/app/accounting/sales', 'Sales invoices'], ['/app/accounting/collections', 'Collection'],
-  ['/app/accounting/bank', 'Bank · cash'], ['/app/accounting/reports', 'Balance sheet · income statement'], ['/app/accounting/chart-of-accounts', 'Chart of accounts'],
+  ['/app/accounting/bank', 'Bank · cash'], ['/app/accounting/taxes', 'Tax calendar'], ['/app/accounting/reports', 'Balance sheet · income statement'], ['/app/accounting/chart-of-accounts', 'Chart of accounts'],
   ['/app/accounting/assets', 'Fixed assets'], ['/app/accounting/month-end', 'Month end'], ['/app/accounting/periods', 'Periods'],
 ]);
 

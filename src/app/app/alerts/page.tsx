@@ -4,6 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Pill, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { alertCenter } from '@/lib/alerts';
+import { fmtDay } from '@/lib/format';
 import { tx } from '@/lib/tx';
 
 /** Alert center: for the "people forget" problem, one number per process; click for the list. */
@@ -43,7 +44,7 @@ export default async function Uyarilar({ searchParams }: { searchParams: { u?: s
               <ul className="max-h-[calc(100vh-320px)] divide-y divide-border/70 overflow-y-auto">{sel.rows.map((r, i) => (
                 <li key={i}><Link href={r.href} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-surface-2/50">
                   <span className="min-w-0 flex-1"><span className="code block truncate text-gold">{r.label}</span><span className="block truncate text-[12px] text-muted">{r.sub}</span></span>
-                  {r.when && <span className="shrink-0 text-[11px] text-muted">{r.when}</span>}<ChevronRight size={15} className="text-muted" />
+                  {r.when && <span className="shrink-0 text-[11px] text-muted">{/^\d{4}-\d{2}-\d{2}/.test(r.when) ? fmtDay(r.when) : r.when}</span>}<ChevronRight size={15} className="text-muted" />
                 </Link></li>))}</ul>
             ) : <Empty compact icon={CheckCircle2} title={tx('No pending records')} text={tx('Nothing forgotten in this process.')} />}
           </section>

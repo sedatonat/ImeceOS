@@ -6,7 +6,7 @@ const L: [string, string][] = labels([
   ['/app/cost/general', 'Overview'], ['/app/cost', 'Cost report'], ['/app/cost/budget', 'Budget'], ['/app/cost/forecast', 'Forecast value'],
   ['/app/cost/changes', 'Changes'], ['/app/cost/contracts', 'Contracts'], ['/app/cost/client-payments', 'Client progress payment'],
   ['/app/cost/progress-payments', 'Subcontractor progress payments'], ['/app/cost/invoices', 'Invoices · 3-way match'], ['/app/cost/payments', 'Payments'], ['/app/cost/direct', 'Direct cost'],
-  ['/app/cost/earned-value', 'Earned value'], ['/app/cost/cvr', 'CVR · period'], ['/app/cost/cash-flow', 'Cash flow'],
+  ['/app/cost/earned-value', 'Earned value'], ['/app/cost/cvr', 'CVR · period'], ['/app/cost/cash-flow', 'Cash flow'], ['/app/cost/cash-weeks', 'Weekly cash'], ['/app/cost/cheques', 'Cheques and notes'],
 ]);
 /** Cost module sub-navigation: underlined tabs, scrolls horizontally on phones. Project selection (?p=) is kept between tabs. */
 export function CostNav({ at, p, pb, kur }: { at: string; p?: string; pb?: string; kur?: string }) {
