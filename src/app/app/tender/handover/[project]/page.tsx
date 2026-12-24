@@ -24,9 +24,9 @@ export default async function Handover({ params }: { params: { project: string }
         {!notes.length && <div className="card"><Empty title={tx('Nothing was handed over')} text={tx('The assumptions of the tender appear here after the hand-over.')} /></div>}
         {Object.keys(HEAD).map((k) => { const xs = notes.filter((x) => x.kind === k); return !!xs.length && (
           <Section key={k} title={HEAD[k]()} n={xs.length} pad={false}><ul className="divide-y divide-border/60">{xs.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13px]"><span className="min-w-[220px] flex-1">{x.body}{x.seen_on && <span className="block text-[11px] text-muted">{tx('Read by {p} on {d}', { p: people.name(x.seen_by), d: fmtDay(x.seen_on) })}</span>}</span>
-              {(k === 'assumption' || k === 'exclusion') && <Link href={`/app/contracts/claims?new=1&p=${p.id}&title=${encodeURIComponent(x.body.slice(0, 120))}`} className="text-[12px] text-gold hover:underline">{tx('Open a claim')}</Link>}
-              {!x.seen_on && <form action={readNote}><input type="hidden" name="note_id" value={x.id} /><button className="btn-ghost">{tx('I have read it')}</button></form>}</li>))}</ul></Section>); })}
+            <li key={x.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13px]"><span className="min-w-[180px] flex-1">{x.body}{x.seen_on && <span className="block text-[11px] text-muted">{tx('Read by {p} on {d}', { p: people.name(x.seen_by), d: fmtDay(x.seen_on) })}</span>}</span>
+              <span className="ms-auto flex shrink-0 items-center gap-3">{(k === 'assumption' || k === 'exclusion') && <Link href={`/app/contracts/claims?new=1&p=${p.id}&title=${encodeURIComponent(x.body.slice(0, 120))}`} className="text-[12px] text-gold hover:underline">{tx('Open a claim')}</Link>}
+              {!x.seen_on && <form action={readNote}><input type="hidden" name="note_id" value={x.id} /><button className="btn-ghost">{tx('I have read it')}</button></form>}</span></li>))}</ul></Section>); })}
       </div>
     </div>
   );
