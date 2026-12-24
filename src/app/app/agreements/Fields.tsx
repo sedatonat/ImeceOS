@@ -25,7 +25,7 @@ export default function BaFields({ lk, projects, vendors, commodities, a, regist
       {L({ t: tx('BA end date'), children: <DateField name="end_date" defaultValue={a?.end_date ?? ''} className="input" /> })}
       {L({ t: tx('Currency'), children: <select name="currency" defaultValue={a?.currency ?? 'TRY'} className="input">{lk.currencies.map((c) => <option key={c}>{c}</option>)}</select> })}
       {L({ t: tx('Payment terms'), wide: true, children: <input name="payment_terms" defaultValue={a?.payment_terms ?? ''} className="input" /> })}
-      {L({ t: tx('Remarks'), wide: true, children: <textarea name="remarks" rows={2} defaultValue={a?.remarks ?? ''} className="input" /> })}
+      {L({ t: tx('Notes'), wide: true, children: <textarea name="remarks" rows={2} defaultValue={a?.remarks ?? ''} className="input" /> })}
       <label className="flex items-center gap-2 text-[13px] sm:col-span-full"><input type="checkbox" name="is_confidential" defaultChecked={!!a?.is_confidential} />{tx('Is confidential (only the originator, the creator and people with the right can see it)')}</label>
     </>
   );

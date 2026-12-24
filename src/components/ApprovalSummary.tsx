@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fmtNum } from '@/lib/format';
 import { rateFn } from '@/lib/cost';
+import { TECH_RESULT } from '@/lib/grids';
 import { tx } from '@/lib/tx';
 
 /** At-a-glance summary for the PO approver (commitment authorisation): budget item status, quote comparison, bidding type and reason, pros/cons. No attachment needs opening. */
@@ -26,7 +27,8 @@ export default async function ApprovalSummary({ supabase, po, gross }: { supabas
   if (rank === 1) pros.push(tx('Lowest quote')); else if (rank) cons.push(tx('Quote ranked no. {rank} · +{pct}% over the lowest', { rank, pct: fmtNum(((mine.t - low.t) / low.t) * 100, 1) }));
   if (quotes.length >= 3) pros.push(tx('{n} quotes compared', { n: quotes.length })); else if (po.rfq_id) cons.push(tx('Only {n} quotes', { n: quotes.length }));
   if (!po.rfq_id) cons.push(tx('Not linked to an RFQ'));
-  if (mine?.tech_result) pros.push(tx('Technical evaluation: {result}', { result: mine.tech_result })); else if (po.rfq_id) cons.push(tx('No technical evaluation entered'));
+  const tech = mine?.tech_result && mine.tech_result !== 'pending' ? tx('Technical evaluation: {result}', { result: TECH_RESULT.find(([k]) => k === mine.tech_result)?.[1] ?? mine.tech_result }) : null;
+  if (tech) (mine.tech_result === 'accepted' ? pros : cons).push(tech); else if (po.rfq_id) cons.push(tx('No technical evaluation entered'));
   if (budget && after > budget) cons.push(tx('Budget item exceeded ({pct}%)', { pct: fmtNum((after / budget) * 100, 0) })); else if (budget) pros.push(tx('Within budget item ({pct}%)', { pct: fmtNum((after / budget) * 100, 0) }));
   if (!po.budget_item) cons.push(tx('No budget item selected'));
   return (

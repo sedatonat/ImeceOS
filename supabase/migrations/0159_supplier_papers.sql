@@ -38,11 +38,16 @@ begin
   insert into profile_permissions(org_id, profile_id, permission)
     select p_org, v, k.key from permissions k where k.key in ('procurement.ba.decide', 'procurement.ba_requests.decide', 'procurement.ba.view_confidential', 'procurement.deviations.approve', 'procurement.prequal.decide', 'procurement.quote_policy.change', 'procurement.po_reserves.attach')
   on conflict do nothing;
-  delete from profile_permissions x using access_profiles a
-   where a.id = x.profile_id and a.org_id = p_org and a.code = 'standard' and x.permission in ('procurement.ba.decide', 'procurement.ba_requests.decide', 'procurement.prequal.decide');
 end $$;
 revoke all on function public.core_purchasing_profile(uuid) from public, anon, authenticated;
--- A company opened from now on gets the profile too.
+-- A company opened from now on gets the profile too, and its standard profile comes without these three decisions; from the existing ones they are taken once.
+do $do$ declare d text := pg_get_functiondef('public.core_standard_profile(uuid)'::regprocedure); a text := $a$'maliyet.expenses.decide')$a$; begin
+  if position(a in d) = 0 then raise exception 'patch: core_standard_profile'; end if;
+  if position('procurement.prequal.decide' in d) = 0 then
+    execute replace(d, a, $b$'maliyet.expenses.decide','procurement.ba.decide','procurement.ba_requests.decide','procurement.prequal.decide')$b$); end if;
+end $do$;
+delete from public.profile_permissions x using public.access_profiles a
+ where a.id = x.profile_id and a.code = 'standard' and x.permission in ('procurement.ba.decide', 'procurement.ba_requests.decide', 'procurement.prequal.decide');
 do $do$ declare d text := pg_get_functiondef('public.core_module_profiles(uuid)'::regprocedure); a text := 'perform rk_defaults(p_org);'; begin
   if position(a in d) = 0 then raise exception 'patch: core_module_profiles'; end if;
   if position('core_purchasing_profile' in d) = 0 then execute replace(d, a, a || ' perform core_purchasing_profile(p_org);'); end if;

@@ -118,7 +118,7 @@ export const wave3Procurement: Record<string, string> = {
   ' The file could not be uploaded; the record was saved without it.': ' Dosya yüklenemedi; kayıt dosyasız kaydedildi.',
   'Supplier papers that end soon or have ended': 'Süresi dolan ya da dolmak üzere olan tedarikçi belgeleri',
   'Ask the supplier for the new paper; payments and tenders may wait for it.': 'Yeni belgeyi tedarikçiden isteyin; ödeme ve ihaleler onu bekleyebilir.',
-  'Earlier papers ({n})': 'Önceki belgeler ({n})',
+  'Earlier papers ({n})': 'Önceki belgeler ({n})', 'Show only the newest': 'Yalnız en yenileri göster', '{a} / {b} days': '{a} / {b} gün',
   'Waiting for the person who runs purchasing': 'Satın almayı yöneten kişinin kararını bekliyor',
   'Expired NDA on an open RFQ': 'Açık RFQ\'da süresi dolmuş NDA',
   'RFQ buyer': 'RFQ alıcısı',

@@ -1,5 +1,5 @@
 -- 85 · First records for pages that had none: papers and qualification of the suppliers, blanket agreements, deviations from the purchasing rules, reserves, forward rates, fuel tanks, fixed assets, documents asked from suppliers.
--- Needs 0159 and the current supabase/demo_daily_feed.sql, whose functions supplier_docs, papers, deals, tanks and wear continue these records every day. Can be run again: every part looks at what is there.
+-- Needs 0159 and the current supabase/demo_daily_feed.sql, whose functions supplier_docs, papers, deals, calls, tanks and wear continue these records every day. Can be run again: every part looks at what is there.
 -- Part 1: what the suppliers we buy from have on file, and how they were qualified.
 begin;
 create or replace function pg_temp.h(k text) returns int language sql immutable as $$ select (hashtext(k) & 2147483647) % 100 $$;
@@ -185,3 +185,10 @@ end $$;
 insert into member_profiles(org_id, member_id, profile_id)
   select m.org_id, m.id, a.id from access_profiles a join org_members m on m.org_id = a.org_id and m.user_id = demo_feed.who('SA-MD')
    where a.code = 'purchasing_lead' and not exists (select 1 from member_profiles x where x.member_id = m.id and x.profile_id = a.id);
+
+-- Part 7: the calls about late orders had stopped in the middle of the month; the working days since then are caught up.
+do $$
+declare v_day date := coalesce((select max(run_day) from demo_feed.days), core_today()); d date;
+begin
+  for d in select g::date from generate_series(greatest(v_day - 28, (select max(created_at)::date + 1 from expediting_log)), v_day, interval '1 day') g loop perform demo_feed.calls(d); end loop;
+end $$;

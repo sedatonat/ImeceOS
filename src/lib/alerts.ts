@@ -71,7 +71,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   ]);
   const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }, { data: counted }] = await Promise.all([
     want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type').gt('invoiced_ahead', 1e-6) : none,
-    want('teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik') ? s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false) : none,
+    want('teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik', 'takip-gunu') ? s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false) : none,
     want('transfer') ? s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved') : none,
     want('mrr') ? s.from('stock_docs').select('id, number, doc_date').eq('doc_type', 'receipt').eq('status', 'waiting') : none,
     want('skt') ? s.from('stock_moves').select('expiry_date, qty, inventory_items(id, description, inv_no)').not('expiry_date', 'is', null).lte('expiry_date', in30) : none,
@@ -136,11 +136,12 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   // Only the newest note of an order says when to follow up next.
   const latest = new Map<string, any>();
   for (const x of (follow ?? []) as any[]) if (!latest.has(x.po_id)) latest.set(x.po_id, x);
+  const undelivered = new Set(((pol ?? []) as any[]).filter((x) => Number(x.received_qty) < Number(x.qty)).map((x) => x.po_id)); // nobody calls about an order that has arrived
   const ros = new Map<string, string>();
   for (const x of (pol ?? []) as any[]) if (x.ros_date && Number(x.received_qty) < Number(x.qty) && (!ros.has(x.po_id) || x.ros_date < ros.get(x.po_id)!)) ros.set(x.po_id, x.ros_date);
   const late = ((ships ?? []) as any[]).filter((x) => x.consignments?.eta && ros.has(x.po_id) && x.consignments.eta.slice(0, 10) > ros.get(x.po_id)!);
   A.push(
-    { key: 'takip-gunu', group: tx('Logistics'), level: 'a', title: tx('Order due for follow-up'), owner: tx('Expediting'), why: tx('The date written in the last follow-up note has arrived.'), rows: Array.from(latest.values()).filter((x) => x.next_action_date && x.next_action_date <= today).map((x) => ({ label: x.po?.number ?? tx('Order'), sub: x.body, href: `/app/orders/${x.po_id}?sekme=takip`, when: x.next_action_date })) },
+    { key: 'takip-gunu', group: tx('Logistics'), level: 'a', title: tx('Order due for follow-up'), owner: tx('Expediting'), why: tx('The date written in the last follow-up note has arrived.'), rows: Array.from(latest.values()).filter((x) => undelivered.has(x.po_id) && x.next_action_date && x.next_action_date <= today).map((x) => ({ label: x.po?.number ?? tx('Order'), sub: x.body, href: `/app/orders/${x.po_id}?sekme=takip`, when: x.next_action_date })) },
     { key: 'eta-ros', group: tx('Logistics'), level: 'r', title: tx('Estimated arrival is after the required date'), owner: tx('Logistics · expediting'), why: tx('The shipment looks unlikely to arrive in time.'), rows: late.map((x) => ({ label: x.scn, sub: tx('arrival {eta} · required {ros}', { eta: x.consignments.eta.slice(0, 10), ros: ros.get(x.po_id) }), href: `/app/shipments/${x.id}`, when: ros.get(x.po_id) })) },
     { key: 'gecici-ithalat', group: tx('Logistics'), level: 'r', title: tx('Customs record expiring within 30 days'), owner: tx('Customs'), why: tx('Exit or extension is needed before it expires.'), rows: ((temp ?? []) as any[]).map((c) => ({ label: c.declaration_no ?? c.consignments?.number ?? tx('Declaration'), href: c.consignments?.voyage_id ? `/app/shipments/voyages/${c.consignments.voyage_id}` : '/app/shipments', when: c.expiration_date })) },
   );

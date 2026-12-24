@@ -6,7 +6,7 @@ import Tabs from '@/components/Tabs';
 import { Bar, Pill, Ring, StatusPill, Stepper, type Step, StatusMark } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
-import { RFQ_TYPE, RFQ_STATUS } from '@/lib/grids';
+import { RFQ_TYPE, RFQ_STATUS, TECH_RESULT } from '@/lib/grids';
 import { updateRfq, inviteMany, setBidderPassive, addRfqLine, saveQuotes, saveTech, saveAwards, createPoFromAward, addMessage, cancelRfq, setRfqStatus, setRfqRules, addRfqMember, removeRfqMember, unlockCriteria, saveRfqTerms, updateRfqLine } from '../actions';
 import RfqTerms from '@/components/RfqTerms';
 import LineFields from '@/components/LineFields';
@@ -27,7 +27,6 @@ import { rateFn } from '@/lib/cost';
 import { todayIst } from '@/lib/day';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
-const TECH: [string, string][] = L([['pending', 'Awaiting decision'], ['accepted', 'Acceptable'], ['conditional', 'Acceptable with conditions'], ['rejected', 'Not acceptable']]);
 
 export default async function RfqDetail({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | undefined> }) {
   const { supabase, user } = await requireActive();
@@ -244,7 +243,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <form key={b.vendor_id} action={saveTech} className="grid items-center gap-2 rounded-lg border border-border/60 p-2 sm:grid-cols-6">
               <input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
               <span className="sm:col-span-2">{b.vendors?.name}</span>
-              <select name="tech_result" defaultValue={b.tech_result ?? 'pending'} className="input">{TECH.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <select name="tech_result" defaultValue={b.tech_result ?? 'pending'} className="input">{TECH_RESULT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               <input name="tech_notes" defaultValue={b.tech_notes ?? ''} placeholder={tx('Reason / condition')} className="input sm:col-span-2" />
               <button className="btn-ghost">{tx('Save')}</button>
             </form>))}</div>
@@ -255,7 +254,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
       {tab === 'tablo' && (
         <section className="card m-4 sm:m-6 overflow-x-auto p-4">
           <p className="kicker">{tx('Quote comparison table (bid tab) · last round prices · lowest acceptable quote in green · compared in TRY at the latest rate')}</p>
-          <table className="tbl mt-2"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th>{quoted.map((b: any) => <th key={b.vendor_id} className="text-end">{b.vendors?.name}<span className="block text-[10px] font-normal normal-case">{tx('{currency} · {a} days · {b}', { currency: b.currency, a: b.lead_days ?? '?', b: TECH.find(([k]) => k === (b.tech_result ?? 'pending'))?.[1] })}</span></th>)}</tr></thead>
+          <table className="tbl mt-2"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th>{quoted.map((b: any) => <th key={b.vendor_id} className="text-end">{b.vendors?.name}<span className="block text-[10px] font-normal normal-case">{tx('{currency} · {a} days · {b}', { currency: b.currency, a: b.lead_days ?? '?', b: TECH_RESULT.find(([k]) => k === (b.tech_result ?? 'pending'))?.[1] })}</span></th>)}</tr></thead>
             <tbody>{(lines ?? []).map((l) => {
               const okQ = quoted.filter((b: any) => b.tech_result !== 'rejected').map((b: any) => latest(l.id, b.vendor_id)).filter((q) => q && q.compliant && q.unit_price !== null) as any[];
               const conv = (q: any) => inTry(Number(q.unit_price), q.vendor_id);

@@ -127,10 +127,10 @@ export default async function PackageView({ params, searchParams: sp }: { params
         )}
 
         {owner && k.status !== 'closed' && (
-          <div className="grid gap-3 lg:grid-cols-[1fr_320px]">
-            <form action={addItems} className="card grid gap-2 p-4 sm:grid-cols-[90px_1fr_140px_140px_120px_150px_auto]">
+          <div className="grid gap-3 2xl:grid-cols-[minmax(0,1fr)_320px]">
+            <form action={addItems} className="card grid min-w-0 content-start gap-2 p-4 sm:grid-cols-[90px_minmax(0,1fr)] xl:grid-cols-[90px_minmax(220px,1fr)_140px_140px_120px_150px_auto]">
               <input type="hidden" name="package_id" value={k.id} />
-              <p className="text-[13px] font-semibold sm:col-span-7">{tx('Add a document to request')}</p>
+              <p className="text-[13px] font-semibold sm:col-span-full">{tx('Add a document to request')}</p>
               <input aria-label={tx('Code')} name="code" placeholder="V08" className="input h-9 py-1" />
               <input aria-label={tx('Requested document name')} name="title" required placeholder={tx('Document name (e.g. Pump performance curve)')} className="input h-9 py-1" />
               <select aria-label={tx('Discipline')} name="discipline" className="input h-9 py-1"><option value="">{tx('Discipline')}</option>{cfg.list('discipline').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>

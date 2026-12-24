@@ -2029,7 +2029,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','tanks','wear'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -2624,6 +2624,33 @@ begin
   perform demo_feed.act_as(demo_feed.who('MI-01'));
   perform acc_depreciation_run(v_period);
   perform demo_feed.act_as(null);
+end $function$
+;
+
+-- Two people call the vendors about the open orders: a late order every few days, one that is far off every second week.
+CREATE OR REPLACE FUNCTION demo_feed.calls(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare r record; h int; v_late int; v_next date;
+begin
+  if extract(isodow from p_day) > 5 then return; end if;
+  for r in
+    select o.id, o.org_id, o.project_id, l.ros, l.share, c.last_on from po o join projects p on p.id = o.project_id and p.job_no like '20%'
+      join lateral (select min(x.ros_date) as ros, sum(least(x.received_qty, x.qty)) / nullif(sum(x.qty), 0) as share from v_po_lines x where x.po_id = o.id and not x.deleted) l on l.share < 1
+      left join lateral (select e.created_at::date as last_on, e.next_action_date as next_on from expediting_log e where e.po_id = o.id order by e.created_at desc limit 1) c on true
+     where o.status = 'approved' and o.po_type = 'PO' and (case when c.last_on is null then l.ros < p_day + 14 else c.last_on < p_day - 2 and coalesce(c.next_on, c.last_on + 7) <= p_day end)
+     order by l.ros >= p_day + 14, c.last_on is not null, coalesce(c.next_on, l.ros), o.id limit 12
+  loop
+    h := demo_feed.pct(r.id::text || p_day); v_late := p_day - r.ros;
+    v_next := p_day + case when v_late > 14 then 5 when v_late > -14 then 7 else 14 end; v_next := v_next + case extract(isodow from v_next) when 6 then 2 when 7 then 1 else 0 end;
+    perform demo_feed.ins(p_day, r.project_id, 'expediting_log', jsonb_build_object('po_id', r.id, 'org_id', r.org_id, 'author', demo_feed.who(case when demo_feed.pct(r.id::text) < 55 then 'LJ-01' else 'LJ-02' end),
+      'kind', case when h % 10 < 6 then 'call' when h % 10 < 9 then 'email' else 'visit' end, 'risk', case when v_late > 14 then 'high' when v_late > 0 then 'medium' else 'low' end, 'next_action_date', v_next,
+      'body', case when v_late > 14 then (array['Üretim gecikmiş, yeni sevk tarihi yazılı istendi.', 'Kalan miktar için hafta sonuna kadar kesin tarih verecekler.', 'Hammadde beklediklerini söylediler; satın alma müdürüne bilgi verildi.', 'Kısmi sevk önerdiler, şantiye kabul etti.'])[1 + h % 4]
+        when v_late > 0 then (array['Kalan kalemler paketleniyor, sevk bu hafta.', 'Araç bulunamadığı için iki gün kaydı.', 'Kalite kontrolü bitince yüklenecek.', 'Sevk irsaliyesi bekleniyor.'])[1 + h % 4]
+        else (array['Üretim programa uygun, tarih değişmedi.', 'Sevke hazır, araç günü şantiyeyle konuşulacak.', 'Termin yazılı olarak teyit edildi.', 'Son muayene bu hafta, ardından sevk edilecek.'])[1 + h % 4] end));
+  end loop;
 end $function$
 ;
 

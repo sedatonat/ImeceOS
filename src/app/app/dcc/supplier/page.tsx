@@ -42,7 +42,7 @@ export default async function Packages({ searchParams: sp }: { searchParams: { s
                     <p className="mt-1 text-[11px] text-muted">{tx('{n} documents · {done} done · {review} in review · {due} awaited', { n: it.length, done: n('completed'), review: n('submitted'), due: n('submission_required') })}</p>
                   </td>
                   <td className={late ? 'font-semibold text-danger' : 'text-muted'}>{late || '—'}</td>
-                  <td className="text-[13px]">{tx('{n} d', { n: k.supplier_days })} / {tx('{n} d', { n: k.review_days })}</td>
+                  <td className="text-[13px]">{tx('{a} / {b} days', { a: k.supplier_days, b: k.review_days })}</td>
                 </tr>
               );
             })}</tbody>
