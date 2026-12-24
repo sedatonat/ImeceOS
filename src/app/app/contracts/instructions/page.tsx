@@ -32,7 +32,7 @@ export default async function Instructions({ searchParams }: { searchParams: { p
   const rows = (tab === 'all' ? data : tab === 'costly' ? costly : tab === 'done' ? data.filter((i) => ['accepted', 'rejected', 'cancelled'].includes(i.status)) : of(tab)).sort((a, b) => (due(a) ?? '9999').localeCompare(due(b) ?? '9999') || b.given_on.localeCompare(a.given_on));
   const sel = data.find((i) => i.id === searchParams.id), t = sel && terms.of(sel.project_id), mail = sel?.ct_letters?.[0], editable = sel && (can || (sel.created_by === user.id && sel.status === 'open'));
   const Form = ({ i }: { i?: any }) => (
-    <form action={saveInstruction} className="grid gap-3 sm:grid-cols-2">{i && <input type="hidden" name="id" value={i.id} />}
+    <form action={saveInstruction} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{i && <input type="hidden" name="id" value={i.id} />}
       <Field label={tx('Project')} required wide><ProjectSelect list={projects.list} value={i?.project_id ?? searchParams.p} required /></Field>
       <Field label={tx('Who gave it')} required><input name="given_by" required maxLength={160} defaultValue={i?.given_by ?? ''} className="input" placeholder={tx('Name and duty')} /></Field>
       <Field label={tx('From which side')}><select name="given_role" defaultValue={i?.given_role ?? 'consultant'} className="input">{Object.entries(GIVEN_BY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>

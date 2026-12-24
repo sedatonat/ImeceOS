@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { requireActive } from './session';
-import { addDays, lostDays, stagesOf, type Claim, type Form, type Purpose } from './claims';
+import { addDays, lostDays, restDays, stagesOf, type Claim, type Form, type Purpose } from './claims';
 import { loadClaimMoney, loadPeople, loadProjectNames, loadTerms } from './claims-server';
 import { todayIst } from './supply-chain-server';
 import type { SiteDay } from '@/app/app/contracts/claims/[id]/DayPicker';
@@ -24,6 +24,7 @@ export async function loadClaimFile(id: string) {
     loadClaimMoney(supabase, [id]), loadPeople(supabase), loadProjectNames(supabase), loadTerms(supabase), supabase.rpc('current_org'),
   ]);
   const site = ((days ?? []) as SiteDay[]).map((d) => ({ ...d, stopped: d.stopped === null ? null : Number(d.stopped), people: d.people === null ? null : Number(d.people), standby: d.standby === null ? null : Number(d.standby) }));
-  const sum = { hours: site.reduce((a, d) => a + (d.stopped ?? 0), 0), lost: lostDays(site), manHours: site.reduce((a, d) => a + (d.stopped ?? 0) * (d.people ?? 0), 0), standby: site.reduce((a, d) => a + (d.stopped ? d.standby ?? 0 : 0), 0), missing: site.filter((d) => !d.report_id).length };
+  const rest = restDays(site);
+  const sum = { hours: site.reduce((a, d) => a + (d.stopped ?? 0), 0), lost: lostDays(site), manHours: site.reduce((a, d) => a + (d.stopped ?? 0) * (d.people ?? 0), 0), standby: site.reduce((a, d) => a + (d.stopped ? d.standby ?? 0 : 0), 0), missing: site.filter((d) => !d.report_id && !rest.has(new Date(`${d.day}T12:00:00Z`).getUTCDay())).length };
   return { supabase, user, org, today, c, from, to, stages: stagesOf(c, today), evidence: (evidence ?? []) as Evidence[], letters: (letters ?? []) as unknown as Letter[], site, sum, contract, money: money.get(id) ?? null, people, project: projects.of(c.project_id), terms: terms.of(c.project_id) };
 }

@@ -109,6 +109,17 @@ export function penalty(k: { end: string | null; granted: number; forecast: stri
 /** Days the site stood still, from the hours in the daily reports. */
 export const lostDays = (days: { stopped: number | null }[], workday = 10) => days.reduce((a, d) => a + Math.min(1, Number(d.stopped ?? 0) / workday), 0);
 
+/** "Clause 14.3", "Madde 14.3" and "14.3" are the same clause; only the number goes into a sentence. */
+export const clauseNo = (c: string) => c.trim().replace(/^(sub-?clause|clause|cl\.|article|art\.|madde|md\.)\s+/i, '');
+/** A daily report that says "no delay" is not a trace of the event. */
+export const saysDelay = (s: string | null | undefined) => !!s && !/^\s*(gecikme yok|yok|no delays?|none|-)\s*\.?\s*$/i.test(s);
+/** The weekly rest day of a site: a weekday that almost never has a daily report (Sunday here, Friday there). */
+export function restDays(days: { day: string; report_id: string | null }[]): Set<number> {
+  const all = Array(7).fill(0), none = Array(7).fill(0);
+  for (const d of days) { const w = new Date(`${d.day}T12:00:00Z`).getUTCDay(); all[w]++; if (!d.report_id) none[w]++; }
+  return new Set(all.flatMap((n, w) => (n >= 3 && none[w] / n > 0.8 && days.some((d) => d.report_id) ? [w] : [])));
+}
+
 export type LetterData = {
   number: string; title: string; clause?: string | null; facts?: string | null; aware?: string | null; notice?: string | null; days?: number | null; amount?: string | null; claimDue?: string | null; lost?: string | null;
   evidence?: { happened_on: string | null; label: string }[]; from?: string | null; to?: string | null;
@@ -126,7 +137,7 @@ export function letterText(p: Purpose, d: LetterData, lang: Lang): { subject: st
     if (d.silence_days) add(d.silence_means === 'withdrawn' ? t('If we do not receive your written answer within {n} days, the instruction counts as withdrawn under the contract and the work will not be done.', { n: d.silence_days }) : t('If we do not receive your written answer within {n} days, this letter counts as your written instruction under the contract.', { n: d.silence_days }));
     else add(t('Please confirm or correct it in writing.'));
   } else {
-    const under = d.clause ? t('under clause {c} of the contract', { c: d.clause }) : t('under the contract');
+    const under = d.clause ? t('under clause {c} of the contract', { c: clauseNo(d.clause) }) : t('under the contract');
     if (p === 'notice') {
       add(t('We give notice of a claim for extra time and/or payment {under}.', { under }), t('Event: {title} ({no})', { title: d.title, no: d.number }), d.aware && t('We became aware of it on {date}.', { date: fmtDay(d.aware) }), d.facts,
         d.claimDue ? t('Our detailed claim with its supporting records will follow by {date}.', { date: fmtDay(d.claimDue) }) : t('Our detailed claim with its supporting records will follow.'));

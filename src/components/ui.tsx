@@ -155,7 +155,7 @@ export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spa
 }
 
 export const StatGrid = ({ children, cols = 4 }: { children: ReactNode; cols?: 3 | 4 | 5 | 6 }) => (
-  <div className={`grid gap-3 sm:grid-cols-2 ${cols === 3 ? 'xl:grid-cols-3' : cols === 5 ? 'xl:grid-cols-5' : cols === 6 ? 'lg:grid-cols-3 2xl:grid-cols-6' : 'xl:grid-cols-4'}`}>{children}</div>
+  <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${cols === 3 ? 'xl:grid-cols-3' : cols === 5 ? 'xl:grid-cols-5' : cols === 6 ? 'lg:grid-cols-3 2xl:grid-cols-6' : 'xl:grid-cols-4'}`}>{children}</div>
 );
 
 // ── Layout ────────────────────────────────────────────────────────────────────

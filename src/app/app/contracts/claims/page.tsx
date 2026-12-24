@@ -46,7 +46,7 @@ export default async function Claims({ searchParams }: { searchParams: { p?: str
           <Stat label={tx('Waiting for us')} value={data.filter(G.us).length} icon={Hourglass} href={qs({ tab: 'us' })} sub={tx('{n} waiting for the other side', { n: data.filter(G.them).length })} />
           <Stat label={tx('Our time has passed')} value={late.length} tone={late.length ? 'danger' : 'ok'} icon={TriangleAlert} sub={late[0] ? `${late[0].number} · ${late[0].title}` : tx('Nothing is late')} />
           <Stat label={tx('Extra time asked')} value={tx('{n} days', { n: sum('eot_days') })} icon={CalendarPlus} sub={tx('{n} days granted so far', { n: sum('eot_granted_days') })} />
-          <Stat label={tx('Extra payment asked')} value={top[0] ? `${short(top[0][1].asked)} ${top[0][0]}` : '—'} icon={HandCoins} sub={top.length ? top.map(([c, v]) => `${short(v.agreed)}/${short(v.asked)} ${c}`).join(' · ') : tx('No amounts to show')} />
+          <Stat label={tx('Extra payment asked')} value={top[0] ? `${short(top[0][1].asked)} ${top[0][0]}` : '—'} icon={HandCoins} sub={top.length > 1 ? top.slice(1).map(([c, v]) => `${short(v.asked)} ${c}`).join(' · ') : top.length ? tx('{a} agreed', { a: `${short(top[0][1].agreed)} ${top[0][0]}` }) : tx('No amounts to show')} />
         </StatGrid>
         <StatusTabs cur={tab} href={(k) => qs({ tab: k })} tabs={[{ k: 'us', l: tx('Waiting for us'), n: data.filter(G.us).length }, { k: 'them', l: tx('Waiting for them'), n: data.filter(G.them).length }, { k: 'settled', l: tx('Ended'), n: data.filter(G.settled).length }, { k: 'all', l: tx('Everything'), n: data.length }]} />
         <div className="card overflow-x-auto"><table className="tbl min-w-full">
@@ -57,7 +57,7 @@ export default async function Claims({ searchParams }: { searchParams: { p?: str
               <tr key={r.id}>
                 <td className="min-w-[230px]"><Link href={`/app/contracts/claims/${r.id}`} className="font-medium hover:text-gold">{r.title}</Link><span className="block text-[11px] text-muted">{r.number}{p ? ` · ${p.job_no} · ${p.name}` : ''}</span></td>
                 <td className="min-w-[190px]"><span className="flex gap-1">{stages.map((s) => <span key={s.key} title={`${s.label}${s.on ? ` · ${fmtDay(s.on)}` : s.due ? ` · ${tx('by {d}', { d: fmtDay(s.due) })}` : ''}`} className={`h-2 flex-1 rounded-full ${SEG[s.state]}`} />)}</span><span className="mt-1 block text-[12px] text-muted">{CLAIM_STATUS[r.claim_status]}</span></td>
-                <td className="min-w-[210px]">{r.step ? <><span className="flex flex-wrap items-center gap-2 text-[13px] font-medium">{STEP_NAME[r.step]}{r.due ? <Left days={left} /> : null}</span><span className="block text-[11px] text-muted">{r.due ? lossOf({ kind: 'claim', step: r.step }, r.form) : tx('Enter the date the claim was sent, so that their time can be followed.')}</span></> : <span className="text-[13px] text-muted">—</span>}</td>
+                <td className="min-w-[210px]">{r.step ? <>{r.due ? <Left days={left} /> : null}<span className="mt-0.5 block text-[13px] font-medium">{STEP_NAME[r.step]}</span><span className="block text-[11px] text-muted">{r.due ? lossOf({ kind: 'claim', step: r.step }, r.form) : tx('Enter the date the claim was sent, so that their time can be followed.')}</span></> : <span className="text-[13px] text-muted">—</span>}</td>
                 <td className="num whitespace-nowrap">{r.eot_days || r.eot_granted_days ? `${fmtNum(r.eot_days ?? 0)} / ${fmtNum(r.eot_granted_days ?? 0)}` : '—'}</td>
                 <td className="num whitespace-nowrap">{m?.asked ? <>{short(m.asked)} / {short(m.agreed)} <span className="text-[11px] text-muted">{m.currency}</span></> : '—'}</td>
                 <td className={`num ${r.evidence ? '' : 'text-danger'}`}>{r.evidence}</td>
@@ -74,7 +74,7 @@ export default async function Claims({ searchParams }: { searchParams: { p?: str
       </div>
       {searchParams.new && can && (
         <SidePanel title={tx('Open a claim')} sub={tx('It is also listed under change management; nothing is entered twice.')} close={qs({ new: undefined })}>
-          <form action={openClaim} className="grid gap-3 sm:grid-cols-2">
+          <form action={openClaim} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={tx('Project')} required wide><ProjectSelect list={projects.list} value={searchParams.p} required /></Field>
             <Field label={tx('What happened (title)')} required wide><input name="title" required maxLength={200} className="input" placeholder={tx('Access road closed by the client')} /></Field>
             <Field label={tx('Day we became aware')} required hint={tx('The notice period of the contract starts on this day.')}><DateField name="aware_date" required defaultValue={today} /></Field>

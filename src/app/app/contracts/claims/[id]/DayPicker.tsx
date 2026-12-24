@@ -1,29 +1,31 @@
 'use client';
 import { useState } from 'react';
 import { fmtDay, fmtNum } from '@/lib/format';
+import { restDays, saysDelay } from '@/lib/claims';
 import { tx, uiLocale } from '@/lib/tx';
 
 export type SiteDay = { day: string; report_id: string | null; weather: string | null; stopped: number | null; delays: string | null; work: string | null; people: number | null; standby: number | null; letters: number };
 const shade = (h: number) => (h >= 8 ? 'bg-danger' : h >= 4 ? 'bg-danger/70' : h > 0 ? 'bg-warn' : 'bg-surface-2');
 const month = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(uiLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' });
 /** What a day puts into the file: the words of the daily report, not a new text. */
-const label = (d: SiteDay) => [tx('Daily report'), d.stopped ? tx('{n} hours stopped', { n: fmtNum(d.stopped, 1) }) : '', d.weather, d.delays].filter(Boolean).join(' · ');
+const label = (d: SiteDay) => [tx('Daily report'), d.stopped ? tx('{n} hours stopped', { n: fmtNum(d.stopped, 1) }) : '', d.weather, saysDelay(d.delays) ? d.delays : ''].filter(Boolean).join(' · ');
 
 /** The site record of the event, month by month; days with a trace can be ticked into the claim file. */
 export default function DayPicker({ id, days, have, can, action }: { id: string; days: SiteDay[]; have: string[]; can: boolean; action: (f: FormData) => void }) {
   const [on, setOn] = useState<Set<string>>(new Set()), kept = new Set(have);
-  const trace = days.filter((d) => d.report_id && (Number(d.stopped) > 0 || d.delays)), free = trace.filter((d) => !kept.has(d.report_id!));
+  const trace = days.filter((d) => d.report_id && (Number(d.stopped) > 0 || saysDelay(d.delays))), free = trace.filter((d) => !kept.has(d.report_id!));
+  const rest = restDays(days), off = (d: SiteDay) => !d.report_id && rest.has(new Date(`${d.day}T12:00:00Z`).getUTCDay());
   const months = Array.from(new Set(days.map((d) => d.day.slice(0, 7)))), by = new Map(days.map((d) => [d.day, d]));
   const flip = (r: string) => setOn((s) => { const n = new Set(s); if (!n.delete(r)) n.add(r); return n; });
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto"><div className="min-w-[620px] space-y-1">
+      <div className="overflow-x-auto"><div className="min-w-[620px] space-y-1 p-0.5">
         {months.map((m) => (
           <div key={m} className="grid grid-cols-[56px_repeat(31,minmax(0,1fr))] items-center gap-[3px]">
             <span className="text-[11px] text-muted">{month(m)}</span>
             {Array.from({ length: 31 }, (_, i) => {
               const d = by.get(`${m}-${String(i + 1).padStart(2, '0')}`), h = Number(d?.stopped ?? 0), mark = !!d?.report_id && (kept.has(d.report_id) || on.has(d.report_id));
-              return <span key={i} title={d ? `${fmtDay(d.day)}${d.report_id ? ` · ${label(d)}` : ` · ${tx('no daily report')}`}` : undefined} className={`h-4 rounded-[3px] ${!d ? 'opacity-0' : !d.report_id ? 'border border-dashed border-border' : shade(h)} ${mark ? 'outline outline-2 outline-ink' : ''}`} />;
+              return <span key={i} title={d ? `${fmtDay(d.day)}${d.report_id ? ` · ${label(d)}` : ` · ${off(d) ? tx('weekly rest day') : tx('no daily report')}`}` : undefined} className={`h-4 rounded-[3px] ${!d ? 'opacity-0' : off(d) ? '' : !d.report_id ? 'border border-dashed border-border' : shade(h)} ${mark ? 'outline outline-2 outline-ink' : ''}`} />;
             })}
           </div>))}
       </div></div>

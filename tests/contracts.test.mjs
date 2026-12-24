@@ -155,6 +155,14 @@ test('stages, penalty, groups and loss texts', () => {
   assert.match(lib.lossOf({ kind: 'claim', step: 'notice' }, 'public'), /extra time/);
 });
 
+test('site days: the weekly rest day is not a missing report, "no delay" is not a trace, a clause is only its number', () => {
+  const days = Array.from({ length: 28 }, (_, i) => { const day = lib.addDays('2026-11-02', i), w = new Date(`${day}T12:00:00Z`).getUTCDay(); return { day, report_id: w === 0 || i === 3 ? null : 'r' }; }); // 2 November 2026 is a Monday
+  assert.deepEqual([...lib.restDays(days)], [0]);
+  assert.deepEqual([...lib.restDays(days.map((d) => ({ ...d, report_id: null })))], [], 'no reports at all: nothing is a rest day');
+  assert.deepEqual(['Gecikme yok.', 'No delay', '', null, 'Malzeme gecikti'].map(lib.saysDelay), [false, false, false, false, true]);
+  assert.deepEqual(['Madde 14.3', 'Clause 20.2', ' 29 ', 'Sub-Clause 8.5'].map(lib.clauseNo), ['14.3', '20.2', '29', '8.5']);
+});
+
 test('letters: every sentence exists in both languages and carries the facts', () => {
   const src = readFileSync(new URL('../src/lib/claims.ts', import.meta.url), 'utf8');
   const keys = [...src.matchAll(/\b(?:t|tx)\((?:[^'()]*\? )?'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);

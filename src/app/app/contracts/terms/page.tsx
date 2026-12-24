@@ -40,7 +40,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { id?:
           <Stat label={tx('Extra work near its limit')} value={near.length} tone={near.length ? 'warn' : 'ok'} icon={TrendingUp} sub={tx('Approved changes against the limit in the contract')} />
           <Stat label={tx('Terms not entered')} value={empty.length} tone={empty.length ? 'warn' : 'ok'} icon={FileSignature} sub={tx('The usual limits of FIDIC 2017 are used until then')} />
         </StatGrid>
-        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {cards.map(({ k, t, amount, extraPct, granted, forecast, pen }) => { const p = projects.of(k.project_id); return (
             <section key={k.id} className={`card flex flex-col gap-3 p-4 ${pen.days ? 'border-danger/60' : ''}`}>
               <header className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="truncate text-[15px] font-semibold">{p ? p.name : k.title}</h2><p className="truncate text-[12px] text-muted">{[p?.job_no, k.number, k.client_name].filter(Boolean).join(' · ')}</p></div><Pill tone={k.status === 'active' ? 'gold' : 'muted'}>{t ? FORMS[t.form] : STATUS_TR[k.status] ?? k.status}</Pill></header>

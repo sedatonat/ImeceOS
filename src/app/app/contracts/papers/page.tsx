@@ -31,7 +31,7 @@ export default async function Papers({ searchParams }: { searchParams: { p?: str
   const cost = new Map<string, number>();
   for (const x of live) if (x.amount && x.kind === 'insurance') cost.set(x.currency, (cost.get(x.currency) ?? 0) + Number(x.amount));
   const Form = ({ x }: { x?: any }) => (
-    <form action={savePaper} className="grid gap-3 sm:grid-cols-2">{x && <input type="hidden" name="id" value={x.id} />}
+    <form action={savePaper} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{x && <input type="hidden" name="id" value={x.id} />}
       <Field label={tx('Kind')}><select name="kind" defaultValue={x?.kind ?? searchParams.kind ?? 'insurance'} className="input">{Object.entries(PAPER_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field label={tx('Name')} required><input name="title" required maxLength={200} defaultValue={x?.title ?? ''} className="input" /></Field>
       <Field label={tx('Project')} hint={tx('Empty: the whole company')}><ProjectSelect list={projects.list} value={x?.project_id ?? searchParams.p} /></Field>

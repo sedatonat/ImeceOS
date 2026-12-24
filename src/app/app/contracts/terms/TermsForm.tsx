@@ -11,7 +11,7 @@ export default function TermsForm({ id, init, action }: { id: string; init: Init
   const first = init?.form ?? 'fidic2017', [form, setForm] = useState<Form>(first), [v, setV] = useState<Terms>({ ...PRESETS[first], ...(init ? { notice_days: init.notice_days!, claim_days: init.claim_days ?? null, answer_days: init.answer_days ?? null, confirm_days: init.confirm_days!, silence_days: init.silence_days ?? null, silence_means: init.silence_means ?? null, quantity_limit_pct: init.quantity_limit_pct ?? null } : {}) });
   const n = (k: keyof Terms, hint?: string, required = false) => <><input name={k} inputMode="numeric" required={required} className="input" value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value === '' ? null : (e.target.value as any) })} />{hint && <span className="mt-1 block text-[11px] text-muted">{hint}</span>}</>;
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <input type="hidden" name="contract_id" value={id} />
       <Field label={tx('Form of contract')} wide><select name="form" className="input" value={form} onChange={(e) => { const f = e.target.value as Form; setForm(f); setV(PRESETS[f]); }}>{(Object.keys(FORMS) as Form[]).map((k) => <option key={k} value={k}>{FORMS[k]}</option>)}</select></Field>
       <Field label={tx('Notice of a claim (days)')} required>{n('notice_days', tx('From the day we became aware'), true)}</Field>

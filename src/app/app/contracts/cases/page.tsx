@@ -32,7 +32,7 @@ export default async function Cases({ searchParams }: { searchParams: { tab?: st
   const against = open.filter((c) => c.our_side === 'respondent'), ours = open.filter((c) => c.our_side === 'claimant'), next = open.filter((c) => c.next_on && c.next_on >= today).sort((a, b) => a.next_on.localeCompare(b.next_on)), none = open.filter((c) => !c.next_on || c.next_on < today);
   const sel = data.find((c) => c.id === searchParams.id), T = (l: string[]) => l[0] ?? '—';
   const Form = ({ c }: { c?: any }) => (
-    <form action={saveCase} className="grid gap-3 sm:grid-cols-2">{c && <input type="hidden" name="id" value={c.id} />}
+    <form action={saveCase} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{c && <input type="hidden" name="id" value={c.id} />}
       <Field label={tx('Kind')}><select name="kind" defaultValue={c?.kind ?? 'lawsuit'} className="input">{Object.entries(CASE_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field label={tx('Our side')}><select name="our_side" defaultValue={c?.our_side ?? 'respondent'} className="input"><option value="respondent">{tx('Against us')}</option><option value="claimant">{tx('We started it')}</option></select></Field>
       <Field label={tx('Other party')} required><input name="other_party" required maxLength={200} defaultValue={c?.other_party ?? ''} className="input" /></Field>

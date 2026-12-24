@@ -40,7 +40,7 @@ export default async function ClaimFile({ params }: { params: { id: string } }) 
               {step && <p className="mt-2 text-[13px] text-muted">{c.due ? lossOf({ kind: 'claim', step }, c.form) : step === 'answer' ? tx('Enter the date the claim was sent, so that their time can be followed.') : tx('Enter the day we became aware below; the clock starts there.')}</p>}
               {!step && c.answer && <p className="mt-2 text-[13px]">“{c.answer}”</p>}
             </div>
-            {step && c.due && <div className="text-end"><p className={`text-[34px] font-semibold leading-none tabular-nums ${left! < 0 ? 'text-danger' : left! <= 7 ? 'text-warn' : ''}`}>{Math.abs(left!)}</p><p className="text-[12px] text-muted">{left! < 0 ? tx('days late') : tx('days left')} · {fmtDay(c.due)}</p></div>}
+            {step && c.due && <div className="sm:text-end"><p className={`text-[34px] font-semibold leading-none tabular-nums ${left! < 0 ? 'text-danger' : left! <= 7 ? 'text-warn' : ''}`}>{Math.abs(left!)}</p><p className="text-[12px] text-muted">{left! < 0 ? tx('days late') : tx('days left')} · {fmtDay(c.due)}</p></div>}
           </div>
           {can && step && step !== 'answer' && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
