@@ -122,7 +122,7 @@ test('another organisation sees none of it and gets its own department profile',
   const boss = await user('boss');
   await db.query('delete from org_members where user_id=$1', [boss]);
   const m = (await one(`insert into org_members(org_id, user_id, status) values ($1,$2,'active') returning id`, [o, boss])).id;
-  await db.query(`insert into member_profiles(org_id, member_id, profile_id) select $1, $2, id from access_profiles where org_id=$1 and code='org_admin'`, [o, m]);
+  await db.query(`insert into member_profiles(org_id, member_id, profile_id) select $1, $2, id from access_profiles where org_id=$1 and code in ('org_admin', 'design_staff')`, [o, m]);
   await db.query(`insert into org_modules(org_id, module) values ($1,'design') on conflict do nothing`, [o]);
   for (const x of ['v_en_documents', 'v_en_questions', 'v_dc_prints', 'en_plans', 'en_needs', 'en_questions', 'en_interfaces', 'en_interface_log', 'dc_prints']) assert.equal((await as(boss, `select 1 from ${x}`)).length, 0, x);
   await assert.rejects(as(boss, 'select en_add_planned($1,$2)', [p1, JSON.stringify([{ title: 'x' }])]), /Choose the project/);

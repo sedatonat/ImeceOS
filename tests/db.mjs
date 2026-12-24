@@ -1,7 +1,10 @@
 // In-memory Postgres (PGlite) with the minimum Supabase pieces the migrations expect.
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const STUB = `
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create role authenticator nologin;
@@ -23,8 +26,25 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `;
 
+const dir = new URL('../supabase/migrations/', import.meta.url);
+const files = readdirSync(dir).filter((x) => x.endsWith('.sql')).sort(), read = (f) => readFileSync(new URL(f, dir), 'utf8');
+const PREFIX = 'imeceos-testdb-';
+// Every test file starts from the same database, so the migrated one is kept in the temp folder and copied. The name holds everything it depends on: a changed migration or a new day builds it again.
+const kept = () => join(tmpdir(), `${PREFIX}${files.reduce((h, f) => h.update(f).update(read(f)), createHash('sha256').update(STUB).update(new Date().toISOString().slice(0, 10)).update(process.version)).digest('hex').slice(0, 20)}.tar`);
+async function keep(db, path) {
+  try {
+    const own = `${path}.${process.pid}`;
+    await db.exec('alter system set log_startup_progress_interval = 0'); // a copy starts with recovery; its progress timer would keep the test process alive
+    writeFileSync(own, Buffer.from(await (await db.dumpDataDir('none')).arrayBuffer()));
+    renameSync(own, path);
+    for (const f of readdirSync(tmpdir())) if (f.startsWith(PREFIX) && f.endsWith('.tar') && join(tmpdir(), f) !== path) unlinkSync(join(tmpdir(), f));
+  } catch { /* no room or no right to write: the next file builds its own */ }
+}
+
 // `dataDir` + `prepared` allow PREPARE TRANSACTION, the only way to hold a second, uncommitted session in PGlite.
 export async function freshDb({ upTo = '9999', dataDir, prepared = 0 } = {}) {
+  const path = upTo === '9999' && !dataDir && !prepared ? kept() : null;
+  if (path) try { return await PGlite.create({ loadDataDir: new Blob([readFileSync(path)]), extensions: { pgcrypto } }); } catch { /* not there yet */ }
   let db = await PGlite.create({ dataDir, extensions: { pgcrypto } });
   if (prepared) {
     await db.exec(`alter system set max_prepared_transactions = ${prepared}`);
@@ -32,10 +52,10 @@ export async function freshDb({ upTo = '9999', dataDir, prepared = 0 } = {}) {
     db = await PGlite.create({ dataDir, extensions: { pgcrypto } });
   }
   await db.exec(STUB);
-  const dir = new URL('../supabase/migrations/', import.meta.url);
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql') && x.slice(0, 4) <= upTo).sort()) {
-    const sql = readFileSync(new URL(f, dir), 'utf8').replace(/^create extension if not exists pg_cron;.*$/gm, '');
+  for (const f of files.filter((x) => x.slice(0, 4) <= upTo)) {
+    const sql = read(f).replace(/^create extension if not exists pg_cron;.*$/gm, '');
     try { await db.exec(sql); } catch (e) { throw new Error(`${f}: ${e.message}`); }
   }
+  if (path) await keep(db, path);
   return db;
 }

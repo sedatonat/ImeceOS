@@ -457,20 +457,44 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
+  { key: 'camp', get name() { return tx('Camp and meals'); }, short: 'KMP', icon: 'BedDouble', tone: '#e6c08a', home: '/app/camp',
+    get desc() { return tx('Who sleeps where, meals against the invoice, shuttles, and what the firms owe for them.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/camp', key: 'B', label: tx('Beds'), icon: 'BedDouble', exact: true },
+        { href: '/app/camp/meals', key: 'Y', label: tx('Meals'), icon: 'UtensilsCrossed' },
+        { href: '/app/camp/shuttles', key: 'S', label: tx('Shuttles'), icon: 'Bus' },
+        { href: '/app/camp/firms', key: 'F', label: tx('What the firms owe'), icon: 'HandCoins' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/camp/moves', key: 'G', label: tx('Joiners and leavers'), icon: 'ArrowLeftRight' },
+        { href: '/app/vendors/claims', label: tx('Vendor claims'), icon: 'ReceiptText' },
+        { href: '/app/camp/setup', label: tx('Camp set-up'), icon: 'Settings' },
+      ] },
+      common(),
+    ] },
   { key: 'hr', get name() { return tx('Human Resources'); }, get short() { return tx('HR'); }, icon: 'Users', tone: '#c3a6ff', home: '/app/hr/centre',
     get desc() { return tx('Personnel cards, leave and documents.'); },
     groups: () => [
       { title: tx('Personnel'), items: [
         { href: '/app/hr/centre', key: 'M', label: tx('People centre'), icon: 'LayoutDashboard' },
-        { href: '/app/hr', key: 'B', label: tx('Personnel and leave'), icon: 'Users' },
+        { href: '/app/hr', key: 'B', label: tx('Personnel and leave'), icon: 'Users', exact: true },
+        { href: '/app/hr/moves', key: 'G', label: tx('Joiners and leavers'), icon: 'ArrowLeftRight' },
         { href: '/app/hr/holidays', key: 'T', label: tx('Public holidays'), icon: 'CalendarDays' },
+      ] },
+      { title: tx('Finding people'), items: [
+        { href: '/app/hr/headcount', key: 'K', label: tx('Headcount plan'), icon: 'CalendarRange' },
+        { href: '/app/hr/recruitment', key: 'A', label: tx('Recruitment'), icon: 'UserSearch' },
       ] },
       common(),
     ] },
   { key: 'it', get name() { return tx('IT'); }, get short() { return tx('ICT'); }, icon: 'Database', tone: '#8bd5ca', home: '/app/it',
     get desc() { return tx('Support tickets and IT assets.'); },
     groups: () => [
-      { title: tx('IT'), items: [{ href: '/app/it', key: 'B', label: tx('Support and assets'), icon: 'Database' }] },
+      { title: tx('IT'), items: [
+        { href: '/app/it', key: 'B', label: tx('Support and assets'), icon: 'Database', exact: true },
+        { href: '/app/it/moves', key: 'G', label: tx('Joiners and leavers'), icon: 'ArrowLeftRight' },
+      ] },
       common(),
     ] },
   { key: 'rapor', get name() { return tx('Reports & KPI'); }, short: 'RP', icon: 'BarChart3', tone: '#ff9e64', home: '/app/overview',
