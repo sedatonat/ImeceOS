@@ -364,13 +364,17 @@ language sql stable security invoker set search_path = public as $$
         from daily_reports r, d where r.report_date between d.today - 3 and d.today order by r.project_id, r.report_date desc),
     q as materialized (select k.project_id, k.permit_type, count(*)::int as n from work_permits k, d where k.status in ('open', 'approved') and (k.valid_to is null or k.valid_to >= now()) group by 1, 2),
     e as materialized (select v.project_id, lower(v.description) as text from hse_events v, d where v.event_date between d.today - 14 and d.today),
-    s as materialized (select t.project_id, t.topic_id, max(t.held_on) as last_on from hse_talks t where t.topic_id is not null group by 1, 2),
-    x as (select p.id as project_id, t.id as topic_id, coalesce((select sum(q.n) from q where q.project_id = p.id and q.permit_type = any (t.permits)), 0)::int as permits,
+    c as materialized (select l.project_id, count(*) as n from st_crew_list(14) l group by 1),
+    -- How much of the site has heard it in the last two weeks: a talk without a crew was for everybody.
+    s as materialized (select t.project_id, t.topic_id, max(t.held_on) as last_on, case when bool_or(t.crew is null and t.held_on > d.today - 14) then 1 else count(distinct t.crew) filter (where t.held_on > d.today - 14) / greatest(coalesce(min(c.n), 1), 1)::numeric end as part
+          from hse_talks t cross join d left join c on c.project_id = t.project_id where t.topic_id is not null group by 1, 2),
+    x as (select p.id as project_id, t.id as topic_id, cardinality(t.permits) as kinds, cardinality(t.weather) as tags, coalesce((select sum(q.n) from q where q.project_id = p.id and q.permit_type = any (t.permits)), 0)::int as permits,
             (select count(*) from e where e.project_id = p.id and exists (select 1 from unnest(t.words) k where position(k in e.text) > 0))::int as events,
-            (select k from unnest(t.weather) k where k = any (w.tags) limit 1) as weather, s.last_on, d.today
+            (select k from unnest(t.weather) k where k = any (w.tags) limit 1) as weather, s.last_on, least(coalesce(s.part, 0), 1) as part, d.today
           from p cross join hse_topics t cross join d left join w on w.project_id = p.id left join s on s.project_id = p.id and s.topic_id = t.id where t.is_active)
-  select x.project_id, x.topic_id, (case when x.permits > 0 then 3 + least(x.permits, 4) * 0.5 else 0 end + least(x.events, 3) * 2.5 + case when x.weather is not null then 2 else 0 end
-      + case when x.last_on is null then 1 when x.last_on > x.today - 14 then -20 when x.last_on > x.today - 30 then -1 else least((x.today - x.last_on) / 60.0, 1) end)::numeric, x.permits, x.events, x.weather, x.last_on from x
+  select x.project_id, x.topic_id, round((case when x.permits > 0 then 3 + least(x.permits, 4) * 0.5 else 0 end + least(x.events, 3) * 2.5
+      + case when x.weather is not null then case when x.kinds = 0 or x.permits > 0 then 2 else 0.5 end when x.kinds = 0 and x.tags > 0 and x.events = 0 then -5 else 0 end  -- frost is no topic in July
+      - 20 * x.part + case when x.last_on is null then 1 else least((x.today - x.last_on) / 60.0, 1) end * case when x.kinds = 0 or x.permits > 0 then 1 else 0.4 end)::numeric, 2), x.permits, x.events, x.weather, x.last_on from x
 $$;
 
 create or replace function public.hse_default_topics(p_org uuid) returns void language sql security definer set search_path = public as $$

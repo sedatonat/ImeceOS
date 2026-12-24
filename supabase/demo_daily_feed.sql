@@ -422,7 +422,7 @@ begin
   for p in select id, job_no from projects loop
     begin
       select round(avg(wage)) / 225 into v_hour from hr_employee_pay where wage_kind = 'gross';
-      select sum(t.hours), mode() within group (order by t.wps_code) into v_amt, v_wps from timesheets t join demo_feed.log g on g.row_id = t.id and g.table_name = 'timesheets'
+      select sum(t.headcount * (t.hours + t.overtime_hours)), mode() within group (order by t.wps_code) into v_amt, v_wps from timesheets t join demo_feed.log g on g.row_id = t.id and g.table_name = 'timesheets'
        where t.project_id = p.id and t.work_date >= v_from and t.work_date < p_day;
       if v_amt > 0 and v_wps is not null and v_hour > 0 then
         v_amt := round(v_amt * v_hour, 2);
@@ -891,15 +891,16 @@ begin
   end loop;
   select * into v_prev from daily_reports r where r.project_id = p_project and r.report_date < p_day order by r.report_date desc limit 1;
   if v_prev.id is null or exists (select 1 from daily_reports where project_id = p_project and report_date = p_day) then return; end if;
+  -- A finished job or one that has not started has nobody on site.
+  if exists (select 1 from fin_prime_contracts c where c.project_id = p_project and (c.status in ('draft', 'complete') or c.start_date > p_day)) then return; end if;
   v_rep := demo_feed.ins(p_day, p_project, 'daily_reports', jsonb_build_object('project_id', p_project, 'org_id', v_prev.org_id, 'report_date', p_day,
      'weather', v_prev.weather, 'temp_min', v_prev.temp_min, 'temp_max', v_prev.temp_max, 'wind', v_prev.wind, 'work_stopped_hours', 0, 'status', v_prev.status, 'created_by', v_prev.created_by));
-  for c in select * from (select distinct on (t.crew) t.crew, t.trade, t.vendor_id, t.wps_code, t.cost_code, t.headcount, t.created_by, t.org_id
-             from timesheets t where t.project_id = p_project and t.work_date < p_day order by t.crew, t.work_date desc) k order by demo_feed.pct(k.crew || p_day), k.crew limit 4 loop
-    v_heads := greatest(2, coalesce((select round(avg(t.headcount)) from timesheets t where t.project_id = p_project and t.crew = c.crew and t.id not in (select row_id from demo_feed.log where table_name = 'timesheets')), 8)::int + demo_feed.pct(c.crew || p_day::text || 'h') % 5 - 2);
+  for c in select distinct on (t.crew) t.crew, t.trade, t.vendor_id, t.wps_code, t.cost_code, t.headcount, t.created_by, t.org_id, round(avg(t.headcount) over (partition by t.crew))::int as usual
+             from timesheets t where t.project_id = p_project and t.work_date between p_day - 45 and p_day - 1 order by t.crew, t.work_date desc loop
+    v_heads := greatest(2, c.usual + demo_feed.pct(c.crew || p_day::text || 'h') % 5 - 2);
+    -- Hours are per person, as in the timesheet register.
     perform demo_feed.ins(p_day, p_project, 'timesheets', jsonb_build_object('project_id', p_project, 'org_id', c.org_id, 'work_date', p_day, 'crew', c.crew, 'trade', c.trade,
-       'vendor_id', c.vendor_id, 'wps_code', c.wps_code, 'cost_code', c.cost_code, 'headcount', v_heads, 'hours', v_heads * 9, 'overtime_hours', 0, 'created_by', c.created_by));
-    perform demo_feed.ins(p_day, p_project, 'daily_report_lines', jsonb_build_object('report_id', v_rep, 'org_id', c.org_id, 'category', 'progress',
-       'description', c.crew || ' çalışması (' || coalesce(c.trade, 'saha') || ')', 'qty', v_heads, 'unit', 'kişi', 'wps_code', c.wps_code));
+       'vendor_id', c.vendor_id, 'wps_code', c.wps_code, 'cost_code', c.cost_code, 'headcount', v_heads, 'hours', 8, 'overtime_hours', case when demo_feed.pct(c.crew || p_day::text || 'm') < 15 then 2 else 0 end, 'created_by', c.created_by));
   end loop;
   for x in select d.number, d.doc_type, d.org_id from stock_docs d join demo_feed.log g on g.row_id = d.id and g.table_name = 'stock_docs'
             where d.project_id = p_project and d.doc_date = p_day loop
@@ -951,6 +952,48 @@ begin
 end $function$
 ;
 
+-- What the crews finished, why hours were lost, and the talks before work (0147). Every crew has its own pace; about one day in fourteen something is missing.
+CREATE OR REPLACE FUNCTION demo_feed.crews(p_from date, p_to date DEFAULT NULL::date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_to date := coalesce(p_to, p_from);
+begin
+  with t as (select t.org_id, t.project_id, t.work_date, t.crew, r.id as report_id, sum(t.headcount * (t.hours + t.overtime_hours)) as spent, extract(week from t.work_date)::int as week,
+               demo_feed.pct(t.project_id::text || t.crew || 'ekip') as base, demo_feed.pct(t.project_id::text || t.crew || t.work_date || 'gun') as noise, demo_feed.pct(t.crew || t.project_id::text || t.work_date || 'kayip') as lost
+              from timesheets t join daily_reports r on r.project_id = t.project_id and r.report_date = t.work_date where t.work_date between p_from and v_to group by 1, 2, 3, 4, 5),
+    j as (select j.*, row_number() over (partition by j.project_id, j.crew order by j.name) - 1 as k, count(*) over (partition by j.project_id, j.crew) as n from st_jobs j where j.is_active and j.crew is not null),
+    q as (select t.*, j.id as job_id, j.name, j.unit, j.work_code, t.spent * case when j.n = 1 or t.noise >= 45 then 1 when j.k = (t.week + t.base) % j.n then 0.7 else 0.3 end
+               * (0.86 + t.base * 0.0028) * (0.92 + t.noise * 0.0016) * case when t.lost < 7 then 0.72 else 1 end / j.hours as qty
+            from t join j on j.project_id = t.project_id and j.crew = t.crew and (j.k = (t.week + t.base) % j.n or t.noise < 45 and j.k = (t.week + t.base + 1) % j.n)
+           where t.noise not between 60 and 64)
+  insert into daily_report_lines(report_id, org_id, category, description, qty, unit, wps_code, crew, job_id)
+    select q.report_id, q.org_id, 'progress', q.name, round(q.qty, case when q.qty >= 50 then 0 when q.qty >= 8 then 1 else 2 end), q.unit, q.work_code, q.crew, q.job_id from q
+     where q.qty > 0.05 and not exists (select 1 from daily_report_lines x where x.report_id = q.report_id and x.crew = q.crew and x.job_id is not null);
+  with t as (select t.org_id, t.project_id, t.work_date, t.crew, r.id as report_id, sum(t.headcount * (t.hours + t.overtime_hours)) as spent, demo_feed.pct(t.crew || t.project_id::text || t.work_date || 'neden') as why
+              from timesheets t join daily_reports r on r.project_id = t.project_id and r.report_date = t.work_date where t.work_date between p_from and v_to and demo_feed.pct(t.crew || t.project_id::text || t.work_date || 'kayip') < 7 group by 1, 2, 3, 4, 5)
+  insert into daily_report_lines(report_id, org_id, category, description, qty, unit, crew, reason)
+    select t.report_id, t.org_id, 'delay', w.txt, greatest(4, round(t.spent * 0.25 / 4) * 4), 'h', t.crew, w.r
+      from t join (values (0, 24, 'material', 'Malzeme öğleden sonra geldi'), (25, 39, 'previous', 'Önceki ekibin işi bitmedi'), (40, 52, 'equipment', 'Vinç başka yerdeydi'), (53, 65, 'drawing', 'Güncel çizim beklendi'),
+        (66, 74, 'permit', 'Çalışma izni geç açıldı'), (75, 88, 'weather', 'Yağmur nedeniyle ara verildi'), (89, 99, 'crew', 'Ekip eksik geldi')) w(a, b, r, txt) on t.why between w.a and w.b
+     where not exists (select 1 from daily_report_lines x where x.report_id = t.report_id and x.crew = t.crew and x.reason is not null);
+  -- Each crew has its own weekday for the talk; about one in eight is left out.
+  with t as (select distinct on (t.project_id, t.crew, t.work_date) t.org_id, t.project_id, t.work_date, t.crew, t.trade, t.headcount, extract(week from t.work_date)::int as week from timesheets t where t.work_date between p_from and v_to),
+    d as (select t.*, demo_feed.pct(t.project_id::text || t.crew || t.week) as h, (select o.job_no from projects o where o.id = t.project_id) as job from t where extract(isodow from t.work_date) = 1 + demo_feed.pct(t.crew || t.project_id::text) % 5)
+  insert into hse_talks(org_id, project_id, held_on, topic_id, title, crew, led_by, people, minutes, note, created_by, created_at)
+    select d.org_id, d.project_id, d.work_date, o.id, o.title, d.crew, w.name, greatest(1, d.headcount - d.h % 4), case when d.h % 3 = 0 then 15 else 10 end,
+        case when d.h < 6 then 'Eksik eldivenler aynı gün tamamlandı.' when d.h > 94 then 'Merdiven boşluğundaki aydınlatma soruldu, elektrik ekibine iletildi.' end, w.user_id, d.work_date + time '07:45'
+      from d join lateral (select (case d.trade when 'welder' then array['hot_work','gear','electric','cold','confined'] when 'formwork' then array['height','scaffold','formwork','tidy','falling','wind'] when 'rebar' then array['rebar','by_hand','crane','height','cold']
+               when 'concrete' then array['formwork','cold','machines','electric'] when 'electrician' then array['electric','ladder','height','tidy'] when 'fitter' then array['hand_tools','ladder','hot_work','by_hand','confined','chemicals'] when 'operator' then array['machines','traffic','crane','digging','wind']
+               else array['tidy','by_hand','digging','new_people','emergency','near_miss'] end) as codes) c on true
+        join hse_topics o on o.org_id = d.org_id and o.code = c.codes[1 + (d.week + d.h) % array_length(c.codes, 1)]
+        join lateral (select e.user_id, e.first_name || ' ' || e.last_name as name from hr_employees e where e.org_id = d.org_id and e.user_id is not null and e.position_code = any (array['ISG-01','ISG-02','INS-SS1','ALT-SS1']) order by demo_feed.pct(e.position_code || d.job || d.week % 2), e.position_code limit 1) w on true
+     where d.h not between 6 and 17
+       and not exists (select 1 from hse_talks x where x.project_id = d.project_id and x.crew = d.crew and x.held_on between d.work_date - 5 and d.work_date);
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION demo_feed.step(p_day date DEFAULT ((now() AT TIME ZONE 'Europe/Istanbul'::text))::date)
  RETURNS void
  LANGUAGE plpgsql
@@ -989,7 +1032,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics'] else array['office','finance','logistics','others','extra','more','payroll','enrich'] end loop
+  foreach part in array case when v_off then array['logistics'] else array['office','finance','logistics','others','extra','more','payroll','enrich','crews'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then

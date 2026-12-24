@@ -3,7 +3,7 @@ import { fmtDay } from '@/lib/format';
 import { verdict, type Verdict } from '@/lib/site-day';
 import { tx } from '@/lib/tx';
 
-export const TONE: Record<Verdict, 'ok' | 'danger' | 'muted' | 'gold'> = { won: 'ok', level: 'gold', lost: 'danger', none: 'muted' };
+export const TONE: Record<Verdict, 'ok' | 'danger' | 'muted' | 'gold'> = { won: 'ok', level: 'ok', lost: 'danger', none: 'muted' };
 /** Hours with their sign: +12, −8. */
 export const signed = (n: number, d = 0) => `${n > 0.5 ? '+' : n < -0.5 ? '−' : ''}${fmtNum(Math.abs(n), d)}`;
 
