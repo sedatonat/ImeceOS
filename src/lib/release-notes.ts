@@ -11,6 +11,9 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 29, date: '2026-12-24', note: 'An administrator can take out all data of the company in one file: every kind of record as an Excel or CSV table, with the attached files. The export is logged and the other administrators are told.' },
+  { rev: 28, date: '2026-12-24', note: 'When an action is refused, a Why? link now explains which permission it needs, why it is closed to you, who can do it, and lets you ask for it. The people who give permissions can open it for one person, also for a limited time.' },
+  { rev: 27, date: '2026-12-24', note: 'Many records can now be changed at once from Excel: download the list, change it, see every difference before it is applied, and take the whole update back with one click. It works for vendor contact details, employee cards, machine cards, stock codes, delivery dates of orders and schedule activities.' },
   { rev: 26, date: '2026-12-24', note: 'A new month end page lists what is still missing before the month is closed, together with your own steps. Fixed assets now have cards, and the depreciation of the month is booked with one button and can be taken back.' },
   { rev: 25, date: '2026-12-24', note: 'Changes can now be negotiated in the same record: offers of both sides round by round, a decision for each line, lines left for later in a new draft, and a hold with a condition. A new page shows every open change, the gap and who has to answer.' },
   { rev: 24, date: '2026-12-24', note: 'Before a payment, ImeceOS checks the documents you want to see: social security and tax clearance, insurance and others. A missing or expired document shows a warning on the payment list, the invoice and the progress payment. The payment is not stopped; what was missing is kept on it.' },

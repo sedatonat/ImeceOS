@@ -17,6 +17,7 @@ const T: Record<string, [string, string]> = {
   mention: ['Your name was mentioned', 'Someone wrote your name.'], entry: ['New entries', 'New messages on records you follow.'], stage: ['Stage changes', 'Records that moved to another stage.'], closed: ['Closed and decided', 'Records closed and requests answered.'],
   dc_mail: ['Letters to you', 'Correspondence in document control.'], dc_response: ['Replies to your letters', 'Correspondence in document control.'], dc_due: ['Replies and reviews due', 'Document control dates near or passed.'], dc_transmittal: ['Documents sent to you', 'Transmittals in document control.'],
   dc_review: ['Reviews assigned to you', 'Documents to review.'], dc_review_done: ['Finished reviews', 'Reviews you started.'], dc_notice: ['Announcements', 'Notices for everyone in the project.'], dc_sd_request: ['Documents requested', 'Supplier documents.'], dc_sd_submit: ['Documents submitted', 'Supplier documents.'],
+  permission: ['Permission requests', 'Someone asks you for a permission, or yours was answered.'],
 };
 export const topicName = (k: string) => (T[k] ? tx(T[k][0]) : tx('Other notifications'));
 export const topicText = (k: string) => (T[k] ? tx(T[k][1]) : '');

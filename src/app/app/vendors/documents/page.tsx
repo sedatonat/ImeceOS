@@ -16,12 +16,16 @@ export default async function Page({ searchParams: sp }: { searchParams: { f?: s
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
-  const [checks, vendors, open, rules, paid, { data: canRule }] = await Promise.all([
-    supabase.rpc('payment_doc_checks'), supabase.from('vendors').select('id, name').limit(5000),
+  const [checks, open, rules, paid, { data: canRule }] = await Promise.all([
+    supabase.rpc('payment_doc_checks'),
     supabase.from('v_payables').select('vendor_id, currency, open_amount').gt('open_amount', 0).limit(1000), supabase.from('payment_doc_rules').select('kind, applies_to'),
     supabase.from('v_paid_with_gaps').select('*').gte('paid_on', since).order('paid_on', { ascending: false }).limit(100),
     supabase.rpc('has_perm', { p_org: org, p_key: 'maliyet.payment_doc_rules.manage' }),
   ]);
+  // Only the vendors on this page: one read returns at most 1000 records and the company can have more.
+  const ids = Array.from(new Set([...((checks.data ?? []) as any[]), ...(paid.data ?? [])].map((r: any) => r.vendor_id).filter(Boolean))) as string[];
+  const vendors = { data: [] as any[], error: null as { message: string } | null };
+  for (const r of await Promise.all(Array.from({ length: Math.ceil(ids.length / 150) }, (_, i) => supabase.from('vendors').select('id, name').in('id', ids.slice(i * 150, (i + 1) * 150))))) { vendors.data.push(...(r.data ?? [])); vendors.error ??= r.error; }
   for (const r of [checks, vendors, open, rules, paid]) if (r.error) throw new Error(r.error.message);
   const name = new Map((vendors.data ?? []).map((v: any) => [v.id, v.name as string]));
   const due = new Map<string, Map<string, number>>();   // vendor → currency → open amount
