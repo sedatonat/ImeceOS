@@ -931,6 +931,40 @@ Avans mahsubu|Advance offset
 Kesinti: Program gecikmesi kesintisi|Deduction: schedule delay deduction
 Doğrudan maliyet #|Direct cost #
 Ters kayıt: #|Reversal: #
+Diğer kesinti|Other deduction
+2025 yılı kapanış fişi (6 ve 7. sınıf → 590 / 591)|Closing entry of 2025 (classes 6 and 7 → 590 / 591)
+Yıl sonu kapanışı|Year-end closing
+Dönem net kârı|Net profit of the period
+Dönem net zararı|Net loss of the period
+Amortisman geri alındı|Depreciation undone
+bordro ödemesi geri alındı|payroll payment undone
+adım geri alındı|step undone
+Bordro #|Payroll #
+Bordro # ödemesi|Payroll payment #
+SGK ve işsizlik|Social security and unemployment
+avans ve kesinti|advances and deductions
+ödenecek|payable
+Verilen çek #|Cheque given #
+Verilen senet #|Promissory note given #
+hesaba mahsuben|on account
+Çek # geri alındı|Cheque # undone
+Senet # geri alındı|Promissory note # undone
+Senet # tahsil edildi|Promissory note # collected
+Senet # ödendi|Promissory note # paid
+Senet # ciro edildi|Promissory note # endorsed
+Sayım farkı|Count difference
+Boşaltma günü: #|Unloading day: #
+Boşaltma günü kaldırıldı|Unloading day removed
+Belge tamamlandı|Document complete
+Belge eksik işaretlendi|Document marked as missing
+Taşıma PO (call-off)|Transport PO (call-off)
+Güzergâh etüdü|Route survey
+Kaldırma planı|Lifting plan
+Ticari fatura|Commercial invoice
+Paket listesi|Packing list
+T1 transit beyannamesi|T1 transit declaration
+Gabari izin belgesi|Oversize permit
+CMR / e-CMR|CMR / e-CMR
 Taşeron hakedişi #|Subcontractor progress payment #
 Taşeron hakedişi # hakediş #|Subcontractor progress payment # no. #
 İşveren hakedişi ##|Client progress claim ##
@@ -3175,6 +3209,10 @@ const RULES: [RegExp, (m: RegExpExecArray, t: Tr) => string | undefined][] = [
   [/^AirTag · (.+)$/, (m, t) => one(t, m[1], (a) => `AirTag · ${a}`)],
   [/^Açık MR, RFQ, PO ve geciken teslimler\. Yönetime Cuma (.+)'[ae] kadar\.$/, (m) => `Open MRs, RFQs, POs and late deliveries. To management by Friday ${m[1]}.`],
   [/^Walk-down: (.+)$/, (m) => (m[1] === 'B blok ıslak hacim su yalıtımı' ? 'Walk-down: Block B wet area waterproofing' : undefined)],
+  // Written by the database when something is undone, refused or returned; what a person typed after the colon stays.
+  [/^(.+) (\d{4}(?:-\d\d)?) (ödemesi geri alındı|geri alındı|ödemesi|mahsubu)$/, (m, t) => one(t, m[1], (a) => `${a} ${m[2]} ${({ 'ödemesi geri alındı': 'payment undone', 'geri alındı': 'undone', 'ödemesi': 'payment', mahsubu: 'offset' } as Record<string, string>)[m[3]]}`)],
+  [/^(Çek|Senet) (\S+) (karşılıksız çıktı|iade edildi): (.+)$/, (m, t) => `${m[1] === 'Çek' ? 'Cheque' : 'Promissory note'} ${m[2]} ${m[3] === 'iade edildi' ? 'returned' : 'bounced'}: ${t(m[4]) ?? m[4]}`],
+  [/^itiraz yazısı: ([^]+)$/, (m, t) => `objection letter: ${t(m[1]) ?? m[1]}`],
   [/^([^:"]+): ([^:]+)$/, (m, t) => both(t, m[1], m[2], (a, b) => `${a}: ${b}`)],
 ];
 function place(s: string) {

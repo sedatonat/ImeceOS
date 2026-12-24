@@ -460,7 +460,7 @@ begin
   end loop;
 
   -- payroll approval a few days after it was entered
-  update fin_direct_costs c set status = 'approved', approved_at = p_day, approved_by = (select approved_by from fin_direct_costs where approved_by is not null limit 1)
+  update fin_direct_costs c set status = 'approved', approved_at = p_day, approved_by = (select user_id from hr_employees where position_code = 'PL-02')
     from demo_feed.log g where g.row_id = c.id and g.table_name = 'fin_direct_costs' and g.run_day <= p_day - 3 and c.status = 'pending';
 
   -- month start: labour cost from last month's timesheets
