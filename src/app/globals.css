@@ -82,7 +82,7 @@ details > summary::-webkit-details-marker { display: none; }
   .tbl th { letter-spacing: 0; text-transform: none; font-size: 12px; }
   
   .code, .num { font-variant-numeric: tabular-nums slashed-zero; }
-  .tbl td.code, .tbl td.num, .tbl th.num { white-space: nowrap; }
+  .tbl td.code, .tbl td.num, .tbl th.num, .tbl td :is(.btn-gold, .btn-ghost, .btn-danger) { white-space: nowrap; }
 
   /* U-18 · Antet: the page header is a title block. Layer (module) line on the left edge. */
   .antet { position: relative; }

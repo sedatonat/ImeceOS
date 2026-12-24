@@ -138,7 +138,7 @@ export default async function MyTasks() {
                   <td className="text-[13px]">{firm(x.dc_review_steps?.reviewers)}</td>
                   <td className="whitespace-nowrap text-[13px]">{fmtDate(x.date_in)}</td>
                   <td className={`whitespace-nowrap text-[13px] ${x.date_due < t ? 'font-semibold text-danger' : ''}`}>{fmtDate(x.date_due)}{x.date_due < t && <div className="text-[11px]">{tx('{n} days late', { n: daysLate(x.date_due) })}</div>}</td>
-                  <td><Link href={`${DCC_BASE}/workflows/${x.review_id}/review?step=${x.step_id}`} className="btn-ghost h-8 whitespace-nowrap px-3 py-1 text-[12px]">{tx('Enter the answer')}</Link></td>
+                  <td><Link href={`${DCC_BASE}/workflows/${x.review_id}/review?step=${x.step_id}`} className="btn-ghost h-8 px-3 py-1 text-[12px]">{tx('Enter the answer')}</Link></td>
                 </tr>
               ))}</tbody>
             </table></div>
