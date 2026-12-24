@@ -30,7 +30,7 @@ export const CHECK_WHY = L({
 export const CHECK_FIX = L({
   role_empty: 'Give the role to a person.', role_part: 'Give the role for these sites, or for all of them.', role_away: 'Name a deputy for the days of the leave.', boss_left: 'Choose a new manager on the personnel cards; from Excel for many at once.', no_right: 'Give the account a department profile.', left_active: 'Close the account.', no_boss: 'Choose a manager on the personnel card.',
   vendor_iban: 'Ask the vendor in writing and check the number by phone before saving it.', vendor_tax: 'Copy it from the last invoice of the vendor.', vendor_twin: 'Merge the two records; orders and invoices move along.', code_twin: 'Keep one code and close the other.', code_free: 'Open a stock code and choose it on the request.', stock_minus: 'Enter the missing receipt, or correct it with a count.',
-  project_gap: 'Complete the parts named on the right.', order_code: 'Move the lines to a budgeted code, or add a budget line.', rate_old: 'Enter the rate of today.', month_open: 'Close them on the month-end page.', asset_card: 'Open the cards in one go on the fixed assets page.',
+  project_gap: 'Complete the parts named on each line.', order_code: 'Move the lines to a budgeted code, or add a budget line.', rate_old: 'Enter the rate of today.', month_open: 'Close them on the month-end page.', asset_card: 'Open the cards in one go on the fixed assets page.',
 }) as Record<string, string>;
 const PART = L({ contract: 'contract', budget: 'budget', plan: 'programme', store: 'warehouse', places: 'site locations' }) as Record<string, string>;
 
