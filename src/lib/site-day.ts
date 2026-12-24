@@ -11,7 +11,7 @@ export type Ticket = {
   currency: string; markup_pct: number; event_id: string | null; passed_on: string | null; created_by: string | null; created_at: string;
 };
 export type TicketLine = { id: string; ticket_id: string; sort: number; kind: LineKind; what: string; people: number | null; qty: number; unit: string; total: number };
-export const TICKET_STATUS: Record<TicketStatus, string> = L({ open: 'Not signed yet', signed: 'Signed', refused: 'They would not sign', passed: 'Passed on', dropped: 'Closed without a claim' });
+export const TICKET_STATUS: Record<TicketStatus, string> = L({ open: 'Not signed yet', signed: 'Signed', refused: 'They would not sign', passed: 'Part of a change', dropped: 'Closed without a claim' });
 export const LINE_KIND: Record<LineKind, string> = L({ labour: 'People', machine: 'Machine', material: 'Material' });
 
 /** A ticket is signed on the day itself; one night is allowed. */

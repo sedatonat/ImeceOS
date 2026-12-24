@@ -35,7 +35,7 @@ export default async function TicketPanel({ s, t, today, rights, price, tone, pr
     waiting && create ? s.from('st_tickets').select('signer, signer_role').eq('project_id', t.project_id).eq('side', t.side).not('signer', 'is', null).order('signed_at', { ascending: false }).limit(30).then((r) => [...new Map((r.data ?? []).map((x) => [x.signer as string, x.signer_role as string | null])).entries()]) : [],
     waiting && create ? loadCrews(s) : [],
   ]);
-  const rate = (l: TicketLine) => prices.get(l.id) ?? null, cost = lines.reduce((a, l) => a + Number(l.total) * (rate(l) ?? 0), 0), priced = lines.every((l) => rate(l) !== null), who = t.side === 'firm' ? tx('the site chief') : tx('the person of the client');
+  const rate = (l: TicketLine) => prices.get(l.id) ?? null, cost = lines.reduce((a, l) => a + Number(l.total) * (rate(l) ?? 0), 0), priced = lines.every((l) => rate(l) !== null);
   const letter = tx('On {d} we did the following work{p} at the request of {w}, ticket {n}:\n{t}\n{l}\nPlease confirm it within three days. We will claim its cost and time in line with the contract.', { d: fmtDay(t.work_date), p: t.place ? ` (${t.place})` : '', w: t.asked_by ?? tx('your site team'), n: t.number, t: t.work, l: lines.map((l) => `- ${l.what}: ${lineText(l)}`).join('\n') });
   return (
     <SidePanel wide title={t.number} sub={project ? `${project.job_no} · ${project.name}` : undefined} close={close} actions={<Pill tone={tone}>{TICKET_STATUS[t.status]}</Pill>}>
@@ -50,7 +50,7 @@ export default async function TicketPanel({ s, t, today, rights, price, tone, pr
             <div className="flex flex-wrap items-end justify-between gap-3">{t.side === 'client' ? <Field label={tx('Overhead and profit, %')}><input name="markup_pct" inputMode="decimal" defaultValue={numberInput(t.markup_pct)} className="input !w-28 text-end" /></Field> : <span />}
               <p className="text-end text-[13px]">{priced ? <><span className="block text-muted">{tx('cost {a}', { a: `${fmtNum(cost, 0)} ${t.currency}` })}</span>{t.side === 'client' && <b className="block text-[16px] font-semibold">{tx('to claim {a}', { a: `${fmtNum(cost * (1 + Number(t.markup_pct) / 100), 0)} ${t.currency}` })}</b>}</> : <span className="text-muted">{tx('Every line needs a price.')}</span>}</p></div>
             <div className="grid grid-cols-1 gap-3 border-t border-border/60 pt-3 sm:grid-cols-2">
-              <Field label={tx('Work item')}><input name="wps_code" list="ticket-wps" className="input" placeholder={tx('Code of the work item')} /><datalist id="ticket-wps">{wps.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist></Field>
+              <Field label={tx('Cost code')}><input name="wps_code" list="ticket-wps" className="input" placeholder={tx('Code of the work item')} /><datalist id="ticket-wps">{wps.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist></Field>
               <Field label={tx('Add to')}><select name="event_id" defaultValue="" className="input"><option value="">{tx('a new change')}</option>{events.map((e) => <option key={e.id} value={e.id}>{e.number} · {e.title}</option>)}</select></Field></div>
             <div className="flex flex-wrap gap-2"><button name="pass" value="1" className="btn-gold">{tx('Make it a change')}</button><button className="btn-ghost">{tx('Save the prices')}</button></div>
           </form>)
@@ -61,11 +61,11 @@ export default async function TicketPanel({ s, t, today, rights, price, tone, pr
         {change && <p className="rounded-xl border border-ok/40 bg-ok/5 px-4 py-3 text-[13px]">{tx('Part of the change')} <Link href={t.side === 'client' ? `/app/contracts/claims/${change.id}` : `/app/cost/changes/${change.id}`} className="font-medium text-gold hover:underline">{change.number} · {change.title}</Link></p>}
 
         {waiting && create && <section className="card ink space-y-3 p-4">
-          <p className="text-[15px] font-semibold">{t.status === 'refused' ? tx('If they sign after all') : tx('Hand the screen to {w}', { w: who })}</p>
+          <p className="text-[15px] font-semibold">{t.status === 'refused' ? tx('If they sign after all') : t.side === 'firm' ? tx('Hand the screen to the site chief') : tx('Hand the screen to the client\'s person')}</p>
           <form action={signTicket} className="space-y-3"><input type="hidden" name="id" value={t.id} /><SignPad />
             <datalist id="ticket-signers">{signers.map(([n]) => <option key={n} value={n} />)}</datalist>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><input name="signer" required maxLength={160} list="ticket-signers" aria-label={tx('Name of the person who signs')} placeholder={tx('Name of the person who signs')} className="input" /><input name="signer_role" maxLength={120} defaultValue={signers[0]?.[1] ?? ''} aria-label={tx('Duty')} placeholder={tx('Duty')} className="input" /></div>
-            <div className="flex flex-wrap gap-2"><button className="btn-gold">{tx('Signed')}</button><button name="how" value="paper" className="btn-ghost">{tx('It was signed on paper')}</button><Link href={`/app/site/extra/print?id=${t.id}`} className="btn-ghost">{tx('Print it for signature')}</Link></div></form>
+            <div className="flex flex-wrap gap-2"><button className="btn-gold">{tx('Save the signature')}</button><button name="how" value="paper" className="btn-ghost">{tx('It was signed on paper')}</button><Link href={`/app/site/extra/print?id=${t.id}`} className="btn-ghost">{tx('Print it for signature')}</Link></div></form>
         </section>}
         {t.status === 'open' && create && <details className="card p-4"><summary className="cursor-pointer text-[13px] font-semibold">{tx('They will not sign')}</summary>
           <form action={closeTicket} className="mt-3 flex flex-wrap gap-2"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="to" value="refused" /><input name="reason" required maxLength={1000} aria-label={tx('What they say, in one sentence')} placeholder={tx('What they say, in one sentence')} className="input min-w-0 flex-1" /><button className="btn-ghost">{tx('Note it')}</button></form></details>}

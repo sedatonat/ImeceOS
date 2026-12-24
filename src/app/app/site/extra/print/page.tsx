@@ -18,7 +18,7 @@ export default async function TicketPrint({ searchParams }: { searchParams: { id
     <div className="mx-auto max-w-[820px] p-4 sm:p-8 print:max-w-none print:p-0">
       <div className="mb-6 flex gap-2 print:hidden"><Link href={`/app/site/extra?id=${t.id}`} className="btn-ghost">← {tx('Back to the ticket')}</Link><PrintButton label={tx('Print or save as PDF')} /></div>
       <p className="text-[12px] text-muted">{t.projects ? `${t.projects.job_no} · ${t.projects.name}` : ''}</p>
-      <h1 className="mt-1 text-[24px] font-semibold leading-tight">{tx('Extra work ticket {n}', { n: t.number })}</h1>
+      <h1 className="mt-1 text-[24px] font-semibold leading-tight">{tx('Extra-work ticket {n}', { n: t.number })}</h1>
       <table className="tbl mt-4 w-full"><tbody>
         {([[tx('Day'), fmtDay(t.work_date)], [tx('Where'), t.place ?? '—'], [tx('Who asked for it'), t.asked_by ?? '—'], [tx('Who did it'), t.vendors?.name ?? t.crew ?? '—']] as [string, string][]).map(([k, v]) => <tr key={k}><td className="w-44 text-muted">{k}</td><td>{v}</td></tr>)}
       </tbody></table>

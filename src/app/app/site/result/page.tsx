@@ -26,7 +26,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export default async function ResultPage({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive(), today = todayIst(), projects = await loadProjects(supabase), project = projects.of(sp.p);
   const day = sp.d && DAY.test(sp.d) && sp.d <= today ? sp.d : await lastSiteDay(supabase, today, project?.id);
-  const Head = ({ children }: { children?: React.ReactNode }) => <PageTitle title={day === addDays(today, -1) ? tx('The result of yesterday') : tx('The result of {d}', { d: fmtDay(day) })} sub={tx('Hours the finished work should have taken, against the hours that were spent')}>
+  const Head = ({ children }: { children?: React.ReactNode }) => <PageTitle title={day === addDays(today, -1) ? tx('Yesterday\'s result') : tx('The result of {d}', { d: fmtDay(day) })} sub={tx('Hours the finished work should have taken, against the hours that were spent')}>
     <ProjectPick list={projects.live} cur={project?.id}><DateField name="d" defaultValue={day} max={today} aria-label={tx('Day')} className="input !w-36" /></ProjectPick>{children}</PageTitle>;
   return project ? <Site {...{ supabase, project, day, today, Head }} /> : <All {...{ supabase, projects, day, Head }} />;
 }

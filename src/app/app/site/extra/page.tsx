@@ -33,7 +33,7 @@ export default async function ExtraWork({ searchParams: sp }: { searchParams: SP
   const from = sp.new && sp.from ? (await supabase.from('ct_instructions').select('id, number, project_id, given_on, given_by, place, instruction').eq('id', sp.from).maybeSingle()).data : null, crews = sp.new && create ? await loadCrews(supabase) : [];
   return (
     <div>
-      <PageTitle title={tx('Extra work tickets')} sub={tx('What is not signed on the same day is rarely paid. Write it, have it signed, pass it on.')}>
+      <PageTitle title={tx('Extra-work tickets')} sub={tx('What is not signed on the same day is rarely paid. Write it, have it signed, pass it on.')}>
         <ProjectPick list={projects.list} cur={sp.p} keep={{ tab: sp.tab }} />
         {create && <Link href={url({ new: '1', id: undefined })} scroll={false} className="btn-gold">{tx('Write a ticket')}</Link>}
       </PageTitle>
@@ -44,7 +44,7 @@ export default async function ExtraWork({ searchParams: sp }: { searchParams: SP
           <Stat label={tx('Passed on this year')} value={price ? sums(year.filter((t) => t.side === 'client').map((t) => [t.currency, worth(t)])) || '0' : year.length} icon={CircleCheck} tone="ok" href={url({ tab: 'passed' })} sub={tx('{n} tickets became a change', { n: year.length })} />
           <Stat label={tx('Signed by the next day')} value={done.length ? tx('{n}%', { n: Math.round((sameDay.length / done.length) * 100) }) : '—'} icon={Timer} bar={done.length ? { v: sameDay.length, max: done.length, tone: 'ok' } : undefined} sub={tx('last 90 days, {n} signed tickets', { n: done.length })} />
         </StatGrid>
-        <StatusTabs cur={tab} href={(k) => url({ tab: k })} tabs={[{ k: 'open', l: tx('Not signed yet'), n: open.length }, { k: 'price', l: tx('To price and pass on'), n: ready.length }, { k: 'passed', l: tx('Passed on'), n: passed.length }, { k: 'closed', l: tx('Closed without a claim'), n: of('dropped').length }, { k: 'all', l: tx('Everything'), n: tickets.length }]} />
+        <StatusTabs cur={tab} href={(k) => url({ tab: k })} tabs={[{ k: 'open', l: tx('Not signed yet'), n: open.length }, { k: 'price', l: tx('To price and pass on'), n: ready.length }, { k: 'passed', l: tx('Part of a change'), n: passed.length }, { k: 'closed', l: tx('Closed without a claim'), n: of('dropped').length }, { k: 'all', l: tx('Everything'), n: tickets.length }]} />
         <section className="rounded-lg border border-border bg-surface">{rows.length ? <ul className="divide-y divide-border/60">{rows.slice(0, 200).map((t) => { const p = projects.of(t.project_id), s = sum.get(t.id), age = dayDiff(t.work_date, today); return (
           <li key={t.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] lg:grid-cols-[minmax(0,1fr)_180px_130px_190px] ${sel?.id === t.id ? 'bg-gold/10' : ''}`}>
             <Link href={url({ id: t.id, tab })} scroll={false} className="min-w-0 hover:text-gold"><span className="block truncate font-medium">{t.work.split('\n')[0]}</span><span className="block truncate text-[12px] text-muted">{t.number} · {fmtDay(t.work_date)}{p ? ` · ${p.name}` : ''}</span></Link>

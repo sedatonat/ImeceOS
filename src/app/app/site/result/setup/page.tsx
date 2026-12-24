@@ -47,7 +47,7 @@ export default async function ResultSetup({ searchParams: sp }: { searchParams: 
           {can && <div className="border-t border-border/60 p-4"><JobForm /></div>}
         </Section>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <Section title={tx('Whose crew is it?')} sub={tx('The timesheets, the social security check and the camp know the firm from here')} pad={false}>
+          <Section title={tx('Whose crew is it?')} sub={tx('The timesheets know the firm of a crew from here')} pad={false}>
             {crews.length ? <form action={saveCrewFirms}><input type="hidden" name="project_id" value={project.id} /><ul className="divide-y divide-border/60">{crews.map((c, i) => <li key={c.crew} className="grid grid-cols-1 items-center gap-2 px-4 py-2 text-[13px] sm:grid-cols-[minmax(0,1fr)_minmax(0,300px)]"><input type="hidden" name={`crew:${i}`} value={c.crew} /><span className="min-w-0 truncate font-medium">{c.crew}<span className="ms-2 text-[12px] font-normal text-muted">{tx('{n} people', { n: c.people })}</span></span>
               <select name={`firm:${i}`} defaultValue={c.vendor_id ?? ''} disabled={!can} aria-label={tx('Firm of {c}', { c: c.crew })} className="input"><option value="">{tx('Our own people')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></li>)}</ul>{can && <div className="border-t border-border/60 p-4"><button className="btn-ghost">{tx('Save the firms')}</button></div>}</form>
               : <Empty compact title={tx('No timesheets in the last 30 days')} />}
