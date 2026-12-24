@@ -51,7 +51,7 @@ export async function myLateTasks(s: SupabaseClient, userId: string) {
 
 const REC: Record<string, (id: string) => string> = {
   po: (id) => `/app/orders/${id}`, mr: (id) => `/app/requisitions/${id}`,
-  vendor: (id) => `/app/vendors/${id}`, tender: (id) => `/app/cost/opportunities?id=${id}`,
+  vendor: (id) => `/app/vendors/${id}`, tender: (id) => `/app/tender/${id}`,
 };
 
 /** Own reminders that are due or past due. */
