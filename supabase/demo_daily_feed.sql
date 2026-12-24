@@ -175,7 +175,7 @@ begin
     v_id := demo_feed.ins(p_day, f.project_id, 'shipments', jsonb_build_object('project_id', f.project_id, 'org_id', o.org_id, 'po_id', o.id, 'vendor_id', o.vendor_id,
        'scn', v_no || '-' || f.part, 'description', o.title || ' · ' || o.number, 'status', 'on_way', 'incoterms', o.incoterms, 'incoterm_code', o.incoterm_code, 'gross_weight', round((5200 + demo_feed.pct(o.id::text || 'kg') * 170) * f.share)));
     update demo_feed.flow set stage = 'arrive', shipment_id = v_id,
-       due = greatest(p_day + 3, o.delivery_date + 7 * (f.part - 1) + case when demo_feed.pct(o.id::text || 'late') < 15 then 7 else 0 end) where id = f.id;
+       due = greatest(p_day + case when (select country from projects where id = f.project_id) = 'TR' then 3 else 7 end, o.delivery_date + 7 * (f.part - 1) + case when demo_feed.pct(o.id::text || 'late') < 15 then 7 else 0 end) where id = f.id;
   elsif f.stage = 'arrive' then
     select d.warehouse_id into v_wh from stock_docs d where d.project_id = f.project_id and d.doc_type = 'receipt' and d.warehouse_id is not null order by d.id limit 1;
     if v_wh is null then raise exception 'no warehouse for project'; end if;
@@ -786,6 +786,7 @@ begin
       select org_id, discipline, owner into e from meeting_actions a where a.project_id = p.id order by a.id limit 1;
       continue when e.org_id is null;
       select count(*) into i from demo_feed.flow f where f.project_id = p.id and f.stage in ('ship', 'arrive');
+      continue when i = 0;
       perform demo_feed.ins(p_day, p.id, 'meeting_actions', jsonb_build_object('project_id', p.id, 'org_id', e.org_id, 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || p.job_no || '-ACT',
          'meeting_date', p_day, 'due_date', p_day + 7, 'title', 'Beklenen ' || i || ' teslimatın termin kontrolü', 'discipline', e.discipline, 'owner', e.owner, 'status', 'open'));
     end loop;
