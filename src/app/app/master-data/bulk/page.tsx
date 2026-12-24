@@ -14,6 +14,9 @@ const STATUS: Record<string, [string, Tone]> = L<Record<string, [string, Tone]>>
 const STATE: Record<string, [string, Tone]> = L<Record<string, [string, Tone]>>({ pending: ['Will change', 'info'], done: ['Changed', 'ok'], skipped: ['Left as it was', 'muted'], failed: ['Refused', 'danger'], undone: ['Taken back', 'muted'], kept: ['Could not be taken back', 'warn'] });
 const SHOWN = 300;
 
+/** Large files are applied in steps; give them time. */
+export const maxDuration = 60;
+
 /** Bulk update from Excel: download a list, change it, see the differences, apply them, and take them back when needed. */
 export default async function Page({ searchParams: sp }: { searchParams: { id?: string } }) {
   const { supabase, user } = await requireActive();

@@ -44,6 +44,7 @@ test('without the permission nothing can be drafted or seen; other columns are r
   await assert.rejects(draft(clerk, [{ id: v[0], label: 'A', after: { city: 'X' } }]), /not authorized/);
   await assert.rejects(draft(admin, [{ id: v[0], label: 'A', after: { bank_iban: 'X' } }]), /not authorized/);
   assert.equal(await draft(admin, [{ id: v[0], label: 'A', after: { city: 'Ankara' } }]), null);
+  await assert.rejects(draft(admin, [{ id: '00000000-0000-4000-8000-00000000000f', label: 'Yok', after: { city: 'X' } }]), /Record not found: Yok/);
 });
 
 test('apply in steps, skip what changed meanwhile, undo without touching later changes', async () => {
