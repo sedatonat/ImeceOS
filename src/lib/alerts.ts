@@ -67,7 +67,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('demuraj', 'konteyner-gun', 'siparis-kapat', 'fazla-malzeme') ? supplyGapAlerts(s, today, want) : [],
     want('risk-bakis', 'risk-tedbir', 'kurul-konu', 'kurul-karar', 'kurul-toplanti', 'kurul-imza', 'veri-durdurur', 'kapanis-adim') ? oversightAlerts(s, today, want) : [],
   ]);
-  const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
+  const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }, { data: counted }] = await Promise.all([
     want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type').gt('invoiced_ahead', 1e-6) : none,
     want('teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik') ? s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false) : none,
     want('transfer') ? s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved') : none,
@@ -83,6 +83,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('rfq-suresi') ? s.from('rfq_r').select('id, number, title, due_date').eq('status', 'open').lt('due_date', today) : none,
     want('vdr') ? s.from('vdr_items').select('po_id, code, title, due_date, submitted_date').is('submitted_date', null).lt('due_date', today) : none,
     want('ncr') ? s.from('ncr').select('id, number, title, due_date, status').not('status', 'in', '(closed,void)').lt('due_date', today) : none,
+    want('sayim-onay') ? s.from('cycle_counts').select('id, number, count_date, warehouses(name)').eq('status', 'counted') : none,
   ]);
   const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service');
   const notRec = new Map<string, ARow>();
@@ -97,6 +98,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     { key: 'teslim-alinmamis', group: tx('Warehouse'), level: 'r', title: tx('ROS passed, not received'), owner: tx('Expediting'), why: tx('Orders past the required date that have not entered the warehouse.'), rows: Array.from(notRec.values()) },
     { key: 'transfer', group: tx('Warehouse'), level: 'a', title: tx('Transfer not received'), owner: tx('Receiving warehouse'), why: tx('A transfer between projects/warehouses was sent but not received at the other end.'), rows: (transfers ?? []).map((t: any) => ({ label: t.number, sub: t.status, href: `/app/warehouse/${t.id}`, when: t.doc_date })) },
     { key: 'mrr', group: tx('Warehouse'), level: 'a', title: tx('Material receiving report (MRR) awaiting approval'), owner: tx('Responsible unit · purchasing · quality'), why: tx('Received, but the approval chain is not complete.'), rows: (mrr ?? []).map((t: any) => ({ label: t.number, href: `/app/warehouse/${t.id}`, when: t.doc_date })) },
+    { key: 'sayim-onay', group: tx('Warehouse'), level: 'a', title: tx('Stock count awaiting approval'), owner: tx('Cost control · warehouse manager'), why: tx('Differences reach the stock only once somebody other than the counter approves.'), rows: (counted ?? []).map((c: any) => ({ label: c.number, sub: c.warehouses?.name, href: `/app/warehouse/sayim?id=${c.id}`, when: c.count_date })) },
     { key: 'skt', group: tx('Warehouse'), level: 'a', title: tx('Expiry date within 30 days'), owner: tx('Chemical warehouse keeper'), why: tx('Keep expired material from piling up.'), rows: (exp ?? []).map((e: any) => ({ label: e.inventory_items?.inv_no ?? tx('Line item'), sub: `${e.inventory_items?.description ?? ''} · ${Number(e.qty)}`, href: `/app/warehouse/envanter/${e.inventory_items?.id}`, when: e.expiry_date })) },
     { key: 'minimum', group: tx('Warehouse'), level: 'a', title: tx('Below minimum stock'), owner: tx('Warehouse · purchasing'), why: tx('Time to reorder frequently used consumables.'), rows: below.map(({ m, p }: any) => ({ label: m.stock_code ?? m.description, sub: tx('on hand {h} · on the way {o} · requested {r} · min {min} · suggested {q}', { h: p.h, o: p.onOrder, r: p.openReq, min: p.min, q: p.q }), href: '/app/warehouse/minimum' })) },
     { key: 'uosd', group: tx('Warehouse'), level: 'a', title: tx('Open UOS&D (over/short/damage)'), owner: tx('Warehouse · purchasing'), why: tx('Delivery discrepancy not closed yet.'), rows: (uosd ?? []).map((u: any) => ({ label: u.number, href: '/app/warehouse/uosd', when: u.opening_date })) },

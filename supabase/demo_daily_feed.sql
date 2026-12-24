@@ -402,15 +402,6 @@ begin
   end loop;
   if extract(isodow from p_day) = 2 then
     perform demo_feed.echo(p_day, null, 'hr_certificates', '$1::uuid is null', jsonb_build_object('issued_on', p_day, 'expires_on', p_day + 730));
-    begin
-      for x in select c.id, c.org_id, c.warehouse_id, c.created_by, c.counted_by from cycle_counts c order by demo_feed.pct(c.id::text || p_day), c.id limit 2 loop
-        v_id := demo_feed.ins(p_day, null, 'cycle_counts', jsonb_build_object('org_id', x.org_id, 'warehouse_id', x.warehouse_id, 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || substr(md5(x.id::text), 1, 6), 'count_date', p_day, 'counted_by', x.counted_by, 'created_by', x.created_by, 'status', 'draft'));
-        insert into cycle_count_items (count_id, inventory_item_id, location_id, system_qty, counted_qty, location_ok, label_ok, org_id)
-          select v_id, i.id, c.location_id, coalesce(sum(m.qty * case when d.doc_type = 'withdrawal' then -1 else 1 end), 0), coalesce(sum(m.qty * case when d.doc_type = 'withdrawal' then -1 else 1 end), 0), true, true, x.org_id
-            from (select distinct inventory_item_id, location_id from cycle_count_items where count_id = x.id) c join inventory_items i on i.id = c.inventory_item_id
-            left join stock_moves m on m.inventory_item_id = i.id left join stock_docs d on d.id = m.doc_id and d.status = 'approved' group by i.id, c.location_id limit 10;
-      end loop;
-    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'cycle_counts', sqlerrm); end;
   end if;
   -- weekly meeting per task space
   if extract(isodow from p_day) = 3 then
@@ -1928,6 +1919,57 @@ end $function$
 ;
 
 
+-- Stock counts: every Tuesday two running sites count what the ABC list asks for first; the storekeeper counts the next day, cost control approves a few days later and differences go to the stock.
+CREATE OR REPLACE FUNCTION demo_feed.counts(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare k record; v uuid; v_store uuid := demo_feed.who('INS-DP1');
+begin
+  for k in select id from cycle_counts where status = 'counted' and count_date + 3 + demo_feed.pct(id::text) % 3 <= p_day loop
+    begin
+      perform demo_feed.act_as(demo_feed.who('PL-02'));
+      update cycle_counts set status = 'closed' where id = k.id;
+      perform demo_feed.act_as(null);
+      update cycle_counts set approved_at = p_day + time '08:20' where id = k.id;
+      update stock_docs d set doc_date = p_day from cycle_counts c where c.id = k.id and d.id = c.adjust_doc_id;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'count approve', sqlerrm); end;
+  end loop;
+  perform demo_feed.act_as(v_store);
+  for k in select id from cycle_counts where status = 'open' and count_date < p_day loop
+    begin
+      update cycle_count_items set counted_qty = system_qty - case when demo_feed.pct(id::text) < 4 and system_qty >= 5 then greatest(1, round(system_qty * 0.02)) else 0 end,
+        location_ok = demo_feed.pct(id::text || 'yer') >= 3, label_ok = demo_feed.pct(id::text || 'etiket') >= 5 where count_id = k.id and counted_qty is null;
+      update cycle_counts set status = 'counted' where id = k.id;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'count', sqlerrm); end;
+  end loop;
+  if extract(isodow from p_day) = 2 then
+    for k in select w.id, w.org_id, w.code, (select count(*) from cycle_counts c where c.warehouse_id = w.id) as n from warehouses w join projects p on p.id = w.project_id and p.is_active
+        where w.code like 'AH-%' and exists (select 1 from stock_balance b where b.warehouse_id = w.id and b.qty > 0) and not exists (select 1 from cycle_counts c where c.warehouse_id = w.id and c.status <> 'closed')
+        order by (select max(c.count_date) from cycle_counts c where c.warehouse_id = w.id) nulls first, w.code limit 2 loop
+      begin
+        insert into cycle_counts(org_id, warehouse_id, number, count_date, counted_by, created_at) values (k.org_id, k.id, 'CC-' || right(k.code, 2) || '-' || k.n + 1, p_day, 'Ambar sayım ekibi', p_day + time '05:30') returning id into v;
+        perform demo_feed.count_lines(v);
+      exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'count open', sqlerrm); end;
+    end loop;
+  end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- The twenty lots of the count's store that are longest due by their ABC class.
+CREATE OR REPLACE FUNCTION demo_feed.count_lines(p_count uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  insert into cycle_count_items(org_id, count_id, inventory_item_id, location_id, system_qty)
+  select c.org_id, c.id, b.inventory_item_id, b.location_id, b.qty from cycle_counts c join stock_balance b on b.warehouse_id = c.warehouse_id and b.qty > 0
+    join v_wh_item_lines l on l.id = b.inventory_item_id left join v_wh_count_due d on d.warehouse_id = c.warehouse_id and d.item_key = l.item_key
+   where c.id = p_count order by d.abc_class, d.days_since_count desc nulls first, b.inventory_item_id limit 20 $function$
+;
+
 -- The team's routine cards are ticked off in the course of the day by the person they belong to; about one in twelve is missed (the next copy closes it as "not done").
 CREATE OR REPLACE FUNCTION demo_feed.routines(p_now timestamptz DEFAULT now())
  RETURNS void
@@ -2011,7 +2053,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then

@@ -6,6 +6,7 @@ import { fmtNum, fmtDate } from '@/lib/format';
 import { saveMinStock, deleteMinStock, approveMinStock, createReorderMr, applyMinSuggestion, saveStockSettings } from '../actions';
 import { minStockPlan, holdingCost, suggestMin } from '@/lib/minstock';
 import { AbcBadge } from '@/components/AbcBadge';
+import ActionButton from '@/components/ActionButton';
 
 const POLICY = labels<[string, string][]>([['fixed', 'Fixed quantity'], ['cover', 'Cover N days'], ['eoq', 'Economic order (EOQ ≈)']]);
 
@@ -28,7 +29,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
   // Suggestions only (never written automatically): derived daily usage and min = safety stock z·sqrt(L·σd² + d²·σL²).
   const sug = (r: any) => { const u = use(r.id); return { u, s: suggestMin({ d: u.d_avg, sd: u.d_sd, L: r.lead_days, sL: Number(u.lt_n) > 1 ? u.lt_sd : 0, abc: u.abc_class, levels: { A: u.service_a, B: u.service_b, C: u.service_c } }) }; };
   const L = (rules ?? []).filter((r: any) => !wid || r.warehouse_id === wid).map((r: any) => ({ r, c: calc(r), g: sug(r) }));
-  const ap = (id: string, field: string, v: number) => <button formAction={applyMinSuggestion} name="apply" value={`${id}|${field}|${v}`} formNoValidate className="ms-1 text-[11px] text-gold" title={tx('Apply suggestion (rule goes back to cost approval)')}>{tx('apply')}</button>;
+  const ap = (id: string, field: string, v: number) => <ActionButton formAction={applyMinSuggestion} name="apply" value={`${id}|${field}|${v}`} formNoValidate className="ms-1 text-[11px] text-gold" title={tx('Apply suggestion (rule goes back to cost approval)')}>{tx('apply')}</ActionButton>;
   const due = L.filter((x) => x.c.state !== 'ok' && x.r.status === 'approved');
   const groups = Array.from(new Set(L.map((x) => x.r.material_group ?? tx('(no group)'))));
   const edit = (rules ?? []).find((r: any) => r.id === searchParams.e);
@@ -38,7 +39,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
       <PageHead title={tx('Minimum stock')} kicker={tx('Base stock · reorder point = min + lead time × daily usage · order policy · cost approval · grouped MR')}>
         <form className="flex gap-2"><select name="w" defaultValue={wid} className="input !w-56">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
       </PageHead>
-      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-3">
             <div className="card p-3"><p className="kicker">{tx('Rule count')}</p><p className="font-mono text-xl">{L.length}</p></div>

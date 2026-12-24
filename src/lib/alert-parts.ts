@@ -6,7 +6,7 @@ export type AlertLine = { part: number; alerts: Alert[]; lost: boolean };
 /** The alert centre is read in these parts, one after the other, so the first numbers appear at once and a slow part does not hold up the rest.
  *  Every alert stands in exactly one part (tests/alert-centre.test.mjs); alerts that come from the same reading stand together. */
 export const ALERT_PARTS: string[][] = [
-  ['onay-mr', 'onay-po', 'onay-hakedis', 'fatura-istisna', 'ncr', 'talimat', 'rfq-suresi', 'vdr', 'uosd', 'transfer', 'mrr', 'skt'],
+  ['onay-mr', 'onay-po', 'onay-hakedis', 'fatura-istisna', 'ncr', 'talimat', 'rfq-suresi', 'vdr', 'uosd', 'transfer', 'mrr', 'sayim-onay', 'skt'],
   ['koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon', 'is-sahipsiz'],
   ['teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik', 'sozlesme-imzasiz', 'tedarikci-alacak', 'kabul-bekleyen', 'takip-gunu', 'gecici-ithalat'],
   ['kira', 'kapi-bekleme', 'float-negatif', 'teslim-ros-sonra', 'teminat-bitis'],

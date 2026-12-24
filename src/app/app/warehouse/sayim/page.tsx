@@ -6,6 +6,7 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { createCount, saveCount, decideCount } from '../actions';
 import { countDue } from '@/lib/minstock';
 import { AbcBadge } from '@/components/AbcBadge';
+import ActionButton from '@/components/ActionButton';
 
 const ST: Record<string, string> = L({ open: 'Open (status)', counted: 'Pending approval', closed: 'Closed' });
 
@@ -13,7 +14,10 @@ const ST: Record<string, string> = L({ open: 'Open (status)', counted: 'Pending 
  *  Flow: open → counted (submitted for approval) → closed. Approval is by someone other than the opener / counter; on approval differences are written to stock with an approved adjustment document (ADJ). */
 export default async function Sayim({ searchParams }: { searchParams: { id?: string } }) {
   const { supabase } = await requireActive();
-  const [{ data: whs }, { data: counts }] = await Promise.all([supabase.from('warehouses').select('id, code, name').order('code'), supabase.from('cycle_counts').select('*, warehouses(code), cycle_count_items(counted_qty, system_qty, location_ok, label_ok)').order('created_at', { ascending: false }).limit(50)]);
+  const list = () => supabase.from('cycle_counts').select('*, warehouses(code), cycle_count_items(counted_qty, system_qty, location_ok, label_ok)').order('created_at', { ascending: false });
+  // Counts that still need someone stay on top, however old they are; closed ones follow, newest first.
+  const [{ data: whs }, { data: waiting }, { data: closed }] = await Promise.all([supabase.from('warehouses').select('id, code, name').order('code'), list().neq('status', 'closed').limit(200), list().eq('status', 'closed').limit(50)]);
+  const counts: any[] = [...(waiting ?? []).sort((a: any, b: any) => Number(b.status === 'counted') - Number(a.status === 'counted')), ...(closed ?? [])];
   const acc = (it: any[]) => { const done = it.filter((x) => x.counted_qty !== null); return done.length ? done.filter((x) => Number(x.counted_qty) === Number(x.system_qty) && x.location_ok && x.label_ok).length / done.length : null; };
   // Count suggestion by ABC class (A monthly, B quarterly, C yearly; editable in company defaults). A suggestion list, not a forced plan.
   const [{ data: dueRows }, { data: cfg }] = await Promise.all([supabase.from('v_wh_count_due').select('*').limit(5000), supabase.from('wh_stock_settings').select('count_days_a, count_days_b, count_days_c').maybeSingle()]);
@@ -51,7 +55,7 @@ export default async function Sayim({ searchParams }: { searchParams: { id?: str
                 <td><input name={'c_' + i.id} defaultValue={i.counted_qty ?? ''} disabled={cur.status !== 'open'} className="input !w-24 !py-0.5" /></td><td className="text-center"><input type="checkbox" name={'lo_' + i.id} defaultChecked={!!i.location_ok} /></td><td className="text-center"><input type="checkbox" name={'la_' + i.id} defaultChecked={!!i.label_ok} /></td><td><input name={'n_' + i.id} defaultValue={i.notes ?? ''} className="input !py-0.5" /></td></tr>)}</tbody></table>
             {cur.status === 'open' && <div className="mt-2 flex gap-2"><button className="btn-ghost">{tx('Save')}</button><button name="close" value="1" className="btn-gold">{tx('Save and submit for approval')}</button></div>}
             {cur.status === 'counted' && <div className="mt-2 flex items-center gap-2"><span className="flex-1 text-[12px] text-muted">{tx('On approval differences are written to stock as a count adjustment. Whoever opened / counted cannot approve.')}</span>
-              <button formAction={decideCount} name="decision" value="returned" className="btn-ghost">{tx('Send back')}</button><button formAction={decideCount} name="decision" value="approved" className="btn-gold">{tx('Approve and close')}</button></div>}
+              <ActionButton formAction={decideCount} name="decision" value="returned" className="btn-ghost">{tx('Send back')}</ActionButton><ActionButton formAction={decideCount} name="decision" value="approved" className="btn-gold">{tx('Approve and close')}</ActionButton></div>}
           </form>
         )}
       </div>

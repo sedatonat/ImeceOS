@@ -2,6 +2,7 @@ import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { toneCls } from '@/lib/dcc';
+import ActionButton from '@/components/ActionButton';
 
 // DCC screen parts (Aconex layout): title strip, drop-down tool menus, status tag.
 
@@ -39,9 +40,10 @@ export const MItem = ({ href, children }: { href: string; children: React.ReactN
   <Link href={href} className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface-2">{children}</Link>
 );
 /** Submits the form with the selected rows from the menu (formAction: target page or server action). */
-export const MSubmit = ({ formAction, name, value, children, danger }: { formAction?: any; name?: string; value?: string; children: React.ReactNode; danger?: boolean }) => (
-  <button formAction={formAction} name={name} value={value} className={`block w-full rounded-lg px-3 py-1.5 text-start text-[13px] hover:bg-surface-2 ${danger ? 'text-danger' : ''}`}>{children}</button>
-);
+export const MSubmit = ({ formAction, name, value, children, danger }: { formAction?: any; name?: string; value?: string; children: React.ReactNode; danger?: boolean }) => {
+  const cls = `block w-full rounded-lg px-3 py-1.5 text-start text-[13px] hover:bg-surface-2 ${danger ? 'text-danger' : ''}`;
+  return name ? <ActionButton formAction={formAction} name={name} value={value ?? ''} className={cls}>{children}</ActionButton> : <button formAction={formAction} className={cls}>{children}</button>;
+};
 export const MSep = () => <div className="my-1 border-t border-border" />;
 
 export const Btn = ({ href, children, gold }: { href: string; children: React.ReactNode; gold?: boolean }) => (
