@@ -68,6 +68,7 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
             <Field l={tx('Due (days after opening)')}><input name="due_days" type="number" min={0} defaultValue={cur?.due_days ?? 0} className="input" /></Field>
             <Field l={tx('Mode')}><select name="mode" defaultValue={cur?.mode ?? 'on_schedule'} className="input"><option value="on_schedule">{tx('By calendar')}</option><option value="on_complete">{tx('New one on completion')}</option></select></Field>
           </div>
+          <label className="flex items-start gap-2 text-[13px]"><input type="checkbox" name="replace_old" defaultChecked={cur?.replace_old ?? false} className="mt-0.5" /><span>{tx('A new copy replaces the open one')}<span className="block text-[12px] text-muted">{tx('For daily routines: yesterday\'s copy is closed as skipped, so they do not pile up.')}</span></span></label>
           <Field l={tx('First day (required for yearly)')}><DateField name="start_on" defaultValue={cur?.start_on ?? ''} className="input" /></Field>
           <Field l={tx('Priority')}><select name="priority" defaultValue={cur?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <ExtraFields key={cur?.id ?? 'new'} v={cur} categories={cur ? SPC[cur.space_id] ?? [] : categories} people={people} />

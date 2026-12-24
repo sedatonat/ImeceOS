@@ -68,7 +68,7 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
 
 /** At sign-in: pending work count per module (U-05). Same numbers as the alert center. */
 const ALERT_APP: Record<string, string[]> = {
-  procurement: ['onay-mr', 'onay-po', 'alicisiz', 'rfqsuz', 'rfq-suresi', 'vdr', 'teslim-alinmamis'], logistics: ['kapi-bekleme'],
+  procurement: ['onay-mr', 'onay-po', 'alicisiz', 'rfqsuz', 'rfq-suresi', 'vdr', 'teslim-alinmamis'], logistics: ['kapi-bekleme', 'demuraj', 'konteyner-gun'],
   wms: ['transfer', 'mrr', 'skt', 'minimum', 'uosd'], gorev: ['koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon'], qaqc: ['ncr'], saha: ['kira'],
 };
 async function Waiting({ allowed }: { allowed: string[] }) {

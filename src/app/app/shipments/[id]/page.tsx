@@ -190,7 +190,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
             <p className="mt-3 text-[12px] text-muted">{tx('Shipment-level invoices')}: {(costs ?? []).length}</p>
           </section>
           <section className="card h-fit p-4"><p className="kicker">{tx('Add shipment cost')}</p>
-            <CostForm level="shipment" hidden={{ shipment_id: s.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
+            <CostForm hidden={{ shipment_id: s.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
         </div>
       )}
     </div>

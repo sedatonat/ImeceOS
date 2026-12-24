@@ -7,6 +7,9 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
+import { daysLeft } from '@/lib/containers';
+import { todayIst } from '@/lib/supply-chain-server';
+import { loadBoxes } from '@/lib/supply-gaps-server';
 import { addConsignment, updateConsignmentDates, saveCustoms, addContainer, attachShipment, addCost, distributeVoyageCost, updateVoyage, updateConsignment } from '../../actions';
 import VoyageFields from '../../VoyageFields';
 import CostForm from '../../CostForm';
@@ -37,7 +40,7 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
   const ct = new Map(((ctypes ?? []) as any[]).map((t) => [t.iso_code, t]));
   const teu = ((cont ?? []) as any[]).reduce((a, c) => a + Number(ct.get(c.iso_type)?.teu ?? 0), 0);
   const ctLabel = (t: any) => (uiLang() === 'tr' ? t.label_tr : t.label_en);
-  const today = Date.now();
+  const clock = tab === 'konteyner' ? await loadBoxes(supabase, 3650).catch(() => []) : [];
   const [{ data: projects }, { data: cur }] = await Promise.all([supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('currencies').select('code').order('code')]);
   return (
     <div>
@@ -129,8 +132,8 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
           <section className="card p-2 lg:col-span-2">
             <table className="tbl"><thead><tr><th>{tx('No.')}</th><th>{tx('Container type')}</th><th>{tx('ISO type code')}</th><th>{tx('Container ownership')}</th><th>{tx('Port arrival')}</th><th className="text-end">{tx('Free days')}</th><th>{tx('Demurrage')}</th></tr></thead>
               <tbody>{(cont ?? []).map((c) => {
-                const over = c.ata_port && c.allowance_days != null ? Math.floor((today - new Date(c.ata_port).getTime()) / 864e5) - c.allowance_days : null;
-                return <tr key={c.id}><td className="font-mono">{c.container_no}{c.no_override_reason && <span className="block text-[10px] text-warn" title={c.no_override_reason}>{tx('Container number check digit is wrong')}</span>}</td><td>{c.container_type}{ct.get(c.iso_type)?.is_high_cube && <span className="ms-1"><Pill tone="info" dot={false} title={tx('High cube (HC)')}>HC</Pill></span>}</td><td className="font-mono text-[12px]">{c.iso_type ?? '—'}</td><td>{c.ownership === 'shipper' ? tx('Shipper (SOC)') : tx('Carrier (COC)')}</td><td>{fmtDate(c.ata_port)}</td><td className="text-end">{c.allowance_days ?? '—'}</td><td>{over != null && !c.export_date ? (over > 0 ? <span className="text-danger">{tx('{n} days over', { n: over })}</span> : <span className="text-ok">{tx('{n} days left', { n: -over })}</span>) : '—'}</td></tr>;
+                const box = clock.find((b) => b.id === c.id), left = box ? daysLeft(box, todayIst()) : null;
+                return <tr key={c.id}><td className="font-mono">{c.container_no}{c.no_override_reason && <span className="block text-[10px] text-warn" title={c.no_override_reason}>{tx('Container number check digit is wrong')}</span>}</td><td>{c.container_type}{ct.get(c.iso_type)?.is_high_cube && <span className="ms-1"><Pill tone="info" dot={false} title={tx('High cube (HC)')}>HC</Pill></span>}</td><td className="font-mono text-[12px]">{c.iso_type ?? '—'}</td><td>{c.ownership === 'shipper' ? tx('Shipper (SOC)') : tx('Carrier (COC)')}</td><td>{fmtDate(c.ata_port)}</td><td className="text-end">{c.allowance_days ?? '—'}</td><td>{left === null ? '—' : <Link href={`/app/logistics/containers?id=${c.id}`} className={`hover:underline ${left < 0 ? 'text-danger' : 'text-ok'}`}>{box!.back_on ? (left < 0 ? tx('handed back {n} days late', { n: -left }) : tx('handed back in time')) : left < 0 ? tx('{n} days over', { n: -left }) : tx('{n} days left', { n: left })}</Link>}</td></tr>;
               })}</tbody></table>
             {!cont?.length && <p className="p-3 text-sm text-muted">{tx('No containers.')}</p>}
             {!!cont?.length && <p className="p-3 text-[12px] text-muted">{tx('TEU total')}: <b className="font-mono text-ink">{fmtNum(teu, 2)}</b> · {tx('{n} containers', { n: cont.length })}</p>}
@@ -167,7 +170,7 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
             })}
             {!costs?.length && <p className="text-sm text-muted">{tx('No voyage costs.')}</p>}
           </div>
-          <section className="card h-fit p-4"><p className="kicker">{tx('Add voyage cost')}</p><CostForm level="voyage" hidden={{ voyage_id: v.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
+          <section className="card h-fit p-4"><p className="kicker">{tx('Add voyage cost')}</p><CostForm hidden={{ voyage_id: v.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
         </div>
       )}
     </div>

@@ -32,6 +32,7 @@ export const APPS: App[] = [
         { href: '/app/supply-chain/map', key: 'H', label: tx('Map'), icon: 'Map' },
         { href: '/app/supply-chain/scorecard', key: 'K', label: tx('Scorecard'), icon: 'Gauge' },
         { href: '/app/supply-chain/scenario', key: 'S', label: tx('Scenario desk'), icon: 'Workflow' },
+        { href: '/app/supply-chain/real-cost', label: tx('Real cost of an order'), icon: 'Calculator' },
       ] },
       { title: tx('Modules'), items: [
         { href: '/app/mod/procurement', key: 'P', label: tx('Procurement'), icon: 'ShoppingCart' },
@@ -55,6 +56,7 @@ export const APPS: App[] = [
         { href: '/app/procurement/league', label: tx('Vendor league'), icon: 'Star' },
         { href: '/app/procurement/categories', label: tx('Category strategy'), icon: 'Shapes' },
         { href: '/app/procurement/prices', label: tx('Price tracking'), icon: 'BarChart3' },
+        { href: '/app/procurement/closing', label: tx('Orders to close'), icon: 'PackageCheck' },
       ] },
       { title: tx('MR operations'), items: [
         { href: '/app/requisitions', key: 'M', label: tx('Find MR'), count: c.mrOpen, icon: 'Search' },
@@ -106,6 +108,7 @@ export const APPS: App[] = [
         { href: '/app/logistics/documents', label: tx('Document check'), icon: 'ClipboardCheck' },
         { href: '/app/logistics/freight', label: tx('Freight analysis'), icon: 'BarChart3' },
         { href: '/app/logistics/gate', label: tx('Gate at the site'), icon: 'Clock' },
+        { href: '/app/logistics/containers', label: tx('Container clock'), icon: 'Container' },
       ] },
       { title: tx('Shipment'), items: [
         { href: '/app/shipments', key: 'S', label: tx('Shipments'), icon: 'Truck', exact: true },
@@ -137,6 +140,7 @@ export const APPS: App[] = [
         { href: '/app/wms/stock-health', label: tx('Stock health'), icon: 'Gauge' },
         { href: '/app/wms/counts', label: tx('Count programme'), icon: 'ClipboardCheck' },
         { href: '/app/wms/pulse', label: tx('In and out pulse'), icon: 'BarChart3' },
+        { href: '/app/wms/surplus', label: tx('Another site has it'), icon: 'ArrowLeftRight' },
       ] },
       { title: tx('Stock'), items: [
         { href: '/app/warehouse', key: 'A', label: tx('Warehouse overview'), icon: 'Warehouse', exact: true },
@@ -198,6 +202,7 @@ export const APPS: App[] = [
         { href: '/app/tasks/my', key: 'T', label: tx('My to-dos'), icon: 'ListChecks', exact: true },
         { href: '/app/tasks?tab=viewed', key: 'R', label: tx('Recently viewed'), icon: 'Clock', exact: true },
         { href: '/app/tasks?tab=starred', key: 'S', label: tx('Starred'), icon: 'Star', exact: true },
+        { href: '/app/tasks/workload', label: tx('Workload'), icon: 'UsersRound' },
       ] },
       { title: tx('Spaces'), items: [
         ...(c.tm?.starred ?? []).map((x) => ({ href: `/app/tasks/s/${x.key}`, label: x.name, icon: 'Star' })),

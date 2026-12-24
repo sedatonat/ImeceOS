@@ -6,6 +6,7 @@ const d = (key: string, label: string): Col => ({ key, label, type: 'date' });
 const n = (key: string, label: string, digits = 3): Col => ({ key, label, type: 'num', digits });
 const yes = (key: string, label: string): Col => ({ key, label, type: 'bool' });
 
+const COST_KIND_OPTIONS: [string, string][] = [['freight', 'Freight'], ['inland', 'Inland haulage'], ['customs', 'Customs broker'], ['duty', 'Customs duty and tax'], ['port', 'Port and storage'], ['waiting', 'Container waiting'], ['insurance', 'Insurance'], ['other', 'Other costs']];
 const DOC_TYPE: [string, string][] = [['receipt', 'Goods receipt'], ['withdrawal', 'Material issue'], ['debit', 'Custody'], ['return', 'Return to warehouse'], ['transfer', 'Transfer'], ['vendor_return', 'Return to vendor'], ['adjust', 'Count adjustment'], ['project_in', 'Incoming from project']];
 const DOC_STATUS: [string, string][] = [['draft', 'Draft'], ['waiting', 'Pending approval'], ['approved', 'Approved'], ['declined', 'Rejected']];
 const PT_STATUS: [string, string][] = [['pending', 'Waiting'], ['accepted', 'Accepted'], ['rejected', 'Rejected']];
@@ -40,7 +41,7 @@ export const WH_GRIDS: Record<string, GridDef> = {
     t('transport_mode', 'Means of transport'), t('vehicle_info', 'Vehicle'), t('notes', 'Note'), t('shipping_agent', 'Shipping agent'), t('shipment_type', 'Shipment type'),
     d('etd', 'ETD'), d('atd', 'ATD'), d('eta_port', 'Port ETA'), d('ata_port', 'Port ATA'), d('eta', 'Site ETA'), d('ata', 'Site ATA')] },
   ship_invoices: { key: 'ship_invoices', title: 'Logistics invoices', source: 'v_logistics_invoice_list', defaultSort: 'invoice_date', columns: [
-    t('scn', 'SCN', { href: '/app/shipments/{shipment_id}?sekme=maliyet' }), t('voyage_name', 'Voyage name', { href: '/app/shipments/voyages/{voyage_id}?sekme=maliyet' }), t('invoice_type', 'Invoice type'),
+    t('scn', 'SCN', { href: '/app/shipments/{shipment_id}?sekme=maliyet' }), t('voyage_name', 'Voyage name', { href: '/app/shipments/voyages/{voyage_id}?sekme=maliyet' }), { key: 'kind', label: 'Invoice type', type: 'select', options: COST_KIND_OPTIONS },
     t('invoice_no', 'Invoice #'), d('invoice_date', 'Invoice date'), t('company', 'Company'), t('issued_to', 'Issued company'), t('description', 'Description'), n('amount', 'Amount', 2), t('currency', 'Currency'),
     t('cost_code', 'Cost code'), yes('is_backcharge', 'Backcharge'), d('backcharge_date', 'Backcharge date'), t('created_by_name', 'Created by'), d('created_at', 'Creation date')] },
 
