@@ -3075,6 +3075,46 @@ Senet #|Promissory note #
 # result A|# result A
 # result B|# result B
 # result C|# result C
+Ölçüler şantiyede kontrol edilip paftaya işlenecek.|Dimensions are to be checked on site and entered on the drawing.
+Malzeme listesine sınıf ve adet eklenecek.|Grade and quantity are to be added to the material list.
+Kesit ölçeği düzeltilecek, imalat başlayabilir.|The section scale is to be corrected; work may start.
+Referans standardın son baskısı yazılacak.|The latest edition of the reference standard is to be stated.
+Diğer disiplinlerle çakışma var, güzergâh yeniden çizilecek.|Clash with other disciplines; the route is to be redrawn.
+Birleşim yeri büyütülmüş kesitle gösterilecek.|The joint is to be shown in an enlarged section.
+Hesap özeti eklenmemiş, ekleyip yeniden sunun.|The calculation summary is missing; add it and submit again.
+Onaylı malzeme listesiyle uyuşmuyor.|Does not match the approved material list.
+Asma tavan kotu ile kanal geçişi|Suspended ceiling level and duct crossing
+Koridorda kanal, asma tavan kotunun altına iniyor. Hangi kot esas alınacak?|In the corridor the duct runs below the suspended ceiling level. Which level applies?
+Dilatasyon derzinde yalıtım detayı|Insulation detail at the expansion joint
+Paftada derz yalıtımının bitiş detayı yok. Uygulanacak detayı bildirmenizi rica ederiz.|The drawing has no end detail for the joint insulation. Please send us the detail to be used.
+Kablo tavası güzergâhı|Cable tray route
+Kablo tavası kirişle çakışıyor. Güzergâhı aks dışına almamız uygun mudur?|The cable tray clashes with a beam. May we move the route off the grid line?
+Perde boşluğunda donatı düzeni|Reinforcement around the shear wall opening
+Sonradan eklenen boşluğun çevresindeki ilave donatı paftada gösterilmemiş. Detayı bildirmenizi rica ederiz.|The extra reinforcement around the opening added later is not shown on the drawing. Please send us the detail.
+Drenaj hattı bağlantı kotu|Connection level of the drainage line
+Drenaj hattının bağlantı kotu iki paftada farklı. Geçerli kotu bildirmenizi rica ederiz.|The connection level of the drainage line differs between two drawings. Please tell us which one applies.
+Kaynak ön ısıtma sıcaklığı|Preheating temperature for welding
+Kalın saclarda ön ısıtma sıcaklığı şartnamede iki farklı değerle geçiyor. Geçerli değeri bildirmenizi rica ederiz.|The specification gives two different preheating temperatures for thick plates. Please tell us which one applies.
+Beton priz geciktirici kullanımı|Use of a retarder in concrete
+Uzun taşıma mesafesi nedeniyle priz geciktirici kullanmak istiyoruz. Onayınızı rica ederiz.|Because of the long haul we would like to use a retarder. Please give us your approval.
+Eşdeğer boru malzemesi|Equivalent pipe material
+Belirtilen boru sınıfının teslim süresi uzun. Eşdeğer malzeme önerimiz ekte sunulmuştur.|The specified pipe class has a long delivery time. Our proposal for an equivalent material is attached.
+Cephe kaplama numunesi|Facade cladding sample
+Cephe kaplama numunesi ve deney raporları onayınıza sunulmuştur.|The facade cladding sample and the test reports are submitted for your approval.
+Yangın kapısı teknik dosyası|Technical file of the fire doors
+Yangın kapılarının teknik dosyası ve sertifikaları onayınıza sunulmuştur.|The technical file and certificates of the fire doors are submitted for your approval.
+Epoksi zemin kaplama ürün onayı|Product approval for epoxy flooring
+Epoksi zemin kaplama ürününün teknik föyü ve referans listesi onayınıza sunulmuştur.|The data sheet and the reference list of the epoxy flooring product are submitted for your approval.
+Otoparka ilave aydınlatma direkleri|Additional lighting poles for the car park
+İsteğinizle eklenen aydınlatma direklerinin bedeli ve süreye etkisi ekte sunulmuştur.|The cost and time effect of the lighting poles added at your request are attached.
+Zemin iyileştirme miktar artışı|Increased quantity of ground improvement
+Ek zemin etüdünden sonra iyileştirme miktarı arttı. Değişiklik talebimiz ekte sunulmuştur.|After the additional soil survey the quantity of ground improvement went up. Our change request is attached.
+Çalışma alanının teslimi|Handover of the working area
+Kuzey bölümündeki çalışma alanı teslime hazırdır. Girişten önce birlikte tespit yapılacaktır.|The working area in the northern part is ready for handover. A joint survey will be made before you enter.
+Gece çalışması kısıtı|Restriction on night work
+Konutların bulunduğu tarafta saat 22.00 sonrasında gürültülü iş yapılmayacaktır. Programınızı buna göre düzenleyin.|No noisy work after 22:00 on the side of the homes. Adjust your programme accordingly.
+Ziyaret günü saha düzeni|Site order on the day of the visit
+Gelecek hafta sahaya resmi ziyaret yapılacaktır. Ana yol ve giriş çevresinin düzenlenmesini rica ederiz.|There will be an official visit to the site next week. Please tidy the main road and the entrance area.
 `;
 
 const CATEGORIES: [string, string][] = [
@@ -3172,6 +3212,8 @@ const RULES: [RegExp, (m: RegExpExecArray, t: Tr) => string | undefined][] = [
   [/^Sayın ilgili, (.+) konusu ekte ve aşağıda özetlenmiştir\.$/, (m) => { const x = subjects.get(lower(m[1])); return x && `Dear Sir/Madam, "${x}" is summarised in the attachment and below.`; }],
   [/^Değerlendirmenizi rica ederiz\.$/, () => 'We kindly ask for your review.'],
   [/^(.+) konusunda sorumlu birim durum bildirecek ve kanıt paylaşacak\.$/, (m, t) => one(t, m[1], (a) => `${a}: the responsible department will report status and share evidence.`)],
+  [/^(Tedarikçi veri paketi|Doküman iletimi): (.+)$/, (m, t) => one(t, m[2], (a) => `${m[1].startsWith('D') ? 'Document transmittal' : 'Vendor data package'}: ${a}`)],
+  [/^(\S+) numaralı belge ektedir\.$/, (m) => `Document ${m[1]} is attached.`],
   [/^(Cevap|Kontrol|Kanıt|Gecikme): (.+)$/, (m, t) => one(t, m[2], (a) => `${({ Cevap: 'Re', Kontrol: 'Check', 'Kanıt': 'Evidence', Gecikme: 'Delay' } as Record<string, string>)[m[1]]}: ${a}`)],
   [/^Gecikti: (\S+)$/, (m) => `Overdue: ${m[1]}`],
   [/^Yarın termin: (\S+)$/, (m) => `Due tomorrow: ${m[1]}`],

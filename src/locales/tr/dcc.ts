@@ -301,6 +301,7 @@ export const dcc: Record<string, string> = {
   'PROJECTS': 'PROJELER',
   'DEPARTMENTS': 'DEPARTMANLAR',
   'No access': 'Yetki yok',
+  'This revision has no file: only its name was entered.': 'Bu revizyonun dosyası yok, yalnızca adı girilmiş.',
   'Horizontal': 'Yatay',
   'Vertical': 'Dikey',
   'Target budget': 'Hedef bütçe',

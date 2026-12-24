@@ -6,7 +6,9 @@ import { tx } from '@/lib/tx';
 export async function GET(req: NextRequest, { params }: { params: { rev: string } }) {
   const s = createClient();
   const { data: r } = await s.from('dc_revisions').select('storage_path, file_name, document_id').eq('id', params.rev).maybeSingle();
-  if (!r?.storage_path) return new NextResponse(tx('File not found or you do not have access'), { status: 404 });
+  const back = (path: string, message: string) => NextResponse.redirect(new URL(`/app/dcc/documents${path}?hata=${encodeURIComponent(message)}`, req.url));
+  if (!r) return back('', tx('File not found or you do not have access'));
+  if (!r.storage_path) return back(`/${r.document_id}`, tx('This revision has no file: only its name was entered.'));
   const inline = req.nextUrl.searchParams.get('inline') === '1';
   const { data } = await s.storage.from('attachments').createSignedUrl(r.storage_path, 120, inline ? undefined : { download: r.file_name ?? true });
   if (!data) return new NextResponse(tx('No access'), { status: 403 });
