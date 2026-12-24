@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADDRESS, gentle, longFilters, PAGE, wholeLists } from '../src/lib/supabase/fetch.ts';
+import { ADDRESS, gentle, longFilters, PAGE, shared, watched, wholeLists } from '../src/lib/supabase/fetch.ts';
 
 /** A stand-in for the database interface: `n` rows, at most 1,000 per answer, an error for a column it does not have. */
 const server = (n, { id = true, counts = false } = {}) => {
@@ -57,4 +57,19 @@ test('a filter with many values is asked in parts: every row once, in order, up 
   const down = (await get('&order=n.desc&limit=200')).rows; assert.equal(down.length, 200); assert.equal(down[0].n, null, 'empty values first when descending, as in the database');
   assert.equal((await get('', { method: 'HEAD', headers: { prefer: 'count=exact' } })).range, '*/1500');
   seen.length = 0; await longFilters(f)('https://x.supabase.co/rest/v1/cards?id=in.(a,b)'); assert.equal(seen.length, 1, 'a short address goes as it is');
+});
+
+test('the same question of one page goes out once; another question or a failed one goes out again', async () => {
+  const asked = []; let status = 200;
+  const f = shared(async (u, init) => { asked.push(u); return new Response(init?.method === 'HEAD' ? null : `answer ${asked.length}`, { status, headers: { 'content-range': '0-0/1' } }); }), text = async (...a) => (await f(...a)).text();
+  assert.deepEqual(await Promise.all([text('https://x/a'), text('https://x/a'), text('https://x/b')]), ['answer 1', 'answer 1', 'answer 2']);
+  assert.equal(await text('https://x/a', { headers: { range: '0-9' } }), 'answer 3'); assert.equal(await text('https://x/a', { method: 'POST', body: '{}' }), 'answer 4');
+  assert.equal((await f('https://x/a', { method: 'HEAD' })).headers.get('content-range'), '0-0/1');
+  status = 504; await text('https://x/c'); status = 200; assert.equal(await text('https://x/c'), 'answer 7', 'after a time-out it is asked again');
+});
+
+test('a reading that timed out or broke off is reported, a refused one is not', async () => {
+  let lost = 0; const at = (status) => watched(async () => { if (!status) throw new Error('gone'); return new Response('{}', { status }); }, () => { lost++; });
+  await at(200)('https://x'); await at(403)('https://x'); assert.equal(lost, 0);
+  await at(500)('https://x'); await at(504)('https://x'); await assert.rejects(at(0)('https://x')); assert.equal(lost, 3);
 });
