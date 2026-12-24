@@ -19,6 +19,7 @@ export const LEGACY_APPS: Record<string, string[]> = { tedarik: ['procurement', 
 
 const common = (): SGroup => ({ title: tx('Common'), items: [
   { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
+  { href: '/app/why', label: tx('Why can’t I do this?'), icon: 'KeyRound' },
   { href: '/app/feedback', key: '?', label: tx('Feedback'), icon: 'MessageSquarePlus' },
 ] });
 
