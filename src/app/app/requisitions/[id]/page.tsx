@@ -17,7 +17,9 @@ import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, re
 import LineFields from '@/components/LineFields';
 import { MR_LINE_EXTRA } from '@/lib/line-fields';
 import { procLookups } from '@/lib/lookups';
+import { Suspense } from 'react';
 import MrSupplyHint from '@/components/MrSupplyHint';
+import Elsewhere from './Elsewhere';
 import LessonsPanel from '@/components/LessonsPanel';
 import { supplyHits } from '@/lib/mr-supply';
 import { createRfqFromMr } from '../../rfq/actions';
@@ -333,6 +335,7 @@ importance (status actions first, then outputs). */}
             )}
           </section>
         )}
+        {['draft', 'waiting', 'approved'].includes(mr.status) && <Suspense fallback={null}><Elsewhere mr={mr.id} /></Suspense>}
         {supplyHitRows.length > 0 && (
           <section className="card border-warn/40 p-4">
             <p className="text-[14px] font-semibold">{tx('Stock and duplicate check')}</p>

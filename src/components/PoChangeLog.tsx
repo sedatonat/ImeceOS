@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { displayName } from '@/lib/session';
+import { dbMessage } from '@/lib/db-message';
 import { tx } from '@/lib/tx';
 
 const FIELD = (k: string) => ({
@@ -30,14 +31,14 @@ export default async function PoChangeLog({ supabase, poId, current }: { supabas
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
         <span className="text-muted">{tx('Original committed delivery')}{' '}<b className="text-ink">{original ? fmtDate(original) : current.delivery_date ? fmtDate(current.delivery_date) : '—'}</b></span>
         <span className="text-muted">{tx('Current delivery date')}{' '}<b className="text-ink">{current.delivery_date ? fmtDate(current.delivery_date) : '—'}</b></span>
-        {current.revision_reason && <span className="text-muted">{tx('Reason of current revision')}{' '}<b className="text-ink">{current.revision_reason}</b></span>}
+        {current.revision_reason && <span className="text-muted">{tx('Reason of current revision')}{' '}<b className="text-ink">{dbMessage(current.revision_reason)}</b></span>}
       </div>
       <p className="kicker">{tx('Change log (after first approval)')}</p>
       <table className="tbl"><thead><tr><th>Rev</th><th>{tx('When')}</th><th>{tx('Who')}</th><th>{tx('Field')}</th><th>{tx('Old')}</th><th>{tx('New')}</th><th>{tx('Reason')}</th></tr></thead>
         <tbody>{(log ?? []).map((l: any) => (
           <tr key={l.id}><td className="font-mono">{l.rev}</td><td className="text-[12px]">{fmtDateTime(l.changed_at)}</td><td>{who(l.changed_by)}</td>
             <td>{l.line_id ? <span className="text-muted">#{fmtNum(l.item_no)} · </span> : null}{FIELD(l.field)}</td>
-            <td className="text-muted">{l.field === 'vendor_id' ? vname(l.old_value) ?? '—' : v(l.old_value)}</td><td>{l.field === 'vendor_id' ? vname(l.new_value) ?? '—' : v(l.new_value)}</td><td className="text-[12px]">{l.reason ?? '—'}</td></tr>))}</tbody></table>
+            <td className="text-muted">{l.field === 'vendor_id' ? vname(l.old_value) ?? '—' : v(l.old_value)}</td><td>{l.field === 'vendor_id' ? vname(l.new_value) ?? '—' : v(l.new_value)}</td><td className="text-[12px]">{l.reason ? dbMessage(l.reason) : '—'}</td></tr>))}</tbody></table>
       {!log?.length && <p className="text-sm text-muted">{tx('No change recorded after approval.')}</p>}
     </div>
   );

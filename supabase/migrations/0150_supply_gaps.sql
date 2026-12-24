@@ -236,9 +236,9 @@ begin
   end if;
   if p_step = 'port' then update containers set ata_port = d where id = p_id;
   elsif p_step = 'out' then update containers set gate_out = d where id = p_id;
-  elsif p_step = 'site' then update containers set site_on = d, gate_out = coalesce(gate_out, d), at_site = true where id = p_id;
-  elsif p_step = 'empty' then update containers set emptied_on = d, site_on = coalesce(site_on, d), gate_out = coalesce(gate_out, d), at_site = true where id = p_id;
-  elsif p_step = 'back' then update containers set export_date = d, emptied_on = coalesce(emptied_on, d), return_place = coalesce(nullif(btrim(p->>'place'), ''), return_place) where id = p_id;
+  elsif p_step = 'site' then update containers set site_on = d, at_site = true where id = p_id;
+  elsif p_step = 'empty' then update containers set emptied_on = d, at_site = true where id = p_id;
+  elsif p_step = 'back' then update containers set export_date = d, return_place = coalesce(nullif(btrim(p->>'place'), ''), return_place) where id = p_id;
   elsif p_step = 'undo' then
     if c.billed_cost_id is not null then raise exception 'The invoice of the line is recorded; the days cannot be changed any more.'; end if;
     if c.export_date is not null then update containers set export_date = null where id = p_id;
@@ -252,7 +252,7 @@ begin
       late_reason = case when p ? 'reason' then nullif(p->>'reason', '') else late_reason end, note = case when p ? 'note' then nullif(btrim(p->>'note'), '') else note end where id = p_id;
   elsif p_step = 'bill' then
     if c.billed_cost_id is not null then raise exception 'The invoice of the line is recorded already.'; end if;
-    v := lg_cost_save(jsonb_build_object('kind', 'waiting', 'company', coalesce(nullif(btrim(p->>'company'), ''), c.line), 'number', p->>'number', 'on', p->>'on', 'amount', p->>'amount', 'currency', p->>'currency', 'note', c.container_no || coalesce(' · ' || nullif(p->>'days', '') || ' days', ''), 'charge_back', p->'charge_back',
+    v := lg_cost_save(jsonb_build_object('kind', 'waiting', 'company', coalesce(nullif(btrim(p->>'company'), ''), c.line), 'number', p->>'number', 'on', p->>'on', 'amount', p->>'amount', 'currency', p->>'currency', 'note', c.container_no, 'charge_back', p->'charge_back',
       'shipments', coalesce((select jsonb_agg(distinct q.shipment_id) from packs q where q.container_id = p_id), '[]'), 'voyage', case when exists (select 1 from packs q where q.container_id = p_id) then null else c.voyage_id end));
     update containers set billed_days = nullif(p->>'days', '')::int, billed_amount = (p->>'amount')::numeric, billed_currency = coalesce(nullif(p->>'currency', ''), 'USD'), billed_cost_id = v where id = p_id;
   else raise exception 'unknown step'; end if;
@@ -279,7 +279,7 @@ create table public.wh_asks (
   asked_by     uuid default auth.uid(), asked_at timestamptz not null default now(),
   answered_by  uuid, answered_at timestamptz,
   transfer_id  uuid references public.project_transfers(id) on delete set null,
-  updated_at   timestamptz not null default now(),
+  updated_by   uuid, updated_at timestamptz not null default now(),
   check (from_project_id <> to_project_id)
 );
 create index wh_asks_open on public.wh_asks(org_id, status) where status in ('asked', 'agreed', 'sent');
@@ -328,7 +328,7 @@ begin
   if exists (select 1 from wh_asks k where k.mr_line_id = l.id and k.from_project_id = v_from and k.status in ('asked', 'agreed')) then raise exception 'This site was asked already for this line.'; end if;
   insert into wh_asks(org_id, mr_line_id, description, stock_code, unit, qty, from_project_id, from_warehouse_id, to_project_id, needed_on, note, asked_by)
     values (v_org, l.id, l.description, l.stock_code, coalesce(l.unit, ''), v_qty, v_from, v_wh, l.project_id, coalesce(nullif(p->>'needed_on', '')::date, l.need_on), nullif(btrim(p->>'note'), ''), auth.uid()) returning id into v;
-  perform wh__tell((select array_agg(r.user_id) from user_roles r where r.org_id = v_org and r.role_name = 'warehouse_manager' and (r.project_id is null or r.project_id = v_from)), 'Another site asks for material: ' || l.description, '/app/wms/surplus?tab=asks', 'wh-ask:' || v);
+  perform wh__tell((select array_agg(r.user_id) from user_roles r where r.org_id = v_org and r.role_name = 'warehouse_manager' and (r.project_id is null or r.project_id = v_from)), 'Another site asks for material: ' || l.description, '/app/wms/surplus?v=asks', 'wh-ask:' || v);
   return v;
 end $$;
 -- p_yes: with quantity and the day it leaves; no: with a reason
@@ -347,7 +347,7 @@ begin
     if btrim(coalesce(p_note, '')) = '' then raise exception 'Write why it cannot be given.'; end if;
     update wh_asks set status = 'refused', given_qty = null, send_on = null, answer = btrim(p_note), answered_by = auth.uid(), answered_at = now() where id = p_id;
   end if;
-  perform wh__tell(array[k.asked_by], case when p_yes then 'The site will send it: ' else 'The site cannot give it: ' end || k.description, '/app/wms/surplus?tab=asks', 'wh-ask-answer:' || p_id || ':' || p_yes);
+  perform wh__tell(array[k.asked_by], case when p_yes then 'The site will send it: ' else 'The site cannot give it: ' end || k.description, '/app/wms/surplus?v=asks', 'wh-ask-answer:' || p_id || ':' || p_yes);
 end $$;
 create or replace function public.wh_ask_cancel(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
 declare k wh_asks; v_org uuid := current_org();
@@ -438,7 +438,7 @@ create or replace function public.tm_workload() returns jsonb language sql stabl
   select jsonb_build_object(
     'cards', (select coalesce(jsonb_agg(j order by due_date nulls last, key), '[]') from one where assignee_id is not null),
     'loose', (select coalesce(jsonb_agg(j order by due_date nulls last, key), '[]') from one where assignee_id is null and recurrence_id is null),
-    'rules', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'title', r.title, 'space', s.key, 'space_name', s.name, 'freq', r.freq, 'weekdays', r.weekdays, 'at', r.at_time, 'who', r.assignee_id, 'active', r.active, 'replace', r.replace_old, 'mine', tm_can_run_space(r.space_id), 'open', c.n, 'first', c.first, 'last', c.last) order by c.n desc, r.title), '[]')
+    'rules', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'title', r.title, 'space', s.key, 'space_name', s.name, 'freq', r.freq, 'weekdays', r.weekdays, 'at', r.at_time, 'who', r.assignee_id, 'active', r.active, 'replace', r.replace_old, 'mine', tm_can_run_space(r.space_id), 'open', c.n, 'free', c.free, 'first', c.first, 'last', c.last) order by c.n desc, r.title), '[]')
        from tm_recurrences r join tm_spaces s on s.id = r.space_id join (select recurrence_id, count(*) as n, count(*) filter (where assignee_id is null) as free, min(due_date) as first, max(due_date) as last from leaf where recurrence_id is not null group by 1) c on c.recurrence_id = r.id where r.active and r.assignee_id is null or c.free > 0 or c.n > 1))
 $$;
 

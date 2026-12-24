@@ -25,10 +25,10 @@ import { tx } from '@/lib/tx';
  */
 const DONE = /^(closed|void|cancelled|returned|delivered|reconciled|archived|demob|paid|signed|ok|internal_done|poured|unloaded|weighed|published|embedded)$/;
 const ALERTS: Record<string, string[]> = {
-  procurement: ['onay-mr', 'onay-po', 'alicisiz', 'rfqsuz', 'rfq-suresi', 'vdr', 'teslim-alinmamis'],
-  logistics: ['kapi-bekleme'],
-  wms: ['transfer', 'mrr', 'skt', 'minimum', 'uosd'],
-  gorev: ['koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon'], qaqc: ['ncr'],
+  procurement: ['onay-mr', 'onay-po', 'alicisiz', 'rfqsuz', 'rfq-suresi', 'vdr', 'teslim-alinmamis', 'siparis-kapat'],
+  logistics: ['kapi-bekleme', 'demuraj', 'konteyner-gun'],
+  wms: ['transfer', 'mrr', 'skt', 'minimum', 'uosd', 'fazla-malzeme'],
+  gorev: ['koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon', 'is-sahipsiz'], qaqc: ['ncr'],
 };
 const REG_ICON: Record<string, any> = {
   ncr: ShieldAlert, ir: SearchCheck, isg: HardHat, izin: KeyRound, yuruyus: Footprints, teslim: PackageCheck, ders: NotebookPen, arac: Truck, beton: Truck, tup: ClipboardCheck,

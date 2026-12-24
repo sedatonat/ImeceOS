@@ -17,6 +17,7 @@ import { siteDayAlerts } from './site-day-alerts';
 import { rentLabourAlerts } from './rent-labour-alerts';
 import { designAlerts } from './design-alerts';
 import { cashDeskAlerts } from './cash-desk-alerts';
+import { supplyGapAlerts, unownedAlert } from './supply-gap-alerts';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -30,7 +31,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   // Started together with the main readings below instead of one after the other.
   const tracking = Promise.all([
-    want('koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon') ? fetchAll(() => s.from('tm_items').select('key, title, type_code, due_date, updated_at, source').is('resolved_at', null)) : none,
+    want('koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon', 'is-sahipsiz') ? fetchAll(() => s.from('tm_items').select('key, title, type_code, due_date, updated_at, source, assignee_id').is('resolved_at', null)) : none,
     want('talimat') ? s.from('authority_notices').select('id, number, title, due_date').not('status', 'in', '(closed,void)').lt('due_date', today) : none,
   ]);
   const gate = Promise.all([
@@ -42,7 +43,6 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('takip-gunu') ? s.from('expediting_log').select('po_id, body, next_action_date, created_at, po(number)').order('created_at', { ascending: false }).limit(2000) : none,
     want('eta-ros') ? s.from('shipments').select('id, scn, status, po_id, consignments(eta)').neq('status', 'at_site').limit(2000) : none,
     want('gecici-ithalat') ? s.from('customs').select('id, declaration_no, expiration_date, consignments(number, voyage_id)').not('expiration_date', 'is', null).is('at_out', null).lte('expiration_date', in30) : none,
-    want('demuraj') ? s.from('containers').select('id, container_no, voyage_id, ata_port, allowance_days, at_site, export_date').not('ata_port', 'is', null).not('allowance_days', 'is', null).is('export_date', null) : none,
   ]);
   const packages = Promise.all([
     want('float-negatif', 'teslim-ros-sonra') ? loadPackageFloats(s, today) : [],
@@ -63,6 +63,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('ekis-imza', 'ekis-fiyat', 'isg-konusma') ? siteDayAlerts(s, today) : [],
     want('kira-itiraz', 'asgari-iscilik', 'taseron-sgk') ? rentLabourAlerts(s, today, want) : [],
     want('nakit-acik', 'cek-gun', 'vergi-gun', 'fatura-itiraz', 'faturasiz-degisiklik') ? cashDeskAlerts(s, today, want) : [],
+    want('demuraj', 'konteyner-gun', 'siparis-kapat', 'fazla-malzeme') ? supplyGapAlerts(s, today, want) : [],
   ]);
   const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
     want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type') : none,
@@ -123,20 +124,19 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     { key: 'kapi-bekleme', group: tx('Warehouse'), level: 'a', title: tx('Truck past free time at the gate'), owner: tx('Warehouse · gate'), why: tx('Risk of a waiting-time invoice: let the truck in or record the reason.'), rows: [...(gateT ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.plate ?? '', href: `/app/site/arac?id=${x.id}`, when: x.gate_arrived_at?.slice(0, 16) })), ...(gateR ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.truck_no ?? '', href: `/app/warehouse/${x.id}`, when: x.gate_arrived_at?.slice(0, 16) }))] },
     { key: 'aksiyon', group: tx('Work tracking'), level: 'a', title: tx('Overdue meeting action'), owner: tx('Action owner'), why: tx('Minutes item not closed.'), rows: tm.filter((c) => c.type_code === 'ACT' && c.due_date && c.due_date < today).map(ti) },
   );
-  // Logistics: follow-up day, shipments arriving late, expiring temporary imports, containers past free time
-  const [{ data: follow }, { data: ships }, { data: temp }, { data: boxes }] = await logistics;
+  A.push(unownedAlert(tm));
+  // Logistics: follow-up day, shipments arriving late, expiring temporary imports
+  const [{ data: follow }, { data: ships }, { data: temp }] = await logistics;
   // Only the newest note of an order says when to follow up next.
   const latest = new Map<string, any>();
   for (const x of (follow ?? []) as any[]) if (!latest.has(x.po_id)) latest.set(x.po_id, x);
   const ros = new Map<string, string>();
   for (const x of (pol ?? []) as any[]) if (x.ros_date && Number(x.received_qty) < Number(x.qty) && (!ros.has(x.po_id) || x.ros_date < ros.get(x.po_id)!)) ros.set(x.po_id, x.ros_date);
   const late = ((ships ?? []) as any[]).filter((x) => x.consignments?.eta && ros.has(x.po_id) && x.consignments.eta.slice(0, 10) > ros.get(x.po_id)!);
-  const over = ((boxes ?? []) as any[]).filter((c) => !c.at_site && Date.now() > Date.parse(c.ata_port) + c.allowance_days * 864e5);
   A.push(
     { key: 'takip-gunu', group: tx('Logistics'), level: 'a', title: tx('Order due for follow-up'), owner: tx('Expediting'), why: tx('The date written in the last follow-up note has arrived.'), rows: Array.from(latest.values()).filter((x) => x.next_action_date && x.next_action_date <= today).map((x) => ({ label: x.po?.number ?? tx('Order'), sub: x.body, href: `/app/orders/${x.po_id}?sekme=takip`, when: x.next_action_date })) },
     { key: 'eta-ros', group: tx('Logistics'), level: 'r', title: tx('Estimated arrival is after the required date'), owner: tx('Logistics · expediting'), why: tx('The shipment looks unlikely to arrive in time.'), rows: late.map((x) => ({ label: x.scn, sub: tx('arrival {eta} · required {ros}', { eta: x.consignments.eta.slice(0, 10), ros: ros.get(x.po_id) }), href: `/app/shipments/${x.id}`, when: ros.get(x.po_id) })) },
     { key: 'gecici-ithalat', group: tx('Logistics'), level: 'r', title: tx('Customs record expiring within 30 days'), owner: tx('Customs'), why: tx('Exit or extension is needed before it expires.'), rows: ((temp ?? []) as any[]).map((c) => ({ label: c.declaration_no ?? c.consignments?.number ?? tx('Declaration'), href: c.consignments?.voyage_id ? `/app/shipments/voyages/${c.consignments.voyage_id}` : '/app/shipments', when: c.expiration_date })) },
-    { key: 'demuraj', group: tx('Logistics'), level: 'a', title: tx('Container past free time'), owner: tx('Logistics'), why: tx('Demurrage is accruing.'), rows: over.map((c) => ({ label: c.container_no, href: c.voyage_id ? `/app/shipments/voyages/${c.voyage_id}` : '/app/shipments', when: c.ata_port?.slice(0, 10) })) },
   );
   // Procurement float vs ROS (0075) and bonds expiring (0074). Owner = named buyer / expeditor / bond owner when set.
   const [floats, { data: bonds }] = await packages;

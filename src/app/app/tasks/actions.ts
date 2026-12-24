@@ -297,7 +297,7 @@ export async function saveRecurrence(fd: FormData) {
   const row = {
     space_id: S(fd, 'space_id'), title: S(fd, 'title'), description: S(fd, 'description'), type_code: S(fd, 'type_code') ?? 'TSK', assignee_id: S(fd, 'assignee_id'),
     checklist: LINES(fd, 'checklist'), subtasks: LINES(fd, 'subtasks'), priority: S(fd, 'priority') ?? 'normal', start_on: S(fd, 'start_on'), ...extraFields(fd), freq: S(fd, 'freq') ?? 'daily', weekdays: days,
-    at_time: S(fd, 'at_time') ?? '08:00', due_days: N(fd, 'due_days') ?? 0, mode: S(fd, 'mode') ?? 'on_schedule', active: fd.get('active') !== 'off',
+    at_time: S(fd, 'at_time') ?? '08:00', due_days: N(fd, 'due_days') ?? 0, mode: S(fd, 'mode') ?? 'on_schedule', active: fd.get('active') !== 'off', replace_old: fd.has('replace_old'),
   };
   if (!row.space_id || !row.title) back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', { err: tx('Space and title are required') });
   if (row.freq === 'yearly' && !row.start_on) back(S(fd, 'back') ?? '/app/tasks/admin?tab=automation', { err: tx('Enter the first day for a yearly rule') });

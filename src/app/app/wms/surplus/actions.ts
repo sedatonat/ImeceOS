@@ -17,7 +17,7 @@ export async function askSite(f: FormData) {
   if (error) fail(error);
   await audit(supabase, user, 'wh_ask', String(data), { qty });
   refresh();
-  ok(tx('The warehouse of that site has been asked. Its answer appears under Requests.'), `${HOME}?v=asks`);
+  ok(tx('The warehouse of that site has been asked. Its answer appears in the third tab.'), `${HOME}?v=asks`);
 }
 export async function answerAsk(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id')!, yes = str(f, 'yes') === '1';

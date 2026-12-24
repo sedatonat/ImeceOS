@@ -20,6 +20,8 @@ import { L, tx } from '@/lib/tx';
 import { PageTitle } from '../PageTitle';
 import { removeCost, saveCost } from './actions';
 
+/** Shares are kept as parts of one. */
+const share = (n: number | null | undefined, d = 0) => percent(n === null || n === undefined ? n : n * 100, d);
 type SP = { v?: string; p?: string; id?: string; new?: string };
 // Four groups are enough to see where the money goes; the panel of an order lists all kinds.
 const GROUPS: { k: string; l: string; kinds: CostKind[]; c: string }[] = L([
@@ -39,7 +41,7 @@ export default async function RealCostPage({ searchParams: sp }: { searchParams:
   const view = sp.v === 'missing' || sp.v === 'routes' ? sp.v : 'orders', rows = view === 'missing' ? wait : [...priced].sort((a, b) => Number(unusual(routes, b)) - Number(unusual(routes, a)) || (b.last_on ?? '').localeCompare(a.last_on ?? '')), top = Math.max(0.01, ...rows.slice(0, 100).map((o) => addOn(o) ?? 0));
   const sel = all.find((o) => o.id === sp.id) ?? null, terms = sel ? responsibilities(sel.term) : null, form = can && sp.new === '1' && !sel, typical = median(priced.map((o) => addOn(o)!));
   const group = (o: RealCost, kinds: CostKind[]) => (o.carried > 0 ? o.costs.filter((c) => kinds.includes(c.kind)).reduce((a, c) => a + (c.own ?? 0), 0) / o.carried : 0);
-  const Parts = ({ of, max, sum }: { of: (k: CostKind[]) => number; max: number; sum: number }) => <span className="flex h-3 w-full gap-[2px]" aria-hidden>{GROUPS.map((g) => { const v = of(g.kinds); return v > 0.0005 ? <span key={g.k} title={`${g.l}: ${percent(v, 1)}`} className={`h-full first:rounded-s-sm last:rounded-e-sm ${g.c}`} style={{ width: `${(v / max) * 100}%` }} /> : null; })}<span className="sr-only">{percent(sum, 1)}</span></span>;
+  const Parts = ({ of, max, sum }: { of: (k: CostKind[]) => number; max: number; sum: number }) => <span className="flex h-3 w-full gap-[2px]" aria-hidden>{GROUPS.map((g) => { const v = of(g.kinds); return v > 0.0005 ? <span key={g.k} title={`${g.l}: ${share(v, 1)}`} className={`h-full first:rounded-s-sm last:rounded-e-sm ${g.c}`} style={{ width: `${(v / max) * 100}%` }} /> : null; })}<span className="sr-only">{share(sum, 1)}</span></span>;
   const who = (p?: 'seller' | 'buyer') => (p === 'seller' ? tx('the supplier') : tx('we do'));
   return (
     <div>
@@ -49,7 +51,7 @@ export default async function RealCostPage({ searchParams: sp }: { searchParams:
       </PageTitle>
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
-          <Stat label={tx('Usual add-on')} value={priced.length ? percent(typical, 1) : '—'} icon={Layers} sub={tx('on the price of the goods, last 12 months')} />
+          <Stat label={tx('Usual add-on')} value={priced.length ? share(typical, 1) : '—'} icon={Layers} sub={tx('on the price of the goods, last 12 months')} />
           <Stat label={tx('Arrived, invoice missing')} value={wait.length} icon={FileQuestion} tone={wait.length ? 'warn' : 'ok'} href={url({ v: 'missing', id: undefined })} sub={wait.length ? tx('the oldest came {n} days ago', { n: dayDiff(wait[0].last_on!, today) }) : tx('every freight and customs invoice is in')} />
           <Stat label={tx('Dearer than agreed')} value={dearer.length} icon={Truck} tone={dearer.length ? 'danger' : 'ok'} sub={tx('of {n} freight invoices with a trip price', { n: checked.length })} />
           <Stat label={tx('Not on any order')} value={unshared.length} icon={Scale} tone={unshared.length ? 'warn' : 'ok'} sub={unshared.length ? sums(unshared.map((c) => ({ amount: c.left, cur: c.currency }))) : tx('every invoice is shared out')} />
@@ -61,15 +63,15 @@ export default async function RealCostPage({ searchParams: sp }: { searchParams:
             <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 text-[13px] lg:grid-cols-[260px_minmax(0,1fr)_90px_110px]">
               <span><b className="font-medium">{country(l.from)} → {country(l.to)}</b><span className="block text-[12px] text-muted">{l.ours ? tx('we pay the carriage') : tx('the supplier pays the carriage')}</span></span>
               <span className="hidden lg:block"><Parts of={(ks) => ks.reduce((a, k) => a + l.parts[k], 0)} max={Math.max(...routes.map((x) => x.total), 0.01)} sum={l.total} /></span>
-              <b className="text-end text-[15px] font-semibold tabular-nums">{percent(l.total, 1)}</b><span className="text-end text-[12px] text-muted max-lg:col-span-2">{tx('{n} orders', { n: l.n })}</span></li>))}
+              <b className="text-end text-[15px] font-semibold tabular-nums">{share(l.total, 1)}</b><span className="text-end text-[12px] text-muted max-lg:col-span-2">{tx('{n} orders', { n: l.n })}</span></li>))}
             <li className="px-4 py-3 text-[12px] text-muted">{tx('Add this share to an offer that does not include the carriage before you compare it with one that does.')}</li></ul> : <Empty title={tx('Not enough invoices yet')} text={tx('The usual add-on of a route appears once its orders have their freight and customs invoices.')} />)
           : rows.length ? <ul className="divide-y divide-border/60">{rows.slice(0, 100).map((o) => { const a = addOn(o), u = usual(routes, o), odd = unusual(routes, o), over = overAgreed(o), gaps = missing(o, today); return (
             <li key={o.id}><Link href={url({ id: o.id })} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 lg:grid-cols-[minmax(0,1fr)_150px_minmax(0,220px)_64px_210px] ${sel?.id === o.id ? 'bg-gold/10' : ''}`}>
               <span className="min-w-0"><b className="block truncate font-medium">{o.title}</b><span className="block truncate text-[12px] text-muted">{[o.vendor, o.number, `${country(o.from)} → ${country(o.to)}`].filter(Boolean).join(' · ')}</span></span>
               <span className="text-end tabular-nums">{money(o.carried)} {o.cur}</span>
               <span className="hidden lg:block">{view === 'orders' ? <Parts of={(ks) => group(o, ks)} max={top} sum={a ?? 0} /> : <span className="text-[12px] text-muted">{tx('came on {d}', { d: fmtDay(o.last_on) })}</span>}</span>
-              <b className="hidden text-end font-semibold tabular-nums lg:block">{a === null ? '—' : percent(a, 1)}</b>
-              <span className="max-lg:col-span-2 lg:text-end">{gaps.length ? <Pill tone="warn">{tx('missing: {l}', { l: gaps.map((k) => COST_KIND[k]).join(', ') })}</Pill> : odd ? <Pill tone="danger">{tx('usually {p}', { p: percent(u!.total, 1) })}</Pill> : over !== null && over > DEARER ? <Pill tone="danger">{tx('freight {p} over the price', { p: percent(over) })}</Pill> : <Pill tone="ok">{tx('as usual')}</Pill>}</span></Link></li>); })}</ul>
+              <b className="hidden text-end font-semibold tabular-nums lg:block">{a === null ? '—' : share(a, 1)}</b>
+              <span className="max-lg:col-span-2 lg:text-end">{gaps.length ? <Pill tone="warn">{tx('missing: {l}', { l: gaps.map((k) => COST_KIND[k]).join(', ') })}</Pill> : odd ? <Pill tone="danger">{tx('usually {p}', { p: share(u!.total, 1) })}</Pill> : over !== null && over > DEARER ? <Pill tone="danger">{tx('freight {p} over the price', { p: share(over) })}</Pill> : <Pill tone="ok">{tx('as usual')}</Pill>}</span></Link></li>); })}</ul>
           : <Empty title={view === 'missing' ? tx('No invoice is missing') : tx('No freight or customs invoice yet')} text={view === 'missing' ? undefined : tx('Enter the first one with the button above; it is shared out over the orders by weight or value.')} />}
           {view !== 'routes' && rows.length > 100 && <p className="border-t border-border/60 px-4 py-2 text-[12px] text-muted">{tx('The first {n} of {total} are listed.', { n: 100, total: rows.length })}</p>}
         </div>
@@ -84,11 +86,11 @@ export default async function RealCostPage({ searchParams: sp }: { searchParams:
             <ul className="divide-y divide-border/60 text-[13px]">
               <li className="flex items-center justify-between px-4 py-2.5"><span>{sel.carried < sel.worth - 1 ? tx('Goods carried so far') : tx('Goods')}</span><b className="font-medium tabular-nums">{money(sel.carried)} {sel.cur}</b></li>
               {sel.costs.map((c) => <li key={c.id} className="flex items-center gap-3 px-4 py-2.5"><span className="min-w-0 flex-1">{COST_KIND[c.kind]}<span className="block truncate text-[12px] text-muted">{[c.firm, c.no, fmtDay(c.on), c.cur === sel.cur ? '' : `${money(c.amount)} ${c.cur}`].filter(Boolean).join(' · ')}</span></span><span className="text-end tabular-nums">{c.own === null ? '—' : `${money(c.own)} ${sel.cur}`}</span>
-                {drop && <form action={removeCost}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={url({ id: sel.id })} /><ConfirmButton className="text-[12px] text-danger hover:underline" title={tx('Take this invoice back?')} message={tx('It leaves every order it was shared out to. The file of the supplier is not touched.')} confirmLabel={tx('Take back')}>{tx('Take back')}</ConfirmButton></form>}</li>)}
+                {drop && <form action={removeCost}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={url({ id: sel.id })} /><ConfirmButton className="text-[12px] text-danger hover:underline" title={tx('Take this invoice back?')} message={tx('It leaves every order it was shared out to. The file of the supplier is not touched.')} confirmLabel={tx('Take it back')}>{tx('Take it back')}</ConfirmButton></form>}</li>)}
               {!sel.costs.length && <li className="px-4 py-3 text-muted">{tx('No freight or customs invoice has been entered for this order.')}</li>}
-              <li className="flex items-center justify-between bg-surface-2/50 px-4 py-2.5"><b className="font-semibold">{tx('Cost on site')}</b><b className="font-semibold tabular-nums">{money(sel.carried + extra(sel))} {sel.cur}{addOn(sel) !== null && <span className="ms-2 text-[12px] font-normal text-muted">+{percent(addOn(sel), 1)}</span>}</b></li>
+              <li className="flex items-center justify-between bg-surface-2/50 px-4 py-2.5"><b className="font-semibold">{tx('Cost on site')}</b><b className="font-semibold tabular-nums">{money(sel.carried + extra(sel))} {sel.cur}{addOn(sel) !== null && <span className="ms-2 text-[12px] font-normal text-muted">+{share(addOn(sel), 1)}</span>}</b></li>
             </ul></Section>
-          <Props rows={[[tx('Route'), `${country(sel.from)} → ${country(sel.to)}`], [tx('Usual add-on of this route'), usual(routes, sel) ? percent(usual(routes, sel)!.total, 1) : tx('not enough orders yet')], [tx('Price agreed for the trip'), sel.agreed === null ? '—' : `${money(sel.agreed)} ${sel.cur}`],
+          <Props rows={[[tx('Route'), `${country(sel.from)} → ${country(sel.to)}`], [tx('Usual add-on of this route'), usual(routes, sel) ? share(usual(routes, sel)!.total, 1) : tx('not enough orders yet')], [tx('Price agreed for the trip'), sel.agreed === null ? '—' : `${money(sel.agreed)} ${sel.cur}`],
             [tx('Shipments'), sel.n ? tx('{a} of {n} at the site', { a: sel.here, n: sel.n }) : tx('none recorded')], ...(terms ? [[tx('Delivery term'), terms.code], [tx('Who pays the carriage'), weCarry(sel) ? tx('we do') : who(terms.mainCarriage)], ...(abroad(sel) ? [[tx('Who clears the import'), who(terms.importClearance)] as [string, string]] : []), [tx('Who insures the way'), who(terms.insurance)]] as [string, string][] : [])]} />
           {sel.costs.some((c) => c.own === null) && <p className="text-[12px] text-warn">{tx('For one of the invoices there is no exchange rate of that day, so it is not in the total.')}</p>}
           {can && <CostEntry orders={[sel]} one />}
@@ -99,7 +101,7 @@ export default async function RealCostPage({ searchParams: sp }: { searchParams:
 
   function CostEntry({ orders, one }: { orders: RealCost[]; one?: boolean }) {
     return (
-      <form action={saveCost} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <form action={saveCost} data-reset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {one ? <><input type="hidden" name="order" value={orders[0].id} /><p className="text-[13px] font-semibold sm:col-span-2">{tx('Add an invoice to this order')}</p></>
           : <fieldset className="sm:col-span-2"><legend className="label">{tx('Which orders did it carry?')}</legend><div className="max-h-64 divide-y divide-border/60 overflow-y-auto rounded-xl border border-border">{orders.map((o) => <label key={o.id} className="flex items-center gap-3 px-3 py-2 text-[13px]"><input type="checkbox" name="order" value={o.id} /><span className="min-w-0 flex-1"><span className="block truncate">{o.title}</span><span className="block truncate text-[12px] text-muted">{[o.vendor, o.number, tx('came on {d}', { d: fmtDay(o.last_on) })].filter(Boolean).join(' · ')}</span></span></label>)}</div></fieldset>}
         <Field label={tx('What is it for?')} required><select name="kind" className="input">{COST_KINDS.map((k) => <option key={k} value={k}>{COST_KIND[k]}</option>)}</select></Field>
