@@ -6,7 +6,7 @@ export const OWNERSHIP: Record<string, string> = L({ OWN: 'Owned', RENT: 'Rented
 export const STATUS: Record<string, { l: string; c: string }> = L({
   AVAILABLE: { l: 'Idle (yard)', c: 'border-ok/50 text-ok' },
   ASSIGNED: { l: 'On project', c: 'border-gold/50 text-gold' },
-  IN_TRANSIT: { l: 'On the road', c: 'border-sky-400/50 text-sky-400' },
+  IN_TRANSIT: { l: 'On the road', c: 'border-accent/50 text-accent' },
   BREAKDOWN: { l: 'Broken down', c: 'border-danger/60 text-danger' },
   SERVICE: { l: 'In service', c: 'border-warn/60 text-warn' },
   DISPOSED: { l: 'Disposed', c: 'border-border text-muted' },
@@ -17,8 +17,8 @@ export const REQ_STATUS: Record<string, { l: string; c: string }> = L({
   FULFILLED: { l: 'Fulfilled', c: 'border-ok/50 text-ok' }, REJECTED: { l: 'Request refused', c: 'border-danger/60 text-danger' }, CANCELLED: { l: 'Canceled', c: 'border-border text-muted' },
 });
 export const ASG_STATUS: Record<string, { l: string; c: string }> = L({
-  PLANNED: { l: 'Booked', c: 'border-border text-muted' }, MOBILIZING: { l: 'Mobilizing', c: 'border-sky-400/50 text-sky-400' }, ON_SITE: { l: 'On site', c: 'border-gold/50 text-gold' },
-  DEMOBILIZING: { l: 'Demobilizing', c: 'border-sky-400/50 text-sky-400' }, RETURNED: { l: 'Given back', c: 'border-ok/50 text-ok' }, CANCELLED: { l: 'Canceled', c: 'border-border text-muted' },
+  PLANNED: { l: 'Booked', c: 'border-border text-muted' }, MOBILIZING: { l: 'Mobilizing', c: 'border-accent/50 text-accent' }, ON_SITE: { l: 'On site', c: 'border-gold/50 text-gold' },
+  DEMOBILIZING: { l: 'Demobilizing', c: 'border-accent/50 text-accent' }, RETURNED: { l: 'Given back', c: 'border-ok/50 text-ok' }, CANCELLED: { l: 'Canceled', c: 'border-border text-muted' },
 });
 export const ASG_NEXT: Record<string, [string, string][]> = L({
   PLANNED: [['MOBILIZING', 'Start mobilizing'], ['ON_SITE', 'Arrived on site'], ['CANCELLED', 'Canceled']],
@@ -32,7 +32,7 @@ export const PRIORITY: Record<string, { l: string; c: string }> = L({
 });
 export const WO_KIND: Record<string, string> = L({ PM: 'Preventive maintenance', CM: 'Corrective', BREAKDOWN: 'Breakdown', INSPECTION: 'Inspection finding', MODIFICATION: 'Modification' });
 export const WO_STATUS: Record<string, { l: string; c: string }> = L({
-  REQUESTED: { l: 'Notified', c: 'border-warn/60 text-warn' }, OPEN: { l: 'Open', c: 'border-gold/50 text-gold' }, IN_PROGRESS: { l: 'Being worked on', c: 'border-sky-400/50 text-sky-400' },
+  REQUESTED: { l: 'Notified', c: 'border-warn/60 text-warn' }, OPEN: { l: 'Open', c: 'border-gold/50 text-gold' }, IN_PROGRESS: { l: 'Being worked on', c: 'border-accent/50 text-accent' },
   WAIT_PARTS: { l: 'Waiting for parts', c: 'border-danger/60 text-danger' }, DONE: { l: 'Work finished', c: 'border-ok/50 text-ok' }, CANCELLED: { l: 'Canceled', c: 'border-border text-muted' },
 });
 export const WO_OPEN = ['REQUESTED', 'OPEN', 'IN_PROGRESS', 'WAIT_PARTS'];

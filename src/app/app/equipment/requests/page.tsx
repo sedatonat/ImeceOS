@@ -60,7 +60,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
                   {(sg.data ?? []).filter((x: any) => x.asset_id === a.id).map((x: any) => {
                     const s = col(x.actual_start ?? x.start_date), e = col(x.actual_end ?? x.end_date ?? addDays(t, span));
                     if (e <= 0 || s >= span) return null;
-                    return <div key={x.id} title={`${x.number} · ${pjName(L.pj[x.project_id])}`} className={`absolute top-1 h-5 truncate rounded px-1 text-[10px] leading-5 ${x.status === 'ON_SITE' ? 'bg-gold/70 text-on-gold' : x.status === 'RETURNED' ? 'bg-surface-2 text-muted' : 'bg-sky-500/60 text-white'}`}
+                    return <div key={x.id} title={`${x.number} · ${pjName(L.pj[x.project_id])}`} className={`absolute top-1 h-5 truncate rounded px-1 text-[10px] leading-5 ${x.status === 'ON_SITE' ? 'bg-gold/70 text-on-gold' : x.status === 'RETURNED' ? 'bg-surface-2 text-muted' : 'bg-accent/40 text-white'}`}
                       style={{ left: `calc(220px + (100% - 220px) * ${s / span})`, width: `calc((100% - 220px) * ${Math.max(1, e - s) / span})` }}>{L.pj[x.project_id]?.job_no} · {x.wps_code}</div>;
                   })}
                 </div>))}

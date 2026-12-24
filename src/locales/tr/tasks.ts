@@ -900,6 +900,8 @@ export const tasks: Record<string, string> = {
   'The {x} form opens': '{x} formu açılır',
   'No form opens': 'Form açılmaz',
   'space lead / team lead': 'alan lideri / ekip lideri',
+  'manager of the sender': 'gönderenin yöneticisi',
+  'manager of that manager': 'onun yöneticisi',
   'space admin': 'alan yöneticisi',
   'The work type decides which workflow it uses. Click an arrow or row to see the rules of that transition on the right. Rule types are the same as Jira: restrict (who can), request input (form), validate (what must be filled), perform actions (what happens next).': 'İş tipi hangi akışı kullanacağını belirler. Bir oka ya da satıra tıklayınca o geçişin kuralları sağda açılır. Kural türleri Jira ile aynı: geçişi kısıtla (kim yapabilir), girdi iste (form), doğrula (ne dolu olmalı), işlem yap (sonra ne olur).',
   'Sequential: step 1 first. If the approver is on leave it goes to the delegate. Rejection needs a reason and the task returns to To do.': 'Sıralı: önce 1. adım. Onaylayıcı izindeyse vekâletteki kişiye düşer. Ret gerekçe ister, görev Yapılacak’a döner.',

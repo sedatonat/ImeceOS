@@ -5,7 +5,7 @@ import { GRADES, PRIO_MARK, TIME_CLASS, isLate, prioLabel, prioTone, statusTone 
 import { tx, sys, uiLocale } from '@/lib/tx';
 
 export function Head({ kicker, title, sub, children }: { kicker: string; title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
-  return <Antet kicker={`Task Management · ${kicker}`} title={title} meta={sub} actions={children} />;
+  return <Antet kicker={`${tx('Task Management')} · ${kicker}`} title={title} meta={sub} actions={children} />;
 }
 
 export function Flash({ sp }: { sp: { ok?: string; err?: string } }) {
