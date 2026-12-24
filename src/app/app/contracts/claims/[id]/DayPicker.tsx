@@ -25,13 +25,13 @@ export default function DayPicker({ id, days, have, can, action }: { id: string;
             <span className="text-[11px] text-muted">{month(m)}</span>
             {Array.from({ length: 31 }, (_, i) => {
               const d = by.get(`${m}-${String(i + 1).padStart(2, '0')}`), h = Number(d?.stopped ?? 0), mark = !!d?.report_id && (kept.has(d.report_id) || on.has(d.report_id));
-              return <span key={i} title={d ? `${fmtDay(d.day)}${d.report_id ? ` · ${label(d)}` : ` · ${off(d) ? tx('weekly rest day') : tx('no daily report')}`}` : undefined} className={`h-4 rounded-[3px] ${!d ? 'opacity-0' : off(d) ? '' : !d.report_id ? 'border border-dashed border-border' : shade(h)} ${mark ? 'outline outline-2 outline-ink' : ''}`} />;
+              return <span key={i} title={d ? `${fmtDay(d.day)}${d.report_id ? ` · ${label(d)}` : ` · ${off(d) ? tx('weekly rest day') : tx('no daily report')}`}` : undefined} className={`h-4 rounded-sm ${!d ? 'opacity-0' : off(d) ? '' : !d.report_id ? 'border border-dashed border-border' : shade(h)} ${mark ? 'outline outline-2 outline-ink' : ''}`} />;
             })}
           </div>))}
       </div></div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
-        {([['bg-surface-2', tx('worked')], ['bg-warn', tx('short stop')], ['bg-danger', tx('stopped most of the day')]] as const).map(([c, l]) => <span key={l} className="flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-[3px] ${c}`} />{l}</span>)}
-        <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px] border border-dashed border-border" />{tx('no daily report')}</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px] outline outline-2 outline-ink" />{tx('in the file')}</span>
+        {([['bg-surface-2', tx('worked')], ['bg-warn', tx('short stop')], ['bg-danger', tx('stopped most of the day')]] as const).map(([c, l]) => <span key={l} className="flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-sm ${c}`} />{l}</span>)}
+        <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm border border-dashed border-border" />{tx('no daily report')}</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm outline outline-2 outline-ink" />{tx('in the file')}</span>
       </p>
       {trace.length > 0 && (
         <form action={action}>
