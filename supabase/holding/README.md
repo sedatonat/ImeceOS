@@ -37,4 +37,7 @@ Ekibin her kişisi giriş yapamayan bir hesapla temsil edilir (e-posta `<kod>@im
 `73_roles.sql`: onay rolleri ve departman profilleri pozisyon sahiplerine (maliyet kontrol PL-02, satın alma SA-MD, bütçe ve proje INS-PM1/ALT-PM1, …). Yeni bir rol eklerken buraya da yaz.
 `74_trips.sql`: eski TRP ve AH-TRP seferlerini günlük akışın kurallarıyla bugüne kadar oynatır (çoğu varır, azı sebebiyle bekler). `../demo_daily_feed.sql` gerekir; yarıda kesilirse yeniden çalıştırılabilir.
 `75_rent_labour.sql`: çalışanların şantiyesi, taşeron ekiplerinin doğru firması, kiralık makinelerin fişleri ve kira faturaları, asgari işçilik kayıtları ve aylık SGK bildirgeleri. 0148 ve `../demo_daily_feed.sql` gerekir. Üç ayrı parçadır; her parça tek başına ve yeniden çalıştırılabilir.
-Sıra: 0147 → `demo_daily_feed.sql` → 72 → 73 → 74 → 0148 → `demo_daily_feed.sql` → 75.
+Sıra: 0147 → `demo_daily_feed.sql` → 72 → 73 → 74 → 0148 → `demo_daily_feed.sql` → 75 → 0149 → `demo_daily_feed.sql` → 76 → 0150 → `demo_daily_feed.sql` → 77 → 78.
+`76_cash_desk.sql`: banka ve kasa hareketleri, çekler, vergi ödemeleri, taşeron hakedişlerinin muhasebe kaydı, gelen e-faturalar. 0149 gerekir.
+`77_supply_gaps.sql`: navlun, gümrük ve sigorta giderleri, konteyner hareketleri, şantiyeler arası malzeme istekleri, yurt dışı siparişlerin para birimi. 0150 gerekir.
+`78_card_owners.sql`: sahipsiz demo kartlarını ve rutinleri konusuna göre ekibe verir; geçmişte kalanları gününde yapılmış sayar (on ikide biri kaçmış). Eski hâl `demo_feed.card_backup` tablosunda, geri alma satırları dosyanın sonunda. 0150 ve `../demo_daily_feed.sql` gerekir. Günlük akış bundan sonra rutinleri gün içinde kapatır, geciken kartları sırayla bitirir.

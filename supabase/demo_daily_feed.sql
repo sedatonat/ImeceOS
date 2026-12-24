@@ -1928,6 +1928,52 @@ end $function$
 ;
 
 
+-- The team's routine cards are ticked off in the course of the day by the person they belong to; about one in twelve is missed (the next copy closes it as "not done").
+CREATE OR REPLACE FUNCTION demo_feed.routines(p_now timestamptz DEFAULT now())
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  with c as materialized (select * from (select i.id, i.org_id, i.status, i.assignee_id,
+        (i.due_date + r.at_time::time + make_interval(mins => 15 + demo_feed.pct('t' || i.id) * greatest(20, extract(epoch from time '19:45' - r.at_time::time) / 60 - 15)::int / 100)) at time zone 'Europe/Istanbul' as done_at
+      from tm_items i join tm_recurrences r on r.id = i.recurrence_id join profiles p on p.id = i.assignee_id and p.note = 'Demo ekip üyesi (giriş yapamaz)'
+      where i.resolved_at is null and i.archived_at is null and i.status in ('TODO', 'RECURRING', 'IN_PROGRESS') and demo_feed.pct(i.id::text) >= 8) q where done_at <= p_now),
+  l as (update tm_checklist t set done = true from c where t.item_id = c.id and not t.done),
+  h as (insert into tm_history(org_id, item_id, actor_id, field, old_value, new_value, at) select org_id, id, assignee_id, 'status', status, 'DONE', done_at from c)
+  update tm_items i set status = 'DONE', resolution = 'done', resolved_at = c.done_at from c where i.id = c.id $function$
+;
+
+-- Other cards of the team: whoever has late work finishes the two oldest cards a day and sends them on; what waits for approval for more than a day is decided, at most forty a day.
+CREATE OR REPLACE FUNCTION demo_feed.cards(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; v text; v_from text;
+begin
+  for x in select i.id, i.org_id, a.approver_id as who, i.status, y.workflow_code as flow from tm_items i join tm_work_types y on y.code = i.type_code
+      join tm_approvals a on a.item_id = i.id and a.decision = 'pending' and a.step = case i.status when 'APPROVAL_CHIEF' then 1 else 2 end
+      join profiles p on p.id = a.approver_id and p.note = 'Demo ekip üyesi (giriş yapamaz)'
+      where i.status in ('APPROVAL_CHIEF', 'APPROVAL_MANAGER') and i.status_changed_at < p_day - 1 order by i.status desc, i.due_date, i.id limit 40 loop
+    select t.id into v from tm_transitions t where t.workflow_code = x.flow and t.from_status = x.status and t.post ? 'approve_step' limit 1;
+    perform demo_feed.act_as(x.who);
+    insert into tm_history(org_id, item_id, actor_id, field, old_value, new_value) select x.org_id, x.id, x.who, 'status', x.status, tm_move(x.id, v)->>'to';
+  end loop;
+  for x in select * from (select i.id, i.org_id, i.assignee_id as who, i.status, y.workflow_code as flow, row_number() over (partition by i.assignee_id order by i.due_date, i.id) as n
+        from tm_items i join tm_work_types y on y.code = i.type_code join profiles p on p.id = i.assignee_id and p.note = 'Demo ekip üyesi (giriş yapamaz)'
+        where i.resolved_at is null and i.archived_at is null and i.recurrence_id is null and i.type_code <> 'EPC' and i.status in ('TODO', 'IN_PROGRESS', 'ON_HOLD') and i.due_date < p_day - 3
+          and not exists (select 1 from tm_items c where c.parent_id = i.id and c.resolved_at is null)) q where n <= 2 loop
+    perform demo_feed.act_as(x.who);
+    update tm_checklist set done = true where item_id = x.id and not done;
+    v_from := x.status;
+    if v_from = 'ON_HOLD' then v_from := coalesce(tm_move(x.id, (select t.id from tm_transitions t where t.workflow_code = x.flow and t.from_status = 'ON_HOLD' limit 1))->>'to', v_from); end if;
+    select t.id into v from tm_transitions t where t.workflow_code = x.flow and t.from_status = v_from and t.post ?| array['start_approvals', 'resolution_done'] order by t.post ? 'start_approvals' desc limit 1;
+    insert into tm_history(org_id, item_id, actor_id, field, old_value, new_value) select x.org_id, x.id, x.who, 'status', x.status, tm_move(x.id, v, 'İş tamamlandı.')->>'to';
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION demo_feed.step(p_day date DEFAULT ((now() AT TIME ZONE 'Europe/Istanbul'::text))::date)
  RETURNS void
  LANGUAGE plpgsql
@@ -1965,7 +2011,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -2005,3 +2051,5 @@ create extension if not exists pg_cron;
 select cron.schedule('demo-daily-feed', '0 5 * * *', 'select demo_feed.step()');
 -- the vehicles report every hour
 select cron.schedule('demo-vehicle-signal', '37 * * * *', 'select demo_feed.pings()');
+-- the team's routine cards, during the working day
+select cron.schedule('demo-routines', '52 5-17 * * *', 'select demo_feed.routines()');
