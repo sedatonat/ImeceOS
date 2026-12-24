@@ -45,9 +45,9 @@ export default async function ApprovalsPanel() {
         ) : <Empty t={tx('No step is waiting for your approval.')} />}
         <section>
           <p className="kicker mb-2">{tx('My recent decisions')}</p>
-          <table className="tbl"><thead><tr><th>{tx('Task')}</th><th>{tx('Step')}</th><th>{tx('Decision')}</th><th>{tx('Reason')}</th><th>{tx('Date')}</th><th>{tx('Current status')}</th></tr></thead>
+          <div className="card overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Task')}</th><th>{tx('Step')}</th><th>{tx('Decision')}</th><th>{tx('Reason')}</th><th>{tx('Date')}</th><th>{tx('Current status')}</th></tr></thead>
             <tbody>{(done ?? []).map((a: any) => { const i = I[a.item_id]; return (
-              <tr key={a.id}><td>{i && <KeyLink k={i.key} />} {i?.title}</td><td>{sys(a.label)}</td><td className={a.decision === 'approved' ? 'text-ok' : 'text-danger'}>{a.decision === 'approved' ? tx('Gave approval') : tx('Turned down')}</td><td className="text-muted">{a.reason ?? ''}</td><td className="text-[12px] text-muted">{fmtDateTime(a.decided_at)}</td><td>{i && <StatusPill s={cat.S[i.status]} />}</td></tr>); })}</tbody></table>
+              <tr key={a.id}><td>{i && <KeyLink k={i.key} />} {i?.title}</td><td>{sys(a.label)}</td><td className={a.decision === 'approved' ? 'text-ok' : 'text-danger'}>{a.decision === 'approved' ? tx('Gave approval') : tx('Turned down')}</td><td className="text-muted">{a.reason ?? ''}</td><td className="text-[12px] text-muted">{fmtDateTime(a.decided_at)}</td><td>{i && <StatusPill s={cat.S[i.status]} />}</td></tr>); })}</tbody></table></div>
         </section>
       </div>
     </div>

@@ -60,7 +60,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
           <form action={saveFilterV2} className="flex flex-wrap items-center gap-2"><input type="hidden" name="tql" value={q} /><input type="hidden" name="back" value={`/app/tasks/search?q=${encodeURIComponent(q)}`} /><input type="hidden" name="star" value="on" /><input name="name" placeholder={tx('Filter name')} className="input w-44" /><label className="flex items-center gap-1 text-[12px] text-muted"><input type="checkbox" name="shared" /> {tx('share')}</label><button className="btn-ghost !py-1.5">{tx('Save filter')}</button></form>
         </div>
         {shown.length ? (
-          <div className="overflow-x-auto"><table className="tbl min-w-[900px]">
+          <div className="card overflow-x-auto"><table className="tbl min-w-[900px]">
             <thead><tr><th>{tx('Item type')}</th><th>{tx('Key')}</th><th>{tx('Summary')}</th><th>{tx('Status')}</th><th>{tx('Assigned to')}</th><th>{tx('Priority')}</th><th>{tx('Due')}</th><th>{tx('Space')}</th><th>{tx('Last updated')}</th></tr></thead>
             <tbody>{shown.map((i) => (
               <tr key={i.id} className={isLate(i) ? 'bg-danger/5' : ''}>

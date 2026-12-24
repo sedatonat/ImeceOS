@@ -27,6 +27,7 @@ export default async function WorkflowsPanel({ searchParams, base }: { searchPar
     const d = `M${x1} ${y} C${x1} ${y + k * h}, ${x2} ${y + k * h}, ${x2} ${y}`;
     return { d, lx: (x1 + x2) / 2, ly: y + k * (h * 0.75) + (fwd ? -4 : 12) };
   };
+  const height = Math.max(330, ...trs.flatMap((t, i) => { const e = edge(t, i); return e ? [e.ly + 14] : []; }));
   const tone = (s: string) => (cat.S[s]?.category === 'DONE' ? 'rgb(var(--c-ok))' : cat.S[s]?.color === 'gold' ? 'rgb(var(--c-gold))' : cat.S[s]?.color === 'warn' ? 'rgb(var(--c-warn))' : 'rgb(var(--c-border))');
   const RULE: Record<string, string> = {
     lead: tx('space lead / team lead'), space_admin: tx('space admin'), manager_1: tx('manager of the sender'), manager_2: tx('manager of that manager'),
@@ -41,7 +42,7 @@ export default async function WorkflowsPanel({ searchParams, base }: { searchPar
       <div className="flex flex-wrap gap-1.5 pt-4">{cat.workflows.map((w) => <Link key={w.code} href={`${base}&w=${w.code}`} className={w.code === wf.code ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{w.name}</Link>)}</div>
       <p className="pt-4 text-[13px] text-muted">{wf.note} · {tx('initial:')} <b className="text-ink">{cat.S[wf.initial]?.name}</b> · {tx('used by types:')} {cat.types.filter((t) => t.workflow_code === wf.code).map((t) => t.code).join(', ')}</p>
       <div className="card mt-3 overflow-x-auto p-2">
-        <svg viewBox={`0 0 ${width} 330`} style={{ minWidth: Math.min(width, 900) }} className="h-auto w-full" role="img" aria-label={tx('{name} workflow', { name: wf.name })}>
+        <svg viewBox={`0 0 ${width} ${height}`} style={{ minWidth: Math.min(width, 900) }} className="h-auto w-full" role="img" aria-label={tx('{name} workflow', { name: wf.name })}>
           <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke" /></marker></defs>
           {trs.map((t, i) => { const e = edge(t, i); if (!e) return null; const on = sel?.id === t.id; return (
             <a key={t.id} href={`${base}&w=${wf.code}&t=${t.id}`}>

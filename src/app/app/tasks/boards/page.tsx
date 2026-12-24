@@ -23,8 +23,8 @@ export default async function Boards() {
     <div className="min-w-0 px-4 py-5 sm:px-6">
       <h1 className="tracking-[-0.01em] text-[22px] font-semibold">{tx('Boards')}</h1>
       <p className="mt-1 text-[13px] text-muted">{tx('Every space opens with a board. Its filter, columns and cards are changed in Board settings.')}</p>
-      <div className="mt-4 overflow-x-auto">
-        {(bs ?? []).length ? <table className="tbl min-w-[760px]"><thead><tr><th className="w-8" /><th>{tx('Name')}</th><th>{tx('Located in')}</th><th>{tx('Admins')}</th><th>{tx('Filter view')}</th><th /></tr></thead>
+      <div className="mt-4 min-w-0">
+        {(bs ?? []).length ? <div className="card overflow-x-auto"><table className="tbl min-w-[760px]"><thead><tr><th className="w-8" /><th>{tx('Name')}</th><th>{tx('Located in')}</th><th>{tx('Admins')}</th><th>{tx('Filter view')}</th><th /></tr></thead>
           <tbody>{(bs ?? []).map((b: any) => { const s = SP[b.space_id]; return (
             <tr key={b.id}>
               <td><form action={toggleStar}><input type="hidden" name="kind" value="board" /><input type="hidden" name="ref" value={b.id} /><input type="hidden" name="back" value="/app/tasks/boards" /><button className={star.has(b.id) ? 'text-gold' : 'text-muted hover:text-ink'}>{star.has(b.id) ? '★' : '☆'}</button></form></td>
@@ -32,7 +32,7 @@ export default async function Boards() {
               <td className="text-[13px]">{s ? `${s.key} · ${sys(s.name)}` : '—'}</td>
               <td className="text-[13px]">{(b.admins ?? []).map((a: string) => P[a] ?? '?').join(', ') || '—'}</td>
               <td className="max-w-sm truncate font-mono text-[12px] text-muted">{b.filter}</td>
-              <td className="text-end">{s && <Link href={`/app/tasks/s/${s.key}/board/settings`} className="text-[12px] text-muted underline">{tx('settings')}</Link>}</td></tr>); })}</tbody></table>
+              <td className="text-end">{s && <Link href={`/app/tasks/s/${s.key}/board/settings`} className="text-[12px] text-muted underline">{tx('settings')}</Link>}</td></tr>); })}</tbody></table></div>
           : <Empty t={tx('No boards.')} />}
       </div>
     </div>

@@ -201,8 +201,8 @@ export function Section({ title, sub, action, children, className = '', pad = tr
   return (
     <section className={`card ${className}`}>
       {(title || action) && (
-        <header className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
-          <div className="min-w-0 flex-1"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{n !== undefined && <span className="font-mono text-[11px] font-medium text-muted">{String(n).padStart(2, '0')}</span>}{title}</h2>{sub && <p className="text-[12px] text-muted sm:truncate">{sub}</p>}</div>
+        <header className="flex flex-wrap items-center gap-3 border-b border-border/70 px-4 py-3">
+          <div className="min-w-0 flex-1 basis-48"><h2 className="flex items-baseline gap-2 truncate text-[14px] font-semibold">{n !== undefined && <span className="font-mono text-[11px] font-medium text-muted">{String(n).padStart(2, '0')}</span>}{title}</h2>{sub && <p className="text-[12px] text-muted sm:truncate">{sub}</p>}</div>
           {action}
         </header>)}
       <div className={pad ? 'p-4' : ''}>{children}</div>

@@ -6,7 +6,7 @@ import type { Space } from '@/lib/tasks';
 import { BOARD_TABS, CARD_COLORS, CARD_FIELDS, HIDE_DONE, SWIMLANES, WEEKDAYS } from '@/lib/tasks';
 import { canEditBoard, loadBoard, loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { saveBoard } from '../../../../actions';
-import { Flash, NotInstalled } from '../../../../ui';
+import { Flash, NotInstalled, SETTINGS } from '../../../../ui';
 import { ColumnsEditor, RowsEditor } from './Editors';
 import { tx, sys } from '@/lib/tx';
 
@@ -34,13 +34,13 @@ export default async function BoardSettings({ params, searchParams }: { params: 
   const Save = () => (can ? <button className="btn-gold mt-4">{tx('Save')}</button> : <p className="mt-4 text-[12px] text-muted">{tx('Read-only: board settings are changed by a board admin, space lead or site admin.')}</p>);
 
   return (
-    <div className="flex min-h-[calc(100vh-49px)] min-w-0">
-      <nav className="w-56 shrink-0 border-r border-border bg-side/40 p-3 text-[13px]">
+    <div className={SETTINGS.page}>
+      <nav className={SETTINGS.nav}>
         <Link href={`/app/tasks/s/${sp.key}`} className="flex items-center gap-2 font-semibold hover:text-gold"><ArrowLeft size={14} />{tx('Board settings')}</Link>
         <p className="mb-3 mt-2 truncate px-1 text-[12px] text-muted">{b.name}</p>
-        {BOARD_TABS.map(([k, l]) => <Link key={k} href={`/app/tasks/s/${sp.key}/board/settings?tab=${k}`} className={`mb-0.5 block rounded-md px-2 py-1.5 ${tab === k ? 'bg-gold text-on-gold' : 'hover:bg-surface'}`}>{l}</Link>)}
+        <div className={SETTINGS.links}>{BOARD_TABS.map(([k, l]) => <Link key={k} href={`/app/tasks/s/${sp.key}/board/settings?tab=${k}`} className={SETTINGS.link(tab === k)}>{l}</Link>)}</div>
       </nav>
-      <div className="min-w-0 flex-1 px-6 py-5">
+      <div className={SETTINGS.body}>
         <p className="text-[12px] text-muted"><Link href="/app/tasks/spaces" className="hover:text-ink">{tx('Spaces')}</Link> / <Link href={`/app/tasks/s/${sp.key}`} className="hover:text-ink">{sp.name}</Link></p>
         <h1 className="mt-1 text-[22px] font-semibold">{tx('{name} settings', { name: b.name })}</h1>
         <Flash sp={searchParams} />

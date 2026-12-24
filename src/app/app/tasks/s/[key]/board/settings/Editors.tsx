@@ -74,13 +74,13 @@ export function RowsEditor({ name, initial, cols, readOnly }: { name: string; in
   return (
     <div>
       <input type="hidden" name={name} value={JSON.stringify(rows)} />
-      <table className="tbl"><thead><tr>{cols.map(([k, l]) => <th key={k}>{l}</th>)}<th /></tr></thead>
+      <div className="card overflow-x-auto"><table className="tbl"><thead><tr>{cols.map(([k, l]) => <th key={k}>{l}</th>)}<th /></tr></thead>
         <tbody>{rows.map((r, i) => (
           <tr key={i}>{cols.map(([k, , ph]) => (
             <td key={k}>{k === 'color' ? <input type="color" value={r[k] || '#7aa2f7'} disabled={readOnly} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />
               : <input value={r[k] ?? ''} placeholder={ph} disabled={readOnly} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} className={`input !py-1 text-[13px] ${k === 'tql' ? 'font-mono' : ''}`} />}</td>))}
             <td className="w-8">{!readOnly && <button type="button" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} className="text-muted hover:text-danger"><Trash2 size={14} /></button>}</td>
-          </tr>))}</tbody></table>
+          </tr>))}</tbody></table></div>
       {!readOnly && <button type="button" onClick={() => setRows((rs) => [...rs, Object.fromEntries(cols.map(([k]) => [k, k === 'color' ? '#7aa2f7' : '']))])} className="btn-ghost mt-2 flex items-center gap-1 !py-1 text-[13px]"><Plus size={13} />{tx('Add row')}</button>}
     </div>
   );

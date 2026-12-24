@@ -47,15 +47,15 @@ export default async function Spaces({ searchParams }: { searchParams: { ok?: st
       <Flash sp={searchParams} />
       <form className="mt-4 flex flex-wrap gap-2"><input name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('Search spaces')} className="input w-64" />{companies.length > 1 && <select name="company" defaultValue={searchParams.company ?? ''} className="input w-auto"><option value="">{tx('All companies')}</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}<button className="btn-ghost">{tx('Search')}</button></form>
       <p className="mt-3 text-[13px] text-muted">{tx('{n} spaces', { n: rows.length })}</p>
-      <div className={`mt-2 grid gap-6 ${searchParams.new ? 'xl:grid-cols-[1fr_360px]' : ''}`}>
-        <div className="overflow-x-auto">
-          {rows.length ? <table className="tbl min-w-[760px]"><thead><tr><th className="w-8" /><th>{tx('Name')}</th><th>{tx('Key')}</th><th>{tx('Category')}</th><th>{tx('Project')}</th><th>{tx('Department')}</th><th>{tx('Team lead')}</th><th className="text-end">{tx('Open')}</th><th className="text-end">{tx('Overdue count')}</th></tr></thead>
+      <div className={`mt-2 grid grid-cols-1 gap-6 ${searchParams.new ? 'xl:grid-cols-[minmax(0,1fr)_360px]' : ''}`}>
+        <div className="min-w-0">
+          {rows.length ? <div className="card overflow-x-auto"><table className="tbl min-w-[760px]"><thead><tr><th className="w-8" /><th>{tx('Name')}</th><th>{tx('Key')}</th><th>{tx('Category')}</th><th>{tx('Project')}</th><th>{tx('Department')}</th><th>{tx('Team lead')}</th><th className="text-end">{tx('Open')}</th><th className="text-end">{tx('Overdue count')}</th></tr></thead>
             {groups.map((g) => <tbody key={g.id ?? '-'}>{companies.length > 1 && <tr><th colSpan={9} scope="rowgroup" className="!text-ink">{g.name} <span className="font-normal text-muted">· {tx('{n} spaces', { n: g.rows.length })}</span></th></tr>}{g.rows.map((s) => { const x = stat(s.id); return (
               <tr key={s.id}>
                 <td><form action={toggleStar}><input type="hidden" name="kind" value="space" /><input type="hidden" name="ref" value={s.key} /><input type="hidden" name="back" value={here} /><button title={starred.has(s.key) ? tx('Remove star') : tx('Star')} className={starred.has(s.key) ? 'text-gold' : 'text-muted hover:text-ink'}>{starred.has(s.key) ? '★' : '☆'}</button></form></td>
                 <td><Link href={`/app/tasks/s/${s.key}`} className="font-medium hover:text-gold">{sys(s.name)}</Link></td><td className="font-mono text-[12px]">{s.key}</td>
                 <td>{SPACE_CAT.find((c) => c[0] === s.category)?.[1]}</td><td className="text-muted">{s.project_id ? PJ[s.project_id]?.job_no ?? '—' : '—'}</td><td>{deptLabel(s.department)}</td><td className="text-muted">{P[s.lead_id ?? ''] ?? '—'}</td>
-                <td className="text-end">{x.open}</td><td className={`text-end ${x.late ? 'text-danger' : ''}`}>{x.late}</td></tr>); })}</tbody>)}</table> : <Empty t={tx('No space found.')} />}
+                <td className="text-end">{x.open}</td><td className={`text-end ${x.late ? 'text-danger' : ''}`}>{x.late}</td></tr>); })}</tbody>)}</table></div> : <Empty t={tx('No space found.')} />}
         </div>
         {searchParams.new && <form action={createSpace} className="card h-fit space-y-3 p-4">
           <p className="font-semibold">{tx('Create space')}</p>
