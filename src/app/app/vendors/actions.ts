@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str } from '@/lib/form';
 import { audit } from '@/lib/audit';
+import { fetchAll } from '@/lib/fetch-all';
 import { taxCheck, similarity } from '@/lib/vendors';
 import { syncTradeArtery } from '@/lib/tradeartery';
 import { tx } from '@/lib/tx';
@@ -18,7 +19,7 @@ export async function saveVendor(f: FormData) {
   const tc = taxCheck(row.country, row.tax_no); if (tc) fail(tc);
   if (!id && str(f, 'force') !== '1') {
     const [{ data: own }, { data: same }] = await Promise.all([
-      supabase.from('vendors').select('id, name, tax_no').not('status', 'in', '(merged,candidate)'),
+      fetchAll<{ id: string; name: string; tax_no: string | null }>(() => supabase.from('vendors').select('id, name, tax_no').not('status', 'in', '(merged,candidate)')),
       supabase.from('vendors').select('id, name, tax_no').eq('status', 'candidate').ilike('name', row.name).limit(1),
     ]);
     const all = [...(own ?? []), ...(same ?? [])];
@@ -43,7 +44,16 @@ export async function changeVendorStatus(f: FormData) {
 }
 export async function requestMerge(f: FormData) {
   const { supabase } = await requireActive();
-  const from = str(f, 'from_id'), to = str(f, 'to_id');
+  // the buttons send the record itself, the form below the list a name or a tax number
+  const find = async (name: string): Promise<string | null> => {
+    const id = str(f, `${name}_id`), text = str(f, name)?.trim(); if (id || !text) return id ?? null;
+    const [n, t] = await Promise.all([supabase.from('vendors').select('id').eq('name', text).not('status', 'in', '(merged,candidate)').limit(2), supabase.from('vendors').select('id').eq('tax_no', text).not('status', 'in', '(merged,candidate)').limit(2)]);
+    const hits = n.data?.length ? n.data : t.data ?? [];
+    if (!hits.length) fail(tx('No vendor found for “{t}”.', { t: text }));
+    if (hits.length > 1) fail(tx('Several vendors are called “{t}”. Write the tax number, or use the arrow in the list.', { t: text }));
+    return hits[0].id;
+  };
+  const [from, to] = await Promise.all([find('from'), find('to')]);
   if (!from || !to || from === to) fail(tx('Select two different records to merge.'));
   const { error } = await supabase.from('vendor_merges').insert({ from_id: from, to_id: to, reason: str(f, 'reason') ?? tx('Duplicate record') });
   if (error) fail(error.message);

@@ -73,3 +73,12 @@ test('one line per task in the list; unread when any of its notices is', async (
   const r = (id, subject, times, read_at) => ({ id, subject, times, read_at });
   assert.deepEqual(foldLines([r('1', 'a', 2, 'x'), r('2', null, 1, null), r('3', 'a', 1, null), r('4', null, 1, 'x')]), [r('1', 'a', 3, null), r('2', null, 1, null), r('4', null, 1, 'x')]);
 });
+
+test('every topic has its name and its explanation in both languages', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { TR } = await import('../src/locales/tr/index.ts');
+  const list = /const T: [^=]+= \{([\s\S]*?)\n\};/.exec(readFileSync(new URL('../src/lib/notice-topics.ts', import.meta.url), 'utf8'))[1];
+  const texts = [...list.matchAll(/'((?:[^'\\]|\\.)+)'/g)].map((m) => m[1].replace(/\\'/g, "'"));
+  assert.ok(texts.length > 60);
+  assert.deepEqual(texts.filter((t) => !TR[t]), []);
+});

@@ -20,6 +20,24 @@ export function normName(s: string) {
 }
 function lev(a: string, b: string) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; const d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
 export function similarity(a: string, b: string) { const x = normName(a), y = normName(b); if (!x || !y) return 0; if (x === y) return 1; return 1 - lev(x, y) / Math.max(x.length, y.length); }
+const LETTERS = 37, slot = (c: string) => (c >= 'a' && c <= 'z' ? c.charCodeAt(0) - 97 : c >= '0' && c <= '9' ? c.charCodeAt(0) - 22 : 36);
+/** Records that may be one and the same company: the same tax number, or names at least `min` alike. No pair is left out; the slow letter-by-letter comparison runs only where the length and the letters themselves allow it, so thousands of vendors take a moment. */
+export function vendorPairs<T extends { name: string; tax_no?: string | null }>(list: T[], min = 0.8): { a: T; b: T; tax: boolean; s: number }[] {
+  const out: { a: T; b: T; tax: boolean; s: number }[] = [], tax = (v: T) => v.tax_no?.replace(/\s/g, '') || null, byTax = new Map<string, T[]>();
+  for (const v of list) { const t = tax(v); if (t) byTax.set(t, [...(byTax.get(t) ?? []), v]); }
+  for (const l of byTax.values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) out.push({ a: l[i], b: l[j], tax: true, s: 1 });
+  const rows = list.map((v) => { const n = normName(v.name), bag = new Uint8Array(LETTERS); for (const c of n) bag[slot(c)]++; return { v, n, bag, tax: tax(v) }; }).filter((r) => r.n).sort((x, y) => x.n.length - y.n.length);
+  for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+    const x = rows[i], y = rows[j], may = (1 - min) * y.n.length + 1e-9;   // y is the longer one: so many letters may differ
+    if (y.n.length - x.n.length > may) break;
+    if (x.tax && x.tax === y.tax) continue;
+    let more = 0; for (let k = 0; k < LETTERS && more <= may; k++) if (y.bag[k] > x.bag[k]) more += y.bag[k] - x.bag[k];
+    if (more > may) continue;
+    const s = x.n === y.n ? 1 : 1 - lev(x.n, y.n) / y.n.length;
+    if (s >= min) out.push({ a: x.v, b: y.v, tax: false, s });
+  }
+  return out.sort((p, q) => q.s - p.s || Number(q.tax) - Number(p.tax));
+}
 /** Country specific tax number check. TR: VKN 10 digits or TCKN 11 digits. RU: ИНН 10/12 digits. */
 export function taxCheck(country?: string | null, tax?: string | null): string | null {
   if (!tax) return null; const t = tax.replace(/\s/g, '');

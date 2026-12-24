@@ -1113,6 +1113,493 @@ Liman boş konteyner sahası|Empty container yard at the port
 Yıllık anlaşma, 14 gün serbest|Yearly agreement, 14 days free
 20 fitlik kutular için|For 20-foot boxes
 Yıl sonu izni|Year-end leave
+4 hakediş ödenmedi|4 payment certificates are not paid
+Akaryakıt zammı makine giderini artırabilir|Fuel prices may push up machine costs
+Ana sunucu uzun süre durabilir|The main server may be down for a long time
+Asgari ücret artışı taşeron fiyatlarını yükseltir|The minimum wage increase will push up subcontractor prices
+Basra limanında gümrük beklemesi uzayabilir|Customs waiting at Basra port may get longer
+Belgeli kaynakçı bulunamayabilir|Certified welders may be hard to find
+Cephe panelleri geç gelebilir|Facade panels may arrive late
+Cephe sistemi için yapı onayı gecikebilir|The building approval of the facade system may be delayed
+Cihaz listesi değişirse oda planları yeniden çizilir|If the equipment list changes, the room plans are drawn again
+Demir fiyatı yılın ilk yarısında yükselebilir|Steel prices may rise in the first half of the year
+Deneyimli iki alıcı aynı anda ayrılabilir|Two experienced buyers may leave at the same time
+Dicle taşkını geçici yolu basabilir|A Tigris flood may cover the temporary road
+Garanti süresinde derzlerden su sızabilir|Joints may leak during the warranty period
+Kazıda zemin suyu beklenenden yüksek çıkabilir|Ground water may be higher than expected in the excavation
+Kesin hesapta ilave iş bedeli kabul edilmeyebilir|The price of extra work may be refused in the final account
+Komşu bina, çatlak için tazminat isteyebilir|The neighbouring building may claim damages for cracks
+Kur farkı yıl başında büyüyebilir|The exchange difference may grow at the start of the year
+Köprü halatı tek üreticiden geliyor|The bridge cable comes from a single maker
+Maliyet bütçeyi %11,8 aşabilir|The cost may run 11,8 % over the budget
+Medikal gaz projesi bakanlıktan geç dönebilir|The ministry may return the medical gas design late
+Ruble tahsilatı bankada bekleyebilir|Rouble receipts may wait at the bank
+Ruhsat çıkmadan imza atılırsa süre aleyhimize işler|If we sign before the permit is out, the time runs against us
+Rüzgâr kule vinci sık durdurabilir|Wind may stop the tower crane often
+Soğukta dökülen beton dayanımını almayabilir|Concrete poured in the cold may not reach its strength
+Türbin ilk nehir seferine yetişmeyebilir|The turbine may miss the first river voyage
+Viyadük ayaklarının yeri geç teslim edilebilir|The land for the viaduct piers may be handed over late
+Yaz sıcağında öğle çalışması durabilir|Midday work may stop in the summer heat
+Zemin iyileştirme miktarı artabilir|The quantity of ground improvement may grow
+İş, sözleşme tarihinden 120 gün sonra bitebilir|The work may end 120 days after the contract date
+İşveren yıl sonu ödemesini ocağa bırakabilir|The client may leave the year-end payment to January
+14 ataşmanda işveren imzası yok|14 measurement sheets lack the signature of the client
+Alacağımız ruble ve lira, borcumuz avro|We are owed roubles and liras, and we owe euros
+Almanya'da bu sistem ayrı bir onay istiyor|In Germany this system needs a separate approval
+Aracı banka ödemeyi üç haftada gönderiyor|The bank in between takes three weeks to pass the payment on
+Aynı bölgede iki büyük tesis daha kaynakçı arıyor|Two more large plants in the region are looking for welders
+Ağustosta ortalama bekleme 9 günden 16 güne çıktı|In August the average wait went from 9 to 16 days
+Belediye incelemesi en az altı hafta sürüyor|The review by the municipality takes at least six weeks
+Benzer bir hastanede onay dört ay sürdü|At a similar hospital the approval took four months
+En eskisi 128 gün gecikti|The oldest one is 128 days late
+Geçen yıl aralık hakedişi 38 gün gecikti, aradaki faizi biz ödedik|Last year the December certificate was 38 days late and we paid the interest
+Kazan'da kasım ile mart arasında rüzgâr sınıra yakın eser|In Kazan the wind is close to the limit from November to March
+Kazı sırasında komşu iki daire sahibi başvurdu|During the excavation two neighbours filed a complaint
+Kazı, nehre 300 metre uzaklıkta|The excavation is 300 metres from the river
+Konya ovasında gece sıcaklık eksi 12 dereceye iniyor|Nights on the Konya plain fall to minus 12 degrees
+Nehir aralıkta kapandı, ilk sefer nisan sonunda|The river closed in December; the first voyage is at the end of April
+Onaylı ikinci üretici yok|There is no second approved maker
+Piyasada satın alma uzmanı aranıyor|Purchasing specialists are in demand
+Program 28.02.2028, sözleşme 31.10.2027 tarihinde bitiyor|The programme ends on 28.02.2028, the contract on 31.10.2027
+Son aylık tahmin bunu gösteriyor|The last monthly forecast says so
+Taşeron bedelinin yarıdan fazlası işçilik|More than half of the subcontract price is labour
+Temmuz ve ağustosta gölgede 50 derece görülüyor|July and August reach 50 degrees in the shade
+Yakıt, makine giderinin üçte biri|Fuel is a third of the machine costs
+Yedek sunucu aynı binada|The backup server is in the same building
+Üretici kapasitesini başka bir işe ayırdı|The maker gave its capacity to another job
+Üç blokta kil tabakası projeden kalın çıktı|In three blocks the clay layer is thicker than in the design
+Üç parselin bedel davası sürüyor|The price of three plots is still before the court
+İki derzde yaz sıcağında açılma görüldü|Two joints opened in the summer heat
+İşveren görüntüleme cihazlarını henüz seçmedi|The client has not chosen the imaging equipment yet
+Şubat ile nisan arasında debi üç katına çıkıyor|From February to April the flow triples
+Baraj çıkışı saniyede 2.500 m³ olursa|If the dam releases 2.500 m³ a second
+Bilirkişi raporu ertelenirse|If the expert report is postponed
+Gözlem kuyularında su yükselirse|If water rises in the observation wells
+Limanda bekleyen gemi sayısı 20 olursa|If 20 ships are waiting at the port
+Listeye yeni bir marka eklenirse|If a new make is added to the list
+Çatlak ölçerde 2 mm açılma|An opening of 2 mm on the crack gauge
+Altı aylık demir için fiyat sabitle|Fix the price for six months of steel
+Ataşmanları işverenle ortak tutanağa bağla|Record the measurement sheets in a joint report with the client
+Açık tutarın yarısını vadeli işlemle kapat|Cover half of the open amount with a forward deal
+Ek pompa ve kuyu hazır tut|Keep an extra pump and well ready
+Evrakı gemi kalkmadan gümrük müşavirine ver|Give the papers to the customs broker before the ship sails
+Fiyat farkı maddesine yakıt endeksini ekle|Add the fuel index to the price adjustment clause
+Fiyat farkı maddesini taşeronlarla konuş|Talk about the price adjustment clause with the subcontractors
+Geçici seddeyi bir metre yükselt|Raise the temporary dyke by one metre
+Her değişikliği ilave iş olarak bildir|Report every change as extra work
+Her kategoriye ikinci bir alıcı yetiştir|Train a second buyer for every category
+Isıtmalı örtü ve katkılı karışım kullan|Use heated covers and a mix with admixture
+Kalan alımlarda en pahalı on kalemi yeniden pazarla|Negotiate the ten dearest items of the remaining purchases again
+Kasım hakedişini aralık başında onaylat|Have the November certificate approved in early December
+Kritik işler için ikinci vardiyayı hesapla|Work out a second shift for the critical work
+On iki ek sondaj yaptır|Have twelve more boreholes drilled
+Rüzgârlı günler için iç mekân işi hazırla|Prepare indoor work for windy days
+Samara'da kaynakçı kursu aç|Open a welding course in Samara
+Sigortaya bildir, çatlak ölçer tak|Tell the insurer, fit a crack gauge
+Sözleşmeye ruhsat şartını koydur|Have the permit condition put into the contract
+Vardiyayı geceye al|Move the shift to the night
+Yedeği ikinci veri merkezine taşı|Move the backup to a second data centre
+Ön incelemeyi ocakta iste|Ask for the preliminary review in January
+Örnek cephe deneyini şubata al|Bring the facade sample test forward to February
+İkinci bankada hesap aç|Open an account at a second bank
+İkinci üreticiden 4.000 m² için teklif al|Get a quote for 4.000 m² from a second maker
+İkinci üreticiyi teknik onaya gönder|Send the second maker for technical approval
+İlk sefer için şimdiden yer ayırt|Book space on the first voyage now
+İmalat sırasını değiştir, P10 ayağından başla|Change the order of work, start from pier P10
+İşverenle ödeme takvimi yap|Agree a payment calendar with the client
+Ekim zammıyla gider arttı|The October price rise pushed the cost up
+Farkın yarısı fiyat farkından geri alınıyor|Half of the difference comes back through the price adjustment
+Su geldi, hazır pompalarla 12 günde indirildi|The water came and was lowered in 12 days with the pumps we had ready
+Yaz bitti, gece vardiyasıyla iş günü kaybı olmadı|The summer is over; with the night shift no working day was lost
+Yedek ikinci merkezde çalışıyor, deneme geçti|The backup runs in the second centre, the trial passed
+Altı taşeron şimdiden fark istedi|Six subcontractors have already asked for a price difference
+Bir parsel teslim alındı|One plot was taken over
+Değişen bir şey yok|Nothing has changed
+Dokuz ataşman imzalandı, beşi kaldı|Nine measurement sheets are signed, five are left
+Durum aynı, izleniyor|Same as before, we are watching it
+Duruşma eylüle kaldı|The hearing was moved to September
+Ek sondajlar iki blokta daha kalın kil gösterdi|The extra boreholes showed thicker clay in two blocks
+Evrak artık gemiden önce varıyor|The papers now arrive before the ship
+Gece vardiyası düzene girdi|The night shift runs smoothly now
+Gözlem kuyusunda su 40 cm yükseldi|Water in the observation well rose by 40 cm
+Karar ocak sonunda bekleniyor|The decision is expected at the end of January
+Kasım hakedişi onaylandı|The November certificate was approved
+Kasım ödemesi 24 gün bekledi|The November payment waited for 24 days
+Kasımda vinç dört gün durdu|In November the crane stood still for four days
+Kurs yeri bulundu, hoca aranıyor|A place for the course was found, we are looking for a teacher
+Liste için son gün 15 Ocak olarak yazıldı|The last day for the list was set to 15 January
+P10 ve P11 ayaklarında çalışma başladı|Work has begun at piers P10 and P11
+Pompa fiyatı bir ayda iki kez arttı|The price at the pump rose twice in a month
+Proje bitti, dosya hazırlanıyor|The design is finished, the file is being prepared
+Rüzgârlı günlerde iç duvarlara geçiliyor|On windy days we move to the inner walls
+Seddenin yarısı yükseltildi, dolgu malzemesi bekleniyor|Half of the dyke has been raised, fill material is awaited
+Sigorta eksperi binayı gezdi|The insurance surveyor visited the building
+Son 14 numunenin hepsi dayanımı tuttu|The last 14 samples all reached their strength
+Son üç gemi ortalama 11 günde çıktı|The last three ships cleared in 11 days on average
+Taşıma için kurul kararı çıktı|The board has decided on the move
+Yağmurdan sonra bakıldı, sızıntı yok|Checked after the rain, no leak
+Yeni bilgi yok|No news
+Ölçümlerde yeni açılma yok|The readings show no new opening
+İkinci parsel de teslim alındı, biri kaldı|The second plot was taken over too, one is left
+İkinci üreticiden örnek istendi|A sample was asked from the second maker
+İlk parti üç hafta kaydı|The first lot slipped by three weeks
+İşveren iki tomografi cihazını değiştirmek istiyor|The client wants to change two CT scanners
+Denetim Komitesi|Audit Committee
+Yönetim Kurulu|Board of Directors
+İSG Kurulu|OHS Committee
+İhale ve Risk Komitesi|Tender and Risk Committee
+Merkez, büyük toplantı salonu|Head office, large meeting room
+Merkez, küçük toplantı salonu|Head office, small meeting room
+Şantiye ofisi|Site office
+Ayın kazaları, ramak kalalar ve saha denetimi görüşüldü|The accidents, the near misses and the site inspections of the month were discussed
+Açık riskler ve yaklaşan ihaleler görüşüldü|Open risks and coming tenders were discussed
+Denetim bulguları tek tek ele alındı|The audit findings were gone through one by one
+Şantiye raporları ve nakit durumu görüşüldü|Site reports and the cash position were discussed
+Önceki kararların durumu tek tek okundu|The state of the earlier decisions was read out one by one
+2026 yılı bütçesi|Budget of 2026
+Asgari ücret artışına hazırlık|Preparing for the minimum wage increase
+Atık su arıtma tesisi ihalesi|Waste water treatment plant tender
+Banka bakiyelerinin yazılı teyidi|Written confirmation of bank balances
+Baraj onarım ihalesi|Dam repair tender
+Basra için ikinci gümrük müşaviri|Second customs broker for Basra
+Basra projesi için işletme kredisi|Working capital loan for the Basra project
+Bağımsız denetçi önerisi|Proposal of the independent auditor
+Buzlu yolda kum ve zincir|Sand and chains on icy roads
+Demir fiyatının sabitlenmesi|Fixing the price of steel
+Dicle kıyısındaki sedde|The dyke on the Tigris bank
+Duisburg işi için imza yetkisi|Signing authority for the Duisburg job
+Duisburg lojistik merkezi ihalesi|Duisburg logistics centre tender
+Duisburg sözleşmesinin imzası|Signing of the Duisburg contract
+Eski iş avansları|Old work advances
+Frankfurt cephesi için tek kaynaktan alım|Single source purchase for the Frankfurt facade
+Frankfurt şube müdürünün yetkisi|Authority of the Frankfurt branch manager
+Gece çalışmasında yansıtıcı yelek|Reflective vests for night work
+Genel kurul çağrısı|Call for the general assembly
+Gölgelik ve su noktası|Shade and water points
+Hastane projesi için kredi|Loan for the hospital project
+Kazan için ek teminat|Additional guarantee for Kazan
+Kazı kenarı|Edge of the excavation
+Kesim işlerinde toz|Dust at cutting work
+Konut satış fiyatları|Sales prices of the flats
+Konya'da ikinci beton santrali|Second concrete plant in Konya
+Kur riski için işlem sınırı|Dealing limit for the currency risk
+Kâr payı ödeme günleri|Payment days of the dividend
+Köprü halatı için ikinci üretici|Second maker for the bridge cable
+Liman genişletme ihalesi|Port extension tender
+Merdiven başlarına korkuluk|Railings at the stair heads
+Metro depo sahası ihalesi|Metro depot yard tender
+Musul köprüsü için ek teminat mektubu|Additional letter of guarantee for the Mosul bridge
+Nehir kenarında gece ışığı|Night lighting on the river bank
+Ofis katının genişletilmesi|Extension of the office floor
+Onay sınırları|Approval limits
+Risk listesinin düzeni|How the risk list is kept
+Samara'da gece vardiyası|Night shift in Samara
+Sosyal konut ihalesi|Social housing tender
+Stok sayım farkları|Stock count differences
+Su üstünde can yeleği|Life jackets above water
+Sıcak iş izni|Hot work permit
+Tuzla'da depo arsası|Plot for a warehouse in Tuzla
+Türbin nakliyesi için avans|Advance for the turbine transport
+Vadesi gelen kredinin uzatılması|Extension of the loan that falls due
+Veri merkezi ihalesi için ortaklık|Partnership for the data centre tender
+Veri merkezinin taşınması|Moving the data centre
+Vinç altında geçiş|Passing under the crane
+Vinç operatörlerinin nöbeti|Shifts of the crane operators
+Viyadük parselleri için erken ödeme|Early payment for the viaduct plots
+Yıl sonu sayımı|Year-end count
+Çıkar çatışması beyanları|Conflict of interest declarations
+Üniversite kampüsü ihalesi|University campus tender
+İki kule vinç alımı|Purchase of two tower cranes
+İmza yetkileri|Signing authorities
+İskele kontrol kartı|Scaffold check card
+Şaft kapakları|Shaft covers
+Şirket araçlarının yenilenmesi|Renewal of the company cars
+Aralık toplantısında Irak gelirlerinin yeniden hesaplanması istendi|The December meeting asked for the Iraq income to be worked out again
+Aralıkta iki kamyon yoldan kaydı|Two lorries slid off the road in December
+Bugünkü deponun kirası haziranda bitiyor|The lease of the present warehouse ends in June
+Kira bedeli 26 ayda satın alma bedelini geçiyor|After 26 months the rent is more than the purchase price
+Nakliyeci ilk sefer için avans istiyor|The carrier asks for an advance for the first voyage
+Onaylı sistemi yalnız bir üretici yapıyor|Only one maker makes the approved system
+Program 75 gün geride|The programme is 75 days behind
+Risklerin tek bir yerden izlenmesi istendi|The risks should be followed in one place
+Son ramak kalada operatör 11 saattir çalışıyordu|In the last near miss the operator had been working for 11 hours
+Taşkın dönemi şubatta başlıyor|The flood season starts in February
+Tek başımıza iş deneyimi şartını karşılamıyoruz|On our own we do not meet the experience requirement
+Tek müşavir hastalanınca iki gemi bekledi|Two ships waited when the only broker fell ill
+Vade 31 Aralık'ta doluyor, toplantı ocakta|The loan falls due on 31 December, the meeting is in January
+Yedek sunucu ana sunucuyla aynı binada|The backup server is in the same building as the main one
+Yetki süresi haziranda doluyor|The authority ends in June
+Ödeme öne alınırsa son parselin sahibi davadan çekiliyor|If the payment is brought forward, the owner of the last plot drops the case
+İki yönetici değişti|Two managers have changed
+İlk altı ayda alımlar tahsilattan önde gidiyor|In the first six months purchases run ahead of receipts
+İşveren mektubu ay sonuna kadar istiyor|The client wants the letter by the end of the month
+Şartname alındı, teklif için altı hafta var|The tender papers are in, there are six weeks for the bid
+10 milyon avroya kadar vadeli işlem yapılabilecek|Forward deals of up to 10 million euros are allowed
+15 milyon dolara kadar kredi kullanılacak|A loan of up to 15 million dollars will be used
+2026 yılı bütçesi sunulan haliyle onaylandı|The budget of 2026 is approved as presented
+250 milyon liralık kredi sözleşmesi onaylandı|The loan contract of 250 million liras is approved
+31 Aralık bakiyeleri için bütün bankalardan yazı istenecek|All banks will be asked for a letter on the balances of 31 December
+90 günü geçen iş avansları yıl sonuna kadar kapatılacak|Work advances older than 90 days will be closed by the end of the year
+Altı ay için gece vardiyası açılacak|A night shift will run for six months
+Açık şaftlara kilitli kapak takılacak|Open shafts will get covers that lock
+Basra ve Kazan depolarındaki farkların nedeni araştırılacak|The reason for the differences in the Basra and Kazan warehouses will be looked into
+Bu yıl alım yapılmayacak|Nothing will be bought this year
+Konu 2027 bütçesinde ele alınacak|The topic will be taken up in the 2027 budget
+Bütün alıcı ve yöneticilerden yıllık beyan alınacak|All buyers and managers will give a yearly declaration
+Bütün depolarda 2 Ocak'a kadar sayım yapılacak|All warehouses will be counted by 2 January
+Bütün katlarda merdiven başları korkulukla kapatılacak|Stair heads on all floors will be closed off with railings
+Ek teminat mektubu verilecek|An additional letter of guarantee will be given
+Gaziantep için altı aylık demir fiyatı sabitlenecek|The steel price for six months will be fixed for Gaziantep
+Gaziantep sosyal konut ihalesine teklif verilecek|We will bid for the Gaziantep social housing tender
+Gece vardiyasına yansıtıcı yeleksiz kimse alınmayacak|Nobody joins the night shift without a reflective vest
+Genel kurul 28 Nisan'da toplanacak|The general assembly will meet on 28 April
+Genel kurulun ayırdığı kâr payı haziran ve eylülde iki taksitle ödenecek|The dividend set by the general assembly will be paid in two parts, in June and September
+Geçici sedde bir metre yükseltilecek|The temporary dyke will be raised by one metre
+Her 200 metrede bir gölgelik ve soğuk su olacak|There will be shade and cold water every 200 metres
+Her iskeleye haftalık kontrol kartı asılacak|Every scaffold will carry a weekly check card
+Her projenin riskleri ayda en az bir kez gözden geçirilecek|The risks of every project will be reviewed at least once a month
+Katılınmayacak|We will not take part
+Teminat oranı ve süre bize uygun değil|The guarantee rate and the time do not suit us
+Kazı kenarına iki metre geriden bariyer çekilecek|A barrier will stand two metres back from the edge of the excavation
+Kesim yapılan yerlere toz emici konacak|Dust extractors will be placed where cutting is done
+Kiralama reddedildi|The rental was turned down
+Önce mevcut santralin vardiyası artırılacak|First the shifts of the present plant will be increased
+Komite kuruldu, iki haftada bir toplanacak|The committee is set up and will meet every two weeks
+Kredi altı ay uzatılacak|The loan will be extended by six months
+Kule vincin çalıştığı alan şeritle kapatılacak|The area under the tower crane will be taped off
+Nakliyeciye yüzde 20 avans verilecek|The carrier will get an advance of 20 per cent
+Nehir kenarına altı ışık kulesi konacak|Six light towers will stand on the river bank
+Operatörler altı saatte bir değişecek|Operators will change every six hours
+Ruhsat şartı yazılmadan imza atılmayacak|We will not sign until the permit condition is written in
+Satın alma onay sınırları yeniden belirlenecek|The approval limits for purchases will be set again
+Satış fiyatları eylülden itibaren yüzde 6 artırılacak|Sales prices will go up by 6 per cent from September
+Su üstündeki işlerde can yeleği zorunlu olacak|Life jackets will be compulsory for work above water
+Taşeron sözleşmelerine fiyat farkı maddesi eklenecek|A price adjustment clause will be added to subcontracts
+Tek üreticiyle pazarlık yapılmasına izin verildi|Negotiation with the single maker is allowed
+Teklif hazırlanacak, keşif ocak ortasında komiteye gelecek|A bid will be prepared; the estimate comes to the committee in mid-January
+Teklif verilecek|We will bid
+Kâr oranı yüzde 9'un altına inmeyecek|The margin will not go below 9 per cent
+Ruhsat riski fiyata eklenecek|The permit risk will be added to the price
+Yedek sunucular ikinci bir merkeze taşınacak|The backup servers will move to a second centre
+Yeni imza sirküleri kabul edildi|The new list of authorised signatures is accepted
+Yerli bir ortakla teklif verilecek|We will bid with a local partner
+Önerilen denetim firması genel kurula sunulacak|The proposed audit firm will be put to the general assembly
+İki kule vincin satın alınması onaylandı|The purchase of two tower cranes is approved
+İkinci bir müşavirle bir yıllık anlaşma yapılacak|A one-year agreement will be made with a second broker
+İkinci bir üretici bulunup teknik onaya gönderilecek|A second maker will be found and sent for technical approval
+İzin yazılmadan kaynak yapılmayacak|No welding before the permit is written
+Şube müdürüne Duisburg işi için imza yetkisi verildi|The branch manager is authorised to sign for the Duisburg job
+Şube müdürünün temsil yetkisi üç yıl uzatıldı|The authority of the branch manager is extended by three years
+12 katta tamamlandı|Finished on 12 floors
+18 nokta kuruldu|18 points set up
+34 kapak takıldı|34 covers fitted
+60 can yeleği dağıtıldı|60 life jackets handed out
+Alan kapatıldı, işaretçi görevlendirildi|The area is closed off and a signaller is in place
+Bariyer çekildi|The barrier is up
+Beyanların tamamı toplandı|All declarations are in
+Bütçe projelere dağıtıldı|The budget was shared out over the projects
+Dört cihaz kondu, ölçüm sınırın altında|Four units are in place, readings are below the limit
+Genel kurul seçti|Elected by the general assembly
+Kredi kullanıldı|The loan was drawn
+Liste açıldı, sorumlular belirlendi|The list is open and the owners are named
+Mektup işverene teslim edildi|The letter was handed to the client
+Notere onaylatıldı, ticaret siciline verildi|Certified by the notary and filed at the trade registry
+Sicile işlendi|Entered in the registry
+Sözleşme imzalandı, ilk dilim geldi|The contract is signed and the first part has arrived
+Taşındı, deneme geçti|Moved, and the trial passed
+Teklif ortakla birlikte verildi|The bid was handed in together with the partner
+Teklif verildi, iş alındı|Bid handed in, job won
+Teklif verildi|Bid handed in
+Vardiya başladı, 140 kişi çalışıyor|The shift has started, 140 people work on it
+Vinçler teslim alındı, bakım takvimine girdi|The cranes have arrived and are on the maintenance calendar
+Yelekler dağıtıldı|The vests were handed out
+Yeni fiyat listesi yayımlandı|The new price list is out
+Yeni sınırlar uygulanıyor|The new limits are in use
+Çağrı ilan edildi, ortaklara yazıldı|The call was announced and the shareholders were written to
+İki depoda giriş fişleri eksikmiş, tamamlandı|Receipts were missing in two warehouses and have been completed
+İkinci taksit ödendi|The second part was paid
+İlk toplantı yapıldı|The first meeting was held
+İzin formu bütün ekiplere anlatıldı|The permit form was explained to all crews
+Arşivin toplanması|Collecting the archive
+Elektrik, su ve internet abonelikleri|Electricity, water and internet contracts
+Kesin hesap|Final account
+Kesin kabul|Final acceptance
+Proje banka hesabı|Project bank account
+SGK ilişiksizlik yazısı|Clearance from the social security
+Sahanın teslimi|Handing back the site
+Sigorta poliçelerinin sonu|End of the insurance policies
+Teminat kesintisinin tahsili|Collecting the retention
+İşverenle ibra|Mutual release with the client
+Asgari işçilik farkı ödendi|The minimum labour difference was paid
+Beş ataşman imza bekliyor|Five measurement sheets wait for a signature
+Irak'ta bu yazı aranmıyor|This letter is not needed in Iraq
+Kalan primin bir kısmı iade alındı|Part of the remaining premium was paid back
+Tutanak imzalı, 11 eksik yazıldı|The report is signed, 11 snags were written down
+Üç klasör eksik|Three folders are missing
+İşverene yazı gönderildi, ödeme bekleniyor|A letter went to the client, the payment is awaited
+İşverenle mutabık kalındı|Agreed with the client
+Kurucu başkanın bağlı olduğu bir yönetici yok|The founding chair has no manager
+Konu kapandı, artık beklenmiyor|The matter is closed, it is no longer expected
+Beklediğimiz oldu, gideri bütçeye işledik|What we expected has happened; the cost is in the budget
+Tedbir uygulandı|The measure was carried out
+Durum daha iyi görünüyor, olasılığı düşürdük|It looks better, we lowered the chance
+Olasılık arttı, iki haftada bir bakacağız|It has become more likely, we will look every two weeks
+Boya ekibi bayramdan sonra geç dönebilir|The painting crew may come back late after the holiday
+Geçen yıl ekibin üçte biri bir hafta geç geldi|Last year a third of the crew came back a week late
+İkinci bir ekiple ön anlaşma yap|Make a preliminary agreement with a second crew
+Kazan parçaları ağır yük iznine takılabilir|The boiler parts may get stuck at the heavy load permit
+Karayolu izni her sefer için ayrı isteniyor|A separate road permit is needed for every trip
+İzin başvurusunu gemi kalkarken yap|Apply for the permit when the ship sails
+Köprü kirişleri için vinç bulunamayabilir|There may be no crane for the bridge girders
+Bu kapasitede vinçten ülkede dört tane var|There are four cranes of this capacity in the country
+Vinci üç ay önceden ayırt|Book the crane three months ahead
+İthal aydınlatmanın gümrük vergisi artabilir|The customs duty on imported lighting may go up
+Siparişi vergi değişmeden ver|Place the order before the duty changes
+Köprü altında tekne trafiği kazaya yol açabilir|Boat traffic under the bridge may lead to an accident
+Nehirden günde 40 tekne geçiyor|40 boats a day pass on the river
+Şamandıra ve gözcü koy|Place buoys and a lookout
+Ameliyathane tavanları geç kapanabilir|The operating room ceilings may be closed late
+Altı ayrı ekip aynı tavanda çalışıyor|Six crews work in the same ceiling
+Tavan işleri için ortak günlük plan yap|Make a joint daily plan for the ceiling work
+Kalıpçı ekip başka işe geçebilir|The formwork crew may move to another job
+Ekiple iş sonuna kadar sözleşme yap|Sign with the crew until the end of the job
+Kazan ruhsatı için ek deney istenebilir|An extra test may be asked for the boiler licence
+Deney planını ruhsat kurumuna önceden göster|Show the test plan to the licensing body in advance
+Hazır beton santrali bayramda durabilir|The ready-mix plant may stop during the holiday
+İkinci santralle yedek anlaşma yap|Make a backup agreement with a second plant
+Kredi faizleri yükselebilir|Loan interest may go up
+Kısa vadeli krediyi uzun vadeye çevir|Turn the short-term loan into a long-term one
+Süre uzatımı kabul edilmeyebilir|The extension of time may be refused
+İşveren yağışlı günlerin yarısını saymıyor|The client does not count half of the rainy days
+Yağış kayıtlarını ayda bir işverene imzalat|Have the rain records signed by the client once a month
+Cephe detayı yangın yönetmeliğine takılabilir|The facade detail may fail the fire regulation
+Detayı itfaiyeye önceden göster|Show the detail to the fire brigade in advance
+Enerji fiyatları ısıtma giderini artırabilir|Energy prices may push up the heating cost
+Kış için sabit fiyatlı sözleşme yap|Sign a fixed price contract for the winter
+Ağaç kesim izni gecikebilir|The tree felling permit may be delayed
+Kesim mart başında yasaklanıyor|Felling is forbidden from the beginning of March
+Başvuruyu ocak ortasında yap|Apply in mid-January
+Son parselin bedeli hemen ödenecek|The price of the last plot will be paid at once
+Ödeme yapıldı, parsel teslim alındı|Paid, and the plot was taken over
+Arsa için pazarlık başlatılacak|Negotiations for the plot will begin
+Satıcıyla ön anlaşma imzalandı|A preliminary agreement was signed with the seller
+Deneyimli bir firmayla iş ortaklığı kurulacak|A joint venture will be formed with an experienced firm
+Ortaklık sözleşmesi imzalandı|The partnership agreement is signed
+Şantiye yollarına her sabah kum dökülecek|Sand will be spread on the site roads every morning
+Kum deposu kuruldu|A sand store is in place
+Genel kurul tarihi|Date of the general assembly
+Genel kurul nisan sonunda toplanacak|The general assembly will meet at the end of April
+Bağımsız denetçi seçimi|Choice of the independent auditor
+Geçen yılki denetçi yeniden önerilecek|Last year's auditor will be proposed again
+Denetçiyle sözleşme imzalandı|The contract with the auditor is signed
+Merkez giderlerinin sınırı|Limit of the head office costs
+Merkez giderleri geçen yılı yüzde 10'dan fazla aşmayacak|Head office costs will not exceed last year by more than 10 per cent
+Birimlere yazıldı|The units were written to
+Boştaki kule vinçlerin kiraya verilmesi|Renting out the idle tower cranes
+İki vinç şubattan sonra boşta kalıyor|Two cranes are idle after February
+Boşta kalan vinçler kiraya verilecek|The idle cranes will be rented out
+Bir vinç için sözleşme yapıldı|A contract was signed for one crane
+Sağlık sigortasının yenilenmesi|Renewal of the health insurance
+Poliçe gelecek ay bitiyor|The policy ends next month
+Poliçe aynı firmayla yenilenecek|The policy will be renewed with the same firm
+Poliçe yenilendi|The policy was renewed
+Kazan şubesine ikinci imza yetkilisi|A second authorised signature for the Kazan branch
+Şube müdürü izindeyken ödeme yapılamıyor|No payment can be made while the branch manager is on leave
+Şube muhasebecisine ikinci imza yetkisi verildi|The branch accountant is authorised as the second signature
+Boş arsaların satışı|Sale of the empty plots
+Dört arsa beş yıldır kullanılmıyor|Four plots have not been used for five years
+İki arsa satılacak, ikisi elde tutulacak|Two plots will be sold and two kept
+Satış ilanı verildi|The sale was advertised
+Yıllık ücret artışı|Yearly pay rise
+Ücret artışı önerildiği gibi uygulanacak|The pay rise will be applied as proposed
+Yeni ücretler bordroya işlendi|The new wages are in the payroll
+Banka kredi sınırının artırılması|Raising the bank credit limit
+Üç proje aynı ayda malzeme alıyor|Three projects buy material in the same month
+Bankalarla yeni sınır konuşulacak|A new limit will be discussed with the banks
+İki bankayla anlaşıldı|Agreed with two banks
+Araçlara takip cihazı|Tracking devices for the vehicles
+Bütün şirket araçlarına takip cihazı takılacak|All company vehicles will get a tracking device
+Cihazlar takıldı|The devices are fitted
+Üniversite kampüsü için fiyat indirimi|Price reduction for the university campus
+İşveren ikinci turda yeni fiyat istedi|The client asked for a new price in the second round
+En fazla yüzde 2 indirim yapılacak|The reduction will be 2 per cent at most
+Yeni fiyat verildi|The new price was handed in
+Atık su arıtma işinde ortaklık payı|Our share in the waste water treatment job
+Payımız yüzde 60 olarak kalacak|Our share stays at 60 per cent
+Ortakla mutabık kalındı|Agreed with the partner
+Kentsel dönüşüm ihalesi|Urban renewal tender
+Nehir taşımasında ikinci nakliyeci|Second carrier for the river transport
+İlk sefer tek bir nakliyeciye bağlı|The first voyage depends on a single carrier
+İkinci bir nakliyeciyle de anlaşma yapılacak|An agreement will be made with a second carrier too
+Anlaşma imzalandı|The agreement is signed
+Geciken hakedişler için faiz yazısı|Letter on interest for late certificates
+Üç hakediş 30 günü geçti|Three certificates are more than 30 days late
+İşverene faiz yazısı gönderilecek|A letter on interest will be sent to the client
+Yazı gönderildi|The letter was sent
+Taşeron teminatları|Guarantees of the subcontractors
+İki taşeron teminatını yenilemedi|Two subcontractors have not renewed their guarantee
+Teminatı biten taşerona ödeme yapılmayacak|No payment to a subcontractor whose guarantee has ended
+İki taşeron da teminatını yeniledi|Both subcontractors renewed their guarantee
+Soğuk günler için yedek işler|Spare work for cold days
+Her şantiye soğukta yapılabilecek işleri listeleyecek|Every site will list the work that can be done in the cold
+Listeler toplandı|The lists are in
+Risk listesinin özeti|Summary of the risk list
+Üç aylık özet yönetim kuruluna sunulacak|A quarterly summary will go to the board of directors
+Özet sunuldu|The summary was presented
+Habersiz kasa sayımları|Surprise cash counts
+Her şantiyede ayda bir habersiz kasa sayımı yapılacak|Every site will have a surprise cash count once a month
+İlk sayımlar yapıldı, fark yok|The first counts are done, no difference
+Tek teklifle yapılan alımlar|Purchases made with a single quote
+Tek teklifli her alımın gerekçesi yazılacak|The reason will be written for every purchase with a single quote
+Kural uygulanıyor|The rule is in use
+Kullanıcı yetkilerinin gözden geçirilmesi|Review of the user rights
+Bütün yetkilere yılda iki kez bakılacak|All rights will be looked at twice a year
+İlk inceleme bitti|The first review is finished
+Acil durum tatbikatı|Emergency drill
+Gündüz ve gece birer tatbikat yapılacak|One drill will be held by day and one by night
+Tatbikat yapıldı, herkes altı dakikada toplandı|The drill was held, everybody gathered in six minutes
+Yangın tüplerinin yeri|Places of the fire extinguishers
+Her katta iki yangın tüpü bulunacak|Every floor will have two fire extinguishers
+Eksik tüpler yerleştirildi|The missing extinguishers are in place
+Elektrik panolarının kilidi|Locks on the electrical panels
+Bütün panolar kilitli tutulacak|All panels will be kept locked
+Panolar kilitlendi|The panels are locked
+Yaya yolunun ayrılması|Separate way for pedestrians
+Kamyonlar ve yayalar aynı kapıdan giriyor|Lorries and pedestrians use the same gate
+Araç yolu ile yaya yolu bariyerle ayrılacak|A barrier will separate vehicles and pedestrians
+Bariyerler kondu|The barriers are in place
+Yeni gelenlerin eğitimi|Training of newcomers
+Eğitim almayan kimse sahaya girmeyecek|Nobody enters the site without the training
+Kapıda kontrol başladı|Checks at the gate have begun
+Yüksekte çalışma kemerleri|Harnesses for work at height
+Eski kemerler toplanıp yenileri dağıtılacak|Old harnesses will be collected and new ones handed out
+Kemerler değiştirildi|The harnesses were changed
+Gürültülü işlerde kulaklık|Ear protection at noisy work
+Kırım ve kesim işlerinde kulaklık zorunlu olacak|Ear protection will be compulsory for breaking and cutting
+Kulaklıklar dağıtıldı|The ear protection was handed out
+İlk yardım dolabı|First aid cabinet
+Dolaplar tamamlanacak ve ayda bir bakılacak|The cabinets will be filled up and checked once a month
+Dolaplar tamamlandı|The cabinets are filled up
+Kaldırma halatlarının kontrolü|Check of the lifting slings
+Halatlar her ay kontrol edilip etiketlenecek|The slings will be checked and tagged every month
+İlk kontrol yapıldı, üç halat değiştirildi|The first check is done, three slings were changed
+Akşam aydınlatması|Evening lighting
+Karanlık kalan geçişlere lamba konacak|Lamps will be placed in the dark passages
+Lambalar takıldı|The lamps are fitted
+Şimdilik onaylanmadı|Not approved for now
+Konu üç ay sonra yeniden görüşülecek|The topic will be discussed again in three months
+Öneri kabul edildi|The proposal is accepted
+Tamamlandı|Finished
+Yapıldı, belgesi dosyada|Done, the paper is in the file
+Karar uygulandı|The decision was carried out
+Kesinti hesaba geçti|The retention has reached the account
+Arşiv tamamlandı, merkeze gönderildi|The archive is complete and was sent to head office
+İbraname karşılıklı imzalandı|Both sides signed the release
+Hesap kapatıldı|The account was closed
+Kesin kabul tutanağı imzalandı|The final acceptance report was signed
+Alım kazancının beklenmeyen giderlere aktarımı|Buying gain moved to contingency
+Yedek para, genel giderden ayrı izlenecek|Reserve money, followed apart from the overheads
+Yedek paraya aktarım|Moved to the reserve
 `;
 
 const CATEGORIES: [string, string][] = [
