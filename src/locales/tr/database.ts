@@ -317,7 +317,7 @@ export const database: Record<string, string> = {
   'PERMIT: this person has left the company.': 'Bu kişi işten ayrılmış.',
   'a goods receipt is awaiting approval': 'onay bekleyen mal kabulü var',
   '% unapproved invoices': '% onaylanmamış fatura var',
-  '% lines have quantity not yet received (to cancel the rest, revise the order and reduce the quantity)': '% kalemde teslim alınmamış miktar var (kalanı iptal için siparişi revize edip miktarı düşürün)',
+  '% lines have quantity not yet received (if the rest will not come, use the page Orders to close)': '% kalemde teslim alınmamış miktar var (kalanı gelmeyecekse Kapatılacak siparişler sayfasını kullanın)',
   '% lines have received quantity not yet invoiced': '% kalemde teslim alınıp faturalanmamış miktar var',
   '% · % is awaiting your signature': '% · % imzanızı bekliyor',
   '% · % signed': '% · % imzalandı',

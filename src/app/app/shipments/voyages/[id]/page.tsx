@@ -167,7 +167,7 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
             })}
             {!costs?.length && <p className="text-sm text-muted">{tx('No voyage costs.')}</p>}
           </div>
-          <section className="card h-fit p-4"><p className="kicker">{tx('Add voyage cost')}</p><CostForm level="voyage" hidden={{ voyage_id: v.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
+          <section className="card h-fit p-4"><p className="kicker">{tx('Add voyage cost')}</p><CostForm hidden={{ voyage_id: v.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
         </div>
       )}
     </div>

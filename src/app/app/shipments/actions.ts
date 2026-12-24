@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { str, num, bool } from '@/lib/form';
-import { fail } from '@/lib/fail';
+import { fail, ok } from '@/lib/fail';
 import { parseIncoterm } from '@/lib/incoterms';
 import { isValid, normalizeContainerNo } from '@/lib/iso6346';
 
@@ -89,14 +89,13 @@ export async function addInspection(f: FormData) {
 }
 
 export async function addCost(f: FormData) {
-  const { supabase, user } = await requireActive();
-  const level = str(f, 'level')!;
-  const rec = { invoice_type: str(f, 'invoice_type'), level, voyage_id: str(f, 'voyage_id'), shipment_id: str(f, 'shipment_id'), consignment_id: str(f, 'consignment_id'), invoice_no: str(f, 'invoice_no'), invoice_date: str(f, 'invoice_date'), company: str(f, 'company'), issued_to: str(f, 'issued_to'), description: str(f, 'description'), amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'USD', cost_code: str(f, 'cost_code'), is_backcharge: bool(f, 'is_backcharge'), backcharge_date: str(f, 'backcharge_date') };
-  const { data: c, error } = await supabase.from('logistics_costs').insert(rec).select('id').single();
-  if (error) fail(error.message);
-  if (level === 'shipment') await supabase.from('cost_allocations').insert({ cost_id: c.id, shipment_id: rec.shipment_id, amount: rec.amount });
-  await audit(supabase, user, 'logistics_cost', rec.invoice_no!, { amount: rec.amount });
-  revalidatePath(level === 'voyage' ? `/app/shipments/voyages/${rec.voyage_id}` : `/app/shipments/${rec.shipment_id}`);
+  const { supabase, user } = await requireActive(), voyage = str(f, 'voyage_id'), shipment = str(f, 'shipment_id'), amount = num(f, 'amount');
+  const p = { kind: str(f, 'kind'), company: str(f, 'company'), issued_to: str(f, 'issued_to'), number: str(f, 'invoice_no'), on: str(f, 'invoice_date'), amount, currency: str(f, 'currency'), note: str(f, 'description'), cost_code: str(f, 'cost_code'), charge_back: f.get('is_backcharge') === 'on', charge_on: str(f, 'backcharge_date'), voyage, shipments: shipment ? [shipment] : [] };
+  const { error } = await supabase.rpc('lg_cost_save', { p });
+  if (error) fail(error);
+  await audit(supabase, user, 'logistics_cost', p.number!, { amount });
+  revalidatePath(voyage ? `/app/shipments/voyages/${voyage}` : `/app/shipments/${shipment}`);
+  ok(tx('Saved'));
 }
 /** Distribute a voyage cost over its shipments: pro rata by gross weight (equally if none). */
 export async function distributeVoyageCost(f: FormData) {
