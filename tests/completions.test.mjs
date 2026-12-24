@@ -171,7 +171,7 @@ test('another organisation sees none of it, and gets its own department profile'
   assert.equal((await one(`select count(*)::int n from access_profiles where org_id=$1 and code='completions_staff'`, [o])).n, 1);
   await db.query('delete from org_members where user_id=$1', [boss]);
   const m = (await one(`insert into org_members(org_id, user_id, status) values ($1,$2,'active') returning id`, [o, boss])).id;
-  await db.query(`insert into member_profiles(org_id, member_id, profile_id) select $1, $2, id from access_profiles where org_id=$1 and code='org_admin'`, [o, m]);
+  await db.query(`insert into member_profiles(org_id, member_id, profile_id) select $1, $2, id from access_profiles where org_id=$1 and code in ('org_admin', 'completions_staff')`, [o, m]);
   await db.query(`insert into org_modules(org_id, module) values ($1,'completions'), ($1,'qaqc') on conflict do nothing`, [o]);
   for (const x of ['cm_targets', 'cm_steps', 'cm_papers', 'cm_defects', 'qc_welders', 'qc_weld_classes', 'qc_welds', 'qc_weld_tests', 'v_qc_welds', 'v_qc_weld_lots']) assert.equal((await as(boss, `select 1 from ${x}`)).length, 0, x);
   assert.deepEqual((await as(boss, 'select cm_status($1) r', [p1]))[0].r, []);
