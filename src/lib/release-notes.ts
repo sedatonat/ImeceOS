@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 30, date: '2026-12-24', note: 'A new module, Contracts and claims: every date that costs a right, money or a permit when it is missed, on one page with the person in charge. Claims run by the time limits of their own contract, the letter is prepared for you, and days the site stopped go into the file from the daily reports. An instruction given by word of mouth is recorded on the phone and put in writing in time. Insurance, permits, powers of attorney and disputes have their own lists.' },
   { rev: 29, date: '2026-12-24', note: 'An administrator can take out all data of the company in one file: every kind of record as an Excel or CSV table, with the attached files. The export is logged and the other administrators are told.' },
   { rev: 28, date: '2026-12-24', note: 'When an action is refused, a Why? link now explains which permission it needs, why it is closed to you, who can do it, and lets you ask for it. The people who give permissions can open it for one person, also for a limited time.' },
   { rev: 27, date: '2026-12-24', note: 'Many records can now be changed at once from Excel: download the list, change it, see every difference before it is applied, and take the whole update back with one click. It works for vendor contact details, employee cards, machine cards, stock codes, delivery dates of orders and schedule activities.' },

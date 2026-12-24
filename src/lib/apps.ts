@@ -308,6 +308,25 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
+  { key: 'contracts', get name() { return tx('Contracts and claims'); }, get short() { return tx('CT'); }, icon: 'Scale', tone: '#c678dd', home: '/app/contracts',
+    get desc() { return tx('Time limits of every contract, claim files with their evidence, verbal instructions, papers that expire, disputes.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/contracts', key: 'B', label: tx('Time limits'), icon: 'CalendarClock', exact: true },
+        { href: '/app/contracts/claims', key: 'H', label: tx('Claims'), icon: 'Scale' },
+        { href: '/app/contracts/instructions', key: 'S', label: tx('Verbal instructions'), icon: 'MessageSquareQuote' },
+      ] },
+      { title: tx('Contract file'), items: [
+        { href: '/app/contracts/terms', key: 'K', label: tx('Contract terms'), icon: 'FileText' },
+        { href: '/app/contracts/papers', key: 'E', label: tx('Papers that expire'), icon: 'FileBadge' },
+        { href: '/app/contracts/cases', key: 'D', label: tx('Disputes and lawsuits'), icon: 'Gavel' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/cost/changes', label: tx('Change management'), icon: 'GitBranch', exact: true },
+        { href: '/app/cost/bonds', label: tx('Bonds & guarantees'), icon: 'ShieldCheck' },
+      ] },
+      common(),
+    ] },
   { key: 'dokuman', get name() { return tx('Documents (DCC)'); }, short: 'DC', icon: 'FolderOpen', tone: '#7dcfff', home: '/app/dcc',
     get desc() { return tx('Document control centre (Aconex layout): My tasks, Correspondence (Mail), Documents (register, transmittal), Workflows, Vendor documents, Settings.'); },
     groups: (c) => [

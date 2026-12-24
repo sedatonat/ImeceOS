@@ -55,8 +55,10 @@ export async function sendMail(f: FormData) {
     revs: all(f, 'revs'), files: files(f), links, status: intent, hard_copy: all(f, 'hard_copy'),
     registered: registered ? { ext_from: str(f, 'ext_from') ?? '', ext_ref: str(f, 'ext_ref'), ext_date: str(f, 'ext_date') } : null,
   });
+  // The new record replaces the draft it came from, also when it is saved as a draft again; its place in a claim file goes with it (0140).
   const draft = str(f, 'draft_id');
-  if (draft && intent === 'sent') {
+  if (draft && draft !== r.id) {
+    await c.supabase.rpc('ct_letter_moved', { p_from: draft, p_to: r.id });
     await c.supabase.from('attachments').delete().eq('doc_type', 'dc_mail').eq('doc_id', draft);
     await c.supabase.from('dc_mail').delete().eq('id', draft).eq('status', 'draft');
   }
