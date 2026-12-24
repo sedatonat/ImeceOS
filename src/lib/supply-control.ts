@@ -7,6 +7,7 @@ import { tx } from './tx';
 import { milestoneRows } from './control-alerts';
 import { fetchAll } from './fetch-all';
 import { todayIst } from './day';
+import { fmtDay } from './format';
 
 export type CRow = { label: string; sub?: string; href: string; when?: string | null; action?: { label: string; href: string } };
 export type CQuestion = { key: string; title: string; why: string; rows: CRow[]; tone: 'danger' | 'warn' | 'info'; extra?: string; error?: boolean };
@@ -24,7 +25,7 @@ export async function supplyControl(s: SupabaseClient, today = todayIst()): Prom
   const late = safe(async () => (await loadPackageFloats(s, today))
     .filter((f) => f.basis !== 'delivered' && f.basis !== 'no-ros' && (f.lateVsRos || (f.float !== null && f.float < 0)))
     .sort((a, b) => (a.float ?? 0) - (b.float ?? 0))
-    .map((f) => ({ label: f.package_code, sub: `${f.title} · ${tx('float {f} d · ROS {ros} · expected {e}', { f: f.float, ros: f.ros, e: f.expected })}`, href: f.po_id ? `/app/orders/${f.po_id}?sekme=takip` : `/app/expediting/calendar?p=${f.id}`, when: f.ros })), [] as CRow[]);
+    .map((f) => ({ label: f.package_code, sub: `${f.title} · ${tx('float {f} d · ROS {ros} · expected {e}', { f: f.float, ros: fmtDay(f.ros), e: fmtDay(f.expected) })}`, href: f.po_id ? `/app/orders/${f.po_id}?sekme=takip` : `/app/expediting/calendar?p=${f.id}`, when: f.ros })), [] as CRow[]);
 
   // 2. Vendors below their scorecard band (watch = under the approved band, 0079).
   const vendors = safe(async () => {

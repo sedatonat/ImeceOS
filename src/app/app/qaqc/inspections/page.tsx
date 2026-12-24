@@ -4,6 +4,7 @@ import { requireActive } from '@/lib/session';
 import { Pill, StatusTabs } from '@/components/ui';
 import { INSP_STATUS, KIND, QC, RESULT, dayOf, discLabel, hm, today } from '@/lib/qaqc';
 import { Chips, Empty, Flash, Head, NotInstalled, lookups, systemScope } from '../ui';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +68,7 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
                       <span className="text-[11px] text-muted">{discLabel(i.discipline)}{i.attempt > 1 ? ' · ' + tx('Inspection #{n}', { n: i.attempt }) : ''}{i.hold_override ? tx(' · H overridden') : ''}</span></td>
                     <td className="text-[12px]">{L.loc[i.location_id]?.code ?? i.location_text ?? '—'}</td>
                     <td className="max-w-[160px] truncate text-[12px]">{L.vn[i.vendor_id] ?? '—'}</td>
-                    <td className={`whitespace-nowrap text-[12px] ${['SUBMITTED', 'SCHEDULED'].includes(i.status) && dayOf(i.planned_at) < t ? 'text-danger' : ''}`}>{i.planned_at ? `${dayOf(i.planned_at)} ${hm(i.planned_at)}` : '—'}{i.short_notice && <span title={tx('Shorter than the notice period')} className="ms-1 text-warn">⚑</span>}</td>
+                    <td className={`whitespace-nowrap text-[12px] ${['SUBMITTED', 'SCHEDULED'].includes(i.status) && dayOf(i.planned_at) < t ? 'text-danger' : ''}`}>{i.planned_at ? `${fmtDay(i.planned_at)} ${hm(i.planned_at)}` : '—'}{i.short_notice && <span title={tx('Shorter than the notice period')} className="ms-1 text-warn">⚑</span>}</td>
                     <td><Pill tone={INSP_STATUS[i.status]?.tone}>{INSP_STATUS[i.status]?.l}</Pill></td>
                     <td>{i.result ? <Pill tone={RESULT[i.result].tone}>{RESULT[i.result].l}</Pill> : <span className="text-muted">—</span>}{i.ncr_id && <Link href={`/app/site/ncr/${i.ncr_id}`} className="ms-1 text-[11px] text-danger">NCR</Link>}</td>
                   </tr>))}</tbody>
@@ -77,7 +78,7 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
               <Link key={i.id} href={`${QC}/inspections/${i.number}`} className="card block p-3">
                 <div className="flex items-center justify-between gap-2"><span className="code">{i.number}</span>{i.result ? <Pill tone={RESULT[i.result].tone}>{RESULT[i.result].l}</Pill> : <Pill tone={INSP_STATUS[i.status]?.tone}>{INSP_STATUS[i.status]?.l}</Pill>}</div>
                 <p className="mt-1 text-[14px]">{i.title}</p>
-                <p className="mt-1 text-[12px] text-muted">{L.loc[i.location_id]?.code ?? i.location_text ?? ''} · {i.planned_at ? `${dayOf(i.planned_at)} ${hm(i.planned_at)}` : ''}</p>
+                <p className="mt-1 text-[12px] text-muted">{L.loc[i.location_id]?.code ?? i.location_text ?? ''} · {i.planned_at ? `${fmtDay(i.planned_at)} ${hm(i.planned_at)}` : ''}</p>
               </Link>))}</div>
           </>
         ) : <Empty t={tx('No records in this tab')} text={tx('Open a new inspection request or switch to another tab.')} action={<Link href={`${QC}/inspections/new`} className="btn-gold">{tx('New request')}</Link>} />}

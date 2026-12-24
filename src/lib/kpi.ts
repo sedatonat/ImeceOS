@@ -4,6 +4,7 @@ import { tx } from './tx';
 import { stdev } from './vendorscore';
 import { avgDays, daysBetween, lineDateMoves, revisionRate, type DateChange } from './kpi-control';
 import { insightKpis } from './kpi-insight';
+import { fmtDay } from './format';
 
 /** KPI engine: computed in one place; the dashboard, the KPI center and the month-end freeze read the same function. */
 export type KItem = { ref_type: string; ref_id: string; label: string; sub?: string; amount: number; ok: boolean; why?: string; href: string };
@@ -133,7 +134,7 @@ async function supplyKpis(s: SupabaseClient, pid: string, inP: (d?: string | nul
   const dated = lines.filter((l) => l.committed_date);
   const R = (code: string, items: KItem[]): KRes => ({ code, items, den_count: items.length, num_count: items.filter((i) => i.ok).length, den_amount: items.length, num_amount: items.filter((i) => i.ok).length });
   const li = (l: any, ok: boolean, why?: string): KItem => ({ ref_type: 'po_line', ref_id: l.po_line_id, label: l.po_number, sub: l.description, amount: 1, ok, why, href: `/app/orders/${l.po_id}?sekme=takip` });
-  const late = (l: any) => tx('received {r} · committed {c}', { r: l.last_receipt, c: l.committed_date });
+  const late = (l: any) => tx('received {r} · committed {c}', { r: fmtDay(l.last_receipt), c: fmtDay(l.committed_date) });
   const short = (l: any) => tx('received {r} of {q}', { r: Number(l.received_qty), q: Number(l.ordered_qty) });
   out.OTD = R('OTD', dated.map((l) => li(l, l.on_time, l.on_time ? undefined : late(l))));
   out.OTIF = R('OTIF', dated.map((l) => li(l, l.otif, l.otif ? undefined : [!l.on_time ? late(l) : '', !l.full_qty ? short(l) : ''].filter(Boolean).join(' · '))));

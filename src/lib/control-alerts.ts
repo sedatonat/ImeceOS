@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Alert, ARow } from './alerts';
 import { tx } from './tx';
 import { MILESTONE_KIND_LABEL, milestoneState, type MilestoneKind } from './milestones';
+import { fmtDay } from './format';
+import { istDay } from './day';
 
 /** A row may carry a second action (e.g. open a prefilled task); screens that do not know it show only the link. */
 export type ActionRow = ARow & { action?: { label: string; href: string } };
@@ -27,9 +29,9 @@ export async function unackedPoRows(s: SupabaseClient, today: string, received: 
   const last = new Map<string, any>();
   for (const a of (data ?? []) as any[]) { const p = last.get(a.po_id); if (!p || a.decided_at > p.decided_at) last.set(a.po_id, a); }
   const limit = addDays(today, -7);
-  return Array.from(last.values()).filter((a) => a.decided_at.slice(0, 10) < limit && !received.has(a.po_id))
+  return Array.from(last.values()).filter((a) => istDay(a.decided_at) < limit && !received.has(a.po_id))
     .sort((a, b) => a.decided_at.localeCompare(b.decided_at))
-    .map((a) => ({ label: a.po.number, sub: `${a.po.vendors?.name ?? ''} · ${a.po.title ?? ''}`, href: `/app/orders/${a.po_id}`, when: a.decided_at.slice(0, 10) }));
+    .map((a) => ({ label: a.po.number, sub: `${a.po.vendors?.name ?? ''} · ${a.po.title ?? ''}`, href: `/app/orders/${a.po_id}`, when: istDay(a.decided_at) }));
 }
 
 /** Open PO milestones that are late (expected date passed) or expected after the order's earliest open ROS. */
@@ -64,7 +66,7 @@ export async function orderContractAlerts(s: SupabaseClient, today: string): Pro
   return [
     { key: 'sozlesme-imzasiz', group: tx('Purchasing'), level: 'r', title: tx('Order without a signed contract'), owner: tx('Buyer · contracts'),
       why: tx('A payment is approved or paid, or the order was approved long ago, and the signed copy is not on file.'),
-      rows: ((uns ?? []) as any[]).map((u) => ({ label: u.number, sub: `${u.title ?? ''} · ${u.reason === 'payment' ? tx('invoice approved or paid') : tx('approved {d}', { d: u.approved_on })}`, href: `/app/orders/${u.po_id}?sekme=sozlesme`, when: u.since ?? u.approved_on })) },
+      rows: ((uns ?? []) as any[]).map((u) => ({ label: u.number, sub: `${u.title ?? ''} · ${u.reason === 'payment' ? tx('invoice approved or paid') : tx('approved {d}', { d: fmtDay(u.approved_on) })}`, href: `/app/orders/${u.po_id}?sekme=sozlesme`, when: u.since ?? u.approved_on })) },
     { key: 'tedarikci-alacak', group: tx('Finance'), level: 'a', title: tx('Vendor claim past its due date'), owner: tx('Buyer · finance'),
       why: tx('A vendor owes us money (return, over-invoicing, damage …) and the due date has passed.'),
       rows: ((claims ?? []) as any[]).map((c) => ({ label: c.vendors?.name ?? tx('Vendor'), sub: `${Number(c.amount).toLocaleString()} ${c.currency}`, href: '/app/vendors/claims', when: c.due_date })) },

@@ -4,6 +4,7 @@ import { requireActive } from '@/lib/session';
 import { GROUPS, OWNERSHIP, PRIORITY, STATUS, WO_OPEN, addDays, isIdle, money, pct, periodLabel, periodOf, pmDue, today, utilization } from '@/lib/equipment';
 import { Empty, Head, Kpi, NotInstalled, Pill, lookups, pjName } from './ui';
 import { fetchAll } from '@/lib/fetch-all';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,19 +93,19 @@ export default async function EquipmentHome() {
           <List title={tx('Locked · on site')} href="/app/equipment/documents?f=locked" empty={tx('No locked equipment on site.')}
             rows={lockedOnSite.map((a: any) => { const c = comp[a.id]; return <AL key={a.id} a={a} tone="text-danger" right={[c.expired && tx('{n} documents expired', { n: c.expired }), c.missing && tx('{n} documents missing', { n: c.missing }), c.last_insp_fail && tx('inspection failed')].filter(Boolean).join(' · ')} />; })} />
           <List title={tx('Documents expiring / missing')} href="/app/equipment/documents" empty={tx('No documents expiring within 30 days.')}
-            rows={docs.filter((d: any) => A[d.asset_id]).map((d: any, i: number) => <AL key={i} a={A[d.asset_id]} tone={d.state === 'EXPIRING' ? 'text-warn' : 'text-danger'} right={`${d.doc_type} · ${d.state === 'MISSING' ? tx('none on file') : d.expires_on}`} />)} />
+            rows={docs.filter((d: any) => A[d.asset_id]).map((d: any, i: number) => <AL key={i} a={A[d.asset_id]} tone={d.state === 'EXPIRING' ? 'text-warn' : 'text-danger'} right={`${d.doc_type} · ${d.state === 'MISSING' ? tx('none on file') : d.expires_on ? fmtDay(d.expires_on) : tx('no expiry')}`} />)} />
           <List title={tx('Maintenance due / overdue')} href="/app/equipment/maintenance?tab=pm" empty={tx('No periodic maintenance coming up.')}
             rows={pms.sort((x, y) => x.d.left - y.d.left).map(({ a, d }, i) => <AL key={i} a={a} tone={d.state === 'over' ? 'text-danger' : 'text-warn'} right={`${d.plan} · ${d.left < 0 ? tx('{n} {u} overdue', { n: -d.left, u: d.unit === 'h' ? tx('h') : tx('days') }) : tx('{n} {u} left', { n: d.left, u: d.unit === 'h' ? tx('h') : tx('days') })}`} />)} />
           <List title={tx('Breakdown reports')} href="/app/equipment/maintenance" empty={tx('No pending site reports.')}
             rows={fieldReports.map((w: any) => <li key={w.id} className="flex justify-between gap-2 py-1.5"><Link className="truncate hover:text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number} · {A[w.asset_id]?.code} · {w.title}</Link><span className="text-[12px] text-muted">{PRIORITY[w.priority]?.l ?? w.priority}</span></li>)} />
           <List title={tx('Pending requisitions')} href="/app/equipment/requests" empty={tx('No pending project requisitions.')}
-            rows={(rq.data ?? []).map((r: any) => <li key={r.id} className="flex justify-between gap-2 py-1.5"><Link className="truncate hover:text-gold" href="/app/equipment/requests">{r.number} · {L.pj[r.project_id]?.job_no} · {r.qty}× {L.cls[r.class_code]?.name}</Link><span className={`text-[12px] ${r.need_from < addDays(t, 3) ? 'text-danger' : 'text-muted'}`}>{r.need_from}</span></li>)} />
+            rows={(rq.data ?? []).map((r: any) => <li key={r.id} className="flex justify-between gap-2 py-1.5"><Link className="truncate hover:text-gold" href="/app/equipment/requests">{r.number} · {L.pj[r.project_id]?.job_no} · {r.qty}× {L.cls[r.class_code]?.name}</Link><span className={`text-[12px] ${r.need_from < addDays(t, 3) ? 'text-danger' : 'text-muted'}`}>{fmtDay(r.need_from)}</span></li>)} />
           <List title={tx('Idle equipment · return / transfer suggestion')} href="/app/equipment/assets?f=idle" empty={tx('No idle equipment in the last 7 days.')}
             rows={[...idleRent.map((a: any) => <AL key={a.id} a={a} tone="text-danger" right={tx('rented · return it, rent is running')} />), ...idleOwn.map((a: any) => <AL key={a.id} a={a} tone="text-warn" right={tx('owned · {job} · move to another project', { job: L.pj[a.project_id]?.job_no })} />)]} />
           <List title={tx('Past off-hire date')} href="/app/equipment/rentals" empty={tx('No rentals past the off-hire date.')}
-            rows={rentLate.map((r: any) => <li key={r.id} className="flex justify-between gap-2 py-1.5"><Link className="truncate hover:text-gold" href="/app/equipment/rentals">{r.number} · {r.description}</Link><span className="text-[12px] text-danger">{r.planned_off_hire}</span></li>)} />
+            rows={rentLate.map((r: any) => <li key={r.id} className="flex justify-between gap-2 py-1.5"><Link className="truncate hover:text-gold" href="/app/equipment/rentals">{r.number} · {r.description}</Link><span className="text-[12px] text-danger">{fmtDay(r.planned_off_hire)}</span></li>)} />
           <List title={tx('Overdue tool returns')} href="/app/equipment/tools" empty={tx('No overdue tool returns.')}
-            rows={toolsLate.map((x: any) => A[x.asset_id] && <AL key={x.id} a={A[x.asset_id]} tone="text-danger" right={`${x.to_name} · ${x.due_back}`} />).filter(Boolean)} />
+            rows={toolsLate.map((x: any) => A[x.asset_id] && <AL key={x.id} a={A[x.asset_id]} tone="text-danger" right={`${x.to_name} · ${fmtDay(x.due_back)}`} />).filter(Boolean)} />
         </div>
 
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

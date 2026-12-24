@@ -3,6 +3,7 @@
 
 import { tx, L } from './tx';
 import { LC } from './tx-labels';
+import { istDay } from './day';
 
 export type Cat = 'TODO' | 'IN_PROGRESS' | 'DONE';
 export type Status = { code: string; name: string; name_en: string; category: Cat; color: string | null; sort: number };
@@ -200,8 +201,8 @@ export function runTql(items: Item[], q: Tql, c: Ctx): Item[] {
       case 'reporter': return [i.reporter_id ?? '', c.people[i.reporter_id ?? ''] ?? ''];
       case 'priority': return [i.priority];
       case 'due': return [i.due_date ?? ''];
-      case 'created': return [i.created_at.slice(0, 10)];
-      case 'updated': return [i.updated_at.slice(0, 10)];
+      case 'created': return [istDay(i.created_at)];
+      case 'updated': return [istDay(i.updated_at)];
       case 'label': return i.labels;
       case 'wps': return (c.records[i.id] ?? []).filter((r) => r.record_type === 'WPS').map((r) => r.record_ref);
       case 'cc': return (c.records[i.id] ?? []).filter((r) => r.record_type === 'CC').map((r) => r.record_ref);

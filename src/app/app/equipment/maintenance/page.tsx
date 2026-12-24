@@ -5,6 +5,7 @@ import { PRIORITY, WO_KIND, WO_OPEN, WO_STATUS, money, num, pill, pmDue } from '
 import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
 import { createWorkOrder } from '../actions';
 import { todayIst } from '@/lib/day';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
     <tr className="border-t border-border/70"><td className="px-3 py-2 font-mono"><Link className="text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number}</Link></td>
       <td className="px-3 py-2"><Link className="hover:text-gold" href={`/app/equipment/assets/${A[w.asset_id]?.code}?tab=maint`}>{A[w.asset_id]?.code}</Link> <span className="text-muted">{A[w.asset_id]?.name}</span></td>
       <td className="px-3 py-2">{WO_KIND[w.kind]}</td><td className="px-3 py-2">{w.title}</td><td className="px-3 py-2"><Pill p={pill(PRIORITY, w.priority)} /></td><td className="px-3 py-2"><Pill p={pill(WO_STATUS, w.status)} /></td>
-      <td className="px-3 py-2">{w.mechanic ?? '—'}</td><td className="px-3 py-2">{L.pj[w.project_id]?.job_no ?? 'yard'}</td><td className="px-3 py-2">{String(w.opened_at).slice(0, 10)}</td></tr>
+      <td className="px-3 py-2">{w.mechanic ?? '—'}</td><td className="px-3 py-2">{L.pj[w.project_id]?.job_no ?? 'yard'}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(w.opened_at)}</td></tr>
   );
   return (
     <div className="min-w-0">

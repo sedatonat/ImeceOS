@@ -86,10 +86,10 @@ export const workDays = (today: string, span = 14) => Array.from({ length: span 
 
 // ── Pulse ─────────────────────────────────────────────────────────────────────
 export type Move = { id: string; number: string; day: string; type: string; wh: string; to: string | null; lines: number; items: string[] | null; vendor: string | null; arrived: string | null; entered: string | null };
-export const MOVE_TYPE: Record<string, string> = L({ receipt: 'Goods in', withdrawal: 'Goods out', transfer: 'Transfer', return: 'Return from site', vendor_return: 'Return to vendor', adjust: 'Correction', debit: 'Custody' });
+export const MOVE_TYPE: Record<string, string> = L({ receipt: 'Goods in', withdrawal: 'Goods out', transfer: 'Transfer', return: 'Return from site', vendor_return: 'Return to vendor', adjust: 'Correction', debit: 'Custody', project_in: 'Incoming from project' });
 export const PULSE_DAYS = 44;
 /** +1 goods in, −1 goods out, 0 neither (transfers and corrections). */
-export const direction = (type: string) => (type === 'receipt' || type === 'return' ? 1 : type === 'withdrawal' || type === 'vendor_return' ? -1 : 0);
+export const direction = (type: string) => (type === 'receipt' || type === 'return' || type === 'project_in' ? 1 : type === 'withdrawal' || type === 'vendor_return' ? -1 : 0);
 export type Flow = { in: number; out: number };
 export const flow = (rows: Move[]): Flow => ({ in: total(rows.filter((r) => direction(r.type) > 0), (r) => r.lines), out: total(rows.filter((r) => direction(r.type) < 0), (r) => r.lines) });
 export type PulseDay = Flow & { day: string; rows: Move[] };

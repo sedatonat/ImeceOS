@@ -6,6 +6,7 @@ import { BASIS, RENTAL_STATUS, addDays, daysBetween, isIdle, money, pill, today 
 import { Field, Flash, Head, NotInstalled, Pill, lookups, pjName } from '../ui';
 import { addRental, offHire } from '../actions';
 import { fetchAll } from '@/lib/fetch-all';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,7 +55,7 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ok
                     <td className="px-3 py-2 font-mono">{r.number}</td><td className="px-3 py-2">{r.asset_id ? <Link className="text-gold" href={`/app/equipment/assets/${A[r.asset_id]?.code}`}>{A[r.asset_id]?.code}</Link> : '—'} {r.description}{r.wet ? <span className="text-muted"> · {tx('with operator')}</span> : ''}</td>
                     <td className="px-3 py-2">{L.vn[r.vendor_id] ?? '—'}</td><td className="px-3 py-2">{pjName(L.pj[r.project_id])}</td><td className="px-3 py-2">{r.mr_code ?? '—'}<div className="text-muted">{r.po_code ?? tx('No PO')}</div></td>
                     <td className="px-3 py-2">{money(r.rate, r.currency)} / {BASIS[r.rate_basis]}{Number(r.markup_pct) ? <div className="text-muted">{tx('+{n}% internal', { n: r.markup_pct })}</div> : null}</td>
-                    <td className="px-3 py-2">{r.on_hire ?? '—'}</td><td className={`px-3 py-2 ${late ? 'font-semibold text-danger' : ''}`}>{r.planned_off_hire ?? '—'}</td>
+                    <td className="px-3 py-2">{fmtDay(r.on_hire)}</td><td className={`px-3 py-2 ${late ? 'font-semibold text-danger' : ''}`}>{fmtDay(r.planned_off_hire)}</td>
                     <td className="px-3 py-2">{days}{r.min_days ? <span className="text-muted"> / {tx('min.')} {r.min_days}</span> : ''}</td>
                     <td className={`px-3 py-2 ${idle ? 'font-semibold text-danger' : ''}`}>{idle ? tx('idle · return it') : r.asset_id ? `${Math.round((by[r.asset_id] ?? []).filter((x: any) => x.work_date >= addDays(t, -7)).reduce((s: number, x: any) => s + Number(x.work_hours), 0))} ${tx('h')}` : '—'}</td>
                     <td className="px-3 py-2"><Pill p={pill(RENTAL_STATUS, r.status)} /></td>

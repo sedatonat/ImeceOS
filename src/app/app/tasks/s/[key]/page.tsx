@@ -6,6 +6,7 @@ import { canEditBoard, loadBoard, loadCatalog, loadPeople } from '@/lib/tasks-se
 import { Flash, NotInstalled } from '../../ui';
 import Board, { type Card, type Col } from './Board';
 import { tx, sys } from '@/lib/tx';
+import { istDay } from '@/lib/day';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,7 +78,7 @@ export default async function SpaceBoard({ params, searchParams }: { params: { k
     return {
       key: i.key, title: i.title, type: i.type_code, status: i.status, priority: i.priority, due: i.due_date, late: isLate(i, t), rank: i.rank,
       whoId: i.assignee_id, who: i.assignee_id ? P[i.assignee_id] ?? null : null, reporter: i.reporter_id ? P[i.reporter_id] ?? null : null,
-      labels: i.labels, created: i.created_at.slice(0, 10), start: i.start_date, estimate: i.estimate_min, category: i.category ? sys(i.category) : null, eta: i.eta_date ?? null, timeClass: i.time_class ?? null,
+      labels: i.labels, created: istDay(i.created_at), start: i.start_date, estimate: i.estimate_min, category: i.category ? sys(i.category) : null, eta: i.eta_date ?? null, timeClass: i.time_class ?? null,
       subs: subs.length ? [subs.filter((x) => cat.S[x.status]?.category === 'DONE').length, subs.length] : null,
       wps: r.find((x) => x.record_type === 'WPS')?.record_ref ?? null,
       record: r.find((x) => !['WPS', 'CC', 'ITM', 'PRJ'].includes(x.record_type))?.record_ref ?? null,

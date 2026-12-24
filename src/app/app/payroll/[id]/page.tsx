@@ -46,7 +46,7 @@ export default async function Run({ params, searchParams }: { params: { id: stri
       <div className="space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-3 text-[13px] text-muted">
           <StatusPill s={run.status === 'calculated' ? 'pending' : run.status} label={RUN_ST[run.status]} />
-          {p && <span>{tx('Parameters:')} {p.valid_from} {tx('· responsible')} {p.responsible}{p.verified_at ? tx(' · verified') : tx(' · not verified')}</span>}
+          {p && <span>{tx('Parameters:')} {fmtDay(p.valid_from)} {tx('· responsible')} {p.responsible}{p.verified_at ? tx(' · verified') : tx(' · not verified')}</span>}
           {run.calculated_at && <span>{tx('Calculated: {calculated_at}', { calculated_at: fmtDateTime(run.calculated_at) })}</span>}
           {run.approved_at && <span>{tx('Approval: {approved_at}', { approved_at: fmtDateTime(run.approved_at) })}</span>}
           {run.status === 'calculated' && run.calculated_by === user.id && <span className="text-warn">{tx('The person who calculated cannot approve; another payroll officer must approve.')}</span>}

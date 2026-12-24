@@ -7,6 +7,7 @@ import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { deleteFilter, saveFilterV2 } from '../actions';
 import { Avatar, Due, Empty, Flash, KeyLink, NotInstalled, StatusPill, TypeBadge } from '../ui';
 import { tx } from '@/lib/tx';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,7 +70,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
                 <td><span className="inline-flex items-center gap-1.5"><Avatar name={P[i.assignee_id ?? '']} size={20} /><span className="text-[12px]">{P[i.assignee_id ?? ''] ?? '—'}</span></span></td>
                 <td className="text-[12px]">{prioLabel(i.priority)}</td><td><Due i={i} /></td>
                 <td><Link href={`/app/tasks/s/${spaces[i.space_id]?.key}`} className="font-mono text-[12px] text-muted hover:text-gold">{spaces[i.space_id]?.key}</Link></td>
-                <td className="text-[12px] text-muted">{i.updated_at.slice(0, 10)}</td>
+                <td className="text-[12px] text-muted">{fmtDay(i.updated_at)}</td>
               </tr>))}</tbody></table></div>
         ) : !tql.error && <Empty t={tx('No tasks match the query.')} />}
       </div>

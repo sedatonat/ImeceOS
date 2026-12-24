@@ -1,4 +1,4 @@
-import { pctText } from '@/lib/format';
+import { pctText, fmtDay } from '@/lib/format';
 import { tx, uiLocale } from '@/lib/tx';
 import Link from 'next/link';
 import { ClipboardCheck, FlaskConical, Gauge, ListChecks, QrCode, ScanSearch, ShieldAlert, Wrench } from 'lucide-react';
@@ -139,7 +139,7 @@ export default async function QaqcHome() {
           </Section>
           <Section title={tx('Open NCR · oldest')} action={<Link href="/app/site/ncr" className="text-[12px] text-gold">{tx('NCR →')}</Link>}>
             {N.length ? <ul className="divide-y divide-border/60 text-[13px]">{N.sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)).slice(0, 7).map((n: any) => (
-              <Row key={n.id} href={`/app/site/ncr/${n.id}`} left={<><span className="code">{n.number}</span> · {n.title}</>} right={n.due_date ?? '—'} tone={n.due_date && n.due_date < t ? 'text-danger' : undefined} />))}</ul> : <Empty t={tx('No open NCR')} />}
+              <Row key={n.id} href={`/app/site/ncr/${n.id}`} left={<><span className="code">{n.number}</span> · {n.title}</>} right={fmtDay(n.due_date)} tone={n.due_date && n.due_date < t ? 'text-danger' : undefined} />))}</ul> : <Empty t={tx('No open NCR')} />}
           </Section>
         </div>
 
@@ -147,7 +147,7 @@ export default async function QaqcHome() {
           <table className="tbl"><tbody>{I.filter((i: any) => i.result).sort((a: any, b: any) => String(b.planned_at).localeCompare(String(a.planned_at))).slice(0, 8).map((i: any) => (
             <tr key={i.id}><td className="w-28"><Link href={`${QC}/inspections/${i.number}`} className="code hover:text-gold">{i.number}</Link></td><td className="max-w-[420px] truncate">{i.title}</td>
               <td className="text-muted">{L.vn[i.vendor_id] ?? ''}</td><td>{i.attempt > 1 && <Pill tone="info">{i.attempt}{tx('. inspection')}</Pill>}</td>
-              <td><Pill tone={RESULT[i.result]?.tone}>{RESULT[i.result]?.l}</Pill></td><td className="text-[12px] text-muted">{dayOf(i.planned_at)}</td></tr>))}</tbody></table>
+              <td><Pill tone={RESULT[i.result]?.tone}>{RESULT[i.result]?.l}</Pill></td><td className="text-[12px] text-muted">{fmtDay(i.planned_at)}</td></tr>))}</tbody></table>
         </Section>
         <p className="text-[11px] text-muted"><Wrench size={11} className="me-1 inline" />{tx('Statuses:')}{' '}{Object.values(INSP_STATUS).map((s) => s.l).join(' → ')}{tx('. The hold point rule is enforced in the database; Quality can override it by writing a reason, and this is recorded.')}</p>
       </div>

@@ -7,6 +7,7 @@ import { PMODS, ACCS, accLabel, modByKey } from '@/lib/perms';
 import { addOverride, removeOverride } from '../actions';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
+import { fmtDay } from '@/lib/format';
 
 /** Screen 10 · User exceptions: per-person module / field permission independent of roles (can be time-limited). */
 export default async function Overrides() {
@@ -26,7 +27,7 @@ export default async function Overrides() {
                 <td><Link href={`/admin/users/${o.user_id}`} className="text-gold">{pn(o.user_id)}</Link></td>
                 <td>{modByKey(o.module)?.label ?? o.module}</td><td className="font-mono text-[11px]">{o.field || <span className="font-sans text-muted">{tx('whole module')}</span>}</td>
                 <td className={o.access === 'hidden' ? 'text-danger' : o.access === 'read' ? 'text-warn' : 'text-ok'}>{o.field ? accLabel(o.access) : ({ hidden: tx('No entry'), read: tx('View only'), write: tx('View + write') } as any)[o.access]}</td>
-                <td className="text-[12px]">{o.expires_on ?? tx('no expiry')}</td><td className="text-[12px] text-muted">{o.note}</td>
+                <td className="text-[12px]">{o.expires_on ? fmtDay(o.expires_on) : tx('no expiry')}</td><td className="text-[12px] text-muted">{o.note}</td>
                 <td><form action={removeOverride}><input type="hidden" name="user_id" value={o.user_id} /><input type="hidden" name="module" value={o.module} /><input type="hidden" name="field" value={o.field} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form></td>
               </tr>))}</tbody>
           </table>

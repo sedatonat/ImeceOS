@@ -7,7 +7,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { BUCKETS, NCR_TARGET_DAYS, bucketOf, chronicMap, chronicRule, daysOpen, mean, median } from '@/lib/ncr-ageing';
 import { NCR_BASE } from '@/lib/ncr';
 import { tx } from '@/lib/tx';
-import { todayIst } from '@/lib/day';
+import { istDay, todayIst } from '@/lib/day';
 
 /** NCR ageing (M62): days open, target 15 days, 0-7 / 8-30 / 31+ buckets, chronic causes, corrective-action close time. */
 export default async function NcrAgeing({ searchParams }: { searchParams: { durum?: string; q?: string; p?: string; c?: string } }) {
@@ -33,7 +33,7 @@ export default async function NcrAgeing({ searchParams }: { searchParams: { duru
   const within = closedYear.filter((n) => n.days <= NCR_TARGET_DAYS).length;
   const over = open.filter((n) => n.days > NCR_TARGET_DAYS);
   const buckets = BUCKETS.map((b) => open.filter((n) => bucketOf(n.days) === b).length);
-  const carClosed = ((cars ?? []) as any[]).filter((c) => c.closed_at && String(c.closed_at).slice(0, 10) >= year);
+  const carClosed = ((cars ?? []) as any[]).filter((c) => c.closed_at && istDay(c.closed_at) >= year);
   const carDays = carClosed.map((c) => daysOpen(c.created_at, String(c.closed_at), today) ?? 0);
   const carLate = ((cars ?? []) as any[]).filter((c) => c.status !== 'CLOSED' && c.due_date && c.due_date < today).length;
 

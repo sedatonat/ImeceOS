@@ -8,7 +8,7 @@ import { CLAIM_STATUS, lossOf, stagesOf, STEP_NAME, type Claim, type Stage } fro
 import { leftOf, loadClaimMoney, loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { ORIGIN_TR } from '@/lib/finance';
 import { fetchAll } from '@/lib/fetch-all';
-import { todayIst } from '@/lib/day';
+import { istDay, todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { openClaim, startClock } from '../actions';
@@ -69,7 +69,7 @@ export default async function Claims({ searchParams }: { searchParams: { p?: str
           <Section title={tx('Change events without a day we became aware')} sub={tx('No clock runs for them. Enter the day and the notice period starts.')} pad={false}>
             <ul className="divide-y divide-border/60">{loose.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[13px]"><Link href={`/app/cost/changes/${e.id}`} className="min-w-0 flex-1 truncate hover:text-gold">{e.title}<span className="text-[11px] text-muted"> · {e.number} · {projects.of(e.project_id)?.job_no}</span></Link>
-                {can && <form action={startClock} className="flex items-center gap-2"><input type="hidden" name="id" value={e.id} /><DateField name="aware_date" required defaultValue={String(e.created_at).slice(0, 10)} className="input !w-40 !py-1" /><button className="btn-ghost !py-1">{tx('Start the clock')}</button></form>}</li>))}</ul>
+                {can && <form action={startClock} className="flex items-center gap-2"><input type="hidden" name="id" value={e.id} /><DateField name="aware_date" required defaultValue={istDay(e.created_at)} className="input !w-40 !py-1" /><button className="btn-ghost !py-1">{tx('Start the clock')}</button></form>}</li>))}</ul>
           </Section>)}
       </div>
       {searchParams.new && can && (

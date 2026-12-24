@@ -4,6 +4,7 @@ import { nextNo, expand, orgOfUsers, projectUsers, dccNotify, who, type Ctx } fr
 import { DCC_BASE, purposeLabel, needsResponse } from '@/lib/dcc';
 import { loadCfg } from '@/lib/dcc-config';
 import { tx } from './tx';
+import { fmtDay } from './format';
 
 // Creating mail (server internal; not a server action, only actions.ts calls it).
 const uniq = <T,>(a: T[]) => Array.from(new Set(a));
@@ -77,7 +78,7 @@ export async function createMail(c: Ctx, m: MailInput) {
     if (parent?.from_user) await dccNotify(s, { event: 'dc_response', userIds: [parent.from_user], actorId: c.user.id, title: tx('Reply to your mail {parent} · {number}', { parent: parent.number, number }), body: `${who(c)} (${c.org.name}): ${m.subject}`, link: `${DCC_BASE}/mail/${id}`, rows: [[tx('Letter'), number], [tx('Subject'), m.subject]] });
   }
   const ev = m.mail_type === 'TRN' ? 'dc_transmittal' : m.mail_type === 'NOT' ? 'dc_notice' : 'dc_mail';
-  const exp = needsResponse(m.response_type) ? tx('Response expected by {date}', { date: m.due_date }) : '';
+  const exp = needsResponse(m.response_type) ? tx('Response expected by {date}', { date: fmtDay(m.due_date) }) : '';
   await dccNotify(s, {
     event: ev, userIds: rcp.map((r) => r.user_id), actorId: c.user.id,
     title: `${number} · ${m.subject}`, body: `${m.registered ? tx('Incoming external letter registered ({from}).', { from: m.registered.ext_from }) : tx('{who} ({org}) sent you: {type}.', { who: who(c), org: c.org.name, type: tl.toLowerCase() })}${exp ? `\n${exp}` : ''}`,

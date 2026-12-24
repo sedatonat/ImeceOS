@@ -42,8 +42,8 @@ end $$;
 revoke all on function public.core_purchasing_profile(uuid) from public, anon, authenticated;
 -- A company opened from now on gets the profile too, and its standard profile comes without these three decisions; from the existing ones they are taken once.
 do $do$ declare d text := pg_get_functiondef('public.core_standard_profile(uuid)'::regprocedure); a text := $a$'maliyet.expenses.decide')$a$; begin
-  if position(a in d) = 0 then raise exception 'patch: core_standard_profile'; end if;
   if position('procurement.prequal.decide' in d) = 0 then
+    if position(a in d) = 0 then raise exception 'patch: core_standard_profile'; end if;
     execute replace(d, a, $b$'maliyet.expenses.decide','procurement.ba.decide','procurement.ba_requests.decide','procurement.prequal.decide')$b$); end if;
 end $do$;
 delete from public.profile_permissions x using public.access_profiles a
@@ -53,5 +53,11 @@ do $do$ declare d text := pg_get_functiondef('public.core_module_profiles(uuid)'
   if position('core_purchasing_profile' in d) = 0 then execute replace(d, a, a || ' perform core_purchasing_profile(p_org);'); end if;
 end $do$;
 select public.core_purchasing_profile(id) from public.organizations;
+
+-- The notice about a punch item writes its day as every other text does: day.month.year.
+do $do$ declare d text := pg_get_functiondef('public.qc_punch_notify()'::regprocedure); a text := $a$' · due ' || new.due_date$a$; begin
+  if position(a in d) = 0 and position('DD.MM.YYYY' in d) = 0 then raise exception 'patch: qc_punch_notify'; end if;
+  execute replace(d, a, $b$' · due ' || to_char(new.due_date, 'DD.MM.YYYY')$b$);
+end $do$;
 
 insert into ops.schema_versions(version) values ('0159_supplier_papers') on conflict do nothing;

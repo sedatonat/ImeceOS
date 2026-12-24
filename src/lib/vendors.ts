@@ -1,4 +1,5 @@
 import { tx, L } from './tx';
+import { fmtDay } from './format';
 
 export const VTYPE = L<[string, string, string][]>([
   ['supplier', 'Vendor', 'Sells material / equipment'],
@@ -59,6 +60,6 @@ export function vendorBlockReason(v: { status?: string | null; approved_until?: 
 /** Short sentence for a block reason (status label from VSTATUS). */
 export function blockText(r: BlockReason | null): string | null {
   if (!r) return null;
-  if (r.kind === 'expired') return tx('Approval expired on {a}', { a: r.date });
+  if (r.kind === 'expired') return tx('Approval expired on {a}', { a: fmtDay(r.date) });
   return tx('Status: {a}', { a: VSTATUS.find((x) => x[0] === r.status)?.[1] ?? r.status });
 }

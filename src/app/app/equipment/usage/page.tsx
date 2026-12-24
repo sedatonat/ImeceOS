@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { addDays, num, today } from '@/lib/equipment';
 import { Empty, Field, Flash, Head, NotInstalled, lookups, pjName } from '../ui';
 import { addUsage, addUsageBulk } from '../actions';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,7 +86,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
         <section className="card p-4">
           <p className="font-semibold">{tx('Last 7 days · all projects')}</p>
           <div className="mt-2 overflow-x-auto"><table className="tbl min-w-[860px] text-[12px]"><thead><tr><th>{tx('Date')}</th><th>{tx('Equipment')}</th><th>{tx('Project')}</th><th>{tx('Work')}</th><th>{tx('Standby')}</th><th>{tx('Breakdown')}</th><th>{tx('Fuel used')}</th><th>{tx('Operator')}</th><th>{tx('WPS · cost code')}</th><th>{tx('Source')}</th></tr></thead>
-            <tbody>{(recent.data ?? []).map((u: any) => <tr key={u.id}><td>{u.work_date}</td><td className="font-mono">{u.eq_assets?.code}</td><td>{L.pj[u.project_id]?.job_no ?? '—'}</td><td>{num(u.work_hours)}</td><td>{num(u.standby_hours)}</td><td className={Number(u.breakdown_hours) ? 'text-danger' : ''}>{num(u.breakdown_hours)}</td><td>{num(u.fuel_lt)}</td><td>{u.operator_name ?? '—'}</td><td>{u.wps_code ?? '—'} · {u.cost_code ?? '—'}</td><td className="text-muted">{u.source}</td></tr>)}</tbody></table></div>
+            <tbody>{(recent.data ?? []).map((u: any) => <tr key={u.id}><td className="whitespace-nowrap">{fmtDay(u.work_date)}</td><td className="font-mono">{u.eq_assets?.code}</td><td>{L.pj[u.project_id]?.job_no ?? '—'}</td><td>{num(u.work_hours)}</td><td>{num(u.standby_hours)}</td><td className={Number(u.breakdown_hours) ? 'text-danger' : ''}>{num(u.breakdown_hours)}</td><td>{num(u.fuel_lt)}</td><td>{u.operator_name ?? '—'}</td><td>{u.wps_code ?? '—'} · {u.cost_code ?? '—'}</td><td className="text-muted">{u.source}</td></tr>)}</tbody></table></div>
         </section>
       </div>
     </div>

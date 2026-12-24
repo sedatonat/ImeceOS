@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
-import { pctText } from '@/lib/format';
+import { pctText, fmtDay } from '@/lib/format';
 import { CAL_STATE, QC, TEST_RESULT, TEST_TYPE, addDays, today } from '@/lib/qaqc';
 import { Empty, F, Flash, Head, LocSelect, NotInstalled, VendorSelect, lookups } from '../ui';
 import { createTest, recordTest } from '../actions';
@@ -53,8 +53,8 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
                 <td><Link href={href({ id: x.id })} scroll={false} className="hover:text-gold">{x.title ?? TEST_TYPE[x.test_type]?.l}</Link><span className="block text-[11px] text-muted">{TEST_TYPE[x.test_type]?.l}{x.lab_vendor_id ? ` · ${L.vn[x.lab_vendor_id]}` : ''}</span></td>
                 <td className="text-[12px]">{x.sample_ref}</td>
                 <td className="text-[12px]">{L.loc[x.location_id]?.code ?? x.location_text ?? '—'}</td>
-                <td className="text-[12px] tabular-nums">{x.sampled_on}</td>
-                <td className={`text-[12px] tabular-nums ${x.result === 'PENDING' && x.due_on && x.due_on < t ? 'text-danger' : x.result === 'PENDING' && x.due_on === t ? 'text-gold font-semibold' : ''}`}>{x.due_on}</td>
+                <td className="text-[12px] tabular-nums">{fmtDay(x.sampled_on)}</td>
+                <td className={`text-[12px] tabular-nums ${x.result === 'PENDING' && x.due_on && x.due_on < t ? 'text-danger' : x.result === 'PENDING' && x.due_on === t ? 'text-gold font-semibold' : ''}`}>{fmtDay(x.due_on)}</td>
                 <td className="num text-[12px]">{x.spec_min != null ? `≥ ${Number(x.spec_min)}` : ''}{x.spec_max != null ? ` ≤ ${Number(x.spec_max)}` : ''} {x.unit}</td>
                 <td className="num font-semibold">{x.result_value != null ? Number(x.result_value) : '—'}</td>
                 <td><Pill tone={TEST_RESULT[x.result]?.tone}>{TEST_RESULT[x.result]?.l}</Pill>{x.ncr_id && <Link href={`/app/site/ncr/${x.ncr_id}`} className="ms-1 text-[11px] text-danger">NCR</Link>}</td>
@@ -90,13 +90,13 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
         </SidePanel>)}
 
       {cur && (
-        <SidePanel title={<><span className="code me-2">{cur.number}</span>{cur.title ?? TEST_TYPE[cur.test_type]?.l}</>} sub={tx('{v0} · sample {v1} · result day {v2}', { v0: cur.sample_ref ?? '', v1: cur.sampled_on ?? '—', v2: cur.due_on ?? '—' })} close={href({ id: undefined })}>
+        <SidePanel title={<><span className="code me-2">{cur.number}</span>{cur.title ?? TEST_TYPE[cur.test_type]?.l}</>} sub={tx('{v0} · sample {v1} · result day {v2}', { v0: cur.sample_ref ?? '', v1: fmtDay(cur.sampled_on), v2: fmtDay(cur.due_on) })} close={href({ id: undefined })}>
           <div className="space-y-4">
             <form action={recordTest.bind(null, cur.id)} className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <F l={tx('Result value {v0}', { v0: cur.unit ? `(${cur.unit})` : '' })}><input name="result_value" defaultValue={cur.result_value ?? ''} inputMode="decimal" className="input text-[18px]" /></F>
                 <F l={tx('Test date')}><DateField name="tested_on" defaultValue={cur.tested_on ?? t} className="input" /></F>
-                <F l={tx('Measuring instrument')}><select name="instrument_id" defaultValue={cur.instrument_id ?? ''} className="input"><option value="">—</option>{ok.map((i: any) => <option key={i.id} value={i.id}>{i.code} · {i.name} ({CAL_STATE[i.cal_state].l}, {i.cal_due})</option>)}</select></F>
+                <F l={tx('Measuring instrument')}><select name="instrument_id" defaultValue={cur.instrument_id ?? ''} className="input"><option value="">—</option>{ok.map((i: any) => <option key={i.id} value={i.id}>{i.code} · {i.name} ({CAL_STATE[i.cal_state].l}, {fmtDay(i.cal_due)})</option>)}</select></F>
                 <F l={tx('Report no')}><input name="report_no" defaultValue={cur.report_no ?? ''} className="input" /></F>
               </div>
               <F l={tx('Result without a value (NDT, loop)')}><select name="result" defaultValue="" className="input"><option value="">{tx('— calculate from value —')}</option><option value="PASS">{tx('Pass')}</option><option value="FAIL">{tx('Fail')}</option></select></F>

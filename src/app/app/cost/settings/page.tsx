@@ -1,7 +1,7 @@
 import { PageHead } from '@/components/Shell';
 import { Field, FormSection, Pill, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, fmtDay } from '@/lib/format';
 import { COST_TYPES, loadProjects } from '@/lib/finance';
 import { CostNav, ProjectBar } from '../nav';
 import { saveCompanyCurrency, saveFinSettings } from '../fin-actions';
@@ -53,7 +53,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
             <label className="text-[11px] text-muted">{tx('Past period figures (default)')}<select name="fx_mode" defaultValue={co?.fx_mode ?? 'current'} className="input !w-56" disabled={profile.role !== 'admin'}><option value="current">{tx('At today\'s rate')}</option><option value="period">{tx('At period-end rate')}</option></select></label>
             <label className="text-[11px] text-muted">{tx('Days to object to an invoice')}<input name="invoice_object_days" inputMode="numeric" defaultValue={co?.invoice_object_days ?? 8} className="input !w-28" disabled={profile.role !== 'admin'} /></label>
             <button className="btn-ghost" disabled={profile.role !== 'admin'}>{tx('Save{a}', { a: profile.role !== 'admin' ? ' (admin)' : '' })}</button>
-            <span className="text-[12px] text-muted">{co?.reporting_currency && last.has(co.reporting_currency) ? tx('Latest rate: 1 {reporting_currency} = {b} TRY ({rate_date})', { reporting_currency: co.reporting_currency, b: Number(last.get(co.reporting_currency).rate_try).toLocaleString(uiLocale()), rate_date: last.get(co.reporting_currency).rate_date }) : tx('No rate entered: Definitions → Exchange rates')}</span>
+            <span className="text-[12px] text-muted">{co?.reporting_currency && last.has(co.reporting_currency) ? tx('Latest rate: 1 {reporting_currency} = {b} TRY ({rate_date})', { reporting_currency: co.reporting_currency, b: Number(last.get(co.reporting_currency).rate_try).toLocaleString(uiLocale()), rate_date: fmtDay(last.get(co.reporting_currency).rate_date) }) : tx('No rate entered: Definitions → Exchange rates')}</span>
           </form>
         </Section>
         <Section title={tx('3-way match tolerances')} sub={tx('Company-wide, optionally per item category (permanent, consumable, service, equipment) · price and quantity are checked separately; an invoice line is an exception if either limit is exceeded · when both % and absolute are set the stricter applies · empty = not used · organisation admins only')} pad={false}>

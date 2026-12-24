@@ -6,6 +6,7 @@ import { DOC_STATE, DOC_TYPE, STATUS, pill } from '@/lib/equipment';
 import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
 import { addDocument } from '../actions';
 import { todayIst } from '@/lib/day';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
                     <td className="px-3 py-1.5"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=docs`}>{a.code}</Link> <span className="text-muted">{a.name}</span></td>
                     <td className="px-3 py-1.5"><Pill p={pill(STATUS as any, a.status) as any} /></td>
                     {types.map((t) => { const d = D[a.id]?.[t]; if (!req.includes(t) && !d) return <td key={t} className="px-2 py-1.5 text-muted">·</td>;
-                      const s = d?.state ?? 'MISSING'; return <td key={t} className="px-2 py-1.5"><span className={`pill ${DOC_STATE[s].c}`}>{s === 'MISSING' ? tx('none on file') : d.expires_on ?? tx('no expiry')}</span></td>; })}
+                      const s = d?.state ?? 'MISSING'; return <td key={t} className="px-2 py-1.5"><span className={`pill ${DOC_STATE[s].c}`}>{s === 'MISSING' ? tx('none on file') : d.expires_on ? fmtDay(d.expires_on) : tx('no expiry')}</span></td>; })}
                     <td className="px-3 py-1.5">{comp[a.id]?.locked ? <span className="pill border-danger/60 text-danger">{tx('Locked')}{comp[a.id]?.last_insp_fail ? ` · ${tx('FAILED')}` : ''}</span> : <span className="pill border-ok/50 text-ok">{tx('OK')}</span>}</td>
                   </tr>);
               })}</tbody>

@@ -6,6 +6,7 @@ import { Pill, Props, SidePanel } from '@/components/ui';
 import { AUDIT_KIND, AUDIT_STATUS, CAR_NEXT, CAR_STATUS, GRADE, QC, today } from '@/lib/qaqc';
 import { Chips, Empty, F, Flash, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { addFinding, createAudit, moveFinding, setAudit } from '../actions';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,10 +17,10 @@ function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: stri
       <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-4 py-3">
         <span className={`pill ${GRADE[f.grade]?.c}`}>{GRADE[f.grade]?.l}</span><span className="code">{f.number}</span>
         <span className="min-w-0 flex-1 truncate text-[14px]">{f.description}</span>
-        <span className={`text-[12px] ${late ? 'text-danger' : 'text-muted'}`}>{f.due_date}</span><Pill tone={CAR_STATUS[f.status]?.tone}>{CAR_STATUS[f.status]?.l}</Pill>
+        <span className={`text-[12px] ${late ? 'text-danger' : 'text-muted'}`}>{f.due_date ? fmtDay(f.due_date) : ''}</span><Pill tone={CAR_STATUS[f.status]?.tone}>{CAR_STATUS[f.status]?.l}</Pill>
       </summary>
       <div className="space-y-3 border-t border-border/70 p-4 text-[13px]">
-        <Props rows={[[tx('Line item no.'), f.requirement], [tx('Company'), L.vn[f.vendor_id]], [tx('Responsible'), f.owner_name], [tx('Root cause'), rc.find((r) => r.code === f.root_cause)?.name], [tx('Effectiveness'), f.effective === null ? null : f.effective ? tx('Effective · {date}', { date: f.verified_at }) : tx('Ineffective')]]} />
+        <Props rows={[[tx('Line item no.'), f.requirement], [tx('Company'), L.vn[f.vendor_id]], [tx('Responsible'), f.owner_name], [tx('Root cause'), rc.find((r) => r.code === f.root_cause)?.name], [tx('Effectiveness'), f.effective === null ? null : f.effective ? tx('Effective · {date}', { date: fmtDay(f.verified_at) }) : tx('Ineffective')]]} />
         {f.status !== 'CLOSED' && (
           <form action={moveFinding.bind(null, f.id)} className="space-y-2"><input type="hidden" name="back" value={back} />
             <F l={tx('Correction (immediate)')}><input name="correction" defaultValue={f.correction ?? ''} className="input" /></F>
@@ -65,7 +66,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { tab
               <tr key={a.id}><td><Link href={`${QC}/audits?id=${a.id}`} className="code hover:text-gold">{a.number}</Link></td>
                 <td><Link href={`${QC}/audits?id=${a.id}`} className="hover:text-gold">{a.title}</Link><span className="block text-[11px] text-muted">{a.standard}</span></td>
                 <td className="text-[12px]">{AUDIT_KIND[a.kind]}</td><td className="text-[12px]">{L.vn[a.auditee_vendor_id] ?? (a.project_id ? L.pj[a.project_id]?.job_no : tx('Company-wide'))}</td>
-                <td className={`text-[12px] tabular-nums ${a.status === 'PLANNED' && a.planned_on < today() ? 'text-danger' : ''}`}>{a.planned_on}</td>
+                <td className={`text-[12px] tabular-nums ${a.status === 'PLANNED' && a.planned_on < today() ? 'text-danger' : ''}`}>{fmtDay(a.planned_on)}</td>
                 <td className="text-[12px]">{fs.length ? tx('{v0} · {v1} open', { v0: fs.length, v1: fs.filter((f: any) => f.status !== 'CLOSED').length }) : '—'}</td>
                 <td><Pill tone={AUDIT_STATUS[a.status]?.tone}>{AUDIT_STATUS[a.status]?.l}</Pill></td></tr>); })}</tbody></table></div>) : <Empty t={tx('No audits')} />)
           : (
@@ -101,9 +102,9 @@ export default async function Audits({ searchParams: sp }: { searchParams: { tab
         </SidePanel>)}
 
       {cur && (
-        <SidePanel wide title={<><span className="code me-2">{cur.number}</span>{cur.title}</>} sub={`${AUDIT_KIND[cur.kind]} · ${cur.standard ?? ''} · ${cur.planned_on ?? ''}`} close={`${QC}/audits`}>
+        <SidePanel wide title={<><span className="code me-2">{cur.number}</span>{cur.title}</>} sub={`${AUDIT_KIND[cur.kind]} · ${cur.standard ?? ''} · ${cur.planned_on ? fmtDay(cur.planned_on) : ''}`} close={`${QC}/audits`}>
           <div className="space-y-4">
-            <Props rows={[[tx('Status'), <Pill key="s" tone={AUDIT_STATUS[cur.status]?.tone}>{AUDIT_STATUS[cur.status]?.l}</Pill>], [tx('Scope'), cur.scope], [tx('Audited'), L.vn[cur.auditee_vendor_id] ?? L.pj[cur.project_id]?.name], [tx('Lead auditor'), cur.lead_auditor], [tx('Performed'), cur.done_on], [tx('Summary'), cur.summary]]} />
+            <Props rows={[[tx('Status'), <Pill key="s" tone={AUDIT_STATUS[cur.status]?.tone}>{AUDIT_STATUS[cur.status]?.l}</Pill>], [tx('Scope'), cur.scope], [tx('Audited'), L.vn[cur.auditee_vendor_id] ?? L.pj[cur.project_id]?.name], [tx('Lead auditor'), cur.lead_auditor], [tx('Performed'), cur.done_on && fmtDay(cur.done_on)], [tx('Summary'), cur.summary]]} />
             <form action={setAudit.bind(null, cur.id)} className="flex flex-wrap items-end gap-2">
               <F l={tx('Summary')} className="min-w-[240px] flex-1"><input name="summary" defaultValue={cur.summary ?? ''} className="input" /></F>
               {Object.entries(AUDIT_STATUS).filter(([k]) => k !== cur.status).map(([k, s]) => <button key={k} name="to" value={k} className="btn-ghost">{s.l}</button>)}

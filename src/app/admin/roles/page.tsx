@@ -3,6 +3,7 @@ import { requireAdmin, displayName } from '@/lib/session';
 import { toggleRole } from './actions';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
+import { fmtDay } from '@/lib/format';
 
 export default async function Roller() {
   const { supabase } = await requireAdmin();
@@ -25,7 +26,7 @@ export default async function Roller() {
         </table>
       </div>
       <section className="card mx-6 mb-6 p-4"><p className="kicker">{tx('Active delegations')}</p>
-        <ul className="mt-2 text-sm">{(dl ?? []).map((d) => { const a = people?.find((x) => x.id === d.from_user), b = people?.find((x) => x.id === d.to_user); return <li key={d.id}>{a ? displayName(a) : '?'} → {b ? displayName(b) : '?'} · {d.role_name ?? tx('all roles')} · {d.start_date} – {d.end_date} {d.reason && `· ${d.reason}`}</li>; })}</ul>
+        <ul className="mt-2 text-sm">{(dl ?? []).map((d) => { const a = people?.find((x) => x.id === d.from_user), b = people?.find((x) => x.id === d.to_user); return <li key={d.id}>{a ? displayName(a) : '?'} → {b ? displayName(b) : '?'} · {d.role_name ?? tx('all roles')} · {fmtDay(d.start_date)} – {fmtDay(d.end_date)} {d.reason && `· ${d.reason}`}</li>; })}</ul>
         {!dl?.length && <p className="mt-2 text-sm text-muted">{tx('None.')}</p>}</section>
     </div>
   );

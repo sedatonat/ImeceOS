@@ -1,7 +1,7 @@
 import { PageHead } from '@/components/Shell';
 import { Empty, Pill, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, fmtDay } from '@/lib/format';
 import { fxExposure, type Commit } from '@/lib/fx-exposure';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
@@ -31,7 +31,7 @@ export default async function FxExposure() {
       <PageHead title={tx('FX exposure')} kicker={tx('Open PO commitments (approved, not yet invoiced) by currency vs project currency · latest rates · ±10 % sensitivity')} />
       <div className="space-y-4 p-4 sm:p-6">
         <Section title={tx('Rates used')} sub={tx('Latest entered rate per currency (TRY per unit) · Definitions → Exchange rates')}>
-          <div className="flex flex-wrap gap-2 text-[12px]">{Array.from(last.entries()).map(([c, v]) => <Pill key={c} tone="info" dot={false}>{c} {fmtNum(v.rate, 4)} · {v.date}</Pill>)}{!last.size && <span className="text-muted">{tx('No rate entered.')}</span>}</div>
+          <div className="flex flex-wrap gap-2 text-[12px]">{Array.from(last.entries()).map(([c, v]) => <Pill key={c} tone="info" dot={false}>{c} {fmtNum(v.rate, 4)} · {fmtDay(v.date)}</Pill>)}{!last.size && <span className="text-muted">{tx('No rate entered.')}</span>}</div>
         </Section>
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">

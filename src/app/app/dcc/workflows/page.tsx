@@ -12,6 +12,7 @@ import { DHead, Tag, Menu, MSubmit, Btn, Ok, qs } from '../kit';
 import SelectAll from '../SelectAll';
 import Picker from '../Picker';
 import { initiatorTool } from '../wf-actions';
+import { istDay } from '@/lib/day';
 
 type SP = { mine?: string; initiated?: string; wst?: string; sst?: string; tpl?: string; outcome?: string; wfno?: string; docno?: string; who?: string; name?: string; step?: string; df?: string; d1?: string; d2?: string; q?: string; group?: string; sort?: string; page?: string; ok?: string };
 const PER = 50;
@@ -137,7 +138,7 @@ export default async function WorkflowSearch({ searchParams: sp }: { searchParam
                       const st = STEP_ST[stepSt(r)];
                       const oc = r.outcome ? outcomeOf(set, r.outcome) : null;
                       const mine = (r.assignees ?? []).includes(user.id) && r.status === 'in_progress';
-                      const late = r.status === 'in_progress' && r.date_due && r.date_due < t ? daysLate(r.date_due) : r.completed_at && r.date_due && r.completed_at.slice(0, 10) > r.date_due ? daysLate(r.date_due) - daysLate(r.completed_at.slice(0, 10)) : 0;
+                      const late = r.status === 'in_progress' && r.date_due && r.date_due < t ? daysLate(r.date_due) : r.completed_at && r.date_due && istDay(r.completed_at) > r.date_due ? daysLate(r.date_due) - daysLate(istDay(r.completed_at)) : 0;
                       return (
                         <tr key={r.id}>
                           <td><input type="checkbox" name="sel" value={r.id} aria-label={tx('Select')} /></td>

@@ -4,7 +4,7 @@ import { AlertTriangle, ClipboardList } from 'lucide-react';
 import { Pill, Section, SidePanel, StatusPill, Stepper, flowSteps } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, fmtDay, fmtTime } from '@/lib/format';
 import { regByKey } from '@/lib/registers';
 import Register from '../[reg]/page';
 import PermitCrew, { type CrewRow } from './PermitCrew';
@@ -46,7 +46,7 @@ export default async function Izin({ searchParams: sp }: { searchParams: SP }) {
                 <Link href={qs({ id: c.id })} className="code text-gold hover:underline">{c.number}</Link><Pill tone="warn">{label(c.permit_type)}</Pill>
                 <span className="text-muted">×</span>
                 <Link href={qs({ id: c.other_id })} className="code text-gold hover:underline">{c.other_number}</Link><Pill tone="warn">{label(c.other_type)}</Pill>
-                <span className="text-muted">{c.location} · {fmtDateTime(c.overlap_from)} – {fmtDateTime(c.overlap_to).slice(11)}</span>
+                <span className="text-muted">{c.location} · {fmtDateTime(c.overlap_from)} – {fmtDay(c.overlap_from) === fmtDay(c.overlap_to) ? fmtTime(c.overlap_to) : fmtDateTime(c.overlap_to)}</span>
               </li>))}</ul>
           </Section>)}
       </div>

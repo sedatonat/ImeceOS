@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Alert } from './alerts';
 import { tx } from './tx';
+import { istDay } from './day';
 
 /** NCR time to close, ageing and chronic causes (M62). The pure helpers are unit tested. */
 export const NCR_TARGET_DAYS = 15;          // target days to close (training notes)
@@ -91,7 +92,7 @@ export async function chronicGroups(s: SupabaseClient, today: string, rule: Chro
     const last = g.sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     const head = rule.same_by === 'vendor' ? last.vendors?.name : last.root_cause_code;
     const who = rule.same_by === 'cause_vendor' ? last.vendors?.name ?? '' : '';
-    return { label: `${head ?? '—'} × ${g.length}`, sub: `${who} ${last.number} · ${last.title ?? ''}`.trim(), href: '/app/qaqc/ncr-ageing?durum=chronic', when: last.created_at.slice(0, 10), n: g.length };
+    return { label: `${head ?? '—'} × ${g.length}`, sub: `${who} ${last.number} · ${last.title ?? ''}`.trim(), href: '/app/qaqc/ncr-ageing?durum=chronic', when: istDay(last.created_at), n: g.length };
   }).sort((a, b) => b.when.localeCompare(a.when));
 }
 

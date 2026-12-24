@@ -7,6 +7,7 @@ import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { recurrenceRunNow, recurrenceToggle, saveRecurrence } from './actions';
 import { Empty, ExtraFields, Field, KeyLink, NotInstalled, StatusPill } from './ui';
 import { tx, sys } from '@/lib/tx';
+import { istDay } from '@/lib/day';
 
 /** Recurring tasks: recurrence is a property of a task, not a status (instead of separate statuses and automations).
   *  When due, a rule opens a task (cron /api/cron/tasks). Compliance = share of the last 8 weeks' tasks closed on time. */
@@ -26,7 +27,7 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
   const runs = (its ?? []) as Item[];
   const comp = (id: string) => {
     const x = runs.filter((i) => i.recurrence_id === id && i.due_date && i.due_date < todayTR());
-    const ok = x.filter((i) => i.resolution === 'done' && i.resolved_at && i.resolved_at.slice(0, 10) <= (i.due_date ?? '')).length;
+    const ok = x.filter((i) => i.resolution === 'done' && i.resolved_at && istDay(i.resolved_at) <= (i.due_date ?? '')).length;
     return { n: x.length, ok, pct: x.length ? Math.round((ok / x.length) * 100) : null, last: runs.find((i) => i.recurrence_id === id) };
   };
   const cur: any = (rr ?? []).find((r: any) => r.id === searchParams.id);

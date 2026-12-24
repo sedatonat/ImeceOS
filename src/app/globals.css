@@ -282,7 +282,7 @@ select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
 :root:is([data-palette="classicLight"], [data-palette="classicDim"]) :is(.side-rail, .ink) {
   --c-canvas: 33 36 39; --c-surface: 51 55 59; --c-surface-2: 33 36 39; --c-border: 72 78 83; --c-side: 42 45 48;
   --c-ink: 236 237 239; --c-muted: 196 201 206; --c-gold-text: 236 237 239;
-  --c-danger: 255 154 144; --c-ok: 134 208 160; --c-warn: 240 192 112;
+  --c-danger: 255 154 144; --c-ok: 134 208 160; --c-warn: 240 192 112; --c-accent: 170 200 188;
   --hi: rgb(255 255 255 / .07); --lo: rgb(0 0 0 / .5);
   --up: 8px 10px 20px rgb(50 62 56 / .5), -5px -5px 13px rgb(255 255 255 / .55), inset 1px 1px 0 rgb(255 255 255 / .16);
   --up-sm: 3px 4px 8px var(--lo), -2px -2px 5px var(--hi), inset 1px 1px 0 rgb(255 255 255 / .12);

@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { ASG_NEXT, ASG_STATUS, PRIORITY, REQ_STATUS, addDays, daysBetween, pill, rateLabel, rates, today } from '@/lib/equipment';
 import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups, pjName } from '../ui';
 import { cancelRequest, createRequest, decideRequest, moveAssignment } from '../actions';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,7 +78,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
                 <div key={r.id} className="card p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div><p className="font-semibold"><span className="font-mono">{r.number}</span> · {r.qty}× {L.cls[r.class_code]?.name}</p>
-                      <p className="text-[13px] text-muted">{pjName(L.pj[r.project_id])} · {r.need_from} → {r.need_to ?? tx('open-ended')} · WPS {r.wps_code ?? '—'} · {tx('cost code')} {r.cost_code ?? '—'}{r.operator_required ? ` · ${tx('with operator')}` : ''} · {r.requested_name ?? ''}</p>
+                      <p className="text-[13px] text-muted">{pjName(L.pj[r.project_id])} · {fmtDay(r.need_from)} → {r.need_to ? fmtDay(r.need_to) : tx('open-ended')} · WPS {r.wps_code ?? '—'} · {tx('cost code')} {r.cost_code ?? '—'}{r.operator_required ? ` · ${tx('with operator')}` : ''} · {r.requested_name ?? ''}</p>
                       {r.description && <p className="mt-1 text-[13px]">{r.description}</p>}
                       {r.decision_note && <p className="mt-1 text-[12px] text-gold">{r.decision_note}{r.mr_code ? ` · MR ${r.mr_code}` : ''}</p>}</div>
                     <div className="flex gap-1.5"><Pill p={pill(PRIORITY, r.priority)} /><Pill p={pill(REQ_STATUS, r.status)} /></div>
@@ -107,7 +108,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
             {moving.length ? <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[820px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Project'), 'Plan', tx('Trip'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{moving.map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono">{x.number}</td><td className="px-3 py-2"><Link className="text-gold" href={`/app/equipment/assets/${A[x.asset_id]?.code}`}>{A[x.asset_id]?.code}</Link> {locked.has(x.asset_id) && <span className="pill border-danger/60 text-danger">{tx('Locked')}</span>}</td>
-                  <td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="px-3 py-2">{x.start_date}</td><td className="px-3 py-2">{x.trip_code ?? <Link className="text-gold" href="/app/requisitions/new">{tx('open a transport MR')}</Link>}</td>
+                  <td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(x.start_date)}</td><td className="px-3 py-2">{x.trip_code ?? <Link className="text-gold" href="/app/requisitions/new">{tx('open a transport MR')}</Link>}</td>
                   <td className="px-3 py-2"><Pill p={pill(ASG_STATUS, x.status)} /></td>
                   <td className="px-3 py-2">{isDept && <div className="flex flex-wrap gap-2">{(ASG_NEXT[x.status] ?? []).map(([s, l]) => <form key={s} action={moveAssignment.bind(null, x.id, s, '/app/equipment/requests')}><button className="text-[12px] text-gold">{l}</button></form>)}</div>}</td></tr>))}</tbody></table></div> : <Empty t={tx('No assignments awaiting dispatch.')} />}
 

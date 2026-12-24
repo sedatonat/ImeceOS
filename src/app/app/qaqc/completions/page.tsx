@@ -7,6 +7,7 @@ import { CERT, CERT_ORDER, CERT_STATUS, DISC, HANDOVER_UNIT, PARTY, PUNCH_OPEN, 
 import { Empty, F, Flash, Head, NotInstalled, lookups } from '../ui';
 import { clientSignCertificate, createSystem, generateUnits, setWetRequired, signCertificate } from '../actions';
 import WetUpload from '../WetUpload';
+import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
       <div className="min-w-0 flex-1"><p className="flex items-center gap-2"><span className="code">{s.code}</span><span className="chip">{SYS_KIND[s.kind]}</span></p><p className="truncate font-medium">{s.name}</p>
         <p className="text-[12px] text-muted">{st.ok}/{st.insp}{' '}{tx('inspections passed · punch')}{' '}<span className={st.pA ? 'text-danger' : ''}>{st.pA} A</span> · <span className={st.pB ? 'text-warn' : ''}>{st.pB} B</span> · {st.pC} C</p></div>
       <div className="flex flex-wrap gap-1.5">{(CERT_ORDER[s.kind] ?? []).map((k) => { const c = certOf(s.id, k), b = block[s.id]?.[k] ?? []; return (
-        <span key={k} title={c?.status === 'SIGNED' ? tx('Signed {v0}', { v0: c.signed_on }) : b.length ? b.join(' · ') : tx('Ready to sign')} className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${c?.status === 'SIGNED' ? 'border-ok/50 bg-ok/10 text-ok' : c?.status === 'SUBMITTED' ? 'border-warn/60 bg-warn/10 text-warn' : b.length ? 'border-border text-muted' : 'border-gold/60 bg-gold/10 text-gold'}`}>{k}{c?.status === 'SIGNED' ? ' ✓' : c?.status === 'SUBMITTED' ? ' ½' : b.length ? '' : ' ●'}</span>); })}</div>
+        <span key={k} title={c?.status === 'SIGNED' ? tx('Signed {v0}', { v0: fmtDay(c.signed_on) }) : b.length ? b.join(' · ') : tx('Ready to sign')} className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${c?.status === 'SIGNED' ? 'border-ok/50 bg-ok/10 text-ok' : c?.status === 'SUBMITTED' ? 'border-warn/60 bg-warn/10 text-warn' : b.length ? 'border-border text-muted' : 'border-gold/60 bg-gold/10 text-gold'}`}>{k}{c?.status === 'SIGNED' ? ' ✓' : c?.status === 'SUBMITTED' ? ' ½' : b.length ? '' : ' ●'}</span>); })}</div>
     </Link>); };
 
   return (
@@ -94,13 +95,13 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
             {(CERT_ORDER[cur.kind] ?? []).map((k) => { const c = certOf(cur.id, k), b = block[cur.id]?.[k] ?? []; return (
               <div key={k} className={`card p-4 ${c?.status === 'SIGNED' ? 'border-ok/50' : ''}`}>
                 <div className="flex flex-wrap items-center gap-2"><p className="flex-1 font-semibold">{CERT[k].l}</p>{c && <span className="code">{c.number}</span>}
-                  {c?.status === 'SIGNED' ? <Pill tone="ok">{tx('Signed ·')}{' '}{c.signed_on}</Pill> : c?.status === 'SUBMITTED' ? <Pill tone="warn">{tx('Awaiting employer')}</Pill> : b.length ? <Pill tone="danger">{tx('Blocked')}</Pill> : <Pill tone="gold">{tx('Ready to sign')}</Pill>}</div>
+                  {c?.status === 'SIGNED' ? <Pill tone="ok">{tx('Signed ·')}{' '}{fmtDay(c.signed_on)}</Pill> : c?.status === 'SUBMITTED' ? <Pill tone="warn">{tx('Awaiting employer')}</Pill> : b.length ? <Pill tone="danger">{tx('Blocked')}</Pill> : <Pill tone="gold">{tx('Ready to sign')}</Pill>}</div>
                 <p className="mt-1 text-[12px] text-muted">{CERT[k].desc}</p>
-                {c && <p className="mt-1 text-[12px]"><span className={c.status === 'REJECTED' ? 'text-danger' : 'text-muted'}>{CERT_STATUS[c.status]?.l}</span>{c.contractor_signed_at ? tx(' · contractor {v0} {v1}', { v0: L.who[c.contractor_user] ?? '', v1: String(c.contractor_signed_at).slice(0, 10) }) : ''}{c.client_signed_at ? ` · ${PARTY[c.client_party] ?? tx('employer')} ${L.who[c.client_user] ?? ''} ${String(c.client_signed_at).slice(0, 10)}` : ''}</p>}
+                {c && <p className="mt-1 text-[12px]"><span className={c.status === 'REJECTED' ? 'text-danger' : 'text-muted'}>{CERT_STATUS[c.status]?.l}</span>{c.contractor_signed_at ? tx(' · contractor {v0} {v1}', { v0: L.who[c.contractor_user] ?? '', v1: fmtDay(c.contractor_signed_at) }) : ''}{c.client_signed_at ? ` · ${PARTY[c.client_party] ?? tx('employer')} ${L.who[c.client_user] ?? ''} ${fmtDay(c.client_signed_at)}` : ''}</p>}
                 {c && c.status !== 'VOID' && (wetOf(c) || c.wet_attachment_id) && (
                   <div className="mt-2 rounded-lg border border-border/70 p-3 text-[12px]">
                     <p className="font-medium">{tx('Wet-signed minutes')}{' '}{wetOf(c) ? <span className="text-warn">{tx('· required')}</span> : <span className="text-muted">{tx('· optional')}</span>}</p>
-                    {c.wet_attachment_id ? <p className="mt-1"><a href={`/api/file/${c.wet_attachment_id}`} target="_blank" className="text-gold">{tx('Scanned minutes')}</a> <span className="text-muted">· {L.who[c.wet_signed_by] ?? ''} · {String(c.wet_signed_at ?? '').slice(0, 10)}</span></p>
+                    {c.wet_attachment_id ? <p className="mt-1"><a href={`/api/file/${c.wet_attachment_id}`} target="_blank" className="text-gold">{tx('Scanned minutes')}</a> <span className="text-muted">· {L.who[c.wet_signed_by] ?? ''} · {c.wet_signed_at ? fmtDay(c.wet_signed_at) : ''}</span></p>
                       : <p className="mt-1 text-muted">{tx('The minutes are signed on paper by the parties, scanned and uploaded; the acceptance signature cannot be applied without the upload.')}</p>}
                     {c.status === 'SUBMITTED' && (dept || clientSide) && <div className="mt-2"><WetUpload kind="CERT" id={c.id} label={c.wet_attachment_id ? tx('Upload new scan') : tx('Upload minutes')} /></div>}
                   </div>)}
