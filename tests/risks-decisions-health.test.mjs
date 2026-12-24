@@ -184,6 +184,15 @@ test('closing lists what is open, lays out the steps and asks for a reason when 
   await as(planner, 'select pc_reopen($1)', [s3]); s = await state(s3); assert.equal(s.active, true); assert.equal(s.closed_on, null); assert.equal(s.since, null);
 });
 
+test('an empty person column opens no door', async () => {
+  // `x = null` is neither true nor false, so a refusal written as "if not (… or person = me)" lets everybody through while nobody is named.
+  const id = await save({ title: 'Nobody looks after it', project: s1 }); await db.query('update rk_risks set owner_id = null, created_by = $2 where id = $1', [id, planner]);
+  await assert.rejects(as(clerk, 'select rk_review($1,$2)', [id, '{}']), /not authorised/); await assert.rejects(as(clerk, 'select rk_end($1,$2,$3)', [id, 'closed', JSON.stringify({ note: 'x' })]), /not authorised/); await assert.rejects(save({ id, title: 'Mine now' }, clerk), /not authorised/);
+  const punch = (await one(`insert into qc_punch(org_id, project_id, number, title, created_by) values ($1,$2,'PCH-9','Scratched door',$3) returning id`, [org, s1, planner])).id;
+  await profile(member, 'site_x', ['qaqc.qc_punch.change']); await assert.rejects(as(member, `update qc_punch set status = 'CLOSED' where id = $1`, [punch]), /PUNCH: only/);
+  await db.query(`update qc_punch set status = 'CLOSED' where id = $1`, [punch]); assert.equal((await one('select status from qc_punch where id=$1', [punch])).status, 'CLOSED'); // the daily jobs have no user
+});
+
 test('every morning each due look, decision and step sends one message', async () => {
   const id = await save({ title: 'Late permit', project: s1, owner: clerk }); await db.query('update rk_risks set review_on = $2 where id = $1', [id, today]);
   const n = async () => (await told(clerk)).filter((x) => x.startsWith('risk.review')).length, b = await n(); await db.query('select rk_remind()'); assert.equal(await n(), b + 1); await db.query('select rk_remind()'); assert.equal(await n(), b + 1);

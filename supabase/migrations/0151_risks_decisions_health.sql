@@ -109,7 +109,7 @@ begin
     if v_org is null or core_is_external() or not (v_all or has_perm(v_org, 'rapor.risks.create')) then raise exception 'You are not authorised to report a risk.' using errcode = '42501'; end if;
   else
     select * into o from rk_risks where id = v and org_id = v_org for update;
-    if o.id is null or not (v_all or auth.uid() in (o.owner_id, o.created_by)) then raise exception 'You are not authorised to change this risk.' using errcode = '42501'; end if;
+    if o.id is null or not (v_all or coalesce(auth.uid() in (o.owner_id, o.created_by), false)) then raise exception 'You are not authorised to change this risk.' using errcode = '42501'; end if;
     if o.status <> 'open' then raise exception 'This risk has ended. Open it again first.'; end if;
   end if;
   if btrim(coalesce(p->>'title', '')) = '' then raise exception 'Write what may go wrong.'; end if;
@@ -140,7 +140,7 @@ create or replace function public.rk_review(p_id uuid, p jsonb) returns void lan
 declare v_org uuid := current_org(); o rk_risks; v_day date := core_today(); v_next date := nullif(p->>'next', '')::date;
 begin
   select * into o from rk_risks where id = p_id and org_id = v_org for update;
-  if o.id is null or not (has_perm(v_org, 'rapor.risks.change') or auth.uid() in (o.owner_id, o.created_by)) then raise exception 'You are not authorised to change this risk.' using errcode = '42501'; end if;
+  if o.id is null or not (has_perm(v_org, 'rapor.risks.change') or coalesce(auth.uid() in (o.owner_id, o.created_by), false)) then raise exception 'You are not authorised to change this risk.' using errcode = '42501'; end if;
   if o.status <> 'open' then raise exception 'This risk has ended. Open it again first.'; end if;
   if v_next is not null and v_next <= v_day then raise exception 'The next look must be after today.'; end if;
   update rk_risks set chance = coalesce(nullif(p->>'chance', '')::int, chance), amount = case when p ? 'amount' then nullif(p->>'amount', '')::numeric else amount end, days = case when p ? 'days' then nullif(p->>'days', '')::int else days end,
@@ -154,7 +154,7 @@ create or replace function public.rk_end(p_id uuid, p_status text, p jsonb defau
 declare v_org uuid := current_org(); o rk_risks; v_day date := core_today();
 begin
   select * into o from rk_risks where id = p_id and org_id = v_org for update;
-  if o.id is null or not (has_perm(v_org, 'rapor.risks.change') or auth.uid() in (o.owner_id, o.created_by)) then raise exception 'You are not authorised to change this risk.' using errcode = '42501'; end if;
+  if o.id is null or not (has_perm(v_org, 'rapor.risks.change') or coalesce(auth.uid() in (o.owner_id, o.created_by), false)) then raise exception 'You are not authorised to change this risk.' using errcode = '42501'; end if;
   if p_status not in ('open', 'happened', 'closed') or (p_status = 'open') = (o.status = 'open') then raise exception 'unknown value'; end if;
   if p_status <> 'open' and btrim(coalesce(p->>'note', '')) = '' then raise exception 'Write in one line how it ended.'; end if;
   update rk_risks set status = p_status, ended_on = case when p_status <> 'open' then v_day end, end_note = case when p_status <> 'open' then left(btrim(p->>'note'), 1000) end,
@@ -351,7 +351,7 @@ begin
     end loop;
   else
     select * into o from bd_decisions where id = v and org_id = v_org for update;
-    if o.id is null or not (o.asked_by = auth.uid() or bd__may(o.board_id)) then raise exception 'You are not authorised to change this topic.' using errcode = '42501'; end if;
+    if o.id is null or not (o.asked_by is not distinct from auth.uid() or bd__may(o.board_id)) then raise exception 'You are not authorised to change this topic.' using errcode = '42501'; end if;
     if o.status <> 'waiting' then raise exception 'The board has already decided on this topic.'; end if;
     update bd_decisions set title = left(btrim(p->>'title'), 200), reason = nullif(btrim(p->>'reason'), ''), project_id = nullif(p->>'project', '')::uuid, needed_on = nullif(p->>'needed_on', '')::date, amount = nullif(p->>'amount', '')::numeric, currency = nullif(p->>'currency', '') where id = v;
   end if;
@@ -419,7 +419,7 @@ create or replace function public.bd_step(p_id uuid, p_step text, p jsonb defaul
 declare v_org uuid := current_org(); o bd_decisions; v_on date := coalesce(nullif(p->>'on', '')::date, core_today()); v_note text := nullif(btrim(p->>'note'), '');
 begin
   select * into o from bd_decisions where id = p_id and org_id = v_org for update;
-  if o.id is null or not (bd__may(o.board_id) or (p_step in ('done', 'registered') and o.owner_id = auth.uid()) or (p_step = 'withdraw' and o.asked_by = auth.uid())) then raise exception 'You are not authorised to change this decision.' using errcode = '42501'; end if;
+  if o.id is null or not (bd__may(o.board_id) or (p_step in ('done', 'registered') and o.owner_id is not distinct from auth.uid()) or (p_step = 'withdraw' and o.asked_by is not distinct from auth.uid())) then raise exception 'You are not authorised to change this decision.' using errcode = '42501'; end if;
   if v_on > core_today() then raise exception 'The day cannot be in the future.'; end if;
   case p_step
     when 'done' then
@@ -445,7 +445,7 @@ create or replace function public.bd_sign(p_id uuid, p_person uuid, p_on date) r
 declare o bd_decisions;
 begin
   select * into o from bd_decisions where id = p_id and org_id = current_org();
-  if o.id is null or not (bd__may(o.board_id) or p_person = auth.uid()) then raise exception 'You are not authorised to change this decision.' using errcode = '42501'; end if;
+  if o.id is null or not (bd__may(o.board_id) or p_person is not distinct from auth.uid()) then raise exception 'You are not authorised to change this decision.' using errcode = '42501'; end if;
   if p_on > core_today() or p_on < o.decided_on then raise exception 'The day of the signature must be between the decision and today.'; end if;
   update bd_signs set signed_on = p_on where decision_id = p_id and person_id = p_person;
   if not found then raise exception 'This person did not take part in the decision.'; end if;
@@ -633,7 +633,7 @@ create or replace function public.pc__open(p_project uuid, p_price boolean) retu
     union all select 'lesson', case when exists (select 1 from lessons_learned q where q.project_id = p_project) then 0 else 1 end, null, null, 62) x where x.n > 0 order by x.s
 $$;
 
--- One project with everything that is open, or all of them with the number only.
+-- One project with everything that is open, or all of them with the number only. The material of a store counts as one job, however many kinds there are.
 create or replace function public.pc_state(p_project uuid default null) returns jsonb language sql stable security definer set search_path = public as $$
   with o as materialized (select current_org() as org, can_see_price() as price, core_today() as day where is_active() and not core_is_external()),
   p as materialized (select x.*, o.price, k.end_date, f.finish, g.done from o join projects x on x.org_id = o.org and (p_project is null or x.id = p_project)
@@ -642,7 +642,7 @@ create or replace function public.pc_state(p_project uuid default null) returns 
     left join lateral (select max(a.finish_date) as finish from pl_activities a where a.schedule_id = h.id) f on true
     left join lateral (select round(sum(a.progress * coalesce(a.weight, 1)) / nullif(sum(coalesce(a.weight, 1)), 0), 1) as done from pl_activities a where a.schedule_id = h.id) g on true),
   q as (select p.*, p.closing_since is not null or not p.is_active or p.end_date < (select day from o) + 120 or p.done >= 95 as near from p),
-  i as (select q.id, jsonb_agg(jsonb_build_object('key', z.key, 'n', z.n, 'sums', z.sums, 'since', z.since)) as rows, sum(z.n) as n from q cross join lateral pc__open(q.id, q.price) z where q.near or p_project is not null group by q.id),
+  i as (select q.id, jsonb_agg(jsonb_build_object('key', z.key, 'n', z.n, 'sums', z.sums, 'since', z.since)) as rows, sum(case z.key when 'stock' then 1 else z.n end) as n from q cross join lateral pc__open(q.id, q.price) z where q.near or p_project is not null group by q.id),
   t as (select s.project_id, count(*) filter (where s.status = 'open') as open, count(*) as n from pc_steps s join q on q.id = s.project_id group by 1)
   select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'job_no', q.job_no, 'name', q.name, 'active', q.is_active, 'near', q.near, 'since', q.closing_since, 'closed_on', q.closed_on, 'closed_by', q.closed_by, 'note', q.close_note, 'end', q.end_date, 'finish', q.finish, 'done', q.done,
       'rows', i.rows, 'n', coalesce(i.n, 0), 'kinds', coalesce(jsonb_array_length(i.rows), 0), 'steps_open', coalesce(t.open, 0), 'steps', coalesce(t.n, 0)) order by q.is_active, q.closing_since nulls last, q.end_date nulls last, q.job_no), '[]')
@@ -669,7 +669,7 @@ create or replace function public.pc_step(p_id uuid, p_status text, p_on date de
 declare v_org uuid := current_org(); o pc_steps; v_on date := coalesce(p_on, core_today()); v_note text := nullif(btrim(p_note), '');
 begin
   select * into o from pc_steps where id = p_id and org_id = v_org for update;
-  if o.id is null or core_is_external() or not (has_perm(v_org, 'anaveri.projects.change') or o.owner_id = auth.uid()) then raise exception 'You are not authorised to close projects.' using errcode = '42501'; end if;
+  if o.id is null or core_is_external() or not (has_perm(v_org, 'anaveri.projects.change') or o.owner_id is not distinct from auth.uid()) then raise exception 'You are not authorised to close projects.' using errcode = '42501'; end if;
   if p_status not in ('open', 'done', 'skipped') then raise exception 'unknown value'; end if;
   if p_status = 'done' and v_on > core_today() then raise exception 'The day cannot be in the future.'; end if;
   if p_status = 'skipped' and v_note is null then raise exception 'Write why this step is not needed.'; end if;
@@ -727,5 +727,21 @@ revoke all on function public.core_today(), public.rk_save(jsonb), public.rk_rev
   public.bd_decide(uuid, text, jsonb), public.bd_step(uuid, text, jsonb), public.bd_sign(uuid, uuid, date), public.dh_state(), public.dh_skip(text, text, text, date), public.pc_state(uuid), public.pc_start(uuid, date, jsonb), public.pc_step(uuid, text, date, text), public.pc_close(uuid, text), public.pc_reopen(uuid) from public, anon;
 grant execute on function public.core_today(), public.rk_save(jsonb), public.rk_review(uuid, jsonb), public.rk_end(uuid, text, jsonb), public.rk_pass(text, date, text), public.rk_reserves(), public.rk_signals(), public.bd_mine(), public.bd_board_save(jsonb), public.bd_ask(jsonb), public.bd_meeting_save(jsonb),
   public.bd_decide(uuid, text, jsonb), public.bd_step(uuid, text, jsonb), public.bd_sign(uuid, uuid, date), public.dh_state(), public.dh_skip(text, text, text, date), public.pc_state(uuid), public.pc_start(uuid, date, jsonb), public.pc_step(uuid, text, date, text), public.pc_close(uuid, text), public.pc_reopen(uuid) to authenticated;
+
+-- Four older refusals did not refuse when the person column was empty: `x = null` is neither true nor false, so the condition fell through.
+do $do$
+declare r record; v_def text;
+begin
+  for r in select * from (values
+    ('en_interface_move', 'me = i.giver_id', 'me is not distinct from i.giver_id'), ('en_interface_move', 'me = i.taker_id', 'me is not distinct from i.taker_id'),
+    ('po_overage_request', 'auth.uid() = o.created_by', 'auth.uid() is not distinct from o.created_by'),
+    ('core_check_child', '(r->>''approver'')::uuid = auth.uid())', '(r->>''approver'')::uuid is not distinct from auth.uid())'),
+    ('qc_punch_guard', 'if not (qc_is_dept() or auth.uid() in (new.approver_id, new.manager_id, new.created_by)) then', 'if auth.uid() is not null and not (qc_is_dept() or coalesce(auth.uid() in (new.approver_id, new.manager_id, new.created_by), false)) then')
+  ) t(fn, was, becomes) loop
+    select pg_get_functiondef(p.oid) into v_def from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = r.fn;
+    if position(r.was in v_def) = 0 then raise exception 'text not found in %: %', r.fn, r.was; end if;
+    execute replace(v_def, r.was, r.becomes);
+  end loop;
+end $do$;
 
 insert into ops.schema_versions(version) values ('0151_risks_decisions_health') on conflict do nothing;

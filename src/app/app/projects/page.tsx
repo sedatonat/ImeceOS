@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDateS } from '@/lib/format';
-import { addProject, setProjectActive, setProjectGroup } from '../masterdata-actions';
+import { addProject, setProjectGroup } from '../masterdata-actions';
 import { fetchAll } from '@/lib/fetch-all';
 
 export default async function Projects() {
@@ -18,7 +18,7 @@ export default async function Projects() {
   const ship = (id: string) => { const l = (shs ?? []).filter((x: any) => x.project_id === id); return { n: l.length, at: l.filter((x: any) => x.status === 'at_site').length }; };
   return (
     <div>
-      <PageHead title={tx('Projects')} kicker={tx('Master data')} />
+      <PageHead title={tx('Projects')} kicker={tx('Master data')}><Link href="/app/projects/closing" className="btn-ghost">{tx('Closing a project')}</Link></PageHead>
       <form action={addProject} className="flex flex-wrap items-end gap-3 px-6 pt-4">
         <div><label className="label">{tx('Job no.')}</label><input name="job_no" required className="input w-32" /></div>
         <div><label className="label">{tx('Project name')}</label><input name="name" required className="input w-72" /></div>
@@ -30,7 +30,7 @@ export default async function Projects() {
       <div className="p-4 sm:p-6"><table className="tbl">
         <thead><tr><th>{tx('Job no.')}</th><th>{tx('Name')}</th><th>{tx('Country')}</th><th>{tx('Group')}</th><th>{tx('Status')}</th><th>{tx('Open requisitions')}</th><th className="min-w-[180px]">{tx('Shipments at site')}</th><th>{tx('Opened')}</th><th /></tr></thead>
         <tbody>{(data ?? []).map((p) => (
-          <tr key={p.id}><td className="font-mono"><Link href={`/app/projects/${p.id}`} className="hover:text-gold">{p.job_no}</Link></td><td><Link href={`/app/projects/${p.id}`} className="hover:text-gold">{p.name}</Link></td><td>{p.country ?? '—'}</td><td><form action={setProjectGroup} className="flex gap-1"><input type="hidden" name="id" value={p.id} /><input name="group_name" aria-label={tx('Group of {name}', { name: p.name })} defaultValue={p.group_name ?? ''} list="proje-gruplari" className="input w-36 !py-1 text-[12px]" /><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button></form></td><td>{p.is_active ? tx('Active') : tx('Closed')}</td><td className="num">{openMr(p.id) ? <span className="font-semibold">{openMr(p.id)}</span> : <span className="text-muted">0</span>}</td><td>{(() => { const s = ship(p.id); if (!s.n) return <span className="text-[12px] text-muted">{tx('no shipments')}</span>; const pc = Math.round((s.at / s.n) * 100); return <span className="flex items-center gap-2"><span className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-gold" style={{ width: `${pc}%` }} /></span><span className="num text-[12px]">{s.at}/{s.n}</span></span>; })()}</td><td className="text-muted">{fmtDateS(p.created_at)}</td><td><form action={setProjectActive}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="to" value={p.is_active ? 'closed' : 'open'} /><button className="btn-ghost !py-1 text-[12px]">{p.is_active ? tx('Close') : tx('Reopen')}</button></form></td></tr>
+          <tr key={p.id}><td className="font-mono"><Link href={`/app/projects/${p.id}`} className="hover:text-gold">{p.job_no}</Link></td><td><Link href={`/app/projects/${p.id}`} className="hover:text-gold">{p.name}</Link></td><td>{p.country ?? '—'}</td><td><form action={setProjectGroup} className="flex gap-1"><input type="hidden" name="id" value={p.id} /><input name="group_name" aria-label={tx('Group of {name}', { name: p.name })} defaultValue={p.group_name ?? ''} list="proje-gruplari" className="input w-36 !py-1 text-[12px]" /><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button></form></td><td>{p.is_active ? tx('Active') : tx('Closed')}</td><td className="num">{openMr(p.id) ? <span className="font-semibold">{openMr(p.id)}</span> : <span className="text-muted">0</span>}</td><td>{(() => { const s = ship(p.id); if (!s.n) return <span className="text-[12px] text-muted">{tx('no shipments')}</span>; const pc = Math.round((s.at / s.n) * 100); return <span className="flex items-center gap-2"><span className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-gold" style={{ width: `${pc}%` }} /></span><span className="num text-[12px]">{s.at}/{s.n}</span></span>; })()}</td><td className="text-muted">{fmtDateS(p.created_at)}</td><td><Link href={`/app/projects/closing?p=${p.id}`} className="btn-ghost !py-1 text-[12px]">{!p.is_active ? (p.closed_on ? tx('Closed') : tx('Switched off')) : p.closing_since ? tx('Being closed') : tx('Close')}</Link></td></tr>
         ))}</tbody>
       </table></div>
     </div>

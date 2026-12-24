@@ -23,15 +23,6 @@ export async function setProjectGroup(f: FormData) {
   revalidatePath('/app/organization');
 }
 
-export async function setProjectActive(f: FormData) {
-  const { supabase, user } = await requireActive();
-  const id = str(f, 'id')!, open = str(f, 'to') === 'open';
-  const { error } = await supabase.from('projects').update({ is_active: open }).eq('id', id);
-  if (error) fail(error.message);
-  await audit(supabase, user, open ? 'reopen_project' : 'close_project', id);
-  revalidatePath('/app/projects');
-}
-
 export async function addVendor(f: FormData) {
   const { supabase, user } = await requireActive();
   const { error } = await supabase.from('vendors').insert({

@@ -539,6 +539,8 @@ export const APPS: App[] = [
         { href: '/app/kpi/portfolio', label: tx('KPI portfolio'), icon: 'Gauge' },
         { href: '/app/kpi/pareto', label: tx('Pareto analysis'), icon: 'BarChart3' },
         { href: '/app/reports', key: 'Ö', label: tx('Reports'), icon: 'BarChart3', exact: true },
+        { href: '/app/reports/risks', label: tx('Project risks'), icon: 'Radar' },
+        { href: '/app/reports/decisions', label: tx('Board decisions'), icon: 'Gavel' },
         { href: '/app/approvals', label: tx('Approval tracking'), icon: 'Stamp' },
         { href: '/app/reports/builder', label: tx('Build your own report'), icon: 'PenSquare' },
         { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
@@ -552,10 +554,12 @@ export const APPS: App[] = [
     groups: () => [
       { title: tx('Master data'), items: [
         { href: '/app/master-data', key: '9', label: tx('Master data tables'), icon: 'Database' },
+        { href: '/app/master-data/health', label: tx('Data health'), icon: 'ScanSearch' },
         { href: '/app/master-data/bulk', label: tx('Bulk update from Excel'), icon: 'FileUp' },
         { href: '/app/warehouse/users', label: tx('Warehouse authorised users'), icon: 'Users' },
         { href: '/app/reports/schedules', label: tx('Scheduled report mails'), icon: 'BarChart3' },
         { href: '/app/projects', key: 'J', label: tx('Projects'), icon: 'FolderKanban' },
+        { href: '/app/projects/closing', label: tx('Closing a project'), icon: 'FolderCheck' },
         { href: '/app/vendors', key: 'W', label: tx('Vendors'), icon: 'Users' },
         { href: '/app/wps', key: 'Ş', label: tx('WPS & cost'), icon: 'Network' },
         { href: '/app/teams', key: 'E', label: tx('Teams'), icon: 'Users' },

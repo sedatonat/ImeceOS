@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
+import { fetchAll } from '@/lib/fetch-all';
 import { str, num } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
 import { parseSheet } from '@/lib/sheet';
@@ -36,7 +37,8 @@ export async function uploadReserves(f: FormData) {
   const rows = parseSheet(await file.text()).slice(1);
   if (!rows.length) fail(tx('No rows to upload were found.'));
   if (rows.length > 2000) fail(tx('At most 2000 rows can be uploaded at once.'));
-  const [{ data: projects }, { data: vendors }] = await Promise.all([supabase.from('projects').select('id, job_no'), supabase.from('vendors').select('id, name')]);
+  const [{ data: projects }, { data: every }] = await Promise.all([supabase.from('projects').select('id, job_no'), fetchAll<{ id: string; name: string; status: string }>(() => supabase.from('vendors').select('id, name, status').neq('status', 'merged'))]);
+  const vendors = every.sort((a, b) => Number(a.status === 'candidate') - Number(b.status === 'candidate'));   // our own vendors before the candidates of the same name
   const { data: people } = await supabase.from('profiles').select('id, email');
   const errors: string[] = [];
   const records = rows.map((r, i) => {

@@ -99,3 +99,13 @@ test('W3-16 bid rank: ties share a rank; a single bid has spread 0; gap to best 
   assert.equal(one.spreadPct, 0);
   assert.equal(one.rows[0].rank, 1);
 });
+
+test('looking for the same vendor twice compares every pair, and thousands of them take a moment', async () => {
+  const { similarity, vendorPairs } = await import('../src/lib/vendors.ts');
+  const heads = ['Kuzey', 'Güney', 'Demir', 'Çelik', 'Taş', 'Yıldız', 'Ova', 'Deniz', 'Irmak', 'Kaya'], tails = ['Yapı', 'Beton', 'Elektrik', 'Makina', 'Lojistik', 'Cam', 'Boya', 'Kablo'];
+  let seed = 7; const next = (n) => (seed = (seed * 48271) % 2147483647) % n, name = () => `${heads[next(10)]}${next(3) ? '' : 'li'} ${heads[next(10)]} ${tails[next(8)]}${next(4) ? '' : 's'}`;
+  const some = Array.from({ length: 220 }, (_, i) => ({ id: i, name: name(), tax_no: next(12) ? null : String(next(6)) })), key = (a, b) => [a.id, b.id].sort((x, y) => x - y).join('-');
+  const slow = new Set(); for (let i = 0; i < some.length; i++) for (let j = i + 1; j < some.length; j++) if ((some[i].tax_no && some[i].tax_no === some[j].tax_no) || similarity(some[i].name, some[j].name) >= 0.8) slow.add(key(some[i], some[j]));
+  const quick = vendorPairs(some); assert.equal(quick.length, slow.size); assert.ok(quick.every((p) => slow.has(key(p.a, p.b)))); assert.ok(quick.every((p, i) => !i || quick[i - 1].s >= p.s));
+  const many = Array.from({ length: 3500 }, (_, i) => ({ id: i, name: `${name()} ${i % 977}`, tax_no: null })), t = Date.now(); vendorPairs(many); assert.ok(Date.now() - t < 4000, `${Date.now() - t} ms`);
+});

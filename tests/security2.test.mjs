@@ -212,3 +212,17 @@ test('8 · the cron key is accepted only in the Authorization header', () => {
   assert.equal(cronAuthorized(new Request('https://x/api/cron/ncr', { headers: { authorization: 'Bearer cron-ke' } })), false);
   assert.equal(safeEqual('a', 'ab'), false);
 });
+
+test('no refusal in the database depends on a comparison with an empty person column', async () => {
+  // "if not (has_right or owner = auth.uid()) then raise" does not raise when owner is empty: write `is not distinct from`, or put coalesce(…, false) around it.
+  const { rows } = await db.query(`select p.proname as name, p.prosrc as src from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_language l on l.oid = p.prolang where n.nspname = 'public' and l.lanname = 'plpgsql'`), bad = [];
+  const inside = (text, from) => { let depth = 1, i = from; while (i < text.length && depth) { depth += text[i] === '(' ? 1 : text[i] === ')' ? -1 : 0; i++; } return text.slice(from, i - 1); };
+  for (const f of rows) {
+    const src = f.src.replace(/--[^\n]*/g, '').replace(/auth\.uid\(\)/g, 'ME').replace(/coalesce\(ME in \([^()]*\), false\)/g, 'FINE'), names = ['ME', ...[...src.matchAll(/(\w+)\s+uuid\s*:=\s*ME\b/g)].map((m) => m[1])].join('|');
+    for (const m of src.matchAll(/\b(?:els)?if\b((?:(?!\bthen\b)[\s\S])*?)\bthen\b\s*raise exception/gi)) {
+      const c = m[1].slice(m[1].lastIndexOf(';') + 1);
+      for (const x of c.matchAll(/\bnot\s*\(/gi)) if (new RegExp(`\\b(?:${names})\\s*(?:=|in\\b)|=\\s*(?:${names})\\b`).test(inside(c, x.index + x[0].length))) bad.push(`${f.name}: ${c.trim().replace(/\s+/g, ' ').slice(0, 160)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
