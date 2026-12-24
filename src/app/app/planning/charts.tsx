@@ -1,6 +1,6 @@
 import { tx, uiLocale } from '@/lib/tx';
 import { addDays, diffDays } from '@/lib/schedule';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, pctText } from '@/lib/format';
 
 type GRow = { id: string; code: string; name: string; start: string | null; finish: string | null; bl_start: string | null; bl_finish: string | null; progress: number; critical: boolean; milestone: boolean; late: boolean };
 
@@ -72,7 +72,7 @@ export function SCurve({ pts, today, label }: { pts: { date: string; planned: nu
       </svg>
       <div className="mt-1 flex flex-wrap gap-4 text-[12px] text-muted">
         <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-5 bg-accent" />{tx('Planned')}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-1 w-5 bg-gold" />{tx('Actual')}{lastA ? ` · %${Math.round(lastA.actual!)}` : ''}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-1 w-5 bg-gold" />{tx('Actual')}{lastA ? ` · ${pctText(Math.round(lastA.actual!))}` : ''}</span>
       </div>
     </div>
   );

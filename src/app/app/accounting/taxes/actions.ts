@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { bool, num, str } from '@/lib/form';
@@ -14,6 +15,7 @@ const back = (f: FormData) => { const b = str(f, 'back'); return b?.startsWith(H
 export async function saveTax(f: FormData) {
   const { supabase, user } = await requireActive(), rule = str(f, 'rule')!, period = str(f, 'period')!;
   const p = { amount: num(f, 'amount'), filed: str(f, 'filed'), paid: str(f, 'paid'), account: str(f, 'account'), due: str(f, 'due'), note: str(f, 'note'), book: bool(f, 'book') };
+  await recall(() => supabase.from('acc_tax_items').select('note').eq('rule_id', rule).eq('period', period));
   const { error } = await supabase.rpc('acc_tax_save', { p_rule: rule, p_period: period, p });
   if (error) fail(error);
   await audit(supabase, user, 'tax_item', `${rule}:${period}`, p);

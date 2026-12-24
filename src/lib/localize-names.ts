@@ -25,7 +25,7 @@ const CATALOG_TABLES = new Set(('wps_nodes cost_codes work_items category_codes 
   + 'profiles routine_templates routine_runs acc_accounts acc_cash_accounts acc_posting_rules warehouses site_locations budget_items daily_reports').split(' '));
 
 // Free texts of the demo records (src/locales/demo.ts): translated for English users only, whole values only.
-const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|sign|minutes|answer|goods|trouble|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|delays|weather|reference|actions|items?|t|tasks|checklist|issued_by|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
+const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|sign|minutes|answer|goods|trouble|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|delays|weather|reference|actions|items?|t|tasks|checklist|issued_by|forum|law|key_points|next_what|other_party|result|facts|given_by|instruction|consequence|issuer|holder|detail|points|defect|source|what|work|section|question|asked_by|signer_role|reported_by|person|closed|manufacturer|material_info|responsible|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
 const DEMO_NOT = new Set(['feedback', 'vendors']); // what people really typed, and company records (their status reason and note excepted)
 // Feedback: only the listed demo entries (src/locales/demo-feedback.ts) are translated, never by pattern.
 let demo: Promise<Demo> | undefined;
@@ -33,13 +33,15 @@ type Demo = (value: string, key: string, table?: string) => string;
 
 /** The demo text translator; the dictionary is downloaded only when the English interface needs it. */
 export function englishDemo(): Promise<Demo> {
-  return (demo ??= Promise.all([import('../locales/demo'), import('../locales/demo-feedback')]).then(([{ demoTranslator }, { FEEDBACK_EN }]) => {
+  return (demo ??= Promise.all([import('../locales/demo'), import('../locales/demo-feedback')]).then(([{ demoTranslator, BY_COLUMN }, { FEEDBACK_EN }]) => {
     const feedback = new Map(FEEDBACK_EN);
     const t = demoTranslator(dicts().en.words);
     const seen = new Map<string, string>(); // the same values repeat row after row
     return (value, key, table = '') => {
       if (table === 'feedback') return /^(title|body|release_note)$/.test(key) ? feedback.get(value) ?? value : value;
       if ((DEMO_NOT.has(table) && !(table === 'vendors' && /^(notes|status_reason)$/.test(key))) || !(DEMO_KEYS.test(key) || (key === 'name_tr' && table === 'acc_posting_rules'))) return value;
+      const own = BY_COLUMN[key]?.(value);
+      if (own) return own;
       let out = seen.get(value);
       if (out === undefined) seen.set(value, (out = t(value) ?? value));
       return out;
@@ -86,6 +88,34 @@ const restoreJson = (json: string, shown: Shown) => {
     return json;
   }
 };
+
+/** Shown → stored for every text that differs between a row as it was shown and the same row as it is stored. */
+function pairUp(seen: unknown, stored: unknown, shown: Shown) {
+  if (typeof seen === 'string') { if (typeof stored === 'string' && seen !== stored) shown.set(seen, stored); return; }
+  if (seen === null || typeof seen !== 'object' || stored === null || typeof stored !== 'object') return;
+  for (const [k, v] of Object.entries(seen)) pairUp(v, (stored as Record<string, unknown>)[k], shown);
+}
+
+const hasWords = (v: unknown): boolean => (typeof v === 'string' ? /\p{L}{2}/u.test(v) : v !== null && typeof v === 'object' && Object.values(v).some(hasWords));
+const mayTranslate = (key: string) => KEYS.has(key) || DEMO_KEYS.test(key) || key === 'group_name';
+
+/** Where to read the rows a save is about to overwrite, with only the texts it sends. Null: nothing is overwritten. */
+export function rowsBefore(url: string, method: string, prefer: string, body: unknown): { url: string; texts: string[] } | null {
+  const rows = (Array.isArray(body) ? body : [body]) as Record<string, unknown>[], at = new URL(url), find = new URLSearchParams();
+  const texts = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => mayTranslate(k) && hasWords(r[k]))))];
+  if (!texts.length) return null;
+  if (method === 'PATCH') at.searchParams.forEach((v, k) => { if (!/^(select|columns|order|limit|offset)$/.test(k)) find.append(k, v); });
+  else if (prefer.includes('merge-duplicates')) {
+    for (const k of (at.searchParams.get('on_conflict') ?? 'id').split(',')) {
+      const values = [...new Set(rows.map((r) => r[k]))];
+      if (values.length <= 40 && !mayTranslate(k) && values.every((v) => v !== null && v !== undefined)) find.set(k, `in.(${values.map((v) => JSON.stringify(String(v))).join(',')})`);
+    }
+  }
+  if (![...find.keys()].length) return null;
+  find.set('select', texts.join(','));
+  find.set('limit', '1000');
+  return { url: `${at.origin}${at.pathname}?${find}`, texts };
+}
 
 // In the browser one memory serves every client of the tab, and also what is posted to our own server
 // (server actions and API routes save with a server client that never saw the translation).
@@ -201,26 +231,47 @@ export function localizedFetch(english: () => boolean): typeof fetch {
   // On the server a client lives for one request: what it read translated is turned back when it writes.
   const shown: Shown = typeof window === 'undefined' ? new Map() : tabShown;
   guardPosts();
+  /** The text of an answer as this reader sees it. */
+  const translate = async (raw: string, en: boolean, base: string, headers: HeadersInit | undefined, table: string, seen: Shown) => {
+    let text = raw;
+    if (en) {
+      text = localizeJson(text, await (pairs ??= load(base, headers)));
+      text = localizeDemo(text, await englishDemo(), seen, table); // before the catalog, which works line by line
+    }
+    return localizeCatalog(text, en ? 'en' : 'tr', table);
+  };
+  // A form rendered on the server shows translated texts, but its save is another request that has not seen them.
+  // So the row is read once more before it is overwritten: a text that comes back as it was shown keeps its stored form.
+  const keepStored = async (url: string, init: RequestInit, base: string, table: string): Promise<RequestInit> => {
+    try {
+      const h = new Headers(init.headers), body = JSON.parse(init.body as string), before = rowsBefore(url, init.method!, h.get('prefer') ?? '', body);
+      if (!before) return init;
+      ['content-type', 'content-profile', 'prefer', 'range', 'accept'].forEach((k) => h.delete(k));
+      const res = await fetch(before.url, { headers: h, cache: 'no-store' });
+      if (!res.ok) return init;
+      const raw = await res.text(), stored = JSON.parse(raw) as Record<string, unknown>[], seen = JSON.parse(await translate(raw, true, base, init.headers, table, new Map())) as Record<string, unknown>[];
+      const back = new Map(before.texts.map((k) => { const m: Shown = new Map(); stored.forEach((r, i) => pairUp(seen[i][k], r[k], m)); return [k, m]; }));
+      if (![...back.values()].some((m) => m.size)) return init;
+      const row = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, back.has(k) ? restore(v, back.get(k)!) : v]));
+      return { ...init, body: JSON.stringify(Array.isArray(body) ? body.map(row) : row(body)) };
+    } catch {
+      return init;
+    }
+  };
   return async (input, init) => {
     const url = String(input instanceof Request ? input.url : input);
-    const at = url.indexOf('/rest/v1/');
+    const at = url.indexOf('/rest/v1/'), base = url.slice(0, at);
     const table = at < 0 ? '' : url.slice(at + 9).split('?')[0];
     const en = at >= 0 && english();
     if (en && typeof init?.body === 'string' && (init.method === 'POST' || init.method === 'PATCH' || init.method === 'PUT')) {
+      if (init.method !== 'PUT' && !table.startsWith('rpc/')) init = await keepStored(url, init, base, table);
       if (shown.size) init = { ...init, body: restoreJson(init.body as string, shown) }; // tables and RPC arguments
       if (CATALOG_TABLES.has(table) && init.method !== 'PUT') init = { ...init, body: localizeCatalog(init.body as string, 'stored', table) };
     }
     const res = await fetch(input, init);
     if (at < 0 || !res.ok || res.status === 204 || !res.headers.get('content-type')?.includes('json')) return res;
     try {
-      const raw = await res.clone().text();
-      let text = raw;
-      if (en) {
-        const list = await (pairs ??= load(url.slice(0, at), init?.headers));
-        text = localizeJson(text, list);
-        text = localizeDemo(text, await englishDemo(), shown, table); // before the catalog, which works line by line
-      }
-      text = localizeCatalog(text, en ? 'en' : 'tr', table);
+      const raw = await res.clone().text(), text = await translate(raw, en, base, init?.headers, table, shown);
       if (text === raw) return res;
       const headers = new Headers(res.headers);
       headers.delete('content-length');

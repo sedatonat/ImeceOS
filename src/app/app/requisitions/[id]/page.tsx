@@ -9,7 +9,7 @@ import Status from '@/components/Status';
 import { Bar, DetailLayout, Pill, Props, Section, Stepper, type Step } from '@/components/ui';
 import StockPicker from '@/components/StockPicker';
 import { requireActive, displayName } from '@/lib/session';
-import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, pctText } from '@/lib/format';
 import { roleLabel } from '@/lib/approval';
 import { ROLES } from '@/lib/master';
 import { MAT_TYPE, URGENCY } from '@/lib/grids';
@@ -251,7 +251,7 @@ importance (status actions first, then outputs). */}
           ['ROS', fmtDate(mr.ros_date)],
           [tx('Urgency'), <Pill key="u" tone={mr.urgency === 'critical' ? 'danger' : mr.urgency === 'urgent' ? 'warn' : 'muted'}>{URGENCY.find(([k]) => k === mr.urgency)?.[1] ?? mr.urgency}</Pill>],
           [tx('Est. total'), <span key="t" className="font-semibold tabular-nums">{fmtNum(total)}</span>],
-          [tx('Order'), qtyAll ? <span key="o" className="flex items-center gap-2"><Bar value={ordPct} /><span className="text-[12px] tabular-nums">%{ordPct}</span></span> : '—'],
+          [tx('Order'), qtyAll ? <span key="o" className="flex items-center gap-2"><Bar value={ordPct} /><span className="text-[12px] tabular-nums">{pctText(ordPct)}</span></span> : '—'],
           [tx('Updated'), <span key="g" className="text-[12px]">{fmtDateTime(mr.updated_at)}{lastAudit?.[0] ? <span className="block text-muted">{lastAudit[0].actor_email}</span> : null}</span>],
         ]} />
         <section className="card p-4">

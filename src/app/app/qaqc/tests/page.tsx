@@ -3,6 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
+import { pctText } from '@/lib/format';
 import { CAL_STATE, QC, TEST_RESULT, TEST_TYPE, addDays, today } from '@/lib/qaqc';
 import { Empty, F, Flash, Head, LocSelect, NotInstalled, VendorSelect, lookups } from '../ui';
 import { createTest, recordTest } from '../actions';
@@ -40,7 +41,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
           <div className="card p-4"><p className="text-[12px] text-muted">{tx('Results within 2 days')}</p><p className="text-[24px] font-semibold tabular-nums">{rows.filter(tf.due).length}</p></div>
           <div className="card p-4"><p className="text-[12px] text-muted">{tx('Waiting')}</p><p className="text-[24px] font-semibold tabular-nums">{rows.filter(tf.pending).length}</p></div>
           <div className="card p-4"><p className="text-[12px] text-muted">{tx('Failed')}</p><p className="text-[24px] font-semibold tabular-nums text-danger">{rows.filter(tf.fail).length}</p></div>
-          <div className="card p-4"><p className="text-[12px] text-muted">{tx('Pass rate')}</p><p className="text-[24px] font-semibold tabular-nums">{passRate === null ? '—' : `%${passRate}`}</p></div>
+          <div className="card p-4"><p className="text-[12px] text-muted">{tx('Pass rate')}</p><p className="text-[24px] font-semibold tabular-nums">{passRate === null ? '—' : pctText(passRate)}</p></div>
         </div>
         <StatusTabs tabs={[['due', tx('Within 2 days')], ['pending', tx('Waiting')], ['fail', tx('Failed')], ['all', tx('All')]].map(([k, l]) => ({ k, l, n: rows.filter(tf[k]).length, tone: k === 'fail' ? 'danger' as const : undefined }))} cur={tab} href={(k) => href({ tab: k })} />
         {list.length ? (

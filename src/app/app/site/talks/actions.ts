@@ -1,7 +1,9 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
+import { loadCrews } from '@/lib/site-day-server';
 import { bool, num, str } from '@/lib/form';
 import { tx } from '@/lib/tx';
 
@@ -16,6 +18,7 @@ export async function saveTalk(f: FormData) {
   if (!project_id) fail(tx('Choose the project.'));
   if (!title) fail(tx('Choose a topic or write one.'));
   if (!people) fail(tx('Enter how many people were there.'));
+  await recall(() => loadCrews(supabase));
   const row = { project_id, held_on: str(f, 'held_on'), topic_id, title, crew: str(f, 'crew'), led_by: str(f, 'led_by'), people: Math.max(Math.round(people), names.length), names: names.join('\n') || null, minutes: num(f, 'minutes') ?? 10, note: str(f, 'note') };
   const r = id ? await supabase.from('hse_talks').update(row).eq('id', id).select('id') : await supabase.from('hse_talks').insert(row).select('id');
   must(r);

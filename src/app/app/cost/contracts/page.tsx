@@ -5,7 +5,7 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import { Empty, Props, Section, SidePanel, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, pctText } from '@/lib/format';
 import { COST_TYPES, ctName, fxTo, loadProjects, loadRevenue, resolveCur, STATUS_TR } from '@/lib/finance';
 import { CostNav, Help, N0, Nz, P0, ProjectBar } from '../nav';
 import { createCco, createPco, saveCoLine, savePrimeContract, saveSovLine, setCcoStatus, setPcoStatus } from '../fin-actions';
@@ -120,7 +120,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
                     <input name="qty" defaultValue={numberInput(s.qty)} className="input !py-1 text-end text-[12px]" /><input name="unit" defaultValue={s.unit ?? ''} className="input !py-1 text-[12px]" />
                     <input name="unit_price" defaultValue={s.unit_price ?? ''} className="input !py-1 text-end text-[12px]" />
                     <input name="amount" defaultValue={s.amount} className="input !py-1 text-end text-[12px]" readOnly={!!s.co_id} />
-                    <span className="text-end text-[12px] tabular-nums">{billedPct.has(s.id) ? `%${billedPct.get(s.id)}` : '—'}{s.co_id && <span className="ms-1 chip">PCO</span>}</span>
+                    <span className="text-end text-[12px] tabular-nums">{billedPct.has(s.id) ? pctText(billedPct.get(s.id)!) : '—'}{s.co_id && <span className="ms-1 chip">PCO</span>}</span>
                     <span className="flex gap-1">{!s.co_id && <><button className="btn-ghost !py-1 text-[11px]">{tx('Save')}</button><button name="delete" value="1" className="text-[11px] text-danger">{tx('Delete')}</button></>}</span>
                   </form></td></tr>))}
                 <tr><td colSpan={9} className="!p-0 bg-surface-2/40">

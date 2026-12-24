@@ -7,7 +7,7 @@ export const project360: Record<string, string> = {
   'Progress against the plan': 'İlerleme, plana göre', 'Actual {a}, should be {p} today': 'Gerçekleşen {a}, bugün olması gereken {p}', 'Schedule ends {d}': 'Program bitişi {d}',
   'Needs a look today': 'Bugün bakılacaklar', 'Nothing is late or open on this project.': 'Bu projede geciken ya da açık bir şey yok.',
   '{n} activities are past their finish date': '{n} işin bitiş günü geçti', '{n} material lines should have been on site already': '{n} malzeme kaleminin sahada olması gereken gün geçti', '{n} material lines are due on site within 6 weeks': '{n} malzeme kalemi 6 hafta içinde sahada olmalı',
-  '{n} work permits have expired and are still open': '{n} iş izninin süresi doldu, hâlâ açık', '{n} NCRs are open': '{n} uygunsuzluk açık', '{n} punch items are open': '{n} eksik iş açık',
+  '{n} expired work permits are still open': '{n} iş izninin süresi doldu, hâlâ açık', '{n} NCRs are open': '{n} uygunsuzluk açık', '{n} punch items are open': '{n} eksik iş açık',
   'Value of placed orders': 'Siparişe bağlanan', 'without drafts and cancelled orders': 'taslak ve iptal hariç', 'No timesheet in the last 7 days': 'Son 7 günde puantaj yok',
   'Last lost time incident': 'Son iş günü kayıplı kaza', 'from HSE records': 'İSG kayıtlarından', 'late starts included, {n} in total': 'geç başlayanlar dahil, toplam {n}',
 };

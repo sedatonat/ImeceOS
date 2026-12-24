@@ -8,7 +8,7 @@ import Reminders from '@/components/Reminders';
 import { PageHead } from '@/components/Shell';
 import { DetailLayout, Empty, Field, Pill, Props, Section, SidePanel, Stepper, type Step } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, pctText } from '@/lib/format';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { daysLeft, gapOf, KIND_NAME, marksOf, nextStep, NOTE_KIND, REASON, scoreOf, STAGE_NAME, STAGE_TONE, TASK_KIND, WORK_NAME, type Tender } from '@/lib/tender';
@@ -53,7 +53,7 @@ export default async function TenderFile({ params, searchParams }: { params: { i
     { label: tx('Hand-over'), state: t.stage === 'lost' || t.stage === 'declined' ? 'skip' : t.handed_over_on ? 'done' : t.stage === 'won' ? 'current' : 'todo', sub: t.handed_over_on ? fmtDay(t.handed_over_on) : undefined },
   ];
   const project = projects.of(t.project_id), gap = gapOf(t), task = tasks.find((x) => x.id === searchParams.task), question = questions.find((x) => x.id === searchParams.question);
-  const missing = [openTasks.length ? tx('{n} things on the list are not ready', { n: openTasks.length }) : '', t.unpriced ? tx('{n} lines without a price', { n: t.unpriced }) : t.items ? '' : tx('there is no bill yet'), openTasks.some(lapsing) || t.papers_lapsing ? tx('{n} papers lapse before the bid', { n: t.papers_lapsing }) : ''].filter(Boolean);
+  const missing = [openTasks.length ? tx('{n} things on the list not ready yet', { n: openTasks.length }) : '', t.unpriced ? tx('{n} lines without a price', { n: t.unpriced }) : t.items ? '' : tx('there is no bill yet'), openTasks.some(lapsing) || t.papers_lapsing ? tx('{n} papers lapse before the bid', { n: t.papers_lapsing }) : ''].filter(Boolean);
   return (
     <div>
       <PageHead title={t.title} back={{ href: '/app/tender', label: tx('Tenders') }} status={<Pill tone={STAGE_TONE[t.stage]}>{STAGE_NAME[t.stage]}</Pill>}
@@ -122,12 +122,12 @@ export default async function TenderFile({ params, searchParams }: { params: { i
         <Section title={tx('Files')}><Files supabase={supabase} type="td_tender" id={t.id} back={at} can={can.change} /></Section>
       </>} rail={<>
         <Props title={tx('Dates')} rows={[...marksOf(t).map((m) => { const l = dayDiff(today, m.on); return [m.label, <span key={m.k} className="flex items-center justify-end gap-2">{l >= 0 && l <= 30 && isLive(t) && <Left days={l} />}{fmtDay(m.on)}</span>] as [React.ReactNode, React.ReactNode]; }), [tx('Work would start on'), t.starts_on ? fmtDay(t.starts_on) : '—'], [tx('Length of the job'), t.duration_days ? tx('{n} days', { n: t.duration_days }) : '—']]} />
-        <Props title={tx('Money')} rows={[[t.stage === 'lead' || t.stage === 'preparing' ? tx('Expected amount') : tx('Our offer'), money(t.amount, t.currency)], [tx('Bid bond'), money(t.bond_amount, t.bond_amount ? t.currency : undefined)], ...(t.direct ? [[tx('Our direct cost'), short(t.direct, t.currency)] as [React.ReactNode, React.ReactNode]] : []), [tx('Chance of winning'), `%${t.probability}`]]} />
+        <Props title={tx('Money')} rows={[[t.stage === 'lead' || t.stage === 'preparing' ? tx('Expected amount') : tx('Our offer'), money(t.amount, t.currency)], [tx('Bid bond'), money(t.bond_amount, t.bond_amount ? t.currency : undefined)], ...(t.direct ? [[tx('Our direct cost'), short(t.direct, t.currency)] as [React.ReactNode, React.ReactNode]] : []), [tx('Chance of winning'), pctText(t.probability)]]} />
         <Props title={tx('Who does what')} rows={[[tx('In charge of the bid'), people.name(t.lead_id)], [tx('Contact person'), t.contact ?? '—'], ...(t.decided_by ? [[t.decision === 'go' ? tx('Decided to bid') : tx('Decided not to bid'), people.name(t.decided_by)] as [React.ReactNode, React.ReactNode]] : [])]} />
         {score.value !== null && t.stage !== 'lead' && t.stage !== 'declined' && <Props title={tx('Score at the decision')} rows={[[tx('Score'), `${score.value} / 100`]]} />}
         {(t.stage === 'won' || t.stage === 'lost') && (
           <div className="card p-4"><p className="mb-2 text-[13px] font-semibold">{tx('Result')}</p>
-            <dl className="space-y-1.5 text-[13px]">{([[tx('Bidders'), t.bidders ?? '—'], [tx('Our place'), t.our_rank ? tx('{a} of {b}', { a: t.our_rank, b: t.bidders ?? '?' }) : '—'], ...(t.stage === 'lost' ? [[tx('Reason'), t.reason ? REASON[t.reason] : '—'], [tx('Winner'), t.winner ?? '—'], [tx('Their price'), t.winner_amount ? `${short(t.winner_amount, t.currency)}${gap !== null ? ` · ${tx('we were %{n} above', { n: fmtNum(gap, 1) })}` : ''}` : '—']] : [])] as [string, React.ReactNode][]).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="text-end">{v}</dd></div>)}</dl>
+            <dl className="space-y-1.5 text-[13px]">{([[tx('Bidders'), t.bidders ?? '—'], [tx('Our place'), t.our_rank ? tx('{a} of {b}', { a: t.our_rank, b: t.bidders ?? '?' }) : '—'], ...(t.stage === 'lost' ? [[tx('Reason'), t.reason ? REASON[t.reason] : '—'], [tx('Winner'), t.winner ?? '—'], [tx('Their price'), t.winner_amount ? `${short(t.winner_amount, t.currency)}${gap !== null ? ` · ${tx('we were {n}% above', { n: fmtNum(gap, 1) })}` : ''}` : '—']] : [])] as [string, React.ReactNode][]).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="text-end">{v}</dd></div>)}</dl>
             {t.lesson && <p className="mt-3 border-t border-border pt-3 text-[13px]">{t.lesson}</p>}
             {can.change && <details className="mt-3" open={!t.lesson && t.stage === 'lost'}><summary className="cursor-pointer text-[12px] text-muted hover:text-ink">{tx('Correct the result')}</summary><Result {...asked} narrow /></details>}
           </div>)}

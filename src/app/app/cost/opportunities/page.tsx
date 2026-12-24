@@ -5,7 +5,7 @@ import Reminders from '@/components/Reminders';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, SidePanel } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, pctText } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { saveTender } from './actions';
 import { tx, L } from '@/lib/tx';
@@ -47,7 +47,7 @@ export default async function Tenders({ searchParams }: { searchParams: { id?: s
                     <Link key={t.id} href={`/app/cost/opportunities?id=${t.id}`} scroll={false} className="rounded-lg border border-border p-2 hover:border-gold">
                       <span className="block text-[13px] font-medium">{t.title}</span>
                       <span className="block text-[12px] text-muted">{t.client}</span>
-                      <span className="mt-1 flex justify-between text-[12px]"><span className="num">{t.amount === null ? '—' : `${fmtNum(t.amount, 0)} ${t.currency}`}</span>{k !== 'won' && k !== 'lost' && <span className="text-muted">%{t.probability}</span>}</span>
+                      <span className="mt-1 flex justify-between text-[12px]"><span className="num">{t.amount === null ? '—' : `${fmtNum(t.amount, 0)} ${t.currency}`}</span>{k !== 'won' && k !== 'lost' && <span className="text-muted">{pctText(t.probability)}</span>}</span>
                       {t.due_date && <span className={`block text-[11px] ${late ? 'text-danger' : 'text-muted'}`}>{tx('Bid deadline: {due_date}', { due_date: fmtDate(t.due_date) })}</span>}
                     </Link>); })}
                 </div>

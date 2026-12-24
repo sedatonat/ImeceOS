@@ -7,7 +7,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, FilterChips, Pill, Section, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { rateFn } from '@/lib/cost';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, pctText } from '@/lib/format';
 import { actualProject, addDays, cpm, diffDays, earnedValue, isLate, plannedProject, predText, sCurve, varianceDays, type CpmResult } from '@/lib/schedule';
 import { computeDates, createSchedule, deleteActivity, deleteSchedule, importSchedule, saveActivity, saveProgress, setBaseline } from './actions';
 import { Gantt, SCurve } from './charts';
@@ -90,8 +90,8 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
           <div className="space-y-4 p-4 sm:p-6">
             {sch && tab !== 'aktar' && (
               <StatGrid cols={4}>
-                <Stat label={tx('Actual progress')} value={`%${fmtNum(actual, 1)}`} icon={TrendingUp} tone="gold" ring={actual} sub={tx('weighted · {n} activities', { n: acts.length })} />
-                <Stat label={tx('Planned (today)')} value={`%${fmtNum(planned, 1)}`} icon={CalendarClock} sub={hasBl ? tx('baseline {n} · difference {d} points', { n: sch.baseline_no, d: fmtNum(actual - planned, 1) }) : tx('no baseline · current dates')} tone={actual + 0.05 < planned ? 'warn' : 'ok'} />
+                <Stat label={tx('Actual progress')} value={pctText(fmtNum(actual, 1))} icon={TrendingUp} tone="gold" ring={actual} sub={tx('weighted · {n} activities', { n: acts.length })} />
+                <Stat label={tx('Planned (today)')} value={pctText(fmtNum(planned, 1))} icon={CalendarClock} sub={hasBl ? tx('baseline {n} · difference {d} points', { n: sch.baseline_no, d: fmtNum(actual - planned, 1) }) : tx('no baseline · current dates')} tone={actual + 0.05 < planned ? 'warn' : 'ok'} />
                 <Stat label={tx('Overdue on critical path')} value={lateCrit.length} icon={Route} tone={lateCrit.length ? 'danger' : 'ok'} sub={tx('overdue in total {n}', { n: late.length })} href={href({ sekme: 'program', f: 'late' })} />
                 <Stat label={tx('Schedule finish')} value={net ? fmtDate(net.finish) : '—'} icon={Gauge} sub={netErr || (net ? tx('critical path {n} activities', { n: net.critical.length }) : tx('no activities'))} tone={netErr ? 'danger' : undefined} />
               </StatGrid>)}
@@ -129,7 +129,7 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
                               <td><input form={fid} name="weight" defaultValue={a.weight} disabled={ro} inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
                               <td><input form={fid} name="responsible" defaultValue={a.responsible ?? ''} disabled={ro} className="input !w-28 !py-1 text-[12px]" /></td>
                               <td><input form={fid} name="preds" defaultValue={predsOf(a.id)} disabled={ro} className="input !w-32 !py-1 font-mono text-[11px]" /></td>
-                              <td className="num whitespace-nowrap">{isL ? <Pill tone="danger" dot={false}>%{fmtNum(a.progress, 0)}</Pill> : `%${fmtNum(a.progress, 0)}`}</td>
+                              <td className="num whitespace-nowrap">{isL ? <Pill tone="danger" dot={false}>{pctText(fmtNum(a.progress, 0))}</Pill> : pctText(fmtNum(a.progress, 0))}</td>
                               <td className={`num ${n?.critical ? 'text-danger' : 'text-muted'}`}>{n ? n.float : '—'}</td>
                               {hasBl && <><td className="whitespace-nowrap text-muted">{fmtDate(a.bl_finish)}</td><td className={`num ${v && v > 0 ? 'text-danger' : v && v < 0 ? 'text-ok' : 'text-muted'}`}>{v === null ? '—' : v > 0 ? `+${v}` : v}</td></>}
                               <td className="whitespace-nowrap">

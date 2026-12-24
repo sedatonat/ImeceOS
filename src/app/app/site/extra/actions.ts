@@ -1,7 +1,9 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
+import { loadCrews } from '@/lib/site-day-server';
 import { num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { tx } from '@/lib/tx';
@@ -18,6 +20,9 @@ export async function saveTicket(f: FormData) {
   const p = { project: str(f, 'project_id'), side: str(f, 'side'), vendor: str(f, 'vendor_id'), day: str(f, 'work_date'), crew: str(f, 'crew'), place: str(f, 'place'), work: str(f, 'work'), asked_by: str(f, 'asked_by'), instruction: str(f, 'instruction_id'), lines };
   if (!p.project) fail(tx('Choose the project.'));
   if (p.side === 'firm' && !p.vendor) fail(tx('Choose the firm.'));
+  const from = p.instruction;
+  await recall(() => loadCrews(supabase), async () => { if (from) await supabase.from('ct_instructions').select('place, instruction, given_by').eq('id', from); },
+    async () => { if (id) await supabase.from('st_tickets').select('crew, place, work, asked_by, st_ticket_lines(what)').eq('id', id); });
   const { data, error } = await supabase.rpc('st_ticket_save', { p_id: id, p });
   if (error) fail(error.message);
   if (!id) await audit(supabase, user, 'st_ticket_new', String(data), { project: p.project, side: p.side });

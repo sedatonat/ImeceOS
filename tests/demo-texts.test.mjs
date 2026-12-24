@@ -1,6 +1,7 @@
 // Demo free texts in the English interface: whole values only, and saving puts the stored text back.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import './load.mjs';
 
 const { englishDemo, localizeDemo, restore, localizedFetch } = await import('../src/lib/localize-names.ts');
@@ -66,4 +67,54 @@ test('the client reads English and writes the stored text, in any table and in R
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test('a save from another request keeps the stored texts: the old row is read first', async () => {
+  const real = globalThis.fetch;
+  let calls = [], english = true, may = true;
+  globalThis.fetch = async (url, init) => {
+    const method = init?.method ?? 'GET', at = decodeURIComponent(String(url)).replace(/\+/g, ' ').replace('https://x.test/rest/v1/', '');
+    if (!/^(projects|lg_project)\?/.test(at)) calls.push([method, at, init?.body && JSON.parse(init.body), new Headers(init?.headers).get('prefer')]);
+    if (method === 'GET' && !may) return new Response('{}', { status: 403 });
+    const rows = method !== 'GET' ? [] : at.startsWith('st_jobs?') ? [{ crew: 'Kalıp ve iskele ekibi', name: 'Beton dökümü' }] : at.startsWith('ct_terms?') ? [{ law: 'Alman hukuku' }] : at.startsWith('projects?') ? [{ name: 'Nehir Köprüsü', name_en: 'River Bridge' }] : [];
+    return new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json' } });
+  };
+  // Each save has its own client, like a request on the server: it has not seen what the form showed.
+  const save = async (url, method, body, prefer = 'return=representation') => { calls = []; await localizedFetch(() => english)(`https://x.test/rest/v1/${url}`, { method, headers: { prefer }, body: JSON.stringify(body) }); return calls; };
+  try {
+    let c = await save('st_jobs?id=eq.7&select=id', 'PATCH', { crew: 'Formwork and scaffolding crew', name: 'Typed by the user', hours: 2, is_active: true });
+    assert.deepEqual(c[0], ['GET', 'st_jobs?id=eq.7&select=crew,name&limit=1000', undefined, null]);
+    assert.deepEqual(c[1][2], { crew: 'Kalıp ve iskele ekibi', name: 'Typed by the user', hours: 2, is_active: true });
+    c = await save('ct_terms?on_conflict=contract_id&select=contract_id', 'POST', { contract_id: 'a', law: 'German law', notice_days: 28 }, 'resolution=merge-duplicates,return=representation');
+    assert.equal(c[0][1], 'ct_terms?contract_id=in.("a")&select=law&limit=1000');
+    assert.deepEqual(c[1][2], { contract_id: 'a', law: 'Alman hukuku', notice_days: 28 });
+    // Nothing is overwritten, nothing to look up: a new row, numbers only, the Turkish interface.
+    assert.equal((await save('st_jobs?select=id', 'POST', { crew: 'Formwork and scaffolding crew' })).length, 1);
+    assert.equal((await save('st_jobs?id=eq.7', 'PATCH', { hours: 3 })).length, 1);
+    english = false;
+    assert.equal((await save('st_jobs?id=eq.7', 'PATCH', { crew: 'Yeni ekip' })).length, 1);
+    // A row that may not be read is saved as it was typed.
+    english = true; may = false;
+    assert.deepEqual((await save('st_jobs?id=eq.7', 'PATCH', { crew: 'Formwork and scaffolding crew' }))[1][2], { crew: 'Formwork and scaffolding crew' });
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test('saves through a database function read first what their form had shown', () => {
+  for (const [file, fn] of [['reports/risks', 'rk_save'], ['reports/decisions', 'bd_ask'], ['reports/decisions', 'bd_meeting_save'], ['reports/decisions', 'bd_board_save'], ['cost/cheques', 'fin_cheque_edit'], ['cost/cash-weeks', 'fin_cash_move'],
+    ['accounting/taxes', 'acc_tax_save'], ['equipment/rental-invoices', 'eq_rental_bill_save'], ['logistics/containers', 'lg_container_step'], ['projects/closing', 'pc_step'], ['site/result', 'st_day_save'], ['site/extra', 'st_ticket_save']]) {
+    const s = readFileSync(new URL(`../src/app/app/${file}/actions.ts`, import.meta.url), 'utf8'), i = s.indexOf(`rpc('${fn}'`);
+    assert.ok(i > 0, `${file}: ${fn}`);
+    assert.match(s.slice(s.lastIndexOf('export async function', i), i), /await recall\(/, `${file}: ${fn}`);
+  }
+});
+
+test('people, trades, blocks and notices of the demo records', () => {
+  assert.equal(en('Meltem Uçarlı, sağlık yatırımları koordinatörü', 'asked_by'), 'Meltem Uçarlı, health investments coordinator');
+  assert.equal(en('Çelik montajcısı', 'what'), 'Steel erector');
+  assert.equal(en('Çelik montajcısı', 'title', 'hr_employees'), 'Çelik montajcısı'); // job titles stay: the server compares them
+  assert.equal(en('Şantiye Şefi', 'title', 'hr_employees'), 'Şantiye Şefi');
+  assert.equal(en('A blok temel kalıp planı', 'title'), 'Block A foundation formwork plan');
+  assert.equal(en('C blok kırmızı oda', 'place'), 'C blok kırmızı oda');
 });

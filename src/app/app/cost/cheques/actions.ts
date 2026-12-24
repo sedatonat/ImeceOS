@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { bool, num, str } from '@/lib/form';
@@ -41,6 +42,7 @@ export async function undoCheque(f: FormData) {
 }
 export async function editCheque(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id')!, p = { number: str(f, 'number'), bank: str(f, 'bank'), due: str(f, 'due'), same_place: bool(f, 'same_place'), note: str(f, 'note') };
+  await recall(() => supabase.from('fin_cheques').select('bank, note').eq('id', id));
   const { error } = await supabase.rpc('fin_cheque_edit', { p_id: id, p });
   if (error) fail(error);
   await audit(supabase, user, 'cheque_edit', id, p);

@@ -69,7 +69,7 @@ export default async function ProjectCard({ params }: { params: { id: string } }
     { n: G?.late ?? 0, text: tx('{n} activities are past their finish date', { n: G?.late ?? 0 }), where: tx('Site'), href: `/app/planning/lookahead?p=${p.id}` },
     { n: overdueMat, text: tx('{n} material lines should have been on site already', { n: overdueMat }), where: tx('Procurement'), href: `/app/requisitions/status?p=${p.job_no}` },
     { n: dueMat, text: tx('{n} material lines are due on site within 6 weeks', { n: dueMat }), where: tx('Procurement'), href: `/app/requisitions/status?p=${p.job_no}` },
-    { n: pmLate, text: tx('{n} work permits have expired and are still open', { n: pmLate }), where: tx('HSE'), href: `/app/site/permits?p=${p.id}&s=open` },
+    { n: pmLate, text: tx('{n} expired work permits are still open', { n: pmLate }), where: tx('HSE'), href: `/app/site/permits?p=${p.id}&s=open` },
     { n: openNcr.length, text: tx('{n} NCRs are open', { n: openNcr.length }), where: tx('Quality'), href: `/app/site/ncr?p=${p.id}` },
     { n: punch.count ?? 0, text: tx('{n} punch items are open', { n: punch.count ?? 0 }), where: tx('Quality'), href: '/app/qaqc/punch' },
     { n: tenderNotes.count ?? 0, text: tx('{n} points from the tender have not been read', { n: tenderNotes.count ?? 0 }), where: tx('Tender'), href: `/app/tender/handover/${p.id}` },
