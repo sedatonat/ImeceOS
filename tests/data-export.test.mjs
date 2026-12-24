@@ -33,7 +33,8 @@ test('only with the permission; every company table is in, login helpers are out
   const all = (await db.query(`select table_name n from information_schema.columns c join pg_class k on k.relname=c.table_name and k.relkind='r' and k.relnamespace='public'::regnamespace where table_schema='public' and column_name='org_id'`)).rows.map((r) => r.n);
   assert.deepEqual(all.filter((n) => !names.includes(n)), []);
   assert.ok(!man.tables.some((t) => t.columns.some((c) => /token|secret/.test(c.name))));
-  assert.equal(man.tables.find((t) => t.name === 'vendors').rows, 7);
+  assert.equal((await as(admin, `select export_count('vendors')::int n`))[0].n, 7);
+  await assert.rejects(as(clerk, `select export_count('vendors')`), /not authorized/);
   assert.equal((await one(`select count(*)::int n from audit_log where action='data_export'`)).n, 1);
 });
 
@@ -42,9 +43,9 @@ test('every table can be read, and pages follow each other without a gap or a re
   const seen = []; let last = null;
   for (;;) { const r = await page(admin, 'vendors', last); if (!r.rows.length) break; seen.push(...r.rows.map((x) => x[0])); last = r.last; }
   assert.deepEqual([seen.length, new Set(seen).size], [7, 7]);
-  const two = man.tables.find((t) => t.name === 'profile_permissions'), got = new Set(); last = null;
+  const got = new Set(); last = null;
   for (;;) { const r = await page(admin, 'profile_permissions', last, 50); if (!r.rows.length) break; r.rows.forEach((x) => got.add(x.join('|'))); last = r.last; }
-  assert.equal(got.size, two.rows);
+  assert.equal(got.size, (await as(admin, `select export_count('profile_permissions')::int n`))[0].n);
 });
 
 test('a closed price column comes through its price function', async () => {

@@ -42,36 +42,37 @@ export default function Export() {
       }
     };
     try {
-      const man = (await call('export_start')) as { org: string; tables: ExTable[] };
-      const zip = new Zip(), got = new Map<string, number>(), paths = new Set<string>(), queue = [...man.tables], day = new Date().toISOString().slice(0, 10);
+      const man = (await call('export_start')) as { org: string; tables: Omit<ExTable, 'rows'>[] };
+      const zip = new Zip(), got = new Map<string, number>(), paths = new Set<string>(), tables: ExTable[] = man.tables.map((t) => ({ ...t, rows: 0 })), queue = [...tables], day = new Date().toISOString().slice(0, 10);
       let done = 0, rows = 0, cut = 0, adding: Promise<void> = Promise.resolve();
       const worker = async () => {
         for (let t = queue.shift(); t && !stop.current; t = queue.shift()) {
+          t.rows = Number(await call('export_count', { p_table: t.name }));
           const f = new TableFile(t, kind);
           let after: object | null = null, n = 0;
           if (t.rows) do {
             const p = (await call('export_page', { p_table: t.name, p_after: after, p_limit: 1000 })) as { rows: (string | null)[][]; last: object | null };
             f.add(p.rows); n += p.rows.length; rows += p.rows.length; after = p.last;
             if (files) filePaths(t, p.rows).forEach((x) => paths.add(x));
-            setStep({ done, all: man.tables.length, rows, now: t.name });
+            setStep({ done, all: tables.length, rows, now: t.name });
           } while (after && !stop.current);
           got.set(t.name, n);
           if (n) { const blob = await f.finish(), name = `${kind}/${t.name}.${kind}`; cut += f.cut; adding = adding.then(() => zip.add(name, blob, kind === 'csv')); await adding; }
-          setStep({ done: ++done, all: man.tables.length, rows, now: t.name });
+          setStep({ done: ++done, all: tables.length, rows, now: t.name });
         }
       };
       await Promise.all(Array.from({ length: AT_ONCE }, worker));
       let saved = 0, lost = 0;
       for (const p of Array.from(paths)) {
         if (stop.current) break;
-        setStep({ done: man.tables.length, all: man.tables.length, rows, now: tx('File {i} of {n}', { i: saved + lost + 1, n: paths.size }) });
+        setStep({ done: tables.length, all: tables.length, rows, now: tx('File {i} of {n}', { i: saved + lost + 1, n: paths.size }) });
         const { data } = zip.size < ZIP_MAX ? await db.storage.from('attachments').download(p) : { data: null };
         if (data && zip.size + data.size < ZIP_MAX) { await zip.add(`files/${p}`, data, false); saved++; } else lost++;
       }
       if (stop.current) { setStep(null); return; }
-      const hidden = man.tables.reduce((a, t) => a + Math.max(0, t.rows - (got.get(t.name) ?? 0)), 0);
+      const hidden = tables.reduce((a, t) => a + Math.max(0, t.rows - (got.get(t.name) ?? 0)), 0);
       const list = new TableFile({ name: 'tables', rows: 0, columns: [{ name: 'table', type: 'text' }, { name: 'in_this_file', type: 'integer' }, { name: 'in_the_system', type: 'integer' }, { name: 'columns', type: 'text' }] }, kind);
-      list.add(man.tables.map((t) => [t.name, String(got.get(t.name) ?? 0), String(t.rows), t.columns.map((c) => `${c.name} (${c.type})`).join(', ')]));
+      list.add(tables.map((t) => [t.name, String(got.get(t.name) ?? 0), String(t.rows), t.columns.map((c) => `${c.name} (${c.type})`).join(', ')]));
       await zip.add(`tables.${kind}`, await list.finish(), kind === 'csv');
       await zip.add('README.txt', new Blob(['\ufeff', [
         tx('{org}: all data in ImeceOS', { org: man.org }), fmtDateTime(new Date()), '',
