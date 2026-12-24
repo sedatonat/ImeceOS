@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import DateField from '@/components/DateField';
 import Reminders from '@/components/Reminders';
 import { PageHead } from '@/components/Shell';
@@ -14,6 +15,9 @@ const STAGES: [string, string][] = L([['lead', 'Lead'], ['preparing', 'Preparing
 /** Tenders and opportunities: board by stage. Totals are shown separately per currency, no conversion. */
 export default async function Tenders({ searchParams }: { searchParams: { id?: string; q?: string } }) {
   const { supabase } = await requireActive();
+  // Companies with the tender module keep their tenders there (0141); this simple board stays for the others.
+  const { data: tender } = await supabase.from('org_modules').select('enabled').eq('module', 'tender').limit(1).maybeSingle();
+  if (tender?.enabled) redirect(!searchParams.id ? '/app/tender' : searchParams.id === 'yeni' ? '/app/tender?new=1' : `/app/tender/${searchParams.id}`);
   const [{ data }, { data: sees }] = await Promise.all([
     supabase.from('crm_tenders').select('*').order('due_date', { nullsFirst: false }).limit(500),
     supabase.rpc('can_see_price'),

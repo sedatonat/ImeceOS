@@ -308,6 +308,20 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
+  { key: 'tender', get name() { return tx('Tender and estimating'); }, get short() { return tx('TD'); }, icon: 'Stamp', tone: '#e5a50a', home: '/app/tender',
+    get desc() { return tx('Bid days, the decision to bid, the list of what must be ready, the priced bill, results and the hand-over to the project.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/tender', key: 'B', label: tx('Tenders'), icon: 'Stamp', exact: true },
+        { href: '/app/tender/results', key: 'S', label: tx('Results and lessons'), icon: 'BarChart3' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/contracts/papers', label: tx('Papers that expire'), icon: 'FileBadge' },
+        { href: '/app/procurement/prices', label: tx('Price tracking'), icon: 'Coins' },
+        { href: '/app/cost/bonds', label: tx('Bonds & guarantees'), icon: 'ShieldCheck' },
+      ] },
+      common(),
+    ] },
   { key: 'contracts', get name() { return tx('Contracts and claims'); }, get short() { return tx('CT'); }, icon: 'Scale', tone: '#c678dd', home: '/app/contracts',
     get desc() { return tx('Time limits of every contract, claim files with their evidence, verbal instructions, papers that expire, disputes.'); },
     groups: () => [
@@ -467,6 +481,6 @@ export function appOfPath(path: string, last?: string | null): App | undefined {
     const len = base(it.href).length;
     if (!best.length || len > best[0].len) best = [{ a, len }]; else if (len === best[0].len && !best.some((b) => b.a === a)) best.push({ a, len });
   }
-  if (!best.length) return appByKey(last);
+  if (!best.length) return APPS.find((x) => path.startsWith(`${x.home}/`)) ?? appByKey(last); // a record page of a module whose first menu row is exact
   return best.find((b) => b.a.key === last)?.a ?? best[0].a;
 }

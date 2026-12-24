@@ -19,7 +19,7 @@ const SEG: Record<Stage['state'], string> = { done: 'bg-ok', late: 'bg-warn', cu
 const short = (n: number) => new Intl.NumberFormat(uiLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
 /** All claims with the stage each one has reached, what is next and by when. */
-export default async function Claims({ searchParams }: { searchParams: { p?: string; tab?: string; new?: string } }) {
+export default async function Claims({ searchParams }: { searchParams: { p?: string; tab?: string; new?: string; title?: string } }) {
   const { supabase } = await requireActive();
   const today = todayIst(), { data: org } = await supabase.rpc('current_org');
   const [{ data }, { data: loose }, projects, people, { data: can }] = await Promise.all([
@@ -76,7 +76,7 @@ export default async function Claims({ searchParams }: { searchParams: { p?: str
         <SidePanel title={tx('Open a claim')} sub={tx('It is also listed under change management; nothing is entered twice.')} close={qs({ new: undefined })}>
           <form action={openClaim} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={tx('Project')} required wide><ProjectSelect list={projects.list} value={searchParams.p} required /></Field>
-            <Field label={tx('What happened (title)')} required wide><input name="title" required maxLength={200} className="input" placeholder={tx('Access road closed by the client')} /></Field>
+            <Field label={tx('What happened (title)')} required wide><input name="title" required maxLength={200} defaultValue={searchParams.title} className="input" placeholder={tx('Access road closed by the client')} /></Field>
             <Field label={tx('Day we became aware')} required hint={tx('The notice period of the contract starts on this day.')}><DateField name="aware_date" required defaultValue={today} /></Field>
             <Field label={tx('Cause')}><select name="origin" defaultValue="SITE" className="input">{Object.entries(ORIGIN_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <Field label={tx('Description')} wide><textarea name="description" rows={4} className="input" /></Field>

@@ -31,7 +31,7 @@ export default async function ProjectCard({ params }: { params: { id: string } }
   ]);
   const sch = (schs ?? [])[0];
   const { data: sees } = await supabase.rpc('can_see_price');
-  const [pos360, punch, material, sheets, lti, report, others] = await Promise.all([
+  const [pos360, punch, material, sheets, lti, report, others, tenderNotes] = await Promise.all([
     sees === true ? fetchAll(() => supabase.from('v_po').select('id, status, currency, net_total, is_blanket').eq('job_no', p.job_no).in('status', ['approved', 'closed'])) : Promise.resolve({ data: [] as any[], error: null }),
     supabase.from('qc_punch').select('id', { count: 'exact', head: true }).eq('project_id', p.id).not('status', 'in', '(CLOSED,VOID)'),
     supabase.from('v_mr_line_status').select('ros_date').eq('project_id', p.id).in('stage', NOT_IN_YET).lte('ros_date', addDays(today, 42)).limit(5000),
@@ -39,6 +39,7 @@ export default async function ProjectCard({ params }: { params: { id: string } }
     supabase.from('hse_events').select('event_date').eq('project_id', p.id).eq('event_type', 'lti').order('event_date', { ascending: false }).limit(1),
     supabase.from('daily_reports').select('report_date, weather, temp_min, temp_max').eq('project_id', p.id).neq('status', 'draft').lte('report_date', today).order('report_date', { ascending: false }).limit(1),
     supabase.from('projects').select('id, name').or(`is_active.eq.true,id.eq.${p.id}`).order('job_no'),
+    supabase.from('td_notes').select('id', { count: 'exact', head: true }).eq('project_id', p.id).is('seen_on', null),
   ]);
   for (const r of [pos360, punch, material, sheets, lti, report, others]) if (r.error) throw new Error(r.error.message);
   const [{ data: acts }, { data: links }] = sch
@@ -69,6 +70,7 @@ export default async function ProjectCard({ params }: { params: { id: string } }
     { n: pmLate, text: tx('{n} work permits have expired and are still open', { n: pmLate }), where: tx('HSE'), href: `/app/site/permits?p=${p.id}&s=open` },
     { n: openNcr.length, text: tx('{n} NCRs are open', { n: openNcr.length }), where: tx('Quality'), href: `/app/site/ncr?p=${p.id}` },
     { n: punch.count ?? 0, text: tx('{n} punch items are open', { n: punch.count ?? 0 }), where: tx('Quality'), href: '/app/qaqc/punch' },
+    { n: tenderNotes.count ?? 0, text: tx('{n} points from the tender have not been read', { n: tenderNotes.count ?? 0 }), where: tx('Tender'), href: `/app/tender/handover/${p.id}` },
   ].filter((x) => x.n);
 
   return (
