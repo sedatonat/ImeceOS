@@ -25,7 +25,7 @@ const CATALOG_TABLES = new Set(('wps_nodes cost_codes work_items category_codes 
   + 'profiles routine_templates routine_runs acc_accounts acc_cash_accounts acc_posting_rules warehouses site_locations budget_items daily_reports').split(' '));
 
 // Free texts of the demo records (src/locales/demo.ts): translated for English users only, whole values only.
-const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|sign|minutes|answer|goods|trouble|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|delays|weather|reference|actions|items?|t|tasks|checklist|issued_by|forum|law|key_points|next_what|other_party|result|facts|given_by|instruction|consequence|issuer|holder|detail|points|defect|source|what|work|section|question|asked_by|signer_role|reported_by|person|closed|manufacturer|material_info|responsible|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
+const DEMO_KEYS = /^(title|name|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|sign|minutes|answer|goods|trouble|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|planned_tomorrow|delays|weather|wind|reference|actions|items?|t|tasks|checklist|issued_by|forum|law|key_points|next_what|other_party|result|facts|given_by|instruction|consequence|issuer|holder|detail|points|defect|source|what|work|section|question|asked_by|signer_role|reported_by|person|closed|manufacturer|material_info|responsible|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
 const DEMO_NOT = new Set(['feedback', 'vendors']); // what people really typed, and company records (their status reason and note excepted)
 // Feedback: only the listed demo entries (src/locales/demo-feedback.ts) are translated, never by pattern.
 let demo: Promise<Demo> | undefined;
@@ -211,14 +211,14 @@ export function localizeCatalog(json: string, lang: 'en' | 'tr' | 'stored', tabl
   return changed ? JSON.stringify(out) : json;
 }
 
-/** A fetch for the Supabase client: translates names and catalog texts in data responses into the interface language. */
-export function localizedFetch(english: () => boolean): typeof fetch {
+/** A fetch for the Supabase client: translates names and catalog texts in data responses into the interface language. `ask` sends the requests. */
+export function localizedFetch(english: () => boolean, ask: typeof fetch = (...a) => fetch(...a)): typeof fetch {
   let pairs: Promise<NamePair[]> | undefined; // read once per client
   const load = async (base: string, headers: HeadersInit | undefined) => {
     const h = new Headers(headers);
     ['content-type', 'prefer', 'range', 'accept'].forEach((k) => h.delete(k));
     const found: NamePair[] = [];
-    const lists = await Promise.all(SOURCES.map(([table, columns]) => fetch(`${base}/rest/v1/${table}?select=${columns}`, { headers: h, cache: 'no-store' })));
+    const lists = await Promise.all(SOURCES.map(([table, columns]) => ask(`${base}/rest/v1/${table}?select=${columns}`, { headers: h, cache: 'no-store' })));
     for (const res of lists) {
       if (!res.ok) continue; // columns not there yet, or no access
       for (const r of (await res.json()) as Record<string, string | null>[]) {
@@ -247,7 +247,7 @@ export function localizedFetch(english: () => boolean): typeof fetch {
       const h = new Headers(init.headers), body = JSON.parse(init.body as string), before = rowsBefore(url, init.method!, h.get('prefer') ?? '', body);
       if (!before) return init;
       ['content-type', 'content-profile', 'prefer', 'range', 'accept'].forEach((k) => h.delete(k));
-      const res = await fetch(before.url, { headers: h, cache: 'no-store' });
+      const res = await ask(before.url, { headers: h, cache: 'no-store' });
       if (!res.ok) return init;
       const raw = await res.text(), stored = JSON.parse(raw) as Record<string, unknown>[], seen = JSON.parse(await translate(raw, true, base, init.headers, table, new Map())) as Record<string, unknown>[];
       const back = new Map(before.texts.map((k) => { const m: Shown = new Map(); stored.forEach((r, i) => pairUp(seen[i][k], r[k], m)); return [k, m]; }));
@@ -268,7 +268,7 @@ export function localizedFetch(english: () => boolean): typeof fetch {
       if (shown.size) init = { ...init, body: restoreJson(init.body as string, shown) }; // tables and RPC arguments
       if (CATALOG_TABLES.has(table) && init.method !== 'PUT') init = { ...init, body: localizeCatalog(init.body as string, 'stored', table) };
     }
-    const res = await fetch(input, init);
+    const res = await ask(input, init);
     if (at < 0 || !res.ok || res.status === 204 || !res.headers.get('content-type')?.includes('json')) return res;
     try {
       const raw = await res.clone().text(), text = await translate(raw, en, base, init?.headers, table, shown);

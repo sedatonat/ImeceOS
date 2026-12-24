@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import {
-  AlertTriangle, Boxes, Building2, CheckCircle2, ClipboardCheck, Clock, FilePlus2, FileQuestion, Footprints, HardHat, KeyRound, Layers, Map as MapIcon,
-  NotebookPen, PackageCheck, PackagePlus, QrCode, Radar, Scale, SearchCheck, ShieldAlert, Shapes, Ship, Smartphone, Thermometer, Truck, ArrowLeftRight, Gauge, ShoppingCart, Users,
+  Boxes, CheckCircle2, ClipboardCheck, Clock, FilePlus2, FileQuestion, Footprints, HardHat, KeyRound, Layers, Map as MapIcon,
+  NotebookPen, PackageCheck, PackagePlus, Radar, Scale, SearchCheck, ShieldAlert, Shapes, Ship, Smartphone, Thermometer, Truck, ArrowLeftRight, Gauge, ShoppingCart, Users,
 } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
 import { requireActive, displayName } from '@/lib/session';
@@ -14,6 +14,8 @@ import { shellCounts } from '@/lib/counts';
 import { ActionRow, Empty, More, QuickAction, Section, Stat, StatGrid, StatusPill, type Tone } from '@/components/ui';
 import { STATUS, ago, fmtNum } from '@/lib/format';
 import RecordPeek from '@/components/RecordPeek';
+import { SH_STATUS } from '../../shipments/meta';
+import { DOC } from '../../warehouse/meta';
 import { tx } from '@/lib/tx';
 
 /**
@@ -28,7 +30,7 @@ const ALERTS: Record<string, string[]> = {
   procurement: ['onay-mr', 'onay-po', 'alicisiz', 'rfqsuz', 'rfq-suresi', 'vdr', 'teslim-alinmamis', 'siparis-kapat'],
   logistics: ['kapi-bekleme', 'demuraj', 'konteyner-gun'],
   wms: ['transfer', 'mrr', 'skt', 'minimum', 'uosd', 'fazla-malzeme'],
-  gorev: ['koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon', 'is-sahipsiz'], qaqc: ['ncr'],
+  gorev: ['koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon', 'is-sahipsiz'],
 };
 const REG_ICON: Record<string, any> = {
   ncr: ShieldAlert, ir: SearchCheck, isg: HardHat, izin: KeyRound, yuruyus: Footprints, teslim: PackageCheck, ders: NotebookPen, arac: Truck, beton: Truck, tup: ClipboardCheck,
@@ -53,11 +55,6 @@ const QUICK: Record<string, { href: string; icon: any; label: string; sub?: stri
     { href: '/app/warehouse/transfer', icon: ArrowLeftRight, label: 'Transfer', sub: '4-step wizard' },
     { href: '/app/warehouse/3d', icon: Shapes, label: '3D warehouse', sub: 'Map, walkthrough, designer', tone: 'muted' },
   ],
-  qaqc: [
-    { href: '/app/site/ncr/scan', icon: QrCode, label: 'Scan QR · open NCR', sub: 'Record directly from the location', tone: 'danger' },
-    { href: '/app/site/ir?yeni=1', icon: SearchCheck, label: 'Inspection request (IR)', sub: 'ITP hold point' },
-    { href: '/app/site/ncr/locations', icon: Building2, label: 'Floor plans', sub: 'Locations and QR', tone: 'muted' },
-  ],
 };
 
 export default async function ModHome({ params }: { params: { app: string } }) {
@@ -68,7 +65,7 @@ export default async function ModHome({ params }: { params: { app: string } }) {
   if (app.key === 'gorev') redirect(app.home);
   if (app.key !== params.app) redirect(app.home);
   const { supabase, profile } = await requireActive();
-  const regs = app.groups({}).flatMap((g) => g.items).map((it) => it.href.match(/^\/app\/saha\/([a-z]+)$/)?.[1]).map((k) => REGS.find((r) => r.key === k)).filter(Boolean) as typeof REGS;
+  const regs = app.groups({}).flatMap((g) => g.items).map((it) => it.href.match(/^\/app\/site\/([a-z]+)$/)?.[1]).map((k) => REGS.find((r) => r.key === k)).filter(Boolean) as typeof REGS;
   const tiles = await Promise.all(regs.map(async (r) => {
     const { count: total } = await supabase.from(r.table).select('id', { count: 'exact', head: true });
     let open: number | null = null;
@@ -80,20 +77,6 @@ export default async function ModHome({ params }: { params: { app: string } }) {
   // Module-specific top indicators
   type K = { l: string; v: string; s?: string; tone?: Tone; icon?: any; href?: string; ring?: number };
   let extra: K[] = [];
-  if (app.key === 'qaqc') {
-    const [{ data: n }, { data: ir }] = await Promise.all([supabase.from('ncr').select('severity, status, due_date'), supabase.from('inspection_requests').select('result')]);
-    const open = (n ?? []).filter((x) => !['closed', 'void'].includes(x.status));
-    const done = (ir ?? []).filter((x) => x.result && x.result !== 'pending');
-    const rej = done.filter((x) => x.result === 'rejected').length;
-    const late = open.filter((x) => x.due_date && x.due_date < new Date().toISOString().slice(0, 10)).length;
-    const fpy = done.length ? Math.round(((done.length - rej) / done.length) * 100) : null;
-    extra = [
-      { l: tx('NCRs still open'), v: String(open.length), s: tx('{c} critical · {m} major', { c: open.filter((x) => x.severity === 'critical').length, m: open.filter((x) => x.severity === 'major').length }), tone: open.some((x) => x.severity === 'critical') ? 'danger' : undefined, icon: ShieldAlert, href: '/app/site/ncr' },
-      { l: tx('Overdue NCRs'), v: String(late), tone: late ? 'warn' : 'ok', icon: Clock, href: '/app/site/ncr' },
-      { l: tx('IR first-pass acceptance'), v: fpy === null ? '—' : `${fpy}%`, s: tx('{d} completed · {r} rejected', { d: done.length, r: rej }), tone: fpy !== null && fpy < 85 ? 'warn' : 'ok', icon: CheckCircle2, ring: fpy ?? undefined, href: '/app/site/ir' },
-      { l: tx('Pending IRs'), v: String((ir ?? []).filter((x) => !x.result || x.result === 'pending').length), icon: SearchCheck, href: '/app/site/ir' },
-    ];
-  }
   if (counts) {
     const mrOpen = counts.mrOpen ?? 0, wait = counts.mrWaiting ?? 0;
     extra = [
@@ -107,7 +90,7 @@ export default async function ModHome({ params }: { params: { app: string } }) {
     ring: open !== null && total ? Math.round(((total - open) / total) * 100) : undefined,
   }));
   const quick = QUICK[app.key] ?? [];
-    // Recent records: MR and PO for procurement; the first register for register-based modules
+  // Recent records: requisitions and orders, shipments, warehouse documents; the first register for the other modules
   const recent: { title: string; href: string; rows: { href: string; code: string; text: string; s?: string; sl?: string; when?: string; job?: string; amount?: string; peek?: { kind: string; rows: [string, string][] } }[] }[] = [];
   if (app.key === 'procurement') {
     const [{ data: mrs }, { data: pos }] = await Promise.all([
@@ -120,6 +103,12 @@ export default async function ModHome({ params }: { params: { app: string } }) {
       peek: ['waiting', 'pending'].includes(m.status) && amount ? { kind, rows: [[tx('Number'), m.number], [tx('Project'), m.job_no ?? '—'], ...(vendor ? [[tx('Vendor'), vendor] as [string, string]] : [])] as [string, string][] } : undefined });
     recent.push({ title: tx('Recent requisitions'), href: '/app/requisitions', rows: (mrs ?? []).map((m: any) => ({ ...extraOf(m, tx('Material requisition'), money(m.est_total)), href: `/app/requisitions/${m.id}`, code: m.number, text: m.title, s: m.status, sl: STATUS[m.status]?.label, when: m.created_at })) });
     recent.push({ title: tx('Recent orders'), href: '/app/orders', rows: (pos ?? []).map((m: any) => ({ ...extraOf(m, tx('Purchase order'), money(m.net_total, m.currency), m.vendor_name), href: `/app/orders/${m.id}`, code: m.number, text: m.vendor_name ? `${m.vendor_name} · ${m.title}` : m.title, s: m.status, sl: STATUS[m.status]?.label, when: m.created_at })) });
+  } else if (app.key === 'logistics') {
+    const { data } = await supabase.from('shipments').select('id, scn, description, status, created_at, projects(job_no)').order('created_at', { ascending: false }).limit(6);
+    recent.push({ title: tx('Recent shipments'), href: '/app/shipments', rows: (data ?? []).map((x: any) => ({ href: `/app/shipments/${x.id}`, code: x.scn, text: x.description ?? '', job: x.projects?.job_no, s: x.status, sl: SH_STATUS[x.status], when: x.created_at })) });
+  } else if (app.key === 'wms') {
+    const { data } = await supabase.from('stock_docs').select('id, number, doc_type, status, created_at, warehouses!stock_docs_warehouse_id_fkey(name), projects(job_no)').order('created_at', { ascending: false }).limit(6);
+    recent.push({ title: tx('Latest warehouse documents'), href: '/app/warehouse/belgeler', rows: (data ?? []).map((x: any) => ({ href: `/app/warehouse/${x.id}`, code: x.number, text: [DOC[x.doc_type]?.label ?? x.doc_type, x.warehouses?.name].filter(Boolean).join(' · '), job: x.projects?.job_no, s: x.status, sl: STATUS[x.status]?.label, when: x.created_at })) });
   } else if (regs[0]) {
     const r = regs[0];
     const tf = r.fields.find((f) => f.list && f.key !== 'project_id' && f.key !== 'number' && !f.options && !f.ref && f.type !== 'date');

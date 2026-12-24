@@ -99,6 +99,12 @@ async function entryNotice(c: Ctx, id: string, text: string) {
   await notify(c.supabase, { event: 'entry', ncr: n, userIds: [...a.ids, ...f], actorId: c.user.id, title: tx('{v0} · new entry in chat', { v0: n.number }), body: `${who(c)}: ${text.slice(0, 160)}`, dedupe: (u) => `entry:${id}:${u}:${slot}` });
 }
 
+/** The card of Task Management meant by a key or a few words: an action from a meeting, or any other card; open ones first. */
+async function card(s: Ctx['supabase'], arg: string, action: boolean) {
+  const q = s.from('tm_items').select('id, key, title').or(`key.ilike.${like(arg)},title.ilike.${like(arg)}`).is('archived_at', null).order('resolved_at', { ascending: false, nullsFirst: true }).order('created_at', { ascending: false }).limit(1);
+  return (await (action ? q.eq('type_code', 'ACT') : q.neq('type_code', 'ACT'))).data;
+}
+
 async function runCmd(c: Ctx, id: string, cmd: string, arg: string, text = '') {
   const s = c.supabase;
   const miss = (what: string) => sys(c, id, tx('Not found: {what} “{arg}”', { what, arg }));
@@ -116,14 +122,14 @@ async function runCmd(c: Ctx, id: string, cmd: string, arg: string, text = '') {
     return link(c, id, 'po', data[0].id, `${data[0].number} · ${data[0].title}`);
   }
   if (cmd === 'meeting') {
-    const { data } = await s.from('meeting_actions').select('id, number, title').or(`number.ilike.${like(arg)},title.ilike.${like(arg)}`).limit(1);
+    const data = await card(s, arg, true);
     if (!data?.length) return miss(tx('meeting item'));
-    return link(c, id, 'meeting', data[0].id, `${data[0].number} · ${data[0].title}`);
+    return link(c, id, 'meeting', data[0].id, `${data[0].key} · ${data[0].title}`);
   }
   if (cmd === 'task') {
-    const { data } = await s.from('coord_items').select('id, number, title').or(`number.ilike.${like(arg)},title.ilike.${like(arg)}`).limit(1);
+    const data = await card(s, arg, false);
     if (!data?.length) return miss(tx('task'));
-    return link(c, id, 'task', data[0].id, `${data[0].number ?? ''} · ${data[0].title}`);
+    return link(c, id, 'task', data[0].id, `${data[0].key} · ${data[0].title}`);
   }
   if (cmd === 'wps') {
     const { data } = await s.from('wps_nodes').select('code, name').or(`code.ilike.${arg.replace(/[%_,()*]/g, '')}%,name.ilike.${like(arg)}`).order('code').limit(1);

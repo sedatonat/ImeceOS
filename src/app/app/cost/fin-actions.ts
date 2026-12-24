@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
-import { loadCost, loadRevenue, rollup, totals, wip, ADJ_TR, thisMonth, billingCalc, billingOpts, escalationCalc, type EscW } from '@/lib/finance';
+import { loadCost, loadRevenue, rollup, totals, wip, ADJ_TR, thisMonth, billingCalc, billingOpts, escalationCalc, escWeights, type EscW } from '@/lib/finance';
 import { tx, uiLocale } from '@/lib/tx';
 
 const R = (...p: string[]) => p.forEach((x) => revalidatePath(x));
@@ -327,12 +327,12 @@ async function recalcBilling(supabase: any, id: string, f?: FormData) {
   const patch: any = {};
   if (k.escalation_enabled) {
     const indices: Record<string, number> = { ...(b.escalation_indices ?? {}) };
-    if (f) for (const w of (k.escalation_weights ?? []) as EscW[]) { const v = num(f, `idx_${w.code}`); if (v !== null) indices[w.code] = v; }
+    if (f) for (const w of escWeights(k)) { const v = num(f, `idx_${w.code}`); if (v !== null) indices[w.code] = v; }
     patch.escalation_indices = indices;
     const manual = f ? f.get('escalation_manual') === 'on' : b.escalation_manual;
     patch.escalation_manual = manual;
     const period = billingCalc(lines, { ...b, escalation_amount: 0 }).periodGross;
-    patch.escalation_amount = manual ? (f ? num(f, 'escalation_amount') ?? 0 : b.escalation_amount) : Math.round(escalationCalc(period, Number(k.escalation_b), k.escalation_weights ?? [], indices).amount * 100) / 100;
+    patch.escalation_amount = manual ? (f ? num(f, 'escalation_amount') ?? 0 : b.escalation_amount) : Math.round(escalationCalc(period, Number(k.escalation_b), escWeights(k), indices).amount * 100) / 100;
   } else patch.escalation_amount = 0;
   const c = billingCalc(lines, { ...b, escalation_amount: patch.escalation_amount }, billingOpts(k));
   patch.withholding_amount = Math.round(c.withholding * 100) / 100;

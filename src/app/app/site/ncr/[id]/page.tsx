@@ -105,7 +105,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
     { key: 'cost', label: tx('Cost code'), dot: 'bg-ok', items: (costs ?? []).map((c: any) => ({ ref: c.cost_code, label: `${c.cost_code} · ${c.cost_codes?.name ?? ''}`, suggested: c.suggested })) },
   ];
   const Detay = () => (
-    <div className="mx-auto grid max-w-3xl gap-4 p-4">
+    <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 p-4">
       <section className="card flex items-center gap-3 p-4">
         <MiniPlan />
         <div className="min-w-0 flex-1"><p className="kicker">{tx('Site location')}</p><p className="font-semibold">{loc ? `${loc.code} · ${loc.name}` : n.location ?? '—'}</p><p className="text-[12px] text-muted">{loc ? tx('Selected by QR') : tx('Typed manually')}{n.pin_x != null ? ' · ' + tx('pinned on plan') : ''}</p></div>
@@ -179,7 +179,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
   const closureN = (atts ?? []).filter((a) => a.category === 'closure').length;
   const nextTo = NEXT[n.status];
   const Genel = () => (
-    <div className="mx-auto grid max-w-3xl gap-4 p-4">
+    <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 p-4">
       <section className="card p-4">
         <ol>
           {STAGES.map((s, i) => {
@@ -270,15 +270,28 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
         <section className="card p-4">
           <div className="flex items-center justify-between"><p className="kicker">{tx('Cost ·')}{' '}{n.currency}</p>{n.backcharge && <span className="pill border-warn/60 text-warn">{tx('Back-charge:')}{' '}{vendors?.find((v) => v.id === (n.backcharge_vendor_id ?? n.vendor_id))?.name ?? tx('no company selected')}</span>}</div>
           <table className="tbl mt-2">
-            <thead><tr><th>{tx('Code')}</th><th className="text-end">{tx('Estimated')}</th><th className="text-end">{tx('Actual amount spent')}</th>{canEdit && <th />}</tr></thead>
+            {!canEdit && <thead><tr><th>{tx('Code')}</th><th className="text-end">{tx('Estimated')}</th><th className="text-end">{tx('Actual amount spent')}</th></tr></thead>}
             <tbody>
-              {(costs ?? []).map((c: any) => (
-                <tr key={c.cost_code}>
-                  <td>{c.cost_code} <span className="text-muted">{c.cost_codes?.name}</span>{c.suggested && <span className="ms-1 text-[11px] text-gold">{tx('suggestion')}</span>}</td>
-                  {canEdit ? (<td colSpan={3}><form action={saveCost} className="flex justify-end gap-1.5"><H n="ncr_id" v={n.id} /><H n="cost_code" v={c.cost_code} /><label className="sr-only" htmlFor={`e-${c.cost_code}`}>{tx('Estimated')}</label><input id={`e-${c.cost_code}`} name="est_amount" defaultValue={c.est_amount ?? ''} inputMode="decimal" placeholder={tx('Estimated')} className="input h-8 w-28 py-1 text-end" /><label className="sr-only" htmlFor={`a-${c.cost_code}`}>{tx('Actual amount')}</label><input id={`a-${c.cost_code}`} name="actual_amount" defaultValue={c.actual_amount ?? ''} inputMode="decimal" placeholder={tx('Actual amount')} className="input h-8 w-28 py-1 text-end" /><button className="btn-ghost h-8 px-3 py-1">{tx('Save')}</button></form></td>)
-                    : (<><td className="text-end">{fmtNum(c.est_amount)}</td><td className="text-end">{fmtNum(c.actual_amount)}</td></>)}
-                </tr>))}
-              <tr><td className="font-semibold">{tx('Total')}</td><td className="text-end font-semibold">{fmtNum(totEst)}</td><td className="text-end font-semibold">{fmtNum(totAct)}</td>{canEdit && <td />}</tr>
+              {(costs ?? []).map((c: any) => {
+                const code = <>{c.cost_code} <span className="text-muted">{c.cost_codes?.name}</span>{c.suggested && <span className="ms-1 text-[11px] text-gold">{tx('suggestion')}</span>}</>;
+                return (
+                  <tr key={c.cost_code}>
+                    {canEdit ? (
+                      <td colSpan={3}>
+                        {code}
+                        <form action={saveCost} className="mt-1.5 flex flex-wrap items-end gap-1.5">
+                          <H n="ncr_id" v={n.id} /><H n="cost_code" v={c.cost_code} />
+                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Estimated')}<input name="est_amount" defaultValue={c.est_amount ?? ''} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
+                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Actual amount spent')}<input name="actual_amount" defaultValue={c.actual_amount ?? ''} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
+                          <button className="btn-ghost h-8 px-3 py-1">{tx('Save')}</button>
+                        </form>
+                      </td>
+                    ) : (<><td>{code}</td><td className="text-end">{fmtNum(c.est_amount)}</td><td className="text-end">{fmtNum(c.actual_amount)}</td></>)}
+                  </tr>);
+              })}
+              {canEdit
+                ? <tr><td colSpan={3}><div className="flex flex-wrap justify-between gap-x-3 font-semibold"><span>{tx('Total')}</span><span>{tx('Estimated')} {fmtNum(totEst)}</span><span>{tx('Actual amount spent')} {fmtNum(totAct)}</span></div></td></tr>
+                : <tr><td className="font-semibold">{tx('Total')}</td><td className="text-end font-semibold">{fmtNum(totEst)}</td><td className="text-end font-semibold">{fmtNum(totAct)}</td></tr>}
             </tbody>
           </table>
           {!costs?.length && <p className="mt-2 text-[12px] text-muted">{tx('No cost code. In chat type')}{' '}<code>{tx('/cost 2310')}</code>{' '}{tx('or add it from Detail.')}</p>}

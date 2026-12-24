@@ -388,29 +388,13 @@ begin
      where g.row_id = r.id and g.table_name = 'dc_reviews' and g.run_day <= p_day - 5 and r.completed_at is null;
   exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'dc_reviews_close', sqlerrm); end;
 
-  -- comments on new tasks, notes on new coordination items
+  -- comments on new tasks
   for x in select t.id, t.org_id, t.assignee_id from tm_items t join demo_feed.log g on g.row_id = t.id and g.table_name = 'tm_items' and g.run_day = p_day loop
     perform demo_feed.ins(p_day, null, 'tm_comments', jsonb_build_object('item_id', x.id, 'org_id', x.org_id, 'author_id', x.assignee_id, 'body', 'İş alındı, takip ediliyor.'));
   end loop;
-  for x in select c.id, c.org_id, c.assignee from coord_items c join demo_feed.log g on g.row_id = c.id and g.table_name = 'coord_items' and g.run_day = p_day loop
-    perform demo_feed.ins(p_day, null, 'coord_notes', jsonb_build_object('item_id', x.id, 'org_id', x.org_id, 'created_by', x.assignee, 'kind', (select kind from coord_notes limit 1), 'body', 'Durum güncellemesi istendi.'));
-  end loop;
-  -- daily routine checks, stock counts, HR certificates, vendor scores
-  for x in select distinct on (r.template_id) r.* from routine_runs r order by r.template_id, r.period desc limit 8 loop
-    perform demo_feed.ins(p_day, null, 'routine_runs', to_jsonb(x) - 'id' || jsonb_build_object('period', to_char(p_day, 'YYYY-MM-DD'), 'done_at', p_day, 'verify_status', null, 'verified_by', null, 'verified_at', null, 'verify_note', null, 'evidence', null))
-      where not exists (select 1 from routine_runs q where q.template_id = x.template_id and q.period = to_char(p_day, 'YYYY-MM-DD'));
-  end loop;
+  -- HR certificates, vendor scores
   if extract(isodow from p_day) = 2 then
     perform demo_feed.echo(p_day, null, 'hr_certificates', '$1::uuid is null', jsonb_build_object('issued_on', p_day, 'expires_on', p_day + 730));
-    begin
-      for x in select c.id, c.org_id, c.warehouse_id, c.created_by, c.counted_by from cycle_counts c order by demo_feed.pct(c.id::text || p_day), c.id limit 2 loop
-        v_id := demo_feed.ins(p_day, null, 'cycle_counts', jsonb_build_object('org_id', x.org_id, 'warehouse_id', x.warehouse_id, 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || substr(md5(x.id::text), 1, 6), 'count_date', p_day, 'counted_by', x.counted_by, 'created_by', x.created_by, 'status', 'draft'));
-        insert into cycle_count_items (count_id, inventory_item_id, location_id, system_qty, counted_qty, location_ok, label_ok, org_id)
-          select v_id, i.id, c.location_id, coalesce(sum(m.qty * case when d.doc_type = 'withdrawal' then -1 else 1 end), 0), coalesce(sum(m.qty * case when d.doc_type = 'withdrawal' then -1 else 1 end), 0), true, true, x.org_id
-            from (select distinct inventory_item_id, location_id from cycle_count_items where count_id = x.id) c join inventory_items i on i.id = c.inventory_item_id
-            left join stock_moves m on m.inventory_item_id = i.id left join stock_docs d on d.id = m.doc_id and d.status = 'approved' group by i.id, c.location_id limit 10;
-      end loop;
-    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'cycle_counts', sqlerrm); end;
   end if;
   -- weekly meeting per task space
   if extract(isodow from p_day) = 3 then
@@ -437,6 +421,12 @@ begin
         insert into fin_client_billing_lines (billing_id, sov_id, cum_pct, org_id) select v_id, l.sov_id, least(100, l.cum_pct + 4), l.org_id from fin_client_billing_lines l where l.billing_id = x.id;
         insert into fin_client_billing_lines (billing_id, sov_id, cum_pct, org_id) select v_id, sov.id, 100, x.org_id from fin_prime_sov sov join fin_prime_cos co on co.id = sov.co_id and co.status = 'approved' and co.approved_at < p_day - 30
           where sov.contract_id = x.contract_id and demo_feed.pct(sov.id::text || p_day) < 55 and not exists (select 1 from fin_client_billing_lines l where l.billing_id = v_id and l.sov_id = sov.id);
+        -- price adjustment of the lira contracts: the indices rise a little every month, F = An × B × (Pn − 1)
+        update fin_client_billings b set escalation_indices = n.idx, escalation_amount = round(g.work * c.escalation_b * (n.pn - 1), 2) from fin_prime_contracts c,
+          lateral (select jsonb_object_agg(q.item->>'code', i.v) as idx, sum((q.item->>'weight')::numeric * i.v / (q.item->>'base')::numeric) as pn from jsonb_array_elements(c.escalation_weights) q(item),
+            lateral (select round((x.escalation_indices->>(q.item->>'code'))::numeric * (1.006 + demo_feed.pct(to_char(p_day, 'YYYY-MM') || (q.item->>'code')) / 12500.0), 2) as v) i) n,
+          lateral (select sum(sov.amount * (l.cum_pct - coalesce(o.cum_pct, 0)) / 100) as work from fin_client_billing_lines l join fin_prime_sov sov on sov.id = l.sov_id left join fin_client_billing_lines o on o.billing_id = x.id and o.sov_id = l.sov_id where l.billing_id = v_id) g
+         where b.id = v_id and c.id = x.contract_id and c.escalation_enabled and jsonb_typeof(c.escalation_weights) = 'array' and n.pn > 0;
       exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, x.project_id, 'client_billing', sqlerrm); end;
     end loop;
   end if;
@@ -693,7 +683,6 @@ begin
       end if;
       perform demo_feed.echo(p_day, p.id, 'fin_change_events', w, jsonb_build_object('status', 'open', 'claim_status', 'none', 'notice_date', null, 'aware_date', p_day, 'eot_granted_days', 0));
       perform demo_feed.echo(p_day, p.id, 'qc_findings', w, jsonb_build_object('status', 'OPEN', 'due_date', p_day + 21, 'verified_at', null, 'effective', null, 'closed_at', null, 'audit_id', (select a.id from qc_audits a join demo_feed.log g on g.row_id = a.id where a.project_id = p.id order by g.created_at desc limit 1)));
-      perform demo_feed.echo(p_day, p.id, 'documents_register', w, jsonb_build_object('issued_date', p_day, 'due_date', p_day + 14, 'rev', 'A', 'review_code', null));
       perform demo_feed.echo(p_day, p.id, 'proc_schedule', w, jsonb_build_object('package_code', 'DF-' || to_char(p_day, 'YYMM') || '-' || substr(md5(p.id::text), 1, 4), 'mr_id', null, 'po_id', null, 'ros_date', p_day + 90, 'expected_delivery', p_day + 80));
     end loop;
   end if;
@@ -840,17 +829,15 @@ begin
       if demo_feed.pct(p.id::text || p_day || 'sub') < 20 then perform demo_feed.echo(p_day, p.id, 'subcon_material_moves', w); end if;
       if demo_feed.pct(p.id::text || p_day || 'wlk') < 30 then perform demo_feed.echo(p_day, p.id, 'walkdowns', w, jsonb_build_object('status', 'open', 'closed_date', null, 'closure_note', null, 'due_date', p_day + 7)); end if;
       if demo_feed.pct(p.id::text || p_day || 'pun') < 25 then perform demo_feed.echo(p_day, p.id, 'qc_punch', w, jsonb_build_object('status', 'OPEN', 'due_date', p_day + 14, 'ready_at', null, 'closed_at', null, 'closed_by', null, 'inspection_id', null, 'ncr_id', null, 'hakedis_id', null, 'deducted_at', null, 'deduct', false)); end if;
-      if demo_feed.pct(p.id::text || p_day || 'wir') < 35 then perform demo_feed.echo(p_day, p.id, 'inspection_requests', w, jsonb_build_object('requested_date', p_day, 'inspection_date', p_day + 1, 'result', 'pending')); end if;
       if demo_feed.pct(p.id::text || p_day || 'brk') < 6 then
         perform demo_feed.echo(p_day, p.id, 'eq_work_orders', 't.project_id = $1 and t.kind in (''BREAKDOWN'', ''PM'', ''CM'')', jsonb_build_object('status', 'OPEN', 'opened_at', p_day + time '05:00', 'started_at', null, 'done_at', null, 'down_start', null, 'down_end', null, 'inspection_id', null, 'pm_plan_id', null));
       end if;
       if demo_feed.pct(p.id::text || p_day || 'eqi') < 15 then perform demo_feed.echo(p_day, p.id, 'eq_inspections', w, jsonb_build_object('work_order_id', null, 'next_due', p_day + 90)); end if;
       if demo_feed.pct(p.id::text || p_day || 'eqr') < 10 then perform demo_feed.echo(p_day, p.id, 'eq_requests', w, jsonb_build_object('status', (select status from eq_requests order by created_at limit 1), 'need_from', p_day + 10, 'need_to', p_day + 40)); end if;
-      -- monday: handover, coordination item, supply risk for late deliveries
+      -- monday: handover, supply risk for late deliveries
       if extract(isodow from p_day) = 1 then
         perform demo_feed.echo(p_day, p.id, 'handovers', w, jsonb_build_object('planned_date', p_day + 14, 'handover_date', null, 'act_signed', null));
         perform demo_feed.echo(p_day, p.id, 'authority_notices', w, jsonb_build_object('due_date', p_day + 14, 'closed_date', null, 'response', null));
-        perform demo_feed.echo(p_day, p.id, 'coord_items', 't.project_id = $1 and t.closed_at is null', jsonb_build_object('mr_id', null, 'rfq_id', null, 'po_id', null, 'initial_due', p_day + 7, 'revised_due', null));
         for x in select o.id po_id, o.number, o.vendor_id, o.org_id from demo_feed.flow f join po o on o.id = f.po_id where f.project_id = p.id and f.stage = 'arrive' and o.delivery_date < p_day
                     and not exists (select 1 from supply_risks s where s.po_id = o.id) limit 2 loop
           perform demo_feed.ins(p_day, p.id, 'supply_risks', jsonb_build_object('org_id', x.org_id, 'project_id', p.id, 'po_id', x.po_id, 'vendor_id', x.vendor_id, 'title', 'Geciken teslimat: ' || x.number,
@@ -1050,6 +1037,22 @@ begin
 end $function$
 ;
 
+-- The day in two sentences: the job that took the most hours, the one that has just begun, and how many people were on site.
+CREATE OR REPLACE FUNCTION demo_feed.day_text(p_from date, p_to date)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  with d as (select r.id, r.work_done as old, (select sum(t.headcount) from timesheets t where t.project_id = r.project_id and t.work_date = r.report_date) as heads,
+               (select array_agg(x.name order by x.hours desc, x.name) from (select j.name, sum(l.qty * j.hours) as hours from daily_report_lines l join st_jobs j on j.id = l.job_id where l.report_id = r.id and l.category = 'progress' group by 1) x) as jobs
+              from daily_reports r where r.report_date between p_from and p_to),
+    n as (select d.id, case when d.old is not null then regexp_replace(d.old, 'Sahada \d+ kişi çalıştı', 'Sahada ' || d.heads || ' kişi çalıştı')
+               else case when cardinality(d.jobs) > 1 then d.jobs[1] || ' devam etti; ' || d.jobs[cardinality(d.jobs)] || ' için hazırlık yapıldı. ' else '' end || 'Sahada ' || d.heads || ' kişi çalıştı.' end as txt,
+             case when d.old is null and cardinality(d.jobs) > 1 then d.jobs[cardinality(d.jobs)] end as next from d where d.heads > 0)
+  update daily_reports r set work_done = n.txt, planned_tomorrow = coalesce(r.planned_tomorrow, n.next) from n where n.id = r.id and r.work_done is distinct from n.txt
+$function$
+;
+
 -- What the crews finished, why hours were lost, and the talks before work (0147). Every crew has its own pace; about one day in fourteen something is missing.
 CREATE OR REPLACE FUNCTION demo_feed.crews(p_from date, p_to date DEFAULT NULL::date)
  RETURNS void
@@ -1076,6 +1079,7 @@ begin
       from t join (values (0, 24, 'material', 'Malzeme öğleden sonra geldi'), (25, 39, 'previous', 'Önceki ekibin işi bitmedi'), (40, 52, 'equipment', 'Vinç başka yerdeydi'), (53, 65, 'drawing', 'Güncel çizim beklendi'),
         (66, 74, 'permit', 'Çalışma izni geç açıldı'), (75, 88, 'weather', 'Yağmur nedeniyle ara verildi'), (89, 99, 'crew', 'Ekip eksik geldi')) w(a, b, r, txt) on t.why between w.a and w.b
      where not exists (select 1 from daily_report_lines x where x.report_id = t.report_id and x.crew = t.crew and x.reason is not null);
+  perform demo_feed.day_text(p_from, v_to);
   -- Each crew has its own weekday for the talk; about one in eight is left out.
   with t as (select distinct on (t.project_id, t.crew, t.work_date) t.org_id, t.project_id, t.work_date, t.crew, t.trade, t.headcount, extract(week from t.work_date)::int as week from timesheets t where t.work_date between p_from and v_to),
     d as (select t.*, demo_feed.pct(t.project_id::text || t.crew || t.week) as h, (select o.job_no from projects o where o.id = t.project_id) as job from t where extract(isodow from t.work_date) = 1 + demo_feed.pct(t.crew || t.project_id::text) % 5)
@@ -1928,6 +1932,57 @@ end $function$
 ;
 
 
+-- Stock counts: every Tuesday two running sites count what the ABC list asks for first; the storekeeper counts the next day, cost control approves a few days later and differences go to the stock.
+CREATE OR REPLACE FUNCTION demo_feed.counts(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare k record; v uuid; v_store uuid := demo_feed.who('INS-DP1');
+begin
+  for k in select id from cycle_counts where status = 'counted' and count_date + 3 + demo_feed.pct(id::text) % 3 <= p_day loop
+    begin
+      perform demo_feed.act_as(demo_feed.who('PL-02'));
+      update cycle_counts set status = 'closed' where id = k.id;
+      perform demo_feed.act_as(null);
+      update cycle_counts set approved_at = p_day + time '08:20' where id = k.id;
+      update stock_docs d set doc_date = p_day from cycle_counts c where c.id = k.id and d.id = c.adjust_doc_id;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'count approve', sqlerrm); end;
+  end loop;
+  perform demo_feed.act_as(v_store);
+  for k in select id from cycle_counts where status = 'open' and count_date < p_day loop
+    begin
+      update cycle_count_items set counted_qty = system_qty - case when demo_feed.pct(id::text) < 4 and system_qty >= 5 then greatest(1, round(system_qty * 0.02)) else 0 end,
+        location_ok = demo_feed.pct(id::text || 'yer') >= 3, label_ok = demo_feed.pct(id::text || 'etiket') >= 5 where count_id = k.id and counted_qty is null;
+      update cycle_counts set status = 'counted' where id = k.id;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'count', sqlerrm); end;
+  end loop;
+  if extract(isodow from p_day) = 2 then
+    for k in select w.id, w.org_id, w.code, (select count(*) from cycle_counts c where c.warehouse_id = w.id) as n from warehouses w join projects p on p.id = w.project_id and p.is_active
+        where w.code like 'AH-%' and exists (select 1 from stock_balance b where b.warehouse_id = w.id and b.qty > 0) and not exists (select 1 from cycle_counts c where c.warehouse_id = w.id and c.status <> 'closed')
+        order by (select max(c.count_date) from cycle_counts c where c.warehouse_id = w.id) nulls first, w.code limit 2 loop
+      begin
+        insert into cycle_counts(org_id, warehouse_id, number, count_date, counted_by, created_at) values (k.org_id, k.id, 'CC-' || right(k.code, 2) || '-' || k.n + 1, p_day, 'Ambar sayım ekibi', p_day + time '05:30') returning id into v;
+        perform demo_feed.count_lines(v);
+      exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'count open', sqlerrm); end;
+    end loop;
+  end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- The twenty lots of the count's store that are longest due by their ABC class.
+CREATE OR REPLACE FUNCTION demo_feed.count_lines(p_count uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  insert into cycle_count_items(org_id, count_id, inventory_item_id, location_id, system_qty)
+  select c.org_id, c.id, b.inventory_item_id, b.location_id, b.qty from cycle_counts c join stock_balance b on b.warehouse_id = c.warehouse_id and b.qty > 0
+    join v_wh_item_lines l on l.id = b.inventory_item_id left join v_wh_count_due d on d.warehouse_id = c.warehouse_id and d.item_key = l.item_key
+   where c.id = p_count order by d.abc_class, d.days_since_count desc nulls first, b.inventory_item_id limit 20 $function$
+;
+
 -- The team's routine cards are ticked off in the course of the day by the person they belong to; about one in twelve is missed (the next copy closes it as "not done").
 CREATE OR REPLACE FUNCTION demo_feed.routines(p_now timestamptz DEFAULT now())
  RETURNS void
@@ -2011,7 +2066,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then

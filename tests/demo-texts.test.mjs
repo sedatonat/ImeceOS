@@ -14,6 +14,8 @@ test('templates, composed titles, numbers and codes', () => {
   assert.equal(en('Ödeme · fatura FT-20002-200-PO-E100-00314 · Banka havalesi'), 'Payment · invoice FT-20002-200-PO-E100-00314 · Bank transfer');
   assert.equal(en('7 gündür güncellenmedi: 10001-PRC-44', 'title'), 'Not updated for 7 days: 10001-PRC-44');
   assert.match(en('Temel radye donatısı kontrolü devam etti; Kazı ve dolgu sıkıştırma takibi için hazırlık yapıldı. Sahada 304 kişi çalıştı.', 'work_done'), /continued; preparations .* 304 people worked on site\.$/);
+  assert.equal(en('Kalıp, döşeme devam etti; Kablo tavası için hazırlık yapıldı. Sahada 297 kişi çalıştı.', 'work_done'), 'Formwork, slab continued; preparations were made for cable tray. 297 people worked on site.');
+  assert.deepEqual([en('Boru yalıtımı', 'planned_tomorrow'), en('Hafif', 'wind'), en('Hafif', 'title')], ['Pipe insulation', 'Light', 'Hafif']);
   assert.equal(en('Yangın senaryosu revizyonu. Talep durumu ve süre etkisi kayıt altında.'), 'Fire scenario revision. Claim status and time impact are recorded.');
 });
 

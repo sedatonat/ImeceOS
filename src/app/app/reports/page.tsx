@@ -10,6 +10,9 @@ import { REPORT_GRIDS, REPORT_KEYS } from '@/lib/report-defs';
 import ReportNav from './ReportNav';
 import ProjectFilter from './ProjectFilter';
 
+/** Rows drawn on the page; a report can have thousands, the CSV file gives them all. */
+const SHOWN = 500;
+
 export default async function Raporlar({ searchParams }: { searchParams: Record<string, string | undefined> }) {
   const { supabase } = await requireActive();
   const key = searchParams.r ?? REPORT_KEYS[0];
@@ -38,7 +41,7 @@ export default async function Raporlar({ searchParams }: { searchParams: Record<
   const rows = full.rows.map((r) => r.filter((_, i) => !hide.includes(i)));
   return (
     <div>
-      <PageHead title={rep.title} kicker={tx('Reports · {group} · {length} rows', { group: rep.group, length: rows.length })}>
+      <PageHead title={rep.title} kicker={tx('Reports · {group} · {length} rows', { group: rep.group, length: fmtNum(rows.length, 0) })}>
         <a href={`?r=${rep.key}${searchParams.fiyatsiz === '1' ? '' : '&fiyatsiz=1'}`} className="btn-ghost">{searchParams.fiyatsiz === '1' ? tx('Team version (priced)') : tx('Site version (unpriced)')}</a>
         <a href={`/api/report?r=${rep.key}`} className="btn-ghost">{tx('Download CSV (Excel)')}</a>
       </PageHead>
@@ -47,8 +50,9 @@ export default async function Raporlar({ searchParams }: { searchParams: Record<
         <section className="card flex-1 overflow-x-auto p-2">
           <p className="px-3 py-2 text-[12px] text-muted">{rep.desc}</p>
           <table className="tbl"><thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-            <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={typeof v === 'number' ? 'text-end' : ''}>{typeof v === 'number' ? fmtNum(v, 3) : v ?? '—'}</td>)}</tr>)}</tbody></table>
+            <tbody>{rows.slice(0, SHOWN).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={typeof v === 'number' ? 'text-end' : ''}>{typeof v === 'number' ? fmtNum(v, 3) : v ?? '—'}</td>)}</tr>)}</tbody></table>
           {!rows.length && <p className="p-3 text-sm text-muted">{tx('No data.')}</p>}
+          {rows.length > SHOWN && <p className="p-3 text-[12px] text-muted">{tx('Showing the first {n} of {total} rows. The CSV file holds all of them.', { n: SHOWN, total: fmtNum(rows.length, 0) })}</p>}
         </section>
       </div>
     </div>

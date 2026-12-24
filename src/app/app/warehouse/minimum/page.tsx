@@ -6,6 +6,7 @@ import { fmtNum, fmtDate } from '@/lib/format';
 import { saveMinStock, deleteMinStock, approveMinStock, createReorderMr, applyMinSuggestion, saveStockSettings } from '../actions';
 import { minStockPlan, holdingCost, suggestMin } from '@/lib/minstock';
 import { AbcBadge } from '@/components/AbcBadge';
+import ActionButton from '@/components/ActionButton';
 
 const POLICY = labels<[string, string][]>([['fixed', 'Fixed quantity'], ['cover', 'Cover N days'], ['eoq', 'Economic order (EOQ ≈)']]);
 
@@ -28,7 +29,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
   // Suggestions only (never written automatically): derived daily usage and min = safety stock z·sqrt(L·σd² + d²·σL²).
   const sug = (r: any) => { const u = use(r.id); return { u, s: suggestMin({ d: u.d_avg, sd: u.d_sd, L: r.lead_days, sL: Number(u.lt_n) > 1 ? u.lt_sd : 0, abc: u.abc_class, levels: { A: u.service_a, B: u.service_b, C: u.service_c } }) }; };
   const L = (rules ?? []).filter((r: any) => !wid || r.warehouse_id === wid).map((r: any) => ({ r, c: calc(r), g: sug(r) }));
-  const ap = (id: string, field: string, v: number) => <button formAction={applyMinSuggestion} name="apply" value={`${id}|${field}|${v}`} formNoValidate className="ms-1 text-[11px] text-gold" title={tx('Apply suggestion (rule goes back to cost approval)')}>{tx('apply')}</button>;
+  const ap = (id: string, field: string, v: number) => <ActionButton formAction={applyMinSuggestion} name="apply" value={`${id}|${field}|${v}`} formNoValidate className="ms-1 text-[11px] text-gold" title={tx('Apply suggestion (rule goes back to cost approval)')}>{tx('apply')}</ActionButton>;
   const due = L.filter((x) => x.c.state !== 'ok' && x.r.status === 'approved');
   const groups = Array.from(new Set(L.map((x) => x.r.material_group ?? tx('(no group)'))));
   const edit = (rules ?? []).find((r: any) => r.id === searchParams.e);
@@ -38,7 +39,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
       <PageHead title={tx('Minimum stock')} kicker={tx('Base stock · reorder point = min + lead time × daily usage · order policy · cost approval · grouped MR')}>
         <form className="flex gap-2"><select name="w" defaultValue={wid} className="input !w-56">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
       </PageHead>
-      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-3">
             <div className="card p-3"><p className="kicker">{tx('Rule count')}</p><p className="font-mono text-xl">{L.length}</p></div>
@@ -82,7 +83,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
           <input name="material_group" defaultValue={edit?.material_group ?? ''} placeholder={tx('Material group (collected into one MR)')} className="input" />
           <div className="grid grid-cols-3 gap-2"><label className="text-[11px] text-muted">{tx('Unit')}<input name="unit" defaultValue={edit?.unit ?? 'EA'} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Base (min)')}<input name="min_qty" required defaultValue={edit?.min_qty ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Fixed order')}<input name="reorder_qty" defaultValue={edit?.reorder_qty ?? ''} className="input mt-1" /></label></div>
           <div className="grid grid-cols-3 gap-2"><label className="text-[11px] text-muted">{tx('Lead time (days)')}<input name="lead_days" defaultValue={edit?.lead_days ?? 14} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Daily consumption')}<input name="daily_usage" defaultValue={edit?.daily_usage ?? 0} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Cover (days)')}<input name="cover_days" defaultValue={edit?.cover_days ?? 30} className="input mt-1" /></label></div>
-          <div className="grid grid-cols-3 gap-2"><label className="text-[11px] text-muted">{tx('Ordering cost / order')}<input name="ordering_cost" defaultValue={edit?.ordering_cost ?? ''} placeholder={cfg?.ordering_cost ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding % / year')}<input name="holding_pct" defaultValue={edit?.holding_pct ?? ''} placeholder={cfg?.holding_pct ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding cost / unit')}<input name="holding_cost" defaultValue={edit?.holding_cost ?? ''} className="input mt-1" /></label></div>
+          <div className="grid grid-cols-3 gap-2"><label className="text-[11px] text-muted">{tx('Ordering cost / order')} (TRY)<input name="ordering_cost" defaultValue={edit?.ordering_cost ?? ''} placeholder={cfg?.ordering_cost ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding % / year')}<input name="holding_pct" defaultValue={edit?.holding_pct ?? ''} placeholder={cfg?.holding_pct ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding cost / unit')}<input name="holding_cost" defaultValue={edit?.holding_cost ?? ''} className="input mt-1" /></label></div>
           <label className="text-[11px] text-muted">{tx('ABC class (manual override)')}<select name="abc_override" defaultValue={edit?.abc_override ?? ''} className="input mt-1"><option value="">{tx('Automatic (annual consumption value)')}</option>{['A', 'B', 'C'].map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
           <select name="policy" defaultValue={edit?.policy ?? 'fixed'} className="input">{POLICY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="auto_mr" defaultChecked={edit?.auto_mr} /> {tx('Automatic MR (a draft requisition opens every morning for an approved rule)')}</label>
@@ -92,7 +93,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
         </form>
         <form action={saveStockSettings} className="card h-fit space-y-2 p-4 xl:col-start-2">
           <p className="font-semibold">{tx('Company planning defaults')}</p>
-          <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">{tx('Ordering cost / order')}<input name="ordering_cost" defaultValue={cfg?.ordering_cost ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding % / year')}<input name="holding_pct" defaultValue={cfg?.holding_pct ?? ''} className="input mt-1" /></label></div>
+          <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">{tx('Ordering cost / order')} (TRY)<input name="ordering_cost" defaultValue={cfg?.ordering_cost ?? ''} className="input mt-1" /></label><label className="text-[11px] text-muted">{tx('Holding % / year')}<input name="holding_pct" defaultValue={cfg?.holding_pct ?? ''} className="input mt-1" /></label></div>
           <p className="text-[11px] text-muted">{tx('Service level % by ABC class (safety stock)')}</p>
           <div className="grid grid-cols-3 gap-2">{(['a', 'b', 'c'] as const).map((k) => <label key={k} className="text-[11px] text-muted">{k.toUpperCase()}<input name={`service_${k}`} defaultValue={cfg?.[`service_${k}`] ?? { a: 98, b: 95, c: 90 }[k]} className="input mt-1" /></label>)}</div>
           <p className="text-[11px] text-muted">{tx('Count every N days by ABC class')}</p>

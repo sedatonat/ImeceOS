@@ -28,13 +28,19 @@ export async function loadFileCounts(s: SupabaseClient, project: string): Promis
   return (data ?? []) as FileCount[];
 }
 /** The projects whose warranty time has begun, the one that ends first on top. */
-export async function loadWarranties(s: SupabaseClient, today: string): Promise<Warranty[]> {
-  const [board, terms] = await Promise.all([loadBoard(s), loadTerms(s)]), by = new Map<string, Cell[]>();
+export async function loadWarranties(s: SupabaseClient, today: string, known: Promise<Board> = loadBoard(s)): Promise<Warranty[]> {
+  const [board, terms] = await Promise.all([known, loadTerms(s)]), by = new Map<string, Cell[]>();
   for (const c of board.cells) by.set(c.sys.project_id, [...(by.get(c.sys.project_id) ?? []), c]);
   return [...by].map(([p, cs]) => warranty(p, cs, terms.of(p)?.defects_months ?? null, today)).filter((w): w is Warranty => !!w).sort((a, b) => a.until.localeCompare(b.until));
 }
 export async function loadVendors(s: SupabaseClient) {
   const list = (await all<{ id: string; name: string }>(() => s.from('vendors').select('id, name'))).sort((a, b) => a.name.localeCompare(b.name, 'tr')), by = new Map(list.map((v) => [v.id, v.name]));
   return { list, name: (id?: string | null) => (id ? by.get(id) ?? '—' : null) };
+}
+/** The names of a few firms, for a list that shows only those: all firms are thousands. */
+export async function vendorNames(s: SupabaseClient, ids: (string | null | undefined)[]) {
+  const want = [...new Set(ids.filter((x): x is string => !!x))], { data } = want.length ? await s.from('vendors').select('id, name').in('id', want) : { data: [] };
+  const by = new Map((data ?? []).map((v) => [v.id as string, v.name as string]));
+  return (id?: string | null) => (id ? by.get(id) ?? '—' : null);
 }
 export { loadProjects };

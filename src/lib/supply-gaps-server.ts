@@ -7,13 +7,14 @@ import type { Ask, Need } from './surplus';
 import type { Away, Load } from './workload';
 
 const call = async <T>(s: SupabaseClient, fn: string, args: Record<string, unknown> = {}): Promise<T> => { const { data, error } = await s.rpc(fn, args); if (error) throw new Error(error.message); return data as T; };
+const list = async <T>(s: SupabaseClient, fn: string, args?: Record<string, unknown>) => (await call<T[] | null>(s, fn, args)) ?? [];
 
-export const loadRealCosts = (s: SupabaseClient, from?: string) => call<RealCost[]>(s, 'lg_real_costs', from ? { p_from: from } : {});
-export const loadOpenOrders = (s: SupabaseClient) => call<OpenOrder[]>(s, 'po_close_list');
-export const loadBoxes = (s: SupabaseClient, past = 365) => call<Box[]>(s, 'lg_container_clock', { p_past: past });
-export const loadNeeds = (s: SupabaseClient, mr?: string) => call<Need[]>(s, 'wh_elsewhere', mr ? { p_mr: mr } : {});
+export const loadRealCosts = (s: SupabaseClient, from?: string) => list<RealCost>(s, 'lg_real_costs', from ? { p_from: from } : {});
+export const loadOpenOrders = (s: SupabaseClient) => list<OpenOrder>(s, 'po_close_list');
+export const loadBoxes = (s: SupabaseClient, past = 365) => list<Box>(s, 'lg_container_clock', { p_past: past });
+export const loadNeeds = (s: SupabaseClient, mr?: string) => list<Need>(s, 'wh_elsewhere', mr ? { p_mr: mr } : {});
 export const loadLoad = (s: SupabaseClient) => call<Load>(s, 'tm_workload');
-export const loadAway = (s: SupabaseClient, from: string, to: string) => call<Away[]>(s, 'tm_away', { p_from: from, p_to: to });
+export const loadAway = (s: SupabaseClient, from: string, to: string) => list<Away>(s, 'tm_away', { p_from: from, p_to: to });
 
 export type Tariff = { id: string; line: string | null; country: string | null; size: string | null; free_days: number; steps: TariffStep[]; currency: string; since: string; note: string | null };
 export async function loadTariffs(s: SupabaseClient): Promise<Tariff[]> {

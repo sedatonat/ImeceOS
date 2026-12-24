@@ -3,6 +3,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { requireActive, displayName } from '@/lib/session';
 import { dashboardData } from '@/lib/dashboard';
 import { tx, uiLocale } from '@/lib/tx';
+import { fmtDate, fmtNum } from '@/lib/format';
+import { DOC } from '../warehouse/meta';
 import { Tube } from '@/components/LiquidParts';
 
 /**
@@ -12,7 +14,7 @@ import { Tube } from '@/components/LiquidParts';
  */
 const GT = 'mt-4 px-1 text-[22px]';
 const zebra = (i: number): CSSProperties | undefined => (i % 2 ? { background: 'rgb(var(--c-ink) / 0.035)' } : undefined);
-const M = (v: number) => { const a = Math.abs(v); const s = v < 0 ? '−' : ''; return a >= 1e9 ? tx('{a}{b} B', { a: s, b: (a / 1e9).toFixed(2) }) : a >= 1e6 ? tx('{a}{b} M', { a: s, b: (a / 1e6).toFixed(1) }) : a >= 1e3 ? `${s}${Math.round(a / 1e3).toLocaleString(uiLocale())} B` : `${s}${Math.round(a).toLocaleString(uiLocale())}`; };
+const M = (v: number) => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e9 ? tx('{a}{b} B', { a: s, b: fmtNum(a / 1e9, 2) }) : a >= 1e6 ? tx('{a}{b} M', { a: s, b: fmtNum(a / 1e6, 1) }) : a >= 1e3 ? tx('{a}{b} K', { a: s, b: fmtNum(a / 1e3, 0) }) : s + fmtNum(a, 0); };
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 
 function Card({ title, href, stamp, children, className = '' }: { title: string; href?: string; stamp?: string; children: ReactNode; className?: string }) {
@@ -90,7 +92,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
         <header className="mb-1 flex flex-wrap items-center gap-x-2"><span className="w-full text-[13px] font-semibold">{tx('Watch today')}</span>
           <Dot c="r" /><b className="text-[13px]">{tx('{n} urgent', { n: d.att.filter((a) => a.lvl === 'r').length })}</b><Dot c="a" /><b className="text-[13px]">{tx('{n} waiting', { n: d.att.filter((a) => a.lvl === 'a').length })}</b><Dot c="b" /><b className="text-[13px]">{tx('{n} information', { n: d.att.filter((a) => a.lvl === 'b').length })}</b><Link href="/app/alerts" className="ms-auto text-[10px] text-gold hover:underline">{tx('Alert center →')}</Link><Link href={`/app/kpi?p=${prj.id}`} className="text-[10px] text-gold hover:underline">KPI →</Link></header>
         {d.att.length ? <ul>{d.att.slice(0, 5).map((a, i) => (
-          <li key={i}><Link href={a.href} className="flex items-center gap-2 border-b border-border/60 py-1.5 text-[12.5px] hover:text-gold"><Dot c={a.lvl} /><b className="shrink-0">{a.t}</b><span className="truncate text-muted">· {a.s}</span><span className="ms-auto shrink-0 text-[11px] text-gold">→</span></Link></li>))}</ul>
+          <li key={i}><Link href={a.href} className="flex items-center gap-2 border-b border-border/60 py-1.5 text-[12.5px] hover:text-gold"><Dot c={a.lvl} /><span className="min-w-0 flex-1 truncate"><b>{a.t}</b> <span className="text-muted">· {a.s}</span></span><span className="shrink-0 text-[11px] text-gold">→</span></Link></li>))}</ul>
           : <p className="text-[12px] text-muted">{tx('No pending work.')}</p>}
         {d.att.length > 5 && <Link href="/app/alerts" className="mt-2 inline-block text-[12px] text-gold">{tx('Show all {n}', { n: d.att.length })}</Link>}
       </section>
@@ -152,8 +154,8 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
               <div><p className="font-mono text-[18px] font-semibold">{M(d.stock.received)}</p><p className="text-[10px] text-muted">{tx('quantity received')}</p></div>
               <div><p className={`font-mono text-[18px] font-semibold ${d.stock.uosd ? 'text-danger' : ''}`}>{d.stock.uosd}</p><p className="text-[10px] text-muted">{tx('open UOS&D')}</p></div>
             </div>
-            <div className="mt-2"><ColHead l={tx('Latest warehouse documents')} r="tarih" />
-              {d.stock.recent.map((s: any, i: number) => <Link key={s.id} href={`/app/warehouse/${s.id}`} className="flex justify-between border-t border-border/50 py-1 font-mono text-[12px] hover:text-gold" style={zebra(i)}><span><b>{s.number}</b> <span className="text-muted">{({ receipt: tx('receipt'), withdrawal: tx('issue'), transfer: 'transfer', return: 'iade', debit: 'zimmet' } as any)[s.doc_type] ?? s.doc_type}</span></span><span className="text-muted">{new Date(s.doc_date).toLocaleDateString(uiLocale())}</span></Link>)}
+            <div className="mt-2"><ColHead l={tx('Latest warehouse documents')} r={tx('date')} />
+              {d.stock.recent.map((s: any, i: number) => <Link key={s.id} href={`/app/warehouse/${s.id}`} className="flex justify-between border-t border-border/50 py-1 font-mono text-[12px] hover:text-gold" style={zebra(i)}><span><b>{s.number}</b> <span className="text-muted">{DOC[s.doc_type]?.label ?? s.doc_type}</span></span><span className="text-muted">{new Date(s.doc_date).toLocaleDateString(uiLocale())}</span></Link>)}
               {!d.stock.recent.length && <p className="text-[12px] text-muted">{tx('No documents.')}</p>}</div>
           </Card>
         </div>
@@ -164,12 +166,12 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
           {/* 09 · Site today */}
           <Card title={tx('Site · last 14 days')} href="/app/site/daily" stamp={d.daily ? tx('daily report {a}', { a: new Date(d.daily.report_date).toLocaleDateString(uiLocale()) }) : tx('no daily report')}>
             <div className="flex items-end gap-4">
-              <div><p className="font-mono text-[22px] font-semibold">{d.lastDay ? d.lastDay.hc : 0}</p><p className="text-[10px] text-muted">{tx('people · {a}', { a: d.lastDay ? `${Math.round(d.lastDay.v)} adam-saat` : tx('no timesheet') })}</p></div>
-              <div className="flex h-16 flex-1 items-end gap-[3px]">{d.mh.map((x) => <i key={x.d} title={`${x.d}: ${Math.round(x.v)} adam-saat`} className={`block flex-1 rounded-t ${x.v ? 'bg-gold/80' : 'bg-surface-2'}`} style={{ height: `${Math.max(4, (x.v / mhmax) * 100)}%` }} />)}</div>
+              <div><p className="font-mono text-[22px] font-semibold">{d.lastDay ? d.lastDay.hc : 0}</p><p className="text-[10px] text-muted">{tx('people · {a}', { a: d.lastDay ? tx('{n} man-hours', { n: fmtNum(d.lastDay.v, 0) }) : tx('no timesheet') })}</p></div>
+              <div className="flex h-16 flex-1 items-end gap-[3px]">{d.mh.map((x) => <i key={x.d} title={`${fmtDate(x.d)}: ${tx('{n} man-hours', { n: fmtNum(x.v, 0) })}`} className={`block flex-1 rounded-t ${x.v ? 'bg-gold/80' : 'bg-surface-2'}`} style={{ height: `${Math.max(4, (x.v / mhmax) * 100)}%` }} />)}</div>
             </div>
             <div className="mt-3 grid grid-cols-4 gap-2 border-t border-border/60 pt-2 text-center text-[11px]">
               <div><p className="font-mono text-[15px] text-ok">{d.eqStat.working}</p><p className="text-muted">{tx('equipment working')}</p></div>
-              <div><p className="font-mono text-[15px]">{d.eqStat.idle}</p><p className="text-muted">{tx('idle')}</p></div>
+              <div><p className="font-mono text-[15px]">{d.eqStat.idle}</p><p className="text-muted">{tx('standing still')}</p></div>
               <div><p className={`font-mono text-[15px] ${d.eqStat.down ? 'text-danger' : ''}`}>{d.eqStat.down}</p><p className="text-muted">{tx('breakdown / service')}</p></div>
               <div><p className={`font-mono text-[15px] ${d.daily?.work_stopped_hours ? 'text-warn' : ''}`}>{d.daily ? Number(d.daily.work_stopped_hours) : '—'}</p><p className="text-muted">{tx('idle hours')}</p></div>
             </div>

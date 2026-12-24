@@ -44,7 +44,7 @@ export const F = ({ l, children, className }: { l: string; children: React.React
 /** Shared queries: project, company, location, person. */
 export async function lookups(supabase: SupabaseClient) {
   const [pj, vd, lc, pr, sy] = await Promise.all([
-    supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
+    supabase.from('projects').select('id, job_no, name, is_active').order('job_no'),
     supabase.from('vendors').select('id, name, vendor_type').neq('status', 'candidate').order('name'),
     supabase.from('site_locations').select('id, project_id, parent_id, code, name, kind, qr_token').order('code'),
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name'),
@@ -53,7 +53,7 @@ export async function lookups(supabase: SupabaseClient) {
   const people = (pr.data ?? []).map((p: any) => ({ id: p.id, name: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email }));
   return {
     ok: !sy.error,
-    projects: pj.data ?? [], vendors: vd.data ?? [], locations: lc.data ?? [], people, systems: sy.data ?? [],
+    projects: (pj.data ?? []).filter((p: any) => p.is_active), vendors: vd.data ?? [], locations: lc.data ?? [], people, systems: sy.data ?? [],
     pj: Object.fromEntries((pj.data ?? []).map((p: any) => [p.id, p])) as Record<string, any>,
     vn: Object.fromEntries((vd.data ?? []).map((v: any) => [v.id, v.name])) as Record<string, string>,
     loc: Object.fromEntries((lc.data ?? []).map((l: any) => [l.id, l])) as Record<string, any>,

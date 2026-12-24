@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Section } from '@/components/ui';
+import { fetchAll } from '@/lib/fetch-all';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, balanceText, BUCKETS, money, PARTY_KIND_TR, range } from '@/lib/accounting';
@@ -18,7 +19,7 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
   if (!p) notFound();
   const { from, to } = range(sp);
   const [{ data: st }, { data: open }, { data: vendor }] = await Promise.all([
-    P.view ? supabase.rpc('acc_ledger', { p_account: null, p_party: p.id, p_from: from, p_to: to }) : Promise.resolve({ data: [] as any[] }),
+    P.view ? fetchAll(() => supabase.rpc('acc_ledger', { p_account: null, p_party: p.id, p_from: from, p_to: to }), null) : Promise.resolve({ data: [] as any[] }),
     supabase.from('v_acc_aging').select('*').eq('party_id', p.id).order('due_date'),
     p.vendor_id ? supabase.from('vendors').select('id, name').eq('id', p.vendor_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);

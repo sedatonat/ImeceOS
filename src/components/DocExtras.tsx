@@ -408,11 +408,12 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
   }
 
   if (tab === 'durum' && t === 'mr') {
-    const [{ data: ls }, { data: rl }, { data: pl }] = await Promise.all([
-      supabase.from('mr_lines_r').select('id, item_no, rev, description, qty, unit, deleted, ros_date').eq('mr_id', id).order('item_no'),
-      supabase.from('rfq_lines').select('mr_line_id, qty, rfq(number, status)'),
-      supabase.from('po_lines_r').select('id, mr_line_id, qty, deleted, po(number, status)').not('mr_line_id', 'is', null),
-    ]);
+    const { data: ls } = await supabase.from('mr_lines_r').select('id, item_no, rev, description, qty, unit, deleted, ros_date').eq('mr_id', id).order('item_no');
+    const lineIds = (ls ?? []).map((l: any) => l.id);
+    const [{ data: rl }, { data: pl }] = lineIds.length ? await Promise.all([
+      supabase.from('rfq_lines').select('mr_line_id, qty, rfq(number, status)').in('mr_line_id', lineIds),
+      supabase.from('po_lines_r').select('id, mr_line_id, qty, deleted, po(number, status)').in('mr_line_id', lineIds),
+    ]) : [{ data: [] as any[] }, { data: [] as any[] }];
     const ids = (pl ?? []).map((x: any) => x.id);
     const { data: inv } = ids.length ? await supabase.from('inventory_summary').select('po_line_id, received, withdrawn').in('po_line_id', ids) : { data: [] as any[] };
     return (

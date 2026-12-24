@@ -6,6 +6,7 @@ import { PREF_CATS } from '@/lib/notify';
 import { savePrefs, removePushById } from '../../notifications/actions';
 import PushToggle from './PushToggle';
 import { inboundReady } from '@/lib/inbound';
+import ActionButton from '@/components/ActionButton';
 
 /** Personal notification preferences. In-app cannot be turned off; the opening of a critical NCR is always e-mailed. */
 export default async function Tercihler() {
@@ -37,7 +38,7 @@ export default async function Tercihler() {
         <section className="card space-y-3 p-4">
           <PushToggle />
           {!!devs?.length && <div className="text-[13px]"><p className="pb-1 text-[12px] text-muted">{tx('My registered devices')} · {devs.length}</p>
-            {devs.map((d) => <div key={d.id} className="flex items-center gap-2 border-t border-border/60 py-2"><span className="flex-1">{d.label || tx('Device')}<span className="block text-[11px] text-muted">{tx('added')} {new Date(d.created_at).toLocaleDateString(uiLocale())}{d.last_ok_at ? ` · ${tx('last sent')} ${new Date(d.last_ok_at).toLocaleString(uiLocale(), { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' })}` : ''}</span></span><button formAction={removePushById} name="id" value={d.id} className="btn-ghost h-9 min-h-0 px-3 text-[12px]">{tx('Remove')}</button></div>)}
+            {devs.map((d) => <div key={d.id} className="flex items-center gap-2 border-t border-border/60 py-2"><span className="flex-1">{d.label || tx('Device')}<span className="block text-[11px] text-muted">{tx('added')} {new Date(d.created_at).toLocaleDateString(uiLocale())}{d.last_ok_at ? ` · ${tx('last sent')} ${new Date(d.last_ok_at).toLocaleString(uiLocale(), { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' })}` : ''}</span></span><ActionButton formAction={removePushById} name="id" value={d.id} className="btn-ghost h-9 min-h-0 px-3 text-[12px]">{tx('Remove')}</ActionButton></div>)}
           </div>}
         </section>
         <section className="card space-y-3 p-4">

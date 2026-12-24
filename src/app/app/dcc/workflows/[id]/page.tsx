@@ -11,6 +11,7 @@ import { Tag, Ok } from '../../kit';
 import SelectAll from '../../SelectAll';
 import Picker from '../../Picker';
 import { initiatorTool, addComment, respondComment } from '../../wf-actions';
+import ActionButton from '@/components/ActionButton';
 
 const TABS = L<[string, string][]>([['overview', 'General'], ['crs', 'Comment list (CRS)'], ['tools', 'Initiator tools']]);
 
@@ -172,15 +173,15 @@ export default async function WorkflowView({ params, searchParams: sp }: { param
             </div>
             <div className="card grid gap-3 p-4 md:grid-cols-[1fr_auto]">
               <Picker name="to" options={opts as any} placeholder={tx('Person / team to reassign to (selected rows)')} />
-              <button formAction={initiatorTool} name="op" value="reassign" className="btn-ghost">{tx('Reassign')}</button>
+              <ActionButton formAction={initiatorTool} name="op" value="reassign" className="btn-ghost">{tx('Reassign')}</ActionButton>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button formAction={initiatorTool} name="op" value="skip" className="btn-ghost">{tx('Skip selected steps')}</button>
-              <button formAction={initiatorTool} name="op" value="terminate_doc" className="btn-ghost">{tx('Remove selected documents from workflow')}</button>
+              <ActionButton formAction={initiatorTool} name="op" value="skip" className="btn-ghost">{tx('Skip selected steps')}</ActionButton>
+              <ActionButton formAction={initiatorTool} name="op" value="terminate_doc" className="btn-ghost">{tx('Remove selected documents from workflow')}</ActionButton>
             </div>
             <div className="card flex flex-wrap items-end gap-2 border-danger/40 p-4">
               <div className="min-w-[280px] flex-1"><label htmlFor="t-r" className="label">{tx('Reason for termination')}</label><input id="t-r" name="reason" className="input" /></div>
-              <button formAction={initiatorTool} name="op" value="terminate" className="btn-danger">{tx('Terminate workflow')}</button>
+              <ActionButton formAction={initiatorTool} name="op" value="terminate" className="btn-danger">{tx('Terminate workflow')}</ActionButton>
             </div>
           </form>
         )}

@@ -9,6 +9,8 @@ import { saveDaily, addDailyLine, delDailyLine, setDailyStatus } from '../../act
 import ConfirmButton from '@/components/ConfirmButton';
 import { withOk } from '@/lib/fail';
 import { REASON } from '@/lib/lookahead';
+import { RESULT } from '@/lib/qaqc';
+import { tradeNames } from '@/lib/people-plan-server';
 
 // Record actions are in site/actions.ts; wrapped here for the common success banner (src/lib/fail.ts · withOk).
 const ST_MSG: Record<string, string> = L({ draft: 'Report moved back to draft.', submitted: 'Report sent; awaiting approval.', approved: 'Report approved.' });
@@ -29,9 +31,10 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
     supabase.from('timesheets').select('crew, trade, headcount, hours, overtime_hours, wps_code, vendors(name)').eq('project_id', r.project_id).eq('work_date', d),
     supabase.from('eq_usage').select('work_hours, standby_hours, breakdown_hours, fuel_lt, operator_name, eq_assets(code, name)').eq('project_id', r.project_id).eq('work_date', d).limit(300),
     supabase.from('hse_events').select('number, event_type, description').eq('project_id', r.project_id).eq('event_date', d),
-    supabase.from('inspection_requests').select('number, activity, result').eq('project_id', r.project_id).eq('inspection_date', d),
+    supabase.from('qc_inspections').select('id, number, title, result').eq('project_id', r.project_id).gte('inspected_at', d + 'T00:00').lte('inspected_at', d + 'T23:59:59').order('number').limit(100),
     supabase.from('work_permits').select('number, permit_type, location, status').eq('project_id', r.project_id).lte('valid_from', d + 'T23:59').gte('valid_to', d + 'T00:00'),
   ]);
+  const trade = tradeNames();
   const mh = (ts ?? []).reduce((a, t) => a + t.headcount * (Number(t.hours) + Number(t.overtime_hours)), 0);
   const A = ({ n, l }: { n: string; l: string }) => <label className="block text-[12px] text-muted sm:col-span-2">{l}<textarea name={n} defaultValue={(r as any)[n] ?? ''} rows={3} className="input mt-1" /></label>;
   return (
@@ -42,7 +45,7 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
         {['draft', 'submitted', 'approved'].filter((s) => s !== r.status).map((s) => <form key={s} action={statusOk}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="to" value={s} /><button className="btn-ghost">→ {({ draft: tx('Draft'), submitted: tx('Send'), approved: tx('Approve') } as any)[s]}</button></form>)}
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-2">
-        <form action={saveOk} className="card grid gap-3 p-4 sm:grid-cols-4">
+        <form action={saveOk} className="card grid content-start gap-3 p-4 sm:grid-cols-4">
           <input type="hidden" name="_id" value={r.id} /><input type="hidden" name="project_id" value={r.project_id} /><input type="hidden" name="report_date" value={d} />
           <label className="text-[12px] text-muted sm:col-span-2">{tx('Weather')}<input name="weather" defaultValue={r.weather ?? ''} className="input mt-1" /></label>
           <label className="text-[12px] text-muted">{tx('Min °C')}<input name="temp_min" defaultValue={r.temp_min ?? ''} className="input mt-1" /></label>
@@ -56,7 +59,7 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
           <section className="card p-4">
             <p className="mb-2 font-semibold">{tx('Manpower ·')}{' '}{(ts ?? []).reduce((a, t) => a + t.headcount, 0)}{' '}{tx('people ·')}{' '}{fmtNum(mh, 0)}{' '}{tx('man-hours')}{' '}<Link href={`/app/site/puantaj?yeni=1&p=${r.project_id}`} className="ms-2 text-[12px] text-gold">{tx('+ timesheet')}</Link><Link href={`/app/site/result?p=${r.project_id}&d=${d}`} className="ms-3 text-[12px] text-gold">{tx('Result of the crews')}</Link></p>
             <table className="tbl"><thead><tr><th>{tx('Crew')}</th><th>{tx('Trade')}</th><th>{tx('Company')}</th><th>{tx('WPS')}</th><th className="text-end">{tx('Headcount')}</th><th className="text-end">{tx('Hours')}</th></tr></thead>
-              <tbody>{(ts ?? []).map((t: any, i) => <tr key={i}><td>{t.crew}</td><td>{t.trade}</td><td>{t.vendors?.name ?? tx('Own')}</td><td>{t.wps_code}</td><td className="text-end">{t.headcount}</td><td className="text-end">{fmtNum(Number(t.hours) + Number(t.overtime_hours), 1)}</td></tr>)}</tbody></table>
+              <tbody>{(ts ?? []).map((t: any, i) => <tr key={i}><td>{t.crew}</td><td>{trade(t.trade)}</td><td>{t.vendors?.name ?? tx('Own')}</td><td>{t.wps_code}</td><td className="text-end">{t.headcount}</td><td className="text-end">{fmtNum(Number(t.hours) + Number(t.overtime_hours), 1)}</td></tr>)}</tbody></table>
           </section>
           <section className="card p-4">
             <p className="mb-2 font-semibold">{tx('Equipment')}</p>
@@ -65,7 +68,7 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
           </section>
           <section className="card p-4 text-[13px]">
             <p className="mb-1 font-semibold">{tx('Quality and HSE')}</p>
-            {(ir ?? []).map((x) => <p key={x.number}>{tx('Inspection')}{' '}{x.number}: {x.activity} · {({ pending: tx('Pending'), accepted: tx('Accepted result'), accepted_comments: tx('Passed with comments'), rejected: tx('Rejected result') } as Record<string, string>)[x.result] ?? x.result}</p>)}
+            {(ir ?? []).map((x) => <p key={x.id}>{tx('Inspection')}{' '}<Link href={`/app/qaqc/inspections/${x.number}`} className="hover:text-gold">{x.number}</Link>: {x.title} · {RESULT[x.result]?.l ?? tx('Pending')}</p>)}
             {(hse ?? []).map((x) => <p key={x.number} className="text-warn">{tx('Health and safety')}{' '}{x.number}: {x.event_type} · {x.description}</p>)}
             {(permits ?? []).map((x) => <p key={x.number} className="text-muted">{tx('Permit')}{' '}{x.number}: {x.permit_type} · {x.location} · {({ draft: tx('Draft'), open: tx('Still open'), approved: tx('Approved'), suspended: tx('Suspended'), closed: tx('Permit closed'), cancelled: tx('Cancelled') } as Record<string, string>)[x.status] ?? x.status}</p>)}
             {!ir?.length && !hse?.length && !permits?.length && <p className="text-[12px] text-muted">{tx('No records.')}</p>}

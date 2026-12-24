@@ -30,9 +30,10 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
     supabase.from('it_tickets').select('*').order('created_at', { ascending: false }).limit(300),
     fetchAll(() => supabase.from('it_assets').select('*').order('tag')),
   ]);
+  const open = searchParams.id === 'yeni' ? addAsset : !!searchParams.id && changeAsset;
   const [{ data: staff }, { data: people }] = await Promise.all([
     handle ? supabase.rpc('core_holders_of', { p_key: 'it.tickets.change' }) : Promise.resolve({ data: [] }),
-    addAsset || changeAsset ? supabase.rpc('hr_employee_picker') : Promise.resolve({ data: [] }),
+    open ? fetchAll(() => supabase.rpc('hr_employee_picker'), null) : Promise.resolve({ data: [] }),
   ]);
   const staffName = (id?: string | null) => ((staff ?? []) as { user_id: string; name: string }[]).find((x) => x.user_id === id)?.name ?? null;
   const now = Date.now();

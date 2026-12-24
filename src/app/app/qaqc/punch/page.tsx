@@ -78,8 +78,8 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
           </div>
           <aside className="card self-start p-4">
             <p className="font-semibold">{tx('Open punch by company')}</p>
-            <table className="tbl mt-2"><thead><tr><th>{tx('Company')}</th><th className="num text-danger">A</th><th className="num text-warn">B</th><th className="num">C</th><th className="num">{tx('Running late')}</th></tr></thead>
-              <tbody>{byVendor.map(([v, n]: any) => <tr key={v}><td className="max-w-[120px] truncate text-[12px]"><Link href={keep({ v: v || undefined })} className="hover:text-gold">{L.vn[v] ?? tx('Unassigned')}</Link></td><td className="num">{n.A}</td><td className="num">{n.B}</td><td className="num">{n.C}</td><td className={`num ${n.late ? 'text-danger' : ''}`}>{n.late}</td></tr>)}</tbody></table>
+            <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Company')}</th><th className="num text-danger">A</th><th className="num text-warn">B</th><th className="num">C</th><th className="num">{tx('Running late')}</th></tr></thead>
+              <tbody>{byVendor.map(([v, n]: any) => <tr key={v}><td className="max-w-[120px] truncate text-[12px]"><Link href={keep({ v: v || undefined })} className="hover:text-gold">{L.vn[v] ?? tx('Unassigned')}</Link></td><td className="num">{n.A}</td><td className="num">{n.B}</td><td className="num">{n.C}</td><td className={`num ${n.late ? 'text-danger' : ''}`}>{n.late}</td></tr>)}</tbody></table></div>
           </aside>
         </div>
       </div>

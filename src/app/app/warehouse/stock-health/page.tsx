@@ -40,8 +40,8 @@ export default async function StockHealth({ searchParams }: { searchParams: { t?
       <div className="px-4 pt-4 sm:px-6 sm:pt-6"><StatGrid>
         <Stat label={tx('Materials in free stock')} value={fmtNum(all.length, 0)} href={href({ t: 'all' })} />
         <Stat label={tx('Dead stock')} value={fmtNum(dead.length, 0)} tone={dead.length ? 'danger' : undefined} href={href({ t: 'dead' })} sub={totalValue > 0 ? tx('{p}% of stock value', { p: fmtNum((deadValue / totalValue) * 100, 0) }) : undefined} />
-        <Stat label={tx('Dead stock value')} value={fmtNum(deadValue, 0)} tone={deadValue ? 'warn' : undefined} />
-        <Stat label={tx('Free stock value')} value={fmtNum(totalValue, 0)} sub={heldTotal ? tx('{n} materials partly on QC hold', { n: heldTotal }) : undefined} href={heldTotal ? '/app/warehouse/qc-hold' : undefined} />
+        <Stat label={`${tx('Dead stock value')} (TRY)`} value={fmtNum(deadValue, 0)} tone={deadValue ? 'warn' : undefined} />
+        <Stat label={`${tx('Free stock value')} (TRY)`} value={fmtNum(totalValue, 0)} sub={heldTotal ? tx('{n} materials partly on QC hold', { n: heldTotal }) : undefined} href={heldTotal ? '/app/warehouse/qc-hold' : undefined} />
       </StatGrid></div>
       <section className="card m-4 overflow-x-auto p-4 sm:m-6">
         <StatusTabs cur={t} href={(k) => href({ t: k })} tabs={[{ k: 'all', l: tx('All'), n: all.length }, { k: 'slow', l: tx('Slow (cover > 180 days)'), n: all.filter((x) => !x.h.dead && x.h.cover > 180).length, tone: 'warn' }, { k: 'dead', l: tx('Dead'), n: dead.length, tone: 'danger' }, { k: 'exp', l: tx('Due to expire'), n: exp.filter((x) => Number(x.days_left) <= win).length, tone: 'warn' }]} />

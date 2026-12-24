@@ -3181,11 +3181,13 @@ function place(s: string) {
   return s.replace(' Sınır Kapısı', ' Border Gate').replace(/ Sınır$/, ' Border').replace(/ Limanı/, ' Port').replace('Boğazı Feribotu', 'Strait Ferry').replace('Hazar Feribotu', 'Caspian Ferry');
 }
 
-/** Words that mean this only in one column: a role on a signature, a trade on an extra work ticket, the sky in a daily report. */
+const WIND: Record<string, string> = { Sakin: 'Calm', Hafif: 'Light', Orta: 'Moderate', Kuvvetli: 'Strong' };
+/** Words that mean this only in one column: a role on a signature, a trade on an extra work ticket, the sky and the wind in a daily report. */
 export const BY_COLUMN: Record<string, Tr> = {
   signer_role: role,
   what: (v) => TRADES[v],
   weather: (v) => (v === 'Kapalı' ? 'Overcast' : undefined), // elsewhere the same word means "closed"
+  wind: (v) => WIND[v],
 };
 
 // Texts that are followed by a company or person name: the name is kept.

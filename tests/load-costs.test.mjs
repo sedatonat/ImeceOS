@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import './load.mjs';
 import { freshDb } from './db.mjs';
 
-const { loadCost, loadEvmCosts, leafRows } = await import('../src/lib/finance.ts');
+const { loadCost, loadEvmCosts, leafRows, escWeights, escalationCalc } = await import('../src/lib/finance.ts');
 
 // A small stand-in for the Supabase client: filters (also on joined rows), order and pages, at most 1,000 rows per request.
 const at = (r, path) => path.split('.').reduce((v, k) => v?.[k], r);
@@ -89,4 +89,13 @@ test('evm_actuals follows the permissions of the caller', async () => {
   try { assert.deepEqual(await actuals(P), []); } finally { await db.exec('reset role'); }
   await db.exec('set role anon');
   try { await assert.rejects(actuals(P), /permission denied/); } finally { await db.exec('reset role'); }
+});
+
+test('price adjustment: a list of indices stays as it is, bare names with weights become a list without a base index', () => {
+  const list = [{ code: 'PPI', name: 'Producer prices', weight: 1, base: 100 }];
+  assert.deepEqual(escWeights({ escalation_weights: list }), list);
+  assert.deepEqual(escWeights({ escalation_weights: { fuel: 0.2 } }), [{ code: 'fuel', name: 'fuel', weight: 0.2, base: 0 }]);
+  assert.deepEqual([escWeights(null), escWeights({}), escWeights({ escalation_weights: null })], [[], [], []]);
+  assert.equal(Math.round(escalationCalc(1000, 0.9, list, { PPI: 110 }).amount), 90);
+  assert.equal(escalationCalc(1000, 0.9, escWeights({ escalation_weights: { fuel: 1 } }), { fuel: 120 }).ok, false); // without a base index nothing is calculated
 });

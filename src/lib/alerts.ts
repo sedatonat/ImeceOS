@@ -39,6 +39,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('kira') ? s.from('rentals').select('id, number, item, planned_end').not('status', 'in', '(returned,cancelled)').lt('planned_end', today) : none,
     want('kapi-bekleme') ? s.from('truck_orders').select('id, number, plate, gate_arrived_at, free_minutes').not('gate_arrived_at', 'is', null).is('gate_entered_at', null) : none,
     want('kapi-bekleme') ? s.from('stock_docs').select('id, number, truck_no, gate_arrived_at, free_minutes').eq('doc_type', 'receipt').not('gate_arrived_at', 'is', null).is('gate_entered_at', null) : none,
+    want('kira') ? s.from('eq_rentals').select('id, number, description, planned_off_hire').eq('status', 'ON_HIRE').lt('planned_off_hire', today) : none,
   ]);
   const logistics = Promise.all([
     want('takip-gunu') ? s.from('expediting_log').select('po_id, body, next_action_date, created_at, po(number)').order('created_at', { ascending: false }).limit(2000) : none,
@@ -67,14 +68,14 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('demuraj', 'konteyner-gun', 'siparis-kapat', 'fazla-malzeme') ? supplyGapAlerts(s, today, want) : [],
     want('risk-bakis', 'risk-tedbir', 'kurul-konu', 'kurul-karar', 'kurul-toplanti', 'kurul-imza', 'veri-durdurur', 'kapanis-adim') ? oversightAlerts(s, today, want) : [],
   ]);
-  const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
-    want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type') : none,
+  const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }, { data: counted }] = await Promise.all([
+    want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type').gt('invoiced_ahead', 1e-6) : none,
     want('teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik') ? s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false) : none,
     want('transfer') ? s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved') : none,
     want('mrr') ? s.from('stock_docs').select('id, number, doc_date').eq('doc_type', 'receipt').eq('status', 'waiting') : none,
     want('skt') ? s.from('stock_moves').select('expiry_date, qty, inventory_items(id, description, inv_no)').not('expiry_date', 'is', null).lte('expiry_date', in30) : none,
     want('minimum') ? s.from('min_stock').select('id, stock_code, description, min_qty, reorder_qty, lead_days, daily_usage, policy, cover_days') : none,
-    want('alicisiz', 'rfqsuz') ? s.from('v_mr_lines').select('mr_id, mr_number, description, buyer_name, rfq_qty, ordered_qty, qty, mr_status, deleted').eq('mr_status', 'approved').eq('deleted', false) : none,
+    want('alicisiz', 'rfqsuz') ? s.from('v_mr_lines').select('mr_id, mr_number, description, buyer_name, rfq_qty').eq('mr_status', 'approved').eq('deleted', false).gt('open_qty', 0) : none,
     want('onay-mr') ? s.from('mr').select('id, number, title, created_at').eq('status', 'waiting') : none,
     want('onay-po') ? s.from('po').select('id, number, title, created_at').eq('status', 'waiting') : none,
     want('onay-hakedis') ? s.from('hakedis').select('id, period_no, po(number)').eq('status', 'waiting') : none,
@@ -83,20 +84,22 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('rfq-suresi') ? s.from('rfq_r').select('id, number, title, due_date').eq('status', 'open').lt('due_date', today) : none,
     want('vdr') ? s.from('vdr_items').select('po_id, code, title, due_date, submitted_date').is('submitted_date', null).lt('due_date', today) : none,
     want('ncr') ? s.from('ncr').select('id, number, title, due_date, status').not('status', 'in', '(closed,void)').lt('due_date', today) : none,
+    want('sayim-onay') ? s.from('cycle_counts').select('id, number, count_date, warehouses(name)').eq('status', 'counted') : none,
   ]);
-  const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service' && Number(m.invoiced_qty) > Number(m.received_qty) + 1e-6);
+  const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service');
   const notRec = new Map<string, ARow>();
   (pol ?? []).filter((l: any) => Number(l.received_qty) < Number(l.qty) && l.ros_date && l.ros_date < today).forEach((l: any) => notRec.set(l.po_id, { label: l.po_number, sub: `${l.vendor_name ?? ''} · ROS ${l.ros_date}`, href: `/app/orders/${l.po_id}?sekme=takip`, when: l.ros_date }));
   // Same rule as the minimum stock screen (v_min_stock + minStockPlan): on hand + on the way + already requested.
   const { data: vmin } = (mins ?? []).length ? await s.from('v_min_stock').select('id, on_hand, on_order, open_req').in('id', (mins ?? []).map((m: any) => m.id)) : { data: [] as any[] };
   const vBy = new Map((vmin ?? []).map((v: any) => [v.id, v]));
   const below = (mins ?? []).map((m: any) => ({ m, p: minStockPlan(m, vBy.get(m.id) ?? {}) })).filter((x: any) => x.p.state !== 'ok');
-  const open = (mrl ?? []).filter((l: any) => Number(l.ordered_qty) < Number(l.qty));
+  const open = mrl ?? [];
   const A: Alert[] = [
     { key: 'odenen-gelmeyen', group: tx('Warehouse'), level: 'r', title: tx('Paid / invoiced but not received'), owner: tx('Requester · warehouse chief'), why: tx('Invoiced quantity exceeds the warehouse receipt. Service acceptance or material receipt is missing.'), rows: paidNot.map((m: any) => ({ label: m.po_number, sub: `${m.vendor_name ?? ''} · ${m.description} · ${tx('invoiced {inv} / received {rec}', { inv: Number(m.invoiced_qty), rec: Number(m.received_qty) })}`, href: `/app/orders/${m.po_id}` })) },
     { key: 'teslim-alinmamis', group: tx('Warehouse'), level: 'r', title: tx('ROS passed, not received'), owner: tx('Expediting'), why: tx('Orders past the required date that have not entered the warehouse.'), rows: Array.from(notRec.values()) },
     { key: 'transfer', group: tx('Warehouse'), level: 'a', title: tx('Transfer not received'), owner: tx('Receiving warehouse'), why: tx('A transfer between projects/warehouses was sent but not received at the other end.'), rows: (transfers ?? []).map((t: any) => ({ label: t.number, sub: t.status, href: `/app/warehouse/${t.id}`, when: t.doc_date })) },
     { key: 'mrr', group: tx('Warehouse'), level: 'a', title: tx('Material receiving report (MRR) awaiting approval'), owner: tx('Responsible unit · purchasing · quality'), why: tx('Received, but the approval chain is not complete.'), rows: (mrr ?? []).map((t: any) => ({ label: t.number, href: `/app/warehouse/${t.id}`, when: t.doc_date })) },
+    { key: 'sayim-onay', group: tx('Warehouse'), level: 'a', title: tx('Stock count awaiting approval'), owner: tx('Cost control · warehouse manager'), why: tx('Differences reach the stock only once somebody other than the counter approves.'), rows: (counted ?? []).map((c: any) => ({ label: c.number, sub: c.warehouses?.name, href: `/app/warehouse/sayim?id=${c.id}`, when: c.count_date })) },
     { key: 'skt', group: tx('Warehouse'), level: 'a', title: tx('Expiry date within 30 days'), owner: tx('Chemical warehouse keeper'), why: tx('Keep expired material from piling up.'), rows: (exp ?? []).map((e: any) => ({ label: e.inventory_items?.inv_no ?? tx('Line item'), sub: `${e.inventory_items?.description ?? ''} · ${Number(e.qty)}`, href: `/app/warehouse/envanter/${e.inventory_items?.id}`, when: e.expiry_date })) },
     { key: 'minimum', group: tx('Warehouse'), level: 'a', title: tx('Below minimum stock'), owner: tx('Warehouse · purchasing'), why: tx('Time to reorder frequently used consumables.'), rows: below.map(({ m, p }: any) => ({ label: m.stock_code ?? m.description, sub: tx('on hand {h} · on the way {o} · requested {r} · min {min} · suggested {q}', { h: p.h, o: p.onOrder, r: p.openReq, min: p.min, q: p.q }), href: '/app/warehouse/minimum' })) },
     { key: 'uosd', group: tx('Warehouse'), level: 'a', title: tx('Open UOS&D (over/short/damage)'), owner: tx('Warehouse · purchasing'), why: tx('Delivery discrepancy not closed yet.'), rows: (uosd ?? []).map((u: any) => ({ label: u.number, href: '/app/warehouse/uosd', when: u.opening_date })) },
@@ -112,7 +115,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   ];
   // From the work tracking archive: due dates / stalled items, official instruction deadlines, routines with no entry for yesterday
   const y = new Date(Date.now() - 864e5); if (y.getDay() === 0) y.setTime(y.getTime() - 864e5); const yIso = y.toISOString().slice(0, 10);
-  const [[{ data: co }, { data: tal }], [{ data: kira }, { data: gateT }, { data: gateR }]] = await Promise.all([tracking, gate]);
+  const [[{ data: co }, { data: tal }], [{ data: kira }, { data: gateT }, { data: gateR }, { data: hired }]] = await Promise.all([tracking, gate]);
   const overFree = (x: any) => (Date.now() - Date.parse(x.gate_arrived_at)) / 60000 > (x.free_minutes ?? 120);
   // Task management (tm_items, T-08): the alerts of the old coordination card / routine / meeting action are fed from here
   const tm = (co ?? []) as any[];
@@ -122,7 +125,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     { key: 'koord-durgun', group: tx('Work tracking'), level: 'a', title: tx('Task not updated for 7+ days'), owner: tx('Assigned person'), why: tx('The system reminds before anyone has to write "status update, please".'), rows: tm.filter((c) => c.source !== 'recurrence' && Date.now() - Date.parse(c.updated_at) >= 7 * 864e5).map((c) => ({ ...ti(c), when: c.updated_at?.slice(0, 10) })) },
     { key: 'rutin-dun', group: tx('Work tracking'), level: 'b', title: tx('Recurring task left open since yesterday'), owner: tx('Assigned person'), why: tx('No "done" entry and no "not done" entry with a reason.'), rows: tm.filter((c) => c.source === 'recurrence' && c.due_date && c.due_date <= yIso).map(ti) },
     { key: 'talimat', group: tx('Quality'), level: 'r', title: tx('Official instruction past its closing date'), owner: tx('QA/QC · related discipline'), why: tx('The time for a client / audit instruction has expired.'), rows: (tal ?? []).map((n: any) => ({ label: n.number, sub: n.title, href: `/app/site/talimat?id=${n.id}`, when: n.due_date })) },
-    { key: 'kira', group: tx('Cost'), level: 'r', title: tx('Rental past its planned return date'), owner: tx('Using team · purchasing'), why: tx('Rent keeps running on equipment not returned.'), rows: (kira ?? []).map((r: any) => ({ label: r.number, sub: r.item, href: `/app/site/kira?id=${r.id}`, when: r.planned_end })) },
+    { key: 'kira', group: tx('Cost'), level: 'r', title: tx('Rental past its planned return date'), owner: tx('Using team · purchasing'), why: tx('Rent keeps running on equipment not returned.'), rows: [...(kira ?? []).map((r: any) => ({ label: r.number, sub: r.item, href: `/app/site/kira?id=${r.id}`, when: r.planned_end })), ...(hired ?? []).map((r: any) => ({ label: r.number, sub: r.description, href: '/app/equipment/rentals', when: r.planned_off_hire }))] },
     { key: 'kapi-bekleme', group: tx('Warehouse'), level: 'a', title: tx('Truck past free time at the gate'), owner: tx('Warehouse · gate'), why: tx('Risk of a waiting-time invoice: let the truck in or record the reason.'), rows: [...(gateT ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.plate ?? '', href: `/app/site/arac?id=${x.id}`, when: x.gate_arrived_at?.slice(0, 16) })), ...(gateR ?? []).filter(overFree).map((x: any) => ({ label: x.number, sub: x.truck_no ?? '', href: `/app/warehouse/${x.id}`, when: x.gate_arrived_at?.slice(0, 16) }))] },
     { key: 'aksiyon', group: tx('Work tracking'), level: 'a', title: tx('Overdue meeting action'), owner: tx('Action owner'), why: tx('Minutes item not closed.'), rows: tm.filter((c) => c.type_code === 'ACT' && c.due_date && c.due_date < today).map(ti) },
   );

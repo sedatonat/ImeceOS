@@ -1,4 +1,4 @@
-// 0145 made the sums that run on every page cheaper; what people see must not change.
+// 0145 and 0153 made the sums that run on every page cheaper; what people see must not change.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './load.mjs';
@@ -30,6 +30,13 @@ async function setup(db) {
   }
   await q("insert into tm_comments(org_id, item_id, author_id, body, created_at) values ($1,$2,$3,'Seen', now() - interval '3 hours')", [org, id('b3'), people.viewer]);
   await q("insert into tm_comment_reads(org_id, item_id, user_id, read_at) values ($1,$2,$3, now())", [org, id('b2'), people.member]);
+  // channels: everybody's, a direct chat of two, one that its maker alone is in, and the other company's; the member read the first an hour ago
+  for (const [n, o, kind, by, members] of [[1, org, 'group', null, []], [2, org, 'direct', people.admin, [people.admin, people.member]], [3, org, 'direct', people.viewer, []], [4, second, 'group', null, []]]) {
+    await q('insert into msg_channels(id, org_id, kind, name, created_by) values ($1,$2,$3,$4,$5)', [id(`e${n}`), o, kind, `Channel ${n}`, by]);
+    for (const u of members) await q('insert into msg_members(org_id, channel_id, user_id) values ($1,$2,$3)', [o, id(`e${n}`), u]);
+    for (const [who, at] of [[people.admin, '-3 hours'], [people.admin, '-20 minutes'], [people.member, '-10 minutes'], [null, '-5 minutes'], [null, '4 hours'], [people.admin, '-5 days']]) await q("insert into msg_messages(org_id, channel_id, author_user_id, body, created_at) values ($1,$2,$3,'Hello', now() + $4::interval)", [o, id(`e${n}`), who, at]);
+  }
+  await q("insert into msg_reads(org_id, channel_id, user_id, read_at) values ($1,$2,$3, now() - interval '1 hour')", [org, id('e1'), people.member]);
   for (const [n, day, own] of [[1, -3, people.member], [2, 20, null], [3, 40, null], [4, -9, null]]) {
     await q("insert into hr_employees(id, org_id, reg_no, first_name, last_name, start_date, user_id) values ($1,$2,$3,'P',$3,'2025-01-01',$4)", [id(`c${n}`), org, `R${n}`, own]);
     await q("insert into hr_certificates(id, org_id, employee_id, name, issued_on, expires_on) values ($1,$2,$3,'Crane','2025-01-01', current_date + $4::int)", [id(`d${n}`), org, id(`c${n}`), day]);
@@ -57,7 +64,7 @@ async function seen(db) {
   return out;
 }
 
-test('names, card chats and certificate notices are the same before and after 0145', async () => {
+test('names, card chats, unread messages and certificate notices are the same as before 0145', async () => {
   const [before, after] = await Promise.all([freshDb({ upTo: '0144' }), freshDb()]);
   await Promise.all([setup(before), setup(after)]);
   const [a, b] = await Promise.all([seen(before), seen(after)]);
@@ -67,6 +74,10 @@ test('names, card chats and certificate notices are the same before and after 01
   assert.deepEqual(b.nobody.names, [people.nobody]);
   assert.deepEqual(b.member.chats.map((c) => c.key).sort(), ['SPD-1', 'SPD-2', 'SPD-3', 'SPD-4', 'SPD-5'], 'the archived card stays out');
   assert.deepEqual(b.viewer.chats.map((c) => c.key), ['SPD-5'], 'writing on a card is not enough when it became confidential');
+  const cards = (k) => b[k].chats.reduce((n, c) => n + c.n, 0);
+  assert.equal(b.member.unread - cards('member'), 5, 'two in the channel read an hour ago, three in the direct chat; not their own, not the one for later');
+  assert.equal(b.viewer.unread - cards('viewer'), 8, 'four in the open channel, four in the chat they opened themselves');
+  assert.equal(b.nobody.unread, 0);
   assert.equal(b.member.two.length, 2);
   assert.deepEqual(b.member.two, b.member.chats.slice(0, 2).map((c) => c.key), 'a short list holds the newest');
   assert.equal(b.other.chats.length, 0);

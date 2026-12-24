@@ -127,10 +127,12 @@ export async function uploadLines(f: FormData) {
   });
   if (errors.length) fail(`${tx('Errors in {n} rows, nothing was loaded.', { n: errors.length })} ${errors.slice(0, 8).join(' | ')}${errors.length > 8 ? ' …' : ''}`);
   if (f.get('mode') !== 'append') {
-    let q: any = supabase.from(table).update({ deleted: true }).eq(`${t}_id`, id).eq('deleted', false);
+    // The lines of this document that the new list replaces. A requisition line that is already on an order stays.
+    let q: any = supabase.from(table).select('id').eq(`${t}_id`, id).eq('deleted', false);
     if (t === 'mr') q = q.eq('rev', doc.rev);
-    if (t === 'mr') { const { data: linked } = await supabase.from('po_lines_r').select('mr_line_id').not('mr_line_id', 'is', null); const keep = (linked ?? []).map((x: any) => x.mr_line_id); if (keep.length) q = q.not('id', 'in', `(${keep.join(',')})`); }
-    await q;
+    let ids: string[] = ((await q).data ?? []).map((x: any) => x.id);
+    if (t === 'mr' && ids.length) { const { data: linked } = await supabase.from('po_lines_r').select('mr_line_id').in('mr_line_id', ids); const kept = new Set((linked ?? []).map((x: any) => x.mr_line_id)); ids = ids.filter((x) => !kept.has(x)); }
+    for (let i = 0; i < ids.length; i += 200) { const { error } = await supabase.from(table).update({ deleted: true }).in('id', ids.slice(i, i + 200)); if (error) fail(error.message); }
   }
   const { error } = await supabase.from(table).insert(recs);
   if (error) fail(error.message);

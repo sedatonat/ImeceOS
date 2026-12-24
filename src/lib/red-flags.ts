@@ -49,7 +49,7 @@ export async function redFlagBoard(s: SupabaseClient, today = new Date().toISOSt
     }, []),
     safe(async () => {
       const { data: org } = await s.rpc('current_org');
-      const { data, error } = await s.rpc('red_flags', { p_org: org });
+      const { data, error } = await s.rpc('red_flags', { p_org: org }, { get: true });
       if (error) throw error;
       return (data ?? []) as any[];
     }, [] as any[]),

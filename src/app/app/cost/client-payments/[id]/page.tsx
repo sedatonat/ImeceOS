@@ -5,7 +5,7 @@ import { PageHead } from '@/components/Shell';
 import { Props, Section, StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, pctText } from '@/lib/format';
-import { billingCalc, billingOpts, escalationCalc, STATUS_TR, type EscW } from '@/lib/finance';
+import { billingCalc, billingOpts, escalationCalc, escWeights, STATUS_TR } from '@/lib/finance';
 import { CostNav, N0 } from '../../nav';
 import { saveClientBilling, setClientBillingStatus } from '../../fin-actions';
 import BillingLink from '@/app/app/accounting/BillingLink';
@@ -26,7 +26,7 @@ export default async function IPA({ params }: { params: { id: string } }) {
   const lines = ((b.fin_client_billing_lines ?? []) as any[]).map((l) => { const s = (sov ?? []).find((x) => x.id === l.sov_id); return { ...l, s, amount: Number(s?.amount ?? 0), cum_pct: Number(l.cum_pct), prev_pct: prev.get(l.sov_id) ?? 0 }; }).sort((a, c) => (a.s?.sort ?? 0) - (c.s?.sort ?? 0) || String(a.s?.code).localeCompare(String(c.s?.code)));
   const opts = billingOpts(k); const wh = opts.withholdingPct;
   const c = billingCalc(lines, b, opts);
-  const weights = (k?.escalation_weights ?? []) as EscW[];
+  const weights = escWeights(k);
   const idx = (b.escalation_indices ?? {}) as Record<string, number>;
   const esc = escalationCalc(c.periodGross, Number(k?.escalation_b ?? 0.9), weights, idx);
   const edit = b.status === 'draft';
@@ -42,7 +42,7 @@ export default async function IPA({ params }: { params: { id: string } }) {
       <form action={saveClientBilling} className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <input type="hidden" name="id" value={b.id} />
         <Section title={tx('Progress payment schedule lines')} sub={edit ? tx('Enter cumulative completion % · cannot go below the previous progress payment') : tx('Locked (not a draft)')} pad={false}>
-          <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Description')}</th><th>WPS</th><th className="text-end">{tx('Contract')}</th><th className="text-end">{tx('Previous %')}</th><th className="text-end">{tx('Cumulative %')}</th><th className="text-end">{tx('Cumulative amount')}</th><th className="text-end">{tx('This period')}</th></tr></thead>
+          <div className="overflow-x-auto"><table className="tbl min-w-full [&_td]:px-2 [&_th]:px-2"><thead><tr><th>{tx('Code')}</th><th>{tx('Description')}</th><th>WPS</th><th className="text-end">{tx('Contract')}</th><th className="text-end">{tx('Previous %')}</th><th className="text-end">{tx('Cumulative %')}</th><th className="text-end">{tx('Cumulative amount')}</th><th className="text-end">{tx('This period')}</th></tr></thead>
             <tbody>{lines.map((l) => <tr key={l.id}>
               <td className="code">{l.s?.code}{l.s?.co_id && <span className="ms-1 chip">PCO</span>}</td><td>{l.s?.description}</td><td className="code">{l.s?.wps_code ?? '—'}</td><td className="text-end tabular-nums">{N0(l.amount)}</td>
               <td className="text-end tabular-nums text-muted">{pctText(l.prev_pct)}</td>

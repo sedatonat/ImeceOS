@@ -120,8 +120,8 @@ export default async function Genel({ searchParams }: { searchParams: { p?: stri
               </div>
             </Section>
             <Section title={tx('EAC trend')} sub={tx('Monthly forecast snapshots · {note}', { note: fxh.note })} pad={false}>
-              {snaps.data?.length ? <table className="tbl min-w-full"><thead><tr><th>{tx('Period')}</th><th className="text-end">{tx('Revised budget')}</th><th className="text-end">EAC</th><th className="text-end">{tx('Difference')}</th></tr></thead>
-                <tbody>{snaps.data.slice(-6).reverse().map((s) => <tr key={s.period}><td className="font-mono text-[12px]">{s.period}</td><td className="text-end tabular-nums">{N0(fxh.at(Number(s.revised_budget), s.period))}</td><td className="text-end tabular-nums">{N0(fxh.at(Number(s.eac), s.period))}</td><td className={`text-end tabular-nums ${Number(s.revised_budget) - Number(s.eac) < 0 ? 'text-danger' : 'text-ok'}`}>{N0(fxh.at(Number(s.revised_budget) - Number(s.eac), s.period))}</td></tr>)}</tbody></table>
+              {snaps.data?.length ? <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Period')}</th><th className="text-end">{tx('Revised budget')}</th><th className="text-end">EAC</th><th className="text-end">{tx('Difference')}</th></tr></thead>
+                <tbody>{snaps.data.slice(-6).reverse().map((s) => <tr key={s.period}><td className="font-mono text-[12px]">{s.period}</td><td className="text-end tabular-nums">{N0(fxh.at(Number(s.revised_budget), s.period))}</td><td className="text-end tabular-nums">{N0(fxh.at(Number(s.eac), s.period))}</td><td className={`text-end tabular-nums ${Number(s.revised_budget) - Number(s.eac) < 0 ? 'text-danger' : 'text-ok'}`}>{N0(fxh.at(Number(s.revised_budget) - Number(s.eac), s.period))}</td></tr>)}</tbody></table></div>
                 : <Empty compact title={tx('No snapshot')} text={tx('Taken from the Forecast tab or at period close.')} />}
             </Section>
           </aside>
