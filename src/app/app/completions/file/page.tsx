@@ -10,7 +10,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { KIND_NAME, kindsOf, paperState, PKIND_NAME, PSTATE_NAME, PSTATE_TONE, USUAL_PAPERS, type FileCount, type Paper, type PKind } from '@/lib/completions';
 import { loadFileCounts, loadPapers, loadProjects, loadSystems, loadVendors } from '@/lib/completions-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PeopleSelect, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

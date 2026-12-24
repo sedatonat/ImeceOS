@@ -9,7 +9,7 @@ import { fmtDate, fmtDay, fmtNum } from '@/lib/format';
 import { NOT_IN_YET, orderValue, progressOf } from '@/lib/project-360';
 import { fetchAll } from '@/lib/fetch-all';
 import { badWeather } from '@/lib/site-centre';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { ProjectJump } from '../ProjectJump';
 import { ViewTabs, money, pct, points } from '../parts';
 import { addDays, cpm, isLate } from '@/lib/schedule';

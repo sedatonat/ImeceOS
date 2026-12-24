@@ -134,7 +134,7 @@ test('without a meeting the paper goes round, a topic may be turned down, put of
   await as(chair, 'select bd_decide($1,$2,$3)', [b, 'rejected', JSON.stringify({ body: 'Not this year.' })]); assert.equal((await topic(b)).owner_id, null); assert.ok((await told(clerk)).includes('board: Board of directors has turned it down'));
   await as(chair, 'select bd_decide($1,$2)', [c, 'later']); await as(chair, 'select bd_decide($1,$2)', [c, 'later']); assert.equal((await topic(c)).moved, 2); assert.equal((await topic(c)).status, 'waiting');
   await as(clerk, 'select bd_step($1,$2)', [c, 'withdraw']); assert.equal((await topic(c)).status, 'withdrawn'); await assert.rejects(as(chair, 'select bd_decide($1,$2,$3)', [c, 'decided', JSON.stringify({ body: 'x' })]), /already decided/);
-  await assert.rejects(as(admin, `insert into bd_decisions(board_id, title, asked_on) values ($1,'x',current_date)`, [yk]), /row-level security/);
+  await assert.rejects(as(admin, `insert into bd_decisions(board_id, title, asked_on) values ($1,'x',core_today())`, [yk]), /row-level security/);
 });
 
 // ───────────── Data health ─────────────

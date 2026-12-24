@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { fmtDate } from '@/lib/format';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /**
  * Mini route (Board 44 leftover): voyages have no coordinates, so a schematic line — origin → ports → site.
@@ -18,7 +19,7 @@ export default function RouteStrip({ v, cons }: { v: any; cons: any[] }) {
   const at = phase === 0 ? 0 : phase === 3 ? n - 1 : phase === 2 ? Math.max(1, n - 2) : 0.5;
   const mode = cons[0]?.transport_mode ?? '';
   const dates: [string, string | undefined][] = [['ETD', first('etd')], ['ATD', first('atd')], [tx('Port ETA'), first('eta_port')], [tx('Port ATA'), first('ata_port')], [tx('Site ETA'), first('eta')], [tx('Site ATA'), first('ata')]];
-  const late = !all('ata') && first('eta') && first('eta') < new Date().toISOString().slice(0, 10);
+  const late = !all('ata') && first('eta') && first('eta') < todayIst();
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">

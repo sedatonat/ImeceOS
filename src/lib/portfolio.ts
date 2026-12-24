@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx, L, uiLocale } from './tx';
+import { todayIst } from './day';
 
 /** Top Management board: all projects at a glance. Data is limited by RLS to what the user may see. */
 export type ProjectRow = {
@@ -13,7 +14,7 @@ export type Waiting = { key: string; kind: string; label: string; sub: string; p
 const num = (v: any) => Number(v) || 0;
 
 export async function portfolioData(s: SupabaseClient) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const [pr, bl, inv, mr, po, hk, ncr] = await Promise.all([
     s.from('projects').select('id, job_no, name, is_active').order('job_no'),
     s.from('budget_lines').select('project_id, original_amount, approved_changes, currency'),

@@ -50,7 +50,7 @@ test('the sender sees the step it stands at; a role without a holder is told as 
 
 test('holders and their deputies are named; the reminder reaches each of them once a day', async () => {
   await db.query(`insert into user_roles(org_id,user_id,role_name) values ($1,$2,'cost_control')`, [org, bob]);
-  await db.query(`insert into delegations(org_id,from_user,to_user,start_date,end_date) values ($1,$2,$3,current_date,current_date+1),($1,$2,$4,current_date-9,current_date-1)`, [org, bob, cem, dee]);
+  await db.query(`insert into delegations(org_id,from_user,to_user,start_date,end_date) values ($1,$2,$3,core_today(),core_today()+1),($1,$2,$4,core_today()-9,core_today()-1)`, [org, bob, cem, dee]);
   assert.deepEqual((await mine(ann))[0].people, ['bob', 'cem']);
   assert.equal((await as(ann, `select approval_remind('mr',$1) n`, [mr]))[0].n, 2);
   assert.equal((await as(ann, `select approval_remind('mr',$1) n`, [mr]))[0].n, 0);
@@ -62,7 +62,7 @@ test('holders and their deputies are named; the reminder reaches each of them on
 test('the whole company only with the permission; leave only for those who decide on leave', async () => {
   await assert.rejects(mine(bob, true), /not authorized/);
   const emp = (await one(`insert into hr_employees(org_id,reg_no,first_name,last_name,start_date,user_id) values ($1,'1','Ann','A','2024-01-01',$2) returning id`, [org, ann])).id;
-  await db.query(`insert into hr_leaves(org_id,employee_id,kind,start_date,end_date,days,status) values ($1,$2,'sick',current_date+5,current_date+6,2,'pending')`, [org, emp]);
+  await db.query(`insert into hr_leaves(org_id,employee_id,kind,start_date,end_date,days,status) values ($1,$2,'sick',core_today()+5,core_today()+6,2,'pending')`, [org, emp]);
   assert.deepEqual((await mine(ann)).map((r) => r.kind).sort(), ['leave', 'mr']);
   await db.query(`insert into profile_permissions(org_id,profile_id,permission) select org_id,id,'rapor.approvals.view' from access_profiles where code='standard' on conflict do nothing`);
   assert.deepEqual((await mine(dee, true)).map((r) => r.kind), ['mr']);

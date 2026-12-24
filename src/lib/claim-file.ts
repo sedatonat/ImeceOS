@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { requireActive } from './session';
 import { addDays, lostDays, restDays, stagesOf, type Claim, type Form, type Purpose } from './claims';
 import { loadClaimMoney, loadPeople, loadProjectNames, loadTerms } from './claims-server';
-import { todayIst } from './supply-chain-server';
+import { todayIst } from './day';
 import type { SiteDay } from '@/app/app/contracts/claims/[id]/DayPicker';
 
 export type ClaimRow = Claim & { form: Form; description: string | null; origin: string; origin_ref: string | null; eot_days: number | null; eot_granted_days: number | null; clause: string | null; facts: string | null; owner_id: string | null; created_by: string | null; started_on: string | null; answer: string | null; notice_days: number };

@@ -5,7 +5,7 @@ import { addDays } from '@/lib/claims';
 import { loadRights } from '@/lib/rights';
 import { PERMIT_TYPE, topicPoints, topicTitle, WEATHER_TAG, type Topic } from '@/lib/site-day';
 import { loadTalks, loadTopics } from '@/lib/site-day-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLang } from '@/lib/tx';
 import { PageTitle } from '../../../supply-chain/PageTitle';
 import { saveTopic } from '../actions';

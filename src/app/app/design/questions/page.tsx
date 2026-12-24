@@ -7,7 +7,7 @@ import { addDays, dayDiff } from '@/lib/claims';
 import { answerTimes, isWaiting, type Question } from '@/lib/design';
 import { loadProjects, loadQuestions } from '@/lib/design-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

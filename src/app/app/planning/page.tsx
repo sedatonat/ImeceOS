@@ -11,6 +11,7 @@ import { fmtDate, fmtNum, pctText } from '@/lib/format';
 import { actualProject, addDays, cpm, diffDays, earnedValue, isLate, plannedProject, predText, sCurve, varianceDays, type CpmResult } from '@/lib/schedule';
 import { computeDates, createSchedule, deleteActivity, deleteSchedule, importSchedule, saveActivity, saveProgress, setBaseline } from './actions';
 import { Gantt, SCurve } from './charts';
+import { todayIst } from '@/lib/day';
 
 type SP = { p?: string; s?: string; sekme?: string; f?: string; q?: string };
 const F = L<[string, string][]>([['', 'All'], ['todo', 'Not started'], ['wip', 'Underway (schedule)'], ['done', 'Done'], ['late', 'Overdue'], ['crit', 'Critical path']]);
@@ -28,7 +29,7 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
   const { data: schedules } = pid ? await supabase.from('pl_schedules').select('*').eq('project_id', pid).order('created_at') : { data: [] as any[] };
   const sch = (schedules ?? []).find((x) => x.id === sp.s) ?? (schedules ?? [])[0];
   const tab = ['program', 'ilerleme', 'aktar'].includes(sp.sekme ?? '') ? sp.sekme! : sch ? 'program' : 'aktar';
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
 
   const [{ data: acts0 }, { data: links0 }] = sch
     ? await Promise.all([

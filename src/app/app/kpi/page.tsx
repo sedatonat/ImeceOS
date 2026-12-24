@@ -9,6 +9,8 @@ import { sampleSize, sufficiency, defaultMinN } from '@/lib/kpi-sufficiency';
 import { Pill } from '@/components/ui';
 import { freezeMonth, addKpiNote, decideKpiNote, saveKpiTarget } from './actions';
 import { tx, L } from '@/lib/tx';
+import { lastMonths } from '@/lib/procurement';
+import { todayIst } from '@/lib/day';
 
 const REASONS: [string, string][] = L([['client', 'Client-imposed / nominated vendor'], ['sanction', 'Sanctions'], ['maf', 'Approved product (MAF), no alternative'], ['urgent', 'Urgent purchase'], ['dominant', 'Single / dominant vendor in the market'], ['registration', 'Manufacturer project registration'], ['price', 'Price difference / budget'], ['data', 'Data error'], ['other', 'Other']]);
 const N = (v: number | null, d = 1) => (v === null ? '—' : `${fmtNum(v, d)}%`);
@@ -20,8 +22,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');
   const prj = projects?.find((p) => p.id === searchParams.p) ?? projects?.[0];
   if (!prj) return <div className="p-4 sm:p-6 text-sm text-muted">{tx('No projects.')}</div>;
-  const months: string[] = []; const d0 = new Date(); d0.setDate(1);
-  for (let i = 0; i < 12; i++) { const d = new Date(d0); d.setMonth(d0.getMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+  const months = lastMonths(todayIst()).reverse();
   const period = searchParams.ay ?? 'all';
   const [{ data: defs }, k, { data: snaps }, { data: notes }, { data: targets }, { data: people }] = await Promise.all([
     supabase.from('kpi_definitions').select('*').eq('active', true).order('weight', { ascending: false }),

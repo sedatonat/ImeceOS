@@ -1,6 +1,6 @@
 import type { Activity, Pledge } from '@/lib/lookahead';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import Lookahead from './Lookahead';
 
 /** One project at a time: the work of the next six weeks, what holds it, and what was promised. */

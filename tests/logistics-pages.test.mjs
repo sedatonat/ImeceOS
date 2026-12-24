@@ -71,20 +71,20 @@ test('0117: only holders of logistics.trips.change may change a trip, through th
   };
   const uid = await user('lg'), { id: member, org_id: org } = await one('select id, org_id from org_members where user_id = $1', [uid]);
   await db.exec('set session_replication_role = replica');
-  await db.query("insert into lg_trip(code, project_code, corridor, corridor_name, route_km, km_done, vehicle_id, driver_id, load_type, status, origin, destination, lat, lng, place, next_point, last_ping, last_src, departed_at, eta_contract, eta_carrier, eta_system, ros, org_id) values ('T-1','P','C','A → B',10,1,'V','D','FTL','IN_TRANSIT','A','B',1,1,'x','y',now(),'TEL',now(),now(),now(),now(),current_date,$1)", [org]);
+  await db.query("insert into lg_trip(code, project_code, corridor, corridor_name, route_km, km_done, vehicle_id, driver_id, load_type, status, origin, destination, lat, lng, place, next_point, last_ping, last_src, departed_at, eta_contract, eta_carrier, eta_system, ros, org_id) values ('T-1','P','C','A → B',10,1,'V','D','FTL','IN_TRANSIT','A','B',1,1,'x','y',now(),'TEL',now(),now(),now(),now(),core_today(),$1)", [org]);
   await db.exec('set session_replication_role = origin');
   const row = () => one("select slot_day::text d, documents from lg_trip where code = 'T-1'");
-  await as('anon', null, () => assert.rejects(db.query("select lg_set_slot('T-1', current_date)"), /permission denied/));
+  await as('anon', null, () => assert.rejects(db.query("select lg_set_slot('T-1', core_today())"), /permission denied/));
   await as('authenticated', uid, async () => {
     await assert.rejects(db.query("select lg_trip_change('T-1', 'x')"), /permission denied/);
-    await assert.rejects(db.query("select lg_set_slot('NOPE', current_date)"), /Trip not found/);
-    await assert.rejects(db.query("select lg_set_slot('T-1', current_date - 9)"), /The day must be/);
+    await assert.rejects(db.query("select lg_set_slot('NOPE', core_today())"), /Trip not found/);
+    await assert.rejects(db.query("select lg_set_slot('T-1', core_today() - 9)"), /The day must be/);
     await assert.rejects(db.query("select lg_set_document('T-1', 'Fake', true)"), /Unknown document/);
-    await db.query("update lg_trip set slot_day = current_date where code = 'T-1'").catch(() => null);
+    await db.query("update lg_trip set slot_day = core_today() where code = 'T-1'").catch(() => null);
   });
   assert.equal((await row()).d, null, 'a direct update changes nothing');
   await as('authenticated', uid, async () => {
-    await db.query("select lg_set_slot('T-1', current_date + 2)");
+    await db.query("select lg_set_slot('T-1', core_today() + 2)");
     for (const has of [true, true]) await db.query("select lg_set_document('T-1', 'Paket listesi', $1)", [has]);
   });
   let r = await row();

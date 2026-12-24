@@ -9,7 +9,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { monthsLater, yearAhead, type Deal } from '@/lib/property';
 import { loadCalls, loadDeals, loadExpected, loadFinish, loadMoney, loadNames, loadReceipts, loadSettings, type Call } from '@/lib/property-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { billRents } from '../actions';

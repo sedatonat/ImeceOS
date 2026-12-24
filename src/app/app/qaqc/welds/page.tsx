@@ -10,7 +10,7 @@ import { addDays, dayDiff } from '@/lib/claims';
 import { loadProjects, loadSystems, loadVendors } from '@/lib/completions-server';
 import { fetchAll } from '@/lib/fetch-all';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { byClass, failRate, METHOD_NAME, penalty, WKIND_NAME, WSTATE_NAME, WSTATE_TONE, WSTATES, type Lot, type Method, type Weld, type WeldClass, type Welder, type WState } from '@/lib/welds';
 import { Left, PeopleSelect, ProjectPick } from '../../contracts/parts';

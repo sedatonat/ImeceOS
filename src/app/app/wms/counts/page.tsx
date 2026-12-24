@@ -1,5 +1,5 @@
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { countEvery } from '@/lib/wms-pages';
 import { loadStock } from '@/lib/wms-pages-server';
 import { NotReady } from '../../supply-chain/parts';

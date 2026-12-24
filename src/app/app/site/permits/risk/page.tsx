@@ -7,6 +7,7 @@ import { Empty, FilterChips, Pill, Section, SidePanel, StatusPill, StatusTabs, t
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { decideRa, deleteRa, saveRa, saveRaItem } from '../actions';
+import { todayIst } from '@/lib/day';
 
 type SP = { id?: string; s?: string; q?: string; p?: string; yeni?: string };
 const ST: [string, string][] = L([['draft', 'Draft'], ['approved', 'Signed off'], ['rejected', 'Was rejected'], ['superseded', 'Invalid']]);
@@ -32,7 +33,7 @@ export default async function RiskAnalizleri({ searchParams: sp }: { searchParam
   const href = (patch: Partial<SP>) => { const u = new URLSearchParams(); Object.entries({ s: sp.s, q: sp.q, p: sp.p, ...patch }).forEach(([k, v]) => v && u.set(k, v)); const t = u.toString(); return `/app/site/permits/risk${t ? '?' + t : ''}`; };
   const chips = [sp.q ? { label: <>“{sp.q}”</>, href: href({ q: undefined }) } : null, sp.p ? { label: <>{tx('Project:')}{' '}{projName.get(sp.p)}</>, href: href({ p: undefined }) } : null].filter(Boolean) as { label: any; href: string }[];
   const maxOf = (x: any, k: 'risk_score' | 'residual_score') => Math.max(0, ...(x.hse_risk_items ?? []).map((i: any) => Number(i[k])));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
 
   const [{ data: rec }, { data: items }] = sp.id
     ? await Promise.all([supabase.from('hse_risk_assessments').select('*').eq('id', sp.id).maybeSingle(), supabase.from('hse_risk_items').select('*').eq('assessment_id', sp.id).order('sort').order('risk_score', { ascending: false })])

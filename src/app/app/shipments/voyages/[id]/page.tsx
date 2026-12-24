@@ -8,7 +8,7 @@ import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { daysLeft } from '@/lib/containers';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { loadBoxes } from '@/lib/supply-gaps-server';
 import { addConsignment, updateConsignmentDates, saveCustoms, addContainer, attachShipment, addCost, distributeVoyageCost, updateVoyage, updateConsignment } from '../../actions';
 import VoyageFields from '../../VoyageFields';

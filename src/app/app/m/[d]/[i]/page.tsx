@@ -7,6 +7,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { DOMS, flat, moduleKey, fieldsOf, liveFor, REC_STATUS } from '@/lib/modules';
 import { createRecord } from '../../actions';
+import { todayIst } from '@/lib/day';
 
 export default async function ModulePage({ params, searchParams }: { params: { d: string; i: string }; searchParams: { q?: string; durum?: string; yeni?: string } }) {
   const dom = DOMS[Number(params.d)];
@@ -22,7 +23,7 @@ export default async function ModulePage({ params, searchParams }: { params: { d
   const who = (id?: string) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };
   const path = `/app/m/${params.d}/${params.i}`;
   const live = liveFor(it.n);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const show = fields.slice(0, 3);
   return (
     <div>

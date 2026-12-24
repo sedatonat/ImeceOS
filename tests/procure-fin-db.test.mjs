@@ -29,7 +29,7 @@ test('company tolerance row: admin writes, clerk only reads', async () => {
 
 test('bonds: clerk cannot record, admin can; proc_schedule float columns exist', async () => {
   await assert.rejects(as(clerk, `insert into fin_bonds(bond_type, amount) values ('performance', 100)`), /row-level security/);
-  await as(admin, `insert into fin_bonds(bond_type, amount, expiry_date) values ('performance', 100, current_date + 10)`);
+  await as(admin, `insert into fin_bonds(bond_type, amount, expiry_date) values ('performance', 100, core_today() + 10)`);
   assert.equal((await as(admin, `select count(*)::int n from fin_bonds`)).rows[0].n, 1);
   await one(`select ros_date, approval_weeks, inspection_weeks, expected_delivery, expeditor from proc_schedule limit 1`);
 });

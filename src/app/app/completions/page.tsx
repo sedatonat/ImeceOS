@@ -9,7 +9,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { blockHref, blockText, isLate, KIND_NAME, KINDS, nextOf, paperState, PSTATE_NAME, PSTATE_TONE, SSTATE_NAME, SSTATE_TONE, STATE_NAME, STATE_TONE, stepState, type Cell, type Kind } from '@/lib/completions';
 import { loadBoard, loadPapers, loadProjects, loadSteps } from '@/lib/completions-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PeopleSelect, ProjectPick } from '../contracts/parts';
 import { PageTitle } from '../supply-chain/PageTitle';

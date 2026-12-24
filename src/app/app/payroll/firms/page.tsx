@@ -14,7 +14,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { askFirm, declareBy, firmState, FIRM_STATE, payBy, TROUBLE, type FirmState } from '@/lib/labour';
 import { loadDeclarations, loadDeclareDay, loadFirmMonths } from '@/lib/labour-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { L, tx } from '@/lib/tx';
 import { dropDeclaration } from '../declaration-actions';
 import DeclarationForm from '../DeclarationForm';

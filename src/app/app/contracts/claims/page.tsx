@@ -8,7 +8,7 @@ import { CLAIM_STATUS, lossOf, stagesOf, STEP_NAME, type Claim, type Stage } fro
 import { leftOf, loadClaimMoney, loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { ORIGIN_TR } from '@/lib/finance';
 import { fetchAll } from '@/lib/fetch-all';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { openClaim, startClock } from '../actions';

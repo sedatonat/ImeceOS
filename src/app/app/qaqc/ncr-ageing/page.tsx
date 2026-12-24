@@ -7,11 +7,12 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { BUCKETS, NCR_TARGET_DAYS, bucketOf, chronicMap, chronicRule, daysOpen, mean, median } from '@/lib/ncr-ageing';
 import { NCR_BASE } from '@/lib/ncr';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** NCR ageing (M62): days open, target 15 days, 0-7 / 8-30 / 31+ buckets, chronic causes, corrective-action close time. */
 export default async function NcrAgeing({ searchParams }: { searchParams: { durum?: string; q?: string; p?: string; c?: string } }) {
   const { supabase } = await requireActive();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const [{ data: ncr }, { data: causes }, { data: projects }, { data: cars }] = await Promise.all([
     supabase.from('ncr').select('id, number, title, severity, status, created_at, closed_date, due_date, root_cause_code, vendor_id, project_id, projects(job_no), vendors:vendor_id(name)').order('created_at', { ascending: false }).limit(5000),
     supabase.from('qc_root_causes').select('code, name').order('code'),

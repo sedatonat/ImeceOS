@@ -9,7 +9,7 @@ import { CASE_KINDS, CASE_STATUS, CASE_STEPS } from '@/lib/claims';
 import { leftOf, loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { fetchAll } from '@/lib/fetch-all';
 import { numberInput } from '@/lib/number';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, L } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { addCaseStep, saveCase } from '../actions';

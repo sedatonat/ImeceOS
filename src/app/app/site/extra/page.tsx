@@ -9,7 +9,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { lateToPass, lateToSign, TICKET_STATUS, type Ticket, type TicketStatus } from '@/lib/site-day';
 import { loadCrews, loadTickets, loadTicketSums } from '@/lib/site-day-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { SidePanel } from '@/components/ui';
 import { ProjectPick } from '../../contracts/parts';

@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { completeTransfer } from '../actions';
 import DateField from '@/components/DateField';
+import { todayIst } from '@/lib/day';
 
 /** Inter-warehouse transfer wizard: 1 warehouses + transferred by → 2 select items → 3 quantity + destination location → 4 approval. */
 export default async function Transfer({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
@@ -27,7 +28,7 @@ export default async function Transfer({ searchParams }: { searchParams: Record<
         <div><label className="label">{tx('Destination warehouse')}</label><select name="to" required className="input">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></div>
         <div><label className="label">{tx('Project')}</label><select name="project_id" className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></div>
         <div><label className="label">{tx('Is it a mass process?')}</label><select name="mass" required className="input"><option value="0">{tx('No')}</option><option value="1">{tx('Yes (all stock lines selected)')}</option></select></div>
-        <div><label className="label">{tx('Transfer date')}</label><DateField name="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></div>
+        <div><label className="label">{tx('Transfer date')}</label><DateField name="date" required defaultValue={todayIst()} className="input" /></div>
         <div><label className="label">{tx('Back-dating reason')}</label><input name="date_reason" placeholder={tx('only for past dates')} className="input" /></div>
         <div><label className="label">{tx('Transferred by')}</label><input name="by" required className="input" /></div>
         <div><label className="label">{tx('Note')}</label><input name="notes" className="input" /></div>

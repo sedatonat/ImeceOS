@@ -14,7 +14,7 @@ import { loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { daysLeft, gapOf, KIND_NAME, marksOf, nextStep, NOTE_KIND, REASON, scoreOf, STAGE_NAME, STAGE_TONE, TASK_KIND, WORK_NAME, type Tender } from '@/lib/tender';
 import { loadTender, tenderRights } from '@/lib/tender-server';
 import { numberInput } from '@/lib/number';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectSelect } from '../../contracts/parts';
 import { addNote, addUsualTasks, handOver, removeNote, removeQuestion, removeTask, saveQuestion, saveTask, submitBid, tickTask } from '../actions';

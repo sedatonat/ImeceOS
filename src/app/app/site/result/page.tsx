@@ -12,7 +12,7 @@ import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { balance, lastDays, sumDay, topReasons, verdict } from '@/lib/site-day';
 import { lastSiteDay, loadHourCosts, loadJobs, loadLost, loadResults, loadSiteDays } from '@/lib/site-day-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { ProjectPick } from '../../contracts/parts';

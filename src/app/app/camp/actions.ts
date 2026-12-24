@@ -5,7 +5,7 @@ import { fail, ok } from '@/lib/fail';
 import { bool, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { MEALS, monthOf } from '@/lib/camp';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 
 const refresh = () => revalidatePath('/app/camp', 'layout');

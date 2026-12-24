@@ -5,12 +5,13 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
+import { todayIst } from '@/lib/day';
 
 // Rules are in the database (0056): no permit without an approved JSA, closer / time are written automatically,
 // the author of a JSA cannot approve it, an approved JSA does not change. Here only a clear message is given.
 const msg = (e: any) => (/row-level security/.test(e?.message ?? '') ? tx('You do not have permission for this action.') : e?.code === '23505' ? tx('This number / code is already registered.') : e?.message ?? tx('The operation could not be completed.'));
 const nextNo = async (supabase: any, table: string, prefix: string) => {
-  const y = new Date().getFullYear();
+  const y = Number(todayIst().slice(0, 4));
   const { count } = await supabase.from(table).select('id', { count: 'exact', head: true }).like('number', `${prefix}-${y}-%`);
   return `${prefix}-${y}-${String((count ?? 0) + 1).padStart(4, '0')}`;
 };

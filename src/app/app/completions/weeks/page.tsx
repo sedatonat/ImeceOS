@@ -11,7 +11,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { isLate, KIND_NAME, kindsOf, monday, SSTATE_NAME, SSTATE_TONE, stepDay, stepState, usualSteps, WITNESS, type Cell, type Kind, type Step } from '@/lib/completions';
 import { loadBoard, loadProjects, loadSteps, loadVendors } from '@/lib/completions-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PeopleSelect, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

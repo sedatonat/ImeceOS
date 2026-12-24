@@ -7,6 +7,7 @@ import { str, num } from '@/lib/form';
 import { parseSheet } from '@/lib/sheet';
 import { readRates } from '@/lib/forward-rates';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const PAGE = '/app/orders/forward-rates';
 const code = (f: FormData, k: string) => (str(f, k) ?? '').toUpperCase() || null;
@@ -14,7 +15,7 @@ const code = (f: FormData, k: string) => (str(f, k) ?? '').toUpperCase() || null
 export async function saveForwardRate(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
-  const row = { stock_code: str(f, 'stock_code'), po_id: str(f, 'po_id'), rate_date: str(f, 'rate_date') ?? new Date().toISOString().slice(0, 10), from_currency: code(f, 'from_currency'), to_currency: code(f, 'to_currency'), rate: num(f, 'rate') };
+  const row = { stock_code: str(f, 'stock_code'), po_id: str(f, 'po_id'), rate_date: str(f, 'rate_date') ?? todayIst(), from_currency: code(f, 'from_currency'), to_currency: code(f, 'to_currency'), rate: num(f, 'rate') };
   const { data, error } = id ? await supabase.from('forward_rates').update(row).eq('id', id).select('id') : await supabase.from('forward_rates').insert(row).select('id');
   if (error) fail(error.message);
   if (!data?.length) fail(tx('The record was not saved: you may not have permission.'));

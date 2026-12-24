@@ -8,6 +8,7 @@ import CodePicker from '@/components/CodePicker';
 import { displayName } from '@/lib/session';
 import { procLookups } from '@/lib/lookups';
 import { withOk } from '@/lib/fail';
+import { todayIst } from '@/lib/day';
 
 /** When an order is opened the new page shows the shared success banner (createPo redirects to its own page; ok is added to the address). */
 async function createPoOk(f: FormData) {
@@ -58,7 +59,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
           <Field label={tx('Commodity')}><CodePicker name="commodity" defaultValue="GEN" codes={(coms ?? []).map((c) => ({ code: c.code, name: sys(c.name) }))} /></Field>
           <Field label={tx('Company')}><select name="company_id" className="input"><option value="">—</option>{lk.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label={tx('Job number')}><select name="job_number_id" className="input"><option value="">—</option>{lk.jobs.map((j: any) => <option key={j.id} value={j.id}>{j.alias ? `${j.job_no} · ${j.alias}` : j.job_no}</option>)}</select></Field>
-          <Field label={tx('PO opening date')}><DateField name="opening_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
+          <Field label={tx('PO opening date')}><DateField name="opening_date" defaultValue={todayIst()} className="input" /></Field>
           <Field label={tx('Originator')}><select name="originator" defaultValue={user.id} className="input">{lk.people.map((x) => <option key={x.id} value={x.id}>{displayName(x)}</option>)}</select></Field>
           <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-[13px] sm:col-span-full"><input type="checkbox" name="is_blanket" className="h-4 w-4 accent-[#c9a227]" />{' '}{tx('Blanket order · releases are opened after approval')}</label>
         </FormSection>

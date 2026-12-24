@@ -13,7 +13,7 @@ import { declareBy, siteState, SITE_STATE, type LabourRow, type LabourSite, type
 import { loadDeclarations, loadDeclareDay, loadLabour, loadLabourSites, loadRatios, loadUnitCosts } from '@/lib/labour-server';
 import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLang } from '@/lib/tx';
 import { payDeclaration, saveLists, takeFromPayroll } from '../declaration-actions';
 import DeclarationForm from '../DeclarationForm';

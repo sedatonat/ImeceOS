@@ -12,7 +12,7 @@ import { fmtDay } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { gaps, payDocs } from '@/lib/payment-docs';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { addPayment } from '../actions';
 import { CostNav } from '../nav';

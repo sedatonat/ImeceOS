@@ -3,6 +3,7 @@ import { shellData } from './shell-data';
 import { REGS, REG_DEFS } from './registers';
 import { MASTERS, MASTER_DEFS } from './master';
 import { tx, L, uiLocale } from './tx';
+import { todayIst } from './day';
 
 /** Permission catalogue: the app's modules (screen groups), actions and field access levels. */
 export type PMod = { key: string; label: string; group: string; prefix: string; tables: string[] };
@@ -127,7 +128,7 @@ export type Eff = {
 type Data = { roles: string[]; mp: any[]; fp: any[]; ov: any[]; admin: boolean };
 
 export function compute({ roles, mp, fp, ov, admin }: Data): Eff {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const ovs = ov.filter((o) => !o.expires_on || o.expires_on >= today);
   const myMp = mp.filter((r) => roles.includes(r.role_code));
   const restricted = !admin && myMp.length > 0;

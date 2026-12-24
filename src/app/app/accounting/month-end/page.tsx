@@ -6,7 +6,7 @@ import { requireActive } from '@/lib/session';
 import { accPerms, dbMessage } from '@/lib/accounting';
 import { fmtDateTime } from '@/lib/format';
 import { checks, HARD, pickPeriod } from '@/lib/month-end';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { AccNav, NoAccess } from '../nav';

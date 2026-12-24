@@ -9,7 +9,7 @@ import { addDays } from '@/lib/claims';
 import { loadVendors } from '@/lib/completions-server';
 import { monthLabel } from '@/lib/finance';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { saveBill, saveMeals } from '../actions';

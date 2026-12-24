@@ -9,6 +9,7 @@ import DateField from '@/components/DateField';
 import { createShipment } from './actions';
 import { SH_STATUS, FLAGS, SH_STEPS } from './meta';
 import { fetchAll } from '@/lib/fetch-all';
+import { todayIst } from '@/lib/day';
 
 const FILTERS = [['prj', 'job_no'], ['voyage', 'voyage_name'], ['vendor', 'vendor_name'], ['order', 'po_number']] as const;
 
@@ -64,7 +65,7 @@ export default async function Sevkiyat({ searchParams }: { searchParams: { po?: 
           <form action={createShipment} className="grid gap-3">
             <Field label={tx('Order')} hint={tx('If selected, vendor and delivery term come from the order')}><select name="po_id" defaultValue={searchParams.po} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select></Field>
             <Field label={tx('Project')} required><select name="project_id" className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
-            <div className="grid gap-3 sm:grid-cols-2"><Field label={tx('Job number')}><select name="job_number_id" className="input"><option value="">{tx('Empty: the job number of the project')}</option>{(jobs ?? []).map((j: any) => <option key={j.id} value={j.id}>{j.job_no} ({j.projects?.job_no})</option>)}</select></Field><Field label={tx('Creation date')} required><DateField name="creation_date" required defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field></div>
+            <div className="grid gap-3 sm:grid-cols-2"><Field label={tx('Job number')}><select name="job_number_id" className="input"><option value="">{tx('Empty: the job number of the project')}</option>{(jobs ?? []).map((j: any) => <option key={j.id} value={j.id}>{j.job_no} ({j.projects?.job_no})</option>)}</select></Field><Field label={tx('Creation date')} required><DateField name="creation_date" required defaultValue={todayIst()} className="input" /></Field></div>
             <Field label={tx('Item name')} required><input name="description" required className="input" /></Field>
             <Field label={tx('Note')}><input name="remarks" className="input" /></Field>
             <div className="grid gap-3 sm:grid-cols-2"><Field label={tx('Sub-vendor')}><input name="sub_supplier" className="input" /></Field><Field label={tx('Delivery term')}><input name="incoterms" placeholder={tx('from the order')} className="input" /></Field></div>

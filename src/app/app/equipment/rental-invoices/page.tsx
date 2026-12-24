@@ -15,7 +15,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { BILL_STATUS, check, hardlyUsed, howCounted, objection, rateText, taken, tooMuch, type Bill, type Rental } from '@/lib/rental-bills';
 import { loadBills, loadDues, loadRentals } from '@/lib/rental-bills-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { decideBill, dropBill, reopenBill } from './actions';

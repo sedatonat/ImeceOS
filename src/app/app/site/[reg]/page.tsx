@@ -10,6 +10,7 @@ import { fmtDate, fmtNum, pctText } from '@/lib/format';
 import { regByKey, type RF, type Reg } from '@/lib/registers';
 import { roles, isClosed, weekBuckets } from '@/lib/reg-view';
 import { loadEff } from '@/lib/perms';
+import { todayIst } from '@/lib/day';
 import { saveReg, setRegStatus, deleteReg, addEqLog } from '../actions';
 
 type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string };
@@ -50,7 +51,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
     return String(v);
   };
   const stLabel = (v: string) => r.status?.flow.find(([k]) => k === v)?.[1] ?? v;
-  const now = new Date(), nowIso = now.toISOString(), today = nowIso.slice(0, 10), month = today.slice(0, 7);
+  const nowIso = new Date().toISOString(), today = todayIst(), month = today.slice(0, 7);
   const late = (x: any) => (r.key === 'izin' && x.status === 'open' && x.valid_to && x.valid_to < nowIso) || (r.key === 'ncr' && !['closed', 'void'].includes(x.status) && x.due_date && x.due_date < today) || (r.key === 'ekipman' && x.next_service_hours && Number(x.hour_meter) >= Number(x.next_service_hours)) || (!!r.due && !!x[r.due] && String(x[r.due]).slice(0, 10) < today && !(r.done ?? []).includes(x[r.status?.key ?? 'status'])) || (!r.due && !!r.status && !isClosed(r, x) && !!x.due_date && String(x.due_date) < today);
   const open = (x: any) => !!r.status && !isClosed(r, x);
 

@@ -4,6 +4,7 @@ import { requireActive } from '@/lib/session';
 import { PRIORITY, WO_KIND, WO_OPEN, WO_STATUS, money, num, pill, pmDue } from '@/lib/equipment';
 import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
 import { createWorkOrder } from '../actions';
+import { todayIst } from '@/lib/day';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
   const open = wos.filter((w: any) => WO_OPEN.includes(w.status));
   const dues = (as.data ?? []).flatMap((a: any) => pmDue(a, (pm.data ?? []).filter((p: any) => p.asset_id === a.id || (!p.asset_id && p.class_code === a.class_code)), (done.data ?? []).filter((w: any) => w.asset_id === a.id)).filter((d) => d.state !== 'ok').map((d) => ({ a, d }))).sort((x, y) => x.d.left - y.d.left);
   const mechs = Array.from(new Set(open.map((w: any) => w.mechanic ?? tx('Unassigned'))));
-  const month = new Date().toISOString().slice(0, 7);
+  const month = todayIst().slice(0, 7);
   const mtdCost = wos.filter((w: any) => String(w.done_at ?? '').startsWith(month)).reduce((s: number, w: any) => s + Number(w.labor_cost) + Number(w.parts_cost) + Number(w.external_cost), 0);
   const Row = ({ w }: { w: any }) => (
     <tr className="border-t border-border/70"><td className="px-3 py-2 font-mono"><Link className="text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number}</Link></td>

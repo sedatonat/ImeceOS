@@ -7,6 +7,7 @@ import type { EdocSettings } from './port';
 import { providerFor } from './providers';
 import { processOutbox, type DocRef, type OutboxItem, type OutboxStore } from './queue';
 import { buildDespatchXml, buildInvoiceXml, computeTotals, validateDespatch, validateInvoice, type DespatchData, type InvoiceData } from './ubl';
+import { todayIst } from '@/lib/day';
 
 const LOCK_MS = 10 * 60e3;
 
@@ -75,7 +76,7 @@ export async function drainOutbox(admin: SupabaseClient, opts: { orgId?: string;
 
 /** Queues an hourly status check for documents that are sent and awaiting a reply. */
 export async function enqueueStatusChecks(admin: SupabaseClient) {
-  const hour = new Date().toISOString().slice(0, 13).replace(/[-T]/g, '');
+  const hour = todayIst().slice(0, 13).replace(/[-T]/g, '');
   const { data } = await admin.from('edoc_documents').select('id, org_id').eq('status', 'sent').limit(2000);
   const rows = (data ?? []).map((d) => ({ org_id: d.org_id, document_id: d.id, op: 'status', idempotency_key: `${d.id}:status:${hour}` }));
   for (let k = 0; k < rows.length; k += 500) await admin.from('edoc_outbox').upsert(rows.slice(k, k + 500), { onConflict: 'org_id,idempotency_key', ignoreDuplicates: true });

@@ -13,6 +13,7 @@ import {
 } from '@/app/app/document/actions';
 import { addMilestoneTemplate, updateMilestone } from '@/app/app/document/milestone-actions';
 import { MILESTONE_KINDS, MILESTONE_KIND_LABEL, MILESTONE_TEMPLATES, milestoneState, type MilestoneKind } from '@/lib/milestones';
+import { todayIst } from '@/lib/day';
 
 export const MR_TABS: [string, string][] = L([
   ['ana', 'Main'], ['yukle', 'Upload item list'], ['hizli', 'Quick edit'], ['ekler', 'Attachments'], ['sinif', 'Classification'],
@@ -179,7 +180,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
   }
 
   if (tab === 'kilometre') {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIst();
     const [{ data: ms }, { data: ppl }, { data: rl }] = await Promise.all([
       supabase.from('milestones').select('*').eq('doc_type', t).eq('doc_id', id).order('planned_date'),
       supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name'),
@@ -374,7 +375,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
       supabase.from('expediting_log').select('*').eq('po_id', id).order('created_at', { ascending: false }),
       supabase.from('vdr_items').select('*').eq('po_id', id).order('code'),
     ]);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIst();
     return (
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
         <section className="card p-4">

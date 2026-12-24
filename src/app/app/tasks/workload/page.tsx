@@ -7,7 +7,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { requireActive } from '@/lib/session';
 import { shortDay } from '@/lib/supply-chain';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { loadAway, loadHolidays, loadLoad } from '@/lib/supply-gaps-server';
 import { freqText } from '@/lib/tasks';
 import { sys, tx } from '@/lib/tx';

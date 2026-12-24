@@ -6,6 +6,7 @@ import { fail } from '@/lib/fail';
 import { str, bool } from '@/lib/form';
 import { coLabel } from '@/lib/coord';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const touch = (id: string) => { revalidatePath('/app/expediting/coordination'); revalidatePath(`/app/expediting/coordination/${id}`); };
 
@@ -22,7 +23,7 @@ export async function createCoord(f: FormData) {
   const due = str(f, 'initial_due'); if (!due) fail(tx('Due date is required (a card cannot be opened without one).'));
   const ref = str(f, 'ref_no');
   if (ref) { const { data: dup } = await supabase.from('coord_items').select('id, number').eq('ref_no', ref).neq('status', 'done').limit(1).maybeSingle(); if (dup && !bool(f, 'force')) fail(tx('There is an open card with this reference: {number}. To open it anyway, tick the "not a duplicate" box.', { number: dup.number })); }
-  const y = new Date().getFullYear();
+  const y = Number(todayIst().slice(0, 4));
   const { count } = await supabase.from('coord_items').select('id', { count: 'exact', head: true }).like('number', `KRD-${y}-%`);
   const row = { number: `KRD-${y}-${String((count ?? 0) + 1).padStart(4, '0')}`, title, description: str(f, 'description'), ref_no: ref, project_id: str(f, 'project_id'), assignee: str(f, 'assignee'), priority: str(f, 'priority') ?? 'normal', urgent: bool(f, 'urgent'), initial_due: due, ...(await resolveRef(supabase, ref)) };
   const { data, error } = await supabase.from('coord_items').insert(row).select('id').single();
@@ -86,7 +87,7 @@ export async function editCoord(f: FormData) {
 
 export async function tagMeeting(f: FormData) {
   const { supabase } = await requireActive();
-  const id = str(f, 'id')!, d = str(f, 'date') ?? new Date().toISOString().slice(0, 10);
+  const id = str(f, 'id')!, d = str(f, 'date') ?? todayIst();
   const { data: c } = await supabase.from('coord_items').select('meetings').eq('id', id).single();
   const m = Array.from(new Set([...(c?.meetings ?? []), d])).sort();
   await supabase.from('coord_items').update({ meetings: m }).eq('id', id);

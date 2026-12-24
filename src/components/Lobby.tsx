@@ -3,6 +3,8 @@ import { ArrowRight } from 'lucide-react';
 import { requireActive } from '@/lib/session';
 import { Columns, Donut, Empty, Section } from '@/components/ui';
 import { money } from '@/lib/portfolio';
+import { lastMonths } from '@/lib/procurement';
+import { todayIst } from '@/lib/day';
 import { tx, L, uiLocale } from '@/lib/tx';
 
 export const SHORTCUTS: [string, string][] = L([['/app/requisitions/new', 'New purchase requisition'], ['/app/warehouse/new', 'Open a warehouse document'], ['/app/site/daily', 'Daily site report'], ['/app/cost/payments', 'Payment list']]);
@@ -10,8 +12,7 @@ export const SHORTCUTS: [string, string][] = L([['/app/requisitions/new', 'New p
 /** Lobby strip: monthly invoice amount, requisition breakdown, frequent actions. Data is limited by RLS to what the user sees. */
 export default async function Lobby({ shortcuts = SHORTCUTS }: { shortcuts?: [string, string][] }) {
   const { supabase } = await requireActive();
-  const now = new Date();
-  const keys = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + i, 1)).toISOString().slice(0, 7));
+  const keys = lastMonths(todayIst(), 6);
   const count = (s: string) => supabase.from('mr').select('id', { count: 'exact', head: true }).eq('status', s);
   const [{ data: inv }, draft, waiting, approved] = await Promise.all([
     supabase.from('invoices').select('invoice_date, net_amount, currency, status').gte('invoice_date', `${keys[0]}-01`),

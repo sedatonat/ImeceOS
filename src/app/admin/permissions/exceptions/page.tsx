@@ -6,13 +6,14 @@ import { requireAdmin, displayName } from '@/lib/session';
 import { PMODS, ACCS, accLabel, modByKey } from '@/lib/perms';
 import { addOverride, removeOverride } from '../actions';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** Screen 10 · User exceptions: per-person module / field permission independent of roles (can be time-limited). */
 export default async function Overrides() {
   const { supabase } = await requireAdmin();
   const [{ data: ov }, { data: people }] = await Promise.all([supabase.from('user_perm_overrides').select('*').order('created_at', { ascending: false }), supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name')]);
   const pn = (id: string) => { const p = people?.find((x) => x.id === id); return p ? displayName(p) : '?'; };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   return (
     <div>
       <PageHead title={tx('User exceptions')} kicker={tx('Permissions · {length} exceptions · applied on top of roles', { length: (ov ?? []).length })} />

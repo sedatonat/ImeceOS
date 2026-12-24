@@ -7,7 +7,7 @@ import { byMonth, daysSinceLti, expiredPermits, riskLevel, riskMap, rootCauses, 
 import { loadEff } from '@/lib/perms';
 import { regByKey } from '@/lib/registers';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { ExpiredPermits } from './ExpiredPermits';

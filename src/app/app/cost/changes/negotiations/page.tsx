@@ -4,7 +4,7 @@ import { Empty, Pill, Stat, StatGrid, StatusPill } from '@/components/ui';
 import { STATUS_TR } from '@/lib/finance';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { OPEN, standing, type Kind, type Round } from '@/lib/negotiation';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../../supply-chain/PageTitle';
 import { CostNav } from '../../nav';

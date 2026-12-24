@@ -8,6 +8,7 @@ import { saveSchedule, saveStages } from '../actions';
 import { tx } from '@/lib/tx';
 import { loadPackageFloats } from '@/lib/proc-float-load';
 import { simulateDelivery, seedOf } from '@/lib/sched-risk';
+import { todayIst } from '@/lib/day';
 
 /** Procurement schedule (MAS/MEM): 11 stages per package · baseline / forecast / actual. Red when there is no actual date and the forecast is past baseline. */
 export default async function Takvim({ searchParams }: { searchParams: { p?: string; k?: string } }) {
@@ -19,7 +20,7 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
     supabase.from('mr').select('id, number').order('created_at', { ascending: false }).limit(300),
     supabase.from('po').select('id, number').order('created_at', { ascending: false }).limit(300),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const [floats, { data: people }] = await Promise.all([loadPackageFloats(supabase, today), supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').limit(1000)]);
   const fl = (id: string) => floats.find((x) => x.id === id);
   // Monte Carlo (0086): triangular lead time, seeded per package so the numbers are stable between renders.

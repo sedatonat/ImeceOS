@@ -13,6 +13,7 @@ import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { incotermFields } from '@/lib/incoterms';
 import { overageEnabled } from '@/lib/overage';
+import { todayIst } from '@/lib/day';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 const num = (v: string | null) => readNumber(v);
@@ -162,7 +163,7 @@ export async function issuePo(f: FormData) {
   { // W3-01: same rule as the database guard (0092); checked early for a clear message.
     const { vendorBlockReason, blockText } = await import('@/lib/vendors');
     const { data: vd } = await supabase.from('vendors').select('name, status, approved_until').eq('id', po.vendor_id).single();
-    const why = vd ? blockText(vendorBlockReason(vd, new Date().toISOString().slice(0, 10))) : null;
+    const why = vd ? blockText(vendorBlockReason(vd, todayIst())) : null;
     if (why) fail(tx('Vendor cannot be used: {a}', { a: `${vd!.name} (${why})` }));
   }
   // Blanket agreement policy (site rule): no blanket without an RFQ; in a revision the price does not change, only duration and adding/removing items

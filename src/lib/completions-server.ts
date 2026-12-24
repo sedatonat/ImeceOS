@@ -3,7 +3,7 @@ import { loadTerms } from './claims-server';
 import { cells, warranty, type Block, type Cell, type Cert, type Defect, type FileCount, type Paper, type Step, type Sys, type Target, type Warranty } from './completions';
 import { loadProjects } from './design-server';
 import { fetchAll } from './fetch-all';
-import { todayIst } from './supply-chain-server';
+import { todayIst } from './day';
 
 const all = async <T>(q: () => any, key = 'id'): Promise<T[]> => { const { data, error } = await fetchAll<T>(q, key); if (error) throw new Error(error.message); return data; };
 const of = <T>(s: SupabaseClient, table: string, cols: string, project?: string, key?: string) => all<T>(() => { const q = s.from(table).select(cols); return project ? q.eq('project_id', project) : q; }, key);

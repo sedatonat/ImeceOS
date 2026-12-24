@@ -100,9 +100,9 @@ test('an approval step can only be decided by a holder of its role', async () =>
   await assert.rejects(as(mgr, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, boss]), /by the approver themselves/);
   await assert.rejects(as(boss, `insert into po_approvals(po_id, step, role_name, approver, decision) values ($1,2,'finance',$2,'approved')`, [po, mgr]), /by the approver themselves/);
   // a delegate with a running delegation from the holder may decide; an expired one may not
-  await db.query(`insert into delegations(org_id, from_user, to_user, role_name, start_date, end_date) values ($3,$1,$2,'finance', current_date - 10, current_date - 1)`, [mgr, deputy, org]);
+  await db.query(`insert into delegations(org_id, from_user, to_user, role_name, start_date, end_date) values ($3,$1,$2,'finance', core_today() - 10, core_today() - 1)`, [mgr, deputy, org]);
   await assert.rejects(as(deputy, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, deputy]), msg);
-  await db.query(`insert into delegations(org_id, from_user, to_user, role_name, start_date, end_date) values ($3,$1,$2,'finance', current_date - 1, current_date + 5)`, [mgr, deputy, org]);
+  await db.query(`insert into delegations(org_id, from_user, to_user, role_name, start_date, end_date) values ($3,$1,$2,'finance', core_today() - 1, core_today() + 5)`, [mgr, deputy, org]);
   await as(deputy, `update po_approvals set decision='approved', approver=$2 where po_id=$1 and step=1`, [po, deputy]);
   // the holder decides for himself (undo first, system)
   await db.query(`update po_approvals set decision='waiting', approver=null where po_id=$1 and step=1`, [po]);

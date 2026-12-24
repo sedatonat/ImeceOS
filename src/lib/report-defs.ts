@@ -5,6 +5,7 @@
 import type { Col, GridDef, Params } from './grid';
 import { MR_STATUS, PO_STATUS, RFQ_STATUS, URGENCY, MAT_TYPE, PO_TYPE } from './grids';
 import { L } from './tx';
+import { todayIst } from './day';
 
 export type ReportDef = GridDef & { group: ReportGroup; guess?: boolean; note?: string };
 export const REPORT_GROUPS = ['Cost', 'Requisition', 'Blanket agreement', 'RFQ', 'Purchase order', 'Shipment', 'Warehouse'] as const;
@@ -161,7 +162,7 @@ report('po_item_warehouse', 'Purchase order', 'PO Item Warehouse Status With UOS
   n('off_issued_qty', 'Official Issued Qty'), n('off_stock_qty', 'Off. InStock Q-ty'), t('official_unit', 'Off. UoM'), n('unsatisfactory_qty', 'Unsatisfactory'), n('over_qty', 'Over'), n('short_qty', 'Short'), n('damaged_qty', 'Damaged')], { where: (q) => q.not('po_line_id', 'is', null) });
 report('po_main', 'Purchase order', 'PO Main Report', 'rp_po', 'po_number', [PRJ, t('po_number', 'PO #', { href: '/app/orders/{id}' }), n('po_rev', 'RevNo', 0), s('po_type', 'PO Type', PO_TYPE), t('po_title', 'PO Title'), t('vendor_name', 'Vendor'), s('po_status', 'Status', PO_STATUS),
   d('po_date', 'PO Date'), d('approved_date', 'Approved Date'), t('po_originator', 'PO Originator'), money('po_amount', 'PO Amount'), money('grand_total', 'Grand Total'), t('currency', 'Curr.')], { guess: true });
-const approvedSince = (q: any) => q.in('po_status', ['approved', 'closed']).gte('po_date', `${new Date().getFullYear() - 5}-${new Date().toISOString().slice(5, 10).replace('02-29', '02-28')}`);
+const approvedSince = (q: any) => q.in('po_status', ['approved', 'closed']).gte('po_date', `${Number(todayIst().slice(0, 4)) - 5}-${todayIst().slice(5, 10).replace('02-29', '02-28')}`);
 report('po_last5', 'Purchase order', 'PO Line Item Approved Last 5 Years', 'rp_po_line', 'po_date', lineCols, { guess: true, where: approvedSince, dir: 'desc' });
 report('po_last5_summary', 'Purchase order', 'PO Line Item Approved Summary Report Last 5 Years', 'rp_po_last5_summary', 'po_year', [n('po_year', 'Year', 0), t('stock_code', 'Stock Code'), t('description', 'Description'), n('line_count', 'Line Count', 0),
   n('qty', 'Qty'), t('unit', 'Unit'), n('avg_unit_price', 'Average Unit Price', 4), money('total_price', 'Total Price'), t('currency', 'Curr.'), PRJ], { guess: true, dir: 'desc' });

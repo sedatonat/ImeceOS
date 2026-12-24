@@ -19,6 +19,7 @@ import { designAlerts } from './design-alerts';
 import { cashDeskAlerts } from './cash-desk-alerts';
 import { supplyGapAlerts, unownedAlert } from './supply-gap-alerts';
 import { oversightAlerts } from './oversight-alerts';
+import { dayIst, todayIst } from './day';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -28,8 +29,8 @@ export type Alert = { key: string; group: string; title: string; owner: string; 
 export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<Alert[]> {
   const want = (...keys: string[]) => !only || keys.some((k) => only.includes(k));
   const none = { data: [] as any[] };
-  const today = new Date().toISOString().slice(0, 10);
-  const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const today = todayIst();
+  const in30 = dayIst(30);
   // Started together with the main readings below instead of one after the other.
   const tracking = Promise.all([
     want('koord-gecik', 'koord-durgun', 'rutin-dun', 'aksiyon', 'is-sahipsiz') ? fetchAll(() => s.from('tm_items').select('key, title, type_code, due_date, updated_at, source, assignee_id').is('resolved_at', null)) : none,

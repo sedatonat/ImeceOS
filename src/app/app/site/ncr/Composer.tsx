@@ -7,6 +7,7 @@ import { Camera, Video, Mic, Square, Paperclip, Send, MapPin } from 'lucide-reac
 import { createClient } from '@/lib/supabase/client';
 import { addEntry, registerMedia } from './actions';
 import { CMD_HINTS } from '@/lib/ncr';
+import { todayIst } from '@/lib/day';
 
 /** Uploads the file directly to storage (not limited by the server action size limit), then opens the record. */
 export async function uploadNcrFile(ncrId: string, file: Blob, name: string, extra: Record<string, string> = {}) {
@@ -51,7 +52,7 @@ export default function Composer({ ncrId, category = 'evidence', compact = false
     catch (e: any) { setMsg(tx('Could not upload: {v0}', { v0: e?.message ?? e })); }
   });
   const onFiles = (fl: FileList | null) => { Array.from(fl ?? []).forEach((f) => send(f, f.name)); };
-  const mic = useRecorder((b, sec) => send(b, `audio-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${b.type.includes('mp4') ? 'm4a' : 'webm'}`, { seconds: String(sec) }));
+  const mic = useRecorder((b, sec) => send(b, `audio-${todayIst().slice(0, 19).replace(/[:T]/g, '-')}.${b.type.includes('mp4') ? 'm4a' : 'webm'}`, { seconds: String(sec) }));
   const Btn = ({ onClick, label, children, hot }: { onClick: () => void; label: string; children: React.ReactNode; hot?: boolean }) => (
     <button type="button" onClick={onClick} aria-label={label} title={label} disabled={busy} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${hot ? 'bg-danger text-white' : 'bg-surface-2 text-ink hover:bg-border'} disabled:opacity-50`}>{children}</button>
   );

@@ -11,7 +11,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { isLate, mustCollect, PLACE_NAME, PSTATE_NAME, PSTATE_TONE, type Doc, type Print } from '@/lib/design';
 import { loadNames, loadPrints, loadProjects } from '@/lib/design-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PeopleSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

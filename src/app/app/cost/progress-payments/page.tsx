@@ -6,6 +6,7 @@ import { fmtDate } from '@/lib/format';
 import { CostNav } from '../nav';
 import { createHakedis } from '../actions';
 import { tx, L } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const HK_ST: Record<string, string> = L({ draft: 'Draft', waiting: 'In approval', approved: 'Approved', paid: 'Paid' });
 
@@ -24,7 +25,7 @@ export default async function Hakedisler() {
           <p className="font-semibold">{tx('New progress payment period')}</p>
           <select name="po_id" required className="input"><option value="">{tx('Approved contract / order…')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.vendor_name} · {p.title}</option>)}</select>
           <label className="block text-[12px] text-muted">{tx('Period start')}<DateField name="period_start" className="input mt-1" /></label>
-          <label className="block text-[12px] text-muted">{tx('Period end *')}<DateField name="period_end" required defaultValue={new Date().toISOString().slice(0, 10)} className="input mt-1" /></label>
+          <label className="block text-[12px] text-muted">{tx('Period end *')}<DateField name="period_end" required defaultValue={todayIst()} className="input mt-1" /></label>
           <button className="btn-gold w-full">{tx('Create')}</button>
           <p className="text-[12px] text-muted">{tx('Lines come from the contract lines (SOV); cumulative quantities of the previous progress payment are carried over. The retention rate is taken from the “retention %” field on the order.')}</p>
         </form>

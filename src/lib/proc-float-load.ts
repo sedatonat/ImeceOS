@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { earliest, procFloat, type FloatResult } from './proc-float';
+import { todayIst } from './day';
 
 export type PkgFloat = FloatResult & { id: string; package_code: string; title: string; po_id: string | null; po_number: string | null; ros: string | null; buyer: string | null; expeditor: string | null; order_date: string | null; delivered: boolean };
 
 /** Float per procurement package. ROS: package → earliest open PO line → MR. Expected: expeditor forecast → PO delivery date → calculated. */
-export async function loadPackageFloats(s: SupabaseClient, today = new Date().toISOString().slice(0, 10)): Promise<PkgFloat[]> {
+export async function loadPackageFloats(s: SupabaseClient, today = todayIst()): Promise<PkgFloat[]> {
   const { data: sched } = await s.from('proc_schedule').select('id, package_code, title, mr_id, po_id, lead_weeks, ros_date, approval_weeks, inspection_weeks, expected_delivery, buyer, expeditor').limit(5000);
   const list = (sched ?? []) as any[];
   const poIds = Array.from(new Set(list.map((p) => p.po_id).filter(Boolean)));

@@ -5,7 +5,7 @@ import { requireActive } from '@/lib/session';
 import DateField from '@/components/DateField';
 import { loadTills, tillFor } from '@/lib/cash-desk-server';
 import { fmtDateTime, fmtDay, fmtNum } from '@/lib/format';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { MISSING_DAY_REASONS, SGK_FORMAT_NOTE } from '@/lib/sgk';
 import { approveRun, calcRun, deleteRun, saveLineInputs } from '../actions';
 import { PayNav, RUN_ST, tl } from '../nav';

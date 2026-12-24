@@ -6,7 +6,7 @@ import { bool, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { USUAL_PAPERS } from '@/lib/completions';
 import { loadPapers } from '@/lib/completions-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 
 const refresh = () => { revalidatePath('/app/completions', 'layout'); revalidatePath('/app/qaqc/completions'); };

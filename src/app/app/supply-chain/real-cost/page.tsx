@@ -14,7 +14,7 @@ import { abroad, addOn, arrived, COST_KIND, COST_KINDS, DEARER, extra, lanes, mi
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { percent } from '@/lib/supply-chain';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { loadRealCosts, loadUnshared } from '@/lib/supply-gaps-server';
 import { L, tx } from '@/lib/tx';
 import { PageTitle } from '../PageTitle';

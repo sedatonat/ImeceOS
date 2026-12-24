@@ -8,6 +8,7 @@ import { COST_TYPES, ctName, DC_TYPE_TR, loadProjects, STATUS_TR } from '@/lib/f
 import { CostNav, Help, N0, ProjectBar } from '../nav';
 import { importAccounting, importEquipmentCharges, saveDirectCost, setDirectCostStatus } from '../fin-actions';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** Direct costs (Procore Direct Costs): cost without a contract — payroll, expense, cash, internal hire, journal adjustment. */
 export default async function Dogrudan({ searchParams }: { searchParams: { p?: string; durum?: string; tur?: string; mesaj?: string } }) {
@@ -46,7 +47,7 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
           <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
           <form action={saveDirectCost} className="grid gap-2 sm:grid-cols-8">
             <input type="hidden" name="project_id" value={pid} />
-            <DateField name="cost_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
+            <DateField name="cost_date" defaultValue={todayIst()} className="input" />
             <select name="dc_type" defaultValue="EXPENSE" className="input">{Object.entries(DC_TYPE_TR).filter(([k]) => k !== 'PAYROLL').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <input name="wps_code" list="wps" required placeholder={tx('WPS *')} className="input font-mono" />
             <select name="cost_type" className="input"><option value="">{tx('Cost type')}</option>{COST_TYPES.filter(([c]) => c !== 'LAB').map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select>

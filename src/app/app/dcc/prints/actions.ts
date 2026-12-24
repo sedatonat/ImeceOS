@@ -4,7 +4,7 @@ import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 
 const refresh = () => { revalidatePath('/app/dcc/prints'); revalidatePath('/app/site/print', 'layout'); };

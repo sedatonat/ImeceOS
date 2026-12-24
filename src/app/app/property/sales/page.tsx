@@ -7,7 +7,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { pctPaid, saleStep, type SaleStep } from '@/lib/property';
 import { loadDeals, loadFinish, loadMoney, loadNames, loadSettings } from '@/lib/property-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import DealPanel from '../DealPanel';

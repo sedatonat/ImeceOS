@@ -3,6 +3,7 @@ import { portfolioData, money, LEVEL, type ProjectRow, type Waiting } from '@/li
 import { fmtDateS } from '@/lib/format';
 import type { boardAccess } from '@/lib/board-access';
 import { tx, L, uiLocale, uiLang } from './tx';
+import { todayIst } from './day';
 
 /** Organisation chart: Company → Group → Project → Department → Module (Supply Chain only). The dashboard card of each node is built here. */
 export type CardTone = 'ok' | 'warn' | 'danger' | 'muted';
@@ -57,7 +58,7 @@ const MOD_LABEL = L<Record<string, string>>({
 type Dept = { key: string; title: string; show: boolean; tone: CardTone; main: string; tiles: Tile[]; lists: OrgNode['lists']; link: { href: string; label: string } };
 
 export async function orgChart(s: SupabaseClient, orgName: string, access: Awaited<ReturnType<typeof boardAccess>>, mods: Mod[] = []) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   // group_name is queried separately: if the column is not there yet the chart still opens, projects show as "Ungrouped".
   const [d, gr, po, shp, rfq, inv, cnt] = await Promise.all([
     portfolioData(s),

@@ -1,6 +1,6 @@
 import { loadPrices } from '@/lib/procurement-server';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { NotReady } from '../../supply-chain/parts';
 import PriceTracking from './PriceTracking';
 

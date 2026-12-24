@@ -11,7 +11,7 @@ import { addDays } from '@/lib/claims';
 import { loadVendors } from '@/lib/completions-server';
 import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { ProjectPick, ProjectSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

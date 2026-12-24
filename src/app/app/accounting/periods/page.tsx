@@ -7,6 +7,7 @@ import { AccNav, NoAccess } from '../nav';
 import { closeYear, openYear, setPeriod } from '../actions';
 import ConfirmButton from '@/components/ConfirmButton';
 import { tx, L } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const AY = L(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']);
 
@@ -21,7 +22,7 @@ export default async function Donemler() {
     supabase.from('acc_journals').select('id, source_id').eq('kind', 'closing').is('reversed_by', null),
   ]);
   const closing = new Map((closings ?? []).map((c: any) => [c.source_id, c.id]));
-  const next = Math.max(new Date().getFullYear(), ...(years ?? []).map((y: any) => y.year + 1));
+  const next = Math.max(Number(todayIst().slice(0, 4)), ...(years ?? []).map((y: any) => y.year + 1));
   const Toggle = ({ table, row }: { table: 'year' | 'period'; row: any }) => row.status === 'open'
     ? (P.close ? <form action={setPeriod}><input type="hidden" name="table" value={table} /><input type="hidden" name="id" value={row.id} /><input type="hidden" name="to" value="closed" /><button className="btn-ghost !py-1 text-[12px]">{tx('Close')}</button></form> : null)
     : (P.reopen ? <details><summary className="cursor-pointer text-[12px] text-muted hover:text-ink">{tx('Reopen')}</summary>

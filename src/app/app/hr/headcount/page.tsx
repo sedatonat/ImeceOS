@@ -9,7 +9,7 @@ import { monthLabel } from '@/lib/finance';
 import { byTrade, gaps, months, nowOf, planOf, swaps, TRADES } from '@/lib/people-plan';
 import { loadBoard, loadCountries, loadPlan, tradeNames } from '@/lib/people-plan-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

@@ -8,7 +8,7 @@ import { monthOf } from '@/lib/camp';
 import { readTable } from '@/lib/paste';
 import { months, TRADES } from '@/lib/people-plan';
 import { tradeNames } from '@/lib/people-plan-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 
 const refresh = () => { for (const p of ['/app/hr/headcount', '/app/hr/recruitment', '/app/hr/moves', '/app/it/moves', '/app/camp/moves']) revalidatePath(p); };

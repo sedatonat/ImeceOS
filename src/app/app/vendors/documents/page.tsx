@@ -6,6 +6,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { tx, L } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { saveRules } from './actions';
+import { dayIst } from '@/lib/day';
 
 const TONE: Record<DocState, Tone> = { ok: 'ok', soon: 'warn', expired: 'danger', missing: 'danger' };
 const STATE: Record<DocState, string> = L<Record<DocState, string>>({ ok: 'On file', soon: 'Ending soon', expired: 'Expired', missing: 'Not on file' });
@@ -15,7 +16,7 @@ const ORDER: DocState[] = ['missing', 'expired', 'soon', 'ok'];
 export default async function Page({ searchParams: sp }: { searchParams: { f?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
-  const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  const since = dayIst(-90);
   const [checks, open, rules, paid, { data: canRule }] = await Promise.all([
     supabase.rpc('payment_doc_checks'),
     supabase.from('v_payables').select('vendor_id, currency, open_amount').gt('open_amount', 0).limit(1000), supabase.from('payment_doc_rules').select('kind, applies_to'),

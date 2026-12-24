@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { DOC_STATE, DOC_TYPE, STATUS, pill } from '@/lib/equipment';
 import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
 import { addDocument } from '../actions';
+import { todayIst } from '@/lib/day';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
   const f = sp.f ?? 'all';
   const assets = (as.data ?? []).filter((a: any) => (L.cls[a.class_code]?.required_docs ?? []).length || D[a.id])
     .filter((a: any) => f === 'all' || (f === 'locked' && comp[a.id]?.locked) || (f === 'expiring' && comp[a.id]?.expiring) || (f === 'onsite' && comp[a.id]?.locked && a.status === 'ASSIGNED'));
-  const t = new Date().toISOString().slice(0, 10);
+  const t = todayIst();
   const opsBad = (od.data ?? []).filter((o: any) => o.cert_expires && o.cert_expires < t);
   return (
     <div className="min-w-0">

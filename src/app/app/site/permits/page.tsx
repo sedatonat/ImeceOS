@@ -9,6 +9,7 @@ import { regByKey } from '@/lib/registers';
 import Register from '../[reg]/page';
 import PermitCrew, { type CrewRow } from './PermitCrew';
 import { savePermit, setPermitStatus } from './actions';
+import { todayIst } from '@/lib/day';
 
 type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string };
 
@@ -68,7 +69,7 @@ async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: 
   const st = rec?.status as string | undefined;
   const ro = rec ? !can.edit || ['closed', 'cancelled'].includes(st!) : !can.create;
   const ra = (ras ?? []).find((x: any) => x.id === rec?.risk_assessment_id);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const local = (v?: string | null) => (v ? new Date(new Date(v).getTime() + 3 * 36e5).toISOString().slice(0, 16) : '');
   const H = ({ n, v }: { n: string; v: string }) => <input type="hidden" name={n} value={v} />;
   const Btn = ({ to, children, gold }: { to: string; children: React.ReactNode; gold?: boolean }) => (

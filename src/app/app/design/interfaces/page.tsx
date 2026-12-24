@@ -8,7 +8,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { EVENT_NAME, ifaceLate, ISTATUS_NAME, ISTATUS_TONE, type Iface } from '@/lib/design';
 import { loadInterfaces, loadNames, loadProjects } from '@/lib/design-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectPick, ProjectSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

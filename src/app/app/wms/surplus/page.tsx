@@ -10,7 +10,7 @@ import { sums } from '@/lib/money-sums';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { shortUsd } from '@/lib/supply-chain';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { loadAsks, loadNeeds } from '@/lib/supply-gaps-server';
 import { askOpen, ASK_STATUS, ASK_TONE, canGive, saved, type Ask, type Need, type Spot } from '@/lib/surplus';
 import { tx } from '@/lib/tx';

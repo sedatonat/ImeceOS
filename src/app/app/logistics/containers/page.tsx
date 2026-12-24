@@ -11,7 +11,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { sums } from '@/lib/money-sums';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { loadBoxes, loadTariffs, type Tariff } from '@/lib/supply-gaps-server';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';

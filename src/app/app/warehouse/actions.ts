@@ -7,6 +7,7 @@ import { audit } from '@/lib/audit';
 import { str, num } from '@/lib/form';
 import { DOC } from './meta';
 import { fail } from '@/lib/fail';
+import { todayIst } from '@/lib/day';
 
 /** Reserve fields that are plain text on the form (0110). */
 const RESERVE_TEXT = ['buyer', 'material_type', 'equipment_brand', 'category_code', 'third_party_code', 'classification_1', 'classification_2', 'supplier_name', 'manufacturer', 'drawing_no', 'supplier_part_no', 'official_unit'];
@@ -65,8 +66,8 @@ export async function createStockDoc(f: FormData) {
   if (!meta) fail(tx('Invalid document type.'));
   const wh = str(f, 'warehouse_id');
   await canPost(supabase, user.id, profile.role, wh);
-  const doc_date = str(f, 'doc_date') ?? new Date().toISOString().slice(0, 10);
-  if (doc_date < new Date().toISOString().slice(0, 10) && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.'));
+  const doc_date = str(f, 'doc_date') ?? todayIst();
+  if (doc_date < todayIst() && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.'));
   if (type === 'transfer' && (!str(f, 'to_warehouse_id') || str(f, 'to_warehouse_id') === wh)) fail(tx('Select a different destination warehouse for the transfer.'));
   const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', type);
   const number = `${meta.prefix}-${String((count ?? 0) + 1).padStart(5, '0')}`;
@@ -241,8 +242,8 @@ export async function completeTransfer(f: FormData) {
     const [item, location] = k.split('|');
     return { item, location, to_location: str(f, 'tl_' + k), qty: num(f, 'q_' + k), notes: str(f, 'n_' + k), to_lot_no: str(f, 'lot_' + k), to_expiry_date: str(f, 'exp_' + k) };
   }).filter((l) => l.qty);
-  const date = str(f, 'date') ?? new Date().toISOString().slice(0, 10);
-  if (date < new Date().toISOString().slice(0, 10) && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.'));
+  const date = str(f, 'date') ?? todayIst();
+  if (date < todayIst() && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.'));
   // Document and lines are saved together: if one line is refused, nothing is saved.
   const { data, error } = await supabase.rpc('complete_transfer', { p_doc: { from, to, by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(Math.round(num(f, 'pallets') ?? 1), 1), project_id: str(f, 'project_id'), date, date_reason: str(f, 'date_reason'), mass: str(f, 'mass') === '1' }, p_lines: lines });
   if (error) fail(error.message);
@@ -319,7 +320,7 @@ export async function createReorderMr(f: FormData) {
   const [{ data: wh }, { data: rules }] = await Promise.all([supabase.from('warehouses').select('project_id, code').eq('id', wid).single(), supabase.from('min_stock').select('*').in('id', ids)]);
   if (!wh?.project_id) fail(tx('The warehouse has no project defined.'));
   if ((rules ?? []).some((r) => r.status !== 'approved')) fail(tx('An MR can only be opened from cost-approved rules.'));
-  const { data: mr, error } = await supabase.from('mr').insert({ project_id: wh!.project_id, originator: user.id, division: '200', mr_type: 'MR', commodity: 'GEN', title: `${tx('Minimum stock replenishment')} · ${wh!.code} · ${new Date().toISOString().slice(0, 10)}`, remarks: tx('Created from the minimum stock module'), urgency: 'normal' }).select('id').single();
+  const { data: mr, error } = await supabase.from('mr').insert({ project_id: wh!.project_id, originator: user.id, division: '200', mr_type: 'MR', commodity: 'GEN', title: `${tx('Minimum stock replenishment')} · ${wh!.code} · ${todayIst()}`, remarks: tx('Created from the minimum stock module'), urgency: 'normal' }).select('id').single();
   if (error) fail(error.message);
   const lines = (rules ?? []).map((r, i) => ({ mr_id: mr!.id, item_no: i + 1, description: r.description, stock_code: r.stock_code, unit: r.unit, qty: Number(f.get('q_' + r.id) ?? r.reorder_qty ?? 0) || Number(r.reorder_qty ?? 1), material_type: 'consumable', notes: r.material_group ? tx('Material group: {g}', { g: r.material_group }) : null }));
   const { error: e2 } = await supabase.from('mr_lines').insert(lines);

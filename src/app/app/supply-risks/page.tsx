@@ -8,6 +8,7 @@ import { riskLevel } from '@/lib/vendorscore';
 import { RISK_CATEGORIES, RISK_RESPONSES } from '@/lib/supply-risk';
 import { saveSupplyRisk } from './actions';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const TONE = { high: 'danger', medium: 'warn', low: 'ok' } as const;
 const LVL = (s: number) => ({ high: tx('High'), medium: tx('Medium'), low: tx('Low') })[riskLevel(s)];
@@ -26,7 +27,7 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { du
     supabase.from('proc_schedule').select('id, project_id, package_code, title').order('package_code').limit(1000),
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name'),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const all = (rows ?? []) as any[];
   const durum = searchParams.durum ?? 'open';
   const q = (searchParams.q ?? '').toLowerCase();

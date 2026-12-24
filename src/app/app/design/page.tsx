@@ -7,7 +7,7 @@ import { dayDiff } from '@/lib/claims';
 import { curve, forecast, isLate, isReady, noDate, PLACE_NAME, progress, REVIEW_LONG, waitingDays, type Doc } from '@/lib/design';
 import { loadDocs, loadNames, loadProjects, loadWorks } from '@/lib/design-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, ProjectPick } from '../contracts/parts';
 import { SCurve } from '../planning/charts';

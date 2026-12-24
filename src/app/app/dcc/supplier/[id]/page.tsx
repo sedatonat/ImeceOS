@@ -11,6 +11,7 @@ import { DCC_BASE, SD_ST, SD_PKG, today, daysLate } from '@/lib/dcc';
 import { Tag, Btn, Ok } from '../../kit';
 import SelectAll from '../../SelectAll';
 import { addItems, requestItems, markSubmitted, cancelItems, setItemDate, closePackage } from '../../sd-actions';
+import { dayIst } from '@/lib/day';
 
 /** Package details (Aconex Supplier Documents package): progress summary, items, request, submission, review, submission history. */
 export default async function PackageView({ params, searchParams: sp }: { params: { id: string }; searchParams: { st?: string; ok?: string; hist?: string } }) {
@@ -27,7 +28,7 @@ export default async function PackageView({ params, searchParams: sp }: { params
   const t = today();
   const all = (items ?? []) as any[];
   const n = (st: string) => all.filter((x) => x.submission_status === st).length;
-  const over = (st: string) => all.filter((x) => x.submission_status === st && (st === 'submission_required' ? x.required_date && x.required_date < t : x.last_submitted_at && x.last_submitted_at.slice(0, 10) < new Date(Date.now() - (k.review_days ?? 10) * 86400000).toISOString().slice(0, 10))).length;
+  const over = (st: string) => all.filter((x) => x.submission_status === st && (st === 'submission_required' ? x.required_date && x.required_date < t : x.last_submitted_at && x.last_submitted_at.slice(0, 10) < dayIst(-(k.review_days ?? 10)))).length;
   const rows = sp.st ? all.filter((x) => x.submission_status === sp.st) : all;
   const hItem = sp.hist ? all.find((x) => x.id === sp.hist) : null;
 

@@ -8,13 +8,14 @@ import { boardAccess } from '@/lib/board-access';
 import { money } from '@/lib/portfolio';
 import { fmtDateS, STATUS } from '@/lib/format';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** Department manager board (level 3) · Procurement: a project's MR, quote and order status and the team workload. */
 export default async function SatinalmaPanosu({ params }: { params: { id: string } }) {
   const { supabase, user, profile } = await requireActive();
   const access = await boardAccess(supabase, user.id, profile.role === 'admin');
   if (!access.procurement(params.id)) redirect('/app');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const [projects, mr, rfq, po, people] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
     supabase.from('mr').select('id, number, title, status, originator, created_at, urgency').eq('project_id', params.id).in('status', ['draft', 'waiting', 'approved']),

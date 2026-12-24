@@ -20,7 +20,7 @@ const admin = await user('admin', 'admin'), hse = await user('hse'), boss = awai
 const org = (await one('select org_id from org_members where user_id=$1', [admin])).org_id;
 const emp = async (no, first, o = {}) => (await one(`insert into hr_employees(org_id,reg_no,first_name,last_name,start_date,end_date,user_id,manager_id) values ($1,$2,$3,'Test',$4,$5,$6,$7) returning id`,
   [org, no, first, o.start ?? '2020-01-01', o.end ?? null, o.user ?? null, o.manager ?? null])).id;
-const cert = (e, name, days) => db.query(`insert into hr_certificates(org_id,employee_id,name,expires_on) values ($1,$2,$3,current_date+$4::int)`, [org, e, name, days]);
+const cert = (e, name, days) => db.query(`insert into hr_certificates(org_id,employee_id,name,expires_on) values ($1,$2,$3,core_today()+$4::int)`, [org, e, name, days]);
 const chief = await emp('1', 'Şef', { user: boss });
 const late = await emp('2', 'İlker', { manager: chief }), good = await emp('3', 'Işık'), none = await emp('4', 'Yok'), alone = await emp('5', 'Tek'), gone = await emp('6', 'Eski', { end: '2024-01-01' });
 await cert(late, 'İSG temel eğitimi', -10); await cert(alone, 'İSG temel eğitimi', -1);

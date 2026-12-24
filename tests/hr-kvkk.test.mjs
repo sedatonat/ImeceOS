@@ -124,7 +124,7 @@ test('assets follow the person; exit needs them back and then suspends the accou
   assert.equal(a.employee_id, e, 'free-text name found the card');
   assert.equal((await rows(hr, `select * from hr_employee_holdings($1)`, [e])).length, 1);
   await assert.rejects(as(hr, `select hr_complete_exit($1)`, [e]), /employment end date/);
-  await as(hr, `update hr_employees set end_date = current_date where id=$1`, [e]);
+  await as(hr, `update hr_employees set end_date = core_today() where id=$1`, [e]);
   await assert.rejects(as(hr, `select hr_complete_exit($1)`, [e]), /custody items must be returned/);
   await as(tech, `update it_assets set status='stock', holder=null where tag='L-9'`);
   await assert.rejects(as(worker, `select hr_complete_exit($1)`, [e]), /not authorised/);

@@ -6,6 +6,7 @@ import { Zip, ZIP_MAX } from '@/lib/zip';
 import { fmtDateTime, fmtNum } from '@/lib/format';
 import { dbMessage } from '@/lib/db-message';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 type Result = { url: string; name: string; size: number; tables: number; rows: number; hidden: number; files: number; lost: number };
 const AT_ONCE = 4;
@@ -43,7 +44,7 @@ export default function Export() {
     };
     try {
       const man = (await call('export_start')) as { org: string; tables: Omit<ExTable, 'rows'>[] };
-      const zip = new Zip(), got = new Map<string, number>(), paths = new Set<string>(), tables: ExTable[] = man.tables.map((t) => ({ ...t, rows: 0 })), queue = [...tables], day = new Date().toISOString().slice(0, 10);
+      const zip = new Zip(), got = new Map<string, number>(), paths = new Set<string>(), tables: ExTable[] = man.tables.map((t) => ({ ...t, rows: 0 })), queue = [...tables], day = todayIst();
       let done = 0, rows = 0, cut = 0, adding: Promise<void> = Promise.resolve();
       const worker = async () => {
         for (let t = queue.shift(); t && !stop.current; t = queue.shift()) {

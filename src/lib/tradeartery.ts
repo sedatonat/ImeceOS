@@ -3,6 +3,7 @@
 // The Turkish path, mailbox names and page labels below are what the source site uses (matching data).
 // Note: tests and the first load import this file directly (with tests/load.mjs).
 import { tx } from './tx';
+import { todayIst } from './day';
 
 export const SOURCE = 'tradeartery';
 export const BASE = 'https://tradeartery.com/tedarikci';
@@ -107,7 +108,7 @@ export async function syncTradeArtery(db: any, orgId: string, { maxNew = 200, re
   const ids = new Set(list.map((e) => e.i));
   const gone = have.filter((v) => v.source === SOURCE && v.status === 'candidate' && !ids.has(v.source_id));
   if (gone.length && gone.length < bySource.size * 0.2) {
-    const { error } = await db.from('vendors').update({ status: 'passive', status_reason: tx('Removed from the TradeArtery directory'), status_date: new Date().toISOString().slice(0, 10) }).in('id', gone.map((v) => v.id));
+    const { error } = await db.from('vendors').update({ status: 'passive', status_reason: tx('Removed from the TradeArtery directory'), status_date: todayIst() }).in('id', gone.map((v) => v.id));
     if (!error) res.removed = gone.length;
   }
   return res;

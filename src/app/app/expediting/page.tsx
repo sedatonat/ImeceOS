@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, pctText } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import { loadPackageFloats } from '@/lib/proc-float-load';
+import { todayIst } from '@/lib/day';
 
 /** Expediting board: approved but not fully received orders; ROS risk, last contact, next follow-up, VDR delay. */
 export default async function Takip({ searchParams }: { searchParams: { risk?: string } }) {
@@ -16,7 +17,7 @@ export default async function Takip({ searchParams }: { searchParams: { risk?: s
     supabase.from('expediting_log').select('po_id, created_at, risk, next_action_date, body').order('created_at', { ascending: false }),
     supabase.from('vdr_items').select('po_id, due_date, submitted_date, review_code'),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   // Procurement float (0075): the worst package linked to the order.
   const pf = new Map<string, number>();
   for (const f of await loadPackageFloats(supabase, today)) if (f.po_id && f.float !== null && (!pf.has(f.po_id) || f.float < pf.get(f.po_id)!)) pf.set(f.po_id, f.float);

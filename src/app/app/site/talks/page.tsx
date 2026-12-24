@@ -10,7 +10,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { heard, silent, topicPoints, topicTitle } from '@/lib/site-day';
 import { loadAdvice, loadCrews, loadTalks, loadTopics } from '@/lib/site-day-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLang } from '@/lib/tx';
 import { ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
