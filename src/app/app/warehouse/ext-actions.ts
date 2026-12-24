@@ -9,8 +9,9 @@ import { str, num } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
 import { parseSheet } from '@/lib/sheet';
 import { RESERVE_SHEET } from '@/lib/reserve-sheet';
+import { todayIst } from '@/lib/day';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIst();
 const backDated = (f: FormData, date: string) => { if (date < today() && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.')); };
 
 /** New reserve with every field of the form; without a purchase order. */

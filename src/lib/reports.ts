@@ -6,6 +6,7 @@ import { fetchAll } from './fetch-all';
 import { RENTAL_STATUS } from './equipment';
 import { RESOLUTION } from './tasks';
 import { regByKey } from './registers';
+import { dayIst, todayIst } from './day';
 
 export type Report = { key: string; group: string; title: string; desc: string; run: (s: SupabaseClient) => Promise<{ cols: string[]; rows: (string | number | null)[][] }> };
 const n = (v: any) => (v === null || v === undefined ? null : Number(v));
@@ -24,7 +25,7 @@ export const REPORTS: Report[] = L<Report[]>([
   { key: 'odenen-gelmeyen', group: 'Warehouse', title: 'Invoiced / paid but not received', desc: 'Material lines whose invoiced quantity exceeds the goods receipt (services excluded). Falls to the line owner as a task',
     run: async (s) => { const { data } = await s.from('v_match').select('*').gt('invoiced_ahead', 0); return { cols: ['PO', tx('Vendor'), '#', tx('Item description'), tx('PO quantity'), tx('Invoiced qty'), tx('Qty received in'), tx('Difference'), tx('Amount difference')], rows: (data ?? []).filter((r: any) => r.material_type !== 'service').map((r: any) => [r.po_number, r.vendor_name, n(r.item_no), r.description, n(r.po_qty), n(r.invoiced_qty), n(r.received_qty), Number(r.invoiced_qty) - Number(r.received_qty), Math.round((Number(r.invoiced_qty) - Number(r.received_qty)) * Number(r.po_price) * 100) / 100]) }; } },
   { key: 'teslim-alinmamis', group: 'Warehouse', title: 'Orders not yet received', desc: 'Approved PO lines not fully received into the warehouse; past ROS first',
-    run: async (s) => { const { data } = await s.from('v_po_lines').select('*').eq('po_status', 'approved').eq('deleted', false).gt('open_qty', 0); const t = new Date().toISOString().slice(0, 10);
+    run: async (s) => { const { data } = await s.from('v_po_lines').select('*').eq('po_status', 'approved').eq('deleted', false).gt('open_qty', 0); const t = todayIst();
       const L = (data ?? []).sort((a: any, b: any) => (a.ros_date ?? '9999').localeCompare(b.ros_date ?? '9999'));
       return { cols: ['PO', tx('Vendor'), '#', tx('Item description'), tx('Purchase order'), tx('Qty received in'), tx('Remaining'), 'ROS', tx('Days late')], rows: L.map((r: any) => [r.po_number, r.vendor_name, n(r.item_no), r.description, n(r.qty), n(r.received_qty), Number(r.qty) - Number(r.received_qty), r.ros_date, r.ros_date && r.ros_date < t ? Math.round((Date.parse(t) - Date.parse(r.ros_date)) / 864e5) : null]) }; } },
   { key: 'alici-yuk', group: 'Analysis', title: 'Buyer workload', desc: 'Open MR lines, open RFQs and POs issued in the last 30 days per buyer',
@@ -96,7 +97,7 @@ export const REPORTS: Report[] = L<Report[]>([
     run: async (s) => { const [{ data: pl }, { data: po }, { data: vs }, { data: ii }, { data: mv }, { data: dc }] = await Promise.all([s.from('po_lines_r').select('id, po_id, qty, ros_date').eq('deleted', false).not('ros_date', 'is', null), s.from('po').select('id, vendor_id, status').in('status', ['approved', 'closed']), s.from('vendors').select('id, name').neq('status', 'candidate'), s.from('inventory_items_r').select('id, po_line_id').not('po_line_id', 'is', null), s.from('stock_moves').select('inventory_item_id, qty, doc_id').gt('qty', 0), s.from('stock_docs').select('id, doc_date').eq('doc_type', 'receipt')]);
       const docD = new Map((dc ?? []).map((d: any) => [d.id, d.doc_date])); const itemL = new Map((ii ?? []).map((i: any) => [i.id, i.po_line_id])); const poV = new Map((po ?? []).map((p: any) => [p.id, p.vendor_id]));
       const rec = new Map<string, { q: number; on: number }>(); (mv ?? []).forEach((m: any) => { const l = itemL.get(m.inventory_item_id); const d = docD.get(m.doc_id); if (!l || !d) return; const v = rec.get(l) ?? { q: 0, on: 0 }; v.q += Number(m.qty); rec.set(l, v); (v as any).d = [...((v as any).d ?? []), [d, Number(m.qty)]]; });
-      const today = new Date().toISOString().slice(0, 10); const agg = new Map<string, number[]>();
+      const today = todayIst(); const agg = new Map<string, number[]>();
       (pl ?? []).forEach((l: any) => { const v = poV.get(l.po_id); if (!v || l.ros_date > today) return; const r: any = rec.get(l.id); const onq = (r?.d ?? []).filter(([d]: any) => d <= l.ros_date).reduce((a: number, [, q]: any) => a + q, 0); const a = agg.get(v) ?? [0, 0, 0, 0]; a[0]++; if (onq >= Number(l.qty) - 1e-6) a[1]++; a[2] += Number(l.qty); a[3] += Math.min(onq, Number(l.qty)); agg.set(v, a); });
       return { cols: [tx('Vendor'), tx('Line item'), tx('Lines on time'), tx('Line %'), tx('Qty'), tx('Quantity on time'), tx('Quantity %')], rows: Array.from(agg).map(([v, a]) => [(vs ?? []).find((x: any) => x.id === v)?.name ?? v, a[0], a[1], Math.round((a[1] / a[0]) * 1000) / 10, Math.round(a[2]), Math.round(a[3]), a[2] ? Math.round((a[3] / a[2]) * 1000) / 10 : null]).sort((a: any, b: any) => (a[6] ?? 0) - (b[6] ?? 0)) }; } },
   { key: 'denetim-kontrol', group: 'Analysis', title: 'Audit checklist (MR ↔ PO consistency)', desc: 'Are project, division, commodity, buyer and cost code the same on requisition lines turned into orders? Only mismatches are listed',
@@ -122,7 +123,7 @@ export const REPORTS: Report[] = L<Report[]>([
       return { cols: [tx('Source document'), tx('Type'), tx('Date on document'), tx('Entered on'), tx('Difference (days)'), tx('Delivery note'), tx('Invoice')], rows: (data ?? []).map((d: any) => [d.number, d.doc_type, d.doc_date, d.created_at?.slice(0, 10), Math.round((Date.parse(d.created_at.slice(0, 10)) - Date.parse(d.doc_date)) / 864e5), d.delivery_note_no, d.invoice_no]).filter((r: any) => Math.abs(r[4]) > 3).sort((a: any, b: any) => Math.abs(b[4]) - Math.abs(a[4])) }; } },
   { key: 'rutin-uyum', group: 'General', title: 'Recurring tasks (last 30 days)', desc: 'Every recurring card: done on time, done late, not done or still open, with its owner and the day it was finished',
     run: async (s) => {
-      const from = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
+      const from = dayIst(-30), today = todayIst();
       const { data } = await fetchAll(() => s.from('tm_items').select('key, title, due_date, resolved_at, resolution, assignee:profiles!tm_items_assignee_id_fkey(first_name, last_name)').eq('source', 'recurrence').gte('due_date', from).order('due_date', { ascending: false }).order('id'));
       const state = (x: any) => (!x.resolved_at ? (x.due_date < today ? tx('Late, still open') : tx('Still open')) : x.resolution !== 'done' ? RESOLUTION[x.resolution] ?? tx('Not done') : x.resolved_at.slice(0, 10) > x.due_date ? tx('Done late') : tx('Done on time'));
       return { cols: [tx('Task'), tx('Routine'), tx('Assigned person'), tx('Due date'), tx('Finished on'), tx('Status')], rows: (data ?? []).map((x: any) => [x.key, x.title, who(x.assignee), x.due_date, x.resolved_at?.slice(0, 10), state(x)]) }; } },
@@ -210,7 +211,7 @@ export const REPORTS: Report[] = L<Report[]>([
     run: async (s) => { const { data } = await s.from('po_payment_plan').select('due_date, description, pay_type, amount, po(number, currency, vendors(name))').order('due_date');
       return { cols: [tx('Payment due date'), tx('Purchase order'), tx('Vendor'), tx('Payment remark'), tx('Type'), tx('Amount'), tx('Ccy')], rows: (data ?? []).map((r: any) => [r.due_date, r.po?.number, r.po?.vendors?.name, r.description, r.pay_type, n(r.amount), r.po?.currency]) }; } },
   { key: 'km-gecikme', group: 'Purchase order', title: 'Overdue milestones', desc: 'Planned date passed, not achieved',
-    run: async (s) => { const [{ data }, { data: mrs }, { data: pos }] = await Promise.all([s.from('milestones').select('doc_type, doc_id, title, planned_date').is('actual_date', null).lt('planned_date', new Date().toISOString().slice(0, 10)).order('planned_date'), s.from('mr').select('id, number'), s.from('po').select('id, number')]);
+    run: async (s) => { const [{ data }, { data: mrs }, { data: pos }] = await Promise.all([s.from('milestones').select('doc_type, doc_id, title, planned_date').is('actual_date', null).lt('planned_date', todayIst()).order('planned_date'), s.from('mr').select('id, number'), s.from('po').select('id, number')]);
       const no = (t: string, id: string) => ((t === 'mr' ? mrs : pos) ?? []).find((x: any) => x.id === id)?.number ?? id;
       return { cols: [tx('Source document'), tx('No.'), tx('Title'), tx('Plan'), tx('Delay (days)')], rows: (data ?? []).map((r) => [r.doc_type.toUpperCase(), no(r.doc_type, r.doc_id), r.title, r.planned_date, Math.floor((Date.now() - new Date(r.planned_date).getTime()) / 864e5)]) }; } },
   { key: 'stok', group: 'Warehouse', title: 'Stock status', desc: 'Quantity on hand by warehouse and location',

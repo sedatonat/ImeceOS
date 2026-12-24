@@ -14,6 +14,7 @@ import { signed } from '@/lib/ncr-server';
 import Composer from '../Composer';
 import { lessonDraftHref } from '@/lib/lessons';
 import { saveDetail, addLinkForm, acceptLink, removeLink, removeAssignee, saveCost, advance, removeEntry, saveDisposition, saveEffectiveness } from '../actions';
+import { todayIst } from '@/lib/day';
 
 const DISP: [string, string][] = L([['use_as_is', 'Use as is'], ['rework', 'Rework (bring to specification)'], ['repair', 'Repair (permanent deviation)'], ['scrap', 'Scrap / remove'], ['return_to_vendor', 'Return to vendor']]);
 
@@ -48,7 +49,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
   const right = tab === 'detay' ? 'detay' : 'genel';
   const loc: any = (n as any).site_locations;
   const media = (entries ?? []).filter((e) => ['photo', 'video', 'audio', 'file'].includes(e.kind));
-  const late = n.due_date && !['closed', 'void'].includes(n.status) && n.due_date < new Date().toISOString().slice(0, 10);
+  const late = n.due_date && !['closed', 'void'].includes(n.status) && n.due_date < todayIst();
   const daysLeft = n.due_date ? Math.ceil((new Date(n.due_date).getTime() - Date.now()) / 86400000) : null;
   const H = ({ n: name, v }: { n: string; v: string }) => <input type="hidden" name={name} value={v} />;
 
@@ -251,9 +252,9 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
               </div>)}
           </section>)}
         {n.status === 'closed' && (
-          <section className={`card space-y-3 p-4 ${!n.effectiveness_result && n.effectiveness_due && n.effectiveness_due < new Date().toISOString().slice(0, 10) ? 'border-2 border-danger' : ''}`}>
+          <section className={`card space-y-3 p-4 ${!n.effectiveness_result && n.effectiveness_due && n.effectiveness_due < todayIst() ? 'border-2 border-danger' : ''}`}>
             <div className="flex items-center justify-between gap-2"><p className="kicker">{tx('Effectiveness check · after closing')}</p>
-              {n.effectiveness_result ? <Pill tone={n.effectiveness_result === 'effective' ? 'ok' : 'danger'}>{n.effectiveness_result === 'effective' ? tx('Effective') : tx('Not effective')} · {fmtDate(n.effectiveness_checked_at)}</Pill> : <Pill tone={n.effectiveness_due && n.effectiveness_due < new Date().toISOString().slice(0, 10) ? 'danger' : 'warn'}>{tx('pending ·')}{' '}{fmtDate(n.effectiveness_due)}</Pill>}</div>
+              {n.effectiveness_result ? <Pill tone={n.effectiveness_result === 'effective' ? 'ok' : 'danger'}>{n.effectiveness_result === 'effective' ? tx('Effective') : tx('Not effective')} · {fmtDate(n.effectiveness_checked_at)}</Pill> : <Pill tone={n.effectiveness_due && n.effectiveness_due < todayIst() ? 'danger' : 'warn'}>{tx('pending ·')}{' '}{fmtDate(n.effectiveness_due)}</Pill>}</div>
             <p className="text-[12px] text-muted">{tx('Did the corrective action prevent recurrence? On the check date we look for a repeat at the same location / subcontractor / material.')}</p>
             {canEdit && !n.effectiveness_result && (
               <form action={saveEffectiveness} className="grid gap-2 sm:grid-cols-2">

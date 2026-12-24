@@ -8,7 +8,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { BUILDING_KIND, monthsLater, UNIT_KIND, type Building } from '@/lib/property';
 import { loadBuildings, loadCash, loadProjects, loadRates, loadSettings, loadUnits } from '@/lib/property-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { PeopleSelect, ProjectSelect } from '../../contracts/parts';

@@ -3,10 +3,11 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { str, num } from '@/lib/form';
 import { fail } from '@/lib/fail';
+import { todayIst } from '@/lib/day';
 
 export async function saveRate(f: FormData) {
   const { supabase } = await requireActive();
-  const { error } = await supabase.from('exchange_rates').upsert({ rate_date: str(f, 'rate_date') ?? new Date().toISOString().slice(0, 10), currency: str(f, 'currency')!.toUpperCase(), rate_try: num(f, 'rate_try') }, { onConflict: 'rate_date,currency' });
+  const { error } = await supabase.from('exchange_rates').upsert({ rate_date: str(f, 'rate_date') ?? todayIst(), currency: str(f, 'currency')!.toUpperCase(), rate_try: num(f, 'rate_try') }, { onConflict: 'rate_date,currency' });
   if (error) fail(error.message);
   revalidatePath('/app/misc/rates');
 }

@@ -5,6 +5,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { saveRate } from '../actions';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 export default async function Kurlar() {
   const { supabase } = await requireActive();
@@ -21,7 +22,7 @@ export default async function Kurlar() {
         <section className="card p-2 lg:col-span-2"><table className="tbl"><thead><tr><th>{tx('Date')}</th><th>{tx('Cur.')}</th><th className="text-end">TRY</th><th>{tx('Updated by')}</th><th>{tx('Update date')}</th></tr></thead>
           <tbody>{(data ?? []).map((r) => <tr key={r.id}><td>{fmtDate(r.rate_date)}</td><td>{r.currency}</td><td className="text-end">{fmtNum(r.rate_try, 6)}</td><td>{who(r.updated_by)}</td><td>{r.updated_at ? fmtDate(r.updated_at) : '—'}</td></tr>)}</tbody></table></section>
         <section className="card h-fit p-4"><p className="kicker">{tx('Enter rate')}</p>
-          <form action={saveRate} className="mt-3 grid gap-2"><DateField name="rate_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /><input name="currency" required placeholder="USD" className="input" /><input name="rate_try" required placeholder={tx('TRY equivalent')} className="input" /><button className="btn-gold">{tx('Save')}</button></form></section>
+          <form action={saveRate} className="mt-3 grid gap-2"><DateField name="rate_date" defaultValue={todayIst()} className="input" /><input name="currency" required placeholder="USD" className="input" /><input name="rate_try" required placeholder={tx('TRY equivalent')} className="input" /><button className="btn-gold">{tx('Save')}</button></form></section>
       </div>
     </div>
   );

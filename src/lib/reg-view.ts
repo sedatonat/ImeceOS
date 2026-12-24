@@ -1,6 +1,7 @@
 // View roles for site logs: picks the "number, title, type, date, place, company" roles out of each log's fields.
 // This way 20 logs share one template but each is drawn with its own meaningful columns.
 import type { Reg, RF } from './registers';
+import { todayIst } from './day';
 
 const TITLE = ['title', 'activity', 'name', 'package', 'element', 'material', 'item', 'crew', 'cargo', 'shipment_ref', 'observation', 'description', 'items'];
 const TYPE = ['event_type', 'permit_type', 'eq_type', 'category', 'waste_type', 'trade', 'doc_type', 'issuer', 'direction', 'area', 'vehicle_type', 'result', 'element', 'discipline'];
@@ -40,8 +41,7 @@ export function isClosed(r: Reg, x: any) {
 
 /** ISO week start (Monday) — for counting the last N weeks. */
 export function weekBuckets(dates: (string | null | undefined)[], n = 12): number[] {
-  const now = new Date();
-  const mon = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)));
+  const mon = new Date(`${todayIst()}T00:00:00Z`); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7));
   const out = new Array(n).fill(0);
   for (const d of dates) {
     if (!d) continue;

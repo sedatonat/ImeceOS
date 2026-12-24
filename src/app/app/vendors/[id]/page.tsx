@@ -14,6 +14,7 @@ import { saveVendor, changeVendorStatus } from '../actions';
 import Reminders from '@/components/Reminders';
 import Performance from './Performance';
 import { tx, uiLocale, L } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 const INV_ST: Record<string, string> = L({ received: 'Received', matched: 'Matched', exception: 'Exception', approved: 'Approved', paid: 'Paid' });
 
 export default async function Vendor({ params }: { params: { id: string } }) {
@@ -34,7 +35,7 @@ export default async function Vendor({ params }: { params: { id: string } }) {
   const quoted = (rv ?? []).filter((x: any) => x.quote_total !== null || x.status === 'quoted');
   const st = VSTATUS.find((x) => x[0] === v?.status);
   const tw = v ? taxCheck(v.country, v.tax_no) : null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   // W3-01: unusable vendors (status or expired approval) cannot be invited or ordered from (0092).
   const block = v ? blockText(vendorBlockReason(v, today)) : null;
   const { data: org } = isNew ? { data: null } : await supabase.rpc('current_org');

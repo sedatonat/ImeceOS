@@ -9,7 +9,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { DEPT_NAME, DEPTS, itemsOf, LAW, MOVE_NAME, type Dept, type IState, type Item, type MoveKind, type Mover } from '@/lib/people-plan';
 import { loadMovers, loadRules } from '@/lib/people-plan-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { saveMoveRule, tickMove } from '../plan-actions';

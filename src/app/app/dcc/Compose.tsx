@@ -9,6 +9,7 @@ import Picker, { type Opt } from './Picker';
 import { sendMail, searchRevs, distFor } from './mail-actions';
 import { RESPONSE, needsResponse } from '@/lib/dcc';
 import type { MType, LItem } from '@/lib/dcc-config';
+import { dayIst } from '@/lib/day';
 
 export type ComposeDoc = { id: string; number: string; rev: string; title: string; status?: string; date?: string };
 export type ComposeInit = {
@@ -19,7 +20,7 @@ export type ComposeInit = {
 };
 type Cfg = { types: MType[]; lists: Record<string, LItem[]>; attrs: { key: string; label: string }[] };
 
-const addDays = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const addDays = (n: number) => dayIst(n);
 const safe = (n: string) => n.normalize('NFKD').replace(/[^\w.\-]+/g, '_').slice(-120);
 const Row = ({ label, htmlFor, req, children }: { label: string; htmlFor?: string; req?: boolean; children: React.ReactNode }) => (
   <div className="grid items-start gap-1 sm:grid-cols-[150px_1fr] sm:gap-3">

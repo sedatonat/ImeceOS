@@ -5,7 +5,7 @@ import Settle from '@/components/Settle';
 import { Pill } from '@/components/ui';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { OPEN, opener, standing, type Kind, type Round } from '@/lib/negotiation';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { addRound, removeRound, setHold } from './negotiation-actions';
 

@@ -1,5 +1,6 @@
 import { requireActive } from '@/lib/session';
-import { loadOpenTrips, todayIst } from '@/lib/supply-chain-server';
+import { loadOpenTrips } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import TripMap from './TripMap';
 
 /** Where is the material right now: vehicles at their last reported position, sites, arrivals of the next three weeks. */

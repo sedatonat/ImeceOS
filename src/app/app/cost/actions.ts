@@ -7,6 +7,7 @@ import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { tx } from '@/lib/tx';
 import { matchLine, pickTolerance } from '@/lib/match-tolerance';
+import { todayIst } from '@/lib/day';
 
 export async function saveBudgetLine(f: FormData) {
   const { supabase } = await requireActive();
@@ -94,7 +95,7 @@ export async function setInvoiceStatus(f: FormData) {
   if (to === 'approved' && inv?.created_by === user.id) fail(tx('Segregation of duties: the person who created the invoice cannot approve it.'));
   if (to === 'approved' && inv?.status === 'exception' && !str(f, 'reason')) fail(tx('Enter a reason to approve an invoice with exceptions (invoiced more than received, or price variance).'));
   const patch: any = { status: to };
-  if (to === 'paid') patch.paid_date = str(f, 'paid_date') ?? new Date().toISOString().slice(0, 10);
+  if (to === 'paid') patch.paid_date = str(f, 'paid_date') ?? todayIst();
   if (str(f, 'reason')) patch.notes = tx('Approval reason: {reason}', { reason: str(f, 'reason') });
   const { error } = await supabase.from('invoices').update(patch).eq('id', id);
   if (error) fail(error.message);
@@ -162,7 +163,7 @@ export async function addPayment(f: FormData) {
   const { supabase } = await requireActive();
   const amount = num(f, 'amount');
   if (!amount || amount <= 0) fail(tx('Enter the payment amount.'));
-  const { error } = await supabase.from('fin_payments').insert({ invoice_id: str(f, 'invoice_id'), hakedis_id: str(f, 'hakedis_id'), paid_on: str(f, 'paid_on') ?? new Date().toISOString().slice(0, 10), amount, cash_account_id: str(f, 'cash_account_id') });
+  const { error } = await supabase.from('fin_payments').insert({ invoice_id: str(f, 'invoice_id'), hakedis_id: str(f, 'hakedis_id'), paid_on: str(f, 'paid_on') ?? todayIst(), amount, cash_account_id: str(f, 'cash_account_id') });
   if (error) fail(/row-level security/.test(error.message) ? tx('You do not have permission to record payments (Finance approval profile required).') : error.message);
   revalidatePath('/app/cost/payments');
 }

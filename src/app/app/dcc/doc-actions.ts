@@ -8,6 +8,7 @@ import { audit } from '@/lib/audit';
 import { dccAct, docEvent } from '@/lib/dcc-server';
 import { sdSubmitted } from '@/lib/dcc-sd';
 import { DCC_BASE, DCC_MOD, pad } from '@/lib/dcc';
+import { todayIst } from '@/lib/day';
 
 // Document register operations (Aconex Documents): add / update (supersede), placeholder, edit metadata, lock, retire, restore an old version.
 
@@ -69,7 +70,7 @@ export async function registerDocs(f: FormData) {
       doc_status: r.doc_status || null, title: r.title?.trim() || null, author: r.author || null, print_size: r.print_size || null, category: r.category || null, attrs: r.attrs ?? {},
       vendor_doc_no: r.vendor_doc_no || null, vendor_rev: r.vendor_rev || null, contractor_doc_no: r.contractor_doc_no || null, contractor_rev: r.contractor_rev || null,
       package_no: r.package_no || null, tag_no: r.tag_no || null, comments: r.comments || null, date_created: r.date_created || null, planned_submission: r.planned_submission || null,
-      revision_date: r.revision_date || new Date().toISOString().slice(0, 10), purpose: r.purpose || null, description: r.description || null,
+      revision_date: r.revision_date || todayIst(), purpose: r.purpose || null, description: r.description || null,
     };
     // If there is a placeholder of the same revision, the file goes onto it
     const ph = (prev ?? []).find((p) => p.rev === rev && p.placeholder);

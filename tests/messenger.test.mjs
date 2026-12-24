@@ -71,7 +71,7 @@ test('card conversations list the cards a person takes part in, with unread comm
   const adm = await mk('cardadm', 'admin'), w1 = await mk('cardw'), out = await mk('cardo');
   const [s] = await as(adm, () => q(`insert into tm_spaces(key, name) values ('CHT', 'Chat') returning id`));
   await as(adm, () => q(`insert into tm_space_members(space_id, user_id, role) values ($1,$2,'member')`, [s.id, w1]));
-  const [i] = await as(adm, () => q(`insert into tm_items(space_id, type_code, title, status, assignee_id, due_date) values ($1,'TSK','Pump','TODO',$2,current_date) returning id, key`, [s.id, w1]));
+  const [i] = await as(adm, () => q(`insert into tm_items(space_id, type_code, title, status, assignee_id, due_date) values ($1,'TSK','Pump','TODO',$2,core_today()) returning id, key`, [s.id, w1]));
   const chats = (u) => as(u, () => q('select key, unread::int n, last_body from tm_card_chats()'));
   assert.equal((await chats(w1)).length, 0);
   await as(adm, () => q('insert into tm_comments(item_id, body) values ($1, $2)', [i.id, 'Hello']));

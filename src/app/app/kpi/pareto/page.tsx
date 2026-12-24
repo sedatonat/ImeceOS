@@ -8,13 +8,14 @@ import { fmtNum } from '@/lib/format';
 import { periodRange, type ParetoIn } from '@/lib/pareto';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
+import { todayIst } from '@/lib/day';
 
 type SP = { src?: string; per?: string; by?: string; p?: string; top?: string; th?: string };
 
 /** Pareto analysis (M63): NCR causes and spend. Period and project are screen filters; the 80 % line is adjustable. */
 export default async function ParetoPage({ searchParams }: { searchParams: SP }) {
   const { supabase } = await requireActive();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const src = searchParams.src === 'spend' ? 'spend' : 'ncr';
   const per = ['q', 'q-1', 'y', 'all'].includes(searchParams.per ?? '') ? searchParams.per! : 'y';
   const by = searchParams.by ?? (src === 'ncr' ? 'cause' : 'vendor');

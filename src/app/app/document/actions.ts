@@ -8,6 +8,7 @@ import { audit } from '@/lib/audit';
 import { str, num, bool } from '@/lib/form';
 import { fail } from '@/lib/fail';
 import { requirePrice } from '@/lib/price';
+import { todayIst } from '@/lib/day';
 
 const base = (t: string) => (t === 'stock_doc' ? '/app/warehouse/' : t === 'mr' ? '/app/requisitions/' : t === 'inv' ? '/app/warehouse/envanter/' : t === 'shp' ? '/app/shipments/' : '/app/orders/');
 const back = (f: FormData) => revalidatePath(base(str(f, 'doc_type')!) + str(f, 'doc_id'));
@@ -42,7 +43,7 @@ export async function addMilestone(f: FormData) {
 }
 export async function completeMilestone(f: FormData) {
   const { supabase } = await requireActive();
-  { const { error: dbErr } = await supabase.from('milestones').update({ actual_date: str(f, 'actual_date') ?? new Date().toISOString().slice(0, 10) }).eq('id', str(f, 'id')!); if (dbErr) fail(dbErr.message); }
+  { const { error: dbErr } = await supabase.from('milestones').update({ actual_date: str(f, 'actual_date') ?? todayIst() }).eq('id', str(f, 'id')!); if (dbErr) fail(dbErr.message); }
   back(f);
 }
 export async function removeMilestone(f: FormData) {

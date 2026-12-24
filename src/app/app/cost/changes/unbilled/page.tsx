@@ -5,7 +5,7 @@ import { dayDiff } from '@/lib/claims';
 import { loadProjects } from '@/lib/design-server';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { L, tx } from '@/lib/tx';
 import { PageTitle } from '../../../supply-chain/PageTitle';
 import { CostNav } from '../../nav';

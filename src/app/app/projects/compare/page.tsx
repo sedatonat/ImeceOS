@@ -3,7 +3,7 @@ import { Empty, Section } from '@/components/ui';
 import { fetchAll } from '@/lib/fetch-all';
 import { byDelay, orderValue, progressOf } from '@/lib/project-360';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { ViewTabs, money, pct, points } from '../parts';

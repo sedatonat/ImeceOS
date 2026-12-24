@@ -22,7 +22,7 @@ const v = (await as(clerk, `insert into vendors(name) values ('V') returning id`
 const po = (await as(clerk, `insert into po(project_id,vendor_id,title) values ($1,$2,'t') returning id`, [p, v])).rows[0].id;
 
 test('an approved invoice is paid in parts and closes at zero', async () => {
-  const inv = (await as(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date,net_amount,vat_amount) values ($1,$2,$3,'F1',current_date,100,20) returning id`, [po, v, p])).rows[0].id;
+  const inv = (await as(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date,net_amount,vat_amount) values ($1,$2,$3,'F1',core_today(),100,20) returning id`, [po, v, p])).rows[0].id;
   const pay = (u, amount) => as(u, `insert into fin_payments(invoice_id, amount) values ($1,$2)`, [inv, amount]);
   await assert.rejects(pay(admin, 10), /approv/);
   await as(admin, `update invoices set status='approved' where id=$1`, [inv]);
@@ -37,7 +37,7 @@ test('an approved invoice is paid in parts and closes at zero', async () => {
 test('progress payment payable follows the screen formula', async () => {
   const line = (await as(clerk, `insert into po_lines(po_id,item_no,description,qty,unit_price) values ($1,1,'x',10,100) returning id`, [po])).rows[0].id;
   const make = async (no, qty) => {
-    const h = (await as(clerk, `insert into hakedis(po_id,period_no,period_end,retention_pct,vat_pct) values ($1,$2,current_date,5,20) returning id`, [po, no])).rows[0].id;
+    const h = (await as(clerk, `insert into hakedis(po_id,period_no,period_end,retention_pct,vat_pct) values ($1,$2,core_today(),5,20) returning id`, [po, no])).rows[0].id;
     await as(clerk, `insert into hakedis_lines(hakedis_id,po_line_id,cum_qty) values ($1,$2,$3)`, [h, line, qty]);
     return h;
   };
@@ -48,7 +48,7 @@ test('progress payment payable follows the screen formula', async () => {
 });
 
 test('a closed project takes no new request; an approved daily report is locked', async () => {
-  const r = (await as(clerk, `insert into daily_reports(project_id,report_date) values ($1,current_date) returning id`, [p])).rows[0].id;
+  const r = (await as(clerk, `insert into daily_reports(project_id,report_date) values ($1,core_today()) returning id`, [p])).rows[0].id;
   await assert.rejects(as(clerk, `update daily_reports set status='approved' where id=$1`, [r]), /author of the report cannot approve/);
   await as(admin, `update daily_reports set status='approved' where id=$1`, [r]);
   await assert.rejects(as(clerk, `update daily_reports set work_done='x' where id=$1`, [r]), /cannot be changed|does not change|cannot be edited/i);

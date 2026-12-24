@@ -8,6 +8,7 @@ import { CE_TYPE_TR, COST_TYPES, loadProjects, ORIGIN_TR, SCOPE_TR, STATUS_TR } 
 import { CostNav, Help, N0, Nz, ProjectBar } from '../nav';
 import { createChangeEvent } from '../fin-actions';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** Change events (Procore Change Events): every event affecting scope in one record; the client (PCO) and subcontractor (CCO) sides are generated from here. */
 export default async function Degisiklik({ searchParams }: { searchParams: { p?: string; durum?: string; yeni?: string; q?: string; bild?: string } }) {
@@ -21,7 +22,7 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
   const durum = searchParams.durum ?? 'open';
   const qq = (searchParams.q ?? '').toLocaleLowerCase('tr-TR');
   // Notice period (FIDIC 20.2.1): default 28 days from awareness. Upcoming (7 days) and overdue are red.
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const ns = (e: any) => noticeState(e.aware_date, e.notice_days, e.notice_date, today);
   const urgent = (e: any) => e.status === 'open' && ['late', 'soon'].includes(ns(e).state);
   const list = (evs ?? []).filter((e) => (durum === 'all' || e.status === durum) && (!qq || `${e.number} ${e.title} ${e.origin_ref ?? ''}`.toLocaleLowerCase('tr-TR').includes(qq)) && (!searchParams.bild || urgent(e)));

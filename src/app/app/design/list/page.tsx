@@ -10,7 +10,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { isLate, isSoon, LAST_NAME, noDate, PLACE_NAME, PLACE_TONE, STEP_NAME, stepsOf, waitingDays, type Doc } from '@/lib/design';
 import { loadDocs, loadNames, loadProjects, loadWorks } from '@/lib/design-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PeopleSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

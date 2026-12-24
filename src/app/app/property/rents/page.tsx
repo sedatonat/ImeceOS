@@ -8,7 +8,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { capFor, nextRaise, type Deal } from '@/lib/property';
 import { loadDeals, loadMoney, loadNames, loadRates, loadSettings } from '@/lib/property-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import DealPanel from '../DealPanel';

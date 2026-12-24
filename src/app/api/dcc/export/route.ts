@@ -4,6 +4,7 @@ import { csvResponse } from '@/lib/csv';
 import { displayName } from '@/lib/session';
 import { mailTypeLabel, respLabel, mailStatus } from '@/lib/dcc';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 // DCC export (CSV, opens in Excel): document register (MDR), correspondence log, comment sheet (CRS). RLS visibility applies.
 export async function GET(req: NextRequest) {
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
   if (!user) return new NextResponse(tx('No session'), { status: 401 });
   const q = req.nextUrl.searchParams;
   const kind = q.get('kind');
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayIst();
   if (kind === 'register') {
     let dq = s.from('dc_documents').select('id, number, title, discipline, doc_type, wps_code, area, status, current_rev_id, projects(job_no), dc_orgs(code)').order('number').limit(5000);
     if (q.get('p')) dq = dq.eq('project_id', q.get('p')!);

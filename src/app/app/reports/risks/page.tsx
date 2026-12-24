@@ -14,7 +14,7 @@ import { CHANCE, CHANCE_PCT, RESPONSE, RISK_KIND, RISK_KINDS, actionLate, byWeig
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { percent } from '@/lib/supply-chain';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectPick, ProjectSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

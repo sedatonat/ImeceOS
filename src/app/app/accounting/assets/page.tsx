@@ -7,7 +7,7 @@ import { accPerms, dbMessage } from '@/lib/accounting';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { pickPeriod } from '@/lib/month-end';
 import { numberInput } from '@/lib/number';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { AccNav, NoAccess } from '../nav';

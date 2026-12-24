@@ -6,6 +6,7 @@ import { fail, ok } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { orgPath } from '@/lib/storage-path';
 import { tx } from '@/lib/tx';
+import { dayIst } from '@/lib/day';
 
 // Vendor documents (W3-07) and prequalification (W3-08), 0093. The database checks the rights and the decision rules.
 const back = (id: string) => revalidatePath(`/app/vendors/${id}`);
@@ -93,7 +94,7 @@ export async function decidePrequal(f: FormData) {
   const result = str(f, 'result');
   if (!result || !['approved', 'conditional', 'rejected'].includes(result)) fail(tx('Select a decision.'));
   const months = num(f, 'valid_months');
-  const valid_until = result === 'rejected' ? null : str(f, 'valid_until') ?? (months ? new Date(Date.now() + months * 30.44 * 864e5).toISOString().slice(0, 10) : null);
+  const valid_until = result === 'rejected' ? null : str(f, 'valid_until') ?? (months ? dayIst(months * 30.44) : null);
   const { data, error } = await supabase.from('vendor_prequal').update({ result, valid_until, notes: str(f, 'notes') }).eq('id', str(f, 'id')!).select('id');
   if (error) fail(error.message);
   if (!data?.length) fail(tx('You do not have the right to decide.'));

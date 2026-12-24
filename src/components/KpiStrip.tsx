@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** Top strip of the purchasing report: MR items without a buyer, without RFQ, urgent requisitions, open RFQs, POs awaiting receipt, ROS risk, minimum stock, open UOS&D. */
 export default async function KpiStrip({ supabase }: { supabase: SupabaseClient }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const [{ data: ml }, { count: urgent }, { count: rfq }, { data: pl }, { count: uosd }, { count: mrrWait }] = await Promise.all([
     supabase.from('v_mr_lines').select('buyer_name, rfq_qty').eq('mr_status', 'approved').eq('deleted', false).gt('open_qty', 0),
     supabase.from('mr').select('id', { count: 'exact', head: true }).neq('urgency', 'normal').in('status', ['draft', 'waiting', 'approved']),

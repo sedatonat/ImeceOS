@@ -1,10 +1,8 @@
 import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireActive } from './session';
+import { todayIst } from './day';
 import { daysBetween, supplyLines, type ProjectName, type RawSupply, type SupplyLine } from './supply-chain';
-
-/** Today in Istanbul, YYYY-MM-DD: the same day for the server and for every reader. */
-export const todayIst = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 
 const MISSING = new Set(['PGRST202', '42883']);
 export type SupplyData = { ready: boolean; today: string; avgLead: number; lines: SupplyLine[]; projects: ProjectName[] };

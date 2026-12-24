@@ -9,7 +9,7 @@ import { fmtDay } from '@/lib/format';
 import { GIVEN_BY, INSTRUCTION_STATUS, lossOf } from '@/lib/claims';
 import { leftOf, loadPeople, loadProjectNames, loadTerms } from '@/lib/claims-server';
 import { fetchAll } from '@/lib/fetch-all';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLang } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { draftLetter, instructionToEvent, saveInstruction, setInstruction } from '../actions';

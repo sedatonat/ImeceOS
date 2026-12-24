@@ -8,6 +8,7 @@ import { str, num } from '@/lib/form';
 import { regByKey } from '@/lib/registers';
 import { loadEff } from '@/lib/perms';
 import { parseCodes, parseWhys } from '@/lib/lessons';
+import { todayIst } from '@/lib/day';
 
 async function gate(supabase: any, user: any, profile: any, key: string, act: 'create' | 'edit' | 'delete') {
   const eff = await loadEff(supabase, user.id, profile.role);
@@ -30,7 +31,7 @@ export async function saveReg(f: FormData) {
   if (r.status && f.has(r.status.key)) row[r.status.key] = str(f, r.status.key);
   const id = str(f, '_id');
   if (!id && r.prefix && !row.number) {
-    const y = new Date().getFullYear();
+    const y = Number(todayIst().slice(0, 4));
     const { count } = await supabase.from(r.table).select('id', { count: 'exact', head: true }).like('number', `${r.prefix}-${y}-%`);
     row.number = `${r.prefix}-${y}-${String((count ?? 0) + 1).padStart(4, '0')}`;
   }
@@ -41,7 +42,7 @@ export async function saveReg(f: FormData) {
     if ('whys' in row) row.whys = parseWhys(row.whys);
   }
   if (r.key === 'iklim' && row.status === 'action' && !row.notes) fail(tx('The action taken must be written for an out-of-limit record.'));
-  if (r.key === 'ncr' && row.status === 'closed' && !row.closed_date) row.closed_date = new Date().toISOString().slice(0, 10);
+  if (r.key === 'ncr' && row.status === 'closed' && !row.closed_date) row.closed_date = todayIst();
   if (r.key === 'arac' && !row.carrier_id && row.vehicle_type !== 'own' && row.status && !['to_order', 'cancelled'].includes(row.status)) fail(tx('A carrier company must be selected for an ordered vehicle (if it is our own vehicle, vehicle type "Own vehicle").'));
   const { data, error } = id ? await supabase.from(r.table).update(row).eq('id', id).select('id').single() : await supabase.from(r.table).insert(row).select('id').single();
   if (error) fail(error.code === '23505' ? tx('This number is already registered.') : error.message);
@@ -64,9 +65,9 @@ export async function setRegStatus(f: FormData) {
     if (!(data as any)?.[need[r.key][0]]) fail(need[r.key][1]);
   }
   const patch: any = { [r.status.key]: st };
-  if (['ncr', 'talimat', 'aksiyon', 'yuruyus'].includes(r.key) && st === 'closed') patch.closed_date = new Date().toISOString().slice(0, 10);
-  if (r.key === 'kira' && st === 'returned') patch.returned_date = new Date().toISOString().slice(0, 10);
-  if (r.key === 'teslim' && st === 'delivered') patch.handover_date = new Date().toISOString().slice(0, 10);
+  if (['ncr', 'talimat', 'aksiyon', 'yuruyus'].includes(r.key) && st === 'closed') patch.closed_date = todayIst();
+  if (r.key === 'kira' && st === 'returned') patch.returned_date = todayIst();
+  if (r.key === 'teslim' && st === 'delivered') patch.handover_date = todayIst();
   if (r.key === 'arac' && st === 'unloaded') patch.unloaded_at = new Date().toISOString();
   const { error } = await supabase.from(r.table).update(patch).eq('id', str(f, '_id')!);
   if (error) fail(error.message);

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ROLES } from './master';
+import { todayIst } from './day';
 
 export const roleLabel = (k: string) => ROLES.find(([a]) => a === k)?.[1] ?? k;
 
@@ -12,7 +13,7 @@ export async function buildChain(supabase: SupabaseClient, docType: 'mr' | 'po',
 
 /** May this user approve for this role? A role holder, their delegate or (when nobody holds the role) an admin. */
 export async function canAct(supabase: SupabaseClient, userId: string, isAdmin: boolean, role: string) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const [{ data: holders }, { data: dels }] = await Promise.all([
     supabase.from('user_roles').select('user_id').eq('role_name', role),
     supabase.from('delegations').select('from_user, role_name').eq('to_user', userId).lte('start_date', today).gte('end_date', today),

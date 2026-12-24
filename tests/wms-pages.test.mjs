@@ -76,7 +76,7 @@ test('0118: receipt and issue give the right stock, shelf, use and day; a draft 
   const loc = (await one("insert into locations(warehouse_id, code, org_id) values ($1, 'A-01', $2) returning id", [wh, org])).id;
   const inv = (await one("insert into inventory_items(inv_no, project_id, description, qty, unit, org_id) values (990001, $1, 'Cable', 100, 'M', $2) returning id", [prj, org])).id;
   const doc = async (type, number, status, qty) => {
-    const id = (await one("insert into stock_docs(doc_type, number, project_id, doc_date, warehouse_id, status, org_id) values ($1, $2, $3, current_date, $4, 'draft', $5) returning id", [type, number, prj, wh, org])).id;
+    const id = (await one("insert into stock_docs(doc_type, number, project_id, doc_date, warehouse_id, status, org_id) values ($1, $2, $3, core_today(), $4, 'draft', $5) returning id", [type, number, prj, wh, org])).id;
     await db.query('insert into stock_moves(doc_id, inventory_item_id, warehouse_id, location_id, qty, org_id) values ($1, $2, $3, $4, $5, $6)', [id, inv, wh, loc, qty, org]);
     if (status !== 'draft') await db.query('update stock_docs set status = $2 where id = $1', [id, status]);
   };

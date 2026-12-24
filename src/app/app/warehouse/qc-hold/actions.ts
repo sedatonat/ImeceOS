@@ -5,6 +5,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num, bool } from '@/lib/form';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const BASE = '/app/warehouse/qc-hold';
 const back = (q = ''): never => { revalidatePath(BASE); revalidatePath('/app/warehouse/stock-health'); revalidatePath('/app/warehouse/minimum'); redirect(`${BASE}${q}`); };
@@ -20,7 +21,7 @@ export async function holdLine(f: FormData) {
 }
 
 async function ncrNumber(supabase: any) {
-  const y = new Date().getFullYear();
+  const y = Number(todayIst().slice(0, 4));
   const { count } = await supabase.from('ncr').select('id', { count: 'exact', head: true }).like('number', `NCR-${y}-%`);
   return `NCR-${y}-${String((count ?? 0) + 1).padStart(4, '0')}`;
 }

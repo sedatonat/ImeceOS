@@ -6,6 +6,7 @@ import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { loadCost, loadRevenue, rollup, totals, wip, ADJ_TR, thisMonth, billingCalc, billingOpts, escalationCalc, escWeights, type EscW } from '@/lib/finance';
 import { tx, uiLocale } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const R = (...p: string[]) => p.forEach((x) => revalidatePath(x));
 const now = () => new Date().toISOString();
@@ -288,7 +289,7 @@ export async function createClientBilling(f: FormData) {
   const { data: k } = await supabase.from('fin_prime_contracts').select('retention_pct, vat_pct, project_id').eq('id', contract_id).single();
   const { data: last } = await supabase.from('fin_client_billings').select('id, period_no, status').eq('contract_id', contract_id).order('period_no', { ascending: false }).limit(1).maybeSingle();
   if (last && ['draft', 'submitted'].includes(last.status)) fail(tx('Progress payment no. {period_no} is not approved yet; finalise it first.', { period_no: last.period_no }));
-  const { data, error } = await supabase.from('fin_client_billings').insert({ contract_id, period_no: (last?.period_no ?? 0) + 1, period_end: str(f, 'period_end') ?? new Date().toISOString().slice(0, 10), retention_pct: k?.retention_pct ?? 5, vat_pct: k?.vat_pct ?? 20 }).select('id').single();
+  const { data, error } = await supabase.from('fin_client_billings').insert({ contract_id, period_no: (last?.period_no ?? 0) + 1, period_end: str(f, 'period_end') ?? todayIst(), retention_pct: k?.retention_pct ?? 5, vat_pct: k?.vat_pct ?? 20 }).select('id').single();
   if (error) fail(error.message);
   const { data: sov } = await supabase.from('fin_prime_sov').select('id').eq('contract_id', contract_id);
   const prev = last ? (await supabase.from('fin_client_billing_lines').select('sov_id, cum_pct').eq('billing_id', last.id)).data ?? [] : [];
@@ -351,7 +352,7 @@ export async function setClientBillingStatus(f: FormData) {
     const days = Number((b as any).fin_prime_contracts?.payment_days ?? 30);
     const d = new Date(b!.period_end); d.setDate(d.getDate() + days); patch.due_date = str(f, 'due_date') ?? d.toISOString().slice(0, 10);
   }
-  if (to === 'paid') { patch.paid_date = str(f, 'paid_date') ?? new Date().toISOString().slice(0, 10); patch.paid_amount = num(f, 'paid_amount') ?? b!.certified_amount; }
+  if (to === 'paid') { patch.paid_date = str(f, 'paid_date') ?? todayIst(); patch.paid_amount = num(f, 'paid_amount') ?? b!.certified_amount; }
   if (to === 'draft' && b!.status === 'paid') fail(tx('A collected progress payment cannot be reverted.'));
   const { error } = await supabase.from('fin_client_billings').update(patch).eq('id', id);
   if (error) fail(error.message);
@@ -362,7 +363,7 @@ export async function setClientBillingStatus(f: FormData) {
 export async function saveDirectCost(f: FormData) {
   const { supabase } = await requireActive();
   const project_id = str(f, 'project_id')!, id = str(f, 'id');
-  const row = { project_id, cost_date: str(f, 'cost_date') ?? new Date().toISOString().slice(0, 10), dc_type: str(f, 'dc_type') ?? 'EXPENSE', wps_code: str(f, 'wps_code'), cost_type: str(f, 'cost_type'), vendor_id: str(f, 'vendor_id'), description: str(f, 'description'), amount: num(f, 'amount') ?? 0, currency: str(f, 'currency') ?? 'TRY' };
+  const row = { project_id, cost_date: str(f, 'cost_date') ?? todayIst(), dc_type: str(f, 'dc_type') ?? 'EXPENSE', wps_code: str(f, 'wps_code'), cost_type: str(f, 'cost_type'), vendor_id: str(f, 'vendor_id'), description: str(f, 'description'), amount: num(f, 'amount') ?? 0, currency: str(f, 'currency') ?? 'TRY' };
   if (!row.wps_code || !row.description || !row.amount) fail(tx('WPS, description and amount are required.'));
   if (row.dc_type === 'PAYROLL' || row.cost_type === 'LAB') fail(tx('Labour (payroll) cost is imported from accounting (C-15); use the "Import from accounting" section.'));
   const { error } = id ? await supabase.from('fin_direct_costs').update(row).eq('id', id).eq('status', 'pending') : await supabase.from('fin_direct_costs').insert({ ...row, number: await nextNo(supabase, project_id, 'DC', 6) });
@@ -407,7 +408,7 @@ export async function importAccounting(f: FormData) {
   const project_id = str(f, 'project_id')!;
   const text = String(f.get('rows') ?? '').trim();
   if (!text) fail(tx('No lines to import.'));
-  const batch = `ACC-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}`;
+  const batch = `ACC-${todayIst().slice(0, 16).replace(/[-:T]/g, '')}`;
   const { data: wps } = await supabase.from('wps_nodes').select('code');
   const known = new Set((wps ?? []).map((w) => w.code));
   let ok = 0; const bad: string[] = [];

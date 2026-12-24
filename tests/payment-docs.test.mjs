@@ -31,7 +31,7 @@ await db.exec('set session_replication_role = replica');
 await db.query(`insert into po(org_id,project_id,vendor_id,number,title,status,po_type,created_by) values ($1,$2,$3,'SC-1','Works','approved','SC',$5),($1,$2,$4,'PO-1','Goods','approved','PO',$5)`, [org, p1, sub, shop, admin]);
 await db.query(`insert into payment_doc_rules(org_id,kind) select $1, unnest(array['insurance','sgk_clearance','tax_clearance']) on conflict do nothing`, [org]);
 await db.exec('set session_replication_role = origin');
-const doc = (kind, days, project = null) => as(admin, `insert into vendor_documents(vendor_id,kind,scope,project_id,valid_until) values ($1,$2,$3,$4,current_date+$5::int)`, [sub, kind, project ? 'project' : 'company', project, days]);
+const doc = (kind, days, project = null) => as(admin, `insert into vendor_documents(vendor_id,kind,scope,project_id,valid_until) values ($1,$2,$3,$4,core_today()+$5::int)`, [sub, kind, project ? 'project' : 'company', project, days]);
 const state = async (who, v, p) => Object.fromEntries((await as(who, 'select docs from payment_doc_checks($1)', [JSON.stringify([{ v, p }])]))[0]?.docs.map((d) => [d.kind, d.state]) ?? []);
 
 test('states: missing, expired, soon, on file; a project document counts in its own project only', async () => {
@@ -53,7 +53,7 @@ test('a subcontractor rule leaves other vendors alone until it is asked from eve
 
 test('the payment goes through and keeps what was missing, whatever the client sends', async () => {
   await db.exec('set session_replication_role = replica');
-  const inv = async (v, no) => (await one(`insert into invoices(org_id,project_id,vendor_id,invoice_no,invoice_date,currency,net_amount,vat_amount,status) values ($1,$2,$3,$4,current_date,'TRY',100,0,'approved') returning id`, [org, p1, v, no])).id;
+  const inv = async (v, no) => (await one(`insert into invoices(org_id,project_id,vendor_id,invoice_no,invoice_date,currency,net_amount,vat_amount,status) values ($1,$2,$3,$4,core_today(),'TRY',100,0,'approved') returning id`, [org, p1, v, no])).id;
   const a = await inv(shop, 'X1'), b = await inv(sub, 'X2');
   await db.exec('set session_replication_role = origin');
   await db.query(`insert into profile_permissions(org_id,profile_id,permission) select p.org_id,p.id,k.key from access_profiles p cross join permissions k where p.code in ('standard','org_admin') and k.module='maliyet' on conflict do nothing`);
@@ -66,9 +66,9 @@ test('the payment goes through and keeps what was missing, whatever the client s
 
 test('marking an invoice as paid without a payment record keeps the gaps on the invoice, once and not from the client', async () => {
   await db.exec('set session_replication_role = replica');
-  const { id } = await one(`insert into invoices(org_id,project_id,vendor_id,invoice_no,invoice_date,currency,net_amount,vat_amount,status,created_by) values ($1,$2,$3,'X3',current_date,'TRY',100,20,'approved',$4) returning id`, [org, p1, shop, ann]);
+  const { id } = await one(`insert into invoices(org_id,project_id,vendor_id,invoice_no,invoice_date,currency,net_amount,vat_amount,status,created_by) values ($1,$2,$3,'X3',core_today(),'TRY',100,20,'approved',$4) returning id`, [org, p1, shop, ann]);
   await db.exec('set session_replication_role = origin');
-  await as(admin, `update invoices set status='paid', paid_date=current_date, doc_gaps='[]' where id=$1`, [id]);
+  await as(admin, `update invoices set status='paid', paid_date=core_today(), doc_gaps='[]' where id=$1`, [id]);
   await as(admin, `update invoices set doc_gaps=null where id=$1`, [id]).catch(() => {});
   const gap = (await one('select doc_gaps from invoices where id=$1', [id])).doc_gaps;
   assert.deepEqual(gap.map((g) => g.kind), ['tax_clearance']);

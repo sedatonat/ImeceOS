@@ -1,6 +1,6 @@
 import { loadGate, loadTrips } from '@/lib/logistics-pages-server';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import SiteGate from './SiteGate';
 
 export default async function Page() {

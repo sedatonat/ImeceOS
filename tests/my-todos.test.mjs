@@ -59,7 +59,7 @@ test('a repeating to-do moves its date, reminder and steps on', async () => {
   assert.equal(new Date(r.remind_at).toISOString(), '2040-01-09T06:00:00.000Z');
   const late = await add({ due_date: '2020-01-01', repeat: 'monthly' });
   await as(a, `update tm_todos set status='done' where id=$1`, [late.id]);
-  assert.ok((await one(`select due_date >= current_date - 1 ok from tm_todos where id=$1`, [late.id])).ok);
+  assert.ok((await one(`select due_date >= core_today() - 1 ok from tm_todos where id=$1`, [late.id])).ok);
   assert.ok((await get((await add({ repeat: 'daily' })).id)).due);
 });
 

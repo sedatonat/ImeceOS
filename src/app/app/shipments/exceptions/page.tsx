@@ -8,6 +8,7 @@ import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
 import ExceptionForm from './ExceptionForm';
 import { lessonDraftHref } from '@/lib/lessons';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** Shipment exception log: delays, damage, short/over, wrong item, customs hold, documents, per shipment or order. */
 export default async function ShipmentExceptions({ searchParams }: { searchParams: { t?: string; q?: string; tur?: string; id?: string; shipment?: string } }) {
@@ -20,7 +21,7 @@ export default async function ShipmentExceptions({ searchParams }: { searchParam
     supabase.from('po').select('id, number').order('created_at', { ascending: false }).limit(500),
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name'),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const all = (rows ?? []) as any[];
   const t = searchParams.t ?? 'open', q = (searchParams.q ?? '').toLowerCase(), tur = searchParams.tur;
   const TYPE = Object.fromEntries(EXC_TYPES);

@@ -6,6 +6,7 @@ import { loadEff } from '@/lib/perms';
 import { fmtDate } from '@/lib/format';
 import { saveTeam, deleteTeam, addMember, setMemberRole, removeMember, syncRule } from './actions';
 import { tx, L, sys } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const ROUTES: [string, string, string][] = L([
   ['all', 'Notify all members', 'Everyone in the team is notified on assignment.'],
@@ -31,7 +32,7 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
   const [{ data: mem }, { count: openNcr }, { data: dels }] = cur ? await Promise.all([
     supabase.from('team_members').select('*, profiles(first_name, last_name, email, title, department)').eq('team_code', cur.code).order('role'),
     supabase.from('ncr_assignees').select('ncr_id, ncr!inner(status)', { count: 'exact', head: true }).eq('kind', 'team').eq('ref', cur.code).not('ncr.status', 'in', '(closed,void)'),
-    supabase.from('delegations').select('from_user, to_user, end_date').lte('start_date', new Date().toISOString().slice(0, 10)).gte('end_date', new Date().toISOString().slice(0, 10)),
+    supabase.from('delegations').select('from_user, to_user, end_date').lte('start_date', todayIst()).gte('end_date', todayIst()),
   ]) : [{ data: null }, { count: 0 }, { data: null }];
   const deps = Array.from(new Set((teams ?? []).map((t) => t.department ?? tx('Other'))));
   const showDetail = !!cur || !!searchParams.yeni;

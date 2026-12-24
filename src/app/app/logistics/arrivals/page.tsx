@@ -1,6 +1,6 @@
 import { loadTrips } from '@/lib/logistics-pages-server';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import ArrivalCalendar from './ArrivalCalendar';
 
 export default async function Page() {

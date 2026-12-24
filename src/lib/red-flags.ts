@@ -4,6 +4,7 @@ import { vendorDocAlerts } from './vendor-doc-alerts';
 import { milestoneRows } from './control-alerts';
 import { chronicGroups, chronicRule } from './ncr-ageing';
 import { tx } from './tx';
+import { todayIst } from './day';
 
 /** Red-flag board (c02_1): procurement irregularity flags already computed elsewhere, plus the database flags of 0098. */
 export type FlagRow = { label: string; sub?: string; href: string; when?: string | null };
@@ -21,7 +22,7 @@ export function flagDetail(detail: string): string {
   return detail;
 }
 
-export async function redFlagBoard(s: SupabaseClient, today = new Date().toISOString().slice(0, 10)): Promise<Flag[]> {
+export async function redFlagBoard(s: SupabaseClient, today = todayIst()): Promise<Flag[]> {
   const since90 = new Date(Date.parse(today + 'T00:00:00Z') - 90 * 864e5).toISOString().slice(0, 10);
   const rule = await chronicRule(s);
   const [split, dev, noDev, db, unack, mil, docs, chronic] = await Promise.all([

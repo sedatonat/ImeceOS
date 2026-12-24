@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx, L, uiLocale } from './tx';
+import { todayIst } from './day';
 
 /**
  * Accounting core (0054): helpers and constants.
@@ -52,7 +53,7 @@ export const SOURCE: Record<string, [string, (id: string) => string]> = L({
 export const IS_ORDER = ['60', '61', '62', '63', '64', '65', '66', '67', '68', '69', '71', '72', '73', '74', '75', '76', '77', '78'];
 
 // ── Dates: period filters ───────────────────────────────────────────────────
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+export const todayIso = () => todayIst();
 export const monthStart = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 export const yearStart = (d = new Date()) => `${d.getFullYear()}-01-01`;
 export const isoOk = (s?: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);

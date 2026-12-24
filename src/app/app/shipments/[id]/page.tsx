@@ -15,6 +15,7 @@ import { SH_STATUS, FLAGS } from '../meta';
 import CostForm from '../CostForm';
 import ExceptionForm from '../exceptions/ExceptionForm';
 import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
+import { todayIst } from '@/lib/day';
 
 /** Keys are the values stored in the database. */
 const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre-shipment inspection', 'Fabrika kabul testi (FAT)': 'Factory acceptance test (FAT)', 'Ara muayene': 'Interim inspection', 'Saha kabul (SAT)': 'Site acceptance (SAT)', 'Feragat': 'Waiver' });
@@ -117,7 +118,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
       )}
 
       {tab === 'sapma' && (() => {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = todayIst();
         const TYPE = Object.fromEntries(EXC_TYPES);
         const ppl = (people ?? []).map((p: any) => ({ id: p.id, label: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email }));
         return (

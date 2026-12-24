@@ -8,6 +8,7 @@ import { boardAccess } from '@/lib/board-access';
 import { portfolioData, money, LEVEL } from '@/lib/portfolio';
 import { fmtDateS } from '@/lib/format';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** Project manager board (level 2): one project's budget, department status, upcoming deliveries, pending decisions. */
 export default async function ProjePanosu({ params }: { params: { id: string } }) {
@@ -17,7 +18,7 @@ export default async function ProjePanosu({ params }: { params: { id: string } }
   const d = await portfolioData(supabase);
   const p = d.rows.find((r) => r.id === params.id);
   if (!p) notFound();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const [bl, po, rfq, shp, inv] = await Promise.all([
     supabase.from('budget_lines').select('wps_code, original_amount, approved_changes, currency').eq('project_id', p.id),
     supabase.from('po').select('id, number, title, delivery_date, vendors(name)').eq('project_id', p.id).eq('status', 'approved').not('delivery_date', 'is', null).order('delivery_date').limit(8),

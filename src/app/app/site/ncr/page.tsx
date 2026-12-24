@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { NCR_BASE, sevLabel, stageLabel, STAGES } from '@/lib/ncr';
 import { Empty, Pill, toneOf } from '@/components/ui';
+import { todayIst } from '@/lib/day';
 
 const F: [string, string][] = L([['bana', 'Assigned to me'], ['ekip', 'My crews'], ['acik', 'Open'], ['gecikmis', 'Running late'], ['taslak', 'Drafts'], ['tum', 'All']]);
 
@@ -13,7 +14,7 @@ const F: [string, string][] = L([['bana', 'Assigned to me'], ['ekip', 'My crews'
 export default async function NcrList({ searchParams }: { searchParams: { f?: string; q?: string; p?: string; v?: string } }) {
   const { supabase, user } = await requireActive();
   const f = F.some(([k]) => k === searchParams.f) ? searchParams.f! : 'acik';
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const { data: myTeams } = await supabase.from('team_members').select('team_code').eq('user_id', user.id);
   let ids: string[] | null = null;
   if (f === 'bana' || f === 'ekip') {

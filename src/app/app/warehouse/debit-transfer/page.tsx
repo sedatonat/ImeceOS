@@ -7,6 +7,7 @@ import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { transferDebit } from '../ext-actions';
+import { todayIst } from '@/lib/day';
 
 /** Custody transfer: 1 from whom to whom → 2 which items. */
 export default async function DebitTransfer({ searchParams }: { searchParams: Record<string, string | undefined> }) {
@@ -37,7 +38,7 @@ export default async function DebitTransfer({ searchParams }: { searchParams: Re
             <div><label className="label">{tx('Project')}</label><select name="project_id" defaultValue={g('project_id')} className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></div>
             <div><label className="label">{tx('From user')}</label><input name="from_user" required list="dl-holders" defaultValue={g('from_user')} className="input" /></div>
             <div><label className="label">{tx('Issued by')}</label><input name="issued_by" required defaultValue={g('issued_by')} className="input" /></div>
-            <div><label className="label">{tx('Transfer date')}</label><DateField name="date" required defaultValue={g('date') || new Date().toISOString().slice(0, 10)} className="input" /></div>
+            <div><label className="label">{tx('Transfer date')}</label><DateField name="date" required defaultValue={g('date') || todayIst()} className="input" /></div>
             <div><label className="label">{tx('To user')}</label><input name="to_user" required list="dl-holders" defaultValue={g('to_user')} className="input" /></div>
             <div><label className="label">{tx('Back-dating reason')}</label><input name="date_reason" defaultValue={g('date_reason')} placeholder={tx('only for past dates')} className="input" /></div>
             <div className="sm:col-span-2"><label className="label">{tx('Note')}</label><input name="notes" defaultValue={g('notes')} className="input" /></div>

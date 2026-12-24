@@ -8,6 +8,7 @@ import { fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import GridScreen from '../GridScreen';
 import { createProjectTransfer } from '../ext-actions';
+import { todayIst } from '@/lib/day';
 
 /** Transfers between projects: new, incoming (accept / reject on the record), outgoing. */
 export default async function ProjectTransfers({ searchParams }: { searchParams: Record<string, string | undefined> }) {
@@ -36,7 +37,7 @@ export default async function ProjectTransfers({ searchParams }: { searchParams:
           <div><label className="label">{tx('To project')}</label><select name="to_project" defaultValue={g('to_project')} required className="input">{options}</select></div>
           <div><label className="label">{tx('Source warehouse')}</label><select name="warehouse" defaultValue={g('warehouse')} required className="input">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></div>
           <div><label className="label">{tx('Withdrawal no.')}</label><p className="py-2 text-sm text-muted">{tx('Assigned on saving')}</p></div>
-          <div><label className="label">{tx('Date')}</label><DateField name="date" required defaultValue={g('date') || new Date().toISOString().slice(0, 10)} className="input" /></div>
+          <div><label className="label">{tx('Date')}</label><DateField name="date" required defaultValue={g('date') || todayIst()} className="input" /></div>
           <div><label className="label">{tx('Back-dating reason')}</label><input name="date_reason" defaultValue={g('date_reason')} placeholder={tx('only for past dates')} className="input" /></div>
           <div><label className="label">{tx('Requested by')}</label><input name="requested_by" required defaultValue={g('requested_by')} className="input" /></div>
           <div><label className="label">{tx('Issued by')}</label><input name="issued_by" required defaultValue={g('issued_by')} className="input" /></div>

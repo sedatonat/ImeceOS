@@ -9,7 +9,7 @@ import { blocks, ROOM_KIND, toCheck, type Fill, type Sleeper } from '@/lib/camp'
 import { loadCamps, loadFill, loadFirms, loadRooms, loadSleepers } from '@/lib/camp-server';
 import { loadVendors } from '@/lib/completions-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../supply-chain/PageTitle';
 import { changeStay, clearBeds, giveBed, placePeople } from './actions';

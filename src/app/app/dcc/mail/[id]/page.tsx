@@ -12,6 +12,7 @@ import { closeOut, markResponded, markUnread } from '../../mail-actions';
 import { MAIL_SEL, senderName, projLabel } from '../../q';
 import { Tag, Menu, MSubmit, MItem, MSep, Ok } from '../../kit';
 import SelectAll from '../../SelectAll';
+import { todayIst } from '@/lib/day';
 
 const LINK_HREF: Record<string, (r: string) => string> = {
   po: (r) => `/app/orders/${r}`, ncr: (r) => `/app/site/ncr/${r}`, wps: () => '/app/wps', review: (r) => `${DCC_BASE}/workflows/${r}`,
@@ -125,7 +126,7 @@ export default async function MailView({ params, searchParams }: { params: { id:
                   {bccR.length > 0 && <><dt className="text-muted">{tx('Confidential')}</dt><dd>{bccR.map((r: any) => who2(r)).join(', ')}</dd></>}
                   <dt className="text-muted">{tx('Sent at')}</dt><dd>{fmtDateTime(m.sent_at)}{m.registered && m.external_ref && <span className="text-muted"> · {tx('their reference')} {m.external_ref}{m.external_date ? ` (${fmtDate(m.external_date)})` : ''}</span>}</dd>
                   <dt className="text-muted">{tx('Status')}</dt><dd className="flex flex-wrap items-center gap-2"><Tag tone={(myst ?? overall).tone} title={(myst ?? overall).en}>{(myst ?? overall).label}</Tag>{myst && senderOrg && <span className="text-[12px] text-muted">{tx('Overall:')} {overall.label}</span>}{m.closed_at && <span className="text-[12px] text-muted">{closer ? displayName(closer as any) : ''} · {fmtDateTime(m.closed_at)}</span>}</dd>
-                  {needsResponse(m.response_type) && <><dt className="text-muted">{tx('Response required')}</dt><dd>{respLabel(m.response_type)} · <b className={m.due_date < new Date().toISOString().slice(0, 10) && overall.tone !== 'ok' ? 'text-danger' : ''}>{fmtDate(m.due_date)}</b></dd></>}
+                  {needsResponse(m.response_type) && <><dt className="text-muted">{tx('Response required')}</dt><dd>{respLabel(m.response_type)} · <b className={m.due_date < todayIst() && overall.tone !== 'ok' ? 'text-danger' : ''}>{fmtDate(m.due_date)}</b></dd></>}
                   {m.purpose && <><dt className="text-muted">{tx('Reason for issue')}</dt><dd>{cfg.lbl('reason_for_issue', m.purpose)}</dd></>}
                   <dt className="text-muted">{tx('Project')}</dt><dd>{projLabel(m.projects)}</dd>
                   {m.thread_id !== m.id && <><dt className="text-muted">{tx('Reference')}</dt><dd>{tx('thread {number}', { number: (ordered[0] ?? m).number })} · {m.reply_type === 'reply' ? tx('reply mail') : m.reply_type === 'forward' ? tx('forwarded mail') : tx('mail')}</dd></>}

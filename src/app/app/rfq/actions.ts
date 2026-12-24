@@ -11,6 +11,7 @@ import { vendorBlockReason, blockText } from '@/lib/vendors';
 import { notify } from '@/lib/notify';
 import { rfqTerms } from '@/lib/rfq-terms';
 import { RFQ_LINE_EXTRA, readFields } from '@/lib/line-fields';
+import { todayIst } from '@/lib/day';
 
 const path = (id: string, tab?: string) => `/app/rfq/${id}${tab ? '?sekme=' + tab : ''}`;
 
@@ -83,7 +84,7 @@ export async function inviteMany(f: FormData) {
   const ids = f.getAll('vendor_id').map(String).filter(Boolean);
   if (!ids.length) fail(tx('Select a vendor.'));
   const { data: v } = await supabase.from('vendors').select('id, name, status, approved_until').in('id', ids);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const bad = (v ?? []).map((x) => ({ x, r: vendorBlockReason(x, today) })).filter((b) => b.r);
   if (bad.length) fail(tx('Vendor cannot be used: {a}', { a: bad.map((b) => `${b.x.name} (${blockText(b.r)})`).join('; ') }));
   const { error } = await supabase.from('rfq_vendors').upsert(ids.map((vendor_id) => ({ rfq_id, vendor_id })), { onConflict: 'rfq_id,vendor_id', ignoreDuplicates: true });
@@ -211,7 +212,7 @@ export async function addMessage(f: FormData) {
   const { supabase } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
   const { data: r } = await supabase.from('rfq_r').select('qa_deadline, status').eq('id', rfq_id).single();
-  if (str(f, 'kind') === 'question' && r?.qa_deadline && r.qa_deadline < new Date().toISOString().slice(0, 10)) fail(tx('The Q&A period has ended; a new question cannot be recorded.'));
+  if (str(f, 'kind') === 'question' && r?.qa_deadline && r.qa_deadline < todayIst()) fail(tx('The Q&A period has ended; a new question cannot be recorded.'));
   const { error } = await supabase.from('rfq_messages').insert({ rfq_id, vendor_id: str(f, 'vendor_id'), kind: str(f, 'kind') ?? 'note', body: str(f, 'body'), category: str(f, 'category') });
   if (error) fail(error.message);
   revalidatePath(path(rfq_id, 'iletisim'));

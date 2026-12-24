@@ -13,7 +13,7 @@ import { sums } from '@/lib/money-sums';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { percent } from '@/lib/supply-chain';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { loadOpenOrders } from '@/lib/supply-gaps-server';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';

@@ -2,12 +2,13 @@ import { PageHead } from '@/components/Shell';
 import { requireAdmin, displayName } from '@/lib/session';
 import { toggleRole } from './actions';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 export default async function Roller() {
   const { supabase } = await requireAdmin();
   const [{ data: people }, { data: ur }, { data: dl }, { data: ar }] = await Promise.all([
     supabase.from('profiles').select('id, first_name, last_name, email, title').eq('status', 'active').order('first_name'),
-    supabase.from('user_roles').select('*'), supabase.from('delegations').select('*').gte('end_date', new Date().toISOString().slice(0, 10)), supabase.from('access_roles').select('code, name').order('name'),
+    supabase.from('user_roles').select('*'), supabase.from('delegations').select('*').gte('end_date', todayIst()), supabase.from('access_roles').select('code, name').order('name'),
   ]);
   const ROLES: [string, string][] = (ar ?? []).map((r) => [r.code, r.name]);
   return (

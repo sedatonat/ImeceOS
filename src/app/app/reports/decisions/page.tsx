@@ -13,7 +13,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { loadBoards, loadDecisions, loadMeetings } from '@/lib/oversight-server';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

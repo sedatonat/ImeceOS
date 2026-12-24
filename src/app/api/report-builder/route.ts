@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { cellText } from '@/lib/grid';
 import { AGGS, byCurrency, groupLabel, readChoice, runList, runSummary, sortRows, sourceOf } from '@/lib/report-builder';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { xlsx } from '@/lib/xlsx';
 import { tx } from '@/lib/tx';
 

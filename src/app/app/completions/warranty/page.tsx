@@ -10,7 +10,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { defectLate, DSTATUS_NAME, DSTATUS_TONE, isOpen, type Defect, type DStatus } from '@/lib/completions';
 import { loadDefects, loadProjects, loadSystems, loadVendors, loadWarranties } from '@/lib/completions-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectPick, ProjectSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

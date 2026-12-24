@@ -8,7 +8,7 @@ import { addDays, dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { isOpen, marksOf, nextStep, scoreOf, STAGE_NAME, type Stage, type Tender } from '@/lib/tender';
 import { loadTenders, tenderRights } from '@/lib/tender-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { Left } from '../contracts/parts';
 import { PageTitle } from '../supply-chain/PageTitle';

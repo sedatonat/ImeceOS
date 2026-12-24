@@ -48,21 +48,21 @@ async function as(uid, sql, params) {
 const admin = await user('admin', 'admin'), planner = await user('planner');
 const p = (await as(admin, `insert into projects(job_no,name) values ('LA','Look') returning id`)).rows[0].id;
 const sch = (await as(admin, `insert into pl_schedules(project_id,name) values ($1,'Main') returning id`, [p])).rows[0].id;
-const act = async (code, progress = 0) => (await as(admin, `insert into pl_activities(schedule_id,code,name,wps_code,start_date,finish_date,progress) values ($1,$2,$2,'03',current_date-5,current_date+20,$3) returning id`, [sch, code, progress])).rows[0].id;
+const act = async (code, progress = 0) => (await as(admin, `insert into pl_activities(schedule_id,code,name,wps_code,start_date,finish_date,progress) values ($1,$2,$2,'03',core_today()-5,core_today()+20,$3) returning id`, [sch, code, progress])).rows[0].id;
 const first = await act('A1', 50), second = await act('A2', 10);
 await as(admin, `insert into pl_links(schedule_id,pred_id,succ_id) values ($1,$2,$3)`, [sch, first, second]);
 const states = async (id) => Object.fromEntries((await as(planner, 'select kind, status from pl_constraint_state($1) where activity_id=$2', [sch, id])).rows.map((r) => [r.kind, r.status]));
 const set = (uid, id, kind, status) => as(uid, `insert into pl_constraints(activity_id,kind,status) values ($1,$2,$3) on conflict (activity_id,kind) do update set status=excluded.status`, [id, kind, status]);
-const pledge = (id, week = 0, target = 60) => as(planner, `insert into pl_commitments(activity_id,week_start,target_pct) values ($1, date_trunc('week',current_date)::date + $2::int, $3) returning id`, [id, week * 7, target]);
+const pledge = (id, week = 0, target = 60) => as(planner, `insert into pl_commitments(activity_id,week_start,target_pct) values ($1, date_trunc('week',core_today())::date + $2::int, $3) returning id`, [id, week * 7, target]);
 
 test('0122: material and previous work come from the records, a person can overrule them', async () => {
   assert.deepEqual(await states(first), { material: 'clear', drawing: 'unchecked', permit: 'unchecked', equipment: 'unchecked', crew: 'unchecked', previous: 'clear' });
   assert.equal((await states(second)).previous, 'open', 'its predecessor is not finished');
   const mr = (await as(admin, `insert into mr(project_id,title) values ($1,'Steel') returning id`, [p])).rows[0].id;
-  await as(admin, `insert into mr_lines(mr_id,item_no,description,qty,unit,wps_code,ros_date) values ($1,1,'Bar',5,'EA','03',current_date+3)`, [mr]);
+  await as(admin, `insert into mr_lines(mr_id,item_no,description,qty,unit,wps_code,ros_date) values ($1,1,'Bar',5,'EA','03',core_today()+3)`, [mr]);
   await as(admin, `update mr set status='approved' where id=$1`, [mr]).catch(() => db.query(`update mr set status='approved' where id=$1`, [mr]));
   assert.equal((await states(first)).material, 'open');
-  await db.query(`update mr_lines set ros_date=current_date-2 where mr_id=$1`, [mr]);
+  await db.query(`update mr_lines set ros_date=core_today()-2 where mr_id=$1`, [mr]);
   assert.equal((await states(first)).material, 'blocked');
   await set(planner, first, 'material', 'clear');
   assert.equal((await states(first)).material, 'clear');
@@ -75,7 +75,7 @@ test('0122: only work with six clear constraints is promised; finished weeks are
   await assert.rejects(pledge(first, -1), /finished week/);
   await assert.rejects(pledge(first, 6), /six weeks/);
   await pledge(first);
-  const { rows: [old] } = await db.query(`insert into pl_commitments(activity_id,week_start,target_pct,org_id) select $1, date_trunc('week',current_date)::date-7, 40, org_id from pl_activities where id=$1 returning id`, [first]);
+  const { rows: [old] } = await db.query(`insert into pl_commitments(activity_id,week_start,target_pct,org_id) select $1, date_trunc('week',core_today())::date-7, 40, org_id from pl_activities where id=$1 returning id`, [first]);
   await assert.rejects(as(planner, 'delete from pl_commitments where id=$1', [old.id]), /finished week/);
   await assert.rejects(as(planner, 'update pl_commitments set target_pct=20 where id=$1', [old.id]), /finished week/);
   await as(planner, `update pl_commitments set miss_reason='weather' where id=$1`, [old.id]);
@@ -88,7 +88,7 @@ test('0122: only work with six clear constraints is promised; finished weeks are
 test('0122: without the permission nothing is written; deleting an activity takes its promises along', async () => {
   await db.query(`delete from profile_permissions where permission like 'saha.pl_con%' or permission like 'saha.pl_com%'`);
   await assert.rejects(set(planner, second, 'crew', 'clear'), /row-level security/);
-  await assert.rejects(as(planner, `insert into pl_commitments(activity_id,week_start,target_pct) values ($1, date_trunc('week',current_date)::date, 60)`, [second]), /PLAN|row-level security/);
+  await assert.rejects(as(planner, `insert into pl_commitments(activity_id,week_start,target_pct) values ($1, date_trunc('week',core_today())::date, 60)`, [second]), /PLAN|row-level security/);
   await as(admin, 'delete from pl_activities where id=$1', [first]);
   assert.equal((await one('select count(*)::int n from pl_commitments')).n, 0);
 });

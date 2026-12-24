@@ -10,7 +10,7 @@ import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { drift } from '@/lib/site-day';
 import { loadCrews, loadHourCosts, loadJobRates, loadJobs, type Job } from '@/lib/site-day-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { ProjectPick } from '../../../contracts/parts';
 import { PageTitle } from '../../../supply-chain/PageTitle';

@@ -6,13 +6,15 @@ import { readFileSync } from 'node:fs';
 import './load.mjs';
 
 const { pmDue } = await import('../src/lib/equipment.ts');
+const day = await import('../src/lib/day.ts');
+const { addMonths } = await import('../src/lib/finance.ts');
 const js = ts.transpileModule(readFileSync(new URL('../src/lib/dashboard.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 
 /** The dashboard of a project whose tables hold only these rows. */
 async function build(rows = {}, count = 0) {
   const answer = (t) => ({ data: rows[t] ?? [], error: null, count });
   const from = (t) => { const q = new Proxy({}, { get: (_, k) => (k === 'then' ? (ok) => ok(answer(t)) : () => q) }); return q; };
-  const stubs = { './cost': { rateFn: async () => () => 1 }, './tx': { tx: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? '') }, './fetch-all': { fetchAll: async (q) => q() }, './equipment': { pmDue } };
+  const stubs = { './cost': { rateFn: async () => () => 1 }, './tx': { tx: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? '') }, './fetch-all': { fetchAll: async (q) => q() }, './equipment': { pmDue }, './day': day, './finance': { addMonths } };
   const mod = { exports: {} };
   new Function('require', 'module', 'exports', js)((n) => stubs[n], mod, mod.exports);
   return mod.exports.dashboardData({ from }, 'p', 'J');

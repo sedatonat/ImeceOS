@@ -24,6 +24,7 @@ import QaRoom, { CATS, catLabel } from './QaRoom';
 import TenderBox from './TenderBox';
 import LessonsPanel from '@/components/LessonsPanel';
 import { rateFn } from '@/lib/cost';
+import { todayIst } from '@/lib/day';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
 const TECH: [string, string][] = L([['pending', 'Awaiting decision'], ['accepted', 'Acceptable'], ['conditional', 'Acceptable with conditions'], ['rejected', 'Not acceptable']]);
@@ -90,7 +91,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
     if (searchParams.ara) q = q.ilike('name', `%${searchParams.ara}%`);
     suggest = (await q).data ?? [];
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   // W3-07: valid NDA per vendor when this RFQ requires one (company scope, this project or this RFQ).
   let ndaOk = new Set<string>();
   if (tab === 'teklifci' && r.nda_required) {

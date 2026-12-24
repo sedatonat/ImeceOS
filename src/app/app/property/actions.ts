@@ -6,7 +6,7 @@ import { bool, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { addDays } from '@/lib/claims';
 import type { PlanRow } from '@/lib/property';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 
 const refresh = () => revalidatePath('/app/property', 'layout');

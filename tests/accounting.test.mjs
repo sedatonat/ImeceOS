@@ -1,5 +1,6 @@
 // Accounting core: debit = credit, closed periods, posted entries never change, one automatic entry per source,
 // the organisation wall, and a trial balance that always ties.
+import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb } from './db.mjs';
@@ -24,7 +25,8 @@ const clerk = await user('clerk');               // standard profile: no account
 const orgA = (await one('select org_id from org_members where user_id=$1', [admin])).org_id;
 const acc = (code) => val(admin, 'select id from acc_accounts where code=$1', [code]);
 const year = new Date().getFullYear();
-const today = new Date().toISOString().slice(0, 10);
+const { todayIst } = await import('../src/lib/day.ts');
+const today = todayIst();
 
 const p = await val(clerk, `insert into projects(job_no,name) values ('A1','A') returning id`);
 const v = await val(clerk, `insert into vendors(name, vendor_type) values ('Sub Co','subcontractor') returning id`);
@@ -69,7 +71,7 @@ test('a posted entry never changes; it is corrected by a reversal', async () => 
   await assert.rejects(as(admin, `insert into acc_journal_lines(journal_id, account_id, debit) values ($1,$2,1)`, [j, await acc('100')]), /cannot be changed|does not change|cannot be edited/i);
   await assert.rejects(as(admin, `delete from acc_journal_lines where journal_id=$1`, [j]), /cannot be changed|does not change|cannot be edited/i);
   assert.equal((await as(admin, `delete from acc_journals where id=$1`, [j])).affectedRows, 0);
-  const r = await val(admin, `select acc_reverse_journal($1, current_date, 'wrong amount')`, [j]);
+  const r = await val(admin, `select acc_reverse_journal($1, core_today(), 'wrong amount')`, [j]);
   assert.equal(await val(admin, 'select reversed_by from acc_journals where id=$1', [j]), r);
   const net = await val(admin, `select sum(debit-credit) from acc_journal_lines where journal_id in ($1,$2) and account_id=$3`, [j, r, await acc('102.01')]);
   assert.equal(Number(net), 0);
@@ -98,7 +100,7 @@ test('nothing is written into a closed period; only the reopen right opens it, w
   await assert.rejects(as(admin, `insert into acc_receipts(kind,party_id,cash_account_id,received_on,amount) values ('on_account',(select id from acc_parties limit 1),$1,$2,5)`, [bank, jan]), /Period closed|row-level/);
 
   // A posted entry of the closed month is still corrected — by a reversal dated today.
-  await as(admin, `select acc_reverse_journal($1, current_date, 'late fix')`, [j]);
+  await as(admin, `select acc_reverse_journal($1, core_today(), 'late fix')`, [j]);
 
   // Reopening: the "close" right is not enough without a reason; the reopen right is needed.
   await as(admin, `insert into member_overrides(org_id, member_id, permission, effect, reason)
@@ -111,7 +113,7 @@ test('nothing is written into a closed period; only the reopen right opens it, w
 });
 
 test('approving an invoice posts one entry: Dr cost + VAT / Cr supplier; never twice', async () => {
-  const inv = await val(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date,net_amount,vat_amount) values ($1,$2,$3,'F-1',current_date,1000,200) returning id`, [po, v, p]);
+  const inv = await val(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date,net_amount,vat_amount) values ($1,$2,$3,'F-1',core_today(),1000,200) returning id`, [po, v, p]);
   await as(clerk, `insert into invoice_lines(invoice_id,qty,unit_price,wps_code) values ($1,6,100,'W1'),($1,4,100,'W2')`, [inv]);
   await as(admin, `update invoices set status='approved' where id=$1`, [inv]);
   const js = await rows(admin, `select id from acc_journals where source_table='invoices' and source_id=$1`, [inv]);
@@ -138,7 +140,7 @@ test('approving an invoice posts one entry: Dr cost + VAT / Cr supplier; never t
 
 test('a subcontractor progress payment posts cost, VAT, retention and advance; payable matches the payment list', async () => {
   const line = await val(clerk, `insert into po_lines(po_id,item_no,description,qty,unit_price,wps_code) values ($1,1,'x',10,100,'W1') returning id`, [po]);
-  const h = await val(clerk, `insert into hakedis(po_id,period_no,period_end,retention_pct,vat_pct,advance_deduction) values ($1,1,current_date,5,20,50) returning id`, [po]);
+  const h = await val(clerk, `insert into hakedis(po_id,period_no,period_end,retention_pct,vat_pct,advance_deduction) values ($1,1,core_today(),5,20,50) returning id`, [po]);
   await as(clerk, `insert into hakedis_lines(hakedis_id,po_line_id,cum_qty) values ($1,$2,4)`, [h, line]);
   await as(admin, `update hakedis set status='approved' where id=$1`, [h]);
   const j = await val(admin, `select id from acc_journals where source_table='hakedis' and source_id=$1`, [h]);
@@ -151,7 +153,7 @@ test('client billing → sales invoice → partial and full collection', async (
   const k = await val(clerk, `insert into fin_prime_contracts(project_id,number,title,client_name,retention_pct,vat_pct,withholding_enabled,withholding_pct,vat_wh_enabled)
     values ($1,'PC-01','Main','Client X',5,20,true,3,true) returning id`, [p]);
   const sov = await val(clerk, `insert into fin_prime_sov(contract_id,code,description,amount) values ($1,'1','Work',1000) returning id`, [k]);
-  const b = await val(clerk, `insert into fin_client_billings(contract_id,period_no,period_end,retention_pct,vat_pct) values ($1,1,current_date,5,20) returning id`, [k]);
+  const b = await val(clerk, `insert into fin_client_billings(contract_id,period_no,period_end,retention_pct,vat_pct) values ($1,1,core_today(),5,20) returning id`, [k]);
   await as(clerk, `insert into fin_client_billing_lines(billing_id,sov_id,cum_pct) values ($1,$2,40)`, [b, sov]);
   await assert.rejects(as(admin, 'select acc_invoice_from_billing($1)', [b]), /approved by the client/);
   await as(clerk, `update fin_client_billings set status='certified', certified_at=now() where id=$1`, [b]);
@@ -184,17 +186,17 @@ test('client billing → sales invoice → partial and full collection', async (
 
 test('the trial balance always ties, and the balance sheet balances', async () => {
   const tb = await rows(admin, `select sum(open_debit)::float od, sum(open_credit)::float oc, sum(debit)::float d, sum(credit)::float c,
-    sum(close_debit)::float cd, sum(close_credit)::float cc from acc_trial_balance($1, current_date, 2)`, [`${year}-01-01`]);
+    sum(close_debit)::float cd, sum(close_credit)::float cc from acc_trial_balance($1, core_today(), 2)`, [`${year}-01-01`]);
   assert.ok(tb[0].d > 0);
   assert.equal(tb[0].od.toFixed(2), tb[0].oc.toFixed(2));
   assert.equal(tb[0].d.toFixed(2), tb[0].c.toFixed(2));
   assert.equal(tb[0].cd.toFixed(2), tb[0].cc.toFixed(2));
-  const l1 = await rows(admin, `select sum(close_debit - close_credit)::float n from acc_trial_balance('1990-01-01', current_date, 1)`);
+  const l1 = await rows(admin, `select sum(close_debit - close_credit)::float n from acc_trial_balance('1990-01-01', core_today(), 1)`);
   assert.equal(l1[0].n.toFixed(2), '0.00');
-  const bs = await rows(admin, `select side, sum(amount)::float n from acc_balance_sheet(current_date) group by 1`);
+  const bs = await rows(admin, `select side, sum(amount)::float n from acc_balance_sheet(core_today()) group by 1`);
   const side = Object.fromEntries(bs.map((r) => [r.side, r.n]));
   assert.equal(side.assets.toFixed(2), side.liabilities.toFixed(2));
-  const led = await rows(admin, `select * from acc_ledger('102', null, $1, current_date)`, [`${year}-01-01`]);
+  const led = await rows(admin, `select * from acc_ledger('102', null, $1, core_today())`, [`${year}-01-01`]);
   assert.equal(led[0].description, 'Devir');
   assert.equal(Number(led.at(-1).balance).toFixed(2), Number(await val(admin, `select sum(balance) from v_acc_cash_balances`)).toFixed(2));
 });
@@ -207,7 +209,7 @@ test('a second organisation sees and reaches nothing of the first', async () => 
     assert.equal(Number(await val(adminB, `select count(*) from ${t} where org_id=$1`, [orgA])), 0, t);
   }
   assert.ok(Number(await val(adminB, 'select count(*) from acc_accounts')) >= 60, 'own chart');
-  assert.equal((await rows(adminB, `select * from acc_trial_balance('1990-01-01', current_date, 1)`)).length, 0);
+  assert.equal((await rows(adminB, `select * from acc_trial_balance('1990-01-01', core_today(), 1)`)).length, 0);
   const jA = await val(admin, `select id from acc_journals limit 1`);
   const accB = await val(adminB, `select id from acc_accounts where code='100'`);
   await assert.rejects(as(adminB, `insert into acc_journal_lines(journal_id, account_id, debit) values ($1,$2,1)`, [jA, accB]), /another organisation|foreign key|row-level/);

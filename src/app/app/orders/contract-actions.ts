@@ -5,6 +5,7 @@ import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
 import { str, num, bool } from '@/lib/form';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 // Contract stages, terms, payment triggers and receipt acceptance (0097). The database checks every right and rule.
 
@@ -84,7 +85,7 @@ export async function recordPlanAcceptance(f: FormData) {
   const { supabase, user } = await requireActive();
   const po_id = str(f, 'po_id')!; const id = str(f, 'id')!;
   const clear = f.get('clear') === '1';
-  const { error } = await supabase.from('po_payment_plan').update({ accepted_at: clear ? null : (str(f, 'accepted_at') ?? new Date().toISOString().slice(0, 10)) }).eq('id', id);
+  const { error } = await supabase.from('po_payment_plan').update({ accepted_at: clear ? null : (str(f, 'accepted_at') ?? todayIst()) }).eq('id', id);
   if (error) fail(error);
   await audit(supabase, user, clear ? 'po_plan_acceptance_clear' : 'po_plan_acceptance', id, { po_id });
   back(po_id);
@@ -112,7 +113,7 @@ export async function saveContractPolicy(f: FormData) {
     currency: (str(f, 'currency') ?? 'TRY').toUpperCase(), unsigned_days: num(f, 'unsigned_days') ?? 30,
   };
   // The unsigned-order alert only looks at orders approved from the day the rule is first switched on.
-  if (!cur || (!cur.stages_enabled && stages)) row.stages_from = new Date().toISOString().slice(0, 10);
+  if (!cur || (!cur.stages_enabled && stages)) row.stages_from = todayIst();
   const { error } = cur ? await supabase.from('po_contract_policy').update(row).eq('id', cur.id) : await supabase.from('po_contract_policy').insert(row);
   if (error) fail(error);
   await audit(supabase, user, 'po_contract_policy', 'policy', { stages, terms: bool(f, 'terms_enabled') });

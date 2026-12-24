@@ -6,7 +6,7 @@ import { REGS } from '@/lib/registers';
 import { addDays } from '@/lib/schedule';
 import { requireActive } from '@/lib/session';
 import { badWeather, shownDay, siteRows, trades, type SiteRow } from '@/lib/site-centre';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 

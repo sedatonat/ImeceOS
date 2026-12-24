@@ -12,7 +12,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { periodName, TAX_FREQ, TAX_SOURCE, taxState, whenDue, type TaxDue, type TaxRule, type TaxState } from '@/lib/taxes';
 import { tx, uiLang, uiLocale } from '@/lib/tx';
 import { AccNav, NoAccess } from '../nav';

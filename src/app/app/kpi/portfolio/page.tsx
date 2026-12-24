@@ -10,6 +10,8 @@ import { rag } from '@/lib/vendorscore';
 import { tx } from '@/lib/tx';
 import { Gauge, ShieldAlert, Target } from 'lucide-react';
 import { fetchAll } from '@/lib/fetch-all';
+import { lastMonths } from '@/lib/procurement';
+import { todayIst } from '@/lib/day';
 
 type SP = { ay?: string; fam?: string; p?: string; off?: string; durum?: string };
 
@@ -17,8 +19,7 @@ type SP = { ay?: string; fam?: string; p?: string; off?: string; durum?: string 
 export default async function KpiPortfolio({ searchParams }: { searchParams: SP }) {
   const { supabase } = await requireActive();
   const period = searchParams.ay ?? 'all';
-  const months: string[] = []; const d0 = new Date(); d0.setDate(1);
-  for (let i = 0; i < 12; i++) { const d = new Date(d0); d.setMonth(d0.getMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+  const months = lastMonths(todayIst()).reverse();
   const { data: allProjects } = await supabase.from('projects').select('id, job_no, name, is_active').order('job_no');
   const projects = (allProjects ?? []).filter((p: any) => (searchParams.p ? p.id === searchParams.p : p.is_active)).slice(0, 14);
   const trendFrom = months[5];

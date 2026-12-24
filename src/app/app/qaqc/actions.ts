@@ -9,6 +9,7 @@ import { KIND, QC, TEST_TYPE, addDays, itemFails, parseItems, today, type Answer
 import { systemOf } from './ui';
 import { fail } from '@/lib/fail';
 import { readNumber } from '@/lib/form-number';
+import { todayIst } from '@/lib/day';
 
 const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
 const N = (fd: FormData, k: string) => readNumber(String(fd.get(k) ?? ''));
@@ -20,7 +21,7 @@ const tsOf = (d: string | null, t: string | null) => (d ? new Date(`${d}T${t || 
 const done = (...paths: string[]) => { revalidatePath(QC); for (const p of paths) revalidatePath(p); };
 
 async function ncrNumber(supabase: any) {
-  const y = new Date().getFullYear();
+  const y = Number(todayIst().slice(0, 4));
   const { count } = await supabase.from('ncr').select('id', { count: 'exact', head: true }).like('number', `NCR-${y}-%`);
   return `NCR-${y}-${String((count ?? 0) + 1).padStart(4, '0')}`;
 }

@@ -3,6 +3,8 @@ import { rateFn, under, hakedisCalc } from './cost';
 import { tx } from './tx';
 import { fetchAll } from './fetch-all';
 import { pmDue } from './equipment';
+import { dayIst, todayIst } from './day';
+import { addMonths } from './finance';
 
 /** `.in()` filter in pieces, so the address stays short; every row of every piece is read. */
 async function inChunks(ids: string[], build: (part: string[]) => any) {
@@ -13,9 +15,9 @@ async function inChunks(ids: string[], build: (part: string[]) => any) {
 /** Dashboard data: one summary (TRY) compiled in one pass from every module of the project. */
 export async function dashboardData(supabase: SupabaseClient, pid: string, job: string) {
   const rate = await rateFn(supabase);
-  const today = new Date().toISOString().slice(0, 10);
-  const d30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
-  const d14ago = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
+  const today = todayIst();
+  const d30 = dayIst(30);
+  const d14ago = dayIst(-13);
   const q = await Promise.all([
     supabase.from('budget_lines').select('wps_code, original_amount, approved_changes, currency').eq('project_id', pid),            // 0
     supabase.from('v_po_lines').select('po_id, po_number, vendor_name, wps_code, amount, currency, qty, received_qty, ros_date, po_status, deleted').eq('job_no', job).eq('deleted', false), // 1
@@ -74,8 +76,7 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   const T = wps.reduce((a, r) => ({ b: a.b + r.b, c: a.c + r.c, a: a.a + r.a, eac: a.eac + r.eac }), { b: 0, c: 0, a: invActual, eac: 0 });
 
   // Cash (6 months)
-  const months: string[] = []; const m0 = new Date(); m0.setDate(1);
-  for (let i = 0; i < 6; i++) { const x = new Date(m0); x.setMonth(m0.getMonth() + i); months.push(x.toISOString().slice(0, 7)); }
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(today.slice(0, 7), i));
   const cash = months.map((m) => ({ m, plan: plan.filter((p) => (p.due_date ?? '').slice(0, 7) === m).reduce((a, p) => a + Number(p.amount) * rate(p.po.currency), 0), due: inv.filter((i) => i.status !== 'paid' && (i.due_date ?? '').slice(0, 7) === m).reduce((a, i) => a + (Number(i.net_amount) + Number(i.vat_amount)) * rate(i.currency), 0) }));
   const overdue = plan.filter((p) => p.due_date && p.due_date < today).reduce((a, p) => a + Number(p.amount) * rate(p.po.currency), 0);
   const next30 = plan.filter((p) => p.due_date && p.due_date >= today && p.due_date <= d30).reduce((a, p) => a + Number(p.amount) * rate(p.po.currency), 0)
@@ -112,7 +113,7 @@ export async function dashboardData(supabase: SupabaseClient, pid: string, job: 
   const invOpen = inv.filter((i) => ['received', 'matched', 'exception', 'approved'].includes(i.status));
 
   // Site
-  const days: string[] = []; for (let i = 13; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+  const days: string[] = []; for (let i = 13; i >= 0; i--) days.push(dayIst(-i));
   const mh = days.map((d) => ({ d, v: ts.filter((t) => t.work_date === d).reduce((a, t) => a + t.headcount * (Number(t.hours) + Number(t.overtime_hours)), 0), hc: ts.filter((t) => t.work_date === d).reduce((a, t) => a + t.headcount, 0) }));
   const lastDay = [...mh].reverse().find((x) => x.v > 0);
   // Machines of the project (hand tools left out): those that ran on the last day with a usage record, those that stood, and those out of order.

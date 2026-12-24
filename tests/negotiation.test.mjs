@@ -53,7 +53,7 @@ test('offers: numbered by the database, not rewritten, removed only by the one w
 });
 
 test('a change on hold cannot be approved until the hold is lifted', async () => {
-  await as(ann, `update fin_commitment_cos set hold_condition='Drawing is approved', hold_until=current_date+5 where id=$1`, [cco]);
+  await as(ann, `update fin_commitment_cos set hold_condition='Drawing is approved', hold_until=core_today()+5 where id=$1`, [cco]);
   assert.ok((await one('select hold_since from fin_commitment_cos where id=$1', [cco])).hold_since);
   await assert.rejects(as(admin, `update fin_commitment_cos set status='approved' where id=$1`, [cco]), /on hold/);
   await as(ann, 'update fin_commitment_cos set hold_condition=null where id=$1', [cco]);

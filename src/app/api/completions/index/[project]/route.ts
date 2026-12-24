@@ -5,7 +5,7 @@ import { loadPapers, loadProjects, loadSteps, loadSystems } from '@/lib/completi
 import { loadDocs } from '@/lib/design-server';
 import { fetchAll } from '@/lib/fetch-all';
 import { fmtDay } from '@/lib/format';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { METHOD_NAME, type Method } from '@/lib/welds';
 import { xlsx } from '@/lib/xlsx';

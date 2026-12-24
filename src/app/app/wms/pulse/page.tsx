@@ -1,4 +1,4 @@
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { loadMoves } from '@/lib/wms-pages-server';
 import { NotReady } from '../../supply-chain/parts';
 import Pulse from './Pulse';

@@ -12,6 +12,7 @@ import PayDocs from '@/components/PayDocs';
 import { payDocs } from '@/lib/payment-docs';
 import { BILL_STATUS, type BillStatus } from '@/lib/rental-bills';
 import { tx, L } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const ST: Record<string, [string, string]> = L({ received: ['Received', 'text-muted'], matched: ['Matched', 'text-ok'], exception: ['Exception', 'text-danger'], approved: ['Approved', 'text-gold'], paid: ['Paid', 'text-ok'] });
 
@@ -46,7 +47,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
         <div className="card flex flex-wrap items-end gap-2 p-3">
           {inv.status === 'matched' && <form action={setInvoiceStatus}><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">{tx('Approve for payment')}</button></form>}
           {inv.status === 'exception' && <form action={setInvoiceStatus} className="flex gap-2"><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="approved" /><input name="reason" required placeholder={tx('Exception approval reason')} className="input !w-72" /><button className="btn-gold">{tx('Approve with reason')}</button></form>}
-          {inv.status === 'approved' && <form action={setInvoiceStatus} className="flex gap-2"><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="paid" /><DateField name="paid_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /><button className="btn-gold">{tx('Mark as paid')}</button></form>}
+          {inv.status === 'approved' && <form action={setInvoiceStatus} className="flex gap-2"><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="paid" /><DateField name="paid_date" defaultValue={todayIst()} className="input" /><button className="btn-gold">{tx('Mark as paid')}</button></form>}
           {locked && <form action={setInvoiceStatus}><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="received" /><button className="btn-ghost">{tx('Revoke approval')}</button></form>}
           {inv.notes && <p className="text-[12px] text-muted">{inv.notes}</p>}
         </div>

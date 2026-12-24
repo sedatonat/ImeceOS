@@ -7,6 +7,7 @@ import { requireActive } from '@/lib/session';
 import { DOC } from '../meta';
 import { createStockDoc } from '../actions';
 import { withOk } from '@/lib/fail';
+import { todayIst } from '@/lib/day';
 
 async function createOk(f: FormData) { 'use server'; await withOk(() => createStockDoc(f), tx('Warehouse document created.')); }
 
@@ -44,7 +45,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
           <Field label={tx('Project')}><select name="project_id" defaultValue={from?.project_id ?? undefined} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
         </FormSection>
         <FormSection n={2} title={tx('When, who?')} hint={tx('A reason is mandatory for a back-dated document (audit trail).')}>
-          <Field label={tx('Document date')}><DateField name="doc_date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" /></Field>
+          <Field label={tx('Document date')}><DateField name="doc_date" defaultValue={todayIst()} className="input" /></Field>
           {I('date_reason', tx('Back-dating reason'), tx('only for past dates'))}
           {I('person', who, '', ['receipt', 'withdrawal', 'debit', 'return', 'vendor_return'].includes(t))}
           {['withdrawal', 'debit'].includes(t) && I('requested_by', t === 'debit' ? tx('Custodian') : tx('Requested by'), '', true)}

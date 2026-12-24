@@ -10,6 +10,7 @@ import { fetchAll } from '@/lib/fetch-all';
 import { taxCheck, similarity } from '@/lib/vendors';
 import { syncTradeArtery } from '@/lib/tradeartery';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 export async function saveVendor(f: FormData) {
   const { supabase, user } = await requireActive();
@@ -37,7 +38,7 @@ export async function changeVendorStatus(f: FormData) {
   const { supabase, user } = await requireActive();
   const st = str(f, 'status')!;
   if (st !== 'active' && !str(f, 'reason')) fail(tx('Select a reason for the status change.'));
-  const { error } = await supabase.from('vendors').update({ status: st, status_reason: st === 'active' ? null : str(f, 'reason'), status_date: new Date().toISOString().slice(0, 10) }).eq('id', str(f, 'id')!);
+  const { error } = await supabase.from('vendors').update({ status: st, status_reason: st === 'active' ? null : str(f, 'reason'), status_date: todayIst() }).eq('id', str(f, 'id')!);
   if (error) fail(error.message);
   await audit(supabase, user, 'vendor_status', str(f, 'id') ?? '', { status: st, reason: str(f, 'reason') });
   revalidatePath(`/app/vendors/${str(f, 'id')}`); revalidatePath('/app/vendors');
@@ -80,7 +81,7 @@ export async function decideMerge(f: FormData) {
   const q = await supabase.from('rfq_quotes').update({ vendor_id: m!.to_id }).eq('vendor_id', m!.from_id);
   if (q.error) fail(tx('The merge was left incomplete: {message}', { message: q.error.message }));
   moved.rfq_vendors = rv?.length ?? 0;
-  const closed = await supabase.from('vendors').update({ status: 'merged', merged_into: m!.to_id, status_reason: tx('Duplicate record'), status_date: new Date().toISOString().slice(0, 10) }).eq('id', m!.from_id);
+  const closed = await supabase.from('vendors').update({ status: 'merged', merged_into: m!.to_id, status_reason: tx('Duplicate record'), status_date: todayIst() }).eq('id', m!.from_id);
   if (closed.error) fail(tx('The merge was left incomplete: {message}', { message: closed.error.message }));
   await supabase.from('vendor_merges').update({ status: 'done', decided_by: user.id, decided_at: new Date().toISOString(), moved }).eq('id', id);
   await audit(supabase, user, 'vendor_merge', id, moved);

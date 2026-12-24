@@ -10,7 +10,7 @@ import { loadProjects } from '@/lib/design-server';
 import { found, OSTATUS_NAME, running, SOURCE_NAME, STAGE_NAME, STAGES, waits, type Candidate, type Opening, type OStatus, type Stage } from '@/lib/people-plan';
 import { loadCandidates, loadOpenings, loadTradeTitles, tradeNames } from '@/lib/people-plan-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

@@ -13,7 +13,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { finding, inState, objectionText, type Finding, type Incoming } from '@/lib/incoming';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { fetchNow, loadFiles, objectInvoice } from './actions';
 import TakeForm from './TakeForm';

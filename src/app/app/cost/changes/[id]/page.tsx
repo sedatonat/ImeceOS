@@ -12,6 +12,7 @@ import DateField from '@/components/DateField';
 import { Pill } from '@/components/ui';
 import { noticeState } from '@/lib/schedule';
 import { tx, L } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const CLAIM: [string, string][] = L([['none', 'No claim'], ['notified', 'Notified'], ['submitted', 'Detailed claim submitted'], ['under_review', 'Under review'], ['agreed', 'Settled'], ['rejected', 'Rejected'], ['disputed', 'Dispute']]);
 
@@ -97,7 +98,7 @@ export default async function Olay({ params }: { params: { id: string } }) {
         </div>
         <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
           {(() => {
-            const today = new Date().toISOString().slice(0, 10);
+            const today = todayIst();
             const n = noticeState(e.aware_date, e.notice_days, e.notice_date, today);
             const red = e.status === 'open' && (n.state === 'late' || n.state === 'soon');
             return (

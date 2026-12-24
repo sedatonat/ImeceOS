@@ -6,7 +6,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { loadBoards, loadDecisions, loadMeetings } from '@/lib/oversight-server';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import PrintButton from '../../vendor-suggest/PrintButton';
 

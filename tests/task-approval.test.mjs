@@ -111,7 +111,7 @@ test('a person without a manager waits for the site administrator', async () => 
 });
 
 test('a deputy decides while the approver is away', async () => {
-  await db.query(`insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,current_date - 1,current_date + 2)`, [chief, deputy]);
+  await db.query(`insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,core_today() - 1,core_today() + 2)`, [chief, deputy]);
   const id = await card();
   assert.ok((await move(worker, id, 'STD-SEND1')).notify.includes(deputy));
   await move(deputy, id, 'STD-FORWARD');
@@ -119,8 +119,8 @@ test('a deputy decides while the approver is away', async () => {
 });
 
 test('nobody makes themselves the deputy of somebody else', async () => {
-  await refused(as(other, `insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,current_date,current_date)`, [manager, other]), /row-level security/);
-  await as(manager, `insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,current_date - 9,current_date - 8)`, [chief, other]);
+  await refused(as(other, `insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,core_today(),core_today())`, [manager, other]), /row-level security/);
+  await as(manager, `insert into delegations(from_user, to_user, start_date, end_date) values ($1,$2,core_today() - 9,core_today() - 8)`, [chief, other]);
 });
 
 test('each group company sees its own spaces; the management sees all (0120)', async () => {

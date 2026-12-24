@@ -6,6 +6,7 @@ import { fxExposure, toTry, type Commit } from './fx-exposure';
 import { tx } from './tx';
 import { milestoneRows } from './control-alerts';
 import { fetchAll } from './fetch-all';
+import { todayIst } from './day';
 
 export type CRow = { label: string; sub?: string; href: string; when?: string | null; action?: { label: string; href: string } };
 export type CQuestion = { key: string; title: string; why: string; rows: CRow[]; tone: 'danger' | 'warn' | 'info'; extra?: string; error?: boolean };
@@ -16,7 +17,7 @@ async function safe<T>(f: () => Promise<NoInfer<T>>, fallback: T): Promise<{ v: 
 }
 
 /** Supply control centre: five questions, each a count and a click-through list, from existing data. */
-export async function supplyControl(s: SupabaseClient, today = new Date().toISOString().slice(0, 10)): Promise<CQuestion[]> {
+export async function supplyControl(s: SupabaseClient, today = todayIst()): Promise<CQuestion[]> {
   const in30 = new Date(Date.parse(today + 'T00:00:00Z') + 30 * 864e5).toISOString().slice(0, 10);
 
   // 1. Late or will miss ROS: procurement float (0075).

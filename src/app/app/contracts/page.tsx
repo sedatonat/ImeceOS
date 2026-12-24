@@ -5,7 +5,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDay } from '@/lib/format';
 import { addDays, deadlineLink, deadlineTask, groupDeadlines, KIND_NAME, KINDS, lossOf, type Bucket, type Kind } from '@/lib/claims';
 import { loadDeadlines, loadPeople, loadProjectNames, loadTerms } from '@/lib/claims-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../supply-chain/PageTitle';
 import { KIND_ICON, Left, ProjectPick } from './parts';

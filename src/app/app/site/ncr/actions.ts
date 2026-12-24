@@ -9,6 +9,7 @@ import { audit } from '@/lib/audit';
 import { loadEff } from '@/lib/perms';
 import { NCR_MOD, NCR_BASE, NEXT, BACK, SEVERITY, STAGES, parseLine, mediaKind, stageLabel, linkLabel } from '@/lib/ncr';
 import { notify, assigneeUsers, followerUsers, teamUsers, roundRobinPick } from '@/lib/notify';
+import { todayIst } from '@/lib/day';
 
 type Ctx = Awaited<ReturnType<typeof requireActive>>;
 async function ctx(act: 'create' | 'edit' | 'delete') {
@@ -29,7 +30,7 @@ const who = (c: Ctx) => displayName(c.profile);
 async function touch(c: Ctx, id: string) { await c.supabase.from('ncr').update({ updated_at: new Date().toISOString() }).eq('id', id); }
 
 async function nextNumber(c: Ctx) {
-  const y = new Date().getFullYear();
+  const y = Number(todayIst().slice(0, 4));
   const { count } = await c.supabase.from('ncr').select('id', { count: 'exact', head: true }).like('number', `NCR-${y}-%`);
   return `NCR-${y}-${String((count ?? 0) + 1).padStart(4, '0')}`;
 }
@@ -348,7 +349,7 @@ export async function advance(f: FormData) {
       if (!n!.disposition) fail(tx('The NCR cannot be closed without a decision: select it in General › Decision.'));
       const by = str(f, 'approved_by') ?? n!.approved_by;
       if (!by) fail(tx('Enter the person who approves the closing (consultant / employer representative).'));
-      await c.supabase.from('ncr').update({ approved_by: by, approved_at: new Date().toISOString(), closed_date: new Date().toISOString().slice(0, 10) }).eq('id', id);
+      await c.supabase.from('ncr').update({ approved_by: by, approved_at: new Date().toISOString(), closed_date: todayIst() }).eq('id', id);
     }
   } else if (BACK[from] !== to) fail(tx('This stage transition cannot be made.'));
   const { error } = await c.supabase.from('ncr').update({ status: to, updated_at: new Date().toISOString() }).eq('id', id);

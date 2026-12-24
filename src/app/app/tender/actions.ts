@@ -7,7 +7,7 @@ import { audit } from '@/lib/audit';
 import { addDays } from '@/lib/claims';
 import { offerTotal, parseBill, QUESTIONS, usualTasks } from '@/lib/tender';
 import { loadItems, loadTender } from '@/lib/tender-server';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx, uiLang } from '@/lib/tx';
 
 const refresh = () => revalidatePath('/app/tender', 'layout');

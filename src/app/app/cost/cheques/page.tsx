@@ -14,7 +14,7 @@ import { loadProjects } from '@/lib/design-server';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { CostNav } from '../nav';
 import { editCheque, moveCheque, undoCheque } from './actions';

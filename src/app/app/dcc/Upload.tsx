@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { registerDocs, lookupNumbers } from './doc-actions';
 import { UP_ST, toneCls } from '@/lib/dcc';
 import type { LItem } from '@/lib/dcc-config';
+import { todayIst } from '@/lib/day';
 
 type Row = {
   key: string; file?: File; number: string; rev: string; title: string; doc_status: string; discipline: string; doc_type: string; category: string; purpose: string;
@@ -22,7 +23,7 @@ type Lists = Record<string, LItem[]>;
 type Hit = Record<string, { id: string; title: string; discipline: string | null; doc_type: string | null; revs: string[]; locked: boolean }>;
 
 const safe = (n: string) => n.normalize('NFKD').replace(/[^\w.\-]+/g, '_').slice(-120);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIst();
 /** Upload profile (Aconex Upload Profile): document no. and revision from the file name. */
 const PROFILES = L<[string, string, (b: string) => { number: string; rev: string }][]>([
   ['under', 'NO_REV (DRW-0012_C.pdf)', (b) => { const m = b.match(/^(.+)_([0-9A-Z]{1,3})$/i); return m ? { number: m[1], rev: m[2] } : { number: b, rev: '' }; }],

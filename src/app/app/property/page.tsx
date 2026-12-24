@@ -9,7 +9,7 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { monthsLater, pctPaid, STATE_NAME, STATES, UNIT_KIND, unitName, BUILDING_KIND, type BoardRow, type State } from '@/lib/property';
 import { loadBoard, loadBuildings, loadFinish, loadMoney, loadProjects, loadSettings, loadUnits } from '@/lib/property-server';
 import { loadRights } from '@/lib/rights';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../supply-chain/PageTitle';
 import { changeHold, holdUnit, removeUnit, rentOut, saveUnit } from './actions';

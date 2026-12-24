@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { saveBond } from '../procure-fin-actions';
 import { tx, L } from '@/lib/tx';
+import { dayIst, todayIst } from '@/lib/day';
 
 const TYPES: Record<string, string> = L({ bid: 'Bid bond', advance: 'Advance payment guarantee', performance: 'Performance bond', warranty: 'Warranty bond', retention: 'Retention bond' });
 const ST: Record<string, string> = L({ active: 'Active', released: 'Released', called: 'Called', expired: 'Expired' });
@@ -22,7 +23,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
     supabase.from('po').select('id, number').order('created_at', { ascending: false }).limit(500),
     supabase.from('fin_prime_contracts').select('id, number, title').limit(300),
   ]);
-  const today = new Date().toISOString().slice(0, 10), in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const today = todayIst(), in30 = dayIst(30);
   const all = (rows ?? []) as any[];
   const soon = (b: any) => b.status === 'active' && b.expiry_date && b.expiry_date <= in30;
   const durum = searchParams.durum ?? 'active';

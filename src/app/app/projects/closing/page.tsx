@@ -12,7 +12,7 @@ import { loadClosing, loadSteps } from '@/lib/oversight-server';
 import { OPEN_ROW, STEP, USUAL, openHref, phaseOf, stepTitle, type Closing, type Phase, type Step } from '@/lib/project-closing';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, PeopleSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';

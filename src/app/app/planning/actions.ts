@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { str, num } from '@/lib/form';
 import { cpm, findCycle, parsePredecessors, parseScheduleFile, readDate } from '@/lib/schedule';
+import { todayIst } from '@/lib/day';
 
 // Permissions live in the database (RLS: saha.pl_schedules.* and saha.pl_progress.*); here we only show a readable message.
 const msg = (e: any) => (/row-level security/.test(e?.message ?? '') ? tx('You are not allowed to do this.') : e?.code === '23505' ? tx('This number / code already exists.') : e?.message ?? tx('The operation failed.'));
@@ -97,7 +98,7 @@ export async function computeDates(f: FormData) {
     const { error } = await supabase.from('pl_activities').update({ start_date: x.start, finish_date: x.finish }).eq('id', a.id);
     if (error) fail(msg(error));
   }
-  await supabase.from('pl_schedules').update({ data_date: new Date().toISOString().slice(0, 10) }).eq('id', s);
+  await supabase.from('pl_schedules').update({ data_date: todayIst() }).eq('id', s);
   revalidatePath('/app/planning');
   redirect(back(p, s) + `&ok=${encodeURIComponent(tx('Dates of {n} activities updated · finish {date}', { n: changed.length, date: r!.finish }))}`);
 }
@@ -171,7 +172,7 @@ export async function importSchedule(f: FormData) {
     const { error: e2 } = await supabase.from('pl_links').upsert(links, { onConflict: 'pred_id,succ_id' });
     if (e2) fail(tx('Activities imported, dependencies failed: {error}', { error: msg(e2) }));
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const prog = imp.activities.filter((a) => a.progress && a.progress > 0).map((a) => ({ activity_id: idOf.get(a.code), as_of: today, pct: Math.min(100, a.progress!) }));
   if (prog.length) await supabase.from('pl_progress').upsert(prog, { onConflict: 'activity_id,as_of' });
   revalidatePath('/app/planning');

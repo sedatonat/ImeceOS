@@ -7,6 +7,7 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { CostNav } from '../nav';
 import { createInvoice } from '../actions';
 import { tx, L } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 const INV_ST: Record<string, [string, string]> = L({ received: ['Received', 'text-muted'], matched: ['Matched', 'text-ok'], exception: ['Exception', 'text-danger'], approved: ['Approved', 'text-gold'], paid: ['Paid', 'text-ok'] });
 
@@ -15,7 +16,7 @@ export default async function Faturalar({ searchParams }: { searchParams: { s?: 
   let q: any = supabase.from('invoices').select('id, invoice_no, invoice_date, due_date, net_amount, vat_amount, currency, status, vendors(name), po(number)').order('invoice_date', { ascending: false }).limit(500);
   if (searchParams.s) q = q.eq('status', searchParams.s);
   const [{ data: rows }, { data: pos }] = await Promise.all([q, supabase.from('v_po').select('id, number, vendor_name').eq('status', 'approved').order('number')]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   return (
     <div>
       <PageHead title={tx('Vendor invoices')} kicker={tx('3-way match: order price × goods receipt × invoice · exception handling · approval · payment')} />

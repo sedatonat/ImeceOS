@@ -21,7 +21,7 @@ const org = (await one('select org_id from org_members where user_id=$1', [admin
 const p = (await as(clerk, `insert into projects(job_no,name) values ('A1','A') returning id`)).rows[0].id;
 const v = (await as(clerk, `insert into vendors(name) values ('V') returning id`)).rows[0].id;
 const po = (await as(clerk, `insert into po(project_id,vendor_id,title) values ($1,$2,'t') returning id`, [p, v])).rows[0].id;
-const inv = (await as(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date) values ($1,$2,$3,'F1',current_date) returning id`, [po, v, p])).rows[0].id;
+const inv = (await as(clerk, `insert into invoices(po_id,vendor_id,project_id,invoice_no,invoice_date) values ($1,$2,$3,'F1',core_today()) returning id`, [po, v, p])).rows[0].id;
 await as(clerk, `insert into invoice_lines(invoice_id,qty,unit_price) values ($1,1,10)`, [inv]);
 
 test('a standard member cannot approve; an approver can; the approved record is locked', async () => {
@@ -29,11 +29,11 @@ test('a standard member cannot approve; an approver can; the approved record is 
   await as(admin, `update invoices set status='approved' where id=$1`, [inv]);
   await assert.rejects(as(clerk, `update invoice_lines set unit_price=99 where invoice_id=$1`, [inv]), /cannot be changed|does not change|cannot be edited/i);
   await assert.rejects(as(admin, `update invoices set net_amount=1 where id=$1`, [inv]), /cannot be changed|does not change|cannot be edited/i);
-  await as(admin, `update invoices set status='paid', paid_date=current_date where id=$1`, [inv]);
+  await as(admin, `update invoices set status='paid', paid_date=core_today() where id=$1`, [inv]);
 });
 
 test('the preparer cannot approve their own progress payment', async () => {
-  const h = (await as(admin, `insert into hakedis(po_id,period_no,period_end) values ($1,1,current_date) returning id`, [po])).rows[0].id;
+  const h = (await as(admin, `insert into hakedis(po_id,period_no,period_end) values ($1,1,core_today()) returning id`, [po])).rows[0].id;
   await assert.rejects(as(admin, `update hakedis set status='approved' where id=$1`, [h]), /person who prepared/);
 });
 

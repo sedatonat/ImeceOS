@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { rateFn, under } from '@/lib/cost';
 import { tx, L, uiLocale } from './tx';
 import { fetchAll } from './fetch-all';
+import { todayIst } from './day';
 
 /**
  * Cost & Finance calculation engine (Board 46). The Procore Standard Budget column chain applied to the WPS:
@@ -30,7 +31,7 @@ export type Row = Leaf & { code: string; name: string; depth: number; rb: number
 
 const z = (): Leaf => ({ ob: 0, bc: 0, aco: 0, pbc: 0, com: 0, dc: 0, pcc: 0, act: 0 });
 export const ym = (d?: string | Date | null) => (d ? (typeof d === 'string' ? d.slice(0, 7) : d.toISOString().slice(0, 7)) : null);
-export const thisMonth = () => new Date().toISOString().slice(0, 7);
+export const thisMonth = () => todayIst().slice(0, 7);
 export function addMonths(m: string, n: number) { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); }
 export function monthRange(a: string, b: string) { const out: string[] = []; let m = a; for (let i = 0; m <= b && i < 240; i++) { out.push(m); m = addMonths(m, 1); } return out; }
 export const monthLabel = (m: string) => { const [y, mo] = m.split('-'); return `${new Date(Date.UTC(2000, Number(mo) - 1, 1)).toLocaleDateString(uiLocale() === 'tr-TR' ? 'tr-TR' : 'en-US', { month: 'short', timeZone: 'UTC' })} ${y.slice(2)}`; };

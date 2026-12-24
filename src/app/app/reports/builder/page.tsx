@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireActive, displayName } from '@/lib/session';
 import { cellText } from '@/lib/grid';
 import { AGGS, behind, byCurrency, cleanChoice, GRAINS, groupLabel, opsFor, PERIODS, readChoice, runList, runSummary, sortRows, SOURCES, sourceOf } from '@/lib/report-builder';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { Empty } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
 import { tx } from '@/lib/tx';

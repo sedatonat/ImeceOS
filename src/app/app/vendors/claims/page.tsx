@@ -7,6 +7,7 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { CLAIM_KINDS, CLAIM_CLOSED, claimKindLabel, claimStatusLabel, isClaimOpen } from '@/lib/contract';
 import { addVendorClaim, setClaimStatus, addReconciliation } from '../claims-actions';
 import { tx } from '@/lib/tx';
+import { todayIst } from '@/lib/day';
 
 /** Vendor claims and offset register (M122, 0097): what vendors owe us, with ageing and a balance per vendor. */
 export default async function VendorClaims({ searchParams }: { searchParams: { durum?: string; q?: string; tur?: string; vendor?: string } }) {
@@ -14,7 +15,7 @@ export default async function VendorClaims({ searchParams }: { searchParams: { d
   const cur = searchParams.durum ?? 'open';
   const q = (searchParams.q ?? '').trim().toLowerCase();
   const { data: org } = await supabase.rpc('current_org');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
   const [{ data: rows }, { data: bal }, { data: vendors }, { data: canChange }, { data: canSettle }, { data: people }, { data: recs }] = await Promise.all([
     supabase.from('vendor_claims').select('*, vendors(name), po(number)').order('created_at', { ascending: false }).limit(1000),
     supabase.from('v_vendor_claim_balance').select('*').order('open_amount', { ascending: false }),

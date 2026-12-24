@@ -4,7 +4,7 @@ import { lastDay, MEAL_NAME, MEALS, monthOf, nights } from '@/lib/camp';
 import { loadCamps, loadFirmMonth, loadPrices, loadSleepers, loadStays } from '@/lib/camp-server';
 import { loadVendors } from '@/lib/completions-server';
 import { fmtDay } from '@/lib/format';
-import { todayIst } from '@/lib/supply-chain-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { xlsx } from '@/lib/xlsx';
 
