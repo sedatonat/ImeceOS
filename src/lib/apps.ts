@@ -341,7 +341,7 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
-  { key: 'design', get name() { return tx('Design'); }, get short() { return tx('DS'); }, icon: 'PencilRuler', tone: '#5cc8c0', home: '/app/design',
+  { key: 'design', get name() { return tx('Design'); }, get short() { return tx('DES'); }, icon: 'PencilRuler', tone: '#5cc8c0', home: '/app/design',
     get desc() { return tx('Is each drawing on time, which work waits for it, who holds a question, and what one discipline owes another.'); },
     groups: () => [
       { items: [

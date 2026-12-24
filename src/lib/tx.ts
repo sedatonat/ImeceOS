@@ -35,15 +35,22 @@ export function tx(en: string, vars?: Record<string, string | number | null | un
 /** BCP 47 locale for toLocaleString and sorting. */
 export const uiLocale = () => (uiLang() === 'tr' ? 'tr-TR' : 'en-GB');
 
+// In a list of pairs or objects the first word, or the key, is a code the program looks for. Written in capitals ('PO', 'HSE') it may also be a word of the dictionary: it stays as it is.
+const CODE = /^[A-Z][A-Z0-9_]*$/, CODE_PLACE = /^(0|k|key|code|id|kind|stage|status|type|value)$/;
+
 /** For module-level label constants: write them in English, strings are translated each time they are read. */
-export function L<T>(value: T, words = false): T { // words: lowercase values are labels too
+export function L<T>(value: T, words = false, inList = false): T { // words: lowercase values are labels too
   // Lowercase one-word strings are ids ('draft', 'none'), not labels: never translate them here.
   if (typeof value === 'string') return (!words && /^[a-z][a-z0-9_-]*$/.test(value) ? value : tx(value)) as T;
   if (value === null || typeof value !== 'object') return value;
   // Same object in, same proxy out, so identity checks and React dependency lists keep working.
   const cache = words ? wordProxies : labelProxies;
   let p = cache.get(value as object);
-  if (!p) cache.set(value as object, (p = new Proxy(value as object, { get: (o, k, r) => { const v = Reflect.get(o, k, r); return typeof v === 'function' ? v : L(v, words); } })));
+  if (!p) cache.set(value as object, (p = new Proxy(value as object, { get: (o, k, r) => {
+    const v = Reflect.get(o, k, r);
+    if (typeof v === 'function' || (inList && typeof v === 'string' && typeof k === 'string' && CODE_PLACE.test(k) && CODE.test(v))) return v;
+    return L(v, words, Array.isArray(o));
+  } })));
   return p as T;
 }
 const labelProxies = new WeakMap<object, object>(), wordProxies = new WeakMap<object, object>();

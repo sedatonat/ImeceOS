@@ -7,7 +7,7 @@ import { Chips, Empty, Flash, Head, NotInstalled, lookups } from '../ui';
 
 export const dynamic = 'force-dynamic';
 
-const TABS: [string, string][] = L([['mine', 'Awaiting my signature'], ['open it', 'Waiting'], ['hold', 'Awaiting override approval'], ['wet', 'Awaiting wet signature'], ['today', 'Today'], ['late', 'Past due'], ['rejected', 'Rejected (C)'], ['in draft', 'Draft'], ['done', 'Completed'], ['all', 'All']]);
+const TABS: [string, string][] = L([['mine', 'Awaiting my signature'], ['open', 'Waiting'], ['hold', 'Awaiting override approval'], ['wet', 'Awaiting wet signature'], ['today', 'Today'], ['late', 'Past due'], ['rejected', 'Rejected (C)'], ['draft', 'Draft'], ['done', 'Completed'], ['all', 'All']]);
 
 /** Inspection request register (WIR / MIR / test / surveillance). Procore Inspections + Gulf WIR/MIR register. */
 export default async function Inspections({ searchParams: sp }: { searchParams: { tab?: string; k?: string; p?: string; v?: string; q?: string; ok?: string; err?: string } }) {
