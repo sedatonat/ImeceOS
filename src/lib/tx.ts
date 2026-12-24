@@ -13,7 +13,7 @@ export function uiLang(): Lang {
 }
 
 // English nouns that follow a count in UI texts; used to write "1 record" instead of "1 records".
-const NOUNS = ['accounts', 'actions', 'activities', 'approvals', 'bills', 'bins', 'companies', 'containers', 'days', 'dependencies', 'documents', 'entries', 'events', 'incidents', 'invitations', 'invoices', 'items', 'lines', 'members', 'months', 'NCRs', 'orders', 'packages', 'participants', 'permits', 'points', 'projects', 'quotes', 'records', 'requests', 'requisitions', 'results', 'rows', 'shipments', 'spaces', 'steps', 'stores', 'tasks', 'warehouses', 'warnings', 'wins', 'workflows', 'zones'];
+const NOUNS = ['accounts', 'actions', 'activities', 'approvals', 'bills', 'bins', 'certificates', 'companies', 'conformities', 'containers', 'days', 'defects', 'dependencies', 'documents', 'entries', 'events', 'firms', 'incidents', 'inspections', 'invitations', 'invoices', 'items', 'joints', 'lines', 'members', 'months', 'NCRs', 'orders', 'packages', 'papers', 'participants', 'permits', 'points', 'projects', 'quotes', 'records', 'requests', 'requisitions', 'results', 'rows', 'shipments', 'spaces', 'steps', 'stores', 'systems', 'tasks', 'tests', 'warehouses', 'warnings', 'welds', 'wins', 'workflows', 'zones'];
 const ONE = (w: string) => (w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.slice(0, -1));
 // No backslashes here: the production minifier corrupted "\b" in a template string.
 const COUNTED = new RegExp('^((?:(?!(?:of|vs|in|to|and) )[A-Za-z]+[ -]){0,2}?)(' + NOUNS.join('|') + ')(?![A-Za-z])( have(?![A-Za-z])| differ(?![A-Za-z]))?');

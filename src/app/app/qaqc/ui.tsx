@@ -62,6 +62,14 @@ export async function lookups(supabase: SupabaseClient) {
   };
 }
 
+/** Everything that belongs to one system: the system with its sub-systems, and the places they cover down to the rooms. */
+export function systemScope(L: { systems: any[]; locations: any[] }, id: string) {
+  const systems = L.systems.filter((s) => s.id === id || s.parent_id === id), places = new Set<string>(systems.flatMap((s) => s.location_ids ?? []));
+  for (let n = -1; n !== places.size; ) { n = places.size; for (const l of L.locations) if (l.parent_id && places.has(l.parent_id)) places.add(l.id); }
+  const ids = new Set(systems.map((s) => s.id));
+  return { name: systems.find((s) => s.id === id)?.name as string | undefined, has: (r: { system_id?: string | null; location_id?: string | null }) => (!!r.system_id && ids.has(r.system_id)) || (!!r.location_id && places.has(r.location_id)) };
+}
+
 /** Location select: grouped by project, indented in code order. */
 export function LocSelect({ locations, projects, name = 'location_id', value, required }: { locations: any[]; projects: any[]; name?: string; value?: string | null; required?: boolean }) {
   const depth = (l: any, by: Record<string, any>) => { let d = 0, p = l.parent_id; while (p && by[p] && d < 5) { d++; p = by[p].parent_id; } return d; };

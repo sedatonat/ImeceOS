@@ -4,13 +4,13 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
 import { DISC, PUNCH_CAT, PUNCH_NEXT, PUNCH_OPEN, PUNCH_STATUS, QC, ballInCourt, discLabel, today } from '@/lib/qaqc';
-import { Cat, Chips, Empty, F, Flash, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups } from '../ui';
+import { Cat, Chips, Empty, F, Flash, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups, systemScope } from '../ui';
 import { createPunch, deductPunch, movePunch, ncrFromPunch } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
 /** Punch / snag list. Procore Punch List flow: opener → company (work pending) → ready for check → approver (close / do not accept), dispute. Categories A/B/C block the handover certificate. */
-export default async function Punch({ searchParams: sp }: { searchParams: { s?: string; c?: string; v?: string; loc?: string; mine?: string; id?: string; new?: string; ok?: string; err?: string } }) {
+export default async function Punch({ searchParams: sp }: { searchParams: { s?: string; c?: string; v?: string; loc?: string; sys?: string; mine?: string; id?: string; new?: string; ok?: string; err?: string } }) {
   const { supabase, user } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -18,7 +18,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
     supabase.from('qc_punch').select('*').order('created_at', { ascending: false }).limit(2000),
     supabase.from('qc_root_causes').select('code, category, name').eq('is_active', true).order('sort'),
   ]);
-  const all = data ?? [], t = today();
+  const scope = sp.sys ? systemScope(L, sp.sys) : null, all = (data ?? []).filter((p: any) => !scope || scope.has(p)), t = today();
   const mineF = (p: any) => (['OPEN', 'NOT_ACCEPTED'].includes(p.status) && p.assignee_id === user.id) || (p.status === 'READY' && [p.approver_id, p.manager_id].includes(user.id)) || (p.status === 'DISPUTED' && p.manager_id === user.id) || (p.status === 'DRAFT' && p.created_by === user.id);
   const tab = sp.s ?? 'open';
   const tf: Record<string, (p: any) => boolean> = { open: (p) => PUNCH_OPEN.includes(p.status), OPEN: (p) => ['OPEN', 'NOT_ACCEPTED'].includes(p.status), READY: (p) => p.status === 'READY', DISPUTED: (p) => p.status === 'DISPUTED', late: (p) => PUNCH_OPEN.includes(p.status) && p.due_date && p.due_date < t, CLOSED: (p) => p.status === 'CLOSED', all: () => true };
@@ -27,7 +27,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
   if (sp.c) rows = rows.filter((p: any) => p.category === sp.c);
   if (sp.v) rows = rows.filter((p: any) => p.vendor_id === sp.v);
   if (sp.loc) rows = rows.filter((p: any) => p.location_id === sp.loc || L.loc[p.location_id]?.parent_id === sp.loc);
-  const keep = (o: Record<string, string | undefined>) => `${QC}/punch?${new URLSearchParams(Object.entries({ s: tab, c: sp.c, v: sp.v, loc: sp.loc, mine: sp.mine, ...o }).filter(([, v]) => v) as [string, string][])}`;
+  const keep = (o: Record<string, string | undefined>) => `${QC}/punch?${new URLSearchParams(Object.entries({ s: tab, c: sp.c, v: sp.v, loc: sp.loc, sys: sp.sys, mine: sp.mine, ...o }).filter(([, v]) => v) as [string, string][])}`;
   const cur = all.find((p: any) => p.number === sp.id);
   const [{ data: pos }, { data: hks }] = cur?.backcharge || cur?.deduct ? await Promise.all([
     supabase.from('po').select('id, number, title, vendor_id').eq('project_id', cur.project_id).order('number'),
@@ -56,12 +56,13 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
         <StatusTabs tabs={[['open', tx('Open')], ['OPEN', tx('Work pending')], ['READY', tx('Awaiting check')], ['DISPUTED', tx('Disputed')], ['late', tx('Running late')], ['CLOSED', tx('Closed')], ['all', tx('All')]].map(([k, l]) => ({ k, l, n: all.filter(tf[k]).length, tone: k === 'late' || k === 'DISPUTED' ? 'danger' as const : undefined }))} cur={tab} href={(k) => keep({ s: k })} />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
           <div>
-            <form className="mb-3 flex flex-wrap gap-2"><input type="hidden" name="s" value={tab} />
+            {scope && <p className="mb-3 text-[13px] text-muted">{tx('Only {s}', { s: scope.name ?? '' })} · <Link href={keep({ sys: undefined })} scroll={false} className="text-gold hover:underline">{tx('Show all systems')}</Link></p>}
+            <form className="mb-3 flex flex-wrap gap-2"><input type="hidden" name="s" value={tab} />{sp.sys && <input type="hidden" name="sys" value={sp.sys} />}
               <select name="v" defaultValue={sp.v ?? ''} className="input !w-auto"><option value="">{tx('All companies')}</option>{L.vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
               <div className="w-64"><LocSelect locations={L.locations} projects={L.projects} name="loc" value={sp.loc} /></div><button className="btn-ghost">{tx('Apply filter')}</button></form>
             {rows.length ? (
               <div className="card overflow-x-auto">
-                <table className="tbl min-w-[860px]"><thead><tr><th className="w-10">{tx('Cat.')}</th><th>{tx('No.')}</th><th>{tx('Title')}</th><th>{tx('Site location')}</th><th>{tx('Company')}</th><th>{tx('Ball in court')}</th><th>{tx('Target date')}</th><th>{tx('Status')}</th></tr></thead>
+                <table className="tbl min-w-[760px]"><thead><tr><th className="w-10">{tx('Cat.')}</th><th>{tx('No.')}</th><th>{tx('Title')}</th><th>{tx('Site location')}</th><th>{tx('Company')}</th><th>{tx('Ball in court')}</th><th>{tx('Target date')}</th><th>{tx('Status')}</th></tr></thead>
                   <tbody>{rows.map((p: any) => (
                     <tr key={p.id}>
                       <td><Cat c={p.category} /></td>
@@ -70,7 +71,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
                       <td className="text-[12px]">{L.loc[p.location_id]?.code ?? p.location_text ?? '—'}</td>
                       <td className="max-w-[150px] truncate text-[12px]">{L.vn[p.vendor_id] ?? '—'}</td>
                       <td className="text-[12px]">{ballInCourt(p)}</td>
-                      <td className={`text-[12px] tabular-nums ${PUNCH_OPEN.includes(p.status) && p.due_date && p.due_date < t ? 'text-danger' : ''}`}>{p.due_date ?? '—'}</td>
+                      <td className={`whitespace-nowrap text-[12px] tabular-nums ${PUNCH_OPEN.includes(p.status) && p.due_date && p.due_date < t ? 'text-danger' : ''}`}>{p.due_date ?? '—'}</td>
                       <td><Pill tone={PUNCH_STATUS[p.status]?.tone}>{PUNCH_STATUS[p.status]?.l}</Pill></td>
                     </tr>))}</tbody></table>
               </div>) : <Empty t={tx('No punch matches this filter')} />}

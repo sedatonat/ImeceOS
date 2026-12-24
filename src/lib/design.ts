@@ -1,5 +1,6 @@
 // Design: how far each drawing is against its plan, and what waits for it (server + client, no I/O here). How far a revision has come is decided in the database (0142).
 import { addDays, dayDiff } from './claims';
+import { low, readDay, readTable } from './paste';
 import { L, tx } from './tx';
 import type { Tone } from '@/components/ui';
 
@@ -100,6 +101,8 @@ export const PSTATE_TONE: Record<PState, Tone> = { ok: 'ok', changing: 'gold', o
 /** Copies that must be collected. */
 export const mustCollect = (p: Pick<Print, 'state'>) => p.state === 'old' || p.state === 'void';
 
+export { readDay };
+
 // ── A list pasted from Excel ──
 export type Row = { number?: string; title?: string; discipline?: string; doc_type?: string; area?: string; first_on?: string; approval_on?: string; site_on?: string; weight?: number };
 const TITLES: [keyof Row, RegExp][] = [
@@ -107,22 +110,13 @@ const TITLES: [keyof Row, RegExp][] = [
   ['discipline', /^(discipline|disiplin)$/], ['doc_type', /^(type|doc type|tür|tip|çeşit|doküman türü)$/], ['area', /^(area|zone|block|bölge|alan|blok|bölüm)$/],
   ['first_on', /^(first issue|issue|ifr|ifa|ilk yayın|ilk çıkış|yayın|plan)( date| tarihi)?$/], ['approval_on', /^(approval|approved|onay)( date| tarihi)?$/], ['site_on', /^(site|ifc|construction|release for the site|saha|imalat|uygulama|sahaya çıkış)( date| tarihi)?$/], ['weight', /^(weight|ağırlık|puan)$/],
 ];
-const low = (s: string) => [s.trim().toLocaleLowerCase('tr'), s.trim().toLowerCase()];
-/** 24.12.2026, 24/12/26 or 2026-12-24 → 2026-12-24; anything else is no date. */
-export function readDay(v: string): string | null {
-  const s = v.trim(), iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s), tr = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})$/.exec(s), p = iso ? [iso[1], iso[2], iso[3]] : tr ? [tr[3].length === 2 ? `20${tr[3]}` : tr[3], tr[2], tr[1]] : null;
-  if (!p) return null;
-  const out = `${p[0]}-${p[1].padStart(2, '0')}-${p[2].padStart(2, '0')}`, d = new Date(`${out}T00:00:00Z`);
-  return Number.isNaN(+d) || d.toISOString().slice(0, 10) !== out ? null : out;
-}
 /** Rows of a list copied from Excel. The titles decide the columns; without titles: number, title, then the days in order. */
 export function parseList(text: string): { rows: Row[]; skipped: number; error?: string } {
-  const lines = text.replace(/\r/g, '').split('\n').filter((l) => l.trim()).map((l) => (l.includes('\t') ? l.split('\t') : l.split(';')).map((c) => c.trim().replace(/^"|"$/g, '')));
+  const { head, titled, lines } = readTable(text, TITLES);
   if (!lines.length) return { rows: [], skipped: 0, error: tx('Paste the rows of the list first.') };
-  const head = lines[0].map((c) => TITLES.find(([, re]) => low(c).some((x) => re.test(x)))?.[0]), titled = head.filter(Boolean).length >= 2;
   if (titled && !head.includes('title') && !head.includes('number')) return { rows: [], skipped: 0, error: tx('The list needs a column with the drawing name.') };
   const rows: Row[] = []; let skipped = 0;
-  for (const cells of titled ? lines.slice(1) : lines) {
+  for (const cells of lines) {
     const r: Row = {};
     if (titled) cells.forEach((c, i) => { const k = head[i]; if (!k || !c) return; if (k === 'weight') { const n = Number(c.replace(',', '.')); if (n > 0) r.weight = n; } else if (k.endsWith('_on')) { const d = readDay(c); if (d) (r as any)[k] = d; } else (r as any)[k] = c; });
     else {
