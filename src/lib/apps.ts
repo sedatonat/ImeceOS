@@ -417,6 +417,7 @@ export const APPS: App[] = [
     groups: () => [
       { title: tx('Master data'), items: [
         { href: '/app/master-data', key: '9', label: tx('Master data tables'), icon: 'Database' },
+        { href: '/app/master-data/bulk', label: tx('Bulk update from Excel'), icon: 'FileUp' },
         { href: '/app/warehouse/users', label: tx('Warehouse authorised users'), icon: 'Users' },
         { href: '/app/reports/schedules', label: tx('Scheduled report mails'), icon: 'BarChart3' },
         { href: '/app/projects', key: 'J', label: tx('Projects'), icon: 'FolderKanban' },

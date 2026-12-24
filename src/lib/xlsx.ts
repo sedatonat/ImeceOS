@@ -21,7 +21,9 @@ function zip(files: [string, string][]): Buffer {
 const esc = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Rows of text and numbers. Text is written as inline strings, so it can never be read as a formula. */
-export function xlsx(rows: (string | number | null | undefined)[][], sheet = 'Sheet'): Buffer {
+export function xlsx(rows: (string | number | null | undefined)[][], sheet = 'Sheet', widths?: number[]): Buffer {
+  // With widths the header row also stays in place while scrolling.
+  const look = widths ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
   const cell = (v: string | number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? `<c><v>${v}</v></c>` : `<c t="inlineStr"><is><t xml:space="preserve">${esc(String(v ?? ''))}</t></is></c>`);
   const x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const rel = 'http://schemas.openxmlformats.org/package/2006/relationships', off = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -30,6 +32,6 @@ export function xlsx(rows: (string | number | null | undefined)[][], sheet = 'Sh
     ['_rels/.rels', `${x}<Relationships xmlns="${rel}"><Relationship Id="rId1" Type="${off}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml', `${x}<workbook xmlns="${main}" xmlns:r="${off}"><sheets><sheet name="${esc(sheet.replace(/[\\/?*\[\]:]/g, ' ').slice(0, 31) || 'Sheet')}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
     ['xl/_rels/workbook.xml.rels', `${x}<Relationships xmlns="${rel}"><Relationship Id="rId1" Type="${off}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
-    ['xl/worksheets/sheet1.xml', `${x}<worksheet xmlns="${main}"><sheetData>${rows.map((r) => `<row>${r.map(cell).join('')}</row>`).join('')}</sheetData></worksheet>`],
+    ['xl/worksheets/sheet1.xml', `${x}<worksheet xmlns="${main}">${look}<sheetData>${rows.map((r) => `<row>${r.map(cell).join('')}</row>`).join('')}</sheetData></worksheet>`],
   ]);
 }

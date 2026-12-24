@@ -417,4 +417,8 @@ export const database: Record<string, string> = {
   'The period is closed: depreciation cannot be undone': 'Ay kapalı: amortisman geri alınamaz.',
   'Enter the first month and the useful life': 'İlk ayı ve faydalı ömrü gir.',
   'Posting rule missing: % (Accounting, Chart of accounts, Posting rules)': 'Kayıt kuralı eksik: % (Muhasebe → Hesap planı → Kayıt kuralları)',
+  'At most 2000 records can be changed at once': 'Bir seferde en çok 2000 kayıt değiştirilebilir.',
+  'not authorized': 'Bu işlem için yetkin yok.',
+  'This bulk update is already finished': 'Bu toplu güncelleme zaten bitmiş.',
+  'Record not found: %': 'Kayıt bulunamadı: %',
 };
