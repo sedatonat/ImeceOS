@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty } from '@/components/ui';
+import { fetchAll } from '@/lib/fetch-all';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, balanceText, money, range } from '@/lib/accounting';
@@ -19,7 +20,7 @@ export default async function Defter({ searchParams: sp }: { searchParams: { hes
   ]);
   const code = sp.hesap?.trim() || null;
   const party = sp.cari || null;
-  const { data: rows, error } = code || party ? await supabase.rpc('acc_ledger', { p_account: code, p_party: party, p_from: from, p_to: to }) : { data: null, error: null };
+  const { data: rows, error } = code || party ? await fetchAll(() => supabase.rpc('acc_ledger', { p_account: code, p_party: party, p_from: from, p_to: to }), null) : { data: null, error: null };
   const acc = (accounts ?? []).find((a: any) => a.code === code);
   const pName = (parties ?? []).find((p: any) => p.id === party)?.name;
   const list = (rows ?? []) as any[];

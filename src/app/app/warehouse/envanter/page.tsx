@@ -13,12 +13,12 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
   let q = supabase.from('inventory_summary').select('*').order('inv_no', { ascending: false }).limit(300);
   if (searchParams.q) q = q.ilike('description', `%${searchParams.q}%`);
   if (searchParams.stok === '1') q = q.gt('in_stock', 0);
-  const [{ data: inv }, { data: projects }, { data: pos }, { data: all }] = await Promise.all([q, supabase.from('projects').select('id, job_no'), supabase.from('po').select('id, number'), supabase.from('inventory_summary').select('in_stock, received').limit(20000)]);
+  const [{ data: inv }, { data: projects }, { data: sums }] = await Promise.all([q, supabase.from('projects').select('id, job_no'), supabase.from('v_inventory_totals').select('*').maybeSingle()]);
   // Summary cards above the table (8/23 of Pinterest inventory screens): total · in warehouse · used up · not arrived.
-  const A = all ?? []; const nIn = A.filter((i: any) => Number(i.in_stock) > 0).length, nOut = A.filter((i: any) => !(Number(i.in_stock) > 0) && Number(i.received || 0) > 0).length, nNo = A.length - nIn - nOut;
+  const nAll = Number(sums?.items ?? 0), nIn = Number(sums?.in_stock ?? 0), nOut = Number(sums?.used_up ?? 0), nNo = Number(sums?.not_arrived ?? 0);
   // ABC class per material (stock code or description), from annual consumption value.
-  const ids = (inv ?? []).map((i: any) => i.id);
-  const [{ data: keys }, { data: abc }] = await Promise.all([ids.length ? supabase.from('v_wh_item_lines').select('id, item_key').in('id', ids) : Promise.resolve({ data: [] as any[] }), supabase.from('v_wh_abc').select('item_key, abc_class').neq('abc_class', 'C')]);
+  const ids = (inv ?? []).map((i: any) => i.id), poIds = Array.from(new Set((inv ?? []).map((i: any) => i.po_id).filter(Boolean)));
+  const [{ data: pos }, { data: keys }, { data: abc }] = await Promise.all([poIds.length ? supabase.from('po').select('id, number').in('id', poIds) : Promise.resolve({ data: [] as any[] }), ids.length ? supabase.from('v_wh_item_lines').select('id, item_key').in('id', ids) : Promise.resolve({ data: [] as any[] }), supabase.from('v_wh_abc').select('item_key, abc_class').neq('abc_class', 'C')]);
   const abcOf = (id: string) => { const k = (keys ?? []).find((x: any) => x.id === id)?.item_key; return k ? (abc ?? []).find((a: any) => a.item_key === k)?.abc_class ?? 'C' : null; };
   const poNo = (id?: string) => (pos ?? []).find((p) => p.id === id)?.number;
   // Board 44 leftover: card view. Default: table on desktop, cards on phone (U-13); the switch forces either.
@@ -31,8 +31,8 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
     <div>
       <PageHead title={tx('Inventory')} kicker={tx('Created automatically from order lines · can be split · can be opened without an order')}><Link href="/app/warehouse/reserves" className="btn-ghost">{tx('Search reserve')}</Link><Link href="/app/warehouse/reserves/new" className="btn-ghost">{tx('New reserve item')}</Link><Link href="/app/warehouse/belgeler" className="btn-ghost">{tx('Supporting documents')}</Link><Link href="/app/warehouse/new?tur=receipt" className="btn-gold">+ {tx('Goods receipt')}</Link></PageHead>
       <div className="px-4 pt-4 sm:px-6 sm:pt-6"><StatGrid>
-        <Stat label={tx('Total items')} value={fmtNum(A.length, 0)} href="/app/warehouse/envanter" />
-        <Stat label={tx('In stock (warehouse)')} value={fmtNum(nIn, 0)} tone="ok" href="/app/warehouse/envanter?stok=1" bar={{ v: nIn, max: Math.max(1, A.length), tone: 'ok' }} />
+        <Stat label={tx('Total items')} value={fmtNum(nAll, 0)} href="/app/warehouse/envanter" />
+        <Stat label={tx('In stock (warehouse)')} value={fmtNum(nIn, 0)} tone="ok" href="/app/warehouse/envanter?stok=1" bar={{ v: nIn, max: Math.max(1, nAll), tone: 'ok' }} />
         <Stat label={tx('Used up')} value={fmtNum(nOut, 0)} tone={nOut ? 'warn' : undefined} sub={tx('came in, all issued')} />
         <Stat label={tx('Not yet arrived')} value={fmtNum(nNo, 0)} sub={tx('ordered, not received')} />
       </StatGrid></div>

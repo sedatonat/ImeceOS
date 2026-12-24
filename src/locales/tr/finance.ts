@@ -1652,6 +1652,7 @@ export const finance: Record<string, string> = {
   '{gross} gross · income tax {income_tax} · stamp {stamp_tax} · net {net}': '{gross} brüt · GV {income_tax} · damga {stamp_tax} · net {net}',
   'Regular fringe benefits (meals, travel, bonus) should be added to the salary for severance; notice tax is calculated assuming a zero year-to-date cumulative base.': 'Kıdemde ücrete düzenli yan ödemeler (yemek, yol, ikramiye) eklenmelidir; ihbar vergisi yıl içi kümülatif matrah sıfır varsayılarak hesaplanır.',
   'Reports · {group} · {length} rows': 'Raporlar · {group} · {length} satır',
+  'Showing the first {n} of {total} rows. The CSV file holds all of them.': 'İlk {n} satır gösteriliyor (toplam {total}). Hepsi CSV dosyasında.',
   'Team version (priced)': 'Ekip sürümü (fiyatlı)',
   'Site version (unpriced)': 'Saha sürümü (fiyatsız)',
   'Download CSV (Excel)': 'CSV indir (Excel)',

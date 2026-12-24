@@ -40,15 +40,14 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
     supabase.from('rfq_vendors_r').select('*, vendors(id, name, status, category_codes, email)').eq('rfq_id', r.id),
     supabase.from('rfq_lines').select('*').eq('rfq_id', r.id).order('item_no'),
     supabase.from('rfq_quotes').select('*').eq('rfq_id', r.id),
-    supabase.from('rfq_awards').select('*'),
+    supabase.from('rfq_awards').select('*, rfq_lines!inner(rfq_id)').eq('rfq_lines.rfq_id', r.id),
     supabase.from('rfq_messages').select('*').eq('rfq_id', r.id).order('created_at'),
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active'),
     supabase.from('category_codes').select('code, name').order('code'),
   ]);
   const { data: members } = await supabase.from('rfq_members').select('*').eq('rfq_id', r.id);
   const ROLES: [string, string][] = [['originator', tx('Additional RFQ owner')], ['tech_admin', tx('Technical evaluator')], ['viewer', tx('Observer (sees bid tab)')]];
-  const lineIds = new Set((lines ?? []).map((l) => l.id));
-  const aw = (awards ?? []).filter((a) => lineIds.has(a.rfq_line_id));
+  const aw = awards ?? [];
   const B = bidders ?? [];
   const active = B.filter((b) => b.status !== 'declined');
   const quoted = active.filter((b) => b.status === 'quoted');

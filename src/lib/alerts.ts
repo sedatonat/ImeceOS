@@ -68,13 +68,13 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('risk-bakis', 'risk-tedbir', 'kurul-konu', 'kurul-karar', 'kurul-toplanti', 'kurul-imza', 'veri-durdurur', 'kapanis-adim') ? oversightAlerts(s, today, want) : [],
   ]);
   const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }] = await Promise.all([
-    want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type') : none,
+    want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type').gt('invoiced_ahead', 1e-6) : none,
     want('teslim-alinmamis', 'eta-ros', 'teyitsiz-siparis', 'kilometre-gecik') ? s.from('v_po_lines').select('po_id, po_number, vendor_name, description, qty, received_qty, ros_date, po_status, deleted').eq('po_status', 'approved').eq('deleted', false) : none,
     want('transfer') ? s.from('stock_docs').select('id, number, doc_date, status').eq('doc_type', 'transfer').neq('status', 'approved') : none,
     want('mrr') ? s.from('stock_docs').select('id, number, doc_date').eq('doc_type', 'receipt').eq('status', 'waiting') : none,
     want('skt') ? s.from('stock_moves').select('expiry_date, qty, inventory_items(id, description, inv_no)').not('expiry_date', 'is', null).lte('expiry_date', in30) : none,
     want('minimum') ? s.from('min_stock').select('id, stock_code, description, min_qty, reorder_qty, lead_days, daily_usage, policy, cover_days') : none,
-    want('alicisiz', 'rfqsuz') ? s.from('v_mr_lines').select('mr_id, mr_number, description, buyer_name, rfq_qty, ordered_qty, qty, mr_status, deleted').eq('mr_status', 'approved').eq('deleted', false) : none,
+    want('alicisiz', 'rfqsuz') ? s.from('v_mr_lines').select('mr_id, mr_number, description, buyer_name, rfq_qty').eq('mr_status', 'approved').eq('deleted', false).gt('open_qty', 0) : none,
     want('onay-mr') ? s.from('mr').select('id, number, title, created_at').eq('status', 'waiting') : none,
     want('onay-po') ? s.from('po').select('id, number, title, created_at').eq('status', 'waiting') : none,
     want('onay-hakedis') ? s.from('hakedis').select('id, period_no, po(number)').eq('status', 'waiting') : none,
@@ -84,14 +84,14 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('vdr') ? s.from('vdr_items').select('po_id, code, title, due_date, submitted_date').is('submitted_date', null).lt('due_date', today) : none,
     want('ncr') ? s.from('ncr').select('id, number, title, due_date, status').not('status', 'in', '(closed,void)').lt('due_date', today) : none,
   ]);
-  const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service' && Number(m.invoiced_qty) > Number(m.received_qty) + 1e-6);
+  const paidNot = (match ?? []).filter((m: any) => m.material_type !== 'service');
   const notRec = new Map<string, ARow>();
   (pol ?? []).filter((l: any) => Number(l.received_qty) < Number(l.qty) && l.ros_date && l.ros_date < today).forEach((l: any) => notRec.set(l.po_id, { label: l.po_number, sub: `${l.vendor_name ?? ''} · ROS ${l.ros_date}`, href: `/app/orders/${l.po_id}?sekme=takip`, when: l.ros_date }));
   // Same rule as the minimum stock screen (v_min_stock + minStockPlan): on hand + on the way + already requested.
   const { data: vmin } = (mins ?? []).length ? await s.from('v_min_stock').select('id, on_hand, on_order, open_req').in('id', (mins ?? []).map((m: any) => m.id)) : { data: [] as any[] };
   const vBy = new Map((vmin ?? []).map((v: any) => [v.id, v]));
   const below = (mins ?? []).map((m: any) => ({ m, p: minStockPlan(m, vBy.get(m.id) ?? {}) })).filter((x: any) => x.p.state !== 'ok');
-  const open = (mrl ?? []).filter((l: any) => Number(l.ordered_qty) < Number(l.qty));
+  const open = mrl ?? [];
   const A: Alert[] = [
     { key: 'odenen-gelmeyen', group: tx('Warehouse'), level: 'r', title: tx('Paid / invoiced but not received'), owner: tx('Requester · warehouse chief'), why: tx('Invoiced quantity exceeds the warehouse receipt. Service acceptance or material receipt is missing.'), rows: paidNot.map((m: any) => ({ label: m.po_number, sub: `${m.vendor_name ?? ''} · ${m.description} · ${tx('invoiced {inv} / received {rec}', { inv: Number(m.invoiced_qty), rec: Number(m.received_qty) })}`, href: `/app/orders/${m.po_id}` })) },
     { key: 'teslim-alinmamis', group: tx('Warehouse'), level: 'r', title: tx('ROS passed, not received'), owner: tx('Expediting'), why: tx('Orders past the required date that have not entered the warehouse.'), rows: Array.from(notRec.values()) },

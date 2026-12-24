@@ -5,13 +5,14 @@ import { localizedFetch } from '@/lib/localize-names';
 import { uiLang } from '@/lib/tx';
 import { ask } from './fetch';
 
-export function createClient() {
+/** `requests`: how this client sends its requests, when a page needs more than the usual rules (see fetch.ts). */
+export function createClient(requests: typeof fetch = ask()) {
   const cookieStore = cookies();
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: localizedFetch(() => uiLang() === 'en', ask()) },
+      global: { fetch: localizedFetch(() => uiLang() === 'en', requests) },
       cookies: {
         getAll() {
           return cookieStore.getAll();

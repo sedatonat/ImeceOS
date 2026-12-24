@@ -3,6 +3,8 @@ export const tasks: Record<string, string> = {
   'Owner: {name}': 'Sorumlu: {name}',
   'One number per process · click for the list · owner shown': 'Her süreç için tek sayı · tıklayınca liste · sorumlusu yazılı',
   'Nothing forgotten in this process.': 'Bu süreçte unutulan iş görünmüyor.',
+  'Reading: {n} of {m} areas': '{m} bölümün {n} tanesi okundu', 'Reading…': 'Okunuyor…', 'Reading again…': 'Yeniden okunuyor…', 'As of {t}': 'Saat {t} itibarıyla',
+  'This number could not be read.': 'Bu sayı okunamadı.', 'Some numbers could not be read and are marked with a question mark.': 'Bazı sayılar okunamadı, soru işaretiyle gösteriliyor.',
   'Red · overdue': 'Kırmızı · süresi geçmiş',
   'Amber · due soon': 'Turuncu · yaklaşan',
   'No pending records': 'Bekleyen kayıt yok',

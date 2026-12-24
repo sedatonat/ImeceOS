@@ -6,15 +6,14 @@ import { tx } from '@/lib/tx';
 export default async function KpiStrip({ supabase }: { supabase: SupabaseClient }) {
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: ml }, { count: urgent }, { count: rfq }, { data: pl }, { count: uosd }, { count: mrrWait }] = await Promise.all([
-    supabase.from('v_mr_lines').select('buyer_name, rfq_qty, ordered_qty, qty, mr_status, deleted').eq('mr_status', 'approved').eq('deleted', false),
+    supabase.from('v_mr_lines').select('buyer_name, rfq_qty').eq('mr_status', 'approved').eq('deleted', false).gt('open_qty', 0),
     supabase.from('mr').select('id', { count: 'exact', head: true }).neq('urgency', 'normal').in('status', ['draft', 'waiting', 'approved']),
     supabase.from('rfq_r').select('id', { count: 'exact', head: true }).eq('status', 'open'),
-    supabase.from('v_po_lines').select('po_id, qty, received_qty, ros_date').eq('po_status', 'approved').eq('deleted', false),
+    supabase.from('v_po_lines').select('po_id, ros_date').eq('po_status', 'approved').eq('deleted', false).gt('open_qty', 0),
     supabase.from('uosd').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('status', 'waiting'),
   ]);
-  const open = (ml ?? []).filter((l) => Number(l.ordered_qty) < Number(l.qty));
-  const pend = (pl ?? []).filter((l) => Number(l.received_qty) < Number(l.qty));
+  const open = ml ?? [], pend = pl ?? [];
   const tiles: [string, number, string, boolean][] = [
     [tx('MR items without a buyer'), open.filter((l) => !l.buyer_name).length, '/app/requisitions/items?f_mr_status=approved', true],
     [tx('Items with no RFQ and no order'), open.filter((l) => !Number(l.rfq_qty)).length, '/app/reports?r=mr-posuz', true],

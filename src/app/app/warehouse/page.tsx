@@ -15,15 +15,15 @@ export default async function Ambar() {
   const { supabase } = await requireActive();
   const [{ data: whs }, { data: bal }, { data: docs }, { count: uosdOpen }, { count: waiting }, { count: mins }] = await Promise.all([
     supabase.from('warehouses').select('id, code, name, kind').order('code'),
-    supabase.from('stock_balance').select('warehouse_id, qty'),
+    supabase.from('v_wh_lines').select('warehouse_id, lines'),
     supabase.from('stock_docs').select('id, number, doc_type, doc_date, status, created_at, warehouses!stock_docs_warehouse_id_fkey(code)').order('created_at', { ascending: false }).limit(10),
     supabase.from('uosd').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('status', 'waiting'),
     supabase.from('min_stock').select('id', { count: 'exact', head: true }),
   ]);
-  const lines = (w: string) => (bal ?? []).filter((b: any) => b.warehouse_id === w && Number(b.qty) > 0).length;
+  const lines = (w: string) => Number((bal ?? []).find((b: any) => b.warehouse_id === w)?.lines ?? 0);
   const max = Math.max(1, ...(whs ?? []).map((w) => lines(w.id)));
-  const totalLines = (bal ?? []).filter((b: any) => Number(b.qty) > 0).length;
+  const totalLines = (bal ?? []).reduce((a: number, b: any) => a + Number(b.lines), 0);
 
   return (
     <div>

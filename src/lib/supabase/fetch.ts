@@ -101,5 +101,35 @@ export function longFilters(f: typeof fetch): typeof fetch {
   };
 }
 
-/** Everything above, for a client of the server. */
+/** Asks the same question of one page only once: the parts of a long screen read the same projects, people and settings again and again. For clients that read and never write. */
+export function shared(f: typeof fetch): typeof fetch {
+  const got = new Map<string, Promise<{ status: number; headers: Headers; text: string }>>();
+  return async (input, init) => {
+    const h = new Headers(init?.headers), key = [init?.method ?? 'GET', String(input), init?.body ?? '', h.get('accept'), h.get('prefer'), h.get('range')].join('\n');
+    if (!got.has(key)) {
+      const one = f(input, init).then(async (r) => ({ status: r.status, headers: r.headers, text: await r.text() }));
+      got.set(key, one);
+      one.then((r) => { if (r.status >= 500) got.delete(key); }, () => got.delete(key)); // a failed reading may be asked again
+    }
+    const r = await got.get(key)!, headers = new Headers(r.headers);
+    ['content-length', 'content-encoding'].forEach((k) => headers.delete(k));
+    return new Response(init?.method === 'HEAD' || r.status === 204 ? null : r.text, { status: r.status, headers });
+  };
+}
+
+/** Tells when a reading did not come back (too slow, connection lost). Most screens treat such a reading as an empty list; where a missing number would read as "nothing to do", the screen must know. */
+export function watched(f: typeof fetch, lost: () => void): typeof fetch {
+  return async (input, init) => {
+    try {
+      const r = await f(input, init);
+      if (r.status >= 500) lost();
+      return r;
+    } catch (e) {
+      lost();
+      throw e;
+    }
+  };
+}
+
+/** The usual rules for every client: a few at a time, whole lists, long filters. */
 export const ask = (): typeof fetch => longFilters(wholeLists(gentle((...a) => fetch(...a))));

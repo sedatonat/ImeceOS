@@ -90,10 +90,10 @@ export async function supplyControl(s: SupabaseClient, today = new Date().toISOS
   }, [] as CRow[]);
   // PO milestones late or expected after ROS (0095); ROS = earliest open line ROS of the order.
   const mil = safe(async () => {
-    const { data: pol, error } = await s.from('v_po_lines').select('po_id, qty, received_qty, ros_date').eq('po_status', 'approved').eq('deleted', false).not('ros_date', 'is', null).limit(20000);
+    const { data: pol, error } = await s.from('v_po_lines').select('po_id, ros_date').eq('po_status', 'approved').eq('deleted', false).not('ros_date', 'is', null).gt('open_qty', 0);
     if (error) throw error;
     const ros = new Map<string, string>();
-    for (const l of (pol ?? []) as any[]) if (Number(l.received_qty) < Number(l.qty) && (!ros.has(l.po_id) || l.ros_date < ros.get(l.po_id)!)) ros.set(l.po_id, l.ros_date);
+    for (const l of (pol ?? []) as any[]) if (!ros.has(l.po_id) || l.ros_date < ros.get(l.po_id)!) ros.set(l.po_id, l.ros_date);
     return milestoneRows(s, today, ros);
   }, [] as CRow[]);
   const [L, V, R, B, F, S, Q, E, M] = await Promise.all([late, vendors, risks, bonds, fx, stock, qc, exc, mil]);

@@ -4,7 +4,7 @@ import { addMonths, billLines, MEALS, monthOf, toCheck } from './camp';
 import { loadBills, loadCamps, loadCharges, loadFirmMonth, loadMealMonths, loadPrices, loadSleepers } from './camp-server';
 import { addDays } from './claims';
 import { loadPeople } from './claims-server';
-import { loadVendors } from './completions-server';
+import { vendorNames } from './completions-server';
 import { loadProjects } from './design-server';
 import { monthLabel } from './finance';
 import { fmtDay, fmtNum } from './format';
@@ -16,15 +16,15 @@ import { tx } from './tx';
 export async function campAlerts(s: SupabaseClient, today: string): Promise<Alert[]> {
   const camps = await loadCamps(s).catch(() => null);
   if (!camps?.live.length) return [];
-  const last = addMonths(monthOf(today), -1), [beds, bills, eaten, prices, charges, vendors, months] = await Promise.all([
-    loadSleepers(s, undefined, true).catch(() => []), loadBills(s, addMonths(last, -2)).catch(() => []), loadMealMonths(s, addMonths(last, -2)).catch(() => []), loadPrices(s).catch(() => []), loadCharges(s, last).catch(() => []), loadVendors(s),
+  const last = addMonths(monthOf(today), -1), [beds, bills, eaten, prices, charges, months] = await Promise.all([
+    loadSleepers(s, undefined, true).catch(() => []), loadBills(s, addMonths(last, -2)).catch(() => []), loadMealMonths(s, addMonths(last, -2)).catch(() => []), loadPrices(s).catch(() => []), loadCharges(s, last).catch(() => []),
     Promise.all(camps.live.map((c) => loadFirmMonth(s, c.id, last).catch(() => [])))]);
   const camp = (id: string) => camps.list.find((c) => c.id === id), over = bills.flatMap((b) => { const c = camp(b.camp_id); if (!c) return []; const sum = billLines(eaten.filter((m) => m.camp_id === c.id && m.month === b.month), b, prices.filter((p) => p.camp_id === c.id), c.pay_by).reduce((a, l) => a + l.amount, 0); return sum > 0 ? [{ b, c, sum }] : []; });
-  const open = camps.live.flatMap((c, i) => months[i].filter((r) => r.amount > 0 && !charges.some((x) => x.camp_id === c.id && x.vendor_id === r.vendor_id && x.month === last)).map((r) => ({ c, r }))).sort((a, b) => b.r.amount - a.r.amount);
+  const open = camps.live.flatMap((c, i) => months[i].filter((r) => r.amount > 0 && !charges.some((x) => x.camp_id === c.id && x.vendor_id === r.vendor_id && x.month === last)).map((r) => ({ c, r }))).sort((a, b) => b.r.amount - a.r.amount), firm = await vendorNames(s, open.map((x) => x.r.vendor_id));
   return [
     { key: 'kamp-yatak', group: tx('Camp and meals'), level: 'a', title: tx('A bed looks taken, nobody sleeps there'), owner: tx('Camp manager'), why: tx('The bed could be given to somebody today.'), rows: beds.filter((b) => toCheck(b, today)).map((b) => ({ label: `${camp(b.camp_id)?.name ?? ''} · ${b.room} · ${b.person}`, sub: b.state === 'gone' ? tx('left the company') : b.state === 'over' ? tx('should have moved out') : tx('never came'), href: `/app/camp?c=${b.camp_id}#check`, when: b.since ?? undefined })) },
     { key: 'yemek-fatura', group: tx('Camp and meals'), level: 'r', title: tx("The caterer's invoice is above our count"), owner: tx('Camp manager'), why: tx('Ask for a credit note before the invoice is paid.'), rows: over.map(({ b, c, sum }) => ({ label: `${c.name} · ${monthLabel(b.month.slice(0, 7))}`, sub: `${fmtNum(sum, 0)} ${c.currency}${b.invoice_no ? ` · ${b.invoice_no}` : ''}`, href: `/app/camp/meals?c=${c.id}&m=${b.month}` })) },
-    { key: 'kamp-yansit', group: tx('Camp and meals'), level: 'a', title: tx('Beds and meals of last month are not charged'), owner: tx('Camp manager'), why: tx('After the progress payment is approved the firm can no longer be charged with it.'), rows: open.map(({ c, r }) => ({ label: `${vendors.name(r.vendor_id)} · ${c.name}`, sub: [`${fmtNum(r.amount, 0)} ${c.currency}`, tx('{n} nights', { n: fmtNum(r.nights, 0) }), tx('{n} meals', { n: fmtNum(MEALS.reduce((a, m) => a + r[m], 0), 0) })].join(' · '), href: `/app/camp/firms?m=${last}&v=${c.id}:${r.vendor_id}` })) },
+    { key: 'kamp-yansit', group: tx('Camp and meals'), level: 'a', title: tx('Beds and meals of last month are not charged'), owner: tx('Camp manager'), why: tx('After the progress payment is approved the firm can no longer be charged with it.'), rows: open.map(({ c, r }) => ({ label: `${firm(r.vendor_id)} · ${c.name}`, sub: [`${fmtNum(r.amount, 0)} ${c.currency}`, tx('{n} nights', { n: fmtNum(r.nights, 0) }), tx('{n} meals', { n: fmtNum(MEALS.reduce((a, m) => a + r[m], 0), 0) })].join(' · '), href: `/app/camp/firms?m=${last}&v=${c.id}:${r.vendor_id}` })) },
   ];
 }
 
