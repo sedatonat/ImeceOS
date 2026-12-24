@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Props, Section, StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, pctText } from '@/lib/format';
 import { billingCalc, billingOpts, escalationCalc, STATUS_TR, type EscW } from '@/lib/finance';
 import { CostNav, N0 } from '../../nav';
 import { saveClientBilling, setClientBillingStatus } from '../../fin-actions';
@@ -45,8 +45,8 @@ export default async function IPA({ params }: { params: { id: string } }) {
           <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Description')}</th><th>WPS</th><th className="text-end">{tx('Contract')}</th><th className="text-end">{tx('Previous %')}</th><th className="text-end">{tx('Cumulative %')}</th><th className="text-end">{tx('Cumulative amount')}</th><th className="text-end">{tx('This period')}</th></tr></thead>
             <tbody>{lines.map((l) => <tr key={l.id}>
               <td className="code">{l.s?.code}{l.s?.co_id && <span className="ms-1 chip">PCO</span>}</td><td>{l.s?.description}</td><td className="code">{l.s?.wps_code ?? '—'}</td><td className="text-end tabular-nums">{N0(l.amount)}</td>
-              <td className="text-end tabular-nums text-muted">%{l.prev_pct}</td>
-              <td className="text-end">{edit ? <input name={`p_${l.id}`} defaultValue={l.cum_pct} className="input !w-24 !py-1 text-end" /> : <span className="tabular-nums">%{l.cum_pct}</span>}</td>
+              <td className="text-end tabular-nums text-muted">{pctText(l.prev_pct)}</td>
+              <td className="text-end">{edit ? <input name={`p_${l.id}`} defaultValue={l.cum_pct} className="input !w-24 !py-1 text-end" /> : <span className="tabular-nums">{pctText(l.cum_pct)}</span>}</td>
               <td className="text-end tabular-nums">{N0((l.amount * l.cum_pct) / 100)}</td><td className="text-end tabular-nums font-semibold">{N0((l.amount * (l.cum_pct - l.prev_pct)) / 100)}</td></tr>)}</tbody>
             <tfoot><tr className="font-semibold"><td colSpan={3}>{tx('Total')}</td><td className="text-end tabular-nums">{N0(lines.reduce((a, l) => a + l.amount, 0))}</td><td /><td /><td className="text-end tabular-nums">{N0(c.cumGross)}</td><td className="text-end tabular-nums">{N0(c.periodGross)}</td></tr></tfoot></table></div>
         </Section>

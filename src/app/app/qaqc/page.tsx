@@ -1,3 +1,4 @@
+import { pctText } from '@/lib/format';
 import { tx, uiLocale } from '@/lib/tx';
 import Link from 'next/link';
 import { ClipboardCheck, FlaskConical, Gauge, ListChecks, QrCode, ScanSearch, ShieldAlert, Wrench } from 'lucide-react';
@@ -74,7 +75,7 @@ export default async function QaqcHome() {
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={6}>
           <Stat label={tx('Today\'s inspections')} value={todayIns.length} sub={tx('{v0} pending · {v1} overdue', { v0: waiting.length, v1: overdueIns.length })} icon={ScanSearch} tone={overdueIns.length ? 'danger' : 'gold'} href={`${QC}/inspections?tab=today`} />
-          <Stat label={tx('First-time pass · 30 days')} value={F.rate === null ? '—' : `%${F.rate}`} sub={tx('{v0}/{v1} · 90 days {v2}%', { v0: F.pass, v1: F.n, v2: F90.rate ?? '—' })} icon={ClipboardCheck} tone={(F.rate ?? 100) < 80 ? 'warn' : 'ok'} spark={spark} />
+          <Stat label={tx('First-time pass · 30 days')} value={F.rate === null ? '—' : pctText(F.rate)} sub={tx('{v0}/{v1} · 90 days {v2}%', { v0: F.pass, v1: F.n, v2: F90.rate ?? '—' })} icon={ClipboardCheck} tone={(F.rate ?? 100) < 80 ? 'warn' : 'ok'} spark={spark} />
           <Stat label={tx('Open punch')} value={P.length} sub={tx('{v0} A · {v1} overdue', { v0: P.filter((p: any) => p.category === 'A').length, v1: punchLate.length })} icon={ListChecks} tone={P.some((p: any) => p.category === 'A') ? 'danger' : 'warn'} href={`${QC}/punch`} />
           <Stat label={tx('Open NCR')} value={N.length} sub={tx('{v0} critical · {v1} major · {v2} overdue', { v0: N.filter((n: any) => n.severity === 'critical').length, v1: N.filter((n: any) => n.severity === 'major').length, v2: ncrLate.length })} icon={ShieldAlert} tone={ncrLate.length ? 'danger' : 'warn'} href="/app/site/ncr" />
           <Stat label={tx('Test')} value={testsDue.length} sub={tx('within 2 days · {v0} failed', { v0: testsFail.length })} icon={FlaskConical} tone={testsFail.length ? 'danger' : 'gold'} href={`${QC}/tests`} />
@@ -129,7 +130,7 @@ export default async function QaqcHome() {
           <Section title={tx('Company scorecard · 90 days')} sub={tx('First-time pass rate (lowest to highest)')} pad={false}>
             {vendors.length ? <table className="tbl"><thead><tr><th>{tx('Company')}</th><th className="num">{tx('1st inspection')}</th><th className="num">{tx('FTR')}</th><th className="num">{tx('Open punch')}</th></tr></thead>
               <tbody>{vendors.map(({ v, f, punch }) => <tr key={v}><td className="max-w-[180px] truncate">{L.vn[v] ?? '—'}</td><td className="num">{f.n}</td>
-                <td className={`num font-semibold ${(f.rate ?? 100) < 80 ? 'text-danger' : (f.rate ?? 100) < 90 ? 'text-warn' : 'text-ok'}`}>{f.rate === null ? '—' : `%${f.rate}`}</td><td className="num">{punch}</td></tr>)}</tbody></table> : <div className="p-4"><Empty t={tx('No inspections yet')} /></div>}
+                <td className={`num font-semibold ${(f.rate ?? 100) < 80 ? 'text-danger' : (f.rate ?? 100) < 90 ? 'text-warn' : 'text-ok'}`}>{f.rate === null ? '—' : pctText(f.rate)}</td><td className="num">{punch}</td></tr>)}</tbody></table> : <div className="p-4"><Empty t={tx('No inspections yet')} /></div>}
           </Section>
           <Section title={tx('By discipline')} sub={tx('First-time pass · 90 days')}>
             <div className="space-y-3">{discs.map(({ d, f }) => (

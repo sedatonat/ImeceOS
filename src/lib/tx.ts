@@ -13,17 +13,21 @@ export function uiLang(): Lang {
 }
 
 // English nouns that follow a count in UI texts; used to write "1 record" instead of "1 records".
-const NOUNS = ['accounts', 'actions', 'activities', 'approvals', 'bills', 'bins', 'certificates', 'companies', 'conformities', 'containers', 'days', 'defects', 'dependencies', 'documents', 'entries', 'events', 'firms', 'incidents', 'inspections', 'invitations', 'invoices', 'items', 'joints', 'lines', 'members', 'months', 'NCRs', 'orders', 'packages', 'papers', 'participants', 'permits', 'points', 'projects', 'quotes', 'records', 'requests', 'requisitions', 'results', 'rows', 'shipments', 'spaces', 'steps', 'stores', 'systems', 'tasks', 'tests', 'warehouses', 'warnings', 'welds', 'wins', 'workflows', 'zones'];
-const ONE = (w: string) => (w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.slice(0, -1));
+const NOUNS = ('accidents accounts actions activities approvals areas assets beds bidders bids bills bins boards boxes buyers candidates cards causes certificates characters checks cheques claims codes comments companies conformities containers copies crews dates days decisions defects deliveries dependencies devices documents drawings emails entries events exceptions fields files findings firms floors groups homes hours incidents injuries inspections instalments instructions interfaces invitations invoices items joints kinds labels lanes leases letters lines locations machines materials meals measures meetings members minutes misses modules months names NCRs needs nights numbers observations offers openings operators orders packages papers participants parts passengers payments people periods permits photos places points prints products projects promises questions quotes racks records reports requests requisitions reserves results risks roles rooms routines rows rules scans seats shipments signatures sites spaces steps stores submissions subtasks suggestions suppliers systems tables talks tasks tenants tenders tests texts things tickets times tools topics trips types units users vehicles vendors visits warehouses warnings weeks welders welds wins workflows works years zones').split(' ');
+const PEOPLE = /^(bidders|buyers|candidates|firms|members|operators|participants|passengers|people|suppliers|tenants|users|vendors|welders)$/;
+const ONE = (w: string) => (w === 'people' ? 'person' : w.endsWith('ies') ? `${w.slice(0, -3)}y` : /(ss|x)es$/.test(w) ? w.slice(0, -2) : w.slice(0, -1));
+// The verb that may follow: "1 record has", "1 line differs", "1 row without a name was".
+const VERBS: Record<string, string> = { are: 'is', carry: 'carries', differ: 'differs', end: 'ends', go: 'goes', have: 'has', lapse: 'lapses', lie: 'lies', make: 'makes', need: 'needs', stop: 'stops', wait: 'waits', were: 'was' };
 // No backslashes here: the production minifier corrupted "\b" in a template string.
-const COUNTED = new RegExp('^((?:(?!(?:of|vs|in|to|and) )[A-Za-z]+[ -]){0,2}?)(' + NOUNS.join('|') + ')(?![A-Za-z])( have(?![A-Za-z])| differ(?![A-Za-z]))?');
+const COUNTED = new RegExp('^((?:(?!(?:of|vs|in|to|and) )[A-Za-z]+[ -]){0,2}?)(' + NOUNS.join('|') + ')(?![A-Za-z])(?:( that| (?:without|of|from|in|on|with)(?: (?:a|the|this))? [a-z]+(?: [a-z]+)?)? (' + Object.keys(VERBS).join('|') + ')(?![A-Za-z]))?');
 
 /** Makes the noun after "{name}" singular when that value is 1. Only the English template is touched, never the values. */
 function singular(text: string, vars: Record<string, unknown>): string {
   return text.split(/(\{\w+\} )/).map((part, i, parts) => {
-    const name = i > 0 ? /^\{(\w+)\} $/.exec(parts[i - 1])?.[1] : undefined;
-    if (!name || String(vars[name]) !== '1') return part;
-    return part.replace(COUNTED, (_, before: string, noun: string, verb?: string) => `${before}${ONE(noun)}${verb === ' have' ? ' has' : verb === ' differ' ? ' differs' : ''}`);
+    const name = i > 0 ? /^\{(\w+)\} $/.exec(parts[i - 1])?.[1] : undefined, m = name && String(vars[name]) === '1' ? COUNTED.exec(part) : null;
+    if (!m) return part;
+    const rest = part.slice(m[0].length);
+    return `${m[1]}${ONE(m[2])}${m[3] ?? ''}${m[4] ? ` ${VERBS[m[4]]}` : ''}${PEOPLE.test(m[2]) ? rest : rest.replace(' their ', ' its ').replace(' they are ', ' it is ')}`;
   }).join('');
 }
 

@@ -35,6 +35,8 @@ export const fmtDateTimeS = (v?: string | Date | null) => build(v, true, true, t
 export const fmtTime = (v?: string | Date | null) => { const p = dateParts(v); return p && p.hh !== undefined ? `${p.hh}:${p.mm}` : '—'; };
 export const fmtNum = (v?: number | string | null, d = 2) =>
   v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString(uiLocale(), { minimumFractionDigits: 0, maximumFractionDigits: d });
+/** The percent sign where the language puts it: %35 in Turkish, 35% in English. */
+export const pctText = (v: number | string) => (uiLocale() === 'tr-TR' ? `%${v}` : `${v}%`);
 export const ago = (v?: string | null) => {
   if (!v) return '—';
   const s = (Date.now() - new Date(v).getTime()) / 1000;

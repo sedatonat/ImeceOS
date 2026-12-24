@@ -8,7 +8,7 @@ import DocExtras, { PO_TABS } from '@/components/DocExtras';
 import Status from '@/components/Status';
 import { ApprovalTrail, Bar, DetailLayout, Pill, Props, Section, Stepper, type Step } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
-import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, pctText } from '@/lib/format';
 import { roleLabel } from '@/lib/approval';
 import ApprovalSummary from '@/components/ApprovalSummary';
 import QuoteRuleHint from './QuoteRuleHint';
@@ -142,7 +142,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
                       <button className="btn-ghost !py-1 sm:col-span-2">{tx('Save')}</button></form></details>}
                 </td>
                 <td className="text-[11px]">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? ''}</td>
-                <td className="num">{fmtNum(l.qty, 3)} <span className="text-muted">{l.unit}</span></td><td className="num">{fmtNum(l.unit_price, 4)}</td><td className="num">%{fmtNum(l.vat_pct)}</td>
+                <td className="num">{fmtNum(l.qty, 3)} <span className="text-muted">{l.unit}</span></td><td className="num">{fmtNum(l.unit_price, 4)}</td><td className="num">{pctText(fmtNum(l.vat_pct))}</td>
                 <td className="num font-medium">{fmtNum(Number(l.qty) * Number(l.unit_price))}</td><td className="font-mono text-[11px] text-muted">{l.cost_code ?? '—'} / {l.wps_code ?? '—'}</td>
                 <td className="font-mono text-[11px]">{l.mr_lines?.mr?.number ? <Link href={`/app/requisitions/${l.mr_lines.mr_id}`} className="text-gold">{l.mr_lines.mr.number}</Link> : '—'}</td><td>{fmtDate(l.ros_date)}</td>
                 <td>{editable && !l.deleted && <form action={delLineOk}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no) })} message={<>{tx('“{description}” is removed from the order; it stays struck through in history.', { description: l.description })}</>} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form>}</td>
@@ -207,7 +207,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           ['Net', <span key="n" className="tabular-nums">{fmtNum(net)} {po.currency}</span>],
           [tx('Incl. VAT'), <span key="g" className="font-semibold tabular-nums">{fmtNum(gross)} {po.currency}</span>],
           [tx('Delivery'), [po.delivery_place, fmtDate(po.delivery_date)].filter((x) => x && x !== '—').join(' · ') || '—'],
-          [tx('Warehouse receipt'), qAll ? <span key="r" className="flex items-center gap-2"><Bar value={inPct} tone={inPct >= 100 ? 'ok' : 'gold'} /><span className="text-[12px] tabular-nums">%{inPct}</span></span> : '—'],
+          [tx('Warehouse receipt'), qAll ? <span key="r" className="flex items-center gap-2"><Bar value={inPct} tone={inPct >= 100 ? 'ok' : 'gold'} /><span className="text-[12px] tabular-nums">{pctText(inPct)}</span></span> : '—'],
           [tx('Prepared by'), who(po.originator ?? po.created_by)],
         ]} />
         {['approved', 'closed'].includes(po.status) && (

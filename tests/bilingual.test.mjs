@@ -68,6 +68,18 @@ test('codes in label lists stay codes', async () => {
 });
 test('day and month names follow the user language', () => assert.deepEqual(found.locale, []));
 
+test('English: one thing is written in the singular, percent signs follow the language', async () => {
+  const { tx } = await import('../src/lib/tx.ts'), { pctText } = await import('../src/lib/format.ts'), had = globalThis.document;
+  const one = (k, v = {}) => tx(k, { n: 1, ...v }, 'en');
+  assert.deepEqual([one('{n} people, {h} hours', { h: 1 }), one('{n} guarantee letters end earlier'), one('{n} drawings got their days from the work programme.'), one('{n} rows without a name were left out.')],
+    ['1 person, 1 hour', '1 guarantee letter ends earlier', '1 drawing got its days from the work programme.', '1 row without a name was left out.']);
+  assert.equal(tx('{n} guarantee letters end earlier', { n: 2 }, 'en'), '2 guarantee letters end earlier');
+  try {
+    globalThis.document = { documentElement: { lang: 'en' } }; assert.equal(pctText(35), '35%');
+    globalThis.document = { documentElement: { lang: 'tr' } }; assert.equal(pctText(35), '%35');
+  } finally { globalThis.document = had; }
+});
+
 test('every database error message has a Turkish text', async () => {
   const { database } = await import('../src/locales/tr/database.ts');
   const db = await freshDb();

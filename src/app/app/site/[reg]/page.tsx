@@ -6,7 +6,7 @@ import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Columns3, Flame, Gaug
 import { PageHead } from '@/components/Shell';
 import { Bar, Empty, FilterChips, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, pctText } from '@/lib/format';
 import { regByKey, type RF, type Reg } from '@/lib/registers';
 import { roles, isClosed, weekBuckets } from '@/lib/reg-view';
 import { loadEff } from '@/lib/perms';
@@ -367,8 +367,8 @@ function kpis(r: Reg, all: any[], c: { lateRows: any[]; openRows: any[]; weeks: 
       return [
         { label: tx('Man-hours this week'), value: fmtNum(mh(thisWk), 0), icon: Timer, tone: 'gold', spark: c.weeks.slice(-8), sub: tx('total {n}', { n: fmtNum(mh(all), 0) }) },
         { label: tx('On site today'), value: fmtNum(sum('headcount', td), 0), icon: Users, sub: tx('{n} crews', { n: new Set(td.map((x) => x.crew)).size }) },
-        { label: tx('Overtime ratio'), value: `%${mh(thisWk) ? Math.round((ot / mh(thisWk)) * 100) : 0}`, icon: Clock, tone: ot / Math.max(1, mh(thisWk)) > 0.2 ? 'warn' : 'muted', sub: tx('this week') },
-        { label: tx('Subcontractor share'), value: `%${all.length ? Math.round((mh(all.filter((x) => x.vendor_id)) / Math.max(1, mh(all))) * 100) : 0}`, icon: ListChecks, sub: tx('of man-hours') },
+        { label: tx('Overtime ratio'), value: pctText(mh(thisWk) ? Math.round((ot / mh(thisWk)) * 100) : 0), icon: Clock, tone: ot / Math.max(1, mh(thisWk)) > 0.2 ? 'warn' : 'muted', sub: tx('this week') },
+        { label: tx('Subcontractor share'), value: pctText(all.length ? Math.round((mh(all.filter((x) => x.vendor_id)) / Math.max(1, mh(all))) * 100) : 0), icon: ListChecks, sub: tx('of man-hours') },
       ];
     }
   }

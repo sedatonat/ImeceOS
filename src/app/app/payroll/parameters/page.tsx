@@ -3,7 +3,7 @@ import { PageHead } from '@/components/Shell';
 import { Field, Pill, Props, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addMonths, monthLabel } from '@/lib/finance';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, pctText } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { grossToNet, netToGross, noticePay, pickParams, severancePay, toParams } from '@/lib/payroll';
 import { saveEmployer, saveParams } from '../actions';
@@ -54,9 +54,9 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
                   <td>{r.org_id ? <Pill tone="ok">{tx('Organization\'s')}</Pill> : <Pill tone="warn">{tx('Example')}</Pill>}</td>
                   <td className="num">{tl(r.min_wage_gross)}</td>
                   <td className="num">{tl(r.sgk_floor)} / {tl(r.sgk_ceiling)}</td>
-                  <td className="num">%{pct(r.sgk_employee_rate)} / %{pct(r.unemp_employee_rate)}</td>
-                  <td className="num">%{pct(r.sgk_employer_rate)} − {pct(r.employer_incentive_rate)} / %{pct(r.unemp_employer_rate)}</td>
-                  <td className="text-[12px]">{(r.tax_brackets as any[]).map((b) => `${b.upto ? tl(b.upto) : tx('and above')} %${pct(b.rate, 0)}`).join(' · ')}</td>
+                  <td className="num">{pctText(pct(r.sgk_employee_rate))} / {pctText(pct(r.unemp_employee_rate))}</td>
+                  <td className="num">{pctText(pct(r.sgk_employer_rate))} − {pct(r.employer_incentive_rate)} / {pctText(pct(r.unemp_employer_rate))}</td>
+                  <td className="text-[12px]">{(r.tax_brackets as any[]).map((b) => `${b.upto ? tl(b.upto) : tx('and above')} ${pctText(pct(b.rate, 0))}`).join(' · ')}</td>
                   <td className="num">{tl(r.severance_ceiling)}</td>
                   <td className="text-[12px]">{r.responsible ?? '—'}{r.verified_at ? tx(' · verified') : ''}</td>
                   <td>{canManage && <Link href={`/app/payroll/parameters?duzenle=${r.id}`} className="text-gold hover:underline text-[12px]">{r.org_id ? tx('Edit') : tx('Copy and edit')}</Link>}</td>

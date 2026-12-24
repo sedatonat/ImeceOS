@@ -3,7 +3,7 @@ import { Percent, Ruler, Target, Trophy } from 'lucide-react';
 import { Empty, Pill, Section, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { rateFn } from '@/lib/cost';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, pctText } from '@/lib/format';
 import { gapOf, KIND_NAME, median, REASON, scoreOf, STAGE_NAME, STAGE_TONE, WORK_NAME, winBy, type Tender, type Won } from '@/lib/tender';
 import { loadTenders, tenderRights } from '@/lib/tender-server';
 import { tx, uiLocale } from '@/lib/tx';
@@ -12,7 +12,7 @@ import { short } from '../parts';
 
 const Rows = ({ list, name, value }: { list: Won[]; name: (k: string) => string; value?: boolean }) => (
   <ul className="space-y-2.5">{list.map((w) => (
-    <li key={w.key} className="text-[13px]"><span className="flex items-baseline justify-between gap-3"><span className="min-w-0 truncate">{name(w.key)}</span><span className="shrink-0 tabular-nums text-muted">{tx('{a} of {b}', { a: w.won, b: w.bids })} · <b className="font-semibold text-ink">%{w.pct}</b></span></span>
+    <li key={w.key} className="text-[13px]"><span className="flex items-baseline justify-between gap-3"><span className="min-w-0 truncate">{name(w.key)}</span><span className="shrink-0 tabular-nums text-muted">{tx('{a} of {b}', { a: w.won, b: w.bids })} · <b className="font-semibold text-ink">{pctText(w.pct)}</b></span></span>
       <span className="track mt-1 block h-2 overflow-hidden rounded-full"><span className={`block h-full rounded-full ${w.pct >= 40 ? 'bg-ok' : w.pct >= 20 ? 'bg-gold' : 'bg-danger'}`} style={{ width: `${Math.max(2, w.pct)}%` }} /></span>
       {value && !!w.value && <span className="mt-0.5 block text-[11px] text-muted">{tx('worth about {v}', { v: short(w.value, 'TRY') })}</span>}</li>))}</ul>
 );

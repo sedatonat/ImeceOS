@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { pctText } from '@/lib/format';
 import { tx, L as labels, uiLocale } from '@/lib/tx';
 
 const L: [string, string][] = labels([
@@ -45,4 +46,4 @@ export function Help({ children }: { children: ReactNode }) {
 
 export const N0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v).toLocaleString(uiLocale()));
 export const Nz = (v?: number | null) => (!v || Math.abs(v) < 0.5 ? '—' : N0(v));
-export const P0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : `%${(v * 100).toLocaleString(uiLocale(), { maximumFractionDigits: 0 })}`);
+export const P0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : pctText((v * 100).toLocaleString(uiLocale(), { maximumFractionDigits: 0 })));
