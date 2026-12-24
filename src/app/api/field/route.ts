@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { humanError } from '@/lib/fail';
+import { recall } from '@/lib/recall';
 import { createClient } from '@/lib/supabase/server';
 
 // Phone screen: what the phone keeps (GET) and the records it sends (POST). The database knows the record types and their rules (0128, 0140).
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
     return error ? refuse(error) : NextResponse.json({ ok: true });
   }
   if (!UUID.test(b?.id ?? '') || !KIND.test(b.kind) || typeof b.data !== 'object' || Number.isNaN(Date.parse(b.at))) return say(400, 'record');
+  await recall(() => s.rpc('field_start')); // names of crews and the like go back as they are stored
   const { data, error } = await s.rpc('field_submit', { p_id: b.id, p_kind: b.kind, p_data: b.data, p_captured: b.at });
   return error ? refuse(error) : NextResponse.json(data);
 }

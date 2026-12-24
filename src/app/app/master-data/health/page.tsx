@@ -32,7 +32,7 @@ export default async function DataHealth({ searchParams: sp }: { searchParams: {
           <Stat label={tx('Repaired in a month')} value={fewer === null ? '—' : fewer > 0 ? fewer : 0} icon={TrendingDown} tone={fewer !== null && fewer < 0 ? 'warn' : undefined} sub={fewer === null ? tx('the first count is made tonight') : fewer < 0 ? tx('{n} more than on {d}', { n: -fewer, d: fmtDay(state.since) }) : tx('fewer than on {d}', { d: fmtDay(state.since) })} />
         </StatGrid>
 
-        <Section title={tx('What to repair')} n={open.length} sub={tx('The dearest first')} pad={false}>
+        <Section title={tx('What to repair')} n={open.length} sub={tx('Most damaging first')} pad={false}>
           {!open.length ? <Empty title={tx('No hole found')} text={tx('The list is counted again every night.')} /> : <ul className="divide-y divide-border/60">{open.map((c) => { const Icon = ICON[c.area]; return (
             <li key={c.key}><Link href={`${HOME}?k=${c.key}`} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 sm:grid-cols-[minmax(0,1fr)_170px_90px_64px] ${sel?.key === c.key ? 'bg-gold/10' : ''}`}>
               <span className="flex min-w-0 items-center gap-3"><Icon size={16} className="shrink-0 text-muted" aria-hidden /><span className="min-w-0"><b className="block truncate font-medium">{CHECK_TITLE[c.key]}</b><span className="block text-[12px] text-muted sm:truncate">{CHECK_WHY[c.key]}</span></span></span>

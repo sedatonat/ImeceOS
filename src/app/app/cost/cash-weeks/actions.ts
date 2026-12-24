@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { num, str } from '@/lib/form';
@@ -14,6 +15,7 @@ const refresh = () => { revalidatePath(HOME); revalidatePath('/app/cost/payments
 export async function moveItem(f: FormData) {
   const { supabase, user } = await requireActive(), item = str(f, 'item')!, how = str(f, 'how'), on = how === 'move' ? str(f, 'on') : null;
   if (how === 'move' && !on) fail(tx('Choose the new day.'));
+  await recall(() => supabase.from('fin_cash_dates').select('note').eq('item', item));
   const { error } = await supabase.rpc('fin_cash_move', { p_item: item, p_on: on, p_hold: how === 'hold', p_note: str(f, 'note') });
   if (error) fail(error.message);
   await audit(supabase, user, 'cash_item_move', item, { how, on });

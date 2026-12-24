@@ -441,7 +441,7 @@ export async function saveForecastRow(f: FormData) {
   if (sm && em && em < sm) fail(tx('The end month cannot be before the start.'));
   const spread: Record<string, number> = {};
   for (const [k, v] of Array.from(f.entries())) if (k.startsWith('m_') && String(v).trim()) spread[k.slice(2)] = Number(String(v).replace(/\s/g, '').replace(',', '.'));
-  const { error } = await supabase.from('fin_forecast').upsert({ project_id, wps_code, method, pct_complete: num(f, 'pct_complete'), manual_value: num(f, 'manual_value'), curve: str(f, 'curve') ?? 'linear', start_month: sm, end_month: em, spread, note: str(f, 'note'), updated_at: now() });
+  const { error } = await supabase.from('fin_forecast').upsert({ project_id, wps_code, method, pct_complete: num(f, 'pct_complete'), manual_value: num(f, 'manual_value'), curve: str(f, 'curve') ?? 'linear', start_month: sm, end_month: em, spread, note: str(f, 'note'), updated_at: now() }, { onConflict: 'project_id,wps_code' });
   if (error) fail(error.message);
   R('/app/cost/forecast', '/app/cost', '/app/cost/general');
 }

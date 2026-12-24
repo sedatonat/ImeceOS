@@ -1,17 +1,21 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
 import { bool, num, str } from '@/lib/form';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 
 const HOME = '/app/logistics/containers';
 const at = (f: FormData) => str(f, 'back') ?? HOME;
+const shown = (s: SupabaseClient, ids: string[]) => s.from('containers').select('place:return_place, note').in('id', ids);
 
 /** The next step of a container; boxes of the same voyage that stand at the same point can go along. */
 export async function stepBox(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id')!, step = str(f, 'step')!, ids = [id, ...(bool(f, 'also') ? (str(f, 'others') ?? '').split(',').filter(Boolean) : [])];
+  await recall(() => shown(supabase, ids));
   for (const x of ids) {
     const { error } = await supabase.rpc('lg_container_step', { p_id: x, p_step: step, p: { on: str(f, 'on'), place: str(f, 'place') } });
     if (error) fail(error);
@@ -32,6 +36,7 @@ export async function undoBox(f: FormData) {
 export async function setBox(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id')!, p: Record<string, string | null> = {};
   for (const k of ['line', 'free', 'place', 'reason', 'note']) if (f.has(k)) p[k] = str(f, k);
+  await recall(() => shown(supabase, [id]));
   const { error } = await supabase.rpc('lg_container_step', { p_id: id, p_step: 'set', p });
   if (error) fail(error);
   await audit(supabase, user, 'container_edit', id, p);

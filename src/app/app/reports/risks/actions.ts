@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
 import { bool, num, str } from '@/lib/form';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 
@@ -13,6 +14,7 @@ const refresh = () => { for (const p of [HOME, '/app/alerts']) revalidatePath(p)
 export async function saveRisk(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id');
   if (!str(f, 'title')) fail(tx('Write what may go wrong.'));
+  if (id) await recall(() => supabase.from('rk_risks').select('title, cause, sign, action').eq('id', id));
   const { data, error } = await supabase.rpc('rk_save', { p: {
     id, title: str(f, 'title'), project: str(f, 'project_id'), kind: str(f, 'kind'), cause: str(f, 'cause'), sign: str(f, 'sign'), chance: str(f, 'chance'), amount: num(f, 'amount'), currency: str(f, 'currency'), days: num(f, 'days'),
     response: str(f, 'response'), action: str(f, 'action'), action_due: str(f, 'action_due'), owner: str(f, 'owner'), review_on: str(f, 'review_on'), source: str(f, 'source'), link: str(f, 'link'),

@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { num, str } from '@/lib/form';
@@ -16,6 +17,7 @@ export async function saveBill(f: FormData) {
   try { const l = JSON.parse(String(f.get('lines') ?? '[]')); if (Array.isArray(l)) lines = l; } catch { /* no lines: the database says so */ }
   const p = { id, vendor: str(f, 'vendor_id'), period: str(f, 'period'), invoice_no: str(f, 'invoice_no'), invoice_date: str(f, 'invoice_date'), received_on: str(f, 'received_on'), due_date: str(f, 'due_date'), vat_pct: num(f, 'vat_pct') ?? 20, note: str(f, 'note'), lines };
   if (!p.vendor) fail(tx('Choose the firm.'));
+  if (id) await recall(() => supabase.from('eq_rental_bills').select('note, eq_rental_bill_lines(reason)').eq('id', id));
   const { data, error } = await supabase.rpc('eq_rental_bill_save', { p });
   if (error) fail(error.message);
   await audit(supabase, user, id ? 'eq_rental_bill_change' : 'eq_rental_bill_new', String(data), { no: p.invoice_no, period: p.period });

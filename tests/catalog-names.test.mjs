@@ -34,7 +34,7 @@ test('"Açık" is weather only in the weather column, and saving turns it back',
 test('an English user saving a catalog form keeps the Turkish value; other tables are not rewritten', async () => {
   const sent = [];
   const real = globalThis.fetch;
-  globalThis.fetch = async (url, init) => { sent.push(init?.body); return new Response(null, { status: 204 }); };
+  globalThis.fetch = async (url, init) => { if (init?.body) sent.push(init.body); return new Response(null, { status: 204 }); }; // the old row is read before it is written
   try {
     const f = localizedFetch(() => true);
     await f('http://x/rest/v1/teams?code=eq.A', { method: 'PATCH', body: JSON.stringify({ name: 'Site warehouse 20001', department: 'Quality' }) });

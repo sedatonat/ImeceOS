@@ -1600,6 +1600,1438 @@ Kesin kabul tutanağı imzalandı|The final acceptance report was signed
 Alım kazancının beklenmeyen giderlere aktarımı|Buying gain moved to contingency
 Yedek para, genel giderden ayrı izlenecek|Reserve money, followed apart from the overheads
 Yedek paraya aktarım|Moved to the reserve
+# Contracts: terms, claims, instructions, papers, court cases
+Ayıplı betonun kırım ve yeniden yapım bedeli|Cost of breaking out and rebuilding defective concrete
+Depozito ve tadilat bedeli iadesi|Refund of the deposit and the fit-out cost
+Fatura farkı için icra takibi|Debt enforcement for an invoice difference
+Fazla mesai ve hafta tatili alacağı|Claim for overtime and weekly rest days
+Fazla ödenen avansın geri alınması|Getting back an overpaid advance
+Geç ödenen hakedişlerin faizi|Interest on progress payments paid late
+Kazı sırasında duvarda çatlak, tazminat|Crack in a wall during the excavation, compensation
+Kesilen geç teslim cezasının iadesi|Refund of the late delivery penalty that was deducted
+Kıdem ve ihbar tazminatı|Severance and notice pay
+Maddi ve manevi tazminat|Material and moral damages
+# gün süre ve bedel kabul edildi.|# days and the amount were accepted.
+# gün süre ve bedelin tamamı kabul edildi.|# days and the whole amount were accepted.
+# gün süre verildi, bedel anlaşıldığı gibi.|# days were given, the amount as agreed.
+# gün süre verildi.|# days were given.
+Bedel zeyilname ile kabul edildi.|The amount was accepted with an amendment.
+Gecikme kabul edildi, faiz oranında anlaşılamadı.|The delay was accepted, the interest rate was not agreed.
+Mücbir sebep kabul edildi, # gün önerildi. Bedel verilmedi.|Force majeure was accepted, # days were offered. No money was given.
+Müşavir # gün süreyi uygun gördü, bedel için ayrıntılı hesap istedi.|The consultant found # days reasonable and asked for a detailed calculation of the amount.
+Reddedildi: ödeme kanalı riski yüklenicide sayıldı.|Refused: the risk of the payment channel was seen as the contractor's.
+Yerleşim değişikliği kabul edildi, # yerine # gün önerildi.|The change of layout was accepted, # days were asked and # were offered.
+Anlaşma tutarı ödendi.|The agreed amount was paid.
+Banka yazıları ve gecikme tablosu verildi.|The bank letters and the table of delays were handed in.
+Başvuru dosyası teslim edildi.|The application file was delivered.
+Başvuru yapıldı, kurul üyeleri kabul etti.|The application was made, the board members accepted it.
+Bilirkişi # milyon TL hesapladı.|The expert calculated # million TL.
+Bilirkişi tadilat bedelini # bin TL buldu.|The expert put the fit-out cost at # thousand TL.
+Cevap dilekçesi ve kazı öncesi fotoğraflar verildi.|The reply and the photos from before the excavation were handed in.
+Cevap dilekçesi verildi, puantajlar eklendi.|The reply was handed in with the timesheets.
+Cevap dilekçesi verildi.|The reply was handed in.
+Cevap dilekçesi, eğitim ve KKD kayıtları verildi.|The reply and the training and safety equipment records were handed in.
+Dava dilekçesi verildi.|The statement of claim was filed.
+Davanın kısmen kabulüne karar verildi.|The court accepted the claim in part.
+Karot sonuçları bizi doğruladı.|The core samples proved us right.
+Keşif kararı alındı.|An on-site inspection was ordered.
+Kurul makine saatlerinin günlük dökümünü istedi.|The board asked for a daily breakdown of the machine hours.
+Kusur bilirkişisi atandı.|An expert was appointed to look at the fault.
+Tanık listesi istendi.|A list of witnesses was asked for.
+Ödeme emri tebliğ edildi, itiraz gelmedi.|The payment order was served, no objection came.
+İki faturanın aslı istendi.|The originals of two invoices were asked for.
+İlk görüşme: karşı taraf cezanın yarısını istiyor.|First meeting: the other side wants half of the penalty.
+İlk rapor: kusurun yüzde #'ı bizde.|First report: # percent of the fault is ours.
+Geçici kabul yapıldı, sigorta kapandı.|Provisional acceptance was given, the insurance is closed.
+Akaryakıt tankı izni|Fuel tank permit
+Atık su deşarj izni|Waste water discharge permit
+Gece çalışma izni|Night work permit
+Genel merkez kira sözleşmesi|Lease of the head office
+Gümrük vekâletnamesi|Customs power of attorney
+Hazır beton uygunluk belgesi|Ready-mix concrete conformity certificate
+Kalite yönetim belgesi|Quality management certificate
+Kamp işletme izni|Camp operating permit
+Kule vinç kurulum izni|Tower crane erection permit
+Meslek odası kaydı (Almanya)|Registration with the professional chamber (Germany)
+Mesleki sorumluluk sigortası (tasarım)|Professional liability insurance (design)
+Montaj tüm riskler sigortası|Erection all risks insurance
+Mühendis lojmanı kirası|Lease of the engineers' housing
+Nakliyat abonman sigortası|Open cover cargo insurance
+Nehir içi çalışma izni|Permit to work in the river
+Radyografi çalışma izni|Radiography work permit
+Telsiz ruhsatı|Radio licence
+Ticaret sicil kaydı (Almanya)|Commercial register entry (Germany)
+Yapı birliği üyeliği (Rusya)|Membership of the builders' union (Russia)
+Yapı izni|Construction permit
+Yapı izni (kule)|Construction permit (tower)
+Yapı müteahhitliği yetki belgesi (A grubu)|Contractor licence (group A)
+Yapı ruhsatı|Building permit
+Yüklenici ruhsatı (Irak)|Contractor licence (Iraq)
+Çevre yönetim belgesi|Environmental management certificate
+Üçüncü şahıs sorumluluk sigortası|Third party liability insurance
+İSG yönetim belgesi|Health and safety management certificate
+İhale vekâletnamesi|Tender power of attorney
+İhracatçı birliği üyeliği|Membership of the exporters' association
+İmza sirküleri|List of authorised signatures
+İnşaat tüm riskler sigortası|Contractors' all risks insurance
+İş makineleri kırılma sigortası|Machinery breakdown insurance
+İşveren sorumluluk sigortası|Employer's liability insurance
+Şantiye arazisi kirası|Lease of the site land
+Şantiye sigortası (Kazan)|Site insurance (Kazan)
+Şube temsil yetkisi (Irak)|Authority to represent the branch (Iraq)
+Şube temsil yetkisi (Rusya)|Authority to represent the branch (Russia)
+Talimatı geri çektiler, iş yapılmadı.|They took the instruction back, the work was not done.
+Yazıyla teyit ettiler.|They confirmed it in writing.
+#. kat, güney cephe|#th floor, south facade
+Acil girişi|Emergency entrance
+B blok, örnek daire|Block B, show flat
+Boru hattı|Pipeline
+Döşeme|Slab
+Dış saha|Outdoor area
+Giriş holü|Entrance hall
+Kolon başlıkları|Column heads
+Ofis bloğu|Office block
+# ayağı|Pier #
+Saha girişi|Site entrance
+Türbin holü|Turbine hall
+Yemek katı|Food court
+Zemin kat, C aksı|Ground floor, axis C
+Çatı|Roof
+İstinat duvarı|Retaining wall
+Şaft|Shaft
+Bildirim yazısı, elden teslim alındı|Notice letter, received by hand
+Maliyet dökümü ve faturalar|Cost breakdown and invoices
+Olaydan önceki ve sonraki iş programı|Programme before and after the event
+Saha toplantısı tutanağı|Minutes of the site meeting
+Sahadan fotoğraflar, ortak klasör|Photos from site, shared folder
+Arabuluculuk bürosu|Mediation office
+Asliye hukuk mahkemesi|Civil court of first instance
+Sulh hukuk mahkemesi|Civil court of peace
+Ticaret mahkemesi (Kazan)|Commercial court (Kazan)
+Uyuşmazlık kurulu (DAB)|Dispute board (DAB)
+Vergi mahkemesi|Tax court
+Yüksek fen kurulu|High technical board
+İcra dairesi|Enforcement office
+İş mahkemesi|Labour court
+Duruşma|Hearing
+Haciz talebi için son gün|Last day to ask for seizure
+Kurul duruşması|Board hearing
+Kurulun istediği makine saat dökümünü ver|Submit the machine hour breakdown the board asked for
+Kusur raporu bekleniyor, duruşma|Waiting for the fault report, hearing
+Son arabuluculuk görüşmesi|Last mediation meeting
+Tanık dinlenmesi|Hearing of witnesses
+İkinci bilirkişi raporuna itiraz|Objection to the second expert report
+# eski işçi|# former workers
+# eski şoför|# former drivers
+Demir tedarikçisi|Rebar supplier
+Eski kiracı|Former tenant
+Komşu parsel maliki|Owner of the neighbouring plot
+Vergi dairesi|Tax office
+İş kazası geçiren işçinin ailesi|Family of the worker in the accident
+# bin TL ödendi.|# thousand TL paid.
+Bedelin tamamı kabul edildi, tahsil edildi.|The full amount was accepted and collected.
+Bilirkişi raporundan sonra # milyon TL ile anlaşıldı.|Settled for # million TL after the expert report.
+İtiraz üzerine takip durdu, dosya kapandı.|The enforcement stopped on objection, the file was closed.
+Akreditif bankası değişti, teyit masrafı bize kaldı.|The letter of credit bank changed and the confirmation cost fell on us.
+Ameliyathane sayısı arttı, klima santralı kapasitesi büyütüldü.|The number of operating theatres went up, the air handling unit was made larger.
+Belediye ruhsat için ek yangın mühendisliği raporu istedi.|The municipality asked for an extra fire engineering report for the permit.
+Beton ve nervürlü çelik fiyatları teklif gününe göre arttı. Sözleşme bu iki kalemde fiyat farkı tanıyor. Aylık alım faturaları ile endeks karşılaştırması ekte.|Concrete and ribbed steel prices rose compared with the bid day. The contract allows a price adjustment for these two items. A comparison of the monthly purchase invoices with the index is attached.
+Bina akustiği raporu cephe camlarında ses yalıtım sınıfını yükseltti. Cam kalınlığı ve doğrama kesiti değişiyor, numune testi istendi.|The building acoustics report raised the sound insulation class of the facade glass. Glass thickness and frame profile change, a sample test was requested.
+Dicle taşkınında kazık platformu su altında kaldı, imalat durdu. Su seviyesi ölçümleri ve günlük raporlar ekte.|The pile platform went under water in the Tigris flood and work stopped. Water level readings and daily reports are attached.
+Dört hakediş ortalama # gün geç ödendi. Finansman maliyeti banka yazılarıyla hesaplandı.|Four progress payments were paid # days late on average. The financing cost was calculated with bank letters.
+Gaz idaresi bağlantı noktasını # km doğuya aldı. Hat uzadı, iki yol geçişi eklendi. Bağlantı noktasını sağlamak işverenin işi.|The gas authority moved the connection point # km to the east. The line became longer and two road crossings were added. Providing the connection point is the client's job.
+Görüntüleme merkezi yerleşimi işverence üç kez değişti. Kurşun kaplama ve zemin takviyesi yeniden yapıldı.|The client changed the layout of the imaging centre three times. Lead lining and floor strengthening were done again.
+Kasım ve aralıkta hava # derecenin altına indi, dış montaj durdu. Bildirim yazısı henüz gönderilmedi.|In November and December the temperature fell below # degrees and outdoor erection stopped. The notice letter has not been sent yet.
+Kiracı ara kat ekletti, çelik taşıyıcı ve merdiven ilave edildi.|The tenant had a mezzanine added; steel frame and stairs were built for it.
+Kiracı istedi: yemek katı # m² büyüdü, havalandırma ve yangın hatları yenilendi.|At the tenant's request the food court grew by # m²; ventilation and fire lines were renewed.
+Km # ile # arasında zemin sondajında yumuşak kil çıktı. Taş kolon imalatı ihale projesinde yoktu.|Boring between km # and # found soft clay. Stone columns were not in the tender design.
+Km # ile # arasında kamulaştırma bitmediği için yer teslimi yapılmadı. Ekipler kesimlere bölündü, makine parkı bekledi.|The site between km # and # was not handed over because the expropriation was not finished. The crews were split over sections and the machines waited.
+Km # menfezinin kesiti idarece değiştirildi, kalıp takımı yeniden yapılıyor.|The authority changed the cross-section of the culvert at km #; the formwork set is being made again.
+Taşıyıcı tabaka zemin raporunda yazandan # m aşağıda bulundu. # kazığın boyu uzadı.|The bearing layer was found # m deeper than the soil report says. # piles became longer.
+Viyadük temelleri münferit temelden kazıklı temele çevrildi.|The viaduct foundations were changed from pad footings to piled foundations.
+Yer teslimi gecikmesi boyunca bekleyen makine ve ekiplerin bedeli istendi. İdare yalnız süre verileceğini, bedel ödenmeyeceğini yazdı.|Payment was claimed for the machines and crews that waited while the site was not handed over. The authority wrote that it will give time only and pay nothing.
+Zemin suyu etüdü beklenenin üstünde çıktı, bodrum yalıtımı bohçalama sistemine çevrildi.|The groundwater study came out higher than expected; the basement waterproofing was changed to a full tanking system.
+İtfaiye denetimi sonrası yangın senaryosu değişti, duman damperleri eklendi.|The fire scenario changed after the fire brigade inspection; smoke dampers were added.
+İşveren cephede kompozit panel yerine seramik panel istedi. Yeni malzemenin temin süresi # hafta, taşıyıcı profil sıklığı değişiyor.|The client asked for ceramic panels on the facade instead of composite panels. The new material takes # weeks to arrive and the spacing of the support profiles changes.
+İşveren kondenser kapasitesini büyüttü, bir soğutma kulesi hücresi eklendi.|The client enlarged the condenser capacity; one cooling tower cell was added.
+İşverenin seçtiği türbin üreticisi rotoru # ay geç teslim etti. Gümrük ve taşıma kayıtları ekte.|The turbine manufacturer chosen by the client delivered the rotor # months late. Customs and transport records are attached.
+Ambulans saçağını iki araçlık yapın.|Make the ambulance canopy wide enough for two vehicles.
+Asma tavan yüksekliğini # cm artırın, aydınlatma buna göre değişsin.|Raise the suspended ceiling by # cm and change the lighting to suit.
+Barbakan aralığını # metreye indirin.|Reduce the weep hole spacing to # metres.
+Beton dökümünü geceye alın.|Move the concrete pour to the night.
+Bu hafta sonu ziyaret var, gürültülü işleri durdurun.|There is a visit this weekend, stop the noisy work.
+Bölme duvarını C aksından iki metre içeri alın.|Move the partition wall two metres in from grid line C.
+Cephe ankrajlarını # cm içeri alın.|Move the facade anchors # cm in.
+Drenaj borusunun çapını # mm yapın.|Make the drainage pipe # mm in diameter.
+Etriye aralığını başlıkta # cm'ye indirin.|Reduce the stirrup spacing in the pile cap to # cm.
+Grobetonu # cm kalınlaştırın.|Make the blinding concrete # cm thicker.
+Kapı yönlerini dışa açılır yapın.|Make the doors open outwards.
+Kaynak filmi oranını yüzde #'ye çıkarın.|Raise the share of X-rayed welds to # per cent.
+Kazık başlığında ek donatı isteriz, dökümü yarına bırakın.|We want extra rebar in the pile cap, leave the pour until tomorrow.
+Kiracı ünitesine ikinci bir davlumbaz hattı bırakın.|Leave a second extract hood line for the tenant unit.
+Menfezin taban kotunu # cm yükseltin, kalıbı buna göre çevirin.|Raise the invert level of the culvert by # cm and turn the formwork to suit.
+Mutfak tezgâhını # cm uzatın, bütün dairelerde böyle olacak.|Make the kitchen counter # cm longer, the same in all flats.
+Numune paneli onaylanana kadar kuzey cephede montaj yapmayın.|Do no installation on the north facade until the sample panel is approved.
+Otopark zeminini beton yerine kilit taşı yapın.|Pave the car park with interlocking blocks instead of concrete.
+Pompa kaidelerini # cm yükseltin.|Raise the pump bases by # cm.
+Rögar kapaklarını ağır tip yapın.|Use heavy-duty manhole covers.
+Servis yolunu doğu kapısına alın, batı kapısı kapatılacak.|Move the service road to the east gate, the west gate will be closed.
+Temel altına ilave # cm stabilize serin.|Lay an extra # cm of gravel under the foundation.
+Yangın durdurucu harcı her katta tekrar edin.|Repeat the fire-stopping mortar on every floor.
+Yağ soğutucu kaidesini doğuya döndürün.|Turn the oil cooler base to the east.
+Çatıya ikinci bir çıkış kapağı ekleyin.|Add a second access hatch to the roof.
+İki toplantı odasını birleştirin.|Join the two meeting rooms.
+# kişi evsiz kalır|# people lose their housing
+Banka talimatı ve sözleşme imzalanamaz|Bank instructions and contracts cannot be signed
+Banka ve resmi işler durur|Banking and official business stop
+Beton dökümü kabul edilmez|Concrete pours are not accepted
+Beton pompası caddeye çıkamaz|The concrete pump may not go onto the street
+Beton santralı durur|The batching plant stops
+Fatura kesilemez|No invoices can be issued
+Gece beton dökülemez|No concrete can be poured at night
+Gümrükten mal çekilemez|No goods can be cleared through customs
+Hakediş ödenmez|The progress payment is not paid
+Hasarı kendimiz öderiz, banka kredisi durur|We pay for damage ourselves and the bank loan stops
+Kaba inşaat durur|The structural work stops
+Kaynak filmi çekilemez|No weld X-rays can be taken
+Kazıya başlanamaz|Excavation cannot start
+Kendi tasarımımızı işverene veremeyiz|We cannot give the client our own design
+Komşu yapılardaki zararı kendimiz öderiz|We pay for damage to neighbouring buildings ourselves
+Mahkemede temsil edilemeyiz|Nobody can represent us in court
+# ve # ayağında iş durur|Work on piers # and # stops
+Sahada yakıt depolanamaz|No fuel can be stored on site
+Taş ocağı durur, dolgu malzemesi gelmez|The quarry stops and no fill material comes
+Taşınma gerekir|We have to move out
+Teklif verilemez|No bid can be submitted
+Telsizler kapatılır|The radios are switched off
+Türbin montajı yapılamaz|The turbine cannot be erected
+Vinç ve ekskavatör hasarı ödenmez|Crane and excavator damage is not paid
+Vinç çalışamaz|The crane may not work
+Yeni iş alınamaz, vize davetiyesi çıkmaz|No new jobs can be taken and no visa invitations are issued
+Yoldaki malzeme sigortasız kalır|Material on the road is not insured
+Yurt dışı işlerde yeterlik düşer|Our qualification for jobs abroad drops
+İhale yeterlik puanı düşer|Our tender qualification score drops
+İhaleye girilemez, ruhsat alınamaz|No tenders can be entered and no permits obtained
+İhracat desteği alınamaz|No export support can be received
+İnşaat mühürlenir|The construction is sealed
+İş kazası tazminatı bize kalır|Compensation for work accidents falls on us
+İşveren sahaya girişi kapatır|The client closes access to the site
+İşçiler kampta kalamaz|The workers may not stay in the camp
+Şantiye taşınır|The site has to move
+Şantiyede iş yapılamaz|No work can be done on site
+Arazi sahibi|Land owner
+Belgelendirme kuruluşu|Certification body
+Bölge denetim kurumu|Regional inspection authority
+Bölge yapıcılar birliği|Regional builders' association
+Büyükşehir belediyesi|Metropolitan municipality
+Haberleşme kurumu|Communications authority
+Hava ulaştırma idaresi|Civil aviation authority
+Kaymakamlık|District governor's office
+Konsolosluk|Consulate
+Mülk sahibi|Property owner
+Noter|Notary
+Planlama bakanlığı|Ministry of Planning
+Radyasyon kurumu|Radiation authority
+Sicil mahkemesi|Registry court
+Su kaynakları idaresi|Water resources authority
+Ulaşım koordinasyon merkezi|Transport coordination centre
+Valilik|Governor's office
+Vilayet|Province
+Zanaat odası|Chamber of crafts
+Çevre ve şehircilik müdürlüğü|Directorate of environment and urban planning
+İhracatçılar birliği|Exporters' association
+İl çevre müdürlüğü|Provincial environment directorate
+İlçe belediyesi|District municipality
+Şehir yapı dairesi|City building department
+# kişilik kamp|Camp for # people
+# daire|# flats
+# el telsizi|# hand radios
+Km # beton santralı|Batching plant at km #
+Km # şantiye alanı|Site area at km #
+Km # taş ocağı|Quarry at km #
+Kuzey cephe caddesi|Street on the north side
+Ankara mahkemeleri|Courts of Ankara
+DAAB, sonra ICC tahkimi (Paris)|DAAB, then ICC arbitration (Paris)
+DAB, sonra ICC tahkimi|DAB, then ICC arbitration
+Düsseldorf mahkemeleri|Courts of Düsseldorf
+Erbil mahkemeleri|Courts of Erbil
+Frankfurt mahkemeleri|Courts of Frankfurt
+ICC tahkimi (Cenevre)|ICC arbitration (Geneva)
+Moskova ticaret tahkimi|Moscow commercial arbitration
+İstanbul mahkemeleri|Courts of İstanbul
+İzmir mahkemeleri|Courts of İzmir
+Anahtar teslim: miktar artışı ödenmez, yalnız yazılı değişiklik ödenir|Turnkey: extra quantities are not paid, only written changes are
+Performans testleri geçilmeden geçici kabul yok|No provisional acceptance before the performance tests are passed
+Türbin tedarikçisini işveren seçti: gecikmesi işverene ait|The client chose the turbine supplier: its delay is the client's
+Beton ve demirde fiyat farkı var, öteki kalemlerde yok|Price adjustment on concrete and rebar, none on the other items
+Teslim blok blok yapılır, her blok için ayrı ceza işler|Handover goes block by block, each block has its own penalty
+Örnek daire onayı olmadan seri imalata geçilmez|No series production before the sample flat is approved
+Değişen işte yeni birim fiyat işe başlamadan yazılı bildirilir|For changed work the new unit price is given in writing before the work starts
+Garanti süresi beş yıl: teslim tutanağı günü başlar|The warranty is five years: it starts on the day of the handover record
+Cephe ve yangın için ruhsat şartları işverenin sorumluluğunda|Permit conditions for facade and fire are the client's responsibility
+Geçici kabul yapıldı, kesin kabul için garanti süresi bekleniyor|Provisional acceptance is done, the warranty period runs until final acceptance
+Kiracı değişiklikleri ayrı zeyilname ister|Tenant changes need a separate addendum
+Ödemeler avro, kur farkı yükleniciye ait|Payments are in euro, the exchange difference is the contractor's
+Kiracı ilaveleri ayrı fiyatla ödenir|Tenant additions are paid at a separate price
+Medikal ekipman yerleşimini işveren verir|The client gives the layout of the medical equipment
+Ameliyathane kabulü bağımsız kuruluş raporuna bağlı|Acceptance of the operating theatres depends on an independent report
+Sosyal konut: daire teslimleri kura gününe bağlı|Social housing: handover of the flats depends on the day of the draw
+İş artışı yüzde #'yi geçemez|Extra work may not go over # per cent
+Taşkın mücbir sebep sayılır: süre verilir, bedel verilmez|A flood counts as force majeure: time is given, money is not
+Geç ödemede aylık faiz istenir, faiz için ayrıca bildirim gerekmez|Monthly interest is due on late payment, no separate notice is needed
+İthal ekipman gecikmesinde gümrük kaydı kanıt olarak istenir|For a delay of imported equipment the customs record is required as evidence
+Kış çalışması programda var: yalnız # derecenin altı süre hakkı verir|Winter work is in the programme: only below # degrees gives a right to time
+İş artışı sözleşme bedelinin yüzde #'sini geçemez|Extra work may not go over # per cent of the contract price
+Süre uzatımı, sebep ortaya çıktıktan sonra # gün içinde yazıyla istenir|An extension of time is requested in writing within # days after the cause arises
+Her ay fiyat farkı hesabı hakedişle birlikte verilir|The price adjustment is submitted every month with the progress payment
+Alman hukuku|German law
+Irak hukuku|Iraqi law
+Rus hukuku|Russian law
+Türk hukuku|Turkish law
+İngiliz hukuku|English law
+İsviçre hukuku|Swiss law
+# Tenders: files, questions, price items
+# günlük süreye ekip yetiştiremedik|We could not find a crew for the # day period
+Almanya referansımız yeterli bulunmadı|Our references in Germany were not enough
+Avanssız ve sınırsız gecikme cezalı sözleşmeyi kabul etmedik|We did not accept a contract without an advance and with unlimited delay damages
+Benzer iş belgesi istenen büyüklükte değildi|Our certificate of similar work was not large enough
+Fiyat: # katılımcı arasında beşinci|Price: fifth among # bidders
+Fiyat: # katılımcı|Price: # bidders
+Fiyat: deniz ekipmanı kiralıktı|Price: the marine equipment was rented
+Fiyat: dolgu malzemesi ocağı uzaktı|Price: the quarry for the fill was far away
+Fiyat: kazananın %# üzerinde|Price: #% above the winner
+Fiyat: mekanik taşeronun teklifi yüksekti|Price: the offer of the mechanical subcontractor was high
+Fiyat: yerel işçilik ücretleri düşük girilmişti, sonra payla dengelendi|Price: local labour rates were entered too low, then balanced with an allowance
+Yerel şebeke belgesi eksikti|The certificate for the local grid was missing
+Ödemenin yarısı daire ile yapılacaktı|Half of the payment was to be made in flats
+İdare ihaleyi iptal etti|The client cancelled the tender
+İstenen satıcı kredisini bulamadık|We could not find the supplier credit that was asked for
+Altyapı bağlantı bedelleri idareye aittir.|The client pays for the utility connections.
+Depo zemini # mm / # m düzgünlükte teslim edilir.|The warehouse floor is delivered with a flatness of # mm / # m.
+Dolgu malzemesi # km içindeki iki ocaktan alınır.|The fill comes from two quarries within # km.
+Döküm yeri # km içinde bulunur.|A dump site is available within # km.
+Elektrik hatlarının taşınması idareye aittir.|The client moves the power lines.
+Elektrik saha sınırına kadar idarece getirilir.|The client brings the power to the edge of the site.
+Gece #’den sonra gürültülü iş yapılmaz.|No noisy work at night after #.
+Gümrük ve damga vergisi muafiyeti # gün içinde verilir.|Exemption from customs duty and stamp tax is given within # days.
+Kamulaştırma işe başlamadan bitmiş olacak.|Expropriation will be finished before the work starts.
+Kazının %#’i kaya olmayan zemindir.|#% of the excavation is not rock.
+Kule vinç için kaldırım kapatma izni süresizdir.|The permit to close the pavement for the tower crane has no end date.
+Köprülü vinçler ve atölye tezgâhları.|Overhead cranes and workshop benches.
+Köy geçişleri çalışma boyunca açık tutulur.|Village crossings stay open during the work.
+Kış fırtınalarında ayda # gün çalışılamaz.|In winter storms # days a month cannot be worked.
+Laboratuvar tezgâhları dışındaki mobilya.|The furniture other than laboratory benches.
+Mayın ve patlamamış mühimmat temizliği.|Clearing mines and unexploded ordnance.
+Nehir geçişi için askerî izin en geç # günde çıkar.|The military permit for the river crossing takes # days at most.
+Raf sistemleri ve şarj istasyonları.|Racking and charging stations.
+Ray ve makas fiyatı euroya bağlı; teklif # gün geçerli.|The price of rails and turnouts follows the euro; the offer is valid for # days.
+Tarama malzemesi # deniz mili açığa dökülebilir.|Dredged material can be dumped # nautical miles offshore.
+Tünel kalıp ile haftada iki kat dökülür.|Two floors a week are cast with tunnel formwork.
+Yaz aylarında su kesintisi olabilir; tanker payı fiyatta yok.|The water may be cut in summer; the price has no allowance for tankers.
+Yol bağlantı izni işveren tarafından alınır.|The client gets the permit for the road connection.
+Çamur kurutma ünitesi.|Sludge drying unit.
+İlk # daire # ayda teslim edilir.|The first # flats are delivered in # months.
+İlk fakülte binası # ayda teslim edilir.|The first faculty building is delivered in # months.
+İşletme personeline altı ay eğitim.|Six months of training for the operating staff.
+Altı ay.|Six months.
+Evet, bu işin dışında.|Yes, it is outside this job.
+Evet, gündüz # arasında.|Yes, by day between #.
+Hayır. Döküm yeri ve harcı yüklenicinindir.|No. The dump site and its fee are the contractor's.
+Sözleşmeden sonra # gün içinde.|Within # days after the contract.
+Vinçler ayrı ihale edilecek; kren yolu kirişleri kapsamdadır.|The cranes will be tendered separately; the crane runway beams are included.
+Yalnız laboratuvar tezgâhları.|Only the laboratory benches.
+Alttemel tabakası|Sub-base course
+Alçı sıva ve boya|Gypsum plaster and paint
+Anroşman # ton|Rock armour # tonnes
+Araç yıkama ünitesi|Vehicle wash unit
+Asansör # kg|Lift # kg
+Aydınlatma ve kablo işleri|Lighting and cable works
+Ağır yük beton kaplama # cm|Heavy-duty concrete pavement # cm
+Aşınma tabakası, SMA|Wearing course, SMA
+# nervürlü donatı hazırlanması ve yerine konması|# ribbed reinforcement, cut, bent and fixed
+Bakım atölyesi çelik konstrüksiyonu|Maintenance workshop steel structure
+Balast temini ve serilmesi|Supply and placing of ballast
+Balastlı hat serimi, # ray|Ballasted track laying, # rail
+Batimetrik ölçüm ve dalgıç taraması|Bathymetric survey and diver inspection
+Beton traversli makas takımı #|Turnout on concrete sleepers #
+Bitkisel toprağın sıyrılması ve depolanması|Topsoil stripping and storage
+Bitümlü temel|Bituminous base
+# hazır beton dökülmesi|# ready-mixed concrete, placed
+# deniz suyuna dayanıklı beton|# seawater-resistant concrete
+# su geçirimsiz beton|# watertight concrete
+Dairesel çamur sıyırıcı Ø# m|Circular sludge scraper Ø# m
+Deniz dibi taraması, kum ve kil|Dredging, sand and clay
+Doğal taş cephe kaplama|Natural stone facade cladding
+Drenaj ve yağmur suyu hattı|Drainage and stormwater line
+Düktil font boru #|Ductile iron pipe #
+Düz yüzeyli betonarme kalıbı|Smooth-face concrete formwork
+Filtre tabakası|Filter layer
+Fore kazık Ø# cm|Bored pile Ø# cm
+Giriş pompası # l/s|Inlet pump # l/s
+Giydirme cephe, ısıcamlı|Curtain wall, double glazed
+Havalandırma santrali # #|Air handling unit # #
+Havuz içi epoksi kaplama|Epoxy lining inside tanks
+Kaba ve ince ızgara|Coarse and fine screens
+Kablo kanalı, prekast|Cable trench, precast
+Kalıp iskelesi|Formwork scaffolding
+Kazı fazlası malzemenin taşınması|Removal of surplus excavated material
+Kazı, her cins zeminde|Excavation in all types of ground
+Kumlama ve epoksi boya|Blasting and epoxy paint
+Kuvvetli akım kablosu # #|Power cable # #
+LED yüksek tavan armatürü|LED high-bay light
+Laboratuvar tezgâhları|Laboratory benches
+Orta gerilim hücresi # kV|Medium-voltage cubicle # kV
+Perde ve dairesel havuz kalıbı|Wall and circular tank formwork
+Prekast kiriş ve döşeme montajı|Installation of precast beams and slabs
+Püskürtme beton kaplama # cm|Shotcrete lining # cm
+SCADA ve saha ölçü aletleri|SCADA and field instruments
+Sandviç panel cephe kaplaması # mm|Sandwich panel wall cladding # mm
+Sandviç panel çatı kaplaması # mm|Sandwich panel roofing # mm
+Santrifüj susuzlaştırma ünitesi|Centrifuge dewatering unit
+Seçme malzeme ile dolgu ve sıkıştırma|Fill with selected material, compacted
+Soğutma grubu # kW|Chiller # kW
+Sprinkler hattı|Sprinkler line
+Sıhhi tesisat ve vitrifiye|Plumbing and sanitary ware
+Tarama malzemesinin açığa dökülmesi|Offshore disposal of dredged material
+Topraklama ve yıldırımdan korunma|Earthing and lightning protection
+UV dezenfeksiyon hattı|UV disinfection line
+Usturmaça, koni tip|Fender, cone type
+Vana ve özel parçalar|Valves and fittings
+Vinç rayı ve bağlantıları|Crane rail and fixings
+Yangın algılama ve ihbar sistemi|Fire detection and alarm system
+Yangın kapısı # dk|Fire door # min
+Yangın suyu pompa istasyonu|Fire water pump station
+Yatay ve düşey işaretleme|Road marking and signs
+Yol, saha betonu ve peyzaj|Roads, yard paving and landscaping
+Yollar, meydan ve peyzaj|Roads, square and landscaping
+Zayıf akım sistemleri|Low-current systems
+Zemin iyileştirme, taş kolon|Ground improvement, stone columns
+Çatı ısı ve su yalıtımı|Roof insulation and waterproofing
+Çelik boru kazık Ø#, temini|Steel pipe pile Ø#, supply
+Çelik boru kazık çakılması, denizden|Driving of steel pipe piles from the sea
+Çelik otokorkuluk|Steel guardrail
+Çelik çatı ve saçaklar|Steel roof and canopies
+Çevre düzeni ve peyzaj|External works and landscaping
+Öngermeli prekast kiriş, temin ve montaj|Prestressed precast beam, supply and erection
+Öngermeli zemin ankrajı|Prestressed ground anchor
+İdare ve laboratuvar binası, anahtar teslim|Administration and laboratory building, turnkey
+İnce kabarcık difüzör|Fine-bubble diffuser
+İç kapı, akustik|Interior door, acoustic
+İşletme eğitimi ve deneme işletmesi, # ay|Operator training and trial operation, # months
+Şantiye kurulumu ve kaldırılması|Site set-up and removal
+Şantiye kurulumu, deniz ekipmanı seferberliği|Site set-up, mobilisation of marine equipment
+# teklifin ortası, # km|Middle of # quotes, # km
+Hastane ve konut işlerinin ortası|Average of the hospital and housing jobs
+Yer görme notuna göre %# kaya|#% rock according to the site visit note
+Üç teklifin ortası|Middle of three quotes
+İki teklif alındı|Two quotes received
+Atölye ve saha işi bize uygun; ray işi taşerona verilecek.|The workshop and yard work suit us; the track work goes to a subcontractor.
+Benzer iki tesis yaptık, ekip nisanda boşalıyor.|We have built two similar plants, the team is free in April.
+Büyük referans olur.|It would be a big reference.
+Deniz altı ekibimiz yok|We have no underwater team
+Deniz ekipmanı için ortak aranıyor; ortak bulunmazsa karar yeniden açılacak.|A partner for the marine equipment is being sought; if none is found the decision will be reopened.
+Erbil ekibi hazır; ödeme akreditifle.|The Erbil team is ready; payment by letter of credit.
+Frankfurt ekibinden destek alınacak.|The Frankfurt team will give support.
+Kalıp ve ekip iki viyadük işinde dolu|Formwork and crews are tied up on two viaduct jobs
+Kule ekibimiz Frankfurt işine ayrılmıştı|Our tower team was assigned to the Frankfurt job
+Köprü ekibi İzmir işinden geçecek.|The bridge team will move over from the İzmir job.
+Makine parkı uygun, ocaklar yakın.|Our fleet is suitable, the quarries are close.
+Sabit fiyat isteniyor, fiyat artışı yok|Fixed price required, no price escalation
+Santral tecrübemiz ve yerel ekibimiz var.|We have power plant experience and a local team.
+Sağlık yapılarında referans için önemli.|Important as a reference in healthcare buildings.
+Tünel açma makinemiz ve ekibimiz yok|We have no tunnel boring machine and no crew for it
+Tünel kalıp ekibi boşta.|The tunnel formwork crew is free.
+Çevre izni belirsiz, iş başlamadan durabilir|The environmental permit is uncertain, the job may stop before it starts
+Ödeme ve güvenlik riski birlikte yüksek|Payment risk and security risk are both high
+İstenen kalite belgesi bir yılda alınamaz|The required quality certificate cannot be obtained within a year
+İşverenin kredisi onaylanmamıştı|The client's loan had not been approved
+İşverenle önceki iş ilişkimiz iyi.|We have worked well with the client before.
+Almanya enerji işlerinde ön yeterlik listesi teklif hazırlığından önce istenmeli.|For energy jobs in Germany, ask for the prequalification list before preparing the bid.
+Büyük EPC işlerinde banka limiti karar toplantısında sorulmalı.|For large EPC jobs, ask about the bank limit at the decision meeting.
+Cephe ve bagaj sistemi fiyatın yarısıydı; ikisinde de tek teklifle girdik.|The facade and the baggage system were half of the price; we had only one quote for each.
+Deniz ekipmanı olmadan liman işinde %# geride başlıyoruz.|Without marine equipment we start #% behind on port jobs.
+Gece çalışması payını iki kez koymuşuz.|We had put in the night work allowance twice.
+Genel gideri %# aldık; hastane işiyle ortak merkez kullanılsa %# olurdu.|We took #% overhead; with an office shared with the hospital job it would have been #%.
+Hazır kalıp takımı fiyatın %# düşmesini sağladı.|Having the formwork set ready brought the price down by #%.
+Küçük okul işlerinde yerel firmalarla fiyatta yarışamıyoruz.|On small school jobs we cannot compete with local firms on price.
+Ocak anlaşması tekliften önce yapıldığı için fiyatı düşürebildik.|We could lower the price because the quarry agreement was made before the bid.
+Ocak yeri görülmeden dolgu fiyatı verilmemeli.|Do not price fill before the quarry has been seen.
+Pompa grubunun son teklifi teklif gününden sonra geldi; %# daha ucuzdu.|The last quote for the pump set came after the bid day; it was #% cheaper.
+Satıcı kredisi şartı ilk gün belliydi; karar toplantısında sorulmadı.|The supplier credit condition was known from day one; nobody asked about it at the decision meeting.
+Son gün indirimi için yönetime ulaşamadık; teklif günü yetkili hazır olmalı.|We could not reach management for a last-day discount; on bid day someone with authority must be available.
+Taşeron tekliflerinin üçte biri son hafta geldi, risk payı bu yüzden yüksek kaldı.|A third of the subcontractor quotes came in the last week, so the risk allowance stayed high.
+Yerel ortak, yeterlik sorununu tek başına çözdü.|The local partner alone solved the qualification problem.
+Çelik fiyatı üç ay önceki siparişten alınmış; güncel teklif %# ucuzdu.|The steel price came from an order three months old; a current quote was #% cheaper.
+İksa için tek teklif almıştık. Büyük kalemlerde en az üç teklif istenmeli.|We had only one quote for the shoring. Ask for at least three on large items.
+İlk işte yerel bir ortakla girmek daha doğru.|For a first job it is better to go in with a local partner.
+İzmir viyadüğündeki kalıp takımını hesaba katmamışız.|We had not counted the formwork set at the İzmir viaduct.
+# günden eski olamaz|Must not be older than # days
+Zemin suyu yüksek, foto # dosyada|High groundwater, photos # on file
+İki firma ile görüşülüyor|In talks with two firms
+İki firma süre istedi|Two firms asked for more time
+Benzer iş bitirme belgesi|Completion certificate for similar work
+Cephe ve asansör teklifleri|Facade and lift quotes
+Deniz işleri ortağı ile ön protokol|Preliminary agreement with the marine works partner
+Dosyanın ikinci kişi tarafından kontrolü|Check of the file by a second person
+Fiyatın yönetimce gözden geçirilmesi|Price review by management
+Geçici teminat mektubu # milyon TRY|Bid bond # million TRY
+Geçici teminat mektubu # milyon USD|Bid bond # million USD
+Kalite ve çevre belgeleri|Quality and environment certificates
+Kazık çakma yöntem bildirimi|Method statement for pile driving
+Pompa ve blower teklifleri|Pump and blower quotes
+Ray ve makas teklifleri (# firma)|Rail and turnout quotes (# firms)
+Teklif iş programı|Bid programme
+Vergi borcu yoktur yazısı|Tax clearance letter
+Yer görme|Site visit
+Yer görme ve fotoğraflar|Site visit and photos
+Yer görme ve zemin etüdü|Site visit and ground investigation
+Yer görme, dalgıçla dip taraması|Site visit, seabed check by diver
+Yetkili kişinin genel vekâletnamesi|General power of attorney of the authorised person
+Yöntem bildirimi|Method statement
+Çelik konstrüksiyon teklifleri (# firma)|Structural steel quotes (# firms)
+Şirket tanıtımı ve liman referansları|Company profile and port references
+#. Genel|#. General
+#. Hazırlık|#. Preparation
+#. Deniz işleri|#. Marine works
+#. Kaba yapı|#. Structural works
+#. Toprak işleri|#. Earthworks
+#. Cephe ve çatı|#. Facade and roof
+#. Rıhtım betonarmesi|#. Quay concrete works
+#. Üstyapı|#. Pavement
+#. Donanım|#. Fittings
+#. Sanat yapıları|#. Structures
+#. İnce işler|#. Finishes
+#. Drenaj|#. Drainage
+#. Mekanik|#. Mechanical
+#. Saha|#. Yard
+#. Elektrik|#. Electrical
+#. Elektrik ve mekanik|#. Electrical and mechanical
+#. Trafik ve elektrik|#. Traffic and electrical
+#. Çevre|#. External works
+A. Genel|A. General
+A. Hazırlık ve toprak işleri|A. Preparation and earthworks
+B. Derin temel ve iksa|B. Deep foundations and shoring
+B. Toprak işleri|B. Earthworks
+C. Betonarme|C. Reinforced concrete
+D. Proses donanımı|D. Process equipment
+D. Çelik yapı ve kaplama|D. Steel structure and cladding
+E. Borular|E. Pipes
+E. Hat işleri|E. Track works
+F. Elektrik ve otomasyon|F. Electrical and automation
+F. Mekanik ve elektrik|F. Mechanical and electrical
+G. Binalar ve çevre|G. Buildings and surroundings
+G. İnce işler ve çevre|G. Finishes and external works
+Bakım atölyesindeki köprülü vinçler kapsamda mı?|Are the overhead cranes in the maintenance workshop included?
+Fiyat farkı hangi endekse göre hesaplanacak?|Which index is used for the price adjustment?
+Geçici elektrik bağlantı gücü ne kadar?|What is the capacity of the temporary power connection?
+Kazı fazlası malzemenin döküm yeri idare tarafından gösterilecek mi?|Will the authority provide a dump site for surplus excavated material?
+Mevcut rıhtım çalışma sırasında kullanılacak mı?|Will the existing quay stay in use during the works?
+Mobilya kapsamda mı?|Is the furniture included?
+Tarama malzemesinin denize dökülmesine izin var mı?|May dredged material be dumped at sea?
+Vergi muafiyeti yazısı verilecek mi?|Will a tax exemption letter be given?
+Çamur kurutma ünitesi ikinci kademede mi?|Is the sludge drying unit part of the second stage?
+Çelik için # sınıfı belge isteniyor mu?|Is a class # certificate required for the steel?
+İşletme dönemi eğitim süresi kaç ay?|How many months of operator training are required?
+Altın Madeni Altyapısı, Erzincan|Gold Mine Infrastructure, Erzincan
+Alışveriş Merkezi Yenileme, Ufa|Shopping Mall Renovation, Ufa
+Atık Yakma Tesisi, Köln|Waste Incineration Plant, Cologne
+Baraj Gövde Dolgusu, Duhok|Dam Embankment, Duhok
+Demiryolu Altyapısı # km, Sivas|Railway Infrastructure # km, Sivas
+Deniz Deşarj Hattı, İskenderun|Sea Outfall, İskenderun
+Depo ve Antrepo, Samara|Warehouse and Bonded Store, Samara
+Gübre Fabrikası, Basra|Fertiliser Plant, Basra
+Güneş Santrali # MW, Necef|Solar Power Plant # MW, Najaf
+Hastane Ek Binası, Samsun|Hospital Extension, Samsun
+Hızlı Tren Viyadükleri, Eskişehir|High-Speed Rail Viaducts, Eskişehir
+Kongre Merkezi, Bağdat|Congress Centre, Baghdad
+Konut Projesi # Daire, Erbil|Housing Project # Flats, Erbil
+Kule # Kat, Moskova|Tower # Floors, Moscow
+Köprülü Kavşak, Bursa|Grade-Separated Interchange, Bursa
+Lise Yerleşkesi, Kayseri|High School Campus, Kayseri
+Lojistik Üssü, Gebze|Logistics Base, Gebze
+Metro İstasyonu, Ankara|Metro Station, Ankara
+Ofis Binası, Frankfurt|Office Building, Frankfurt
+Okul Paketi # Okul, Hatay|School Package # Schools, Hatay
+Organize Sanayi Altyapısı, Konya|Industrial Zone Infrastructure, Konya
+Otel ve Marina, Muğla|Hotel and Marina, Muğla
+Petrol Depolama Tankları, Kerkük|Oil Storage Tanks, Kirkuk
+Rafineri Bakım Duruşu, Samara|Refinery Turnaround, Samara
+Rüzgâr Santrali Altyapısı, Çanakkale|Wind Farm Infrastructure, Çanakkale
+Rıhtım Onarımı, Mersin|Quay Repair, Mersin
+Santral Yardımcı Yapıları, Mersin|Power Plant Auxiliary Buildings, Mersin
+Soğuk Hava Deposu, Duisburg|Cold Store, Duisburg
+Trafo Merkezi, Leipzig|Substation, Leipzig
+Tünel Makineli Metro Hattı, Bursa|Bored Metro Line, Bursa
+Veri Merkezi Kabuk İşleri, Hamburg|Data Centre Shell Works, Hamburg
+Çevre Yolu #. Kesim, Adana|Ring Road Section #, Adana
+Çimento Fabrikası Büyütme, Elazığ|Cement Plant Expansion, Elazığ
+Üniversite Hastanesi, Bağdat|University Hospital, Baghdad
+İçme Suyu Arıtma, Diyarbakır|Drinking Water Treatment, Diyarbakır
+Şehir Parkı ve Yeraltı Otoparkı, Eskişehir|City Park and Underground Car Park, Eskişehir
+Şehir Stadyumu, Kazan|City Stadium, Kazan
+# Design: questions, interfaces, planned drawings
+#. kat klima santrali yükleri ve temel delikleri|#th floor air handling unit loads and base openings
+#. kat üstü kolon ölçüleri|Column sizes above the #th floor
+Asma tavan aydınlatma yerleri|Positions of the lights in the suspended ceiling
+Blok aks ölçüleri|Axis dimensions of the block
+Boru köprüsü kolon aksları|Column axes of the pipe rack
+Cephe paneli ankraj noktaları|Anchor points of the facade panels
+Düşey şaft ölçüleri|Dimensions of the vertical shafts
+Enstrüman besleme listesi|Power supply list of the instruments
+Islak hacim armatür yerleri|Positions of the fittings in wet areas
+Kat döşemesi boru geçiş delikleri|Pipe openings in the floor slab
+Kazan binası boru askı yükleri|Pipe hanger loads of the boiler building
+Kesintisiz güç kaynağı odası döşeme yükü|Floor load of the UPS room
+Kiracı alanı su noktaları|Water points of the tenant areas
+Kontrol binası kablo kanalı ölçüleri|Cable trench dimensions of the control building
+Köprü # nihai zemin kotları|Final ground levels of bridge #
+Köprü yaklaşım dolgusu yük sınırı|Load limit of the bridge approach fill
+Mesnet yerleri ve drenaj boruları|Bearing positions and drain pipes
+Pano odası kapı ölçüsü ve kablo geçiş delikleri|Door size and cable openings of the switchboard room
+Pompa titreşim ölçüm noktaları|Vibration measuring points of the pumps
+Sprinkler akış anahtarı kabloları|Cables of the sprinkler flow switches
+Temel topraklama bağlantı yerleri|Connection points of the foundation earthing
+Temiz oda bölme duvar düzeni|Partition wall layout of the clean room
+Türbin temel yükleri ve ankraj yerleri|Turbine foundation loads and anchor positions
+Tıbbi gaz alarm panosu besleme gücü|Supply power of the medical gas alarm panel
+Yükleme rampası yükseklikleri|Heights of the loading docks
+A ve B blok aynı.|Blocks A and B are the same.
+Aks planı kayıtta.|The grid plan is on record.
+Batarya dolapları # ton, yerleşim ekte.|Battery cabinets # tonnes, layout attached.
+Her köşe kolonda bir bağlantı.|One connection at every corner column.
+Kat planı kayıtta.|The floor plan is on record.
+Kot tablosu gönderildi.|Level table sent.
+Kuzey ayağın kotu tabloda yok.|The level of the north pier is missing from the table.
+Liste gönderildi, # cihaz.|List sent, # devices.
+Son düzen eklendi.|Latest layout added.
+Tabliye planında gösterildi.|Shown on the deck plan.
+Ölçüm ekibi nehir yükselince çalışamadı.|The survey team could not work when the river rose.
+Üretici çizimi gönderildi.|Manufacturer's drawing sent.
+Şaft # cm genişledi.|The shaft became # cm wider.
+Ankraj yerleri belli olmadan cephe karkası sipariş edilemiyor.|The facade frame cannot be ordered until the anchor positions are known.
+Beton sınıfı yükselirse birim fiyat değişir.|If the concrete class goes up, the unit price changes.
+Boru güzergâhı uzuyor.|The pipe route gets longer.
+Cephe iskelesi boşta bekliyor.|The facade scaffold stands idle.
+Donatı farkı hesaplanıyor.|The difference in reinforcement is being calculated.
+Donatı farkı yaklaşık # ton. Cevap gelmeden kalıp kapatılmıyor.|The reinforcement difference is about # tonnes. The formwork stays open until the answer comes.
+Kış betonu katkısı için onay gerekiyor.|Approval is needed for the winter concrete admixture.
+Numune onayı gelmeden malzeme sevk edilmiyor.|The material is not shipped before the sample is approved.
+Temel # ve # bekliyor.|Foundations # and # are waiting.
+Yedek malzeme var, on gün daha beklenebilir.|There is spare material, ten more days are possible.
+Yeni yol için dolgu malzemesi gerekiyor.|Fill material is needed for the new road.
+Yol kapalı olduğu için vinç B blok tarafına geçemiyor.|The crane cannot get to the block B side because the road is closed.
+İlave şaft için bedel ve # gün süre istenecek.|Cost and # days will be claimed for the extra shaft.
+Şaft genişlerse kat planları da değişir.|If the shaft gets wider, the floor plans change too.
+Kazan binası|Boiler house
+Kiracı alanları|Tenant areas
+Kontrol binası|Control building
+Köprü #|Bridge #
+Soğutma|Cooling
+Şalt|Switchyard
+#. depo aydınlatma ve kuvvet planı|Warehouse # lighting and power plan
+#. depo sprinkler ana hat planı|Warehouse # sprinkler main line plan
+#. depo taşıyıcı sistem hesap raporu|Warehouse # structural calculation report
+#. depo temel planı|Warehouse # foundation plan
+#. depo yükleme kapıları ve rampa detayı|Warehouse # loading doors and ramp detail
+#. depo zemin betonu ve derz planı|Warehouse # floor slab and joint plan
+#. depo çatı ve cephe kaplama detayı|Warehouse # roof and wall cladding detail
+#. depo çelik taşıyıcı sistem planı|Warehouse # steel structure plan
+# kV şalt sahası topraklama planı|# kV switchyard earthing plan
+#. ile #. kat arası döşeme donatı planı|Slab rebar plan, floors # to #
+#. açıklık ön germe kablo planı|Span # prestressing tendon plan
+# kV pano odası yerleşimi|# kV switchgear room layout
+Ameliyathane temiz oda hava akış planı|Operating theatre clean room airflow plan
+Ana buhar hattı askı ve destek planı|Main steam line hanger and support plan
+Asansör makine dairesi kuvvet planı|Lift machine room power plan
+Atrium çatı çeliği birleşim detayları|Atrium roof steel connection details
+Kazan binası havalandırma planı|Boiler house ventilation plan
+Kazan temeli ankraj planı|Boiler foundation anchor plan
+Kazan çelik platform planı|Boiler steel platform plan
+Kesintisiz güç kaynağı dağıtım planı|UPS distribution plan
+Kiracı alanı su ve gider bağlantıları|Tenant area water and drain connections
+Km # ile # arası drenaj planı|Drainage plan, km # to #
+Km # ile # arası üstyapı kesitleri|Pavement sections, km # to #
+Kontrol binası yükseltilmiş döşeme planı|Control building raised floor plan
+Kontrol odası pano yerleşimi|Control room panel layout
+Kule cephe paneli bağlantı detayı, #. ve #. kat|Tower facade panel connection detail, floors # and #
+Köprü # kenar ayak donatı planı|Bridge # abutment rebar plan
+Köprü # tabliye ön germe planı|Bridge # deck prestressing plan
+Mekanik kat (#. kat) boru yerleşimi|Plant floor (floor #) pipe layout
+Mekanik kat (#. kat) klima santrali yerleşimi|Plant floor (floor #) air handling unit layout
+Podyum giriş holü tavan planı|Podium entrance hall ceiling plan
+Podyum sprinkler branşman planı|Podium sprinkler branch plan
+Podyum trafo merkezi yerleşimi|Podium substation layout
+Poliklinik kapı ve yönlendirme listesi|Outpatient clinic door and signage list
+Saha enstrümanları kablo tavası planı|Field instrument cable tray plan
+Sosyal tesis kalıp ve donatı planı|Community building formwork and rebar plan
+Sosyal tesis çatı detayı|Community building roof detail
+Soğutma suyu hattı güzergâhı, # ile #|Cooling water line route, # to #
+Soğutma suyu pompa istasyonu boru planı|Cooling water pump station piping plan
+Türbin yağlama hattı izometrisi|Turbine lube oil line isometric
+Tıbbi gaz hatları planı|Medical gas lines plan
+Elektrik taşeronu (demo)|Electrical subcontractor (demo)
+Kalıp ve demir ekibi, Hasan Usta (demo)|Formwork and rebar crew, Hasan Usta (demo)
+Mekanik taşeronu (demo)|Mechanical subcontractor (demo)
+Zayıf akım ekibi (demo)|Low-current crew (demo)
+İnce işler ekibi, Yusuf Usta (demo)|Finishing crew, Yusuf Usta (demo)
+#. kattan başlayarak.|Starting from floor #.
+Asma tavan planı bunsuz çizilemiyor.|The suspended ceiling plan cannot be drawn without this.
+Her cihaz için gerilim ve güç.|Voltage and power for each device.
+Kenar ayak temeli için.|For the abutment foundation.
+Müşterinin araç filosuna göre.|According to the client's vehicle fleet.
+Statik hesap bu yükleri bekliyor.|The structural calculation is waiting for these loads.
+İdarenin yeni ölçümü bekleniyor.|Waiting for the authority's new survey.
+# Handover: tests, papers, defects of the warranty period
+Yanma oluğu görüldü.|An undercut was seen.
+Ana buhar ve besi suyu hatları|Main steam and feed water lines
+Ana kiriş alın kaynakları|Butt welds of main girders
+Berkitme köşe kaynakları|Fillet welds of stiffeners
+Soğutma suyu hatları|Cooling water lines
+Yakıt gazı hatları|Fuel gas lines
+Yağlama hatları|Lubrication lines
+Buhar üfleme bitmeden türbine bağlanmaz.|Not connected to the turbine before the steam blow is finished.
+Garanti süresi #'da doldu; kalan kusurlar kapanınca işverenle gezilecek.|The warranty period ended on #; a walk with the client follows once the remaining defects are closed.
+Gaz ancak dağıtım şirketinin gözetiminde verilir.|Gas is let in only under the supervision of the distribution company.
+İtfaiye bu testte hazır bulunacak.|The fire brigade will attend this test.
+#: Yağ numunesinde parçacık sayısı sınırın üstünde; filtre değişti, dolaşım sürüyor.|#: Particle count in the oil sample above the limit; filter changed, flushing continues.
+#: B aksında iki bağlantı sızdırdı; bağlantılar yenilenip yeniden denenecek.|#: Two joints on grid line B leaked; they will be renewed and tested again.
+# saat, # bar, düşüş yok.|# hours, # bar, no drop.
+Kapanma süresi # saniye.|Closing time # seconds.
+Asansör testi ve tescili|Lift test and registration
+Azot ile havanın boşaltılması|Air purged with nitrogen
+Basınç düşürme istasyonu ayarı|Setting of the pressure reducing station
+Basınç testi|Pressure test
+Basınç testi, #. kısım|Pressure test, section #
+Basınç testi, A blok|Pressure test, block A
+Basınç testi, B blok|Pressure test, block B
+Basınç testi, pis su|Pressure test, waste water
+Basınç testi, temiz su|Pressure test, clean water
+Boru içi temizlik|Internal pipe cleaning
+Boru içi temizlik ve kurutma|Internal pipe cleaning and drying
+Buhar üfleme|Steam blow
+Bütün odaların gezilmesi|Walk through all rooms
+Bütün sistemlerle yangın senaryosu testi|Fire scenario test with all systems
+Emniyet kapama vanası testi|Safety shut-off valve test
+Kabloların izolasyon testi|Cable insulation test
+Kabloların izolasyon testi, #. ve #. kat|Cable insulation test, floors # and #
+Kabloların izolasyon testi, A blok|Cable insulation test, block A
+Kabloların izolasyon testi, zemin kat|Cable insulation test, ground floor
+Koruma rölesi testleri|Protection relay tests
+Pompa ayarı ve dönüş yönü kontrolü|Pump alignment and rotation check
+Sinyallerin nokta nokta kontrolü|Point-to-point check of signals
+Sprinkler hatlarının basınç testi|Pressure test of the sprinkler lines
+Topraklama direnci ölçümü|Earthing resistance measurement
+Tıbbi gaz hatlarının basınç testi|Pressure test of the medical gas lines
+Yangın pompası testi|Fire pump test
+Yağ dolaşımı ve filtre değişimi|Oil flushing and filter change
+Yağ pompalarının # saat çalıştırılması|Oil pumps run for # hours
+Yük altında jeneratör ve transfer testi|Generator and transfer test under load
+Yıkama ve temizlik|Flushing and cleaning
+Çevrim kontrolü (loop check)|Loop check
+Kurumdan istendi, yazı bekleniyor.|Requested from the authority, waiting for the letter.
+İşverenin incelemesinde.|Under review by the client.
+As-built çizimler|As-built drawings
+Asansör tescil belgeleri|Lift registration certificates
+Cihazların garanti belgeleri|Warranty certificates of the equipment
+Emisyon ölçüm raporu|Emission test report
+Geçici kabul başvuru dosyası|Application file for provisional acceptance
+Köprü yükleme deneyi raporu|Bridge load test report
+SGK borcu yoktur yazısı|Social security clearance letter
+Test ve devreye alma raporları|Test and commissioning reports
+Yapı kullanma izin belgesi|Occupancy permit
+Yedek parça listesi ve anahtar teslimi|Spare parts list and handover of keys
+İtfaiye raporu|Fire brigade report
+İşletme personelinin eğitimi|Training of the operating staff
+İşletme ve bakım kılavuzu|Operation and maintenance manual
+# m korkuluk zımparalanıp boyandı.|# m of railing sanded and painted.
+# m² yeniden boyandı.|# m² repainted.
+Conta değişti.|Gasket replaced.
+Darbe izi var; kullanım hatası, işverene yazıldı.|There is an impact mark; misuse, reported to the client in writing.
+Dolgu yenilendi, taş kaplama yeniden döşendi.|Fill renewed, stone paving relaid.
+Eğim düzeltildi, temizleme kapağı eklendi.|Slope corrected, cleaning cover added.
+Fan kayışı ve ayakları değişti.|Fan belt and mounts replaced.
+Kapı kolu ve menteşe ayarlandı.|Door handle and hinge adjusted.
+Lastik yeniden oturtuldu, cıvatalar tork ile sıkıldı.|Rubber seal refitted, bolts tightened to torque.
+Nem alan buat değişti.|Damp junction box replaced.
+Silikon derzler söküldü ve yenilendi.|Silicone joints removed and renewed.
+Çizgi ömrü sözleşmede bir yıl; süresi doldu.|The contract gives the markings one year; that has passed.
+#. kat, kaçış merdiveni|Floor #, escape stairs
+#. kat, yemek katı|Floor #, food court
+Alt geçit #|Underpass #
+Ana giriş|Main entrance
+Atrium, kuzey köşe|Atrium, north corner
+Batı cephesi, #. kat|West facade, floor #
+Kavşak #|Interchange #
+Km # ile #|Km # to #
+Km # sağ|Km # right
+Viyadük #, #. açıklık|Viaduct #, span #
+Viyadük #|Viaduct #
+Yükleme rampası|Loading ramp
+#. kattaki yangın kapısı tam kapanmıyor|The fire door on floor # does not close fully
+Alt geçitte iki armatür yanıp sönüyor|Two lights in the underpass are flickering
+Atrium çatı ışıklığında yeniden sızıntı|The atrium skylight is leaking again
+Atrium çatı ışıklığından yağmurda su giriyor|Water comes in through the atrium skylight when it rains
+Bodrumdaki iki sprinkler başlığı damlatıyor|Two sprinkler heads in the basement are dripping
+Cephe kaplamasında iki panel ses yapıyor|Two facade panels rattle
+Drenaj ızgarası kırıldı|Drainage grating broken
+Döner kapı sensörü çalışmıyor|The revolving door sensor does not work
+Genleşme derzinin lastiği yerinden çıktı|The rubber of the expansion joint came out
+Kavşakta altı direğin lambası yanmıyor|Six lamp posts at the interchange are out
+Klima santrali # titreşim yapıyor|Air handling unit # vibrates
+Korkuluk boyası kabarıyor|The railing paint is blistering
+Mağaza # vitrin camı çatladı|The shop window of unit # cracked
+Otopark aydınlatması sigorta attırıyor|The car park lighting trips the breaker
+Otopark zemin boyası kalkıyor|The car park floor paint is peeling
+Personel duşunda sıcak su gelmiyor|No hot water in the staff showers
+Pompa odasında su birikiyor|Water collects in the pump room
+Trafik sayım cihazı veri göndermiyor|The traffic counter sends no data
+Yemek katı gideri tıkanıyor ve taşıyor|The food court drain blocks and overflows
+Zemin kat tuvaletinde lavabo altı su kaçırıyor|A washbasin leaks underneath in the ground floor toilets
+Üç kamera gece görüntü vermiyor|Three cameras give no picture at night
+İstinat duvarında yatay çatlak|Horizontal crack in the retaining wall
+Şerit çizgileri soldu|The lane markings have faded
+Şev kaplamasında oturma var|Settlement in the slope paving
+Düzeltme bitti, yeniden muayene istendi.|Correction finished, re-inspection requested.
+Düzeltme yerinde görüldü, uygun.|Correction seen on site, acceptable.
+AVM işletme müdürü|Shopping mall operations manager
+AVM teknik ekibi|Shopping mall technical team
+Güvenlik amiri|Head of security
+Karayolu bakım ekibi|Road maintenance team
+Kiracı|Tenant
+Müşavir|Consultant
+Cüruf kalıntısı|Slag inclusion
+Gözenek|Porosity
+Kökte nüfuziyet eksikliği|Incomplete root penetration
+# Site: extra work tickets, talks before work, jobs, daily report
+Acil durumda ne yapılır|What to do in an emergency
+Aramıza yeni katılanlar|New people among us
+Baret, ayakkabı, gözlük, eldiven|Helmet, shoes, glasses, gloves
+Demir uçları ve demir bağlama|Rebar ends and tying rebar
+Düzen, takılma ve kayma|Tidiness, trips and slips
+El aletleri ve taşlama|Hand tools and grinding
+Elle taşıma|Lifting by hand
+Kalıp ve beton dökümü|Formwork and pouring concrete
+Kazı ve şev|Excavations and slopes
+Kimyasal, boya ve çözücü|Chemicals, paint and solvents
+Makine ve insan aynı yerde|Machines and people in the same place
+Merdiven ve seyyar platform|Ladders and mobile platforms
+Ramak kalanı bildir|Report near misses
+Rüzgârlı havada çalışma|Working in wind
+Soğuk, kar ve buz|Cold, snow and ice
+Sıcak iş ve yangın|Hot work and fire
+Sıcakta çalışma|Working in the heat
+Vinçle kaldırma|Lifting with a crane
+Yukarıdan düşen malzeme|Falling objects
+İskele|Scaffolding
+Şantiye içi yol ve araç|Roads and vehicles on site
+Beton ekibi|Concrete crew
+# blok, kazı|Block #, excavation
+Ambar önü|In front of the warehouse
+Soğutma kulesi|Cooling tower
+Çatı, batı|Roof, west
+Şalt sahası|Switchyard
+Bunun sözleşmede olduğunu söylüyorlar.|They say this is in the contract.
+Hatanın firmanın kendisinde olduğu anlaşıldı.|It turned out that the mistake was the firm's own.
+İşverenle iyi niyet olarak anlaşıldı.|Agreed with the client as a gesture of goodwill.
+Armatür ve priz|Lights and sockets
+Aydınlatma kablosu|Lighting cable
+Beton dökümü|Concrete pour
+Bordür ve kanal|Kerbs and channels
+Boru montajı, plastik|Pipe installation, plastic
+Boru montajı, çelik|Pipe installation, steel
+Boru yalıtımı|Pipe insulation
+Demir, döşeme|Rebar, slab
+Demir, kazık ve başlık|Rebar, piles and pile caps
+Demir, perde ve kolon|Rebar, walls and columns
+Duvar örme|Wall masonry
+Havalandırma kanalı|Ventilation duct
+Kablo kanalı|Cable trunking
+Kablo tavası|Cable tray
+Kablo çekimi|Cable pulling
+Kalıp, başlık ve kiriş|Formwork, pile caps and beams
+Kalıp, döşeme|Formwork, slab
+Kalıp, menfez|Formwork, culvert
+Kalıp, merdiven ve parapet|Formwork, stairs and parapets
+Kalıp, perde ve kolon|Formwork, walls and columns
+Kaynak, çelik|Welding, steel
+Korkuluk montajı|Railing installation
+Eksik eldivenler aynı gün tamamlandı.|The missing gloves were handed out the same day.
+Merdiven boşluğundaki aydınlatma soruldu, elektrik ekibine iletildi.|Lighting in the stairwell was asked about; passed on to the electrical crew.
+Beton ekibi #|Concrete crew #
+Güncel çizim beklendi|Waited for the current drawing
+Malzeme öğleden sonra geldi|The material came in the afternoon
+Vinç başka yerdeydi|The crane was elsewhere
+Yağmur nedeniyle ara verildi|Stopped because of rain
+Çalışma izni geç açıldı|The work permit was opened late
+Önceki ekibin işi bitmedi|The previous crew's work was not finished
+Araç yolu ile yaya yolu ayrıdır, kestirme yapılmaz.|Vehicle and pedestrian routes are separate, no short cuts.
+Şantiyede hız en çok yirmi kilometredir.|The speed limit on site is twenty kilometres an hour.
+Kamyon kasasında insan taşınmaz.|Nobody rides in the back of a truck.
+Park eden araç takoz ve el freniyle bırakılır.|Parked vehicles are left with wheel chocks and the handbrake on.
+Açıkta kalan demir uçlarına mantar takılır.|Exposed rebar ends get caps.
+Demir üstünde tahta yoldan yürünür.|Walk on the boards when you cross rebar.
+Demet askıdayken elle yön verilmez, ip kullanılır.|A hanging bundle is guided with a rope, never by hand.
+Tel kırpıntıları toplanır.|Wire offcuts are picked up.
+Ağır yükü iki kişi kaldırın ya da makine isteyin.|Lift heavy loads with two people or ask for a machine.
+Dizden kalkın, belden değil.|Lift with your knees, not with your back.
+Yükle birlikte dönmeyin, ayağınızı çevirin.|Do not twist with the load, turn your feet.
+Taşıyacağınız yolu önce boşaltın.|Clear the way before you carry.
+Baret ve çelik burunlu ayakkabı kapıdan girerken takılır.|Helmet and safety shoes go on at the gate.
+İşe uygun eldiven seçilir, dönen makinede eldiven takılmaz.|Choose gloves that fit the job; no gloves at rotating machines.
+Kırık baret ve çizik gözlük aynı gün değiştirilir.|Cracked helmets and scratched goggles are replaced the same day.
+Yelek üstte görünür durur.|The vest stays visible on top.
+Etiketsiz kap kullanılmaz.|No container is used without a label.
+Boya ve çözücü ile kapalı yerde havalandırma açılır.|Ventilate when you use paint or solvent in a closed space.
+Göze kaçarsa on beş dakika suyla yıkanır.|If it gets into the eyes, rinse with water for fifteen minutes.
+Dökülen malzeme kanala verilmez, kumla toplanır.|Spills do not go down the drain, they are taken up with sand.
+Kalıp, sorumlusu görmeden yüklenmez.|Formwork is not loaded before the person in charge has seen it.
+Döküm sırasında kalıbın altında kimse durmaz.|Nobody stands under the formwork during a pour.
+Pompa hortumunun ucunu iki kişi tutar.|Two people hold the end of the pump hose.
+Beton deriye değerse hemen yıkanır.|Concrete on the skin is washed off at once.
+Kaynak ve taşlamadan önce çevredeki yanıcılar kaldırılır.|Before welding or grinding, anything that can burn is moved away.
+Yangın söndürücü elinizin altında durur.|Keep the fire extinguisher within reach.
+İş bittikten sonra en az yarım saat bekleyip bakılır.|Stay and watch for at least half an hour after the work.
+Oksijen ve gaz tüpleri dik ve bağlı durur.|Oxygen and gas cylinders stand upright and tied.
+Kazıya girmeden önce şev ya da iksa kontrol edilir.|Check the slope or the shoring before you enter an excavation.
+Kazı kenarına bir metreden yakın malzeme ve araç konmaz.|No material or vehicle within one metre of the edge.
+Yerde kablo ya da boru olabilir, önce plan ve el kazısı.|There may be cables or pipes in the ground: first the plan, then dig by hand.
+Yağmurdan sonra kazıya kontrol edilmeden inilmez.|After rain nobody goes down before the excavation is checked.
+Kemer takılı değilse kenara yaklaşılmaz.|Stay away from the edge without a harness.
+Kemeri nereye bağlayacağınızı çıkmadan önce gösterin.|Show where you will hook on before you go up.
+Döşeme boşluklarının kapağı kaldırıldıysa iş bitince yerine konur.|If the cover of a floor opening was lifted, it goes back when the work is done.
+Korkuluk söküldüyse o kata kimse çıkmaz.|If a guardrail was removed, nobody goes onto that floor.
+Kenarda ve iskelede gevşek malzeme bırakılmaz.|No loose material is left at edges or on scaffolds.
+Aşağıya malzeme atılmaz, indirilir.|Material is lowered, never thrown down.
+El aletleri yüksekte iple bağlanır.|Hand tools are tied on when working at height.
+Alt kattaki alan şeritle kapatılır.|The area below is closed off with tape.
+Kimse yaralanmadıysa da anlatın, bir dahakine yaralanır.|Tell us even if nobody was hurt; next time somebody will be.
+Bildiren kişi suçlanmaz.|Nobody is blamed for reporting.
+Telefonla fotoğraf çekmek yeter.|A photo with the phone is enough.
+Bildirilen her şeyin sonucu ertesi konuşmada anlatılır.|The outcome of every report is told at the next talk.
+Merdiven yalnız çıkmak içindir, üstünde uzun iş yapılmaz.|A ladder is for climbing only, no long work on it.
+Merdivenin ayağını biri tutar ya da bağlanır.|Someone holds the foot of the ladder or it is tied.
+Platform üstünde adam varken itilmez.|A platform is not pushed while someone is on it.
+Kırık basamaklı merdiven hemen sahadan çıkarılır.|A ladder with a broken rung leaves the site at once.
+Pano, levha ve brandalar bağlanmadan bırakılmaz.|Boards, sheets and tarpaulins are never left untied.
+Kule vinç rüzgâr sınırında durdurulur ve serbest bırakılır.|The tower crane is stopped at the wind limit and left free to turn.
+Yüksekte levha taşınmaz.|No sheets are carried at height.
+Uçabilecek her şey akşam çıkmadan toplanır.|Anything that can blow away is collected before leaving in the evening.
+Panoyu yalnız elektrikçi açar.|Only an electrician opens the panel.
+Çalışmadan önce enerji kesilir, kilit ve etiket takılır.|Before work the power is cut, locked and tagged.
+Soyulmuş kablo bantlanmaz, değiştirilir.|Damaged cable is replaced, not taped.
+Islak zeminde uzatma kablosu yerden kaldırılır.|On wet ground extension cables are lifted off the floor.
+Susamadan su içilir, saatte en az iki bardak.|Drink before you are thirsty, at least two glasses an hour.
+En ağır iş sabah saatlerine alınır.|The heaviest work is moved to the morning.
+Baş dönmesi ya da mide bulantısında iş bırakılır, gölgeye geçilir.|If you feel dizzy or sick, stop and move into the shade.
+Birbirinize bakın, önce arkadaşınız fark eder.|Watch each other, your colleague notices first.
+Tank, rögar ve kuyuya ölçüm yapılmadan girilmez.|Nobody enters a tank, manhole or pit before the air is tested.
+Dışarıda bir gözcü durur ve yerinden ayrılmaz.|A watchman stays outside and does not leave the spot.
+İçeride biri bayılırsa arkasından girilmez, yardım çağrılır.|If someone faints inside, do not go in after them, call for help.
+Hava, iş sürdükçe verilir.|Air is supplied as long as the work goes on.
+Taşlama makinesinin siperi sökülmez.|The guard of the grinder is never removed.
+Disk değiştirirken fiş çekilir.|Unplug before changing the disc.
+Gözlük ve yüz siperi takmadan taşlama yapılmaz.|No grinding without goggles and a face shield.
+Arızalı alet depoya geri verilir, başkasına bırakılmaz.|A faulty tool goes back to the store, not to the next person.
+Toplanma yeri neresi, herkes göstersin.|Where is the assembly point? Let everyone point to it.
+Kaza olursa önce alan güvene alınır, sonra yardım çağrılır.|After an accident first make the area safe, then call for help.
+İlk yardımcıların adı ve telefonu panoda yazılıdır.|The names and numbers of the first-aiders are on the board.
+Yaralı, tehlike yoksa yerinden oynatılmaz.|An injured person is not moved unless there is danger.
+Yükün altından kimse geçmez.|Nobody walks under the load.
+İşaretçi bir kişidir, operatör yalnız onu izler.|There is one signaller, and the operator follows only that person.
+Sapan ve kanca her kaldırmadan önce gözle kontrol edilir.|Slings and hooks are checked by eye before every lift.
+Rüzgâr sınırı geçilince kaldırma durur.|Lifting stops when the wind limit is passed.
+Yürüme yolu gün boyu boş kalır.|Walkways stay clear all day.
+Çivili tahta hemen toplanır ya da çivisi bükülür.|Boards with nails are picked up at once or the nails are bent over.
+Kablo ve hortum yolun üstünden geçirilmez.|No cables or hoses across the walkway.
+Herkes işini bitirince kendi yerini temizler.|Everyone cleans up their own place when the work is done.
+Çalışan makinenin dönüş alanına girilmez.|Nobody enters the swing area of a working machine.
+Operatörle göz göze gelmeden arkadan geçilmez.|Never pass behind before you have eye contact with the operator.
+Geri manevrada mutlaka bir işaretçi olur.|There is always a signaller when a machine reverses.
+Makineyi yalnız belgesi olan kullanır.|Only people with a certificate operate the machine.
+İlk hafta yalnız çalışılmaz, yanında tecrübeli biri olur.|Nobody works alone in the first week, an experienced colleague is with them.
+Bilmediğini sormak ayıp değildir.|Asking is nothing to be ashamed of.
+Eğitimi ve sağlık raporu olmayan işe başlamaz.|Nobody starts without training and a health report.
+Ustalar bugün yeni gelenleri tanıtsın.|Foremen, introduce the new people today.
+İskeleye yalnız yeşil etiketi varsa çıkılır.|Go onto a scaffold only if it has a green tag.
+Kalas, çapraz ya da korkuluk kendi başınıza sökülmez.|Never remove a plank, brace or guardrail on your own.
+İskeleye izin verilen yükten fazlası konmaz.|Never load a scaffold above the permitted weight.
+Fırtınadan sonra iskele yeniden kontrol edilir.|After a storm the scaffold is checked again.
+İşe başlamadan yollar ve basamaklar tuzlanır.|Paths and steps are salted before work starts.
+Kat kat giyinilir, ıslak giysi değiştirilir.|Dress in layers, change wet clothes.
+Buzlu iskeleye temizlenmeden çıkılmaz.|Nobody goes onto an icy scaffold before it is cleared.
+Kapalı yerde ateş ya da mangal yakılmaz.|No fire or barbecue indoors.
+Ankraj|Anchor
+Beton #|Concrete #
+Cephe platformu|Facade platform
+Donatı Ø#|Rebar Ø#
+Elektrot|Electrodes
+Galvaniz kanal|Galvanised duct
+Gazbeton|Aerated concrete blocks
+Kablo #|Cable #
+Karot makinesi|Core drill
+Kazıcı yükleyici|Backhoe loader
+Kör flanş #|Blind flange #
+Kırıcı|Breaker
+Menteşe takımı|Hinge set
+Sepetli platform|Boom lift
+Stabilize|Gravel
+Tavan paneli|Ceiling panel
+Tezgâh eki|Counter extension
+Tuğla|Bricks
+Vinç # ton|Crane # tonnes
+Altı ankraj # cm içeri alındı.|Six anchors were moved # cm in.
+Ambulans saçağının eski ankrajları söküldü, iki araçlık açıklık işaretlendi.|The old anchors of the ambulance canopy were removed and a span for two vehicles was marked out.
+Avize noktası # m kaydırıldı, kablo yeniden çekildi.|The chandelier point was moved # m and the cable was pulled again.
+Kazık başlığına ek donatı bağlandı; döküm ertelendi, pompa ve ekip bekledi.|Extra rebar was fixed in the pile cap; the pour was put off, pump and crew waited.
+Kiracı ünitesine ikinci davlumbaz hattı için döşeme delindi, # m kanal takıldı.|The slab was drilled for a second hood line to the tenant unit and # m of duct was fitted.
+Menfezin taban kotu # cm yükseltildi, kalıp buna göre çevrildi.|The invert level of the culvert was raised # cm and the formwork turned to suit.
+Mutfak tezgâhı söküldü, # cm uzatılıp yeniden takıldı.|The kitchen counter was taken off, made # cm longer and fitted again.
+Pompa arızalanınca döküm kova ile tamamlandı.|The pump broke down and the pour was finished with a bucket.
+Temel altına # cm ilave stabilize serildi ve sıkıştırıldı.|An extra # cm of gravel was laid and compacted under the foundation.
+Yanlış takılan dört kelepçe söküldü ve yeniden takıldı.|Four clamps fitted wrongly were removed and fitted again.
+Yanlış yere indirilen bordür taşları # m taşındı.|Kerb stones unloaded at the wrong place were carried # m.
+Yağ soğutucu kaidesi sökülüp doğuya döndürüldü, ankrajlar yeniden dikildi.|The oil cooler base was taken off and turned to the east, the anchors were set again.
+İşverenin jeneratörü için # m geçici kablo çekildi.|# m of temporary cable was pulled for the client's generator.
+İşverenin yedek parçaları için ambar önü boşaltıldı, # palet taşındı.|The area in front of the warehouse was cleared for the client's spare parts and # pallets were moved.
+İşverenin ziyareti için numune oda temizlendi, boyası yenilendi.|The sample room was cleaned and repainted for the client's visit.
+# Camp and people
+#: SGK tavanı asgari ücretin # katı, işveren payı %#, imalat dışı teşvik # puan (# sayılı Kanun). Kıdem tavanını ve gelir vergisi dilimlerini sorumlu kişi doğrulamalı.|#: the social security ceiling is # times the minimum wage, the employer share #%, the incentive outside manufacturing # points (Law no. #). The person in charge must confirm the severance ceiling and the income tax brackets.
+Sanat yapıları ayrı bildirilecek|The structures will be declared separately
+Özel bina: ruhsattaki alan ve yapı sınıfı|Private building: the area and building class of the permit
+İş bitti, ilişiksiz yazısı alınacak|The job is finished, the clearance letter will be asked for
+Betonarme karkas bina, bütün işler|Reinforced concrete frame building, all works
+Bina içi müşterek tesisat|Common services inside buildings
+Doğalgaz santrali|Natural gas power plant
+Güneş enerjisi santrali|Solar power plant
+Hastane onarımı|Hospital renovation
+Köprü ve viyadük, betonarme|Bridges and viaducts, reinforced concrete
+Köprü ve viyadük, çelik|Bridges and viaducts, steel
+Makineli kazı|Machine excavation
+Rüzgâr enerjisi santrali|Wind power plant
+Tünel, kesiti # m² altı|Tunnel, cross-section below # m²
+Tünel, kesiti # m² ve üstü|Tunnel, cross-section # m² and above
+Yol inşaatı, sanat yapıları hariç|Road construction, excluding structures
+Çevre düzenleme ve toplu konut altyapısı|Landscaping and housing infrastructure
+Fark ekim sonunda iade faturasıyla kapandı.|The difference was settled with a credit invoice at the end of October.
+Kişi sayısı az, firmaya soruldu|Few people, the firm was asked
+Belgesi yok|No certificate
+Tecrübesi yetersiz|Not enough experience
+Teklif yazılı gönderildi, cevap bekleniyor.|Offer sent in writing, waiting for the answer.
+Telefonla görüşüldü.|Talked on the phone.
+Uzakta çalışmak istemiyor|Does not want to work far away
+Ücrette anlaşılamadı|No agreement on pay
+Kazan Kampı|Kazan Camp
+Nehir Kampı|River Camp
+Otoyol Kampı|Motorway Camp
+Santral Kampı|Power Plant Camp
+Volga Santral Kampı|Volga Power Plant Camp
+AVM şantiyesinin arkası|Behind the shopping mall site
+Ana sahanın # km kuzeyi|# km north of the main site
+Doğu kıyısı|East bank
+Santralin # km güneyi|# km south of the power plant
+# bütçesinde bu kadro yok; martta yeniden bakılacak.|This position is not in the # budget; to be looked at again in March.
+Yakın köyler|Nearby villages
+İlçe merkezi|District centre
+Şehir merkezi|City centre
+Batı hattı|West line
+Doğu hattı|East line
+Kamp – ana saha #|Camp – main site #
+Kamp – türbin sahası|Camp – turbine site
+Kamp – viyadük|Camp – viaduct
+Kuzey hattı|North line
+Köy hattı|Village line
+Merkez hattı|Town centre line
+Sanayi hattı|Industrial estate line
+İlçe hattı|District line
+Şehir hattı|City line
+Ana saha|Main site
+Hastane şantiyesi|Hospital site
+Türbin sahası|Turbine site
+Viyadük|Viaduct
+Şantiye|Site
+Programı kullanmayacak|Will not use the software
+# inç monitör|#-inch monitor
+# port ağ anahtarı|#-port network switch
+Akıllı telefon|Smartphone
+Çok işlevli yazıcı|Multifunction printer
+Yıllık izin|Annual leave
+Kalorifer çalışmıyor|The heating does not work
+Su kaçağı var, tamir bekliyor|Water leak, waiting for repair
+İlaçlama yapıldı, # Aralık'ta açılıyor|Pest control done, opens on # December
+Almanca şart, cephe tecrübesi.|German is a must, facade experience.
+Ana buhar hattı başlıyor.|The main steam line is starting.
+Argon kaynağı, # belgesi olmalı. Ana buhar hattı için.|TIG welding, # certificate required. For the main steam line.
+Ayrılan arkadaşın yerine.|Replaces a colleague who left.
+Devreye alma tecrübesi.|Commissioning experience.
+En az B sınıfı belge.|At least a class B certificate.
+Finişer ve silindir. Sezon martta başlıyor.|Paver and roller. The season starts in March.
+Kablo tavası ve kablo çekimi, hastane tecrübesi tercih edilir.|Cable tray and cable pulling, hospital experience preferred.
+Medikal gaz ve sıhhi tesisat.|Medical gas and plumbing.
+Primavera bilen.|Knows Primavera.
+Rusça bilen, basınçlı hat tecrübesi olan.|Speaks Russian, has experience with pressure lines.
+Tünel kalıp ekibi. # ve #'da boşalacak ekiplere de bakılsın.|Tunnel formwork crew. Look also at the crews that become free at # and #.
+Yerel ekip.|Local crew.
+Yurt dışı tedarik için.|For procurement abroad.
+Demo bordro sorumlusu|Demo payroll officer
+Doğrulanmadı|Not verified
+# Property
+Asma tavanı yenilendi.|The suspended ceiling was renewed.
+Mali İşler, Satın Alma, Hukuk|Finance, Purchasing, Legal
+Vitrin camı değişti, boya yapıldı.|The shop window was replaced and the unit painted.
+İnşaat ve Altyapı şirketleri|Construction and Infrastructure companies
+Cayma süresi içinde vazgeçti|Changed their mind within the withdrawal period
+Daha büyük depoya taşındı|Moved to a larger warehouse
+Mağazasını kapattı|Closed the shop
+İş için yurt dışına taşınıyor|Moving abroad for work
+Beşinci yıl doldu, kira emsale göre yenilendi.|The fifth year is over, the rent was set again by comparison.
+İki daire birlikte alındı, genel müdürlük onayıyla.|Two flats were bought together, with the approval of head office.
+Eşiyle birlikte cumartesi gelecek|Will come with their spouse on Saturday
+Kredi ön onayını bekliyor|Waiting for the pre-approval of the loan
+Oturduğu evi satıyor|Is selling their present home
+Arabasını satınca ikisini birden ödeyecek|Will pay both when the car is sold
+Ay başında öder|Pays at the start of the month
+Kardeşi ödeyecek|A sibling will pay
+Maaşı ay sonunda yatıyor|Salary comes in at the end of the month
+Muhasebe müdürü değişmiş, yeni kişi arayacak|The accounting manager has changed, the new one will call
+Sözleşme bu ay bitiyor; borç kapanmadan yenilenmeyeceği söylendi|The contract ends this month; told that it will not be renewed until the debt is paid
+Telefonu açmadı, mesaj bırakıldı|No answer, left a message
+Yeni işe başladı, ay sonunda öder|Just started a new job, will pay at the end of the month
+İki kirayı birlikte ödeyecekler|They will pay two rents together
+Bahçe Konutları C–D|Garden Residences C–D
+Hakediş karşılığı alınan # daire.|# flats taken in place of a progress payment.
+Holding merkezi #. katlarda; diğer katlar kiralık.|The holding's head office is on floors #; the other floors are for rent.
+Çek # karşılıksız çıktı: Hesapta karşılığı yok|Cheque # bounced: No funds in the account
+TÜİK, # aylık ortalama TÜFE|TURKSTAT, #-month average CPI
+# Trips and transport
+Denizde fırtına var, feribot seferi ertelendi. Yeni varış tarihi #.|There is a storm at sea, the ferry was postponed. The new arrival date is #.
+Araç yükleme rampasında, yükleme başladı.|The truck is at the loading ramp, loading has started.
+Boşaltma bitti, CMR imzalandı, fotoğrafları yüklendi.|Unloading finished, CMR signed, photos uploaded.
+Denizde fırtına var, feribot seferi ertelendi.|Storm at sea, the ferry has been postponed.
+Gabari geçiş izninin süresi doldu, yenisi bekleniyor.|The oversize load permit has expired, waiting for a new one.
+Gümrük kıymet farkı buldu, teminat ve ek belge istedi.|Customs found a value difference and asked for a guarantee and extra documents.
+Kötü hava yüzünden yol ağır taşıtlara kapandı.|The road is closed to heavy vehicles because of bad weather.
+Menşe şahadetnamesinin aslı bekleniyor.|Waiting for the original certificate of origin.
+Paket listesi faturayla uyuşmuyor, düzeltilmiş belge istendi.|The packing list does not match the invoice, a corrected document was requested.
+Sınır kapısının sistemi kapalı, işlem yapılamıyor.|The border gate's system is down, nothing can be processed.
+Sınırda aracın geçiş belgesi eksik çıktı, yenisi bekleniyor.|The truck's transit permit turned out to be missing at the border, waiting for a new one.
+Sınırda uzun kuyruk var, araç sırada bekliyor.|Long queue at the border, the truck is waiting in line.
+Yük kırmızı hatta düştü, fiziki muayene bekleniyor.|The load was put on the red line, waiting for physical inspection.
+Yükleme bitti, mühür takıldı, yola çıktım.|Loading finished, seal fitted, I am on the road.
+Yükte hasar görüldü, sigorta eksperinin raporu bekleniyor.|Damage seen on the load, waiting for the insurance surveyor's report.
+Çekici arızalandı, yedek parça bekleniyor.|The tractor unit broke down, waiting for a spare part.
+Çekici arızalandı, yedek çekici yola çıktı.|The tractor unit broke down, a replacement is on its way.
+Şantiye boşaltma gününü öteledi, araç yakındaki parkta bekliyor.|The site postponed the unloading day, the truck is waiting in a park nearby.
+Şantiyeye varıldı, boşaltma sırası bekleniyor.|Arrived at the site, waiting for its turn to unload.
+Şoför hastalandı, yedek şoför yönlendirildi.|The driver fell ill, a replacement driver was sent.
+# nakliyat sigortası, abonman poliçe|# transport insurance, open policy
+# Money: payments, cheques, journals, claims on vendors
+# tarifesiyle # araç|# vehicles at the # tariff
+Zarar: ödeme çıkmadı|Loss: nothing to pay
+Altı kapının yönü değiştirildi: kasalar söküldü, menteşeler ve eşikler yenilendi.|The swing of six doors was changed: the frames were taken out, hinges and thresholds renewed.
+Bizim elektrik ekibinin kırdığı duvar yeniden örüldü.|The wall broken by our own electrical crew was rebuilt.
+Bölme duvarı söküldü, iki metre içeride yeniden yapıldı.|The partition wall was taken down and rebuilt two metres further in.
+Ek röntgen için # kaynağın çevresi açıldı, seyyar iskele kuruldu.|The area around # welds was opened for extra X-rays and a mobile scaffold was put up.
+Planda olmayan eski su hattı bulundu; hat açıldı ve körlendi.|An old water pipe that is on no drawing was found; it was opened and blanked off.
+Pompa kaideleri kırıldı, donatı eklendi ve # cm yükseltilerek yeniden döküldü.|The pump bases were broken out, rebar was added and they were cast again # cm higher.
+Sekiz ankraj söküldü, yeni yerlerine delinip takıldı.|Eight anchors were taken out, new holes were drilled and the anchors fitted.
+Vinç geç geldiği için kanal montaj ekibi yarım gün bekledi.|The crane came late, so the duct crew waited half a day.
+İşverenin istediği ek tapa için ana buhar hattında iki kaynak açıldı ve yeniden yapıldı.|Two welds on the main steam line were opened and made again for the extra plug the client asked for.
+İşverenin ölçüm ekibi için servis yolu çamurdan temizlendi, # m stabilize serildi.|The service road was cleared of mud for the client's survey crew and # m of crushed stone was laid.
+Hurda alıcısı (kurgusal)|Scrap buyer (fictitious)
+Kurum geçici vergisi|Corporate advance tax
+Motorlu taşıtlar vergisi, #. taksit|Motor vehicle tax, instalment #
+Muhtasar ve prim hizmet beyannamesi|Withholding tax and social security return
+Tevkifatlı KDV beyannamesi (KDV #)|Reverse charge VAT return (KDV #)
+e-Defter beratı|e-Ledger certificate
+Araç ve makine sigortaları yenileme|Renewal of vehicle and machine insurance
+Merkez ofis kirası|Rent of the head office
+Tuzla arsası satış kaporası|Deposit for the sale of the Tuzla land
+Hesapta karşılığı yok|No funds in the account
+Tarihi yanlış yazıldı, yenisi verildi|The date was written wrong, a new one was given
+Şantiyeler arası nakliye, sözleşmeye göre bizde|Transport between sites is ours under the contract
+Telefonda anlaşıldı, Ocak başında ödenecek|Agreed on the phone, to be paid in early January
+Teminat mektubunun aslı bekleniyor|Waiting for the original letter of guarantee
+Şantiye hurdası satışı #|Site scrap sale #
+Hakediş ödemesi|Progress payment
+Vadesinde ödeme|Payment on the due date
+Banka kredisi erken geri ödeme|Early repayment of a bank loan
+Banka kredisi kullanımı|Bank loan drawdown
+Banka seçilmeden girilen ödemelerin hesaplara aktarılması #|Payments entered without a bank moved to the accounts #
+Bordro #: vergi ve SGK payı|Payroll #: tax and social security share
+Damga vergisi beyannamesi # ödemesi|Stamp tax return # payment
+Dönem sonu kur değerlemesi #|Period-end currency revaluation #
+Döviz alımı · # USD|Currency purchase · # USD
+Döviz alımı · # EUR|Currency purchase · # EUR
+Döviz satışı · # EUR|Currency sale · # EUR
+Döviz satışı · # USD|Currency sale · # USD
+Emlak vergisi, #. taksit # ödemesi|Property tax, instalment # of #, payment
+KDV beyannamesi (KDV #) # ödemesi|VAT return (VAT #) # payment
+Motorlu taşıtlar vergisi, #. taksit #|Motor vehicle tax, instalment # of #
+Motorlu taşıtlar vergisi, #. taksit # ödemesi|Motor vehicle tax, instalment # of #, payment
+Muhtasar ve prim hizmet beyannamesi # ödemesi|Withholding and social security return # payment
+Ortaklardan alınan borç|Loan from shareholders
+SGK primleri # ödemesi|Social security premiums # payment
+Sermaye artırımı|Capital increase
+Taşeron hakedişlerinin işlenmemiş iş tutarı #|Unposted work amount of subcontractor progress payments #
+Tevkifatlı KDV beyannamesi (KDV #) #|Withheld VAT return (VAT #) #
+Tevkifatlı KDV beyannamesi (KDV #) # ödemesi|Withheld VAT return (VAT #) # payment
+Çek # ciro edildi|Cheque # endorsed
+Çek # tahsil edildi|Cheque # collected
+Çek # ödendi|Cheque # paid
+KDV beyannamesi (KDV #) # · ödenecek|VAT return (VAT #) # · payable
+Kur değerlemesi EUR|Currency revaluation EUR
+Kur değerlemesi USD|Currency revaluation USD
+Muhtasar ve prim hizmet beyannamesi #|Withholding and social security return #
+Ahşap üretici (demo)|Timber maker (demo)
+Alet üretici (demo)|Tool maker (demo)
+Armatür üretici (demo)|Valve maker (demo)
+Asansör üretici (demo)|Lift maker (demo)
+Bağlantı üretici (demo)|Fastener maker (demo)
+Boru üretici (demo)|Pipe maker (demo)
+Boya üretici (demo)|Paint maker (demo)
+Cam üretici (demo)|Glass maker (demo)
+Cephe üretici (demo)|Facade maker (demo)
+Enerji üretici (demo)|Energy equipment maker (demo)
+Fan üretici (demo)|Fan maker (demo)
+Gaz üretici (demo)|Gas equipment maker (demo)
+Geosentetik üretici (demo)|Geosynthetics maker (demo)
+Güvenlik üretici (demo)|Security equipment maker (demo)
+Güç üretici (demo)|Power equipment maker (demo)
+Haddehane üretici (demo)|Rolling mill (demo)
+Jeneratör üretici (demo)|Generator maker (demo)
+Kablo üretici (demo)|Cable maker (demo)
+Kalıp üretici (demo)|Formwork maker (demo)
+Kimya üretici (demo)|Chemicals maker (demo)
+Klima üretici (demo)|Air conditioning maker (demo)
+Metal üretici (demo)|Metal maker (demo)
+Mineral üretici (demo)|Minerals maker (demo)
+Pano üretici (demo)|Panel maker (demo)
+Plastik üretici (demo)|Plastics maker (demo)
+Pompa üretici (demo)|Pump maker (demo)
+Prefabrik üretici (demo)|Precast maker (demo)
+Santral üretici (demo)|Concrete plant (demo)
+Sarf üretici (demo)|Consumables maker (demo)
+Seramik üretici (demo)|Ceramics maker (demo)
+Ses üretici (demo)|Sound system maker (demo)
+Taşocağı üretici (demo)|Quarry (demo)
+Trafo üretici (demo)|Transformer maker (demo)
+Yalıtım üretici (demo)|Insulation maker (demo)
+Yangın üretici (demo)|Fire protection maker (demo)
+Yapı üretici (demo)|Building products maker (demo)
+Çimento üretici (demo)|Cement maker (demo)
+İSG üretici (demo)|Safety equipment maker (demo)
+İskele üretici (demo)|Scaffolding maker (demo)
+Şalt üretici (demo)|Switchgear maker (demo)
+Sertifikalı|Certified
+# Parts of composed texts
+Arandı, durum aynı|Called, no change
+Yeni varış tarihi #|New arrival date #
+Gabari geçiş izninin süresi doldu, yenisi bekleniyor|The oversize permit has expired, a new one is awaited
+Gümrük kıymet farkı buldu, teminat ve ek belge istedi|Customs found a difference in value and asked for a guarantee and more papers
+Paket listesi faturayla uyuşmuyor, düzeltilmiş belge istendi|The packing list does not match the invoice, a corrected one was asked for
+Sınırda aracın geçiş belgesi eksik çıktı, yenisi bekleniyor|A transit permit was missing at the border, a new one is awaited
+Yük kırmızı hatta düştü, fiziki muayene bekleniyor|The load was sent to the red line, a physical inspection is awaited
+Yükte hasar görüldü, sigorta eksperinin raporu bekleniyor|Damage was found on the load, the report of the insurance surveyor is awaited
+Çekici arızalandı, yedek parça bekleniyor|The tractor unit broke down, a spare part is awaited
+Şantiye boşaltma gününü öteledi, araç yakındaki parkta bekliyor|The site put off the unloading day, the vehicle waits in a park nearby
+Denizde fırtına var, feribot seferi ertelendi|There is a storm at sea, the ferry was postponed
+Kötü hava yüzünden yol ağır taşıtlara kapandı|The road is closed to heavy vehicles because of bad weather
+Menşe şahadetnamesinin aslı bekleniyor|The original certificate of origin is awaited
+Sınır kapısının sistemi kapalı, işlem yapılamıyor|The system of the border gate is down, nothing can be processed
+Sınırda uzun kuyruk var, araç sırada bekliyor|There is a long queue at the border, the vehicle is waiting in line
+Çekici arızalandı, yedek çekici yola çıktı|The tractor unit broke down, a spare one is on its way
+Şoför hastalandı, yedek şoför yönlendirildi|The driver fell ill, a spare driver was sent
+Araç yükleme rampasında, yükleme başladı|The vehicle is at the loading dock, loading has started
+Boşaltma bitti, CMR imzalandı, fotoğrafları yüklendi|Unloading is finished, the CMR is signed and its photos are uploaded
+Yükleme bitti, mühür takıldı, yola çıktım|Loading is finished, the seal is on, I am on my way
+Şantiyeye varıldı, boşaltma sırası bekleniyor|Arrived at the site, waiting for our turn to unload
+Menfez giriş ağzının kalıbı yeni kota göre söküldü ve yeniden kuruldu.|The formwork of the culvert inlet was taken down and set up again to the new level.
+Medikal gaz hattı için asma tavan açıldı, hat çekildikten sonra kapatıldı.|The suspended ceiling was opened for the medical gas line and closed after the line was laid.
+yeniden muayene|re-inspection
+Çek #|Cheque #
+vade #|due #
+ödeme silindi|payment deleted
+tahsilat iptal: Çek # karşılıksız çıktı: Hesapta karşılığı yok|receipt cancelled: Cheque # bounced: No funds in the account
+Closed with what came: came by weight or measure, nothing is missing|Closed with what came: came by weight or measure, nothing is missing
+Closed with what came: the rest is not needed|Closed with what came: the rest is not needed
+Closed with what came: the rest was bought elsewhere|Closed with what came: the rest was bought elsewhere
+Closed with what came: the supplier will not deliver the rest|Closed with what came: the supplier will not deliver the rest
+cephe ve kesitler|elevations and sections
+kuvvetli akım kat planı|power floor plan
+normal kat kalıp ve donatı planı|typical floor formwork and rebar plan
+sıhhi tesisat kat planı|plumbing floor plan
+temel donatı planı|foundation rebar plan
+temel kalıp planı|foundation formwork plan
+yangın algılama ve söndürme planı|fire detection and fire fighting plan
+zemin ve normal kat planı|ground and typical floor plan
+dış cephe mantolama detayı|external wall insulation detail
+interkom ve zayıf akım planı|intercom and low-current plan
+kat istasyonu bağlantı detayı|floor substation connection detail
+ıslak hacim seramik derz planı|wet area tile joint plan
+Malzeme kabul|Material receipt
+Kiracı alanı|Tenant area
+# Other
+Kırıcı delici SDS+|Rotary hammer drill SDS+
+Çimento CEM I # R|Cement CEM I # R
+# Yataklı Hastane, Ankara (demo)|#-Bed Hospital, Ankara (demo)
+Ankatepe Bahçe Konutları, İstanbul (demo)|Ankatepe Garden Residences, İstanbul (demo)
+Ankatepe Meydan AVM, Erbil (demo, tamamlandı)|Ankatepe Meydan Shopping Mall, Erbil (demo, completed)
+Doğalgaz Çevrim Santrali # MW, Basra (demo)|Natural Gas Combined Cycle Plant # MW, Basra (demo)
+Kombine Çevrim Santrali # MW, Samara (demo)|Combined Cycle Power Plant # MW, Samara (demo)
+Konut ve Ofis Kulesi, Frankfurt (demo)|Residential and Office Tower, Frankfurt (demo)
+Lojistik Merkezi ve Yolları, Duisburg (demo, teklif sonrası)|Logistics Centre and Roads, Duisburg (demo, after the tender)
+Nehir Köprüsü ve Bağlantı Yolları, Musul (demo)|River Bridge and Approach Roads, Mosul (demo)
+Sosyal Konut # Daire, Gaziantep (demo, başlıyor)|Social Housing # Flats, Gaziantep (demo, starting)
+Viyadük ve Kavşak İşleri, İzmir (demo)|Viaduct and Interchange Works, İzmir (demo)
+Aynı deney raporu için ikinci kez fatura kesilmiştir.|An invoice was issued twice for the same test report.
+Şirketimiz sizden mal ya da hizmet almamıştır. Sipariş kaydı yoktur.|Our company has not received goods or services from you. There is no order on record.
+Son revizyon onay bekliyor|The last revision waits for approval
+Taşeron ekip sayısı eksik|The subcontractor has too few people
+Vinç başka şantiyede, dönüş günü bekleniyor|The crane is on another site, its return day is awaited
+İş izni başvurusu hazırlanıyor|The work permit application is being prepared
+# Short texts of all modules: places, crews, papers, reasons
+Demo ekip üyesi (giriş yapamaz)|Demo team member (cannot sign in)
+Yerel ortakla girildi.|Entered with a local partner.
+Tarama gemisi kira teklifi|Dredger hire quote
+Asma tavan|Suspended ceiling
+Baba # ton|Bollard # tonnes
+Epoksi zemin kaplama|Epoxy floor coating
+Gazbeton duvar # cm|Aerated concrete wall # cm
+Geotekstil serilmesi # #|Geotextile laying # #
+Paslanmaz proses borusu|Stainless process pipe
+Kurgusal demo firma.|Fictional demo company.
+Sahte sertifika tespiti|Forged certificate found
+Tasfiye süreci|In liquidation
+Ön yeterlik bekliyor|Waiting for prequalification
+İki yıldır sipariş yok|No order for two years
+Kolonlar # cm oldu.|The columns became # cm.
+Ameliyathane tavan menfez yerleri|Ceiling diffuser positions in the operating theatres
+Kesin nehir taban kotu|Final river bed level
+Kira #|Rent #
+#. kat, #|Floor #, #
+Bodrum #|Basement #
+Bodrum #, #|Basement #, #
+Duvar #|Wall #
+Kablo eki yenilendi.|Cable joint renewed.
+Hatta gaz verilmesi|Gas let into the line
+Kimyasal temizlik|Chemical cleaning
+Panolara enerji verilmesi|Panels energised
+Enerji kimlik belgesi|Energy performance certificate
+Bekleme bitti, yola devam ediyorum.|The wait is over, I am on the road again.
+Bitümlü bağlayıcı # (IBC)|Bituminous binder # (IBC)
+HEA # # profil|HEA # # section
+IPE # # profil|IPE # # section
+Spiral sargılı conta #"#" (karışık)|Spiral wound gasket #"#" (mixed)
+Çelik boru API # # #" #|Steel pipe API # # #" #
+Çelik boru API # # #" STD|Steel pipe API # # #" STD
+Çimento CEM I # (torba, paletli)|Cement CEM I # (bagged, on pallets)
+#. kesim, km #|Section #, km #
+Yetkili kuruluş (demo)|Authorised body (demo)
+Kamp – #. kesim|Camp – section #
+Kamp – santral #|Camp – power plant #
+Kamp – trafo merkezi|Camp – substation
+Ofis servisi|Office shuttle
+Kuzey mahalleleri|Northern districts
+Metro istasyonu|Metro station
+Sanayi sitesi|Industrial estate
+Yeni mahalle|New quarter
+#. kesim|Section #
+Santral|Power plant
+Evinden geliyor|Comes from home
+Makina Ekipman deposu|Machinery and Equipment store
+Teknik şartnameye uygun, sertifikalı|To the technical specification, certified
+Demir ekibi|Rebar crew
+Elektrik ekibi|Electrical crew
+Kaynak ekibi|Welding crew
+Tesisat ekibi|Plumbing crew
+#. kat|Floor #
+A blok, lobi|Block A, lobby
+# blok temeli|Foundation of block #
+Ameliyathane #|Operating theatre #
+B blok, #. kat|Block B, floor #
+Kazan dairesi|Boiler room
+Km # servis yolu|Km # service road
+Mekanik oda|Plant room
+Zemin kat|Ground floor
+Drenaj borusu|Drainage pipe
+Kaynak, boru|Welding, pipe
+Ekip eksik geldi|The crew came short-handed
+Gümrük idaresi|Customs authority
+Demo operatör.|Demo operator.
+Hidrolik sızıntı|Hydraulic leak
+Emniyet donanımı|Safety devices
+#. depo|Warehouse #
+Ameliyathane|Operating theatre
+C blok|Block C
+D blok|Block D
+E blok|Block E
+F blok|Block F
+Kule|Tower
+Podyum|Podium
+Poliklinik|Outpatient clinic
+Sosyal tesis|Community building
+Tabliye|Bridge deck
+Elektrik ekip|Electrical team
+Kalite ekibi|Quality team
+Mekanik ekip|Mechanical team
+Topoğrafya ekibi|Survey team
+Merkez, İstanbul|Head office, İstanbul
+performans|performance
+proje sonu|end of project
+sağlık nedeni|health reasons
+sözleşme sonu|end of contract
+Proje #|Project #
+yerel personel|local staff
+Merkez ortak kullanım|Shared, head office
+Şantiye # ortak kullanım|Shared, site #
+%# performans mektubunu veremedik|We could not provide the #% performance bond
+Fiyat|Price
+Fiyat: %# farkla ikinci|Price: second by #%
+Damga vergisi beyannamesi #|Stamp tax return #
+Emlak vergisi, #. taksit #|Property tax, instalment # of #
+KDV beyannamesi (KDV #) #|VAT return (VAT #) #
+devreden|carried over
+SGK primleri #|Social security premiums #
+KDV beyannamesi (KDV #) # mahsubu|VAT return (VAT #) # offset
+Asfalt kaplama|Asphalt paving
+Jeotermal santral|Geothermal power plant
+Prefabrik bina|Prefabricated building
+Termik santral|Thermal power plant
+Ağır yaralanma|Serious injury
+Uzuv yaralanması|Limb injury
+Yanık, mal hasarı|Burns, property damage
+Ölümcül yaralanma|Fatal injury
+Proje müdürü (demo)|Project manager (demo)
+İSG uzmanı (demo)|HSE specialist (demo)
+Damga vergisi beyannamesi|Stamp tax return
+Emlak vergisi, #. taksit|Property tax, instalment #
+KDV beyannamesi (KDV #)|VAT return (VAT #)
+Kurumlar vergisi|Corporate income tax
+SGK primleri|Social security premiums
+Demo Banka kredisi taksiti|Demo Bank loan instalment
+Türk lirası|Turkish lira
+Deneme projesi|Trial project
+Otoyol Kesimi # km, Konya (demo)|Motorway Section # km, Konya (demo)
+Genel tarife|General tariff
+# KDV iadesinde reddedilen faturalar|Invoices rejected in the # VAT refund
+Yer teslimi gecikmesinde bekleme bedeli|Standby cost for late site handover
+# bin TL tahsil edildi.|# thousand TL collected.
+Dava kabul edildi.|The claim was upheld.
+Takibe itiraz edildi.|The enforcement was objected to.
+Bedel kabul edildi.|The amount was accepted.
+Bedel talebi reddedildi.|The claim for money was rejected.
+# saat durdu|Stood still for # hours
+Cephe, kuzey|Facade, north
+Peyzaj|Landscaping
+Genel vekâletname|General power of attorney
+Patlatma izni|Blasting permit
+Yol kapama izni|Road closure permit
+emeklilik|retirement
+istifa|resignation
+Senet #|Promissory note #
+# result A|# result A
+# result B|# result B
+# result C|# result C
 `;
 
 const CATEGORIES: [string, string][] = [
@@ -1623,6 +3055,19 @@ const CHORES: Record<string, string> = {
   'paftalarını derle': 'Compile the as-built drawings', 'donatı metrajını revize et': 'Revise the raft rebar take-off', 'kaldırma planını revize et': 'Revise the crane lifting plan',
   'havalandırma hesabını yap': 'Calculate the transformer room ventilation', 'döküm planını hazırla': 'Prepare the concrete pour plan', 'ankraj hesabını kontrol et': 'Check the facade anchor calculation',
 };
+// Who signed or gave an instruction: "Colin Marsh, baş müşavir mühendis".
+const ROLES: Record<string, string> = {
+  'baş müşavir mühendis': 'chief consulting engineer', 'müşavir şefi': 'chief consultant', 'saha müşaviri': 'site consultant', 'teknik müşavir': 'technical consultant',
+  'mimari müşavir': 'architectural consultant', 'mekanik müşavir': 'mechanical consultant', 'kontrol amiri': 'head of supervision', 'yapı denetim şefi': 'building control manager',
+  'yatırım müdürü': 'investment manager', 'işletme müdürü': 'operations manager', 'işveren temsilcisi': "client's representative", 'idare mühendisi': "authority's engineer",
+  'sağlık yatırımları koordinatörü': 'health investments coordinator', 'şantiye şefi': 'site manager',
+};
+// Trades on extra work tickets. Job titles of people stay Turkish everywhere else, so these are not general phrases.
+const TRADES: Record<string, string> = {
+  'Alçıpan ustası': 'Drywall fitter', Betoncu: 'Concrete worker', 'Boru montajcısı': 'Pipe fitter', 'Boyacı': 'Painter', Demirci: 'Rebar fixer', 'Doğramacı': 'Joiner', 'Duvarcı': 'Bricklayer',
+  'Düz işçi': 'Labourer', 'Elektrikçi': 'Electrician', 'Kalıpçı': 'Formwork carpenter', 'Kanal montajcısı': 'Duct fitter', 'Kaynakçı': 'Welder', 'Mobilya ustası': 'Furniture fitter',
+  'Montajcı': 'Fitter', 'Tesisatçı': 'Plumber', 'Çelik montajcısı': 'Steel erector', 'İskeleci': 'Scaffolder',
+};
 // Equipment classes: "Dozer 3" is a fleet record.
 const EQUIPMENT = new Set(('Beton pompası|Damperli kamyon|Dozer|Ekskavatör|El aleti / küçük ekipman|Greyder|Hafif ticari araç|Işık kulesi|Jeneratör|Kaynak makinesi|Kompresör|Kule vinç|Mobil vinç|'
   + 'Ölçüm cihazı (kalibrasyonlu)|Personel platformu (MEWP)|Silindir|Telehandler|Yükleyici (loader / beko)').split('|'));
@@ -1631,7 +3076,7 @@ const CHORE_SUBJECTS = ['Yangın pompası', 'Asansör kuyu', 'Mekanik şaft', 'K
 /** Numbers, codes and dates of a text, and the text with "#" in their place. */
 function shape(s: string): [string, string[]] {
   const found: string[] = [];
-  const key = s.replace(/[^\s()[\]:;,"'“”]*\d(?:[^\s()[\]:;,"'“”]|[.,:](?=\d))*/g, (m) => {
+  const key = s.replace(/[^\s()[\]:;,"'“”’]*\d(?:[^\s()[\]:;,"'“”’]|[.,:](?=\d))*/g, (m) => {
     const end = /[.!?…]+$/.exec(m)?.[0] ?? '';
     const body = m.slice(0, m.length - end.length);
     // "%10" → "%#", "Ø25" → "Ø#", "#26" → "#": the percent and diameter signs stay in the key.
@@ -1654,9 +3099,11 @@ for (const [tr, en] of CATEGORIES) {
 }
 
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const upperFirst = (s: string) => s[0].toUpperCase() + s.slice(1);
 // "İ" lower-cases to "i̇" in some of the stored sentences, so both sides are compared without the dot.
 const lower = (s: string) => s.replace(/İ/g, 'i').toLowerCase().replace(/i̇/g, 'i');
 const subjects = new Map([...table].map(([k, v]) => [lower(k), v]));
+const role = (s: string) => { const r = ROLES[lower(s)]; return r && /^\p{Lu}/u.test(s) ? upperFirst(r) : r; };
 
 type Tr = (s: string) => string | undefined;
 const both = (t: Tr, a: string, b: string, make: (a: string, b: string) => string) => {
@@ -1669,6 +3116,11 @@ const one = (t: Tr, a: string, make: (a: string) => string) => {
 };
 // Rules for the composed sentences. A rule that cannot recognise a part gives nothing: no half translations.
 const RULES: [RegExp, (m: RegExpExecArray, t: Tr) => string | undefined][] = [
+  [/^([\p{L} .-]+), ([\p{L} ]+)$/u, (m) => { const r = role(m[2]); return r && `${m[1]}, ${r}`; }],
+  // Notifications: the beginning is already English, the title of the record follows.
+  [/^((?:[A-Z][A-Za-z\d ,]* )?(?:is late|is today|is due today|are late|in \d+ days|passed|expired|expiring|failed|again|now|soon|needed|found|down|out|for|from you|for you|for it|for material|to you|it|site|missing|approval|came)|Reminder|Overdue|Accepted|Interface): (.+)$/, (m, t) => one(t, m[2], (a) => `${m[1]}: ${a}`)],
+  [/^(EW-\S+) · (.+)$/, (m, t) => { const all = m[2].split(', ').map((x) => TRADES[x] ?? t(x)); return all.some((x) => !x) ? undefined : `${m[1]} · ${all.join(', ')}`; }],
+  [/^([A-F]) blok (.+)$/, (m, t) => one(t, m[2], (a) => `Block ${m[1]} ${lowerFirst(a)}`)],
   [/^(.+) devam etti; (.+) için hazırlık yapıldı\.$/, (m, t) => both(t, m[1], m[2], (a, b) => `${a} continued; preparations were made for ${lowerFirst(b)}.`)],
   [/^Sahada (\d+) kişi çalıştı\.$/, (m) => `${m[1]} people worked on site.`],
   [/^Muayenede "(.+)" kalemi şartnameye uygun bulunmadı; ölçüm ve fotoğraflar kayda alındı\.$/, (m, t) => one(t, m[1], (a) => `At inspection the item "${a}" did not meet the specification; measurements and photos were recorded.`)],
@@ -1718,6 +3170,12 @@ const RULES: [RegExp, (m: RegExpExecArray, t: Tr) => string | undefined][] = [
 function place(s: string) {
   return s.replace(' Sınır Kapısı', ' Border Gate').replace(/ Sınır$/, ' Border').replace(/ Limanı/, ' Port').replace('Boğazı Feribotu', 'Strait Ferry').replace('Hazar Feribotu', 'Caspian Ferry');
 }
+
+/** Words that mean this only in one column: a role on a signature, a trade on an extra work ticket. */
+export const BY_COLUMN: Record<string, Tr> = {
+  signer_role: role,
+  what: (v) => TRADES[v],
+};
 
 // Texts that are followed by a company or person name: the name is kept.
 const BEFORE_NAME = /^(Alış faturası|Satış faturası|Taşeron hakedişi|Doğrudan maliyet|Ters kayıt|Fatura|fatura) |^(Ödeme|Tahsilat)$/;

@@ -4,6 +4,7 @@ import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
 import { str } from '@/lib/form';
 import { STEP, USUAL } from '@/lib/project-closing';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 
@@ -23,6 +24,7 @@ export async function startClosing(f: FormData) {
 /** Done, not needed, or open again: by the one it belongs to, or by the people who close projects. */
 export async function moveStep(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id')!, to = str(f, 'to') ?? 'done';
+  await recall(() => supabase.from('pc_steps').select('note').eq('id', id));
   const { error } = await supabase.rpc('pc_step', { p_id: id, p_status: to, p_on: str(f, 'on'), p_note: str(f, 'note') });
   if (error) fail(error);
   await audit(supabase, user, 'project_closing_step', id, { to });
