@@ -1,20 +1,21 @@
 'use client';
-import { tx, uiLocale } from '@/lib/tx';
+import { tx } from '@/lib/tx';
+import { addDays, today } from '@/lib/dcc';
+import { fmtDate } from '@/lib/format';
 import { useState } from 'react';
 import { Plus, X, Play, Square } from 'lucide-react';
 import Picker, { type Opt } from './Picker';
 
 export type EStep = { key: string; name: string; stage: number; days: number; participants: string[]; cc: string[] };
-const addDays = (n: number) => { const d = new Date(Date.now() + n * 86400000); return d.toLocaleDateString(uiLocale()); };
 
 /** Workflow steps (Aconex template / start screen): stage, name, duration, participants, Cc. Steps in the same stage run in parallel.
  *  Below, as in Aconex, the duration / due date strip and the flow chart. Form fields: steps_n, s{i}_name, s{i}_stage, s{i}_days, s{i}_who, s{i}_cc. */
 export default function StepEditor({ options, init, lockPeople, lockDays }: { options: Opt[]; init: Omit<EStep, 'key'>[]; lockPeople?: boolean; lockDays?: boolean }) {
-  const [steps, setSteps] = useState<EStep[]>(() => (init.length ? init : [{ name: tx('Discipline review'), stage: 1, days: 5, participants: [], cc: [] }]).map((x) => ({ ...x, key: crypto.randomUUID() })));
+  const [steps, setSteps] = useState<EStep[]>(() => (init.length ? init : [{ name: tx('Discipline review'), stage: 1, days: 5, participants: [], cc: [] }]).map((x, i) => ({ ...x, key: `t${i}` }))); // not random: the server draws the same page
   const set = (k: string, p: Partial<EStep>) => setSteps((s) => s.map((x) => (x.key === k ? { ...x, ...p } : x)));
   const stages = Array.from(new Set(steps.map((x) => x.stage))).sort((a, b) => a - b);
   let acc = 0;
-  const timeline = stages.map((st) => { const d = Math.max(...steps.filter((x) => x.stage === st).map((x) => x.days || 0)); acc += d; return { st, d, due: addDays(acc) }; });
+  const timeline = stages.map((st) => { const d = Math.max(...steps.filter((x) => x.stage === st).map((x) => x.days || 0)); acc += d; return { st, d, due: fmtDate(addDays(today(), acc)) }; });
   return (
     <div className="space-y-3">
       <input type="hidden" name="steps_n" value={steps.length} />
@@ -46,7 +47,7 @@ export default function StepEditor({ options, init, lockPeople, lockDays }: { op
         <table className="w-full min-w-[520px] text-[12px]">
           <tbody>
             <tr className="bg-surface-2/60"><td className="w-24 px-3 py-1 font-semibold">{tx('Duration')}</td>{timeline.map((t) => <td key={t.st} className="px-3 py-1">{tx('{n} days', { n: t.d })}</td>)}<td className="px-3 py-1 font-semibold">{tx('Total: {n} days', { n: acc })}</td></tr>
-            <tr className="bg-surface-2/30"><td className="px-3 py-1 font-semibold">{tx('Due by')}</td>{timeline.map((t) => <td key={t.st} className="px-3 py-1">{t.due}</td>)}<td className="px-3 py-1">{tx('Estimated finish:')} {addDays(acc)}</td></tr>
+            <tr className="bg-surface-2/30"><td className="px-3 py-1 font-semibold">{tx('Due by')}</td>{timeline.map((t) => <td key={t.st} className="px-3 py-1">{t.due}</td>)}<td className="px-3 py-1">{tx('Estimated finish:')} {fmtDate(addDays(today(), acc))}</td></tr>
             <tr>
               <td className="px-3 py-4 text-center"><Play size={18} className="mx-auto text-muted" /></td>
               {timeline.map((t) => (

@@ -2,7 +2,7 @@ import { tx } from './tx';
 // Approval e-mails. Silently skipped without RESEND_API_KEY; the approval flow works without e-mail too.
 export async function sendMail(to: string, subject: string, html: string, opt?: { replyTo?: string }): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
-  if (!key) return false;
+  if (!key || /[.@](invalid|test|example|localhost)$/i.test(to)) return false; // reserved endings: accounts of people who never sign in have no mailbox
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',

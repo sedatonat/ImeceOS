@@ -16,7 +16,7 @@ const NEXT = labels<Record<string, [string, string][]>>({
 export default async function WorkOrder({ params, searchParams: sp }: { params: { number: string }; searchParams: { ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
-  const { data: w } = await supabase.from('eq_work_orders').select('*, eq_assets(code, name, class_code, hour_meter), eq_pm_plans(name, tasks), eq_inspections(number, items)').eq('number', params.number).maybeSingle();
+  const { data: w } = await supabase.from('eq_work_orders').select('*, eq_assets(code, name, class_code, hour_meter), eq_pm_plans(name, tasks), eq_inspections!eq_work_orders_inspection_id_fkey(number, items)').eq('number', params.number).maybeSingle();
   if (!w) notFound();
   const { data: issued } = await supabase.from('v_stock_move_list').select('id, doc_id, number, doc_date, status, stock_code, description, qty, unit').eq('eq_wo_number', w.number).order('doc_date', { ascending: false });
   const a = (w as any).eq_assets, plan = (w as any).eq_pm_plans, ins = (w as any).eq_inspections;

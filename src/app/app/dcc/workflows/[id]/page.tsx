@@ -2,11 +2,12 @@ import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FileText, Play, Square, Download } from 'lucide-react';
-import { dccPage, pickerOptions } from '@/lib/dcc-server';
+import { companyNames, dccPage, pickerOptions } from '@/lib/dcc-server';
 import { loadCfg, outcomeOf } from '@/lib/dcc-config';
+import { loadEff } from '@/lib/perms';
 import { displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { DCC_BASE, STEP_ST, WF_ST, stepSt, today, daysLate } from '@/lib/dcc';
+import { DCC_BASE, DCC_MOD, STEP_ST, WF_ST, addDays, stepSt, today, daysLate } from '@/lib/dcc';
 import { Tag, Ok } from '../../kit';
 import SelectAll from '../../SelectAll';
 import Picker from '../../Picker';
@@ -17,7 +18,7 @@ const TABS = L<[string, string][]>([['overview', 'General'], ['crs', 'Comment li
 
 /** Workflow (Aconex Workflow): step diagram, document × step table, outcomes, comment list, initiator tools. */
 export default async function WorkflowView({ params, searchParams: sp }: { params: { id: string }; searchParams: { tab?: string; ok?: string } }) {
-  const { supabase: s, user, org } = await dccPage();
+  const { supabase: s, user, profile, org } = await dccPage();
   const { data: w } = await s.from('dc_reviews').select('*, projects(job_no, name), dc_wf_templates(name), dc_orgs!dc_reviews_initiator_org_fkey(code, name), ret:dc_orgs!dc_reviews_return_to_org_fkey(code, name), init:profiles!dc_reviews_initiator_fkey(first_name, last_name, email)').eq('id', params.id).maybeSingle<any>();
   if (!w) notFound();
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : 'overview';
@@ -30,9 +31,10 @@ export default async function WorkflowView({ params, searchParams: sp }: { param
     s.from('dc_review_comments').select('*, author:profiles!dc_review_comments_created_by_fkey(first_name, last_name, email), dc_revisions(rev, dc_documents!dc_revisions_document_id_fkey(number))').eq('review_id', w.id).order('created_at'),
   ]);
   const uids = Array.from(new Set((ds ?? []).flatMap((d: any) => d.assignees ?? []).concat((ds ?? []).map((d: any) => d.completed_by).filter(Boolean))));
-  const [{ data: profs }, opts] = await Promise.all([
+  const [{ data: profs }, opts, firm, eff] = await Promise.all([
     uids.length ? s.from('profiles').select('id, first_name, last_name, email').in('id', uids) : Promise.resolve({ data: [] as any[] }),
     tab === 'tools' ? pickerOptions(s, w.project_id) : Promise.resolve([] as any[]),
+    companyNames(s), loadEff(s, user.id, profile.role),
   ]);
   const pn = (u?: string | null) => { const x = (profs ?? []).find((p: any) => p.id === u); return x ? displayName(x) : '—'; };
   const stages = Array.from(new Set((steps ?? []).map((x: any) => x.stage ?? x.seq))).sort((a: any, b: any) => a - b);
@@ -40,8 +42,17 @@ export default async function WorkflowView({ params, searchParams: sp }: { param
   const t = today();
   const initiator = w.initiator_org === org.id || org.is_home;
   const myOpen = (ds ?? []).filter((d: any) => d.status === 'in_progress' && (d.assignees ?? []).includes(user.id));
+  // Steps of a company with nobody on the system: our document control enters its answer.
+  const outside = org.is_home && w.status === 'active' && eff.can(DCC_MOD.workflows, 'edit') ? (ds ?? []).filter((d: any) => d.status === 'in_progress' && !d.assignees?.length) : [];
   const overall = w.outcome ? outcomeOf(set, w.outcome) : null;
-  const est = (ds ?? []).filter((d: any) => d.status === 'in_progress' || d.status === 'not_started').map((d: any) => d.date_due).filter(Boolean).sort().at(-1);
+  // Open steps end on their due date (today, once that has passed); the stages after them follow with their own durations.
+  const left = (ds ?? []).filter((d: any) => d.status === 'in_progress' || d.status === 'not_started');
+  const est = left.length ? stages.reduce((end: string, sg) => {
+    const of = (steps ?? []).filter((x: any) => (x.stage ?? x.seq) === sg), mine = left.filter((d: any) => of.some((x: any) => x.id === d.step_id));
+    if (!mine.length) return end;
+    const due = mine.filter((d: any) => d.status === 'in_progress').map((d: any) => d.date_due ?? t).sort().at(-1);
+    return due ? (due > end ? due : end) : addDays(end, Math.max(...of.map((x: any) => x.days || 1)));
+  }, t) : null;
 
   return (
     <div>
@@ -54,15 +65,20 @@ export default async function WorkflowView({ params, searchParams: sp }: { param
         </div>
         <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">
           <span>{tx('Initiator')}: {w.init ? displayName(w.init) : ''} · {w.dc_orgs?.name}</span><span>{tx('Start')}: {fmtDate(w.started_at)}</span>
-          <span>{tx('Original due date')}: {fmtDate(w.original_due ?? w.due_date)}</span>{w.status === 'active' && est && <span>{tx('Estimated finish')}: <b className={est < t ? 'text-danger' : ''}>{fmtDate(est)}</b></span>}
+          <span>{tx('Original due date')}: {fmtDate(w.original_due ?? w.due_date)}</span>{w.status === 'active' && est && <span>{tx('Estimated finish')}: <b className={est > (w.original_due ?? w.due_date ?? est) ? 'text-danger' : ''}>{fmtDate(est)}</b></span>}
           {w.completed_at && <span>{tx('End')}: {fmtDate(w.completed_at)}</span>}
           <span>{tx('Outcome set by')}: {w.outcome_rule === 'lowest' ? tx('lowest step outcome') : tx('the last step\'s outcome')}</span><span>{tx('Rejection')}: {w.on_reject === 'return' ? tx('return to initiator') : w.on_reject === 'terminate' ? tx('terminate') : tx('continue')}</span>
           {w.ret && <span>{tx('Outcome goes to')}: {w.ret.name}</span>}
         </div>
-        {myOpen.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">{Array.from(new Set(myOpen.map((d: any) => d.step_id))).map((sid) => (
-            <Link key={sid as string} href={`${DCC_BASE}/workflows/${w.id}/review?step=${sid}`} className="btn-gold h-8 px-3 py-1 text-[13px]">{tx('Review now')} · {(steps ?? []).find((x: any) => x.id === sid)?.name} ({myOpen.filter((d: any) => d.step_id === sid).length})</Link>
-          ))}</div>
+        {(myOpen.length > 0 || outside.length > 0) && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {Array.from(new Set(myOpen.map((d: any) => d.step_id))).map((sid) => (
+              <Link key={sid as string} href={`${DCC_BASE}/workflows/${w.id}/review?step=${sid}`} className="btn-gold h-8 px-3 py-1 text-[13px]">{tx('Review now')} · {(steps ?? []).find((x: any) => x.id === sid)?.name} ({myOpen.filter((d: any) => d.step_id === sid).length})</Link>
+            ))}
+            {(steps ?? []).filter((x: any) => outside.some((d: any) => d.step_id === x.id)).map((x: any) => (
+              <Link key={x.id} href={`${DCC_BASE}/workflows/${w.id}/review?step=${x.id}`} className="btn-ghost h-8 px-3 py-1 text-[13px]">{tx('Enter the answer of {company}', { company: firm(x.reviewers) })}</Link>
+            ))}
+          </div>
         )}
       </div>
       {sp.ok && <Ok>{sp.ok === 'basladi' ? tx('Workflow started; the participants of the first step have been notified.') : tx('Your decisions have been sent.')}</Ok>}
@@ -113,7 +129,7 @@ export default async function WorkflowView({ params, searchParams: sp }: { param
                         return (
                           <td key={x.id} className="text-[12px]" title={c.comment ?? ''}>
                             {o ? <Tag tone={o.color}>{o.code} · {o.label}</Tag> : <Tag tone={st.tone}>{st.label}</Tag>}
-                            <div className="mt-0.5 text-muted">{c.status === 'completed' ? `${pn(c.completed_by)} · ${fmtDate(c.completed_at)}` : c.status === 'in_progress' ? `${(c.assignees ?? []).map(pn).join(', ')} · ${fmtDate(c.date_due)}` : ''}</div>
+                            <div className="mt-0.5 text-muted">{c.status === 'completed' ? `${c.assignees?.length ? pn(c.completed_by) : tx('{company}, entered by {who}', { company: firm(x.reviewers), who: pn(c.completed_by) })} · ${fmtDate(c.completed_at)}` : c.status === 'in_progress' ? `${(c.assignees ?? []).map(pn).join(', ') || firm(x.reviewers)} · ${fmtDate(c.date_due)}` : ''}</div>
                             {c.comment && <div className="max-w-[200px] truncate italic">“{c.comment}”</div>}
                           </td>
                         );
@@ -165,8 +181,8 @@ export default async function WorkflowView({ params, searchParams: sp }: { param
                   const doc: any = (docs ?? []).find((x: any) => x.revision_id === d.revision_id)?.dc_revisions; const st = STEP_ST[stepSt(d)];
                   return (
                     <tr key={d.id}><td><input type="checkbox" name="sel" value={d.id} aria-label={tx('Select')} /></td><td className="font-mono text-[12px]">{doc?.dc_documents?.number} · {doc?.rev}</td>
-                      <td className="text-[13px]">{(steps ?? []).find((x: any) => x.id === d.step_id)?.name}</td><td className="text-[12px]">{(d.assignees ?? []).map(pn).join(', ')}</td>
-                      <td><Tag tone={st.tone}>{st.label}</Tag></td><td className={`text-[13px] ${d.date_due && d.date_due < t && d.status === 'in_progress' ? 'text-danger' : ''}`}>{fmtDate(d.date_due)}{d.date_due && d.date_due < t && d.status === 'in_progress' ? ` · ${tx('{n} d', { n: daysLate(d.date_due) })}` : ''}</td></tr>
+                      <td className="text-[13px]">{(steps ?? []).find((x: any) => x.id === d.step_id)?.name}</td><td className="text-[12px]">{(d.assignees ?? []).map(pn).join(', ') || firm((steps ?? []).find((x: any) => x.id === d.step_id)?.reviewers)}</td>
+                      <td><Tag tone={st.tone}>{st.label}</Tag></td><td className={`text-[13px] ${d.date_due && d.date_due < t && d.status === 'in_progress' ? 'text-danger' : ''}`}>{fmtDate(d.date_due)}{d.date_due && d.date_due < t && d.status === 'in_progress' ? ` · ${tx('{n} days', { n: daysLate(d.date_due) })}` : ''}</td></tr>
                   );
                 })}</tbody>
               </table>
