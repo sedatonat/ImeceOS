@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { tx } from '@/lib/tx';
 
-export default function OrgTabs({ name, users, events, work }: { name: string; users: boolean; events: boolean; work: boolean }) {
+export default function OrgTabs({ name, users, events, work, exportAll }: { name: string; users: boolean; events: boolean; work: boolean; exportAll: boolean }) {
   const path = usePathname();
   const tabs = [['/company', tx('General')], ['/company/units', tx('Units')], ['/company/modules', tx('Modules')],
-    ...(users ? [['/company/members', tx('Members')]] : []), ['/company/profiles', tx('Permission profiles')], ...(work ? [['/company/jobs', tx('Work tracking')]] : []), ...(events ? [['/company/history', tx('History')]] : [])];
+    ...(users ? [['/company/members', tx('Members')]] : []), ['/company/profiles', tx('Permission profiles')], ...(work ? [['/company/jobs', tx('Work tracking')]] : []), ...(events ? [['/company/history', tx('History')]] : []), ...(exportAll ? [['/company/export', tx('Take out the data')]] : [])];
   return (
     <div className="flex items-center gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
       <Link href="/app" className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:text-ink" title={tx('Back to module selection')}>‹</Link>

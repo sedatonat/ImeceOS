@@ -75,6 +75,18 @@ test('conflicts are applied only when asked; a refused record does not stop the 
   await db.exec('drop trigger t_no on vendors');
 });
 
+test('every list can be drafted, applied and undone by someone with the right, also where a price column is closed', async () => {
+  await db.query(`insert into profile_permissions(org_id,profile_id,permission) select p.org_id,p.id,'procurement.po.change' from access_profiles p where p.is_system and p.code='org_admin' on conflict do nothing`);
+  const po = (await one(`insert into po(project_id, created_by, number, title, status) values ($1, $2, 'PO-1', 'Örnek', 'approved') returning id`, [(await one(`insert into projects(job_no, name) values ('T-1', 'Örnek') returning id`)).id, admin])).id;
+  const line = (await one(`insert into po_lines(po_id, item_no, description, qty, unit, unit_price) values ($1, 1, 'Boru', 2, 'AD', 5) returning id`, [po])).id;
+  const eta = async () => (await one('select confirmed_eta::text d from po_lines where id=$1', [line])).d;
+  const id = await draft(admin, [{ id: line, label: 'PO', after: { confirmed_eta: '2027-01-04' } }], 'order_dates'); await step(admin, id);
+  assert.deepEqual([await states(id), await eta()], [['done'], '2027-01-04']);
+  await step(admin, id, true); assert.equal(await eta(), null);
+  const sel = TARGETS.order_dates.select.split(', po!')[0];
+  await as(admin, `select ${sel} from po_lines`);
+});
+
 test('spreadsheet: what is written is read back; edits, clearing, bad values and conflicts are found', () => {
   const t = TARGETS.equipment, rec = { id: 'a1', code: 'M-1', name: 'Crane', make: null, year: 2020, rate_hour: 12.5, location: 'Yard' };
   const grid = readXlsx(xlsx(sheetRows(t, [rec, { ...rec, id: 'a2', code: 'M-2' }])));

@@ -32,7 +32,7 @@ export const TARGETS: Record<string, BulkTarget> = L<Record<string, BulkTarget>>
     { key: 'code', label: 'Stock code', fixed: true }, { key: 'description', label: 'Description', required: true }, { key: 'unit', label: 'Unit' }, { key: 'min_stock_qty', label: 'Min. stock qty', type: 'num' },
     { key: 'size_info', label: 'Size' }, { key: 'color', label: 'Color' }, { key: 'supplier_part_no', label: 'Supplier part no.' },
   ] },
-  order_dates: { title: 'Delivery dates of orders', about: 'Expected and confirmed date of every open order line', table: 'po_lines', key: 'id', perm: 'procurement.po.change', select: '*, po!inner(number, status, project_id)', order: 'id', project: 'po.project_id', href: '/app/orders', cols: [
+  order_dates: { title: 'Delivery dates of orders', about: 'Expected and confirmed date of every open order line', table: 'po_lines', key: 'id', perm: 'procurement.po.change', select: 'id, item_no, description, current_eta, confirmed_eta, current_supply_days, po!inner(number, status, project_id)', order: 'id', project: 'po.project_id', href: '/app/orders', cols: [
     { key: 'number', label: 'Order no.', fixed: true }, { key: 'item_no', label: 'Item no.', fixed: true }, { key: 'description', label: 'Description', fixed: true }, { key: 'current_eta', label: 'Expected delivery', type: 'date' },
     { key: 'confirmed_eta', label: 'Confirmed delivery', type: 'date' }, { key: 'current_supply_days', label: 'Supply time (days)', type: 'int', max: 3650 },
   ] },

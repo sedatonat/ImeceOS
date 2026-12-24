@@ -37,8 +37,8 @@ export default async function Page({ searchParams: sp }: { searchParams: { p?: s
               <li key={r.id} className="flex flex-wrap items-end justify-between gap-3 px-4 py-3">
                 <div className="min-w-0 text-[13px]"><p><b>{r.who}</b> · {localName(r)}</p><p className="text-[12px] text-muted">{fmtDay(r.at)}{r.note ? ` · ${r.note}` : ''}</p></div>
                 <form action={answerRequest} className="flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={r.id} />
-                  <label className="text-[12px] text-muted">{tx('Until (empty = no end)')}<DateField name="until" className="input mt-1 !w-36" /></label>
-                  <label className="text-[12px] text-muted">{tx('Note')}<input name="note" maxLength={500} className="input mt-1 !w-44" /></label>
+                  <label className="flex flex-col text-[12px] text-muted">{tx('Until (empty = no end)')}<DateField name="until" className="input mt-1 !w-36" /></label>
+                  <label className="flex flex-col text-[12px] text-muted">{tx('Note')}<input name="note" maxLength={500} className="input mt-1 !w-44" /></label>
                   <button name="give" value="1" className="btn-gold">{tx('Open the action')}</button><button name="give" value="0" className="btn-ghost">{tx('Refuse')}</button>
                 </form>
               </li>))}</ul>

@@ -80,15 +80,17 @@ create policy change on public.bulk_update_rows for update to authenticated usin
 -- Keeps the differences. p_rows: [{"id", "label", "after": {column: value}, "conflict"}]. The old values are read here, not taken from the caller.
 create or replace function public.bulk_draft(p_target text, p_file text, p_rows jsonb) returns uuid
 language plpgsql set search_path = public as $$
-declare t jsonb := bulk_target(p_target); r record; v_id uuid; cur jsonb; aft jsonb; bef jsonb; i int := 0;
+declare t jsonb := bulk_target(p_target); cols text; r record; v_id uuid; cur jsonb; aft jsonb; bef jsonb; i int := 0;
 begin
   if t is null or not bulk_allowed(current_org(), p_target) then raise exception 'not authorized' using errcode = '42501'; end if;
   if jsonb_array_length(p_rows) > 2000 then raise exception 'At most 2000 records can be changed at once'; end if;
+  -- Only the listed columns are read: the price of an order line, for example, is closed to direct reading.
+  select string_agg(format('%L, x.%I', c, c), ', ') into cols from jsonb_array_elements_text(t->'cols') c;
   delete from bulk_updates where created_by = auth.uid() and status = 'draft';
   insert into bulk_updates(target, file_name) values (p_target, left(p_file, 200)) returning id into v_id;
   for r in select e->>'id' rid, e->>'label' label, e->'after' a, coalesce((e->>'conflict')::boolean, false) c from jsonb_array_elements(p_rows) with ordinality x(e, o) order by o loop
     if exists (select 1 from jsonb_object_keys(r.a) k where not t->'cols' ? k) then raise exception 'not authorized' using errcode = '42501'; end if;
-    execute format('select to_jsonb(x), to_jsonb(jsonb_populate_record(null::public.%1$I, $2)) from public.%1$I x where x.%2$I::text = $1', t->>'table', t->>'key') into cur, aft using r.rid, r.a;
+    execute format('select jsonb_build_object(%3$s), to_jsonb(jsonb_populate_record(null::public.%1$I, $2)) from public.%1$I x where x.%2$I::text = $1', t->>'table', t->>'key', cols) into cur, aft using r.rid, r.a;
     if cur is null then raise exception 'Record not found: %', r.label; end if;
     select jsonb_object_agg(k, cur->k), jsonb_object_agg(k, aft->k) into bef, aft from jsonb_object_keys(r.a) k where cur->k is distinct from aft->k;
     continue when aft is null;
@@ -102,12 +104,13 @@ end $$;
 -- Applies (or takes back) the next p_limit records and returns how many are left. A record that somebody changed in between is left alone.
 create or replace function public.bulk_step(p_id uuid, p_undo boolean default false, p_with_conflicts boolean default false, p_limit int default 200) returns int
 language plpgsql set search_path = public as $$
-declare b bulk_updates%rowtype; t jsonb; r record; cur jsonb; was jsonb; want jsonb; hit int; sets text; v_from text := case when p_undo then 'done' else 'pending' end; v_left int;
+declare b bulk_updates%rowtype; t jsonb; r record; cur jsonb; was jsonb; want jsonb; hit int; sets text; cols text; v_from text := case when p_undo then 'done' else 'pending' end; v_left int;
 begin
   select * into b from bulk_updates where id = p_id for update;
   if not found then raise exception 'not authorized' using errcode = '42501'; end if;
   if b.status not in (case when p_undo then 'applied' else 'draft' end, case when p_undo then 'undoing' else 'applying' end) then raise exception 'This bulk update is already finished'; end if;
   t := bulk_target(b.target);
+  select string_agg(format('%L, x.%I', c, c), ', ') into cols from jsonb_array_elements_text(t->'cols') c;
   if b.status = 'draft' then
     if b.created_by is distinct from auth.uid() then raise exception 'not authorized' using errcode = '42501'; end if;
     update bulk_updates set status = 'applying', with_conflicts = p_with_conflicts, applied_at = now() where id = p_id;
@@ -118,7 +121,7 @@ begin
   for r in select * from bulk_update_rows where update_id = p_id and state = v_from order by n limit greatest(1, least(p_limit, 500)) loop
     was := case when p_undo then r.after else r.before end; want := case when p_undo then r.before else r.after end;
     begin
-      execute format('select to_jsonb(x) from public.%I x where x.%I::text = $1', t->>'table', t->>'key') into cur using r.record_id;
+      execute format('select jsonb_build_object(%s) from public.%I x where x.%I::text = $1', cols, t->>'table', t->>'key') into cur using r.record_id;
       if cur is null or exists (select 1 from jsonb_each(was) w where cur->w.key is distinct from w.value) then
         update bulk_update_rows set state = case when p_undo then 'kept' else 'skipped' end where id = r.id;
         continue;

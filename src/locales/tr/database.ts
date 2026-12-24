@@ -431,4 +431,5 @@ export const database: Record<string, string> = {
   'A permission was requested': 'Bir yetki istendi',
   'The permission you asked for is open': 'İstediğin yetki açıldı',
   'Your permission request was refused': 'Yetki isteğin reddedildi',
+  'All data of the company is being exported': 'Şirketin bütün verisi dışarı alınıyor',
 };
