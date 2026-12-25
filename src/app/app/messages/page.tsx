@@ -8,6 +8,7 @@ import { loadPeople } from '@/lib/tasks-server';
 import AutoRefresh from '@/components/AutoRefresh';
 import Composer, { StickBottom } from './Composer';
 import { createGroup, openDirect, deleteMessage, messageToTodo } from './actions';
+import DeleteButton from '@/components/DeleteButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -239,7 +240,7 @@ export default async function Messages({ searchParams }: { searchParams: { c?: s
                         <form action={messageToTodo}><input type="hidden" name="id" value={m.id} /><button title={tx('Add to my to-dos')} aria-label={tx('Add to my to-dos')} className="text-muted hover:text-gold"><ListChecks size={14} /></button></form>
                       </span>}
                       {made.has(m.id) && <Link href={`/app/tasks/i/${made.get(m.id)}`} className="pill self-center font-mono text-[11px] text-gold">{made.get(m.id)}</Link>}
-                      {m.mine && !card && <form action={deleteMessage} className="self-center opacity-0 transition group-hover:opacity-100"><input type="hidden" name="id" value={m.id} /><button title={tx('Delete')} aria-label={tx('Delete')} className="text-muted hover:text-danger"><Trash2 size={13} /></button></form>}
+                      {m.mine && !card && <form action={deleteMessage} className="self-center opacity-0 transition group-hover:opacity-100"><input type="hidden" name="id" value={m.id} /><DeleteButton what={m.body} hint={tx('Delete')} label={tx('Delete')} className="text-muted hover:text-danger"><Trash2 size={13} /></DeleteButton></form>}
                     </div>
                   </div>);
               })}

@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { NCR_BASE, LOC_KIND } from '@/lib/ncr';
 import { saveLocation, deleteLocation } from '../actions';
 import PlanUpload from './PlanUpload';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Location tree (Block › Floor › Room), QR labels and floor plans. */
 export default async function Lokasyonlar({ searchParams }: { searchParams: { p?: string } }) {
@@ -26,7 +27,7 @@ export default async function Lokasyonlar({ searchParams }: { searchParams: { p?
           {(plans ?? []).some((p) => p.location_id === l.id && p.is_current) && <span className="text-[11px] text-ok">{tx('has plan')}</span>}
           <Link href={`${NCR_BASE}/lok/${l.qr_token}`} className="text-[12px] text-gold">{tx('View')}</Link>
           <a href={`/api/label/lokasyon/${l.id}`} target="_blank" className="text-[12px] text-gold">{tx('QR')}</a>
-          <form action={deleteLocation}><input type="hidden" name="id" value={l.id} /><button className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</button></form>
+          <form action={deleteLocation}><input type="hidden" name="id" value={l.id} /><DeleteButton what={`${l.code} ${l.name}`} className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</DeleteButton></form>
         </div>
         <Tree parent={l.id} depth={depth + 1} />
       </div>))}</>

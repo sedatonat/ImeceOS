@@ -13,6 +13,7 @@ import { computeDates, createSchedule, deleteActivity, deleteSchedule, importSch
 import { Gantt, SCurve } from './charts';
 import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
 
 type SP = { p?: string; s?: string; sekme?: string; f?: string; q?: string };
 const F = L<[string, string][]>([['', 'All'], ['todo', 'Not started'], ['wip', 'Underway (schedule)'], ['done', 'Done'], ['late', 'Overdue'], ['crit', 'Critical path']]);
@@ -136,7 +137,7 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
                               {hasBl && <><td className="whitespace-nowrap text-muted">{fmtDate(a.bl_finish)}</td><td className={`num ${v && v > 0 ? 'text-danger' : v && v < 0 ? 'text-ok' : 'text-muted'}`}>{v === null ? '—' : v > 0 ? `+${v}` : v}</td></>}
                               <td className="whitespace-nowrap">
                                 {canEdit && <form id={fid} action={saveActivity} className="inline"><H n="id" v={a.id} /><H n="schedule_id" v={sch.id} /><H n="project_id" v={pid} /><H n="_finish0" v={a.finish_date} /><H n="_dur0" v={a.duration === null ? '' : String(a.duration)} /><button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Save')}</button></form>}
-                                {canEdit && <form action={deleteActivity} className="ms-1 inline"><H n="id" v={a.id} /><H n="schedule_id" v={sch.id} /><H n="project_id" v={pid} /><button className="text-[11px] text-muted hover:text-danger" title={tx('Delete schedule activity')}>{tx('Delete')}</button></form>}
+                                {canEdit && <form action={deleteActivity} className="ms-1 inline"><H n="id" v={a.id} /><H n="schedule_id" v={sch.id} /><H n="project_id" v={pid} /><DeleteButton what={`${a.code} ${a.name}`} className="text-[11px] text-muted hover:text-danger" hint={tx('Delete schedule activity')}>{tx('Delete')}</DeleteButton></form>}
                               </td>
                             </tr>);
                         })}
@@ -163,7 +164,7 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
                 <Section title="Gantt" sub={tx('Red: critical path · thin grey line: baseline · gold vertical line: today · dark fill: progress')} pad={false}>
                   <Gantt today={today} rows={(sp.f || sp.q ? rows : acts).slice(0, 400).map((a) => ({ id: a.id, code: a.code, name: a.name, start: a.start_date, finish: a.finish_date, bl_start: a.bl_start, bl_finish: a.bl_finish, progress: Number(a.progress), critical: crit(a.id), milestone: a.duration === 0, late: late.includes(a) }))} />
                 </Section>
-                {canDel && <form action={deleteSchedule} className="text-end"><H n="id" v={sch.id} /><H n="project_id" v={pid} /><button className="text-[12px] text-muted hover:text-danger">{tx('Delete schedule “{name}”', { name: sch.name })}</button></form>}
+                {canDel && <form action={deleteSchedule} className="text-end"><H n="id" v={sch.id} /><H n="project_id" v={pid} /><DeleteButton what={sch.name} whole className="text-[12px] text-muted hover:text-danger">{tx('Delete schedule “{name}”', { name: sch.name })}</DeleteButton></form>}
               </>)}
 
             {sch && tab === 'ilerleme' && <Progress supabase={supabase} sch={sch} pid={pid} acts={acts} P={P} today={today} canProg={canProg} actual={actual} planned={planned} />}

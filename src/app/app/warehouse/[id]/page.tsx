@@ -21,6 +21,7 @@ import { roleLabel } from '@/lib/approval';
 import { uploadAttachment, removeAttachment } from '@/app/app/document/actions';
 import { fmtDateTime } from '@/lib/format';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
 
 export default async function StockDoc({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
@@ -91,7 +92,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
               <tr key={x.id}><td className="font-mono">{x.inventory_items?.inv_no}</td><td>{x.inventory_items?.description}</td><td>{x.locations?.code ?? '—'}</td><td className="text-[12px]">{[x.serial_no, x.section, x.lot_no && `${tx('Lot #')} ${x.lot_no}`, x.expiry_date && `${tx('Exp.')} ${fmtDate(x.expiry_date)}`].filter(Boolean).join(' · ') || '—'}
                 {(x.notes || x.external_ref || x.ref?.stock_docs) && <span className="block text-muted">{[x.ref?.stock_docs?.number, x.external_ref, x.notes].filter(Boolean).join(' · ')}</span>}
                 {arrive.get(x.id) && (() => { const y: any = arrive.get(x.id); return <span className="block text-ok">→ {[y.warehouses?.code, y.locations?.code, y.lot_no && `${tx('Lot #')} ${y.lot_no}`, y.expiry_date && `${tx('Exp.')} ${fmtDate(y.expiry_date)}`].filter(Boolean).join(' · ')}</span>; })()}</td><td className="text-end">{fmtNum(Math.abs(Number(x.qty)), 3)} {x.inventory_items?.unit}</td>
-                <td>{!locked && <form action={removeMoveOk}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="doc_id" value={d.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>}</td></tr>))}</tbody></table>
+                <td>{!locked && <form action={removeMoveOk}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="doc_id" value={d.id} /><DeleteButton what={x.inventory_items?.description} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>}</td></tr>))}</tbody></table>
           {!shown.length && <p className="mt-3 text-sm text-muted">{tx('No lines.')}</p>}
         </section>
         {!locked && <section className="card h-fit p-4">
@@ -132,7 +133,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
           <div className="mt-2 grid gap-4 md:grid-cols-3">
             <ul className="divide-y divide-border/60 text-sm md:col-span-2">{(files ?? []).map((x: any) => (
               <li key={x.id} className="flex items-center gap-2 py-2"><span className="pill border-border text-[11px]">{SD_CATS.find((c) => c[0] === x.category)?.[1].split(' (')[0] ?? x.category}</span><a href={`/api/file/${x.id}`} className="flex-1 text-gold hover:underline">{x.file_name}</a><span className="text-[11px] text-muted">{fmtDateTime(x.created_at)}</span>
-                <form action={removeAttachment}><input type="hidden" name="doc_type" value="stock_doc" /><input type="hidden" name="doc_id" value={d.id} /><input type="hidden" name="id" value={x.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form></li>))}
+                <form action={removeAttachment}><input type="hidden" name="doc_type" value="stock_doc" /><input type="hidden" name="doc_id" value={d.id} /><input type="hidden" name="id" value={x.id} /><DeleteButton what={x.file_name} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form></li>))}
               {!files?.length && <li className="py-2 text-muted">{tx('No attachments yet.')}</li>}</ul>
             <form action={uploadAttachment} className="grid gap-2"><input type="hidden" name="doc_type" value="stock_doc" /><input type="hidden" name="doc_id" value={d.id} />
               <select name="category" className="input">{SD_CATS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>

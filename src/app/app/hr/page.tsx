@@ -12,6 +12,8 @@ import { fetchAll } from '@/lib/fetch-all';
 import { documentsDue } from '@/lib/hr-documents';
 import { loadRights } from '@/lib/rights';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
+import ConfirmButton from '@/components/ConfirmButton';
 
 const SHOW = 200;
 const d1 = (n: unknown) => fmtNum(Number(n ?? 0), 1);
@@ -134,7 +136,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
                       <button name="status" value="rejected" className="btn-danger !py-1 text-[12px]">{tx('Reject')}</button></form>)}
                   {l.status === 'pending' && l.employee_id === me?.id && (
                     <form action={cancelLeave} className="flex justify-end"><input type="hidden" name="id" value={l.id} />
-                      <button className="btn-ghost !py-1 text-[12px]">{tx('Cancel record')}</button></form>)}
+                      <ConfirmButton title={tx('Cancel your leave request?')} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="btn-ghost !py-1 text-[12px]">{tx('Cancel record')}</ConfirmButton></form>)}
                 </td>
               </tr>))}</tbody>
           </table>
@@ -235,7 +237,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
                 <li key={c.id} className="flex items-center gap-3 py-2">
                   <span className="flex-1">{c.name}</span>
                   <span className={`num ${c.expires_on && c.expires_on < today ? 'text-danger' : 'text-muted'}`}>{c.expires_on ? tx('until {expires_on}', { expires_on: fmtDate(c.expires_on) }) : tx('No expiry')}</span>
-                  {canChange && <form action={removeCertificate}><input type="hidden" name="id" value={c.id} /><button className="text-danger" aria-label={tx('Delete document')}>×</button></form>}
+                  {canChange && <form action={removeCertificate}><input type="hidden" name="id" value={c.id} /><DeleteButton what={c.name} label={tx('Delete document')} className="text-danger">×</DeleteButton></form>}
                 </li>))}</ul>
               {canChange && (
                 <form action={addCertificate} className="mt-2 grid gap-3 sm:grid-cols-2" key={`c-${sel.id}`}>

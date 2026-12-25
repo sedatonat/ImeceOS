@@ -7,6 +7,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { DOMS, flat, fieldsOf, REC_STATUS } from '@/lib/modules';
 import { updateRecord, deleteRecord, addComment } from '../../../actions';
+import DeleteButton from '@/components/DeleteButton';
 
 export default async function RecordPage({ params }: { params: { d: string; i: string; rid: string } }) {
   const dom = DOMS[Number(params.d)];
@@ -26,7 +27,7 @@ export default async function RecordPage({ params }: { params: { d: string; i: s
     <div>
       <PageHead title={rec.title} kicker={`${dom.code} · ${it.n} · #${rec.number} · ${REC_STATUS[rec.status]}`}>
         <Link href={base} className="btn-ghost">{tx('Back to list')}</Link>
-        <form action={deleteRecord}><input type="hidden" name="id" value={rec.id} /><input type="hidden" name="back" value={base} /><button className="btn-danger">{tx('Delete')}</button></form>
+        <form action={deleteRecord}><input type="hidden" name="id" value={rec.id} /><input type="hidden" name="back" value={base} /><DeleteButton what={rec.title} className="btn-danger">{tx('Delete')}</DeleteButton></form>
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={updateRecord} className="card grid gap-3 p-5 sm:grid-cols-3 lg:col-span-2">

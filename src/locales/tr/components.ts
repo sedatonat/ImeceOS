@@ -628,4 +628,16 @@ export const components: Record<string, string> = {
   'Material requisition': 'Malzeme talebi',
   'Watch today': 'Bugün takip',
   'Show all {n}': 'Tümünü gör ({n})',
+  // Asking before something is deleted or cancelled (ConfirmButton, DeleteButton)
+  'Delete “{a}”?': '“{a}” silinsin mi?',
+  'Everything in it is deleted too. This cannot be undone.': 'İçindeki her şey de silinir. Bu işlem geri alınamaz.',
+  '{n} people lose this role with it. This cannot be undone.': 'Bu rol {n} kişiden de kalkar. Bu işlem geri alınamaz.',
+  'Those who hold it lose its rights. This cannot be undone.': 'Bu profili kullananlar yetkilerini kaybeder. Bu işlem geri alınamaz.',
+  'Its message channel is deleted with it. This cannot be undone.': 'Mesaj kanalı da silinir. Bu işlem geri alınamaz.',
+  'Cancel “{a}”?': '“{a}” iptal edilsin mi?',
+  'Cancel your leave request?': 'İzin talebiniz iptal edilsin mi?',
+  'It stays in the list as cancelled.': 'Listede iptal olarak kalır.',
+  'Yes, cancel it': 'Evet, iptal et',
+  'Remove the hold from “{a}”?': '“{a}” için bekleme kaldırılsın mı?',
+  'Only for a hold put by mistake: the goods can be issued at once, without an inspection.': 'Yalnız yanlışlıkla konan beklemeler için: malzeme kontrol edilmeden hemen çıkış yapabilir.',
 };

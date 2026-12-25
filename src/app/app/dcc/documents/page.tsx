@@ -11,6 +11,7 @@ import SelectAll from '../SelectAll';
 import { bulkDocs, autoUpdateTargets } from '../doc-actions';
 import { saveSearch, deleteSearch } from '../mail-actions';
 import ActionButton from '@/components/ActionButton';
+import DeleteButton from '@/components/DeleteButton';
 
 const COLS = L<[string, string][]>([
   ['file', 'File'], ['lock', 'Lock status'], ['number', 'Document no.'], ['title', 'Title'], ['rev', 'Revision'], ['version', 'Version'], ['status', 'Status'], ['discipline', 'Discipline'], ['type', 'Type'],
@@ -128,7 +129,7 @@ export default async function Register({ searchParams: sp }: { searchParams: SP 
             <Menu label={tx('Saved searches')} align="right">
               {(saved ?? []).map((x) => (
                 <div key={x.id} className="flex items-center gap-1"><MItem href={`?${x.query}`}>{x.name}</MItem>
-                  <ActionButton formAction={deleteSearch} name="id" value={x.id} aria-label={tx('Delete {name}', { name: x.name })} className="ms-auto px-2 text-muted hover:text-danger"><X size={12} /></ActionButton></div>
+                  <DeleteButton formAction={deleteSearch} name="id" value={x.id} what={x.name} label={tx('Delete {name}', { name: x.name })} className="ms-auto px-2 text-muted hover:text-danger"><X size={12} /></DeleteButton></div>
               ))}
               {!(saved ?? []).length && <p className="px-3 py-2 text-[12px] text-muted">{tx('No saved searches.')}</p>}
             </Menu>

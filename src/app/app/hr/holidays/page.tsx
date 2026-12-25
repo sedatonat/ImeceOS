@@ -7,6 +7,7 @@ import { fmtDay } from '@/lib/format';
 import { weekday } from '@/lib/holidays';
 import { removeHoliday, saveHoliday, saveWorkWeek } from '../actions';
 import { tx } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Public holiday calendar and work week: leave days are calculated from these. */
 export default async function Holidays({ searchParams }: { searchParams: { yil?: string; id?: string } }) {
@@ -54,7 +55,7 @@ export default async function Holidays({ searchParams }: { searchParams: { yil?:
                 <td>{can && (
                   <div className="flex justify-end gap-2">
                     <Link href={`/app/hr/holidays?yil=${yil}&id=${h.id}`} className="btn-ghost !py-1 text-[12px]">{tx('Edit')}</Link>
-                    <form action={removeHoliday}><input type="hidden" name="id" value={h.id} /><button className="btn-danger !py-1 text-[12px]">{tx('Delete')}</button></form>
+                    <form action={removeHoliday}><input type="hidden" name="id" value={h.id} /><DeleteButton what={h.name} className="btn-danger !py-1 text-[12px]">{tx('Delete')}</DeleteButton></form>
                   </div>)}</td>
               </tr>))}</tbody>
           </table>

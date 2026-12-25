@@ -7,6 +7,7 @@ import { FORM_TYPE, ITP_STATUS, PARTIES, PARTY, PHASE, POINT, QC, RESULT, discLa
 import { Chips, Empty, NotInstalled, Point, lookups } from '../../ui';
 import { deleteActivity, saveActivity, setItpStatus } from '../../actions';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,7 +103,7 @@ export default async function Itp({ params, searchParams: sp }: { params: { id: 
             {editable && sp.edit && acts.find((a: any) => a.id === sp.edit) && (
               <div id="edit"><Section title={tx('Edit activity')} action={<Link href={`${QC}/itp/${x.id}`} className="text-[12px] text-muted">{tx('Close')}</Link>}>
                 <ActivityForm itpId={x.id} a={acts.find((a: any) => a.id === sp.edit)} checklists={cl.data ?? []} nextSeq={0} />
-                <form action={deleteActivity.bind(null, x.id)} className="mt-2 text-end"><input type="hidden" name="id" value={sp.edit} /><button className="text-[12px] text-danger">{tx('Delete activity')}</button></form>
+                <form action={deleteActivity.bind(null, x.id)} className="mt-2 text-end"><input type="hidden" name="id" value={sp.edit} /><DeleteButton what={acts.find((a: any) => a.id === sp.edit)?.activity} className="text-[12px] text-danger">{tx('Delete activity')}</DeleteButton></form>
               </Section></div>)}
             {editable && <Section title={tx('Add activity')}><ActivityForm itpId={x.id} checklists={cl.data ?? []} nextSeq={(Number(acts[acts.length - 1]?.seq ?? 0) || 0) + 1} /></Section>}
             {!editable && <p className="text-[12px] text-muted">{tx('Only Quality can change an approved ITP; to change it, open a new revision with “Revise”.')}</p>}

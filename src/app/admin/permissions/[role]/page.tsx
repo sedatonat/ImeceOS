@@ -6,6 +6,7 @@ import { requireAdmin, displayName } from '@/lib/session';
 import { ACTS, PMODS } from '@/lib/perms';
 import { saveModulePerms, saveRole, deleteRole } from '../actions';
 import { tx, sys } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Screen 4 · Role detail: module × action matrix, role information, users in the role. */
 export default async function RoleModules({ params }: { params: { role: string } }) {
@@ -42,7 +43,7 @@ export default async function RoleModules({ params }: { params: { role: string }
             <ul className="mt-2 space-y-1 text-sm">{(people ?? []).filter((p) => members.includes(p.id)).map((p) => <li key={p.id}><Link href={`/admin/users/${p.id}`} className="text-gold">{displayName(p)}</Link> <span className="text-[11px] text-muted">{p.title}</span></li>)}</ul>
             {!members.length && <p className="mt-2 text-sm text-muted">{tx('No one yet. Add from the user card or the “Role assignments” tab.')}</p>}
           </section>
-          {!role.is_system && <form action={deleteRole} className="text-end"><input type="hidden" name="code" value={role.code} /><button className="text-[12px] text-danger">{tx('Delete role')}</button></form>}
+          {!role.is_system && <form action={deleteRole} className="text-end"><input type="hidden" name="code" value={role.code} /><DeleteButton what={sys(role.name)} className="text-[12px] text-danger" message={members.length ? tx('{n} people lose this role with it. This cannot be undone.', { n: members.length }) : undefined}>{tx('Delete role')}</DeleteButton></form>}
           <p className="px-1 text-[12px] text-muted">{tx('Clicking an action header toggles the column, “all” toggles the row. Choosing create/edit/delete turns on “view” for that module automatically.')}</p>
         </aside>
       </div>

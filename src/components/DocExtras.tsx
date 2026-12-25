@@ -14,6 +14,7 @@ import {
 import { addMilestoneTemplate, updateMilestone } from '@/app/app/document/milestone-actions';
 import { MILESTONE_KINDS, MILESTONE_KIND_LABEL, MILESTONE_TEMPLATES, milestoneState, type MilestoneKind } from '@/lib/milestones';
 import { todayIst } from '@/lib/day';
+import DeleteButton from '@/components/DeleteButton';
 
 export const MR_TABS: [string, string][] = L([
   ['ana', 'Main'], ['yukle', 'Upload item list'], ['hizli', 'Quick edit'], ['ekler', 'Attachments'], ['sinif', 'Classification'],
@@ -116,7 +117,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
                     <li key={x.id} className="flex items-center gap-2 py-2">
                       <a href={`/api/file/${x.id}`} className="flex-1 text-gold hover:underline">{x.file_name}</a>
                       <span className="text-[11px] text-muted">{fmtNum((x.size_bytes ?? 0) / 1024, 0)} KB · {fmtDateTime(x.created_at)}</span>
-                      <form action={removeAttachment}><H t={t} id={id} /><input type="hidden" name="id" value={x.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>
+                      <form action={removeAttachment}><H t={t} id={id} /><input type="hidden" name="id" value={x.id} /><DeleteButton what={x.file_name} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>
                     </li>
                   ))}
                 </ul>
@@ -215,7 +216,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
                   <td><span className={`pill ${ST[st][0]}`}>{ST[st][1]}</span></td>
                   <td className="whitespace-nowrap">
                     {!m.actual_date && <form action={completeMilestone} className="inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><button className="text-[12px] text-ok">{tx('Mark complete')}</button></form>}
-                    <form action={removeMilestone} className="ms-2 inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>
+                    <form action={removeMilestone} className="ms-2 inline"><H t={t} id={id} /><input type="hidden" name="id" value={m.id} /><DeleteButton what={m.title} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>
                   </td>
                 </tr>);
             })}</tbody></table>

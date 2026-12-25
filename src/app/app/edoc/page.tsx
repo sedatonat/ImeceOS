@@ -8,6 +8,7 @@ import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { PROVIDERS } from '@/lib/edoc/providers';
 import { WITHHOLDING_CODES } from '@/lib/edoc/sources';
 import { cancelDoc, deleteDraft, draftFromBilling, draftFromShipment, draftManual, processNow, refreshDoc, saveSettings, sendDoc } from './actions';
+import DeleteButton from '@/components/DeleteButton';
 
 const ST: Record<string, string> = L({ draft: 'Draft', queued: 'Queued', sent: 'Sent', accepted: 'Accept invoice', rejected: 'Reject invoice', cancelled: 'Cancelled' });
 const KIND: Record<string, string> = L({ efatura: 'e-Invoice', earsiv: 'e-Archive', eirsaliye: 'e-Despatch' });
@@ -153,7 +154,7 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
           <p className="mt-4 text-[14px] font-semibold">{tx('Activity log')}</p>
           <Timeline items={(events ?? []).map((e: any) => ({ when: fmtDateTime(e.created_at), text: `${e.kind}${e.detail ? ': ' + e.detail : ''}`, tone: e.kind === 'error' ? 'danger' : undefined }))} />
           <div className="mt-4 flex flex-wrap gap-2">
-            {sel.status === 'draft' && canPrepare && !sel.number && <form action={deleteDraft}><input type="hidden" name="id" value={sel.id} /><button className="btn-danger">{tx('Delete draft')}</button></form>}
+            {sel.status === 'draft' && canPrepare && !sel.number && <form action={deleteDraft}><input type="hidden" name="id" value={sel.id} /><DeleteButton what={`${KIND[sel.kind]} · ${sel.receiver_name}`} className="btn-danger" whole>{tx('Delete draft')}</DeleteButton></form>}
             {['sent', 'accepted'].includes(sel.status) && canSend && (
               <form action={cancelDoc} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={sel.id} />
                 <input name="reason" required placeholder={tx('Cancellation / objection reason')} className="input" />

@@ -8,6 +8,7 @@ import { saveMaster, deleteMaster, deleteMaterials, assignGroups, removeFromGrou
 import { fmtDay } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 export default async function AnaVeri({ searchParams }: { searchParams: { t?: string; q?: string } }) {
   const { supabase } = await requireActive();
@@ -91,7 +92,7 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
                     {m.audit && <><td className="text-[12px] text-muted">{names.get(r.updated_by) ?? ''}</td><td className="whitespace-nowrap text-[12px] text-muted">{r.updated_at ? fmtDay(r.updated_at) : ''}</td></>}
                     <td className="whitespace-nowrap">
                       <form id={fid} action={saveMaster} className="inline"><input type="hidden" name="_m" value={m.key} />{m.pk.includes('id') ? <input type="hidden" name="_id" value={r.id} /> : m.pk.length === 1 && <input type="hidden" name="_code" value={r[m.pk[0]]} />}<button className="text-[12px] text-gold">{tx('Save')}</button></form>
-                      <form action={deleteMaster} className="ms-2 inline"><input type="hidden" name="_m" value={m.key} />{m.pk.map((k) => <input key={k} type="hidden" name={'_pk_' + k} value={r[k]} />)}<button className="text-[12px] text-danger">{tx('Delete')}</button></form>
+                      <form action={deleteMaster} className="ms-2 inline"><input type="hidden" name="_m" value={m.key} />{m.pk.map((k) => <input key={k} type="hidden" name={'_pk_' + k} value={r[k]} />)}<DeleteButton what={r.name ?? r.title ?? r.code} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>
                     </td>
                   </tr>
                 );

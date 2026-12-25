@@ -17,6 +17,7 @@ import ExceptionForm from '../exceptions/ExceptionForm';
 import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
 import { istDay, todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Keys are the values stored in the database. */
 const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre-shipment inspection', 'Fabrika kabul testi (FAT)': 'Factory acceptance test (FAT)', 'Ara muayene': 'Interim inspection', 'Saha kabul (SAT)': 'Site acceptance (SAT)', 'Feragat': 'Waiver' });
@@ -96,7 +97,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
             {(packs ?? []).map((p: any) => (
               <section key={p.id} className="card p-4">
                 <div className="flex items-center gap-3"><p className="font-mono text-gold">{p.pack_no}</p><p className="text-[12px] text-muted">{({ package: tx('Box'), crate: tx('Crate'), pallet: tx('Pallet'), bundle: tx('Bundle'), loose: tx('Loose') } as Record<string, string>)[p.pack_type] ?? p.pack_type} · {fmtNum(p.gross_weight)} kg · {fmtNum(p.length_cm)}×{fmtNum(p.width_cm)}×{fmtNum(p.height_cm)} cm · {fmtNum(p.volume_m3, 3)} m³{p.containers ? ` · ${p.containers.container_no}` : ''}</p>
-                  <form action={removePack} className="ms-auto"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="shipment_id" value={s.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form></div>
+                  <form action={removePack} className="ms-auto"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="shipment_id" value={s.id} /><DeleteButton what={p.pack_no} className="text-[12px] text-danger" whole>{tx('Delete')}</DeleteButton></form></div>
                 <ul className="mt-2 text-sm">{p.pack_items.map((i: any) => <li key={i.id} className="flex gap-2"><span className="font-mono text-muted">{fmtNum(i.po_pack_items?.item_no)}</span><span className="flex-1">{i.po_pack_items?.description}</span><span>{fmtNum(i.qty, 3)} {i.po_pack_items?.unit}</span></li>)}</ul>
                 {s.po_id && <form action={addPackItem} className="mt-2 flex gap-2"><input type="hidden" name="pack_id" value={p.id} /><input type="hidden" name="shipment_id" value={s.id} />
                   <select name="po_pack_item_id" className="input">{(lines ?? []).map((l: any) => { const left = Number(l.qty) - (l.pack_items ?? []).reduce((a: number, x: any) => a + Number(x.qty), 0); return <option key={l.id} value={l.id} disabled={left <= 0}>{fmtNum(l.item_no)} · {l.description} ({tx('remaining')} {fmtNum(left, 3)})</option>; })}</select>

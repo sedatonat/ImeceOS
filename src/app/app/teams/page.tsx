@@ -7,6 +7,7 @@ import { fmtDate } from '@/lib/format';
 import { saveTeam, deleteTeam, addMember, setMemberRole, removeMember, syncRule } from './actions';
 import { tx, L, sys } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
+import DeleteButton from '@/components/DeleteButton';
 
 const ROUTES: [string, string, string][] = L([
   ['all', 'Notify all members', 'Everyone in the team is notified on assignment.'],
@@ -130,7 +131,7 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
             {cur && can.edit && (
               <div className="flex flex-wrap gap-3">
                 <form action={syncRule}><input type="hidden" name="team_code" value={cur.code} /><button className="btn-ghost">{tx('Apply rule')}</button></form>
-                {can.delete && <form action={deleteTeam}><input type="hidden" name="code" value={cur.code} /><button className="btn-danger">{tx('Delete team')}</button></form>}
+                {can.delete && <form action={deleteTeam}><input type="hidden" name="code" value={cur.code} /><DeleteButton what={cur.name} className="btn-danger" whole>{tx('Delete team')}</DeleteButton></form>}
               </div>)}
           </section>
         ) : <p className="hidden flex-1 text-[14px] text-muted md:block">{tx('Select a team on the left.')}</p>}

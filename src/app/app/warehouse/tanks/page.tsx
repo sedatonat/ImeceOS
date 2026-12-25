@@ -6,6 +6,7 @@ import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { saveTank, deleteTank } from '../ext-actions';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Liquid tanks report: a tank is a warehouse location; its level is the stock held there. */
 export default async function Tanks() {
@@ -33,7 +34,7 @@ export default async function Tanks() {
                 <details className="relative"><summary className="btn-ghost cursor-pointer list-none !py-1" aria-label={tx('Tank menu')}>⋯</summary>
                   <div className="absolute end-0 top-9 z-20 w-64 space-y-2 rounded-xl border border-border bg-surface p-3 shadow-xl">
                     <form action={saveTank} className="grid gap-2"><input type="hidden" name="id" value={t.id} />{fields(t)}<button className="btn-gold">{tx('Save')}</button></form>
-                    <form action={deleteTank}><input type="hidden" name="id" value={t.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>
+                    <form action={deleteTank}><input type="hidden" name="id" value={t.id} /><DeleteButton what={t.name} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>
                   </div></details>
               </div>
               <p className="text-[12px] text-muted">{t.warehouses?.code} · {t.locations?.code}</p>

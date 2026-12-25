@@ -8,6 +8,7 @@ import { addMonths, ADJ_TR, fxHistory, loadCost, loadProjects, resolveCur, loadR
 import { CostNav, Help, N0, P0, ProjectBar } from '../nav';
 import { addCvrAdjustment, cvrAction, deleteCvrAdjustment } from '../fin-actions';
 import { tx } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Monthly cost–value reconciliation (CVR) and period close (C-12). */
 export default async function CVR({ searchParams }: { searchParams: { p?: string; period?: string; pb?: string; kur?: string } }) {
@@ -84,7 +85,7 @@ export default async function CVR({ searchParams }: { searchParams: { p?: string
 
         <Section title={tx('Adjustments · {period}', { period })} sub={tx('Each adjustment is coded and justified; locked when the period closes')} pad={false}>
           <table className="tbl min-w-full"><thead><tr><th>{tx('Type')}</th><th>WPS</th><th>{tx('Reason')}</th><th className="text-end">{tx('Amount')}</th><th></th></tr></thead>
-            <tbody>{(adj ?? []).map((a) => <tr key={a.id}><td className="text-[12px]">{ADJ_TR[a.kind]?.[0]}</td><td className="code">{a.wps_code ?? '—'}</td><td>{a.reason}</td><td className="text-end tabular-nums">{N0(Number(a.amount))}</td><td>{!closed && <form action={deleteCvrAdjustment}><input type="hidden" name="id" value={a.id} /><button className="text-[12px] text-danger">{tx('Delete')}</button></form>}</td></tr>)}</tbody></table>
+            <tbody>{(adj ?? []).map((a) => <tr key={a.id}><td className="text-[12px]">{ADJ_TR[a.kind]?.[0]}</td><td className="code">{a.wps_code ?? '—'}</td><td>{a.reason}</td><td className="text-end tabular-nums">{N0(Number(a.amount))}</td><td>{!closed && <form action={deleteCvrAdjustment}><input type="hidden" name="id" value={a.id} /><DeleteButton what={a.reason} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>}</td></tr>)}</tbody></table>
           {!adj?.length && <Empty compact title={tx('No adjustments')} text={tx('Enter cost not yet invoiced (accrual), provision for future loss and unapproved work value here.')} />}
           {!closed && <form action={addCvrAdjustment} className="grid gap-2 border-t border-border bg-surface-2/40 p-3 sm:grid-cols-[220px_120px_1fr_140px_auto]">
             <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
