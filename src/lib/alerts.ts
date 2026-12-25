@@ -20,6 +20,7 @@ import { cashDeskAlerts } from './cash-desk-alerts';
 import { supplyGapAlerts, unownedAlert } from './supply-gap-alerts';
 import { oversightAlerts } from './oversight-alerts';
 import { fabricationAlerts } from './fabrication-alerts';
+import { landAlerts } from './land-alerts';
 import { financingAlerts } from './financing-alerts';
 import { istDay, dayIst, todayIst } from './day';
 import { fmtDay } from './format';
@@ -73,6 +74,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     want('risk-bakis', 'risk-tedbir', 'kurul-konu', 'kurul-karar', 'kurul-toplanti', 'kurul-imza', 'veri-durdurur', 'kapanis-adim') ? oversightAlerts(s, today, want) : [],
     want('finans-taksit', 'finans-akreditif', 'finans-limit', 'finans-mektup') ? financingAlerts(s, today) : [],
     want('imalat-vinc', 'imalat-revizyon', 'imalat-duzeltme', 'revizyon-etki', 'iskele-kontrol') ? fabricationAlerts(s, today) : [],
+    want('arazi-durur', 'arazi-soz', 'komsu-cevap', 'iskan-gec', 'gecici-izin') ? landAlerts(s, today) : [],
   ]);
   const [{ data: match }, { data: pol }, { data: transfers }, { data: mrr }, { data: exp }, { data: mins }, { data: mrl }, { data: mrW }, { data: poW }, { data: hkW }, { data: invE }, { data: uosd }, { data: rfqOld }, { data: vdr }, { data: ncr }, { data: counted }] = await Promise.all([
     want('odenen-gelmeyen') ? s.from('v_match').select('po_id, po_number, vendor_name, description, received_qty, invoiced_qty, material_type').gt('invoiced_ahead', 1e-6) : none,
@@ -161,7 +163,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
     { key: 'teslim-ros-sonra', group: tx('Purchasing'), level: 'r', title: tx('Expected delivery later than ROS'), owner: tx('Expeditor · buyer'), why: tx('The vendor forecast or PO delivery date is after the required-on-site date.'), rows: floats.filter((f) => f.lateVsRos && f.basis === 'forecast').map(pkgRow) },
     { key: 'teminat-bitis', group: tx('Finance'), level: 'a', title: tx('Bond or guarantee expiring within 30 days'), owner: tx('Bond owner · finance'), why: tx('Extend, release or call it before it expires.'), rows: ((bonds ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${Number(b.amount).toLocaleString()} ${b.currency} · ${nm(b.owner) ?? tx('no owner')}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date })) },
   );
-  const [supplyRisk, earnedValue, vendorDocs, chronicNcr, contracts, tenders, design, handover, camps, people, property, siteDay, rentLabour, cashDesk, supplyGaps, oversight, financing, fabrication] = await more;
+  const [supplyRisk, earnedValue, vendorDocs, chronicNcr, contracts, tenders, design, handover, camps, people, property, siteDay, rentLabour, cashDesk, supplyGaps, oversight, financing, fabrication, land] = await more;
   // Single-source strategic/bottleneck packages and supply risks past review (0080).
   A.push(...supplyRisk);
   // Earned value: cost codes with CPI below the project threshold (0085).
@@ -193,5 +195,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   A.push(...financing);
   // Cranes and missing pieces, revisions nobody has judged, scaffolds (0163).
   A.push(...fabrication);
+  // Closed land ahead of a crew, neighbours, papers before the occupancy permit, machines abroad (0164).
+  A.push(...land);
   return A;
 }

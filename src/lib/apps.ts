@@ -116,6 +116,7 @@ export const APPS: App[] = [
         { href: '/app/shipments/waybills', label: tx('Search waybill'), icon: 'FileText' },
         { href: '/app/shipments/exceptions', label: tx('Shipment exceptions'), icon: 'AlertTriangle' },
         { href: '/app/shipments/invoices', key: '3', label: tx('Invoice search'), icon: 'ReceiptText' },
+        { href: '/app/shipments/permits', label: tx('Temporary import permits'), icon: 'PlaneTakeoff' },
       ] },
       { title: tx('Vehicle tracking'), items: [
         { href: '/app/tracking', label: tx('Vehicle tracking (map)'), icon: 'Map', exact: true },
@@ -398,6 +399,20 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
+  { key: 'land', get name() { return tx('Land and neighbours'); }, get short() { return tx('LND'); }, icon: 'MapPinned', tone: '#a9c27a', home: '/app/land',
+    get desc() { return tx('Which part of the route may be entered, what was promised to its owners, and what the neighbours complain about.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/land', key: 'B', label: tx('Where may the crew work?'), icon: 'MapPinned', exact: true },
+        { href: '/app/land/promises', key: 'S', label: tx('Promises to neighbours'), icon: 'Handshake' },
+        { href: '/app/land/complaints', key: 'K', label: tx('Complaints of neighbours'), icon: 'Megaphone' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/planning/lookahead', label: tx('6-week work plan'), icon: 'CalendarRange' },
+        { href: '/app/contracts', label: tx('Contracts and claims'), icon: 'Scale' },
+      ] },
+      common(),
+    ] },
   { key: 'completions', get name() { return tx('Commissioning and handover'); }, get short() { return tx('CMS'); }, icon: 'Power', tone: '#9ab8e0', home: '/app/completions',
     get desc() { return tx('What stands before each signature, the tests week by week, the handover file and the warranty time.'); },
     groups: () => [
@@ -405,6 +420,7 @@ export const APPS: App[] = [
         { href: '/app/completions', key: 'B', label: tx('Handover status'), icon: 'Power', exact: true },
         { href: '/app/completions/weeks', key: 'H', label: tx('Week plan'), icon: 'CalendarRange' },
         { href: '/app/completions/file', key: 'D', label: tx('Handover file'), icon: 'FolderCheck' },
+        { href: '/app/completions/occupancy', key: 'S', label: tx('Papers before the occupancy permit'), icon: 'Building2' },
         { href: '/app/completions/warranty', key: 'G', label: tx('Warranty time'), icon: 'Wrench' },
       ] },
       { title: tx('Related'), items: [
