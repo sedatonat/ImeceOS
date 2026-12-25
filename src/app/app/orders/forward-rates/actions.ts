@@ -51,7 +51,7 @@ export async function uploadForwardRates(f: FormData) {
   if (rows.length > 2001) fail(tx('At most 2000 rows can be uploaded at once.'));
   const { data: org } = await supabase.rpc('current_org');
   const { data: may } = await supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.forward_rates.import' });
-  if (!may) fail(tx('You are not authorized for this action. If you need it, ask your administrator to add it to your role.'));
+  if (!may) fail(tx('You are not authorised for this action. If you need it, ask your administrator to add it to your role.'));
   const numbers = Array.from(new Set(rows.slice(1).map((r) => (r[1] ?? '').trim()).filter(Boolean)));
   const { data: pos } = numbers.length ? await supabase.from('po').select('id, number').in('number', numbers) : { data: [] as any[] };
   const { records, errors } = readRates(rows, new Map((pos ?? []).map((p) => [p.number, p.id])));

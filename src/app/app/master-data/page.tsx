@@ -5,7 +5,8 @@ import ConfirmButton from '@/components/ConfirmButton';
 import { MASTERS, REFS } from '@/lib/master';
 import { SHEETS } from '@/lib/sheet';
 import { saveMaster, deleteMaster, deleteMaterials, assignGroups, removeFromGroup, uploadSheet, uploadTemplateFile } from './actions';
-import { tx, uiLocale } from '@/lib/tx';
+import { fmtDay } from '@/lib/format';
+import { tx } from '@/lib/tx';
 
 export default async function AnaVeri({ searchParams }: { searchParams: { t?: string; q?: string } }) {
   const { supabase } = await requireActive();
@@ -37,7 +38,7 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
   };
   return (
     <div>
-      <PageHead title={tx('Master data')} kicker={tx('Numbering, material catalog, cost and permission tables')} />
+      <PageHead title={tx('Master data')} kicker={tx('Numbering, material catalogue, cost and permission tables')} />
       <div className="flex flex-col gap-4 p-6 lg:flex-row">
         <nav className="space-y-3 lg:w-56">
           {groups.map((g) => (
@@ -85,7 +86,7 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
                     {m.key === 'stok' && <td><div className="flex flex-wrap gap-1">{((memberships ?? []) as any[]).filter((x) => x.stock_code === r.code).map((x) => <form key={x.group_code} action={removeFromGroup}><input type="hidden" name="stock_code" value={r.code} /><input type="hidden" name="group_code" value={x.group_code} /><button className="pill border-border font-mono" title={tx('Remove from group')}>{x.group_code} ×</button></form>)}</div></td>}
                     {m.files && <td>{((files ?? []) as any[]).filter((a) => a.doc_id === r.id).map((a) => <a key={a.id} href={`/api/file/${a.id}`} className="block text-[12px] text-gold">{a.file_name}</a>)}
                       <form action={uploadTemplateFile} className="mt-1 flex items-center gap-1"><input type="hidden" name="doc_id" value={r.id} /><input type="file" name="file" required aria-label={tx('File')} className="w-44 text-[11px]" /><button className="text-[12px] text-gold">{tx('Upload')}</button></form></td>}
-                    {m.audit && <><td className="text-[12px] text-muted">{names.get(r.updated_by) ?? ''}</td><td className="whitespace-nowrap text-[12px] text-muted">{r.updated_at ? new Date(r.updated_at).toLocaleDateString(uiLocale(), { timeZone: 'Europe/Istanbul' }) : ''}</td></>}
+                    {m.audit && <><td className="text-[12px] text-muted">{names.get(r.updated_by) ?? ''}</td><td className="whitespace-nowrap text-[12px] text-muted">{r.updated_at ? fmtDay(r.updated_at) : ''}</td></>}
                     <td className="whitespace-nowrap">
                       <form id={fid} action={saveMaster} className="inline"><input type="hidden" name="_m" value={m.key} />{m.pk.includes('id') ? <input type="hidden" name="_id" value={r.id} /> : m.pk.length === 1 && <input type="hidden" name="_code" value={r[m.pk[0]]} />}<button className="text-[12px] text-gold">{tx('Save')}</button></form>
                       <form action={deleteMaster} className="ms-2 inline"><input type="hidden" name="_m" value={m.key} />{m.pk.map((k) => <input key={k} type="hidden" name={'_pk_' + k} value={r[k]} />)}<button className="text-[12px] text-danger">{tx('Delete')}</button></form>

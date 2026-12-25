@@ -21,7 +21,7 @@ export async function openPrivacyRequest(f: FormData) {
   const kind = str(f, 'kind');
   if (!kind || !['access', 'rectify', 'erase'].includes(kind)) fail(tx('Select the request type.'));
   const { error } = await supabase.from('core_privacy_requests').insert({ kind, detail: str(f, 'detail') });
-  if (error) fail(/null value|row-level/.test(error.message) ? tx('You must be a member of an organization to submit a request; you can write to [Contact email].') : error.message);
+  if (error) fail(/null value|row-level/.test(error.message) ? tx('You must be a member of an organisation to submit a request; you can write to [Contact email].') : error.message);
   revalidatePath('/privacy');
   ok(tx('Your request has been received; it will be answered within 30 days at the latest.'), '/privacy');
 }

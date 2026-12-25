@@ -108,7 +108,7 @@ export async function completeExit(f: FormData) {
   const { data, error } = await supabase.rpc('hr_complete_exit', { p_employee: str(f, 'employee_id') });
   if (error) fail(why(error.message));
   revalidatePath('/app/hr');
-  ok(data === 'suspended' ? tx('Exit completed; the user account is suspended in this organization.') : tx('Exit completed (no linked user account).'));
+  ok(data === 'suspended' ? tx('Exit completed; the user account is suspended in this organisation.') : tx('Exit completed (no linked user account).'));
 }
 
 // ───────── Public holiday calendar and work week ─────────

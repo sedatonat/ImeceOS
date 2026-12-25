@@ -36,7 +36,7 @@ export async function setHold(f: FormData) {
   const kind = str(f, 'kind'), id = str(f, 'id')!, lift = !!str(f, 'lift'), condition = lift ? null : str(f, 'hold_condition');
   const { data: org } = await supabase.rpc('current_org');
   const { data: may } = await supabase.rpc('has_perm', { p_org: org, p_key: 'maliyet.change_negotiation.change' });
-  if (!may) fail(tx('You are not authorized for this action. If you need it, ask your administrator to add it to your role.'));
+  if (!may) fail(tx('You are not authorised for this action. If you need it, ask your administrator to add it to your role.'));
   if (!lift && !condition) fail(tx('Write what has to happen before the change can go on.'));
   const { error } = await supabase.from(heads(kind)).update({ hold_condition: condition, hold_until: lift ? null : str(f, 'hold_until') }).eq('id', id);
   if (error) fail(humanError(error));

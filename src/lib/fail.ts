@@ -64,7 +64,7 @@ export function humanError(e: unknown): string {
   }
   if (code === '23503' || /violates foreign key constraint/i.test(m)) {
     if (/update or delete on table/i.test(m) || /is still referenced/i.test(det)) return tx('This record is used by other records and cannot be deleted. Remove the linked records first or deactivate it.');
-    return tx('The selected linked record was not found (it may be deleted or belong to another organization). Select it again from the list.');
+    return tx('The selected linked record was not found (it may be deleted or belong to another organisation). Select it again from the list.');
   }
   if (code === '23514' || /violates check constraint/i.test(m)) {
     const c = /constraint "([^"]+)"/.exec(m)?.[1] ?? '';
@@ -75,7 +75,7 @@ export function humanError(e: unknown): string {
     const c = /column "([^"]+)"/.exec(m)?.[1];
     return c ? tx('Required field is empty: {field}.', { field: fieldName(c) }) : tx('Required field is empty.');
   }
-  if (code === '42501' || /row-level security|permission denied for/i.test(m)) return tx('You are not authorized for this action. If you need it, ask your administrator to add it to your role.');
+  if (code === '42501' || /row-level security|permission denied for/i.test(m)) return tx('You are not authorised for this action. If you need it, ask your administrator to add it to your role.');
   if (code === 'PGRST116' || /JSON object requested, multiple \(or no\) rows/i.test(m)) return tx('Record not found, or you are not allowed to see it.');
   if (code === '22P02' || /invalid input syntax/i.test(m)) return tx('A field has an invalid format (number, date or choice). Check the fields.');
   if (code === '22007' || code === '22008' || /date\/time field value out of range|invalid input value for enum/i.test(m)) return tx('The date or choice value is invalid.');

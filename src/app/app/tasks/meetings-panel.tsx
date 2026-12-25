@@ -30,7 +30,7 @@ export default async function MeetingsPanel({ searchParams, spaceId, base }: { s
   return (
     <div className="min-w-0">
       <Flash sp={searchParams} />
-      <p className="max-w-3xl text-[13px] text-muted">{tx('Create a meeting and enter action items: each becomes an ACT work item, the assignee is notified, and overdue ones appear in the alert center.')}</p>
+      <p className="max-w-3xl text-[13px] text-muted">{tx('Create a meeting and enter action items: each becomes an ACT work item, the assignee is notified, and overdue ones appear in the alert centre.')}</p>
       <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-4">
           <form action={createMeeting} className="card space-y-3 p-4"><input type="hidden" name="back" value={base} />

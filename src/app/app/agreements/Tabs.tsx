@@ -12,7 +12,7 @@ export default function BaTabs({ path, sp, projects }: { path: string; sp: Recor
         <select name="prj" defaultValue={sp.prj} className="input !py-1">{projects.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
         <button className="btn-ghost !py-1">{tx('Show')}</button>
       </form>
-      <span className="seg">{[['auth', tx('Authorized')], ['notreg', tx('Not registered')], ['all', tx('All')]].map(([k, l]) => <Link key={k} href={href({ tab: k })} className={tab === k ? 'on' : ''}>{l}</Link>)}</span>
+      <span className="seg">{[['auth', tx('Authorised')], ['notreg', tx('Not registered')], ['all', tx('All')]].map(([k, l]) => <Link key={k} href={href({ tab: k })} className={tab === k ? 'on' : ''}>{l}</Link>)}</span>
       <Link href={href({ active: sp.active === '1' ? '' : '1' })} role="switch" aria-checked={sp.active === '1'} className={`btn-ghost !py-1 ${sp.active === '1' ? 'border-gold/60 text-gold' : ''}`}>{sp.active === '1' ? '● ' : '○ '}{tx('Active BA')}</Link>
     </div>
   );

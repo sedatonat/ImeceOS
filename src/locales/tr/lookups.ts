@@ -59,7 +59,7 @@ export const lookups: Record<string, string> = {
   'Transaction allowed': 'İşleme açık',
   'Country code': 'Ülke kodu',
   'Invoice addresses': 'Fatura adresleri',
-  'Authorized roles': 'Yetkili roller',
+  'Authorised roles': 'Yetkili roller',
   'Logo': 'Logo',
   'Category code tree': 'Kategori kodu ağacı',
   'Category codes shown under their parent code. Edit the parent in Category codes.': 'Kategori kodları üst kodlarının altında gösterilir. Üst kodu Kategori kodları ekranında değiştirin.',

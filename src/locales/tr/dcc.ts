@@ -1229,7 +1229,6 @@ export const dcc: Record<string, string> = {
   'No schedule activities': 'Aktivite yok',
   'Open item': 'Aç',
   'Sort order': 'Sıra',
-  'Organization chart': 'Organizasyon',
   'Document overview tab': 'Ayrıntılar',
   'Post response': 'Yaz',
   'Line quantity': 'Miktar',

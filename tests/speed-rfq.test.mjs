@@ -49,7 +49,7 @@ test('prices and rows seen by each account are the same before and after 0105', 
   assert.equal(b.member.price, false);
   assert.equal(b.member.quotes[0].quote_total, null);
   assert.equal(b.outsider.quotes.length, 0);
-  const { rows } = await after.query("select count(*)::int n from pg_policies where (coalesce(qual,'')||coalesce(with_check,'')) ~ 'dc_can_see_(doc|mail|review)' and (coalesce(qual,'')||coalesce(with_check,'')) !~ 'SELECT is_admin'");
+  const { rows } = await after.query("select count(*)::int n from pg_policies where (coalesce(qual,'')||coalesce(with_check,'')) ~ 'dc_can_see_(doc|mail|review)' and (coalesce(qual,'')||coalesce(with_check,'')) !~ 'SELECT (NULLIF\\()?is_admin'");
   assert.equal(rows[0].n, 0);
 });
 

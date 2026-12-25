@@ -23,7 +23,7 @@ export function AccNav({ at }: { at: string }) {
 
 /** Without permission, says what it is and whom to ask. */
 export function NoAccess({ what = tx('view accounting records') }: { what?: string }) {
-  return <div className="p-4 sm:p-6"><Empty icon={Lock} title={tx('You do not have permission for this screen')} text={<>{tx('Required permission: {what}. Your organization admin can', { what })} <b>{tx('Accounting')}</b> {tx('grant you the profile.')}</>} /></div>;
+  return <div className="p-4 sm:p-6"><Empty icon={Lock} title={tx('You do not have permission for this screen')} text={<>{tx('Required permission: {what}. Your organisation admin can', { what })} <b>{tx('Accounting')}</b> {tx('grant you the profile.')}</>} /></div>;
 }
 
 /** Date range filter (GET form). */

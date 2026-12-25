@@ -35,7 +35,7 @@ export default async function Filters({ searchParams }: { searchParams: { q?: st
           <label className="block"><span className="label">{tx('Name')} *</span><input name="name" required className="input" /></label>
           <label className="block"><span className="label">{tx('Query (TQL)')} *</span><input name="tql" required className="input font-mono text-[13px]" placeholder="space = IST01-PRC AND statusCategory != Done ORDER BY due" /></label>
           <label className="block"><span className="label">{tx('Description')}</span><input name="description" className="input" /></label>
-          <div className="flex flex-wrap items-center gap-4 text-[13px]"><label className="flex items-center gap-1.5"><input type="checkbox" name="shared" />{tx('Share with organization')}</label><label className="flex items-center gap-1.5"><input type="checkbox" name="star" defaultChecked />{tx('Star (show in the left panel)')}</label><span className="flex-1" /><Link href="/app/tasks/filters" className="btn-ghost">{tx('Cancel')}</Link><button className="btn-gold">{tx('Save')}</button></div>
+          <div className="flex flex-wrap items-center gap-4 text-[13px]"><label className="flex items-center gap-1.5"><input type="checkbox" name="shared" />{tx('Share with organisation')}</label><label className="flex items-center gap-1.5"><input type="checkbox" name="star" defaultChecked />{tx('Star (show in the left panel)')}</label><span className="flex-1" /><Link href="/app/tasks/filters" className="btn-ghost">{tx('Cancel')}</Link><button className="btn-gold">{tx('Save')}</button></div>
         </form>)}
       <form className="mt-4"><input name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('Search filters')} className="input w-64" /></form>
       <div className="mt-3 overflow-x-auto">
@@ -44,7 +44,7 @@ export default async function Filters({ searchParams }: { searchParams: { q?: st
             <tr key={f.id}>
               <td><form action={toggleStar}><input type="hidden" name="kind" value="filter" /><input type="hidden" name="ref" value={f.id} /><input type="hidden" name="back" value="/app/tasks/filters" /><button className={star.has(f.id) ? 'text-gold' : 'text-muted hover:text-ink'} title={star.has(f.id) ? tx('Remove star') : tx('Star')}>{star.has(f.id) ? '★' : '☆'}</button></form></td>
               <td><Link href={`/app/tasks/search?filter=${f.id}`} className="font-medium text-gold">{dbMessage(f.name)}</Link>{f.description && <span className="block text-[11px] text-muted">{dbMessage(f.description)}</span>}</td>
-              <td className="text-[13px]">{P[f.owner_id] ?? '—'}</td><td className="text-[13px]">{f.shared ? tx('My organization') : tx('Private')}</td>
+              <td className="text-[13px]">{P[f.owner_id] ?? '—'}</td><td className="text-[13px]">{f.shared ? tx('My organisation') : tx('Private')}</td>
               <td className="max-w-md truncate font-mono text-[12px] text-muted">{f.tql}</td>
               <td className="text-end">{f.owner_id === user.id && <form action={deleteFilter}><input type="hidden" name="id" value={f.id} /><input type="hidden" name="back" value="/app/tasks/filters" /><button className="text-[12px] text-muted underline">{tx('delete')}</button></form>}</td></tr>))}</tbody></table>
           : <Empty t={tx('No saved filters. Write a query on the search page and choose “Save filter”.')} />}

@@ -53,7 +53,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
 
   return (
     <div>
-      <PageHead title={tx('KPI center')} kicker={tx('Single score engine · count and amount weighted · month-end freeze · contribution and simulation · objection window')}>
+      <PageHead title={tx('KPI centre')} kicker={tx('Single score engine · count and amount weighted · month-end freeze · contribution and simulation · objection window')}>
         <Link href="/app/kpi/glossary" className="btn-ghost">{tx('KPI glossary')}</Link>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">

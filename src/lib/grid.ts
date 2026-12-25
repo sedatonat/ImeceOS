@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx, L, uiLocale } from './tx';
 import { LC } from './tx-labels';
+import { fmtDay } from './format';
 
 export type Col = {
   key: string; label: string;
@@ -105,7 +106,7 @@ export async function runGrid(supabase: SupabaseClient, def: GridDef, sp: Params
 export function cellText(c: Col, v: any) {
   if (v === null || v === undefined || v === '') return '';
   if (c.type === 'num') return Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: c.digits ?? 2 });
-  if (c.type === 'date') return new Date(v).toLocaleDateString(uiLocale());
+  if (c.type === 'date') return fmtDay(v);
   if (c.type === 'bool') return v ? tx('Yes') : tx('No');
   if (c.type === 'select') return c.options?.find(([k]) => k === String(v))?.[1] ?? String(v);
   return String(v);

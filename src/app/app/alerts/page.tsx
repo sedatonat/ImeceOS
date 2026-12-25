@@ -9,7 +9,7 @@ export default async function Uyarilar({ searchParams }: { searchParams: { u?: s
   const { user } = await requireActive();
   return (
     <div>
-      <PageHead title={tx('Alert center')} kicker={tx('One number per process · click for the list · owner shown')} />
+      <PageHead title={tx('Alert centre')} kicker={tx('One number per process · click for the list · owner shown')} />
       <AlertBoard titles={await alertTitles()} who={`${user.id} ${uiLang()}`} chosen={searchParams.u} />
     </div>
   );

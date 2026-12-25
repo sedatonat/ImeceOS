@@ -2,7 +2,7 @@
 export const procurementExt: Record<string, string> = {
   'Registered projects': 'Kayıtlı projeler', 'Incoterms': 'Teslim şekli (Incoterms)', 'Delivery address': 'Teslimat adresi',
   'BA start date': 'Anlaşma başlangıcı', 'BA end date': 'Anlaşma bitişi', 'Is confidential (only the originator, the creator and people with the right can see it)': 'Gizli (yalnızca sahibi, oluşturan ve yetkisi olanlar görür)',
-  'Agreements': 'Anlaşmalar', 'Registration requests': 'Kayıt istekleri', '+ New agreement': '+ Yeni anlaşma', 'Authorized': 'Yetkili', 'Not registered': 'Kayıtlı değil', 'Active BA': 'Yürürlükteki anlaşmalar',
+  'Agreements': 'Anlaşmalar', 'Registration requests': 'Kayıt istekleri', '+ New agreement': '+ Yeni anlaşma', 'Authorised': 'Yetkili', 'Not registered': 'Kayıtlı değil', 'Active BA': 'Yürürlükteki anlaşmalar',
   'Blanket agreements': 'Çerçeve anlaşmalar', 'Blanket agreement items': 'Çerçeve anlaşma kalemleri', 'New blanket agreement': 'Yeni çerçeve anlaşma', 'Blanket agreement line items': 'Çerçeve anlaşma kalemleri',
   'Edit line fields': 'Kalem alanlarını düzenle', 'Applicant project': 'Başvuran proje', 'Request registration': 'Kayıt iste', 'Agreement saved.': 'Anlaşma kaydedildi.', 'Line saved.': 'Kalem kaydedildi.',
   'A request of this project is already waiting.': 'Bu projenin bekleyen bir isteği zaten var.', 'Registration requested.': 'Kayıt istendi.',

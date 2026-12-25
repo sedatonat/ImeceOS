@@ -9,6 +9,7 @@ import { ORIGIN_TR, CE_TYPE_TR } from './finance';
 import { OWNERSHIP } from './equipment';
 import { regByKey } from './registers';
 import { tx, L, uiLocale } from './tx';
+import { fmtDay } from './format';
 
 type O = [string, string][];
 export type RCol = Col & { money?: true };
@@ -187,7 +188,7 @@ export function groupLabel(c: Choice, key: string, v: string | null): string {
   const day = new Date(v + 'T00:00:00Z');
   if (c.grain === 'year') return v.slice(0, 4);
   if (c.grain === 'quarter') return tx('Q{q} {y}', { q: Math.floor(day.getUTCMonth() / 3) + 1, y: v.slice(0, 4) });
-  return day.toLocaleDateString(uiLocale(), c.grain === 'month' ? { month: 'short', year: 'numeric', timeZone: 'UTC' } : { timeZone: 'UTC' });
+  return c.grain === 'month' ? day.toLocaleDateString(uiLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' }) : fmtDay(v);
 }
 
 /** Rows of the total table: dates in calendar order, everything else with the largest first. */

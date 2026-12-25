@@ -958,8 +958,6 @@ begin
   if v_late > 0 then
     perform demo_feed.ins(p_day, p_project, 'daily_report_lines', jsonb_build_object('report_id', v_rep, 'org_id', v_prev.org_id, 'category', 'delay', 'description', v_late || ' geciken teslimat bekleniyor'));
   end if;
-  update work_permits w set status = 'closed', closed_at = w.valid_to where w.project_id = p_project and w.status = 'open' and w.valid_to < p_day
-     and w.id in (select row_id from demo_feed.log where table_name = 'work_permits');
   select * into e from work_permits w where w.project_id = p_project and w.id not in (select row_id from demo_feed.log where table_name = 'work_permits')
      order by demo_feed.pct(w.id::text || p_day), w.id limit 1;
   if e.id is not null then
@@ -2003,6 +2001,8 @@ begin
   if not found then return; end if;
   begin perform demo_feed.adopt(p_day); exception when others then
     insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'adopt', sqlerrm); end;
+  -- A permit ends with its day on every site, also where the job was finished in the meantime
+  update work_permits w set status = 'closed', closed_at = w.valid_to where w.status = 'open' and w.valid_to < p_day and w.id in (select row_id from demo_feed.log where table_name = 'work_permits');
   -- Sundays and public holidays: no office or site work, only vehicles on the road
   v_off := extract(isodow from p_day) = 7 or demo_feed.holiday(p_day);
   if not v_off then

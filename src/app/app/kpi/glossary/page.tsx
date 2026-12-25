@@ -12,7 +12,7 @@ export default async function Sozluk() {
   const canEdit = ['admin', 'manager'].includes(profile.role);
   return (
     <div>
-      <PageHead title={tx('KPI glossary')} kicker={tx('Each criterion\'s formula, source field, weight, overlapping criteria and version history in one place')}><Link href="/app/kpi" className="btn-ghost">{tx('KPI center')}</Link></PageHead>
+      <PageHead title={tx('KPI glossary')} kicker={tx('Each criterion\'s formula, source field, weight, overlapping criteria and version history in one place')}><Link href="/app/kpi" className="btn-ghost">{tx('KPI centre')}</Link></PageHead>
       <div className="grid gap-3 p-4 sm:p-6 xl:grid-cols-2">
         {(defs ?? []).map((d) => (
           <form key={d.code} action={saveKpiDef} className="card space-y-2 p-4">

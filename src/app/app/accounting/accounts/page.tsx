@@ -32,7 +32,7 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
   const cur = sp.tur && PARTY_KIND_TR[sp.tur] ? sp.tur : '';
   return (
     <div>
-      <PageHead title={tx('Accounts')} kicker={tx('Accounting · account cards, balances, aging')}
+      <PageHead title={tx('Accounts')} kicker={tx('Accounting · account cards, balances, ageing')}
         sub={tx('Vendor and subcontractor accounts open automatically with their first invoice. A client account is linked to the contract, or opens under the client name with the first sales invoice.')}>
         {P.party && <Link href={link({ yeni: '1' })} className="btn-gold">{tx('New account')}</Link>}
       </PageHead>
@@ -80,7 +80,7 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
           </table>
           {!shown.length && <Empty compact title={tx('No accounts')} text={tx('The vendor account opens with the first approved invoice; add customer accounts here.')} />}
         </div>
-        <p className="text-[12px] text-muted">{tx('Aging by due date, TL open items only. Plus: our receivables (sales invoices) · minus: our payables (approved invoices and progress payments).')}</p>
+        <p className="text-[12px] text-muted">{tx('Ageing by due date, TL open items only. Plus: our receivables (sales invoices) · minus: our payables (approved invoices and progress payments).')}</p>
       </div>
     </div>
   );
