@@ -108,6 +108,9 @@ begin
     update mr set status = 'approved', issued_once = true, updated_at = p_day where id = f.mr_id;
     update demo_feed.flow set stage = 'rfq', due = greatest(p_day + 1, coalesce(f.ask_on, p_day + 1)) where id = f.id;
   elsif f.stage = 'rfq' then
+    -- somebody has asked for these prices by hand in the meantime: the purchase leaves the play and goes on with that person
+    delete from demo_feed.flow y where (y.id = f.id or y.grp = f.grp and y.stage = 'rfq') and exists (select 1 from rfq_lines k join mr_lines c on c.id = k.mr_line_id join rfq q on q.id = k.rfq_id and q.status = 'open' where c.mr_id = y.mr_id);
+    if not exists (select 1 from demo_feed.flow y where y.id = f.id) then return; end if;
     if f.grp is not null then
       if demo_feed.ask_together(p_day, f.grp) then return; end if;
       update demo_feed.flow set grp = null, ask_on = null where id = f.id;                             -- it came too late for the others and goes alone
@@ -800,7 +803,7 @@ begin
     for p in select id, job_no from projects where is_active loop
       if demo_feed.pct(p.id::text || p_day || 'con') < 40 then
         v_id := null;                                                                                -- ordered the day before (demo_feed.tomorrow), or it comes as a surprise
-        update concrete_orders c set status = 'poured', qty_delivered = greatest(1, c.qty_ordered + demo_feed.pct(c.id::text || 'gelen') % 5 / 2.0 - 1), truck_count = ceil(c.qty_ordered / 9)::int where c.id = (select x.id from concrete_orders x join demo_feed.log g on g.row_id = x.id and g.table_name = 'concrete_orders' where x.project_id = p.id and x.pour_date = p_day and x.status = 'ordered' order by x.id limit 1) returning c.id into v_id;
+        update concrete_orders c set status = 'poured', qty_delivered = greatest(1, c.qty_ordered + demo_feed.pct(c.id::text || 'gelen') % 5 / 2.0 - 1), truck_count = ceil(c.qty_ordered / 9)::int where c.id = (select k.id from concrete_orders k join demo_feed.log g on g.row_id = k.id and g.table_name = 'concrete_orders' where k.project_id = p.id and k.pour_date = p_day and k.status = 'ordered' order by k.id limit 1) returning c.id into v_id;
         if v_id is null then v_id := demo_feed.echo(p_day, p.id, 'concrete_orders', w, jsonb_build_object('status', 'poured', 'qty_invoiced', 0, 'ticket_nos', null, 'drawing_m3', null, 'left_m3', null, 'gap_why', null, 'gap_note', null)); end if;
         if v_id is not null then
           perform demo_feed.echo(p_day, p.id, 'qc_tests', 't.project_id = $1 and t.spec_min is not null', jsonb_build_object('sampled_on', p_day, 'due_on', p_day + 7, 'tested_on', null, 'result', 'PENDING', 'result_value', null, 'ncr_id', null, 'inspection_id', null, 'report_no', null, 'sample_ref', (select number from concrete_orders where id = v_id)));
@@ -4179,7 +4182,7 @@ begin
     perform dc_read_ok(r.id);
   end loop;
   perform demo_feed.act_as(v_who);
-  for r in select x.id, x.crew, d.project_id, v.created_at::date as made, coalesce(v.revision_date, v.created_at::date) as valid_on from dc_reads x join dc_documents d on d.id = x.document_id join dc_revisions v on v.id = x.revision_id where x.done_at is null and x.crew is not null order by x.due_on, x.id loop
+  for r in select x.id, x.crew, c.project_id, v.created_at::date as made, coalesce(v.revision_date, v.created_at::date) as valid_on from dc_reads x join dc_documents c on c.id = x.document_id join dc_revisions v on v.id = x.revision_id where x.done_at is null and x.crew is not null order by x.due_on, x.id loop
     continue when demo_feed.pct(r.id::text || p_day || 'imza') >= 21 or r.valid_on > p_day - 1;
     select sum(t.headcount)::int into v_people from timesheets t where t.project_id = r.project_id and t.crew = r.crew and t.work_date = (select max(y.work_date) from timesheets y where y.project_id = r.project_id and y.work_date < p_day);
     perform dc_read_crew(r.id, greatest(1, coalesce(v_people, 10) - demo_feed.pct(r.id::text) % 3), p_day - 1, case when demo_feed.pct(r.id::text || 'not') < 25 then 'İmza föyü iş başı konuşmasında toplandı' end);

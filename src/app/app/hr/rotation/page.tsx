@@ -9,6 +9,7 @@ import { addDays } from '@/lib/claims';
 import { loadProjects } from '@/lib/design-server';
 import { todayIst } from '@/lib/day';
 import { fmtDay, fmtNum } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { firstDays, lasts, ROTATION_STATE, ROTATION_TONE, sumSites, TAB, TABS, todo, weekDays, WHO, type RotationPerson, type RotationRule, type RotationSite, type RotationTab } from '@/lib/rotation';
 import { loadCovers, loadRotationPeople, loadRotationPerson, loadRotationRules, loadRotationSites } from '@/lib/rotation-server';
@@ -125,9 +126,9 @@ function Rules({ rules, projects, close, edit }: { rules: RotationRule[]; projec
         <form action={saveRotation} className="grid grid-cols-2 items-start gap-3 rounded-xl border border-border bg-canvas p-4" key={edit ?? 'new'} data-reset>
           <p className="col-span-2 text-[14px] font-semibold">{cur ? name(cur.project_id) : tx('A new site')}</p>
           {cur ? <input type="hidden" name="project_id" value={cur.project_id} /> : <Field label={tx('Site')} required wide><select name="project_id" required defaultValue="" className="input"><option value="">—</option>{free.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
-          <Field label={tx('Weeks on site')} required><input name="weeks_on" inputMode="numeric" required defaultValue={cur?.weeks_on ?? ''} className="input" /></Field><Field label={tx('Days at home')} required><input name="days_home" inputMode="numeric" required defaultValue={cur?.days_home ?? ''} className="input" /></Field>
+          <Field label={tx('Weeks on site')} required><input name="weeks_on" inputMode="numeric" required defaultValue={numberInput(cur?.weeks_on)} className="input" /></Field><Field label={tx('Days at home')} required><input name="days_home" inputMode="numeric" required defaultValue={numberInput(cur?.days_home)} className="input" /></Field>
           <Field label={tx('Whom it counts for')} wide><select name="who" defaultValue={cur?.who ?? 'all'} className="input">{Object.entries(WHO).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-          <Field label={tx('Buy the ticket how many days before')}><input name="ticket_days" inputMode="numeric" defaultValue={cur?.ticket_days ?? 21} className="input" /></Field><Field label={tx('Days the permit must last after the return')}><input name="permit_days" inputMode="numeric" defaultValue={cur?.permit_days ?? 60} className="input" /></Field>
+          <Field label={tx('Buy the ticket how many days before')}><input name="ticket_days" inputMode="numeric" defaultValue={numberInput(cur?.ticket_days ?? 21)} className="input" /></Field><Field label={tx('Days the permit must last after the return')}><input name="permit_days" inputMode="numeric" defaultValue={numberInput(cur?.permit_days ?? 60)} className="input" /></Field>
           <div className="col-span-2 flex flex-wrap gap-2"><button className="btn-gold">{tx('Save the rule')}</button>{cur && <><Link href={`${AT}?rules=1`} scroll={false} className="btn-ghost">{tx('A new site')}</Link><ConfirmButton formAction={dropRotation} unchecked className="btn-ghost" title={tx('Take this site off the page?')} message={tx('Journeys that are written stay on record.')} confirmLabel={tx('Take it off')}>{tx('Take it off')}</ConfirmButton></>}</div>
         </form>
       </div>

@@ -1057,5 +1057,6 @@ export const database: Record<string, string> = {
   'Tick who came': 'Gelenleri işaretleyin',
   'Write the plan first': 'Önce planı yazın',
   'You cannot agree on more than the firm asks for': 'Firmanın istediğinden fazlasında anlaşamazsınız',
+  'People of other firms cannot confirm here': 'Başka firmaların kişileri burada onay veremez',
   'Write why you settle at another figure than our timesheets': 'Puantajımızdan farklı bir sayıda anlaşıyorsanız nedenini yazın',
 };

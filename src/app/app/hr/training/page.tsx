@@ -11,6 +11,7 @@ import { addMonths } from '@/lib/completions';
 import { loadProjects } from '@/lib/design-server';
 import { todayIst } from '@/lib/day';
 import { fmtDay, fmtNum } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { could, gapRows, open, PAPER_KIND, PAPER_SCOPE, PAPER_STATE, STATE_TONE, sumGaps, TRAINING_STATE, TRAINING_TONE, trainingState, wants, type Paper, type PaperPerson, type Training } from '@/lib/papers';
 import { employeeNames, loadGaps, loadNoRule, loadPaperPeople, loadPapers, loadTraining, loadTrainings } from '@/lib/papers-server';
 import { loadRights } from '@/lib/rights';
@@ -130,7 +131,7 @@ async function TrainingPanel({ supabase, papers, today, name, url, plan, id }: C
       <div className="space-y-5">
         {!live || !plan ? <Props rows={[[tx('Place'), t.place ?? '—'], [tx('Who gives it'), t.trainer ?? '—'], [tx('Places in the training'), t.seats ?? '—'], ...(t.held_on ? [[tx('Held on'), fmtDay(t.held_on)] as [string, string]] : []), ...(t.note ? [[tx('Note'), t.note] as [string, string]] : [])]} /> : (
           <form action={saveTraining} className="grid grid-cols-2 items-start gap-3" key={`${t.id}-${t.day}`}><input type="hidden" name="id" value={t.id} />
-            <Field label={tx('Day')} required><DateField name="day" defaultValue={t.day} required /></Field><Field label={tx('Places in the training')}><input name="seats" inputMode="numeric" defaultValue={t.seats ?? ''} className="input" /></Field>
+            <Field label={tx('Day')} required><DateField name="day" defaultValue={t.day} required /></Field><Field label={tx('Places in the training')}><input name="seats" inputMode="numeric" defaultValue={numberInput(t.seats)} className="input" /></Field>
             <Field label={tx('Place')}><input name="place" maxLength={120} defaultValue={t.place ?? ''} className="input" /></Field><Field label={tx('Who gives it')}><input name="trainer" maxLength={120} defaultValue={t.trainer ?? ''} className="input" /></Field>
             <Field label={tx('Note')} wide><input name="note" maxLength={500} defaultValue={t.note ?? ''} className="input" /></Field>
             <div className="col-span-2 flex flex-wrap gap-2"><button className="btn-ghost">{tx('Save the changes')}</button><ConfirmButton formAction={dropTraining} className="btn-ghost" title={tx('Call this training off?')} message={tx('The people on the list need another day.')} confirmLabel={tx('Call it off')}>{tx('Call it off')}</ConfirmButton></div>
@@ -178,8 +179,8 @@ async function Rules({ supabase, change, close, edit, name }: { supabase: Client
           <Field label={tx('Who needs it')}><select name="scope" defaultValue={cur?.scope ?? 'titles'} className="input">{Object.entries(PAPER_SCOPE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
           <Field label={tx('Where it comes from')}><select name="kind" defaultValue={cur?.kind ?? 'training'} className="input">{Object.entries(PAPER_KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
           <Field label={tx('Jobs, one per line')} hint={tx('Only for "These jobs"; written as on the card')} wide><textarea name="titles" rows={5} defaultValue={(cur?.titles ?? from?.titles ?? []).join('\n')} className="input" /></Field>
-          <Field label={tx('Good for how many months')} hint={tx('Empty: for good')}><input name="months" inputMode="numeric" defaultValue={cur?.months ?? from?.months ?? ''} className="input" /></Field>
-          <Field label={tx('Start the renewal how many days before')}><input name="lead_days" inputMode="numeric" defaultValue={cur?.lead_days ?? 60} className="input" /></Field>
+          <Field label={tx('Good for how many months')} hint={tx('Empty: for good')}><input name="months" inputMode="numeric" defaultValue={numberInput(cur?.months ?? from?.months)} className="input" /></Field>
+          <Field label={tx('Start the renewal how many days before')}><input name="lead_days" inputMode="numeric" defaultValue={numberInput(cur?.lead_days ?? 60)} className="input" /></Field>
           {cur && <label className="col-span-2 flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" defaultChecked={cur.is_active} /> {tx('In use')}</label>}
           <div className="col-span-2 flex gap-2"><button className="btn-gold">{tx('Save the rule')}</button>{(cur || from) && <Link href={at('')} scroll={false} className="btn-ghost">{tx('New rule')}</Link>}</div>
         </form>}

@@ -266,7 +266,7 @@ begin
 end $$;
 
 create or replace function public.hr_training_save(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
-declare o uuid := core_may('hr.trainings.change'); v uuid := nullif(p->>'id', '')::uuid; t hr_trainings; d date := (p->>'day')::date; who uuid[]; s int := nullif(p->>'seats', '')::int;
+declare o uuid := core_may('hr.trainings.change'); v uuid := nullif(p->>'id', '')::uuid; t hr_trainings; d date := (p->>'day')::date; who uuid[]; s int := nullif(p->>'seats', '')::int; n int;
 begin
   if d is null then raise exception 'The day of the training is missing'; end if;
   if v is null then
@@ -279,6 +279,8 @@ begin
     if t.id is null then raise exception 'Record not found'; end if;
     if t.held_on is not null or t.dropped_on is not null then raise exception 'This training is closed'; end if;
     update hr_trainings set day = d, place = nullif(btrim(p->>'place'), ''), trainer = nullif(btrim(p->>'trainer'), ''), seats = s, note = nullif(btrim(p->>'note'), '') where id = v;
+    select count(*) into n from hr_training_people where training_id = v;
+    if jsonb_typeof(p->'people') is distinct from 'array' and n > s then raise exception 'There are % people for % seats', n, s; end if;
   end if;
   if jsonb_typeof(p->'people') = 'array' then
     select coalesce(array_agg(distinct e.id), '{}') into who from hr_employees e where e.org_id = o and e.id::text in (select jsonb_array_elements_text(p->'people'));
@@ -469,6 +471,13 @@ end $do$;
 
 -- A company that starts with us has people with years of service: the leave they used before our records began is written once on the personnel card.
 alter table public.hr_employees add column if not exists leave_before numeric(6,1) not null default 0 check (leave_before between 0 and 2000);
+-- The same column in the bulk change of personnel cards.
+do $do$ declare d text := pg_get_functiondef('public.bulk_target(text)'::regprocedure); a text := '"annual_leave_days","note"'; begin
+  if position('leave_before' in d) = 0 then
+    if position(a in d) = 0 then raise exception 'patch: bulk_target'; end if;
+    execute replace(d, a, '"annual_leave_days","leave_before","note"');
+  end if;
+end $do$;
 create or replace view public.hr_leave_balance with (security_invoker = true) as
   select e.org_id, e.id as employee_id, p.service_years, p.earned, coalesce(u.used, 0) + e.leave_before as used, coalesce(u.pending, 0) as pending, p.earned - coalesce(u.used, 0) - e.leave_before as remaining, p.next_accrual_on, p.next_accrual_days
     from hr_employees e cross join lateral hr_leave_parts(e.id) p(service_years, earned, next_accrual_on, next_accrual_days)
@@ -676,7 +685,7 @@ begin
   -- Whoever was taken off the list and has not confirmed is not asked any more; requests for older revisions are over.
   delete from dc_reads x where x.document_id = p_document and x.done_at is null and (x.revision_id <> v or (x.user_id is not null and x.user_id <> all(r.users)) or (x.crew is not null and x.crew <> all(r.crews)));
   foreach u in array r.users loop
-    continue when not exists (select 1 from org_members m where m.org_id = r.org_id and m.user_id = u and m.status = 'active');
+    continue when core_user_is_external(r.org_id, u) or not exists (select 1 from org_members m where m.org_id = r.org_id and m.user_id = u and m.status = 'active');
     insert into dc_reads(org_id, document_id, revision_id, user_id, due_on) values (r.org_id, p_document, v, u, core_today() + r.days) on conflict do nothing;
     get diagnostics k = row_count; n := n + k;
     if k > 0 then
@@ -697,17 +706,18 @@ end $$;
 create trigger dc_reads_new after insert or update of purpose, doc_status, review_code, review_status, placeholder on public.dc_revisions for each row execute function public.dc_reads_new();
 
 create or replace function public.dc_read_save(p jsonb) returns int language plpgsql security definer set search_path = public as $$
-declare o uuid := core_may('dokuman.reads.change'); d uuid := (p->>'document')::uuid; us uuid[]; cs text[]; n int := coalesce(nullif(p->>'days', '')::int, 7);
+declare o uuid := core_may('dokuman.reads.change'); v uuid := (p->>'document')::uuid; us uuid[]; cs text[]; n int := coalesce(nullif(p->>'days', '')::int, 7);
 begin
-  if not exists (select 1 from dc_documents where id = d and org_id = o and status <> 'void') then raise exception 'Record not found'; end if;
+  if not exists (select 1 from dc_documents d where d.id = v and d.org_id = o and d.status <> 'void' and dc_can_see_doc(d.id)) then raise exception 'Record not found'; end if;
   select coalesce(array_agg(distinct m.user_id), '{}') into us from org_members m where m.org_id = o and m.status = 'active' and m.user_id::text in (select jsonb_array_elements_text(coalesce(p->'users', '[]')));
   select coalesce(array_agg(distinct left(btrim(x), 120)), '{}') into cs from jsonb_array_elements_text(coalesce(p->'crews', '[]')) x where btrim(x) <> '';
+  if exists (select 1 from unnest(us) u where core_user_is_external(o, u)) then raise exception 'People of other firms cannot confirm here'; end if;
   if cardinality(us) + cardinality(cs) = 0 then
-    delete from dc_reads where document_id = d and done_at is null; delete from dc_read_rules where document_id = d; return 0;
+    delete from dc_reads where document_id = v and done_at is null; delete from dc_read_rules where document_id = v; return 0;
   end if;
-  insert into dc_read_rules(document_id, org_id, days, users, crews, note) values (d, o, n, us, cs, nullif(btrim(p->>'note'), ''))
+  insert into dc_read_rules(document_id, org_id, days, users, crews, note) values (v, o, n, us, cs, nullif(btrim(p->>'note'), ''))
     on conflict (document_id) do update set days = excluded.days, users = excluded.users, crews = excluded.crews, note = excluded.note;
-  return dc__read_ask(d);
+  return dc__read_ask(v);
 end $$;
 -- Only for oneself, and only after the document was opened.
 create or replace function public.dc_read_ok(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
@@ -735,14 +745,14 @@ create or replace function public.dc_read_list(p_project uuid default null) retu
   select d.id, d.number, d.title, d.doc_type, d.project_id, v.id, v.rev, coalesce(v.revision_date, v.created_at::date), count(x.id)::int, count(x.id) filter (where x.done_at is not null)::int, count(x.id) filter (where x.done_at is null and x.due_on < core_today())::int,
          min(x.due_on) filter (where x.done_at is null), (select c.rev from dc_revisions c where c.id = d.current_rev_id and c.id <> v.id and c.created_at > v.created_at)
     from dc_read_rules r join dc_documents d on d.id = r.document_id left join dc_revisions v on v.id = dc__read_rev(d.id) left join dc_reads x on x.revision_id = v.id
-   where r.org_id = current_org() and is_active() and not core_is_external() and d.status <> 'void' and (p_project is null or d.project_id = p_project)
+   where r.org_id = current_org() and is_active() and not core_is_external() and d.status <> 'void' and (p_project is null or d.project_id = p_project) and dc_can_see_doc(d.id)
    group by d.id, v.id
 $$;
 create or replace function public.dc_read_people(p_document uuid) returns table(id uuid, user_id uuid, name text, title text, crew text, asked_on date, due_on date, done_at timestamptz, how text, people int, note text, opened boolean) language sql stable security definer set search_path = public as $$
   select x.id, x.user_id, nullif(btrim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), ''), p.title, x.crew, x.asked_on, x.due_on, x.done_at, x.how, x.people, x.note,
          exists (select 1 from dc_doc_events e where e.document_id = x.document_id and e.actor = x.user_id and e.event in ('viewed', 'downloaded') and e.at >= v.created_at)
-    from dc_reads x join dc_revisions v on v.id = x.revision_id left join profiles p on p.id = x.user_id
-   where x.document_id = p_document and x.revision_id = dc__read_rev(p_document) and x.org_id = current_org() and is_active() and not core_is_external() order by x.done_at nulls first, 3, x.crew, x.id
+    from dc_reads x join dc_documents d on d.id = x.document_id join dc_revisions v on v.id = x.revision_id left join profiles p on p.id = x.user_id
+   where x.document_id = p_document and x.revision_id = dc__read_rev(p_document) and x.org_id = current_org() and is_active() and not core_is_external() and dc_can_see_doc(d.id) order by x.done_at nulls first, 3, x.crew, x.id
 $$;
 create or replace function public.dc_read_mine() returns table(id uuid, document_id uuid, number text, title text, rev text, project_id uuid, asked_on date, due_on date, opened boolean, note text) language sql stable security definer set search_path = public as $$
   select x.id, d.id, d.number, d.title, v.rev, d.project_id, x.asked_on, x.due_on, exists (select 1 from dc_doc_events e where e.document_id = d.id and e.actor = x.user_id and e.event in ('viewed', 'downloaded') and e.at >= v.created_at), r.note
