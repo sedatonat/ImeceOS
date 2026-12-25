@@ -10,6 +10,11 @@ export async function loadBurdenPeople(s: SupabaseClient, project: string | null
   if (error) throw new Error(error.message);
   return nums<BurdenPerson>(data, 'gross', 'severance', 'coming', 'notice', 'leave_days', 'leave_pay');
 }
+/** A draft voucher on the provision account: a new one cannot be written before it is posted or deleted. */
+export async function loadDraft(s: SupabaseClient): Promise<{ id: string; number: string; entry_date: string } | null> {
+  const { data } = await s.from('acc_journals').select('id, number, entry_date, acc_journal_lines!inner(acc_accounts!inner(code))').eq('status', 'draft').like('acc_journal_lines.acc_accounts.code', '472%').order('number').limit(1).maybeSingle();
+  return data ? { id: data.id, number: data.number, entry_date: data.entry_date } : null;
+}
 /** The highest monthly pay the law counts for one year of service, as it was on the day. */
 export async function loadCeiling(s: SupabaseClient, day: string): Promise<{ top: number; from: string } | null> {
   const { data } = await s.from('pr_params').select('severance_ceiling, valid_from').lte('valid_from', day).order('valid_from', { ascending: false }).order('org_id', { nullsFirst: false }).limit(1).maybeSingle();

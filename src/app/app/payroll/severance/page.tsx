@@ -10,7 +10,7 @@ import { todayIst } from '@/lib/day';
 import { fmtDay, fmtMoney, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { booksFit, missing, owed, service, sumBurden, type BurdenSite } from '@/lib/severance';
-import { loadBurden, loadBurdenPeople, loadCeiling } from '@/lib/severance-server';
+import { loadBurden, loadBurdenPeople, loadCeiling, loadDraft } from '@/lib/severance-server';
 import { tx } from '@/lib/tx';
 import { PayNav } from '../nav';
 import { bookSeverance } from './actions';
@@ -23,7 +23,7 @@ export default async function SeverancePage({ searchParams: sp }: { searchParams
   const { supabase } = await requireActive(), today = todayIst(), day = sp.d && DAY.test(sp.d) && sp.d <= today ? sp.d : today, [rights, acc] = await Promise.all([loadRights(supabase, 'payroll'), loadRights(supabase, 'acc')]);
   const head = <><PageHead title={tx('What we owe our people')} kicker={tx('Türkiye · severance, notice and unused leave, as if everybody left on this day')} /><PayNav at={AT} /></>;
   if (!rights.has('payroll.runs.view') && !acc.has('acc.journal.post')) return <div>{head}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('You cannot see the payroll')} text={tx('This page needs the right to see the payroll periods or to post vouchers.')} /></div></div></div>;
-  const [sites, projects, ceiling] = await Promise.all([loadBurden(supabase, day), loadProjects(supabase), loadCeiling(supabase, day)]);
+  const [sites, projects, ceiling, draft] = await Promise.all([loadBurden(supabase, day), loadProjects(supabase), loadCeiling(supabase, day), acc.has('acc.journal.post') ? loadDraft(supabase) : null]);
   const all = sumBurden(sites), gap = missing(all), fits = booksFit(all), name = (id: string | null) => (id ? projects.of(id)?.name ?? '—' : tx('Head office')), site = sp.p === 'office' ? null : projects.of(sp.p)?.id, open = sp.p === 'office' || !!site;
   const rows = sites.filter((s) => s.people || s.booked).sort((a, b) => owed(b) - owed(a)), url = (p?: string) => { const u = new URLSearchParams(); if (p) u.set('p', p); if (day !== today) u.set('d', day); const s = u.toString(); return s ? `${AT}?${s}` : AT; };
   return (
@@ -37,7 +37,8 @@ export default async function SeverancePage({ searchParams: sp }: { searchParams
           <Stat label={tx('Unused leave')} value={tl(all.leave_pay)} icon={CalendarDays} sub={tx('{n} days, with the premiums of the employer', { n: fmtNum(all.leave_days, 0) })} />
           <Stat label={tx('Completes a year in 60 days')} value={fmtNum(all.soon, 0)} icon={Hourglass} tone={all.soon ? 'warn' : undefined} sub={tx('severance is due from the first full year on')} />
         </StatGrid>
-        {!fits && acc.has('acc.journal.post') && <form action={bookSeverance} className="card flex flex-wrap items-center gap-3 p-4 text-[13px]"><input type="hidden" name="day" value={day} /><span className="min-w-0 basis-full sm:flex-1 sm:basis-0">{gap > 0 ? tx('The books hold {n} TRY less than was earned by {d}. A draft voucher brings them together; it counts when it is posted.', { n: fmtNum(gap, 0), d: fmtDay(day) }) : tx('The books hold {n} TRY more than was earned by {d}. A draft voucher brings them together; it counts when it is posted.', { n: fmtNum(-gap, 0), d: fmtDay(day) })}</span>
+        {draft && <p className="card flex flex-wrap items-center gap-3 p-4 text-[13px]"><span className="min-w-0 basis-full sm:flex-1 sm:basis-0">{tx('The draft voucher {n} of {d} waits for the accountant. A new one can be written when it is posted or deleted.', { n: draft.number, d: fmtDay(draft.entry_date) })}</span><Link href={`/app/accounting/entries/${draft.id}`} className="btn-ghost">{tx('Open the voucher')}</Link></p>}
+        {!fits && !draft && acc.has('acc.journal.post') && <form action={bookSeverance} className="card flex flex-wrap items-center gap-3 p-4 text-[13px]"><input type="hidden" name="day" value={day} /><span className="min-w-0 basis-full sm:flex-1 sm:basis-0">{gap > 0 ? tx('The books hold {n} TRY less than was earned by {d}. A draft voucher brings them together; it counts when it is posted.', { n: fmtNum(gap, 0), d: fmtDay(day) }) : tx('The books hold {n} TRY more than was earned by {d}. A draft voucher brings them together; it counts when it is posted.', { n: fmtNum(-gap, 0), d: fmtDay(day) })}</span>
           <ConfirmButton className="btn-gold" title={tx('Write the draft voucher?')} message={tx('One pair of lines per project on the provision account 472. Nothing counts before the accountant posts it.')} confirmLabel={tx('Write the draft')}>{tx('Write the draft voucher')}</ConfirmButton></form>}
         <Section title={tx('By project')} sub={tx('The highest amount first. The last column: severance on the day the contract ends, if everybody stays.')} pad={false}><Sites {...{ rows, name, url, all, cur: open ? sp.p! : null }} /></Section>
         {open && <People {...{ supabase, site: site ?? null, day, name, can: rights.has('payroll.pay.view'), close: url() }} />}

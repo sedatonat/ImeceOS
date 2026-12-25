@@ -40,7 +40,7 @@ export default async function ReadPage({ searchParams: sp }: { searchParams: SP 
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
           <Stat label={tx('Waiting for you')} value={mine.length} icon={Inbox} tone={mine.length ? 'warn' : 'ok'} sub={mine.length ? tx('the first one by {d}', { d: fmtDay(mine[0].due_on) }) : tx('you have read everything')} href={url({ t: 'mine' })} />
-          <Stat label={tx('Confirmed')} value={need ? `${fmtNum(done, 0)}/${fmtNum(need, 0)}` : '—'} icon={BookOpenCheck} bar={need ? { v: done, max: need } : undefined} sub={tx('{a} of {b} documents are read by everybody', { a: full, b: docs.length })} href={url({ t: 'docs' })} />
+          <Stat label={tx('Read and confirmed')} value={need ? `${fmtNum(done, 0)}/${fmtNum(need, 0)}` : '—'} icon={BookOpenCheck} bar={need ? { v: done, max: need } : undefined} sub={tx('{a} of {b} documents are read by everybody', { a: full, b: docs.length })} href={url({ t: 'docs' })} />
           <Stat label={tx('Late confirmations')} value={late} icon={Hourglass} tone={late ? 'danger' : 'ok'} sub={tx('the days to read it are over')} href={url({ t: 'docs' })} />
           <Stat label={tx('Nobody was asked')} value={blank.length} icon={FileQuestion} tone={blank.length ? 'warn' : 'ok'} sub={tx('method statements that became valid in 90 days')} href={url({ t: 'blank' })} />
         </StatGrid>
@@ -71,7 +71,7 @@ function Docs({ list, today, site, url, cur }: { list: ReadDoc[]; today: string;
   if (!list.length) return <Empty title={tx('Nobody has been asked to read a document yet')} text={tx('Choose a method statement and tick the people and crews who work by it. A new revision asks them again by itself.')} />;
   return (
     <ul className="divide-y divide-border/60">{list.map((d) => { const st = readState(d); return (
-      <li key={d.document_id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 text-[13px] lg:grid-cols-[minmax(0,1fr)_170px_200px_150px] ${cur === d.document_id ? 'bg-gold/10' : ''}`}>
+      <li key={d.document_id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 text-[13px] lg:grid-cols-[minmax(0,1fr)_200px_200px_150px] ${cur === d.document_id ? 'bg-gold/10' : ''}`}>
         <Link href={cur === d.document_id ? url({}) : url({ d: d.document_id })} scroll={false} className="min-w-0 hover:text-gold"><span className="block truncate text-[14px] font-medium">{d.title}</span><span className="block truncate text-[12px] text-muted"><span className="code">{d.number}</span> · {site(d.project_id)}</span></Link>
         <span className="hidden text-[12px] text-muted lg:block">{d.rev ? tx('Rev {r}, valid since {d}', { r: d.rev, d: fmtDay(d.valid_on) }) : tx('no valid revision yet')}{d.newer && <span className="block text-warn">{tx('Rev {r} is being reviewed', { r: d.newer })}</span>}</span>
         <span className="hidden lg:block">{d.need > 0 && <><Bar value={d.done} max={d.need} tone={st === 'done' ? 'ok' : st === 'late' ? 'danger' : 'gold'} h={8} /><span className="mt-1 block text-[12px] text-muted">{tx('{a} of {b} confirmed', { a: d.done, b: d.need })}</span></>}</span>
@@ -84,13 +84,14 @@ async function Panel({ supabase, id, can, edit, today, url }: { supabase: Client
   if (!d) return null;
   const here = url({ d: id }), open = readers.filter((r) => !r.done_at), done = readers.filter((r) => r.done_at), form = can && (edit || !rule);
   return (
-    <SidePanel title={d.title} sub={`${d.number} · ${d.projects?.name ?? ''}`} close={url({})} actions={<><Link href={doc(id)} className="btn-ghost">{tx('Open the document')}</Link>{can && rule && !edit && <Link href={url({ d: id, edit: '1' })} scroll={false} className="btn-ghost">{tx('Change the readers')}</Link>}</>}>
+    <SidePanel title={d.title} sub={`${d.number} · ${d.projects?.name ?? ''}`} close={url({})}>
       <div className="space-y-5">
+        <div className="flex flex-wrap gap-2"><Link href={doc(id)} className="btn-ghost">{tx('Open the document')}</Link>{can && rule && !edit && <Link href={url({ d: id, edit: '1' })} scroll={false} className="btn-ghost">{tx('Change the readers')}</Link>}</div>
         {form ? <Edit {...{ supabase, id, project: d.project_id, rule, today, back: here, close: url({ d: rule ? id : undefined }) }} /> : <>
           {rule?.note && <p className="text-[13px]">{rule.note}</p>}
           {!readers.length && <p className="text-[13px] text-muted">{rule ? tx('Nobody is asked before a revision is approved. As soon as one is, the people on the list get a notice.') : tx('Nobody has to read this document.')}</p>}
           {open.length > 0 && <Section title={tx('Not confirmed yet')} n={open.length} pad={false} action={can && open.some((r) => r.user_id) ? <form action={remindReaders}><input type="hidden" name="document" value={id} /><input type="hidden" name="back" value={here} /><button className="text-[12px] text-gold">{tx('Remind them')}</button></form> : undefined}><ul className="divide-y divide-border/60">{open.map((r) => <Person key={r.id} {...{ r, can, today, back: here }} />)}</ul></Section>}
-          {done.length > 0 && <Section title={tx('Confirmed')} n={done.length} pad={false}><ul className="divide-y divide-border/60">{done.map((r) => <li key={r.id} className="px-4 py-2.5 text-[13px]"><div className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block font-medium">{r.crew ?? r.name ?? '—'}</span><span className="block text-[12px] text-muted">{r.crew ? tx('{n} people signed on paper', { n: r.people ?? 0 }) : r.title}{r.note ? ` · ${r.note}` : ''}</span></span><span className="shrink-0 text-[12px] text-muted">{fmtDay(istDay(r.done_at!))}</span></div>
+          {done.length > 0 && <Section title={tx('Read and confirmed')} n={done.length} pad={false}><ul className="divide-y divide-border/60">{done.map((r) => <li key={r.id} className="px-4 py-2.5 text-[13px]"><div className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block font-medium">{r.crew ?? r.name ?? '—'}</span><span className="block text-[12px] text-muted">{r.crew ? tx('{n} people signed on paper', { n: r.people ?? 0 }) : r.title}{r.note ? ` · ${r.note}` : ''}</span></span><span className="shrink-0 text-[12px] text-muted">{fmtDay(istDay(r.done_at!))}</span></div>
             {r.crew && <details className="mt-1"><summary className="cursor-pointer text-[12px] text-gold">{tx('Signed list')}</summary><div className="mt-2 space-y-2"><Files supabase={supabase} type="dc_read" id={r.id} back={here} can={can} />{can && <form action={saveCrewList}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="undo" value="1" /><input type="hidden" name="back" value={here} /><ConfirmButton className="text-[12px] text-danger" title={tx('Take this signed list back?')} message={tx('The crew counts as not confirmed again.')} confirmLabel={tx('Take it back')}>{tx('Take it back')}</ConfirmButton></form>}</div></details>}</li>)}</ul></Section>}
         </>}
       </div></SidePanel>);
@@ -107,7 +108,7 @@ async function Edit({ supabase, id, project, rule, today, back, close }: { supab
   const [people, now] = await Promise.all([loadPeople(supabase), loadCrews(supabase, project, addDays(today, -30))]), crews = [...new Set([...now, ...(rule?.crews ?? [])])], on = new Set(rule?.users ?? []), list = [...people.list].sort((a, b) => +on.has(b.id) - +on.has(a.id) || a.name.localeCompare(b.name, 'tr'));
   return (
     <div className="space-y-4">
-      <form action={saveReaders} className="space-y-4"><input type="hidden" name="document" value={id} /><input type="hidden" name="back" value={back} />
+      <form action={saveReaders} className="space-y-4"><input type="hidden" name="document" value={id} /><input type="hidden" name="project" value={project} /><input type="hidden" name="back" value={back} />
         <p className="text-[13px] text-muted">{tx('Tick who works by this document. They are asked now, and again with every new revision that becomes valid.')}</p>
         <div><div className="mb-1.5 flex items-center justify-between gap-3"><p className="text-[13px] font-semibold">{tx('People with an account')}</p><SelectAll name="user" /></div>
           <ul className="max-h-72 divide-y divide-border/60 overflow-y-auto rounded-lg border border-border">{list.map((p) => <li key={p.id}><label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-[13px]"><input type="checkbox" name="user" value={p.id} defaultChecked={on.has(p.id)} /><span className="min-w-0"><span className="block truncate">{p.name}</span>{p.title && <span className="block truncate text-[12px] text-muted">{p.title}</span>}</span></label></li>)}</ul></div>

@@ -8,7 +8,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { loadProjects } from '@/lib/design-server';
 import { clashes, hhmm, startRows, told, type DayFacts } from '@/lib/day-plan';
 import { loadDaySites, loadFacts, loadPlan, nextDay, planBefore } from '@/lib/day-plan-server';
-import { todayIst } from '@/lib/day';
+import { istDay, todayIst } from '@/lib/day';
 import { fmtDateTime, fmtDay, fmtNum, fmtTime } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { PERMIT_TYPE } from '@/lib/site-day';
@@ -102,12 +102,12 @@ async function All({ supabase, projects, day, today, Head }: { supabase: Awaited
           <Stat label={tx('People planned')} value={fmtNum(people, 0)} icon={Users} sub={tx('{n} came the last time', { n: fmtNum(rows.reduce((a, r) => a + r.known_people, 0), 0) })} />
         </StatGrid>
         <Section title={tx('Sites')} sub={tx('A site without a plan stands first')} pad={false}>
-          {rows.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Site')}</th><th>{tx('The plan')}</th><th className="hidden text-end sm:table-cell">{tx('Crews')}</th><th className="hidden text-end sm:table-cell">{tx('People')}</th><th className="hidden text-end sm:table-cell">{tx('Came the last time')}</th><th className="text-end">{tx('Will not work')}</th></tr></thead>
-            <tbody>{rows.map((r) => <tr key={r.project_id}>
-              <td><Link href={`/app/site/tomorrow?p=${r.project_id}&d=${day}`} className="font-medium hover:text-gold">{r.p?.name ?? '—'}</Link><span className="block text-[12px] text-muted">{r.p?.job_no}<span className="sm:hidden">{r.plan_id ? ` · ${tx('{n} people', { n: r.people })}` : ''}</span></span></td>
-              <td>{r.sent_at ? <Pill tone="ok">{tx('Shared {t}', { t: fmtDateTime(r.sent_at) })}</Pill> : r.plan_id ? <Pill tone="gold">{tx('Written, not shared')}</Pill> : <Pill tone="warn">{tx('No plan yet')}</Pill>}</td>
+          {rows.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Site')}</th><th className="hidden sm:table-cell">{tx('The plan')}</th><th className="hidden text-end sm:table-cell">{tx('Crews')}</th><th className="hidden text-end sm:table-cell">{tx('People')}</th><th className="hidden text-end sm:table-cell">{tx('Came the last time')}</th><th className="text-end">{tx('Will not work')}</th></tr></thead>
+            <tbody>{rows.map((r) => { const plan = r.sent_at ? <Pill tone="ok">{tx('Shared {t}', { t: `${fmtDay(istDay(r.sent_at))} ${fmtTime(r.sent_at)}` })}</Pill> : r.plan_id ? <Pill tone="gold">{tx('Written, not shared')}</Pill> : <Pill tone="warn">{tx('No plan yet')}</Pill>; return <tr key={r.project_id}>
+              <td><Link href={`/app/site/tomorrow?p=${r.project_id}&d=${day}`} className="font-medium hover:text-gold">{r.p?.name ?? '—'}</Link><span className="block text-[12px] text-muted">{r.p?.job_no}<span className="sm:hidden">{r.plan_id ? ` · ${tx('{n} people', { n: r.people })}` : ''}</span></span><span className="mt-1 block sm:hidden">{plan}</span></td>
+              <td className="hidden sm:table-cell">{plan}</td>
               <td className="hidden text-end tabular-nums sm:table-cell">{r.plan_id ? `${r.crews} / ${r.known_crews}` : r.known_crews}</td><td className="hidden text-end tabular-nums sm:table-cell">{r.plan_id ? fmtNum(r.people, 0) : '—'}</td><td className="hidden text-end tabular-nums sm:table-cell">{fmtNum(r.known_people, 0)}</td>
-              <td className="text-end">{past || !r.plan_id ? '—' : r.bad ? <Pill tone="danger">{r.bad}</Pill> : <Pill tone="ok">0</Pill>}</td></tr>)}</tbody></table></div>
+              <td className="text-end">{past || !r.plan_id ? '—' : r.bad ? <Pill tone="danger">{r.bad}</Pill> : <Pill tone="ok">0</Pill>}</td></tr>; })}</tbody></table></div>
             : <Empty title={tx('No site worked in the last days')} />}
         </Section>
       </div>

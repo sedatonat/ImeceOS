@@ -9,7 +9,8 @@ import { PERMIT_TYPE } from '@/lib/site-day';
 import { tx } from '@/lib/tx';
 import { saveDayPlan } from './actions';
 
-const GRID = 'lg:grid-cols-[minmax(0,220px)_64px_minmax(0,1.6fr)_minmax(0,1fr)_92px_92px_32px] lg:gap-x-2', small = 'input !h-7 !min-h-0 !w-44 !py-0 !text-[12px]';
+// Without its little clock the time fits beside "AM".
+const HOUR = '[&::-webkit-calendar-picker-indicator]:hidden', GRID = 'lg:grid-cols-[minmax(0,200px)_64px_minmax(0,1.6fr)_minmax(0,1fr)_116px_116px_32px] lg:gap-x-2', small = 'input !h-7 !min-h-0 !w-44 !py-0 !text-[12px]';
 const digits = (v: string) => Math.min(2000, Number(v.replace(/\D/g, '').slice(0, 5)) || 0);
 
 /** The whole day on one page: a block per crew, and beside it what does not fit together, while it is being written. */
@@ -28,7 +29,7 @@ export default function PlanForm({ project, day, head, facts, start, note: said,
       <datalist id="plan-crews">{facts.crews.map((c) => <option key={c.crew} value={c.crew} />)}</datalist>
       <Section title={tx('Crews of the day')} n={rows.length} sub={suggested ? tx('Suggested from the last day on site: change what is different, then save') : undefined} pad={false}
         action={<span className="text-[12px] tabular-nums text-muted">{tx('{n} people', { n: people })}</span>}>
-        <div className={`hidden ${GRID} border-b border-border px-4 py-2 text-[11px] text-muted lg:grid`}><span>{tx('Crew')}</span><span>{tx('People')}</span><span>{tx('Work')}</span><span>{tx('Place')}</span><span>{tx('From')}</span><span>{tx('To')}</span><span /></div>
+        <div className={`hidden ${GRID} border-b border-border px-4 py-2 text-[11px] text-muted lg:grid`}><span>{tx('Crew')}</span><span>{tx('People')}</span><span>{tx('Work to do')}</span><span>{tx('Place')}</span><span>{tx('Start')}</span><span>{tx('End')}</span><span /></div>
         <ul className="divide-y divide-border/60">{rows.map((r, i) => { const mine = all.filter((c) => c.rows.includes(i)), k = known(r.crew), fixed = !own.has(i) && !!k; return (
           <li key={i} className={`grid grid-cols-[minmax(0,1fr)_72px_32px] items-start gap-x-2 gap-y-1.5 px-4 py-2.5 ${GRID}`}>
             <div className="min-w-0 lg:row-span-2">{fixed ? <p className="text-[13px] font-medium leading-snug lg:pt-1.5">{r.crew}</p> : <input className={`${box} font-medium`} list="plan-crews" value={r.crew} disabled={dis} aria-label={tx('Crew')} placeholder={tx('Which crew')} onChange={(e) => change(i, { crew: e.target.value })} />}
@@ -37,7 +38,7 @@ export default function PlanForm({ project, day, head, facts, start, note: said,
             {write && <button type="button" className="btn-ghost !min-h-0 !px-1.5 !py-2 lg:order-last" title={tx('Take this row out')} aria-label={tx('Take this row out')} onClick={() => drop(i)}><X size={14} aria-hidden /></button>}
             <input className={`${box} col-span-3 lg:col-span-1`} list="plan-works" value={r.work} maxLength={200} disabled={dis} aria-label={tx('Work')} placeholder={tx('Work: from the schedule, or your own words')} onChange={(e) => work(i, e.target.value)} />
             <input className={`${box} col-span-3 lg:col-span-1`} value={r.place} maxLength={120} disabled={dis} aria-label={tx('Place')} placeholder={tx('Place')} onChange={(e) => change(i, { place: e.target.value })} />
-            <div className="col-span-3 grid grid-cols-2 gap-2 lg:col-span-2"><input className={box} type="time" value={r.from} disabled={dis} aria-label={tx('From')} onChange={(e) => change(i, { from: e.target.value })} /><input className={box} type="time" value={r.to} disabled={dis} aria-label={tx('To')} onChange={(e) => change(i, { to: e.target.value })} /></div>
+            <div className="col-span-3 grid grid-cols-2 gap-2 lg:col-span-2"><input className={`${box} ${HOUR}`} type="time" value={r.from} disabled={dis} aria-label={tx('Start')} onChange={(e) => change(i, { from: e.target.value })} /><input className={`${box} ${HOUR}`} type="time" value={r.to} disabled={dis} aria-label={tx('End')} onChange={(e) => change(i, { to: e.target.value })} /></div>
             <div className="col-span-3 flex min-w-0 flex-wrap items-center gap-1.5 lg:order-last lg:col-span-5 lg:col-start-3">
               {r.assets.map((id) => { const m = machine(id); return <span key={id} className="chip gap-1 !text-[12px]">{m ? `${m.name} · ${m.code}` : tx('A machine that has left the site')}{write && <button type="button" aria-label={tx('Take this machine out')} title={tx('Take this machine out')} onClick={() => change(i, { assets: r.assets.filter((a) => a !== id) })}><X size={12} aria-hidden /></button>}</span>; })}
               {write && r.assets.length < 12 && <select className={small} value="" aria-label={tx('Add a machine')} onChange={(e) => e.target.value && change(i, { assets: [...r.assets, e.target.value] })}><option value="">{tx('+ Machine')}</option>{facts.machines.filter((m) => !r.assets.includes(m.id)).map((m) => <option key={m.id} value={m.id}>{m.name} · {m.code}{m.fault ? ` · ${tx('out of order')}` : ''}</option>)}</select>}
@@ -54,7 +55,7 @@ export default function PlanForm({ project, day, head, facts, start, note: said,
       <div className="space-y-4">
         {write && <Section title={tx('Save and share')}>
           <div className="space-y-2.5">
-            <div className="flex flex-wrap gap-2"><button className="btn-gold"><Save size={14} aria-hidden /> {tx('Save')}</button><button name="send" value="1" className="btn-ghost"><Send size={14} aria-hidden /> {tx('Save, shared with the crews')}</button></div>
+            <div className="flex flex-wrap gap-2"><button className="btn-gold"><Save size={14} aria-hidden /> {tx('Save')}</button><button name="send" value="1" className="btn-ghost"><Send size={14} aria-hidden /> {tx('Save and mark as shared')}</button></div>
             <CopyText text={planText(rows, facts, head, note)} label={tx('Copy the text for all crews')} />
             <p className="text-[12px] text-muted">{touched ? tx('Not saved yet.') : sent ? tx('A change after sharing takes the mark back: the crews then have to hear it again.') : bad ? tx('{n} things will not work as written.', { n: bad }) : tx('Paste the text into the message to your crew leaders.')}</p>
           </div>

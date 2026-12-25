@@ -66,7 +66,7 @@ function Bar({ tone, children, close }: { tone: keyof typeof LOOK; children: Rea
 const Why = ({ href }: { href: string | null }) => href && <> <Link href={href} className="font-semibold text-gold underline">{tx('Why?')}</Link></>;
 
 /** These pages carry a code in `?ok=` and say it in their own words. */
-const OWN = ['/app/dcc', '/app/tracking/devices'], SHARED = ['/app/dcc/prints'];
+const OWN = ['/app/dcc', '/app/tracking/devices'], SHARED = ['/app/dcc/prints', '/app/dcc/read'];
 
 /** An address without its messages: where the person is. */
 const place = (path: string, sp: URLSearchParams) => { const p = new URLSearchParams(sp); ['hata', 'err', 'warn', 'ok'].forEach((k) => p.delete(k)); return `${path}?${p}`; };

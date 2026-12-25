@@ -1,8 +1,11 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
+import { addDays } from '@/lib/claims';
+import { todayIst } from '@/lib/day';
 import { fail, ok } from '@/lib/fail';
 import { between, str } from '@/lib/form';
+import { loadCrews } from '@/lib/reads-server';
 import { recall } from '@/lib/recall';
 import { tx } from '@/lib/tx';
 
@@ -13,7 +16,7 @@ const fresh = () => { revalidatePath(AT); revalidatePath('/app/dcc/documents', '
 export async function saveReaders(f: FormData) {
   const { supabase } = await requireActive(), document = str(f, 'document'), users = f.getAll('user').map(String), crews = f.getAll('crew').map(String), days = between(f, 'days', tx('Days to read it'), 1, 90);
   if (!users.length && !crews.length) fail(tx('Tick at least one person or crew.'));
-  await recall(() => supabase.from('dc_read_rules').select('note').eq('document_id', document!).maybeSingle());
+  await recall(() => supabase.from('dc_read_rules').select('note, crews').eq('document_id', document!).maybeSingle(), () => loadCrews(supabase, str(f, 'project')!, addDays(todayIst(), -30)));
   const { data, error } = await supabase.rpc('dc_read_save', { p: { document, users, crews, days, note: str(f, 'note') } });
   if (error) fail(error.message);
   fresh(); ok(data ? tx('Saved. {n} new requests went out.', { n: data }) : tx('Saved. Nobody new had to be asked.'), back(f));

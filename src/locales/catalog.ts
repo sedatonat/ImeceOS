@@ -346,6 +346,8 @@ export const CATALOG: Pair[] = [
   ['Diğer ticari borçlar', 'Other trade payables'],
   ['Direkt ilk madde ve malzeme giderleri', 'Direct raw material expenses'],
   ['Direkt işçilik giderleri', 'Direct labour expenses'],
+  ['Kıdem tazminatı karşılığı', 'Provision for severance pay'],
+  ['Kıdem tazminatı karşılığı (uzun vadeli)', 'Provision for severance pay (long term)'],
   ['Dönem kârı vergi ve diğer yasal yükümlülük karşılıkları', 'Provisions for tax and other statutory liabilities on profit'],
   ['Dönem kârı veya zararı', 'Profit or loss for the period'],
   ['Dönem kârının peşin ödenen vergi ve diğer yükümlülükleri (-)', 'Prepaid tax and other liabilities on period profit (-)'],

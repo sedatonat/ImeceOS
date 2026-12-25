@@ -454,7 +454,7 @@ end $$;
 -- The ceiling of the severance pay changed on 1 July 2026 (73,729.87 TL); everything else in the row stays as it was.
 insert into public.pr_params(org_id, valid_from, min_wage_gross, sgk_floor, sgk_ceiling, sgk_employee_rate, unemp_employee_rate, sgk_employer_rate, employer_incentive_rate, unemp_employer_rate, stamp_rate, tax_brackets, mw_tax_exempt, mw_stamp_exempt, severance_ceiling, note, responsible)
   select null, '2026-07-01', p.min_wage_gross, p.sgk_floor, p.sgk_ceiling, p.sgk_employee_rate, p.unemp_employee_rate, p.sgk_employer_rate, p.employer_incentive_rate, p.unemp_employer_rate, p.stamp_rate, p.tax_brackets, p.mw_tax_exempt, p.mw_stamp_exempt,
-         73729.87, '2026 ikinci yarı: kıdem tazminatı tavanı 73.729,87 TL, diğer değerler ilk yarıyla aynı. Sorumlu kişi doğrulamalı.', p.responsible
+         73729.87, '2026 ikinci yarı: yalnız kıdem tazminatı tavanı değişti, diğer değerler ilk yarıyla aynı. Sorumlu kişi doğrulamalı.', p.responsible
     from public.pr_params p where p.org_id is null and p.valid_from = '2026-01-01' and not exists (select 1 from public.pr_params q where q.org_id is null and q.valid_from = '2026-07-01') limit 1;
 -- The two accounts of the provision, in every chart that exists and in the ones to come.
 insert into public.acc_accounts(org_id, code, name, party_mode, is_system)
@@ -618,6 +618,9 @@ begin
   if not exists (select 1 from vendors x where x.id = v and x.org_id = o) then raise exception 'Record not found'; end if;
   if n is null then delete from st_man_claims where project_id = pr and vendor_id = v and month = p->>'month'; return; end if;
   if a > n then raise exception 'You cannot agree on more than the firm asks for'; end if;
+  -- The lower of the two figures needs no word; anything else does.
+  if a is not null and nullif(btrim(p->>'why'), '') is null and a <> least(n, (select coalesce(sum(t.headcount), 0) from timesheets t where t.project_id = pr and t.vendor_id = v and to_char(t.work_date, 'YYYY-MM') = p->>'month')) then
+    raise exception 'Write why you settle at another figure than our timesheets'; end if;
   insert into st_man_claims(org_id, project_id, vendor_id, month, man_days, ref, agreed, why, agreed_by, agreed_at) values (o, pr, v, p->>'month', n, nullif(btrim(p->>'ref'), ''), a, nullif(btrim(p->>'why'), ''), case when a is not null then auth.uid() end, case when a is not null then now() end)
     on conflict (project_id, vendor_id, month) do update set man_days = excluded.man_days, ref = excluded.ref, agreed = excluded.agreed, why = excluded.why,
       agreed_by = case when st_man_claims.agreed is not distinct from excluded.agreed then st_man_claims.agreed_by else excluded.agreed_by end, agreed_at = case when st_man_claims.agreed is not distinct from excluded.agreed then st_man_claims.agreed_at else excluded.agreed_at end;

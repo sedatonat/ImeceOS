@@ -6,6 +6,7 @@ import DateField from '@/components/DateField';
 import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addDays } from '@/lib/claims';
+import { nextDay } from '@/lib/day-plan-server';
 import { addMonths } from '@/lib/completions';
 import { loadProjects } from '@/lib/design-server';
 import { todayIst } from '@/lib/day';
@@ -87,7 +88,7 @@ async function Site({ supabase, papers, trainings, today, name, url, plan, sp, s
   const id = site === 'office' ? null : site, paper = papers.find((p) => p.id === sp.paper) ?? null, all = sp.all === '1', people = await loadPaperPeople(supabase, id, paper?.id ?? null, !all);
   const cell = (p: PaperPerson, k: string) => p.cells.find((c) => c.paper === k), train = plan && paper?.kind === 'training';
   const list = paper ? [...people].sort((a, b) => Number(wants(cell(b, paper.id))) - Number(wants(cell(a, paper.id))) || (cell(a, paper.id)?.until ?? '').localeCompare(cell(b, paper.id)?.until ?? '')) : people, show = list.slice(0, MOST), cols = paper ? [paper, ...papers.filter((p) => p.id !== paper.id && list.some((x) => cell(x, p.id)))] : papers.filter((p) => list.some((x) => cell(x, p.id)));
-  const wanted = paper ? list.filter((p) => wants(cell(p, paper.id))).length : 0;
+  const wanted = paper ? list.filter((p) => wants(cell(p, paper.id))).length : 0, first = train ? await nextDay(supabase, addDays(today, 6)) : today; // in a week, never on a holiday
   const table = (
     <>
       <div className={`overflow-x-auto ${train ? '' : 'hidden sm:block'}`}><table className="tbl w-full"><thead><tr>{train && <th className="w-8"><span className="sr-only">{tx('Select')}</span></th>}<th className="align-bottom sm:min-w-[200px]">{tx('Name')}</th>{cols.map((p) => <th key={p.id} className="hidden min-w-[110px] !whitespace-normal align-bottom sm:table-cell">{p.id === paper?.id ? <span className="text-gold">{p.name}</span> : <Link href={url({ paper: p.id })} className="underline decoration-dotted underline-offset-2 hover:text-gold">{p.name}</Link>}</th>)}</tr></thead>
@@ -104,18 +105,18 @@ async function Site({ supabase, papers, trainings, today, name, url, plan, sp, s
         : train ? (
           <form action={saveTraining} className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]" key={`${site}-${paper!.id}-${wanted}`}>
             <input type="hidden" name="paper" value={paper!.id} /><input type="hidden" name="site" value={site} />
-            <Section title={tx('People')} n={list.length} sub={list.length > MOST ? tx('Showing the first {n} of {total}.', { n: MOST, total: list.length }) : tx('{n} need the training and are not booked yet: they are ticked', { n: wanted })} pad={false}>{table}<div className="border-t border-border px-4 py-2.5"><Legend /></div></Section>
+            <Section title={tx('Who needs a paper')} n={list.length} sub={list.length > MOST ? tx('Showing the first {n} of {total}.', { n: MOST, total: list.length }) : tx('{n} need the training and are not booked yet: they are ticked', { n: wanted })} pad={false}>{table}<div className="border-t border-border px-4 py-2.5"><Legend /></div></Section>
             <Section title={tx('Plan a training')} sub={paper!.name}><div className="space-y-3">
               <SelectAll name="who" />
-              <Field label={tx('Day')} required><DateField name="day" defaultValue={addDays(today, 7)} required /></Field>
+              <Field label={tx('Day')} required><DateField name="day" defaultValue={first} required /></Field>
               <Field label={tx('Place')}><input name="place" maxLength={120} className="input" /></Field>
               <Field label={tx('Who gives it')}><input name="trainer" maxLength={120} className="input" /></Field>
-              <Field label={tx('Seats')} hint={tx('Empty: as many as are ticked')}><input name="seats" inputMode="numeric" className="input" /></Field>
+              <Field label={tx('Places in the training')} hint={tx('Empty: as many as are ticked')}><input name="seats" inputMode="numeric" className="input" /></Field>
               <Field label={tx('Note')}><input name="note" maxLength={500} className="input" /></Field>
               <button className="btn-gold"><CalendarPlus size={14} aria-hidden /> {tx('Plan the training')}</button>
             </div></Section>
           </form>)
-        : <Section title={tx('People')} n={list.length} sub={list.length > MOST ? tx('Showing the first {n} of {total}.', { n: MOST, total: list.length }) : paper ? undefined : tx('Press the name of a paper to plan a training for it')} pad={false}>{table}<div className="border-t border-border px-4 py-2.5"><Legend /></div></Section>}
+        : <Section title={tx('Who needs a paper')} n={list.length} sub={list.length > MOST ? tx('Showing the first {n} of {total}.', { n: MOST, total: list.length }) : paper ? undefined : tx('Press the name of a paper to plan a training for it')} pad={false}>{table}<div className="border-t border-border px-4 py-2.5"><Legend /></div></Section>}
       <Trainings list={trainings.filter((t) => t.project_id === id && (!paper || t.paper_id === paper.id))} {...{ papers, today, name, url }} />
     </div>);
 }
@@ -127,9 +128,9 @@ async function TrainingPanel({ supabase, papers, today, name, url, plan, id }: C
   return (
     <SidePanel title={paper?.name ?? tx('Training')} sub={`${fmtDay(t.day)} · ${name(t.project_id)}`} close={url({ t: null })} actions={<Pill tone={TRAINING_TONE[k]}>{TRAINING_STATE[k]}</Pill>}>
       <div className="space-y-5">
-        {!live || !plan ? <Props rows={[[tx('Place'), t.place ?? '—'], [tx('Who gives it'), t.trainer ?? '—'], [tx('Seats'), t.seats ?? '—'], ...(t.held_on ? [[tx('Held on'), fmtDay(t.held_on)] as [string, string]] : []), ...(t.note ? [[tx('Note'), t.note] as [string, string]] : [])]} /> : (
+        {!live || !plan ? <Props rows={[[tx('Place'), t.place ?? '—'], [tx('Who gives it'), t.trainer ?? '—'], [tx('Places in the training'), t.seats ?? '—'], ...(t.held_on ? [[tx('Held on'), fmtDay(t.held_on)] as [string, string]] : []), ...(t.note ? [[tx('Note'), t.note] as [string, string]] : [])]} /> : (
           <form action={saveTraining} className="grid grid-cols-2 items-start gap-3" key={`${t.id}-${t.day}`}><input type="hidden" name="id" value={t.id} />
-            <Field label={tx('Day')} required><DateField name="day" defaultValue={t.day} required /></Field><Field label={tx('Seats')}><input name="seats" inputMode="numeric" defaultValue={t.seats ?? ''} className="input" /></Field>
+            <Field label={tx('Day')} required><DateField name="day" defaultValue={t.day} required /></Field><Field label={tx('Places in the training')}><input name="seats" inputMode="numeric" defaultValue={t.seats ?? ''} className="input" /></Field>
             <Field label={tx('Place')}><input name="place" maxLength={120} defaultValue={t.place ?? ''} className="input" /></Field><Field label={tx('Who gives it')}><input name="trainer" maxLength={120} defaultValue={t.trainer ?? ''} className="input" /></Field>
             <Field label={tx('Note')} wide><input name="note" maxLength={500} defaultValue={t.note ?? ''} className="input" /></Field>
             <div className="col-span-2 flex flex-wrap gap-2"><button className="btn-ghost">{tx('Save the changes')}</button><ConfirmButton formAction={dropTraining} className="btn-ghost" title={tx('Call this training off?')} message={tx('The people on the list need another day.')} confirmLabel={tx('Call it off')}>{tx('Call it off')}</ConfirmButton></div>
@@ -179,7 +180,7 @@ async function Rules({ supabase, change, close, edit, name }: { supabase: Client
           <Field label={tx('Jobs, one per line')} hint={tx('Only for "These jobs"; written as on the card')} wide><textarea name="titles" rows={5} defaultValue={(cur?.titles ?? from?.titles ?? []).join('\n')} className="input" /></Field>
           <Field label={tx('Good for how many months')} hint={tx('Empty: for good')}><input name="months" inputMode="numeric" defaultValue={cur?.months ?? from?.months ?? ''} className="input" /></Field>
           <Field label={tx('Start the renewal how many days before')}><input name="lead_days" inputMode="numeric" defaultValue={cur?.lead_days ?? 60} className="input" /></Field>
-          {cur && <label className="col-span-2 flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" value="1" defaultChecked={cur.is_active} /> {tx('In use')}</label>}
+          {cur && <label className="col-span-2 flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" defaultChecked={cur.is_active} /> {tx('In use')}</label>}
           <div className="col-span-2 flex gap-2"><button className="btn-gold">{tx('Save the rule')}</button>{(cur || from) && <Link href={at('')} scroll={false} className="btn-ghost">{tx('New rule')}</Link>}</div>
         </form>}
       </div>

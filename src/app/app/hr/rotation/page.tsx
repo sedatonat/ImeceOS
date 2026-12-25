@@ -45,7 +45,7 @@ export default async function RotationPage({ searchParams: sp }: { searchParams:
             <Stat label={tx('Away today')} value={fmtNum(all.away + all.late_back, 0)} icon={PlaneTakeoff} sub={tx('of {n} people, {m} journeys planned', { n: fmtNum(all.people, 0), m: all.planned })} bar={all.people ? { v: all.away + all.late_back, max: all.people } : undefined} />
           </StatGrid>
           <Weeks sites={here} rules={rules} name={name} today={today} url={url} />
-          <Section title={site ? name(site) : tx('People')} pad={false}>
+          <Section title={site ? name(site) : tx('People on rotation')} pad={false}>
             <StatusTabs cur={tab} href={(k) => url({ tab: k === 'todo' ? null : k })} tabs={TABS.map((k) => ({ k, l: TAB[k], n: count[k] }))} />
             <People {...{ list: people, tab, today, name, url, one: !!site }} />
           </Section>
@@ -73,7 +73,7 @@ function Weeks({ sites, rules, name, today, url }: { sites: RotationSite[]; rule
 function People({ list, tab, today, name, url, one }: { list: RotationPerson[]; tab: RotationTab; today: string; name: (id: string) => string; url: (o: Partial<Record<keyof SP, string | null>>) => string; one: boolean }) {
   if (!list.length) return <Empty compact title={tab === 'todo' ? tx('Everything is arranged') : tx('Nobody in this list')} />;
   return (
-    <><div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Name')}</th><th className="hidden sm:table-cell">{tx('On site since')}</th><th className="hidden sm:table-cell">{tx('Home by')}</th><th className="hidden sm:table-cell">{tx('Journey')}</th><th className="hidden md:table-cell">{tx('Tickets')}</th><th className="hidden md:table-cell">{tx('Permit until')}</th><th>{tx('State')}</th></tr></thead>
+    <><div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Name')}</th><th className="hidden sm:table-cell">{tx('On site since')}</th><th className="hidden sm:table-cell">{tx('Home by')}</th><th className="hidden sm:table-cell">{tx('Journey')}</th><th className="hidden md:table-cell">{tx('Flight tickets')}</th><th className="hidden md:table-cell">{tx('Permit until')}</th><th>{tx('State')}</th></tr></thead>
       <tbody>{list.slice(0, MOST).map((p) => { const left = todo(p, today); return (
         <tr key={p.employee_id}><td><Link href={url({ id: p.employee_id })} scroll={false} className="font-medium hover:text-gold">{p.name}</Link><span className="block text-[12px] text-muted">{[p.title, one ? p.reg_no : name(p.project_id)].filter(Boolean).join(' · ')}</span><span className="block text-[12px] text-muted sm:hidden">{p.out_on ? `${fmtDay(p.out_on)} – ${fmtDay(p.back_on)}` : tx('home by {d}', { d: fmtDay(p.due_on) })}</span></td>
           <td className="hidden whitespace-nowrap tabular-nums sm:table-cell">{fmtDay(p.since)}</td><td className="hidden whitespace-nowrap tabular-nums sm:table-cell">{fmtDay(p.due_on)}</td><td className="hidden whitespace-nowrap tabular-nums sm:table-cell">{p.out_on ? `${fmtDay(p.out_on)} – ${fmtDay(p.back_on)}` : '—'}</td>

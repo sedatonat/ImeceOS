@@ -60,7 +60,9 @@ export function clashes(rows: PlanRow[], f: DayFacts, day: string, project: stri
   }
   const idle = used.filter((x) => !x.r.work.trim());
   if (idle.length) out.push({ key: 'idle', bad: false, rows: idle.map((x) => x.i), text: tx('No work is written for: {c}', { c: idle.map((x) => `${x.r.crew} (${x.r.people})`).join(', ') }), short: tx('No work is written') });
-  for (const p of f.pours) if (!used.some((x) => (p.crew && x.r.crew === p.crew) || (x.r.work && x.r.work.includes(p.number)))) out.push({ key: `pour-${p.id}`, bad: true, rows: [], text: tx('Concrete {n} at {t} has no crew in the plan', { n: p.number, t: hhmm(p.at) || '—' }), href: '/app/site/concrete' });
+  // a pour has its people when its own crew is in the plan, when a row names it, or when concrete people stand at the same place
+  const same = (a: string, b: string | null) => !a.trim() || !b || a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr'), pours = (r: PlanRow, p: PlanPour) => r.crew === p.crew || r.work.includes(p.number) || (f.crews.find((c) => c.crew === r.crew)?.trade === 'concrete' && same(r.place, p.location));
+  for (const p of f.pours) if (!used.some((x) => pours(x.r, p))) out.push({ key: `pour-${p.id}`, bad: true, rows: [], text: tx('Concrete {n} at {t} has no crew in the plan', { n: p.number, t: hhmm(p.at) || '—' }), href: '/app/site/concrete' });
   const left = f.crews.filter((c) => c.people > 0 && !crews.has(c.crew));
   if (left.length) out.push({ key: 'left', bad: false, rows: [], text: tx('Not in the plan: {c}', { c: left.map((c) => `${c.crew} (${c.people})`).join(', ') }) });
   if (f.holiday) out.push({ key: 'holiday', bad: false, rows: [], text: tx('The day is a holiday: {h}', { h: f.holiday }) });

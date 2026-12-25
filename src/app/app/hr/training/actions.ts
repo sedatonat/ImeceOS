@@ -27,7 +27,7 @@ export async function saveTraining(f: FormData) {
   const day = str(f, 'day');
   if (!day) fail(tx('Choose the day.'));
   if (!id && !people.length) fail(tx('Tick the people who take part.'));
-  const { data, error } = await supabase.rpc('hr_training_save', { p: { id, paper: str(f, 'paper'), project: site === 'office' ? null : site, day, place: str(f, 'place'), trainer: str(f, 'trainer'), seats: between(f, 'seats', tx('Seats'), 1, 1000), note: str(f, 'note'), ...(id && !f.has('list') ? {} : { people }) } });
+  const { data, error } = await supabase.rpc('hr_training_save', { p: { id, paper: str(f, 'paper'), project: site === 'office' ? null : site, day, place: str(f, 'place'), trainer: str(f, 'trainer'), seats: between(f, 'seats', tx('Places in the training'), 1, 1000), note: str(f, 'note'), ...(id && !f.has('list') ? {} : { people }) } });
   if (error) fail(error.message);
   refresh();
   ok(id ? tx('The training is saved.') : tx('The training is planned for {d}: {n} people.', { d: fmtDay(day), n: people.length }), `${AT}?t=${data}`);

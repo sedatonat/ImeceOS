@@ -4004,7 +4004,7 @@ begin
       v_job := coalesce(v_job, case c.trade when 'operator' then 'Yük indirme ve taşıma' when 'general' then 'Saha düzeni ve malzeme taşıma' when 'welder' then 'Kaynak, boru' when 'concrete' then 'Beton dökümü' else 'Montaj işi' end);
       v_place := case when c.trade = 'operator' then 'Açık saha' when p.job_no in ('20003', '20005', '20009') then v_loc[6 + k % 2] else v_loc[1 + (demo_feed.pct(p.job_no || c.crew || extract(week from d)::text) + case when k < 25 then 1 else 0 end) % 6] end;
       if c.trade = 'concrete' and v_pour is not null then v_job := 'Beton dökümü'; v_place := coalesce(v_pour->>'location', v_place); v_from := case when (v_pour->>'at') < '09:00' then '07:30' else '08:00' end::time; end if;
-      select x.id into v_act from jsonb_to_recordset(f->'works') as x(id uuid, wps text) where x.wps = c.wps order by demo_feed.pct(x.id::text || c.crew), x.id limit 1;
+      select x.id into v_act from jsonb_to_recordset(f->'works') as x(id uuid, wps text, waits jsonb) where x.wps = c.wps and (k > 89 or coalesce(x.waits, 'null') = 'null') order by demo_feed.pct(x.id::text || c.crew), x.id limit 1;
       v_kind := case c.trade when 'welder' then 'hot' when 'formwork' then 'height' when 'operator' then 'lifting' when 'electrician' then case when k < 45 then 'electrical' end when 'fitter' then case when k < 12 then 'confined' end end;
       if c.trade = 'operator' then
         select coalesce(array_agg(y.id), '{}') into v_ids from (select x.id from jsonb_to_recordset(f->'machines') as x(id uuid, fault text, class_code text) where (x.fault is null or k < 14) and x.class_code not in ('VEH') order by (x.fault is not null and k < 14) desc, demo_feed.pct(x.id::text || d), x.id limit 3) y;

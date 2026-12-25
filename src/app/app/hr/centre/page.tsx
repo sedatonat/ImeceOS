@@ -47,7 +47,7 @@ export default async function PeopleCentre({ searchParams: sp }: { searchParams:
         </StatGrid>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-5">
-            <Section title={tx('Employee documents')} sub={tx('Choose a document to see whose it is and to renew them together.')} pad={false}>
+            <Section title={tx('Employee documents')} sub={tx('Choose a document to see whose it is and to renew them together.')} action={<Link href="/app/hr/training" className="text-[12px] text-gold">{tx('Training table')}</Link>} pad={false}>
               {!D.documents.length ? <Empty compact title={tx('No document has expired or runs out within 30 days')} /> : (
                 <div className="overflow-x-auto"><table className="tbl min-w-full">
                   <thead><tr><th>{tx('Document')}</th><th className="whitespace-nowrap !text-end">{tx('Run out')}</th><th className="whitespace-nowrap !text-end">{tx('30 days')}</th><th className="hidden w-[34%] sm:table-cell"><span className="sr-only">{tx('Share')}</span></th></tr></thead>

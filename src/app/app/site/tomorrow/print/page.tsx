@@ -21,7 +21,7 @@ export default async function PlanSheet({ searchParams: sp }: { searchParams: { 
       <div className="mb-6 flex gap-2 print:hidden"><Link href={`/app/site/tomorrow?p=${project.id}&d=${plan.day}`} className="btn-ghost">← {tx('Back to the plan')}</Link><PrintButton label={tx('Print or save as PDF')} /></div>
       <p className="text-[12px] text-muted">{project.job_no} · {project.name}</p>
       <h1 className="mt-1 text-[22px] font-semibold leading-tight">{tx('Plan of the day')} · {fmtDate(plan.day)}</h1>
-      <div className="mt-4 overflow-x-auto print:overflow-visible"><table className="tbl w-full"><thead><tr><th>{tx('Crew')}</th><th className="text-end">{tx('People')}</th><th>{tx('Work')}</th><th>{tx('Place')}</th><th>{tx('Time')}</th><th>{tx('Machine')}</th><th>{tx('Permit')}</th><th className="w-28">{tx('Signature')}</th></tr></thead>
+      <div className="mt-4 overflow-x-auto print:overflow-visible"><table className="tbl w-full"><thead><tr><th>{tx('Crew')}</th><th className="text-end">{tx('People')}</th><th>{tx('Work to do')}</th><th>{tx('Place')}</th><th>{tx('Time')}</th><th>{tx('Machine')}</th><th>{tx('Permit')}</th><th className="w-28">{tx('Signature')}</th></tr></thead>
         <tbody>{plan.rows.map((r, i) => <tr key={i}><td className="font-medium">{r.crew}</td><td className="text-end tabular-nums">{r.people}</td><td>{r.work || '—'}</td><td>{r.place || '—'}</td><td className="whitespace-nowrap">{span(r) || tx('all day')}</td><td>{r.assets.map(machine).filter(Boolean).join(', ') || '—'}</td><td>{r.permit ? PERMIT_TYPE[r.permit] : '—'}</td><td /></tr>)}</tbody></table></div>
       {plan.note && <p className="mt-4 whitespace-pre-line text-[14px]">{plan.note}</p>}
     </div>);
