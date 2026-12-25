@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { fail, ok } from '@/lib/fail';
 import { str } from '@/lib/form';
+import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 
@@ -11,6 +12,7 @@ const HERE = '/app/supply-chain/together';
 export async function askTogether(f: FormData) {
   const { supabase } = await requireActive(), lines = f.getAll('line').map(String).filter(Boolean);
   if (!lines.length) fail(tx('Tick at least one line.'));
+  await recall(() => supabase.from('mr_lines').select('id, description').in('id', lines));      // the title starts with the name of the material
   const { data, error } = await supabase.rpc('rfq_from_lines', { p_lines: lines, p_title: str(f, 'title'), p_due: str(f, 'due') });
   if (error) fail(error);
   revalidatePath(HERE); revalidatePath('/app/rfq');

@@ -39,7 +39,7 @@ export const materialGaps: Record<string, string> = {
   'The order still waits for these goods.': 'Sipariş hâlâ bu malı bekliyor.',
   'Lower the order': 'Siparişi azalt',
   'The credit note is here': 'Alacak dekontu geldi',
-  'In countries where the buyer writes a return invoice, enter ours. It goes among the invoices with a minus and takes the usual approval.': 'Türkiye gibi alıcının iade faturası kestiği ülkelerde bizim kestiğimiz faturayı girin. Faturalar arasına eksi olarak yazılır ve olağan onaydan geçer.',
+  'Theirs, or our own return invoice. It waits for approval like every invoice.': 'Onların dekontu ya da bizim iade faturamız. Her fatura gibi onay bekler.',
   'Enter the credit note': 'Alacak dekontunu gir',
   'Amount with VAT': 'KDV dahil tutar',
   'Not used yet': 'Henüz kullanılmayan',

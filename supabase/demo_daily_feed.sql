@@ -1,6 +1,6 @@
 -- Daily demo flow. Demo installations only, NOT a migration.
 -- Purchasing chain, site, equipment, planning, documents, engineering, quality, HSE, logistics and vehicles,
--- shops and cranes, scaffolds, changed drawings, land and neighbours, occupancy permits, customs permits of machines, warehouse, finance, accounting, bank, taxes, cheques, property, suppliers, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
+-- shops and cranes, scaffolds, changed drawings, land and neighbours, occupancy permits, customs permits of machines, warehouse, finance, accounting, bank, taxes, cheques, property, suppliers, goods that go back, material at the subcontractors, fuel, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
 -- One day: select demo_feed.step();  Inserts are listed in demo_feed.log, failures in demo_feed.errors.
 -- Sundays and public holidays: only vehicles move. Month-end runs happen on the first office day.
 
@@ -14,6 +14,7 @@ create table if not exists demo_feed.flow (
   id uuid primary key default gen_random_uuid(), project_id uuid not null, kind text not null, stage text not null, due date not null,
   mr_id uuid, rfq_id uuid, po_id uuid, shipment_id uuid, doc_id uuid, insp_id uuid, invoice_id uuid, share numeric not null default 1, part int not null default 1);
 alter table demo_feed.flow add column if not exists inbox_id uuid, add column if not exists tries int not null default 0;
+alter table demo_feed.flow add column if not exists grp uuid, add column if not exists ask_on date;      -- several sites that wait for one price request
 create index if not exists flow_due on demo_feed.flow(project_id, due);
 create index if not exists log_row on demo_feed.log(row_id);
 set check_function_bodies = off;
@@ -105,8 +106,12 @@ begin
       return;
     end if;
     update mr set status = 'approved', issued_once = true, updated_at = p_day where id = f.mr_id;
-    update demo_feed.flow set stage = 'rfq', due = p_day + 1 where id = f.id;
+    update demo_feed.flow set stage = 'rfq', due = greatest(p_day + 1, coalesce(f.ask_on, p_day + 1)) where id = f.id;
   elsif f.stage = 'rfq' then
+    if f.grp is not null then
+      if demo_feed.ask_together(p_day, f.grp) then return; end if;
+      update demo_feed.flow set grp = null, ask_on = null where id = f.id;                             -- it came too late for the others and goes alone
+    end if;
     v_id := demo_feed.ins(p_day, f.project_id, 'rfq', jsonb_build_object('mr_id', f.mr_id, 'project_id', f.project_id, 'org_id', m.org_id, 'number', v_no || '-RFQ',
        'title', m.title, 'status', 'open', 'category_code', m.category_code, 'due_date', p_day + 5, 'buyer', m.originator, 'created_by', m.originator));
     for l in select * from mr_lines where mr_id = f.mr_id order by item_no loop
@@ -120,15 +125,16 @@ begin
     end loop;
     update demo_feed.flow set stage = 'quotes', due = p_day + 2 + demo_feed.pct(v_key || 'q') % 4, rfq_id = v_id where id = f.id;
   elsif f.stage = 'quotes' then
+    if f.grp is not null and exists (select 1 from rfq_quotes where rfq_id = f.rfq_id) then update demo_feed.flow set stage = 'award', due = p_day + 1 where id = f.id; return; end if;     -- the offers for all sites are in
     i := 0;
     for v in select vendor_id from rfq_vendors where rfq_id = f.rfq_id order by demo_feed.pct(vendor_id::text || f.rfq_id::text || 'd') loop
       i := i + 1;
       if i > 1 and demo_feed.pct(v.vendor_id::text || f.rfq_id::text || 'x') < 15 then
         update rfq_vendors set status = 'declined', no_bid_reason = 'no_capacity' where rfq_id = f.rfq_id and vendor_id = v.vendor_id;
       else
-        for l in select r.id, r.org_id, ml.est_unit_price from rfq_lines r join mr_lines ml on ml.id = r.mr_line_id where r.rfq_id = f.rfq_id loop
+        for l in select r.id, r.org_id, case when f.grp is null then r.id::text else coalesce(r.stock_code, r.id::text) end as same, case when f.grp is null then ml.est_unit_price else min(ml.est_unit_price) over (partition by r.stock_code) * 0.97 end as est_unit_price from rfq_lines r join mr_lines ml on ml.id = r.mr_line_id where r.rfq_id = f.rfq_id loop
           perform demo_feed.ins(p_day, f.project_id, 'rfq_quotes', jsonb_build_object('rfq_id', f.rfq_id, 'rfq_line_id', l.id, 'vendor_id', v.vendor_id,
-             'unit_price', round(l.est_unit_price * (85 + demo_feed.pct(v.vendor_id::text || l.id::text) % 31) / 100.0, 2), 'currency', demo_feed.mr_money(f.mr_id), 'lead_days', 7 + demo_feed.pct(v.vendor_id::text) % 24, 'compliant', true, 'round', 1, 'org_id', l.org_id));
+             'unit_price', round(l.est_unit_price * (85 + demo_feed.pct(v.vendor_id::text || l.same) % 31) / 100.0, 2), 'currency', demo_feed.mr_money(f.mr_id), 'lead_days', 7 + demo_feed.pct(v.vendor_id::text) % 24, 'compliant', true, 'round', 1, 'org_id', l.org_id));
         end loop;
         update rfq_vendors set status = 'quoted', currency = demo_feed.mr_money(f.mr_id), lead_days = 7 + demo_feed.pct(v.vendor_id::text) % 24,
            quote_total = (select round(sum(q.unit_price * r.qty), 2) from rfq_quotes q join rfq_lines r on r.id = q.rfq_line_id where q.rfq_id = f.rfq_id and q.vendor_id = v.vendor_id)
@@ -146,7 +152,7 @@ begin
        'incoterms', t.incoterms, 'incoterm_code', t.incoterm_code, 'incoterm_place', t.incoterm_place, 'delivery_place', t.delivery_place,
        'delivery_date', p_day + v.lead, 'created_by', m.originator, 'originator', m.originator));
     for l in select r.item_no, r.description, r.qty, r.unit, r.mr_line_id, q.unit_price, ml.cost_code, ml.wps_code, ml.stock_code, ml.material_type, ml.drawing_no, r.org_id
-               from rfq_lines r join rfq_quotes q on q.rfq_line_id = r.id and q.vendor_id = v.vendor_id join mr_lines ml on ml.id = r.mr_line_id
+               from rfq_lines r join rfq_quotes q on q.rfq_line_id = r.id and q.vendor_id = v.vendor_id join mr_lines ml on ml.id = r.mr_line_id and (f.grp is null or ml.mr_id = f.mr_id)
               where r.rfq_id = f.rfq_id order by r.item_no loop
       perform demo_feed.ins(p_day, f.project_id, 'po_lines', jsonb_build_object('po_id', v_id, 'mr_line_id', l.mr_line_id, 'item_no', l.item_no, 'description', l.description,
          'qty', l.qty, 'unit', l.unit, 'unit_price', l.unit_price, 'vat_pct', 20, 'cost_code', l.cost_code, 'wps_code', l.wps_code, 'stock_code', l.stock_code, 'material_type', l.material_type, 'drawing_no', l.drawing_no, 'ros_date', p_day + 45, 'org_id', l.org_id));
@@ -793,7 +799,7 @@ begin
   if extract(isodow from p_day) < 7 then
     for p in select id, job_no from projects where is_active loop
       if demo_feed.pct(p.id::text || p_day || 'con') < 40 then
-        v_id := demo_feed.echo(p_day, p.id, 'concrete_orders', w, jsonb_build_object('status', 'poured', 'qty_invoiced', 0, 'ticket_nos', null));
+        v_id := demo_feed.echo(p_day, p.id, 'concrete_orders', w, jsonb_build_object('status', 'poured', 'qty_invoiced', 0, 'ticket_nos', null, 'drawing_m3', null, 'left_m3', null, 'gap_why', null, 'gap_note', null));
         if v_id is not null then
           perform demo_feed.echo(p_day, p.id, 'qc_tests', 't.project_id = $1 and t.spec_min is not null', jsonb_build_object('sampled_on', p_day, 'due_on', p_day + 7, 'tested_on', null, 'result', 'PENDING', 'result_value', null, 'ncr_id', null, 'inspection_id', null, 'report_no', null, 'sample_ref', (select number from concrete_orders where id = v_id)));
         end if;
@@ -982,7 +988,7 @@ begin
     continue when exists (select 1 from eq_usage u where u.asset_id = x.asset_id and u.work_date = p_day);
     v_i := demo_feed.pct(x.asset_id::text || p_day::text || 'u') % 4;
     perform demo_feed.ins(p_day, p_project, 'eq_usage', jsonb_build_object('asset_id', x.asset_id, 'assignment_id', x.id, 'project_id', p_project, 'org_id', x.org_id, 'work_date', p_day,
-       'work_hours', 9 - v_i, 'standby_hours', v_i, 'breakdown_hours', 0, 'wps_code', x.wps_code, 'cost_code', x.cost_code, 'source', 'MANUAL'));
+       'work_hours', 9 - v_i, 'standby_hours', v_i, 'breakdown_hours', 0, 'fuel_lt', coalesce(demo_feed.fuel(p_day, x.asset_id, 9 - v_i, v_i), 0), 'wps_code', x.wps_code, 'cost_code', x.cost_code, 'source', 'MANUAL'));
   end loop;
   if extract(isodow from p_day) = 5 then
     for a in select ac.id, ac.org_id, ac.wps_code, ac.progress from pl_activities ac join pl_schedules s on s.id = ac.schedule_id
@@ -1312,7 +1318,7 @@ begin
     h := demo_feed.pct(x.asset_id::text || p_day || 'kira'); w := demo_feed.pct(x.asset_id::text || p_day || 'u') % 4;
     continue when h < 3;
     perform demo_feed.ins(p_day, p_project, 'eq_usage', jsonb_build_object('asset_id', x.asset_id, 'assignment_id', x.id, 'project_id', p_project, 'org_id', x.org_id, 'work_date', p_day, 'work_hours', case when h > 97 then 3 else 9 - w end,
-       'standby_hours', case when h > 97 then 2 else w end, 'breakdown_hours', case when h > 97 then 4 else 0 end, 'wps_code', x.wps_code, 'cost_code', x.cost_code, 'source', 'MANUAL', 'note', case when h > 97 then 'Arıza nedeniyle duruş.' end));
+       'standby_hours', case when h > 97 then 2 else w end, 'breakdown_hours', case when h > 97 then 4 else 0 end, 'fuel_lt', coalesce(demo_feed.fuel(p_day, x.asset_id, case when h > 97 then 3 else 9 - w end, w), 0), 'wps_code', x.wps_code, 'cost_code', x.cost_code, 'source', 'MANUAL', 'note', case when h > 97 then 'Arıza nedeniyle duruş.' end));
   end loop;
 end $function$
 ;
@@ -2130,7 +2136,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages','statements','chases','finals'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages','statements','chases','finals','common','goods_back','handed','pours','dips'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -3691,6 +3697,274 @@ begin
         perform demo_feed.act_as(m); perform fin_final_close(f.id);
       end if;
     exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'finals', coalesce(g.number, '') || ': ' || sqlerrm); end;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- ── Material: goods that go back, one price request for several sites, material at the subcontractors, concrete against the drawing, fuel ──
+
+-- What several sites buy at the same time, and what the common price request is called.
+CREATE OR REPLACE FUNCTION demo_feed.themes()
+ RETURNS TABLE(n int, codes text[], title text)
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  values (1, array['ST-84', 'ST-83'], 'Ortak alım: yangın dolabı ve vana'), (2, array['ST-75'], 'Ortak alım: yangın kapısı'), (3, array['ST-102', 'ST-121'], 'Ortak alım: enerji ve data kablosu'), (4, array['ST-141', 'ST-144', 'ST-143'], 'Ortak alım: baret, yelek ve bot'),
+    (5, array['ST-163', 'ST-154'], 'Ortak alım: elektrot ve kesme diski'), (6, array['ST-62', 'ST-63'], 'Ortak alım: alçıpan ve boya'), (7, array['ST-122'], 'Ortak alım: yangın dedektörü'), (8, array['ST-142', 'ST-145'], 'Ortak alım: emniyet kemeri ve söndürücü') $function$
+;
+
+-- Two or three sites of one country need the same material in the same weeks. The buyer lets their requisitions wait for each other and then asks once.
+CREATE OR REPLACE FUNCTION demo_feed.common_need(p_day date, p_country text default null, p_theme int default null, p_wait int default null)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare h record; x record; t mr%rowtype; l record; v_mr uuid; v_grp uuid := gen_random_uuid(); v_ask date := p_day + coalesce(p_wait, 7 + demo_feed.pct(p_day || 'bekle') % 4); v_land text := coalesce(p_country, case when demo_feed.pct(p_day || 'ülke') < 65 then 'TR' else 'IQ' end); i int; n int := 0;
+begin
+  select * into h from demo_feed.themes() y where p_theme is null or y.n = p_theme order by exists (select 1 from rfq q where q.title = y.title and q.created_at > p_day - 60) or exists (select 1 from demo_feed.flow f join mr_lines q on q.mr_id = f.mr_id and q.stock_code = any(y.codes) where f.grp is not null and f.stage in ('mr_approval', 'rfq')), demo_feed.pct(y.n::text || p_day || 'konu'), y.n limit 1;
+  for x in select p.id from projects p where p.is_active and p.country = v_land and exists (select 1 from demo_feed.log g where g.project_id = p.id and g.table_name = 'mr' and g.run_day > p_day - 60)
+             and exists (select 1 from mr m join mr_lines q on q.mr_id = m.id and not q.deleted and q.qty > 0 and q.stock_code = h.codes[1] where m.project_id = p.id and m.status = 'approved')
+            order by demo_feed.pct(p.id::text || p_day || 'ortak'), p.id limit 3 loop
+    select m.* into t from mr m join mr_lines q on q.mr_id = m.id and not q.deleted and q.qty > 0 and q.stock_code = h.codes[1] where m.project_id = x.id and m.status = 'approved' order by m.created_at desc, m.id limit 1;
+    v_mr := demo_feed.ins(p_day, x.id, 'mr', jsonb_build_object('project_id', x.id, 'org_id', t.org_id, 'division', t.division, 'mr_type', t.mr_type, 'commodity', t.commodity, 'category_code', t.category_code, 'title', t.title, 'wps_code', t.wps_code,
+       'budget_item', t.budget_item, 'originator', t.originator, 'status', 'waiting', 'rev', 0, 'ros_date', p_day + 45 + demo_feed.pct(x.id::text || p_day || 'gün') % 20, 'urgency', 'normal'));
+    i := 0;
+    for l in select distinct on (q.stock_code) q.* from mr_lines q join mr m on m.id = q.mr_id and m.project_id = x.id and m.status = 'approved' where q.stock_code = any(h.codes) and not q.deleted and q.qty > 0 order by q.stock_code, q.created_at desc, q.id loop
+      i := i + 1;
+      perform demo_feed.ins(p_day, x.id, 'mr_lines', jsonb_build_object('mr_id', v_mr, 'org_id', l.org_id, 'item_no', i, 'rev', 0, 'description', l.description, 'qty', greatest(1, round(l.qty * (40 + demo_feed.pct(v_mr::text || i) / 2) / 100.0)), 'unit', l.unit,
+         'material_type', l.material_type, 'item_code', l.item_code, 'stock_code', l.stock_code, 'cost_code', l.cost_code, 'wps_code', coalesce(l.wps_code, t.wps_code), 'standard_ref', l.standard_ref,
+         'est_unit_price', coalesce(l.est_unit_price, (select p.unit_price from po_lines p where p.mr_line_id = l.id limit 1), 100), 'currency', coalesce(l.currency, 'TRY'), 'ros_date', (select ros_date from mr where id = v_mr)));
+    end loop;
+    perform demo_feed.approvals('mr_approvals', 'mr_id', v_mr, t.org_id, array['originator', 'cost_control', 'budget_owner', 'materials_manager']);
+    insert into demo_feed.flow(project_id, kind, stage, due, mr_id, grp, ask_on) values (x.id, 'buy', 'mr_approval', p_day + 1 + demo_feed.pct(v_mr::text || 'a') % 2, v_mr, v_grp, v_ask);
+    n := n + 1;
+  end loop;
+  if n < 2 then update demo_feed.flow set grp = null, ask_on = null where grp = v_grp; end if;    -- one site alone goes its usual way
+  return v_grp;
+end $function$
+;
+
+-- The day has come: one price request with the lines of all sites that are approved. False when only one is left: it goes alone.
+CREATE OR REPLACE FUNCTION demo_feed.ask_together(p_day date, p_grp uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_lines uuid[]; v_codes text[]; v_sites int; v_mr uuid; v uuid;
+begin
+  select array_agg(l.id order by l.id), array_agg(distinct l.stock_code), count(distinct m.project_id), (array_agg(m.id order by m.id))[1] into v_lines, v_codes, v_sites, v_mr
+    from demo_feed.flow f join mr m on m.id = f.mr_id and m.status = 'approved' join mr_lines l on l.mr_id = m.id and not l.deleted where f.grp = p_grp and f.stage = 'rfq';
+  if coalesce(v_sites, 0) < 2 then return false; end if;
+  perform demo_feed.act_as(demo_feed.who('SA-0' || 1 + demo_feed.pct(p_grp::text) % 3));
+  v := rfq_from_lines(v_lines, coalesce((select y.title from demo_feed.themes() y where y.codes && v_codes order by y.n limit 1), 'Ortak alım'), null);
+  perform demo_feed.act_as(null);
+  update rfq set number = 'RFQ-' || to_char(p_day, 'YYMMDD') || '-' || right(number, 4), due_date = core_next_workday(org_id, p_day + 5), created_at = p_day + time '07:20' where id = v;
+  insert into demo_feed.log(run_day, project_id, table_name, row_id) select p_day, r.project_id, 'rfq', r.id from rfq r where r.id = v;
+  insert into rfq_vendors(rfq_id, vendor_id, status, currency, invited_at, org_id)
+    select v, y.vendor_id, 'invited', demo_feed.mr_money(v_mr), p_day, m.org_id from mr m cross join lateral (select p.vendor_id, min(case when p.commodity = m.commodity then 0 else 1 end) as rnk from po p join projects j on j.id = p.project_id and j.country = (select country from projects where id = m.project_id)
+      where p.org_id = m.org_id and p.vendor_id is not null and coalesce(p.po_type, '') <> 'SC' group by 1 order by 2, demo_feed.pct(p.vendor_id::text || v::text) limit 4) y where m.id = v_mr;
+  update demo_feed.flow set stage = 'quotes', due = p_day + 4, rfq_id = v where grp = p_grp and stage = 'rfq';
+  return true;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.common(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  if extract(isodow from p_day) < 6 and demo_feed.pct(p_day || 'ortak ihtiyaç') < 18 and (select count(distinct grp) from demo_feed.flow where grp is not null and stage in ('mr_approval', 'rfq')) < 3 then perform demo_feed.common_need(p_day); end if;
+end $function$
+;
+
+-- Goods on their invoice turn out to be broken or wrong and go back to the supplier.
+CREATE OR REPLACE FUNCTION demo_feed.send_back(p_day date, p_job text default null, p_item text default null, p_qty numeric default null, p_why text default null)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; v uuid; v_no text;
+begin
+  select i.id, s.warehouse_id, s.location_id, s.here, i.qty, o.vendor_id, o.org_id, p.id as project_id, p.job_no into x
+    from (select m.inventory_item_id, m.warehouse_id, m.location_id, sum(m.qty) as here from stock_moves m join stock_docs d on d.id = m.doc_id and d.status = 'approved' where m.location_id is not null group by 1, 2, 3 having sum(m.qty) >= 6) s
+      join inventory_items i on i.id = s.inventory_item_id and i.unit_price > 0 and i.unit in ('EA', 'M2') and (p_item is null or i.description = p_item) join po o on o.id = i.po_id join projects p on p.id = o.project_id and p.is_active and (p_job is null or p.job_no = p_job)
+      join lateral (select sum(l.qty) as billed, max(b.invoice_date) as on_day from invoice_lines l join invoices b on b.id = l.invoice_id where l.po_line_id = i.po_line_id) b on b.billed >= i.qty and b.on_day between p_day - 75 and p_day
+   where not exists (select 1 from stock_moves m join stock_docs d on d.id = m.doc_id and d.doc_type = 'vendor_return' where m.inventory_item_id = i.id)
+   order by case when p_item is null then demo_feed.pct(i.id::text || p_day) else 0 end, b.on_day desc, s.here desc, i.id limit 1;
+  if x.id is null then return null; end if;
+  select 'VR-' || x.job_no || '-' || lpad((coalesce(max(substring(d.number from '(\d+)$')::int), 0) + 1)::text, 5, '0') into v_no from stock_docs d where d.number like 'VR-' || x.job_no || '-%';
+  v := demo_feed.ins(p_day, x.project_id, 'stock_docs', jsonb_build_object('doc_type', 'vendor_return', 'number', v_no, 'project_id', x.project_id, 'org_id', x.org_id, 'doc_date', p_day, 'warehouse_id', x.warehouse_id, 'vendor_id', x.vendor_id, 'status', 'approved', 'issued_by', 'Ambar sorumlusu',
+     'created_by', demo_feed.who('INS-DP1'), 'notes', coalesce(p_why, (array['Kırık geldi', 'Yanlış model gönderilmiş', 'Boyası bozuk', 'Ölçüsü siparişe uymuyor'])[1 + demo_feed.pct(x.id::text || 'neden') % 4])));
+  perform demo_feed.ins(p_day, x.project_id, 'stock_moves', jsonb_build_object('doc_id', v, 'inventory_item_id', x.id, 'warehouse_id', x.warehouse_id, 'location_id', x.location_id, 'org_id', x.org_id,
+     'qty', -least(floor(x.here / 2), greatest(1, coalesce(p_qty, round(x.qty * (2 + demo_feed.pct(x.id::text || 'adet') % 4) / 100.0))))));
+  return v;
+end $function$
+;
+
+-- What went back comes once more, on the same order.
+CREATE OR REPLACE FUNCTION demo_feed.come_again(p_day date, p_doc uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare d stock_docs; v uuid; l record;
+begin
+  select * into d from stock_docs where id = p_doc;
+  v := demo_feed.ins(p_day, d.project_id, 'stock_docs', jsonb_build_object('doc_type', 'receipt', 'number', 'DF-' || to_char(p_day, 'YYMMDD') || '-' || substr(replace(p_doc::text, '-', ''), 1, 6) || '-GR', 'project_id', d.project_id, 'org_id', d.org_id, 'doc_date', p_day, 'warehouse_id', d.warehouse_id,
+     'vendor_id', d.vendor_id, 'status', 'waiting', 'created_by', demo_feed.who('INS-DP1'), 'notes', 'İade edilenin yerine gelen'));
+  for l in select m.inventory_item_id, m.warehouse_id, m.location_id, least(-m.qty, i.qty - (select coalesce(sum(y.qty), 0) from stock_moves y join stock_docs z on z.id = y.doc_id and z.doc_type in ('receipt', 'vendor_return') and z.status = 'approved' where y.inventory_item_id = i.id)) as qty
+             from stock_moves m join inventory_items i on i.id = m.inventory_item_id where m.doc_id = p_doc loop
+    if l.qty > 0 then perform demo_feed.ins(p_day, d.project_id, 'stock_moves', jsonb_build_object('doc_id', v, 'inventory_item_id', l.inventory_item_id, 'warehouse_id', l.warehouse_id, 'location_id', l.location_id, 'qty', l.qty, 'org_id', d.org_id)); end if;
+  end loop;
+  perform demo_feed.approvals('stock_doc_approvals', 'doc_id', v, d.org_id, array['originator', 'warehouse_manager', 'buyer', 'qc_manager']);
+  perform demo_feed.sign('stock_doc_approvals', 'doc_id', v, d.project_id, p_day, true);
+  update stock_docs set status = 'approved' where id = v;
+  return v;
+end $function$
+;
+
+-- Returns: the buyer asks for the credit note and for new goods, the note comes, accounting takes it off the next payment.
+CREATE OR REPLACE FUNCTION demo_feed.goods_back(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare o uuid := (select org_id from acc_cash_accounts order by created_at limit 1); r record; k text; v_net numeric; v_part numeric; v_bill uuid; v_buyer uuid; a uuid := demo_feed.who('MI-01'); m uuid := demo_feed.who('MI-MD');
+begin
+  if core_next_workday(o, p_day) <> p_day then return; end if;
+  if demo_feed.pct(p_day || 'iade') < 16 then perform demo_feed.send_back(p_day); end if;
+  perform demo_feed.act_as(m);
+  for r in select x.* from po_return_list() x where x.on_day between p_day - 200 and p_day - 1 and ((x.closed_on is null and (x.owes or x.credit_id is not null)) or (x.po_open and x.missing > 0 and x.again is distinct from 'no')) order by x.on_day, x.doc_id loop
+    begin
+      k := r.doc_id::text || p_day; v_buyer := demo_feed.who('SA-0' || 1 + demo_feed.pct(r.doc_id::text || 'alıcı') % 3);
+      if r.closed_on is null and r.credit_id is null and r.owes then
+        if r.credit_by is null then
+          if demo_feed.pct(k || 'iste') < 45 then
+            perform demo_feed.act_as(v_buyer);
+            perform po_return_save(r.doc_id, jsonb_build_object('credit_by', p_day + 14, 'asked', true) || case when r.po_open and r.missing > 0 then jsonb_build_object('again', case when demo_feed.pct(r.doc_id::text || 'yeni') < 65 then 'yes' else 'no' end, 'again_by', p_day + 25) else '{}' end);
+          end if;
+        elsif demo_feed.pct(k || 'dekont') < 10 then
+          select round(sum(i.over * i.price), 2) into v_net from po_return_items(r.doc_id) i;
+          v_part := case when demo_feed.pct(r.doc_id::text || 'eksik') < 15 then 0.95 else 1 end;                    -- some keep a part for the transport
+          perform demo_feed.act_as(a);
+          perform po_return_credit(r.doc_id, jsonb_build_object('no', 'ALC' || to_char(p_day, 'YYYY') || lpad((demo_feed.pct(k) * 37 + 104)::text, 6, '0'), 'on', p_day, 'net', round(v_net * v_part, 2), 'vat', round((r.owed - v_net) * v_part, 2)));
+        elsif r.credit_by < p_day and r.asked < 6 and demo_feed.pct(k || 'sor') < 25 then
+          perform demo_feed.act_as(v_buyer); perform po_return_save(r.doc_id, '{"asked": true}');
+        end if;
+      elsif r.closed_on is null and r.credit_status = 'matched' then
+        if r.credit_on < p_day then update invoices set status = 'approved', approved_at = p_day where id = r.credit_id; end if;
+      elsif r.closed_on is null and r.credit_status = 'approved' then
+        if r.short_why is null and r.value - r.credit > 1 then
+          perform demo_feed.act_as(v_buyer); perform po_return_save(r.doc_id, jsonb_build_object('short_why', 'Nakliye payını düştüler, kabul edildi'));
+        elsif extract(isodow from p_day) in (2, 5) then
+          select v.id into v_bill from v_payables v where v.kind = 'invoice' and v.vendor_id = r.vendor_id and v.currency = r.currency and v.status = 'approved' and v.open_amount > 0 order by v.open_amount >= r.credit_left desc, v.open_amount, v.id limit 1;
+          if v_bill is not null or r.credit_on < p_day - 20 then perform demo_feed.act_as(m); perform po_return_settle(r.doc_id, case when v_bill is null then 'refund' else 'payment' end, v_bill, p_day); end if;
+        end if;
+      end if;
+      if r.po_open and r.missing > 0 then
+        if r.again is null and not (r.owes and r.credit_by is null) and demo_feed.pct(k || 'karar') < 20 then
+          perform demo_feed.act_as(v_buyer);
+          perform po_return_save(r.doc_id, case when demo_feed.pct(r.doc_id::text || 'yeni') < 65 then jsonb_build_object('again', 'yes', 'again_by', p_day + 20) else jsonb_build_object('again', 'no', 'note', 'Depoda yeterli var, yenisi istenmedi') end);
+        elsif r.again = 'yes' and r.again_by <= p_day + 1 and demo_feed.pct(k || 'geldi') < 16 then
+          perform demo_feed.act_as(null); perform demo_feed.come_again(p_day, r.doc_id);
+        end if;
+      end if;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, r.project_id, 'goods_back', r.number || ': ' || sqlerrm); end;
+    perform demo_feed.act_as(m);
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- Slips get the name of the subcontractor who took the material; once a month what lies at his place is counted together.
+CREATE OR REPLACE FUNCTION demo_feed.handed(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare o uuid := (select org_id from acc_cash_accounts order by created_at limit 1); s record; h record; w uuid := demo_feed.who('INS-DP1'); v_all numeric; v_left numeric; v_scrap numeric; v_work numeric; k text; n int;
+begin
+  if core_next_workday(o, p_day) <> p_day then return; end if;
+  perform demo_feed.act_as(w);
+  for s in select x.* from wh_handed_loose() x where x.on_day < p_day - 3 and demo_feed.pct(x.doc_id::text || p_day || 'kim') < 15 loop perform wh_handed_name(array[s.doc_id], s.po_id); end loop;
+  for h in select x.* from wh_handed_list() x where x.closed_on is null and x.last_slip is not null order by x.id loop
+    begin
+      k := h.id::text || p_day;
+      if h.count_id is not null and h.gap_qty > 0 and h.decided is null then
+        continue when h.count_on > p_day - 4 or demo_feed.pct(k || 'karar') >= 12;
+        if h.gap_qty < h.count_given * 0.02 then perform wh_handed_decide(h.count_id, 'accepted', 'Ölçüm payı içinde kaldı');
+        else perform demo_feed.act_as(demo_feed.who('SA-MD')); perform wh_handed_decide(h.count_id, 'charged', 'Birlikte sayıldı, fark hakedişinden düşülecek'); end if;
+      elsif h.since > 0 and ((h.count_on is null and demo_feed.pct(k || 'ilk') < 5) or (h.count_on < p_day - 31 and demo_feed.pct(k || 'sayım') < 25)) then
+        n := case when h.unit in ('TON', 'M3') then 1 else 0 end; v_all := h.given - h.back;
+        v_left := round(greatest(0, h.since) * (18 + demo_feed.pct(k || 'yer') % 20) / 100.0, n); v_scrap := greatest(h.scrap_qty, round(v_all * (4 + demo_feed.pct(k || 'hurda') % 9) / 1000.0, n));
+        v_work := greatest(h.work_qty, round((v_all - v_left - v_scrap - greatest(0, case when h.decided is null then 0 else h.gap_qty end) - v_all * (demo_feed.pct(k || 'fark') % 30 - 12) / 1000.0) / (h.per_unit * (1 + h.waste_pct / 100)), n));
+        perform wh_handed_count(h.id, jsonb_build_object('on', p_day, 'work', v_work, 'left', v_left, 'scrap', v_scrap, 'with', 'Taşeronun saha şefi'));
+      end if;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, h.project_id, 'handed', h.name || ': ' || sqlerrm); end;
+    perform demo_feed.act_as(w);
+  end loop;
+  perform demo_feed.act_as(null);
+  -- what was charged comes off his next bill
+  for s in select c.id, c.status, c.amount, b.id as bill, b.status as bill_status from vendor_claims c join lateral (select y.id, y.status from hakedis y where y.po_id = c.po_id and y.period_end > c.created_at::date order by y.period_no limit 1) b on true where c.kind = 'material' and c.status in ('open', 'agreed') loop
+    if s.status = 'open' and s.bill_status = 'draft' then
+      update hakedis set other_deductions = coalesce(other_deductions, 0) + s.amount where id = s.bill; update vendor_claims set status = 'agreed' where id = s.id;
+    elsif s.status = 'agreed' and s.bill_status in ('approved', 'paid') then update vendor_claims set status = 'offset' where id = s.id; end if;
+  end loop;
+end $function$
+;
+
+-- What the form of a pour holds: the delivered concrete less a loss that fits the element; one pour in twelve lost more than it may, one in a hundred is short.
+CREATE OR REPLACE FUNCTION demo_feed.form_m3(p_id uuid, p_element text, p_came numeric)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select round(p_came / (1 + case when x.k < 1 then -2.4 when x.k < 9 then x.limit_pct + 1.6 + x.f * 4 else x.limit_pct * (0.25 + x.f * 0.65) end / 100), 1)
+    from (select demo_feed.pct(p_id::text || 'kayıp') as k, demo_feed.pct(p_id::text || 'oran') / 100.0 as f, case coalesce(p_element, '') when 'grobeton' then 10 when 'peyzaj' then 8 when 'temel' then 5 when 'diger' then 5 else 3 end as limit_pct) x $function$
+;
+CREATE OR REPLACE FUNCTION demo_feed.pours(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  update concrete_orders c set drawing_m3 = demo_feed.form_m3(c.id, c.element, c.qty_delivered) where c.drawing_m3 is null and c.qty_delivered > 0 and c.pour_date between p_day - 25 and p_day - 1 and demo_feed.pct(c.id::text || p_day || 'çizim') < 40;
+  -- the foreman says why more came than the form holds
+  update concrete_orders c set gap_why = w.why, gap_note = w.note from (values (0, 'level', 'Döşeme kalın döküldü, mastar kontrolü eksikti'), (1, 'form', 'Kalıp açıldı, kelepçeler sıklaştırıldı'), (2, 'pump', null), (3, 'soil', 'Zemin düzgün değildi, tesviye tekrar yapıldı')) w(n, why, note)
+   where c.gap_why is null and c.drawing_m3 is not null and c.pour_date between p_day - 40 and p_day - 4 and c.qty_delivered > c.drawing_m3 * (1 + case coalesce(c.element, '') when 'grobeton' then 0.10 when 'peyzaj' then 0.08 when 'temel' then 0.05 when 'diger' then 0.05 else 0.03 end) + 0.5
+     and w.n = case when c.element = 'doseme' then 0 when c.element in ('grobeton', 'peyzaj', 'temel') then 3 else 1 + demo_feed.pct(c.id::text || 'neden') % 2 end and demo_feed.pct(c.id::text || p_day || 'neden') < 10;
+end $function$
+;
+
+-- Litres a machine gets for its day: the norm of its kind, the driver and the ground. A few burn a third too much until somebody looks; now and then nobody writes the slip.
+CREATE OR REPLACE FUNCTION demo_feed.fuel(p_day date, p_asset uuid, p_hours numeric, p_idle numeric)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select case when demo_feed.pct(p_asset::text || p_day || 'fiş') < 3 then 0 else round(coalesce(a.fuel_lh, n.lh, case a.class_code when 'TLH' then 6 when 'PLT' then 3 when 'VEH' then 3 when 'LTW' then 1.5 else 0 end) * (coalesce(p_hours, 0) + 0.25 * coalesce(p_idle, 0))
+      * (90 + demo_feed.pct(p_asset::text || p_day || 'litre') % 21) / 100.0 * case when demo_feed.pct(a.id::text || 'çok yakar') < 4 then 1.32 else 1 end) end
+    from eq_assets a left join eq_fuel_norms n on n.org_id = a.org_id and n.class_code = a.class_code where a.id = p_asset $function$
+;
+-- The stick goes into every diesel tank once a week; on the motorway some litres are missing and stay missing.
+CREATE OR REPLACE FUNCTION demo_feed.dips(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare o uuid := (select org_id from acc_cash_accounts order by created_at limit 1); t record; v_book numeric;
+begin
+  if core_next_workday(o, (p_day - (extract(isodow from p_day)::int - 1))::date) <> p_day then return; end if;      -- the first working day of the week
+  perform demo_feed.act_as(demo_feed.who('INS-DP1'));
+  for t in select x.id, x.location_id, x.capacity, p.job_no from liquid_tanks x join warehouses w on w.id = x.warehouse_id join projects p on p.id = w.project_id and p.is_active where x.org_id = o order by p.job_no loop
+    continue when demo_feed.pct(t.id::text || p_day || 'unuttu') < 12;
+    v_book := eq__tank_book(t.location_id, p_day);
+    continue when v_book <= 0;
+    perform eq_fuel_dip(t.id, p_day, greatest(0, round(v_book - t.capacity * (demo_feed.pct(t.id::text || p_day || 'çubuk') % 7 - 1) / 1000.0 - case when t.job_no = '20003' then 310 else 0 end, -1)));
   end loop;
   perform demo_feed.act_as(null);
 end $function$
