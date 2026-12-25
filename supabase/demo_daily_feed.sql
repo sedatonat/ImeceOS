@@ -799,7 +799,9 @@ begin
   if extract(isodow from p_day) < 7 then
     for p in select id, job_no from projects where is_active loop
       if demo_feed.pct(p.id::text || p_day || 'con') < 40 then
-        v_id := demo_feed.echo(p_day, p.id, 'concrete_orders', w, jsonb_build_object('status', 'poured', 'qty_invoiced', 0, 'ticket_nos', null, 'drawing_m3', null, 'left_m3', null, 'gap_why', null, 'gap_note', null));
+        v_id := null;                                                                                -- ordered the day before (demo_feed.tomorrow), or it comes as a surprise
+        update concrete_orders c set status = 'poured', qty_delivered = greatest(1, c.qty_ordered + demo_feed.pct(c.id::text || 'gelen') % 5 / 2.0 - 1), truck_count = ceil(c.qty_ordered / 9)::int where c.id = (select x.id from concrete_orders x join demo_feed.log g on g.row_id = x.id and g.table_name = 'concrete_orders' where x.project_id = p.id and x.pour_date = p_day and x.status = 'ordered' order by x.id limit 1) returning c.id into v_id;
+        if v_id is null then v_id := demo_feed.echo(p_day, p.id, 'concrete_orders', w, jsonb_build_object('status', 'poured', 'qty_invoiced', 0, 'ticket_nos', null, 'drawing_m3', null, 'left_m3', null, 'gap_why', null, 'gap_note', null)); end if;
         if v_id is not null then
           perform demo_feed.echo(p_day, p.id, 'qc_tests', 't.project_id = $1 and t.spec_min is not null', jsonb_build_object('sampled_on', p_day, 'due_on', p_day + 7, 'tested_on', null, 'result', 'PENDING', 'result_value', null, 'ncr_id', null, 'inspection_id', null, 'report_no', null, 'sample_ref', (select number from concrete_orders where id = v_id)));
         end if;
@@ -2136,7 +2138,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages','statements','chases','finals','common','goods_back','handed','pours','dips'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages','statements','chases','finals','common','goods_back','handed','pours','dips','tomorrow','gate','firm_lists','meals','trainings','rotation','provision','reads'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -3968,6 +3970,239 @@ begin
   end loop;
   perform demo_feed.act_as(null);
 end $function$
+;
+
+-- ── People around the site ──
+-- In the morning meeting the sites write down tomorrow: crews, work, place, machines and permits. One in ten forgets it, some leave it as a draft. The concrete of tomorrow is ordered at the same time.
+CREATE OR REPLACE FUNCTION demo_feed.tomorrow(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; c record; m record; d date; h int; k int; f jsonb; v uuid; v_pour jsonb; v_ids uuid[]; v_act uuid; v_job text; v_kind text; v_from time; v_place text; v_risk uuid; n int;
+        v_loc text[] := array['A blok', 'B blok', 'Kat 1', 'Kat 2', 'Kat 3', 'Aks C-D / 3-5', 'Açık saha'];
+begin
+  -- most drafts were sent in the evening after all
+  update st_day_plans x set sent_at = (p_day - 1) + time '14:35' + demo_feed.pct(x.id::text) * interval '20 seconds', sent_by = x.created_by where x.day = p_day and x.sent_at is null and demo_feed.pct(x.id::text || 'akşam') < 75;
+  if extract(isodow from p_day) = 7 or demo_feed.holiday(p_day) then return; end if;
+  select g.d::date into d from generate_series(p_day + 1, p_day + 14, interval '1 day') g(d) where extract(isodow from g.d) < 7 and not demo_feed.holiday(g.d::date) order by 1 limit 1;
+  for p in select q.id, q.org_id, q.job_no, r.created_by as who from projects q join lateral (select r.created_by from daily_reports r where r.project_id = q.id and r.report_date between p_day - 5 and p_day order by r.report_date desc limit 1) r on true where q.is_active order by q.job_no loop
+    h := demo_feed.pct(p.job_no || d || 'yarın');
+    perform demo_feed.act_as(coalesce(p.who, demo_feed.who('INS-SS1')));
+    if d > core_today() and demo_feed.pct(p.id::text || d || 'con') < 40 and not exists (select 1 from concrete_orders y where y.project_id = p.id and y.pour_date = d) then
+      perform demo_feed.echo(p_day, p.id, 'concrete_orders', 't.project_id = $1', jsonb_build_object('pour_date', d, 'status', 'ordered', 'qty_delivered', null, 'truck_count', null, 'qty_invoiced', 0, 'ticket_nos', null, 'drawing_m3', null, 'left_m3', null, 'gap_why', null, 'gap_note', null));
+    end if;
+    continue when h >= 90 or exists (select 1 from st_day_plans x where x.project_id = p.id and x.day = d);
+    f := st_day_facts(p.id, d); v_pour := f->'pours'->0; n := 0;
+    continue when jsonb_array_length(f->'crews') = 0;
+    insert into st_day_plans(org_id, project_id, day, note, sent_at, sent_by, created_by, created_at) values (p.org_id, p.id, d,
+      case h % 6 when 0 then 'Rüzgâr 50 km/s üstüne çıkarsa kule vinç durur, demir ekibi yerde çalışır.' when 1 then 'Sabah 07:45 kapı önünde toplanıyoruz, sonra herkes kendi yerine geçiyor.' when 2 then 'Öğleden sonra işveren temsilcisi sahayı gezecek, geçiş yolları açık kalsın.' end,
+      case when h < 68 then p_day + time '04:32' + h * interval '15 seconds' end, case when h < 68 then coalesce(p.who, demo_feed.who('INS-SS1')) end, coalesce(p.who, demo_feed.who('INS-SS1')), p_day + time '04:05' + h * interval '10 seconds') returning id into v;
+    for c in select x.crew, x.trade, x.vendor_id, x.people, x.wps, x.firm from jsonb_to_recordset(f->'crews') as x(crew text, trade text, vendor_id uuid, people int, wps text, firm text) order by x.firm nulls first, x.crew loop
+      k := demo_feed.pct(p.job_no || c.crew || d || 'iş'); n := n + 1; v_ids := '{}'; v_from := '08:00';
+      select j.name into v_job from st_jobs j where j.project_id = p.id and j.crew = c.crew and j.is_active order by demo_feed.pct(j.id::text || extract(week from d)::text), j.id limit 1;
+      v_job := coalesce(v_job, case c.trade when 'operator' then 'Yük indirme ve taşıma' when 'general' then 'Saha düzeni ve malzeme taşıma' when 'welder' then 'Kaynak, boru' when 'concrete' then 'Beton dökümü' else 'Montaj işi' end);
+      v_place := case when c.trade = 'operator' then 'Açık saha' when p.job_no in ('20003', '20005', '20009') then v_loc[6 + k % 2] else v_loc[1 + (demo_feed.pct(p.job_no || c.crew || extract(week from d)::text) + case when k < 25 then 1 else 0 end) % 6] end;
+      if c.trade = 'concrete' and v_pour is not null then v_job := 'Beton dökümü'; v_place := coalesce(v_pour->>'location', v_place); v_from := case when (v_pour->>'at') < '09:00' then '07:30' else '08:00' end::time; end if;
+      select x.id into v_act from jsonb_to_recordset(f->'works') as x(id uuid, wps text) where x.wps = c.wps order by demo_feed.pct(x.id::text || c.crew), x.id limit 1;
+      v_kind := case c.trade when 'welder' then 'hot' when 'formwork' then 'height' when 'operator' then 'lifting' when 'electrician' then case when k < 45 then 'electrical' end when 'fitter' then case when k < 12 then 'confined' end end;
+      if c.trade = 'operator' then
+        select coalesce(array_agg(y.id), '{}') into v_ids from (select x.id from jsonb_to_recordset(f->'machines') as x(id uuid, fault text, class_code text) where (x.fault is null or k < 14) and x.class_code not in ('VEH') order by (x.fault is not null and k < 14) desc, demo_feed.pct(x.id::text || d), x.id limit 3) y;
+      end if;
+      insert into st_day_plan_lines(org_id, plan_id, sort, crew, vendor_id, people, work, place, activity_id, from_time, to_time, permit, asset_ids)
+        values (p.org_id, v, n, c.crew, c.vendor_id, greatest(2, c.people + k % 5 - 2 + case when k > 93 then ceil(c.people * 0.3)::int else 0 end), v_job, v_place, v_act, v_from, '17:00', v_kind, v_ids);
+      -- three of four permits are signed the day before, the others wait for the morning
+      if v_kind is not null and d > core_today() and demo_feed.pct(p.job_no || c.crew || d || 'izin') < 74 and not exists (select 1 from work_permits w where w.project_id = p.id and w.permit_type = v_kind and w.valid_from >= d) then
+        select w.risk_assessment_id into v_risk from work_permits w where w.project_id = p.id and w.permit_type = v_kind and w.risk_assessment_id is not null order by w.valid_from desc limit 1;
+        select w.issuer, w.receiver into m from work_permits w where w.project_id = p.id order by w.valid_from desc, w.id limit 1;
+        perform demo_feed.ins(p_day, p.id, 'work_permits', jsonb_build_object('project_id', p.id, 'org_id', p.org_id, 'number', 'DF-' || to_char(d, 'YYMMDD') || '-' || p.job_no || '-WP' || n, 'permit_type', v_kind, 'location', v_place, 'description', v_job,
+          'valid_from', d + time '05:00', 'valid_to', d + time '14:00', 'issuer', m.issuer, 'receiver', m.receiver, 'risk_assessment_id', v_risk, 'status', 'open'));
+      end if;
+    end loop;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+-- The guard counts who walks in and hands his book over the next morning. The motorway has no gate. Two firms write more people on the timesheet than come through it.
+CREATE OR REPLACE FUNCTION demo_feed.gate(p_day date, p_from date DEFAULT NULL::date)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  insert into st_gate_days(org_id, project_id, day, vendor_id, people, created_by, created_at)
+  select t.org_id, t.project_id, t.work_date, t.vendor_id, greatest(0, t.n + case when p.job_no = '20006' and v.name = 'İklim Mekanik' and x.k < 62 then -ceil(t.n * 0.17)::int when p.job_no = '20001' and v.name = 'Fırat Tesisat' and x.k < 40 then -ceil(t.n * 0.16)::int
+           when t.vendor_id is null then x.k % 9 - 5 else x.k % 3 - 1 end), demo_feed.who(case when p.job_no in ('20005') then 'ALT-SS1' else 'INS-SS1' end), t.work_date + 1 + time '04:40'
+    from (select t.org_id, t.project_id, t.work_date, t.vendor_id, sum(t.headcount)::int as n from timesheets t where t.work_date between coalesce(p_from, p_day - 4) and p_day - 1 group by 1, 2, 3, 4) t
+    join projects p on p.id = t.project_id and p.job_no not in ('20003', '20009') left join vendors v on v.id = t.vendor_id cross join lateral (select demo_feed.pct(t.project_id::text || coalesce(t.vendor_id::text, 'biz') || t.work_date) as k) x
+   where demo_feed.pct(p.job_no || t.work_date || 'defter') >= 7
+  on conflict do nothing
+$function$
+;
+-- What the subcontractors write on their own lists: they send them in the first days of the month, a few days later the two sides agree.
+CREATE OR REPLACE FUNCTION demo_feed.firm_lists(p_day date, p_all boolean DEFAULT false)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare r record; v_month date := (date_trunc('month', p_day) - interval '1 month')::date; h int; s int; v_ask numeric; v_ok numeric; v_on date; v_why text; v_who text;
+begin
+  for r in select t.project_id, t.vendor_id, p.job_no, v.name, sum(t.headcount)::int as n from timesheets t join projects p on p.id = t.project_id join vendors v on v.id = t.vendor_id where t.work_date >= v_month and t.work_date < v_month + interval '1 month' group by 1, 2, 3, 4 order by 3, 4 loop
+    h := demo_feed.pct(r.job_no || r.name || to_char(v_month, 'YYYYMM') || 'liste'); s := 2 + h % 4; v_on := demo_feed.office_day(p_day, s); v_who := case when r.job_no in ('20003', '20005') then 'ALT-SS1' else 'INS-SS1' end;
+    continue when h >= 97;                                                                             -- never sends one
+    v_ask := case when r.job_no = '20006' and r.name = 'İklim Mekanik' or r.job_no = '20001' and r.name = 'Fırat Tesisat' then r.n + 6 + h % 9 when h < 58 then r.n when h < 76 then round(r.n * (1.015 + h % 3 / 100.0)) when h < 88 then round(r.n * (1.05 + h % 6 / 100.0)) else round(r.n * 0.985) end;
+    if p_day = v_on or p_all and v_on <= p_day then
+      perform demo_feed.act_as(demo_feed.who(v_who));
+      perform st_claim_save(jsonb_build_object('project', r.project_id, 'vendor', r.vendor_id, 'month', to_char(v_month, 'YYYY-MM'), 'man_days', v_ask, 'ref', to_char(v_month, 'YYMM') || '-' || lpad((h % 40 + 1)::text, 2, '0'))) where not exists (select 1 from st_man_claims x where x.project_id = r.project_id and x.vendor_id = r.vendor_id and x.month = to_char(v_month, 'YYYY-MM'));
+      update st_man_claims x set created_at = v_on + time '08:20' where x.project_id = r.project_id and x.vendor_id = r.vendor_id and x.month = to_char(v_month, 'YYYY-MM') and x.created_at::date >= p_day;
+    end if;
+    v_on := demo_feed.office_day(p_day, s + 3 + h % 4);
+    continue when not (p_day = v_on or p_all and v_on <= p_day) or h >= 91 or v_ask > r.n * 1.08 and h % 2 = 0;      -- some months stay open
+    v_ok := case when v_ask <= r.n then v_ask when h < 70 then r.n else round((v_ask + r.n) / 2) end;
+    v_why := case when v_ok = v_ask then null when v_ok = r.n then 'Kapı defteriyle karşılaştırıldı, puantaj esas alındı' else 'Cumartesi gelen usta sayısı eksik yazılmış, yarısı kabul edildi' end;
+    perform demo_feed.act_as(demo_feed.who(case v_who when 'ALT-SS1' then 'ALT-PM1' else 'INS-PM1' end));
+    perform st_claim_save(jsonb_build_object('project', x.project_id, 'vendor', x.vendor_id, 'month', x.month, 'man_days', x.man_days, 'ref', x.ref, 'agreed', v_ok, 'why', v_why)) from st_man_claims x where x.project_id = r.project_id and x.vendor_id = r.vendor_id and x.month = to_char(v_month, 'YYYY-MM') and x.agreed is null;
+    update st_man_claims x set agreed_at = v_on + time '11:45' where x.project_id = r.project_id and x.vendor_id = r.vendor_id and x.month = to_char(v_month, 'YYYY-MM') and x.agreed_at::date >= p_day;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+-- The kitchen of the camps: yesterday's plates are counted, tomorrow's are ordered. At noon the people at work eat, in the morning and in the evening whoever sleeps in the camp.
+CREATE OR REPLACE FUNCTION demo_feed.meals(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare d date;
+begin
+  update cp_meals m set eaten = greatest(0, round(m.ordered * (0.885 + demo_feed.pct(m.id::text || 'tabak') % 9 / 100.0))::int) where m.eaten is null and m.day < p_day and m.day >= p_day - 10;
+  for d in select g.d::date from generate_series(p_day - 1, p_day + 1, interval '1 day') g(d) loop
+    insert into cp_meals(org_id, camp_id, day, meal, vendor_id, ordered, eaten)
+      select c.org_id, c.id, d, m.meal, b.vendor_id, greatest(5, (ceil(q.n * 1.07 / 5) * 5)::int), case when d < p_day then q.n end
+        from cp_camps c join projects p on p.id = c.project_id and p.is_active
+        join lateral (select s.vendor_id, count(*)::int as beds from cp_stays s where s.camp_id = c.id and s.arrived_on <= d and (s.left_on is null or s.left_on > d) group by 1) b on b.beds > 2
+        left join lateral (select sum(t.headcount)::numeric / nullif(count(distinct t.work_date), 0) as n from timesheets t where t.project_id = c.project_id and t.vendor_id is not distinct from b.vendor_id and t.work_date between d - 7 and d - 1) w on true
+        cross join (values ('breakfast', 0.88, 0.62), ('lunch', 0.93, 0.38), ('dinner', 0.90, 0.74)) m(meal, work, off)
+        cross join lateral (select extract(isodow from d) = 7 or demo_feed.holiday(d) as free, demo_feed.pct(c.id::text || d || m.meal || coalesce(b.vendor_id::text, 'biz')) as k) x
+        -- one firm sends its people from another site to our kitchen as well
+        cross join lateral (select greatest(1, round(case when m.meal = 'lunch' and not x.free and w.n is not null then w.n * case when b.vendor_id is null then 0.94 when p.job_no = '20002' and demo_feed.pct(b.vendor_id::text) % 2 = 0 then 1.19 else 0.97 end else b.beds * case when x.free then m.off else m.work end end * (0.98 + x.k % 5 / 100.0)))::int as n) q
+       where not exists (select 1 from cp_meals y where y.camp_id = c.id and y.day = d and y.meal = m.meal and y.vendor_id is not distinct from b.vendor_id);
+  end loop;
+end $function$
+;
+-- Trainings: whoever came gets the paper on the card the next morning. On Tuesdays each site gives the paper that most people miss a date.
+CREATE OR REPLACE FUNCTION demo_feed.trainings(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare t record; r record; v_who uuid := demo_feed.who('IK-02'); v_came uuid[]; v uuid;
+begin
+  perform demo_feed.act_as(v_who);
+  for t in select * from hr_trainings where held_on is null and dropped_on is null and day < p_day - demo_feed.pct(id::text) % 2 order by day, id loop
+    select array_agg(q.employee_id) into v_came from hr_training_people q where q.training_id = t.id and demo_feed.pct(q.employee_id::text || t.id) < 92;
+    if v_came is null then perform hr_training_drop(t.id); else perform hr_training_held(t.id, t.day, v_came); end if;
+  end loop;
+  if extract(isodow from p_day) = 2 then
+    for r in select * from (select s.project_id, s.paper_id, b.name, p.job_no, count(*)::int as n, row_number() over (partition by s.project_id order by count(*) desc, b.name) as k from hr__paper_state((select org_id from hr_employees where user_id = v_who)) s join hr_papers b on b.id = s.paper_id and b.kind = 'training' join projects p on p.id = s.project_id
+               where s.booked_on is null and (s.state in ('expired', 'missing') or s.state = 'soon' and s.until <= p_day + 45) group by 1, 2, 3, 4) x where x.k = 1 and x.n >= 3 and demo_feed.pct(x.job_no || p_day || 'eğitim') < 60 order by x.job_no loop
+      v := hr_training_save(jsonb_build_object('paper', r.paper_id, 'project', r.project_id, 'day', p_day + 6 + demo_feed.pct(r.job_no || p_day) % 4, 'seats', 25, 'place', 'Şantiye eğitim odası',
+        'trainer', case when r.name like 'İSG%' then (select e.first_name || ' ' || e.last_name from hr_employees e where e.user_id = demo_feed.who('ISG-01')) else 'Meslek eğitim merkezi' end,
+        'people', (select jsonb_agg(y.employee_id) from (select s.employee_id from hr__paper_state((select org_id from hr_employees where user_id = v_who)) s where s.project_id = r.project_id and s.paper_id = r.paper_id and s.booked_on is null and (s.state in ('expired', 'missing') or s.state = 'soon' and s.until <= p_day + 45) order by s.until nulls first, s.employee_id limit 22) y)));
+    end loop;
+  end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+-- Journeys home: people come back, a few of them late; tickets are bought four weeks ahead; permits go to the office in time or not quite.
+CREATE OR REPLACE FUNCTION demo_feed.rotation(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare t record; r record; v_who uuid := demo_feed.who('IK-02'); o uuid; k int; v_out date; v_back date; v_late int; v_cover uuid;
+begin
+  select org_id into o from hr_employees where user_id = v_who;
+  perform demo_feed.act_as(v_who);
+  for t in select * from hr_trips where returned_on is null and dropped_on is null and back_on < p_day order by back_on, id loop
+    v_late := case when demo_feed.pct(t.id::text || 'geç') < 7 then 2 + demo_feed.pct(t.id::text) % 6 else 0 end;
+    if t.back_on + v_late < p_day then perform hr_trip_back(t.id, t.back_on + v_late); end if;
+  end loop;
+  for t in select * from hr_trips where returned_on is null and dropped_on is null and out_on between p_day and p_day + 30 and (ticket_out is null or ticket_back is null) order by out_on, id loop
+    continue when demo_feed.pct(t.id::text || p_day || 'bilet') >= 24;
+    perform hr_trip_save(jsonb_build_object('id', t.id, 'out', t.out_on, 'back', t.back_on, 'ticket_out', 'IM' || lpad((demo_feed.pct(t.id::text || 'g') * 97 + 1003)::text, 4, '0'), 'ticket_back', 'IM' || lpad((demo_feed.pct(t.id::text || 'd') * 83 + 1207)::text, 4, '0'), 'cover', t.cover_id, 'note', t.note));
+  end loop;
+  for r in select x.*, e.title, q.days_home from hr__rotation(o) x join hr_employees e on e.id = x.employee_id join hr_rotations q on q.project_id = x.project_id where x.trip_id is null and x.state in ('over', 'due') and x.due_on <= p_day + 36 order by x.due_on, x.employee_id loop
+    k := demo_feed.pct(r.employee_id::text || p_day || 'yol'); continue when k >= case when r.state = 'over' then 9 else 15 end;
+    v_out := greatest(p_day + 9 + k % 5, r.due_on + k % 9 - 5); v_out := v_out + case when extract(isodow from v_out) = 7 then 1 else 0 end; v_back := v_out + r.days_home + k % 3;
+    select e.id into v_cover from hr_employees e where e.project_id = r.project_id and e.title = r.title and e.id <> r.employee_id and e.exit_completed_at is null and not exists (select 1 from hr_trips y where y.employee_id = e.id and y.returned_on is null and y.dropped_on is null) order by demo_feed.pct(e.id::text || p_day), e.id limit 1;
+    perform hr_trip_save(jsonb_build_object('employee', r.employee_id, 'out', v_out, 'back', v_back, 'cover', case when k % 5 < 3 then v_cover end));
+  end loop;
+  -- permits: the new one arrives, or the papers go to the office
+  for t in select q.*, e.project_id from hr_renewals q join hr_employees e on e.id = q.employee_id where q.done_on is null and q.expected_on <= p_day + 3 order by q.expected_on, q.id loop
+    continue when demo_feed.pct(t.id::text || p_day || 'geldi') >= 34;
+    perform hr_renewal_save(jsonb_build_object('employee', t.employee_id, 'paper', t.paper_id, 'until', p_day + 364, 'ref', t.ref));
+  end loop;
+  for r in select x.employee_id, x.permit_id, p.country, p.job_no from hr__rotation(o) x join projects p on p.id = x.project_id where x.permit_id is not null and x.asked_on is null and x.permit_until < p_day + 70 order by x.permit_until, x.employee_id loop
+    k := demo_feed.pct(r.employee_id::text || p_day || 'izin'); continue when k >= 7;
+    perform hr_renewal_save(jsonb_build_object('employee', r.employee_id, 'paper', r.permit_id, 'asked', p_day, 'expected', p_day + 28 + k * 2, 'office', case r.country when 'IQ' then 'Çalışma dairesi, Erbil' when 'RU' then 'Göç idaresi, Kazan' when 'DE' then 'Yabancılar dairesi, Frankfurt' else 'Yabancılar şubesi' end, 'ref', 'DEMO-' || r.job_no || '-' || lpad((demo_feed.pct(r.employee_id::text) * 9 + 101)::text, 4, '0')));
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+-- The severance of the month goes into the books with the last day of the month, on the third working day after it.
+CREATE OR REPLACE FUNCTION demo_feed.provision(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v uuid; v_end date := (date_trunc('month', p_day) - interval '1 day')::date;
+begin
+  if p_day <> demo_feed.office_day(p_day, 3) or exists (select 1 from acc_journals where entry_date = v_end and description = 'Kıdem tazminatı karşılığı') then return; end if;
+  perform demo_feed.act_as(demo_feed.who('MI-01'));
+  v := pr_burden_book(v_end);
+  update acc_journals set status = 'posted' where id = v;
+  perform demo_feed.act_as(null);
+end $function$
+;
+-- Read and understood: people open the document and confirm it, crews sign a list. On Wednesdays the document controller asks for the next method statement that nobody has been asked about.
+CREATE OR REPLACE FUNCTION demo_feed.reads(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare r record; d record; v_who uuid := demo_feed.who('MT-03'); v_boss uuid; v_people int; v_crews text[];
+begin
+  for r in select x.id, x.document_id, x.revision_id, x.user_id, x.due_on from dc_reads x where x.done_at is null and x.user_id is not null and demo_feed.ours(x.user_id) order by x.due_on, x.id loop
+    continue when demo_feed.pct(r.id::text || 'unutan') < 6 and p_day < r.due_on + 9 or demo_feed.pct(r.id::text || p_day || 'okudu') >= 27;
+    perform demo_feed.act_as(r.user_id);
+    insert into dc_doc_events(document_id, revision_id, event, actor, at) values (r.document_id, r.revision_id, 'viewed', r.user_id, now());
+    perform dc_read_ok(r.id);
+  end loop;
+  perform demo_feed.act_as(v_who);
+  for r in select x.id, x.crew, d.project_id, v.created_at::date as made, coalesce(v.revision_date, v.created_at::date) as valid_on from dc_reads x join dc_documents d on d.id = x.document_id join dc_revisions v on v.id = x.revision_id where x.done_at is null and x.crew is not null order by x.due_on, x.id loop
+    continue when demo_feed.pct(r.id::text || p_day || 'imza') >= 21 or r.valid_on > p_day - 1;
+    select sum(t.headcount)::int into v_people from timesheets t where t.project_id = r.project_id and t.crew = r.crew and t.work_date = (select max(y.work_date) from timesheets y where y.project_id = r.project_id and y.work_date < p_day);
+    perform dc_read_crew(r.id, greatest(1, coalesce(v_people, 10) - demo_feed.pct(r.id::text) % 3), p_day - 1, case when demo_feed.pct(r.id::text || 'not') < 25 then 'İmza föyü iş başı konuşmasında toplandı' end);
+  end loop;
+  if extract(isodow from p_day) = 3 then
+    select v.id, v.project_id, v.discipline, p.job_no into d from v_en_documents v join projects p on p.id = v.project_id and p.is_active where v.doc_type in ('MS', 'PRC') and v.stage >= 2 and v.site_done >= p_day - 90 and not exists (select 1 from dc_read_rules q where q.document_id = v.id) and exists (select 1 from timesheets t where t.project_id = v.project_id and t.work_date >= p_day - 7) order by demo_feed.pct(v.id::text || 'sıra'), v.id limit 1;
+    if d.id is not null then perform demo_feed.ask_readers(p_day, d.id); end if;
+  end if;
+  perform demo_feed.act_as(null);
+end $function$
+;
+-- The people and crews who work by a method statement, by its discipline.
+CREATE OR REPLACE FUNCTION demo_feed.ask_readers(p_day date, p_document uuid, p_note text DEFAULT NULL::text)
+ RETURNS integer
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select dc_read_save(jsonb_build_object('document', d.id, 'days', 7, 'note', p_note,
+      'users', (select jsonb_agg(demo_feed.who(c)) from unnest(case when p.job_no in ('20003', '20005', '20009') then array['ALT-PM1', 'ALT-SS1', 'KL-01', 'ISG-02', 'TK-01'] else array['INS-PM1', 'INS-SS1', 'KL-02', 'ISG-01', 'TK-02'] end) c),
+      'crews', (select jsonb_agg(c.crew order by c.crew) from (select distinct t.crew from timesheets t where t.project_id = d.project_id and t.work_date between p_day - 14 and p_day
+          and t.trade = any (case when d.discipline in ('MEC', 'PIP', 'HVAC', 'FPR') then array['fitter', 'welder'] when d.discipline in ('ELE', 'INS') then array['electrician'] else array['formwork', 'rebar', 'concrete'] end)) c)))
+    from dc_documents d join projects p on p.id = d.project_id where d.id = p_document
+$function$
 ;
 
 -- Schedule: 05:00 UTC = 08:00 Turkey. Stop with: select cron.unschedule('demo-daily-feed');

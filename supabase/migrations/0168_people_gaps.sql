@@ -13,14 +13,14 @@ on conflict do nothing;
 do $do$ declare d text := pg_get_functiondef('public.core_module_profiles(uuid)'::regprocedure); a text := $a$'warehouse.handed.change') and a.code = 'standard'$a$; begin
   if position('saha.day_plan.change' in d) = 0 then
     if position(a in d) = 0 then raise exception 'patch: core_module_profiles'; end if;
-    execute replace(d, a, $b$'warehouse.handed.change', 'saha.day_plan.change', 'saha.man_days.change', 'dokuman.reads.change') and a.code = 'standard'$b$);
+    execute replace(d, a, $b$'warehouse.handed.change', 'saha.day_plan.change', 'saha.man_days.change', 'dokuman.reads.change') and a.code = 'standard' or k.key in ('hr.papers.change', 'hr.trainings.change', 'hr.trips.change') and a.code = 'hr_staff'$b$);
   end if;
 end $do$;
 select public.core_module_profiles(id) from public.organizations;
 insert into public.profile_permissions(org_id, profile_id, permission)
   select a.org_id, a.id, k.key from public.access_profiles a cross join (values ('saha.day_plan.change'), ('saha.man_days.change'), ('dokuman.reads.change')) k(key) where a.is_system and a.code in ('org_admin', 'standard')
   union all select a.org_id, a.id, k.key from public.access_profiles a cross join (values ('hr.papers.change'), ('hr.trainings.change'), ('hr.trips.change')) k(key)
-   where a.is_system and (a.code = 'org_admin' or exists (select 1 from public.profile_permissions p where p.profile_id = a.id and p.permission = 'hr.employees.change'))
+   where a.is_system and a.code = 'org_admin' or exists (select 1 from public.profile_permissions p where p.profile_id = a.id and p.permission = 'hr.employees.change')
 on conflict do nothing;
 
 -- ───────────── 1. Tomorrow on site ─────────────
@@ -493,32 +493,39 @@ language sql stable security definer set search_path = public as $$
          case when x.end_on > p_day and x.end_on - x.start_date >= 365 then round(least(x.gross, x.top) * (x.end_on - x.start_date) / 365, 2) end
     from x cross join lateral (select case when x.months < 6 then 2 when x.months < 18 then 4 when x.months < 36 then 6 else 8 end as weeks) n where x.gross is not null
 $$;
-create or replace function public.pr_burden_sites(p_day date default null) returns table(project_id uuid, people int, severance numeric, coming numeric, notice numeric, leave_days numeric, leave_pay numeric, capped int, soon int, end_on date, at_end numeric, booked numeric) language sql stable security definer set search_path = public as $$
-  with o as (select core_may('payroll.runs.view') as id), d as (select coalesce(p_day, core_today()) as day),
-       b as (select l.project_id, sum(l.credit - l.debit) as amount from acc_journal_lines l join acc_journals j on j.id = l.journal_id join acc_accounts a on a.id = l.account_id
-              where l.org_id = (select id from o) and j.status = 'posted' and j.entry_date <= (select day from d) and split_part(a.code, '.', 1) in ('372', '472') group by 1),
+create or replace function public.pr__burden_sites(o uuid, p_day date) returns table(project_id uuid, people int, severance numeric, coming numeric, notice numeric, leave_days numeric, leave_pay numeric, capped int, soon int, end_on date, at_end numeric, booked numeric, no_pay int) language sql stable security definer set search_path = public as $$
+  with b as (select l.project_id, sum(l.credit - l.debit) as amount from acc_journal_lines l join acc_journals j on j.id = l.journal_id join acc_accounts a on a.id = l.account_id
+              where l.org_id = o and j.status = 'posted' and j.entry_date <= p_day and split_part(a.code, '.', 1) in ('372', '472') group by 1),
        x as (select x.project_id, count(*)::int as people, sum(x.severance) as severance, sum(x.coming) as coming, sum(x.notice) as notice, sum(x.leave_days) as leave_days, sum(x.leave_pay) as leave_pay, count(*) filter (where x.capped)::int as capped,
-                    count(*) filter (where x.days between 305 and 364)::int as soon, max(x.end_on) as end_on, sum(x.at_end) as at_end from pr__burden((select id from o), (select day from d)) x group by 1)
-  select k.project_id, coalesce(x.people, 0), coalesce(x.severance, 0), coalesce(x.coming, 0), coalesce(x.notice, 0), coalesce(x.leave_days, 0), coalesce(x.leave_pay, 0), coalesce(x.capped, 0), coalesce(x.soon, 0), x.end_on, x.at_end, coalesce(b.amount, 0)
-    from (select project_id from x union select project_id from b) k left join x on x.project_id is not distinct from k.project_id left join b on b.project_id is not distinct from k.project_id
+                    count(*) filter (where x.days between 305 and 364)::int as soon, max(x.end_on) as end_on, sum(x.at_end) as at_end from pr__burden(o, p_day) x group by 1),
+       m as (select e.project_id, count(*)::int as n from hr_employees e where e.org_id = o and e.exit_completed_at is null and (e.end_date is null or e.end_date >= p_day) and e.start_date <= p_day
+              and not exists (select 1 from hr_employee_pay y where y.employee_id = e.id and y.valid_from <= p_day) group by 1)
+  select k.project_id, coalesce(x.people, 0), coalesce(x.severance, 0), coalesce(x.coming, 0), coalesce(x.notice, 0), coalesce(x.leave_days, 0), coalesce(x.leave_pay, 0), coalesce(x.capped, 0), coalesce(x.soon, 0), x.end_on, x.at_end, coalesce(b.amount, 0), coalesce(m.n, 0)
+    from (select project_id from x union select project_id from b union select project_id from m) k left join x on x.project_id is not distinct from k.project_id left join b on b.project_id is not distinct from k.project_id left join m on m.project_id is not distinct from k.project_id
 $$;
+create or replace function public.pr_burden_sites(p_day date default null) returns table(project_id uuid, people int, severance numeric, coming numeric, notice numeric, leave_days numeric, leave_pay numeric, capped int, soon int, end_on date, at_end numeric, booked numeric, no_pay int) language plpgsql stable security definer set search_path = public as $$
+declare o uuid := current_org();
+begin
+  -- Sums per project, no single pay: the payroll clerk and the accountant both need them.
+  if not is_active() or core_is_external() or not (has_perm(o, 'payroll.runs.view') or has_perm(o, 'acc.journal.post')) then raise exception 'You are not authorized for this action' using errcode = '42501'; end if;
+  return query select * from pr__burden_sites(o, coalesce(p_day, core_today()));
+end $$;
 create or replace function public.pr_burden_people(p_project uuid, p_day date default null) returns table(employee_id uuid, name text, reg_no text, title text, start_date date, days int, gross numeric, capped boolean, severance numeric, coming numeric, notice_weeks int, notice numeric, leave_days numeric, leave_pay numeric)
 language sql stable security definer set search_path = public as $$
   select x.employee_id, btrim(e.first_name || ' ' || e.last_name), e.reg_no, e.title, x.start_date, x.days, x.gross, x.capped, x.severance, x.coming, x.notice_weeks, x.notice, x.leave_days, x.leave_pay
-    from pr__burden(core_may('payroll.pay.view'), coalesce(p_day, core_today())) x join hr_employees e on e.id = x.employee_id where x.project_id is not distinct from p_project order by x.severance + x.leave_pay desc, 2, 1
+    from pr__burden(core_may('payroll.pay.view'), coalesce(p_day, core_today())) x join hr_employees e on e.id = x.employee_id where x.project_id is not distinct from p_project order by x.severance + x.notice + x.leave_pay desc, 2, 1
 $$;
 -- The difference between the severance of the day and what stands in the books, as a draft voucher: the accountant looks at it and posts it.
 create or replace function public.pr_burden_book(p_day date) returns uuid language plpgsql security definer set search_path = public as $$
 declare o uuid := core_may('acc.journal.post'); v uuid; r record; dir uuid; ovh uuid; prov uuid; n int := 0;
 begin
-  perform core_may('payroll.runs.view');
   if p_day is null or p_day > core_today() then raise exception 'The day of the voucher lies in the future'; end if;
   select a.id into prov from acc_accounts a where a.org_id = o and a.code = '472' and a.is_active and a.is_postable;
   select a.id into dir from acc_accounts a where a.org_id = o and a.code = '720' and a.is_active and a.is_postable;
   select a.id into ovh from acc_accounts a where a.org_id = o and a.code = '770' and a.is_active and a.is_postable;
   if prov is null or dir is null or ovh is null then raise exception 'The accounts 472, 720 and 770 are needed in the chart of accounts'; end if;
   if exists (select 1 from acc_journal_lines l join acc_journals j on j.id = l.journal_id join acc_accounts a on a.id = l.account_id where j.org_id = o and j.status = 'draft' and split_part(a.code, '.', 1) = '472') then raise exception 'There is a draft voucher for the provision already'; end if;
-  for r in select b.project_id, round(b.severance - b.booked, 2) as diff, p.job_no from pr_burden_sites(p_day) b left join projects p on p.id = b.project_id where abs(b.severance - b.booked) >= 1 order by p.job_no nulls last loop
+  for r in select b.project_id, round(b.severance - b.booked, 2) as diff, p.job_no from pr__burden_sites(o, p_day) b left join projects p on p.id = b.project_id where abs(b.severance - b.booked) >= 1 order by p.job_no nulls last loop
     if v is null then insert into acc_journals(org_id, entry_date, description, kind) values (o, p_day, 'Kıdem tazminatı karşılığı', 'manual') returning id into v; end if;
     insert into acc_journal_lines(org_id, journal_id, account_id, project_id, description, debit, credit) values
       (o, v, case when r.project_id is null then ovh else dir end, r.project_id, r.job_no, greatest(r.diff, 0), greatest(-r.diff, 0)), (o, v, prov, r.project_id, r.job_no, greatest(-r.diff, 0), greatest(r.diff, 0));
@@ -527,6 +534,14 @@ begin
   if n = 0 then raise exception 'The books already hold the severance of this day'; end if;
   return v;
 end $$;
+-- The end of the month asks for it: projects whose provision lies more than one percent apart.
+do $do$ declare d text := pg_get_functiondef('public.acc_month_end(uuid)'::regprocedure); a text := $a$    union all select 'earlier_open', count(*) from acc_periods$a$; begin
+  if position('pr__burden_sites' in d) = 0 then
+    if position(a in d) = 0 then raise exception 'patch: acc_month_end'; end if;
+    execute replace(d, a, $b$    union all select 'severance', count(*) from pr__burden_sites(org, b) q where b <= core_today() and abs(q.severance - q.booked) > greatest(1, q.severance * 0.01) and exists (select 1 from org_modules m where m.org_id = org and m.module = 'payroll' and m.enabled)
+$b$ || a);
+  end if;
+end $do$;
 
 -- ───────────── 5. The same day counted four ways ─────────────
 create table public.st_gate_days (
@@ -791,7 +806,7 @@ do $$ begin
   end if;
 end $$;
 
-revoke all on function public.st__project(uuid), public.hr__paper_state(uuid), public.hr__rotation(uuid), public.pr__burden(uuid, date), public.dc__read_rev(uuid), public.dc__read_ask(uuid), public.dc_reads_new(), public.hr_people_remind(), public.st_plan_remind() from public, anon, authenticated;
+revoke all on function public.st__project(uuid), public.hr__paper_state(uuid), public.hr__rotation(uuid), public.pr__burden(uuid, date), public.pr__burden_sites(uuid, date), public.dc__read_rev(uuid), public.dc__read_ask(uuid), public.dc_reads_new(), public.hr_people_remind(), public.st_plan_remind() from public, anon, authenticated;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('st_next_day', 'st_day_facts', 'st_day_plan_save', 'st_day_plan_send', 'st_day_sites', 'hr_paper_gaps', 'hr_paper_people', 'hr_paper_names', 'hr_exempt_save', 'hr_training_save', 'hr_training_held', 'hr_training_drop', 'hr_renewal_save',
       'hr_rotation_sites', 'hr_rotation_people', 'hr_trip_save', 'hr_trip_back', 'hr_trip_drop', 'pr_burden_sites', 'pr_burden_people', 'pr_burden_book', 'st_man_days', 'st_man_months', 'st_gate_save', 'st_claim_save',

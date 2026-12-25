@@ -5,7 +5,7 @@ export type Check = { key: string; label: string; why: string; href: string; n: 
 /** Stops a clean close (red) or is worth a look (amber). Nothing is blocked. */
 export const HARD = ['drafts', 'no_entry', 'invoices', 'hakedis', 'sales_drafts', 'depreciation', 'earlier_open'];
 
-export function checks(r: Record<string, number>): Check[] {
+export function checks(r: Record<string, number>, end?: string): Check[] {
   const list: Omit<Check, 'n'>[] = [
     { key: 'earlier_open', label: tx('Earlier months are still open'), why: tx('Close the months in order, so an old date cannot slip in.'), href: '/app/accounting/periods' },
     { key: 'invoices', label: tx('Purchase invoices not approved'), why: tx('An invoice reaches the books when it is approved.'), href: '/app/cost/invoices' },
@@ -21,6 +21,7 @@ export function checks(r: Record<string, number>): Check[] {
     { key: 'bank_lines', label: tx('Lines of the bank that are not in our books'), why: tx('Charges, interest or a collection nobody has entered.'), href: '/app/accounting/statements?tab=bank' },
     { key: 'no_rate', label: tx('Currencies without a rate in the last week of the month'), why: tx('An older rate is used instead.'), href: '/app/misc/rates' },
     { key: 'minus_cash', label: tx('Cash accounts below zero'), why: tx('Cash cannot be negative: a receipt or a transfer is missing.'), href: '/app/accounting/bank' },
+    { key: 'severance', label: tx('Projects whose severance is not in the books'), why: tx('What the people earned and the provision account 472 lie more than one percent apart.'), href: `/app/payroll/severance${end ? `?d=${end}` : ''}` },
     { key: 'depreciation', label: tx('Assets waiting for depreciation'), why: tx('Book the depreciation of the month.'), href: '/app/accounting/assets' },
   ];
   return list.map((c) => ({ ...c, n: Number(r[c.key] ?? 0) }));

@@ -30,7 +30,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { d?: s
   if (err) throw new Error(dbMessage(err));
   const { data: people } = marks.data?.length ? await supabase.from('profiles').select('id, first_name, last_name').in('id', marks.data.map((m) => m.done_by).filter(Boolean)) : { data: [] };
   const who = (id: string | null) => { const x = (people ?? []).find((y) => y.id === id); return [x?.first_name, x?.last_name].filter(Boolean).join(' '); };
-  const rows = checks((found.data ?? {}) as Record<string, number>), open = rows.filter((r) => r.n > 0).sort((a, b) => Number(HARD.includes(b.key)) - Number(HARD.includes(a.key))), clear = rows.filter((r) => !r.n);
+  const rows = checks((found.data ?? {}) as Record<string, number>, p.end_date), open = rows.filter((r) => r.n > 0).sort((a, b) => Number(HARD.includes(b.key)) - Number(HARD.includes(a.key))), clear = rows.filter((r) => !r.n);
   const mark = new Map(((marks.data ?? []) as any[]).map((m) => [m.step_id as string, m])), left = (steps.data ?? []).filter((s) => !mark.has(s.id)).length;
   const i = periods!.findIndex((x) => x.id === p.id), prev = periods![i - 1], next = periods![i + 1], closed = p.status === 'closed';
   const month = new Date(`${p.start_date}T12:00:00Z`).toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
