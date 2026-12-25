@@ -21,8 +21,8 @@ export default function OneFlat({ units, goal, goalRate, bareRate, left, currenc
       {r && <p aria-live="polite" className={`rounded-lg border px-3 py-2 ${price! < bare ? 'border-danger/40 bg-danger/10' : price! < low ? 'border-warn/40 bg-warn/10' : 'border-ok/40 bg-ok/10'}`}>
         {r.rate === null ? (r.rest > 0.5 ? tx('It is the last one: {a} would be missing.', { a: `${fmtNum(r.rest, 0)} ${currency}` }) : tx('It is the last one, and the target is reached.'))
           : r.rest <= 0 ? tx('With this sale the target is reached. The others can go for any price.')
-            : more > 0.5 ? tx('The others then have to bring {a} more: {p} of their list prices instead of {q}.', { a: `${fmtNum(more, 0)} ${currency}`, p: pctText(Math.round(r.rate * 1000) / 10), q: pctText(Math.round(goalRate * 1000) / 10) })
-              : tx('The others may then go for {p} of their list prices.', { p: pctText(Math.round(r.rate * 1000) / 10) })}</p>}
+            : more > 0.5 ? tx('The others then have to bring {a} more: {p} of their list prices instead of {q}.', { a: `${fmtNum(more, 0)} ${currency}`, p: pctText(fmtNum(r.rate * 100, 1)), q: pctText(fmtNum(goalRate * 100, 1)) })
+              : tx('The others may then go for {p} of their list prices.', { p: pctText(fmtNum(r.rate * 100, 1)) })}</p>}
     </div>
   );
 }

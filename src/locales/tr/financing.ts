@@ -302,6 +302,8 @@ export const financing: Record<string, string> = {
   'Take this payment back?': 'Bu ödeme geri alınsın mı?',
   'Its entry in the books is reversed and the payment is open again.': 'Muhasebe kaydı ters çevrilir, ödeme yeniden açılır.',
   'None yet.': 'Henüz yok.',
+  'the site is closing': 'şantiye kapanıyor',
+  'the client has taken this part of the advance back': 'işveren avansın bu kısmını geri aldı',
   'Delivery by the order': 'Siparişteki teslim',
   'Name, amount, weight and port have to read the same on every one of them, letter by letter.': 'Ad, tutar, ağırlık ve liman hepsinde harfi harfine aynı yazmalı.',
 };

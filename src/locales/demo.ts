@@ -3863,7 +3863,7 @@ E-posta, yazı, tablo ve dosya paylaşımı|E-mail, documents, sheets and shared
 Mimari ve statik çizimler|Architectural and structural drawings
 Fiyat, üç yıllık sözleşmenin ikinci yılı.|Price of the second year of a three-year contract.
 Bina modelleme programı|Building modelling program
-Üç boyutlu model ve çakışma kontrolü|3D model and clash detection
+Üç boyutlu model ve çakışma kontrolü|Building model and clash detection
 Planlama programı|Planning program
 İş programları|Work programmes
 PDF inceleme ve işaretleme|PDF review and mark-up

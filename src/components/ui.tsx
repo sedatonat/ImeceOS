@@ -140,11 +140,13 @@ export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spa
 }) {
   // The card stays plain; only the figure takes the status colour.
   const big = tone && tone !== 'muted';
+  // Sums in several currencies: smaller, and a line never ends between an amount and its currency.
+  const parts = typeof value === 'string' && value.includes(' + ') ? value.split(' + ') : null;
   const body = (
     <>
       <p className="flex items-center gap-2 text-[12px] font-medium text-muted">{Icon && <Icon size={15} className="shrink-0" />}<span className="truncate">{label}</span></p>
       <div className="mt-1 flex items-end justify-between gap-3">
-        <p className={`min-w-0 text-[26px] font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{value}</p>
+        <p className={`min-w-0 ${parts ? 'text-[20px]' : 'text-[26px]'} font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{parts ? parts.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < parts.length - 1 && ' +'}</span></Fragment>) : value}</p>
         {ring !== undefined && <Ring value={ring} tone={tone ?? 'gold'} />}
         {spark && <Spark values={spark} tone={tone ?? 'gold'} />}
       </div>

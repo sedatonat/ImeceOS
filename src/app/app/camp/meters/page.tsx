@@ -7,6 +7,7 @@ import Files from '@/components/Files';
 import { Columns, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { addMonths, lastDay, monthOf } from '@/lib/camp';
 import { loadCamps } from '@/lib/camp-server';
+import { addDays } from '@/lib/claims';
 import { vendorNames } from '@/lib/completions-server';
 import { claimStatusLabel, isClaimOpen } from '@/lib/contract';
 import { todayIst } from '@/lib/day';
@@ -41,14 +42,16 @@ export default async function Meters({ searchParams: sp }: { searchParams: SP })
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ p: site?.id, m: month.slice(0, 7), ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/camp/meters${q ? `?${q}` : ''}`; };
   const parts = list.map((n) => ({ n, s: shares(n) })), total = (k: 'cost' | 'firms' | 'own' | 'lost') => sums(parts.map(({ n, s }) => ({ amount: s[k], cur: n.main.currency }))), split = parts.filter((x) => x.n.lost !== null), lostPct = split.length ? split.reduce((a, x) => a + x.s.lost, 0) / Math.max(1, split.reduce((a, x) => a + x.s.cost, 0)) * 100 : null;
   const due = mine.filter((m) => toRead(m, last.get(m.id), today)).sort((a, b) => a.code.localeCompare(b.code)), round = mine.filter((m) => running(m, today)).sort((a, b) => Number(!!a.main_id) - Number(!!b.main_id) || a.code.localeCompare(b.code)), toCharge = firms.filter((x) => !x.charge_id && x.ready && x.amount > 0), odd = mine.map((m) => ({ m, s: swing(of.get(m.id), month) })).filter((x) => unusual(x.s)).sort((a, b) => Math.abs(b.s!) - Math.abs(a.s!));
+  // a month nobody has read: lead to the last one with numbers instead of showing dashes only
+  const known = monthOf(addDays(mine.map((m) => last.get(m.id)?.last_on ?? m.start_on).sort().at(-1) ?? today, -1)), bare = over && known < month && list.length > 0 && list.every((n) => n.use?.used == null && n.subs.every((x) => x.u?.used == null));
   const qty = (m: Meter, v: number | null | undefined) => (v === null || v === undefined ? '—' : `${fmtNum(v, 0)} ${tx(METER_UNIT[m.kind])}`), who = (m: Meter) => (m.vendor_id ? `${name(m.vendor_id)}${m.pays ? '' : ` · ${tx('we pay for it')}`}` : tx('Our own use'));
-  const Swing = ({ s }: { s: number | null }) => s === null || Math.abs(s) < 0.05 ? null : <span className={`text-[12px] tabular-nums ${unusual(s) ? 'font-medium text-danger' : 'text-muted'}`}>{s > 0 ? '+' : '−'}{pctText(Math.round(Math.abs(s) * 100))}</span>;
+  const Swing = ({ s, said }: { s: number | null; said?: boolean }) => { if (s === null || Math.abs(s) < 0.05) return null; const p = pctText(Math.round(Math.abs(s) * 100)); return <span className={`text-[12px] tabular-nums ${unusual(s) ? 'font-medium text-danger' : 'text-muted'}`}>{!said ? `${s > 0 ? '+' : '−'}${p}` : s > 0 ? tx('{p} more than usual', { p }) : tx('{p} less than usual', { p })}</span>; };
   const months = <span className="flex items-center gap-1.5 text-[13px]"><Link href={url({ m: addMonths(month, -1).slice(0, 7) })} className="btn-ghost" aria-label={tx('Previous month')}>←</Link><span className="min-w-[92px] text-center font-medium">{monthLabel(month.slice(0, 7))}</span><Link href={url({ m: addMonths(month, 1).slice(0, 7) })} className="btn-ghost" aria-label={tx('Next month')}>→</Link></span>;
   const State = ({ x }: { x: FirmUse }) => x.charge_id ? <Pill tone={x.claim_status && !isClaimOpen(x.claim_status) ? 'ok' : 'gold'}>{x.claim_status && x.claim_status !== 'open' ? claimStatusLabel(x.claim_status) : tx('Charged')}</Pill> : !over ? <Pill>{tx('Month is running')}</Pill> : x.ready ? <Pill tone="warn">{tx('Not charged')}</Pill> : <Pill tone="danger">{tx('Numbers missing')}</Pill>;
 
-  const Row = ({ m, u, main }: { m: Meter; u: MeterMonth | undefined; main?: MeterMonth }) => <li><Link href={url({ id: m.id })} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 sm:grid-cols-[minmax(0,1fr)_150px_120px] ${sel?.id === m.id ? 'bg-gold/10' : ''}`}>
+  const Row = ({ m, u, main }: { m: Meter; u: MeterMonth | undefined; main?: MeterMonth }) => <li><Link href={url({ id: m.id })} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 sm:grid-cols-[minmax(0,1fr)_185px_110px] ${sel?.id === m.id ? 'bg-gold/10' : ''}`}>
     <span className="min-w-0"><span className="block truncate font-medium">{m.place}</span><span className="block truncate text-[12px] text-muted">{m.code} · {who(m)}</span></span>
-    <span className="text-end tabular-nums">{qty(m, u?.used)}{u?.guess && <span title={tx('One of the numbers is estimated')} className="text-muted"> ~</span>}<span className="flex justify-end gap-2"><Swing s={swing(u, month)} />{main?.used && u?.used != null ? <span className="text-[12px] text-muted">{pctText(Math.round(u.used / main.used * 100))}</span> : null}</span></span>
+    <span className="text-end tabular-nums">{qty(m, u?.used)}{u?.guess && <span title={tx('One of the numbers is estimated')} className="text-muted"> ~</span>}<span className="flex justify-end gap-2 text-[12px] text-muted">{main?.used && u?.used != null ? <span title={tx('of the supplier’s meter')}>{pctText(Math.round(u.used / main.used * 100))}</span> : null}<Swing s={swing(u, month)} said /></span></span>
     {sees && <span className="hidden text-end tabular-nums sm:block">{u?.amount != null ? `${fmtNum(u.amount, 0)} ${m.currency}` : '—'}</span>}</Link></li>;
   const NetCard = ({ n }: { n: Net }) => { const s = shares(n), all = s.cost || 1, gap = billGap(n.use?.billed, n.use?.counted), bar = ([['bg-gold', s.firms, tx('Firms')], ['bg-accent', s.own, tx('Our own use')], ['bg-danger', s.lost, tx('Nobody’s')]] as const).filter(([, v]) => v > 0);
     return <Section title={<Link href={url({ id: n.main.id })} scroll={false} className="hover:text-gold">{METER_KIND[n.main.kind]} · {n.main.place}</Link>} sub={[n.main.code, n.main.supplier].filter(Boolean).join(' · ')} pad={false}
@@ -60,7 +63,7 @@ export default async function Meters({ searchParams: sp }: { searchParams: SP })
             : n.lost === null ? <li className="px-4 py-2.5 text-[13px] text-muted">{tx('What nobody accounts for shows once all meters are read up to the same day.')}</li>
               : <li className="flex items-center justify-between gap-4 px-4 py-2.5 text-[13px]"><span className={n.lostPct! > 12 ? 'text-danger' : 'text-muted'}>{tx('Nobody’s: lost, lighting of the site, or a line without a meter')}</span><span className="whitespace-nowrap text-end tabular-nums">{qty(n.main, n.lost)} <span className="text-[12px] text-muted">{pctText(Math.round(n.lostPct!))}</span></span></li>}</ul></>}
       {billWrong(gap) && <p className="border-t border-border/60 px-4 py-2.5 text-[13px] text-danger">{gap! > 0 ? tx('The supplier’s bill counts {a}, our own numbers say {b}: {p} too much. Ask before it is paid.', { a: qty(n.main, n.use!.billed), b: qty(n.main, n.use!.counted), p: pctText(Math.round(gap! * 100)) }) : tx('The supplier’s bill counts {a}, our own numbers say {b}. The rest will come with the next bill.', { a: qty(n.main, n.use!.billed), b: qty(n.main, n.use!.counted) })}</p>}
-      {!n.subs.length && <p className="px-4 py-3 text-[13px] text-muted">{n.main.vendor_id ? who(n.main) : tx('No meter stands behind it: the whole bill is ours.')} <Swing s={swing(n.use, month)} /></p>}
+      {!n.subs.length && <p className="px-4 py-3 text-[13px] text-muted">{n.main.vendor_id ? who(n.main) : tx('No meter stands behind it: the whole bill is ours.')} <Swing s={swing(n.use, month)} said /></p>}
     </Section>; };
 
   const MeterForm = ({ m }: { m: Meter | null }) => <form action={saveMeter} className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">{m && <input type="hidden" name="id" value={m.id} />}<input type="hidden" name="back" value={url({})} />
@@ -93,6 +96,7 @@ export default async function Meters({ searchParams: sp }: { searchParams: SP })
           <Stat label={tx('Our own use')} value={total('own')} icon={Building2} sub={tx('camp, office, common areas')} />
           <Stat label={tx('Nobody’s')} value={total('lost')} icon={CircleHelp} tone={lostPct === null ? undefined : lostPct > 12 ? 'danger' : 'ok'} sub={lostPct === null ? tx('meters behind it are missing') : tx('{p} of the supplier’s meters', { p: pctText(Math.round(lostPct)) })} />
         </StatGrid>}
+        {bare && <p className="card px-4 py-3 text-[13px]">{tx('Nobody has read the meters for {m} yet.', { m: monthLabel(month.slice(0, 7)) })} <Link href={url({ m: known.slice(0, 7) })} className="font-medium text-gold">{tx('Show {m}', { m: monthLabel(known.slice(0, 7)) })}</Link></p>}
 
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="space-y-4">{list.length ? list.map((n) => <NetCard key={n.main.id} n={n} />) : <div className="card"><Empty title={tx('No meter counted in this month')} /></div>}</div>
@@ -139,4 +143,4 @@ export default async function Meters({ searchParams: sp }: { searchParams: SP })
     </div>
   );
 }
-const nextDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
+const nextDay = (d: string) => addDays(d, 1);

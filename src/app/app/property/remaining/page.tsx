@@ -21,7 +21,7 @@ import OneFlat from './OneFlat';
 
 const TONE: Record<FloorState, Tone> = { paid: 'ok', free: 'ok', ok: 'ok', tight: 'warn', below: 'danger' };
 const STATE = L({ paid: 'Cost and profit are covered', free: 'The cost is covered', ok: 'There is room', tight: 'Hardly any room', below: 'List prices are too low' }) as Record<FloorState, string>;
-const pc = (v: number) => pctText(Math.round(v * 1000) / 10);
+const pc = (v: number) => pctText(fmtNum(v * 100, 1));
 
 /** How low the price of what is left may go: expected cost and wanted profit, less what is sold already. */
 export default async function Remaining({ searchParams: sp }: { searchParams: { b?: string } }) {
@@ -42,7 +42,7 @@ export default async function Remaining({ searchParams: sp }: { searchParams: { 
           <Stat label={tx('What is left must bring')} value={a.goal > 0 ? short(a.goal, x.currency) : tx('nothing more')} icon={ArrowDownToLine} tone={TONE[a.state]} sub={a.goal > 0 ? m2(a.goal, x.left_m2) : tx('cost and profit are already in')} />
           <Stat label={tx('At list prices it brings')} value={short(x.left_list, x.currency)} icon={Tag} sub={x.left_n === 1 ? tx('one unit') : tx('{n} units · {p}', { n: x.left_n, p: m2(x.left_list, x.left_m2) ?? '' })} />
           <Stat label={tx('Room under the list price')} value={a.goal <= 0 ? '—' : pc(a.room)} icon={Percent} tone={TONE[a.state]} sub={STATE[a.state]} />
-          <Stat label={tx('Profit at list prices')} value={short(a.atList, x.currency)} icon={TrendingUp} tone={a.atList < 0 ? 'danger' : undefined} sub={a.atListPct !== null ? tx('{p} of the cost, {q} is wanted', { p: pctText(Math.round(a.atListPct)), q: pctText(f.margin_pct) }) : undefined} />
+          <Stat label={tx('Profit at list prices')} value={short(a.atList, x.currency)} icon={TrendingUp} tone={a.atList < 0 ? 'danger' : undefined} sub={a.atListPct !== null ? tx('{p} of the cost, {q} is wanted', { p: pctText(Math.round(a.atListPct)), q: pctText(fmtNum(f.margin_pct, 2)) }) : undefined} />
         </StatGrid>}
 
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -67,11 +67,11 @@ export default async function Remaining({ searchParams: sp }: { searchParams: { 
 /** The sum from the cost to the lowest price, line by line. */
 function Steps({ x, f, a, project }: { x: FloorFacts; f: Floor; a: FloorAnswer; project: string }) {
   const c = x.currency, lines: [string, string | null, number, 'sum' | 'end' | ''][] = [
-    [tx('Cost of the building'), f.share_pct !== null ? tx('{p} of the expected cost of {n}, {m}', { p: pctText(f.share_pct), n: project, m: monthLabel(a.month!) }) : tx('entered as an amount'), a.building, ''],
+    [tx('Cost of the building'), f.share_pct !== null ? tx('{p} of the expected cost of {n}, {m}', { p: pctText(fmtNum(f.share_pct, 2)), n: project, m: monthLabel(a.month!) }) : tx('entered as an amount'), a.building, ''],
     ...(f.land ? [[tx('Land'), null, f.land, '']] as [string, null, number, ''][] : []), ...(f.other ? [[tx('Permits, finance and other'), null, f.other, '']] as [string, null, number, ''][] : []),
     ...(a.waiting ? [[tx('Until the last sale'), tx('{n} months, {a} each', { n: a.months, a: fmtNum(f.month_cost, 0) }), a.waiting, '']] as [string, string, number, ''][] : []),
-    ...(a.profit ? [[tx('Profit wanted'), pctText(f.margin_pct), a.profit, '']] as [string, string, number, ''][] : []),
-    [tx('Must come in'), f.sell_pct ? tx('with the {p} that selling costs', { p: pctText(f.sell_pct) }) : null, a.must, 'sum'], [tx('Sold so far'), tx('{n} units', { n: x.sold }), -x.sold_amount, ''], [tx('What is left must bring'), tx('{n} units', { n: x.left_n }), a.goal, 'end']];
+    ...(a.profit ? [[tx('Profit wanted'), pctText(fmtNum(f.margin_pct, 2)), a.profit, '']] as [string, string, number, ''][] : []),
+    [tx('Must come in'), f.sell_pct ? tx('with the {p} that selling costs', { p: pctText(fmtNum(f.sell_pct, 2)) }) : null, a.must, 'sum'], [tx('Sold so far'), tx('{n} units', { n: x.sold }), -x.sold_amount, ''], [tx('What is left must bring'), tx('{n} units', { n: x.left_n }), a.goal, 'end']];
   return (
     <Section title={tx('How the lowest price comes about')} action={<Pill tone={TONE[a.state]}>{STATE[a.state]}</Pill>} pad={false}>
       <dl className="divide-y divide-border/60 text-[13px]">{lines.map(([l, s, v, k]) => <div key={l} className={`flex items-baseline justify-between gap-4 px-4 py-2 ${k ? 'bg-surface-2/50 font-semibold' : ''}`}><dt className="min-w-0">{l}{s && <span className="block text-[12px] font-normal text-muted">{s}</span>}</dt><dd className={`whitespace-nowrap tabular-nums ${k === 'end' ? 'text-[15px]' : ''}`}>{v < 0 ? '−' : ''}{fmtNum(Math.abs(v), 0)} {c}</dd></div>)}</dl>
