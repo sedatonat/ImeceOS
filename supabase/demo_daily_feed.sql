@@ -1,6 +1,6 @@
 -- Daily demo flow. Demo installations only, NOT a migration.
 -- Purchasing chain, site, equipment, planning, documents, engineering, quality, HSE, logistics and vehicles,
--- shops and cranes, scaffolds, changed drawings, warehouse, finance, accounting, bank, taxes, cheques, property, suppliers, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
+-- shops and cranes, scaffolds, changed drawings, land and neighbours, occupancy permits, customs permits of machines, warehouse, finance, accounting, bank, taxes, cheques, property, suppliers, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
 -- One day: select demo_feed.step();  Inserts are listed in demo_feed.log, failures in demo_feed.errors.
 -- Sundays and public holidays: only vehicles move. Month-end runs happen on the first office day.
 
@@ -2130,7 +2130,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -3104,6 +3104,192 @@ CREATE OR REPLACE FUNCTION demo_feed.drawing_for(p_project uuid, p_key text)
 AS $function$
   select d.number from dc_documents d join dc_revisions v on v.id = d.current_rev_id
    where d.project_id = p_project and d.doc_type = 'DWG' and d.status = 'active' and en_rev_stage(v.purpose, v.doc_status, v.review_code, v.review_status, v.placeholder) = 3 order by demo_feed.pct(d.id::text || p_key), d.id limit 1 $function$
+;
+
+-- Land and neighbours (0164): the land office gets the parcels ahead of the crews of the motorway, the crews move on every day, promises are kept or run late, neighbours complain and are answered.
+CREATE OR REPLACE FUNCTION demo_feed.land(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare f record; x record; c record; v record; h int; n int := 0; v_gap int; v_sign int; v_at numeric; v_to numeric; v_stop numeric; v_state text; v_mood text; v_kind text; v_note text; v_exp date; v_id uuid; v_by uuid; v_key text;
+        v_law uuid := demo_feed.who('HK-01'); v_chief uuid := demo_feed.who('ALT-SS1');
+        v_first text[] := array['Tapu ve sınırlar yerinde gösterildi, teklifi düşünecek.', 'Hissedarlar birlikte görüşmek istiyor, toplantı ayarlanacak.', 'Ürün hasadından sonra konuşmak istedi.', 'Teklif yazılı bırakıldı, bir hafta içinde cevap verecek.'];
+        v_more text[] := array['Bedelde anlaşma yakın, kuyunun korunmasını istiyor.', 'Komşu parsele ödenen bedeli sordu, emsal listesi gösterildi.', 'Telefonla görüşüldü, vekâletname bekleniyor.', 'Evde kimse yoktu, not bırakıldı.', 'Teklifi az buldu, ağaçların ayrıca sayılmasını istiyor.', 'Hissedarlardan biri şehir dışında, dönüşü bekleniyor.'];
+        v_hear text[] := array['Bilirkişi keşfi yapıldı, rapor bekleniyor.', 'Duruşma bir ay ertelendi.', 'Rapora itiraz edildi, ek rapor istendi.'];
+begin
+  if v_law is null or v_chief is null or not exists (select 1 from la_parcels) then return; end if;
+
+  -- In the evening the site says where each crew stands. A crew does not enter closed land
+  for f in select * from la_fronts where closed_on is null and begins_on <= p_day and (at_on is null or at_on < p_day) order by name loop
+    v_sign := sign(f.km_to - f.km_from); v_at := coalesce(f.at_km, f.km_from);
+    v_to := v_at + v_sign * round(f.per_day * (55 + demo_feed.pct(f.name || p_day) * 0.9) / 100000, 3);
+    select case when v_sign > 0 then min(p.km_from) else max(p.km_to) end into v_stop from la_parcels p where p.project_id = f.project_id and p.state <> 'free' and p.km_from is not null and case when v_sign > 0 then p.km_to > v_at and p.km_from < f.km_to else p.km_from < v_at and p.km_to > f.km_to end;
+    v_to := case when v_sign > 0 then least(v_to, f.km_to, greatest(v_at, coalesce(v_stop, f.km_to))) else greatest(v_to, f.km_to, least(v_at, coalesce(v_stop, f.km_to))) end;
+    update la_fronts set at_km = v_to, at_on = p_day, closed_on = case when v_to = f.km_to then p_day end, updated_by = v_chief, updated_at = p_day + time '17:20' where id = f.id;
+  end loop;
+
+  -- Talks: first the parcels that a crew needs soon
+  for x in select p.*, (select count(*) from la_talks t where t.parcel_id = p.id)::int as talks, (select max(t.on_day) from la_talks t where t.parcel_id = p.id) as last,
+             (select min(case when y.km_to > y.km_from then p.km_from - coalesce(y.at_km, y.km_from) else coalesce(y.at_km, y.km_from) - p.km_to end) from la_fronts y where y.project_id = p.project_id and y.closed_on is null and p.km_from is not null
+                and case when y.km_to > y.km_from then p.km_to > coalesce(y.at_km, y.km_from) and p.km_from < y.km_to else p.km_from < coalesce(y.at_km, y.km_from) and p.km_to > y.km_to end) as away
+             from la_parcels p where p.state not in ('free', 'back') order by away nulls last, p.km_from, p.name loop
+    exit when n >= 3;
+    v_key := x.name || x.talks; h := demo_feed.pct(v_key || 'h');
+    v_gap := case when x.state = 'court' then 24 + h % 15 when coalesce(x.away, 9) < 3 then 4 + h % 5 when coalesce(x.away, 9) < 7 then 8 + h % 9 else 20 + h % 21 end;
+    continue when x.state = 'new' and demo_feed.pct(x.name || p_day) >= case when coalesce(x.away, 9) < 3 then 40 when coalesce(x.away, 9) < 7 then 12 else 3 end or x.state <> 'new' and coalesce(x.last, p_day - 60) + v_gap > p_day and not (x.state in ('agreed', 'court') and x.expected_on <= p_day);
+    v_exp := x.expected_on; v_state := null; v_mood := 'good'; v_kind := case h % 5 when 0 then 'call' when 1 then 'office' else 'visit' end;
+    if x.how = 'permit' then
+      v_kind := 'letter';
+      if x.state = 'new' then v_state := 'talks'; v_note := 'İzin dosyası verildi, kurum yerinde inceleme yapacak.'; v_exp := p_day + 40 + h % 30;
+      elsif x.expected_on <= p_day + 3 and h < 70 then v_state := 'free'; v_note := 'Kurum izni geldi, yer teslimi yapıldı.'; v_exp := null;
+      else v_mood := 'none'; v_note := 'Kurum ek harita istedi, gönderildi.'; v_exp := greatest(x.expected_on, p_day + 12); end if;
+    elsif x.state = 'new' then v_state := 'talks'; v_kind := 'visit'; v_note := v_first[1 + h % 4]; v_exp := p_day + 40 + h % 45;
+    elsif x.state = 'agreed' then
+      if x.expected_on <= p_day then v_state := 'free'; v_kind := 'visit'; v_note := 'Arazi teslim alındı, sınır kazıkları çakıldı.'; v_exp := null; else continue; end if;
+    elsif x.state = 'court' then
+      v_kind := 'office';
+      if x.expected_on <= p_day then v_state := 'free'; v_note := 'Mahkeme tescile karar verdi, araziye girilebilir.'; v_exp := null;
+      else v_note := v_hear[1 + h % 3]; v_mood := case when h % 3 = 0 then 'good' else 'hard' end; if h % 3 > 0 then v_exp := x.expected_on + 15 + h % 12; end if; end if;
+    elsif x.how = 'expropriate' and x.talks >= 2 and demo_feed.pct(x.name || 'court') < 22 then v_state := 'court'; v_kind := 'office'; v_mood := 'hard'; v_note := 'Anlaşma olmadı, bedel tespiti davası açıldı.'; v_exp := p_day + 85 + h;
+    elsif x.talks >= 2 + demo_feed.pct(x.name) % 2 then v_state := 'agreed'; v_kind := 'office'; v_note := case when h % 2 = 0 then 'Anlaşma imzalandı, teslim günü kararlaştırıldı.' else 'Noterde imzalandı, ödeme sırasına alındı.' end; v_exp := p_day + 6 + h % 16;
+    else
+      v_note := v_more[1 + h % 6]; v_mood := case h % 6 when 3 then 'none' when 4 then 'hard' when 1 then 'hard' else 'good' end; if h % 6 = 3 then v_kind := 'visit'; elsif h % 6 = 2 then v_kind := 'call'; end if; v_exp := greatest(x.expected_on, p_day + 14 + h % 10);
+    end if;
+    perform demo_feed.act_as(v_law);
+    perform la_talk(x.id, jsonb_build_object('on', p_day, 'kind', v_kind, 'mood', v_mood, 'note', v_note, 'state', v_state, 'expected_on', v_exp, 'free_on', case when v_state = 'free' then p_day end, 'next_on', case when coalesce(v_state, x.state) in ('talks', 'court') then p_day + v_gap end,
+      'signed', coalesce((select jsonb_agg(o.id) from la_owners o where o.parcel_id = x.id and v_state = 'agreed'), '[]')));
+    perform demo_feed.act_as(null);
+    update la_talks set created_at = p_day + time '14:10' + n * interval '35 minutes' where parcel_id = x.id and on_day = p_day and created_at::date > p_day;
+    n := n + 1;
+    -- What was promised at the signature
+    if v_state = 'agreed' then
+      if h < 74 then
+        select * into v from (values (0, 'pay', 'Ürün bedeli ödenecek', 24), (1, 'fence', 'Tarlanın yola bakan kenarına çit çekilecek', 30), (2, 'water', 'Sulama borusu yolun altından geçirilecek', 35), (3, 'access', 'Tarlaya geçici geçiş yolu yapılacak', 20), (4, 'pay', 'Ağaç bedeli ödenecek', 18), (5, 'restore', 'Üst toprak geri serilecek, sınır taşları yerine konacak', 60)) w(i, kind, what, days) where w.i = demo_feed.pct(x.name || 'vow') % 6;
+        perform demo_feed.ins(p_day, x.project_id, 'la_promises', jsonb_build_object('org_id', x.org_id, 'project_id', x.project_id, 'parcel_id', x.id, 'kind', v.kind, 'what', v.what, 'due_on', p_day + v.days, 'who', case when v.kind = 'pay' then v_law else v_chief end, 'created_by', v_law)
+          || case when v.kind = 'pay' then jsonb_build_object('amount', round((40 + demo_feed.pct(x.name || 'sum') * 2.4)) * 1000, 'currency', 'TRY') else '{}' end);
+      end if;
+      if h % 4 = 0 then perform demo_feed.ins(p_day, x.project_id, 'la_promises', jsonb_build_object('org_id', x.org_id, 'project_id', x.project_id, 'parcel_id', x.id, 'kind', case when h % 8 = 0 then 'notice' else 'other' end, 'what', case when h % 8 = 0 then 'Girmeden bir gün önce telefonla haber verilecek' else 'Kuyuya 10 metreden fazla yaklaşılmayacak' end, 'who', v_chief, 'created_by', v_law)); end if;
+    end if;
+  end loop;
+
+  -- Promises are kept around their day; one in fourteen is forgotten for two weeks
+  for v in select * from la_promises q where q.done_on is null and q.due_on - 4 + demo_feed.pct(q.what || q.due_on) % 8 + case when demo_feed.pct(q.what || q.due_on || 'late') < 7 then 15 else 0 end <= p_day order by q.due_on, q.id limit 3 loop
+    perform demo_feed.act_as(coalesce(v.who, v_chief));
+    perform la_promise_done(v.id, p_day, case when v.kind = 'pay' then 'Dekont dosyaya kondu.' else 'Fotoğrafı çekildi, sahibi gördü.' end);
+    perform demo_feed.act_as(null);
+  end loop;
+
+  -- Neighbours
+  for c in select p.id, p.org_id, w.* from (values ('20003', 16, 'ALT-SS1', array['dust1', 'road', 'water', 'access1', 'crop', 'crack']), ('20001', 11, 'INS-SS1', array['noise1', 'dust2', 'crack', 'access2', 'light', 'noise2']), ('20006', 7, 'INS-PM1', array['noise2', 'dust2', 'access2', 'noise1', 'light']),
+             ('20011', 8, 'INS-PM1', array['dust2', 'noise2', 'road', 'pressure']), ('20007', 5, 'DE-MD', array['noise1', 'light', 'access2'])) w(job, share, who, keys) join projects p on p.job_no = w.job and p.is_active where demo_feed.pct(w.job || p_day || 'neighbour') < w.share order by w.job loop
+    v_by := demo_feed.who(c.who); h := demo_feed.pct(c.job || p_day || 'what'); continue when v_by is null;
+    select * into v from demo_feed.neighbours() w where w.key = c.keys[1 + h % cardinality(c.keys)];
+    select p.id, round(p.km_from + (p.km_to - p.km_from) / 2, 2) as km into x from la_parcels p where p.project_id = c.id and p.km_from is not null and p.state = 'free' and exists (select 1 from la_fronts y where y.project_id = c.id and abs(coalesce(y.at_km, y.km_from) - p.km_from) < 2.5) order by demo_feed.pct(p.name || p_day), p.name limit 1;
+    perform demo_feed.act_as(v_by);
+    v_id := la_complaint_save(jsonb_build_object('project_id', c.id, 'on', p_day, 'kind', v.kind, 'what', v.what, 'person', case when c.job = '20007' then (array['Anna M.', 'Jonas K.', 'Karşı apartmanın yönetimi'])[1 + h % 3] when c.job = '20003' then (array['Fatma K.', 'Mehmet A.', 'Muhtarlık', 'Hatice D.', 'Osman Y.', 'Kemal S.'])[1 + h % 6] else (array['Fatma K.', 'Mehmet A.', 'Karşı apartmanın yönetimi', 'Hatice D.', 'Muhtarlık', 'Osman Y.'])[1 + h % 6] end,
+      'phone', case when c.job <> '20007' and h % 3 > 0 then '0500 000 ' || lpad((h % 90 + 10)::text, 2, '0') || ' ' || lpad(((h * 7) % 90 + 10)::text, 2, '0') end, 'place', v.place, 'km', case when c.job = '20003' then x.km end, 'parcel_id', case when c.job = '20003' and v.kind in ('water', 'crop', 'access') then x.id end, 'owner_id', v_by));
+    perform demo_feed.act_as(null);
+    update la_complaints set created_at = p_day + time '10:20' + h * interval '2 minutes' where id = v_id;
+  end loop;
+  for x in select q.*, (select count(*) from la_complaint_steps s where s.complaint_id = q.id and s.kind = 'again')::int as again, (select max(s.on_day) from la_complaint_steps s where s.complaint_id = q.id) as last from la_complaints q where q.state <> 'closed' and q.on_day < p_day order by q.on_day, q.number loop
+    h := demo_feed.pct(x.number || x.again); v_kind := null; select * into v from demo_feed.neighbours() w where w.what = x.what limit 1;
+    if x.state = 'open' and coalesce(x.last, x.on_day) + 1 + h % 6 + (case when h < 14 then 8 else 0 end) <= p_day then v_kind := 'answered'; v_note := coalesce(v.answer, 'Yerinde bakıldı, gereği yapıldı.');
+    elsif x.state = 'answered' and x.again = 0 and h between 30 and 42 and x.answered_on + 2 <= p_day then v_kind := 'again'; v_note := 'İki gün sonra aynı sorun yine oldu.';
+    elsif x.state = 'answered' and x.answered_on + 4 + h % 8 <= p_day then v_kind := 'closed'; v_note := case when h % 2 = 0 then 'Arandı, memnun olduğunu söyledi.' else 'Bir hafta sonra yerinde bakıldı, sorun sürmüyor.' end; end if;
+    continue when v_kind is null;
+    perform demo_feed.act_as(coalesce(x.owner_id, v_chief));
+    perform la_complaint_step(x.id, jsonb_build_object('kind', v_kind, 'on', p_day, 'note', v_note));
+    perform demo_feed.act_as(null);
+    update la_complaint_steps set at = p_day + time '15:30' where complaint_id = x.id and on_day = p_day and at::date > p_day;
+    if v_kind = 'answered' and x.kind = 'crack' and x.again = 0 then
+      perform demo_feed.ins(p_day, x.project_id, 'la_promises', jsonb_build_object('org_id', x.org_id, 'project_id', x.project_id, 'complaint_id', x.id, 'kind', 'restore', 'what', 'Duvardaki çatlak onarılacak', 'due_on', p_day + 25, 'who', x.owner_id, 'created_by', x.owner_id));
+    end if;
+  end loop;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.neighbours()
+ RETURNS TABLE(key text, kind text, what text, answer text, place text)
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ values
+  ('dust1', 'dust', 'Kamyonlar geçerken toz kalkıyor, çamaşır asamıyoruz.', 'Yol günde üç kez sulanıyor, çıkışa tekerlek yıkama kondu.', 'Köy girişi'),
+  ('dust2', 'dust', 'Şantiye çıkışında yol çamur içinde.', 'Süpürge aracı her akşam geçiyor, tekerlekler çıkışta yıkanıyor.', 'Şantiye kapısının yanı'),
+  ('noise1', 'noise', 'Akşam dokuzdan sonra kırıcı çalışıyor.', 'Gürültülü iş saat 19.00’dan sonra yapılmayacak, ekip uyarıldı.', 'Kuzey cephesinin karşısı'),
+  ('noise2', 'noise', 'Beton pompası sabah altıda başlıyor.', 'Döküm saati yediye alındı, komşulara liste asıldı.', 'Okulun karşısı'),
+  ('crack', 'crack', 'Bahçe duvarında çatlak oluştu, kazıdan sonra büyüdü.', 'Duvar fotoğraflandı, çatlak ölçer takıldı, onarım sözü verildi.', 'Kazının doğu kenarı'),
+  ('water', 'water', 'Kanal tıkandı, su tarlaya dolduğu için ekemiyoruz.', 'Kanal açıldı, daha geniş boru döşendi.', 'Menfezin yanı'),
+  ('pressure', 'water', 'Mahallede su basıncı düştü.', 'Şantiye suyu gece alınacak, depo dolduruldu.', 'Arka sokak'),
+  ('road', 'road', 'Ağır araçlar köy yolunda çukur açtı.', 'Çukurlar dolduruldu, yola tonaj sınırı kondu.', 'Köy yolu'),
+  ('access1', 'access', 'Tarlaya giden yol kapatılmış, traktörle geçemiyoruz.', 'Geçiş aynı gün açıldı, levha asıldı.', 'Tarla yolu'),
+  ('access2', 'access', 'Garaj girişinin önüne malzeme bırakılmış.', 'Malzeme kaldırıldı, girişin önü boyandı.', 'Garaj girişi'),
+  ('crop', 'crop', 'İş makinesi ekili alana girmiş, buğday ezilmiş.', 'Zarar birlikte sayıldı, ödeme listesine alındı.', 'Ekili alan'),
+  ('light', 'other', 'Şantiye ışıkları gece odaya vuruyor.', 'Işıkların yönü değiştirildi.', 'Karşı apartman') $function$
+;
+
+-- The papers before the occupancy permits: a list is opened for each building, every paper is asked for when it can be, some come back, and the last one is the permit.
+CREATE OR REPLACE FUNCTION demo_feed.permits(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare o record; s record; x record; v uuid; h int; v_who uuid; v_can boolean; v_ref text; v_rows jsonb;
+        v_tr jsonb := '[{"title":"Yapı denetim iş bitirme tutanağı","office":"Yapı denetim firması","days":10},{"title":"Asansör kabulü ve tescili","office":"Muayene kuruluşu, belediye","days":20},{"title":"İtfaiye uygunluk yazısı","office":"İtfaiye","days":15},{"title":"Enerji kimlik belgesi","office":"EKB uzmanı","days":5},{"title":"Su ve kanal bağlantı onayı","office":"Su idaresi","days":20},{"title":"Elektrik tesisatı kabulü","office":"Elektrik dağıtım şirketi","days":25},{"title":"Doğal gaz tesisatı onayı","office":"Gaz dağıtım şirketi","days":15},{"title":"Telefon ve internet tesisatı onayı","office":"Telekom işletmecisi","days":10},{"title":"Sığınak raporu","office":"Sivil savunma","days":10},{"title":"Yol kotu, otopark ve bahçe kontrolü","office":"Belediye","days":10},{"title":"SGK borcu yoktur yazısı","office":"SGK","days":30,"after":[0]},{"title":"Vergi dairesi ilişik kesme yazısı","office":"Vergi dairesi","days":7,"after":[0]},{"title":"Emlak vergisi ve belediye harçları ödendi","office":"Belediye","days":3,"after":[0]},{"title":"Belediyenin yerinde kontrolü","office":"Belediye","days":10,"after":[1,2,4,5,6,7,8,9]},{"title":"Yapı kullanma izin belgesi","office":"Belediye","days":15,"after":[3,10,11,12,13]}]';
+        v_any jsonb := '[{"title":"Uygulama sonu (as-built) çizimlerin kabulü","office":"İşveren, tasarımcı","days":15},{"title":"İtfaiye onayı","office":"İtfaiye idaresi","days":20},{"title":"Asansör kabulü","office":"Muayene kuruluşu","days":15},{"title":"Elektrik tesisatı kabulü","office":"Elektrik dağıtım şirketi","days":20},{"title":"Su ve kanal bağlantı onayı","office":"Su idaresi","days":20},{"title":"Enerji kimlik belgesi","office":"EKB uzmanı","days":5},{"title":"İdarenin yerinde kontrolü","office":"Yapı idaresi","days":10,"after":[0,1,2,3,4]},{"title":"Yapı kullanma izin belgesi","office":"Yapı idaresi","days":15,"after":[5,6]}]';
+begin
+  for o in select w.*, p.id as project_id from (values (date '2026-06-22', '20001', 'A Blok', date '2026-10-15', 'INS-PM1', true), ('2026-10-26', '20001', 'B Blok', '2026-12-31', 'INS-PM1', true), ('2026-12-01', '20001', 'C ve D Blok', '2027-03-31', 'INS-PM1', true), ('2026-11-09', '20006', 'Poliklinik bloğu', '2027-03-15', 'MT-01', true),
+             ('2026-11-23', '20004', 'AVM ana bina', '2027-02-26', 'RU-MD', false), ('2027-03-01', '20006', 'Ana bina', '2027-08-31', 'MT-01', true), ('2027-05-03', '20001', 'Sosyal tesis', '2027-09-15', 'INS-PM1', true)) w(opens, job, title, target, who, tr) join projects p on p.job_no = w.job
+            where w.opens <= p_day and not exists (select 1 from cm_permit_sets q where q.project_id = p.id and q.title = w.title) order by w.opens loop
+    v_who := demo_feed.who(o.who); continue when v_who is null;
+    perform demo_feed.act_as(v_who);
+    v := cm_permit_set_save(jsonb_build_object('project_id', o.project_id, 'title', o.title, 'target_on', o.target, 'rows', case when o.tr then v_tr else v_any end));
+    perform demo_feed.act_as(null);
+    update cm_permit_sets set created_at = p_day + time '09:40' where id = v; update cm_permits set created_at = p_day + time '09:40', owner_id = v_who where set_id = v;
+  end loop;
+  for s in select q.*, p.job_no from cm_permit_sets q join projects p on p.id = q.project_id where p.is_active and exists (select 1 from cm_permits y where y.set_id = q.id and y.got_on is null) order by q.created_at loop
+    for x in select y.*, (select count(*) from cm_permit_moves m where m.permit_id = y.id and m.kind = 'returned')::int as back, not exists (select 1 from cm_permits z where z.id = any(y.after) and z.got_on is null) as ready, coalesce((select max(z.got_on) from cm_permits z where z.id = any(y.after)), q0.d) as since
+               from cm_permits y, lateral (select s.created_at::date + y.sort / 10 * 2 as d) q0 where y.set_id = s.id and y.got_on is null order by y.sort loop
+      h := demo_feed.pct(s.title || s.job_no || x.title || x.back); v_can := x.ready and x.since < p_day; v_ref := null; v_who := coalesce(x.owner_id, demo_feed.who('INS-PM1'));
+      perform demo_feed.act_as(v_who);
+      if x.asked_on is null then
+        if v_can and coalesce(x.returned_on + 3 + h % 5, x.since + 1 + h % 6) <= p_day then perform cm_permit_step(x.id, jsonb_build_object('kind', 'asked', 'on', p_day)); end if;
+      elsif x.back = 0 and h >= 88 and x.asked_on + greatest(2, x.days / 2) <= p_day then
+        perform cm_permit_step(x.id, jsonb_build_object('kind', 'returned', 'on', p_day, 'note', (array['Statik projenin onaylı sureti de istendi.', 'Dilekçede ada numarası eksik.', 'Ölçüm tutanağında imza eksik.'])[1 + h % 3]));
+      elsif x.asked_on + round(x.days * (72 + h * 0.75) / 100)::int <= p_day then
+        perform cm_permit_step(x.id, jsonb_build_object('kind', 'got', 'on', p_day, 'ref_no', 'DEMO-' || s.job_no || '-' || to_char(p_day, 'YYMM') || '-' || lpad((h * 13 % 900 + 100)::text, 3, '0')));
+      end if;
+      perform demo_feed.act_as(null);
+      update cm_permit_moves set at = p_day + time '11:15' + x.sort * interval '1 minute' where permit_id = x.id and on_day = p_day and at::date > p_day;
+    end loop;
+  end loop;
+end $function$
+;
+
+-- Machines abroad on a temporary import permit: customs is asked for more days in time, mostly.
+CREATE OR REPLACE FUNCTION demo_feed.stays(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; h int; v_by uuid := demo_feed.who('LJ-02'); v_p jsonb;
+begin
+  if v_by is null then return; end if;
+  for x in select s.*, (select m.kind from lg_stay_moves m where m.stay_id = s.id order by m.at desc, m.id limit 1) as last, (select max(m.on_day) from lg_stay_moves m where m.stay_id = s.id) as last_on from lg_stays s where s.closed_on is null and s.in_on < p_day order by s.until_on, s.number loop
+    h := demo_feed.pct(x.number || x.until_on); v_p := null;
+    if x.asked_on is not null then
+      if x.asked_on + 10 + h % 15 <= p_day then v_p := case when h >= 92 then jsonb_build_object('kind', 'refused', 'note', 'Gümrük ikinci kez uzatma vermedi.') else jsonb_build_object('kind', 'extended', 'ref_no', 'DEMO-UZ-' || to_char(p_day, 'YYMM') || '-' || (h + 100)) end; end if;
+    elsif x.last = 'refused' then
+      if x.last_on + 4 + h % 5 <= p_day then v_p := jsonb_build_object('kind', 'final', 'ref_no', 'DEMO-KI-' || to_char(p_day, 'YYMM') || '-' || (h + 100), 'note', 'Vergisi ödendi, makineler ülkede kalıyor.'); end if;
+    elsif x.until_on - p_day <= (case when h < 9 then -6 else 34 - h % 20 end) then v_p := jsonb_build_object('kind', 'asked', 'until_on', x.until_on + 180);
+    end if;
+    continue when v_p is null;
+    perform demo_feed.act_as(v_by);
+    perform lg_stay_step(x.id, v_p || jsonb_build_object('on', p_day));
+    perform demo_feed.act_as(null);
+    update lg_stay_moves set at = p_day + time '13:25' where stay_id = x.id and on_day = p_day and at::date > p_day;
+  end loop;
+end $function$
 ;
 
 -- Schedule: 05:00 UTC = 08:00 Turkey. Stop with: select cron.unschedule('demo-daily-feed');

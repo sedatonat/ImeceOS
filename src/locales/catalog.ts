@@ -170,6 +170,7 @@ export const CATALOG: Pair[] = [
   ['Kamp ve idari işler', 'Camp and general services'],
   ['Finansman', 'Financing'],
   ['İmalat ve montaj', 'Fabrication and erection'],
+  ['Arazi ve komşular', 'Land and neighbours'],
   ['Gayrimenkul', 'Property'],
   ['Gayrimenkul satış danışmanı', 'Property sales adviser'],
   ['Proje riskleri', 'Project risks'],

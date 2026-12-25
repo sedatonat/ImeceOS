@@ -3367,6 +3367,142 @@ B blok temel kazısı|Excavation, block B
 A blok bodrum kat kalıp iskelesi|Shoring of the basement, block A
 B blok bodrum kat kalıp iskelesi|Shoring of the basement, block B
 Şantiye girişi koruma platformu|Protective deck at the site entrance
+Kazı fazlası toprak döküm alanı|Spoil area for surplus soil
+Kum ocağına giden servis yolu|Access road to the sand pit
+Şantiye stok sahası|Stock yard of the site
+Menfez ve drenaj ekibi|Culvert and drainage crew
+Toprak işleri, #. ekip|Earthworks, crew #
+Ekskavatör #, kamyon #, greyder #|Excavators #, lorries #, graders #
+Borular önden seriliyor|The pipes are laid ahead
+Anlaşma imzalandı, teslim günü kararlaştırıldı.|The agreement is signed and the day of the handover is fixed.
+Anlaşma olmadı, bedel tespiti davası açıldı.|No agreement: the court was asked to set the price.
+Arazi teslim alındı, sınır kazıkları çakıldı.|The land was taken over, the boundary pegs are in.
+Bedelde anlaşma yakın, kuyunun korunmasını istiyor.|Close to a price, wants the well to be kept.
+Bilirkişi keşfi yapıldı, rapor bekleniyor.|The expert has inspected the land, the report is awaited.
+Duruşma bir ay ertelendi.|The hearing was put off by a month.
+Evde kimse yoktu, not bırakıldı.|Nobody was at home, a note was left.
+Hissedarlar birlikte görüşmek istiyor, toplantı ayarlanacak.|The co-owners want to talk together, a meeting will be arranged.
+Hissedarlardan biri şehir dışında, dönüşü bekleniyor.|One of the co-owners is out of town, we wait for the return.
+Komşu parsele ödenen bedeli sordu, emsal listesi gösterildi.|Asked what was paid for the parcel next door, the list of prices was shown.
+Kurum ek harita istedi, gönderildi.|The authority asked for one more map, it was sent.
+Kurum izni geldi, yer teslimi yapıldı.|The permit of the authority has come, the land was handed over.
+Noterde imzalandı, ödeme sırasına alındı.|Signed at the notary and put in line for payment.
+Rapora itiraz edildi, ek rapor istendi.|The report was contested, a second one was asked for.
+Tapu ve sınırlar yerinde gösterildi, teklifi düşünecek.|Title deed and boundaries were shown on the spot, will think about the offer.
+Teklif yazılı bırakıldı, bir hafta içinde cevap verecek.|The offer was left in writing, an answer is due within a week.
+Teklifi az buldu, ağaçların ayrıca sayılmasını istiyor.|Finds the offer too low, wants the trees to be counted separately.
+Telefonla görüşüldü, vekâletname bekleniyor.|Spoken on the phone, the power of attorney is awaited.
+Ürün hasadından sonra konuşmak istedi.|Wants to talk after the harvest.
+İzin dosyası verildi, kurum yerinde inceleme yapacak.|The permit file is handed in, the authority will inspect the place.
+Mahkeme tescile karar verdi, araziye girilebilir.|The court ordered the registration, the land may be entered.
+Ağaç bedeli ödenecek|Payment for the trees
+Duvardaki çatlak onarılacak|The crack in the wall will be repaired
+Girmeden bir gün önce telefonla haber verilecek|A phone call one day before entering
+Kira bedelinin ikinci yarısı ödenecek|Second half of the rent
+Kuyuya # metreden fazla yaklaşılmayacak|Nobody comes closer than # metres to the well
+Sulama borusu yolun altından geçirilecek|The irrigation pipe will be led under the road
+Tarlanın yola bakan kenarına çit çekilecek|A fence along the road side of the field
+Tarlaya geçici geçiş yolu yapılacak|A temporary way to the field
+Ürün bedeli ödenecek|Payment for the crop
+Üst toprak geri serilecek, sınır taşları yerine konacak|Topsoil spread again, boundary stones put back
+Dekont dosyaya kondu.|The receipt is in the file.
+Fotoğrafı çekildi, sahibi gördü.|Photographed, the owner has seen it.
+Akşam dokuzdan sonra kırıcı çalışıyor.|The breaker works after nine in the evening.
+Ağır araçlar köy yolunda çukur açtı.|Heavy vehicles made potholes in the village road.
+Bahçe duvarında çatlak oluştu, kazıdan sonra büyüdü.|There is a crack in the garden wall, it grew after the excavation.
+Beton pompası sabah altıda başlıyor.|The concrete pump starts at six in the morning.
+Garaj girişinin önüne malzeme bırakılmış.|Material was left in front of the garage entrance.
+Kamyonlar geçerken toz kalkıyor, çamaşır asamıyoruz.|Dust rises when the lorries pass, we cannot hang out the washing.
+Kanal tıkandı, su tarlaya dolduğu için ekemiyoruz.|The ditch is blocked, the field is under water and we cannot sow.
+Mahallede su basıncı düştü.|The water pressure in our street has dropped.
+Tarlaya giden yol kapatılmış, traktörle geçemiyoruz.|The way to the field is closed, the tractor cannot pass.
+İş makinesi ekili alana girmiş, buğday ezilmiş.|A machine drove into the sown field and crushed the wheat.
+Şantiye çıkışında yol çamur içinde.|The road at the site exit is covered with mud.
+Şantiye ışıkları gece odaya vuruyor.|The site lights shine into the bedroom at night.
+Karşı apartmanın yönetimi|Management of the building opposite
+Muhtarlık|Village head
+Arka sokak|Back street
+Ekili alan|Sown field
+Garaj girişi|Garage entrance
+Karşı apartman|Building opposite
+Kazının doğu kenarı|East edge of the excavation
+Kuzey cephesinin karşısı|Opposite the north front
+Köy girişi|Village entrance
+Köy yolu|Village road
+Menfezin yanı|Beside the culvert
+Okulun karşısı|Opposite the school
+Tarla yolu|Field road
+Şantiye kapısının yanı|Beside the site gate
+Arandı, memnun olduğunu söyledi.|Called, is content now.
+Bir hafta sonra yerinde bakıldı, sorun sürmüyor.|Looked at again after a week, the trouble is over.
+Duvar fotoğraflandı, çatlak ölçer takıldı, onarım sözü verildi.|The wall was photographed, a crack gauge is fitted, a repair was promised.
+Döküm saati yediye alındı, komşulara liste asıldı.|The pour was moved to seven, a list was put up for the neighbours.
+Geçiş aynı gün açıldı, levha asıldı.|The way was opened on the same day, a sign was put up.
+Gürültülü iş saat #’dan sonra yapılmayacak, ekip uyarıldı.|No noisy work after #, the crew was told.
+Kanal açıldı, daha geniş boru döşendi.|The ditch was cleared and a wider pipe was laid.
+Malzeme kaldırıldı, girişin önü boyandı.|The material was removed, the front of the entrance was marked.
+Süpürge aracı her akşam geçiyor, tekerlekler çıkışta yıkanıyor.|The sweeper passes every evening, wheels are washed at the exit.
+Yol günde üç kez sulanıyor, çıkışa tekerlek yıkama kondu.|The road is sprayed three times a day, a wheel wash stands at the exit.
+Zarar birlikte sayıldı, ödeme listesine alındı.|The damage was counted together and put on the payment list.
+Çukurlar dolduruldu, yola tonaj sınırı kondu.|The potholes were filled, a weight limit was set for the road.
+İki gün sonra aynı sorun yine oldu.|Two days later the same trouble was there again.
+Şantiye suyu gece alınacak, depo dolduruldu.|The site takes its water at night, the tank was filled.
+Işıkların yönü değiştirildi.|The lights were turned away.
+Yerinde bakıldı, gereği yapıldı.|Looked at on the spot and put right.
+A Blok|Block A
+B Blok|Block B
+C ve D Blok|Blocks C and D
+Ana bina|Main building
+AVM ana bina|Main building of the shopping centre
+Poliklinik bloğu|Outpatient block
+Asansör kabulü|Lift acceptance
+Asansör kabulü ve tescili|Lift acceptance and registration
+Belediyenin yerinde kontrolü|Check on site by the municipality
+Doğal gaz tesisatı onayı|Approval of the gas installation
+Elektrik tesisatı kabulü|Acceptance of the electrical installation
+Emlak vergisi ve belediye harçları ödendi|Property tax and municipal fees paid
+Su ve kanal bağlantı onayı|Approval of the water and sewage connection
+Sığınak raporu|Shelter report
+Telefon ve internet tesisatı onayı|Approval of the telecom installation
+Uygulama sonu (as-built) çizimlerin kabulü|As-built drawings accepted
+Vergi dairesi ilişik kesme yazısı|Tax office clearance
+Yapı denetim iş bitirme tutanağı|Completion report of the building inspection
+Yol kotu, otopark ve bahçe kontrolü|Check of road level, parking and garden
+İdarenin yerinde kontrolü|Check on site by the authority
+İtfaiye onayı|Fire authority approval
+İtfaiye uygunluk yazısı|Fire brigade approval
+Belediye|Municipality
+EKB uzmanı|Certificate expert
+Elektrik dağıtım şirketi|Electricity distributor
+Gaz dağıtım şirketi|Gas distributor
+Muayene kuruluşu|Inspection body
+Muayene kuruluşu, belediye|Inspection body, municipality
+SGK|Social Security Institution
+Sivil savunma|Civil defence
+Su idaresi|Water authority
+Telekom işletmecisi|Telecom operator
+Yapı denetim firması|Building inspection firm
+Yapı idaresi|Building authority
+İtfaiye|Fire brigade
+İtfaiye idaresi|Fire authority
+İşveren, tasarımcı|Employer, designer
+Dilekçede ada numarası eksik.|The block number is missing in the application.
+Statik projenin onaylı sureti de istendi.|They also want an approved copy of the structural design.
+Ölçüm tutanağında imza eksik.|A signature is missing on the measurement record.
+Araçlar ve ölçü aletleri|Vehicles and measuring instruments
+Jeneratör ve kompresörler|Generators and compressors
+Jeneratör, kompresör ve ölçü aletleri|Generators, compressors and measuring instruments
+Kalıp panoları ve destek dikmeleri|Formwork panels and props
+Kule vinç ve jeneratörler|Tower crane and generators
+Vinç ve kaldırma araçları|Cranes and lifting gear
+İş makineleri|Earthmoving machines
+İş makineleri ve jeneratörler|Earthmoving machines and generators
+İş makineleri ve vinçler|Earthmoving machines and cranes
+Destek dikmesi, # adet|Props, # pieces
+Kalıp panosu, # adet|Formwork panels, # pieces
+Ölçüm seti|Measuring set
+Gümrük ikinci kez uzatma vermedi.|Customs refused a second extension.
+Vergisi ödendi, makineler ülkede kalıyor.|The duty was paid, the machines stay in the country.
 `;
 
 const CATEGORIES: [string, string][] = [
