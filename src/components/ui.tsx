@@ -3,6 +3,7 @@ import { Children, Fragment, isValidElement, type ReactElement, type ReactNode }
 import { ChevronRight, Inbox, X } from 'lucide-react';
 import { tx, uiLocale } from '@/lib/tx';
 import { AnswerSlot } from './Answers';
+import { pctText } from '@/lib/format';
 
 /**
  * ImeceOS shared UI kit (UX Board round 44, decisions U-05…U-16).
@@ -107,7 +108,7 @@ export function Ring({ value, size = 44, stroke = 5, tone = 'gold', label }: { v
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-border" />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} className={`${TONE_TXT[tone]}`} stroke="currentColor" />
       </svg>
-      <span className="absolute text-[10px] font-semibold tabular-nums">{label ?? `${Math.round(v)}%`}</span>
+      <span className="absolute text-[10px] font-semibold tabular-nums">{label ?? pctText(Math.round(v))}</span>
     </span>
   );
 }

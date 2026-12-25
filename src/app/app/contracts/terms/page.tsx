@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { AlarmClock, FileSignature, TrendingUp } from 'lucide-react';
 import { Bar, Empty, Pill, SidePanel, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, pctText } from '@/lib/format';
 import { FORMS, penalty } from '@/lib/claims';
 import { loadProjectNames, loadTerms, type TermRow } from '@/lib/claims-server';
 import { STATUS_TR } from '@/lib/finance';
@@ -50,7 +50,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { id?:
                 <div><dt className="text-[11px] text-muted">{tx('Programme end')}</dt><dd className={`tabular-nums ${pen.days ? 'font-semibold text-danger' : ''}`}>{fmtDay(forecast)}</dd>{pen.days > 0 && <dd className="text-[11px] text-danger">{tx('{n} days late', { n: pen.days })}</dd>}</div>
                 <div><dt className="text-[11px] text-muted">{tx('Penalty if nothing changes')}</dt><dd className="tabular-nums">{sees !== true ? '—' : pen.amount ? `${fmtNum(pen.amount, 0)} ${k.currency}` : t?.delay_rate_pct ? '0' : '—'}</dd>{pen.capped && <dd className="text-[11px] text-danger">{tx('at its highest')}</dd>}</div>
               </dl>}
-              {!!t?.quantity_limit_pct && amount > 0 && <div><p className="mb-1 flex justify-between text-[12px]"><span className="text-muted">{tx('Approved extra work')}</span><span className="tabular-nums">{fmtNum(extraPct, 1)}% / {fmtNum(t.quantity_limit_pct, 0)}%</span></p><Bar value={Math.max(0, extraPct)} max={Number(t.quantity_limit_pct)} tone={extraPct >= t.quantity_limit_pct ? 'danger' : extraPct >= t.quantity_limit_pct * 0.75 ? 'warn' : 'ok'} /></div>}
+              {!!t?.quantity_limit_pct && amount > 0 && <div><p className="mb-1 flex justify-between text-[12px]"><span className="text-muted">{tx('Approved extra work')}</span><span className="tabular-nums">{pctText(fmtNum(extraPct, 1))} / {pctText(fmtNum(t.quantity_limit_pct, 0))}</span></p><Bar value={Math.max(0, extraPct)} max={Number(t.quantity_limit_pct)} tone={extraPct >= t.quantity_limit_pct ? 'danger' : extraPct >= t.quantity_limit_pct * 0.75 ? 'warn' : 'ok'} /></div>}
               {t?.key_points && <ul className="list-disc space-y-0.5 ps-4 text-[12px] text-muted">{t.key_points.split('\n').filter(Boolean).slice(0, 4).map((x) => <li key={x}>{x}</li>)}</ul>}
               <footer className="mt-auto flex flex-wrap gap-3 text-[12px]"><Link href={`/app/contracts/terms?id=${k.id}`} scroll={false} className="text-gold hover:underline">{t ? can ? tx('Change the terms') : tx('All terms') : tx('Enter the terms')}</Link><Link href={`/app/contracts/claims?p=${k.project_id}&tab=all`} className="text-gold hover:underline">{tx('Claims')}</Link><Link href={`/app/cost/contracts?p=${k.project_id}`} className="text-gold hover:underline">{tx('Prices and payments')}</Link></footer>
             </section>); })}

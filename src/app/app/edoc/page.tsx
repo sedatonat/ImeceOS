@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Props, Section, SidePanel, StatusPill, StatusTabs, Timeline } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtMoney } from '@/lib/format';
 import { PROVIDERS } from '@/lib/edoc/providers';
 import { WITHHOLDING_CODES } from '@/lib/edoc/sources';
 import { cancelDoc, deleteDraft, draftFromBilling, draftFromShipment, draftManual, processNow, refreshDoc, saveSettings, sendDoc } from './actions';
@@ -102,7 +102,7 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
                       <td>{KIND[d.kind]}{d.kind === 'efatura' ? ` · ${d.scenario === 'TICARI' ? tx('Commercial') : tx('Basic')}` : ''}{d.type_code !== 'SATIS' && d.type_code !== 'SEVK' ? ` · ${d.type_code}` : ''}</td>
                       <td>{d.receiver_name}<span className="block text-[11px] text-muted">{d.receiver_vkn}</span></td>
                       <td>{fmtDate(d.issue_date)}</td>
-                      <td className="num">{d.payable_amount != null ? `${fmtNum(d.payable_amount)} ${d.currency}` : '—'}</td>
+                      <td className="num">{d.payable_amount != null ? `${fmtMoney(d.payable_amount)} ${d.currency}` : '—'}</td>
                       <td><StatusPill s={d.status} label={ST[d.status]} />{o?.state === 'dead' && <span className="block text-[11px] text-danger">{tx('Could not send:')} {o.last_error}</span>}{o && o.state !== 'dead' && o.attempts > 0 && <span className="block text-[11px] text-warn">{tx('attempt {n}', { n: o.attempts })} · {o.last_error}</span>}</td>
                       <td>
                         <div className="flex justify-end gap-2">
@@ -147,7 +147,7 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
           <Props rows={[
             ['ETTN', <span key="e" className="code">{sel.ettn}</span>], [tx('Receiver'), `${sel.receiver_name} (${sel.receiver_vkn})`], [tx('Date'), fmtDate(sel.issue_date)],
             [tx('Scenario / type'), `${sel.kind === 'earsiv' ? 'EARSIVFATURA' : sel.kind === 'eirsaliye' ? 'TEMELIRSALIYE' : sel.scenario + 'FATURA'} · ${sel.type_code}`],
-            [tx('Payable'), sel.payable_amount != null ? `${fmtNum(sel.payable_amount)} ${sel.currency}` : tx('Calculated when sent')],
+            [tx('Payable'), sel.payable_amount != null ? `${fmtMoney(sel.payable_amount)} ${sel.currency}` : tx('Calculated when sent')],
             [tx('Source'), sel.source_type === 'client_billing' ? tx('Client progress payment') : sel.source_type === 'shipment' ? tx('Shipment') : sel.source_type === 'sales_invoice' ? tx('Sales invoice') : tx('Manual')],
             [tx('Provider note'), sel.answer_note ?? '—'],
           ]} />

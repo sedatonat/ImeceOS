@@ -5,7 +5,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Field, Section, SidePanel, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { rateFn } from '@/lib/cost';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { factorOf, heavyItems, isPriced, offerLine, offerTotal, searchWords, SOURCE, totalsOf, unitCost } from '@/lib/tender';
 import { loadItems, loadTender, loadTenders, tenderRights } from '@/lib/tender-server';
 import { loadProjectNames } from '@/lib/claims-server';
@@ -80,8 +80,8 @@ export default async function Price({ params, searchParams }: { params: { id: st
             <tbody>{shown.map((i) => { const o = offerLine(i, t), head = i.section !== section && i.section; section = i.section; const share = offer ? (o.amount / offer) * 100 : 0; return [
               head ? <tr key={`${i.id}s`}><td colSpan={7} className="!bg-surface-2/60 text-[12px] font-semibold">{i.section}</td></tr> : null,
               <tr key={i.id} className={line?.id === i.id ? 'bg-gold/10' : undefined}><td className="whitespace-nowrap text-muted">{i.code}</td>
-                <td className="md:min-w-[260px]">{edit ? <Link href={`${here}?line=${i.id}${f ? `&f=${f}` : ''}`} scroll={false} className="font-medium hover:text-gold">{i.description}</Link> : <span className="font-medium">{i.description}</span>}<span className="block text-[11px] tabular-nums text-muted md:hidden">{fmtNum(i.qty, 2)} {i.unit}{isPriced(i) && ` × ${fmtNum(o.price, 2)}`}</span><span className="block text-[11px] text-muted">{isPriced(i) ? [i.work_code, i.source && SOURCE[i.source], i.source_note].filter(Boolean).join(' · ') : <span className="text-warn">{tx('no price yet')}</span>}</span></td>
-                <td className={WIDE}>{i.unit}</td><td className={`num ${WIDE}`}>{fmtNum(i.qty, 2)}</td><td className={`num ${WIDE}`}>{isPriced(i) ? fmtNum(unitCost(i, t), 2) : '—'}</td><td className={`num ${WIDE}`}>{isPriced(i) ? fmtNum(o.price, 2) : '—'}</td>
+                <td className="md:min-w-[260px]">{edit ? <Link href={`${here}?line=${i.id}${f ? `&f=${f}` : ''}`} scroll={false} className="font-medium hover:text-gold">{i.description}</Link> : <span className="font-medium">{i.description}</span>}<span className="block text-[11px] tabular-nums text-muted md:hidden">{fmtNum(i.qty, 2)} {i.unit}{isPriced(i) && ` × ${fmtMoney(o.price)}`}</span><span className="block text-[11px] text-muted">{isPriced(i) ? [i.work_code, i.source && SOURCE[i.source], i.source_note].filter(Boolean).join(' · ') : <span className="text-warn">{tx('no price yet')}</span>}</span></td>
+                <td className={WIDE}>{i.unit}</td><td className={`num ${WIDE}`}>{fmtNum(i.qty, 2)}</td><td className={`num ${WIDE}`}>{isPriced(i) ? fmtMoney(unitCost(i, t)) : '—'}</td><td className={`num ${WIDE}`}>{isPriced(i) ? fmtMoney(o.price) : '—'}</td>
                 <td className="num whitespace-nowrap">{isPriced(i) ? <>{fmtNum(o.amount, 0)}<span className="mt-1 block h-1 w-full"><i className="ms-auto block h-1 rounded-full bg-gold/70" style={{ width: `${Math.min(100, share * 4)}%` }} /></span></> : '—'}</td></tr>]; })}</tbody>
             <tfoot><tr><td className="text-end font-semibold" colSpan={2}>{tx('Total')}</td><td colSpan={4} className={WIDE} /><td className="num font-semibold">{fmtNum(offer, 0)}</td></tr></tfoot>
           </table></section>

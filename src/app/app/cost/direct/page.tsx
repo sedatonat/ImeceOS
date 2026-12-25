@@ -68,7 +68,7 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
             <button name="to" value="rejected" className="btn-danger !py-1 text-[12px]">{tx('Reject')}</button>
             <span className="ms-auto text-muted">{tx('TRY total in list')} <b className="tabular-nums text-ink">{N0(tot)}</b></span>
           </div>
-          <table className="tbl tbl-sticky min-w-full"><thead><tr><th className="w-8"></th><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Type')}</th><th>WPS</th><th>{tx('Cost type')}</th><th>{tx('Description')}</th><th>{tx('Company')}</th><th className="text-end">{tx('Amount')}</th><th>PB</th><th>{tx('Status')}</th></tr></thead>
+          <table className="tbl tbl-sticky min-w-full"><thead><tr><th className="w-8"></th><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Type')}</th><th>WPS</th><th>{tx('Cost type')}</th><th>{tx('Description')}</th><th>{tx('Company')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Curr.')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{list.map((d) => <tr key={d.id}>
               <td>{d.status === 'pending' && <input type="checkbox" name="ids" value={d.id} disabled={d.created_by === user.id} title={d.created_by === user.id ? tx('The preparer cannot approve') : ''} />}</td>
               <td className="code">{d.number}</td><td>{fmtDate(d.cost_date)}</td><td className="text-[12px]">{DC_TYPE_TR[d.dc_type]}{d.source === 'equipment' && <span className="ms-1 chip">EQ</span>}{d.source === 'accounting' && <span className="ms-1 chip" title={d.import_batch ?? ''}>MUH</span>}</td><td className="code">{d.wps_code}</td><td className="text-[12px]">{ctName(d.cost_type)}</td>

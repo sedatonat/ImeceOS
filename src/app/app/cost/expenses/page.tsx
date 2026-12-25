@@ -2,7 +2,7 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Section, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtMoney } from '@/lib/format';
 import ConfirmButton from '@/components/ConfirmButton';
 import { addExpense, addReceipt, decideExpense, withdrawExpense } from './actions';
 import { tx, L } from '@/lib/tx';
@@ -26,7 +26,7 @@ export default async function Expenses({ searchParams }: { searchParams: { durum
   const durum = searchParams.durum ?? 'pending';
   const shown = all.filter((x) => durum === 'hepsi' || x.status === durum);
   const who = (id: string) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };
-  const total = (s: string) => Object.entries(all.filter((x) => x.status === s).reduce((a, x) => { a[x.currency] = (a[x.currency] ?? 0) + Number(x.amount); return a; }, {} as Record<string, number>)).map(([c, v]) => `${fmtNum(v as number)} ${c}`).join(' · ') || '0';
+  const total = (s: string) => Object.entries(all.filter((x) => x.status === s).reduce((a, x) => { a[x.currency] = (a[x.currency] ?? 0) + Number(x.amount); return a; }, {} as Record<string, number>)).map(([c, v]) => `${fmtMoney(v as number)} ${c}`).join(' · ') || '0';
   const n = (s: string) => all.filter((x) => x.status === s).length;
 
   return (
@@ -59,7 +59,7 @@ export default async function Expenses({ searchParams }: { searchParams: { durum
               <tr key={x.id}>
                 <td>{who(x.requested_by)}</td><td>{fmtDate(x.spent_on)}</td><td>{CAT[x.category]}</td><td>{x.description}</td>
                 <td>{(projects ?? []).find((p) => p.id === x.project_id)?.job_no ?? '—'}</td>
-                <td className="num">{fmtNum(x.amount)} {x.currency}</td>
+                <td className="num">{fmtMoney(x.amount)} {x.currency}</td>
                 <td className="text-[12px]">
                   {receipts(x.id).map((a, i) => <a key={a.id} href={`/api/file/${a.id}`} target="_blank" rel="noreferrer" className="me-2 text-gold hover:underline" title={a.file_name}>{tx('Receipt{a}', { a: receipts(x.id).length > 1 ? ` ${i + 1}` : '' })}</a>)}
                   {mine && x.status === 'pending' && (
@@ -72,7 +72,7 @@ export default async function Expenses({ searchParams }: { searchParams: { durum
                 <td><StatusPill s={x.status} label={ST[x.status]} /></td>
                 <td>
                   <div className="flex justify-end gap-2">
-                    {decides && !mine && x.status === 'pending' && <form action={decideExpense} className="flex gap-2"><input type="hidden" name="id" value={x.id} /><button name="status" value="approved" className="btn-ghost !py-1 text-[12px]">{tx('Approve')}</button><ConfirmButton name="status" value="rejected" className="btn-danger !py-1 text-[12px]" title={tx('Reject the expense?')} message={<>{who(x.requested_by)} · {fmtNum(x.amount)} {x.currency} · “{x.description}{tx('”. Rejection cannot be undone; the person must create a new request.')}</>} confirmLabel={tx('Reject')}>{tx('Reject')}</ConfirmButton></form>}
+                    {decides && !mine && x.status === 'pending' && <form action={decideExpense} className="flex gap-2"><input type="hidden" name="id" value={x.id} /><button name="status" value="approved" className="btn-ghost !py-1 text-[12px]">{tx('Approve')}</button><ConfirmButton name="status" value="rejected" className="btn-danger !py-1 text-[12px]" title={tx('Reject the expense?')} message={<>{who(x.requested_by)} · {fmtMoney(x.amount)} {x.currency} · “{x.description}{tx('”. Rejection cannot be undone; the person must create a new request.')}</>} confirmLabel={tx('Reject')}>{tx('Reject')}</ConfirmButton></form>}
                     {decides && !mine && x.status === 'approved' && <form action={decideExpense}><input type="hidden" name="id" value={x.id} /><button name="status" value="paid" className="btn-ghost !py-1 text-[12px]">{tx('Paid')}</button></form>}
                     {mine && x.status === 'pending' && <form action={withdrawExpense}><input type="hidden" name="id" value={x.id} /><ConfirmButton className="text-[12px] text-muted hover:text-danger" title={tx('Withdraw the expense request?')} message={tx('The request and attached receipt are deleted; this cannot be undone.')} confirmLabel={tx('Withdraw')}>{tx('Withdraw')}</ConfirmButton></form>}
                   </div>

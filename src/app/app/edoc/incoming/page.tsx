@@ -9,7 +9,7 @@ import { loadIncoming } from '@/lib/cash-desk-server';
 import { loadVendors } from '@/lib/completions-server';
 import { loadProjects } from '@/lib/design-server';
 import { money as amount } from '@/lib/accounting';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { finding, inState, objectionText, type Finding, type Incoming } from '@/lib/incoming';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
@@ -36,7 +36,7 @@ export default async function IncomingDesk({ searchParams: sp }: { searchParams:
   const vendors = sel?.open && can ? (await loadVendors(supabase)).list : [];
   const left = (i: Incoming): { tone: Tone; text: string } => { const s = st(i); return s.state === 'recorded' ? { tone: 'ok', text: tx('recorded') } : s.state === 'objected' ? { tone: 'gold', text: i.by_letter ? tx('objected by letter') : tx('objected') } : s.state === 'late' ? { tone: 'muted', text: tx('counts as accepted') } : { tone: s.days <= 2 ? 'danger' : 'warn', text: s.days === 0 ? tx('last day to object is today') : tx('{n} days left to object', { n: s.days }) }; };
   const says = (i: Incoming): { tone: Tone; text: string } => { const f = finding(i), a = `${fmtNum(Math.abs(f.diff), 0)} ${i.currency}`; return { tone: TONE[f.code], text: f.code === 'twin' ? tx('Same number is already recorded') : f.code === 'unknown' ? tx('Sender is not among the suppliers') : f.code === 'no_order' ? tx('No goods wait for an invoice') : f.code === 'over' ? tx('{a} more than what came', { a }) : f.code === 'under' ? tx('{a} less than what came', { a }) : tx('As the goods that came') }; };
-  const Reason = ({ i }: { i: Incoming }) => <form action={objectInvoice} className="space-y-3"><input type="hidden" name="id" value={i.id} /><Field label={tx('What is wrong with it?')} required><textarea name="note" required rows={3} maxLength={1000} defaultValue={finding(i).code === 'over' ? tx('The invoice is {a} above the goods delivered to our site and not invoiced before.', { a: `${fmtNum(finding(i).diff, 2)} ${i.currency}` }) : finding(i).code === 'twin' ? tx('The invoice with this number was already sent to us.') : ''} className="input" /></Field>
+  const Reason = ({ i }: { i: Incoming }) => <form action={objectInvoice} className="space-y-3"><input type="hidden" name="id" value={i.id} /><Field label={tx('What is wrong with it?')} required><textarea name="note" required rows={3} maxLength={1000} defaultValue={finding(i).code === 'over' ? tx('The invoice is {a} above the goods delivered to our site and not invoiced before.', { a: `${fmtMoney(finding(i).diff)} ${i.currency}` }) : finding(i).code === 'twin' ? tx('The invoice with this number was already sent to us.') : ''} className="input" /></Field>
     <ConfirmButton className="btn-danger w-full" title={tx('Object to this invoice?')} message={i.scenario === 'TICARI' ? tx('The refusal goes to the sender through the e-invoice system.') : tx('A basic e-invoice cannot be refused in the system. The text of the letter is ready in the next step; send it the same day.')} confirmLabel={tx('Object')}>{tx('Object')}</ConfirmButton></form>;
   return (
     <div>
@@ -66,7 +66,7 @@ export default async function IncomingDesk({ searchParams: sp }: { searchParams:
         <form action={loadFiles} className="space-y-3"><Field label={tx('Files')} required hint={tx('You can choose many at once. Invoices and despatch notes')}><input type="file" name="files" multiple required accept=".xml,text/xml,application/xml" className="input" /></Field>
           <Field label={tx('Arrived on')} hint={tx('The days to object run from this day. Left empty, from the date of the invoice')}><DateField name="received" max={today} /></Field><button className="btn-gold w-full">{tx('Load')}</button></form></SidePanel>}
 
-      {sel && <SidePanel wide title={sel.vendor ?? sel.sender_name} sub={`${sel.number ?? ''} · ${fmtNum(sel.payable, 2)} ${sel.currency}`} close={url({})}>
+      {sel && <SidePanel wide title={sel.vendor ?? sel.sender_name} sub={`${sel.number ?? ''} · ${fmtMoney(sel.payable)} ${sel.currency}`} close={url({})}>
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2"><Pill tone={left(sel).tone}>{left(sel).text}</Pill>{sel.open && <Pill tone={says(sel).tone}>{says(sel).text}</Pill>}{sel.invoice_id && <Link href={`/app/cost/invoices/${sel.invoice_id}`} className="text-[13px] text-gold hover:underline">{tx('Open the invoice in Cost')} →</Link>}{sel.twin && <Link href={`/app/cost/invoices/${sel.twin}`} className="text-[13px] text-gold hover:underline">{tx('Open the first one')} →</Link>}</div>
           <Props rows={[[tx('Sender'), sel.sender_name], [tx('Tax no.'), sel.sender_vkn], [tx('Invoice date'), fmtDay(sel.issue_date)], [tx('Arrived on'), fmtDay(sel.received_on)], [tx('Last day to object'), fmtDay(sel.object_by)], [tx('Scenario'), sel.scenario === 'TICARI' ? tx('Commercial') : tx('Basic')], ...(sel.order_ref ? [[tx('Order on it'), sel.order_ref] as [string, string]] : []), ...(sel.answer_note ? [[tx('Reason'), sel.answer_note] as [string, string]] : []),

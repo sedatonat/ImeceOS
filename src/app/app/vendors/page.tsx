@@ -4,7 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Bar, Empty, FilterChips, Pill, StatusPill, StatusTabs } from '@/components/ui';
 import { Avatar } from '../tasks/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum, fmtDate } from '@/lib/format';
+import { fmtNum, fmtDate, pctText } from '@/lib/format';
 import { VTYPE, VSTATUS } from '@/lib/vendors';
 import { rateFn } from '@/lib/cost';
 import { syncDirectory } from './actions';
@@ -76,7 +76,7 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
                 <td><span className="flex max-w-[200px] flex-wrap gap-1">{(v.category_codes ?? []).slice(0, 4).map((c: string) => <span key={c} className="chip code">{c}</span>)}{(v.category_codes ?? []).length > 4 && <span className="chip">+{(v.category_codes ?? []).length - 4}</span>}</span></td>
                 <td className="min-w-[150px]">{s.inv ? <span className="flex items-center gap-2"><span className="w-16"><Bar value={win ?? 0} tone={win !== null && win >= 30 ? 'ok' : 'gold'} /></span><span className="text-[11px] text-muted tabular-nums">{tx('{won}/{quoted} · {inv} invitations', { won: s.won, quoted: s.quoted, inv: s.inv })}</span></span> : <span className="text-[12px] text-muted/60">{tx('no invitations')}</span>}</td>
                 <td className="num">{s.po || '—'}</td><td className="num code">{s.amt ? fmtNum(s.amt, 0) : '—'}</td><td className="text-[12px] text-muted">{s.last ? fmtDate(s.last) : '—'}</td>
-                <td className="num">{c.p?.otif_pct === null || c.p?.otif_pct === undefined ? <span className="text-muted/60">—</span> : `${fmtNum(Number(c.p.otif_pct), 0)}%`}</td>
+                <td className="num">{c.p?.otif_pct === null || c.p?.otif_pct === undefined ? <span className="text-muted/60">—</span> : pctText(fmtNum(Number(c.p.otif_pct), 0))}</td>
                 <td className="num">{c.p?.ppm === null || c.p?.ppm === undefined ? <span className="text-muted/60">—</span> : fmtNum(Number(c.p.ppm), 0)}</td>
                 <td>{c.band ? <Pill tone={BAND_TONE[c.band]} title={c.used.join(', ')}>{bandLabel(c.band)} · {fmtNum(c.score!, 0)}</Pill> : <span className="text-[12px] text-muted/60">—</span>}</td>
                 <td className="num">{s.score === null ? <span className="text-muted/60">—</span> : <Pill tone={s.score >= 4 ? 'ok' : s.score >= 3 ? 'gold' : 'warn'} dot={false}>{fmtNum(s.score, 1)}</Pill>}</td>

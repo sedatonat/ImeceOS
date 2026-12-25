@@ -8,7 +8,7 @@ import { dayDiff } from '@/lib/claims';
 import { loadVendors } from '@/lib/completions-server';
 import { loadProjects } from '@/lib/design-server';
 import { addMonths, monthLabel } from '@/lib/finance';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, pctText } from '@/lib/format';
 import { declareBy, siteState, SITE_STATE, type LabourRow, type LabourSite, type SiteState } from '@/lib/labour';
 import { loadDeclarations, loadDeclareDay, loadLabour, loadLabourSites, loadRatios, loadUnitCosts } from '@/lib/labour-server';
 import { numberInput } from '@/lib/number';
@@ -73,7 +73,7 @@ export default async function MinLabour({ searchParams: sp }: { searchParams: SP
           {can && <button className="btn-gold w-full">{tx('Save')}</button>}</fieldset><input type="hidden" name="year" value={y} /></form></SidePanel>}
 
       {sel && <SidePanel wide title={sel.p?.name ?? ''} sub={`${sel.p?.job_no ?? ''}${sel.s?.file_no ? ` · ${sel.s.file_no}` : ''}`} close={url({})} actions={can && sel.s && !sp.edit ? <Link href={url({ id: sel.r.project_id, edit: '1' })} scroll={false} className="btn-ghost">{tx('Edit')}</Link> : undefined}>
-        {(!sel.s || sp.edit) ? (can ? <SiteForm project={sel.r.project_id} site={sel.s} ratios={ratios.map((r) => ({ code: r.code, name: `${name(r)} (${fmtNum(r.ratio, 2)}%)`, ratio: r.ratio }))} classes={classes} starts={contract?.start_date ?? null} ends={contract?.end_date ? fmtDay(contract.end_date) : null} /> : <Empty compact title={SITE_STATE.setup} />)
+        {(!sel.s || sp.edit) ? (can ? <SiteForm project={sel.r.project_id} site={sel.s} ratios={ratios.map((r) => ({ code: r.code, name: `${name(r)} (${pctText(fmtNum(r.ratio, 2))})`, ratio: r.ratio }))} classes={classes} starts={contract?.start_date ?? null} ends={contract?.end_date ? fmtDay(contract.end_date) : null} /> : <Empty compact title={SITE_STATE.setup} />)
           : sp.m ? <div className="space-y-3"><p className="text-[13px] font-semibold">{tx('Our declaration of {m}', { m: monthLabel(sp.m) })}</p><DeclarationForm project={sel.r.project_id} vendor={null} period={sp.m} d={by.find((b) => b.m === sp.m)?.own} back={url({ id: sel.r.project_id })} today={today} /></div>
           : <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-2"><Pill tone={TONE[sel.state]}>{SITE_STATE[sel.state]}</Pill>{sel.s.cleared_on && <span className="text-[12px] text-muted">{fmtDay(sel.s.cleared_on)}</span>}{sel.state === 'letter' && <span className="text-[13px]">{tx('The job is finished and enough is declared. Ask the social security office for the clearance letter; the last retention is usually paid against it.')}</span>}</div>

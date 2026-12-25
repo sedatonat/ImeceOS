@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import AmountInput from '@/components/AmountInput';
 import type { Paper } from '@/lib/cash-desk-server';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtMoney } from '@/lib/format';
 import { tx } from '@/lib/tx';
 
 const sum = (list: { amount: number }[]) => Math.round(list.reduce((a, x) => a + x.amount, 0) * 100) / 100;
@@ -21,10 +21,10 @@ export function PaperList({ papers, state, currency, today }: { papers: Paper[];
       <ul className="max-h-72 divide-y divide-border/60 overflow-y-auto rounded-lg border border-border">{papers.map((p) => { const on = state.ticked[p.id] !== undefined; return (
         <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 text-[13px]">
           <label className="flex min-w-0 items-center gap-2.5"><input type="checkbox" checked={on} onChange={() => state.tick(p)} /><span className="min-w-0"><b className="block truncate font-medium">{p.ref}</b><span className={`block text-[12px] ${p.due_on && p.due_on < today ? 'text-danger' : 'text-muted'}`}>{p.due_on ? tx('due {d}', { d: fmtDay(p.due_on) }) : tx('no due date')}</span></span></label>
-          {on ? <AmountInput value={state.ticked[p.id]} onChange={(v) => state.part(p.id, v)} aria-label={tx('Amount for {r}', { r: p.ref })} className="!w-36 text-end" /> : <span className="tabular-nums text-muted">{fmtNum(p.open, 2)}</span>}
+          {on ? <AmountInput value={state.ticked[p.id]} onChange={(v) => state.part(p.id, v)} aria-label={tx('Amount for {r}', { r: p.ref })} className="!w-36 text-end" /> : <span className="tabular-nums text-muted">{fmtMoney(p.open)}</span>}
         </li>); })}</ul>
-      {state.amount !== null && (state.rest < 0 ? <p className="mt-1.5 text-[12px] text-danger">{tx('The chosen invoices are {a} more than the cheque.', { a: `${fmtNum(-state.rest, 2)} ${currency}` })}</p>
-        : state.rest > 0 ? <p className="mt-1.5 text-[12px] text-muted">{tx('{a} is not tied to an invoice; it stays on account.', { a: `${fmtNum(state.rest, 2)} ${currency}` })}</p> : null)}
+      {state.amount !== null && (state.rest < 0 ? <p className="mt-1.5 text-[12px] text-danger">{tx('The chosen invoices are {a} more than the cheque.', { a: `${fmtMoney(-state.rest)} ${currency}` })}</p>
+        : state.rest > 0 ? <p className="mt-1.5 text-[12px] text-muted">{tx('{a} is not tied to an invoice; it stays on account.', { a: `${fmtMoney(state.rest)} ${currency}` })}</p> : null)}
     </div>
   );
 }

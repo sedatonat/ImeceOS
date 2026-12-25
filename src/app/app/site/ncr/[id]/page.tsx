@@ -8,7 +8,7 @@ import { Pill, StatusPill, Stepper, StatusMark } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
-import { fmtDate, fmtDateTime, fmtNum, fmtDateTimeS } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtMoney, fmtDateTimeS } from '@/lib/format';
 import { NCR_MOD, NCR_BASE, STAGES, NEXT, BACK, SEVERITY, CATEGORY, LINK_TYPES, stageIdx, stageLabel, sevLabel, sevCls, KIND_LABEL } from '@/lib/ncr';
 import { signed } from '@/lib/ncr-server';
 import Composer from '../Composer';
@@ -290,12 +290,12 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
                           <button className="btn-ghost h-8 px-3 py-1">{tx('Save')}</button>
                         </form>
                       </td>
-                    ) : (<><td>{code}</td><td className="text-end">{fmtNum(c.est_amount)}</td><td className="text-end">{fmtNum(c.actual_amount)}</td></>)}
+                    ) : (<><td>{code}</td><td className="text-end">{fmtMoney(c.est_amount)}</td><td className="text-end">{fmtMoney(c.actual_amount)}</td></>)}
                   </tr>);
               })}
               {canEdit
-                ? <tr><td colSpan={3}><div className="flex flex-wrap justify-between gap-x-3 font-semibold"><span>{tx('Total')}</span><span>{tx('Estimated')} {fmtNum(totEst)}</span><span>{tx('Actual amount spent')} {fmtNum(totAct)}</span></div></td></tr>
-                : <tr><td className="font-semibold">{tx('Total')}</td><td className="text-end font-semibold">{fmtNum(totEst)}</td><td className="text-end font-semibold">{fmtNum(totAct)}</td></tr>}
+                ? <tr><td colSpan={3}><div className="flex flex-wrap justify-between gap-x-3 font-semibold"><span>{tx('Total')}</span><span>{tx('Estimated')} {fmtMoney(totEst)}</span><span>{tx('Actual amount spent')} {fmtMoney(totAct)}</span></div></td></tr>
+                : <tr><td className="font-semibold">{tx('Total')}</td><td className="text-end font-semibold">{fmtMoney(totEst)}</td><td className="text-end font-semibold">{fmtMoney(totAct)}</td></tr>}
             </tbody>
           </table>
           {!costs?.length && <p className="mt-2 text-[12px] text-muted">{tx('No cost code. In chat type')}{' '}<code>{tx('/cost 2310')}</code>{' '}{tx('or add it from Detail.')}</p>}

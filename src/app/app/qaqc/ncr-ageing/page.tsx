@@ -3,7 +3,7 @@ import { Clock, Repeat, Target, ShieldCheck } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
 import { Donut, Empty, FilterChips, Pill, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, pctText } from '@/lib/format';
 import { BUCKETS, NCR_TARGET_DAYS, bucketOf, chronicMap, chronicRule, daysOpen, mean, median } from '@/lib/ncr-ageing';
 import { NCR_BASE } from '@/lib/ncr';
 import { tx } from '@/lib/tx';
@@ -55,7 +55,7 @@ export default async function NcrAgeing({ searchParams }: { searchParams: { duru
         <StatGrid cols={5}>
           <Stat label={tx('Open NCRs')} value={open.length} icon={Clock} sub={tx('{n} past the {t}-day target', { n: over.length, t: NCR_TARGET_DAYS })} tone={over.length ? 'warn' : 'ok'} href={keep({ durum: 'overdue' })} />
           <Stat label={tx('Average days to close')} value={mean(closeDays) === null ? '—' : fmtNum(mean(closeDays), 1)} icon={Target} sub={tx('median {m} · last 12 months · n = {n}', { m: median(closeDays) === null ? '—' : fmtNum(median(closeDays), 1), n: closeDays.length })} />
-          <Stat label={tx('Closed within target')} value={closedYear.length ? `${fmtNum((within / closedYear.length) * 100, 0)}%` : '—'} icon={ShieldCheck} sub={tx('{a} of {b} closed in 12 months', { a: within, b: closedYear.length })} tone={closedYear.length && within / closedYear.length < 0.7 ? 'warn' : undefined} />
+          <Stat label={tx('Closed within target')} value={closedYear.length ? pctText(fmtNum((within / closedYear.length) * 100, 0)) : '—'} icon={ShieldCheck} sub={tx('{a} of {b} closed in 12 months', { a: within, b: closedYear.length })} tone={closedYear.length && within / closedYear.length < 0.7 ? 'warn' : undefined} />
           <Stat label={tx('Chronic NCRs')} value={all.filter((n) => chronic.has(n.id) && !n.closed).length} icon={Repeat} sub={tx('{m}+ of the same within {d} days', { m: rule.min_count, d: rule.window_days })} tone={all.some((n) => chronic.has(n.id) && !n.closed) ? 'danger' : 'ok'} href={keep({ durum: 'chronic' })} />
           <Stat label={tx('Corrective actions (CAR)')} value={carDays.length ? fmtNum(mean(carDays), 1) : '—'} icon={ShieldCheck} sub={tx('avg days to close · {n} overdue', { n: carLate })} tone={carLate ? 'warn' : undefined} />
         </StatGrid>

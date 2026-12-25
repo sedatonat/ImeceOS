@@ -4,7 +4,7 @@ import DateField from '@/components/DateField';
 import { Empty, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, dbMessage } from '@/lib/accounting';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { pickPeriod } from '@/lib/month-end';
 import { numberInput } from '@/lib/number';
 import { todayIst } from '@/lib/day';
@@ -33,7 +33,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { id?: 
   const month = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
   const without = (machines.data ?? []).filter((m) => !list.some((a) => a.eq_asset_id === m.id)).length, sum = (k: string) => list.filter((a) => !a.disposed_on).reduce((s, a) => s + Number(a[k]), 0);
   const cur = sp.id && sp.id !== 'new' ? list.find((a) => a.id === sp.id) : null, group = (from: string[]) => (accounts.data ?? []).filter((a) => from.some((x) => a.code.startsWith(x)) && !/^(257|268)/.test(a.code));
-  const N = (v: number) => fmtNum(v, 2);
+  const N = (v: number) => fmtMoney(v);
   const accName = new Map((accounts.data ?? []).map((a) => [a.code, a.name]));   // in the language of the screen
   // The list opens with what still loses value; a machine that is written off or gone is one click away.
   const kind = (a: any) => (a.disposed_on ? 'gone' : Number(a.book_value) > 0 ? '' : 'worn'), show = sp.show ?? '', q = (sp.q ?? '').trim(), low = (s: string) => s.toLocaleLowerCase('tr');

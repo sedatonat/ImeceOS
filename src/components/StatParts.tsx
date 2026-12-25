@@ -1,11 +1,12 @@
 import { Bar, Empty } from '@/components/ui';
 import { tx, uiLocale } from '@/lib/tx';
+import { pctText } from '@/lib/format';
 
 type Count = { name: string; n: number };
 export type HourCell = { dow: number; hour: number; n: number };
 
 export const num = (n: number) => n.toLocaleString(uiLocale());
-export const share = (n: number, total: number) => `${num(Math.round((n / Math.max(1, total)) * 1000) / 10)}%`;
+export const share = (n: number, total: number) => pctText(num(Math.round((n / Math.max(1, total)) * 1000) / 10));
 export const time = (s: number | null) => (s === null ? '—' : s < 60 ? tx('{n} s', { n: Math.round(s) }) : tx('{m} min {s} s', { m: Math.floor(s / 60), s: Math.round(s % 60) }));
 
 /** Named counts with a proportion bar. */

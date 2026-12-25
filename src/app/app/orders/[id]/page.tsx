@@ -8,7 +8,7 @@ import DocExtras, { PO_TABS } from '@/components/DocExtras';
 import Status from '@/components/Status';
 import { ApprovalTrail, Bar, DetailLayout, Pill, Props, Section, Stepper, type Step } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
-import { fmtDate, fmtDateTime, fmtNum, pctText } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { istDay } from '@/lib/day';
 import { roleLabel } from '@/lib/approval';
 import ApprovalSummary from '@/components/ApprovalSummary';
@@ -88,8 +88,8 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
   return (
     <div>
       <PageHead title={po.title} back={{ href: '/app/orders', label: tx('Orders') }} status={<Status s={po.status} mark />}
-        cells={[[tx('Order'), <span key="n" className="code">{po.number}</span>], [tx('Project'), (po as any).projects?.job_no], [tx('Vendor'), po.vendors?.name ?? '—'], ['Rev', po.rev], ['Net', <span key="t" className="num">{fmtNum(net)} {po.currency ?? ''}</span>]]}
-        meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: po.number, rev: po.rev })}</span><span>{lk.poTypes.find(([k]) => k === po.po_type)?.[1] ?? po.po_type}</span><span className="font-medium text-ink">{po.vendors?.name ?? tx('No vendor selected')}</span><span>{(po as any).projects?.job_no}</span><span className="tabular-nums">Net {fmtNum(net)} {po.currency ?? ''}</span></>}>
+        cells={[[tx('Order'), <span key="n" className="code">{po.number}</span>], [tx('Project'), (po as any).projects?.job_no], [tx('Vendor'), po.vendors?.name ?? '—'], ['Rev', po.rev], ['Net', <span key="t" className="num">{fmtMoney(net)} {po.currency ?? ''}</span>]]}
+        meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: po.number, rev: po.rev })}</span><span>{lk.poTypes.find(([k]) => k === po.po_type)?.[1] ?? po.po_type}</span><span className="font-medium text-ink">{po.vendors?.name ?? tx('No vendor selected')}</span><span>{(po as any).projects?.job_no}</span><span className="tabular-nums">Net {fmtMoney(net)} {po.currency ?? ''}</span></>}>
         {editable && <form action={issueOk}><input type="hidden" name="id" value={po.id} /><button className="btn-gold">{tx('Send for approval')}</button></form>}
         {po.status === 'waiting' && <S s="draft" label={tx('Recall for editing')} />}
         {po.status === 'approved' && <Link href={`/app/orders/${po.id}?sekme=revizyon`} className="btn-ghost">{tx('Revise')}</Link>}
@@ -143,14 +143,14 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
                       <button className="btn-ghost !py-1 sm:col-span-2">{tx('Save')}</button></form></details>}
                 </td>
                 <td className="text-[11px]">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? ''}</td>
-                <td className="num">{fmtNum(l.qty, 3)} <span className="text-muted">{l.unit}</span></td><td className="num">{fmtNum(l.unit_price, 4)}</td><td className="num">{pctText(fmtNum(l.vat_pct))}</td>
-                <td className="num font-medium">{fmtNum(Number(l.qty) * Number(l.unit_price))}</td><td className="font-mono text-[11px] text-muted">{l.cost_code ?? '—'} / {l.wps_code ?? '—'}</td>
+                <td className="num">{fmtNum(l.qty, 3)} <span className="text-muted">{l.unit}</span></td><td className="num">{fmtMoney(l.unit_price, 4)}</td><td className="num">{pctText(fmtNum(l.vat_pct))}</td>
+                <td className="num font-medium">{fmtMoney(Number(l.qty) * Number(l.unit_price))}</td><td className="font-mono text-[11px] text-muted">{l.cost_code ?? '—'} / {l.wps_code ?? '—'}</td>
                 <td className="font-mono text-[11px]">{l.mr_lines?.mr?.number ? <Link href={`/app/requisitions/${l.mr_lines.mr_id}`} className="text-gold">{l.mr_lines.mr.number}</Link> : '—'}</td><td>{fmtDate(l.ros_date)}</td>
                 <td>{editable && !l.deleted && <form action={delLineOk}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no) })} message={<>{tx('“{description}” is removed from the order; it stays struck through in history.', { description: l.description })}</>} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form>}</td>
               </tr>))}
               {!live.length && <tr><td colSpan={11} className="py-10 text-center text-muted">{tx('No items yet. {a}', { a: editable ? tx('Add by awarding MR items or releasing from a blanket.') : '' })}</td></tr>}</tbody>
           </table></div>
-          <div className="mt-3 flex flex-wrap justify-end gap-x-6 gap-y-1 text-[13px]"><span className="text-muted">Net <b className="text-ink tabular-nums">{fmtNum(net)}</b></span><span className="text-muted">{tx('incl. VAT')}{' '}<b className="text-ink tabular-nums">{fmtNum(gross)}</b> {po.currency}</span></div>
+          <div className="mt-3 flex flex-wrap justify-end gap-x-6 gap-y-1 text-[13px]"><span className="text-muted">Net <b className="text-ink tabular-nums">{fmtMoney(net)}</b></span><span className="text-muted">{tx('incl. VAT')}{' '}<b className="text-ink tabular-nums">{fmtMoney(gross)}</b> {po.currency}</span></div>
           {editable && !po.blanket_id && (
             <details className="mt-3"><summary className="cursor-pointer text-[12px] text-muted">{tx('Add a free item without MR (exceptional only)')}</summary>
               <form action={addLineOk} data-reset className="mt-2 grid gap-2 sm:grid-cols-8"><input type="hidden" name="po_id" value={po.id} />
@@ -166,8 +166,8 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
             <div className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]">{[[tx('Job no.'), po.job_no], [tx('Division'), po.division], [tx('Item type'), po.po_type], [tx('Commodity'), po.commodity], [tx('Seq.'), po.seq ? String(po.seq).padStart(5, '0') : '—']].map(([l, v]) => <div key={l}><p className="text-muted">{l}</p><p className="rounded bg-surface-2 py-1 font-mono">{v}</p></div>)}</div>
             <p className="mt-2 text-[11px] text-muted">{po.is_blanket ? tx('Blanket order') : po.blanket_id ? tx('Release') : tx('Standard')} · Rev {po.rev}</p>
             <p className="kicker mt-3">{tx('Amounts')}</p>
-            <p>{tx('Net {a} · incl. VAT {b} {currency}', { a: fmtNum(net), b: fmtNum(gross), currency: po.currency })}</p>
-            <p className={Math.abs(gross - planned) > 0.01 ? 'text-warn' : 'text-ok'}>{tx('Payment plan {a} {b}', { a: fmtNum(planned), b: Math.abs(gross - planned) > 0.01 ? tx('· not equal') : tx('· equal') })}</p>
+            <p>{tx('Net {a} · incl. VAT {b} {currency}', { a: fmtMoney(net), b: fmtMoney(gross), currency: po.currency })}</p>
+            <p className={Math.abs(gross - planned) > 0.01 ? 'text-warn' : 'text-ok'}>{tx('Payment plan {a} {b}', { a: fmtMoney(planned), b: Math.abs(gross - planned) > 0.01 ? tx('· not equal') : tx('· equal') })}</p>
           </div>
           <div className="space-y-2">
             <p className="kicker">{tx('Descriptions')}</p>
@@ -205,8 +205,8 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           [tx('Item type'), PO_TYPE.find(([k]) => k === po.po_type)?.[1] ?? po.po_type],
           [tx('Structure'), po.is_blanket ? tx('Blanket order') : po.blanket_id ? tx('Release order') : tx('Standard')],
           [tx('Procurement method'), BIDDING.find(([k]) => k === po.bidding_type)?.[1] ?? '—'],
-          ['Net', <span key="n" className="tabular-nums">{fmtNum(net)} {po.currency}</span>],
-          [tx('Incl. VAT'), <span key="g" className="font-semibold tabular-nums">{fmtNum(gross)} {po.currency}</span>],
+          ['Net', <span key="n" className="tabular-nums">{fmtMoney(net)} {po.currency}</span>],
+          [tx('Incl. VAT'), <span key="g" className="font-semibold tabular-nums">{fmtMoney(gross)} {po.currency}</span>],
           [tx('Delivery'), [po.delivery_place, fmtDate(po.delivery_date)].filter((x) => x && x !== '—').join(' · ') || '—'],
           [tx('Warehouse receipt'), qAll ? <span key="r" className="flex items-center gap-2"><Bar value={inPct} tone={inPct >= 100 ? 'ok' : 'gold'} /><span className="text-[12px] tabular-nums">{pctText(inPct)}</span></span> : '—'],
           [tx('Prepared by'), who(po.originator ?? po.created_by)],
@@ -233,14 +233,14 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           {lastDone && lastDone.approver === user.id && lastDone.step > 0 && <form action={revokePo} className="mt-2"><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-muted hover:text-gold">{tx('Withdraw my approval')}</button></form>}
         </section>
         <section className="card p-4">
-          <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Payment plan')}</p><Pill tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'}>{Math.abs(gross - planned) > 0.01 ? tx('{amount} short', { amount: fmtNum(gross - planned) }) : tx('Equal to total incl. VAT')}</Pill></div>
+          <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Payment plan')}</p><Pill tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'}>{Math.abs(gross - planned) > 0.01 ? tx('{amount} short', { amount: fmtMoney(gross - planned) }) : tx('Equal to total incl. VAT')}</Pill></div>
           <div className="mt-2"><Bar value={planned} max={Math.max(gross, planned, 1)} tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'} /></div>
-          <ul className="mt-2 divide-y divide-border/60 text-sm">{(plan ?? []).map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="flex-1">{p.description}<span className="block text-[11px] text-muted">{p.pay_type ?? '—'} · {fmtDate(p.due_date)}</span></span><span>{fmtNum(p.amount)}</span>{editable && <form action={unpayOk}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="rounded px-1 text-[12px] text-danger" title={tx('Delete the payment line?')} message={<>{tx('“{description}” · {a} is removed from the payment plan.', { description: p.description, a: fmtNum(p.amount) })}</>} confirmLabel={tx('Delete')}><span aria-hidden>×</span><span className="sr-only">{tx('Delete payment line')}</span></ConfirmButton></form>}</li>)}</ul>
+          <ul className="mt-2 divide-y divide-border/60 text-sm">{(plan ?? []).map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="flex-1">{p.description}<span className="block text-[11px] text-muted">{p.pay_type ?? '—'} · {fmtDate(p.due_date)}</span></span><span>{fmtMoney(p.amount)}</span>{editable && <form action={unpayOk}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="rounded px-1 text-[12px] text-danger" title={tx('Delete the payment line?')} message={<>{tx('“{description}” · {a} is removed from the payment plan.', { description: p.description, a: fmtMoney(p.amount) })}</>} confirmLabel={tx('Delete')}><span aria-hidden>×</span><span className="sr-only">{tx('Delete payment line')}</span></ConfirmButton></form>}</li>)}</ul>
           {editable && (
             <form action={payOk} data-reset className="mt-2 grid gap-2"><input type="hidden" name="po_id" value={po.id} />
               {/* Default: if the plan is empty a single "Full payment" line, otherwise "Balance"; amount is what remains (total incl. VAT − plan). */}
               <input name="description" required defaultValue={gross - planned > 0.01 ? (planned > 0 ? tx('Balance') : tx('Full payment')) : ''} placeholder={tx('e.g. 30% advance')} aria-label={tx('Payment description')} className="input" />
-              <div className="grid grid-cols-2 gap-2"><select name="pay_type" aria-label={tx('Payment method')} className="input"><option>{tx('Bank transfer')}</option><option>{tx('Letter of credit')}</option><option>{tx('Cash against documents')}</option><option>{tx('Cheque')}</option><option>{tx('Progress payment')}</option></select><input name="amount" required inputMode="decimal" defaultValue={gross - planned > 0.01 ? numberInput(Math.round((gross - planned) * 100) / 100) : ''} placeholder={tx('Remaining {a}', { a: fmtNum(gross - planned) })} aria-label={tx('Amount')} className="input" /></div>
+              <div className="grid grid-cols-2 gap-2"><select name="pay_type" aria-label={tx('Payment method')} className="input"><option>{tx('Bank transfer')}</option><option>{tx('Letter of credit')}</option><option>{tx('Cash against documents')}</option><option>{tx('Cheque')}</option><option>{tx('Progress payment')}</option></select><input name="amount" required inputMode="decimal" defaultValue={gross - planned > 0.01 ? numberInput(Math.round((gross - planned) * 100) / 100) : ''} placeholder={tx('Remaining {a}', { a: fmtMoney(gross - planned) })} aria-label={tx('Amount')} className="input" /></div>
               <DateField name="due_date" className="input" /><button className="btn-ghost">{tx('+ Payment')}</button></form>
           )}
         </section>

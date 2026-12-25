@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { CLAIM_STATUS, clauseNo, EVIDENCE, LETTER_NAME } from '@/lib/claims';
 import { loadClaimFile } from '@/lib/claim-file';
 import { tx } from '@/lib/tx';
@@ -22,7 +22,7 @@ export default async function ClaimPrint({ params }: { params: { id: string } })
       <h1 className="mt-1 text-[24px] font-semibold leading-tight">{c.title}</h1>
       <p className="mt-1 text-[13px]">{c.number} · {CLAIM_STATUS[c.claim_status]}{c.clause ? ` · ${tx('Clause {c}', { c: clauseNo(c.clause) })}` : ''}</p>
       <table className="tbl mt-4 w-full"><tbody>
-        {[[tx('Extra time asked'), tx('{n} days', { n: c.eot_days ?? 0 })], [tx('Extra payment asked'), money?.asked ? `${fmtNum(money.asked, 2)} ${money.currency}` : '—'], [tx('Became aware'), fmtDay(c.aware_date)], [tx('Notice given'), c.notice_date ? tx('{d} (limit {l})', { d: fmtDay(c.notice_date), l: fmtDay(c.notice_due) }) : '—'], [tx('In charge'), people.name(c.owner_id ?? c.created_by)]].map(([k, v]) => <tr key={k}><td className="w-56 text-muted">{k}</td><td>{v}</td></tr>)}
+        {[[tx('Extra time asked'), tx('{n} days', { n: c.eot_days ?? 0 })], [tx('Extra payment asked'), money?.asked ? `${fmtMoney(money.asked)} ${money.currency}` : '—'], [tx('Became aware'), fmtDay(c.aware_date)], [tx('Notice given'), c.notice_date ? tx('{d} (limit {l})', { d: fmtDay(c.notice_date), l: fmtDay(c.notice_due) }) : '—'], [tx('In charge'), people.name(c.owner_id ?? c.created_by)]].map(([k, v]) => <tr key={k}><td className="w-56 text-muted">{k}</td><td>{v}</td></tr>)}
       </tbody></table>
       <H>{tx('What happened')}</H><p className="whitespace-pre-wrap text-[13px] leading-relaxed">{c.facts ?? c.description ?? '—'}</p>
       <H>{tx('Order of events')}</H>

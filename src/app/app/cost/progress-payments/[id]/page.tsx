@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { hakedisCalc } from '@/lib/cost';
 import { CostNav } from '../../nav';
 import { saveHakedis, setHakedisStatus } from '../../actions';
@@ -36,7 +36,7 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
   const firm = (h as any).po as { vendor_id: string | null; project_id: string | null } | null;
   const docs = h.status === 'paid' || !firm ? null : await payDocs(supabase, [firm]);
   const cur = (h as any).po?.currency ?? '';
-  const N = (v: number) => fmtNum(v, 2);
+  const N = (v: number) => fmtMoney(v);
   return (
     <div>
       <PageHead title={tx('Progress payment {period_no} · {number}', { period_no: h.period_no, number: (h as any).po?.number })} back={{ href: '/app/cost/progress-payments', label: tx('Progress payments') }} status={<StatusMark s={h.status} label={ST[h.status]} />}
@@ -55,7 +55,7 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
           <table className="tbl"><thead><tr><th>#</th><th>{tx('Work item')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Contract quantity')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('Previous cumulative')}</th><th className="text-end">{tx('Cumulative (this progress payment)')}</th><th className="text-end">{tx('This period')}</th><th className="text-end">{tx('Progress %')}</th><th className="text-end">{tx('Cumulative amount')}</th></tr></thead>
             <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td>{l.item_no}</td><td>{l.description}</td><td>{l.unit}</td><td className="text-end">{fmtNum(l.contract_qty, 2)}</td><td className="text-end">{N(l.unit_price)}</td><td className="text-end">{fmtNum(l.prev_qty, 2)}</td>
               <td className="text-end">{draft ? <input name={`q_${l.id}`} defaultValue={numberInput(l.cum_qty)} className="input !w-28 !py-1 text-end" /> : fmtNum(l.cum_qty, 2)}</td>
-              <td className="text-end">{fmtNum(Number(l.cum_qty) - Number(l.prev_qty), 2)}</td><td className="text-end">{Number(l.contract_qty) ? fmtNum((Number(l.cum_qty) / Number(l.contract_qty)) * 100, 0) : '—'}%</td><td className="text-end">{N(Number(l.cum_qty) * Number(l.unit_price))}</td></tr>)}</tbody></table>
+              <td className="text-end">{fmtNum(Number(l.cum_qty) - Number(l.prev_qty), 2)}</td><td className="text-end">{Number(l.contract_qty) ? pctText(fmtNum((Number(l.cum_qty) / Number(l.contract_qty)) * 100, 0)) : '—'}</td><td className="text-end">{N(Number(l.cum_qty) * Number(l.unit_price))}</td></tr>)}</tbody></table>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="card grid content-start gap-2 p-4 sm:grid-cols-2">

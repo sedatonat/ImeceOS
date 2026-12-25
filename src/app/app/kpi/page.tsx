@@ -2,7 +2,7 @@ import { Dial } from '@/components/LiquidParts';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
-import { fmtNum, fmtDateTime } from '@/lib/format';
+import { fmtNum, fmtDateTime, pctText } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { computeKpis, pct, DAY_KPIS, LOWER_KPIS } from '@/lib/kpi';
 import { rag } from '@/lib/vendorscore';
@@ -14,7 +14,7 @@ import { lastMonths } from '@/lib/procurement';
 import { todayIst } from '@/lib/day';
 
 const REASONS: [string, string][] = L([['client', 'Client-imposed / nominated vendor'], ['sanction', 'Sanctions'], ['maf', 'Approved product (MAF), no alternative'], ['urgent', 'Urgent purchase'], ['dominant', 'Single / dominant vendor in the market'], ['registration', 'Manufacturer project registration'], ['price', 'Price difference / budget'], ['data', 'Data error'], ['other', 'Other']]);
-const N = (v: number | null, d = 1) => (v === null ? '—' : `${fmtNum(v, d)}%`);
+const N = (v: number | null, d = 1) => (v === null ? '—' : pctText(fmtNum(v, d)));
 const M = (v: number) => (Math.abs(v) >= 1e6 ? tx('{a} M', { a: fmtNum(v / 1e6, 1) }) : fmtNum(v, 0));
 
 /** KPI center: live score (count and amount weighted side by side), composite score, month-end freeze and difference, contribution list, "if fixed" simulation, objection/explanation. */
@@ -79,7 +79,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                   <td className="text-end font-mono">{r ? N(pct(r.num_amount, r.den_amount)) : '—'}</td>
                   {(() => { const t = tgtOf(d); const sf = suf(d.code, d); const g = sf.ok ? rag(s, t.target, t.direction, t.amber) : null; return <>
                   <td className={`text-end font-mono font-semibold ${g === 'g' ? 'text-ok' : g === 'a' ? 'text-warn' : g === 'r' ? 'text-danger' : s === null ? 'text-muted' : ''}`}>{V(d.code, s)}</td>
-                  <td className="text-end font-mono text-muted" title={t.owner ?? ''}>{t.target === null ? '—' : `${t.direction === 'lower' ? '≤' : '≥'} ${isDay(d.code) ? tx('{n} d', { n: fmtNum(t.target, 0) }) : `${fmtNum(t.target, 0)}%`}`}</td>
+                  <td className="text-end font-mono text-muted" title={t.owner ?? ''}>{t.target === null ? '—' : `${t.direction === 'lower' ? '≤' : '≥'} ${isDay(d.code) ? tx('{n} d', { n: fmtNum(t.target, 0) }) : pctText(fmtNum(t.target, 0))}`}</td>
                   <td>{!sf.ok ? <Pill tone="muted" title={tx('Fewer records than the minimum sample size; no target status is given.')}>{tx('Insufficient data')}</Pill> : g ? <Pill tone={g === 'g' ? 'ok' : g === 'a' ? 'warn' : 'danger'}>{g === 'g' ? tx('On target') : g === 'a' ? tx('Near target') : tx('Off target')}</Pill> : <span className="text-[11px] text-muted">—</span>}<span className="block text-[10px] text-muted">{tx('n = {n} · min {m}', { n: sf.n, m: sf.min })}</span>{t.owner && <span className="block text-[10px] text-muted">{t.owner}{t.kind ? ` · ${t.kind === 'leading' ? tx('leading') : tx('lagging')}` : ''}</span>}</td>
                   </>; })()}
                   <td className="text-end font-mono text-muted">{V(d.code, ss)}</td>

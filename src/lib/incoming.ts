@@ -1,5 +1,5 @@
 import { dayDiff } from './claims';
-import { fmtDay, fmtNum } from './format';
+import { fmtDay, fmtMoney } from './format';
 import { tx } from './tx';
 
 export type InOrder = { id: string; number: string; title: string | null; project: string | null; named: boolean; received: number; invoiced: number };
@@ -32,7 +32,7 @@ export function finding(i: Incoming): Finding {
 /** The objection in words. A basic e-invoice cannot be refused in the system, so it needs a letter that can be proved. */
 export const objectionText = (i: Incoming, reason: string, days: number) => [
   tx('To {firm}', { firm: i.vendor ?? i.sender_name }), '',
-  tx('Your invoice {no} of {d}, received on {r}, asks for {a}.', { no: i.number ?? '', d: fmtDay(i.issue_date), r: fmtDay(i.received_on), a: `${fmtNum(i.payable, 2)} ${i.currency}` }),
+  tx('Your invoice {no} of {d}, received on {r}, asks for {a}.', { no: i.number ?? '', d: fmtDay(i.issue_date), r: fmtDay(i.received_on), a: `${fmtMoney(i.payable)} ${i.currency}` }),
   tx('We object to its content within the legal period of {n} days (Turkish Commercial Code, article 21/2) for the following reason:', { n: days }), '',
   reason.trim(), '',
   tx('Please cancel the invoice or send a return invoice, and issue a correct one. It has not been entered in our books.'),

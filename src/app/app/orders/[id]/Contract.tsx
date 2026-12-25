@@ -3,7 +3,7 @@ import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { Bar, Pill, Section } from '@/components/ui';
 import { displayName } from '@/lib/session';
-import { fmtDate, fmtDateTime, fmtNum, pctText } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { STEP_ROLES, stepRoleLabel, stepProgress, missingSteps, PLAN_TRIGGERS, planTriggerLabel, planStatusLabel, planCondition, type StepTemplate } from '@/lib/contract';
 import { toggleContractStep, savePoTerms, saveClauseChecks, savePlanTrigger, setPlanStatus, recordPlanAcceptance, refreshPlan } from '../contract-actions';
 import { localName, tx } from '@/lib/tx';
@@ -44,7 +44,7 @@ export default async function Contract({ supabase, po, org }: { supabase: Supaba
     <div className="space-y-4 p-4 sm:p-6">
       <p className="text-[12px] text-muted">
         {policyOn
-          ? <>{tx('Contract rules are on for this company.')}{policy?.stages_enabled ? ` ${tx('Steps marked "before approval" must be done before the order is sent for approval.')}` : ''}{policy?.terms_enabled ? ` ${tx('Terms and required clauses must be filled in before approval.')}` : ''}{Number(policy?.gate_threshold) > 0 ? ` ${tx('Applies from {a} {b} net.', { a: fmtNum(policy.gate_threshold), b: policy.currency })}` : ''}</>
+          ? <>{tx('Contract rules are on for this company.')}{policy?.stages_enabled ? ` ${tx('Steps marked "before approval" must be done before the order is sent for approval.')}` : ''}{policy?.terms_enabled ? ` ${tx('Terms and required clauses must be filled in before approval.')}` : ''}{Number(policy?.gate_threshold) > 0 ? ` ${tx('Applies from {a} {b} net.', { a: fmtMoney(policy.gate_threshold), b: policy.currency })}` : ''}</>
           : tx('Contract rules are off: the lists below are for tracking only. An administrator can switch them on in Contract rules.')}{' '}
         <Link href="/app/orders/contract-policy" className="text-gold hover:underline">{tx('Contract rules')}</Link>
       </p>
@@ -116,7 +116,7 @@ export default async function Contract({ supabase, po, org }: { supabase: Supaba
               return (
                 <tr key={p.id}>
                   <td>{p.description}<span className="block text-[11px] text-muted">{p.pay_type ?? '—'} · {fmtDate(p.due_date)}{p.pct != null ? ` · ${pctText(fmtNum(p.pct))}` : ''}</span></td>
-                  <td className="num">{fmtNum(p.amount)}</td>
+                  <td className="num">{fmtMoney(p.amount)}</td>
                   <td>
                     <form action={savePlanTrigger} className="flex flex-wrap gap-1"><input type="hidden" name="po_id" value={po.id} /><input type="hidden" name="id" value={p.id} />
                       <select name="trigger_type" defaultValue={p.trigger_type} disabled={p.status !== 'not_due' || locked} aria-label={tx('Trigger')} className="input !w-36 !py-1 text-[12px]">{PLAN_TRIGGERS.map((k) => <option key={k} value={k}>{planTriggerLabel(k)}</option>)}</select>

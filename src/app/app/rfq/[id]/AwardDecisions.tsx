@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Pill } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, pctText } from '@/lib/format';
 import { saveAwardDecisions } from '../actions';
 import { tx, L } from '@/lib/tx';
 
@@ -44,7 +44,7 @@ export default async function AwardDecisions({ supabase, rfqId, bidders }: { sup
           return (
             <tr key={b.vendor_id}>
               <td>{b.name}<input type="hidden" name="vendor_id" value={b.vendor_id} /><input type="hidden" name={'rank_' + b.vendor_id} value={b.rank ?? ''} />{po && <span className="ms-2"><Pill tone="muted">{tx('Locked: order {a} is open', { a: po })}</Pill></span>}</td>
-              <td className="text-end tabular-nums">{b.rank ?? '—'}{b.diffPct ? <span className="block text-[11px] text-muted">+{fmtNum(b.diffPct, 1)}%</span> : null}</td>
+              <td className="text-end tabular-nums">{b.rank ?? '—'}{b.diffPct ? <span className="block text-[11px] text-muted">+{pctText(fmtNum(b.diffPct, 1))}</span> : null}</td>
               <td><select name={'o_' + b.vendor_id} defaultValue={d?.outcome ?? s.o} disabled={!!po} className="input !py-1">{OUTCOME.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
               <td><select name={'c_' + b.vendor_id} defaultValue={d?.reason_code ?? s.c} disabled={!!po} className="input !py-1">{REASON.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
               <td><input name={'t_' + b.vendor_id} defaultValue={d?.reason_text ?? s.t} disabled={!!po} placeholder={needReason ? tx('A reason is required for an award to a quote that is not the lowest') : ''} className={`input !py-1 ${needReason && !d ? 'border-warn' : ''}`} /></td>

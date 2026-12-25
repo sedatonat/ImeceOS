@@ -5,7 +5,7 @@ import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { lossOf, PAPER_KINDS } from '@/lib/claims';
 import { leftOf, loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { fetchAll } from '@/lib/fetch-all';
@@ -80,7 +80,7 @@ export default async function Papers({ searchParams }: { searchParams: { p?: str
             {can && sel.status === 'active' && sel.expires_on && (
               <section className="card ink p-4"><p className="text-[15px] font-semibold">{tx('Renew')}</p><p className="mt-1 text-[12px] text-muted">{lossOf({ kind: 'paper', step: sel.kind, note: sel.consequence })}</p>
                 <form action={renewPaper} className="mt-3 grid items-end gap-2 sm:grid-cols-5"><input type="hidden" name="id" value={sel.id} /><Field label={tx('Starts')}><DateField name="issued_on" defaultValue={sel.expires_on > today ? sel.expires_on : today} /></Field><Field label={tx('Ends')} required><DateField name="expires_on" required /></Field><Field label={tx('New number')}><input name="ref_no" className="input" /></Field><Field label={tx('Cost')}><input name="amount" inputMode="decimal" className="input" placeholder={sel.amount ? fmtNum(sel.amount, 0) : ''} /></Field><button className="btn-gold">{tx('Renew')}</button></form></section>)}
-            <Props rows={[[tx('Project'), projects.of(sel.project_id)?.name ?? tx('Whole company')], [tx('Period'), `${fmtDay(sel.issued_on)} – ${fmtDay(sel.expires_on)}`], [tx('Person it is for'), sel.person], [tx('Cost'), sel.amount ? `${fmtNum(sel.amount, 2)} ${sel.currency}` : '—'], [tx('In charge'), people.name(sel.owner_id ?? sel.created_by)], [tx('Note'), sel.note]]} />
+            <Props rows={[[tx('Project'), projects.of(sel.project_id)?.name ?? tx('Whole company')], [tx('Period'), `${fmtDay(sel.issued_on)} – ${fmtDay(sel.expires_on)}`], [tx('Person it is for'), sel.person], [tx('Cost'), sel.amount ? `${fmtMoney(sel.amount)} ${sel.currency}` : '—'], [tx('In charge'), people.name(sel.owner_id ?? sel.created_by)], [tx('Note'), sel.note]]} />
             {chain.length > 0 && <div className="card p-4"><p className="mb-2 text-[13px] font-semibold">{tx('Earlier ones')}</p><ul className="space-y-1 text-[13px]">{chain.map((x) => <li key={x.id} className="flex justify-between gap-3"><Link href={qs({ id: x.id })} scroll={false} className="hover:text-gold">{x.ref_no ?? x.title}</Link><span className="text-muted">{fmtDay(x.issued_on)} – {fmtDay(x.expires_on)}{x.amount ? ` · ${fmtNum(x.amount, 0)} ${x.currency}` : ''}</span></li>)}</ul></div>}
             <div className="card p-4"><p className="mb-2 text-[13px] font-semibold">{tx('Files')}</p><Files supabase={supabase} type="ct_paper" id={sel.id} back="/app/contracts/papers" can={!!can} /></div>
             {can && sel.status === 'active' && <details className="card p-4"><summary className="cursor-pointer text-[13px] font-semibold">{tx('Correct the record')}</summary><div className="mt-3"><Form x={sel} /></div><form action={cancelPaper} className="mt-3"><input type="hidden" name="id" value={sel.id} /><ConfirmButton title={tx('Not needed any more?')} message={tx('It leaves the list and nobody is reminded; the record and its files stay.')}>{tx('Not needed any more')}</ConfirmButton></form></details>}

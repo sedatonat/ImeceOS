@@ -42,7 +42,7 @@ export const WH_GRIDS: Record<string, GridDef> = {
     d('etd', 'ETD'), d('atd', 'ATD'), d('eta_port', 'Port ETA'), d('ata_port', 'Port ATA'), d('eta', 'Site ETA'), d('ata', 'Site ATA')] },
   ship_invoices: { key: 'ship_invoices', title: 'Logistics invoices', source: 'v_logistics_invoice_list', defaultSort: 'invoice_date', columns: [
     t('scn', 'SCN', { href: '/app/shipments/{shipment_id}?sekme=maliyet' }), t('voyage_name', 'Voyage name', { href: '/app/shipments/voyages/{voyage_id}?sekme=maliyet' }), { key: 'kind', label: 'Invoice type', type: 'select', options: COST_KIND_OPTIONS },
-    t('invoice_no', 'Invoice #'), d('invoice_date', 'Invoice date'), t('company', 'Company'), t('issued_to', 'Issued company'), t('description', 'Description'), n('amount', 'Amount', 2), t('currency', 'Currency'),
+    t('invoice_no', 'Invoice #'), d('invoice_date', 'Invoice date'), t('company', 'Company'), t('issued_to', 'Issued company'), t('description', 'Description'), { ...n('amount', 'Amount', 2), money: true }, t('currency', 'Currency'),
     t('cost_code', 'Cost code'), yes('is_backcharge', 'Backcharge'), d('backcharge_date', 'Backcharge date'), t('created_by_name', 'Created by'), d('created_at', 'Creation date')] },
 
   doc_all: list('doc_all', 'Warehouse documents', [doc('No.'), { key: 'doc_type', label: 'Type', type: 'select', options: DOC_TYPE }, status, d('doc_date', 'Date'), t('job_no', 'Project'), t('warehouse_code', 'Warehouse'), t('to_warehouse_code', 'To warehouse'), t('invoice_no', 'Invoice #'), t('delivery_note_no', 'Delivery note'), t('work_order', 'Work order'), n('line_count', 'Line count', 0), ...updated]),

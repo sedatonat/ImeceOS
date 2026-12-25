@@ -1,4 +1,5 @@
 import { tx, L, uiLocale } from './tx';
+import { pctText } from './format';
 // Equipment · dictionary and calculation helpers. The code base is English (G-07); Turkish lives in the locale files.
 
 export const GROUPS: Record<string, string> = L({ HEAVY: 'Heavy machinery', LIFT: 'Lifting', POWER: 'Power · air · welding', TRANSPORT: 'Transport', TOOL: 'Small tools · measuring' });
@@ -61,7 +62,7 @@ export const daysBetween = (a: string, b: string) => Math.round((new Date(b + 'T
 export const money = (v: number | string | null | undefined, cur = 'EUR') =>
   v === null || v === undefined || v === '' ? '—' : `${Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: 0 })} ${cur === 'EUR' ? '€' : cur === 'USD' ? '$' : cur === 'TRY' ? '₺' : cur}`;
 export const num = (v: number | string | null | undefined, d = 1) => (v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: d }));
-export const pct = (v: number | null | undefined) => (v === null || v === undefined || !isFinite(v) ? '—' : `${Math.round(v * 100)}%`);
+export const pct = (v: number | null | undefined) => (v === null || v === undefined || !isFinite(v) ? '—' : pctText(Math.round(v * 100)));
 export const pill = (m: Record<string, { l: string; c: string }>, k?: string | null) => (k && m[k]) || { l: k ?? '—', c: 'border-border text-muted' };
 
 /** Asset rate: the class rate when the equipment has no rate of its own. */

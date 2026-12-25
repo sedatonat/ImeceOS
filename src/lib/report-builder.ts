@@ -13,7 +13,7 @@ import { tx, L, uiLocale } from './tx';
 import { fmtDay } from './format';
 
 type O = [string, string][];
-export type RCol = Col & { money?: true };
+export type RCol = Col;
 export type Source = { key: string; title: string; about: string; columns: RCol[]; date: string; cols: string[]; by: string; sum: string[]; currency?: string };
 
 const t = (key: string, label: string, more: Partial<Col> = {}): RCol => ({ key, label, ...more });

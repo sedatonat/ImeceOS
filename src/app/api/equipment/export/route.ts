@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   let head: string[] = [], rows: any[][] = [];
   if (kind === 'charges') {
     const { data } = await supabase.from('eq_charges').select('period, status, basis, qty_work, qty_standby, rate, rate_standby, fuel_lt, fuel_amount, amount, currency, wps_code, cost_code, projects(job_no), eq_assets(code, name)').eq('period', p);
-    head = [tx('Period'), tx('Status'), tx('Project'), tx('Equipment'), tx('Item description'), 'WPS', tx('Cost code'), tx('Charge basis'), tx('Qty'), tx('Standby'), tx('Unit rate'), tx('Standby rate'), tx('Fuel lt'), tx('Fuel amount'), tx('Amount'), 'PB'];
+    head = [tx('Period'), tx('Status'), tx('Project'), tx('Equipment'), tx('Item description'), 'WPS', tx('Cost code'), tx('Charge basis'), tx('Qty'), tx('Standby'), tx('Unit rate'), tx('Standby rate'), tx('Fuel lt'), tx('Fuel amount'), tx('Amount'), tx('Curr.')];
     rows = (data ?? []).map((c: any) => [c.period, c.status, c.projects?.job_no, c.eq_assets?.code, c.eq_assets?.name, c.wps_code, c.cost_code, c.basis, c.qty_work, c.qty_standby, c.rate, c.rate_standby, c.fuel_lt, c.fuel_amount, c.amount, c.currency]);
   } else if (kind === 'docs') {
     const { data } = await supabase.from('eq_doc_status').select('asset_id, doc_type, mandatory, number, issuer, expires_on, state');

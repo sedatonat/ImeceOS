@@ -14,12 +14,23 @@ const walk = (n, f) => { f(n); ts.forEachChild(n, (c) => walk(c, f)); };
 const parse = (f, t) => ts.createSourceFile(f, t, ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 const lineOf = (sf, n) => sf.getLineAndCharacterOfPosition(n.getStart()).line + 1;
 
-/** Fields that an action file reads as numbers: num(f, 'qty'), between(f, 'days', …), readNumber(str(f, 'rate')). */
+/** Fields that an action file reads as numbers: num(f, 'qty'), between(f, 'days', …), readNumber(str(f, 'rate')), a short name of the file's own
+ *  (`const w = (f, k) => … num(f, k)`), a list (`for (const k of ['labor_hours', …]) … num(f, k)`). Names built per row stand with their beginning: "a_". */
 const fieldsOf = new Map();
 function numbersOf(f) {
-  if (!fieldsOf.has(f)) fieldsOf.set(f, new Set([...text(f).matchAll(/\b(?:num|N|between|readNumber\((?:str|S))\((?:f|fd|form), '(\w+)'/g)].map((m) => m[1])));
-  return fieldsOf.get(f);
+  if (fieldsOf.has(f)) return fieldsOf.get(f);
+  const t = text(f), names = new Set();
+  const own = [...t.matchAll(/const (\w+) = \(f: FormData, k: string\) => [^\n]*\bnum\(f, k\)/g)].map((m) => m[1]);
+  const read = `\\b(?:${['num', 'N', 'between', 'readNumber\\((?:str|S)', 'num\\(str', ...own].join('|')})\\((?:f|fd|form), `;
+  for (const m of t.matchAll(new RegExp(`${read}'(\\w+)'`, 'g'))) names.add(m[1]);
+  for (const m of t.matchAll(new RegExp(`${read}(?:\`([^\`$]+)\\$\\{|'([^']+)' \\+)`, 'g'))) names.add(m[1] ?? m[2]);
+  for (const m of t.matchAll(/for \(const (\w+) of \[([^\]]*)\](?: as const)?\)([^\n]*)/g)) if (new RegExp(`${read}${m[1]}\\)`).test(m[3])) for (const k of m[2].matchAll(/'(\w+)'/g)) names.add(k[1]);
+  for (const m of t.matchAll(/\.startsWith\([`']([^`'$]+)(?:\$\{[^`]*)?[`']\)([^\n]*(?:\n[^\n]*)?)/g)) if (new RegExp(`${read}k\\)`).test(m[2])) names.add(m[1]);
+  fieldsOf.set(f, names);
+  return names;
 }
+/** The name of a box, or its beginning when it is built per row: {`a_${l.id}`} is "a_". */
+const nameOf = (raw) => /^[`'][^`'$]*(?=\$\{|' \+)/.exec(raw)?.[0].slice(1) ?? raw.replace(/^['"]|['"]$/g, '');
 /** The files with actions that a page brings in. */
 const actionsOf = (f, t) => [...t.matchAll(/from '((?:@\/|\.{1,2}\/)[^']*actions)'/g)].map(([, s]) => {
   const base = s.startsWith('@/') ? s.slice(2) : path.posix.join(path.posix.dirname(f), s);
@@ -41,7 +52,7 @@ test('a box with a stored number shows it in the language of the reader', () => 
     walk(sf, (n) => {
       if (!(ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) || n.tagName.getText() !== 'input') return;
       const a = Object.fromEntries(n.attributes.properties.filter(ts.isJsxAttribute).map((x) => [x.name.getText(), !x.initializer ? '' : ts.isJsxExpression(x.initializer) ? x.initializer.expression?.getText() ?? '' : `'${x.initializer.text}'`]));
-      const name = (a.name ?? '').replace(/^'|'$/g, ''), value = a.defaultValue;
+      const name = nameOf(a.name ?? ''), value = a.defaultValue;
       if (/number/.test(a.type ?? '')) { // the browser's own number box: whole numbers only, it writes decimals its own way
         if (/any|\d*\.\d/.test(a.step ?? '')) raw.push(`${f}:${lineOf(sf, n)} ${name}: use inputMode="decimal" instead of type="number"`);
         return;

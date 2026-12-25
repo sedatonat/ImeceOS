@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { requireActive, displayName } from '@/lib/session';
 import { dashboardData } from '@/lib/dashboard';
 import { tx, uiLocale } from '@/lib/tx';
-import { fmtDate, fmtDay, fmtNum } from '@/lib/format';
+import { fmtDate, fmtDay, fmtNum, pctText } from '@/lib/format';
 import { DOC } from '../warehouse/meta';
 import { Tube } from '@/components/LiquidParts';
 
@@ -15,7 +15,7 @@ import { Tube } from '@/components/LiquidParts';
 const GT = 'mt-4 px-1 text-[22px]';
 const zebra = (i: number): CSSProperties | undefined => (i % 2 ? { background: 'rgb(var(--c-ink) / 0.035)' } : undefined);
 const M = (v: number) => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e9 ? tx('{a}{b} B', { a: s, b: fmtNum(a / 1e9, 2) }) : a >= 1e6 ? tx('{a}{b} M', { a: s, b: fmtNum(a / 1e6, 1) }) : a >= 1e3 ? tx('{a}{b} K', { a: s, b: fmtNum(a / 1e3, 0) }) : s + fmtNum(a, 0); };
-const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
+const pct = (a: number, b: number) => (b ? pctText(Math.round((a / b) * 100)) : '—');
 
 function Card({ title, href, stamp, children, className = '' }: { title: string; href?: string; stamp?: string; children: ReactNode; className?: string }) {
   return (
@@ -34,7 +34,7 @@ function Gauge({ v, label, sub }: { v: number; label: string; sub: string }) {
   const L = Math.PI * 34, f = Math.max(0, Math.min(1, v));
   return (
     <div className="text-center">
-      <svg width="96" height="58" viewBox="0 0 86 52" className="mx-auto"><path d="M9 46 A34 34 0 0 1 77 46" fill="none" stroke="rgb(var(--c-surface-2))" strokeWidth="7" strokeLinecap="round" /><path d="M9 46 A34 34 0 0 1 77 46" fill="none" stroke={v > 1 ? 'rgb(var(--c-danger))' : 'rgb(var(--c-gold))'} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${L * f} ${L}`} /><text x="43" y="44" textAnchor="middle" className="fill-ink font-mono" fontSize="14" fontWeight="600">{Math.round(v * 100)}%</text></svg>
+      <svg width="96" height="58" viewBox="0 0 86 52" className="mx-auto"><path d="M9 46 A34 34 0 0 1 77 46" fill="none" stroke="rgb(var(--c-surface-2))" strokeWidth="7" strokeLinecap="round" /><path d="M9 46 A34 34 0 0 1 77 46" fill="none" stroke={v > 1 ? 'rgb(var(--c-danger))' : 'rgb(var(--c-gold))'} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${L * f} ${L}`} /><text x="43" y="44" textAnchor="middle" className="fill-ink font-mono" fontSize="14" fontWeight="600">{pctText(Math.round(v * 100))}</text></svg>
       <p className="-mt-1 font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">{label}</p><p className="text-[10.5px] text-muted">{sub}</p>
     </div>
   );
@@ -143,7 +143,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
             {d.track.slice(0, 6).map((p, i) => (
               <Link key={p.id} href={`/app/orders/${p.id}?sekme=takip`} className="flex items-center gap-2 border-t border-border/50 py-1 font-mono text-[12px] hover:text-gold" style={zebra(i)}>
                 <span className="min-w-0 truncate"><b>{p.number?.split('-').slice(-3).join('-')}</b> <span className="font-sans text-muted">{p.vendor}</span></span>
-                <span className="ms-auto inline-flex shrink-0 items-center gap-1.5">{Math.round(p.pct * 100)}%<span className="relative inline-block h-1 w-10 rounded bg-surface-2"><i className={`absolute inset-y-0 start-0 rounded ${p.late ? 'bg-danger' : 'bg-ok'}`} style={{ width: `${Math.max(4, p.pct * 100)}%` }} /></span></span>
+                <span className="ms-auto inline-flex shrink-0 items-center gap-1.5">{pctText(Math.round(p.pct * 100))}<span className="relative inline-block h-1 w-10 rounded bg-surface-2"><i className={`absolute inset-y-0 start-0 rounded ${p.late ? 'bg-danger' : 'bg-ok'}`} style={{ width: `${Math.max(4, p.pct * 100)}%` }} /></span></span>
                 <span className={`w-10 shrink-0 text-end ${p.late ? 'text-danger' : p.days !== null && p.days < 7 ? 'text-warn' : 'text-muted'}`}>{p.days === null ? '—' : p.days}</span></Link>))}
             {!d.track.length && <p className="text-[12px] text-muted">{tx('No orders under expediting.')}</p>}
           </Card>

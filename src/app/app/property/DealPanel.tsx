@@ -6,7 +6,7 @@ import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { Bar, Field, Pill, Props, SidePanel, Timeline, type Tone } from '@/components/ui';
 import { addDays, dayDiff } from '@/lib/claims';
-import { amountInput, fmtDay, fmtNum } from '@/lib/format';
+import { amountInput, fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { capFor, DUE_KIND, giveBack, METHOD, monthsLater, nextRaise, pctPaid, raisePct, type Building, type Deal, type Line, type Money, type Settings, type Unit } from '@/lib/property';
 import { loadCalls, loadCash, loadLines, loadRates, loadReceipts, loadSteps } from '@/lib/property-server';
 import { tx } from '@/lib/tx';
@@ -14,7 +14,7 @@ import { cancelReceipt, closeDeal, mark, noteCall, offsetDue, receive, replan } 
 import PlanEditor from './PlanEditor';
 import RaiseForm from './RaiseForm';
 
-const money = (v: number | null | undefined, cur: string) => `${fmtNum(v ?? 0, Number(v ?? 0) % 1 ? 2 : 0)} ${cur}`;
+const money = (v: number | null | undefined, cur: string) => `${fmtMoney(v ?? 0)} ${cur}`;
 /** What to write to somebody who is late; the sender can change it before it goes out. */
 export const reminder = (d: Deal, m: Money, unit: string) => tx('Dear {n},\n\nFor {u} a payment of {a} that was due on {d} has not reached us yet. Could you tell us when you will pay? If you have paid already, please send us the receipt.\n\nKind regards', { n: d.person, u: unit, a: money(m.late, d.currency), d: fmtDay(m.late_since) });
 
@@ -76,11 +76,11 @@ export default async function DealPanel({ s, d, m, unit, building, name, finish,
 
         <div><p className="mb-2 flex items-baseline justify-between gap-3 text-[13px] font-semibold"><span>{sale ? tx('Payment plan') : tx('Rents')}</span>{shown.length < lines.length && <Link href={at('lines')} scroll={false} className="text-[12px] font-normal text-gold hover:underline">{tx('All {n} payments', { n: lines.length })}</Link>}</p>
           <ul className="divide-y divide-border/60 text-[13px]">{shown.map((l) => { const [tone, t] = stateOf(l); return (
-            <li key={l.id} className="grid min-h-[38px] grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1.5"><span className="tabular-nums text-muted">{fmtDay(l.due_on)}</span><span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1"><span>{DUE_KIND[l.kind]}{l.invoice_no && <span className="text-[12px] text-muted"> · {l.invoice_no}{l.invoice_status === 'draft' && ` (${tx('draft')})`}</span>}</span>{t && <Pill tone={tone}>{t}</Pill>}</span><span className="text-end tabular-nums">{fmtNum(l.amount, l.amount % 1 ? 2 : 0)}
+            <li key={l.id} className="grid min-h-[38px] grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1.5"><span className="tabular-nums text-muted">{fmtDay(l.due_on)}</span><span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1"><span>{DUE_KIND[l.kind]}{l.invoice_no && <span className="text-[12px] text-muted"> · {l.invoice_no}{l.invoice_status === 'draft' && ` (${tx('draft')})`}</span>}</span>{t && <Pill tone={tone}>{t}</Pill>}</span><span className="text-end tabular-nums">{fmtMoney(l.amount)}
               {d.vendor_id && live && cashier && l.open > 0.5 && !l.claim_id && dayDiff(today, l.due_on) <= 45 && <form action={offsetDue}><H /><input type="hidden" name="due" value={l.id} /><button className="text-[12px] text-gold hover:underline">{tx('Take off a progress payment')}</button></form>}</span></li>); })}{!lines.length && <li className="py-2 text-muted">{tx('Nothing is due.')}</li>}</ul></div>
 
         {receipts.length > 0 && <details open={doing === 'received'}><summary className="cursor-pointer text-[13px] font-semibold">{tx('{n} payments received', { n: receipts.length })}</summary>
-          <ul className="mt-2 divide-y divide-border/60 text-[13px]">{receipts.map((r) => <li key={r.id} className={`grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 ${r.cancelled_on ? 'text-muted line-through' : ''}`}><span className="tabular-nums text-muted">{fmtDay(r.received_on)}</span><span className="min-w-0">{METHOD[r.method]}{r.note && <span className="text-muted"> · {r.note}</span>}{r.cancelled_on && <span className="text-muted"> · {r.cancel_reason}</span>}</span><span className="text-end tabular-nums">{fmtNum(r.amount, r.amount % 1 ? 2 : 0)}</span>
+          <ul className="mt-2 divide-y divide-border/60 text-[13px]">{receipts.map((r) => <li key={r.id} className={`grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 ${r.cancelled_on ? 'text-muted line-through' : ''}`}><span className="tabular-nums text-muted">{fmtDay(r.received_on)}</span><span className="min-w-0">{METHOD[r.method]}{r.note && <span className="text-muted"> · {r.note}</span>}{r.cancelled_on && <span className="text-muted"> · {r.cancel_reason}</span>}</span><span className="text-end tabular-nums">{fmtMoney(r.amount)}</span>
             {cashier && !r.cancelled_on && !r.claim_id && <details className="col-span-3"><summary className="cursor-pointer text-[12px] text-muted hover:text-ink">{tx('Entered by mistake?')}</summary><form action={cancelReceipt} className="mt-1 flex gap-2"><H id={r.id} /><input name="reason" required minLength={3} maxLength={300} placeholder={tx('Reason')} aria-label={tx('Reason')} className="input" /><button className="btn-ghost shrink-0">{tx('Cancel it')}</button></form></details>}</li>)}</ul></details>}
         {calls.length > 0 && <div><p className="mb-2 text-[13px] font-semibold">{tx('Calls')}</p><Timeline items={calls.map((c) => ({ when: fmtDay(c.called_on), text: <>{c.note}{c.promise_on && <span className={c.promise_on < today && late ? 'text-danger' : 'text-muted'}>{c.note ? ' · ' : ''}{tx('promised for {d}', { d: fmtDay(c.promise_on) })}</span>}</>, tone: c.promise_on && c.promise_on < today && late ? 'danger' : 'muted' }))} /></div>}
         {steps.length > 0 && <div><p className="mb-2 text-[13px] font-semibold">{tx('Earlier raises')}</p><Timeline items={steps.map((x) => ({ when: x.note ?? undefined, text: tx('{d}: from {a} to {b} ({p}%)', { d: fmtDay(x.from_on), a: fmtNum(x.old_amount ?? 0, 0), b: fmtNum(x.amount, 0), p: fmtNum(raisePct(Number(x.old_amount ?? 0), x.amount), 1) }) + (x.cap ? ` · ${tx('limit {p}%', { p: fmtNum(x.cap, 2) })}` : '') }))} /></div>}

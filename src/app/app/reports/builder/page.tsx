@@ -52,7 +52,7 @@ export default async function Page({ searchParams: sp }: { searchParams: SP }) {
           rows.length ? (
             <Totals
               c={{ time: def.columns.find((x) => x.key === c.by)?.type === 'date', by: def.columns.find((x) => x.key === c.by)!.label, split: c.split ? def.columns.find((x) => x.key === c.split)!.label : '', currency: byCurrency(c),
-                measures: c.sum.map((k) => { const x = def.columns.find((y) => y.key === k)!; return { key: k, label: c.agg === 'sum' ? x.label : `${x.label} (${AGGS.find(([a]) => a === c.agg)![1].toLocaleLowerCase()})`, digits: x.digits ?? 2 }; }) }}
+                measures: c.sum.map((k) => { const x = def.columns.find((y) => y.key === k)!; return { key: k, label: c.agg === 'sum' ? x.label : `${x.label} (${AGGS.find(([a]) => a === c.agg)![1].toLocaleLowerCase()})`, digits: x.digits ?? 2, money: x.money }; }) }}
               rows={rows.map((r) => ({ ...r, label: groupLabel(c, c.by, r.g), sub: c.split ? groupLabel(c, c.split, r.s) : '', href: behind(c, r) }))}
               totals={sums!.data!.totals} cut={sums!.data!.cut}
               // Averages of parts cannot be added up to the average of the whole.

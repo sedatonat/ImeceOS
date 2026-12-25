@@ -3,7 +3,7 @@ import { Bar, Donut, Empty, Section, Stat, StatGrid, StatusTabs, type Tone } fro
 import AutoRefresh from '@/components/AutoRefresh';
 import { Days, HourMap, num, Rows, share, time } from '@/components/StatParts';
 import { requireAdmin } from '@/lib/session';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, pctText } from '@/lib/format';
 import { tx, uiLang, uiLocale } from '@/lib/tx';
 
 type Count = { name: string; n: number };
@@ -175,7 +175,7 @@ export default async function Visits({ searchParams }: { searchParams: { tab?: s
           <StatGrid cols={3}>
             <Stat label={tx('Average session length')} value={time(t.seconds)} sub={change(t.seconds, b.seconds)} />
             <Stat label={tx('Pages per session')} value={num(t.per_session)} sub={change(t.per_session, b.per_session)} />
-            <Stat label={tx('One-page sessions')} value={`${num(t.bounce)}%`} sub={tx('Previous period: {v}%', { v: num(b.bounce) })} />
+            <Stat label={tx('One-page sessions')} value={pctText(num(t.bounce))} sub={tx('Previous period: {v}%', { v: num(b.bounce) })} />
           </StatGrid>
           <Section title={tx('Pages')} sub={tx('Time on a page is measured until the next page; the last page of a session has none.')} pad={false}>
             {r.pages.length ? <div className="overflow-x-auto"><table className="tbl min-w-full">

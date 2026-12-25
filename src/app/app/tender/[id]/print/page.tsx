@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { isPriced, NOTE_KIND, offerLine, offerTotal } from '@/lib/tender';
 import { loadItems, loadTender } from '@/lib/tender-server';
 import { tx } from '@/lib/tx';
@@ -22,8 +22,8 @@ export default async function OfferPrint({ params }: { params: { id: string } })
       <p className="mt-1 text-[13px]">{t.client}{t.due_date ? ` · ${fmtDay(t.due_date)}` : ''}{t.valid_until ? ` · ${tx('valid until {d}', { d: fmtDay(t.valid_until) })}` : ''}</p>
       <table className="tbl mt-5 w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Description')}</th><th>{tx('Unit')}</th><th className="num">{tx('Quantity')}</th><th className="num">{tx('Unit price')}</th><th className="num">{tx('Amount')} ({t.currency})</th></tr></thead>
         <tbody>{items.map((i) => { const o = offerLine(i, t), head = i.section !== section && i.section; section = i.section; return [head ? <tr key={`${i.id}s`}><td colSpan={6} className="font-semibold">{i.section}</td></tr> : null,
-          <tr key={i.id}><td className="whitespace-nowrap">{i.code}</td><td>{i.description}</td><td>{i.unit}</td><td className="num">{fmtNum(i.qty, 2)}</td><td className="num">{isPriced(i) ? fmtNum(o.price, 2) : ''}</td><td className="num">{isPriced(i) ? fmtNum(o.amount, 2) : ''}</td></tr>]; })}</tbody>
-        <tfoot><tr><td colSpan={5} className="text-end font-semibold">{tx('Total, without VAT')}</td><td className="num font-semibold">{fmtNum(offerTotal(items, t), 2)}</td></tr></tfoot></table>
+          <tr key={i.id}><td className="whitespace-nowrap">{i.code}</td><td>{i.description}</td><td>{i.unit}</td><td className="num">{fmtNum(i.qty, 2)}</td><td className="num">{isPriced(i) ? fmtMoney(o.price) : ''}</td><td className="num">{isPriced(i) ? fmtMoney(o.amount) : ''}</td></tr>]; })}</tbody>
+        <tfoot><tr><td colSpan={5} className="text-end font-semibold">{tx('Total, without VAT')}</td><td className="num font-semibold">{fmtMoney(offerTotal(items, t))}</td></tr></tfoot></table>
       {!!notes?.length && <><h2 className="mb-2 mt-6 border-b border-border pb-1 text-[15px] font-semibold">{tx('Our offer rests on these')}</h2><ul className="list-disc space-y-1 ps-5 text-[13px]">{notes.map((x) => <li key={x.id}>{x.kind === 'exclusion' ? `${NOTE_KIND.exclusion}: ` : ''}{x.body}</li>)}</ul></>}
     </div>
   );

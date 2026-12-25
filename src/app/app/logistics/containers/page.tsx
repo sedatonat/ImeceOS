@@ -7,7 +7,7 @@ import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTa
 import { addDays } from '@/lib/claims';
 import { billedTooMuch, BOX_SIZE, BOX_STAGE, byClock, charge, daysLeft, dueSoFar, isRunning, lastFree, LATE_REASON, LATE_REASONS, MOSTLY, NEXT_STEP, overDays, perDay, stageOf, usedDays, WARN, type Box, type BoxStage } from '@/lib/containers';
 import { loadProjects } from '@/lib/design-server';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtMoney } from '@/lib/format';
 import { sums } from '@/lib/money-sums';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
@@ -20,7 +20,7 @@ import { numberInput } from '@/lib/number';
 
 type SP = { v?: string; id?: string };
 const STEPS: BoxStage[] = ['customs', 'road', 'full', 'empty', 'back']; // the points a box passes, in order
-const cash = (n: number, cur: string | null) => `${fmtNum(n, n % 1 ? 2 : 0)} ${cur ?? ''}`.trim();
+const cash = (n: number, cur: string | null) => `${fmtMoney(n)} ${cur ?? ''}`.trim();
 
 /** Containers against the clock of the shipping line: how many free days are left, what a day costs, and what the box waits for. */
 export default async function Containers({ searchParams: sp }: { searchParams: SP }) {

@@ -8,6 +8,7 @@ import { recurrenceRunNow, recurrenceToggle, saveRecurrence } from './actions';
 import { Empty, ExtraFields, Field, KeyLink, NotInstalled, StatusPill } from './ui';
 import { tx, sys } from '@/lib/tx';
 import { istDay } from '@/lib/day';
+import { pctText } from '@/lib/format';
 
 /** Recurring tasks: recurrence is a property of a task, not a status (instead of separate statuses and automations).
   *  When due, a rule opens a task (cron /api/cron/tasks). Compliance = share of the last 8 weeks' tasks closed on time. */
@@ -46,7 +47,7 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
                 <td><span className="font-mono text-[12px]">{SP[r.space_id]?.key}</span></td>
                 <td className="text-[12px]">{P[r.assignee_id] ?? '—'}</td>
                 <td>{c.last ? <span className="inline-flex items-center gap-1.5"><KeyLink k={c.last.key} /><StatusPill s={cat.S[c.last.status]} /></span> : <span className="text-[12px] text-muted">—</span>}</td>
-                <td className="min-w-[140px] text-end text-[12px]">{c.pct == null ? '—' : <>{c.pct}% <span className="text-muted">({c.ok}/{c.n})</span><div className="mt-1 h-1.5 rounded bg-surface-2"><div className={`h-1.5 rounded ${c.pct >= 90 ? 'bg-ok' : c.pct >= 75 ? 'bg-warn' : 'bg-danger'}`} style={{ width: `${c.pct}%` }} /></div></>}</td>
+                <td className="min-w-[140px] text-end text-[12px]">{c.pct == null ? '—' : <>{pctText(c.pct)} <span className="text-muted">({c.ok}/{c.n})</span><div className="mt-1 h-1.5 rounded bg-surface-2"><div className={`h-1.5 rounded ${c.pct >= 90 ? 'bg-ok' : c.pct >= 75 ? 'bg-warn' : 'bg-danger'}`} style={{ width: `${c.pct}%` }} /></div></>}</td>
                 <td className="whitespace-nowrap text-end">
                   {canEdit && <><form action={recurrenceRunNow} className="inline"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={base} /><button className="text-[11px] text-gold underline">{tx('open now')}</button></form>{' '}
                   <form action={recurrenceToggle} className="inline"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={base} /><input type="hidden" name="active" value={r.active ? '0' : '1'} /><button className="text-[11px] text-muted underline">{r.active ? tx('stop') : tx('start')}</button></form></>}

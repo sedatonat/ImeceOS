@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Empty } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
+import { fmtMoney } from '@/lib/format';
 import { addDays, monthName, shortDay, STATION, total, type ProjectName, type SupplyLine } from '@/lib/supply-chain';
 import { tx } from '@/lib/tx';
 import { fold, matches, zoneOf, type Material, type Stock, type Warehouse } from '@/lib/wms-pages';
@@ -38,7 +38,7 @@ export default function Find({ items, stock, warehouses, lines, projects, today 
             <div className="min-w-[220px] flex-1"><h2 className="text-[22px] font-semibold leading-tight">{item.description}</h2><p className="mt-1 text-[13px] text-muted">{tx('Class {c}', { c: item.abc })}, {tx('in {n} warehouses', { n: where.length })}</p></div>
             <div><p className="text-[12px] text-muted">{tx('Total stock')}</p><p className="text-[26px] font-semibold tabular-nums">{amount(all, item.unit)}</p></div>
             <div><p className="text-[12px] text-muted">{tx('Lasts')}</p><p className="text-[20px] font-semibold"><Cover s={{ cover, zone: cover === null ? 'idle' : zoneOf(cover, 0) }} /></p></div>
-            <div><p className="text-[12px] text-muted">{tx('Latest price')}</p><p className="text-[20px] font-semibold tabular-nums">{item.price === null ? '—' : `$${fmtNum(item.price, 2)}`}</p></div>
+            <div><p className="text-[12px] text-muted">{tx('Latest price')}</p><p className="text-[20px] font-semibold tabular-nums">{item.price === null ? '—' : `$${fmtMoney(item.price)}`}</p></div>
             <Link href={newRequest(item)} className="btn-gold">{tx('Open a requisition')}</Link>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
