@@ -3949,7 +3949,7 @@ CREATE OR REPLACE FUNCTION demo_feed.fuel(p_day date, p_asset uuid, p_hours nume
  STABLE
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-  select case when demo_feed.pct(p_asset::text || p_day || 'fiş') < 3 then 0 else round(coalesce(a.fuel_lh, n.lh, case a.class_code when 'TLH' then 6 when 'PLT' then 3 when 'VEH' then 3 when 'LTW' then 1.5 else 0 end) * (coalesce(p_hours, 0) + 0.25 * coalesce(p_idle, 0))
+  select case when demo_feed.pct(p_asset::text || p_day || 'fiş') < 3 then 0 else round(coalesce(a.fuel_lh, n.lh, case a.class_code when 'EXC' then 16 when 'PMP' then 12 when 'TLH' then 6 when 'PLT' then 3 when 'VEH' then 3 when 'LTW' then 1.5 else 0 end) * (coalesce(p_hours, 0) + 0.25 * coalesce(p_idle, 0))
       * (90 + demo_feed.pct(p_asset::text || p_day || 'litre') % 21) / 100.0 * case when demo_feed.pct(a.id::text || 'çok yakar') < 4 then 1.32 else 1 end) end
     from eq_assets a left join eq_fuel_norms n on n.org_id = a.org_id and n.class_code = a.class_code where a.id = p_asset $function$
 ;

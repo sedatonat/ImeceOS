@@ -2808,6 +2808,7 @@ Döviz alımı · # EUR|Currency purchase · # EUR
 Döviz satışı · # EUR|Currency sale · # EUR
 Döviz satışı · # USD|Currency sale · # USD
 Emlak vergisi, #. taksit # ödemesi|Property tax, instalment # of #, payment
+Grup şirketine nakit aktarımı · #|Cash sent to a group company · #
 KDV beyannamesi (KDV #) # ödemesi|VAT return (VAT #) # payment
 Motorlu taşıtlar vergisi, #. taksit #|Motor vehicle tax, instalment # of #
 Motorlu taşıtlar vergisi, #. taksit # ödemesi|Motor vehicle tax, instalment # of #, payment
