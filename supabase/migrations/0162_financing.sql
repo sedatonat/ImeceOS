@@ -406,7 +406,7 @@ begin
 end $$;
 -- p: { on, account, book }. With an invoice the payment is entered on the invoice, so that it is closed as well; without one it goes to the account of the supplier.
 create or replace function public.fn_draw_pay(p_draw uuid, p jsonb) returns void language plpgsql security definer set search_path = public as $$
-declare org uuid := fn__may('financing.payments.change'); x fn_letter_draws; c fn_letters; d date := coalesce(nullif(p->>'on', '')::date, core_today()); till uuid; j uuid; pay uuid; r numeric; rest numeric; txt text;
+declare org uuid := fn__may('financing.payments.change'); x fn_letter_draws; c fn_letters; d date := coalesce(nullif(p->>'on', '')::date, core_today()); till uuid; j uuid; pay uuid; r numeric; rest numeric; txt text; was text; no text;
 begin
   select * into x from fn_letter_draws where id = p_draw and org_id = org for update;
   if x.id is null then raise exception 'Record not found'; end if;
@@ -417,7 +417,8 @@ begin
   till := fn__till(org, p->>'account', c.currency); txt := 'Akreditif ' || coalesce(c.number, '') || ' ödemesi';
   if x.invoice_id is not null then
     if not has_perm(org, 'maliyet.invoices.decide') then raise exception 'You are not authorized for this action' using errcode = '42501'; end if;
-    select round(i.net_amount + i.vat_amount - coalesce((select sum(f.amount) from fin_payments f where f.invoice_id = i.id), 0), 2) into rest from invoices i where i.id = x.invoice_id;
+    select round(i.net_amount + i.vat_amount - coalesce((select sum(f.amount) from fin_payments f where f.invoice_id = i.id), 0), 2), i.status, i.invoice_no into rest, was, no from invoices i where i.id = x.invoice_id;
+    if rest > 0.005 and was <> 'approved' then raise exception 'Invoice % is not approved yet: approve it first, then enter this payment.', no; end if;
     if rest > 0.005 then insert into fin_payments(org_id, invoice_id, paid_on, amount, note, cash_account_id) values (org, x.invoice_id, d, least(rest, x.amount), txt, till) returning id into pay; end if;
   elsif coalesce((p->>'book')::boolean, true) then
     r := acc_fx_rate(org, c.currency, d);

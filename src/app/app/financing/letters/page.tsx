@@ -42,16 +42,16 @@ export default async function Letters({ searchParams: sp }: { searchParams: SP }
         </StatGrid>
         <StatusTabs cur={done ? 'done' : 'open'} href={(k) => (k === 'done' ? '/app/financing/letters?s=done' : '/app/financing/letters')} tabs={[{ k: 'open', l: tx('Open'), n: live.length, tone: 'ok' }, { k: 'done', l: tx('Closed'), n: over.length }]} />
         <Section pad={false}>
-          {list.length ? <div className="overflow-x-auto"><table className="tbl w-full min-w-[980px]">
-            <thead><tr><th>{tx('Letter of credit')}</th><th>{tx('Supplier')}</th><th>{tx('Order')}</th><th className="w-[210px]">{tx('Used')}</th><th>{tx('What comes next')}</th><th>{tx('Until')}</th></tr></thead>
+          {list.length ? <div className="overflow-x-auto"><table className="tbl w-full sm:min-w-[980px]">
+            <thead><tr><th>{tx('Letter of credit')}</th><th className="hidden sm:table-cell">{tx('Supplier')}</th><th className="hidden sm:table-cell">{tx('Order')}</th><th className="w-[250px] hidden sm:table-cell">{tx('Used')}</th><th>{tx('What comes next')}</th><th className="hidden sm:table-cell">{tx('Until')}</th></tr></thead>
             <tbody>{list.map(({ c, st }) => { const o = order.get(c.po_id ?? ''); return (
               <tr key={c.id} className={chosen?.id === c.id ? 'bg-gold/10' : ''}>
-                <td><Link href={url({ id: c.id })} scroll={false} className="font-medium hover:text-gold">{c.number ?? tx('without a number yet')}</Link><span className="block text-[12px] text-muted">{banks.of(c.bank_id)?.name}</span></td>
-                <td>{who.get(c.vendor_id ?? '') ?? '—'}<span className="block max-w-[260px] truncate text-[12px] text-muted">{c.goods}</span></td>
-                <td>{o ? <Link href={`/app/orders/${o.id}`} className="code text-gold hover:underline">{o.number}</Link> : '—'}<span className="block text-[12px] text-muted">{projects.of(c.project_id)?.name}</span></td>
-                <td><span className="mb-1 flex justify-between gap-2 text-[12px]"><span className="tabular-nums">{short(c.amount - st.left, c.currency)}</span><span className="text-muted">{tx('of {a}', { a: short(c.amount, c.currency) })}</span></span><Bar h={6} value={c.amount - st.left} max={c.amount} tone="ok" /></td>
-                <td><Pill tone={c.status === 'cancelled' ? 'muted' : STEP_TONE[st.step]}>{c.status === 'cancelled' ? tx('Cancelled') : LETTER_STEP[st.step]}</Pill></td>
-                <td>{done ? '—' : <Until on={st.on} today={today} soon={21} />}</td>
+                <td><Link href={url({ id: c.id })} scroll={false} className="font-medium hover:text-gold">{c.number ?? tx('without a number yet')}</Link><span className="block text-[12px] text-muted">{banks.of(c.bank_id)?.name}</span><span className="block text-[12px] sm:hidden">{who.get(c.vendor_id ?? '')} · {short(c.amount, c.currency)}</span></td>
+                <td className="hidden sm:table-cell">{who.get(c.vendor_id ?? '') ?? '—'}<span className="block max-w-[260px] truncate text-[12px] text-muted">{c.goods}</span></td>
+                <td className="hidden sm:table-cell">{o ? <Link href={`/app/orders/${o.id}`} className="code text-gold hover:underline">{o.number}</Link> : '—'}<span className="block text-[12px] text-muted">{projects.of(c.project_id)?.name}</span></td>
+                <td className="hidden sm:table-cell"><span className="mb-1 flex justify-between gap-2 whitespace-nowrap text-[12px]"><span className="tabular-nums">{short(c.amount - st.left, c.currency)}</span><span className="text-muted">{tx('of {a}', { a: short(c.amount, c.currency) })}</span></span><Bar h={6} value={c.amount - st.left} max={c.amount} tone="ok" /></td>
+                <td><Pill tone={c.status === 'cancelled' ? 'muted' : STEP_TONE[st.step]}>{c.status === 'cancelled' ? tx('Cancelled') : LETTER_STEP[st.step]}</Pill>{!done && <span className="mt-1 block sm:hidden"><Until on={st.on} today={today} soon={21} /></span>}</td>
+                <td className="hidden sm:table-cell">{done ? '—' : <Until on={st.on} today={today} soon={21} />}</td>
               </tr>); })}</tbody></table></div>
             : <Empty icon={ScrollText} title={done ? tx('No closed letter of credit') : tx('No open letter of credit')} text={done ? undefined : tx('For goods from abroad the bank pays the supplier against documents. The days on it are strict: one day late and the bank refuses.')} action={!done && can && banks.live.length > 0 && <Link href={url({ new: '1' })} scroll={false} className="btn-ghost">{tx('Enter a letter of credit')}</Link>} />}
         </Section>

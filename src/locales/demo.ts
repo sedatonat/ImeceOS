@@ -3093,6 +3093,10 @@ masraf|fee
 Teminat mektubu komisyonu|Commission of guarantee letters
 # mektup|# letters
 Akreditif AKR-#-# ödemesi|Payment of letter of credit AKR-#-#
+Akreditif %#|Letter of credit #%
+belge karşılığı|against documents
+belgelerden # gün sonra|# days after the documents
+Akreditif|Letter of credit
 Kredi kullanımı geri alındı|Loan drawdown taken back
 taksit ödemesi geri alındı|instalment taken back
 akreditif ödemesi geri alındı|payment of the letter of credit taken back

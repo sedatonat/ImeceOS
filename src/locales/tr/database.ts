@@ -732,6 +732,7 @@ export const database: Record<string, string> = {
   'Decision % is due': 'Kararın günü geldi: %',
   'A closing step of % is late': 'Proje kapatmada bir adım gecikti: %',
   'It is paid already.': 'Zaten ödenmiş.',
+  'Invoice % is not approved yet: approve it first, then enter this payment.': '% numaralı fatura henüz onaylanmadı: önce faturayı onaylayın, sonra bu ödemeyi girin.',
   'Choose a bank account in %': '% hesabı olan bir banka seçin',
   'Write at least one payment.': 'En az bir ödeme yazın.',
   'The principal parts add up to %, it should be %': 'Anapara toplamı %, olması gereken %',

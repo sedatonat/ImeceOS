@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { tx, uiLang, uiLocale } from '@/lib/tx';
+import { payWay } from '@/lib/pay-way';
 
 const e = (v: any) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const nf = (v: any, d = 2) => (v == null ? '' : Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: d }));
@@ -25,7 +26,7 @@ export async function GET(_: NextRequest, { params }: { params: { type: string; 
     const vat = (ls ?? []).reduce((a, l) => a + Number(l.qty) * Number(l.unit_price) * Number(l.vat_pct) / 100, 0);
     html = page(tx('Purchase order {number} · Rev {rev}', { number: po.number, rev: po.rev }), grid({ [tx('Project')]: `${po.projects?.job_no} ${po.projects?.name}`, [tx('Vendor')]: po.vendors?.name, [tx('Tax no.')]: po.vendors?.tax_no, [tx('Delivery terms')]: po.incoterms, [tx('Ccy')]: po.currency, [tx('Status')]: po.status, [tx('Title')]: po.title, [tx('Template')]: po.print_template ?? 'standart' }),
       ['#', tx('Item description'), tx('Qty'), tx('Unit'), tx('Unit price'), tx('VAT %'), tx('Amount'), 'WPS'], (ls ?? []).map((l) => [nf(l.item_no), l.description, Number(l.qty), l.unit, Number(l.unit_price), Number(l.vat_pct), Math.round(Number(l.qty) * Number(l.unit_price) * 100) / 100, l.wps_code]),
-      `<p class="r"><b>${tx('Net {net} · VAT {vat} · Total {total}', { net: nf(net), vat: nf(vat), total: nf(net + vat) })} ${e(po.currency)}</b></p><p class="k">${tx('Payment plan')}</p><table>${(pl ?? []).map((p) => `<tr><td>${e(p.description)}</td><td>${e(p.pay_type)}</td><td>${e(p.due_date)}</td><td class="r">${nf(p.amount)}</td></tr>`).join('')}</table>${po.remarks ? `<p>${e(po.remarks)}</p>` : ''}`);
+      `<p class="r"><b>${tx('Net {net} · VAT {vat} · Total {total}', { net: nf(net), vat: nf(vat), total: nf(net + vat) })} ${e(po.currency)}</b></p><p class="k">${tx('Payment plan')}</p><table>${(pl ?? []).map((p) => `<tr><td>${e(p.description)}</td><td>${e(payWay(p.pay_type))}</td><td>${e(p.due_date)}</td><td class="r">${nf(p.amount)}</td></tr>`).join('')}</table>${po.remarks ? `<p>${e(po.remarks)}</p>` : ''}`);
   } else if (params.type === 'mr') {
     const { data: mr } = await s.from('mr').select('*, projects(job_no, name)').eq('id', params.id).single();
     const { data: ls } = await s.from('mr_lines_r').select('*').eq('mr_id', params.id).eq('deleted', false).order('item_no');

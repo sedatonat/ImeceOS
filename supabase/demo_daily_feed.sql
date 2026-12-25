@@ -1536,6 +1536,17 @@ begin
   end if;
 end $function$
 ;
+-- An order paid by a letter of credit has one line in its payment plan: the whole amount against documents, on the day the bank is expected to pay.
+CREATE OR REPLACE FUNCTION demo_feed.by_letter(p_letter uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  delete from po_payment_plan p using fn_letters c where c.id = p_letter and p.po_id = c.po_id and p.pay_type in ('advance', 'delivery', 'retention') and p.id <> (select q.id from po_payment_plan q where q.po_id = c.po_id order by q.due_date, q.id limit 1);
+  update po_payment_plan p set description = 'Akreditif %100 · ' || case when c.pay_days > 0 then 'belgelerden ' || c.pay_days || ' gün sonra' else 'belge karşılığı' end, pay_type = 'Akreditif', due_date = c.ship_by + 7 + c.pay_days, amount = c.amount
+    from fn_letters c where c.id = p_letter and p.po_id = c.po_id and p.pay_type in ('advance', 'delivery', 'retention');
+$function$
+;
 -- What the banks take and give on their day: a loan that was promised, instalments, documents and payments of letters of credit, the commission of the guarantee letters; limits are renewed shortly before they end.
 CREATE OR REPLACE FUNCTION demo_feed.banks(p_day date)
  RETURNS void
@@ -1552,6 +1563,7 @@ begin
   for x in select d.id, f.currency from fn_dues d join fn_loans f on f.id = d.loan_id and f.status = 'active' and f.money_on is not null where f.org_id = v_org and d.paid_on is null and d.invoice_id is null and d.due_on <= p_day order by d.due_on, d.id loop
     perform fn_due_pay(x.id, jsonb_build_object('on', p_day, 'account', demo_feed.till(x.currency)));
   end loop;
+  perform demo_feed.act_as(null);
   for x in select g.currency, count(*) as n, round(sum(g.amount * g.commission_pct / 100 * g.commission_every / 12), 2) as a from fin_bonds g cross join lateral generate_series(g.issue_date::timestamp, least(coalesce(g.expiry_date, p_day), p_day)::timestamp, make_interval(months => g.commission_every)) q(d)
       where g.org_id = v_org and g.direction = 'given' and g.status = 'active' and g.commission_pct > 0 and g.issue_date > p_day - 3650 and q.d::date > p_day - 12 and core_next_workday(v_org, q.d::date) = p_day group by 1 loop
     r := acc_fx_rate(v_org, x.currency, p_day);
@@ -1559,16 +1571,18 @@ begin
       jsonb_build_object('account', (select account_id from acc_cash_accounts where id = demo_feed.till(x.currency)), 'amount', -round(x.a * r, 2), 'currency', x.currency, 'rate', r, 'fc', x.a)));
   end loop;
   -- letters of credit: the documents arrive some days after the shipment, the bank pays on the day it named
+  perform demo_feed.act_as(clerk);
   for x in select c.id, c.amount, c.po_id, c.vendor_id, c.currency from fn_letters c where c.org_id = v_org and c.status = 'open' and c.ship_by + 4 + demo_feed.pct(c.id::text) % 9 <= p_day and not exists (select 1 from fn_letter_draws d where d.letter_id = c.id) loop
     select i.id into v from invoices i where i.po_id = x.po_id and i.vendor_id = x.vendor_id and i.currency = x.currency and i.status in ('received', 'matched', 'approved') order by i.invoice_date limit 1;
     perform fn_draw_save(x.id, jsonb_build_object('on', p_day, 'amount', x.amount, 'invoice_id', v));
   end loop;
   perform demo_feed.act_as(head);
-  for x in select d.id, c.currency from fn_letter_draws d join fn_letters c on c.id = d.letter_id where d.org_id = v_org and d.paid_on is null and d.pay_on <= p_day loop
+  for x in select d.id, c.currency, d.invoice_id from fn_letter_draws d join fn_letters c on c.id = d.letter_id where d.org_id = v_org and d.paid_on is null and d.pay_on <= p_day loop
+    update invoices set status = 'approved', approved_at = p_day where id = x.invoice_id and status in ('received', 'matched', 'exception');   -- the bank does not wait for our approval
     perform fn_draw_pay(x.id, jsonb_build_object('on', p_day, 'account', demo_feed.till(x.currency)));
   end loop;
   update fn_letters c set status = 'closed', updated_at = p_day + time '16:00', updated_by = clerk where c.org_id = v_org and c.status = 'open' and exists (select 1 from fn_letter_draws d where d.letter_id = c.id) and not exists (select 1 from fn_letter_draws d where d.letter_id = c.id and d.paid_on is null);
-  update fn_letters c set status = 'open', opened_on = p_day, number = 'AKR-' || to_char(p_day, 'YYYY') || '-' || lpad((41 + (select count(*) from fn_letters n where n.org_id = v_org and n.number is not null))::text, 4, '0'), updated_at = p_day + time '15:00', updated_by = clerk
+  update fn_letters c set status = 'open', opened_on = p_day, number = 'AKR-' || to_char(p_day, 'YYYY') || '-' || lpad((38 + (select count(*) from fn_letters n where n.org_id = v_org and n.number is not null))::text, 4, '0'), updated_at = p_day + time '15:00', updated_by = clerk
     where c.org_id = v_org and c.status = 'asked' and c.created_at < p_day - 6;
   -- once a month a letter is asked for the next large order from abroad
   if p_day = demo_feed.office_day(p_day, 9) then
@@ -1576,7 +1590,8 @@ begin
       select v_org, (select b.id from fn_banks b join fn_limits m on m.bank_id = b.id and m.kind = 'letter' where b.org_id = v_org and b.is_active order by m.amount desc limit 1), o.id, o.vendor_id, o.project_id, split_part(o.title, ' · ', 2), o.currency, round(t.net, 2), 5, o.delivery_date - 14, o.delivery_date + 14, 21, 30,
           E'Ticari fatura, 3 asıl\nTam takım deniz konşimentosu\nMenşe şahadetnamesi\nÇeki listesi\nSigorta poliçesi', 'asked', clerk, p_day + time '11:20'
         from po o join vendors w on w.id = o.vendor_id and coalesce(w.country, 'TR') <> 'TR' cross join lateral (select sum(y.qty * y.unit_price) as net from po_lines y where y.po_id = o.id and not y.deleted) t
-       where o.org_id = v_org and o.status = 'approved' and o.currency in ('USD', 'EUR') and o.delivery_date between p_day + 40 and p_day + 130 and t.net > 200000 and not exists (select 1 from fn_letters n where n.po_id = o.id) order by t.net desc, o.id limit 1;
+       where o.org_id = v_org and o.status = 'approved' and o.currency in ('USD', 'EUR') and o.delivery_date between p_day + 40 and p_day + 130 and t.net > 200000 and not exists (select 1 from fn_letters n where n.po_id = o.id) order by t.net desc, o.id limit 1 returning id into v;
+    if v is not null then perform demo_feed.by_letter(v); end if;
   end if;
   update fn_limits m set valid_until = (m.valid_until + interval '1 year')::date, updated_by = clerk, updated_at = p_day + time '14:00' where m.org_id = v_org and m.valid_until <= p_day + 9;
   perform demo_feed.act_as(null);

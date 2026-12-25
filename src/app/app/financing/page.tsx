@@ -59,7 +59,7 @@ export default async function Limits({ searchParams: sp }: { searchParams: SP })
           </StatGrid>
 
           <Section title={tx('Which bank can still give it?')} sub={tx('Before a bid, a contract or an order from abroad: enter what you need')}>
-            <form className="grid grid-cols-2 gap-3 sm:grid-cols-[200px_200px_100px_auto] sm:items-end" data-nodraft>
+            <form className="grid grid-cols-2 gap-3 sm:grid-cols-[200px_200px_100px_auto] sm:items-end sm:justify-start" data-nodraft>
               <Field label={tx('What')}><select name="kind" defaultValue={ask} className="input">{USE_KINDS.map((k) => <option key={k} value={k}>{LIMIT_NAME[k]}</option>)}</select></Field>
               <Field label={tx('Amount')}><input name="need" inputMode="decimal" defaultValue={sp.need ?? ''} className="input tabular-nums" /></Field>
               <Field label={tx('Currency')}><select name="cur" defaultValue={cur} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>

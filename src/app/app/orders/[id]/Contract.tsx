@@ -7,6 +7,7 @@ import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { STEP_ROLES, stepRoleLabel, stepProgress, missingSteps, PLAN_TRIGGERS, planTriggerLabel, planStatusLabel, planCondition, type StepTemplate } from '@/lib/contract';
 import { toggleContractStep, savePoTerms, saveClauseChecks, savePlanTrigger, setPlanStatus, recordPlanAcceptance, refreshPlan } from '../contract-actions';
 import { localName, tx } from '@/lib/tx';
+import { payWay } from '@/lib/pay-way';
 import { numberInput } from '@/lib/number';
 
 const dueTone = (s: string) => (s === 'paid' ? 'ok' : s === 'due' || s === 'claimed' ? 'warn' : 'muted') as any;
@@ -115,7 +116,7 @@ export default async function Contract({ supabase, po, org }: { supabase: Supaba
               const plain = p.trigger_type === 'date';
               return (
                 <tr key={p.id}>
-                  <td>{p.description}<span className="block text-[11px] text-muted">{p.pay_type ?? '—'} · {fmtDate(p.due_date)}{p.pct != null ? ` · ${pctText(fmtNum(p.pct))}` : ''}</span></td>
+                  <td>{p.description}<span className="block text-[11px] text-muted">{payWay(p.pay_type)} · {fmtDate(p.due_date)}{p.pct != null ? ` · ${pctText(fmtNum(p.pct))}` : ''}</span></td>
                   <td className="num">{fmtMoney(p.amount)}</td>
                   <td>
                     <form action={savePlanTrigger} className="flex flex-wrap gap-1"><input type="hidden" name="po_id" value={po.id} /><input type="hidden" name="id" value={p.id} />

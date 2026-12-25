@@ -14,7 +14,7 @@ select a.org_id, m.id, a.id from access_profiles a join org_members m on m.org_i
 -- ───────────── Banks and limits ─────────────
 insert into fn_banks(id, org_id, name, kind, contact, phone, note, created_by, created_at)
 select pg_temp.i('b:'||b.k), pg_temp.o(), b.name, b.kind, b.contact, b.phone, b.note, pg_temp.w('MI-MD'), b.at::timestamptz
-  from (values ('demo','Demo Banka','bank','Serpil Aydemir, kurumsal şube','0212 000 10 20','Limit yazısı her yıl şubat sonunda yenilenir.','2024-02-20 10:00+03'),
+  from (values ('demo','Demo Banka','bank','Serpil Aydemir','0212 000 10 20','Limit yazısı her yıl şubat sonunda yenilenir.','2024-02-20 10:00+03'),
     ('katilim','Örnek Katılım Bankası','bank','Levent Uysal','0216 000 30 40','Teminat mektubunda komisyonu en düşük banka.','2026-06-24 11:30+03'),
     ('kiyi','Kıyı Bankası','bank','Nihal Tan','0212 000 50 60',null,'2025-01-28 14:00+03'),
     ('lease','Demo Leasing','lessor','Orkun Baş','0212 000 70 80',null,'2025-03-03 09:40+03')) b(k,name,kind,contact,phone,note,at)
@@ -90,6 +90,8 @@ select pg_temp.i('c:'||c.po), pg_temp.o(), pg_temp.i('b:'||c.b), c.number, p.id,
     ('20008-200-PO-M100-00289','katilim',null,'Jet fan',null,5,null,'2027-02-20','2027-03-15',30,'asked','Proforma bankada, metin tedarikçiyle konuşuluyor.','2026-12-22 14:20+03')) c(po,b,number,goods,amount,over,opened,ship,until,pay,status,note,at)
   join po p on p.number = c.po and p.org_id = pg_temp.o() cross join lateral (select sum(l.qty * l.unit_price) as net from po_lines l where l.po_id = p.id and not l.deleted) t
 on conflict do nothing;
+-- What these orders say about the payment: one line, against documents (the sample plan was 20 % advance, 70 % on delivery, 10 % retention)
+select demo_feed.by_letter(c.id) from fn_letters c where c.org_id = pg_temp.o();
 -- The documents: one set waits for its day, one belongs to an invoice, one was paid at sight (before the books of the module, so without an entry)
 insert into fn_letter_draws(id, org_id, letter_id, docs_on, amount, pay_on, invoice_id, remark, paid_on, cash_account_id, created_by, created_at)
 select pg_temp.i('d:'||d.po), c.org_id, c.id, d.docs::date, c.amount, d.pay::date, case when d.inv then (select i.id from invoices i where i.po_id = c.po_id and i.currency = c.currency and i.status in ('received','matched','approved') order by i.invoice_date limit 1) end, d.remark, d.paid::date, case when d.paid is not null then demo_feed.till(c.currency) end, pg_temp.w('MI-03'), d.docs::date + time '14:30'

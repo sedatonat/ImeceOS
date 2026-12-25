@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { similarity } from '@/lib/vendors';
+import { payWay } from './pay-way';
 import { tx, L, uiLang } from './tx';
 import { fxTo } from './finance';
 import { fetchAll } from './fetch-all';
@@ -210,7 +211,7 @@ export const REPORTS: Report[] = L<Report[]>([
       return { cols: [tx('Vendor'), tx('Ccy'), tx('Purchase order'), tx('Total amount')], rows: Array.from(m).map(([k, v]) => [...k.split('|'), v.c, Math.round(v.t * 100) / 100]).sort((a: any, b: any) => b[3] - a[3]) }; } },
   { key: 'po-odeme', group: 'Purchase order', title: 'Payment plan due dates', desc: 'Planned payments by date',
     run: async (s) => { const { data } = await s.from('po_payment_plan').select('due_date, description, pay_type, amount, po(number, currency, vendors(name))').order('due_date');
-      return { cols: [tx('Payment due date'), tx('Purchase order'), tx('Vendor'), tx('Payment remark'), tx('Type'), tx('Amount'), tx('Ccy')], rows: (data ?? []).map((r: any) => [r.due_date, r.po?.number, r.po?.vendors?.name, r.description, r.pay_type, n(r.amount), r.po?.currency]) }; } },
+      return { cols: [tx('Payment due date'), tx('Purchase order'), tx('Vendor'), tx('Payment remark'), tx('Type'), tx('Amount'), tx('Ccy')], rows: (data ?? []).map((r: any) => [r.due_date, r.po?.number, r.po?.vendors?.name, r.description, payWay(r.pay_type), n(r.amount), r.po?.currency]) }; } },
   { key: 'km-gecikme', group: 'Purchase order', title: 'Overdue milestones', desc: 'Planned date passed, not achieved',
     run: async (s) => { const [{ data }, { data: mrs }, { data: pos }] = await Promise.all([s.from('milestones').select('doc_type, doc_id, title, planned_date').is('actual_date', null).lt('planned_date', todayIst()).order('planned_date'), s.from('mr').select('id, number'), s.from('po').select('id, number')]);
       const no = (t: string, id: string) => ((t === 'mr' ? mrs : pos) ?? []).find((x: any) => x.id === id)?.number ?? id;
