@@ -251,13 +251,13 @@ begin
 end $$;
 -- The change of the drawing does not touch these pieces: they count as made to the valid revision, with the reason beside it.
 create or replace function public.fb_rev_fits(p_ids uuid[], p_note text) returns int language plpgsql security definer set search_path = public as $$
-declare org uuid := fb__may('fabrication.plan.change'); r record; rev uuid; n int := 0;
+declare org uuid := fb__may('fabrication.plan.change'); r record; v_rev uuid; n int := 0;
 begin
   if coalesce(btrim(p_note), '') = '' then raise exception 'Write why the change does not touch the piece.'; end if;
   for r in select x.* from fb_pieces x where x.id = any(p_ids) and x.org_id = org and x.stage <> 'todo' and x.document_id is not null for update loop
-    rev := fb__rev(r.document_id); continue when rev is null or rev = r.made_rev_id;
-    update fb_pieces set made_rev_id = rev, updated_by = auth.uid(), updated_at = now() where id = r.id;
-    insert into fb_moves(org_id, piece_id, step, on_day, note) values (org, r.id, 'rev', core_today(), (select x.rev from dc_revisions x where x.id = rev) || ' · ' || btrim(p_note));
+    v_rev := fb__rev(r.document_id); continue when v_rev is null or v_rev = r.made_rev_id;
+    update fb_pieces set made_rev_id = v_rev, updated_by = auth.uid(), updated_at = now() where id = r.id;
+    insert into fb_moves(org_id, piece_id, step, on_day, note) values (org, r.id, 'rev', core_today(), (select x.rev from dc_revisions x where x.id = v_rev) || ' · ' || btrim(p_note));
     n := n + 1;
   end loop;
   if n = 0 then raise exception 'These pieces follow the valid revision already.'; end if;

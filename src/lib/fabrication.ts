@@ -1,5 +1,5 @@
 import { addDays, dayDiff } from './claims';
-import { fileLang, parseMoney } from './number';
+import { fileLang, parseMoney, parseSmall } from './number';
 import { low, readTable } from './paste';
 import { L, tx } from './tx';
 
@@ -24,6 +24,9 @@ export type Step = Stage | 'back' | 'fix' | 'fixed' | 'rev' | 'missing';
 const STEP: Record<Step, string> = L({ todo: 'Entered', cut: 'Cut to size', made: 'Made', checked: 'Inspected, in order', coated: 'Painted', sent: 'Left the shop', site: 'Arrived on site', set: 'Erected', back: 'Taken one step back', fix: 'Needs correction', fixed: 'Correction released', rev: 'Follows the new revision', missing: 'Was not on the truck' });
 const CAST = L({ made: 'Cast' }) as Record<string, string>;
 export const stepName = (s: Step, kind?: Kind) => (s === 'made' && kind === 'precast' ? CAST.made : STEP[s]);
+
+/** A correction as it is shown: the database itself writes this one line, when a piece was not on the truck that should have brought it. */
+export const fixText = (t: string | null) => { const m = t?.match(/^Not on load (\S+)$/); return m ? tx('Not on load {n}', { n: m[1] }) : t; };
 
 export type Lot = { id: string; project_id: string; number: string; title: string; kind: Kind; has_cut: boolean; has_coat: boolean; vendor_id: string | null; po_id: string | null; due_on: string | null; note: string | null; closed_on: string | null };
 export type Zone = { id: string; project_id: string; name: string; crane_on: string | null; per_day: number | null; crane_id: string | null; activity_id: string | null; location_id: string | null; note: string | null };
@@ -116,7 +119,7 @@ export function parsePieces(text: string): { rows: PieceRow[]; skipped: number; 
         r[k] = v;
       } else if (k === 'weight') {
         // Weights in tonnes carry three decimals, so there "1,250" is one and a quarter tonnes
-        const s = c.replace(/\s|kg|ton|t$/gi, ''), v = tons ? Number(/[.,].*[.,]/.test(s) ? NaN : s.replace(',', '.')) : parseMoney(s, lang);
+        const s = c.replace(/\s|kg|ton|t$/gi, ''), v = tons ? parseSmall(s) : parseMoney(s, lang);
         if (v === null || !(v >= 0)) return { rows: [], skipped: 0, error: tx('Row {n}: "{v}" is not a weight.', { n, v: c }) };
         r.weight = Math.round((tons ? v * 1000 : v) * 100) / 100;
       } else r[k] = c;

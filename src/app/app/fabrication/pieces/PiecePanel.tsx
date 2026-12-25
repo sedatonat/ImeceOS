@@ -6,7 +6,7 @@ import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
 import { Field, Pill, Props, SidePanel, Stepper, Timeline, type Step } from '@/components/ui';
 import { loadPeople } from '@/lib/claims-server';
-import { stagesOf, stepName, WAIT_NAME, waitOf, type Load, type Lot, type Piece, type Zone } from '@/lib/fabrication';
+import { fixText, stagesOf, stepName, WAIT_NAME, waitOf, type Load, type Lot, type Piece, type Zone } from '@/lib/fabrication';
 import { loadMoves } from '@/lib/fabrication-server';
 import { istDay } from '@/lib/day';
 import { fmtDateTime, fmtDay } from '@/lib/format';
@@ -25,7 +25,7 @@ export async function PiecePanel({ s, p, job, jobs, zones, yard, does, edit, tod
         <input type="hidden" name="back" value={p ? here : close} />{p ? <input type="hidden" name="id" value={p.id} /> : <Field label={tx('Shop job')} required wide><select name="lot_id" required defaultValue={job ?? jobs[0]?.id} className="input">{jobs.map((l) => <option key={l.id} value={l.id}>{l.number} · {l.title}</option>)}</select></Field>}
         <Field label={tx('Mark')} required><input name="mark" required maxLength={60} defaultValue={p?.mark} className="input" /></Field><Field label={tx('Name')}><input name="name" maxLength={160} defaultValue={p?.name ?? ''} placeholder={tx('Column, girder, spool')} className="input" /></Field>
         <Field label={tx('Size')}><input name="size" maxLength={120} defaultValue={p?.size ?? ''} className="input" /></Field><Field label={tx('Weight (kg)')}><input name="weight_kg" inputMode="decimal" defaultValue={numberInput(p?.weight_kg)} className="input tabular-nums" /></Field>
-        <Field label={tx('Erection zone')}><select name="zone_id" defaultValue={p?.zone_id ?? ''} className="input"><option value="">—</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></Field><Field label={tx('Place in the order of erection')}><input name="seq" inputMode="numeric" defaultValue={p?.seq ?? ''} className="input tabular-nums" /></Field>
+        <Field label={tx('Erection zone')}><select name="zone_id" defaultValue={p?.zone_id ?? ''} className="input"><option value="">—</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></Field><Field label={tx('Place in the order of erection')}><input name="seq" inputMode="numeric" defaultValue={numberInput(p?.seq)} className="input tabular-nums" /></Field>
         <Field label={tx('Number of the drawing')} hint={tx('As it stands in the document register')}><input name="drawing" maxLength={120} defaultValue={p?.doc_number ?? ''} className="input" /></Field><Field label={tx('Line in the weld log')} hint={tx('Its welds are shown beside the piece')}><input name="line" maxLength={80} defaultValue={p?.line ?? ''} className="input" /></Field>
         <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={500} defaultValue={p?.note ?? ''} className="input" /></Field>
         <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>}
@@ -37,9 +37,9 @@ export async function PiecePanel({ s, p, job, jobs, zones, yard, does, edit, tod
   const steps: Step[] = path.map((x, i) => ({ label: stepName(x, p.kind), sub: i <= at ? fmtDay(day.get(x)) || undefined : undefined, state: i <= at ? 'done' : i === at + 1 ? (p.fix ? 'bad' : 'current') : 'todo' }));
   const go = p.next && !p.fix ? p.next === 'checked' ? does.checks : ['cut', 'made', 'coated', 'set'].includes(p.next) ? does.steps : false : false, H = () => <><input type="hidden" name="piece" value={p.id} /><input type="hidden" name="back" value={here} /></>;
   return (
-    <SidePanel title={p.mark} sub={[p.name, p.size, p.weight_kg ? kilos(p.weight_kg) : null].filter(Boolean).join(' · ')} close={close} actions={does.plan && <Link href={`${here}&edit=1`} scroll={false} className="btn-ghost">{tx('Edit')}</Link>}>
+    <SidePanel wide title={p.mark} sub={[p.name, p.size, p.weight_kg ? kilos(p.weight_kg) : null].filter(Boolean).join(' · ')} close={close} actions={does.plan && <Link href={`${here}&edit=1`} scroll={false} className="btn-ghost">{tx('Edit')}</Link>}>
       <div className="space-y-5">
-        {p.fix ? <div className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2.5 text-[13px]"><p className="font-medium">{tx('Needs correction')}</p><p className="mt-0.5">{p.fix}</p>{p.fix_on && <p className="mt-0.5 text-[12px] text-muted">{tx('since {d}', { d: fmtDay(p.fix_on) })}</p>}
+        {p.fix ? <div className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2.5 text-[13px]"><p className="font-medium">{tx('Needs correction')}</p><p className="mt-0.5">{fixText(p.fix)}</p>{p.fix_on && <p className="mt-0.5 text-[12px] text-muted">{tx('since {d}', { d: fmtDay(p.fix_on) })}</p>}
             {does.checks && <form className="mt-2 flex flex-wrap gap-2"><H /><ConfirmButton formAction={releasePieces} className="btn-gold" title={tx('Release the piece?')} reason={{ name: 'what', label: tx('What was done') }} confirmLabel={tx('It may go on')}>{tx('Corrected, may go on')}</ConfirmButton>{p.old && <ConfirmButton formAction={releasePieces} name="rev" value="on" className="btn-ghost" title={tx('Corrected to the new revision?')} message={tx('The piece counts as made to the revision that is valid now.')} reason={{ name: 'what', label: tx('What was done') }} confirmLabel={tx('It may go on')}>{tx('Corrected to the new revision')}</ConfirmButton>}</form>}</div>
           : <Pill tone={w === 'set' ? 'ok' : w === 'inspect' ? 'warn' : 'muted'}>{WAIT_NAME[w]}</Pill>}
         {p.old && <div className="rounded-xl border border-danger/40 px-3 py-2.5 text-[13px]"><p>{tx('It was begun to revision {a}. Revision {b} is valid since {d}.', { a: p.made_rev, b: p.valid_rev, d: fmtDay(p.valid_on) })}</p>

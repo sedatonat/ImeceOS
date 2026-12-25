@@ -3235,6 +3235,138 @@ Sevk irsaliyesi bekleniyor.|The dispatch note is awaited.
 Sevke hazır, araç günü şantiyeyle konuşulacak.|Ready to go; the day of the truck will be agreed with the site.
 Termin yazılı olarak teyit edildi.|The delivery date was confirmed in writing.
 Son muayene bu hafta, ardından sevk edilecek.|The final inspection is this week, dispatch follows.
+Ana kirişler, #. ve #. açıklık|Main girders, spans # and #
+Türbin binası çelik yapısı|Steel structure of the turbine building
+Kazan binası çelik yapısı|Steel structure of the boiler building
+Su arıtma binası çelik yapısı|Steel structure of the water treatment building
+Yağ ve yakıt gazı boru parçaları|Pipe spools for lube oil and fuel gas
+Enstrüman havası ve servis suyu boru parçaları|Pipe spools for instrument air and service water
+Üst geçit prekast kirişleri, # - #|Precast girders of the overpasses, # to #
+Her bölüm ayrı araçla gelir, sınır geçişi için ağırlık belgesi gerekir.|Each segment comes on its own truck; the border asks for a weight certificate.
+Atölye kasım başında bir kaynak robotunu yitirdi, iş yavaşladı.|The shop lost a welding robot at the beginning of November and has been slower since.
+Şantiyedeki boru atölyesinde hazırlanıyor.|Made in the pipe shop on site.
+Dişli ve galvanizli boru, kaynak yok.|Threaded, galvanised pipe without welds.
+Kirişler gece taşınır, yol kapatma izni iki gün önce alınır.|The girders travel at night; the permit to close the road is requested two days before.
+#. açıklık|Span #
+Türbin binası, aks #|Turbine building, axes #
+Kazan binası, aks A-C|Boiler building, axes A-C
+Kazan binası, aks C-E|Boiler building, axes C-E
+Su arıtma binası|Water treatment building
+Yağ hattı|Lube oil line
+Yakıt gazı hattı|Fuel gas line
+Enstrüman havası hattı|Instrument air line
+Servis suyu hattı|Service water line
+Üst geçit #|Overpass #
+Ana kiriş bölümü|Girder segment
+Çapraz çerçeve|Cross frame
+Vinç kirişi|Crane girder
+Kat kirişi|Floor beam
+Çapraz|Bracing
+Kolon|Column
+Boru parçası|Pipe spool
+Öngermeli kiriş|Prestressed girder
+Kaynak dikişinde yanma oluğu var, taşlanıp doldurulacak.|Undercut in the weld: to be ground and filled.
+Delik ekseni # mm kaymış, yeniden delinecek.|The holes are # mm off: to be drilled again.
+Boy # mm kısa, uç levhası değişecek.|# mm too short: the end plate is replaced.
+Kaynak kalınlığı eksik, bir paso daha atılacak.|The weld is too thin: one more pass.
+Alt başlıkta segregasyon var, tamir harcı yapılacak.|Honeycombing in the bottom flange: to be repaired with mortar.
+Askı kancası eksenden kaçık, kontrol hesabı istendi.|A lifting hook is off its axis: a check calculation was asked for.
+Yan yüzde kılcal çatlak var, epoksi enjeksiyon yapılacak.|Hairline crack in the side face: to be injected with epoxy.
+Boy # mm uzun, uç kesilecek.|# mm too long: the end is cut off.
+Taşımada boya çizilmiş, şantiyede rötuş yapılacak.|Paint scratched on the way: to be touched up on site.
+Uç levhası taşımada eğilmiş, doğrultulacak.|End plate bent on the way: to be straightened.
+Kenarı araç üstünde kırılmış, tamir edilecek.|An edge broke on the truck: to be repaired.
+Düzeltildi, yeniden kontrol edildi.|Corrected and inspected again.
+Yeni revizyona getirildi, ölçüldü.|Brought to the new revision and measured.
+Atölyede bulundu, sonraki araçla gidecek.|Found in the shop, goes with the next truck.
+Değişen ayrıntı bu parçada yok.|The detail that changed is not on this piece.
+Rev. #: bağlantı delikleri değişti, yeni resme göre delinecek.|Rev. #: the connection holes changed, to be drilled to the new drawing.
+Ana kiriş imalat resmi, #. ve #. açıklık|Shop drawing of the main girders, spans # and #
+Enine kiriş ve çapraz imalat resmi|Shop drawing of cross beams and bracing
+Türbin binası çelik yapı imalat resmi|Shop drawing, steel structure of the turbine building
+Kazan binası çelik yapı imalat resmi|Shop drawing, steel structure of the boiler building
+Su arıtma binası çelik yapı imalat resmi|Shop drawing, steel structure of the water treatment building
+# ve # izometrileri|Isometrics of # and #
+# ve # izometrileri|Isometrics of # and #
+Öngermeli kiriş kalıp ve donatı planı|Formwork and rebar plan of the prestressed girders
+Montaj ekibi (demo)|Erection crew (demo)
+Değişen yer başka aksta, süren işe dokunmuyor.|The change is on another axis and does not touch the work in hand.
+Yalnızca ölçü yazısı düzeltildi.|Only the lettering of a dimension was corrected.
+Not ve antet değişti, ölçüler aynı.|A note and the title block changed, the dimensions are the same.
+Yeni baskı dağıtıldı, eskisi toplanıyor.|The new print was handed out, the old one is being collected.
+İmalatçıya ve şantiyeye yazıldı.|The maker and the site were told in writing.
+Ekiplere yerinde gösterildi.|The crews were shown on the spot.
+Tedarikçiye yeni revizyon gönderildi, teyit alındı.|The supplier got the new revision and confirmed it.
+Kesit büyüdü, tedarikçi fark bildirdi.|The section grew, the supplier asks for the difference.
+Yapılmış kısım değişiyor, işverene bildirilecek.|Something already built changes: the client will be told.
+Yazan yük, kenardan # metre uzaktaki yüktür.|The load on the tag is the load # metre away from the edge.
+İSG birimi, # # # #|Safety office, # # # #
+Yapı mühendisi Orhan Demo|Structural engineer Orhan Demo
+# günlük numune sonucu görüldü.|The #-day test result was seen.
+Eksik giderildi, yeniden bakıldı.|Put right and looked at again.
+Gece fırtınasından sonra bakıldı.|Looked at after the storm of the night.
+Üçüncü kotta iki ankraj sökülmüş.|Two ties were taken out at the third level.
+Kuzey ucunda bir kalas eksik.|A board is missing at the north end.
+Köşede ara korkuluk çıkarılmış.|The mid rail was taken off at the corner.
+Yük levhası düşmüş, yenisi asılacak.|The load sign has fallen down, a new one will be hung.
+Bir tekerlek kilidi kırık.|The lock of one wheel is broken.
+Yan destekler açılmamış.|The outriggers are not out.
+Ara korkuluk takılmamış.|The mid rail is not fitted.
+Köşedeki dikme eğilmiş.|The prop at the corner is bent.
+Bir yönde çapraz eksik.|Bracing is missing in one direction.
+İki pim yerine inşaat demiri kullanılmış.|Rebar was used in place of two pins.
+Üzerine kalıp panosu yığılmış.|Formwork panels are stacked on it.
+Yağmurdan sonra kenarda çatlak oluşmuş.|A crack opened at the edge after the rain.
+Hafriyat kenara # cm mesafede yığılmış.|Spoil is heaped # cm from the edge.
+Doğu kenarında çit devrilmiş.|The fence on the east edge has fallen over.
+Kapı kendiliğinden kapanmıyor.|The gate does not close by itself.
+Yük levhası okunmuyor.|The load sign cannot be read.
+Platformda gevşek malzeme bırakılmış.|Loose material was left on the platform.
+A blok kuzey cephe iskelesi|Scaffold, north face of block A
+B blok güney cephe iskelesi|Scaffold, south face of block B
+Otopark rampası kalıp iskelesi|Shoring of the car park ramp
+Peyzaj duvarı temel kazısı|Excavation for the landscape wall
+Kat 3 tavan işleri seyyar iskelesi|Mobile scaffold for the ceilings, floor 3
+C blok giriş saçağı kalıp iskelesi|Shoring of the entrance canopy, block C
+Türbin binası batı cephe iskelesi|Scaffold, west face of the turbine building
+Kazan bakım katı yükleme platformu|Loading platform, boiler maintenance floor
+Trafo temeli kazısı|Excavation for the transformer foundation
+Boru köprüsü seyyar iskelesi|Mobile scaffold at the pipe rack
+Türbin kaidesi kalıp iskelesi|Shoring of the turbine pedestal
+Baca alt bölüm çevre iskelesi|Scaffold around the lower part of the stack
+Üst geçit # orta ayak iskelesi|Scaffold at the middle pier of overpass #
+Köprü # tabliye kalıp iskelesi|Shoring of the deck of bridge #
+Km # menfez kazısı|Excavation for the culvert at km #
+Üst geçit # başlık kirişi çalışma platformu|Working platform at the cap beam of overpass #
+Km # alt geçit perde kalıp iskelesi|Shoring of the underpass walls at km #
+Atrium iç cephe iskelesi|Scaffold, inner face of the atrium
+Çatı çeliği yükleme platformu|Loading platform for the roof steel
+Otopark giriş rampası kalıp iskelesi|Shoring of the car park entrance ramp
+Mağaza koridoru seyyar iskelesi|Mobile scaffold in the shop corridor
+#. ayak başlık kirişi kalıp iskelesi|Shoring of the cap beam, pier #
+#. ayak çevre iskelesi|Scaffold around pier #
+Kuzey kenar ayak kazısı|Excavation at the north abutment
+Tabliye altı askı platformu|Suspended platform under the deck
+Poliklinik doğu cephe iskelesi|Scaffold, east face of the outpatient building
+Ameliyathane tavan içi seyyar iskelesi|Mobile scaffold above the ceilings of the operating theatres
+Helikopter pisti kalıp iskelesi|Shoring of the helipad
+Enerji merkezi çevre iskelesi|Scaffold around the energy centre
+Medikal gaz tankı temel kazısı|Excavation for the medical gas tank
+#. kat yükleme platformu|Loading platform, floor #
+Kule çekirdeği merdiven iskelesi|Stair scaffold in the tower core
+#. kat döşeme kalıp iskelesi|Shoring of the slab, floor #
+Zemin kat giriş saçağı iskelesi|Scaffold at the entrance canopy, ground floor
+Baca boya iskelesi|Scaffold for painting the stack
+Kazan binası eksik işler iskelesi|Scaffold for the punch list, boiler building
+Kablo tavası tamamlama seyyar iskelesi|Mobile scaffold for the last cable trays
+Viyadük #. ayak onarım iskelesi|Scaffold for the repair of pier #, viaduct
+Genleşme derzi değişim platformu|Platform for replacing the expansion joint
+Kavşak köprüsü korkuluk seyyar iskelesi|Mobile scaffold at the parapet of the interchange bridge
+A blok temel kazısı|Excavation, block A
+B blok temel kazısı|Excavation, block B
+A blok bodrum kat kalıp iskelesi|Shoring of the basement, block A
+B blok bodrum kat kalıp iskelesi|Shoring of the basement, block B
+Şantiye girişi koruma platformu|Protective deck at the site entrance
 `;
 
 const CATEGORIES: [string, string][] = [

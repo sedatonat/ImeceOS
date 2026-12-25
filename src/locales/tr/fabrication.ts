@@ -210,6 +210,7 @@ export const fabrication: Record<string, string> = {
   'Nothing is on the road': 'Yolda araç yok',
   'Nothing has arrived yet': 'Henüz gelen yok',
   'Truckload': 'Sevk',
+  'Not on load {n}': '{n} sevkinde yoktu',
   'Planned for': 'Planlanan gün',
   'not known yet': 'henüz belli değil',
   '{n} damaged': '{n} hasarlı',
@@ -460,7 +461,6 @@ export const fabrication: Record<string, string> = {
   'It was taken down on {d}.': '{d} günü söküldü.',
   'Not in order': 'Uygun değil',
   'Enter the calculation of the engineer before it is handed over.': 'Teslim etmeden önce mühendis hesabını girin.',
-  'Enter how much it carries before it is handed over.': 'Teslim etmeden önce ne kadar yük taşıdığını girin.',
   'Enter it': 'Gir',
   'Hand it over': 'Teslim et',
   'Enter a check': 'Kontrol gir',
@@ -505,4 +505,5 @@ export const fabrication: Record<string, string> = {
   'The check of a scaffold is late': 'İskele kontrolü gecikti',
   'Site safety': 'Şantiye İSG',
   'Nobody may use it until somebody has looked at it.': 'Biri bakana kadar kimse kullanamaz.',
+  'Enter how much it carries before it is handed over.': 'Teslim etmeden önce ne kadar yük taşıdığını girin.',
 };

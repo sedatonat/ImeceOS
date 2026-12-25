@@ -769,6 +769,8 @@ export const database: Record<string, string> = {
   'It has been checked, so it stays in the register. Enter that it was taken down.': 'Kontrol edilmiş, bu yüzden kayıtta kalır. Söküldüğünü girin.',
   'It has not been handed over yet.': 'Henüz teslim edilmedi.',
   'It needs the calculation of an engineer. Enter that first.': 'Mühendis hesabı gerekiyor. Önce onu girin.',
+  'Enter how much it carries before it is handed over.': 'Teslim etmeden önce ne kadar yük taşıdığını girin.',
+  'Choose the project.': 'Projeyi seçin.',
   'It was taken down already.': 'Zaten sökülmüş.',
   'No correction is open here.': 'Burada açık bir düzeltme yok.',
   'Nobody has released it for taking down yet.': 'Sökülmesine henüz kimse izin vermedi.',
