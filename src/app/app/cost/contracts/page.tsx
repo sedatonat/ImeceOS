@@ -121,7 +121,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
                   <form action={saveSovLine} className={FORM_ROW} style={rowStyle(SOV)}>
                     <input type="hidden" name="id" value={s.id} /><input type="hidden" name="contract_id" value={k.id} /><input type="hidden" name="sort" value={s.sort} />
                     <input name="code" defaultValue={s.code} className="input !py-1 font-mono text-[12px]" readOnly={!!s.co_id} />
-                    <input name="description" defaultValue={s.description} className="input !py-1 text-[12px]" />
+                    <input name="description" defaultValue={s.description} title={s.description} className="input !py-1 text-[12px]" />
                     <input name="wps_code" defaultValue={s.wps_code ?? ''} list="wps" className="input !py-1 font-mono text-[12px]" />
                     <input name="qty" defaultValue={numberInput(s.qty)} className="input !py-1 text-end text-[12px]" /><input name="unit" defaultValue={s.unit ?? ''} className="input !py-1 text-[12px]" />
                     <input name="unit_price" defaultValue={amountInput(s.unit_price, 6)} className="input !py-1 text-end text-[12px]" />
