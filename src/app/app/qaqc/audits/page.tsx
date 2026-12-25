@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel } from '@/components/ui';
 import { AUDIT_KIND, AUDIT_STATUS, CAR_NEXT, CAR_STATUS, GRADE, QC, today } from '@/lib/qaqc';
-import { Chips, Empty, F, Flash, Head, NotInstalled, VendorSelect, lookups } from '../ui';
+import { Chips, Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { addFinding, createAudit, moveFinding, setAudit } from '../actions';
 import { fmtDay } from '@/lib/format';
 
@@ -56,7 +56,6 @@ export default async function Audits({ searchParams: sp }: { searchParams: { tab
         sub={tx('Internal, subcontractor / vendor and employer audits are planned; each finding becomes a CAR (corrective action request). Closing requires the effectiveness of the corrective action to be verified; if not effective it goes back to action.')}>
         <Link href={`${QC}/audits?new=1`} className="btn-gold">{tx('Plan an audit')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         <Chips items={[['audits', tx('Audit programme'), audits.length], ['car', tx('Findings · CAR'), open.length]]} cur={tab} href={(k) => `${QC}/audits${k === 'car' ? '?tab=car' : ''}`} />
         {tab === 'audits' ? (audits.length ? (

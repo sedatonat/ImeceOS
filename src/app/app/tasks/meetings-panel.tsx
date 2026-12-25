@@ -6,7 +6,7 @@ import { todayTR } from '@/lib/tasks';
 import { fmtDate } from '@/lib/format';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { createItem, createMeeting } from './actions';
-import { Empty, Field, Flash, NotInstalled, Row } from './ui';
+import { Empty, Field, NotInstalled, Row } from './ui';
 import { tx, sys } from '@/lib/tx';
 
 /** Meetings: every action item is an ACT task (owner, due date and status tracked on the board). */
@@ -29,7 +29,6 @@ export default async function MeetingsPanel({ searchParams, spaceId, base }: { s
 
   return (
     <div className="min-w-0">
-      <Flash sp={searchParams} />
       <p className="max-w-3xl text-[13px] text-muted">{tx('Create a meeting and enter action items: each becomes an ACT work item, the assignee is notified, and overdue ones appear in the alert centre.')}</p>
       <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-4">

@@ -17,15 +17,6 @@ export const SETTINGS = {
   body: 'min-w-0 flex-1 px-4 py-5 md:px-6',
 };
 
-export function Flash({ sp }: { sp: { ok?: string; err?: string } }) {
-  return (
-    <>
-      {sp.ok && <p className="mx-4 mt-4 rounded-lg sm:mx-6 border border-ok/50 bg-ok/10 px-3 py-2 text-[13px]">{sp.ok}</p>}
-      {sp.err && <p className="mx-4 mt-4 rounded-lg sm:mx-6 border border-danger/50 bg-danger/10 px-3 py-2 text-[13px]">{sp.err}</p>}
-    </>
-  );
-}
-
 export const Empty = ({ t }: { t: string }) => <div className="rounded-xl border border-dashed border-border"><KitEmpty compact title={t} /></div>;
 
 export const NotInstalled = () => (

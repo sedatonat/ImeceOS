@@ -4,7 +4,7 @@ import { requireActive } from '@/lib/session';
 import type { Item, Space } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import ApprovalsPanel from './approvals-panel';
-import { Empty, Flash, NotInstalled, Row } from './ui';
+import { Empty, NotInstalled, Row } from './ui';
 import { tx, L, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
@@ -82,7 +82,6 @@ export default async function ForYou({ searchParams }: { searchParams: { tab?: s
 
   return (
     <div className="min-w-0 px-4 py-5 sm:px-6">
-      <Flash sp={searchParams} />
       <div className="mx-auto max-w-5xl">
         <div className="flex items-baseline justify-between"><h2 className="text-[16px] font-semibold">{tx('Suggested spaces')}</h2><Link href="/app/tasks/spaces" className="text-[13px] text-gold">{tx('All spaces')}</Link></div>
         {rec.length ? (

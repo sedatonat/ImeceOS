@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, Section } from '@/components/ui';
 import { FORM_TYPE, ITP_STATUS, PARTIES, PARTY, PHASE, POINT, QC, RESULT, discLabel, isHold } from '@/lib/qaqc';
-import { Chips, Empty, Flash, NotInstalled, Point, lookups } from '../../ui';
+import { Chips, Empty, NotInstalled, Point, lookups } from '../../ui';
 import { deleteActivity, saveActivity, setItpStatus } from '../../actions';
 
 export const dynamic = 'force-dynamic';
@@ -76,7 +76,6 @@ export default async function Itp({ params, searchParams: sp }: { params: { id: 
             <form key={to} action={setItpStatus.bind(null, x.id)}><input type="hidden" name="to" value={to} /><button className={c}>{l}</button></form>))}</div>}
         {x.approval_note && <p className="mt-2 text-[12px]"><span className="text-muted">{tx('Approval note (')}{L.who[x.approved_by] ?? '—'}):</span> {x.approval_note}</p>}
       </div>
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         {!x.is_template && <Chips items={[['acts', tx('Activities')], ['matrix', tx('Progress matrix')]]} cur={tab} href={(k) => `${QC}/itp/${x.id}${k === 'matrix' ? '?tab=matrix' : ''}`} />}
         {tab === 'acts' ? (

@@ -5,7 +5,7 @@ import type { Item, Space } from '@/lib/tasks';
 import { TQL_EXAMPLES, TQL_FIELDS, isLate, parseTql, prioLabel, runTql } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { deleteFilter, saveFilterV2 } from '../actions';
-import { Avatar, Due, Empty, Flash, KeyLink, NotInstalled, StatusPill, TypeBadge } from '../ui';
+import { Avatar, Due, Empty, KeyLink, NotInstalled, StatusPill, TypeBadge } from '../ui';
 import { tx } from '@/lib/tx';
 import { fmtDay } from '@/lib/format';
 
@@ -43,7 +43,6 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
         <h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold">{fsel?.name ?? tx('All items')}</h1>
         <p className="mt-1 max-w-4xl text-[12px] text-muted">{tx('TQL (Jira JQL counterpart):')} <code>{tx('field operator value')}</code>, <code>AND</code>, <code>ORDER BY</code>. {tx('Fields:')} {TQL_FIELDS.join(', ')}. {tx('Functions:')} currentUser(), now(), endOfWeek(), -7d.</p>
       </div>
-      <Flash sp={searchParams} />
       <div className="space-y-4 p-4 sm:p-6">
         <form className="flex flex-wrap gap-2">
           <input name="q" defaultValue={q} className="input min-w-[320px] flex-1 font-mono text-[13px]" aria-label={tx('TQL query')} />

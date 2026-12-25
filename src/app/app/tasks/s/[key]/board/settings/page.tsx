@@ -6,7 +6,7 @@ import type { Space } from '@/lib/tasks';
 import { BOARD_TABS, CARD_COLORS, CARD_FIELDS, HIDE_DONE, SWIMLANES, WEEKDAYS } from '@/lib/tasks';
 import { canEditBoard, loadBoard, loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { saveBoard } from '../../../../actions';
-import { Flash, NotInstalled, SETTINGS } from '../../../../ui';
+import { NotInstalled, SETTINGS } from '../../../../ui';
 import { ColumnsEditor, RowsEditor } from './Editors';
 import { tx, sys } from '@/lib/tx';
 
@@ -43,7 +43,6 @@ export default async function BoardSettings({ params, searchParams }: { params: 
       <div className={SETTINGS.body}>
         <p className="text-[12px] text-muted"><Link href="/app/tasks/spaces" className="hover:text-ink">{tx('Spaces')}</Link> / <Link href={`/app/tasks/s/${sp.key}`} className="hover:text-ink">{sp.name}</Link></p>
         <h1 className="mt-1 text-[22px] font-semibold">{tx('{name} settings', { name: b.name })}</h1>
-        <Flash sp={searchParams} />
         <form action={saveBoard} className="mt-4 max-w-5xl">
           <input type="hidden" name="id" value={b.id} /><input type="hidden" name="tab" value={tab} /><input type="hidden" name="back" value={here} />
 

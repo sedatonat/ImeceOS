@@ -1,31 +1,10 @@
 'use client';
-import { dbMessage } from '@/lib/db-message';
 import { useEffect } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { X } from 'lucide-react';
-import { tx } from '@/lib/tx';
-import { whyLink } from '@/lib/why';
-
-export default function ErrorBanner() {
-  const sp = useSearchParams();
-  const router = useRouter();
-  const path = usePathname();
-  const raw = sp.get('hata'), msg = raw && dbMessage(raw);
-  if (!msg) return null;
-  const why = whyLink(raw, path);
-  const close = () => { const p = new URLSearchParams(sp.toString()); p.delete('hata'); router.replace(p.toString() ? `${path}?${p}` : path, { scroll: false }); };
-  return (
-    <div role="alert" className="flex items-start gap-3 border-b border-danger/50 bg-danger/15 px-4 py-3 text-sm text-danger sm:px-6">
-      <span className="font-semibold">{tx('Action not completed:')}</span><span className="flex-1 text-ink">{msg}{why && <> <Link href={why} className="font-semibold text-gold underline">{tx('Why?')}</Link></>}</span>
-      <button type="button" onClick={close} aria-label={tx('Close error message')} className="rounded p-1 text-muted hover:text-ink"><X size={16} aria-hidden /></button>
-    </div>
-  );
-}
+import { usePathname, useSearchParams } from 'next/navigation';
 
 /*
  * FormKeeper: keeps the fields of a submitted form in the browser session (sessionStorage).
- * If the page returns with ?hata= the fields are refilled (folded <details> open); with ?ok= the draft is deleted
+ * If the page returns with ?hata= (or ?err=) the fields are refilled (folded <details> open); with ?ok= the draft is deleted
  * and the form is cleared if it carries `data-reset`. Passwords, files and hidden fields are not stored. `data-nodraft` turns it off.
  * A field marked `data-autosubmit` also submits its form on change ("pick and upload" without a client component).
  * Details: the comment at the top of src/lib/fail.ts.
@@ -91,7 +70,7 @@ export function FormKeeper() {
     const p = new URLSearchParams(qs);
     const t = window.setTimeout(() => {
       const form = Array.from(document.forms).find((f) => sigOf(f) === d.sig);
-      if (p.get('hata')) {
+      if (p.get('hata') || p.get('err')) {
         if (!form) return;
         const list = elems(form);
         d.fields.forEach(([i, name, v]) => { const e = list[i]; if (e && e.name === name && keepable(e)) setValue(e, v); });

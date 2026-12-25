@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { addDays, num, today } from '@/lib/equipment';
-import { Empty, Field, Flash, Head, NotInstalled, lookups, pjName } from '../ui';
+import { Empty, Field, Head, NotInstalled, lookups, pjName } from '../ui';
 import { addUsage, addUsageBulk } from '../actions';
 import { fmtDay } from '@/lib/format';
 
@@ -33,7 +33,6 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
         <Link href={`?p=${p}&d=${addDays(d, -1)}`} className="btn-ghost">← {tx('Previous day')}</Link>
         <Link href={`?p=${p}&d=${addDays(d, 1)}`} className="btn-ghost">{tx('Next day')} →</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-5 p-4 sm:p-6">
         {single && (
           <form action={addUsage} className="card grid gap-2 p-4 md:grid-cols-4 xl:grid-cols-8">

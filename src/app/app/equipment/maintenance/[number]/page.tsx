@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { PRIORITY, WO_KIND, WO_STATUS, failedPoints, money, num, pill } from '@/lib/equipment';
-import { Field, Flash, Pill, lookups, pjName } from '../../ui';
+import { Field, Pill, lookups, pjName } from '../../ui';
 import { updateWorkOrder } from '../../actions';
 import { fmtDay, fmtDateTimeS } from '@/lib/format';
 
@@ -30,7 +30,6 @@ export default async function WorkOrder({ params, searchParams: sp }: { params: 
         <h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold"><span className="font-mono">{w.number}</span> · {w.title}</h1>
         <div className="mt-2 flex flex-wrap gap-1.5"><Pill p={pill(WO_STATUS, w.status)} /><Pill p={pill(PRIORITY, w.priority)} /><Link href={`/app/equipment/assets/${a?.code}?tab=maint`} className="pill border-gold/50 text-gold">{a?.code} · {a?.name}</Link>{w.project_id && <span className="pill border-border">{pjName(L.pj[w.project_id])}</span>}{w.warranty && <span className="pill border-ok/50 text-ok">{tx('Warranty')}</span>}</div>
       </div>
-      <Flash sp={sp} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <section className="card space-y-2 p-4 text-[13px]">

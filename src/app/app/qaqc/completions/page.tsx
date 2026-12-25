@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Ring, SidePanel } from '@/components/ui';
 import { CERT, CERT_ORDER, CERT_STATUS, DISC, HANDOVER_UNIT, PARTY, PUNCH_OPEN, QC, SYS_KIND, pct } from '@/lib/qaqc';
-import { Empty, F, Flash, Head, NotInstalled, lookups } from '../ui';
+import { Empty, F, Head, NotInstalled, lookups } from '../ui';
 import { clientSignCertificate, createSystem, generateUnits, setWetRequired, signCertificate } from '../actions';
 import WetUpload from '../WetUpload';
 import { fmtDay } from '@/lib/format';
@@ -58,7 +58,6 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
     <div className="min-w-0">
       <Head kicker={tx('handover · completions')} title={tx('Systems and handover certificates')}
         sub={tx('The project is split into handover units: process system / subsystem in EPC, block / floor in buildings. Each unit\'s certificate is signed only when the conditions are met: for MC there must be no open A punch, no pending or rejected inspection and no open major/critical NCR; for RFC / provisional acceptance B punch must also be closed; for final acceptance no punch may remain. Gold ● ready to sign, ½ contractor signed / awaiting employer signature, ✓ signed. Both signatures are digital: first Quality (contractor), then the employer or consultant with their own user.')} />
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         <form className="flex gap-2"><select name="p" defaultValue={pid} className="input !w-auto">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
         <form action={generateUnits} className="card flex flex-wrap items-end gap-3 p-4">

@@ -97,7 +97,8 @@ export async function addMinDays(f: FormData) {
   const rfq_id = str(f, 'rfq_id');
   const days = Math.round(num(f, 'days') ?? 0);
   if (days < 1 || days > 365) fail(tx('Enter the minimum number of days (1 to 365).'));
-  const row = { rfq_type: str(f, 'rfq_type'), budget_from: Math.max(0, num(f, 'budget_from') ?? 0), days };
+  if ((num(f, 'budget_from') ?? 0) < 0) fail(tx('The budget cannot be below zero.'));
+  const row = { rfq_type: str(f, 'rfq_type'), budget_from: num(f, 'budget_from') ?? 0, days };
   const { error } = await supabase.from('tender_min_days').insert(row);
   if (error) fail(error.message);
   await audit(supabase, user, 'tender_min_days', 'company', row);

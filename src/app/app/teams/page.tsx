@@ -44,7 +44,6 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
       <PageHead title={tx('Teams')} kicker={tx('Master data · central + project team of every department')}>
         {can.create && <Link href="?yeni=1" className="btn-gold">{tx('+ New team')}</Link>}
       </PageHead>
-      {searchParams.ok && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-ok/50 px-3 py-2 text-[13px] text-ok">{searchParams.ok}</p>}
       <div className="flex flex-col gap-5 p-4 md:flex-row md:p-6">
         <section className={`${showDetail ? 'hidden md:block' : ''} md:w-80 md:shrink-0`}>
           <div className="mb-2 flex gap-1.5">

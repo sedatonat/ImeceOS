@@ -2,7 +2,7 @@ import { tx, sys } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { BASIS, CERT, DOC_TYPE, GROUPS, rateLabel, rates } from '@/lib/equipment';
-import { Field, Flash, Head, NotInstalled, lookups } from '../ui';
+import { Field, Head, NotInstalled, lookups } from '../ui';
 import { saveClass, saveSettings } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,6 @@ export default async function Settings({ searchParams: sp }: { searchParams: { c
   return (
     <div className="min-w-0">
       <Head kicker={tx('settings')} title={tx('Plant & Equipment settings')} sub={tx('A rate change applies only to new assignments: an open assignment keeps the rate at the time of assignment (no surprises for the project budget).')} />
-      <Flash sp={sp} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[300px_minmax(0,1fr)_320px]">
         <nav className="card h-fit p-2">{Object.entries(GROUPS).map(([g, gl]) => (
           <div key={g} className="mb-2"><p className="kicker px-2 py-1">{gl}</p>{L.classes.filter((x: any) => x.grp === g).map((x: any) => (

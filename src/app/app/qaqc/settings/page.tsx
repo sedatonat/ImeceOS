@@ -3,7 +3,7 @@ import { requireActive } from '@/lib/session';
 import { Section } from '@/components/ui';
 import Link from 'next/link';
 import { KIND, PARTY, PUNCH_CAT, QC, WET_KINDS } from '@/lib/qaqc';
-import { F, Flash, Head, NotInstalled } from '../ui';
+import { F, Head, NotInstalled } from '../ui';
 import { addRootCause, saveSettings, saveWetSettings } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +25,6 @@ export default async function Settings({ searchParams: sp }: { searchParams: { o
   return (
     <div className="min-w-0">
       <Head kicker={tx('settings')} title={tx('QA/QC settings')} sub={tx('These values are set according to the project quality plan (PQP) and the contract specification. Only the Quality team can change them.')} />
-      <Flash sp={sp} />
       <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-2">
         <Section title={tx('Periods and limits')}>
           <form action={saveSettings} className="space-y-4">

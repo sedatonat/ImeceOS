@@ -7,7 +7,7 @@ import { SPACE_CAT, SPACE_ROLES, deptLabel } from '@/lib/tasks';
 import { isLeadRole, loadCatalog, loadCompanies, loadPeople, spaceRole } from '@/lib/tasks-server';
 import { setMember, updateSpace } from '../../../actions';
 import Automation from '../../../automation';
-import { Field, Flash, NotInstalled, SETTINGS } from '../../../ui';
+import { Field, NotInstalled, SETTINGS } from '../../../ui';
 import { tx, L, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
@@ -49,7 +49,6 @@ export default async function SpaceSettings({ params, searchParams }: { params: 
         <p className="text-[12px] text-muted"><Link href="/app/tasks/spaces" className="hover:text-ink">{tx('Spaces')}</Link> / <Link href={`/app/tasks/s/${sp.key}`} className="hover:text-ink">{sp.name}</Link> / {tx('Space settings')}</p>
         <h1 className="mt-1 text-[22px] font-semibold">{TABS.find((t) => t[0] === tab)?.[1]}</h1>
         {!can && <p className="mt-2 text-[13px] text-muted">{tx('Read-only: changes need the space lead or admin.')}</p>}
-        <Flash sp={searchParams} />
 
         {tab === 'details' && (
           <form action={updateSpace} className="mt-4 max-w-lg space-y-3">

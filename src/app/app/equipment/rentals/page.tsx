@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { BASIS, RENTAL_STATUS, addDays, daysBetween, isIdle, money, pill, today } from '@/lib/equipment';
-import { Field, Flash, Head, NotInstalled, Pill, lookups, pjName } from '../ui';
+import { Field, Head, NotInstalled, Pill, lookups, pjName } from '../ui';
 import { addRental, offHire } from '../actions';
 import { fetchAll } from '@/lib/fetch-all';
 import { fmtDay } from '@/lib/format';
@@ -36,7 +36,6 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ok
       <Head kicker={tx('external rental')} title={tx('Rented equipment')} sub={tx('Rented equipment is also a card in the fleet: document lock, usage and internal charges apply to it. Rate charged to the project = rent + markup.')}>
         <Link href="/app/requisitions/new" className="btn-ghost">{tx('Open rental MR')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">

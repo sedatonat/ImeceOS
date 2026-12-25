@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
 import { DISC, PUNCH_CAT, PUNCH_NEXT, PUNCH_OPEN, PUNCH_STATUS, QC, ballInCourt, discLabel, today } from '@/lib/qaqc';
-import { Cat, Chips, Empty, F, Flash, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups, systemScope } from '../ui';
+import { Cat, Chips, Empty, F, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups, systemScope } from '../ui';
 import { createPunch, deductPunch, movePunch, ncrFromPunch } from '../actions';
 import { fmtDay, fmtDateTimeS } from '@/lib/format';
 
@@ -46,7 +46,6 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
         <Link href={keep({ mine: sp.mine ? undefined : '1' })} className="btn-ghost">{sp.mine ? tx('All records') : tx('My ball')}</Link>
         <Link href={keep({ new: '1' })} className="btn-gold">{tx('Add punch')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         <div className="grid gap-3 sm:grid-cols-3">
           {(['A', 'B', 'C'] as const).map((c) => { const n = openAll.filter((p: any) => p.category === c).length; return (

@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { bool, num, str } from '@/lib/form';
+import { between, bool, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { addDays } from '@/lib/claims';
 import { offerTotal, parseBill, QUESTIONS, usualTasks } from '@/lib/tender';
@@ -22,7 +22,7 @@ const saveFile = async (s: any, id: string, row: Record<string, unknown>) => mus
 export async function saveTender(f: FormData) {
   const { supabase, user } = await requireActive();
   let id = str(f, 'id');
-  const row = { ...pick(f, ['title', 'client', 'contact', 'due_date', 'note']), amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'TRY', probability: Math.min(100, Math.max(0, whole(f, 'probability') ?? 30)) };
+  const row = { ...pick(f, ['title', 'client', 'contact', 'due_date', 'note']), amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'TRY', probability: between(f, 'probability', tx('Chance of winning (%)'), 0, 100) ?? 30 };
   if (!row.title || !row.client) fail(tx('Job name and client are required.'));
   const r = id ? await supabase.from('crm_tenders').update(row).eq('id', id).select('id').maybeSingle() : await supabase.from('crm_tenders').insert(row).select('id').maybeSingle();
   must(r); id = (r.data as { id: string }).id;

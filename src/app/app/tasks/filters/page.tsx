@@ -4,7 +4,7 @@ import { requireActive } from '@/lib/session';
 import { TQL_EXAMPLES } from '@/lib/tasks';
 import { loadPeople } from '@/lib/tasks-server';
 import { deleteFilter, saveFilterV2, toggleStar } from '../actions';
-import { Empty, Flash } from '../ui';
+import { Empty } from '../ui';
 import { tx } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,6 @@ export default async function Filters({ searchParams }: { searchParams: { q?: st
   return (
     <div className="min-w-0 px-4 py-5 sm:px-6">
       <div className="flex items-center gap-3"><h1 className="tracking-[-0.01em] me-auto text-[22px] font-semibold">{tx('Filters')}</h1><Link href="/app/tasks/filters?new=1" className="btn-gold">{tx('Create filter')}</Link></div>
-      <Flash sp={searchParams} />
       {searchParams.new && (
         <form action={saveFilterV2} className="card mt-4 grid max-w-3xl gap-3 p-4">
           <input type="hidden" name="back" value="/app/tasks/filters" />

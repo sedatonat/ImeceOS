@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
-import { str, num } from '@/lib/form';
+import { between, str, num } from '@/lib/form';
 import { DOC } from './meta';
 import { fail } from '@/lib/fail';
 import { todayIst } from '@/lib/day';
@@ -245,7 +245,7 @@ export async function completeTransfer(f: FormData) {
   const date = str(f, 'date') ?? todayIst();
   if (date < todayIst() && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.'));
   // Document and lines are saved together: if one line is refused, nothing is saved.
-  const { data, error } = await supabase.rpc('complete_transfer', { p_doc: { from, to, by: str(f, 'by'), notes: str(f, 'notes'), pallets: Math.max(Math.round(num(f, 'pallets') ?? 1), 1), project_id: str(f, 'project_id'), date, date_reason: str(f, 'date_reason'), mass: str(f, 'mass') === '1' }, p_lines: lines });
+  const { data, error } = await supabase.rpc('complete_transfer', { p_doc: { from, to, by: str(f, 'by'), notes: str(f, 'notes'), pallets: between(f, 'pallets', tx('Number of pallets / packages'), 1) ?? 1, project_id: str(f, 'project_id'), date, date_reason: str(f, 'date_reason'), mass: str(f, 'mass') === '1' }, p_lines: lines });
   if (error) fail(error.message);
   const doc = (data as { id: string; number: string }[])[0];
   await audit(supabase, user, 'transfer', doc.number);

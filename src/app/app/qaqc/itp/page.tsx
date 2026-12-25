@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill } from '@/components/ui';
 import { DISC, ITP_STATUS, POINT, QC, discLabel, pct } from '@/lib/qaqc';
-import { Chips, Empty, F, Flash, Head, NotInstalled, VendorSelect, lookups } from '../ui';
+import { Chips, Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { createItp } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,6 @@ export default async function Itps({ searchParams: sp }: { searchParams: { tab?:
         sub={tx('An ITP (Inspection & Test Plan) defines at which stage, against which criteria and by whom a work type is checked. Intervention code per party in each activity: H hold (no progress without approval), W witness, R record review, S surveillance, P performs. The project ITP is copied from a template and sent to the consultant in DCC; inspection requests cannot be opened before approval.')}>
         <Link href={`${QC}/checklists`} className="btn-ghost">{tx('Checklists')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         <Chips items={[['project', tx('Project ITPs'), (it.data ?? []).filter((x: any) => !x.is_template).length], ['tpl', tx('Template library'), tpls.length]]} cur={tab} href={(k) => `${QC}/itp${k === 'tpl' ? '?tab=tpl' : ''}`} />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">

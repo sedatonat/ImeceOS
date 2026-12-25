@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { PRIORITY, WO_KIND, WO_OPEN, WO_STATUS, money, num, pill, pmDue } from '@/lib/equipment';
-import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
+import { Empty, Field, Head, NotInstalled, Pill, lookups } from '../ui';
 import { createWorkOrder } from '../actions';
 import { todayIst } from '@/lib/day';
 import { fmtDay } from '@/lib/format';
@@ -42,7 +42,6 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
         <Link href="?tab=board" className={tab === 'board' ? 'btn-gold' : 'btn-ghost'}>{tx('Mechanic plan')}</Link>
         <Link href="?tab=all" className={tab === 'all' ? 'btn-gold' : 'btn-ghost'}>{tx('All')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0 space-y-3">
           <div className="grid gap-3 sm:grid-cols-4">

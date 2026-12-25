@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { ASG_NEXT, ASG_STATUS, PRIORITY, REQ_STATUS, addDays, daysBetween, pill, rateLabel, rates, today } from '@/lib/equipment';
-import { Empty, Field, Flash, Head, NotInstalled, Pill, lookups, pjName } from '../ui';
+import { Empty, Field, Head, NotInstalled, Pill, lookups, pjName } from '../ui';
 import { cancelRequest, createRequest, decideRequest, moveAssignment } from '../actions';
 import { fmtDay } from '@/lib/format';
 
@@ -44,7 +44,6 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
         <Link href="?v=board" className={sp.v === 'board' ? 'btn-gold' : 'btn-ghost'}>{tx('Dispatch board')}</Link>
         <Link href="?" className={sp.v !== 'board' ? 'btn-gold' : 'btn-ghost'}>{tx('Requisitions')}</Link>
       </Head>
-      <Flash sp={sp} />
       {sp.v === 'board' ? (
         <div className="p-4 sm:p-6">
           <div className="card overflow-x-auto">

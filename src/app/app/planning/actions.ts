@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
-import { str, num } from '@/lib/form';
+import { between, str, num } from '@/lib/form';
 import { cpm, findCycle, parsePredecessors, parseScheduleFile, readDate } from '@/lib/schedule';
 import { todayIst } from '@/lib/day';
 
@@ -57,7 +57,7 @@ export async function saveActivity(f: FormData) {
   for (const k of ['code', 'name', 'responsible', 'wps_code']) if (f.has(k)) row[k] = str(f, k);
   for (const k of ['start_date', 'finish_date']) if (f.has(k)) row[k] = readDate(str(f, k));
   if (f.has('weight')) row.weight = num(f, 'weight') ?? 1;
-  if (f.has('duration')) row.duration = num(f, 'duration') === null ? null : Math.max(0, Math.round(Number(num(f, 'duration'))));
+  if (f.has('duration')) row.duration = between(f, 'duration', tx('Duration (days)'), 0);
   // If duration changed but finish did not, finish is recalculated from the duration.
   if (id && f.has('duration') && str(f, 'finish_date') === str(f, '_finish0') && str(f, 'duration') !== str(f, '_dur0')) row.finish_date = null;
   if (!id && (!row.code || !row.name)) fail(tx('Please enter a code and a name.'));

@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { localizedFetch } from '@/lib/localize-names';
 import { uiLang } from '@/lib/tx';
 import { ask } from './fetch';
+import { noted } from './noted';
 
 /** `requests`: how this client sends its requests, when a page needs more than the usual rules (see fetch.ts). */
 export function createClient(requests: typeof fetch = ask()) {
@@ -12,7 +13,7 @@ export function createClient(requests: typeof fetch = ask()) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: localizedFetch(() => uiLang() === 'en', requests) },
+      global: { fetch: localizedFetch(() => uiLang() === 'en', noted(requests)) },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -35,6 +36,6 @@ export function createAdminClient() {
   if (!key) return null;
   return createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: ask() },
+    global: { fetch: noted(ask()) },
   });
 }

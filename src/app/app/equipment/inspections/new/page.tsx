@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import { INSP_KIND, addDays, today } from '@/lib/equipment';
-import { Field, Flash, Head, NotInstalled, lookups } from '../../ui';
+import { Field, Head, NotInstalled, lookups } from '../../ui';
 import { addInspection } from '../../actions';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,6 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
   return (
     <div className="min-w-0">
       <Head kicker={tx('inspection')} title={a ? `${a.code} · ${INSP_KIND[kind]}` : tx('Enter check')} />
-      <Flash sp={sp} />
       {!a ? (
         <form className="mx-auto max-w-md space-y-3 p-6">
           <Field l={tx('Equipment')}><select name="asset" className="input !py-3 text-base">{(as ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></Field>

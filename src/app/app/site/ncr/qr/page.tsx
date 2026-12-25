@@ -26,7 +26,6 @@ export default async function MahalQR({ searchParams }: { searchParams: { p?: st
       <PageHead title={tx('Room QR codes')} kicker={tx('NCR · location labels')}>
         <Link href={`${NCR_BASE}/lokasyonlar${pid ? `?p=${pid}` : ''}`} className="btn-ghost">{tx('Location tree · plans')}</Link>
       </PageHead>
-      {searchParams.ok && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-ok/50 px-3 py-2 text-[13px] text-ok">{searchParams.ok}</p>}
       <div className="grid gap-5 p-4 md:p-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="space-y-3">
           <form className="flex flex-wrap gap-2">

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Field, FormBar, FormSection } from '@/components/ui';
 import { DISC, KIND, QC, addDays, isHold, today } from '@/lib/qaqc';
-import { Flash, Head, LocSelect, NotInstalled, Point, VendorSelect, lookups } from '../../ui';
+import { Head, LocSelect, NotInstalled, Point, VendorSelect, lookups } from '../../ui';
 import { createInspection } from '../../actions';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +34,6 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
   return (
     <div className="min-w-0">
       <Head kicker={tx('new request')} title={tx('{kind} request', { kind: KIND[kind].l })} sub={KIND[kind].desc} />
-      <Flash sp={sp} />
       <div className="flex flex-wrap gap-1.5 px-4 pt-4 sm:px-6">{Object.entries(KIND).map(([k, v]) => <Link key={k} href={`${QC}/inspections/new?kind=${k}`} className={`rounded-lg px-3 py-1.5 text-[13px] ${k === kind ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted'}`}>{v.short} · {v.l}</Link>)}</div>
       <form action={createInspection} className="px-4 sm:px-6">
         <input type="hidden" name="kind" value={kind} />

@@ -6,6 +6,8 @@
 html, body { background: rgb(var(--c-canvas)); color: rgb(var(--c-ink)); }
 body { -webkit-font-smoothing: antialiased; }
 ::selection { background: rgb(var(--c-gold) / 0.33); }
+/* By default a group of fields is never narrower than its contents, which pushes a phone screen sideways. */
+fieldset { min-width: 0; }
 /* Chart colours for categories, always in this order; checked for colour-blind readers. Status colours (ok, warn, danger) are never used for a category. */
 :root { --k1: #338ced; --k2: #e76624; --k3: #00a888; --k4: #d28e05; }
 :root[data-palette$="Light"], :root[data-palette$="Dim"] { --k1: #257de0; --k2: #f47230; --k3: #00b894; --k4: #f2a600; }

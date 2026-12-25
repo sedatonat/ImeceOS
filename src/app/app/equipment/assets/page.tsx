@@ -4,7 +4,7 @@ import { Tractor } from 'lucide-react';
 import { Pill as KPill, Ring } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { GROUPS, OWNERSHIP, STATUS, addDays, isIdle, num, pct, pill, rateLabel, rates, today, utilization } from '@/lib/equipment';
-import { Empty, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
+import { Empty, Head, NotInstalled, Pill, lookups } from '../ui';
 import { fetchAll } from '@/lib/fetch-all';
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +38,6 @@ export default async function Assets({ searchParams: sp }: { searchParams: SP })
       <Head kicker={tx('fleet')} title={tx('Equipment list')} sub={tx('Owned, rented and subcontractor equipment in one list. Locked equipment (documents missing / expired or last inspection failed) cannot be dispatched.')}>
         <Link href="/app/equipment/assets/new" className="btn-gold">{tx('New equipment')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-3 p-4 sm:p-6">
         <form className="flex flex-wrap items-end gap-2">
           <label className="block w-64"><span className="label">{tx('Search')}</span><input name="q" defaultValue={sp.q} className="input" placeholder={tx('code, name, make, serial, plate')} /></label>

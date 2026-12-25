@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
-import { str, num } from '@/lib/form';
+import { between, str, num } from '@/lib/form';
 import { orgPath } from '@/lib/storage-path';
 import { tx } from '@/lib/tx';
 import { dayIst } from '@/lib/day';
@@ -106,7 +106,7 @@ export async function decidePrequal(f: FormData) {
 export async function savePrequalPolicy(f: FormData) {
   const { supabase, user } = await requireActive();
   const vendor_id = str(f, 'vendor_id');
-  const row = { required_for_activation: f.get('required_for_activation') === 'on', valid_months: Math.min(120, Math.max(1, Math.round(num(f, 'valid_months') ?? 24))) };
+  const row = { required_for_activation: f.get('required_for_activation') === 'on', valid_months: between(f, 'valid_months', tx('Validity (months)'), 1, 120) ?? 24 };
   const { data: cur } = await supabase.from('prequal_policy').select('id').maybeSingle();
   const { data, error } = cur ? await supabase.from('prequal_policy').update(row).eq('id', cur.id).select('id') : await supabase.from('prequal_policy').insert(row).select('id');
   if (error) fail(error.message);

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { AnswerSlot } from '@/components/Answers';
 import { Empty, Pill } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
 import { byUrgency, shortDay, shortUsd, STATION, STATIONS, addDays, urgency, type ProjectName, type SupplyLine } from '@/lib/supply-chain';
@@ -112,6 +113,7 @@ export function Drawer({ title, sub, onClose, children }: { title: string; sub?:
           <div className="min-w-0 flex-1"><h2 className="text-[17px] font-semibold leading-tight">{title}</h2>{sub && <p className="mt-1 text-[12px] text-muted">{sub}</p>}</div>
           <button type="button" onClick={onClose} aria-label={tx('Close')} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink"><X size={18} /></button>
         </header>
+        <AnswerSlot />
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
       </aside>
     </>
