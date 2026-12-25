@@ -19,6 +19,7 @@ const BILINGUAL = ['src/app/global-error.tsx'];
 const ATTRS = /^(placeholder|title|alt|aria-label|label|sub|hint|empty|subtitle|description|kicker|confirm|message|heading|caption)$/;
 const ATTR_SAME = /^(TR\.\.|34ABC123|EDOC_COMPANY|Mersin|Program|Gantt|English|Türkçe|.*[0-9].*|space = .*|Teltonika, Apple…|UOS&D)$/;
 
+const LABEL = /^([A-Z][a-z’'-]+|[A-Za-z][A-Za-z’'-]*(,? [A-Za-z’'?.-]+)+)$/;
 const found = { missing: [], text: [], locale: [], ids: [] };
 for (const f of files) {
   const rel = f.slice(root.length);
@@ -42,6 +43,13 @@ for (const f of files) {
         ts.forEachChild(m, look);
       };
       look(n.arguments[0]);
+      // Its labels need a Turkish row like every tx() text. Functions in the list are not translated, `en` holds the English name on purpose, class names are no words.
+      const label = (m) => {
+        if (ts.isArrowFunction(m) || ts.isFunctionExpression(m) || (ts.isCallExpression(m) && m !== n) || (ts.isPropertyAssignment(m) && m.name.getText() === 'en')) return;
+        if (ts.isStringLiteralLike(m) && !(ts.isPropertyAssignment(m.parent) && m.parent.name === m) && !(m.text in TR) && LABEL.test(m.text) && !/(^| )(text|border|bg)-|^(As-built|GPS tracker|Lowbed|Video|Epic)$/.test(m.text)) found.missing.push(at(m, m.text));
+        ts.forEachChild(m, label);
+      };
+      label(n.arguments[0]);
     }
     // Dates and numbers shown to the user follow uiLocale(). Search / sort folding with a fixed locale is fine.
     if (ts.isCallExpression(n) && /\.toLocale(Date|Time)?String$/.test(n.expression.getText())) {

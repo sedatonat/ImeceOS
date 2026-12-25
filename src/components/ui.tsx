@@ -42,13 +42,13 @@ export function Donut({ parts, unit }: { parts: { label: string; v: number; tone
   );
 }
 
-/** Period columns (e.g. monthly amount). */
+/** Period columns (e.g. monthly amount). Of a long row the phone shows the last six. */
 export function Columns({ items }: { items: { label: string; v: number; text: string }[] }) {
   const m = Math.max(1, ...items.map((i) => i.v));
   return (
-    <ul className="flex h-44 items-end gap-3">
-      {items.map((i) => (
-        <li key={i.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+    <ul className="flex h-44 items-end gap-2 sm:gap-3">
+      {items.map((i, n) => (
+        <li key={i.label} className={`${items.length > 7 && n < items.length - 6 ? 'hidden sm:flex' : 'flex'} h-full min-w-0 flex-1 flex-col items-center justify-end gap-1`}>
           <span className="max-w-full truncate text-[11px] tabular-nums text-muted">{i.v ? i.text : ''}</span>
           <span title={`${i.label}: ${i.text}`} className="w-full max-w-14 rounded-full bg-gold" style={{ height: `${Math.max(2, (i.v / m) * 72)}%` }} />
           <span className="text-[11px] text-muted">{i.label}</span>
@@ -140,11 +140,13 @@ export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spa
 }) {
   // The card stays plain; only the figure takes the status colour.
   const big = tone && tone !== 'muted';
+  // Sums in several currencies: smaller, and a line never ends between an amount and its currency.
+  const parts = typeof value === 'string' && value.includes(' + ') ? value.split(' + ') : null;
   const body = (
     <>
       <p className="flex items-center gap-2 text-[12px] font-medium text-muted">{Icon && <Icon size={15} className="shrink-0" />}<span className="truncate">{label}</span></p>
       <div className="mt-1 flex items-end justify-between gap-3">
-        <p className={`min-w-0 text-[26px] font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{value}</p>
+        <p className={`min-w-0 ${parts ? 'text-[20px]' : 'text-[26px]'} font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{parts ? parts.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < parts.length - 1 && ' +'}</span></Fragment>) : value}</p>
         {ring !== undefined && <Ring value={ring} tone={tone ?? 'gold'} />}
         {spark && <Spark values={spark} tone={tone ?? 'gold'} />}
       </div>

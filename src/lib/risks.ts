@@ -25,12 +25,14 @@ export const lookDue = (r: Risk, today: string) => r.status === 'open' && r.revi
 export const actionLate = (r: Risk, today: string) => r.status === 'open' && !!r.action && !r.action_done && !!r.action_due && r.action_due < today;
 export const likely = (r: Risk) => r.chance >= 4;
 
-/** Compares the last two looks: the expected loss first, then the chance, then the delay. */
+type Weight = { amount: number | null; currency: string; chance: number; days: number | null };
+/** Above zero when a risk grew from `a` to `b`: the expected loss first, then the chance, then the delay. */
+export const growth = (a: Weight, b: Weight) => (a.amount !== null && b.amount !== null && a.currency === b.currency ? expected(b)! - expected(a)! : 0) || b.chance - a.chance || (b.days ?? 0) - (a.days ?? 0);
+/** Compares the last two looks. */
 export function trend(looks: Look[]): 'up' | 'down' | 'same' | null {
   const l = [...looks].sort((a, b) => a.on_day.localeCompare(b.on_day) || a.created_at.localeCompare(b.created_at)).filter((x) => x.status === 'open');
   if (l.length < 2) return null;
-  const [a, b] = l.slice(-2), money = a.amount !== null && b.amount !== null && a.currency === b.currency;
-  const d = (money ? (expected(b)! - expected(a)!) : 0) || b.chance - a.chance || (b.days ?? 0) - (a.days ?? 0);
+  const d = growth(l[l.length - 2], l[l.length - 1]);
   return d > 0 ? 'up' : d < 0 ? 'down' : 'same';
 }
 

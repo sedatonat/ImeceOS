@@ -84,6 +84,7 @@ export default async function ProjectCard({ params }: { params: { id: string } }
         <ProjectJump id={p.id} label={tx('Project')} projects={others.data ?? []} />
         <ViewTabs one={p.id} all={false} />
         <Link href={`/app/planning?p=${p.id}`} className="btn-ghost">{tx('Work schedule')}</Link>
+        <Link href={`/app/reports/changes?p=${p.id}`} className="btn-ghost">{tx('What changed?')}</Link>
         {(p.closing_since || !p.is_active) && <Link href={`/app/projects/closing?p=${p.id}`} className="btn-ghost">{tx('Closing a project')}</Link>}
       </PageHead>
       <div className="space-y-5 p-4 sm:p-6">

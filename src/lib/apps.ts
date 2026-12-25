@@ -247,6 +247,7 @@ export const APPS: App[] = [
         { href: '/app/qaqc/tests', key: 'M', label: tx('Material tests'), icon: 'FlaskConical' },
         { href: '/app/qaqc/welds', key: 'K', label: tx('Weld log'), icon: 'Flame' },
         { href: '/app/qaqc/ncr-ageing', label: tx('NCR ageing'), icon: 'Clock' },
+        { href: '/app/qaqc/effects', label: tx('Did the correction hold?'), icon: 'Repeat' },
       ] },
       { title: tx('Handover'), items: [
         { href: '/app/completions', label: tx('Commissioning and handover'), icon: 'Power' },
@@ -546,6 +547,7 @@ export const APPS: App[] = [
         { href: '/app/camp/meals', key: 'Y', label: tx('Meals'), icon: 'UtensilsCrossed' },
         { href: '/app/camp/shuttles', key: 'S', label: tx('Shuttles'), icon: 'Bus' },
         { href: '/app/camp/firms', key: 'F', label: tx('What the firms owe'), icon: 'HandCoins' },
+        { href: '/app/camp/meters', label: tx('Meters'), icon: 'Gauge' },
       ] },
       { title: tx('Related'), items: [
         { href: '/app/camp/moves', key: 'G', label: tx('Joiners and leavers'), icon: 'ArrowLeftRight' },
@@ -578,6 +580,7 @@ export const APPS: App[] = [
         { href: '/app/property/sales', key: 'S', label: tx('Sales'), icon: 'Tag' },
         { href: '/app/property/rents', key: 'K', label: tx('Leases'), icon: 'KeyRound' },
         { href: '/app/property/money', key: 'T', label: tx('Collections'), icon: 'Banknote' },
+        { href: '/app/property/remaining', label: tx('Lowest price'), icon: 'ArrowDownToLine' },
       ] },
       { title: tx('Related'), items: [
         { href: '/app/accounting', label: tx('Accounting'), icon: 'BookOpen' },
@@ -610,6 +613,7 @@ export const APPS: App[] = [
       { title: tx('IT'), items: [
         { href: '/app/it', key: 'B', label: tx('Support and assets'), icon: 'Database', exact: true },
         { href: '/app/it/moves', key: 'G', label: tx('Joiners and leavers'), icon: 'ArrowLeftRight' },
+        { href: '/app/it/subscriptions', label: tx('Subscriptions'), icon: 'CreditCard' },
       ] },
       common(),
     ] },
@@ -623,6 +627,7 @@ export const APPS: App[] = [
         { href: '/app/kpi/portfolio', label: tx('KPI portfolio'), icon: 'Gauge' },
         { href: '/app/kpi/pareto', label: tx('Pareto analysis'), icon: 'BarChart3' },
         { href: '/app/reports', key: 'Ö', label: tx('Reports'), icon: 'BarChart3', exact: true },
+        { href: '/app/reports/changes', label: tx('What changed?'), icon: 'GitCompareArrows' },
         { href: '/app/reports/risks', label: tx('Project risks'), icon: 'Radar' },
         { href: '/app/reports/decisions', label: tx('Board decisions'), icon: 'Gavel' },
         { href: '/app/approvals', label: tx('Approval tracking'), icon: 'Stamp' },

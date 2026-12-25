@@ -188,7 +188,7 @@ begin
   elsif f.stage = 'arrive' then
     select d.warehouse_id into v_wh from stock_docs d where d.project_id = f.project_id and d.doc_type = 'receipt' and d.warehouse_id is not null order by d.id limit 1;
     if v_wh is null then raise exception 'no warehouse for project'; end if;
-    select mv.location_id into v_loc from stock_moves mv where mv.warehouse_id = v_wh and mv.location_id is not null order by mv.id limit 1;
+    select mv.location_id into v_loc from stock_moves mv where mv.warehouse_id = v_wh and mv.location_id is not null and not exists (select 1 from liquid_tanks tank where tank.location_id = mv.location_id) order by mv.id limit 1;
     update shipments set status = 'at_site' where id = f.shipment_id;
     v_doc := demo_feed.ins(p_day, f.project_id, 'stock_docs', jsonb_build_object('doc_type', 'receipt', 'number', v_no || '-GR', 'project_id', f.project_id, 'org_id', o.org_id,
        'doc_date', p_day, 'warehouse_id', v_wh, 'shipment_id', f.shipment_id, 'vendor_id', o.vendor_id, 'status', 'waiting', 'created_by', o.created_by));
@@ -734,7 +734,6 @@ begin
     perform demo_feed.task(p_day, x.project_id, 'Fatura uyuşmazlığını çöz: ' || x.invoice_no, x.invoice_no);
   end loop;
   update tm_items t set status = 'DONE', resolved_at = p_day, status_changed_at = p_day, updated_at = p_day from demo_feed.log g where g.row_id = t.id and g.table_name = 'tm_items' and g.run_day <= p_day - 5 and t.status = 'TODO';
-  update ncr n set status = 'closed', closed_date = p_day from demo_feed.log g where g.row_id = n.id and g.table_name = 'ncr' and g.run_day <= p_day - 14 and n.status = 'open';
 
   -- IT: tickets opened, resolved two days later
   update it_tickets t set status = 'done', closed_at = p_day, first_response_at = coalesce(t.first_response_at, g.run_day + 1), answer = 'Sorun giderildi.' from demo_feed.log g where g.row_id = t.id and g.table_name = 'it_tickets' and g.run_day <= p_day - 2 and t.status = 'open';
@@ -855,7 +854,6 @@ begin
     for x in select distinct kpi_code from kpi_snapshots where project_id = p.id loop
       perform demo_feed.echo(p_day, p.id, 'kpi_snapshots', format('t.project_id = $1 and t.kpi_code = %L', x.kpi_code), jsonb_build_object('period', v_period));
     end loop;
-    perform demo_feed.echo(p_day, p.id, 'fin_forecast_snapshots', w, jsonb_build_object('period', v_period));
   end loop;
 end $function$
 ;
@@ -2141,7 +2139,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages','statements','chases','finals','common','goods_back','handed','pours','dips','tomorrow','gate','firm_lists','meals','trainings','rotation','provision','reads'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages','statements','chases','finals','common','goods_back','handed','pours','dips','tomorrow','gate','firm_lists','meals','trainings','rotation','provision','reads','month_cost','replan','words','quality','meters','seats','camp_life'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -3969,7 +3967,7 @@ begin
     continue when demo_feed.pct(t.id::text || p_day || 'unuttu') < 12;
     v_book := eq__tank_book(t.location_id, p_day);
     continue when v_book <= 0;
-    perform eq_fuel_dip(t.id, p_day, greatest(0, round(v_book - t.capacity * (demo_feed.pct(t.id::text || p_day || 'çubuk') % 7 - 1) / 1000.0 - case when t.job_no = '20003' then 310 else 0 end, -1)));
+    perform eq_fuel_dip(t.id, p_day, least(t.capacity, greatest(0, round(v_book - t.capacity * (demo_feed.pct(t.id::text || p_day || 'çubuk') % 7 - 1) / 1000.0 - case when t.job_no = '20003' then 310 else 0 end, -1))));
   end loop;
   perform demo_feed.act_as(null);
 end $function$
@@ -4206,6 +4204,276 @@ AS $function$
           and t.trade = any (case when d.discipline in ('MEC', 'PIP', 'HVAC', 'FPR') then array['fitter', 'welder'] when d.discipline in ('ELE', 'INS') then array['electrician'] else array['formwork', 'rebar', 'concrete'] end)) c)))
     from dc_documents d join projects p on p.id = d.project_id where d.id = p_document
 $function$
+;
+
+-- ───────────── Management: month-end cost, programme, quality, meters, seats, camps (0169) ─────────────
+-- The cost record of a month goes on from the two before it: what a month costs was spent again, and the forecast grows a little where the work is late.
+CREATE OR REPLACE FUNCTION demo_feed.month_cost(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; a fin_forecast_snapshots; b fin_forecast_snapshots; t record; g numeric; q int; v_period text := to_char(date_trunc('month', p_day) - interval '1 day', 'YYYY-MM');
+begin
+  if p_day < demo_feed.office_day(p_day, 1) then return; end if;
+  for p in select x.id, x.org_id from projects x where x.is_active and not exists (select 1 from fin_forecast_snapshots f where f.project_id = x.id and f.period >= v_period) order by x.job_no loop
+    select * into a from fin_forecast_snapshots f where f.project_id = p.id order by f.period desc limit 1;
+    continue when a.id is null;
+    select * into b from fin_forecast_snapshots f where f.project_id = p.id and f.period < a.period order by f.period desc limit 1;
+    q := demo_feed.pct(p.id::text || v_period || 'gidiş');
+    g := case when a.eac > a.revised_budget or exists (select 1 from pl_schedules s join pl_activities c on c.schedule_id = s.id where s.project_id = p.id and c.finish_date > c.bl_finish) then 0.0008 + q * 0.00004 + case when q >= 88 then 0.006 else 0 end else q * 0.00003 - 0.0016 end;
+    with old as (select x->>'code' as code, (x->>'act')::numeric as act from jsonb_array_elements(b.data) x),
+      n as (select o.ord, o.x->>'code' as code, (o.x->>'rb')::numeric as rb, (o.x->>'pb')::numeric as pb, (o.x->>'pc')::numeric as pc, (o.x->>'act')::numeric as act, (o.x->>'act')::numeric + ((o.x->>'eac')::numeric - (o.x->>'act')::numeric) * coalesce(greatest(0, a.eac - sum((o.x->>'act')::numeric) over ()) / nullif(sum((o.x->>'eac')::numeric - (o.x->>'act')::numeric) over (), 0), 1) as eac, demo_feed.pct(p.id::text || v_period || (o.x->>'code')) as k from jsonb_array_elements(a.data) with ordinality o(x, ord)),
+      m as (select n.*, n.act + round(least(greatest(0, n.act - coalesce((select old.act from old where old.code = n.code), n.act * 0.1)) * (0.85 + n.k % 31 / 100.0), greatest(0, n.eac - n.act) * 0.5), 2) as act_new from n),
+      z as (select m.*, greatest(m.act_new, round(m.eac * (1 + g * case when m.k < 20 then 3.5 when m.k < 50 then 0.5 else 0.1 end), 2)) as eac_new, least(m.pb, round(m.pc + m.pb * 0.002 * (m.k % 6), 2)) as pc_new from m)
+    select jsonb_agg(jsonb_build_object('code', z.code, 'rb', z.rb, 'pb', z.pb, 'pc', z.pc_new, 'act', z.act_new, 'ftc', z.eac_new - z.act_new, 'eac', z.eac_new) order by z.ord) as data,
+           sum(z.act_new) as act, sum(z.eac_new) as eac, sum(z.pc_new) / nullif(sum(z.pc), 0) as more into t from z;
+    insert into fin_forecast_snapshots(org_id, project_id, period, revised_budget, projected_budget, committed, actual, eac, revenue, data, created_by, created_at)
+      values (p.org_id, p.id, v_period, a.revised_budget, a.projected_budget, round(a.committed * coalesce(t.more, 1), 2), t.act, t.eac, a.revenue, t.data, demo_feed.who('PL-02'), p_day + time '17:10');
+  end loop;
+end $function$
+;
+
+-- Once a month the planner brings the programme up to the end of the last month. A late work pushes what stands behind it, sometimes the end of the project.
+CREATE OR REPLACE FUNCTION demo_feed.replan(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare s record; a record; v_end date := date_trunc('month', p_day)::date - 1; v_days int; q int;
+begin
+  for s in select distinct on (x.project_id) x.id, x.project_id, x.data_date, exists (select 1 from pl_activities c where c.schedule_id = x.id and c.finish_date > c.bl_finish) as late
+             from pl_schedules x join projects p on p.id = x.project_id and p.is_active order by x.project_id, x.created_at loop
+    continue when s.data_date is null or s.data_date >= v_end or p_day < demo_feed.office_day(p_day, 4 + demo_feed.pct(s.project_id::text || 'plan') % 4);
+    q := demo_feed.pct(s.id::text || v_end || 'kayma'); v_days := case when q < case when s.late then 45 else 12 end then 3 + demo_feed.pct(s.id::text || v_end || 'gün') % 12 else 0 end;
+    perform demo_feed.act_as(demo_feed.who('PL-01'));
+    if v_days > 0 then
+      select c.id, c.finish_date into a from pl_activities c where c.schedule_id = s.id and c.start_date <= p_day + 30 and c.finish_date > p_day and coalesce(c.progress, 0) < 95 order by demo_feed.pct(c.id::text || v_end || 'iş'), c.code limit 1;
+      -- every second time the float behind it takes the delay, and the end stays
+      update pl_activities c set start_date = case when c.start_date > p_day then c.start_date + v_days else c.start_date end, finish_date = c.finish_date + v_days
+       where c.schedule_id = s.id and (c.id = a.id or c.finish_date > a.finish_date and (q % 2 = 0 or c.finish_date < a.finish_date + 100));
+    end if;
+    update pl_schedules set data_date = v_end where id = s.id;
+    perform demo_feed.act_as(null);
+  end loop;
+end $function$
+;
+
+-- Two sentences of the project for the monthly meeting, when its end or its cost moved.
+CREATE OR REPLACE FUNCTION demo_feed.words(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; v_days int; v_cost numeric; v_text text; k int;
+begin
+  for p in select x.id, x.org_id, x.job_no from projects x where x.is_active and not exists (select 1 from rp_words w where w.project_id = x.id and w.written_at > p_day - 12) order by x.job_no loop
+    select max(m.new_finish) - max(m.old_finish) into v_days from pl_schedules s join pl_moves m on m.schedule_id = s.id where s.project_id = p.id and m.moved_at between p_day - 4 and p_day + 1 and m.new_finish = (select max(a.finish_date) from pl_activities a where a.schedule_id = s.id);
+    select round((f.eac / nullif(o.eac, 0) - 1) * 100, 1) into v_cost from fin_forecast_snapshots f join lateral (select y.eac from fin_forecast_snapshots y where y.project_id = f.project_id and y.period < f.period order by y.period desc limit 1) o on true
+     where f.project_id = p.id and f.period = to_char(date_trunc('month', p_day) - interval '1 day', 'YYYY-MM') and f.created_at between p_day - 4 and p_day + 1 and p_day < date_trunc('month', p_day)::date + 14;
+    k := demo_feed.pct(p.id::text || p_day || 'söz');
+    v_text := case when v_days > 0 then format((array['Bitiş %s gün kaydı. Kritik işte ilerleme yavaş; ikinci ekip gelecek hafta başlıyor.', 'Bitiş %s gün kaydı. Malzeme geç geldi, montaj sırası değiştirildi.', 'Bitiş %s gün kaydı. Hava yüzünden dış işler durdu, iç işler öne alındı.'])[1 + k % 3], v_days)
+      when v_cost >= 0.2 then format((array['Maliyet tahmini yüzde %s arttı. Artışın çoğu tek bir iş kaleminden geliyor; taşeron fiyatı yeniden görüşülüyor.', 'Maliyet tahmini yüzde %s arttı. Demir ve beton beklenenden pahalı bağlandı.', 'Maliyet tahmini yüzde %s arttı. Vinç kirası uzadı, ay sonunda yeniden bakacağız.', 'Maliyet tahmini yüzde %s arttı. Bir bölümünü işverenden ek iş olarak istiyoruz.'])[1 + k % 4], replace(v_cost::text, '.', ','))
+      when v_cost <= -0.1 then format((array['Maliyet tahmini yüzde %s azaldı. Kalan alımlar bütçenin altında bağlandı.', 'Maliyet tahmini yüzde %s azaldı. İki taşeronla indirim üzerinde anlaşıldı.'])[1 + k % 2], replace(abs(v_cost)::text, '.', ',')) end;
+    continue when v_text is null;
+    insert into rp_words(org_id, project_id, body, written_by, written_at) values (p.org_id, p.id, v_text, demo_feed.boss(p.job_no), p_day + time '16:40' + k * interval '1 minute');
+  end loop;
+end $function$
+;
+-- Who answers for a project in the meeting.
+CREATE OR REPLACE FUNCTION demo_feed.boss(p_job text)
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$ select demo_feed.who(case when p_job in ('20003', '20005', '20009') then 'ALT-PM1' when p_job in ('20002', '20010') then 'IQ-MD' when p_job in ('20004', '20008') then 'RU-MD' when p_job in ('20007', '20012') then 'DE-MD' else 'INS-PM1' end) $function$
+;
+
+-- What is found on the sites: the fault, why it happened, what was done, and which kind of correction that is.
+CREATE OR REPLACE FUNCTION demo_feed.faults()
+ RETURNS TABLE(n integer, cause text, kind text, title text, why text, fix text, category text, disc text, sev text)
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ values
+  (1, 'WRK-03', 'check', 'Kolon aksı tolerans dışında', 'Kalıp, aks ölçülmeden kapatıldı.', 'Kolon yüzeyi düzeltildi; kalıp kapanmadan önce aks ölçümü forma eklendi.', 'workmanship', 'STR', 'major'),
+  (2, 'WRK-01', 'training', 'Betonda soğuk derz oluştu', 'Döküme ara verildi, vibrasyon yetersiz kaldı.', 'Derz açılıp onarıldı; döküm ekibine vibrasyon eğitimi verildi.', 'workmanship', 'STR', 'major'),
+  (3, 'DES-03', 'document', 'Duvar eski revizyona göre örüldü', 'Yeni revizyon sahaya ulaşmamış.', 'Duvar söküldü; sahadaki eski paftalar toplandı.', 'design', 'CIV', 'minor'),
+  (4, 'MAT-03', 'method', 'Çimento torbaları nem aldı', 'Malzeme açıkta istiflendi.', 'Nem alan torbalar ayrıldı; palet ve örtü düzeni kuruldu.', 'material', 'CIV', 'minor'),
+  (5, 'INS-01', 'check', 'Donatı, muayene edilmeden kapatıldı', 'Muayene talebi geç açıldı.', 'Bir yüz açılıp muayene yapıldı; kalıp kapama için imza şartı kondu.', 'method', 'STR', 'major'),
+  (6, 'WRK-02', 'talk', 'Boru askı aralıkları projeden fazla', 'Ekip askı tablosuna bakmadan çalıştı.', 'Eksik askılar eklendi; ekiple talimatın üzerinden geçildi.', 'workmanship', 'MEC', 'minor'),
+  (7, 'MET-01', 'method', 'Su yalıtımında bindirme boyu yetersiz', 'Yöntem bildirisinde bindirme ölçüsü yoktu.', 'Bindirmeler yenilendi; ölçü yöntem bildirisine eklendi.', 'method', 'CIV', 'major'),
+  (8, 'EQP-02', 'check', 'Tork anahtarının kalibrasyon süresi geçmiş', 'Kalibrasyon takvimi izlenmedi.', 'Cıvatalar yeniden sıkıldı; aletin belgesine depodan çıkarken bakılıyor.', 'other', 'MEC', 'minor'),
+  (9, 'SUP-02', 'supplier', 'Kabulde uygunsuz malzeme', 'Parti, tedarikçide kontrol edilmeden yola çıkmış.', 'Reddedilen bölüm iade edildi; tedarikçi sevkten önce kontrol raporu gönderecek.', 'material', 'GEN', 'major')
+$function$
+;
+
+-- Quality reports of the sites: opened by the inspectors, corrected, checked and closed within three weeks. A month later somebody looks whether the fault came again.
+CREATE OR REPLACE FUNCTION demo_feed.quality(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare f record; p record; e record; v_who uuid; v_name text; v_no text; v_vendor uuid;
+begin
+  if extract(isodow from p_day) < 6 and demo_feed.pct(p_day::text || 'bulgu') < 70 then
+    select x.id, x.org_id, x.job_no into p from projects x where x.is_active and exists (select 1 from timesheets t where t.project_id = x.id and t.work_date between p_day - 7 and p_day) order by demo_feed.pct(x.id::text || p_day || 'bulgu'), x.job_no limit 1;
+    select x.* into f from demo_feed.faults() x where x.n < 9 order by demo_feed.pct(p_day::text || x.n || 'hata'), x.n limit 1;
+    if p.id is not null then
+      select t.vendor_id into v_vendor from timesheets t where t.project_id = p.id and t.work_date between p_day - 7 and p_day and t.vendor_id is not null group by 1 order by demo_feed.pct(t.vendor_id::text || p_day), 1 limit 1;
+      v_who := demo_feed.who(case when demo_feed.pct(p_day::text || 'kim') < 50 then 'KL-01' else 'KL-02' end);
+      select h.first_name || ' ' || h.last_name into v_name from hr_employees h where h.user_id = v_who;
+      select 'NCR-' || p.job_no || '-' || lpad((coalesce(max(substring(c.number from '(\d+)$')::int), 0) + 1)::text, 3, '0') into v_no from ncr c where c.number ~ ('^NCR-' || p.job_no || '-\d+$');
+      perform demo_feed.ins(p_day, p.id, 'ncr', jsonb_build_object('project_id', p.id, 'org_id', p.org_id, 'number', v_no, 'title', f.title, 'discipline', f.disc, 'severity', f.sev, 'category', f.category, 'location', (array['A blok', 'B blok', 'Kat 3', 'Aks C-D / 3-5', 'Açık saha', 'Teknik hacim'])[1 + demo_feed.pct(v_no) % 6],
+        'vendor_id', v_vendor, 'status', 'open', 'due_date', p_day + 14, 'raised_by', v_name, 'created_by', v_who, 'source', 'inspection', 'description', f.title || '. Ölçüm ve fotoğraflar kayda alındı.'));
+    end if;
+  end if;
+  update ncr n set status = 'action', containment = 'Alan işaretlendi, devam eden imalat durduruldu.', disposition = case when x.n = 9 then 'return_to_vendor' when x.n = 3 then 'scrap' else 'rework' end, disposition_at = p_day + time '11:00', root_cause_code = x.cause, root_cause = x.why, category = coalesce(n.category, x.category)
+    from demo_feed.log g, demo_feed.faults() x where g.row_id = n.id and g.table_name = 'ncr' and g.run_day <= p_day - 2 and n.status = 'open' and x.n = coalesce((select y.n from demo_feed.faults() y where y.title = n.title), 9);
+  update ncr n set status = 'verify', corrective_action = x.fix, fix_kind = x.kind from demo_feed.log g, demo_feed.faults() x where g.row_id = n.id and g.table_name = 'ncr' and g.run_day <= p_day - 8 - demo_feed.pct(n.id::text) % 5 and n.status = 'action' and n.corrective_action is null and x.n = coalesce((select y.n from demo_feed.faults() y where y.title = n.title), 9);
+  update ncr n set status = 'closed', closed_date = p_day, verification = 'Düzeltme sahada yerinde doğrulandı.', verified_by = demo_feed.who('KL-02'), verified_at = p_day + time '10:20', approval_note = 'Kapanış uygun.', approved_at = p_day + time '15:30', approved_by = (select h.first_name || ' ' || h.last_name from hr_employees h where h.position_code = 'KL-MD' limit 1), effectiveness_due = p_day + 30 + demo_feed.pct(n.id::text || 'etki') % 15
+    from demo_feed.log g where g.row_id = n.id and g.table_name = 'ncr' and g.run_day <= p_day - 12 - demo_feed.pct(n.id::text) % 9 and n.status = 'verify';
+
+  if extract(isodow from p_day) > 5 then return; end if;
+  perform demo_feed.act_as(demo_feed.who('KL-01'));
+  for e in select q.* from qc_effects(p_day - 200) q where q.result is null and q.check_on <= p_day - demo_feed.pct(q.id::text || 'bakış') % 6 loop
+    if e.again > 0 and demo_feed.pct(e.id::text || 'tekrar') < 80 then perform qc_effect_save(array[e.id], 'not_effective', format('Aynı hata %s kez daha görüldü. Ekip değişti, kontrol günlük yapılacak.', e.again), e.fix_kind);
+    else perform qc_effect_save(array[e.id], 'effective', case when e.again > 0 then 'Tekrar eden kayıt başka bir işten; bu noktada hata görülmedi.' else format('Son %s kontrolde aynı hata görülmedi.', 4 + demo_feed.pct(e.id::text) % 8) end, e.fix_kind); end if;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+-- How much of the yearly average a month takes: heating in the north, cooling in the south.
+CREATE OR REPLACE FUNCTION demo_feed.season(p_kind text, p_country text, p_day date)
+ RETURNS numeric
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select (case when p_kind = 'water' then array[.85, .85, .9, 1, 1.1, 1.25, 1.35, 1.35, 1.2, 1, .9, .85] when p_kind in ('gas', 'fuel') then array[1.9, 1.7, 1.3, .8, .4, .3, .3, .3, .45, .9, 1.4, 1.8]
+    when p_country = 'IQ' then array[.95, .9, .85, .9, 1.05, 1.3, 1.45, 1.45, 1.25, 1, .9, .95] when p_country = 'RU' then array[1.35, 1.3, 1.15, 1, .9, .85, .85, .85, .9, 1.05, 1.2, 1.35] else array[1.15, 1.1, 1, .95, .9, .95, 1.05, 1.05, .95, .95, 1.05, 1.15] end)[extract(month from p_day)::int]::numeric
+$function$
+;
+-- One round through all meters of a site. The meter of the supplier shows what stands behind it and a little that is lost; now and then a water pipe leaks for a month.
+CREATE OR REPLACE FUNCTION demo_feed.meter_round(p_project uuid, p_day date, p_who uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare m record; v_use numeric; n int := 0;
+begin
+  create temp table if not exists round_now(meter_id uuid primary key, at numeric, used numeric) on commit drop;
+  delete from round_now;
+  -- the meters behind it: what a day took last time, moved to this season
+  for m in select x.id, x.kind, p.country, r.on_day as d1, r.goes_on as f1, (r.value - b.goes_on) / (r.on_day - b.on_day) / demo_feed.season(x.kind, p.country, r.on_day - 15) as daily
+             from cp_meters x join projects p on p.id = x.project_id
+               join lateral (select y.on_day, y.value, coalesce(y.new_from, y.value) as goes_on from cp_readings y where y.meter_id = x.id order by y.on_day desc limit 1) r on r.on_day < p_day
+               join lateral (select z.on_day, z.goes_on from (select y.on_day, coalesce(y.new_from, y.value) as goes_on from cp_readings y where y.meter_id = x.id union all select x.start_on, x.start_value) z where z.on_day < r.on_day order by z.on_day desc limit 1) b on true
+            where x.project_id = p_project and x.main_id is not null and x.ended_on is null loop
+    v_use := round(m.daily * (p_day - m.d1) * demo_feed.season(m.kind, m.country, p_day - 15) * (0.94 + demo_feed.pct(m.id::text || p_day) % 13 / 100.0));
+    insert into round_now values (m.id, m.f1, v_use);
+  end loop;
+  insert into round_now
+    select x.id, coalesce(r.goes_on, x.start_value), b.used * (1.025 + demo_feed.pct(x.id::text) % 6 / 100.0 + demo_feed.pct(x.id::text || p_day) % 3 / 100.0 + case when x.kind = 'water' and demo_feed.pct(x.id::text || p_day || 'kaçak') < 4 then 0.28 else 0 end) / x.factor
+      from cp_meters x join (select y.main_id, sum(o.used * y.factor) as used from round_now o join cp_meters y on y.id = o.meter_id group by 1) b on b.main_id = x.id
+        left join lateral (select coalesce(y.new_from, y.value) as goes_on from cp_readings y where y.meter_id = x.id order by y.on_day desc limit 1) r on true where x.ended_on is null;
+  insert into cp_readings(org_id, meter_id, on_day, value, guess, note, created_by, created_at)
+    select x.org_id, x.id, p_day, round(a.at + a.used), g.guess, case when g.guess then 'Sayaca ulaşılamadı, tahmin yazıldı.' end, p_who, p_day + time '09:30' from round_now a join cp_meters x on x.id = a.meter_id cross join lateral (select x.main_id is not null and demo_feed.pct(x.id::text || p_day || 'tahmin') < 3 as guess) g on conflict do nothing;
+  get diagnostics n = row_count;
+  return n;
+end $function$
+;
+-- The meters of the sites: a round in the first days of the month, the bill of the supplier a few days later, then the firms are charged.
+CREATE OR REPLACE FUNCTION demo_feed.meters(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; m record; f record; v_first date := date_trunc('month', p_day)::date; v_before date := (date_trunc('month', p_day) - interval '1 month')::date; v_who uuid;
+begin
+  for p in select x.id, x.org_id, x.job_no, x.country, coalesce((select c.manager_id from cp_camps c where c.project_id = x.id and c.is_active order by c.created_at, c.id limit 1), demo_feed.who('IK-02')) as who from projects x where x.is_active and exists (select 1 from cp_meters y where y.project_id = x.id and y.ended_on is null) order by x.job_no loop
+    if p_day >= demo_feed.office_day(p_day, 1 + demo_feed.pct(p.id::text || v_first || 'tur') % 5) and not exists (select 1 from cp_readings r join cp_meters y on y.id = r.meter_id where y.project_id = p.id and r.on_day >= v_first) then perform demo_feed.meter_round(p.id, p_day, p.who); end if;
+    if p_day >= demo_feed.office_day(p_day, 6) then
+      for m in select y.id, y.org_id, y.currency, u.used, b.amount / b.qty as price, b.number from cp_meters y join lateral (select z.used from cp__meter_use(y.org_id, array[v_before]) z where z.meter_id = y.id and z.month = v_before) u on u.used > 0
+                 join lateral (select z.* from cp_meter_bills z where z.meter_id = y.id order by z.to_on desc limit 1) b on b.to_on < v_before where y.project_id = p.id and y.main_id is null loop
+        insert into cp_meter_bills(org_id, meter_id, from_on, to_on, qty, amount, number, created_by, created_at) values (m.org_id, m.id, v_before, v_first - 1, round(m.used), round(round(m.used) * m.price * case when m.currency = 'TRY' then 1.018 else 1 end, 2), split_part(m.number, '-', 1) || '-' || to_char(v_before, 'YYMM') || '-' || lpad((demo_feed.pct(m.id::text || v_before) * 7 + 11)::text, 3, '0'), p.who, p_day + time '14:05');
+      end loop;
+    end if;
+    if p_day >= demo_feed.office_day(p_day, 8) then
+      perform demo_feed.act_as(p.who);
+      for f in select z.vendor_id from cp_meter_firms(v_before) z where z.project_id = p.id and z.charge_id is null and z.ready and z.amount > 0 loop perform cp_meter_charge(p.id, f.vendor_id, v_before); end loop;
+      perform demo_feed.act_as(null);
+    end if;
+  end loop;
+end $function$
+;
+
+-- Subscriptions: once a month the sign-ins of the supplier are read in, people who left give their seats back late, and most renewals are decided in time.
+CREATE OR REPLACE FUNCTION demo_feed.seats(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare s record; w record; v_free int;
+begin
+  if extract(isodow from p_day) > 5 then return; end if;
+  update it_sub_people q set back_on = p_day from hr_employees e where e.id = q.employee_id and q.back_on is null and e.end_date < p_day - 14 - demo_feed.pct(q.id::text || 'iade') / 2;
+  if p_day = demo_feed.office_day(p_day, 6) then
+    update it_sub_people q set last_used = greatest(q.last_used, p_day - 1 - demo_feed.pct(q.id::text || p_day) % 14) from it_subs x, hr_employees e where x.id = q.sub_id and x.used_on is not null and x.ended_on is null and e.id = q.employee_id and q.back_on is null and coalesce(e.end_date, p_day) >= p_day and demo_feed.pct(q.id::text || 'kullanır') >= 12;
+    update it_subs x set used_on = p_day - 1 where x.used_on is not null and x.ended_on is null;
+  end if;
+  -- whoever starts in the head office gets a seat in the packages that everybody there uses
+  for s in select x.id, x.org_id, x.seats from it_subs x where x.ended_on is null and x.per = 'seat' and x.seats > 200 loop
+    v_free := s.seats - (select count(*) from it_sub_people q where q.sub_id = s.id and q.back_on is null);
+    insert into it_sub_people(org_id, sub_id, employee_id, since) select s.org_id, s.id, e.id, p_day from hr_employees e where e.org_id = s.org_id and e.project_id is null and e.start_date between p_day - 10 and p_day and (e.end_date is null or e.end_date > p_day) and not exists (select 1 from it_sub_people q where q.sub_id = s.id and q.employee_id = e.id) order by e.start_date, e.id limit greatest(0, v_free);
+  end loop;
+  for s in select x.id, x.per, x.seats, x.self_renews, coalesce(x.owner_id, demo_feed.who('BT-MD')) as who from it_subs x where x.ended_on is null and x.next_step is null and x.renews_on - x.notice_days between p_day and p_day + 9 and demo_feed.pct(x.id::text || x.renews_on || 'karar') < 75 loop
+    perform demo_feed.act_as(s.who);
+    select coalesce(max(c.people - c.gone - c.idle), 0) as used into w from it_sub_counts() c where c.sub_id = s.id;
+    if s.per = 'seat' and w.used between 1 and s.seats - 3 then perform it_sub_decide(s.id, 'fewer', ceil(w.used * 1.05)::int, 'Kullanılmayan lisanslar için ödeme yapmayalım.');
+    else perform it_sub_decide(s.id, 'keep', null, case when s.per = 'seat' then 'Lisansların çoğu kullanılıyor.' else 'Her gün kullanılıyor.' end); end if;
+    perform demo_feed.act_as(null);
+  end loop;
+end $function$
+;
+
+-- Life in the camps: whoever left the company moves out, workers of the firms come and go, the caterer sends his bill, the firms are charged, and old charges are taken off their progress payments.
+CREATE OR REPLACE FUNCTION demo_feed.camp_life(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare c record; f record; r record; v_first date := date_trunc('month', p_day)::date; v_before date := (date_trunc('month', p_day) - interval '1 month')::date; k int;
+begin
+  update cp_stays s set left_on = p_day, updated_at = p_day + time '17:00' from hr_employees e where e.id = s.employee_id and s.left_on is null and s.arrived_on is not null and e.end_date < p_day - 2 - demo_feed.pct(s.id::text || 'çıkış') % 6;
+  for c in select x.*, p.job_no from cp_camps x join projects p on p.id = x.project_id and p.is_active where x.is_active order by x.id loop
+    k := demo_feed.pct(c.id::text || p_day || 'hareket');
+    if k < 30 then
+      select z.vendor_id into f from cp_firms z where z.camp_id = c.id order by demo_feed.pct(z.vendor_id::text || p_day), z.vendor_id limit 1;
+      -- a new name out of two old ones, into the first free bed of the workers' rooms
+      insert into cp_stays(org_id, camp_id, room_id, bed, vendor_id, person, from_on, arrived_on, created_by, created_at)
+        select c.org_id, c.id, b.room_id, b.bed, f.vendor_id, (select split_part(y.person, ' ', 1) from cp_stays y where y.vendor_id = f.vendor_id order by demo_feed.pct(y.id::text || p_day || 'ad'), y.id limit 1) || ' ' || (select regexp_replace(y.person, '^\S+\s+', '') from cp_stays y where y.vendor_id = f.vendor_id order by demo_feed.pct(y.id::text || p_day || 'soyad'), y.id limit 1), p_day, p_day, c.manager_id, p_day + time '18:15'
+          from (select q.id as room_id, g.bed from cp_rooms q, generate_series(1, q.beds) g(bed) where q.camp_id = c.id and q.kind = 'worker' and q.closed is null and not exists (select 1 from cp_stays y where y.room_id = q.id and y.bed = g.bed and y.left_on is null) order by q.code, g.bed limit 1) b
+         where (select count(*) from cp_stays y where y.camp_id = c.id and y.vendor_id = f.vendor_id and y.left_on is null) < greatest(12, (select z.beds from cp_firms z where z.camp_id = c.id and z.vendor_id = f.vendor_id));
+    elsif k < 55 then
+      update cp_stays set left_on = p_day, updated_at = p_day + time '08:00' where id = (select s.id from cp_stays s where s.camp_id = c.id and s.vendor_id is not null and s.left_on is null and s.arrived_on < p_day - 40 order by demo_feed.pct(s.id::text || p_day), s.id limit 1);
+    end if;
+    if p_day >= demo_feed.office_day(p_day, 5) and not exists (select 1 from cp_bills b where b.camp_id = c.id and b.month = v_before) then
+      select sum(q.n) filter (where q.meal = 'breakfast') as b, sum(q.n) filter (where q.meal = 'lunch') as l, sum(q.n) filter (where q.meal = 'dinner') as d, sum(q.n) filter (where q.meal = 'night') as n into r
+        from (select y.meal, coalesce(sum(case when c.pay_by = 'ordered' then y.ordered else y.eaten end), 0) as n from cp_meals y where y.camp_id = c.id and y.day >= v_before and y.day < v_first group by 1) q;
+      -- one bill in three counts more plates than the kitchen gave out
+      if r.l > 0 then insert into cp_bills(camp_id, month, org_id, invoice_no, breakfast, lunch, dinner, night, updated_by, updated_at) values (c.id, v_before, c.org_id, coalesce((select substring(b.invoice_no from '^[A-ZÇĞİÖŞÜ]+') from cp_bills b where b.camp_id = c.id order by b.month desc limit 1), 'YMK') || '-' || to_char(v_before, 'YYMM') || '-' || lpad((demo_feed.pct(c.id::text || v_before) * 3 + 17)::text, 3, '0'),
+        r.b, r.l + case when demo_feed.pct(c.id::text || v_before || 'fazla') < 34 then round(r.l * 0.02) else 0 end, r.d, r.n, c.manager_id, p_day + time '13:40'); end if;
+    end if;
+    if p_day >= demo_feed.office_day(p_day, 7) then
+      perform demo_feed.act_as(c.manager_id);
+      for f in select z.vendor_id from cp_firms z where z.camp_id = c.id and (z.pays_beds or z.pays_meals) and not exists (select 1 from cp_charges y where y.camp_id = c.id and y.vendor_id = z.vendor_id and y.month = v_before) loop
+        begin perform cp_charge(c.id, f.vendor_id, v_before); exception when raise_exception then null; end;                             -- nobody slept or ate there in that month
+      end loop;
+      perform demo_feed.act_as(null);
+    end if;
+  end loop;
+  update vendor_claims v set status = 'offset', closed_by = demo_feed.who('MI-01') where v.kind in ('camp', 'utility') and v.status in ('open', 'agreed') and v.created_at < p_day - 26 - demo_feed.pct(v.id::text) % 12;
+end $function$
 ;
 
 -- Schedule: 05:00 UTC = 08:00 Turkey. Stop with: select cron.unschedule('demo-daily-feed');
