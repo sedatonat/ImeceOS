@@ -490,6 +490,22 @@ export const APPS: App[] = [
       ] },
       common(),
     ] },
+  { key: 'financing', get name() { return tx('Financing'); }, short: 'FN', icon: 'Landmark', tone: '#8fc7e8', home: '/app/financing',
+    get desc() { return tx('Bank limits, loans, leasing and letters of credit: what is used, what is due, and which offer costs least.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/financing', key: 'L', label: tx('Bank limits'), icon: 'Landmark', exact: true },
+        { href: '/app/financing/loans', key: 'K', label: tx('Loans and leasing'), icon: 'Banknote' },
+        { href: '/app/financing/offers', key: 'T', label: tx('Offers of the banks'), icon: 'Scale' },
+        { href: '/app/financing/letters', key: 'A', label: tx('Letters of credit'), icon: 'ScrollText' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/cost/cash-weeks', label: tx('Weekly cash'), icon: 'CalendarCheck' },
+        { href: '/app/cost/bonds', label: tx('Bonds & guarantees'), icon: 'ShieldCheck' },
+        { href: '/app/accounting/bank', label: tx('Bank and cash'), icon: 'Wallet' },
+      ] },
+      common(),
+    ] },
   { key: 'property', get name() { return tx('Property'); }, short: 'GYM', icon: 'Building2', tone: '#9ccfb4', home: '/app/property',
     get desc() { return tx('Flats, offices and warehouses that are ours: what is free, sold and rented, and who is late.'); },
     groups: () => [
