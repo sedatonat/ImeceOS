@@ -141,7 +141,7 @@ begin
   else
     new.number := old.number;
     if exists (select 1 from fb_pieces p where p.lot_id = old.id) then
-      if new.project_id <> old.project_id then raise exception 'This work has pieces: its project cannot be changed.'; end if;
+      if new.project_id <> old.project_id then raise exception 'This job has pieces: its project cannot be changed.'; end if;
       if (new.kind, new.has_cut, new.has_coat) is distinct from (old.kind, old.has_cut, old.has_coat) and exists (select 1 from fb_pieces p where p.lot_id = old.id and p.stage <> 'todo') then raise exception 'Work on the pieces has started: the kind and the steps cannot be changed.'; end if;
     end if;
   end if;
@@ -183,7 +183,7 @@ begin
     path := fb_path(r.has_cut, r.has_coat); i := array_position(path, r.stage); t := coalesce(nullif(p->>'to', ''), path[i + 1]);
     if t is null then raise exception 'Piece % is erected already.', r.mark; end if;
     j := array_position(path, t); k := array_position(path, 'checked');
-    if j is null then raise exception 'This step is not part of the work of piece %.', r.mark; end if;
+    if j is null then raise exception 'This step does not apply to piece %.', r.mark; end if;
     if j <= i then raise exception 'Piece % has passed this step already.', r.mark; end if;
     if t = 'sent' then raise exception 'Pieces leave the shop on a truck: put them on a load.'; end if;
     if not (case when t = 'checked' then checks else steps end) then raise exception 'You are not authorized for this action' using errcode = '42501'; end if;
@@ -295,7 +295,7 @@ begin
         insert into fb_pieces(org_id, project_id, lot_id, zone_id, mark, seq, name, size, weight_kg, document_id, line, note)
           values (org, l.project_id, l.id, z, m, nullif(r->>'seq', '')::int, nullif(btrim(r->>'name'), ''), nullif(btrim(r->>'size'), ''), nullif(r->>'weight', '')::numeric, d, nullif(btrim(r->>'line'), ''), nullif(btrim(r->>'note'), ''));
         added := added + 1;
-      elsif x.lot_id <> l.id then raise exception 'Row %: mark % stands in another work already.', n, m;
+      elsif x.lot_id <> l.id then raise exception 'Row %: mark % stands in another job already.', n, m;
       else
         update fb_pieces set zone_id = coalesce(z, zone_id), seq = coalesce(nullif(r->>'seq', '')::int, seq), name = coalesce(nullif(btrim(r->>'name'), ''), name), size = coalesce(nullif(btrim(r->>'size'), ''), size),
           weight_kg = coalesce(nullif(r->>'weight', '')::numeric, weight_kg), document_id = coalesce(d, document_id), made_rev_id = case when d is not null and d is distinct from x.document_id and stage <> 'todo' then fb__rev(d) else made_rev_id end,
@@ -502,6 +502,20 @@ language sql stable security invoker set search_path = public as $$
     from d left join pr on pr.document_id = d.id left join pc on pc.document_id = d.id left join od on od.document_id = d.id left join rq on rq.document_id = d.id left join ck on ck.document_id = d.id left join fm on fm.document_id = d.id left join wk on wk.document_id = d.id
     left join en_rev_checks e on e.revision_id = d.rev_id $$;
 
+-- The same for one drawing, name by name: who holds a copy, which piece, order, request and inspection still follows the older revision.
+create or replace function public.en_impact_of(p_document uuid)
+returns table(kind text, id uuid, title text, sub text, n int, on_day date, by_rev text)
+language sql stable security invoker set search_path = public as $$
+  with d as (select x.id, x.project_id, x.number, r.id as rev_id, r.created_at from dc_documents x join dc_revisions r on r.id = x.current_rev_id where x.id = p_document)
+  select 'print', t.id, t.holder, nullif(concat_ws(' · ', l.name, t.place), ''), t.copies, t.handed_on, x.rev from d join dc_prints t on t.document_id = d.id join dc_revisions x on x.id = t.revision_id left join site_locations l on l.id = t.location_id where t.returned_on is null and x.id <> d.rev_id and x.created_at < d.created_at
+  union all select 'piece', f.id, f.mark, j.title, 1, f.stage_on, x.rev from d join fb_pieces f on f.document_id = d.id join fb_lots j on j.id = f.lot_id left join dc_revisions x on x.id = f.made_rev_id where f.stage <> 'todo' and f.made_rev_id <> d.rev_id
+  union all select 'order', o.id, o.number, max(v.name), count(*)::int, o.created_at::date, null from d join po_lines l on l.drawing_no = d.number join po o on o.id = l.po_id and o.project_id = d.project_id and o.status in ('waiting', 'approved') and o.created_at < d.created_at left join vendors v on v.id = o.vendor_id group by o.id
+  union all select 'request', q.id, q.number, q.title, count(*)::int, q.created_at::date, null from d join mr_lines l on l.drawing_no = d.number or l.spec_doc_id = d.id join mr q on q.id = l.mr_id and q.project_id = d.project_id and q.status in ('draft', 'waiting', 'approved') and q.created_at < d.created_at group by q.id
+  union all select 'check', q.id, q.number, q.title, 1, coalesce(q.planned_at, q.created_at)::date, x.rev from d join dc_revisions x on x.document_id = d.id and x.id <> d.rev_id join qc_inspections q on q.dc_revision_id = x.id and q.status not in ('CLOSED', 'CANCELLED')
+  union all select 'firm', g.id, max(g.name), max(w.number), 1, max(w.sent_at)::date, max(x.rev) from d join dc_mail_docs m on m.document_id = d.id join dc_revisions x on x.id = m.revision_id and x.created_at < d.created_at join dc_mail w on w.id = m.mail_id join dc_mail_recipients c on c.mail_id = m.mail_id join dc_orgs g on g.id = c.org_id and not g.is_home
+     where not exists (select 1 from dc_mail_docs m2 join dc_mail_recipients c2 on c2.mail_id = m2.mail_id where m2.revision_id = d.rev_id and c2.org_id = c.org_id) group by g.id
+  union all select 'work', a.id, a.name, a.code, 1, a.start_date, null from d join en_needs k on k.document_id = d.id join pl_activities a on a.id = k.activity_id and coalesce(a.progress, 0) < 100 $$;
+
 -- ───────────── Scaffolds and temporary works ─────────────
 create table public.hse_scaffolds (
   id          uuid primary key default gen_random_uuid(),
@@ -649,7 +663,7 @@ end $$;
 revoke all on function public.fb__may(text), public.fb__number(uuid, uuid, text), public.fb__rev(uuid), public.fb_lot_number(), public.fb_zone_guard(), public.fb_remind() from public, anon, authenticated;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('fb_path', 'fb_ready', 'fb_step', 'fb_back', 'fb_fix', 'fb_fixed', 'fb_rev_fits', 'fb_pieces_save', 'fb_piece_save', 'fb_piece_drop', 'fb_load_save', 'fb_load_put',
-      'fb_load_send', 'fb_load_arrive', 'fb_load_back', 'fb_board', 'fb_pace', 'fb_zone_state', 'en_impact', 'hse_scaffold_save', 'hse_scaffold_check', 'hse_scaffold_storm', 'hse_scaffold_gone', 'hse_scaffold_drop', 'hse_tag') loop
+      'fb_load_send', 'fb_load_arrive', 'fb_load_back', 'fb_board', 'fb_pace', 'fb_zone_state', 'en_impact', 'en_impact_of', 'hse_scaffold_save', 'hse_scaffold_check', 'hse_scaffold_storm', 'hse_scaffold_gone', 'hse_scaffold_drop', 'hse_tag') loop
     execute format('revoke all on function %s from public, anon', f); execute format('grant execute on function %s to authenticated', f);
   end loop;
 end $$;

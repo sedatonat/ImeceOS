@@ -11,7 +11,7 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Change events (Procore Change Events): every event affecting scope in one record; the client (PCO) and subcontractor (CCO) sides are generated from here. */
-export default async function Degisiklik({ searchParams }: { searchParams: { p?: string; durum?: string; yeni?: string; q?: string; bild?: string } }) {
+export default async function Degisiklik({ searchParams }: { searchParams: { p?: string; durum?: string; yeni?: string; q?: string; bild?: string; ref?: string; title?: string } }) {
   const { supabase } = await requireActive();
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const [{ data: evs }, { data: wps }, { data: pos }] = await Promise.all([
@@ -56,9 +56,9 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
             <form action={createChangeEvent} className="space-y-3">
               <input type="hidden" name="project_id" value={pid} />
               <div className="grid gap-2 sm:grid-cols-6">
-                <input name="title" required placeholder={tx('Title *')} className="input sm:col-span-3" />
-                <select name="origin" className="input">{Object.entries(ORIGIN_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                <input name="origin_ref" placeholder={tx('Reference (ANA-RFI-000012)')} className="input" />
+                <input name="title" required defaultValue={searchParams.title} placeholder={tx('Title *')} className="input sm:col-span-3" />
+                <select name="origin" defaultValue={searchParams.ref ? 'DESIGN' : undefined} className="input">{Object.entries(ORIGIN_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                <input name="origin_ref" defaultValue={searchParams.ref} placeholder={tx('Reference (ANA-RFI-000012)')} className="input" />
                 <select name="scope" defaultValue="tbd" className="input">{Object.entries(SCOPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                 <select name="ce_type" className="input sm:col-span-2">{Object.entries(CE_TYPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                 <input name="description" placeholder={tx('Description')} className="input sm:col-span-4" />
