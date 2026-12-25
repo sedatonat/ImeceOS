@@ -274,7 +274,7 @@ export function Stepper({ steps }: { steps: Step[] }) {
       {steps.map((s, i) => {
         const bar = s.state === 'done' ? 'border-ok' : s.state === 'current' ? 'border-gold' : s.state === 'bad' ? 'border-danger' : 'border-border';
         return (
-          <li key={i} aria-current={s.state === 'current' ? 'step' : undefined} className={`min-w-[104px] flex-1 border-t-4 pt-2 ${bar} ${s.state === 'skip' ? 'opacity-40' : ''}`}>
+          <li key={i} aria-current={s.state === 'current' ? 'step' : undefined} className={`${steps.length > 6 ? 'min-w-[92px]' : 'min-w-[104px]'} flex-1 border-t-4 pt-2 ${bar} ${s.state === 'skip' ? 'opacity-40' : ''}`}>
             <span className={`block text-[12px] leading-tight ${s.state === 'current' ? 'font-semibold text-ink' : s.state === 'bad' ? 'font-semibold text-danger' : s.state === 'todo' ? 'text-muted' : ''}`}>{s.state === 'done' ? '✓ ' : s.state === 'bad' ? '! ' : ''}{s.label}</span>
             {s.sub && <span className="mt-0.5 block text-[11px] text-muted">{s.sub}</span>}
           </li>);

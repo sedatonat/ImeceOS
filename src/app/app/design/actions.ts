@@ -6,6 +6,7 @@ import { bool, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { parseList, toCodes } from '@/lib/design';
 import { loadNames } from '@/lib/design-server';
+import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 
 const refresh = () => { revalidatePath('/app/design', 'layout'); revalidatePath('/app/planning/lookahead'); };
@@ -84,4 +85,15 @@ export async function moveInterface(f: FormData) {
   if (error) fail(error.message);
   refresh();
   ok(tx('Saved. The other side was told.'), back(f, '/app/design/interfaces'));
+}
+
+// ── A new revision: what it means for those who still follow the older one ──
+export async function saveEffect(f: FormData) {
+  const { supabase, user } = await requireActive(), revision_id = str(f, 'revision_id')!, effect = str(f, 'effect'), note = str(f, 'note');
+  if (!effect) fail(tx('Choose what the change means for them.'));
+  if (!note) fail(tx('Write what was done.'));
+  must(await supabase.from('en_rev_checks').upsert({ revision_id, document_id: str(f, 'document_id'), effect, note, checked_by: user.id, checked_on: todayIst() }, { onConflict: 'revision_id' }).select('revision_id'));
+  await audit(supabase, user, 'design_effect', revision_id, { effect });
+  refresh();
+  ok(tx('Saved'), back(f, '/app/design/impact'));
 }

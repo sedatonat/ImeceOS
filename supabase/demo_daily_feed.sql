@@ -1,6 +1,6 @@
 -- Daily demo flow. Demo installations only, NOT a migration.
 -- Purchasing chain, site, equipment, planning, documents, engineering, quality, HSE, logistics and vehicles,
--- warehouse, finance, accounting, bank, taxes, cheques, property, suppliers, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
+-- shops and cranes, scaffolds, changed drawings, warehouse, finance, accounting, bank, taxes, cheques, property, suppliers, e-documents (simulated, nothing is transmitted), exchange rates, payroll, HR, IT, tasks, meetings, tenders.
 -- One day: select demo_feed.step();  Inserts are listed in demo_feed.log, failures in demo_feed.errors.
 -- Sundays and public holidays: only vehicles move. Month-end runs happen on the first office day.
 
@@ -145,11 +145,11 @@ begin
        'title', m.title, 'currency', coalesce((select max(q.currency) from rfq_quotes q where q.rfq_id = f.rfq_id), 'TRY'), 'status', 'waiting', 'rev', 0, 'division', t.division, 'po_type', t.po_type, 'commodity', m.commodity,
        'incoterms', t.incoterms, 'incoterm_code', t.incoterm_code, 'incoterm_place', t.incoterm_place, 'delivery_place', t.delivery_place,
        'delivery_date', p_day + v.lead, 'created_by', m.originator, 'originator', m.originator));
-    for l in select r.item_no, r.description, r.qty, r.unit, r.mr_line_id, q.unit_price, ml.cost_code, ml.wps_code, ml.stock_code, ml.material_type, r.org_id
+    for l in select r.item_no, r.description, r.qty, r.unit, r.mr_line_id, q.unit_price, ml.cost_code, ml.wps_code, ml.stock_code, ml.material_type, ml.drawing_no, r.org_id
                from rfq_lines r join rfq_quotes q on q.rfq_line_id = r.id and q.vendor_id = v.vendor_id join mr_lines ml on ml.id = r.mr_line_id
               where r.rfq_id = f.rfq_id order by r.item_no loop
       perform demo_feed.ins(p_day, f.project_id, 'po_lines', jsonb_build_object('po_id', v_id, 'mr_line_id', l.mr_line_id, 'item_no', l.item_no, 'description', l.description,
-         'qty', l.qty, 'unit', l.unit, 'unit_price', l.unit_price, 'vat_pct', 20, 'cost_code', l.cost_code, 'wps_code', l.wps_code, 'stock_code', l.stock_code, 'material_type', l.material_type, 'ros_date', p_day + 45, 'org_id', l.org_id));
+         'qty', l.qty, 'unit', l.unit, 'unit_price', l.unit_price, 'vat_pct', 20, 'cost_code', l.cost_code, 'wps_code', l.wps_code, 'stock_code', l.stock_code, 'material_type', l.material_type, 'drawing_no', l.drawing_no, 'ros_date', p_day + 45, 'org_id', l.org_id));
     end loop;
     perform demo_feed.approvals('po_approvals', 'po_id', v_id, m.org_id, array['originator', 'procurement_manager', 'cost_control', 'project_manager', 'general_manager']);
     update rfq set status = 'awarded' where id = f.rfq_id;
@@ -696,6 +696,7 @@ begin
     perform demo_feed.ins(p_day, p_project, 'mr_lines', jsonb_build_object('mr_id', v_mr, 'org_id', l.org_id, 'item_no', i, 'rev', 0, 'description', l.description,
        'qty', greatest(1, round(l.qty * (50 + demo_feed.pct(v_mr::text || i)) / 100.0)), 'unit', l.unit, 'material_type', l.material_type, 'item_code', l.item_code,
        'stock_code', l.stock_code, 'cost_code', l.cost_code, 'wps_code', coalesce(l.wps_code, t.wps_code), 'standard_ref', l.standard_ref,
+       'drawing_no', case when demo_feed.pct(v_mr::text || i || 'drawing') < 60 then demo_feed.drawing_for(p_project, v_mr::text || i) end,
        'est_unit_price', coalesce(l.est_unit_price, (select p.unit_price from po_lines p where p.mr_line_id = l.id limit 1), 100),
        'currency', coalesce(l.currency, 'TRY'), 'ros_date', p_day + 60));
   end loop;
@@ -2129,7 +2130,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -2752,6 +2753,357 @@ begin
         else (array['Üretim programa uygun, tarih değişmedi.', 'Sevke hazır, araç günü şantiyeyle konuşulacak.', 'Termin yazılı olarak teyit edildi.', 'Son muayene bu hafta, ardından sevk edilecek.'])[1 + h % 4] end));
   end loop;
 end $function$
+;
+
+-- ───────────── Shops, trucks and cranes (0163) ─────────────
+-- The work given to the shops. A job opens on its day, or when the one before it is four fifths finished in the shop. A zone: name, days until the crane, pieces a day, crane, what its parts list looks like.
+CREATE OR REPLACE FUNCTION demo_feed.shop_jobs()
+ RETURNS TABLE(k text, job_no text, after text, opens date, days int, speed numeric, title text, kind text, vendor uuid, on_site boolean, road int, paint boolean, note text, zones jsonb, drawings text[])
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select * from (values
+    ('br1', '20005', null, date '2026-09-14', 77, 1.0, 'Ana kirişler, 1. ve 2. açıklık', 'steel', 'e0000000-0000-4000-8000-000000000012'::uuid, false, 5, true, 'Her bölüm ayrı araçla gelir, sınır geçişi için ağırlık belgesi gerekir.',
+      '[{"n":"1. açıklık","in":57,"day":4,"crane":"AH-TCR-060","shape":"span","p":"N1"},{"n":"2. açıklık","in":85,"day":4,"crane":"AH-TCR-132","shape":"span","p":"N2"}]'::jsonb, array['Ana kiriş imalat resmi, 1. ve 2. açıklık', 'Enine kiriş ve çapraz imalat resmi']),
+    ('br2', '20005', 'br1', date '2026-11-09', 81, 1.0, 'Ana kirişler, 3. ve 4. açıklık', 'steel', 'e0000000-0000-4000-8000-000000000012', false, 5, true, null,
+      '[{"n":"3. açıklık","in":57,"day":4,"crane":"AH-TCR-060","shape":"span","p":"N3"},{"n":"4. açıklık","in":92,"day":4,"crane":"AH-TCR-132","shape":"span","p":"N4"}]', array['Ana kiriş imalat resmi, 3. ve 4. açıklık', 'Enine kiriş ve çapraz imalat resmi']),
+    ('br3', '20005', 'br2', null, 84, 1.0, 'Ana kirişler, 5. ve 6. açıklık', 'steel', 'e0000000-0000-4000-8000-000000000012', false, 5, true, null,
+      '[{"n":"5. açıklık","in":60,"day":4,"crane":"AH-TCR-060","shape":"span","p":"N5"},{"n":"6. açıklık","in":95,"day":4,"crane":"AH-TCR-132","shape":"span","p":"N6"}]', array['Ana kiriş imalat resmi, 5. ve 6. açıklık', 'Enine kiriş ve çapraz imalat resmi']),
+    ('pp1', '20002', null, date '2026-09-21', 90, 0.8, 'Türbin binası çelik yapısı', 'steel', 'd0000000-0000-4000-8000-000000000013', false, 4, true, 'Atölye kasım başında bir kaynak robotunu yitirdi, iş yavaşladı.',
+      '[{"n":"Türbin binası, aks 1-4","in":56,"day":12,"crane":"AH-MCR-041","shape":"hall","p":"T1"},{"n":"Türbin binası, aks 4-7","in":91,"day":12,"crane":"AH-MCR-041","shape":"hall","p":"T2"},{"n":"Türbin binası, aks 7-10","in":109,"day":12,"crane":"AH-MCR-113","shape":"hall","p":"T3"}]', array['Türbin binası çelik yapı imalat resmi']),
+    ('pp2', '20002', 'pp1', null, 95, 0.95, 'Kazan binası çelik yapısı', 'steel', 'd0000000-0000-4000-8000-000000000013', false, 4, true, null,
+      '[{"n":"Kazan binası, aks A-C","in":62,"day":12,"crane":"AH-MCR-041","shape":"hall","p":"B1"},{"n":"Kazan binası, aks C-E","in":96,"day":12,"crane":"AH-MCR-113","shape":"hall","p":"B2"}]', array['Kazan binası çelik yapı imalat resmi']),
+    ('pp3', '20002', 'pp2', null, 70, 1.0, 'Su arıtma binası çelik yapısı', 'steel', 'd0000000-0000-4000-8000-000000000013', false, 4, true, null,
+      '[{"n":"Su arıtma binası","in":66,"day":12,"crane":"AH-MCR-041","shape":"hall","p":"S1"}]', array['Su arıtma binası çelik yapı imalat resmi']),
+    ('sp1', '20002', null, date '2026-11-02', 53, 0.9, 'Yağ ve yakıt gazı boru parçaları', 'spool', null, true, 0, true, 'Şantiyedeki boru atölyesinde hazırlanıyor.',
+      '[{"n":"Yağ hattı","day":4,"shape":"spool","p":"50-LO-5001-S1","count":10},{"n":"Yakıt gazı hattı","day":4,"shape":"spool","p":"20-FG-2003-A1","count":8}]', array['50-LO-5001 ve 20-FG-2003 izometrileri']),
+    ('sp2', '20002', 'sp1', null, 60, 1.0, 'Enstrüman havası ve servis suyu boru parçaları', 'spool', null, true, 0, false, 'Dişli ve galvanizli boru, kaynak yok.',
+      '[{"n":"Enstrüman havası hattı","day":3,"shape":"spool","p":"60-IA-6001","count":12,"line":false},{"n":"Servis suyu hattı","day":3,"shape":"spool","p":"70-SW-7002","count":10,"line":false}]', array['60-IA-6001 ve 70-SW-7002 izometrileri']),
+    ('ov1', '20003', null, date '2026-10-26', 74, 1.0, 'Üst geçit prekast kirişleri, Ü3 - Ü5', 'precast', 'e0000000-0000-4000-8000-000000000001', false, 0, false, 'Kirişler gece taşınır, yol kapatma izni iki gün önce alınır.',
+      '[{"n":"Üst geçit Ü3","in":45,"day":5,"crane":"AH-TCR-042","shape":"beam","p":"U3"},{"n":"Üst geçit Ü4","in":65,"day":5,"crane":"AH-TCR-042","shape":"beam","p":"U4"},{"n":"Üst geçit Ü5","in":86,"day":5,"crane":"AH-TCR-114","shape":"beam","p":"U5"}]', array['Öngermeli kiriş kalıp ve donatı planı']),
+    ('ov2', '20003', 'ov1', null, 80, 1.0, 'Üst geçit prekast kirişleri, Ü6 - Ü8', 'precast', 'e0000000-0000-4000-8000-000000000001', false, 0, false, null,
+      '[{"n":"Üst geçit Ü6","in":48,"day":5,"crane":"AH-TCR-042","shape":"beam","p":"U6"},{"n":"Üst geçit Ü7","in":69,"day":5,"crane":"AH-TCR-042","shape":"beam","p":"U7"},{"n":"Üst geçit Ü8","in":90,"day":5,"crane":"AH-TCR-114","shape":"beam","p":"U8"}]', array['Öngermeli kiriş kalıp ve donatı planı'])
+  ) j(k, job_no, after, opens, days, speed, title, kind, vendor, on_site, road, paint, note, zones, drawings) $function$
+;
+
+-- The parts list of one zone, in the order of erection.
+CREATE OR REPLACE FUNCTION demo_feed.shop_parts(z jsonb, p_drawings text[])
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select jsonb_agg(jsonb_build_object('mark', (z->>'p') || q.mark, 'name', q.name, 'size', q.size, 'weight', q.weight, 'seq', q.seq, 'zone', z->>'n', 'drawing', p_drawings[least(q.d, cardinality(p_drawings))], 'line', case when z->>'shape' = 'spool' and not z ? 'line' then z->>'p' end) order by q.seq)
+    from (
+      select '-G' || g || '/' || s as mark, 'Ana kiriş bölümü' as name, '3200x800x12000 mm' as size, 18200 + demo_feed.pct((z->>'p') || g || s) * 36 as weight, (s - 1) * 5 + g as seq, 1 as d from generate_series(1, 4) s cross join generate_series(1, 3) g where z->>'shape' = 'span'
+      union all select '-CP' || ((s - 1) * 2 + c), 'Çapraz çerçeve', 'L 120x12, 2900x2400 mm', 640, (s - 1) * 5 + 3 + c, 2 from generate_series(1, 4) s cross join generate_series(1, 2) c where z->>'shape' = 'span'
+      union all select '-K' || n, 'Kolon', 'HEA 600, 14000 mm', 2490, n, 1 from generate_series(1, 8) n where z->>'shape' = 'hall'
+      union all select '-VK' || n, 'Vinç kirişi', 'HEB 700, 9000 mm', 2170, 8 + n, 1 from generate_series(1, 4) n where z->>'shape' = 'hall'
+      union all select '-KR' || n, 'Kat kirişi', 'IPE 500, 9000 mm', 816, 12 + n, 1 from generate_series(1, 10) n where z->>'shape' = 'hall'
+      union all select '-CP' || n, 'Çapraz', 'CHS 168x6, 7200 mm', 173, 22 + n, 1 from generate_series(1, 8) n where z->>'shape' = 'hall'
+      union all select '-SP' || lpad(n::text, 2, '0'), 'Boru parçası', case when n % 3 = 0 then '4", 5600 mm' when n % 3 = 1 then '4", 2100 mm' else '3", 3400 mm' end, case when n % 3 = 0 then 238 when n % 3 = 1 then 96 else 74 end, n, 1 from generate_series(1, coalesce((z->>'count')::int, 8)) n where z->>'shape' = 'spool'
+      union all select '-K' || n, 'Öngermeli kiriş', 'I 120, 28000 mm', 31500, n, 1 from generate_series(1, 10) n where z->>'shape' = 'beam') q $function$
+;
+
+-- A drawing of the shop, registered and released: its number. One that the project has already is used again.
+CREATE OR REPLACE FUNCTION demo_feed.new_drawing(p_day date, p_project uuid, p_disc text, p_title text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_no text; v_doc uuid; v_org uuid; v_job text;
+begin
+  select d.number into v_no from dc_documents d where d.project_id = p_project and d.title = p_title limit 1;
+  if v_no is not null then return v_no; end if;
+  select p.org_id, p.job_no into v_org, v_job from projects p where p.id = p_project;
+  v_no := v_job || '-' || p_disc || '-DWG-' || lpad((coalesce((select max(right(d.number, 4)::int) from dc_documents d where d.project_id = p_project and d.number ~ ('^' || v_job || '-' || p_disc || '-DWG-\d{4}$')), 0) + 1)::text, 4, '0');
+  v_doc := demo_feed.ins(p_day, p_project, 'dc_documents', jsonb_build_object('org_id', v_org, 'project_id', p_project, 'owner_org_id', (select id from dc_orgs where is_home and org_id = v_org limit 1), 'number', v_no, 'title', p_title, 'discipline', p_disc, 'doc_type', 'DWG', 'created_by', demo_feed.who('MT-02')));
+  perform demo_feed.ins(p_day, p_project, 'dc_revisions', jsonb_build_object('org_id', v_org, 'document_id', v_doc, 'rev', '00', 'version', 1, 'state', 'current', 'placeholder', false, 'doc_status', 'FC', 'purpose', 'IFC', 'review_code', 'A', 'review_status', 'reviewed', 'revision_date', p_day, 'title', p_title,
+    'author', 'Tasarım mühendisi (demo)', 'file_name', v_no || '_00.pdf', 'size_bytes', 700000 + demo_feed.pct(v_no) * 21000, 'created_by', demo_feed.who('MT-02')));
+  insert into en_plans(document_id, org_id, project_id, first_on, approval_on, site_on, last_stage, weight, owner_id, updated_by, updated_at)
+    values (v_doc, v_org, p_project, p_day - 30, p_day - 9, p_day, 'site', 3, demo_feed.who('MT-02'), demo_feed.who('MT-MD'), p_day + time '05:10') on conflict do nothing;
+  return v_no;
+end $function$
+;
+
+-- One job with its drawings, zones and pieces.
+CREATE OR REPLACE FUNCTION demo_feed.shop_open(p_day date, p_job text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare j record; z jsonb; t text; v_nums text[] := '{}'; v_pr uuid; v_org uuid; v_lot uuid; v_planner uuid := demo_feed.who('MT-02');
+begin
+  select * into j from demo_feed.shop_jobs() s where s.k = p_job;
+  select id, org_id into v_pr, v_org from projects where job_no = j.job_no;
+  if v_pr is null or v_planner is null then return; end if;
+  foreach t in array j.drawings loop v_nums := v_nums || demo_feed.new_drawing(p_day, v_pr, case when j.kind = 'spool' then 'PIP' else 'STR' end, t); end loop;
+  v_lot := demo_feed.ins(p_day, v_pr, 'fb_lots', jsonb_build_object('org_id', v_org, 'project_id', v_pr, 'number', '-', 'title', j.title, 'kind', j.kind, 'has_cut', j.kind <> 'precast', 'has_coat', j.paint, 'vendor_id', j.vendor,
+    'po_id', (select o.id from po o where o.project_id = v_pr and o.vendor_id = j.vendor and o.title ilike '%profil%' order by o.created_at desc limit 1), 'due_on', p_day + j.days, 'note', j.note, 'created_by', v_planner));
+  for z in select value from jsonb_array_elements(j.zones) loop
+    perform demo_feed.ins(p_day, v_pr, 'fb_zones', jsonb_build_object('org_id', v_org, 'project_id', v_pr, 'name', z->>'n', 'crane_on', case when z ? 'in' then demo_feed.workday(p_day + (z->>'in')::int) end, 'per_day', (z->>'day')::int,
+      'crane_id', (select a.id from eq_assets a where a.code = z->>'crane' and a.project_id = v_pr), 'created_by', v_planner));
+    perform demo_feed.act_as(v_planner);
+    perform fb_pieces_save(v_lot, demo_feed.shop_parts(z, v_nums));
+    perform demo_feed.act_as(null);
+  end loop;
+end $function$
+;
+
+-- One day in the shops, on the road and at the crane. From the end of the way to its beginning, so that a piece makes one step a day.
+CREATE OR REPLACE FUNCTION demo_feed.shop(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare l record; r record; v_ids uuid[]; v_load uuid; v_n int; v_rate numeric; v_h int; v_one uuid; v_first numeric; v_from timestamptz := clock_timestamp(); v_today date := core_today();
+        v_planner uuid := demo_feed.who('MT-02'); v_insp uuid := demo_feed.who('KL-02'); v_ship uuid := demo_feed.who('LJ-01'); v_site uuid;
+        v_bad text[] := array['Kaynak dikişinde yanma oluğu var, taşlanıp doldurulacak.', 'Delik ekseni 4 mm kaymış, yeniden delinecek.', 'Boy 6 mm kısa, uç levhası değişecek.', 'Kaynak kalınlığı eksik, bir paso daha atılacak.'];
+        v_cast text[] := array['Alt başlıkta segregasyon var, tamir harcı yapılacak.', 'Askı kancası eksenden kaçık, kontrol hesabı istendi.', 'Yan yüzde kılcal çatlak var, epoksi enjeksiyon yapılacak.', 'Boy 8 mm uzun, uç kesilecek.'];
+        v_road text[] := array['Taşımada boya çizilmiş, şantiyede rötuş yapılacak.', 'Uç levhası taşımada eğilmiş, doğrultulacak.', 'Kenarı araç üstünde kırılmış, tamir edilecek.'];
+        v_plate text[] := array['34 DMO 214', '41 DMO 087', '06 DMO 553', '33 DMO 306', '16 DMO 742']; v_driver text[] := array['Halil Demo', 'Recep Demo', 'Sinan Demo', 'Yakup Demo', 'Cemil Demo'];
+begin
+  if v_planner is null or v_insp is null or v_ship is null then return; end if;
+  for r in select s.k from demo_feed.shop_jobs() s join projects p on p.job_no = s.job_no and p.is_active
+            where not exists (select 1 from fb_lots f where f.project_id = p.id and f.title = s.title)
+              and (s.opens <= p_day or s.opens is null and (select count(*) filter (where x.stage in ('coated', 'sent', 'site', 'set') or x.stage = 'checked' and not f.has_coat) >= 0.8 * count(*) and count(*) > 0
+                                                             from demo_feed.shop_jobs() t join fb_lots f on f.project_id = p.id and f.title = t.title join fb_pieces x on x.lot_id = f.id where t.k = s.after)) loop
+    perform demo_feed.shop_open(p_day, r.k);
+  end loop;
+  for l in select f.id, f.project_id, f.kind, f.due_on, f.has_cut, f.has_coat, f.created_at::date as opened, j.speed, j.road, j.on_site, j.job_no, fb_ready(f.has_coat) as ready, (select count(*) from fb_pieces x where x.lot_id = f.id) as total
+             from fb_lots f join projects p on p.id = f.project_id join demo_feed.shop_jobs() j on j.job_no = p.job_no and j.title = f.title where f.closed_on is null order by f.number loop
+    v_site := demo_feed.who(case when l.job_no = '20002' then 'INS-SS1' else 'ALT-SS1' end);
+    v_rate := l.total / greatest(6, ((l.due_on - l.opened) - 10) * 6 / 7.0) * l.speed;
+    v_n := floor(v_rate)::int + (demo_feed.pct(l.id::text || p_day) < (v_rate - floor(v_rate)) * 100)::int;
+
+    -- The crane sets what lies on site, in the order of the zone, until it reaches a piece that is missing. With nothing to lift it is called again for a later day.
+    for r in select z.id, z.crane_on, ceil(coalesce(z.per_day, 4))::int as per_day from fb_zones z where z.project_id = l.project_id and exists (select 1 from fb_pieces x where x.lot_id = l.id and x.zone_id = z.id and x.stage <> 'set') and (z.crane_on <= p_day or z.crane_on is null and l.on_site) order by z.crane_on, z.name loop
+      v_ids := array(select q.id from (select x.id, row_number() over w as n, bool_and(x.stage = 'site' and x.fix is null and x.stage_on < p_day) over w as here from fb_pieces x where x.zone_id = r.id and x.stage <> 'set' window w as (order by x.seq nulls last, x.mark)) q where q.here and q.n <= r.per_day order by q.n);
+      if cardinality(v_ids) > 0 then
+        perform demo_feed.act_as(v_site); perform fb_step(v_ids, jsonb_build_object('to', 'set', 'on', p_day)); perform demo_feed.act_as(null);
+      elsif r.crane_on is not null then
+        update fb_zones set crane_on = demo_feed.workday(p_day + 4 + demo_feed.pct(r.id::text || p_day) % 5), updated_by = v_planner, updated_at = p_day + time '05:20' where id = r.id;
+      end if;
+    end loop;
+
+    -- Trucks that arrive, trucks that leave, trucks that are called
+    perform demo_feed.act_as(v_ship);
+    for r in select b.id, count(*) as n from fb_loads b join fb_pieces x on x.load_id = b.id where x.lot_id = l.id and b.sent_on is not null and b.arrived_on is null and b.sent_on + l.road + demo_feed.pct(b.id::text) % 3 <= p_day group by b.id, b.number order by b.number loop
+      v_h := demo_feed.pct(r.id::text || 'in');
+      select x.id into v_one from fb_pieces x where x.load_id = r.id order by demo_feed.pct(x.id::text), x.id limit 1;
+      perform fb_load_arrive(r.id, jsonb_build_object('on', p_day) || case when v_h < 6 then jsonb_build_object('damaged', jsonb_build_array(jsonb_build_object('id', v_one, 'what', v_road[case when l.kind = 'precast' then 3 else 1 + v_h % 2 end])))
+        when v_h < 12 and r.n > 3 then jsonb_build_object('missing', jsonb_build_array(v_one)) else '{}' end);
+    end loop;
+    for r in select b.id from fb_loads b where b.sent_on is null and coalesce(b.planned_on, p_day) <= p_day and exists (select 1 from fb_pieces x where x.load_id = b.id and x.lot_id = l.id) order by b.number loop
+      perform fb_load_send(r.id, p_day);
+    end loop;
+    if l.on_site then
+      v_ids := array(select x.id from fb_pieces x where x.lot_id = l.id and x.stage = l.ready and x.fix is null and x.stage_on < p_day - 1);
+      perform demo_feed.act_as(v_site);
+      if cardinality(v_ids) > 0 then perform fb_step(v_ids, jsonb_build_object('to', 'site', 'on', p_day)); end if;
+    else
+      for i in 1..3 loop
+        select min(x.stage_on) as since, count(*) as n, (array_agg(coalesce(x.weight_kg, 0) order by z.crane_on nulls last, x.seq, x.mark))[1] as first_kg into r from fb_pieces x left join fb_zones z on z.id = x.zone_id where x.lot_id = l.id and x.stage = l.ready and x.fix is null and x.load_id is null;
+        exit when r.n = 0 or r.n < 8 and r.since > p_day - 4 and r.first_kg < 15000;   -- a truck does not leave half empty
+        v_ids := array(select q.id from (select x.id, sum(coalesce(x.weight_kg, 0)) over w as kg, row_number() over w as n from fb_pieces x left join fb_zones z on z.id = x.zone_id where x.lot_id = l.id and x.stage = l.ready and x.fix is null and x.load_id is null
+                        window w as (order by z.crane_on nulls last, x.seq nulls last, x.mark)) q where q.n = 1 or q.kg <= 24000 and q.n <= 16);
+        v_h := demo_feed.pct(l.id::text || p_day || i);
+        v_load := fb_load_save(jsonb_build_object('project_id', l.project_id, 'planned_on', demo_feed.workday(p_day + 1 + v_h % 2), 'plate', v_plate[1 + v_h % 5], 'driver', v_driver[1 + v_h % 5]));
+        perform fb_load_put(v_load, v_ids);
+      end loop;
+    end if;
+
+    -- The shop: paint, inspection, making, cutting; what had to be corrected is released again after some days
+    perform demo_feed.act_as(v_planner);
+    v_ids := array(select x.id from fb_pieces x where x.lot_id = l.id and l.has_coat and x.stage = 'checked' and x.fix is null and x.stage_on < p_day - 1 order by x.stage_on, x.mark limit v_n + 2);
+    if cardinality(v_ids) > 0 then perform fb_step(v_ids, jsonb_build_object('to', 'coated', 'on', p_day)); end if;
+    perform demo_feed.act_as(v_insp);
+    for r in select x.id, x.fix from fb_pieces x where x.lot_id = l.id and x.fix is not null and x.fix_on + 2 + demo_feed.pct(x.id::text || x.fix_on) % 5 <= p_day order by x.mark loop
+      perform fb_fixed(array[r.id], case when r.fix like 'Rev.%' then 'Yeni revizyona getirildi, ölçüldü.' when r.fix like 'Not on load%' then 'Atölyede bulundu, sonraki araçla gidecek.' else 'Düzeltildi, yeniden kontrol edildi.' end, r.fix like 'Rev.%');
+    end loop;
+    v_ids := '{}';
+    for r in select x.id, not exists (select 1 from fb_moves m where m.piece_id = x.id and m.step = 'fix') as fresh from fb_pieces x where x.lot_id = l.id and x.stage = 'made' and x.fix is null and x.stage_on < p_day order by x.stage_on, x.mark limit v_n + 2 loop
+      v_h := demo_feed.pct(r.id::text || 'qc');
+      if r.fresh and v_h < 7 then perform fb_fix(array[r.id], case when l.kind = 'precast' then v_cast[1 + v_h % 4] else v_bad[1 + v_h % 4] end); else v_ids := v_ids || r.id; end if;
+    end loop;
+    if cardinality(v_ids) > 0 then perform fb_step(v_ids, jsonb_build_object('to', 'checked', 'on', p_day)); end if;
+    perform demo_feed.act_as(v_planner);
+    if l.has_cut then
+      v_ids := array(select x.id from fb_pieces x where x.lot_id = l.id and x.stage = 'cut' and x.fix is null and x.stage_on < p_day - 1 order by x.stage_on, x.mark limit v_n + 1);
+      if cardinality(v_ids) > 0 then perform fb_step(v_ids, jsonb_build_object('to', 'made', 'on', p_day)); end if;
+    end if;
+    v_ids := array(select x.id from fb_pieces x left join fb_zones z on z.id = x.zone_id where x.lot_id = l.id and x.stage = 'todo' and x.fix is null order by z.crane_on nulls last, z.name, x.seq nulls last, x.mark limit v_n);
+    if cardinality(v_ids) > 0 then perform fb_step(v_ids, jsonb_build_object('to', case when l.has_cut then 'cut' else 'made' end, 'on', p_day)); end if;
+    perform demo_feed.act_as(null);
+    update fb_lots set closed_on = p_day, updated_by = v_planner where id = l.id and l.total > 0 and not exists (select 1 from fb_pieces x where x.lot_id = l.id and x.stage <> 'set');
+  end loop;
+  -- What was written now belongs to this day, also when an earlier day is played
+  update fb_moves m set on_day = p_day, at = p_day + time '04:10' + q.n * interval '7 seconds' from (select id, row_number() over (order by at, id) as n from fb_moves where at >= v_from) q where m.id = q.id;
+  if p_day < v_today then
+    update fb_pieces set fix_on = p_day where fix is not null and fix_on = v_today;
+    update fb_loads set created_at = p_day + time '04:30' where created_at::date >= v_today;
+  end if;
+end $function$
+;
+
+-- ───────────── Scaffolds and temporary works (0163) ─────────────
+CREATE OR REPLACE FUNCTION demo_feed.scaffold_places()
+ RETURNS TABLE(job_no text, n int, kind text, title text, place text, height numeric, kg int, builder int, days int)
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select * from (values
+    ('20001', 1, 'scaffold', 'A blok kuzey cephe iskelesi', 'A blok', 18.0, 200, 16, 90), ('20001', 2, 'shoring', 'Otopark rampası kalıp iskelesi', 'Açık saha', 3.8, 750, 17, 40), ('20001', 3, 'scaffold', 'B blok güney cephe iskelesi', 'B blok', 18.0, 200, 16, 100),
+    ('20001', 4, 'excavation', 'Peyzaj duvarı temel kazısı', 'Açık saha', 2.4, null, null, 25), ('20001', 5, 'mobile', 'Kat 3 tavan işleri seyyar iskelesi', 'Kat 3', 4.2, 150, null, 50), ('20001', 6, 'shoring', 'C blok giriş saçağı kalıp iskelesi', 'Açık saha', 4.6, 750, 17, 45),
+    ('20002', 1, 'scaffold', 'Türbin binası batı cephe iskelesi', null, 22.0, 200, 18, 110), ('20002', 2, 'platform', 'Kazan bakım katı yükleme platformu', null, 12.5, 1000, 18, 95), ('20002', 3, 'excavation', 'Trafo temeli kazısı', null, 3.6, null, null, 35),
+    ('20002', 4, 'mobile', 'Boru köprüsü seyyar iskelesi', null, 6.5, 200, null, 60), ('20002', 5, 'shoring', 'Türbin kaidesi kalıp iskelesi', null, 7.2, 1200, 18, 50), ('20002', 6, 'scaffold', 'Baca alt bölüm çevre iskelesi', null, 26.0, 200, 18, 100),
+    ('20003', 1, 'scaffold', 'Üst geçit Ü3 orta ayak iskelesi', null, 9.5, 200, 19, 70), ('20003', 2, 'shoring', 'Köprü 4 tabliye kalıp iskelesi', null, 8.4, 1500, 19, 55), ('20003', 3, 'excavation', 'Km 28 menfez kazısı', null, 4.1, null, null, 30),
+    ('20003', 4, 'platform', 'Üst geçit Ü4 başlık kirişi çalışma platformu', null, 7.8, 300, 19, 60), ('20003', 5, 'shoring', 'Km 31 alt geçit perde kalıp iskelesi', null, 6.0, 900, 19, 45),
+    ('20004', 1, 'scaffold', 'Atrium iç cephe iskelesi', 'A blok', 24.0, 200, 20, 110), ('20004', 2, 'platform', 'Çatı çeliği yükleme platformu', 'A blok', 21.0, 1000, 20, 80), ('20004', 3, 'shoring', 'Otopark giriş rampası kalıp iskelesi', 'Açık saha', 3.9, 750, 20, 40),
+    ('20004', 4, 'mobile', 'Mağaza koridoru seyyar iskelesi', 'Kat 1', 4.0, 150, null, 55),
+    ('20005', 1, 'shoring', '3. ayak başlık kirişi kalıp iskelesi', null, 14.0, 1500, 18, 55), ('20005', 2, 'scaffold', '2. ayak çevre iskelesi', null, 16.0, 200, 18, 90), ('20005', 3, 'excavation', 'Kuzey kenar ayak kazısı', null, 5.2, null, null, 35),
+    ('20005', 4, 'platform', 'Tabliye altı askı platformu', null, 11.0, 300, 18, 100), ('20005', 5, 'scaffold', '4. ayak çevre iskelesi', null, 16.0, 200, 18, 85),
+    ('20006', 1, 'scaffold', 'Poliklinik doğu cephe iskelesi', 'B blok', 21.0, 200, 16, 100), ('20006', 2, 'mobile', 'Ameliyathane tavan içi seyyar iskelesi', 'Kat 2', 3.6, 150, null, 50), ('20006', 3, 'shoring', 'Helikopter pisti kalıp iskelesi', 'A blok', 5.4, 1200, 17, 50),
+    ('20006', 4, 'scaffold', 'Enerji merkezi çevre iskelesi', 'Teknik hacim', 12.0, 200, 16, 80), ('20006', 5, 'excavation', 'Medikal gaz tankı temel kazısı', 'Açık saha', 2.8, null, null, 25),
+    ('20007', 1, 'platform', '24. kat yükleme platformu', null, 86.0, 1000, 20, 75), ('20007', 2, 'scaffold', 'Kule çekirdeği merdiven iskelesi', null, 34.0, 200, 20, 110), ('20007', 3, 'shoring', '31. kat döşeme kalıp iskelesi', null, 3.4, 750, 20, 40),
+    ('20007', 4, 'scaffold', 'Zemin kat giriş saçağı iskelesi', null, 7.0, 200, 20, 70), ('20007', 5, 'platform', '30. kat yükleme platformu', null, 107.0, 1000, 20, 75),
+    ('20008', 1, 'scaffold', 'Baca boya iskelesi', null, 30.0, 200, 17, 90), ('20008', 2, 'scaffold', 'Kazan binası eksik işler iskelesi', null, 15.0, 200, 17, 80), ('20008', 3, 'mobile', 'Kablo tavası tamamlama seyyar iskelesi', null, 5.0, 150, null, 45),
+    ('20009', 1, 'scaffold', 'Viyadük 2. ayak onarım iskelesi', null, 19.0, 200, 19, 90), ('20009', 2, 'platform', 'Genleşme derzi değişim platformu', null, 17.5, 300, 19, 70), ('20009', 3, 'mobile', 'Kavşak köprüsü korkuluk seyyar iskelesi', null, 4.8, 150, null, 50),
+    ('20011', 1, 'excavation', 'A blok temel kazısı', 'A blok', 6.5, null, null, 60), ('20011', 2, 'excavation', 'B blok temel kazısı', 'B blok', 6.2, null, null, 70), ('20011', 3, 'shoring', 'A blok bodrum kat kalıp iskelesi', 'A blok', 3.2, 750, 17, 40),
+    ('20011', 4, 'platform', 'Şantiye girişi koruma platformu', 'Açık saha', 3.5, 300, null, 110), ('20011', 5, 'shoring', 'B blok bodrum kat kalıp iskelesi', 'B blok', 3.2, 750, 17, 40)
+  ) v(job_no, n, kind, title, place, height, kg, builder, days) $function$
+;
+
+-- The register: put up, handed over, checked every week, closed when something is wrong, taken down. Two people look at them, now and then a day late.
+CREATE OR REPLACE FUNCTION demo_feed.scaffolds(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare s record; p record; t record; h int; v uuid; v_by uuid; v_name text; v_last date; v_stand int; v_storm boolean; v_ok boolean; v_kind text; v_points text[]; v_words text[]; v_what jsonb;
+begin
+  if demo_feed.who('ISG-01') is null or demo_feed.who('ISG-02') is null then return; end if;
+  for s in select x.*, j.job_no, j.is_active, coalesce(l.days, 60) as days from hse_scaffolds x join projects j on j.id = x.project_id join demo_feed.scaffold_places() l on l.job_no = j.job_no and l.title = x.title where x.status <> 'gone' order by x.number loop
+    h := demo_feed.pct(s.id::text || p_day); v_storm := demo_feed.pct(s.project_id::text || p_day || 'storm') < 1;
+    v_by := demo_feed.who(case when s.job_no in ('20001', '20002', '20003', '20006', '20008') then 'ISG-01' else 'ISG-02' end); select e.first_name || ' ' || e.last_name into v_name from hr_employees e where e.user_id = v_by limit 1;
+    select max(c.on_day) into v_last from hse_scaffold_checks c where c.scaffold_id = s.id;
+    v_points := case s.kind when 'scaffold' then array['ties', 'deck', 'rail', 'sign'] when 'mobile' then array['wheels', 'out', 'rail'] when 'shoring' then array['props', 'brace', 'pins', 'load'] when 'excavation' then array['crack', 'edge', 'fence'] else array['gate', 'sign', 'loose'] end;
+    v_words := case s.kind when 'scaffold' then array['Üçüncü kotta iki ankraj sökülmüş.', 'Kuzey ucunda bir kalas eksik.', 'Köşede ara korkuluk çıkarılmış.', 'Yük levhası düşmüş, yenisi asılacak.'] when 'mobile' then array['Bir tekerlek kilidi kırık.', 'Yan destekler açılmamış.', 'Ara korkuluk takılmamış.']
+      when 'shoring' then array['Köşedeki dikme eğilmiş.', 'Bir yönde çapraz eksik.', 'İki pim yerine inşaat demiri kullanılmış.', 'Üzerine kalıp panosu yığılmış.'] when 'excavation' then array['Yağmurdan sonra kenarda çatlak oluşmuş.', 'Hafriyat kenara 40 cm mesafede yığılmış.', 'Doğu kenarında çit devrilmiş.'] else array['Kapı kendiliğinden kapanmıyor.', 'Yük levhası okunmuyor.', 'Platformda gevşek malzeme bırakılmış.'] end;
+    v_what := jsonb_build_object('failed', jsonb_build_array(v_points[1 + h % cardinality(v_points)]), 'remark', v_words[1 + h % cardinality(v_points)]);
+    perform demo_feed.act_as(v_by);
+    if s.status = 'building' then
+      if s.drawn and s.drawn_on is null then
+        update hse_scaffolds set drawn_by = 'Yapı mühendisi Orhan Demo', drawn_on = p_day, updated_by = v_by where id = s.id;
+      elsif s.created_at::date + 2 + demo_feed.pct(s.id::text) % 3 <= p_day and (v_last is null or v_last < p_day) then
+        v_ok := v_last is not null or demo_feed.pct(s.id::text || 'first') >= 14;
+        perform hse_scaffold_check(s.id, jsonb_build_object('kind', 'release', 'on', p_day, 'ok', v_ok, 'person', v_name) || case when v_ok then '{}' else v_what end);
+      end if;
+    elsif s.handed_on + s.days + demo_feed.pct(s.id::text) % 12 <= p_day and (s.kind <> 'shoring' or s.strike_on < p_day) then
+      perform hse_scaffold_gone(s.id, p_day);
+    elsif s.kind = 'shoring' and s.strike_on is null and s.status = 'in_use' and s.handed_on + 24 + demo_feed.pct(s.id::text) % 9 <= p_day and v_last < p_day then
+      perform hse_scaffold_check(s.id, jsonb_build_object('kind', 'strike', 'on', p_day, 'ok', true, 'person', v_name, 'remark', '28 günlük numune sonucu görüldü.'));
+    elsif s.status = 'closed' and v_last + 1 + demo_feed.pct(s.id::text || v_last) % 3 <= p_day then
+      perform hse_scaffold_check(s.id, jsonb_build_object('kind', 'changed', 'on', p_day, 'ok', true, 'person', v_name, 'remark', 'Eksik giderildi, yeniden bakıldı.'));
+    elsif s.status = 'in_use' and v_last < p_day and (v_storm or s.next_on <= p_day and h < 68) then
+      v_ok := demo_feed.pct(s.id::text || p_day || 'ok') >= case when v_storm then 20 else 7 end; v_kind := case when v_storm then 'weather' else 'weekly' end;
+      perform hse_scaffold_check(s.id, jsonb_build_object('kind', v_kind, 'on', p_day, 'ok', v_ok, 'person', v_name) || case when not v_ok then v_what when v_storm then jsonb_build_object('remark', 'Gece fırtınasından sonra bakıldı.') else '{}' end);
+    end if;
+    perform demo_feed.act_as(null);
+    update hse_scaffold_checks set created_at = p_day + time '06:40' + h * interval '1 minute' where scaffold_id = s.id and on_day = p_day and created_at::date > p_day;
+  end loop;
+  -- A new one goes up when fewer stand on the site than it needs: a place that never had one first, then the one that has been free for longest
+  for p in select j.id, j.org_id, j.job_no from projects j where j.is_active and exists (select 1 from demo_feed.scaffold_places() l where l.job_no = j.job_no) order by j.job_no loop
+    select count(*) into v_stand from hse_scaffolds x where x.project_id = p.id and x.status <> 'gone';
+    continue when v_stand >= 3 + (p.job_no in ('20001', '20002', '20007'))::int or demo_feed.pct(p.id::text || p_day || 'build') >= 30;
+    select l.* into t from demo_feed.scaffold_places() l where l.job_no = p.job_no and not exists (select 1 from hse_scaffolds x where x.project_id = p.id and x.title = l.title and (x.status <> 'gone' or x.gone_on > p_day - 20))
+     order by (select max(x.gone_on) from hse_scaffolds x where x.project_id = p.id and x.title = l.title) nulls first, l.n limit 1;
+    continue when t.title is null;
+    v_by := demo_feed.who(case when p.job_no in ('20001', '20002', '20003', '20006', '20008') then 'ISG-01' else 'ISG-02' end);
+    perform demo_feed.act_as(v_by);
+    v := hse_scaffold_save(jsonb_build_object('project_id', p.id, 'kind', t.kind, 'title', t.title, 'location_id', (select l.id from site_locations l where l.project_id = p.id and l.name = t.place limit 1), 'vendor_id', case when t.builder is not null then 'd0000000-0000-4000-8000-0000000000' || t.builder end,
+      'height_m', t.height, 'max_kg', t.kg, 'drawn', t.kind in ('shoring', 'platform') or t.kind = 'scaffold' and t.height > 13.5 or t.kind = 'excavation' and t.height > 3, 'every_days', 7, 'contact', case when p.job_no in ('20001', '20002', '20003', '20006', '20008') then 'İSG birimi, 0532 000 00 11' else 'İSG birimi, 0532 000 00 12' end));
+    perform demo_feed.act_as(null);
+    -- an excavation carries nobody: the load beside its edge is what is written on the tag
+    update hse_scaffolds set created_at = p_day + time '05:50', max_kg = coalesce(max_kg, 500), note = case when t.kind = 'excavation' then 'Yazan yük, kenardan 1 metre uzaktaki yüktür.' end where id = v;
+  end loop;
+end $function$
+;
+
+-- ───────────── Released drawings that change (0163) ─────────────
+CREATE OR REPLACE FUNCTION demo_feed.new_revision(p_day date, p_doc uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare x record; v_next text; v_id uuid;
+begin
+  select v.*, d.project_id as job, d.number as no into x from dc_documents d join dc_revisions v on v.id = d.current_rev_id where d.id = p_doc;
+  v_next := lpad((x.rev::int + 1)::text, greatest(length(x.rev), 2), '0');
+  v_id := demo_feed.ins(p_day, x.job, 'dc_revisions', to_jsonb(x) - 'job' - 'no' - 'id' - 'created_at' || jsonb_build_object('rev', v_next, 'version', 1, 'state', 'current', 'placeholder', false, 'doc_status', 'FC', 'purpose', 'IFC', 'review_code', 'A', 'review_status', 'reviewed',
+    'revision_date', p_day, 'file_name', x.no || '_' || v_next || '.pdf', 'created_by', demo_feed.who('MT-02')));
+  insert into dc_doc_events (document_id, revision_id, event, detail, actor, org_id, at, tenant_id) values (p_doc, v_id, 'superseded', 'rev ' || v_next, demo_feed.who('MT-02'), (select id from dc_orgs where is_home limit 1), p_day + time '05:50', x.org_id);
+  return v_id;
+end $function$
+;
+
+-- About once a week a drawing that is in use changes. The design engineer looks at what it touches, pieces are taken over or corrected, document control changes the paper copies on site.
+CREATE OR REPLACE FUNCTION demo_feed.revise(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare r record; x record; h int; v_effect text; v_note text; v_ids uuid[]; v_from timestamptz := clock_timestamp(); v_planner uuid := demo_feed.who('MT-02'); v_dc uuid := demo_feed.who('MT-03');
+        v_none text[] := array['Değişen yer başka aksta, süren işe dokunmuyor.', 'Yalnızca ölçü yazısı düzeltildi.', 'Not ve antet değişti, ölçüler aynı.'];
+        v_told text[] := array['Yeni baskı dağıtıldı, eskisi toplanıyor.', 'İmalatçıya ve şantiyeye yazıldı.', 'Ekiplere yerinde gösterildi.', 'Tedarikçiye yeni revizyon gönderildi, teyit alındı.'];
+        v_price text[] := array['Kesit büyüdü, tedarikçi fark bildirdi.', 'Yapılmış kısım değişiyor, işverene bildirilecek.'];
+begin
+  if extract(isodow from p_day) > 5 or v_planner is null then return; end if;
+  if demo_feed.pct(p_day || 'revise') < 24 then
+    select d.id into r from dc_documents d join dc_revisions v on v.id = d.current_rev_id join projects p on p.id = d.project_id and p.is_active
+     where d.status = 'active' and not d.locked and d.doc_type = 'DWG' and v.rev ~ '^\d+$' and v.created_at::date < p_day - 25 and en_rev_stage(v.purpose, v.doc_status, v.review_code, v.review_status, v.placeholder) = 3
+       and (exists (select 1 from fb_pieces f where f.document_id = d.id and f.stage not in ('todo', 'set')) or exists (select 1 from dc_prints t where t.document_id = d.id and t.returned_on is null)
+         or exists (select 1 from po_lines l join po o on o.id = l.po_id and o.project_id = d.project_id and o.status in ('waiting', 'approved') where l.drawing_no = d.number))
+     order by demo_feed.pct(d.id::text || p_day), d.id limit 1;
+    if r.id is not null then perform demo_feed.new_revision(p_day, r.id); end if;
+  end if;
+  for r in select i.* from en_impact(p_day - 45) i where i.effect is null and i.released and i.on_day + 2 + demo_feed.pct(i.revision_id::text) % 5 <= p_day and i.prints + i.pieces + i.orders + i.requests + i.checks + i.firms > 0 order by i.on_day, i.number limit 4 loop
+    h := demo_feed.pct(r.revision_id::text || 'effect');
+    v_effect := case when r.pieces + r.orders + r.requests = 0 then case when h < 25 then 'none' else 'told' end when h < 25 then 'none' when h < 82 then 'told' else 'price' end;
+    v_note := case v_effect when 'none' then v_none[1 + h % 3] when 'told' then v_told[1 + h % 4] else v_price[1 + h % 2] end;
+    insert into en_rev_checks(revision_id, org_id, document_id, effect, note, checked_by, checked_on) select v.id, v.org_id, v.document_id, v_effect, v_note, v_planner, p_day from dc_revisions v where v.id = r.revision_id on conflict do nothing;
+    if v_effect = 'price' then
+      perform demo_feed.ins(p_day, r.project_id, 'fin_change_events', jsonb_build_object('org_id', (select p.org_id from projects p where p.id = r.project_id), 'project_id', r.project_id, 'title', left(r.title, 110) || ', rev. ' || r.rev, 'origin', 'DESIGN', 'origin_ref', r.number, 'status', 'open', 'description', v_note, 'aware_date', p_day, 'created_by', v_planner,
+        'number', 'CE-' || lpad((coalesce((select max(substring(c.number from '\d+$')::int) from fin_change_events c where c.project_id = r.project_id and c.number ~ '^CE-\d+$'), 0) + 1)::text, 4, '0')));
+    end if;
+    perform demo_feed.act_as(v_planner);
+    v_ids := array(select f.id from v_fb_pieces f where f.document_id = r.document_id and f.old and f.fix is null and (v_effect = 'none' or f.stage = 'set' or demo_feed.pct(f.id::text || r.rev) < 45));
+    if cardinality(v_ids) > 0 then perform fb_rev_fits(v_ids, 'Değişen ayrıntı bu parçada yok.'); end if;
+    v_ids := array(select f.id from v_fb_pieces f where f.document_id = r.document_id and f.old and f.fix is null);
+    if cardinality(v_ids) > 0 then perform fb_fix(v_ids, 'Rev. ' || r.rev || ': bağlantı delikleri değişti, yeni resme göre delinecek.'); end if;
+    perform demo_feed.act_as(null);
+  end loop;
+  for x in select t.id, t.org_id, t.project_id, t.document_id, t.copies, t.location_id, t.place, t.holder, t.holder_id, c.id as rev_id from dc_prints t join dc_documents d on d.id = t.document_id join dc_revisions o on o.id = t.revision_id join dc_revisions c on c.id = d.current_rev_id
+            where t.returned_on is null and o.id <> c.id and o.created_at < c.created_at and en_rev_stage(c.purpose, c.doc_status, c.review_code, c.review_status, c.placeholder) = 3 and c.created_at::date + 2 + demo_feed.pct(t.id::text) % 16 <= p_day order by c.created_at, t.id limit 2 loop
+    update dc_prints set returned_on = p_day, returned_by = v_dc where id = x.id;
+    perform demo_feed.ins(p_day, x.project_id, 'dc_prints', jsonb_build_object('org_id', x.org_id, 'project_id', x.project_id, 'document_id', x.document_id, 'revision_id', x.rev_id, 'copies', x.copies, 'location_id', x.location_id, 'place', x.place, 'holder', x.holder, 'holder_id', x.holder_id, 'handed_on', p_day, 'handed_by', v_dc));
+  end loop;
+  update fb_moves m set on_day = p_day, at = p_day + time '04:50' + q.n * interval '7 seconds' from (select id, row_number() over (order by at, id) as n from fb_moves where at >= v_from) q where m.id = q.id;
+  if p_day < core_today() then update fb_pieces set fix_on = p_day where fix is not null and fix_on = core_today(); end if;
+end $function$
+;
+
+-- A drawing that is released for the site, for a line of a requisition.
+CREATE OR REPLACE FUNCTION demo_feed.drawing_for(p_project uuid, p_key text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select d.number from dc_documents d join dc_revisions v on v.id = d.current_rev_id
+   where d.project_id = p_project and d.doc_type = 'DWG' and d.status = 'active' and en_rev_stage(v.purpose, v.doc_status, v.review_code, v.review_status, v.placeholder) = 3 order by demo_feed.pct(d.id::text || p_key), d.id limit 1 $function$
 ;
 
 -- Schedule: 05:00 UTC = 08:00 Turkey. Stop with: select cron.unschedule('demo-daily-feed');
