@@ -19,7 +19,7 @@ export default async function VendorClaims({ searchParams }: { searchParams: { d
   const [{ data: rows }, { data: bal }, { data: vendors }, { data: canChange }, { data: canSettle }, { data: people }, { data: recs }] = await Promise.all([
     supabase.from('vendor_claims').select('*, vendors(name), po(number)').order('created_at', { ascending: false }).limit(1000),
     supabase.from('v_vendor_claim_balance').select('*').order('open_amount', { ascending: false }),
-    supabase.from('vendors').select('id, name').order('name').limit(2000),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name'),
     supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.vendor_claims.change' }),
     supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.vendor_claims.settle' }),
     supabase.from('profiles').select('id, first_name, last_name, email'),

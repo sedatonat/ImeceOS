@@ -33,8 +33,9 @@ export async function loadWarranties(s: SupabaseClient, today: string, known: Pr
   for (const c of board.cells) by.set(c.sys.project_id, [...(by.get(c.sys.project_id) ?? []), c]);
   return [...by].map(([p, cs]) => warranty(p, cs, terms.of(p)?.defects_months ?? null, today)).filter((w): w is Warranty => !!w).sort((a, b) => a.until.localeCompare(b.until));
 }
+/** The firms we work with, to choose from. The candidates of the directory stay out: they are thousands, and nothing was ever agreed with them. */
 export async function loadVendors(s: SupabaseClient) {
-  const list = (await all<{ id: string; name: string }>(() => s.from('vendors').select('id, name'))).sort((a, b) => a.name.localeCompare(b.name, 'tr')), by = new Map(list.map((v) => [v.id, v.name]));
+  const list = (await all<{ id: string; name: string }>(() => s.from('vendors').select('id, name').neq('status', 'candidate'))).sort((a, b) => a.name.localeCompare(b.name, 'tr')), by = new Map(list.map((v) => [v.id, v.name]));
   return { list, name: (id?: string | null) => (id ? by.get(id) ?? '—' : null) };
 }
 /** The names of a few firms, for a list that shows only those: all firms are thousands. */

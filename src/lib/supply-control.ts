@@ -29,11 +29,13 @@ export async function supplyControl(s: SupabaseClient, today = todayIst()): Prom
 
   // 2. Vendors below their scorecard band (watch = under the approved band, 0079).
   const vendors = safe(async () => {
-    const [{ data: vs, error }, { data: perf }, { data: vpr }, { data: ws }] = await Promise.all([
-      s.from('vendors').select('id, name, category_codes, status').eq('status', 'active').limit(3000),
-      s.from('v_vendor_perf').select('*').limit(5000), s.from('vendor_period_ratings').select('vendor_id, criterion, score').limit(20000), s.from('vendor_score_weights').select('*'),
-    ]);
+    const { data: vs, error } = await s.from('vendors').select('id, name, category_codes, status').eq('status', 'active').limit(3000);
     if (error) throw error;
+    // Delivery figures only for the firms that are judged here: the view also holds the thousands of candidates of the directory.
+    const [{ data: perf, error: e2 }, { data: vpr }, { data: ws }] = await Promise.all([
+      s.from('v_vendor_perf').select('*').in('vendor_id', (vs ?? []).map((v: any) => v.id)), s.from('vendor_period_ratings').select('vendor_id, criterion, score').limit(20000), s.from('vendor_score_weights').select('*'),
+    ]);
+    if (e2) throw e2;
     return ((vs ?? []) as any[]).flatMap((v) => {
       const w = pickWeights(ws, v.category_codes ?? []);
       const c = scorecard((perf ?? []).find((x: any) => x.vendor_id === v.id), ((vpr ?? []) as any[]).filter((x) => x.vendor_id === v.id), w);
@@ -73,7 +75,8 @@ export async function supplyControl(s: SupabaseClient, today = todayIst()): Prom
   const stock = safe(async () => {
     const { data: mins, error } = await s.from('min_stock').select('id, stock_code, description, min_qty, reorder_qty, lead_days, daily_usage, policy, cover_days');
     if (error) throw error;
-    const { data: vmin } = (mins ?? []).length ? await s.from('v_min_stock').select('id, on_hand, on_order, open_req').in('id', (mins ?? []).map((m: any) => m.id)) : { data: [] as any[] };
+    const { data: vmin, error: e2 } = (mins ?? []).length ? await s.from('v_min_stock').select('id, on_hand, on_order, open_req') : { data: [] as any[], error: null };
+    if (e2) throw e2;
     const by = new Map(((vmin ?? []) as any[]).map((v) => [v.id, v]));
     return ((mins ?? []) as any[]).map((m) => ({ m, p: minStockPlan(m, by.get(m.id) ?? {}) })).filter((x) => x.p.state !== 'ok')
       .map(({ m, p }) => ({ label: m.stock_code ?? m.description, sub: tx('on hand {h} · on the way {o} · requested {r} · min {min} · suggested {q}', { h: p.h, o: p.onOrder, r: p.openReq, min: p.min, q: p.q }), href: '/app/warehouse/minimum' }));

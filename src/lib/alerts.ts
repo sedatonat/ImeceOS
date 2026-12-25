@@ -92,7 +92,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   const notRec = new Map<string, ARow>();
   (pol ?? []).filter((l: any) => Number(l.received_qty) < Number(l.qty) && l.ros_date && l.ros_date < today).forEach((l: any) => notRec.set(l.po_id, { label: l.po_number, sub: `${l.vendor_name ?? ''} · ROS ${fmtDay(l.ros_date)}`, href: `/app/orders/${l.po_id}?sekme=takip`, when: l.ros_date }));
   // Same rule as the minimum stock screen (v_min_stock + minStockPlan): on hand + on the way + already requested.
-  const { data: vmin } = (mins ?? []).length ? await s.from('v_min_stock').select('id, on_hand, on_order, open_req').in('id', (mins ?? []).map((m: any) => m.id)) : { data: [] as any[] };
+  const { data: vmin } = (mins ?? []).length ? await s.from('v_min_stock').select('id, on_hand, on_order, open_req') : { data: [] as any[] };
   const vBy = new Map((vmin ?? []).map((v: any) => [v.id, v]));
   const below = (mins ?? []).map((m: any) => ({ m, p: minStockPlan(m, vBy.get(m.id) ?? {}) })).filter((x: any) => x.p.state !== 'ok');
   const open = mrl ?? [];

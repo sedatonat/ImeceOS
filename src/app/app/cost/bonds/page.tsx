@@ -19,7 +19,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
     supabase.from('fin_bonds').select('*, projects(job_no), vendors(name), po(number)').order('expiry_date', { ascending: true, nullsFirst: false }).limit(1000),
     supabase.rpc('has_perm', { p_org: org, p_key: 'maliyet.bonds.manage' }),
     supabase.from('projects').select('id, job_no, name').order('job_no'),
-    supabase.from('vendors').select('id, name').order('name').limit(2000),
+    supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name'),
     supabase.from('po').select('id, number').order('created_at', { ascending: false }).limit(500),
     supabase.from('fin_prime_contracts').select('id, number, title').limit(300),
   ]);
