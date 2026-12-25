@@ -30,6 +30,18 @@ test('0160 rules', async (t) => {
     assert.deepEqual(await q(`select tablename || ': ' || policyname as rule, md5(qual) as mark from pg_policies where schemaname = 'public'`), before);
   });
 
+  await t.test('no rule asks itself: reading, adding, changing and removing can be planned on every table', async () => {
+    // a "(select …)" in a rule makes the database look into the rules of the tables it names; a circle is refused only when somebody saves
+    const bad = [];
+    for (const { t: name, c } of await q(`select c.relname as t, (select a.attname from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and a.attidentity = '' order by a.attnum limit 1) as c
+      from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by 1`)) {
+      for (const sql of [`select 1 from public."${name}"`, `insert into public."${name}"("${c}") select "${c}" from public."${name}" where false returning "${c}"`, `update public."${name}" set "${c}" = "${c}" where false returning "${c}"`, `delete from public."${name}" where false`]) {
+        await as(db, admin, `explain ${sql}`).catch((e) => { if (!/permission denied/.test(e.message)) bad.push(`${name}: ${e.message}`); });
+      }
+    }
+    assert.deepEqual(bad, []);
+  });
+
   await t.test('the helper functions inside the rules keep their plan', async () => {
     const slow = await q(`select distinct p.proname from pg_proc p join pg_language l on l.oid = p.prolang join pg_policies x on x.schemaname = 'public' and (x.qual ~ ('\\m' || p.proname || '\\(') or x.with_check ~ ('\\m' || p.proname || '\\('))
       where p.pronamespace = 'public'::regnamespace and l.lanname = 'sql' and p.prosecdef`);

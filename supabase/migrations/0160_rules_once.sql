@@ -50,19 +50,20 @@ alter policy sealed_wall on public.rfq_quotes using (rfq_id <> all ((select publ
 alter policy tm_write on public.tm_watchers using (exists (select 1 from public.tm_items i where i.id = item_id));
 alter policy "read" on public.hse_permit_crew using ((select public.has_perm(public.current_org(), 'hse.hse_permit_crew.change')) or (select public.has_perm(public.current_org(), 'hr.employees.view')) or employee_id = any ((select public.hr_my_ids())::uuid[]));
 alter policy "read" on public.core_pii_access_log using ((select public.has_perm(public.current_org(), 'core.privacy.manage')) or (subject_type = 'hr_employee' and subject_id = any ((select public.hr_my_ids())::uuid[])));
-alter policy "read" on public.org_members using ((user_id = (select auth.uid()) and public.is_org_member(org_id)) or case when org_id = (select public.current_org()) then (select public.has_perm(public.current_org(), 'core.users.view')) else public.has_perm(org_id, 'core.users.view') end);
 alter policy "dc okur" on public.dc_wf_doc_steps using ((select public.is_active()) and ((select public.is_admin()) or (select auth.uid()) = any (assignees) or exists (select 1 from public.dc_reviews w where w.id = review_id)));
 alter policy "dc okur" on public.dc_review_comments using ((select public.is_active()) and ((select public.is_admin()) or exists (select 1 from public.dc_reviews w where w.id = review_id)));
 
 -- 3. Writes the read rules of all tables (or of one) so that the planner can count with them. "(select f())" as a condition counts as "half of the rows"; two or three such
 -- conditions on every table made it expect 28 rows where 7,151 came, and it joined them one by one. "(select nullif(f(), false)) is not null" says the same and counts as "all".
 -- Behind the company wall the row's company is the reader's company: what was asked per row is asked once.
+-- Left out: org_members. The rule for changing a member looks at member_profiles, whose rule looks at org_members again; a "(select …)" in this one makes that a circle the database refuses.
 create or replace function public.core_tune_rules(p_table text default null) returns int language plpgsql set search_path = public as $fn$
 declare p record; q text; n int := 0;
 begin
   for p in select x.tablename, x.policyname, x.qual, exists (select 1 from pg_policies w where w.schemaname = 'public' and w.tablename = x.tablename and w.permissive = 'RESTRICTIVE' and w.cmd = 'ALL'
                 and w.qual = '(org_id = ( SELECT current_org() AS current_org))') as walled
-      from pg_policies x where x.schemaname = 'public' and x.cmd in ('SELECT', 'ALL') and x.qual is not null and (p_table is null or x.tablename = p_table) loop
+      from pg_policies x where x.schemaname = 'public' and x.cmd in ('SELECT', 'ALL') and x.qual is not null and (p_table is null or x.tablename = p_table)
+       and x.tablename <> 'org_members' loop
     q := p.qual;
     if p.walled then
       q := regexp_replace(q, '\s*CASE\s+WHEN \(org_id = \( SELECT current_org\(\) AS current_org\)\) THEN (\( SELECT has_perm\(current_org\(\), ''[a-z0-9_.]+''::text\) AS has_perm\))\s+ELSE has_perm\(org_id, ''[a-z0-9_.]+''::text\)\s+END', '\1', 'g');
