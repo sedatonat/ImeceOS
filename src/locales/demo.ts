@@ -3741,6 +3741,161 @@ Kat döşemesinde geçici destek sırası değişti.|The order of the temporary 
 Basınç testi öncesi kontrol listesi yenilendi.|The checklist before the pressure test was renewed.
 # sonuna kadar kazanılan kıdem tazminatı|Severance earned until the end of #
 Kıdem tazminatı karşılığı|Provision for severance pay
+# Management: the projects in their own words, corrections that held, meters, subscriptions, the lowest price (0169)
+Bitiş # gün kaydı.|The end moved by # days.
+Kritik işte ilerleme yavaş; ikinci ekip gelecek hafta başlıyor.|The critical work is slow; a second crew starts next week.
+Malzeme geç geldi, montaj sırası değiştirildi.|Material came late, the order of installation was changed.
+Hava yüzünden dış işler durdu, iç işler öne alındı.|The weather stopped the outside work, inside work was moved forward.
+Maliyet tahmini yüzde # arttı.|The cost forecast rose by # percent.
+Maliyet tahmini yüzde # azaldı.|The cost forecast fell by # percent.
+Artışın çoğu tek bir iş kaleminden geliyor; taşeron fiyatı yeniden görüşülüyor.|Most of it comes from one single item; the subcontractor's price is being talked over again.
+Demir ve beton beklenenden pahalı bağlandı.|Rebar and concrete were bought dearer than expected.
+Vinç kirası uzadı, ay sonunda yeniden bakacağız.|The crane stays on hire longer; we look at it again at the end of the month.
+Bir bölümünü işverenden ek iş olarak istiyoruz.|We claim a part of it from the client as extra work.
+Kalan alımlar bütçenin altında bağlandı.|The remaining purchases were closed below the budget.
+İki taşeronla indirim üzerinde anlaşıldı.|Two subcontractors agreed to a discount.
+Uzun kazıkları işveren onayladı, bitiş # gün kaydı.|The client approved the longer piles, the end moved by # days.
+Yeni bitiş tarihi #.|The new end is #.
+Sel zararı için verdiğimiz talebe hâlâ yanıt gelmedi.|Our claim for the flood damage is still unanswered.
+Zemin iyileştirme ek işi onaylandı, bitiş # gün kaydı.|The extra soil improvement is approved, the end moved by # days.
+Kış boyunca yalnız iyileştirme ve sanat yapıları sürecek.|Through the winter only soil improvement and structures go on.
+Cephe panelleri iki hafta geç geliyor, bitiş # gün kaydı.|The façade panels come two weeks late, the end moved by # days.
+İç sıvayı öne aldık, bu # günü şubatta geri alabiliriz.|We moved the inside plaster forward and can win these # days back in February.
+Ameliyathane tavanlarında tasarım değişti, bitiş # gün kaydı.|The design of the operating-theatre ceilings changed, the end moved by # days.
+Yeni çizimler onaylandı, sipariş verildi.|The new drawings are approved and the order is placed.
+Türbin ilk nehir seferine yetişmiyor, bitiş # gün kaydı.|The turbine misses the first river voyage, the end moved by # days.
+Kara yolu için teklif istedik, karar ocak ayında.|We asked for offers by road, the decision comes in January.
+Program yerinde.|The programme holds.
+İşverenin aralık ödemesi ocağa kalabilir.|The client's December payment may slip to January.
+Maliyet tahmini # milyon TL düştü, kablo alımı bütçenin altında bağlandı.|The cost forecast fell by # million TRY, the cables were bought below the budget.
+Kolon aksı tolerans dışında|Column axis out of tolerance
+Kalıp, aks ölçülmeden kapatıldı.|The formwork was closed before the axis was measured.
+Kolon yüzeyi düzeltildi; kalıp kapanmadan önce aks ölçümü forma eklendi.|The column face was corrected; measuring the axis before closing was added to the form.
+Betonda soğuk derz oluştu|Cold joint in the concrete
+Döküme ara verildi, vibrasyon yetersiz kaldı.|The pour was interrupted and vibrated too little.
+Derz açılıp onarıldı; döküm ekibine vibrasyon eğitimi verildi.|The joint was opened and repaired; the pouring crew was trained in vibrating.
+Duvar eski revizyona göre örüldü|Wall built to an old revision
+Yeni revizyon sahaya ulaşmamış.|The new revision had not reached the site.
+Duvar söküldü; sahadaki eski paftalar toplandı.|The wall was taken down; the old prints on site were collected.
+Çimento torbaları nem aldı|Cement bags became damp
+Malzeme açıkta istiflendi.|The material was stacked in the open.
+Nem alan torbalar ayrıldı; palet ve örtü düzeni kuruldu.|The damp bags were set aside; pallets and covers are in use now.
+Donatı, muayene edilmeden kapatıldı|Rebar covered before the inspection
+Muayene talebi geç açıldı.|The inspection was asked for too late.
+Bir yüz açılıp muayene yapıldı; kalıp kapama için imza şartı kondu.|One face was opened and inspected; closing the formwork now needs a signature.
+Boru askı aralıkları projeden fazla|Pipe hangers further apart than designed
+Ekip askı tablosuna bakmadan çalıştı.|The crew worked without looking at the hanger table.
+Eksik askılar eklendi; ekiple talimatın üzerinden geçildi.|The missing hangers were added; the instruction was gone through with the crew.
+Su yalıtımında bindirme boyu yetersiz|Overlap of the waterproofing too short
+Yöntem bildirisinde bindirme ölçüsü yoktu.|The method statement did not give the overlap.
+Bindirmeler yenilendi; ölçü yöntem bildirisine eklendi.|The overlaps were redone; the measure was added to the method statement.
+Tork anahtarının kalibrasyon süresi geçmiş|Calibration of the torque wrench had run out
+Kalibrasyon takvimi izlenmedi.|Nobody followed the calibration calendar.
+Cıvatalar yeniden sıkıldı; aletin belgesine depodan çıkarken bakılıyor.|The bolts were tightened again; the papers of the tool are checked when it leaves the store.
+Kabulde uygunsuz malzeme|Nonconforming material at receipt
+Parti, tedarikçide kontrol edilmeden yola çıkmış.|The lot left the supplier without a check.
+Reddedilen bölüm iade edildi; tedarikçi sevkten önce kontrol raporu gönderecek.|The rejected part was returned; the supplier sends an inspection report before shipping.
+Ölçüm ve fotoğraflar kayda alındı.|Measurements and photos are on record.
+Alan işaretlendi, devam eden imalat durduruldu.|The area was marked and the work there stopped.
+Düzeltme sahada yerinde doğrulandı.|The correction was verified on site.
+Aynı hata # kez daha görüldü.|The same fault was seen again (#×).
+Ekip değişti, kontrol günlük yapılacak.|The crew has changed, the check becomes daily.
+Tekrar eden kayıt başka bir işten; bu noktada hata görülmedi.|The later report is from other work; here the fault was not seen again.
+Son # kontrolde aynı hata görülmedi.|The last # checks did not show the fault again.
+Sayaca ulaşılamadı, tahmin yazıldı.|The meter could not be reached, the number is estimated.
+Sayaç arızalandı, yenisi takıldı.|The meter broke and was replaced.
+Sayaç kuyusu buz tuttu, tahmin yazıldı.|The meter pit was frozen, the number is estimated.
+Yatakhaneler|Dormitories
+Kamp|Camp
+Şebeke girişi|Grid connection
+Şebeke girişi, trafo #|Grid connection, transformer #
+Şebeke girişi, ana kamp|Grid connection, main camp
+Şebeke girişi, sağ kıyı|Grid connection, right bank
+Bölge elektrik idaresi|Regional electricity board
+Bölge elektrik şebekesi|Regional power grid
+Bölge su idaresi|Regional water board
+Belediye su idaresi|Municipal water company
+Bölge gaz şebekesi|Regional gas network
+Şehir elektrik şebekesi|City power grid
+Yemekhane ve mutfak|Canteen and kitchen
+Ofis ve saha aydınlatması|Office and site lighting
+Beton santrali ve demir atölyesi|Batching plant and rebar shop
+Beton santrali ve demir sahası|Batching plant and rebar yard
+Ön montaj ve kaynak atölyesi|Pre-assembly and welding shop
+Kablo ve pano atölyesi|Cable and panel shop
+Kuyu ve depo çıkışı|Well and tank outlet
+Beton santrali|Batching plant
+Ön montaj sahası|Pre-assembly yard
+Ofis, laboratuvar ve atölye|Office, laboratory and workshop
+Boru ve mekanik atölyesi|Pipe and mechanical shop
+Aydınlatma montaj sahası|Lighting assembly yard
+Şehir suyu, ana kamp|City water, main camp
+Şehir suyu|City water
+Kaynak atölyesi|Welding shop
+Cephe montaj atölyesi|Façade assembly shop
+Demir atölyesi|Rebar shop
+Kamp ısıtması|Heating of the camp
+Isıtılan montaj holü|Heated assembly hall
+Şantiye ve demir atölyesi|Site and rebar shop
+Kazık ve demir sahası|Pile and rebar yard
+Mekanik atölyesi|Mechanical shop
+Şantiye panoları|Site distribution boards
+Nehir pompası ve arıtma çıkışı|River pump and treatment outlet
+Kazık ve beton sahası|Pile and concrete yard
+Ofis ve depo|Office and store
+Demir ve kalıp atölyesi|Rebar and formwork shop
+Kalıp ve demir atölyesi|Formwork and rebar shop
+Boru montaj atölyesi|Pipe assembly shop
+Türbin holü ısıtması|Heating of the turbine hall
+Şantiye trafosu|Site transformer
+Kule vinçler|Tower cranes
+Tesisat atölyesi|Plumbing shop
+Kablo ve pano ekibi|Cable and panel crew
+Beton kürü ve sıva|Concrete curing and plaster
+Kanal ve boru atölyesi|Duct and pipe shop
+Beton kürü ve harç|Concrete curing and mortar
+Şantiye bağlantısı|Site connection
+Kaba inşaat ekibi|Structural crew
+Kuru duvar ekibi|Drywall crew
+Ofis ve e-posta paketi|Office and e-mail package
+E-posta, yazı, tablo ve dosya paylaşımı|E-mail, documents, sheets and shared files
+Çizim programı|Drawing program
+Mimari ve statik çizimler|Architectural and structural drawings
+Fiyat, üç yıllık sözleşmenin ikinci yılı.|Price of the second year of a three-year contract.
+Bina modelleme programı|Building modelling program
+Üç boyutlu model ve çakışma kontrolü|3D model and clash detection
+Planlama programı|Planning program
+İş programları|Work programmes
+PDF inceleme ve işaretleme|PDF review and mark-up
+Çizim ve belge üzerine not|Notes on drawings and documents
+Metraj ve keşif programı|Quantity and estimating program
+İhale metrajı ve birim fiyat|Tender quantities and unit prices
+Görüntülü toplantı|Video meetings
+Şantiyelerle toplantı|Meetings with the sites
+Bulut yedekleme|Cloud backup
+Sunucuların ve belgelerin yedeği|Backup of servers and documents
+Uzaktan destek|Remote support
+Şantiyedeki bilgisayarlara uzaktan yardım|Remote help for the computers on site
+Şifre kasası|Password safe
+Ortak hesapların şifreleri|Passwords of shared accounts
+Drone harita işleme|Drone mapping
+Şantiye fotoğraflarından harita ve hacim|Maps and volumes from site photos
+Kendiliğinden yenilenmiyor, yeniden satın almak gerekiyor.|It does not renew itself, it has to be bought again.
+Yapı analiz programı|Structural analysis program
+Statik hesaplar|Structural calculations
+Bütün merkez kullanıyor.|The whole head office uses it.
+Yeni başlayanlar için # lisans eklendi.|# seats were added for new people.
+Hastane projesinin modeli sürüyor.|The model of the hospital project is still in work.
+Kapanan iki projenin lisansları bırakıldı.|The seats of the two closed projects were given up.
+Şantiyelerle haftalık toplantılar bununla yapılıyor.|The weekly meetings with the sites run on it.
+Otoyol ve köprü projeleri için yeniden alındı.|Bought again for the motorway and the bridge.
+Altı lisans aylardır boş duruyor.|Six seats have been empty for months.
+Kullanılmayan lisanslar için ödeme yapmayalım.|Let us not pay for seats nobody uses.
+Lisansların çoğu kullanılıyor.|Most of the seats are used.
+Her gün kullanılıyor.|It is used every day.
+Pay, iki bloğun inşaat alanına göre: #.|Share by the floor area of the two blocks: #.
+Arsa projenin maliyetinde.|The land is in the project's cost.
+Bitmiş bina: maliyet kesin hesaptan alındı.|Finished building: the cost comes from the final account.
 `;
 
 const CATEGORIES: [string, string][] = [

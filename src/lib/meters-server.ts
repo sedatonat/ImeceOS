@@ -12,7 +12,7 @@ export async function loadMeters(s: SupabaseClient): Promise<Meter[]> {
 export async function loadMeterMonth(s: SupabaseClient, month: string): Promise<MeterMonth[]> {
   const { data, error } = await fetchAll<MeterMonth>(() => s.rpc('cp_meter_month', { p_month: month }), 'meter_id');
   if (error) throw new Error(error.message);
-  return figures(data, ['used', 'usual', 'unit_price', 'amount', 'last_value']);
+  return figures(data, ['used', 'usual', 'unit_price', 'amount', 'last_value', 'billed', 'counted']);
 }
 export async function loadFirmUse(s: SupabaseClient, month: string): Promise<FirmUse[]> {
   const { data, error } = await s.rpc('cp_meter_firms', { p_month: month });

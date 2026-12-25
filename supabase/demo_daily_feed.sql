@@ -188,7 +188,7 @@ begin
   elsif f.stage = 'arrive' then
     select d.warehouse_id into v_wh from stock_docs d where d.project_id = f.project_id and d.doc_type = 'receipt' and d.warehouse_id is not null order by d.id limit 1;
     if v_wh is null then raise exception 'no warehouse for project'; end if;
-    select mv.location_id into v_loc from stock_moves mv where mv.warehouse_id = v_wh and mv.location_id is not null order by mv.id limit 1;
+    select mv.location_id into v_loc from stock_moves mv where mv.warehouse_id = v_wh and mv.location_id is not null and not exists (select 1 from liquid_tanks tank where tank.location_id = mv.location_id) order by mv.id limit 1;
     update shipments set status = 'at_site' where id = f.shipment_id;
     v_doc := demo_feed.ins(p_day, f.project_id, 'stock_docs', jsonb_build_object('doc_type', 'receipt', 'number', v_no || '-GR', 'project_id', f.project_id, 'org_id', o.org_id,
        'doc_date', p_day, 'warehouse_id', v_wh, 'shipment_id', f.shipment_id, 'vendor_id', o.vendor_id, 'status', 'waiting', 'created_by', o.created_by));
@@ -3967,7 +3967,7 @@ begin
     continue when demo_feed.pct(t.id::text || p_day || 'unuttu') < 12;
     v_book := eq__tank_book(t.location_id, p_day);
     continue when v_book <= 0;
-    perform eq_fuel_dip(t.id, p_day, greatest(0, round(v_book - t.capacity * (demo_feed.pct(t.id::text || p_day || 'çubuk') % 7 - 1) / 1000.0 - case when t.job_no = '20003' then 310 else 0 end, -1)));
+    perform eq_fuel_dip(t.id, p_day, least(t.capacity, greatest(0, round(v_book - t.capacity * (demo_feed.pct(t.id::text || p_day || 'çubuk') % 7 - 1) / 1000.0 - case when t.job_no = '20003' then 310 else 0 end, -1))));
   end loop;
   perform demo_feed.act_as(null);
 end $function$
@@ -4223,10 +4223,11 @@ begin
     q := demo_feed.pct(p.id::text || v_period || 'gidiş');
     g := case when a.eac > a.revised_budget or exists (select 1 from pl_schedules s join pl_activities c on c.schedule_id = s.id where s.project_id = p.id and c.finish_date > c.bl_finish) then 0.0008 + q * 0.00004 + case when q >= 88 then 0.006 else 0 end else q * 0.00003 - 0.0016 end;
     with old as (select x->>'code' as code, (x->>'act')::numeric as act from jsonb_array_elements(b.data) x),
-      n as (select o.ord, o.x->>'code' as code, (o.x->>'rb')::numeric as rb, (o.x->>'pb')::numeric as pb, (o.x->>'pc')::numeric as pc, (o.x->>'act')::numeric as act, (o.x->>'eac')::numeric as eac, demo_feed.pct(p.id::text || v_period || (o.x->>'code')) as k from jsonb_array_elements(a.data) with ordinality o(x, ord)),
-      m as (select n.*, round(n.eac * (1 + g * case when n.k < 20 then 3.5 when n.k < 50 then 0.5 else 0.1 end), 2) as eac_new, least(greatest(0, n.act - coalesce((select old.act from old where old.code = n.code), n.act * 0.1)) * (0.85 + n.k % 31 / 100.0), greatest(0, n.eac - n.act) * 0.5) as spent from n)
-    select jsonb_agg(jsonb_build_object('code', m.code, 'rb', m.rb, 'pb', m.pb, 'pc', least(m.pb, round(m.pc + m.pb * 0.002 * (m.k % 6), 2)), 'act', round(m.act + m.spent, 2), 'ftc', m.eac_new - round(m.act + m.spent, 2), 'eac', m.eac_new) order by m.ord) as data,
-           sum(round(m.act + m.spent, 2)) as act, sum(m.eac_new) as eac, sum(least(m.pb, round(m.pc + m.pb * 0.002 * (m.k % 6), 2))) / nullif(sum(m.pc), 0) as more into t from m;
+      n as (select o.ord, o.x->>'code' as code, (o.x->>'rb')::numeric as rb, (o.x->>'pb')::numeric as pb, (o.x->>'pc')::numeric as pc, (o.x->>'act')::numeric as act, (o.x->>'act')::numeric + ((o.x->>'eac')::numeric - (o.x->>'act')::numeric) * coalesce(greatest(0, a.eac - sum((o.x->>'act')::numeric) over ()) / nullif(sum((o.x->>'eac')::numeric - (o.x->>'act')::numeric) over (), 0), 1) as eac, demo_feed.pct(p.id::text || v_period || (o.x->>'code')) as k from jsonb_array_elements(a.data) with ordinality o(x, ord)),
+      m as (select n.*, n.act + round(least(greatest(0, n.act - coalesce((select old.act from old where old.code = n.code), n.act * 0.1)) * (0.85 + n.k % 31 / 100.0), greatest(0, n.eac - n.act) * 0.5), 2) as act_new from n),
+      z as (select m.*, greatest(m.act_new, round(m.eac * (1 + g * case when m.k < 20 then 3.5 when m.k < 50 then 0.5 else 0.1 end), 2)) as eac_new, least(m.pb, round(m.pc + m.pb * 0.002 * (m.k % 6), 2)) as pc_new from m)
+    select jsonb_agg(jsonb_build_object('code', z.code, 'rb', z.rb, 'pb', z.pb, 'pc', z.pc_new, 'act', z.act_new, 'ftc', z.eac_new - z.act_new, 'eac', z.eac_new) order by z.ord) as data,
+           sum(z.act_new) as act, sum(z.eac_new) as eac, sum(z.pc_new) / nullif(sum(z.pc), 0) as more into t from z;
     insert into fin_forecast_snapshots(org_id, project_id, period, revised_budget, projected_budget, committed, actual, eac, revenue, data, created_by, created_at)
       values (p.org_id, p.id, v_period, a.revised_budget, a.projected_budget, round(a.committed * coalesce(t.more, 1), 2), t.act, t.eac, a.revenue, t.data, demo_feed.who('PL-02'), p_day + time '17:10');
   end loop;
@@ -4268,11 +4269,12 @@ declare p record; v_days int; v_cost numeric; v_text text; k int;
 begin
   for p in select x.id, x.org_id, x.job_no from projects x where x.is_active and not exists (select 1 from rp_words w where w.project_id = x.id and w.written_at > p_day - 12) order by x.job_no loop
     select max(m.new_finish) - max(m.old_finish) into v_days from pl_schedules s join pl_moves m on m.schedule_id = s.id where s.project_id = p.id and m.moved_at between p_day - 4 and p_day + 1 and m.new_finish = (select max(a.finish_date) from pl_activities a where a.schedule_id = s.id);
-    select round((f.eac / nullif(o.eac, 0) - 1) * 100, 1) into v_cost from fin_forecast_snapshots f join lateral (select y.eac from fin_forecast_snapshots y where y.project_id = f.project_id and y.period < f.period order by y.period desc limit 1) o on true where f.project_id = p.id and f.created_at between p_day - 4 and p_day + 1 order by f.period desc limit 1;
+    select round((f.eac / nullif(o.eac, 0) - 1) * 100, 1) into v_cost from fin_forecast_snapshots f join lateral (select y.eac from fin_forecast_snapshots y where y.project_id = f.project_id and y.period < f.period order by y.period desc limit 1) o on true
+     where f.project_id = p.id and f.period = to_char(date_trunc('month', p_day) - interval '1 day', 'YYYY-MM') and f.created_at between p_day - 4 and p_day + 1 and p_day < date_trunc('month', p_day)::date + 14;
     k := demo_feed.pct(p.id::text || p_day || 'söz');
     v_text := case when v_days > 0 then format((array['Bitiş %s gün kaydı. Kritik işte ilerleme yavaş; ikinci ekip gelecek hafta başlıyor.', 'Bitiş %s gün kaydı. Malzeme geç geldi, montaj sırası değiştirildi.', 'Bitiş %s gün kaydı. Hava yüzünden dış işler durdu, iç işler öne alındı.'])[1 + k % 3], v_days)
-      when v_cost >= 0.3 then format('Maliyet tahmini yüzde %s arttı. Artışın çoğu tek bir iş kaleminden geliyor; taşeron fiyatı yeniden görüşülüyor.', replace(v_cost::text, '.', ','))
-      when v_cost <= -0.1 then format('Maliyet tahmini yüzde %s azaldı. Kalan alımlar bütçenin altında bağlandı.', replace(abs(v_cost)::text, '.', ',')) end;
+      when v_cost >= 0.2 then format((array['Maliyet tahmini yüzde %s arttı. Artışın çoğu tek bir iş kaleminden geliyor; taşeron fiyatı yeniden görüşülüyor.', 'Maliyet tahmini yüzde %s arttı. Demir ve beton beklenenden pahalı bağlandı.', 'Maliyet tahmini yüzde %s arttı. Vinç kirası uzadı, ay sonunda yeniden bakacağız.', 'Maliyet tahmini yüzde %s arttı. Bir bölümünü işverenden ek iş olarak istiyoruz.'])[1 + k % 4], replace(v_cost::text, '.', ','))
+      when v_cost <= -0.1 then format((array['Maliyet tahmini yüzde %s azaldı. Kalan alımlar bütçenin altında bağlandı.', 'Maliyet tahmini yüzde %s azaldı. İki taşeronla indirim üzerinde anlaşıldı.'])[1 + k % 2], replace(abs(v_cost)::text, '.', ',')) end;
     continue when v_text is null;
     insert into rp_words(org_id, project_id, body, written_by, written_at) values (p.org_id, p.id, v_text, demo_feed.boss(p.job_no), p_day + time '16:40' + k * interval '1 minute');
   end loop;
@@ -4351,7 +4353,7 @@ AS $function$
     when p_country = 'IQ' then array[.95, .9, .85, .9, 1.05, 1.3, 1.45, 1.45, 1.25, 1, .9, .95] when p_country = 'RU' then array[1.35, 1.3, 1.15, 1, .9, .85, .85, .85, .9, 1.05, 1.2, 1.35] else array[1.15, 1.1, 1, .95, .9, .95, 1.05, 1.05, .95, .95, 1.05, 1.15] end)[extract(month from p_day)::int]::numeric
 $function$
 ;
--- One round through all meters of a site. The meter of the supplier shows what stands behind it, and what is lost on the way. A leak is found and closed by the next round.
+-- One round through all meters of a site. The meter of the supplier shows what stands behind it and a little that is lost; now and then a water pipe leaks for a month.
 CREATE OR REPLACE FUNCTION demo_feed.meter_round(p_project uuid, p_day date, p_who uuid)
  RETURNS integer
  LANGUAGE plpgsql
@@ -4359,21 +4361,23 @@ CREATE OR REPLACE FUNCTION demo_feed.meter_round(p_project uuid, p_day date, p_w
 AS $function$
 declare m record; v_use numeric; n int := 0;
 begin
-  create temp table if not exists round_now(meter_id uuid primary key, main_id uuid, factor numeric, at numeric, was numeric, now numeric) on commit drop;
+  create temp table if not exists round_now(meter_id uuid primary key, at numeric, used numeric) on commit drop;
   delete from round_now;
-  for m in select x.*, p.country, r.d1, r.v1, r.f1, r.d0, r.f0, r.d00, r.f00 from cp_meters x join projects p on p.id = x.project_id
-             join lateral (select max(q.on_day) filter (where q.k = 1) as d1, max(q.value) filter (where q.k = 1) as v1, max(q.goes_on) filter (where q.k = 1) as f1, max(q.on_day) filter (where q.k = 2) as d0, max(q.goes_on) filter (where q.k = 2) as f0, max(q.value) filter (where q.k = 2) as v0,
-                 max(q.on_day) filter (where q.k = 3) as d00, max(q.goes_on) filter (where q.k = 3) as f00 from (select y.on_day, y.value, coalesce(y.new_from, y.value) as goes_on, row_number() over (order by y.on_day desc) as k
-                 from (select z.on_day, z.value, z.new_from from cp_readings z where z.meter_id = x.id union all select x.start_on, x.start_value, null) y) q) r on true
-            where x.project_id = p_project and x.ended_on is null and r.d0 is not null and r.d1 < p_day loop
-    v_use := (m.v1 - m.f0) / (m.d1 - m.d0) / demo_feed.season(m.kind, m.country, m.d1 - 15);
-    if m.d00 is not null then v_use := least(v_use, 1.25 * ((select y.value from cp_readings y where y.meter_id = m.id and y.on_day = m.d0) - m.f00) / (m.d0 - m.d00) / demo_feed.season(m.kind, m.country, m.d0 - 15)); end if;
-    v_use := round(v_use * (p_day - m.d1) * demo_feed.season(m.kind, m.country, p_day - 15) * (0.94 + demo_feed.pct(m.id::text || p_day) % 13 / 100.0));
-    insert into round_now values (m.id, m.main_id, m.factor, m.f1, (m.v1 - m.f0) / (m.d1 - m.d0), v_use);
+  -- the meters behind it: what a day took last time, moved to this season
+  for m in select x.id, x.kind, p.country, r.on_day as d1, r.goes_on as f1, (r.value - b.goes_on) / (r.on_day - b.on_day) / demo_feed.season(x.kind, p.country, r.on_day - 15) as daily
+             from cp_meters x join projects p on p.id = x.project_id
+               join lateral (select y.on_day, y.value, coalesce(y.new_from, y.value) as goes_on from cp_readings y where y.meter_id = x.id order by y.on_day desc limit 1) r on r.on_day < p_day
+               join lateral (select z.on_day, z.goes_on from (select y.on_day, coalesce(y.new_from, y.value) as goes_on from cp_readings y where y.meter_id = x.id union all select x.start_on, x.start_value) z where z.on_day < r.on_day order by z.on_day desc limit 1) b on true
+            where x.project_id = p_project and x.main_id is not null and x.ended_on is null loop
+    v_use := round(m.daily * (p_day - m.d1) * demo_feed.season(m.kind, m.country, p_day - 15) * (0.94 + demo_feed.pct(m.id::text || p_day) % 13 / 100.0));
+    insert into round_now values (m.id, m.f1, v_use);
   end loop;
-  -- the meter in front: as much more than the meters behind it as at the last round, but never more than a quarter lost
-  update round_now a set now = greatest(b.now * 1.02, least(b.now * 1.3, b.now * a.was * a.factor / nullif(b.was, 0))) / a.factor from (select x.main_id, sum(x.now * x.factor) as now, sum(x.was * x.factor) as was from round_now x where x.main_id is not null group by 1) b where b.main_id = a.meter_id;
-  insert into cp_readings(org_id, meter_id, on_day, value, guess, created_by, created_at) select x.org_id, a.meter_id, p_day, round(a.at + a.now), demo_feed.pct(a.meter_id::text || p_day || 'tahmin') < 3, p_who, p_day + time '09:30' from round_now a join cp_meters x on x.id = a.meter_id on conflict do nothing;
+  insert into round_now
+    select x.id, coalesce(r.goes_on, x.start_value), b.used * (1.025 + demo_feed.pct(x.id::text) % 6 / 100.0 + demo_feed.pct(x.id::text || p_day) % 3 / 100.0 + case when x.kind = 'water' and demo_feed.pct(x.id::text || p_day || 'kaçak') < 4 then 0.28 else 0 end) / x.factor
+      from cp_meters x join (select y.main_id, sum(o.used * y.factor) as used from round_now o join cp_meters y on y.id = o.meter_id group by 1) b on b.main_id = x.id
+        left join lateral (select coalesce(y.new_from, y.value) as goes_on from cp_readings y where y.meter_id = x.id order by y.on_day desc limit 1) r on true where x.ended_on is null;
+  insert into cp_readings(org_id, meter_id, on_day, value, guess, note, created_by, created_at)
+    select x.org_id, x.id, p_day, round(a.at + a.used), g.guess, case when g.guess then 'Sayaca ulaşılamadı, tahmin yazıldı.' end, p_who, p_day + time '09:30' from round_now a join cp_meters x on x.id = a.meter_id cross join lateral (select x.main_id is not null and demo_feed.pct(x.id::text || p_day || 'tahmin') < 3 as guess) g on conflict do nothing;
   get diagnostics n = row_count;
   return n;
 end $function$
@@ -4422,11 +4426,11 @@ begin
     v_free := s.seats - (select count(*) from it_sub_people q where q.sub_id = s.id and q.back_on is null);
     insert into it_sub_people(org_id, sub_id, employee_id, since) select s.org_id, s.id, e.id, p_day from hr_employees e where e.org_id = s.org_id and e.project_id is null and e.start_date between p_day - 10 and p_day and (e.end_date is null or e.end_date > p_day) and not exists (select 1 from it_sub_people q where q.sub_id = s.id and q.employee_id = e.id) order by e.start_date, e.id limit greatest(0, v_free);
   end loop;
-  for s in select x.id, x.per, x.seats, coalesce(x.owner_id, demo_feed.who('BT-MD')) as who from it_subs x where x.ended_on is null and x.next_step is null and x.self_renews and x.renews_on - x.notice_days between p_day and p_day + 12 and demo_feed.pct(x.id::text || x.renews_on) < 75 loop
+  for s in select x.id, x.per, x.seats, x.self_renews, coalesce(x.owner_id, demo_feed.who('BT-MD')) as who from it_subs x where x.ended_on is null and x.next_step is null and x.renews_on - x.notice_days between p_day and p_day + 9 and demo_feed.pct(x.id::text || x.renews_on || 'karar') < 75 loop
     perform demo_feed.act_as(s.who);
     select coalesce(max(c.people - c.gone - c.idle), 0) as used into w from it_sub_counts() c where c.sub_id = s.id;
-    if s.per = 'seat' and w.used between 1 and s.seats - 3 then perform it_sub_decide(s.id, 'fewer', ceil(w.used * 1.05)::int, 'Kullanılmayan koltuklar için ödeme yapmayalım.');
-    else perform it_sub_decide(s.id, 'keep', null, 'Koltukların çoğu kullanılıyor.'); end if;
+    if s.per = 'seat' and w.used between 1 and s.seats - 3 then perform it_sub_decide(s.id, 'fewer', ceil(w.used * 1.05)::int, 'Kullanılmayan lisanslar için ödeme yapmayalım.');
+    else perform it_sub_decide(s.id, 'keep', null, case when s.per = 'seat' then 'Lisansların çoğu kullanılıyor.' else 'Her gün kullanılıyor.' end); end if;
     perform demo_feed.act_as(null);
   end loop;
 end $function$

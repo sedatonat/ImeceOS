@@ -12,7 +12,7 @@ export type SubCount = { sub_id: string; people: number; gone: number; idle: num
 export type Seat = { seat_id: string; employee_id: string; name: string; reg_no: string; title: string | null; project_id: string | null; since: string; last_used: string | null; gone_on: string | null; idle: boolean };
 export type Turn = { id: string; on_day: string; what: Step | 'self' | 'ran_out'; seats: number | null; yearly: number | null; why: string | null; by_user: string | null };
 export const STEP: Record<Step, string> = L({ keep: 'Goes on', fewer: 'Goes on with fewer seats', end: 'Will be cancelled' });
-export const TURN: Record<Turn['what'], string> = L({ keep: 'Renewed', fewer: 'Renewed with fewer seats', end: 'Cancelled', self: 'Renewed itself, nobody decided', ran_out: 'Ran out, nobody decided' });
+export const TURN: Record<Turn['what'], string> = L({ keep: 'Renewed as it was', fewer: 'Renewed with fewer seats', end: 'Cancelled', self: 'Renewed itself, nobody decided', ran_out: 'Ran out, nobody decided' });
 
 export const perSeat = (s: Pick<Sub, 'price' | 'every'>) => s.price * (s.every === 'month' ? 12 : 1);
 export const yearly = (s: Pick<Sub, 'price' | 'every' | 'per' | 'seats'>, seats = s.seats) => perSeat(s) * (s.per === 'seat' ? seats ?? 0 : 1);

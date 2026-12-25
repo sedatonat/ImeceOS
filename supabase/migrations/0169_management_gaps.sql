@@ -6,8 +6,8 @@ insert into public.permissions(key, module, name_en, name_tr) values
   ('rapor.words.change', 'rapor', 'What changed: write the word of a project', 'Ne değişti: projenin sözünü yaz'),
   ('camp.meters.change', 'camp', 'Meters: enter readings', 'Sayaçlar: okuma gir'),
   ('property.floor.view', 'property', 'Lowest price: see it with the cost behind it', 'En düşük fiyat: arkasındaki maliyetle gör'),
-  ('it.subs.view', 'it', 'Subscriptions: see seats and cost', 'Abonelikler: kişi sayısını ve maliyeti gör'),
-  ('it.subs.change', 'it', 'Subscriptions: give seats, decide on the renewal', 'Abonelikler: kişi ekle, yenilemeye karar ver')
+  ('it.subs.view', 'it', 'Subscriptions: see seats and cost', 'Abonelikler: lisansları ve maliyeti gör'),
+  ('it.subs.change', 'it', 'Subscriptions: give seats, decide on the renewal', 'Abonelikler: lisans ver, yenilemeye karar ver')
 on conflict do nothing;
 do $do$ declare d text := pg_get_functiondef('public.core_module_profiles(uuid)'::regprocedure); a text := $a$k.key in ('hr.papers.change', 'hr.trainings.change', 'hr.trips.change') and a.code = 'hr_staff'$a$; begin
   if position('rapor.words.change' in d) = 0 then
@@ -236,18 +236,23 @@ create or replace function public.cp__meter_use(p_org uuid, p_months date[]) ret
    where z.last_on > x.month and z.first_on < z.day
 $$;
 -- One month of every meter: units, against the three months before, and the price of a unit with where it comes from.
-create or replace function public.cp_meter_month(p_month date) returns table(meter_id uuid, used numeric, until_on date, guess boolean, usual numeric, unit_price numeric, price_from text, amount numeric, last_on date, last_value numeric, bill_id uuid)
+create or replace function public.cp_meter_month(p_month date) returns table(meter_id uuid, used numeric, until_on date, guess boolean, usual numeric, unit_price numeric, price_from text, amount numeric, last_on date, last_value numeric, bill_id uuid, billed numeric, counted numeric)
 language sql stable security definer set search_path = public as $$
   with t as materialized (select current_org() as org, date_trunc('month', p_month)::date as m, has_perm(current_org(), 'camp.charges.view') as sees where is_active() and not core_is_external()),
-    u as materialized (select q.* from t cross join lateral cp__meter_use(t.org, array[t.m, (t.m - interval '1 month')::date, (t.m - interval '2 months')::date, (t.m - interval '3 months')::date]) q)
-  select m.id, n.used, n.until_on, coalesce(n.guess, false), w.usual, p.price, p.src, round(n.used * p.price, 2), coalesce(l.on_day, m.start_on), coalesce(l.new_from, l.value, m.start_value), case when t.sees and b.hits then b.id end
+    u as materialized (select q.* from t cross join lateral cp__meter_use(t.org, array[t.m, (t.m - interval '1 month')::date, (t.m - interval '2 months')::date, (t.m - interval '3 months')::date]) q),
+    c as materialized (select q.*, lead(q.on_day) over w as next_on, lead(q.total) over w as next_total from t cross join lateral cp__meter_curve(t.org) q window w as (partition by q.meter_id order by q.on_day, q.total))
+  select m.id, n.used, n.until_on, coalesce(n.guess, false), w.usual, p.price, p.src, round(n.used * p.price, 2), coalesce(l.on_day, m.start_on), coalesce(l.new_from, l.value, m.start_value), case when t.sees and b.hits then b.id end,
+         case when t.sees and b.hits and m.main_id is null then b.qty end, round(k.units, 3)
     from t join cp_meters m on m.org_id = t.org
       left join u n on n.meter_id = m.id and n.month = t.m
       left join lateral (select round(avg(q.used), 3) as usual from u q where q.meter_id = m.id and q.month < t.m) w on true
       left join lateral (select r.on_day, r.value, r.new_from from cp_readings r where r.meter_id = m.id order by r.on_day desc limit 1) l on true
-      left join lateral (select x.id, x.amount / x.qty as price, x.to_on >= t.m as hits from cp_meter_bills x where x.meter_id = coalesce(m.main_id, m.id) and x.from_on < (t.m + interval '1 month')::date
+      left join lateral (select x.id, x.from_on, x.to_on, x.qty, x.amount / x.qty as price, x.to_on >= t.m as hits from cp_meter_bills x where x.meter_id = coalesce(m.main_id, m.id) and x.from_on < (t.m + interval '1 month')::date
                           order by greatest(0, least(x.to_on, (t.m + interval '1 month')::date - 1) - greatest(x.from_on, t.m) + 1) desc, x.to_on desc limit 1) b on true
       left join lateral (select case when not t.sees then null when m.price is not null then m.price else round(b.price, 4) end as price, case when not t.sees then null when m.price is not null then 'agreed' when b.id is null then null when b.hits then 'bill' else 'last' end as src) p on true
+      left join lateral (select case when count(q.at) = 2 then sum(q.at * q.way) end as units                                -- our own count of the days on the bill
+                           from (select v.way, case when y.next_on is not null then y.total + (y.next_total - y.total) * (v.day - y.on_day)::numeric / (y.next_on - y.on_day) when y.on_day = v.day then y.total end as at
+                                   from (values (b.from_on, -1), (b.to_on + 1, 1)) v(day, way) join c y on y.meter_id = m.id and y.on_day <= v.day and (y.next_on is null or v.day < y.next_on)) q) k on t.sees and b.hits and m.main_id is null
 $$;
 -- What each firm owes for its meters of a month.
 create or replace function public.cp_meter_firms(p_month date) returns table(project_id uuid, vendor_id uuid, currency text, amount numeric, lines jsonb, ready boolean, charge_id uuid, charged numeric, claim_id uuid, claim_status text) language sql stable security definer set search_path = public as $$

@@ -78,7 +78,7 @@ export default async function Changes({ searchParams: sp }: { searchParams: SP }
             {moved.length > 0 && <><p className="mt-3 text-[12px] font-semibold text-muted">{tx('{n} works moved', { n: moved.length })}</p>
               <ul className="mt-1 divide-y divide-border/60 text-[13px]">{moved.slice(0, 12).map((m) => <li key={m.code} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0"><span className="block truncate" title={m.name ?? ''}>{m.name ?? m.code}</span><span className="block text-[12px] text-muted">{[m.code, m.moved_at && fmtDay(m.moved_at), m.moved_by && people.name(m.moved_by)].filter(Boolean).join(' · ')}</span></span>
                 <span className="shrink-0 text-end tabular-nums"><span className="block">{m.is_now ? fmtDay(m.is_now) : tx('taken out')}</span>{m.is_now && <span className={`block text-[12px] ${m.is_now > m.was ? 'text-danger' : 'text-ok'}`}>{daysText(dayDiff(m.was, m.is_now))}</span>}</span></li>)}</ul>
-              {moved.length > 12 && <p className="mt-2 text-[12px] text-muted">{tx('and {n} more', { n: moved.length - 12 })}</p>}</>}
+              {moved.length > 12 && <p className="mt-2 text-[12px] text-muted">{tx('{n} other works', { n: moved.length - 12 })}</p>}</>}
           </Section>}
 
           {sel.record && <Section title={tx('Expected cost, TRY')} sub={sel.cost ? `${monthLabel(sel.cost.was.period)} → ${monthLabel(sel.cost.is.period)}` : tx('There is no newer month-end record to compare with')}>

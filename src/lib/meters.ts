@@ -7,7 +7,7 @@ export type MeterKind = (typeof METER_KINDS)[number];
 export const METER_KIND: Record<MeterKind, string> = L({ power: 'Electricity', water: 'Water', gas: 'Natural gas', fuel: 'Heating fuel' });
 export const METER_UNIT: Record<MeterKind, string> = { power: 'kWh', water: 'm³', gas: 'm³', fuel: 'L' };
 export type Meter = { id: string; project_id: string; camp_id: string | null; kind: MeterKind; code: string; place: string; main_id: string | null; vendor_id: string | null; pays: boolean; factor: number; price: number | null; currency: string; supplier: string | null; start_on: string; start_value: number; ended_on: string | null; note: string | null };
-export type MeterMonth = { meter_id: string; used: number | null; until_on: string | null; guess: boolean; usual: number | null; unit_price: number | null; price_from: 'agreed' | 'bill' | 'last' | null; amount: number | null; last_on: string; last_value: number; bill_id: string | null };
+export type MeterMonth = { meter_id: string; used: number | null; until_on: string | null; guess: boolean; usual: number | null; unit_price: number | null; price_from: 'agreed' | 'bill' | 'last' | null; amount: number | null; last_on: string; last_value: number; bill_id: string | null; billed: number | null; counted: number | null };
 export type Reading = { id: string; meter_id: string; on_day: string; value: number; new_from: number | null; guess: boolean; note: string | null; created_by: string | null };
 export type MeterBill = { id: string; meter_id: string; from_on: string; to_on: string; qty: number; amount: number; number: string | null };
 export type FirmLine = { meter: string; code: string; place: string; kind: MeterKind; used: number | null; price: number | null; amount: number | null; until: string | null };
@@ -54,9 +54,16 @@ export function curve(m: Meter, readings: Reading[]): { on: string; total: numbe
   for (const r of readings.filter((x) => x.meter_id === m.id).sort((a, b) => a.on_day.localeCompare(b.on_day))) { total += (Number(r.value) - at) * Number(m.factor); at = Number(r.new_from ?? r.value); out.push({ on: r.on_day, total }); }
   return out;
 }
-/** What was used in a month; days between two readings count evenly. Null when nothing is known of the month. */
-export function monthUse(c: { on: string; total: number }[], month: string): number | null {
+/** Units between two days by our own numbers; days between two readings count evenly. Outside of what was read the counter stands still. */
+export function unitsBetween(c: { on: string; total: number }[], from: string, to: string): number {
   const at = (day: string) => { const i = c.findIndex((p) => p.on >= day); if (i < 0) return c[c.length - 1].total; if (i === 0) return c[0].total; const a = c[i - 1], b = c[i]; return a.total + (b.total - a.total) * days(a.on, day) / days(a.on, b.on); };
-  const from = month, to = addMonths(month, 1);
-  return c.length < 2 || c[c.length - 1].on <= from || c[0].on >= to ? null : at(to) - at(from);
+  return at(to) - at(from);
 }
+/** What was used in a month. Null when nothing is known of the month. */
+export const monthUse = (c: { on: string; total: number }[], month: string): number | null => {
+  const to = addMonths(month, 1);
+  return c.length < 2 || c[c.length - 1].on <= month || c[0].on >= to ? null : unitsBetween(c, month, to);
+};
+/** How much more (0.05 = 5 %) the supplier counted than we did for the same days. Null while our numbers do not cover the bill; three percent either way are two people reading on two mornings. */
+export const billGap = (billed: number | null | undefined, counted: number | null | undefined): number | null => (!billed || !counted || counted <= 0 ? null : billed / counted - 1);
+export const billWrong = (gap: number | null) => gap !== null && Math.abs(gap) > 0.03;
