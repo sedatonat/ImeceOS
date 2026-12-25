@@ -8,6 +8,7 @@ import { sendsAction } from '@/lib/did';
  * If the page returns with ?hata= (or ?err=) the fields are refilled (folded <details> open); with ?ok= the draft is deleted
  * and the form is cleared if it carries `data-reset`. Passwords, files and hidden fields are not stored. `data-nodraft` turns it off.
  * A field marked `data-autosubmit` also submits its form on change ("pick and upload" without a client component).
+ * A form that was never sent is kept by components/HalfForms.tsx.
  * Details: the comment at the top of src/lib/fail.ts.
  */
 const KEY = 'imece:draft';
@@ -16,12 +17,12 @@ type Draft = { path: string; sig: string; at: number; fields: Field[] };
 type El = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const SKIP = new Set(['hidden', 'password', 'file', 'submit', 'button', 'reset', 'image']);
-const elems = (f: HTMLFormElement) => Array.from(f.elements).filter((e): e is El => e instanceof HTMLInputElement || e instanceof HTMLSelectElement || e instanceof HTMLTextAreaElement);
+export const elems = (f: HTMLFormElement) => Array.from(f.elements).filter((e): e is El => e instanceof HTMLInputElement || e instanceof HTMLSelectElement || e instanceof HTMLTextAreaElement);
 /** Form identity: field names + hidden field values (tells apart the row forms on one page). */
-const sigOf = (f: HTMLFormElement) => elems(f).map((e) => (e.type === 'hidden' ? `${e.name}=${e.value}` : e.name || e.type)).join('|');
-const keepable = (e: El) => !SKIP.has(e.type) && !e.disabled && !(e.name ?? '').startsWith('$ACTION') && !(!e.name && (e.type === 'date' || e.getAttribute('aria-hidden') === 'true'));
+export const sigOf = (f: HTMLFormElement) => elems(f).map((e) => (e.type === 'hidden' ? `${e.name}=${e.value}` : e.name || e.type)).join('|');
+export const keepable = (e: El) => !SKIP.has(e.type) && !e.disabled && !(e.name ?? '').startsWith('$ACTION') && !(!e.name && (e.type === 'date' || e.getAttribute('aria-hidden') === 'true'));
 
-function setValue(e: El, v: string) {
+export function setValue(e: El, v: string) {
   if (e instanceof HTMLInputElement && (e.type === 'checkbox' || e.type === 'radio')) {
     e.checked = v === '1';
   } else {
