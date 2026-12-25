@@ -2130,7 +2130,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -3289,6 +3289,192 @@ begin
     perform demo_feed.act_as(null);
     update lg_stay_moves set at = p_day + time '13:25' where stay_id = x.id and on_day = p_day and at::date > p_day;
   end loop;
+end $function$
+;
+
+-- Questions that need every partner of a joint venture. part: the amount as a multiple of what the agreement asks every partner for.
+CREATE OR REPLACE FUNCTION demo_feed.partner_questions()
+ RETURNS TABLE(job text, title text, why text, part numeric)
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ values
+  ('20005', 'Nehir ayakları için ikinci kazık makinesi', 'Tek makineyle kazıklar bahar taşkınından önce bitmiyor.', 2.4),
+  ('20005', 'Çelik kiriş siparişinin verilmesi', 'Fabrikanın sırası ay sonunda doluyor, sonraki yer üç ay sonra.', 14),
+  ('20006', 'MR odasının büyütülmesi', 'Cihaz üreticisi daha geniş bir kapı ve ek kurşun istiyor.', 1.6),
+  ('20006', 'Cephe malzemesinin değişmesi', 'Onaylı malzeme sekiz ay sonra gelecek, eşdeğeri stokta var.', 3.2),
+  ('20006', 'Klima santrallerinin üreticisi', 'İki teklif var, ucuz olan altı hafta geç teslim ediyor.', 9),
+  ('20002', 'Kablo kanallarının iş sınırı', 'Kanalları kimin yapacağı iki iş bölümünde de yazmıyor.', null),
+  ('20002', 'Ortak devreye alma ekibinin kurulması', 'Testler için tek ekip çalışacak, masraf paylara göre bölünecek.', 1.1),
+  ('20002', 'Kampın büyütülmesi', 'Elektrik montajı için yüz yirmi kişi daha geliyor.', 2.1),
+  (null, 'İşverenden süre uzatımı istenmesi', 'Ödemeler gecikiyor, ihbar süresi işliyor.', null),
+  (null, 'Yeni kalıp taşeronu', 'Mevcut taşeron söz verdiği ekip sayısını tutturamıyor.', 1.8),
+  (null, 'Şantiye müdürünün değişmesi', 'Bugünkü müdür ay sonunda ayrılıyor.', null),
+  (null, 'İkinci vardiyaya geçilmesi', 'Kaba iş üç hafta geride, gece vardiyası farkı kapatır.', 1.2),
+  (null, 'Bankadan doksan günlük kredi', 'İşveren ödemesi gelene kadar maaşlar için gerekli.', 6),
+  (null, 'Tasarım değişikliği için ortak fiyat', 'İşveren cevabı on beş gün içinde bekliyor.', 1.4) $function$
+;
+-- Joint ventures (0165): calls for money and how every partner pays them, machines and staff that are given and accepted, questions with their answers. Weekdays only.
+CREATE OR REPLACE FUNCTION demo_feed.ventures(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v record; q record; t record; h int; i int; a numeric; v_on date; v_w text; v_first boolean; v_last boolean; v_month text := to_char(p_day, 'MM.YYYY'); v_from date := date_trunc('month', p_day)::date;
+begin
+  if extract(isodow from p_day) > 5 then return; end if;
+  v_first := not exists (select 1 from generate_series(v_from, p_day - 1, '1 day') x(d) where extract(isodow from x.d) < 6 and not demo_feed.holiday(x.d::date));
+  v_last := not exists (select 1 from generate_series(p_day + 1, (v_from + interval '1 month - 1 day')::date, '1 day') x(d) where extract(isodow from x.d) < 6 and not demo_feed.holiday(x.d::date));
+  for v in select x.*, p.job_no from jv_ventures x join projects p on p.id = x.project_id where x.closed_on is null and x.signed_on <= p_day and p.job_no in ('20002', '20005', '20006') order by p.job_no loop
+    perform demo_feed.act_as(v.owner_id);
+    i := (extract(year from p_day) * 12 + extract(month from p_day) - extract(year from v.signed_on) * 12 - extract(month from v.signed_on))::int; h := demo_feed.pct('call' || v.job_no || v_month);
+
+    -- The start, then what the work costs before the client pays: often for the bridge, twice a year elsewhere
+    if (v_first and i > 0 or i = 0 and p_day = v.signed_on) and (i = 0 or case v.job_no when '20005' then i in (2, 4, 5) or i > 5 and i % 3 = 2 when '20006' then i % 6 = 1 else i % 6 = 3 end) then
+      a := case v.job_no when '20005' then 2600000 when '20006' then 96000000 else 900000 end * case when i = 0 then 2.2 when i < 6 and v.job_no = '20005' then 1.25 else 0.5 + h / 200.0 end;
+      v_w := case when i = 0 then 'Kuruluş: şantiye binaları, avans teminatı ve ilk alımlar' when v.job_no = '20002' then 'Ortak giderler: ofis, kamp ve sigorta, ' || v_month when h % 3 = 0 then 'Demir, maaş ve taşeron ödemeleri, ' || v_month when h % 3 = 1 then 'Beton, akaryakıt ve maaşlar, ' || v_month else 'Taşeron hakedişleri ve makine kiraları, ' || v_month end;
+      perform jv_call_save(jsonb_build_object('venture_id', v.id, 'asked_on', p_day, 'amount', round(a, case when v.currency = 'TRY' then -6 else -4 end), 'why', v_w));
+    end if;
+
+    -- Our share comes in time. The partner of the bridge is usually late and sometimes sends a part first; the smallest one of the hospital is late now and then
+    for q in select c.id, c.number, c.due_on, y.id as partner, y.sort, y.ours, r.amount as part, r.amount - coalesce((select sum(m.amount) from jv_moves m where m.call_id = c.id and m.partner_id = y.id), 0) as open
+        from jv_calls c join jv_call_parts r on r.call_id = c.id join jv_partners y on y.id = r.partner_id where c.venture_id = v.id and c.asked_on < p_day loop
+      continue when q.open <= 0.005;
+      h := demo_feed.pct(q.number || '/' || q.sort);
+      v_on := q.due_on + case when q.ours then -(h % 4) when v.job_no = '20005' then case when h < 25 then 0 else 6 + h * 7 % 23 end when q.sort = 3 and h % 3 = 0 then 6 + h % 13 else -(h % 3) end;
+      a := case when p_day >= v_on then q.open when v_on > q.due_on + 9 and h % 2 = 0 and q.open = q.part and p_day >= q.due_on then round(q.part * 0.6, -3) end;
+      if a > 0 then perform jv_move_save(jsonb_build_object('venture_id', v.id, 'partner_id', q.partner, 'on', p_day, 'kind', 'cash', 'amount', a, 'call_id', q.id)); end if;
+    end loop;
+
+    -- What a partner gives instead of money, billed at the end of the month
+    if v_last then
+      for q in select g.*, y.id as partner from (values ('20005', 1, 'machine', 'Kazık makinesi ve vinç kirası', 148000, 1), ('20005', 1, 'people', 'Proje yönetimi ve mühendislik kadrosu', 96000, 1), ('20005', 1, 'bank', 'Teminat mektuplarının komisyonu', 61000, 3), ('20005', 2, 'people', 'Dalgıç ve saha kadrosu', 54000, 1),
+          ('20005', 2, 'material', 'Nehir ocağından agrega', 71000, 2), ('20006', 1, 'people', 'Proje yönetimi ve satın alma kadrosu', 2600000, 1), ('20006', 1, 'bank', 'Teminat mektuplarının komisyonu', 1900000, 3), ('20006', 2, 'machine', 'Kule vinç ve kalıp seti kirası', 3400000, 1), ('20006', 3, 'people', 'Mekanik tasarım ekibi', 1900000, 1),
+          ('20002', 1, 'office', 'Ortak şantiye ofisi ve kampın işletmesi', 42000, 1), ('20002', 2, 'people', 'Elektrik koordinasyon ekibi', 35000, 1)) g(job, sort, kind, what, amount, every) join jv_partners y on y.venture_id = v.id and y.sort = g.sort where g.job = v.job_no and extract(month from p_day)::int % g.every = 0 loop
+        perform jv_move_save(jsonb_build_object('venture_id', v.id, 'partner_id', q.partner, 'on', p_day, 'kind', q.kind, 'amount', round(q.amount * (0.85 + demo_feed.pct(q.what || v_month) / 330.0), -2), 'what', q.what || ', ' || v_month));
+      end loop;
+    end if;
+    -- The others accept it within a month, sometimes at a lower amount; one in eight is argued about for a season
+    for q in select m.*, demo_feed.pct(m.what || m.amount) as h from jv_moves m where m.venture_id = v.id and m.kind not in ('cash', 'out') and m.agreed_on is null and m.on_day < p_day loop
+      if p_day - q.on_day >= (case when q.h < 12 then 95 + q.h * 2 else 9 + q.h % 24 end) then perform jv_move_agree(q.id, p_day, case when q.h < 12 then round(q.amount * 0.88, -2) when q.h > 84 then round(q.amount * 0.95, -2) end); end if;
+    end loop;
+
+    -- Questions: one about every three weeks, never more than three at a time
+    h := demo_feed.pct('matter' || v.job_no || p_day);
+    if h < 8 and (select count(*) from jv_matters m where m.venture_id = v.id and m.state = 'open') < 3 then
+      select * into t from demo_feed.partner_questions() w where (w.job is null or w.job = v.job_no) and not exists (select 1 from jv_matters m where m.venture_id = v.id and m.title = w.title and m.asked_on > p_day - 240) order by md5(w.title || v.job_no || p_day) limit 1;
+      if found then perform jv_matter_save(jsonb_build_object('venture_id', v.id, 'title', t.title, 'why', t.why, 'amount', round(coalesce(v.both_over, 200000) * t.part, -3), 'asked_on', p_day, 'needed_on', p_day + 10 + demo_feed.pct(t.title) % 18)); end if;
+    end if;
+    for t in select m.* from jv_matters m where m.venture_id = v.id and m.state = 'open' and m.asked_on < p_day loop
+      for q in select y.*, demo_feed.pct(t.number || y.sort) as h from jv_partners y where y.venture_id = v.id and not exists (select 1 from jv_votes o where o.matter_id = t.id and o.partner_id = y.id) order by y.sort loop
+        if q.ours then
+          if p_day >= t.asked_on + 1 + q.h % 5 then perform jv_vote(t.id, q.id, 'yes', p_day, q.person); end if;
+        elsif q.h % 9 = 0 and v.quiet_days is not null then
+          if p_day > t.asked_on + v.quiet_days then perform jv_silence(t.id); exit; end if;
+        elsif p_day >= t.asked_on + 5 + q.h % 31 then
+          if q.h % 11 = 4 then perform jv_vote(t.id, q.id, 'no', p_day, q.person, case q.h % 3 when 0 then 'Fiyat yüksek, iki teklif daha alınsın.' when 1 then 'Bu iş bizim payımıza düşmüyor.' else 'Önce işverenin yazılı onayı gelsin.' end); else perform jv_vote(t.id, q.id, 'yes', p_day, q.person); end if;
+        end if;
+        exit when (select m.state from jv_matters m where m.id = t.id) <> 'open';
+      end loop;
+      if exists (select 1 from jv_votes o join jv_matters m on m.id = o.matter_id where m.id = t.id and m.state = 'open' and o.vote = 'no' and o.on_day + 6 + demo_feed.pct(t.number) % 9 <= p_day) then
+        if demo_feed.pct(t.number) % 2 = 0 then perform jv_matter_end(t.id, 'agreed', p_day, 'Firma yöneticileri görüştü, masraf paylara göre bölünecek.'); else perform jv_matter_end(t.id, 'refused', p_day, 'Teklif yenilenecek, konu yeniden sorulacak.'); end if;
+      end if;
+    end loop;
+    perform demo_feed.act_as(null);
+  end loop;
+end $function$
+;
+-- Damages for an insurer (0165): what happens on the sites, and how a file goes on until the money is there or the insurer says no.
+CREATE OR REPLACE FUNCTION demo_feed.site_damages()
+ RETURNS TABLE(key text, kind text, what text, place text, guess numeric, heavy boolean)
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ values
+  ('boom', 'works', 'Ekskavatörün bomu ayak kalıbına çarptı, iki pano ve bir dikme eğildi.', 'Ayak kalıbı', 14000::numeric, true),
+  ('scaffold', 'works', 'Rüzgârda iskele örtüsü koptu, cephe kaplamasının bir bölümü çizildi.', 'Kuzey cephesi', 9000, false),
+  ('deck', 'works', 'Döküm sırasında kalıp açıldı, döşemenin bir gözü yeniden dökülecek.', '3. kat döşemesi', 22000, false),
+  ('cable', 'water', 'Gece yağan yağmurda kablo odasına su girdi, pano ve kablo tavaları ıslandı.', 'Bodrum kat, kablo odası', 31000, false),
+  ('pit', 'water', 'Sel kazı çukurunu doldurdu, pompalar ve hazır donatı zarar gördü.', 'Kazı çukuru', 26000, true),
+  ('reel', 'theft', 'Açık depodan iki makara bakır kablo çalındı, kilit kırılmış.', 'Açık depo sahası', 18000, true),
+  ('battery', 'theft', 'Jeneratörden yakıt ve iki akü çalındı.', 'Şantiye yolu', 3200, true),
+  ('loader', 'machine', 'Yükleyici geri manevrada şevden kaydı, kepçe kolu ve radyatör hasarlı.', 'Kazı alanı', 38000, true),
+  ('crane', 'machine', 'Mobil vincin denge ayağı zemine battı, bom başka bir vince değdi.', 'Montaj sahası', 64000, false),
+  ('weld', 'fire', 'Kaynak kıvılcımından yalıtım malzemesi tutuştu, iki oda hasar gördü.', '2. kat', 27000, false),
+  ('car', 'third', 'Vinçten düşen kalıp parçası park hâlindeki bir aracın camını kırdı.', 'Şantiye girişinin karşısı', 2400, false),
+  ('pipe', 'third', 'Kazıda komşu binanın su borusu kırıldı, bodrumunu su bastı.', 'Komşu parsel', 12000, true),
+  ('trafo', 'cargo', 'Taşıma sırasında trafo sandığı devrildi, buşinglerden biri kırık.', 'Gümrük sahası', 47000, true),
+  ('membrane', 'cargo', 'Konteynere su girmiş, kırk rulo membran kullanılamaz durumda.', 'Liman sahası', 8500, false),
+  ('fall', 'person', 'İşçi kalıp iskelesinden düştü, bileği kırık, kırk gün iş göremez raporu var.', 'B blok', 11000, false) $function$
+;
+-- One damage, reported by whoever looks after safety on the site, with the papers an insurer wants to see. p_size 0 to 25: from small to large.
+CREATE OR REPLACE FUNCTION demo_feed.new_damage(p_day date, p_job text, p_key text, p_size int)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; w record; v_cur text;
+begin
+  select id, job_no into p from projects where job_no = p_job; select * into w from demo_feed.site_damages() s where s.key = p_key;
+  if p.id is null or w.key is null then return; end if;
+  v_cur := case when w.kind in ('third', 'person', 'machine') or p.job_no in ('20001', '20003', '20006', '20011') then 'TRY' when p.job_no in ('20004', '20007') then 'EUR' else 'USD' end;
+  perform demo_feed.act_as(demo_feed.someone('hse_events', p.id, 'damage' || p_day));
+  perform ct_damage_report(jsonb_build_object('project_id', p.id, 'kind', w.kind, 'on', p_day - (p_size % 2), 'place', w.place, 'what', w.what, 'currency', v_cur,
+    'guess', round(w.guess * (0.6 + p_size / 20.0) * case when v_cur = 'TRY' then 46 else 1 end, case when v_cur = 'TRY' then -3 else -2 end),
+    'papers', to_jsonb(array['Hasarın ve çevresinin fotoğrafları', 'Sahada imzalanmış olay tutanağı'] || case w.kind when 'works' then array['Hasarlı bölümün çizimi ya da metrajı', 'O günün şantiye defteri'] when 'machine' then array['Makinenin ruhsatı', 'Operatör belgesi', 'Servis raporu']
+      when 'cargo' then array['Üzerine hasar notu düşülmüş taşıma belgesi', 'Taşıyıcıya yazılı ihbar', 'Fatura ve çeki listesi'] when 'theft' then array['Polis tutanağı', 'Çalınan malın stok kaydı'] when 'fire' then array['İtfaiye raporu'] when 'water' then array['O günün meteoroloji raporu']
+      when 'third' then array['Zarar görenin yazılı talebi', 'Zarar gören malın belgeleri'] else array['SGK iş kazası bildirimi', 'Sağlık raporu', 'İşçinin maaş bordroları'] end || case when w.kind = 'person' then '{}'::text[] else array['Onarım teklifi ya da faturası'] end)));
+  perform demo_feed.act_as(null);
+end $function$
+;
+CREATE OR REPLACE FUNCTION demo_feed.damages(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; d record; y record; h int; v_law uuid := demo_feed.who('HK-01'); v_carry numeric; v_last date; v_offers int;
+begin
+  if extract(isodow from p_day) > 5 or v_law is null then return; end if;
+  -- About four a month over all sites, reported by whoever looks after safety there
+  for p in select x.id, x.job_no from projects x where x.is_active and x.job_no in ('20001', '20002', '20003', '20004', '20005', '20006', '20007', '20008', '20011') and (x.job_no <> '20011' or p_day > date '2026-11-10') order by x.job_no loop
+    h := (hashtext('damage' || p.job_no || p_day) & 2147483647) % 1000; continue when h >= 25;
+    perform demo_feed.new_damage(p_day, p.job_no, (select s.key from demo_feed.site_damages() s where s.heavy or p.job_no not in ('20003', '20005') order by md5(s.key || p.job_no || p_day) limit 1), h);
+  end loop;
+
+  for d in select x.*, z.currency as pcur, t.excess, t.excess_pct from ct_damages x left join ct_papers z on z.id = x.paper_id left join ct_policies t on t.paper_id = x.paper_id where x.closed_on is null and x.on_day < p_day loop
+    h := demo_feed.pct(d.number); perform demo_feed.act_as(coalesce(d.owner_id, v_law));
+    v_carry := greatest(case when d.pcur = d.currency then coalesce(d.excess, 0) else 0 end, coalesce(d.guess, 0) * coalesce(d.excess_pct, 0) / 100);
+    if d.state = 'new' then
+      -- Too small for the insurer: closed. Everything else is told within days; one in nine is told too late
+      if d.paper_id is null or d.guess <= v_carry then
+        if p_day >= d.on_day + 3 + h % 3 then perform ct_damage_step(d.id, jsonb_build_object('kind', 'dropped', 'on', p_day, 'note', case when d.paper_id is null then 'Bu hasarı karşılayan poliçe yok, onarımı biz yapıyoruz.' else 'Bizim üstlendiğimiz tutardan küçük.' end)); end if;
+      elsif p_day >= d.on_day + (case when h % 9 = 4 then 8 + h % 4 else 1 + h % 4 end) then perform ct_damage_step(d.id, jsonb_build_object('kind', 'told', 'on', p_day, 'file_no', 'DEMO-HD-' || to_char(p_day, 'YYMM') || '-' || (100 + h))); end if;
+      continue;
+    end if;
+    for y in select * from ct_damage_papers x where x.damage_id = d.id and x.got_on is null loop
+      if p_day >= d.told_on + (case when y.sort < 3 then 0 else 3 + demo_feed.pct(d.number || y.sort) % 34 end) then perform ct_damage_paper(y.id, p_day); end if;
+    end loop;
+    if d.expert is null and d.state = 'told' and p_day >= d.told_on + 4 + h % 7 then perform ct_damage_step(d.id, jsonb_build_object('kind', 'expert', 'on', p_day, 'expert', (array['Nuri T.', 'Elif K.', 'Marco B.', 'Selim A.'])[1 + h % 4])); continue; end if;
+    select max(s.on_day) filter (where s.kind <> 'note'), count(*) filter (where s.kind = 'offered') into v_last, v_offers from ct_damage_steps s where s.damage_id = d.id;
+    if d.state = 'told' and d.expert is not null and v_last < p_day and not exists (select 1 from ct_damage_papers x where x.damage_id = d.id and x.got_on is null) then
+      perform ct_damage_step(d.id, jsonb_build_object('kind', 'claimed', 'on', p_day, 'amount', round(d.guess * (0.82 + h / 260.0), -2)));
+    elsif d.state = 'claimed' and p_day >= v_last + 18 + h % 41 then
+      if h % 13 = 5 and v_offers = 0 and not exists (select 1 from ct_damage_steps s where s.damage_id = d.id and s.kind = 'refused') then perform ct_damage_step(d.id, jsonb_build_object('kind', 'refused', 'on', p_day, 'note', 'Bakım kayıtları eksik, hasar teminat dışı sayıldı.'));
+      else perform ct_damage_step(d.id, jsonb_build_object('kind', 'offered', 'on', p_day, 'amount', round(greatest(d.claimed - greatest(v_carry, d.claimed * coalesce(d.excess_pct, 0) / 100), d.claimed * 0.2) * (0.74 + (h % 27) / 100.0), -2))); end if;
+    elsif d.state = 'offered' and p_day >= v_last + 6 + h % 9 then
+      if h % 27 < 14 and v_offers = 1 then perform ct_damage_step(d.id, jsonb_build_object('kind', 'offered', 'on', p_day, 'amount', round(d.offered * 1.17, -2), 'note', 'Eksperin hesabına itiraz edildi, işçilik fiyatları düzeltildi.'));
+      else perform ct_damage_step(d.id, jsonb_build_object('kind', 'paid', 'on', p_day, 'amount', d.offered)); end if;
+    elsif d.state = 'refused' and p_day >= v_last + 19 + h % 17 then
+      if h % 2 = 1 then perform ct_damage_step(d.id, jsonb_build_object('kind', 'open', 'on', p_day, 'note', 'Bakım kayıtları tamamlandı, Sigorta Tahkim Komisyonuna başvuruldu.')); else perform ct_damage_step(d.id, jsonb_build_object('kind', 'dropped', 'on', p_day, 'note', 'Hukuk itirazın sonuç vermeyeceğini yazdı.')); end if;
+    end if;
+  end loop;
+
+  -- Accidents and damaged goods for which nobody opened a file: most are nothing for the insurer, somebody says so
+  perform demo_feed.act_as(v_law);
+  for d in select e.source, e.lti from (select 'hse:' || x.id as source, x.event_type = 'lti' as lti, x.event_date as day from hse_events x where x.event_type in ('property', 'lti') and x.event_date between p_day - 40 and p_day - 5 and x.project_id is not null
+        union all select 'ship:' || x.id, null, x.created_at::date from lg_shipment_exceptions x where x.exc_type = 'damage' and x.created_at::date between p_day - 40 and p_day - 5 and x.project_id is not null) e
+      where p_day >= e.day + 5 + demo_feed.pct(e.day || coalesce(e.lti::text, 'ship')) % 16 and not exists (select 1 from ct_damage_skips k where k.source = e.source) and not exists (select 1 from ct_damages z where z.source = e.source) loop
+    perform ct_damage_skip(d.source, case d.lti when true then 'İş göremezlik ödemesi sosyal güvenlikten karşılandı.' when false then 'Bizim üstlendiğimiz tutardan küçük.' else 'Yalnızca ambalaj hasarlı, mal sağlam.' end);
+  end loop;
+  perform demo_feed.act_as(null);
 end $function$
 ;
 

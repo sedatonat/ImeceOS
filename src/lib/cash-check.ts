@@ -10,7 +10,7 @@ export type Moved = { currency: string; week: string; kind: CashKind | 'exchange
 export type Group = 'clients' | 'property' | 'buying' | 'subcontractors' | 'payroll' | 'taxes' | 'banks' | 'rest';
 /** An invoice, an order and an ordinary week of purchases turn into each other while time passes, so they are compared together. */
 const KINDS: Record<Group, CashKind[]> = {
-  clients: ['clients', 'next_billings', 'cheques_in'], property: ['property'], buying: ['suppliers', 'orders', 'usual', 'letters', 'cheques_out'], subcontractors: ['subcontractors'], payroll: ['payroll'], taxes: ['taxes'], banks: ['loans', 'loan_in', 'bank_costs'], rest: ['expenses', 'other_in', 'other_out'],
+  clients: ['clients', 'next_billings', 'cheques_in'], property: ['property'], buying: ['suppliers', 'orders', 'usual', 'letters', 'cheques_out'], subcontractors: ['subcontractors'], payroll: ['payroll'], taxes: ['taxes'], banks: ['loans', 'loan_in', 'bank_costs'], rest: ['expenses', 'partners_in', 'partners_out', 'other_in', 'other_out'],
 };
 export const GROUP_NAME: Record<Group, string> = L({ clients: 'Money from clients', property: 'Flats and rents', buying: 'Suppliers and orders', subcontractors: 'Subcontractor payments', payroll: 'Salaries', taxes: 'Taxes and premiums', banks: 'Banks', rest: 'Everything else' });
 /** How long before the week the forecast was kept. */

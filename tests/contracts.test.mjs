@@ -141,7 +141,7 @@ test('the phone records an instruction once, with its photo, only for those who 
 
 test('an organisation opened later gets the same department profile', async () => {
   const o = (await one(`insert into organizations(name) values ('Second') returning id`)).id;
-  assert.equal((await one(`select count(*)::int n from profile_permissions pp join access_profiles a on a.id=pp.profile_id where a.org_id=$1 and a.code='contracts_staff'`, [o])).n, 7);
+  assert.equal((await one(`select count(*)::int n from profile_permissions pp join access_profiles a on a.id=pp.profile_id where a.org_id=$1 and a.code='contracts_staff'`, [o])).n, 9);
 });
 
 test('stages, penalty, groups and loss texts', () => {

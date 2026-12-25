@@ -359,6 +359,7 @@ export const APPS: App[] = [
         { href: '/app/contracts/terms', key: 'K', label: tx('Contract terms'), icon: 'FileText' },
         { href: '/app/contracts/papers', key: 'E', label: tx('Papers that expire'), icon: 'FileBadge' },
         { href: '/app/contracts/cases', key: 'D', label: tx('Disputes and lawsuits'), icon: 'Gavel' },
+        { href: '/app/contracts/damages', key: 'Z', label: tx('Insurance damages'), icon: 'ShieldAlert' },
       ] },
       { title: tx('Related'), items: [
         { href: '/app/cost/changes', label: tx('Change management'), icon: 'GitBranch', exact: true },
@@ -409,6 +410,21 @@ export const APPS: App[] = [
       ] },
       { title: tx('Related'), items: [
         { href: '/app/planning/lookahead', label: tx('6-week work plan'), icon: 'CalendarRange' },
+        { href: '/app/contracts', label: tx('Contracts and claims'), icon: 'Scale' },
+      ] },
+      common(),
+    ] },
+  { key: 'ventures', get name() { return tx('Joint ventures'); }, get short() { return tx('JV'); }, icon: 'HeartHandshake', tone: '#d9a066', home: '/app/ventures',
+    get desc() { return tx('What every partner has given against his share, the next cash call, and the decisions that need all partners.'); },
+    groups: () => [
+      { items: [
+        { href: '/app/ventures', key: 'B', label: tx('Where do the partners stand?'), icon: 'HeartHandshake', exact: true },
+        { href: '/app/ventures/calls', key: 'S', label: tx('Cash calls'), icon: 'HandCoins' },
+        { href: '/app/ventures/decisions', key: 'K', label: tx('Decisions of the partners'), icon: 'Vote' },
+        { href: '/app/ventures/statement', key: 'E', label: tx('Statement of a partner'), icon: 'ReceiptText' },
+      ] },
+      { title: tx('Related'), items: [
+        { href: '/app/cost/cash-weeks', label: tx('Weekly cash'), icon: 'CalendarCheck' },
         { href: '/app/contracts', label: tx('Contracts and claims'), icon: 'Scale' },
       ] },
       common(),

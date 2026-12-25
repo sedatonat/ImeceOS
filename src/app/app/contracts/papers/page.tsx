@@ -5,8 +5,10 @@ import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
+import { amountInput, fmtDay, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { lossOf, PAPER_KINDS } from '@/lib/claims';
+import { DAMAGE_KINDS, DAMAGE_NAME } from '@/lib/damages';
+import { loadPolicies } from '@/lib/damages-server';
 import { leftOf, loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { fetchAll } from '@/lib/fetch-all';
 import { numberInput } from '@/lib/number';
@@ -14,6 +16,7 @@ import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { cancelPaper, renewPaper, savePaper } from '../actions';
+import { savePolicy } from '../damages/actions';
 import { Left, PeopleSelect, ProjectPick, ProjectSelect } from '../parts';
 
 /** Insurance, permits, licences and powers of attorney by the day they lapse, and what stops when they do. */
@@ -28,6 +31,7 @@ export default async function Papers({ searchParams }: { searchParams: { p?: str
   const rows = live.filter((x) => !searchParams.kind || x.kind === searchParams.kind).sort((a, b) => (a.expires_on ?? '9999').localeCompare(b.expires_on ?? '9999'));
   const sel = data.find((x) => x.id === searchParams.id), chain: any[] = [];
   for (let x = sel && data.find((y) => y.id === sel.renewed_from); x && chain.length < 20; x = data.find((y) => y.id === x.renewed_from)) chain.push(x);
+  const policy = sel?.kind === 'insurance' ? (await loadPolicies(supabase)).find((x) => x.id === sel.id) : undefined;
   const cost = new Map<string, number>();
   for (const x of live) if (x.amount && x.kind === 'insurance') cost.set(x.currency, (cost.get(x.currency) ?? 0) + Number(x.amount));
   const Form = ({ x }: { x?: any }) => (
@@ -81,6 +85,7 @@ export default async function Papers({ searchParams }: { searchParams: { p?: str
               <section className="card ink p-4"><p className="text-[15px] font-semibold">{tx('Renew')}</p><p className="mt-1 text-[12px] text-muted">{lossOf({ kind: 'paper', step: sel.kind, note: sel.consequence })}</p>
                 <form action={renewPaper} className="mt-3 grid items-end gap-2 sm:grid-cols-5"><input type="hidden" name="id" value={sel.id} /><Field label={tx('Starts')}><DateField name="issued_on" defaultValue={sel.expires_on > today ? sel.expires_on : today} /></Field><Field label={tx('Ends')} required><DateField name="expires_on" required /></Field><Field label={tx('New number')}><input name="ref_no" className="input" /></Field><Field label={tx('Cost')}><input name="amount" inputMode="decimal" className="input" placeholder={sel.amount ? fmtNum(sel.amount, 0) : ''} /></Field><button className="btn-gold">{tx('Renew')}</button></form></section>)}
             <Props rows={[[tx('Project'), projects.of(sel.project_id)?.name ?? tx('Whole company')], [tx('Period'), `${fmtDay(sel.issued_on)} – ${fmtDay(sel.expires_on)}`], [tx('Person it is for'), sel.person], [tx('Cost'), sel.amount ? `${fmtMoney(sel.amount)} ${sel.currency}` : '—'], [tx('In charge'), people.name(sel.owner_id ?? sel.created_by)], [tx('Note'), sel.note]]} />
+            {policy && <Promises />}
             {chain.length > 0 && <div className="card p-4"><p className="mb-2 text-[13px] font-semibold">{tx('Earlier ones')}</p><ul className="space-y-1 text-[13px]">{chain.map((x) => <li key={x.id} className="flex justify-between gap-3"><Link href={qs({ id: x.id })} scroll={false} className="hover:text-gold">{x.ref_no ?? x.title}</Link><span className="text-muted">{fmtDay(x.issued_on)} – {fmtDay(x.expires_on)}{x.amount ? ` · ${fmtNum(x.amount, 0)} ${x.currency}` : ''}</span></li>)}</ul></div>}
             <div className="card p-4"><p className="mb-2 text-[13px] font-semibold">{tx('Files')}</p><Files supabase={supabase} type="ct_paper" id={sel.id} back="/app/contracts/papers" can={!!can} /></div>
             {can && sel.status === 'active' && <details className="card p-4"><summary className="cursor-pointer text-[13px] font-semibold">{tx('Correct the record')}</summary><div className="mt-3"><Form x={sel} /></div><form action={cancelPaper} className="mt-3"><input type="hidden" name="id" value={sel.id} /><ConfirmButton title={tx('Not needed any more?')} message={tx('It leaves the list and nobody is reminded; the record and its files stay.')}>{tx('Not needed any more')}</ConfirmButton></form></details>}
@@ -88,4 +93,24 @@ export default async function Papers({ searchParams }: { searchParams: { p?: str
         </SidePanel>)}
     </div>
   );
+
+  /** What the insurance promises: from this the days, the papers and the expected money of a damage are counted. */
+  function Promises() {
+    const t = policy!.terms, edit = can && sel.status !== 'cancelled';
+    const own = t && [t.excess ? `${fmtMoney(t.excess)} ${sel.currency}` : null, t.excess_pct ? tx('{p} of the damage', { p: pctText(t.excess_pct) }) : null].filter(Boolean).join(` ${tx('or')} `);
+    return (
+      <section className="card p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[13px] font-semibold">{tx('What the policy promises')}</p><Link href={`/app/contracts/damages${sel.project_id ? `?p=${sel.project_id}` : ''}`} className="text-[12px] text-gold hover:underline">{tx('Insurance damages')}</Link></div>
+        {t ? <div className="mt-2"><Props rows={[[tx('Pays for'), t.covers.map((k) => DAMAGE_NAME[k]).join(', ') || '—'], [tx('The insurer has to know'), tx('within {n} days', { n: t.tell_days })], [tx('We carry ourselves'), own || tx('nothing')], [tx('A claim lapses'), tx('{n} months after the damage', { n: t.lapse_months })], [tx('Whom to call'), t.tell_who ?? false]]} /></div>
+          : <p className="mt-1 text-[12px] text-muted">{tx('Not entered yet. Without it a damage finds no policy and nobody is told by when the insurer has to know.')}</p>}
+        {edit && <details className="mt-3" open={!t}><summary className="cursor-pointer text-[13px] font-semibold">{t ? tx('Change') : tx('Enter from the policy')}</summary>
+          <form action={savePolicy} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="paper_id" value={sel.id} />
+            <fieldset className="sm:col-span-2"><legend className="label">{tx('Pays for')}</legend><div className="mt-1 flex flex-wrap gap-x-4 gap-y-1.5">{DAMAGE_KINDS.map((k) => <label key={k} className="flex items-center gap-1.5 text-[13px]"><input type="checkbox" name="covers" value={k} defaultChecked={t?.covers.includes(k)} />{DAMAGE_NAME[k]}</label>)}</div></fieldset>
+            <Field label={tx('Days to tell the insurer')} hint={tx('often 5')} required><input name="tell_days" required inputMode="numeric" defaultValue={numberInput(t?.tell_days ?? 5)} className="input tabular-nums" /></Field>
+            <Field label={tx('Months until the claim lapses')} hint={tx('often 24')} required><input name="lapse_months" required inputMode="numeric" defaultValue={numberInput(t?.lapse_months ?? 24)} className="input tabular-nums" /></Field>
+            <Field label={tx('We carry of every damage ({c})', { c: sel.currency })}><input name="excess" inputMode="decimal" defaultValue={amountInput(t?.excess)} className="input tabular-nums" /></Field>
+            <Field label={tx('or this share of it, %')} hint={tx('the higher of the two counts')}><input name="excess_pct" inputMode="decimal" defaultValue={numberInput(t?.excess_pct)} className="input tabular-nums" /></Field>
+            <Field label={tx('Whom to call')} hint={tx('agent, phone, address for notices')} wide><input name="tell_who" maxLength={300} defaultValue={t?.tell_who ?? ''} className="input" /></Field>
+            <button className="btn-ghost sm:col-span-2">{tx('Save')}</button></form></details>}
+      </section>);
+  }
 }
