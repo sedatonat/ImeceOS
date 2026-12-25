@@ -31,7 +31,7 @@ export default async function Units({ searchParams: sp }: { searchParams: SP }) 
   const can = { edit: rights.has('property.units.change'), hold: rights.has('property.holds.change'), sell: rights.has('property.sales.change'), rent: rights.has('property.leases.change') }, sellable = s === 'for_sale' || (s === 'held' && unit?.offer !== 'rent'), rentable = s === 'for_rent' || (s === 'for_sale' && !!cur?.occupancy_on && cur.occupancy_on <= today) || (s === 'held' && unit?.offer === 'rent');
   const forming = !!unit && ((sp.do === 'sell' && can.sell && sellable) || (sp.do === 'rent' && can.rent && rentable));
   const [set, hold, projects, finish, firms] = await Promise.all([unit ? loadSettings(supabase) : null, row?.hold_id ? supabase.from('re_holds').select('id, person, phone, until_on, note').eq('id', row.hold_id).maybeSingle().then((r) => r.data) : null, cur?.project_id ? loadProjects(supabase) : null, cur?.project_id ? loadFinish(supabase) : null,
-    forming && sp.do === 'sell' ? supabase.from('vendors').select('id, name').eq('vendor_type', 'subcontractor').order('name').limit(500).then((r) => (r.data ?? []) as { id: string; name: string }[]) : []]);
+    forming && sp.do === 'sell' ? supabase.from('vendors').select('id, name').eq('vendor_type', 'subcontractor').neq('status', 'candidate').order('name').then((r) => (r.data ?? []) as { id: string; name: string }[]) : []]);
   const job = cur?.project_id ? projects?.of(cur.project_id) : null, ends = (cur?.project_id && finish?.get(cur.project_id)) || null, unfinished = !!cur && (!cur.occupancy_on || cur.occupancy_on > today);
   const counts = (list: typeof units) => STATES.map((k) => ({ k, n: list.filter((u) => stateOf(u.id) === k).length })).filter((x) => x.n);
   return (
