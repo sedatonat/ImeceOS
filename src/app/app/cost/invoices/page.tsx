@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { MatchBadge, StatusPill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtMoney } from '@/lib/format';
 import { CostNav } from '../nav';
 import { createInvoice } from '../actions';
 import { tx, L } from '@/lib/tx';
@@ -34,8 +34,8 @@ export default async function Faturalar({ searchParams }: { searchParams: { s?: 
         </form>
         <section className="card overflow-x-auto p-3 lg:col-span-2">
           <div className="mb-2 flex flex-wrap gap-1.5">{[['', tx('All')], ...Object.entries(INV_ST).map(([k, [l]]) => [k, l])].map(([k, l]) => <Link key={k} href={k ? `?s=${k}` : '?'} className={`rounded-lg border px-3 py-1 text-[12px] ${(searchParams.s ?? '') === k ? 'border-gold text-gold' : 'border-border text-muted'}`}>{l}</Link>)}</div>
-          <table className="tbl"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Vendor')}</th><th>PO</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th className="text-end">{tx('Net')}</th><th className="text-end">KDV</th><th>PB</th><th>{tx('Match')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{(rows ?? []).map((r: any) => <tr key={r.id}><td><Link href={`/app/cost/invoices/${r.id}`} className="text-gold">{r.invoice_no}</Link></td><td>{r.vendors?.name}</td><td className="font-mono text-[12px]">{r.po?.number}</td><td>{fmtDate(r.invoice_date)}</td><td className={r.status !== 'paid' && r.due_date && r.due_date < today ? 'text-danger' : ''}>{fmtDate(r.due_date)}</td><td className="text-end">{fmtNum(r.net_amount)}</td><td className="text-end">{fmtNum(r.vat_amount)}</td><td>{r.currency}</td><td>{r.status === 'received' ? <span className="text-[12px] text-muted">{tx('Pending')}</span> : <MatchBadge po={r.po ? 'ok' : 'danger'} gr={r.status === 'exception' ? 'danger' : 'ok'} inv={r.status === 'exception' ? 'danger' : 'ok'} />}</td><td><StatusPill s={r.status} label={INV_ST[r.status]?.[0] ?? r.status} /></td></tr>)}</tbody></table>
+          <table className="tbl"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Vendor')}</th><th>PO</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th className="text-end">{tx('Net')}</th><th className="text-end">{tx('VAT')}</th><th>{tx('Curr.')}</th><th>{tx('Match')}</th><th>{tx('Status')}</th></tr></thead>
+            <tbody>{(rows ?? []).map((r: any) => <tr key={r.id}><td><Link href={`/app/cost/invoices/${r.id}`} className="text-gold">{r.invoice_no}</Link></td><td>{r.vendors?.name}</td><td className="font-mono text-[12px]">{r.po?.number}</td><td>{fmtDate(r.invoice_date)}</td><td className={r.status !== 'paid' && r.due_date && r.due_date < today ? 'text-danger' : ''}>{fmtDate(r.due_date)}</td><td className="text-end">{fmtMoney(r.net_amount)}</td><td className="text-end">{fmtMoney(r.vat_amount)}</td><td>{r.currency}</td><td>{r.status === 'received' ? <span className="text-[12px] text-muted">{tx('Pending')}</span> : <MatchBadge po={r.po ? 'ok' : 'danger'} gr={r.status === 'exception' ? 'danger' : 'ok'} inv={r.status === 'exception' ? 'danger' : 'ok'} />}</td><td><StatusPill s={r.status} label={INV_ST[r.status]?.[0] ?? r.status} /></td></tr>)}</tbody></table>
           {!rows?.length && <p className="p-3 text-sm text-muted">{tx('No invoices.')}</p>}
         </section>
       </div>

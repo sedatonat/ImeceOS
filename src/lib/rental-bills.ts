@@ -1,7 +1,7 @@
 // Invoices of rental firms against our own daily slips (0148). Pure helpers, no database access.
 import { money } from './accounting';
 import { BASIS, periodLabel } from './equipment';
-import { fmtDay, fmtNum } from './format';
+import { fmtDay, fmtNum, fmtMoney } from './format';
 import { L, tx } from './tx';
 
 export type Due = { rental_id: string; vendor_id: string; project_id: string | null; days: number; month_days: number; work_h: number; idle_h: number; down_h: number; down_days: number; slips: number; no_slip: number; extra_days: number; due: number };
@@ -36,7 +36,7 @@ export function howCounted(basis: string, d?: Due): string {
   if (d.extra_days) out.push(tx('{n} days up to the minimum hire', { n: d.extra_days }));
   return out.join(', ');
 }
-export const rateText = (r: Rental) => `${fmtNum(r.rate, r.rate % 1 ? 2 : 0)} ${r.currency} / ${BASIS[r.rate_basis] ?? r.rate_basis}`;
+export const rateText = (r: Rental) => `${fmtMoney(r.rate)} ${r.currency} / ${BASIS[r.rate_basis] ?? r.rate_basis}`;
 /** On average less than two hours a day at work: better to send it back. */
 export const hardlyUsed = (d?: Due) => !!d && d.slips >= 5 && d.work_h / d.slips < 2;
 

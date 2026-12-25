@@ -4,7 +4,7 @@ import AmountInput from '@/components/AmountInput';
 import DateField from '@/components/DateField';
 import { Field, Pill } from '@/components/ui';
 import { addDays } from '@/lib/claims';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, fmtMoney } from '@/lib/format';
 import { against, netOf, type Incoming, type InOrder } from '@/lib/incoming';
 import { tx } from '@/lib/tx';
 import { takeInvoice } from './actions';
@@ -16,7 +16,7 @@ type Named = { id: string; name: string };
 export default function TakeForm({ i, projects, vendors, sites }: { i: Incoming; projects: Named[]; vendors: Named[]; sites: Record<string, string> }) {
   const best = i.orders[0], [po, setPo] = useState(best ? best.id : ''), [vendor, setVendor] = useState(i.vendor_id ?? '');
   const [net, setNet] = useState<number | null>(i.net ?? netOf(i)), [vat, setVat] = useState<number | null>(i.vat ?? Math.round(((i.payable ?? 0) - (i.net ?? netOf(i))) * 100) / 100), order = i.orders.find((o) => o.id === po), a = order ? against(net ?? 0, order) : null, off = Math.round(((net ?? 0) + (vat ?? 0) - (i.payable ?? 0)) * 100) / 100;
-  const money = (v: number) => `${fmtNum(v, 2)} ${i.currency}`;
+  const money = (v: number) => `${fmtMoney(v)} ${i.currency}`;
   const Order = ({ o }: { o: InOrder }) => (
     <label className={`flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-[13px] ${po === o.id ? 'bg-gold/10' : ''}`}><input type="radio" name="po" value={o.id} checked={po === o.id} onChange={() => setPo(o.id)} className="mt-0.5" />
       <span className="min-w-0 flex-1"><b className="block truncate font-medium">{o.number}{o.named && <span className="ms-2 font-normal text-ok">{tx('named on the invoice')}</span>}</b><span className="block truncate text-[12px] text-muted">{[o.title, o.project ? sites[o.project] : null].filter(Boolean).join(' · ')}</span></span>

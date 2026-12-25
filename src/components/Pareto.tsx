@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { pareto, type ParetoIn } from '@/lib/pareto';
 import { tx, uiLocale } from '@/lib/tx';
+import { fmtNum, pctText } from '@/lib/format';
 
 /**
  * Pareto chart (M63): bars by size, cumulative share line and a threshold line (default 80 %). Server component, SVG,
@@ -24,10 +25,10 @@ export function Pareto({ items, unit, top = 10, threshold = 80, valueText, prevL
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tx('Pareto chart: {n} causes, {v} cover {t}%', { n: p.rows.length, v: p.vitalCount, t: p.threshold })} className="w-full max-w-3xl">
-        {[0, 25, 50, 75, 100].map((c) => <g key={c}><line x1={L} x2={W - R} y1={yc(c)} y2={yc(c)} className="stroke-border" strokeWidth="1" /><text x={W - R + 6} y={yc(c) + 4} className="fill-muted" fontSize="10">{c}%</text></g>)}
+        {[0, 25, 50, 75, 100].map((c) => <g key={c}><line x1={L} x2={W - R} y1={yc(c)} y2={yc(c)} className="stroke-border" strokeWidth="1" /><text x={W - R + 6} y={yc(c) + 4} className="fill-muted" fontSize="10">{pctText(c)}</text></g>)}
         <text x={L - 6} y={T + 4} textAnchor="end" className="fill-muted" fontSize="10">{fmt(max)}</text>
         <line x1={L} x2={W - R} y1={yc(p.threshold)} y2={yc(p.threshold)} className="stroke-warn" strokeWidth="1.5" strokeDasharray="5 4" />
-        {p.rows.map((r, i) => <rect key={r.key} x={x(i) - bw * 0.36} y={yv(r.value)} width={bw * 0.72} height={Math.max(1, T + ih - yv(r.value))} rx="3" className={r.vital ? 'fill-gold' : 'fill-muted'} opacity={r.vital ? 1 : 0.5}><title>{`${r.label}: ${fmt(r.value)} (${r.share.toFixed(1)}%)`}</title></rect>)}
+        {p.rows.map((r, i) => <rect key={r.key} x={x(i) - bw * 0.36} y={yv(r.value)} width={bw * 0.72} height={Math.max(1, T + ih - yv(r.value))} rx="3" className={r.vital ? 'fill-gold' : 'fill-muted'} opacity={r.vital ? 1 : 0.5}><title>{`${r.label}: ${fmt(r.value)} (${pctText(fmtNum(r.share, 1))})`}</title></rect>)}
         <path d={line} fill="none" className="stroke-accent" strokeWidth="2" />
         {p.rows.map((r, i) => <circle key={r.key} cx={x(i)} cy={yc(r.cum)} r="3" className="fill-accent" />)}
         {p.rows.map((r, i) => <text key={r.key} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted" fontSize="10">{i + 1}</text>)}
@@ -39,7 +40,7 @@ export function Pareto({ items, unit, top = 10, threshold = 80, valueText, prevL
             <tr key={r.key} className={r.vital ? '' : 'text-muted'}>
               <td className="font-mono text-[12px]">{r.other ? '' : i + 1}</td>
               <td className="text-[13px]">{r.href ? <Link href={r.href} className="text-gold hover:underline">{r.label}</Link> : r.label}</td>
-              <td className="text-end font-mono">{fmt(r.value)}</td><td className="text-end font-mono">{r.share.toFixed(1)}%</td><td className="text-end font-mono">{r.cum.toFixed(1)}%</td>
+              <td className="text-end font-mono">{fmt(r.value)}</td><td className="text-end font-mono">{pctText(fmtNum(r.share, 1))}</td><td className="text-end font-mono">{pctText(fmtNum(r.cum, 1))}</td>
               {hasPrev && <td className="text-end font-mono">{r.prev === undefined ? '—' : fmt(r.prev)}</td>}
             </tr>))}</tbody></table>
       </div>

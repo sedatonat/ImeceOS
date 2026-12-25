@@ -25,7 +25,7 @@ for (const f of files) {
   const sf = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const at = (n, s) => `${rel}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1} ${JSON.stringify(s)}`;
   const lits = (e) => !e ? [] : ts.isStringLiteralLike(e) ? [e] : ts.isConditionalExpression(e) ? [...lits(e.whenTrue), ...lits(e.whenFalse)] : ts.isParenthesizedExpression(e) ? lits(e.expression) : [];
-  const words = (s) => /[A-Za-zçğıöşüÇĞİÖŞÜ]{2,}/.test(s.replace(/&\w+;|-\d+d\b/g, ' ').replace(SAME, ' '));
+  const words = (s) => /\b(PB|KDV)\b/.test(s) || /[A-Za-zçğıöşüÇĞİÖŞÜ]{2,}/.test(s.replace(/&\w+;|-\d+d\b/g, ' ').replace(SAME, ' '));
   const visit = (n) => {
     if (ts.isCallExpression(n) && n.expression.getText() === 'tx')
       for (const l of lits(n.arguments[0])) if (!(l.text in TR) && /[A-Za-z]{2}/.test(l.text)) found.missing.push(at(l, l.text));

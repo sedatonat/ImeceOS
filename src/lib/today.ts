@@ -3,6 +3,7 @@ import { canAct, roleLabel } from './approval';
 import { documentsDue } from './hr-documents';
 import { tx, uiLocale } from './tx';
 import { stepLabel } from './overage';
+import { pctText } from './format';
 
 export type Mine = { kind: 'mr' | 'po' | 'overage' | 'receipt' | 'leave' | 'expense'; id: string; number: string; title: string; role: string; since: string | null; amount?: number | null; currency?: string | null; href: string };
 
@@ -33,7 +34,7 @@ export async function myApprovals(s: SupabaseClient, userId: string, isAdmin: bo
   for (const d of (gr ?? []) as any[]) await add(d.stock_doc_approvals, { kind: 'receipt', id: d.id, number: d.number, title: tx('Material receipt'), since: d.doc_date, href: `/app/warehouse/${d.id}` });
 
   const { data: over } = await s.rpc('po_overage_pending');
-  for (const d of (over ?? []) as any[]) out.push({ kind: 'overage', id: d.step_id, number: d.number, title: `${d.title} · +${Number(d.max_pct).toLocaleString(uiLocale(), { maximumFractionDigits: 2 })}%`, role: stepLabel(d.kind, d.role_name), since: d.since, href: `/app/orders/${d.po_id}` });
+  for (const d of (over ?? []) as any[]) out.push({ kind: 'overage', id: d.step_id, number: d.number, title: `${d.title} · +${pctText(Number(d.max_pct).toLocaleString(uiLocale(), { maximumFractionDigits: 2 }))}`, role: stepLabel(d.kind, d.role_name), since: d.since, href: `/app/orders/${d.po_id}` });
 
   const orders = out.filter((x) => x.kind === 'po').map((x) => x.id);
   if (orders.length) {

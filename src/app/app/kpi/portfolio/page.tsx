@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, FilterChips, Pill, Spark, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, pctText } from '@/lib/format';
 import { DAY_KPIS, LOWER_KPIS } from '@/lib/kpi';
 import { combine, kpiValue, portfolioKpis } from '@/lib/kpi-portfolio';
 import { defaultMinN, sufficiency } from '@/lib/kpi-sufficiency';
@@ -51,7 +51,7 @@ export default async function KpiPortfolio({ searchParams }: { searchParams: SP 
     const gap = r.direction === 'higher' ? r.target! - v : v - r.target!; return gap > 0 ? [{ code: r.d.code, name: r.d.name, p, gap, v, day: r.day }] : [];
   })).sort((a, b) => b.gap - a.gap).slice(0, 10);
   const keep = (o: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...searchParams, ...o })) if (v) u.set(k, v as string); return `/app/kpi/portfolio?${u.toString()}`; };
-  const fmt = (code: string, v: number | null) => (v === null ? '—' : DAY_KPIS.includes(code) ? tx('{n} d', { n: fmtNum(v, 1) }) : `${fmtNum(v, 1)}%`);
+  const fmt = (code: string, v: number | null) => (v === null ? '—' : DAY_KPIS.includes(code) ? tx('{n} d', { n: fmtNum(v, 1) }) : pctText(fmtNum(v, 1)));
   const tone = (s: string | null) => (s === 'g' ? 'text-ok' : s === 'a' ? 'text-warn' : s === 'r' ? 'text-danger' : 'text-muted');
   const chips = [searchParams.p && { label: `${tx('Project')}: ${(allProjects ?? []).find((p: any) => p.id === searchParams.p)?.job_no ?? ''}`, href: keep({ p: undefined }) }, fam && { label: `${tx('Family')}: ${fam}`, href: keep({ fam: undefined }) }, searchParams.off === '1' && { label: tx('Off target only'), href: keep({ off: undefined }) }].filter(Boolean) as { label: string; href: string }[];
   return (
@@ -85,7 +85,7 @@ export default async function KpiPortfolio({ searchParams }: { searchParams: SP 
                 <tr key={r.d.code}>
                   <td><Link href={`/app/kpi?k=${r.d.code}`} className="text-gold">{tx(r.d.name)}</Link> <span className="font-mono text-[10px] text-muted">{r.d.code}</span><span className="block text-[10px] text-muted">{r.d.family}</span></td>
                   <td className={`text-end font-mono font-semibold ${tone(r.status)}`}>{fmt(r.d.code, r.tot.value)}<span className="block text-[10px] font-normal text-muted">n = {r.tot.n}</span></td>
-                  <td className="text-end font-mono text-muted">{r.target === null ? '—' : `${r.direction === 'lower' ? '≤' : '≥'} ${r.day ? tx('{n} d', { n: fmtNum(r.target, 0) }) : `${fmtNum(r.target, 0)}%`}`}</td>
+                  <td className="text-end font-mono text-muted">{r.target === null ? '—' : `${r.direction === 'lower' ? '≤' : '≥'} ${r.day ? tx('{n} d', { n: fmtNum(r.target, 0) }) : pctText(fmtNum(r.target, 0))}`}</td>
                   <td>{!r.suf.ok ? <Pill tone="muted" title={tx('Fewer records than the minimum sample size; no target status is given.')}>{tx('Insufficient data')}</Pill> : r.status ? <Pill tone={r.status === 'g' ? 'ok' : r.status === 'a' ? 'warn' : 'danger'}>{r.status === 'g' ? tx('On target') : r.status === 'a' ? tx('Near target') : tx('Off target')}</Pill> : <span className="text-[11px] text-muted">—</span>}</td>
                   <td>{r.trend.length > 1 ? <Spark values={r.trend} tone={r.status === 'r' ? 'danger' : r.status === 'a' ? 'warn' : 'gold'} /> : <span className="text-[11px] text-muted">{tx('not enough frozen months')}</span>}</td>
                   {r.per.map(({ p, r: x }: any) => { const v = kpiValue(r.d.code, r.d.weighting, x); const ok = x && sufficiency(Number(x.den_count), defaultMinN(r.d.code)).ok; const g = ok ? rag(v, r.target, r.direction) : null; return <td key={p.id} className={`text-end font-mono text-[12px] ${tone(g)}`}>{fmt(r.d.code, v)}</td>; })}

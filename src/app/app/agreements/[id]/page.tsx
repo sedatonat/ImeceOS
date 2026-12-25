@@ -3,7 +3,7 @@ import { PageHead } from '@/components/Shell';
 import Status from '@/components/Status';
 import ConfirmButton from '@/components/ConfirmButton';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, fmtMoney } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { procLookups } from '@/lib/lookups';
 import { loadRights } from '@/lib/rights';
@@ -58,7 +58,7 @@ export default async function Agreement({ params }: { params: { id: string } }) 
           <ul className="divide-y divide-border/60">
             {(items ?? []).map((l: any) => (
               <li key={l.id} className="py-2 text-[13px]">
-                <p className="flex gap-3"><span className="font-mono">{fmtNum(l.item_no)}</span><span className="flex-1">{l.description}</span><span className="tabular-nums">{fmtNum(l.qty, 3)} {l.unit}</span><span className="tabular-nums">{l.unit_price != null ? `${fmtNum(l.unit_price, 4)} ${a.currency}` : ''}</span></p>
+                <p className="flex gap-3"><span className="font-mono">{fmtNum(l.item_no)}</span><span className="flex-1">{l.description}</span><span className="tabular-nums">{fmtNum(l.qty, 3)} {l.unit}</span><span className="tabular-nums">{l.unit_price != null ? `${fmtMoney(l.unit_price, 4)} ${a.currency}` : ''}</span></p>
                 {draft && <details><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary><div className="mt-2">{itemForm(l)}</div>
                   <form action={removeBaItem} className="mt-1"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="ba_id" value={a.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no) })} message={l.description} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form></details>}
               </li>))}

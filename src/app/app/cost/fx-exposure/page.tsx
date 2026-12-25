@@ -1,7 +1,7 @@
 import { PageHead } from '@/components/Shell';
 import { Empty, Pill, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum, fmtDay } from '@/lib/format';
+import { fmtNum, fmtMoney, fmtDay } from '@/lib/format';
 import { fxExposure, type Commit } from '@/lib/fx-exposure';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
@@ -38,10 +38,10 @@ export default async function FxExposure() {
             <thead><tr><th>{tx('Project')}</th><th>{tx('Commitment currency')}</th><th className="num">{tx('Open commitment')}</th><th>{tx('Project currency')}</th><th className="num">{tx('In project currency')}</th><th className="num">{tx('+10 % move')}</th><th className="num">{tx('−10 % move')}</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={`${r.project}|${r.currency}`}>
-                <td>{r.project}</td><td className="code">{r.currency}</td><td className="num">{fmtNum(r.open)}</td><td className="code">{r.projectCur}</td>
-                <td className="num">{r.missingRate ? <Pill tone="warn" dot={false}>{tx('No rate')}</Pill> : fmtNum(r.inProject!)}</td>
-                <td className={`num ${r.up ? 'text-danger' : 'text-muted'}`}>{r.up === null ? '—' : fmtNum(r.up)}</td>
-                <td className={`num ${r.down ? 'text-ok' : 'text-muted'}`}>{r.down === null ? '—' : fmtNum(r.down)}</td>
+                <td>{r.project}</td><td className="code">{r.currency}</td><td className="num">{fmtMoney(r.open)}</td><td className="code">{r.projectCur}</td>
+                <td className="num">{r.missingRate ? <Pill tone="warn" dot={false}>{tx('No rate')}</Pill> : fmtMoney(r.inProject!)}</td>
+                <td className={`num ${r.up ? 'text-danger' : 'text-muted'}`}>{r.up === null ? '—' : fmtMoney(r.up)}</td>
+                <td className={`num ${r.down ? 'text-ok' : 'text-muted'}`}>{r.down === null ? '—' : fmtMoney(r.down)}</td>
               </tr>))}</tbody>
           </table>
           {!rows.length && <Empty title={priceHidden ? tx('Prices are hidden for your profile') : tx('No open foreign-currency commitments')} />}

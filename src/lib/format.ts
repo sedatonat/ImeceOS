@@ -35,9 +35,16 @@ export const fmtDateTimeS = (v?: string | Date | null) => build(v, true, true, t
 export const fmtTime = (v?: string | Date | null) => { const p = dateParts(v); return p && p.hh !== undefined ? `${p.hh}:${p.mm}` : '—'; };
 export const fmtNum = (v?: number | string | null, d = 2) =>
   v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString(uiLocale(), { minimumFractionDigits: 0, maximumFractionDigits: d });
-/** A stored amount of money for a text box, with thousands separators. Always two decimals: "18.555" alone could also be a small number. */
-export const amountInput = (v?: number | string | null) =>
-  v === null || v === undefined || v === '' ? '' : Number(v).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** An amount of money: a whole amount without decimals, any other with two: "2.887.590,50", never "590,5". `d` is the most decimals, for unit prices. */
+export const fmtMoney = (v?: number | string | null, d = 2) => {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v), whole = Math.round(Math.abs(n) * 10 ** d) % 10 ** d === 0;
+  return n.toLocaleString(uiLocale(), { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: d });
+};
+/** A stored amount of money for a text box, with thousands separators. Always two decimals at least: "18.555" alone could also be a small number.
+ *  `d` is the most decimals: 6 for a unit price, so that saving it again does not round it. */
+export const amountInput = (v?: number | string | null, d = 2) =>
+  v === null || v === undefined || v === '' ? '' : Number(v).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: d });
 /** The percent sign where the language puts it: %35 in Turkish, 35% in English. */
 export const pctText = (v: number | string) => (uiLocale() === 'tr-TR' ? `%${v}` : `${v}%`);
 export const ago = (v?: string | null) => {

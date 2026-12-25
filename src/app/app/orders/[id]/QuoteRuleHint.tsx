@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Pill } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
+import { fmtMoney } from '@/lib/format';
 import { quoteRuleCheck, type QuotePolicy } from '@/lib/quote-policy';
 import { rateFn } from '@/lib/cost';
 import { tx } from '@/lib/tx';
@@ -33,12 +33,12 @@ export default async function QuoteRuleHint({ supabase, po }: { supabase: Supaba
     <div className="mt-3 space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3 text-[12px]">
       {!chk.ok && (
         <p>
-          {tx('Above the threshold ({a}): at least {b} quotes are required.', { a: `${fmtNum(policy.threshold_amount)} ${policy.currency}`, b: policy.min_quotes })}{' '}
+          {tx('Above the threshold ({a}): at least {b} quotes are required.', { a: `${fmtMoney(policy.threshold_amount)} ${policy.currency}`, b: policy.min_quotes })}{' '}
           {chk.need === 'no_rfq' ? tx('This order has no RFQ.') : tx('{n} quotes found.', { n: count ?? 0 })}{' '}
           {covered ? <Pill tone="ok">{tx('Approved deviation')}</Pill> : pending ? <Pill tone="warn">{tx('Deviation waiting for approval')}</Pill> : po.status === 'draft' && <Link href={`/app/orders/deviations?po=${po.id}&type=${chk.need}`} className="font-medium text-gold">{tx('Request deviation')} →</Link>}
         </p>
       )}
-      {split && <p><Pill tone="warn">{tx('Possible split order')}</Pill>{' '}{tx('{a} orders to this vendor within the window, together {b}.', { a: split.orders_in_window, b: `${fmtNum(split.total_in_window)} ${split.currency}` })}</p>}
+      {split && <p><Pill tone="warn">{tx('Possible split order')}</Pill>{' '}{tx('{a} orders to this vendor within the window, together {b}.', { a: split.orders_in_window, b: `${fmtMoney(split.total_in_window)} ${split.currency}` })}</p>}
     </div>
   );
 }

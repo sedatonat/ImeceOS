@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtMoney } from '@/lib/format';
 import { saveBond } from '../procure-fin-actions';
 import { tx, L } from '@/lib/tx';
 import { dayIst, todayIst } from '@/lib/day';
@@ -34,7 +34,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
   const sel = all.find((b) => b.id === searchParams.id);
   const n = (s: string) => all.filter((b) => b.status === s).length;
   const qs = (o: Record<string, string | undefined>) => { const u = new URLSearchParams(); const m = { durum: searchParams.durum, tur: searchParams.tur, q: searchParams.q, ...o }; Object.entries(m).forEach(([k, v]) => v && u.set(k, v)); return `?${u}`; };
-  const sum = Object.entries(all.filter((b) => b.status === 'active').reduce((a, b) => { a[b.currency] = (a[b.currency] ?? 0) + Number(b.amount); return a; }, {} as Record<string, number>)).map(([c, v]) => `${fmtNum(v as number)} ${c}`).join(' · ');
+  const sum = Object.entries(all.filter((b) => b.status === 'active').reduce((a, b) => { a[b.currency] = (a[b.currency] ?? 0) + Number(b.amount); return a; }, {} as Record<string, number>)).map(([c, v]) => `${fmtMoney(v as number)} ${c}`).join(' · ');
   const f = sel ?? {};
   return (
     <div>
@@ -57,7 +57,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
                 <td className="code">{b.bond_no ?? '—'}<span className="block text-[11px] text-muted">{b.issuer_bank}</span></td>
                 <td>{b.vendors?.name ?? '—'}</td>
                 <td className="text-[12px]">{b.projects?.job_no ?? '—'}{b.po_id && <Link href={`/app/orders/${b.po_id}`} className="block code text-gold">{b.po?.number}</Link>}</td>
-                <td className="num">{fmtNum(Number(b.amount))} {b.currency}</td>
+                <td className="num">{fmtMoney(Number(b.amount))} {b.currency}</td>
                 <td>{fmtDate(b.issue_date)}</td>
                 <td className={soon(b) ? 'font-semibold text-danger' : ''}>{fmtDate(b.expiry_date)}{b.status === 'active' && b.expiry_date && b.expiry_date < today && <span className="block text-[11px]">{tx('past expiry')}</span>}</td>
                 <td><StatusPill s={b.status === 'active' ? 'approved' : b.status === 'called' ? 'declined' : 'closed'} label={ST[b.status]} />{b.released_at && <span className="block text-[11px] text-muted">{fmtDate(b.released_at)}</span>}</td>

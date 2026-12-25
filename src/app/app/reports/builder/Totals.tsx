@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { fmtNum } from '@/lib/format';
+import { fmtMoney, fmtNum } from '@/lib/format';
 import { tx, uiLocale } from '@/lib/tx';
 
 type Row = { g: string | null; s: string | null; cur: string | null; n: number; v: Record<string, number | null>; label: string; sub: string; href: string | null };
-type Conf = { time: boolean; by: string; split: string; currency: boolean; measures: { key: string; label: string; digits: number }[] };
+type Conf = { time: boolean; by: string; split: string; currency: boolean; measures: { key: string; label: string; digits: number; money?: boolean }[] };
+const show = (v: number, m?: { digits: number; money?: boolean }) => (m?.money ? fmtMoney(v, m.digits) : fmtNum(v, m?.digits ?? 0));
 const short = (v: number) => v.toLocaleString(uiLocale(), { notation: 'compact', maximumFractionDigits: 1 });
 const TOP = 12;
 
@@ -21,7 +22,7 @@ function Chart({ rows, c, cur }: { rows: Row[]; c: Conf; cur: string | null }) {
       {c.time ? (
         <ul className="flex h-44 items-end gap-1 overflow-x-auto">
           {bars.map((b) => (
-            <li key={b.label} className="flex h-full min-w-[34px] flex-1 flex-col items-center justify-end gap-1" title={`${b.label}: ${fmtNum(b.v, m?.digits ?? 0)}`}>
+            <li key={b.label} className="flex h-full min-w-[34px] flex-1 flex-col items-center justify-end gap-1" title={`${b.label}: ${show(b.v, m)}`}>
               <span className="text-[10px] tabular-nums text-muted">{short(b.v)}</span>
               <span className={`w-full max-w-10 rounded-t ${b.v < 0 ? 'bg-danger' : 'bg-gold'}`} style={{ height: `${Math.max(1, (Math.abs(b.v) / max) * 74)}%` }} />
               <span className="whitespace-nowrap text-[10px] text-muted">{b.label}</span>
@@ -30,7 +31,7 @@ function Chart({ rows, c, cur }: { rows: Row[]; c: Conf; cur: string | null }) {
       ) : (
         <ul className="space-y-1.5">
           {bars.map((b) => (
-            <li key={b.label} className="grid grid-cols-[minmax(90px,38%)_1fr_64px] items-center gap-2 text-[12px]" title={`${b.label}: ${fmtNum(b.v, m?.digits ?? 0)}`}>
+            <li key={b.label} className="grid grid-cols-[minmax(90px,38%)_1fr_64px] items-center gap-2 text-[12px]" title={`${b.label}: ${show(b.v, m)}`}>
               <span className="truncate">{b.label}</span>
               <span className="track h-3 overflow-hidden rounded-full"><span className={`block h-full rounded-full ${b.v < 0 ? 'bg-danger' : 'bg-gold'}`} style={{ width: `${Math.max(1, (Math.abs(b.v) / max) * 100)}%` }} /></span>
               <span className="text-end tabular-nums">{short(b.v)}</span>
@@ -55,13 +56,13 @@ export default function Totals({ c, rows, totals, cut, chart = true }: { c: Conf
               <td>{r.href ? <Link href={`?${r.href}`} className="text-gold hover:underline" title={tx('Show the records behind it')}>{r.label}</Link> : r.label}</td>
               {c.split && <td>{r.sub}</td>}
               <td className="num">{fmtNum(r.n, 0)}</td>
-              {c.measures.map((m) => <td key={m.key} className="num whitespace-nowrap">{r.v[m.key] == null ? '—' : fmtNum(Number(r.v[m.key]), m.digits)}</td>)}
+              {c.measures.map((m) => <td key={m.key} className="num whitespace-nowrap">{r.v[m.key] == null ? '—' : show(Number(r.v[m.key]), m)}</td>)}
               {c.currency && <td>{r.cur ?? '—'}</td>}
             </tr>))}</tbody>
           <tfoot>{totals.map((t) => (
             <tr key={String(t.cur)} className="font-semibold">
               <td colSpan={c.split ? 2 : 1}>{tx('All records')}</td><td className="num">{fmtNum(t.n, 0)}</td>
-              {c.measures.map((m) => <td key={m.key} className="num whitespace-nowrap">{t.v[m.key] == null ? '—' : fmtNum(Number(t.v[m.key]), m.digits)}</td>)}
+              {c.measures.map((m) => <td key={m.key} className="num whitespace-nowrap">{t.v[m.key] == null ? '—' : show(Number(t.v[m.key]), m)}</td>)}
               {c.currency && <td>{t.cur ?? '—'}</td>}
             </tr>))}</tfoot>
         </table>

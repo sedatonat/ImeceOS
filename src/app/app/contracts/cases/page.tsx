@@ -4,7 +4,7 @@ import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { CASE_KINDS, CASE_STATUS, CASE_STEPS } from '@/lib/claims';
 import { leftOf, loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { fetchAll } from '@/lib/fetch-all';
@@ -83,7 +83,7 @@ export default async function Cases({ searchParams }: { searchParams: { tab?: st
           <div className="space-y-4">
             <p className="text-[14px]">{sel.subject}</p>
             {sel.status === 'open' && <section className="card ink p-4"><p className="text-[12px] text-muted">{tx('Next date')}</p><p className="mt-1 flex flex-wrap items-center gap-3 text-[18px] font-semibold">{sel.next_on ? fmtDay(sel.next_on) : tx('No date entered')}{sel.next_on && <Left days={leftOf(sel.next_on, today)} />}</p>{sel.next_what && <p className="mt-1 text-[13px] text-muted">{sel.next_what}</p>}</section>}
-            <Props rows={[[tx('Our side'), sel.our_side === 'claimant' ? tx('We started it') : tx('Against us')], [tx('Amount at stake'), sel.amount ? `${fmtNum(sel.amount, 2)} ${sel.currency}` : '—'], [tx('Set aside in the books'), sel.provision ? `${fmtNum(sel.provision, 2)} ${sel.currency}` : '—'], [tx('Lawyer'), sel.lawyer], [tx('Opened on'), fmtDay(sel.opened_on)], [tx('Project'), projects.of(sel.project_id)?.name], [tx('Result'), sel.result]]} />
+            <Props rows={[[tx('Our side'), sel.our_side === 'claimant' ? tx('We started it') : tx('Against us')], [tx('Amount at stake'), sel.amount ? `${fmtMoney(sel.amount)} ${sel.currency}` : '—'], [tx('Set aside in the books'), sel.provision ? `${fmtMoney(sel.provision)} ${sel.currency}` : '—'], [tx('Lawyer'), sel.lawyer], [tx('Opened on'), fmtDay(sel.opened_on)], [tx('Project'), projects.of(sel.project_id)?.name], [tx('Result'), sel.result]]} />
             <div className="card p-4"><p className="mb-3 text-[13px] font-semibold">{tx('Course of the file')}</p>
               <Timeline items={(steps ?? []).map((s: any) => ({ when: fmtDay(s.happened_on), who: people.name(s.created_by), text: <><b>{CASE_STEPS[s.kind]}</b> · {s.body}</>, tone: s.kind === 'decision' ? 'gold' : s.kind === 'hearing' ? 'info' : 'muted' }))} empty={tx('Nothing written yet.')} />
               {can && sel.status === 'open' && <form action={addCaseStep} className="mt-4 grid gap-2 border-t border-border pt-3 sm:grid-cols-[140px_150px_1fr]"><input type="hidden" name="id" value={sel.id} /><select name="kind" defaultValue="hearing" aria-label={tx('Kind')} className="input">{Object.entries(CASE_STEPS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><DateField name="happened_on" required defaultValue={today} /><input name="body" required className="input" placeholder={tx('What happened')} /><span className="self-center text-[12px] text-muted">{tx('Next date')}</span><DateField name="next_on" /><span className="flex gap-2"><input name="next_what" className="input" placeholder={tx('What happens on that day')} /><button className="btn-gold">{tx('Add')}</button></span></form>}</div>

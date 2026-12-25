@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import { priceTrends } from '@/lib/pricetrend';
 
@@ -27,8 +27,8 @@ export default async function PriceHistory({ searchParams }: { searchParams: { q
   // Trend per material (same unit and currency): last / average / lowest and the last 3 purchases against the 3 before.
   const trends = priceTrends(rows);
   const one = low ? trends[0]?.trend : null;
-  const pct = (v: number | null) => (v === null ? '—' : `${v > 0 ? '+' : ''}${fmtNum(v, 1)}%`);
-  const price = (r: any) => `${fmtNum(r.unit_price)} ${r.currency} / ${r.unit}`;
+  const pct = (v: number | null) => (v === null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${pctText(fmtNum(Math.abs(v), 1))}`);
+  const price = (r: any) => `${fmtMoney(r.unit_price)} ${r.currency} / ${r.unit}`;
 
   return (
     <div>
@@ -41,7 +41,7 @@ export default async function PriceHistory({ searchParams }: { searchParams: { q
               <StatGrid cols={3}>
                 <Stat label={tx('Last purchase · {a}', { a: rows[0].vendor_name ?? '—' })} value={price(rows[0])} />
                 <Stat label={tx('Lowest · {a}', { a: low.vendor_name ?? '—' })} value={price(low)} />
-                {one && <Stat label={tx('Average · trend (last 3 vs previous 3)')} value={`${fmtNum(one.avg)} ${rows[0].currency}`} sub={pct(one.changePct)} tone={one.changePct === null ? undefined : one.changePct > 5 ? 'danger' : one.changePct < -5 ? 'ok' : undefined} />}
+                {one && <Stat label={tx('Average · trend (last 3 vs previous 3)')} value={`${fmtMoney(one.avg)} ${rows[0].currency}`} sub={pct(one.changePct)} tone={one.changePct === null ? undefined : one.changePct > 5 ? 'danger' : one.changePct < -5 ? 'ok' : undefined} />}
               </StatGrid>)}
             {trends.length > 0 && (
               <details className="card p-4" open={!!q}>
@@ -51,7 +51,7 @@ export default async function PriceHistory({ searchParams }: { searchParams: { q
                   <tbody>{trends.slice(0, 100).map(({ key, sample: r, trend: t }) => (
                     <tr key={key}>
                       <td><Link href={`?q=${encodeURIComponent(r.stock_code || r.description)}`} className="hover:text-gold">{r.description}</Link>{r.stock_code && <span className="ms-1 code text-[11px] text-muted">{r.stock_code}</span>}</td>
-                      <td className="num">{t.n}</td><td className="num">{fmtNum(t.last)} {r.currency}/{r.unit}</td><td className="num">{fmtNum(t.avg)}</td><td className="num">{fmtNum(t.min)}</td>
+                      <td className="num">{t.n}</td><td className="num">{fmtMoney(t.last)} {r.currency}/{r.unit}</td><td className="num">{fmtMoney(t.avg)}</td><td className="num">{fmtMoney(t.min)}</td>
                       <td className={`num ${t.changePct === null ? 'text-muted' : t.changePct > 5 ? 'text-danger' : t.changePct < -5 ? 'text-ok' : ''}`}>{pct(t.changePct)}</td>
                     </tr>))}</tbody></table></div>
                 <p className="mt-2 text-[11px] text-muted">{tx('Grouped by stock code (or description), unit and currency; no currency conversion. Trend needs at least 4 purchases.')}</p>
@@ -63,7 +63,7 @@ export default async function PriceHistory({ searchParams }: { searchParams: { q
                   <tr key={r.id}>
                     <td>{r.description}</td><td>{r.vendor_name ?? '—'}</td>
                     <td><Link href={`/app/orders/${r.po_id}`} className="code text-gold hover:underline">{r.po_number}</Link></td>
-                    <td>{fmtDate(r.date)}</td><td className="num">{fmtNum(r.qty)} {r.unit}</td><td className="num">{fmtNum(r.unit_price)} {r.currency}</td>
+                    <td>{fmtDate(r.date)}</td><td className="num">{fmtNum(r.qty)} {r.unit}</td><td className="num">{fmtMoney(r.unit_price)} {r.currency}</td>
                   </tr>))}</tbody>
               </table>
               {!rows.length && <Empty compact title={tx('No matching purchases')} text={tx('Only items of approved orders are listed.')} />}

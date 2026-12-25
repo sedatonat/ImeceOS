@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { myApprovals, myLateTasks, myReminders, myLeavesToDecide, myExpensesToDecide, expiringCertificates, type Mine } from '@/lib/today';
 import { finishReminder } from '@/lib/reminder-actions';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtMoney } from '@/lib/format';
 import { Pill } from '@/components/ui';
 import { decide } from '@/app/app/requisitions/actions';
 import { decidePo } from '@/app/app/orders/actions';
@@ -40,7 +40,7 @@ export default async function Today() {
                   <span className="block truncate text-[14px]"><span className="text-gold">{a.number}</span> · {a.title}</span>
                   <span className="block text-[12px] text-muted">{a.kind === 'leave' || a.kind === 'expense' ? a.role : tx('{role} step', { role: a.role })} · {fmtDate(a.since)}</span>
                 </Link>
-                {a.amount !== null && a.amount !== undefined && <span className="num text-[13px]">{fmtNum(a.amount)} {a.currency}</span>}
+                {a.amount !== null && a.amount !== undefined && <span className="num text-[13px]">{fmtMoney(a.amount)} {a.currency}</span>}
                 <form action={k.action}>
                   <input type="hidden" name={k.field} value={a.id} />
                   <input type="hidden" name="decision" value="approved" />

@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, FilterChips, Pill, Section, StatusTabs } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtMoney } from '@/lib/format';
 import { CLAIM_KINDS, CLAIM_CLOSED, claimKindLabel, claimStatusLabel, isClaimOpen } from '@/lib/contract';
 import { addVendorClaim, setClaimStatus, addReconciliation } from '../claims-actions';
 import { tx } from '@/lib/tx';
@@ -55,8 +55,8 @@ export default async function VendorClaims({ searchParams }: { searchParams: { d
               <tbody>{(bal ?? []).map((b: any) => (
                 <tr key={`${b.vendor_id}${b.currency}`}>
                   <td><Link href={`/app/vendors/claims?durum=open&vendor=${b.vendor_id}`} className="text-gold hover:underline">{vName(b.vendor_id)}</Link><span className="ms-2 text-[11px] text-muted">{b.open_count}</span></td><td className="text-[12px]">{b.currency}</td>
-                  <td className="num font-medium">{fmtNum(b.open_amount)}</td><td className={`num ${Number(b.overdue_amount) > 0 ? 'text-danger' : 'text-muted'}`}>{fmtNum(b.overdue_amount)}</td>
-                  <td className="num">{fmtNum(b.age_0_30)}</td><td className="num">{fmtNum(b.age_31_60)}</td><td className="num">{fmtNum(b.age_61_90)}</td><td className="num">{fmtNum(b.age_90_plus)}</td>
+                  <td className="num font-medium">{fmtMoney(b.open_amount)}</td><td className={`num ${Number(b.overdue_amount) > 0 ? 'text-danger' : 'text-muted'}`}>{fmtMoney(b.overdue_amount)}</td>
+                  <td className="num">{fmtMoney(b.age_0_30)}</td><td className="num">{fmtMoney(b.age_31_60)}</td><td className="num">{fmtMoney(b.age_61_90)}</td><td className="num">{fmtMoney(b.age_90_plus)}</td>
                 </tr>))}</tbody></table></div>
             <p className="mt-2 text-[11px] text-muted">{tx('These amounts are money owed to us. They do not enter the vendor scorecard.')}</p>
           </Section>)}
@@ -69,7 +69,7 @@ export default async function VendorClaims({ searchParams }: { searchParams: { d
                   <td>{r.vendors?.name}<span className="block text-[11px] text-muted">{who(r.created_by)} · {fmtDate(r.created_at)}</span></td>
                   <td className="text-[12px]">{claimKindLabel(r.kind)}{r.notes && <span className="block text-muted">{r.notes}</span>}</td>
                   <td className="text-[12px]">{r.po_id ? <Link href={`/app/orders/${r.po_id}`} className="font-mono text-gold">{r.po?.number}</Link> : '—'}</td>
-                  <td className="num">{fmtNum(r.amount)} {r.currency}</td>
+                  <td className="num">{fmtMoney(r.amount)} {r.currency}</td>
                   <td className={`text-[12px] ${isClaimOpen(r.status) && r.due_date && r.due_date < today ? 'text-danger' : ''}`}>{fmtDate(r.due_date)}</td>
                   <td><Pill tone={isClaimOpen(r.status) ? (r.status === 'agreed' ? 'info' : 'warn') : r.status === 'written_off' ? 'danger' : 'ok'}>{claimStatusLabel(r.status)}</Pill>{r.closed_at && <span className="block text-[11px] text-muted">{fmtDate(r.closed_at)}</span>}</td>
                   <td>{isClaimOpen(r.status) && (
@@ -95,7 +95,7 @@ export default async function VendorClaims({ searchParams }: { searchParams: { d
 
         <Section title={tx('Reconciliations')} sub={tx('Our balance against the vendor\'s statement')}>
           {(recs ?? []).length > 0 && <table className="tbl"><thead><tr><th>{tx('Vendor')}</th><th>{tx('As of')}</th><th className="text-end">{tx('Our balance')}</th><th className="text-end">{tx('Vendor balance')}</th><th className="text-end">{tx('Difference')}</th></tr></thead>
-            <tbody>{(recs ?? []).map((r: any) => <tr key={r.id}><td>{r.vendors?.name}{r.notes && <span className="block text-[11px] text-muted">{r.notes}</span>}</td><td className="text-[12px]">{fmtDate(r.as_of)}</td><td className="num">{fmtNum(r.our_balance)} {r.currency}</td><td className="num">{fmtNum(r.vendor_balance)}</td><td className={`num ${Number(r.diff) !== 0 ? 'text-warn' : 'text-ok'}`}>{fmtNum(r.diff)}</td></tr>)}</tbody></table>}
+            <tbody>{(recs ?? []).map((r: any) => <tr key={r.id}><td>{r.vendors?.name}{r.notes && <span className="block text-[11px] text-muted">{r.notes}</span>}</td><td className="text-[12px]">{fmtDate(r.as_of)}</td><td className="num">{fmtMoney(r.our_balance)} {r.currency}</td><td className="num">{fmtMoney(r.vendor_balance)}</td><td className={`num ${Number(r.diff) !== 0 ? 'text-warn' : 'text-ok'}`}>{fmtMoney(r.diff)}</td></tr>)}</tbody></table>}
           {canChange && (
             <form action={addReconciliation} className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-6">
               <label className="text-[11px] text-muted sm:col-span-2">{tx('Vendor')}<select name="vendor_id" required className="input mt-1"><option value="">—</option>{(vendors ?? []).map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>

@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
 import { daysLeft } from '@/lib/containers';
 import { todayIst } from '@/lib/day';
 import { loadBoxes } from '@/lib/supply-gaps-server';
@@ -158,13 +158,13 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
               const dist = (c.cost_allocations ?? []).reduce((a: number, x: any) => a + Number(x.amount), 0);
               return (
                 <section key={c.id} className="card p-4">
-                  <p className="font-medium">{c.invoice_no} · {c.company} <span className="text-muted">→ {c.issued_to}</span><span className="float-end">{fmtNum(c.amount)} {c.currency}</span></p>
+                  <p className="font-medium">{c.invoice_no} · {c.company} <span className="text-muted">→ {c.issued_to}</span><span className="float-end">{fmtMoney(c.amount)} {c.currency}</span></p>
                   <p className="text-[12px] text-muted">{fmtDate(c.invoice_date)} · {c.description} {c.cost_code && `· ${c.cost_code}`} {c.is_backcharge && `· ${tx('backcharge')}`}</p>
-                  <ul className="mt-2 text-[12px]">{(c.cost_allocations ?? []).map((a: any) => <li key={a.shipment_id} className="flex"><span className="flex-1 font-mono">{(sh ?? []).find((s) => s.id === a.shipment_id)?.scn}</span>{fmtNum(a.amount)}</li>)}</ul>
+                  <ul className="mt-2 text-[12px]">{(c.cost_allocations ?? []).map((a: any) => <li key={a.shipment_id} className="flex"><span className="flex-1 font-mono">{(sh ?? []).find((s) => s.id === a.shipment_id)?.scn}</span>{fmtMoney(a.amount)}</li>)}</ul>
                   <form action={distributeVoyageCost} className="mt-2 flex items-center gap-2"><input type="hidden" name="cost_id" value={c.id} /><input type="hidden" name="voyage_id" value={v.id} />
                     <select name="basis" className="input !w-48 !py-1"><option value="weight">{tx('Pro rata by gross weight')}</option><option value="equal">{tx('Equal')}</option></select>
                     <button className="btn-ghost !py-1">{tx('Distribute to shipments')}</button>
-                    <span className={`text-[12px] ${Math.abs(dist - Number(c.amount)) < 0.01 ? 'text-ok' : 'text-warn'}`}>{dist ? tx('distributed {amount}', { amount: fmtNum(dist) }) : tx('not distributed')}</span></form>
+                    <span className={`text-[12px] ${Math.abs(dist - Number(c.amount)) < 0.01 ? 'text-ok' : 'text-warn'}`}>{dist ? tx('distributed {amount}', { amount: fmtMoney(dist) }) : tx('not distributed')}</span></form>
                 </section>
               );
             })}

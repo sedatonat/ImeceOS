@@ -1,7 +1,7 @@
 import { PageHead } from '@/components/Shell';
 import { Empty, Pill, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, pctText } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { loadProjects, resolveCur, thisMonth } from '@/lib/finance';
 import { loadEvm, evmThresholds } from '@/lib/evm-load';
@@ -45,7 +45,7 @@ export default async function EarnedValue({ searchParams }: { searchParams: { p?
               <tbody>{rows.map((r) => (
                 <tr key={r.code}>
                   <td><span className="code">{r.code}</span> <span className="text-muted">{r.name}</span>{!r.planned && <span className="ms-1 text-[10px] text-muted">{tx('(no planned months)')}</span>}</td>
-                  <td className="num">{r.pct === null ? '—' : `${fmtNum(r.pct, 0)}%`}</td>
+                  <td className="num">{r.pct === null ? '—' : pctText(fmtNum(r.pct, 0))}</td>
                   <td className="num">{A(r.bac)}</td><td className="num">{A(r.pv)}</td><td className="num">{A(r.ev)}</td><td className="num">{A(r.ac)}</td>
                   <td className={`num ${r.cv !== null && r.cv < 0 ? 'text-danger' : ''}`}>{A(r.cv)}</td><td className={`num ${r.sv !== null && r.sv < 0 ? 'text-warn' : ''}`}>{A(r.sv)}</td>
                   <td className={`num ${tone(r.cpi, th.cpi)}`}>{I(r.cpi)}</td><td className={`num ${tone(r.spi, th.spi)}`}>{I(r.spi)}</td>

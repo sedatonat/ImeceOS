@@ -3,7 +3,7 @@ import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import AmountInput from '@/components/AmountInput';
 import DateField from '@/components/DateField';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtMoney } from '@/lib/format';
 import { DUE_KIND, makePlan, monthsLater, monthsUntil, type DueKind, type PlanRow } from '@/lib/property';
 import { tx } from '@/lib/tx';
 
@@ -36,7 +36,7 @@ export default function PlanEditor({ price, signed, hand, start }: { price: numb
         </li>))}</ul>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => set([...rows, { kind: 'instalment', due_on: monthsLater(rows.at(-1)?.due_on || signed, 1), amount: Math.max(0, left) }])} className="btn-ghost inline-flex items-center gap-1.5"><Plus size={14} />{tx('Add a payment')}</button>
-        <p aria-live="polite" className={`text-[13px] tabular-nums ${Math.abs(left) > 0.5 ? 'text-danger' : 'text-muted'}`}>{Math.abs(left) <= 0.5 ? tx('{n} payments, they add up to the price', { n: rows.length }) : left > 0 ? tx('{a} is still missing', { a: fmtNum(left, 2) }) : tx('{a} too much', { a: fmtNum(-left, 2) })}</p>
+        <p aria-live="polite" className={`text-[13px] tabular-nums ${Math.abs(left) > 0.5 ? 'text-danger' : 'text-muted'}`}>{Math.abs(left) <= 0.5 ? tx('{n} payments, they add up to the price', { n: rows.length }) : left > 0 ? tx('{a} is still missing', { a: fmtMoney(left) }) : tx('{a} too much', { a: fmtMoney(-left) })}</p>
         {Math.abs(left) > 0.5 && rows.length > 0 && rows[rows.length - 1].amount + left > 0 && <button type="button" onClick={() => change(rows.length - 1, { amount: rows[rows.length - 1].amount + left })} className="text-[12px] text-gold hover:underline">{tx('Put it into the last payment')}</button>}
       </div>
     </div>);

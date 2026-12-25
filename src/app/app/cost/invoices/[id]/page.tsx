@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Empty, StatusMark, Stat, StatGrid, SectionBar, MatchBadge, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
 import { CostNav } from '../../nav';
 import { saveInvoiceLine, setInvoiceStatus } from '../../actions';
 import PayDocs from '@/components/PayDocs';
@@ -37,9 +37,9 @@ export default async function Fatura({ params }: { params: { id: string } }) {
           return (
             <StatGrid cols={5}>
               {rent ? <Stat label={tx('Rental invoice check')} value={<span className="text-[17px]">{BILL_STATUS[rent.status as BillStatus]}</span>} tone={rent.status === 'objected' ? 'warn' : rent.status === 'agreed' ? 'ok' : undefined} sub={tx('against our daily machine slips')} href={check} /> : <Stat label={tx('3-way match')} value={<MatchBadge po={inv.po_id ? 'ok' : 'danger'} gr={gr} inv={pr} />} sub={!inv.po_id ? tx('Not linked to an order') : !rows.length ? tx('No lines yet') : gr === 'ok' && pr === 'ok' ? tx('{length} lines OK', { length: rows.length }) : tx('{length} lines differ', { length: rows.filter((r) => r.over || r.price).length })} tone={gr === 'danger' || pr === 'danger' ? 'danger' : 'ok'} />}
-              <Stat label={tx('Net')} value={<span className="num">{fmtNum(inv.net_amount)}</span>} sub={inv.currency} />
-              <Stat label={tx('VAT')} value={<span className="num">{fmtNum(inv.vat_amount)}</span>} />
-              <Stat label={tx('Gross')} value={<span className="num">{fmtNum(Number(inv.net_amount) + Number(inv.vat_amount))}</span>} sub={ST[inv.status]?.[0]} />
+              <Stat label={tx('Net')} value={<span className="num">{fmtMoney(inv.net_amount)}</span>} sub={inv.currency} />
+              <Stat label={tx('VAT')} value={<span className="num">{fmtMoney(inv.vat_amount)}</span>} />
+              <Stat label={tx('Gross')} value={<span className="num">{fmtMoney(Number(inv.net_amount) + Number(inv.vat_amount))}</span>} sub={ST[inv.status]?.[0]} />
               <Stat label={tx('Due date')} value={fmtDate(inv.due_date)} sub={inv.paid_date ? tx('Paid {paid_date}', { paid_date: fmtDate(inv.paid_date) }) : undefined} tone={inv.paid_date ? 'ok' : undefined} />
             </StatGrid>);
         })()}
@@ -61,7 +61,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
               const over = Number(x.invoiced_qty) > Number(x.received_qty) + 1e-6, price = l && Math.abs(Number(l.unit_price) - Number(x.po_price)) > Number(x.po_price) * 0.01;
               const fid = `il_${x.po_line_id}`;
               return (
-                <tr key={x.po_line_id}><td>{x.item_no}</td><td>{x.description}</td><td className="text-end">{fmtNum(x.po_qty, 2)}</td><td className="text-end">{fmtNum(x.po_price, 2)}</td><td className="text-end">{fmtNum(x.received_qty, 2)}</td><td className={`text-end ${over ? 'text-danger' : ''}`}>{fmtNum(x.invoiced_qty, 2)}</td>
+                <tr key={x.po_line_id}><td>{x.item_no}</td><td>{x.description}</td><td className="text-end">{fmtNum(x.po_qty, 2)}</td><td className="text-end">{fmtMoney(x.po_price)}</td><td className="text-end">{fmtNum(x.received_qty, 2)}</td><td className={`text-end ${over ? 'text-danger' : ''}`}>{fmtNum(x.invoiced_qty, 2)}</td>
                   <td className="text-end"><input form={fid} name="qty" defaultValue={numberInput(l?.qty)} disabled={locked} className="input !w-24 !py-1 text-end" /></td>
                   <td className="text-end"><input form={fid} name="unit_price" defaultValue={numberInput(l?.unit_price ?? x.po_price)} disabled={locked} className={`input !w-28 !py-1 text-end ${price ? '!border-danger' : ''}`} /></td>
                   <td className="whitespace-nowrap text-[12px]">{!l ? <span className="text-muted">—</span> : <span className="flex items-center gap-2"><MatchBadge po="ok" gr={over ? 'danger' : 'ok'} inv={price ? 'danger' : 'ok'} /><span className={over || price ? 'text-danger' : 'text-ok'}>{over ? tx('Exceeds delivery') : price ? tx('Price escalation') : tx('Compliant')}</span></span>}</td>

@@ -3,7 +3,7 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import { Empty, Pill, Section, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDateTime } from '@/lib/format';
+import { amountInput, fmtDateTime } from '@/lib/format';
 import { BCH_KIND_TR, COST_TYPES, ctName, loadProjects, STATUS_TR } from '@/lib/finance';
 import { CostNav, Help, N0, ProjectBar } from '../nav';
 import { saveBudgetLine, deleteBudgetLine } from '../actions';
@@ -12,6 +12,10 @@ import { tx, sys } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
 import DeleteButton from '@/components/DeleteButton';
 import ConfirmButton from '@/components/ConfirmButton';
+import { Cols, FORM_ROW, rowStyle } from '@/components/FormTable';
+
+/** Widths of the columns: WPS, type, cost code, budget item, description, original, old changes, currency, buttons. */
+const LINE = [72, 84, 80, 112, null, 146, 112, 66, 124];
 
 export default async function Butce({ searchParams }: { searchParams: { p?: string; sekme?: string; durum?: string } }) {
   const { supabase, user } = await requireActive();
@@ -57,19 +61,19 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                 <input name="qty" placeholder={tx('Quantity')} className="input" /><input name="unit" placeholder={tx('Unit')} className="input" /><button className="btn-gold">{tx('Add')}</button>
               </form>}
           <div className="card overflow-x-auto">
-            <table className="tbl min-w-full"><thead><tr><th>WPS</th><th>{tx('Type')}</th><th>{tx('Cost code')}</th><th>{tx('Budget item')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Original budget')}</th><th className="text-end">{tx('Old approved chg.')}</th><th>PB</th><th></th></tr></thead>
+            <table className={`tbl ${locked ? 'min-w-full' : 'min-w-[950px] table-fixed'}`}>{!locked && <Cols w={LINE} />}<thead><tr><th>WPS</th><th>{tx('Type')}</th><th>{tx('Cost code')}</th><th>{tx('Budget item')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Original budget')}</th><th className="text-end">{tx('Old approved chg.')}</th><th>{tx('Curr.')}</th><th></th></tr></thead>
               <tbody>{(rows ?? []).map((r) => locked ? (
                 <tr key={r.id}><td className="code">{r.wps_code}</td><td>{ctName(r.cost_type)}</td><td>{r.cost_code ?? '—'}</td><td>{r.budget_item ?? '—'}</td><td>{r.description}</td><td className="text-end tabular-nums">{N0(Number(r.original_amount))}</td><td className="text-end tabular-nums">{Number(r.approved_changes) ? N0(Number(r.approved_changes)) : '—'}</td><td>{r.currency}</td><td /></tr>
               ) : (
                 <tr key={r.id}><td colSpan={9} className="!p-0">
-                  <form action={saveBudgetLine} className="grid grid-cols-9 items-center gap-1 px-2 py-1">
+                  <form action={saveBudgetLine} className={FORM_ROW} style={rowStyle(LINE)}>
                     <input type="hidden" name="id" value={r.id} /><input type="hidden" name="project_id" value={pid} />
                     <input name="wps_code" defaultValue={r.wps_code} list="wps" className="input !py-1 font-mono text-[12px]" />
                     <select name="cost_type" defaultValue={r.cost_type ?? ''} className="input !py-1"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
                     <input name="cost_code" defaultValue={r.cost_code ?? ''} list="cc" className="input !py-1" /><input name="budget_item" defaultValue={r.budget_item ?? ''} className="input !py-1" />
                     <input name="description" defaultValue={r.description ?? ''} className="input !py-1" /><input type="hidden" name="work_code" value={r.work_code ?? ''} /><input type="hidden" name="qty" value={numberInput(r.qty)} /><input type="hidden" name="unit" value={r.unit ?? ''} />
-                    <input name="original_amount" defaultValue={numberInput(r.original_amount)} className="input !py-1 text-end" /><input name="approved_changes" defaultValue={numberInput(r.approved_changes)} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />
-                    <input name="currency" defaultValue={r.currency} className="input !py-1" /><div className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><DeleteButton what={[r.wps_code, r.description].filter(Boolean).join(' · ')} className="text-[12px] text-danger" formAction={deleteBudgetLine}>{tx('Delete')}</DeleteButton></div>
+                    <input name="original_amount" defaultValue={amountInput(r.original_amount)} className="input !py-1 text-end" /><input name="approved_changes" defaultValue={amountInput(r.approved_changes)} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />
+                    <input name="currency" defaultValue={r.currency} className="input !py-1" /><div className="flex items-center gap-2 px-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><DeleteButton what={[r.wps_code, r.description].filter(Boolean).join(' · ')} className="text-[12px] text-danger" formAction={deleteBudgetLine}>{tx('Delete')}</DeleteButton></div>
                   </form></td></tr>))}</tbody>
               <tfoot><tr className="font-semibold"><td colSpan={5}>{tx('Total original (currencies may be mixed)')}</td><td className="text-end tabular-nums">{N0(tot)}</td><td colSpan={3} /></tr></tfoot></table>
             {!rows?.length && <Empty title={tx('No budget lines')} text={tx('The won bid\'s WPS becomes the project budget (B-03). Enter the lines above, then lock the budget.')} />}

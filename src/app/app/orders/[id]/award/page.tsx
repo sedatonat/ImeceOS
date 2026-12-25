@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { requireActive, displayName } from '@/lib/session';
-import { fmtNum, fmtDate } from '@/lib/format';
+import { fmtNum, fmtMoney, fmtDate } from '@/lib/format';
 import { MAT_TYPE } from '@/lib/grids';
 import { addAwardLines } from '../../actions';
 import { tx } from '@/lib/tx';
@@ -37,7 +37,7 @@ export default async function Award({ params, searchParams }: { params: { id: st
           {items.map((l, i) => (
             <section key={l.id} className="card grid gap-2 p-4 text-sm sm:grid-cols-8">
               <input type="hidden" name="line" value={l.id} />
-              <div className="rounded-lg bg-surface-2 p-2 text-[12px] sm:col-span-8">{tx('Award {a} / {length} ·', { a: i + 1, length: items.length })}{' '}<b>{l.src}</b>{' '}{tx('· #{a} {description} · remaining {b} {unit}{c}', { a: fmtNum(l.item_no), description: l.description, b: fmtNum(l.left, 3), unit: l.unit, c: !po.blanket_id && l.est_unit_price ? tx(' · estimated price {a}', { a: fmtNum(l.est_unit_price) }) : '' })}</div>
+              <div className="rounded-lg bg-surface-2 p-2 text-[12px] sm:col-span-8">{tx('Award {a} / {length} ·', { a: i + 1, length: items.length })}{' '}<b>{l.src}</b>{' '}{tx('· #{a} {description} · remaining {b} {unit}{c}', { a: fmtNum(l.item_no), description: l.description, b: fmtNum(l.left, 3), unit: l.unit, c: !po.blanket_id && l.est_unit_price ? tx(' · estimated price {a}', { a: fmtMoney(l.est_unit_price) }) : '' })}</div>
               <label className="text-[11px] text-muted">{tx('Item no.')}<input name={`no_${l.id}`} placeholder={tx('auto')} className="input" /></label>
               <label className="text-[11px] text-muted sm:col-span-3">{tx('Item description')}<input name={`desc_${l.id}`} defaultValue={l.description} disabled={!!po.blanket_id} className="input" /></label>
               <label className="text-[11px] text-muted">{tx('Quantity *')}<input name={`qty_${l.id}`} defaultValue={numberInput(l.left > 0 ? l.left : '')} className="input" /></label>

@@ -4,7 +4,7 @@ import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import PoChangeLog from '@/components/PoChangeLog';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fmtDate, fmtDateTime, fmtNum, STATUS } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, fmtMoney, STATUS } from '@/lib/format';
 import { SH_STATUS } from '@/app/app/shipments/meta';
 import { displayName } from '@/lib/session';
 import {
@@ -300,7 +300,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
         <p className="kicker">{tx('Order lines opened from this requisition')}</p>
         <table className="tbl mt-3"><thead><tr><th>{tx('Requisition #')}</th><th>{tx('Order')}</th><th>{tx('Vendor')}</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Price')}</th></tr></thead>
           <tbody>{(rows ?? []).map((r: any) => (
-            <tr key={r.id}><td className="font-mono">{fmtNum(r.mr_lines?.item_no)}</td><td><Link href={`/app/orders/${r.po_id}`} className="text-gold">{r.po?.number}</Link></td><td>{r.po?.vendors?.name ?? '—'}</td><td>{r.description}</td><td className="text-end">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end">{fmtNum(r.unit_price, 4)}</td></tr>
+            <tr key={r.id}><td className="font-mono">{fmtNum(r.mr_lines?.item_no)}</td><td><Link href={`/app/orders/${r.po_id}`} className="text-gold">{r.po?.number}</Link></td><td>{r.po?.vendors?.name ?? '—'}</td><td>{r.description}</td><td className="text-end">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end">{fmtMoney(r.unit_price, 4)}</td></tr>
           ))}</tbody></table>
         {!rows?.length && <p className="mt-3 text-sm text-muted">{tx('No orders yet.')}</p>}
       </section>
@@ -316,7 +316,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
         <table className="tbl mt-3"><thead><tr><th>Rev</th><th>{tx('Date')}</th><th className="text-end">{tx('Row')}</th><th className="text-end">{tx('Net amount')}</th><th>{tx('Status')}</th></tr></thead>
           <tbody>{(revs ?? []).map((r) => {
             const ls = (r.snapshot?.lines ?? []).filter((l: any) => !l.deleted);
-            return <tr key={r.id}><td className="font-mono">{r.rev}</td><td>{fmtDateTime(r.created_at)}</td><td className="text-end">{ls.length}</td><td className="text-end">{fmtNum(ls.reduce((s: number, l: any) => s + Number(l.qty) * Number(l.unit_price), 0))} {r.snapshot?.po?.currency}</td><td>{STATUS[r.snapshot?.po?.status]?.label ?? r.snapshot?.po?.status}</td></tr>;
+            return <tr key={r.id}><td className="font-mono">{r.rev}</td><td>{fmtDateTime(r.created_at)}</td><td className="text-end">{ls.length}</td><td className="text-end">{fmtMoney(ls.reduce((s: number, l: any) => s + Number(l.qty) * Number(l.unit_price), 0))} {r.snapshot?.po?.currency}</td><td>{STATUS[r.snapshot?.po?.status]?.label ?? r.snapshot?.po?.status}</td></tr>;
           })}</tbody></table>
         {!revs?.length && <p className="mt-3 text-sm text-muted">{tx('No earlier revision. On an approved order “Open revision” keeps the current state.')}</p>}
         <PoChangeLog supabase={supabase} poId={id} current={doc} />

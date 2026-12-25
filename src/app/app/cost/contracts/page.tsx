@@ -5,7 +5,7 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import { Empty, Props, Section, SidePanel, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, pctText } from '@/lib/format';
+import { amountInput, fmtDate, pctText } from '@/lib/format';
 import { COST_TYPES, ctName, escWeights, fxTo, loadProjects, loadRevenue, resolveCur, STATUS_TR } from '@/lib/finance';
 import { CostNav, Help, N0, Nz, P0, ProjectBar } from '../nav';
 import { createCco, createPco, saveCoLine, savePrimeContract, saveSovLine, setCcoStatus, setPcoStatus } from '../fin-actions';
@@ -13,6 +13,10 @@ import Negotiation from '../changes/Negotiation';
 import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 import ConfirmButton from '@/components/ConfirmButton';
+import { Cols, FORM_ROW, rowStyle } from '@/components/FormTable';
+
+/** Widths of the schedule: code, description, WPS, quantity, unit, unit price, amount, billed, buttons. */
+const SOV = [80, null, 80, 90, 64, 134, 140, 84, 126];
 
 /** Contracts: client contract + progress payment schedule (SOV) + client changes (PCO) · commitments (PO/SC) + commitment changes (CCO). */
 export default async function Sozlesmeler({ searchParams }: { searchParams: { p?: string; sekme?: string; co?: string; cco?: string; durum?: string; pb?: string; kur?: string } }) {
@@ -111,25 +115,25 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
           </Section>
 
           {k && <Section title={tx('Progress payment schedule (SOV)')} sub={tx('Items billed to the client · each line tied to a WPS · revenue lines are added automatically when a PCO is approved')} pad={false}>
-            <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Description')}</th><th>WPS</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('Amount')}</th><th className="text-end">{tx('Billed %')}</th><th></th></tr></thead>
+            <div className="overflow-x-auto"><table className="tbl min-w-[950px] table-fixed"><Cols w={SOV} /><thead><tr><th>{tx('Code')}</th><th>{tx('Description')}</th><th>WPS</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('Amount')}</th><th className="text-end">{tx('Billed %')}</th><th></th></tr></thead>
               <tbody>{sov.map((s: any) => (
                 <tr key={s.id}><td colSpan={9} className="!p-0">
-                  <form action={saveSovLine} className="grid grid-cols-[90px_2fr_100px_90px_60px_110px_130px_90px_auto] items-center gap-1 px-2 py-1">
+                  <form action={saveSovLine} className={FORM_ROW} style={rowStyle(SOV)}>
                     <input type="hidden" name="id" value={s.id} /><input type="hidden" name="contract_id" value={k.id} /><input type="hidden" name="sort" value={s.sort} />
                     <input name="code" defaultValue={s.code} className="input !py-1 font-mono text-[12px]" readOnly={!!s.co_id} />
                     <input name="description" defaultValue={s.description} className="input !py-1 text-[12px]" />
                     <input name="wps_code" defaultValue={s.wps_code ?? ''} list="wps" className="input !py-1 font-mono text-[12px]" />
                     <input name="qty" defaultValue={numberInput(s.qty)} className="input !py-1 text-end text-[12px]" /><input name="unit" defaultValue={s.unit ?? ''} className="input !py-1 text-[12px]" />
-                    <input name="unit_price" defaultValue={numberInput(s.unit_price)} className="input !py-1 text-end text-[12px]" />
-                    <input name="amount" defaultValue={numberInput(s.amount)} className="input !py-1 text-end text-[12px]" readOnly={!!s.co_id} />
-                    <span className="text-end text-[12px] tabular-nums">{billedPct.has(s.id) ? pctText(billedPct.get(s.id)!) : '—'}{s.co_id && <span className="ms-1 chip">PCO</span>}</span>
-                    <span className="flex gap-1">{!s.co_id && <><button className="btn-ghost !py-1 text-[11px]">{tx('Save')}</button><DeleteButton what={[s.wps_code, s.description].filter(Boolean).join(' · ')} className="text-[11px] text-danger" name="delete" value="1">{tx('Delete')}</DeleteButton></>}</span>
+                    <input name="unit_price" defaultValue={amountInput(s.unit_price, 6)} className="input !py-1 text-end text-[12px]" />
+                    <input name="amount" defaultValue={amountInput(s.amount)} className="input !py-1 text-end text-[12px]" readOnly={!!s.co_id} />
+                    <span className="px-3 text-end text-[12px] tabular-nums">{billedPct.has(s.id) ? pctText(billedPct.get(s.id)!) : '—'}{s.co_id && <span className="ms-1 chip">PCO</span>}</span>
+                    <span className="flex items-center gap-2 px-1">{!s.co_id && <><button className="btn-ghost !py-1 text-[11px]">{tx('Save')}</button><DeleteButton what={[s.wps_code, s.description].filter(Boolean).join(' · ')} className="text-[11px] text-danger" name="delete" value="1">{tx('Delete')}</DeleteButton></>}</span>
                   </form></td></tr>))}
                 <tr><td colSpan={9} className="!p-0 bg-surface-2/40">
-                  <form action={saveSovLine} className="grid grid-cols-[90px_2fr_100px_90px_60px_110px_130px_90px_auto] items-center gap-1 px-2 py-1.5">
+                  <form action={saveSovLine} className={FORM_ROW} style={rowStyle(SOV)}>
                     <input type="hidden" name="contract_id" value={k.id} /><input type="hidden" name="sort" value={sov.length + 1} />
                     <input name="code" placeholder={tx('Code *')} className="input !py-1 font-mono text-[12px]" /><input name="description" placeholder={tx('Description *')} className="input !py-1 text-[12px]" /><input name="wps_code" list="wps" placeholder="WPS" className="input !py-1 font-mono text-[12px]" />
-                    <input name="qty" placeholder={tx('Qty')} className="input !py-1 text-end text-[12px]" /><input name="unit" placeholder={tx('Unit')} className="input !py-1 text-[12px]" /><input name="unit_price" placeholder={tx('U. price')} className="input !py-1 text-end text-[12px]" /><input name="amount" placeholder={tx('or amount')} className="input !py-1 text-end text-[12px]" /><span /><button className="btn-gold !py-1 text-[11px]">{tx('Add')}</button>
+                    <input name="qty" placeholder={tx('Qty')} className="input !py-1 text-end text-[12px]" /><input name="unit" placeholder={tx('Unit')} className="input !py-1 text-[12px]" /><input name="unit_price" placeholder={tx('U. price')} className="input !py-1 text-end text-[12px]" /><input name="amount" placeholder={tx('or amount')} className="input !py-1 text-end text-[12px]" /><span /><button className="btn-gold mx-1 !py-1 text-[11px]">{tx('Add')}</button>
                   </form></td></tr>
               </tbody>
               <tfoot><tr className="font-semibold"><td colSpan={6}>{tx('Total (original + approved PCO)')}</td><td className="text-end tabular-nums">{N0(sov.reduce((a: number, s: any) => a + Number(s.amount), 0))}</td><td colSpan={2} /></tr></tfoot></table></div>

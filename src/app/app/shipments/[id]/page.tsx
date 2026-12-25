@@ -8,7 +8,7 @@ import { PageHead } from '@/components/Shell';
 import { Pill, StatusPill, Stepper, type Step } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
 import { updateShipment, addPack, removePack, addPackItem, addInspection, addCost, voyageFromShipment } from '../actions';
 import DocExtras from '@/components/DocExtras';
 import { SH_STATUS, FLAGS } from '../meta';
@@ -188,7 +188,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <section className="card p-4 lg:col-span-2">
             <p className="kicker">{tx('Logistics costs allocated to this shipment')}</p>
             <table className="tbl mt-2"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Invoicing company')}</th><th>{tx('Cost level')}</th><th className="text-end">{tx('Share')}</th></tr></thead>
-              <tbody>{(alloc ?? []).map((a: any, i: number) => <tr key={i}><td>{a.logistics_costs?.invoice_no}</td><td>{a.logistics_costs?.company}</td><td>{a.logistics_costs?.level === 'voyage' ? tx('Voyage (distributed)') : tx('Shipment')}</td><td className="text-end">{fmtNum(a.amount)} {a.logistics_costs?.currency}</td></tr>)}</tbody></table>
+              <tbody>{(alloc ?? []).map((a: any, i: number) => <tr key={i}><td>{a.logistics_costs?.invoice_no}</td><td>{a.logistics_costs?.company}</td><td>{a.logistics_costs?.level === 'voyage' ? tx('Voyage (distributed)') : tx('Shipment')}</td><td className="text-end">{fmtMoney(a.amount)} {a.logistics_costs?.currency}</td></tr>)}</tbody></table>
             {!alloc?.length && <p className="mt-3 text-sm text-muted">{tx('No costs.')}</p>}
             <p className="mt-3 text-[12px] text-muted">{tx('Shipment-level invoices')}: {(costs ?? []).length}</p>
           </section>

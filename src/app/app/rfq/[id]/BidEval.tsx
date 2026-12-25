@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Pill, Section } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
+import { amountInput, fmtNum, fmtMoney } from '@/lib/format';
 import { rateFn } from '@/lib/cost';
 import { evaluateBids, pickSettings, type BidRow } from '@/lib/bid-eval';
 import { saveBidEvalPolicy, saveBidEvalSettings, saveBidEvalVendor, saveQuotePolicy } from '../eval-actions';
@@ -60,7 +60,7 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
   const byW = rows.filter((r) => r.rankWeighted).sort((a, b) => a.rankWeighted! - b.rankWeighted!);
   const byT = rows.filter((r) => r.rankTco).sort((a, b) => a.rankTco! - b.rankTco!);
   const out = rows.filter((r) => !r.qualified);
-  const N = (v: number | null | undefined) => (v == null ? '—' : fmtNum(v));
+  const N = (v: number | null | undefined) => (v == null ? '—' : fmtNum(v)), A = (v: number | null | undefined) => (v == null ? '—' : fmtMoney(v));
   const missingFx = rows.some((r) => !(r.fx > 0));
 
   return (
@@ -69,10 +69,10 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
         <Section title={tx('Evaluation settings for this RFQ')} sub={<>{ev ? tx('Saved for this RFQ') : tx('Company default in use; saving keeps a copy for this RFQ')}{locked && <span className="ms-2"><Pill tone="warn">{tx('Criteria locked (first quote: {a})', { a: fmtDate(rq!.criteria_locked_at) })}</Pill></span>}</>}>
           <form action={saveBidEvalSettings} className="grid gap-2 sm:grid-cols-5">
             <input type="hidden" name="rfq_id" value={rfqId} />
-            <label className="text-[11px] text-muted">{tx('Technical weight')}<input name="technical_weight" defaultValue={S.technical_weight} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
-            <label className="text-[11px] text-muted">{tx('Commercial weight')}<input name="commercial_weight" defaultValue={S.commercial_weight} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
-            <label className="text-[11px] text-muted">{tx('Min. technical score')}<input name="min_tech_score" defaultValue={S.min_tech_score} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
-            <label className="text-[11px] text-muted">{tx('Financing rate (annual %)')}<input name="financing_rate_pct" defaultValue={S.financing_rate_pct} className="input !py-1" disabled={!canEdit} /></label>
+            <label className="text-[11px] text-muted">{tx('Technical weight')}<input name="technical_weight" defaultValue={numberInput(S.technical_weight)} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
+            <label className="text-[11px] text-muted">{tx('Commercial weight')}<input name="commercial_weight" defaultValue={numberInput(S.commercial_weight)} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
+            <label className="text-[11px] text-muted">{tx('Min. technical score')}<input name="min_tech_score" defaultValue={numberInput(S.min_tech_score)} className="input !py-1" disabled={!canEdit} readOnly={locked} /></label>
+            <label className="text-[11px] text-muted">{tx('Financing rate (annual %)')}<input name="financing_rate_pct" defaultValue={numberInput(S.financing_rate_pct)} className="input !py-1" disabled={!canEdit} /></label>
             <label className="text-[11px] text-muted">{tx('RFQ currency')}<select name={locked ? undefined : 'currency'} defaultValue={cur} className="input !py-1" disabled={ro}><option>TRY</option><option>USD</option><option>EUR</option></select>{locked && <input type="hidden" name="currency" value={cur} />}</label>
             <label className="flex items-center gap-2 text-[12px] sm:col-span-5"><input type="checkbox" name="coi_required" defaultChecked={!!ev?.coi_required} disabled={!canEdit} />{tx('Conflict-of-interest declaration required for this RFQ')}</label>
             {canEdit && <button className="btn-gold sm:col-span-5 sm:w-32">{tx('Save')}</button>}
@@ -82,10 +82,10 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
         <Section title={tx('Company default (policy)')} sub={tx('Used by new RFQs; an RFQ that was saved keeps its own values.')}>
           <form action={saveBidEvalPolicy} className="grid gap-2 sm:grid-cols-4">
             <input type="hidden" name="rfq_id" value={rfqId} />
-            <label className="text-[11px] text-muted">{tx('Technical weight')}<input name="technical_weight" defaultValue={pol?.technical_weight ?? 40} className="input !py-1" disabled={!canPolicy} /></label>
-            <label className="text-[11px] text-muted">{tx('Commercial weight')}<input name="commercial_weight" defaultValue={pol?.commercial_weight ?? 60} className="input !py-1" disabled={!canPolicy} /></label>
-            <label className="text-[11px] text-muted">{tx('Min. technical score')}<input name="min_tech_score" defaultValue={pol?.min_tech_score ?? 60} className="input !py-1" disabled={!canPolicy} /></label>
-            <label className="text-[11px] text-muted">{tx('Financing rate (annual %)')}<input name="financing_rate_pct" defaultValue={pol?.financing_rate_pct ?? 0} className="input !py-1" disabled={!canPolicy} /></label>
+            <label className="text-[11px] text-muted">{tx('Technical weight')}<input name="technical_weight" defaultValue={numberInput(pol?.technical_weight ?? 40)} className="input !py-1" disabled={!canPolicy} /></label>
+            <label className="text-[11px] text-muted">{tx('Commercial weight')}<input name="commercial_weight" defaultValue={numberInput(pol?.commercial_weight ?? 60)} className="input !py-1" disabled={!canPolicy} /></label>
+            <label className="text-[11px] text-muted">{tx('Min. technical score')}<input name="min_tech_score" defaultValue={numberInput(pol?.min_tech_score ?? 60)} className="input !py-1" disabled={!canPolicy} /></label>
+            <label className="text-[11px] text-muted">{tx('Financing rate (annual %)')}<input name="financing_rate_pct" defaultValue={numberInput(pol?.financing_rate_pct ?? 0)} className="input !py-1" disabled={!canPolicy} /></label>
             <label className="flex items-center gap-2 text-[12px] sm:col-span-4"><input type="checkbox" name="coi_required" defaultChecked={!!pol?.coi_required} disabled={!canPolicy} />{tx('Declaration required (company policy)')}</label>
             {canPolicy && <button className="btn-ghost sm:col-span-4 sm:w-40">{tx('Save company default')}</button>}
           </form>
@@ -96,7 +96,7 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
         <form action={saveQuotePolicy} className="grid gap-2 sm:grid-cols-6">
           <input type="hidden" name="rfq_id" value={rfqId} />
           <label className="text-[11px] text-muted sm:col-span-2">{tx('Applies to')}<select name="project_id" defaultValue={qpProject ? rq?.project_id ?? '' : ''} className="input !py-1" disabled={!canQuote}><option value="">{tx('Company (all projects)')}</option>{rq?.project_id && <option value={rq.project_id}>{tx('This RFQ\'s project only')}</option>}</select></label>
-          <label className="text-[11px] text-muted">{tx('Threshold amount')}<input name="threshold_amount" defaultValue={qp?.threshold_amount ?? ''} className="input !py-1" disabled={!canQuote} /></label>
+          <label className="text-[11px] text-muted">{tx('Threshold amount')}<input name="threshold_amount" defaultValue={amountInput(qp?.threshold_amount)} className="input !py-1" disabled={!canQuote} /></label>
           <label className="text-[11px] text-muted">{tx('Currency')}<select name="currency" defaultValue={qp?.currency ?? 'TRY'} className="input !py-1" disabled={!canQuote}><option>TRY</option><option>USD</option><option>EUR</option></select></label>
           <label className="text-[11px] text-muted">{tx('Minimum number of quotes')}<input name="min_quotes" defaultValue={numberInput(qp?.min_quotes ?? 3)} className="input !py-1" disabled={!canQuote} /></label>
           <label className="text-[11px] text-muted">{tx('Split check window (days)')}<input name="split_window_days" defaultValue={numberInput(qp?.split_window_days ?? 30)} className="input !py-1" disabled={!canQuote} /></label>
@@ -112,16 +112,16 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
         <div className="space-y-2 p-3">{bidders.map((b) => { const x: any = I.get(b.vendor_id) ?? {}; const r = rows.find((y) => y.vendor_id === b.vendor_id)!; return (
           <form key={b.vendor_id} action={saveBidEvalVendor} className="grid items-end gap-2 rounded-lg border border-border/60 p-2 sm:grid-cols-6 lg:grid-cols-12">
             <input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
-            <div className="sm:col-span-2"><p className="font-medium">{b.name}</p><p className="text-[11px] text-muted">{fmtNum(b.total)} {b.currency ?? 'TRY'}{b.payment_terms ? ` · ${b.payment_terms}` : ''}</p></div>
-            <label className="text-[11px] text-muted">{tx('Tech. score')}<input name="tech_score" defaultValue={x.tech_score ?? ''} disabled={!canEdit} className="input !py-1" /></label>
+            <div className="sm:col-span-2"><p className="font-medium">{b.name}</p><p className="text-[11px] text-muted">{fmtMoney(b.total)} {b.currency ?? 'TRY'}{b.payment_terms ? ` · ${b.payment_terms}` : ''}</p></div>
+            <label className="text-[11px] text-muted">{tx('Tech. score')}<input name="tech_score" defaultValue={numberInput(x.tech_score)} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Rate → {cur}', { cur })}<input name="fx_rate" defaultValue={numberInput(x.fx_rate)} placeholder={fmtNum(r.fx, 4)} disabled={!canEdit} className="input !py-1" /></label>
-            <label className="text-[11px] text-muted">{tx('Freight')}<input name="freight" defaultValue={x.freight ?? ''} disabled={!canEdit} className="input !py-1" /></label>
-            <label className="text-[11px] text-muted">{tx('Duty / customs')}<input name="duty" defaultValue={x.duty ?? ''} disabled={!canEdit} className="input !py-1" /></label>
-            <label className="text-[11px] text-muted">{tx('Installation')}<input name="installation" defaultValue={x.installation ?? ''} disabled={!canEdit} className="input !py-1" /></label>
-            <label className="text-[11px] text-muted">{tx('Warranty credit')}<input name="warranty_credit" defaultValue={x.warranty_credit ?? ''} disabled={!canEdit} className="input !py-1" /></label>
-            <div className="text-[11px] text-muted">{tx('Other (+/−)')}<p className="mt-1 py-1 text-sm tabular-nums text-ink" title={tx('Sum of the adjustment items below')}>{fmtNum(Number(x.other_adjust ?? 0))}</p></div>
+            <label className="text-[11px] text-muted">{tx('Freight')}<input name="freight" defaultValue={numberInput(x.freight)} disabled={!canEdit} className="input !py-1" /></label>
+            <label className="text-[11px] text-muted">{tx('Duty / customs')}<input name="duty" defaultValue={numberInput(x.duty)} disabled={!canEdit} className="input !py-1" /></label>
+            <label className="text-[11px] text-muted">{tx('Installation')}<input name="installation" defaultValue={numberInput(x.installation)} disabled={!canEdit} className="input !py-1" /></label>
+            <label className="text-[11px] text-muted">{tx('Warranty credit')}<input name="warranty_credit" defaultValue={numberInput(x.warranty_credit)} disabled={!canEdit} className="input !py-1" /></label>
+            <div className="text-[11px] text-muted">{tx('Other (+/−)')}<p className="mt-1 py-1 text-sm tabular-nums text-ink" title={tx('Sum of the adjustment items below')}>{fmtMoney(Number(x.other_adjust ?? 0))}</p></div>
             <label className="text-[11px] text-muted">{tx('Advance %')}<input name="advance_pct" defaultValue={numberInput(x.advance_pct)} disabled={!canEdit} className="input !py-1" /></label>
-            <label className="text-[11px] text-muted">{tx('Advance months')}<input name="advance_months" defaultValue={x.advance_months ?? ''} placeholder={b.lead_days ? fmtNum(b.lead_days / 30, 1) : ''} disabled={!canEdit} className="input !py-1" /></label>
+            <label className="text-[11px] text-muted">{tx('Advance months')}<input name="advance_months" defaultValue={numberInput(x.advance_months)} placeholder={b.lead_days ? fmtNum(b.lead_days / 30, 1) : ''} disabled={!canEdit} className="input !py-1" /></label>
             {canEdit && <button className="btn-ghost">{tx('Save')}</button>}
           </form>); })}
           {!bidders.length && <p className="text-sm text-muted">{tx('No one has quoted.')}</p>}
@@ -132,7 +132,7 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
         <div className="space-y-2 p-3">{bidders.map((b) => { const mine = (adjs ?? []).filter((a: any) => a.vendor_id === b.vendor_id); return (
           <div key={b.vendor_id} className="rounded-lg border border-border/60 p-2">
             <p className="font-medium">{b.name} <span className="text-[11px] text-muted">{b.currency ?? 'TRY'}</span></p>
-            {mine.length > 0 && <table className="tbl mt-1"><tbody>{mine.map((a: any) => <tr key={a.id}><td>{ADJ_KIND(a.kind)}</td><td className="text-end tabular-nums">{fmtNum(Number(a.amount))}</td><td className="text-[12px]">{a.basis_text}</td>{canEdit && <td className="text-end"><form action={removeAdjustment}><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="id" value={a.id} /><DeleteButton what={ADJ_KIND(a.kind)} className="text-[12px] text-danger">{tx('Remove')}</DeleteButton></form></td>}</tr>)}</tbody></table>}
+            {mine.length > 0 && <table className="tbl mt-1"><tbody>{mine.map((a: any) => <tr key={a.id}><td>{ADJ_KIND(a.kind)}</td><td className="text-end tabular-nums">{fmtMoney(Number(a.amount))}</td><td className="text-[12px]">{a.basis_text}</td>{canEdit && <td className="text-end"><form action={removeAdjustment}><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="id" value={a.id} /><DeleteButton what={ADJ_KIND(a.kind)} className="text-[12px] text-danger">{tx('Remove')}</DeleteButton></form></td>}</tr>)}</tbody></table>}
             {canEdit && <form action={addAdjustment} className="mt-1 grid gap-2 sm:grid-cols-6">
               <input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
               <select name="kind" className="input !py-1">{ADJ_KINDS.map((k) => <option key={k} value={k}>{ADJ_KIND(k)}</option>)}</select>
@@ -153,8 +153,8 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
         </Section>
         <Section title={tx('Ranking by total cost of ownership')} sub={tx('{cur} · price + freight + duty + installation + financing − credits', { cur })} pad={false}>
           <table className="tbl"><thead><tr><th>#</th><th>{tx('Vendor')}</th><th className="text-end">{tx('Price')}</th><th className="text-end">{tx('Extras')}</th><th className="text-end">{tx('Financing')}</th><th className="text-end">TCO</th><th className="text-end">{tx('vs lowest price')}</th></tr></thead>
-            <tbody>{byT.map((r) => <tr key={r.vendor_id} className={r.rankTco === 1 ? 'bg-ok/10' : ''}><td>{r.rankTco}</td><td>{name(r.vendor_id)} {r.lowestPrice && <Pill tone="gold">{tx('lowest price')}</Pill>}</td><td className="text-end tabular-nums">{N(r.tco.price)}</td><td className="text-end tabular-nums">{N(r.tco.freight + r.tco.duty + r.tco.installation - r.tco.credit)}</td><td className="text-end tabular-nums">{N(r.tco.financing)}</td><td className="text-end font-semibold tabular-nums">{N(r.tco.total)}</td>
-              <td className={`text-end tabular-nums ${(r.vsLowestPrice ?? 0) < 0 ? 'text-ok' : (r.vsLowestPrice ?? 0) > 0 ? 'text-danger' : 'text-muted'}`}>{r.lowestPrice ? '—' : N(r.vsLowestPrice)}</td></tr>)}</tbody></table>
+            <tbody>{byT.map((r) => <tr key={r.vendor_id} className={r.rankTco === 1 ? 'bg-ok/10' : ''}><td>{r.rankTco}</td><td>{name(r.vendor_id)} {r.lowestPrice && <Pill tone="gold">{tx('lowest price')}</Pill>}</td><td className="text-end tabular-nums">{A(r.tco.price)}</td><td className="text-end tabular-nums">{A(r.tco.freight + r.tco.duty + r.tco.installation - r.tco.credit)}</td><td className="text-end tabular-nums">{A(r.tco.financing)}</td><td className="text-end font-semibold tabular-nums">{A(r.tco.total)}</td>
+              <td className={`text-end tabular-nums ${(r.vsLowestPrice ?? 0) < 0 ? 'text-ok' : (r.vsLowestPrice ?? 0) > 0 ? 'text-danger' : 'text-muted'}`}>{r.lowestPrice ? '—' : A(r.vsLowestPrice)}</td></tr>)}</tbody></table>
         </Section>
       </div>
       {out.length > 0 && <Section title={tx('Not ranked')}><ul className="space-y-1 text-sm">{out.map((r) => <li key={r.vendor_id}>{name(r.vendor_id)} · <span className="text-muted">{GATE(r.gate)}</span></li>)}</ul></Section>}

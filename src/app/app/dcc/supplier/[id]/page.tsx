@@ -6,7 +6,7 @@ import { FileText, History } from 'lucide-react';
 import { dccPage } from '@/lib/dcc-server';
 import { loadCfg, outcomeOf } from '@/lib/dcc-config';
 import { displayName } from '@/lib/session';
-import { fmtDate, fmtDateTime } from '@/lib/format';
+import { fmtDate, fmtDateTime, pctText } from '@/lib/format';
 import { DCC_BASE, SD_ST, SD_PKG, today, daysLate } from '@/lib/dcc';
 import { Tag, Btn, Ok } from '../../kit';
 import SelectAll from '../../SelectAll';
@@ -59,7 +59,7 @@ export default async function PackageView({ params, searchParams: sp }: { params
             {Object.entries(SD_ST).map(([st, v]) => (
               <tr key={st}>
                 <td className="w-48 py-0.5 text-end"><Link href={`?st=${st}`} className={`hover:underline ${sp.st === st ? 'font-semibold' : 'text-gold'}`}>{v.label}</Link></td>
-                <td className="w-12 px-2 text-end tabular-nums">{n(st)}</td><td className="w-14 text-muted">({all.length ? Math.round((n(st) / all.length) * 100) : 0}%)</td>
+                <td className="w-12 px-2 text-end tabular-nums">{n(st)}</td><td className="w-14 text-muted">({pctText(all.length ? Math.round((n(st) / all.length) * 100) : 0)})</td>
                 <td className="px-2"><div className="h-3 rounded-sm bg-surface-2"><div className={`h-3 rounded-sm ${v.bar}`} style={{ width: `${all.length ? (n(st) / all.length) * 100 : 0}%` }} /></div></td>
                 <td className="w-28 text-[12px]">{(st === 'submission_required' || st === 'submitted') && over(st) ? <Link href={`?st=${st}`} className="text-danger">{tx('{n} late records', { n: over(st) })}</Link> : ''}</td>
               </tr>

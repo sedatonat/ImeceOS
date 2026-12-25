@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Field } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, fmtMoney } from '@/lib/format';
 import { numberInput, parseNumber } from '@/lib/number';
 import { factorOf, median, SOURCE, unitCost, type Item, type Rates } from '@/lib/tender';
 import { tx, uiLang } from '@/lib/tx';
@@ -33,14 +33,14 @@ export default function ItemForm({ tender, item, rates, currency, works, own, pa
         <Field label={tx('Unit')}><input name="unit" maxLength={20} defaultValue={item?.unit ?? ''} className="input" /></Field>
         <div className="col-span-2"><Field label={tx('Our work item')} hint={tx('Links the line to our own production and later to the budget')}><select name="work_code" value={work} onChange={(e) => go({ w: e.target.value })} className="input"><option value="">—</option>{work && !works.some((w) => w.code === work) && <option value={work}>{work}</option>}{works.map((w) => <option key={w.code} value={w.code}>{w.code} · {w.name}</option>)}</select></Field></div>
         <p className="col-span-2 mt-1 border-t border-border pt-3 text-[13px] font-semibold">{tx('Cost of one unit')}</p>
-        {field('labour_hours', tx('Man-hours'), rates.labour_rate ? `× ${fmtNum(rates.labour_rate, 2)} ${currency}` : tx('Enter the cost of one man-hour on the page'))}
+        {field('labour_hours', tx('Man-hours'), rates.labour_rate ? `× ${fmtMoney(rates.labour_rate)} ${currency}` : tx('Enter the cost of one man-hour on the page'))}
         {field('material', `${tx('Material')} (${currency})`)}
         {field('machine', `${tx('Machine')} (${currency})`)}
         {field('subcontract', `${tx('Subcontractor')} (${currency})`)}
         <Field label={tx('Where the price comes from')}><select name="source" value={v.source} onChange={(e) => use({ source: e.target.value })} className="input"><option value="">—</option>{Object.entries(SOURCE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         <Field label={tx('Note on the source')}><input name="source_note" maxLength={300} value={v.source_note} onChange={(e) => use({ source_note: e.target.value })} className="input" /></Field>
         <dl className="col-span-2 grid grid-cols-3 gap-2 rounded-lg border border-border bg-surface-2/50 p-3 text-[12px]">
-          {[[tx('Our unit cost'), fmtNum(unit, 2)], [tx('Offered unit price'), fmtNum(sell, 2)], [tx('Offered amount'), fmtNum(sell * qty, 0)]].map(([l, x]) => <div key={l}><dt className="text-muted">{l}</dt><dd className="text-[16px] font-semibold tabular-nums">{x}</dd></div>)}</dl>
+          {[[tx('Our unit cost'), fmtMoney(unit)], [tx('Offered unit price'), fmtMoney(sell)], [tx('Offered amount'), fmtNum(sell * qty, 0)]].map(([l, x]) => <div key={l}><dt className="text-muted">{l}</dt><dd className="text-[16px] font-semibold tabular-nums">{x}</dd></div>)}</dl>
         <button className="btn-gold">{tx('Save')}</button>
         {next && <button name="next" value={next} className="btn-ghost">{tx('Save, next line without a price')}</button>}
       </form>
@@ -57,9 +57,9 @@ export default function ItemForm({ tender, item, rates, currency, works, own, pa
           <h3 className="text-[13px] font-semibold">{tx('What we paid before')}</h3>
           <form className="mb-2 mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); go({ s: q }); }} data-nodraft><input value={q} onChange={(e) => setQ(e.target.value)} className="input" placeholder={tx('Words of the item')} aria-label={tx('Words of the item')} /><button className="btn-ghost">{tx('Search')}</button></form>
           {paid.length ? <>
-            {mid !== null && prices.length > 1 && <button type="button" className="btn-ghost mb-2 w-full" onClick={() => use({ material: show(mid), source: 'purchase', source_note: tx('Middle value of {n} orders', { n: prices.length }) })}>{tx('Use the middle value: {v}', { v: `${fmtNum(mid, 2)} ${currency}` })}</button>}
+            {mid !== null && prices.length > 1 && <button type="button" className="btn-ghost mb-2 w-full" onClick={() => use({ material: show(mid), source: 'purchase', source_note: tx('Middle value of {n} orders', { n: prices.length }) })}>{tx('Use the middle value: {v}', { v: `${fmtMoney(mid)} ${currency}` })}</button>}
             <ul className="max-h-[300px] divide-y divide-border/60 overflow-auto text-[13px]">{paid.map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="min-w-0 flex-1"><span className="block truncate" title={p.what}>{p.what}</span><span className="block truncate text-[11px] text-muted">{p.on} · <Link href={`/app/orders/${p.po_id}`} className="hover:text-gold">{p.po}</Link>{p.vendor ? ` · ${p.vendor}` : ''}</span></span>
-              <span className="text-end"><b className="block tabular-nums">{p.here === null ? '—' : fmtNum(p.here, 2)}</b><span className="block text-[11px] text-muted">{p.currency !== currency ? `${fmtNum(p.price, 2)} ${p.currency}` : ''} / {p.unit}</span></span>
+              <span className="text-end"><b className="block tabular-nums">{p.here === null ? '—' : fmtMoney(p.here)}</b><span className="block text-[11px] text-muted">{p.currency !== currency ? `${fmtMoney(p.price)} ${p.currency}` : ''} / {p.unit}</span></span>
               {p.here !== null && <button type="button" className="text-[12px] text-gold hover:underline" onClick={() => use({ material: show(p.here), source: 'purchase', source_note: `${p.po} · ${p.on}` })}>{tx('Use')}</button>}</li>)}</ul>
           </> : <p className="text-[12px] text-muted">{q ? tx('No approved order has a line with these words.') : tx('Type one or two words of the item.')}</p>}
         </section>

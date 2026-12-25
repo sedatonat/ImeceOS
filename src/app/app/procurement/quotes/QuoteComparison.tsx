@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Empty, Pill, type Tone } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, fmtMoney } from '@/lib/format';
 import { bestBid, quoteOf, scoreBids, type BidLine, type BidVendor, type Quote, type Weights } from '@/lib/procurement';
 import { daysBetween, percent, shortDay, shortUsd, total } from '@/lib/supply-chain';
 import { L, tx } from '@/lib/tx';
@@ -17,7 +17,7 @@ type Rfq = RfqOption & { sealed: boolean; ordered: boolean; shared: boolean; und
 const TECH: Record<string, string> = L({ accepted: 'Acceptable', conditional: 'Acceptable with conditions', rejected: 'Not acceptable', pending: 'Awaiting decision' });
 const TECH_TONE: Record<string, Tone> = { accepted: 'ok', conditional: 'warn', rejected: 'danger', pending: 'muted' };
 const START = '50,30,20';
-const money = (n: number) => `$${fmtNum(n, 2)}`;
+const money = (n: number) => `$${fmtMoney(n)}`;
 
 /** Items in rows, bidders in columns. Weights change the score at once; items can be split between bidders. */
 export default function QuoteComparison({ options, rfq, lines = [], vendors = [], quotes = [] }: { options: RfqOption[]; rfq?: Rfq; lines?: BidLine[]; vendors?: BidVendor[]; quotes?: Quote[] }) {

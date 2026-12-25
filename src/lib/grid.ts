@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx, L, uiLocale } from './tx';
 import { LC } from './tx-labels';
-import { fmtDay } from './format';
+import { fmtDay, fmtMoney } from './format';
 import { addDays } from './claims';
 import { parseNumber, plainNumber } from './number';
 import { low, readDay } from './paste';
@@ -12,6 +12,7 @@ export type Col = {
   options?: [string, string][];       // select: [value, label]
   href?: string;                      // '/app/requisitions/{id}' — {field} is replaced with the record field
   hidden?: boolean; width?: number; digits?: number;
+  money?: boolean;                    // an amount or a price: no decimals or at least two, never one
 };
 export type GridDef = {
   key: string; title: string; source: string; columns: Col[];
@@ -125,7 +126,7 @@ export async function runGrid(supabase: SupabaseClient, def: GridDef, sp: Params
 
 export function cellText(c: Col, v: any) {
   if (v === null || v === undefined || v === '') return '';
-  if (c.type === 'num') return Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: c.digits ?? 2 });
+  if (c.type === 'num') return c.money ? fmtMoney(v, c.digits ?? 2) : Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: c.digits ?? 2 });
   if (c.type === 'date') return fmtDay(v);
   if (c.type === 'bool') return v ? tx('Yes') : tx('No');
   if (c.type === 'select') return c.options?.find(([k]) => k === String(v))?.[1] ?? String(v);

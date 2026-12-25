@@ -9,7 +9,7 @@ import Status from '@/components/Status';
 import { Bar, DetailLayout, Pill, Props, Section, Stepper, type Step } from '@/components/ui';
 import StockPicker from '@/components/StockPicker';
 import { requireActive, displayName } from '@/lib/session';
-import { fmtDate, fmtDateTime, fmtNum, pctText } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { roleLabel } from '@/lib/approval';
 import { ROLES } from '@/lib/master';
 import { MAT_TYPE, URGENCY } from '@/lib/grids';
@@ -86,8 +86,8 @@ export default async function MrDetail({ params, searchParams }: { params: { id:
     <div>
       <PageHead title={mr.title} back={{ href: '/app/requisitions', label: tx('Material requisitions') }}
         status={<><Status s={mr.status} mark />{mr.urgency !== 'normal' && <Pill tone={mr.urgency === 'critical' ? 'danger' : 'warn'}>{URGENCY.find(([k]) => k === mr.urgency)?.[1]}</Pill>}</>}
-        cells={[[tx('Requisition'), <span key="n" className="code">{mr.number}</span>], [tx('Project'), (mr as any).projects?.job_no], [tx('Owned by'), who(mr.originator)], ['Rev', mr.rev], ['ROS', mr.ros_date ? fmtDate(mr.ros_date) : '—'], [tx('Estimated'), <span key="t" className="num">{fmtNum(total)}</span>]]}
-        meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: mr.number, rev: mr.rev })}</span><span>{(mr as any).projects?.job_no} {(mr as any).projects?.name}</span><span>{tx('Requester {a}', { a: who(mr.originator) })}</span>{mr.ros_date && <span>ROS {fmtDate(mr.ros_date)}</span>}<span>{tx('Est. {a}', { a: fmtNum(total) })}</span></>}>
+        cells={[[tx('Requisition'), <span key="n" className="code">{mr.number}</span>], [tx('Project'), (mr as any).projects?.job_no], [tx('Owned by'), who(mr.originator)], ['Rev', mr.rev], ['ROS', mr.ros_date ? fmtDate(mr.ros_date) : '—'], [tx('Estimated'), <span key="t" className="num">{fmtMoney(total)}</span>]]}
+        meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: mr.number, rev: mr.rev })}</span><span>{(mr as any).projects?.job_no} {(mr as any).projects?.name}</span><span>{tx('Requester {a}', { a: who(mr.originator) })}</span>{mr.ros_date && <span>ROS {fmtDate(mr.ros_date)}</span>}<span>{tx('Est. {a}', { a: fmtMoney(total) })}</span></>}>
         {/* Header rule: 1 primary + 2 secondary visible, the rest under "More". Order =
 importance (status actions first, then outputs). */}
         {draft && isOwner && <form action={issueForApproval}><input type="hidden" name="id" value={mr.id} /><button className="btn-gold">{tx('Send for approval')}</button></form>}
@@ -142,7 +142,7 @@ importance (status actions first, then outputs). */}
                       <td className="text-[12px] text-muted">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? l.material_type}</td>
                       <td className="font-mono text-[11px] text-muted">{l.stock_code ?? '—'}<br />{l.cost_code ?? '—'}</td>
                       <td className="num">{fmtNum(l.qty, 3)}</td><td>{l.unit}{l.entered_unit ? <span className="block text-[10px] text-muted" title={tx('Entered unit converted to the stock code unit')}>{tx('entered {a} {entered_unit}', { a: fmtNum(l.entered_qty, 3), entered_unit: l.entered_unit })}</span> : null}</td>
-                      <td className="num">{fmtNum(l.est_unit_price)} <span className="text-muted">{l.currency}</span></td>
+                      <td className="num">{fmtMoney(l.est_unit_price)} <span className="text-muted">{l.currency}</span></td>
                       <td className="text-[12px]">{l.buyer ? who(l.buyer) : '—'}</td>
                       <td className="num min-w-[120px]">{b ? <span className="block"><span className="block">{fmtNum(b.ordered, 3)} / {fmtNum(b.remaining, 3)}</span><span className="mt-1 block"><Bar value={Number(b.ordered)} max={Math.max(Number(b.ordered) + Number(b.remaining), 1)} tone={Number(b.remaining) <= 0 ? 'ok' : 'gold'} h={4} /></span></span> : '—'}</td>
                       <td>{fmtDate(l.ros_date)}</td>
@@ -154,7 +154,7 @@ importance (status actions first, then outputs). */}
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-end text-sm text-muted">{tx('Estimated total:')}{' '}<span className="text-ink">{fmtNum(total)}</span></p>
+          <p className="mt-2 text-end text-sm text-muted">{tx('Estimated total:')}{' '}<span className="text-ink">{fmtMoney(total)}</span></p>
 
           {draft && (
             <details className="mt-4" open={shown.length === 0}><summary className="btn-ghost cursor-pointer list-none">{tx('+ Add item')}</summary>
@@ -250,7 +250,7 @@ importance (status actions first, then outputs). */}
           ['WPS', mr.wps_code ? <span className="code">{mr.wps_code}</span> : '—'],
           ['ROS', fmtDate(mr.ros_date)],
           [tx('Urgency'), <Pill key="u" tone={mr.urgency === 'critical' ? 'danger' : mr.urgency === 'urgent' ? 'warn' : 'muted'}>{URGENCY.find(([k]) => k === mr.urgency)?.[1] ?? mr.urgency}</Pill>],
-          [tx('Est. total'), <span key="t" className="font-semibold tabular-nums">{fmtNum(total)}</span>],
+          [tx('Est. total'), <span key="t" className="font-semibold tabular-nums">{fmtMoney(total)}</span>],
           [tx('Order'), qtyAll ? <span key="o" className="flex items-center gap-2"><Bar value={ordPct} /><span className="text-[12px] tabular-nums">{pctText(ordPct)}</span></span> : '—'],
           [tx('Updated'), <span key="g" className="text-[12px]">{fmtDateTime(mr.updated_at)}{lastAudit?.[0] ? <span className="block text-muted">{lastAudit[0].actor_email}</span> : null}</span>],
         ]} />
