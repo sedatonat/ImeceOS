@@ -4,7 +4,6 @@ import { PageHead } from '@/components/Shell';
 import { MatchBadge, StatusPill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtMoney } from '@/lib/format';
-import { CostNav } from '../nav';
 import { createInvoice } from '../actions';
 import { tx, L } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
@@ -20,7 +19,6 @@ export default async function Faturalar({ searchParams }: { searchParams: { s?: 
   return (
     <div>
       <PageHead title={tx('Vendor invoices')} kicker={tx('3-way match: order price × goods receipt × invoice · exception handling · approval · payment')} />
-      <CostNav at="/app/cost/invoices" />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={createInvoice} className="card space-y-2 p-4">
           <p className="font-semibold">{tx('Record invoice')}</p>

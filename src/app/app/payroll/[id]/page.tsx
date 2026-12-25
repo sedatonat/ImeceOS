@@ -8,7 +8,7 @@ import { fmtDateTime, fmtDay, fmtNum } from '@/lib/format';
 import { todayIst } from '@/lib/day';
 import { MISSING_DAY_REASONS, SGK_FORMAT_NOTE } from '@/lib/sgk';
 import { approveRun, calcRun, deleteRun, saveLineInputs } from '../actions';
-import { PayNav, RUN_ST, tl } from '../nav';
+import { RUN_ST, tl } from '../nav';
 import { paySalaries } from '../../cost/cash-weeks/actions';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
@@ -44,7 +44,6 @@ export default async function Run({ params, searchParams }: { params: { id: stri
         {run.status === 'calculated' && canApprove && run.calculated_by !== user.id && <form action={approveRun}><input type="hidden" name="id" value={run.id} /><button className="btn-ghost">{tx('Approve')}</button></form>}
         {run.status !== 'draft' && <a href={`/app/payroll/file?tur=aphb&run=${run.id}`} className="btn-ghost">{tx('APHB file')}</a>}
       </PageHead>
-      <PayNav at="/app/payroll" />
       <div className="space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-3 text-[13px] text-muted">
           <StatusPill s={run.status === 'calculated' ? 'pending' : run.status} label={RUN_ST[run.status]} />

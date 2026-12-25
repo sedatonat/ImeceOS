@@ -18,7 +18,6 @@ import { todayIst } from '@/lib/day';
 import { L, tx } from '@/lib/tx';
 import { dropDeclaration } from '../declaration-actions';
 import DeclarationForm from '../DeclarationForm';
-import { PayNav } from '../nav';
 
 type SP = { p?: string; v?: string; m?: string; edit?: string };
 const TONE: Record<FirmState, Tone> = { none: 'muted', wait: 'muted', missing: 'danger', few: 'warn', unpaid: 'danger', declared: 'ok', ok: 'ok' };
@@ -26,7 +25,7 @@ const LEGEND: [Tone, string][] = L([['ok', 'Declared'], ['muted', 'Not due yet']
 
 /** Who worked on our sites, who declared them and who paid the premiums. The main contractor answers for what the subcontractor leaves out. */
 export default async function FirmDeclarations({ searchParams: sp }: { searchParams: SP }) {
-  const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'payroll'), head = <><PageHead title={tx('Subcontractor social security')} kicker={tx('Türkiye · the main contractor answers for unpaid premiums')} /><PayNav at="/app/payroll/firms" /></>;
+  const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'payroll'), head = <><PageHead title={tx('Subcontractor social security')} kicker={tx('Türkiye · the main contractor answers for unpaid premiums')} /></>;
   if (!rights.has('payroll.declarations.view')) return <div>{head}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('You cannot see the declarations')} text={tx('This page needs the right “Social security declarations and minimum labour: see”.')} /></div></div></div>;
   const from = addMonths(today.slice(0, 7), -6), months = Array.from({ length: 6 }, (_, i) => addMonths(from, i)), [seen, all, vendors, projects, { day }] = await Promise.all([loadFirmMonths(supabase, from), loadDeclarations(supabase, { from }), loadVendors(supabase), loadProjects(supabase), loadDeclareDay(supabase)]);
   const decl = all.filter((d) => d.vendor_id), key = (p: string, v: string | null, m: string) => `${p}|${v}|${m}`, S = new Map(seen.map((s) => [key(s.project_id, s.vendor_id, s.period), s])), D = new Map(decl.map((d) => [key(d.project_id, d.vendor_id, d.period), d]));

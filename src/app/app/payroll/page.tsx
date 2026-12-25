@@ -4,7 +4,7 @@ import { Empty, Field, Section, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { openRun } from './actions';
-import { PayNav, RUN_ST, tl } from './nav';
+import { RUN_ST, tl } from './nav';
 import { tx } from '@/lib/tx';
 
 /** Payroll periods: open, calculate, approve. An approved period cannot be changed. */
@@ -22,7 +22,6 @@ export default async function Payroll({ searchParams }: { searchParams: { durum?
   return (
     <div>
       <PageHead title={tx('Payroll')} kicker={tx('Periods · gross-net · SGK')} />
-      <PayNav at="/app/payroll" />
       <div className="space-y-4 p-4 sm:p-6">
         {!canView ? (
           <Empty title={tx('You do not have permission to view payroll')} text={tx('Your organisation admin must grant you the “Payroll” profile. The standard profile has no payroll or salary data.')} />

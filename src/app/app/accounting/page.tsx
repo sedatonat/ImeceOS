@@ -5,7 +5,7 @@ import { Empty, More, Section, Stat, StatGrid, StatusPill } from '@/components/u
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, BUCKETS, JOURNAL_KIND_TR, JOURNAL_STATUS_TR, money, monthStart, todayIso } from '@/lib/accounting';
-import { AccNav, NoAccess } from './nav';
+import { NoAccess } from './nav';
 import { tx } from '@/lib/tx';
 
 /** Accounting summary: bank / cash balances, receivables, payables, this month's income and expense. */
@@ -36,7 +36,6 @@ export default async function Muhasebe() {
         <a href={`/app/accounting/entries/csv?bas=${m0}&bit=${today}`} className="btn-ghost">{tx('Journal CSV')}</a>
         {P.post && <Link href="/app/accounting/entries/new" className="btn-gold">{tx('New entry')}</Link>}
       </PageHead>
-      <AccNav at="/app/accounting" />
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid cols={5}>
           <Stat label={tx('Bank and cash')} value={money(cashTotal)} icon={Landmark} href="/app/accounting/bank" sub={tx('{length} accounts · TRY', { length: (cash ?? []).length })} />

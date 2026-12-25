@@ -19,7 +19,6 @@ import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 import { money, sums } from '../../financing/parts';
-import { CostNav } from '../nav';
 import { agreeFinal, billFinal, closeFinal, dropPoint, markFinal, openFinal, reopenFinal, saveFinal, savePoint } from './actions';
 
 type SP = { tab?: string; id?: string; p?: string };
@@ -52,7 +51,6 @@ export default async function FinalAccounts({ searchParams: sp }: { searchParams
   return (
     <div>
       <PageHead title={tx('What is still open before the last money goes out?')} kicker={tx('Cost control · final accounts of the subcontractors')} sub={tx('Measurement, price differences, papers and deductions of one subcontract on one page. The closing bill comes out of it and takes the usual approval.')} />
-      <CostNav at="/app/cost/final-accounts" />
       <div className="space-y-4 p-4 sm:p-6">
         {!all.length ? <div className="card"><Empty icon={Lock} title={tx('No subcontract to show')} text={tx('Prices of subcontracts are only shown to those who may see them.')} /></div> : <>
           <StatGrid>

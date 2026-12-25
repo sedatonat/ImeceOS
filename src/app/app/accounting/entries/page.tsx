@@ -5,7 +5,7 @@ import { Empty, FilterChips, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, JOURNAL_KIND_TR, JOURNAL_STATUS_TR, money, range, SOURCE } from '@/lib/accounting';
-import { AccNav, NoAccess, RangeBar } from '../nav';
+import { NoAccess, RangeBar } from '../nav';
 import { tx } from '@/lib/tx';
 
 type SP = { durum?: string; tur?: string; q?: string; bas?: string; bit?: string };
@@ -36,7 +36,6 @@ export default async function Fisler({ searchParams: sp }: { searchParams: SP })
         <a href={`/app/accounting/entries/csv?bas=${from}&bit=${to}`} className="btn-ghost">{tx('CSV (Logo / Mikro)')}</a>
         {P.post && <Link href="/app/accounting/entries/new" className="btn-gold">{tx('New entry')}</Link>}
       </PageHead>
-      <AccNav at="/app/accounting/entries" />
       <div className="space-y-3 p-4 sm:p-6">
         <StatusTabs cur={durum} href={(k) => link({ durum: k || undefined })} tabs={[{ k: '', l: tx('All') }, { k: 'draft', l: tx('Draft'), n: nDraft ?? 0, tone: 'warn' }, { k: 'posted', l: tx('Posted'), tone: 'ok' }]} />
         <div className="flex flex-wrap items-end gap-2">

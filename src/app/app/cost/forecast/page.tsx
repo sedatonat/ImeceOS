@@ -3,7 +3,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addMonths, CURVES, fxHistory, leafRows, loadCost, loadProjects, resolveCur, METHODS, monthLabel, monthRange, rollup, spread, thisMonth, totals } from '@/lib/finance';
-import { CostNav, Help, N0, ProjectBar } from '../nav';
+import { Help, N0, ProjectBar } from '../nav';
 import { saveForecastRow, saveForecastSnapshot } from '../fin-actions';
 import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
@@ -29,7 +29,6 @@ export default async function Tahmin({ searchParams }: { searchParams: { p?: str
   return (
     <div>
       <PageHead title={tx('Forecast')} kicker={tx('Forecast method per WPS · FTC · EAC · time phasing · monthly snapshot · {cur}', { cur: d.cur })} />
-      <CostNav at="/app/cost/forecast" p={pid} pb={C.pb} kur={C.kur} />
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C} />
         <StatGrid cols={4}>

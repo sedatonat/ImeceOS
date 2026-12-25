@@ -4,7 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { COST_TYPES, METHODS, loadCost, resolveCur, loadProjects, rollup, totals, type Row } from '@/lib/finance';
-import { CostNav, Help, N0, Nz, P0, ProjectBar } from './nav';
+import { Help, N0, Nz, P0, ProjectBar } from './nav';
 import { tx, L } from '@/lib/tx';
 
 type Col = { k: keyof Row | 'cpct' | 'apct' | 'buy'; l: string; letter?: string; tip: string; strong?: boolean; tone?: (r: Row) => string };
@@ -53,7 +53,6 @@ export default async function Maliyet({ searchParams }: { searchParams: { p?: st
         <a href={`/app/cost/forecast?p=${pid}`} className="btn-ghost">{tx('Update forecast')}</a>
         <a href={`/app/cost/changes?p=${pid}`} className="btn-ghost">{tx('Changes')}</a>
       </PageHead>
-      <CostNav at="/app/cost" p={pid} pb={C.pb} kur={C.kur} />
       <div className="space-y-4 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} keep={{ v }} cur={C}>
           <select name="d" defaultValue={searchParams.d ?? '9'} className="input !w-36"><option value="1">{tx('Level 1')}</option><option value="2">{tx('2 levels')}</option><option value="3">{tx('3 levels')}</option><option value="9">{tx('All levels')}</option></select>

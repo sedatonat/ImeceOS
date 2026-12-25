@@ -5,7 +5,7 @@ import { Empty, Pill, Section, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { amountInput, fmtDateTime } from '@/lib/format';
 import { BCH_KIND_TR, COST_TYPES, ctName, loadProjects, STATUS_TR } from '@/lib/finance';
-import { CostNav, Help, N0, ProjectBar } from '../nav';
+import { Help, N0, ProjectBar } from '../nav';
 import { saveBudgetLine, deleteBudgetLine } from '../actions';
 import { createBudgetChange, setBudgetChangeStatus, setBudgetLock } from '../fin-actions';
 import { tx, sys } from '@/lib/tx';
@@ -39,7 +39,6 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
       <PageHead title={tx('Budget')} kicker={tx('Project control budget · WPS × cost type × cost code · lock · budget changes (BCH)')} status={locked ? <Pill tone="ok">{tx('Locked')}</Pill> : <Pill tone="warn">{tx('Open (draft budget)')}</Pill>}>
         <form action={setBudgetLock}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="lock" value={locked ? '0' : '1'} /><button className="btn-ghost">{locked ? <><Unlock size={15} /> {tx('Unlock (admin)')}</> : <><Lock size={15} /> {tx('Lock budget')}</>}</button></form>
       </PageHead>
-      <CostNav at="/app/cost/budget" p={pid} />
       <Tabs base="/app/cost/budget" cur={sekme} keep={{ p: pid }} tabs={[['satirlar', tx('Budget lines')], ['degisiklik', tx('Budget changes ({length})', { length: (chg ?? []).length })]]} />
       <div className="space-y-4 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} keep={{ sekme }} />

@@ -17,7 +17,6 @@ import { todayIst } from '@/lib/day';
 import { tx, uiLang } from '@/lib/tx';
 import { payDeclaration, saveLists, takeFromPayroll } from '../declaration-actions';
 import DeclarationForm from '../DeclarationForm';
-import { PayNav } from '../nav';
 import SiteForm from './SiteForm';
 
 type SP = { id?: string; edit?: string; m?: string; lists?: string; y?: string };
@@ -28,7 +27,7 @@ const mio = (n: number) => (Math.abs(n) >= 1e6 ? tx('{n} M', { n: fmtNum(n / 1e6
 /** At the end of a job in Türkiye the social security office compares the labour declared with the size of the job. This page does it every month, while a gap can still be closed. */
 export default async function MinLabour({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'payroll'), can = rights.has('payroll.declarations.change');
-  const head = (child?: React.ReactNode) => <><PageHead title={tx('Minimum labour')} kicker={tx('Türkiye · social security clearance at the end of a job')}>{child}</PageHead><PayNav at="/app/payroll/min-labour" /></>;
+  const head = (child?: React.ReactNode) => <><PageHead title={tx('Minimum labour')} kicker={tx('Türkiye · social security clearance at the end of a job')}>{child}</PageHead></>;
   if (!rights.has('payroll.declarations.view')) return <div>{head()}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('You cannot see the declarations')} text={tx('This page needs the right “Social security declarations and minimum labour: see”.')} /></div></div></div>;
   const [rows, sites, ratios, costs, projects, { day, share }, { data: runs }] = await Promise.all([loadLabour(supabase), loadLabourSites(supabase), loadRatios(supabase), loadUnitCosts(supabase), loadProjects(supabase), loadDeclareDay(supabase), supabase.from('pr_runs').select('period').order('period', { ascending: false }).limit(3)]);
   const site = new Map(sites.map((s) => [s.project_id, s])), order: SiteState[] = ['short', 'close', 'letter', 'setup', 'enough', 'cleared'], url = (o: Partial<SP>) => `/app/payroll/min-labour${Object.values(o).some(Boolean) ? `?${new URLSearchParams(Object.entries(o).filter(([, v]) => v) as [string, string][])}` : ''}`;

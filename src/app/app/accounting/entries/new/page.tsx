@@ -3,7 +3,7 @@ import { PageHead } from '@/components/Shell';
 import { Field, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, todayIso } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../../nav';
+import { NoAccess } from '../../nav';
 import { createJournal } from '../../actions';
 import { tx } from '@/lib/tx';
 
@@ -16,7 +16,6 @@ export default async function NewJournal() {
     <div>
       <PageHead title={tx('New journal entry')} back={{ href: '/app/accounting/entries', label: tx('Journal vouchers') }}
         sub={tx('The entry opens as a draft; enter the lines and post once debit = credit. A posted entry cannot be changed, only corrected by reversal.')} />
-      <AccNav at="/app/accounting/entries" />
       <div className="max-w-2xl p-4 sm:p-6">
         <Section title={tx('Entry title')}>
           <form action={createJournal} className="grid gap-3 sm:grid-cols-2">

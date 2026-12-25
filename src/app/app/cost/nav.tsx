@@ -1,23 +1,6 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { pctText } from '@/lib/format';
-import { tx, L as labels, uiLocale } from '@/lib/tx';
-
-const L: [string, string][] = labels([
-  ['/app/cost/general', 'Overview'], ['/app/cost', 'Cost report'], ['/app/cost/budget', 'Budget'], ['/app/cost/forecast', 'Forecast value'],
-  ['/app/cost/changes', 'Changes'], ['/app/cost/contracts', 'Contracts'], ['/app/cost/client-payments', 'Client progress payment'],
-  ['/app/cost/progress-payments', 'Subcontractor progress payments'], ['/app/cost/final-accounts', 'Final accounts'], ['/app/cost/invoices', 'Invoices · 3-way match'], ['/app/cost/payments', 'Payments'], ['/app/cost/direct', 'Direct cost'],
-  ['/app/cost/earned-value', 'Earned value'], ['/app/cost/percentages', 'Which percentage?'], ['/app/cost/cvr', 'CVR · period'], ['/app/cost/cash-flow', 'Cash flow'], ['/app/cost/cash-weeks', 'Weekly cash'], ['/app/cost/cheques', 'Cheques and notes'],
-]);
-/** Cost module sub-navigation: underlined tabs, scrolls horizontally on phones. Project selection (?p=) is kept between tabs. */
-export function CostNav({ at, p, pb, kur }: { at: string; p?: string; pb?: string; kur?: string }) {
-  const q = (h: string) => { const u = new URLSearchParams(); if (p) u.set('p', p); if (pb && pb !== 'proje') u.set('pb', pb); if (kur) u.set('kur', kur); const s = u.toString(); return s ? `${h}?${s}` : h; };
-  return (
-    <nav className="tabrow gap-1 border-b border-border px-4 sm:px-6">
-      {L.map(([h, l]) => <Link key={h} href={q(h)} className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[13px] transition ${at === h ? 'border-gold font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}
-    </nav>
-  );
-}
+import { tx, uiLocale } from '@/lib/tx';
 
 /** Project picker + page-specific filters (GET form). */
 export type CurSel = { cur: string; projectCur: string; companyCur: string; pb: string; kur?: string };

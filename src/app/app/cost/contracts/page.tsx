@@ -7,7 +7,7 @@ import { Empty, Props, Section, SidePanel, Stat, StatGrid, StatusPill, StatusTab
 import { requireActive } from '@/lib/session';
 import { amountInput, fmtDate, pctText } from '@/lib/format';
 import { COST_TYPES, ctName, escWeights, fxTo, loadProjects, loadRevenue, resolveCur, STATUS_TR } from '@/lib/finance';
-import { CostNav, Help, N0, Nz, P0, ProjectBar } from '../nav';
+import { Help, N0, Nz, P0, ProjectBar } from '../nav';
 import { createCco, createPco, saveCoLine, savePrimeContract, saveSovLine, setCcoStatus, setPcoStatus } from '../fin-actions';
 import Negotiation from '../changes/Negotiation';
 import { tx } from '@/lib/tx';
@@ -69,7 +69,6 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
   return (
     <div>
       <PageHead title={tx('Contracts')} kicker={tx('Client contract · progress payment schedule (SOV) · PCO · commitments · CCO · {cur}', { cur: C.cur })} />
-      <CostNav at="/app/cost/contracts" p={pid} pb={C.pb} kur={C.kur} />
       <Tabs base="/app/cost/contracts" cur={sekme} keep={{ p: pid }} tabs={[['isveren', tx('Client contract')], ['taahhut', tx('Commitments (PO · subcontract)')]]} />
       <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
       <div className="space-y-5 p-4 sm:p-6">

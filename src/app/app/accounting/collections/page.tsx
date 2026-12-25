@@ -5,7 +5,7 @@ import { Empty, Field, Section, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, money, RECEIPT_KIND_TR, todayIso } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { addReceipt, cancelReceipt } from '../actions';
 import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
@@ -28,7 +28,6 @@ export default async function Tahsilat({ searchParams: sp }: { searchParams: { c
     <div>
       <PageHead title={tx('Collection')} kicker={tx('Accounting · 102 / 120')}
         sub={tx('A collection linked to an invoice cannot exceed the open amount; once the invoice is fully collected it becomes \'Collected\' and the linked client progress payment closes too. Advance collections are posted to 340.')} />
-      <AccNav at="/app/accounting/collections" />
       <div className="space-y-4 p-4 sm:p-6">
         {P.receipt && (
           <Section title={tx('New collection')} action={<Link href="/app/cost/cheques?new=in" className="text-[13px] text-gold hover:underline">{tx('It is a cheque or a note')} →</Link>}>

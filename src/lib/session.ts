@@ -19,6 +19,7 @@ export type Profile = {
   reject_reason: string | null;
   last_seen_at: string | null;
   created_at: string;
+  menu_stars?: string[] | null;
 };
 
 export function displayName(p: Pick<Profile, 'first_name' | 'last_name' | 'email'>) {

@@ -1131,4 +1131,6 @@ export const database: Record<string, string> = {
   'Write the share of the project\'s cost, or the cost itself': 'Projenin maliyetinden payı ya da maliyetin kendisini yazın',
   'Write the units and the amount of the bill': 'Faturadaki miktarı ve tutarı yazın',
   'Write what will be done now': 'Şimdi ne yapılacağını yazın',
+  'This page cannot be a shortcut': 'Bu sayfa kısayol olamaz',
+  'You can keep at most 12 shortcuts': 'En fazla 12 kısayol tutabilirsin',
 };

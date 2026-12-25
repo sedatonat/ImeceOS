@@ -5,7 +5,7 @@ import { Empty, Section, Stat, StatGrid, StatusPill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { billingCalc, billingOpts, loadCost, loadProjects, resolveCur, loadRevenue, rollup, STATUS_TR, totals, wip } from '@/lib/finance';
-import { CostNav, Help, N0, P0, ProjectBar } from '../nav';
+import { Help, N0, P0, ProjectBar } from '../nav';
 import { createClientBilling } from '../fin-actions';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
@@ -30,7 +30,6 @@ export default async function IsverenHakedis({ searchParams }: { searchParams: {
   return (
     <div>
       <PageHead title={tx('Client progress payment')} kicker={tx('Progress payment schedule (SOV) · cumulative % · retention, advance recovery, VAT · client approval · collection · WIP')} />
-      <CostNav at="/app/cost/client-payments" p={pid} pb={C.pb} kur={C.kur} />
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C} />
         <StatGrid cols={4}>

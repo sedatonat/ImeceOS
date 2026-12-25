@@ -8,7 +8,6 @@ import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
 import { L, tx } from '@/lib/tx';
 import { PageTitle } from '../../../supply-chain/PageTitle';
-import { CostNav } from '../../nav';
 
 type Row = { kind: 'billing' | 'agree'; id: string; event_id: string; project_id: string; contract_id: string; number: string; title: string; who: string | null; currency: string; amount: number; done: number; since: string; state: string };
 const STATE = L({ no_line: 'Not in the contract lines', not_billed: 'Never billed', partly: 'Partly billed', none: 'Client was not asked', draft: 'Request not sent', submitted: 'Client has not answered', rejected: 'Client turned it down' }) as Record<string, string>;
@@ -36,7 +35,6 @@ export default async function Unbilled({ searchParams: sp }: { searchParams: { p
       <PageTitle title={tx('Changes nobody has billed')} sub={tx('Extra work costs money the day it is done, but it is paid only when it stands in a progress payment. This list closes the gap in between.')}>
         {sites.length > 1 && <form className="flex items-center gap-2"><select name="p" defaultValue={sp.p ?? ''} aria-label={tx('Project')} className="input !w-56"><option value="">{tx('All projects')}</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>}
       </PageTitle>
-      <CostNav at="/app/cost/changes" p={sp.p} />
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
           <Stat label={tx('Agreed, not billed')} value={bill.length} icon={ReceiptText} tone={bill.length ? 'warn' : 'ok'} sub={sums(bill)} />

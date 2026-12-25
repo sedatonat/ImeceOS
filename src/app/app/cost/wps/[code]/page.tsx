@@ -5,7 +5,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { under } from '@/lib/cost';
 import { ctFromPo, ctName, loadCost, loadProjects, resolveCur, METHODS, rollup, STATUS_TR } from '@/lib/finance';
-import { CostNav, N0, Nz, P0 } from '../../nav';
+import { N0, Nz, P0 } from '../../nav';
 import { tx, uiLocale } from '@/lib/tx';
 
 /** WPS source breakdown: which records each column in the report comes from (Procore "budget detail" pattern). */
@@ -38,7 +38,6 @@ export default async function WpsDetail({ params, searchParams }: { params: { co
       <PageHead title={`${code} · ${d.name.get(code) ?? 'WPS'}`} back={{ href: `/app/cost${q}`, label: tx('Cost report') }} kicker={project ? `${project.job_no} · ${project.name}` : undefined}>
         <a href={`/app/cost/forecast${q}#w-${code}`} className="btn-ghost">{tx('Edit forecast')}</a>
       </PageHead>
-      <CostNav at="/app/cost" p={pid} pb={C.pb} kur={C.kur} />
       <div className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
           <Section title={tx('Budget lines (A)')} pad={false}><T cols={['WPS', tx('Cost code'), tx('Type'), tx('Description'), tx('Budget'), tx('Curr.')]} empty={tx('No budget lines.')} rows={(bl.data ?? []).filter((b) => inNode(b.wps_code)).map((b) => [<span key="c" className="code">{b.wps_code}</span>, b.cost_code ?? '—', ctName(b.cost_type), b.description ?? '—', Number(b.original_amount) * d.rate(b.currency), d.cur])} /></Section>

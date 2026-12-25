@@ -3,7 +3,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, money, range } from '@/lib/accounting';
-import { AccNav, NoAccess, RangeBar } from '../nav';
+import { NoAccess, RangeBar } from '../nav';
 import { tx } from '@/lib/tx';
 
 /** Trial balance: opening balance, period movement, closing balance. Main accounts or all accounts. */
@@ -24,7 +24,6 @@ export default async function Mizan({ searchParams: sp }: { searchParams: { bas?
         sub={tx('Opening: all posted entries before the start date. Movement: debits and credits within the range. Balance: opening + movement. The totals of the four columns are always equal; if not, the database did not accept the entry.')}>
         <a href={`/app/accounting/entries/csv?bas=${from}&bit=${to}`} className="btn-ghost">{tx('Journal CSV')}</a>
       </PageHead>
-      <AccNav at="/app/accounting/trial-balance" />
       <div className="space-y-3 p-4 sm:p-6">
         <RangeBar from={from} to={to}>
           <select name="seviye" defaultValue={String(level)} className="input !w-40"><option value="1">{tx('Main account (3 digits)')}</option><option value="2">{tx('All accounts')}</option></select>

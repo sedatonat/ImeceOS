@@ -5,7 +5,7 @@ import { fetchAll } from '@/lib/fetch-all';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, balanceText, money, range } from '@/lib/accounting';
-import { AccNav, NoAccess, RangeBar } from '../nav';
+import { NoAccess, RangeBar } from '../nav';
 import { tx } from '@/lib/tx';
 
 /** General ledger (account statement): the chosen account and sub-accounts, optional party filter; opening and running balance. */
@@ -28,7 +28,6 @@ export default async function Defter({ searchParams: sp }: { searchParams: { hes
   return (
     <div>
       <PageHead title={acc ? `${acc.code} · ${acc.name}` : pName ?? tx('General ledger')} kicker={tx('Accounting · account statement')} sub={tx('Typing a main account code (e.g. 102) brings its sub-accounts (102.01, 102.02 …) with it. Balance: B debit, A credit.')} />
-      <AccNav at="/app/accounting/ledger" />
       <div className="space-y-3 p-4 sm:p-6">
         <RangeBar from={from} to={to}>
           <label className="text-[11px] text-muted">{tx('GL account')}

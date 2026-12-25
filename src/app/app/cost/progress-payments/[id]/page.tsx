@@ -6,7 +6,6 @@ import { StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { hakedisCalc } from '@/lib/cost';
-import { CostNav } from '../../nav';
 import { saveHakedis, setHakedisStatus } from '../../actions';
 import PayDocs from '@/components/PayDocs';
 import { payDocs } from '@/lib/payment-docs';
@@ -46,7 +45,6 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
         {h.status === 'approved' && <form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="paid" /><button className="btn-gold">{tx('Paid')}</button></form>}
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={flowSteps(Object.entries(ST) as [string, string][], h.status)} /></div>
-      <CostNav at="/app/cost/progress-payments" />
       {docs && <div className="px-4 pt-4 sm:px-6"><PayDocs docs={docs.of(firm!.vendor_id, firm!.project_id)} vendorId={firm!.vendor_id} error={docs.error} /></div>}
       <form action={saveHakedis} className="space-y-4 p-4 sm:p-6">
         <input type="hidden" name="id" value={h.id} />

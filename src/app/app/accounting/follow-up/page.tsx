@@ -17,7 +17,7 @@ import { requireActive } from '@/lib/session';
 import type { loadOpenInvoices } from '@/lib/statement-server';
 import { tx } from '@/lib/tx';
 import { money, sums } from '../../financing/parts';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { addChase, closeChase, dropChase, saveSteps } from './actions';
 
 type SP = { tab?: string; id?: string };
@@ -37,7 +37,6 @@ export default async function FollowUp({ searchParams: sp }: { searchParams: SP 
   return (
     <div>
       <PageHead title={tx('Who owes us, and what was promised?')} kicker={tx('Accounting · late clients')} sub={tx('Every call and letter in one place, so the next one does not start from the beginning. A promised day goes straight into the weekly cash plan.')} />
-      <AccNav at="/app/accounting/follow-up" />
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
           <Stat label={tx('Past the due date')} value={late.length ? sums(late.flatMap((x) => x.r.cur.map((c) => [c.currency, c.late] as [string, number]))) : 0} tone={late.length ? 'danger' : 'ok'} icon={Wallet} sub={tx('{n} clients, {m} invoices', { n: late.length, m: late.reduce((a, x) => a + x.r.late_n, 0) })} />

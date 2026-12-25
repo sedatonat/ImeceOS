@@ -17,7 +17,7 @@ import { guess, ruleFor, type Guess, type OpenEntry } from '@/lib/statement-matc
 import { loadBankAccounts, loadBookLines, loadLeft, loadOpenInvoices, loadRules, unexplained, type LeftLine } from '@/lib/statement-server';
 import { L, tx } from '@/lib/tx';
 import { money, sums } from '../../financing/parts';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { addRule, bookKnown, bookLine, dropRule, linkLine, loadFile, noteLine, receiveLine, tryAgain, undoFile, unlinkLine } from './actions';
 
 type SP = { a?: string; tab?: string; id?: string; new?: string };
@@ -38,7 +38,6 @@ export default async function Statements({ searchParams: sp }: { searchParams: S
   return (
     <div>
       <PageHead title={tx('Does the bank agree with our books?')} kicker={tx('Accounting · bank statement')} sub={tx('Load the file of the bank. Lines that fit an entry disappear by themselves; what remains is missing on one of the two sides.')} />
-      <AccNav at="/app/accounting/statements" />
       <div className="space-y-4 p-4 sm:p-6">
         {!accounts.length ? <div className="card"><Empty title={tx('No bank account yet')} text={tx('A statement belongs to a bank account.')} action={<Link href="/app/accounting/bank" className="btn-gold">{tx('Bank and cash')}</Link>} /></div> : <>
           <StatGrid>

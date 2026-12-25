@@ -3,7 +3,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Field, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, money } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { saveCashAccount } from '../actions';
 import { tx } from '@/lib/tx';
 
@@ -20,7 +20,6 @@ export default async function Banka({ searchParams: sp }: { searchParams: { duze
     <div>
       <PageHead title={tx('Bank and cash')} kicker={tx('Accounting · 100 Cash, 102 Banks')}
         sub={tx('Opening a new account creates its sub-account in the chart of accounts (102.01, 102.02 …). The default account is used for payments entered without choosing a bank.')} />
-      <AccNav at="/app/accounting/bank" />
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid cols={3}>
           <Stat label={tx('Banks (102)')} value={money(total('bank'))} sub={tx('TRY equivalent')} />
