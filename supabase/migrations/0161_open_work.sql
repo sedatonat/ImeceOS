@@ -1,5 +1,5 @@
 -- 0161 · Work tracking (/company/jobs): counts only work that is really open, knows the new modules, and answers at once.
--- Awarded quotation requests and refused requisitions were counted as open work (1,773 of 3,100 records on the sample company).
+-- Awarded quotation requests, refused requisitions and archived task cards were counted as open work (3,080 records on the sample company).
 -- The last event of a record was looked up with `w.record_id = r.id::text`. Under row rules such a cast keeps the index from being used,
 -- so every record read all events of its kind; the page ran into the time limit and said that the reader has no right to see it.
 -- The first event of a record is its entry. A record whose status never changed waits since its own opening day, not since the day it was brought into the system.
@@ -9,7 +9,9 @@ language plpgsql stable set search_path to 'public' as $function$
 declare a record;
 begin
   if not has_perm(current_org(), 'core.work.view') then raise exception 'not allowed' using errcode = '42501'; end if;
-  for a in select v.t, v.m, v.l, coalesce(v.f, 'closed|done|completed|cancelled|void|rejected|paid|delivered|signed|resolved|approved|approved_notes|superseded|sent|terminated|fulfilled|received|posted|arrived|at_site|awarded|declined') as f
+  for a in select v.t, v.m, v.l, case when v.t = 'tm_items' -- the finished steps of tasks are a list of the company
+        then coalesce((select string_agg(lower(s.code), '|') from public.tm_statuses s where s.category = 'DONE'), 'done|archived|cancelled')
+        else coalesce(v.f, 'closed|done|completed|cancelled|void|rejected|paid|delivered|signed|resolved|approved|approved_notes|superseded|sent|terminated|fulfilled|received|posted|arrived|at_site|awarded|declined') end as f
     from (values
       ('mr','procurement','Requisition (MR)',null), ('rfq','procurement','Request for quotation',null), ('po','procurement','Order',null), ('vendor_claims','procurement','Vendor claim','closed|cancelled|rejected|offset|credit_note'),
       ('shipments','logistics','Shipment',null), ('lg_shipment_exceptions','logistics','Shipment problem',null), ('stock_docs','warehouse','Warehouse document',null), ('cycle_counts','warehouse','Stock count',null),

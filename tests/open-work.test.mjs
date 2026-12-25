@@ -31,6 +31,15 @@ test('0161 open work', async (t) => {
     for (const done of ['awarded', 'declined']) assert.match(text, new RegExp(`[|]${done}`));
   });
 
+  await t.test('the finished steps of tasks are the list of the company, archived cards among them', async () => {
+    await db.exec('set session_replication_role = replica');
+    await q("insert into tm_statuses(org_id, code, name, name_en, category, sort) values ($1,'HANDED_OVER','Devredildi','Handed over','DONE',99)", [org]);
+    await q("insert into tm_spaces(id, org_id, key, name) values ($1,$2,'T','T')", [id('b1'), org]);
+    for (const [i, status] of ['TODO', 'TODO', 'DONE', 'ARCHIVED', 'HANDED_OVER'].entries()) await q("insert into tm_items(org_id, space_id, seq, key, type_code, title, status) values ($1,$2,$3,$4,'TASK','x',$5)", [org, id('b1'), i + 1, `T-${i + 1}`, status]);
+    await db.exec('set session_replication_role = origin');
+    assert.deepEqual((await seen()).filter((r) => r.record_type === 'tm_items').map((r) => [r.status, Number(r.n)]), [['TODO', 2]]);
+  });
+
   await t.test('a record that never changed waits since it was opened, a changed one since its last change', async () => {
     const days = async () => (await seen()).find((r) => r.record_type === 'hse_events').oldest_days;
     assert.equal(await days(), 40);
