@@ -19,7 +19,7 @@ export async function saveHanded(f: FormData) {
 }
 export async function countHanded(f: FormData) {
   const { supabase } = await requireActive();
-  const { error } = await supabase.rpc('wh_handed_count', { p_id: str(f, 'id'), p: { on: str(f, 'on'), work: num(f, 'work'), left: num(f, 'left') ?? 0, scrap: num(f, 'scrap') ?? 0, with: str(f, 'with') } });
+  const { error } = await supabase.rpc('wh_handed_count', { p_id: str(f, 'id'), p: { on: str(f, 'on'), work: num(f, 'done'), left: num(f, 'left') ?? 0, scrap: num(f, 'scrap') ?? 0, with: str(f, 'with') } });
   if (error) fail(error);
   again();
 }

@@ -1,6 +1,6 @@
 // Material our store gives to subcontractors against what their finished work needs (0167). Plain functions, no database.
 import { dayDiff } from './claims';
-import { fmtDay, fmtNum } from './format';
+import { fmtDay, fmtNum, pctText } from './format';
 import { L, tx } from './tx';
 
 export type Handed = {
@@ -37,5 +37,5 @@ export const unitPrice = (h: Handed) => (h.price ?? h.paid_price) ?? null;
 export function handedLines(c: { given_qty: number; back_qty: number; left_qty: number; scrap_qty: number; need_qty: number; work_qty: number }, h: Pick<Handed, 'work' | 'work_unit' | 'per_unit' | 'waste_pct'>): { text: string; qty: number; minus: boolean }[] {
   return [
     { text: tx('Our store gave him'), qty: c.given_qty, minus: false }, { text: tx('He brought back'), qty: c.back_qty, minus: true }, { text: tx('Still lies at his place'), qty: c.left_qty, minus: true }, { text: tx('Scrap, weighed or counted'), qty: c.scrap_qty, minus: true },
-    { text: h.waste_pct ? tx('{n} {u} of finished work need, with {p} waste', { n: q(c.work_qty), u: h.work_unit, p: `${fmtNum(h.waste_pct, h.waste_pct % 1 ? 1 : 0)}%` }) : tx('{n} {u} of finished work need', { n: q(c.work_qty), u: h.work_unit }), qty: c.need_qty, minus: true }];
+    { text: h.waste_pct ? tx('{n} {u} of finished work need, with {p} waste', { n: q(c.work_qty), u: h.work_unit, p: pctText(fmtNum(h.waste_pct, h.waste_pct % 1 ? 1 : 0)) }) : tx('{n} {u} of finished work need', { n: q(c.work_qty), u: h.work_unit }), qty: c.need_qty, minus: true }];
 }

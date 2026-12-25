@@ -16,6 +16,34 @@ select public.core_module_profiles(id) from public.organizations;
 insert into public.profile_permissions(org_id, profile_id, permission)
   select a.org_id, a.id, 'warehouse.handed.change' from public.access_profiles a where a.is_system and a.code in ('org_admin', 'standard') on conflict do nothing;
 
+-- A named action sometimes writes a record whose own guard asks for another permission: who approves invoices closes a credit note, but may not edit invoices.
+-- Such a function checks its permission first, names the guard it has to pass (`ime.may`) and takes the name back right after the write. A request cannot set it.
+do $do$ declare d text; a text; r record; begin
+  d := pg_get_functiondef('public.core_check_action()'::regprocedure); a := $a$if not has_perm(v_org, v_key, null, (r->>'project_id')::uuid) then$a$;
+  if position('ime.may' in d) = 0 then
+    if position(a in d) = 0 then raise exception 'patch: core_check_action'; end if;
+    execute replace(d, a, $b$if not coalesce(v_key = any(string_to_array(current_setting('ime.may', true), ' ')), false) and not has_perm(v_org, v_key, null, (r->>'project_id')::uuid) then$b$);
+  end if;
+  d := pg_get_functiondef('public.core_check_child()'::regprocedure); a := $a$if not (has_perm(v_org, v_base || '.change', null, v_project)$a$;
+  if position('ime.may' in d) = 0 then
+    if position(a in d) = 0 then raise exception 'patch: core_check_child'; end if;
+    execute replace(d, a, $b$if not (coalesce(v_base || '.change' = any(string_to_array(current_setting('ime.may', true), ' ')), false) or has_perm(v_org, v_base || '.change', null, v_project)$b$);
+  end if;
+  -- Older functions with the same gap: an accountant who takes an e-invoice of a supplier without a tax number, and four named actions of purchasing.
+  for r in select * from (values
+      ('edoc_take', 'procurement.vendors.change', $a$update vendors set tax_no = i.sender_vkn where id = firm and nullif(btrim(tax_no), '') is null;$a$, true, true),
+      ('rfq_issue_addendum', 'procurement.rfq.change', 'if p_new_due is not null then update rfq set due_date = p_new_due where id = p_rfq; end if;', true, true),
+      ('rfq_open_round', 'procurement.rfq.change', 'if p_due is not null then update rfq set due_date = p_due where id = p_rfq; end if;', true, true),
+      ('rfq_unlock_criteria', 'procurement.rfq.change', 'update rfq set criteria_locked_at = null, criteria_locked_by = null where id = p_rfq;', true, true),
+      ('po_close_short', 'procurement.po.change procurement.mr.change', $a$perform set_config('app.po_short', p_po::text, true);$a$, true, false),
+      ('po_close_short', '', $a$update po set status = 'closed', closed_reason = p_reason where id = p_po;$a$, false, true)) v(f, keys, what, opens, shuts) loop
+    d := pg_get_functiondef(('public.' || r.f)::regproc);
+    continue when position('ime.may' in d) > 0 and (r.opens or position(r.what || $a$ perform set_config('ime.may', '', true);$a$ in d) > 0);
+    if position(r.what in d) = 0 then raise exception 'patch: %', r.f; end if;
+    execute replace(d, r.what, case when r.opens then format('perform set_config(''ime.may'', %L, true); ', r.keys) else '' end || r.what || case when r.shuts then $a$ perform set_config('ime.may', '', true);$a$ else '' end);
+  end loop;
+end $do$;
+
 -- ───────────── 1. Goods that went back to a supplier ─────────────
 create table public.po_returns (
   doc_id      uuid primary key references public.stock_docs(id) on delete cascade,
@@ -160,7 +188,7 @@ begin
   if coalesce(net, 0) <= 0 or vat < 0 then raise exception 'Enter an amount greater than zero.'; end if;
   select sum(l.over * l.price) into full_net from po__return_lines(o, p_doc) l;
   if coalesce(full_net, 0) <= 0 then raise exception 'Nothing of this return stands on an invoice: there is no money to come back'; end if;
-  if net > full_net * 1.02 + 1 then raise exception 'The credit note is higher than the goods that went back (%)', round(full_net, 2); end if;
+  if net > full_net * 1.02 + 1 then raise exception 'The credit note is higher than the goods that went back (%)', to_char(round(full_net, 2), 'FM999,999,999,990.00'); end if;
   select x.po_id, coalesce(d.vendor_id, x.vendor_id), coalesce(q.currency, x.currency, 'TRY'), coalesce(q.project_id, d.project_id) into ord, ven, cur, prj from inventory_items x join stock_moves m on m.inventory_item_id = x.id left join po q on q.id = x.po_id where m.doc_id = p_doc order by x.po_id nulls last, x.id limit 1;
   if exists (select 1 from invoices where vendor_id = ven and invoice_no = nr) then raise exception 'The same invoice number is already recorded for this vendor (duplicate invoice).'; end if;
   insert into invoices(org_id, project_id, vendor_id, po_id, invoice_no, invoice_date, due_date, currency, net_amount, vat_amount, status, notes)
@@ -179,8 +207,10 @@ begin
   if r.credit_id is null then raise exception 'Record not found'; end if;
   select status into s from invoices where id = r.credit_id;
   if s in ('approved', 'paid') then raise exception 'The credit note is approved and stays'; end if;
+  perform set_config('ime.may', 'maliyet.invoices.change maliyet.invoices.delete', true);
   delete from invoice_lines where invoice_id = r.credit_id;
   delete from invoices where id = r.credit_id;
+  perform set_config('ime.may', '', true);
   update vendor_claims set status = 'open' where id = r.claim_id and status = 'agreed';
 end $$;
 -- The money is back: taken off a bill we owed them, or paid back to our bank (that entry comes with the bank statement).
@@ -203,7 +233,9 @@ begin
     rest := rest - take;
   else rest := 0; end if;
   if rest <= 0.005 then
+    perform set_config('ime.may', 'maliyet.invoices.change', true);
     update invoices set status = 'paid', paid_date = dt where id = c.id;
+    perform set_config('ime.may', '', true);
     update po_returns set closed_on = dt, closed_how = p_how where doc_id = p_doc;
     perform set_config('ime.final', 'on', true);
     update vendor_claims set status = case p_how when 'payment' then 'offset' else 'refunded' end where id = r.claim_id and status in ('open', 'agreed');
@@ -372,8 +404,10 @@ create or replace function public.wh_handed_name(p_docs uuid[], p_po uuid) retur
 declare o uuid := core_may('warehouse.handed.change'); n int;
 begin
   if p_po is not null and not exists (select 1 from po where id = p_po and org_id = o and po_type = 'SC') then raise exception 'Choose a subcontract'; end if;
+  perform set_config('ime.may', 'warehouse.stock_docs.change', true);
   update stock_docs d set for_po = p_po where d.id = any(p_docs) and d.org_id = o and d.doc_type in ('withdrawal', 'return') and d.for_po is distinct from p_po and (p_po is null or d.project_id = (select project_id from po where id = p_po));
   get diagnostics n = row_count;
+  perform set_config('ime.may', '', true);
   if n = 0 then raise exception 'Nothing was changed'; end if;
   return n;
 end $$;

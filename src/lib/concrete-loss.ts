@@ -1,5 +1,5 @@
 // Concrete from the drawing to the invoice: how much more came than the form holds (0167). Plain functions, no database.
-import { fmtDay, fmtNum } from './format';
+import { fmtDay, fmtNum, pctText } from './format';
 import { L, tx } from './tx';
 
 export type Pour = {
@@ -11,6 +11,8 @@ export const WHY = L({ form: 'The form gave way or was too big', level: 'Slab po
 export const ELEMENT = L({ kolon: 'Column', perde: 'Shear wall', doseme: 'Slab', temel: 'Foundation / raft', kiris: 'Beam', grobeton: 'Lean concrete', peyzaj: 'Landscaping / road', diger: 'Other' }) as Record<string, string>;
 export const elementName = (e: string | null) => ELEMENT[e ?? 'diger'] ?? e ?? ELEMENT.diger;
 /** Loss that is normal, in percent of the drawing, until the company sets its own: little in a form, more on the ground. */
+/** "C16/20 grobeton" is how the class was typed. */
+export const gradeText = (g: string | null) => (g ?? '').replace(/grobeton$/i, () => ELEMENT.grobeton.toLowerCase());
 export const LIMITS: Record<string, number> = { kolon: 3, perde: 3, doseme: 3, kiris: 3, temel: 5, grobeton: 10, peyzaj: 8, diger: 5 };
 export const limitOf = (own: Map<string, number>, e: string | null) => own.get(e ?? 'diger') ?? LIMITS[e ?? 'diger'] ?? 5;
 
@@ -35,13 +37,13 @@ export function pourState(p: Pour, limit: number): PourState {
 }
 const m3 = (n: number) => `${fmtNum(n, 1)} m³`;
 export function pourText(p: Pour, limit: number, today: string): string {
-  const s = pourState(p, limit), loss = lossOf(p) ?? 0, pc = `${fmtNum(Math.abs(lossPct(p) ?? 0), 1)}%`;
+  const s = pourState(p, limit), loss = lossOf(p) ?? 0, pc = pctText(fmtNum(Math.abs(lossPct(p) ?? 0), 1));
   if (s === 'ahead') return p.pour_date < today ? tx('the day has passed, where are the tickets?') : tx('to be poured on {d}', { d: fmtDay(p.pour_date) });
   if (s === 'bill') return tx('{q} more on the invoice than on the tickets', { q: m3(p.invoiced! - p.came!) });
   if (s === 'drawing') return tx('what does the form hold by the drawing?');
   if (s === 'short') return tx('{q} less than the drawing: is the form full?', { q: m3(-loss) });
   if (s === 'told') return WHY[p.why!];
-  return loss > 0 ? tx('{q} lost, {p} (limit {l})', { q: m3(loss), p: pc, l: `${fmtNum(limit, 1)}%` }) : tx('nothing lost');
+  return loss > 0 ? tx('{q} lost, {p} (limit {l})', { q: m3(loss), p: pc, l: pctText(fmtNum(limit, 1)) }) : tx('nothing lost');
 }
 export type Group = { key: string; pours: number; drawing: number; used: number; loss: number; pct: number };
 /** Pours that have both figures, added up by element or by site. */

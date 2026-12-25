@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { LIMITS, WHY } from '@/lib/concrete-loss';
 import { fail } from '@/lib/fail';
-import { between, str } from '@/lib/form';
+import { str, within } from '@/lib/form';
 import { loadEff } from '@/lib/perms';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
@@ -11,7 +11,7 @@ import { tx } from '@/lib/tx';
 export async function savePour(f: FormData) {
   const { supabase, user, profile } = await requireActive();
   if (!(await loadEff(supabase, user.id, profile.role)).mod('saha/beton').edit) fail(tx('You do not have the right to do this.'));
-  const drawing = between(f, 'drawing', tx('Volume by the drawing'), 0.01, 100000), left = between(f, 'left', tx('Not poured here'), 0, 100000), why = str(f, 'why');
+  const drawing = within(f, 'drawing', tx('Volume by the drawing'), 0.01, 100000), left = within(f, 'left', tx('Not poured here'), 0, 100000), why = str(f, 'why');
   const { data: p } = await supabase.from('concrete_orders').select('id, qty_delivered').eq('id', str(f, 'id')).maybeSingle();
   if (!p) fail(tx('Record not found.'));
   if (left && left > Number(p.qty_delivered ?? 0)) fail(tx('More than came on the tickets'));
@@ -21,7 +21,7 @@ export async function savePour(f: FormData) {
 }
 /** The loss we accept, by element. An empty box goes back to the usual figure. */
 export async function saveLimits(f: FormData) {
-  const { supabase } = await requireActive(), rows = Object.keys(LIMITS).map((k) => ({ element: k, pct: between(f, k, tx('Limit'), 0, 50) }));
+  const { supabase } = await requireActive(), rows = Object.keys(LIMITS).map((k) => ({ element: k, pct: within(f, k, tx('Limit'), 0, 50) }));
   const set = rows.filter((r): r is { element: string; pct: number } => r.pct !== null), gone = rows.filter((r) => r.pct === null).map((r) => r.element);
   if (set.length) { const { error } = await supabase.from('st_pour_limits').upsert(set, { onConflict: 'org_id,element' }); if (error) fail(error); }
   if (gone.length) { const { error } = await supabase.from('st_pour_limits').delete().in('element', gone); if (error) fail(error); }

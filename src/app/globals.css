@@ -237,6 +237,8 @@ select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
 .tabrow { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tabrow::-webkit-scrollbar { display: none; }
 @media (min-width: 768px) { .tabrow { flex-wrap: wrap; overflow: visible; } }
+/* A hidden field at the start of a form is no line of its own: what follows it gets no gap above. */
+[class*="space-y-"] > input[type="hidden"]:first-child + *, [class*="space-y-"] > input[type="hidden"]:first-child + input[type="hidden"] + * { margin-top: 0; }
 /* A heading stands over its column: the browser centres every <th> unless told otherwise. Without weight of its own, so that `text-end` on the heading of a number column still counts. */
 :where(.tbl th, thead.text-start th, tr.text-start th) { text-align: start; }
 

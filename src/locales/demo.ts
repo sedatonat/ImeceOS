@@ -3667,6 +3667,53 @@ Ortak ölçüm yapıldı, iki taraf bu tutarda anlaştı|Measured together, both
 Kesin hesap · #|Final account · #
 Teminat kesintisinin iadesi|Return of the retention
 Ekstre eşleşmesi geri alındı|Match with the statement taken back
+Kasa ölçüsü siparişten # cm dar|Frame # cm narrower than ordered
+Fan motoru çalışmıyor|Fan motor does not run
+Gövdesi çatlak geldi|Arrived with a cracked body
+Contası sızdırıyor|The gasket leaks
+Kaplaması kabarmış|The veneer has blistered
+Dikişi açık, kullanılamaz|Open seam, cannot be used
+Kapağı ezik geldi|Arrived with a dented door
+Yanlış model gönderilmiş|Wrong model sent
+Kırık geldi|Arrived broken
+Boyası bozuk|Damaged paint
+Ölçüsü siparişe uymuyor|Size differs from the order
+İade edilenin yerine gelen|In place of what was sent back
+Aynı modelden sekiz yenisi yolda|Eight new ones of the same model are on their way
+Satış sorumlusu dekontu bu hafta kesecek|Their sales manager writes the credit note this week
+Depoda yeterli var, yenisi istenmedi|Enough in the store, no new ones asked for
+Nakliye payını düştüler, kabul edildi|They kept a part for the transport, accepted
+Ortak alım|Bought together
+Ortak alım: yangın dolabı ve vana|Bought together: fire hose cabinets and valves
+Ortak alım: yangın kapısı|Bought together: fire doors
+Ortak alım: enerji ve data kablosu|Bought together: power and data cable
+Ortak alım: baret, yelek ve bot|Bought together: helmets, vests and boots
+Ortak alım: elektrot ve kesme diski|Bought together: electrodes and cutting discs
+Ortak alım: alçıpan ve boya|Bought together: plasterboard and paint
+Ortak alım: yangın dedektörü|Bought together: fire detectors
+Ortak alım: emniyet kemeri ve söndürücü|Bought together: safety harnesses and extinguishers
+Montajı biten hava kanalı|Installed air duct
+Bağlanan donatı|Fixed reinforcement
+Döşenen boru|Laid pipe
+Taşeronun saha şefi|the subcontractor's site manager
+Birlikte sayıldı, fark hakedişinden düşülecek|Counted together, the difference comes off his payment
+Ölçüm payı içinde kaldı|Within the tolerance of the measurement
+Projede olmayan ek donatı bağlandı, ölçüsü tutanakta|Extra reinforcement that is not on the drawing, measured in the minutes
+Döşeme kalın döküldü, mastar kontrolü eksikti|The slab was poured too thick, the level was not checked
+Kalıp açıldı, kelepçeler sıklaştırıldı|The formwork opened, more clamps were set
+Zemin düzgün değildi, tesviye tekrar yapıldı|The ground was uneven, it was levelled again
+İade #|Return #
+Alacak dekontu #|Credit note #
+Alacak dekontu · iade #|Credit note · return #
+Flanş cıvatalarında eksik var.|Bolts are missing at the flange.
+Geçiş yolunda malzeme istifi var.|Material is stacked on the walkway.
+Platform korkuluğunda gevşek bağlantı var.|A joint of the platform railing is loose.
+Sonraki saha turunda tekrar bakılsın.|Look again on the next site tour.
+Taşerona bildirilip fotoğrafla teyit alınsın.|Tell the subcontractor and ask for a photo as proof.
+İlgili ekip tarafından bir hafta içinde giderilsin.|To be put right by the crew within a week.
+Tedarikçi siparişi ve termini teyit etti.|The supplier confirmed the order and its date.
+Sahamıza teslim edilen maldan %# fazla fatura edilmiş. Sipariş fiyatı geçerlidir.|#% more was invoiced than was delivered to our site. The order price applies.
+# gün|# days
 `;
 
 const CATEGORIES: [string, string][] = [
@@ -3758,6 +3805,7 @@ const RULES: [RegExp, (m: RegExpExecArray, t: Tr) => string | undefined][] = [
   [/^(EW-\S+) · (.+)$/, (m, t) => { const all = m[2].split(', ').map((x) => TRADES[x] ?? t(x)); return all.some((x) => !x) ? undefined : `${m[1]} · ${all.join(', ')}`; }],
   [/^([A-F]) blok (.+)$/, (m, t) => one(t, m[2], (a) => `Block ${m[1]} ${lowerFirst(a)}`)],
   [/^(.+) devam etti; (.+) için hazırlık yapıldı\.$/, (m, t) => both(t, m[1], m[2], (a, b) => `${a} continued; preparations were made for ${lowerFirst(b)}.`)],
+  [/^(.+?) ve (?=\p{Lu})(.+)\.$/u, (m, t) => both(t, m[1], m[2], (a, b) => `${a} and ${lowerFirst(b)}.`)],
   [/^Sahada (\d+) kişi çalıştı\.$/, (m) => `${m[1]} people worked on site.`],
   [/^Muayenede "(.+)" kalemi şartnameye uygun bulunmadı; ölçüm ve fotoğraflar kayda alındı\.$/, (m, t) => one(t, m[1], (a) => `At inspection the item "${a}" did not meet the specification; measurements and photos were recorded.`)],
   [/^(.+) için saha muayenesi; ilgili çizim ve form ekindedir\.$/, (m, t) => one(t, m[1], (a) => `Site inspection for ${lowerFirst(a)}; the drawing and form are attached.`)],

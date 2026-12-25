@@ -6,7 +6,7 @@ import { Field } from '@/components/ui';
 import { fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { numberInput, parseNumber } from '@/lib/number';
 import type { Earlier } from '@/lib/bid-held';
-import { factorOf, median, SOURCE, unitCost, type Item, type Rates } from '@/lib/tender';
+import { factorOf, median, sameUnit, SOURCE, unitCost, type Item, type Rates } from '@/lib/tender';
 import { tx, uiLang } from '@/lib/tx';
 import { saveItem } from '../../actions';
 
@@ -21,7 +21,9 @@ export default function ItemForm({ tender, item, rates, currency, works, own, pa
   const unit = unitCost({ labour_hours: n(v.labour_hours), material: n(v.material), machine: n(v.machine), subcontract: n(v.subcontract) }, rates), sell = unit * factorOf(rates), qty = n(v.qty) ?? 0;
   const go = (o: Record<string, string>) => { const u = new URLSearchParams({ line: item?.id ?? 'new', ...(work ? { w: work } : {}), ...(q ? { s: q } : {}), ...o }); router.replace(`${at}?${u}`, { scroll: false }); };
   const field = (k: keyof typeof v, label: string, hint?: string) => <Field label={label} hint={hint}><input name={k} inputMode="decimal" className="input" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>;
-  const typical = median(own.map((o) => o.per)), prices = paid.filter((p) => p.here !== null).map((p) => p.here!), mid = median(prices);
+  // A figure for another unit says nothing about this line: it is shown, but cannot be taken over.
+  const fits = own.filter((o) => sameUnit(o.unit, item?.unit)), typical = median(fits.map((o) => o.per)), prices = paid.filter((p) => p.here !== null && sameUnit(p.unit, item?.unit)).map((p) => p.here!), mid = median(prices);
+  const other = <span className="text-[11px] text-muted">{tx('another unit')}</span>;
   const use = (o: Partial<typeof v>) => setV({ ...v, ...o });
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -54,8 +56,8 @@ export default function ItemForm({ tender, item, rates, currency, works, own, pa
           <h3 className="text-[13px] font-semibold">{tx('How long it took us')}</h3>
           <p className="mb-2 text-[11px] text-muted">{tx('Man-hours of the crews divided by the quantity in the daily reports')}</p>
           {own.length ? <>
-            <ul className="divide-y divide-border/60 text-[13px]">{own.slice(0, 6).map((o, i) => <li key={i} className="flex items-center gap-2 py-1.5"><span className="min-w-0 flex-1"><span className="block truncate">{o.project}</span><span className="block text-[11px] text-muted">{fmtNum(o.qty, 0)} {o.unit} · {o.from} – {o.to}</span></span><b className="tabular-nums">{fmtNum(o.per, 2)}</b><button type="button" className="text-[12px] text-gold hover:underline" onClick={() => use({ labour_hours: show(o.per), source: 'own_rate', source_note: `${o.project} · ${o.code}`.slice(0, 300) })}>{tx('Use')}</button></li>)}</ul>
-            {own.length > 1 && typical !== null && <button type="button" className="btn-ghost mt-2 w-full" onClick={() => use({ labour_hours: show(typical), source: 'own_rate', source_note: tx('Middle value of {n} projects', { n: own.length }) })}>{tx('Use the middle value: {v} man-hours', { v: fmtNum(typical, 2) })}</button>}
+            <ul className="divide-y divide-border/60 text-[13px]">{[...fits, ...own.filter((o) => !fits.includes(o))].slice(0, 6).map((o, i) => <li key={i} className="flex items-center gap-2 py-1.5"><span className="min-w-0 flex-1"><span className="block truncate">{o.project}</span><span className="block text-[11px] text-muted">{fmtNum(o.qty, 0)} {o.unit} · {o.from} – {o.to}</span></span><b className="tabular-nums">{fmtNum(o.per, 2)}</b>{!fits.includes(o) ? other : <button type="button" className="text-[12px] text-gold hover:underline" onClick={() => use({ labour_hours: show(o.per), source: 'own_rate', source_note: `${o.project} · ${o.code}`.slice(0, 300) })}>{tx('Use')}</button>}</li>)}</ul>
+            {fits.length > 1 && typical !== null && <button type="button" className="btn-ghost mt-2 w-full" onClick={() => use({ labour_hours: show(typical), source: 'own_rate', source_note: tx('Middle value of {n} projects', { n: fits.length }) })}>{tx('Use the middle value: {v} man-hours', { v: fmtNum(typical, 2) })}</button>}
           </> : <p className="text-[12px] text-muted">{work ? tx('No site has recorded a quantity for this work item yet.') : tx('Choose our work item on the left.')}</p>}
         </section>
         <section className="rounded-xl border border-border p-3">
@@ -65,7 +67,7 @@ export default function ItemForm({ tender, item, rates, currency, works, own, pa
             {mid !== null && prices.length > 1 && <button type="button" className="btn-ghost mb-2 w-full" onClick={() => use({ material: show(mid), source: 'purchase', source_note: tx('Middle value of {n} orders', { n: prices.length }) })}>{tx('Use the middle value: {v}', { v: `${fmtMoney(mid)} ${currency}` })}</button>}
             <ul className="max-h-[300px] divide-y divide-border/60 overflow-auto text-[13px]">{paid.map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="min-w-0 flex-1"><span className="block truncate" title={p.what}>{p.what}</span><span className="block truncate text-[11px] text-muted">{p.on} · <Link href={`/app/orders/${p.po_id}`} className="hover:text-gold">{p.po}</Link>{p.vendor ? ` · ${p.vendor}` : ''}</span></span>
               <span className="text-end"><b className="block tabular-nums">{p.here === null ? '—' : fmtMoney(p.here)}</b><span className="block text-[11px] text-muted">{p.currency !== currency ? `${fmtMoney(p.price)} ${p.currency}` : ''} / {p.unit}</span></span>
-              {p.here !== null && <button type="button" className="text-[12px] text-gold hover:underline" onClick={() => use({ material: show(p.here), source: 'purchase', source_note: `${p.po} · ${p.on}` })}>{tx('Use')}</button>}</li>)}</ul>
+              {p.here !== null && (!sameUnit(p.unit, item?.unit) ? other : <button type="button" className="text-[12px] text-gold hover:underline" onClick={() => use({ material: show(p.here), source: 'purchase', source_note: `${p.po} · ${p.on}` })}>{tx('Use')}</button>)}</li>)}</ul>
           </> : <p className="text-[12px] text-muted">{q ? tx('No approved order has a line with these words.') : tx('Type one or two words of the item.')}</p>}
         </section>
       </div>
