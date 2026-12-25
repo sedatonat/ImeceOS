@@ -29,7 +29,10 @@ export function Gantt({ rows, today }: { rows: GRow[]; today: string }) {
       <div className="min-w-0 flex-1 overflow-x-auto">
         <div style={{ width }} className="relative">
           <div className="relative h-8 border-b border-border bg-surface">
-            {months.map((mo) => <div key={mo} className="absolute top-0 h-8 border-s border-border px-1.5 py-2 text-[11px] font-semibold text-muted" style={{ left: Math.max(0, x(mo)) }}>{new Date(mo + 'T00:00:00Z').toLocaleDateString(uiLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' })}</div>)}
+            {months.map((mo, i) => {
+              const left = Math.max(0, x(mo)), room = (i + 1 < months.length ? x(months[i + 1]) : width) - left; // a month that only begins or ends here has no room for its name
+              return <div key={mo} className="absolute top-0 h-8 border-s border-border px-1.5 py-2 text-[11px] font-semibold text-muted" style={{ left }}>{room >= 46 && new Date(mo + 'T00:00:00Z').toLocaleDateString(uiLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' })}</div>;
+            })}
           </div>
           <div className="absolute bottom-0 top-8 z-10 w-0.5 bg-gold" style={{ left: x(today) }} title={tx('Today {date}', { date: fmtDate(today) })} />
           {rows.map((r) => {

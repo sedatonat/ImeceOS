@@ -86,8 +86,8 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
           </form>
         </Section>
         <Section title={tx('Cost types (C-02)')} sub={tx('The code is from the English base, the name is its translation · derived from PO type: SC → SUB, SO → SRV, other → MAT')} pad={false}>
-          <table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Turkish')}</th><th>English</th></tr></thead>
-            <tbody>{(ct?.length ? ct : COST_TYPES.map(([code, name]) => ({ code, name, name_en: '' }))).map((c: any) => <tr key={c.code}><td className="code text-gold">{c.code}</td><td>{sys(c.name)}</td><td className="text-muted">{c.name_en}</td></tr>)}</tbody></table>
+          <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Turkish')}</th><th>English</th></tr></thead>
+            <tbody>{(ct?.length ? ct : COST_TYPES.map(([code, name]) => ({ code, name, name_en: '' }))).map((c: any) => <tr key={c.code}><td className="code text-gold">{c.code}</td><td>{sys(c.name)}</td><td className="text-muted">{c.name_en}</td></tr>)}</tbody></table></div>
         </Section>
       </div>
     </div>

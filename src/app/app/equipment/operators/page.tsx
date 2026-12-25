@@ -32,9 +32,9 @@ export default async function Operators({ searchParams: sp }: { searchParams: { 
           <p className="font-semibold">{tx('New operator')}</p>
           <Field l={tx('Full name')}><input name="name" required className="input" /></Field>
           <Field l={tx('Employer')}><select name="employer_vendor_id" className="input"><option value="">{tx('Our own staff')}</option>{L.vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
-          <div className="grid grid-cols-2 gap-2"><Field l={tx('Staff no.')}><input name="employee_no" className="input" /></Field><Field l={tx('Phone')}><input name="phone" className="input" /></Field>
-            <Field l={tx('Certificate type')}><select name="cert_type" className="input">{Object.entries(CERT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field><Field l={tx('Doc. no.')}><input name="cert_no" className="input" /></Field></div>
-          <Field l={tx('Certificate expiry')}><DateField name="cert_expires" className="input" /></Field>
+          <div className="grid grid-cols-2 gap-2"><Field l={tx('Staff no.')}><input name="employee_no" className="input" /></Field><Field l={tx('Phone')}><input name="phone" className="input" /></Field></div>
+          <Field l={tx('Certificate type')}><select name="cert_type" className="input">{Object.entries(CERT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <div className="grid grid-cols-2 gap-2"><Field l={tx('Doc. no.')}><input name="cert_no" className="input" /></Field><Field l={tx('Certificate expiry')}><DateField name="cert_expires" className="input" /></Field></div>
           <Field l={tx('Classes allowed')}><select name="classes" multiple size={7} className="input">{L.classes.filter((c: any) => c.grp !== 'TOOL').map((c: any) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>
           <button className="btn-gold w-full">{tx('Add')}</button>
         </form>

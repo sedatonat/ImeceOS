@@ -71,7 +71,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
         <section className="card ink min-w-0 p-5">
           <div className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold">{prj.job_no} {prj.name}</span><Link href={`/app/cost?p=${prj.id}`} className="shrink-0 text-[12px] text-gold">{tx('Open →')}</Link></div>
           <div className="my-4 flex items-center justify-between gap-4"><div className="min-w-0"><p className="text-[12px] text-muted">{tx('Variance')}</p>
-          <p className={`big-fig text-[58px] ${varc < 0 ? 'text-danger' : ''}`}>{M(varc)}</p>
+          <p className={`big-fig whitespace-nowrap text-[44px] sm:text-[58px] ${varc < 0 ? 'text-danger' : ''}`}>{M(varc)}</p>
           <p className="mb-3 mt-1 text-[12px] text-muted">{varc < 0 ? tx('budget overrun expected') : tx('within budget')}</p></div>
             <div className="flex flex-col items-center gap-1.5"><Tube pct={T.b ? (T.c / T.b) * 100 : 0} h={132} bad={T.c > T.b} /><p className="text-[11px] text-muted">{tx('Commitment')} {pct(T.c, T.b)}</p></div></div>
           {([[tx('Budget'), M(T.b), tx('original + approved changes')], [tx('Commitment'), M(T.c), tx('{a} of budget · {poCount} orders', { a: pct(T.c, T.b), poCount: d.poCount })], [tx('Actual'), M(T.a), tx('{a} of commitment', { a: pct(T.a, T.c) })], [tx('Estimate at completion'), M(T.eac), tx('EAC = max(commitment, actual) + ETC')], [tx('30-day cash outflow'), M(d.next30), d.overdue ? tx('+ {overdue} overdue', { overdue: M(d.overdue) }) : tx('nothing overdue')]] as const).map(([l, v, x]) => (

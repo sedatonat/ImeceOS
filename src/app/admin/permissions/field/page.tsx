@@ -35,7 +35,7 @@ export default async function FieldDetail({ searchParams }: { searchParams: { m?
                 <td><Link href={`/admin/permissions/${r.code}/fields?m=${encodeURIComponent(m.key)}`} className="text-gold">{sys(r.name)}</Link></td>
                 <td className="text-end">{(ur ?? []).filter((x) => x.role_name === r.code).length}</td>
                 <td className="text-[12px]">{base}</td>
-                <td><select name={`r:${r.code}`} defaultValue={cur} className="input !w-48 py-1 text-[12px]"><option value="">{tx('From module ({base})', { base })}</option>{ACCS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
+                <td><select name={`r:${r.code}`} defaultValue={cur} className="input !w-64 py-1 text-[12px]"><option value="">{tx('From module ({base})', { base })}</option>{ACCS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
               </tr>);
           })}</tbody>
         </table>

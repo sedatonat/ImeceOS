@@ -31,13 +31,15 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
   const groups = Array.from(new Set(MASTERS.map((x) => x.group)));
   const F = ({ fd, v, form }: { fd: (typeof m.fields)[number]; v?: any; form: string }) => {
     const o = fd.options ?? (fd.ref ? opts[fd.ref] : undefined);
+    // Every box keeps a width at which its content can be read; a table with many columns scrolls sideways.
+    const box = `input !py-1 ${fd.type === 'num' ? 'min-w-[6rem]' : fd.type === 'area' || /name|title|description/.test(fd.key) ? 'min-w-[14rem]' : o ? 'min-w-[10rem]' : 'min-w-[8rem]'}`;
     // Without an explicit default a new row's box stays ticked only for the "active" kind of field.
     if (fd.type === 'bool') return <input type="checkbox" form={form} name={fd.key} defaultChecked={v ?? fd.def ?? fd.key === 'is_active'} aria-label={fd.label} />;
-    if (fd.type === 'multi') return <select multiple size={3} form={form} name={fd.key} defaultValue={v ?? []} aria-label={fd.label} className="input !py-1">{(o ?? []).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
+    if (fd.type === 'multi') return <select multiple size={3} form={form} name={fd.key} defaultValue={v ?? []} aria-label={fd.label} className={box}>{(o ?? []).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
     if (fd.type === 'image') return <span className="flex items-center gap-2">{v && <img src={v} alt={fd.label} className="h-8 w-8 object-contain" />}<input type="file" form={form} name={fd.key} accept="image/png,image/jpeg,image/webp,image/gif" aria-label={fd.label} className="w-44 text-[11px]" /></span>;
-    if (fd.type === 'area') return <textarea form={form} name={fd.key} defaultValue={v ?? ''} rows={2} aria-label={fd.label} className="input !py-1" />;
-    if (o) return <select form={form} name={fd.key} defaultValue={v ?? ''} className="input !py-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
-    return <input form={form} name={fd.key} defaultValue={fd.type === 'num' ? numberInput(v) : v ?? ''} inputMode={fd.type === 'num' ? 'decimal' : undefined} aria-label={fd.label} className="input !py-1" />;
+    if (fd.type === 'area') return <textarea form={form} name={fd.key} defaultValue={v ?? ''} rows={2} aria-label={fd.label} className={box} />;
+    if (o) return <select form={form} name={fd.key} defaultValue={v ?? ''} className={box}><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
+    return <input form={form} name={fd.key} defaultValue={fd.type === 'num' ? numberInput(v) : v ?? ''} inputMode={fd.type === 'num' ? 'decimal' : undefined} aria-label={fd.label} className={box} />;
   };
   return (
     <div>

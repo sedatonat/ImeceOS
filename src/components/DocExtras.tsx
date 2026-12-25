@@ -276,7 +276,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
             <select name="satir" defaultValue={sp.satir} className="input max-w-md">{(lines ?? []).map((l) => <option key={l.id} value={l.id}>{fmtNum(l.item_no)} · {l.description}</option>)}</select>
             <button className="btn-ghost">{tx('Show')}</button></form>
         )}
-        <table className="tbl mt-3"><thead><tr><th>{tx('Date and time')}</th><th>{tx('Person')}</th><th>{tx('Action')}</th><th>{tx('Row')}</th><th>{tx('Changed fields')}</th></tr></thead>
+        <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>{tx('Date and time')}</th><th>{tx('Person')}</th><th>{tx('Action')}</th><th>{tx('Row')}</th><th>{tx('Changed fields')}</th></tr></thead>
           <tbody>{(hist ?? []).map((h) => {
             const a = h.after ?? {}, b = h.before ?? {};
             const changed = h.op === 'edit' ? FIELDS.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])) : [];
@@ -287,7 +287,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
                 <td className="text-[12px]"><span className="font-mono">{fmtNum((a.item_no ?? b.item_no))}</span> {a.description ?? b.description}</td>
                 <td className="text-[12px]">{changed.map((k) => <span key={k} className="me-2 inline-block"><span className="text-muted">{k}:</span> <span className="line-through opacity-60">{String(b[k] ?? '—')}</span> → {String(a[k] ?? '—')}</span>)}</td>
               </tr>);
-          })}</tbody></table>
+          })}</tbody></table></div>
         {!hist?.length && <p className="mt-3 text-sm text-muted">{tx('No records.')}</p>}
       </section>
     );
@@ -298,10 +298,10 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     return (
       <section className="card m-4 sm:m-6 p-4">
         <p className="kicker">{tx('Order lines opened from this requisition')}</p>
-        <table className="tbl mt-3"><thead><tr><th>{tx('Requisition #')}</th><th>{tx('Order')}</th><th>{tx('Vendor')}</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Price')}</th></tr></thead>
+        <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>{tx('Requisition #')}</th><th>{tx('Order')}</th><th>{tx('Vendor')}</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Price')}</th></tr></thead>
           <tbody>{(rows ?? []).map((r: any) => (
             <tr key={r.id}><td className="font-mono">{fmtNum(r.mr_lines?.item_no)}</td><td><Link href={`/app/orders/${r.po_id}`} className="text-gold">{r.po?.number}</Link></td><td>{r.po?.vendors?.name ?? '—'}</td><td>{r.description}</td><td className="text-end">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end">{fmtMoney(r.unit_price, 4)}</td></tr>
-          ))}</tbody></table>
+          ))}</tbody></table></div>
         {!rows?.length && <p className="mt-3 text-sm text-muted">{tx('No orders yet.')}</p>}
       </section>
     );
@@ -313,11 +313,11 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
       <section className="card m-4 sm:m-6 p-4">
         <div className="flex items-center justify-between"><p className="kicker">{tx('Revisions · current Rev {rev}', { rev: doc.rev })}</p>
           {doc.status === 'approved' && <form action={snapshotPoRevision} className="flex gap-2"><H t={t} id={id} /><input name="reason" required placeholder={tx('Reason for the revision')} className="input !py-1" /><button className="btn-ghost">{tx('Open revision (Rev {rev})', { rev: doc.rev + 1 })}</button></form>}</div>
-        <table className="tbl mt-3"><thead><tr><th>Rev</th><th>{tx('Date')}</th><th className="text-end">{tx('Row')}</th><th className="text-end">{tx('Net amount')}</th><th>{tx('Status')}</th></tr></thead>
+        <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>Rev</th><th>{tx('Date')}</th><th className="text-end">{tx('Row')}</th><th className="text-end">{tx('Net amount')}</th><th>{tx('Status')}</th></tr></thead>
           <tbody>{(revs ?? []).map((r) => {
             const ls = (r.snapshot?.lines ?? []).filter((l: any) => !l.deleted);
             return <tr key={r.id}><td className="font-mono">{r.rev}</td><td>{fmtDateTime(r.created_at)}</td><td className="text-end">{ls.length}</td><td className="text-end">{fmtMoney(ls.reduce((s: number, l: any) => s + Number(l.qty) * Number(l.unit_price), 0))} {r.snapshot?.po?.currency}</td><td>{STATUS[r.snapshot?.po?.status]?.label ?? r.snapshot?.po?.status}</td></tr>;
-          })}</tbody></table>
+          })}</tbody></table></div>
         {!revs?.length && <p className="mt-3 text-sm text-muted">{tx('No earlier revision. On an approved order “Open revision” keeps the current state.')}</p>}
         <PoChangeLog supabase={supabase} poId={id} current={doc} />
       </section>
@@ -341,8 +341,8 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     return (
       <section className="card m-4 sm:m-6 p-4">
         <div className="flex items-center justify-between"><p className="kicker">{tx('Shipments')}</p><Link href={`/app/shipments?po=${id}`} className="btn-ghost">{tx('+ Open shipment')}</Link></div>
-        <table className="tbl mt-3"><thead><tr><th>SCN</th><th>{tx('Item description')}</th><th>{tx('Status')}</th><th>{tx('Voyage')}</th><th className="text-end">{tx('Gross kg')}</th></tr></thead>
-          <tbody>{(sh ?? []).map((s: any) => <tr key={s.id}><td><Link href={`/app/shipments/${s.id}`} className="font-mono text-gold">{s.scn}</Link></td><td>{s.description}</td><td>{SH_STATUS[s.status] ?? s.status}</td><td>{s.voyages?.name ?? '—'}</td><td className="text-end">{fmtNum(s.gross_weight)}</td></tr>)}</tbody></table>
+        <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>SCN</th><th>{tx('Item description')}</th><th>{tx('Status')}</th><th>{tx('Voyage')}</th><th className="text-end">{tx('Gross kg')}</th></tr></thead>
+          <tbody>{(sh ?? []).map((s: any) => <tr key={s.id}><td><Link href={`/app/shipments/${s.id}`} className="font-mono text-gold">{s.scn}</Link></td><td>{s.description}</td><td>{SH_STATUS[s.status] ?? s.status}</td><td>{s.voyages?.name ?? '—'}</td><td className="text-end">{fmtNum(s.gross_weight)}</td></tr>)}</tbody></table></div>
         {!sh?.length && <p className="mt-3 text-sm text-muted">{tx('No shipments.')}</p>}
       </section>
     );
@@ -364,8 +364,8 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     return (
       <section className="card m-4 sm:m-6 p-4">
         <p className="kicker">{tx('Warehouse transactions')}</p>
-        <table className="tbl mt-3"><thead><tr><th>{tx('Warehouse document')}</th><th>{tx('Type of document')}</th><th>{tx('Date')}</th><th>{tx('Stock item')}</th><th>{tx('Warehouse')}</th><th className="text-end">{tx('Qty')}</th></tr></thead>
-          <tbody>{(mv ?? []).map((m: any) => <tr key={m.id}><td><Link href={`/app/warehouse/${m.stock_docs?.id}`} className="font-mono text-gold">{m.stock_docs?.number}</Link></td><td>{m.stock_docs?.doc_type}</td><td>{fmtDate(m.stock_docs?.doc_date)}</td><td>{m.inventory_items?.inv_no} · {m.inventory_items?.description}</td><td>{m.warehouses?.code}</td><td className={`text-end ${Number(m.qty) < 0 ? 'text-danger' : 'text-ok'}`}>{fmtNum(m.qty, 3)}</td></tr>)}</tbody></table>
+        <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>{tx('Warehouse document')}</th><th>{tx('Type of document')}</th><th>{tx('Date')}</th><th>{tx('Stock item')}</th><th>{tx('Warehouse')}</th><th className="text-end">{tx('Qty')}</th></tr></thead>
+          <tbody>{(mv ?? []).map((m: any) => <tr key={m.id}><td><Link href={`/app/warehouse/${m.stock_docs?.id}`} className="font-mono text-gold">{m.stock_docs?.number}</Link></td><td>{m.stock_docs?.doc_type}</td><td>{fmtDate(m.stock_docs?.doc_date)}</td><td>{m.inventory_items?.inv_no} · {m.inventory_items?.description}</td><td>{m.warehouses?.code}</td><td className={`text-end ${Number(m.qty) < 0 ? 'text-danger' : 'text-ok'}`}>{fmtNum(m.qty, 3)}</td></tr>)}</tbody></table></div>
         {!mv?.length && <p className="mt-3 text-sm text-muted">{tx('No transactions.')}</p>}
       </section>
     );

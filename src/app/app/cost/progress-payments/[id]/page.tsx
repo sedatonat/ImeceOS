@@ -67,10 +67,10 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
           </div>
           <div className="card p-4">
             <p className="mb-2 font-semibold">{tx('Progress payment summary (')}{cur})</p>
-            <table className="tbl"><tbody>
+            <div className="overflow-x-auto"><table className="tbl"><tbody>
               {[[tx('Cumulative work amount'), c.cumGross], [tx('Previous cumulative work'), c.prevGross], [tx('Work this period'), c.periodGross], [tx('+ Price escalation (cumulative)'), cumEx(h.period_no).esc], [tx('+ VAT (cumulative)'), c.vat], [tx('− Retention (cumulative)'), c.retention], [tx('− Advance recovery (cumulative)'), cumEx(h.period_no).adv], [tx('− Other deductions (cumulative)'), cumEx(h.period_no).oth], [tx('= Cumulative payable'), c.payableCum], [tx('− Payable in previous progress payments'), prevPayableCum]].map(([l, v]) => <tr key={l as string}><td>{l}</td><td className="text-end">{N(v as number)}</td></tr>)}
               <tr className="text-lg font-semibold"><td>{tx('Payable on this progress payment')}</td><td className="text-end text-gold">{N(c.payable)}</td></tr>
-            </tbody></table>
+            </tbody></table></div>
             <p className="mt-2 text-[12px] text-muted">{tx('Cumulative quantity cannot go below the previous progress payment or exceed the contract quantity by more than 10%. The preparer cannot approve (segregation of duties).')}</p>
           </div>
         </div>

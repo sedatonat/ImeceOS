@@ -94,8 +94,8 @@ export default async function VendorClaims({ searchParams }: { searchParams: { d
           </form>)}
 
         <Section title={tx('Reconciliations')} sub={tx('Our balance against the vendor\'s statement')}>
-          {(recs ?? []).length > 0 && <table className="tbl"><thead><tr><th>{tx('Vendor')}</th><th>{tx('As of')}</th><th className="text-end">{tx('Our balance')}</th><th className="text-end">{tx('Vendor balance')}</th><th className="text-end">{tx('Difference')}</th></tr></thead>
-            <tbody>{(recs ?? []).map((r: any) => <tr key={r.id}><td>{r.vendors?.name}{r.notes && <span className="block text-[11px] text-muted">{r.notes}</span>}</td><td className="text-[12px]">{fmtDate(r.as_of)}</td><td className="num">{fmtMoney(r.our_balance)} {r.currency}</td><td className="num">{fmtMoney(r.vendor_balance)}</td><td className={`num ${Number(r.diff) !== 0 ? 'text-warn' : 'text-ok'}`}>{fmtMoney(r.diff)}</td></tr>)}</tbody></table>}
+          {(recs ?? []).length > 0 && <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Vendor')}</th><th>{tx('As of')}</th><th className="text-end">{tx('Our balance')}</th><th className="text-end">{tx('Vendor balance')}</th><th className="text-end">{tx('Difference')}</th></tr></thead>
+            <tbody>{(recs ?? []).map((r: any) => <tr key={r.id}><td>{r.vendors?.name}{r.notes && <span className="block text-[11px] text-muted">{r.notes}</span>}</td><td className="text-[12px]">{fmtDate(r.as_of)}</td><td className="num">{fmtMoney(r.our_balance)} {r.currency}</td><td className="num">{fmtMoney(r.vendor_balance)}</td><td className={`num ${Number(r.diff) !== 0 ? 'text-warn' : 'text-ok'}`}>{fmtMoney(r.diff)}</td></tr>)}</tbody></table></div>}
           {canChange && (
             <form action={addReconciliation} className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-6">
               <label className="text-[11px] text-muted sm:col-span-2">{tx('Vendor')}<select name="vendor_id" required className="input mt-1"><option value="">—</option>{(vendors ?? []).map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>

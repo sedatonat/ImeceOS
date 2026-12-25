@@ -72,14 +72,14 @@ export default async function HesapPlani({ searchParams: sp }: { searchParams: {
               </Section>)}
 
             <Section title={tx('Automatic entry rules')} sub={tx('Which account an approved record is posted to')} pad={false}>
-              <table className="tbl min-w-full"><tbody>{(rules ?? []).map((r: any) => (
+              <div className="overflow-x-auto"><table className="tbl min-w-full"><tbody>{(rules ?? []).map((r: any) => (
                 <tr key={r.rule_key}>
                   <td className="text-[12px]">{r.name_tr}</td>
                   <td>{P.setup ? (
                     <form action={saveRule} className="flex gap-1"><input type="hidden" name="rule_key" value={r.rule_key} />
                       <input name="account_code" defaultValue={r.acc_accounts?.code} list="rule-codes" className="input !w-24 !py-1 code" /><button className="text-[12px] text-muted hover:text-gold">{tx('Save')}</button></form>
                   ) : <span className="code">{r.acc_accounts?.code}</span>}</td>
-                </tr>))}</tbody></table>
+                </tr>))}</tbody></table></div>
               <datalist id="rule-codes">{all.filter((a) => a.is_postable && a.is_active).map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}</datalist>
               {!(rules ?? []).length && <Empty compact title={tx('No rules')} />}
             </Section>

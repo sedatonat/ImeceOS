@@ -128,9 +128,9 @@ export default async function QaqcHome() {
 
         <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
           <Section title={tx('Company scorecard · 90 days')} sub={tx('First-time pass rate (lowest to highest)')} pad={false}>
-            {vendors.length ? <table className="tbl"><thead><tr><th>{tx('Company')}</th><th className="num">{tx('1st inspection')}</th><th className="num">{tx('FTR')}</th><th className="num">{tx('Open punch')}</th></tr></thead>
+            {vendors.length ? <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Company')}</th><th className="num">{tx('1st inspection')}</th><th className="num">{tx('FTR')}</th><th className="num">{tx('Open punch')}</th></tr></thead>
               <tbody>{vendors.map(({ v, f, punch }) => <tr key={v}><td className="max-w-[180px] truncate">{L.vn[v] ?? '—'}</td><td className="num">{f.n}</td>
-                <td className={`num font-semibold ${(f.rate ?? 100) < 80 ? 'text-danger' : (f.rate ?? 100) < 90 ? 'text-warn' : 'text-ok'}`}>{f.rate === null ? '—' : pctText(f.rate)}</td><td className="num">{punch}</td></tr>)}</tbody></table> : <div className="p-4"><Empty t={tx('No inspections yet')} /></div>}
+                <td className={`num font-semibold ${(f.rate ?? 100) < 80 ? 'text-danger' : (f.rate ?? 100) < 90 ? 'text-warn' : 'text-ok'}`}>{f.rate === null ? '—' : pctText(f.rate)}</td><td className="num">{punch}</td></tr>)}</tbody></table></div> : <div className="p-4"><Empty t={tx('No inspections yet')} /></div>}
           </Section>
           <Section title={tx('By discipline')} sub={tx('First-time pass · 90 days')}>
             <div className="space-y-3">{discs.map(({ d, f }) => (
@@ -144,10 +144,10 @@ export default async function QaqcHome() {
         </div>
 
         <Section title={tx('Latest completed inspections')} action={<Link href={`${QC}/inspections?tab=done`} className="text-[12px] text-gold">{tx('All →')}</Link>} pad={false}>
-          <table className="tbl"><tbody>{I.filter((i: any) => i.result).sort((a: any, b: any) => String(b.planned_at).localeCompare(String(a.planned_at))).slice(0, 8).map((i: any) => (
+          <div className="overflow-x-auto"><table className="tbl"><tbody>{I.filter((i: any) => i.result).sort((a: any, b: any) => String(b.planned_at).localeCompare(String(a.planned_at))).slice(0, 8).map((i: any) => (
             <tr key={i.id}><td className="w-28"><Link href={`${QC}/inspections/${i.number}`} className="code hover:text-gold">{i.number}</Link></td><td className="max-w-[420px] truncate">{i.title}</td>
               <td className="text-muted">{L.vn[i.vendor_id] ?? ''}</td><td>{i.attempt > 1 && <Pill tone="info">{i.attempt}{tx('. inspection')}</Pill>}</td>
-              <td><Pill tone={RESULT[i.result]?.tone}>{RESULT[i.result]?.l}</Pill></td><td className="text-[12px] text-muted">{fmtDay(i.planned_at)}</td></tr>))}</tbody></table>
+              <td><Pill tone={RESULT[i.result]?.tone}>{RESULT[i.result]?.l}</Pill></td><td className="text-[12px] text-muted">{fmtDay(i.planned_at)}</td></tr>))}</tbody></table></div>
         </Section>
         <p className="text-[11px] text-muted"><Wrench size={11} className="me-1 inline" />{tx('Statuses:')}{' '}{Object.values(INSP_STATUS).map((s) => s.l).join(' → ')}{tx('. The hold point rule is enforced in the database; Quality can override it by writing a reason, and this is recorded.')}</p>
       </div>

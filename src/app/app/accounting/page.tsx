@@ -49,8 +49,8 @@ export default async function Muhasebe() {
         <div className="grid gap-4 xl:grid-cols-2">
           <Section title={tx('Bank and cash balances')} action={<More href="/app/accounting/bank" />} pad={false}>
             {(cash ?? []).length ? (
-              <table className="tbl min-w-full"><thead><tr><th>{tx('GL account')}</th><th>{tx('Name')}</th><th className="text-end">{tx('Balance (TRY)')}</th><th className="text-end">{tx('FX')}</th></tr></thead>
-                <tbody>{(cash ?? []).map((c: any) => <tr key={c.id}><td className="code">{c.account_code}</td><td>{c.name}{c.is_default && <span className="ms-1.5 chip">{tx('default')}</span>}</td><td className="text-end tabular-nums">{money(c.balance)}</td><td className="text-end tabular-nums text-muted">{c.currency !== 'TRY' ? `${money(c.balance_fc)} ${c.currency}` : ''}</td></tr>)}</tbody></table>
+              <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('GL account')}</th><th>{tx('Name')}</th><th className="text-end">{tx('Balance (TRY)')}</th><th className="text-end">{tx('FX')}</th></tr></thead>
+                <tbody>{(cash ?? []).map((c: any) => <tr key={c.id}><td className="code">{c.account_code}</td><td>{c.name}{c.is_default && <span className="ms-1.5 chip">{tx('default')}</span>}</td><td className="text-end tabular-nums">{money(c.balance)}</td><td className="text-end tabular-nums text-muted">{c.currency !== 'TRY' ? `${money(c.balance_fc)} ${c.currency}` : ''}</td></tr>)}</tbody></table></div>
             ) : <Empty compact title={tx('No bank / cash account')} text={tx('Open at least one account for payments and collections.')} action={<Link href="/app/accounting/bank" className="btn-ghost">{tx('Open account')}</Link>} />}
           </Section>
           <Section title={tx('Ageing')} sub={tx('Open items · TRY{a}', { a: fx ? tx(' (FX items are on the Accounts screen)') : '' })} action={<More href="/app/accounting/accounts" />} pad={false}>
@@ -61,8 +61,8 @@ export default async function Muhasebe() {
 
         <Section title={tx('Latest entries')} action={<More href="/app/accounting/entries" />} pad={false}>
           {(last ?? []).length ? (
-            <table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Description')}</th><th>{tx('Type')}</th><th>{tx('Status')}</th></tr></thead>
-              <tbody>{(last ?? []).map((j: any) => <tr key={j.id}><td><Link href={`/app/accounting/entries/${j.id}`} className="code text-gold">{j.number}</Link></td><td>{fmtDate(j.entry_date)}</td><td className="max-w-[420px] truncate">{j.description}</td><td>{JOURNAL_KIND_TR[j.kind]}</td><td><StatusPill s={j.status === 'posted' ? 'approved' : 'draft'} label={JOURNAL_STATUS_TR[j.status]} /></td></tr>)}</tbody></table>
+            <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Description')}</th><th>{tx('Type')}</th><th>{tx('Status')}</th></tr></thead>
+              <tbody>{(last ?? []).map((j: any) => <tr key={j.id}><td><Link href={`/app/accounting/entries/${j.id}`} className="code text-gold">{j.number}</Link></td><td>{fmtDate(j.entry_date)}</td><td className="max-w-[420px] truncate">{j.description}</td><td>{JOURNAL_KIND_TR[j.kind]}</td><td><StatusPill s={j.status === 'posted' ? 'approved' : 'draft'} label={JOURNAL_STATUS_TR[j.status]} /></td></tr>)}</tbody></table></div>
           ) : <Empty compact title={tx('No entries yet')} text={tx('Entries start with the first approved invoice or progress payment.')} />}
         </Section>
       </div>

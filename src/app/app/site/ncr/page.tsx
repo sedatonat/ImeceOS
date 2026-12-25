@@ -58,12 +58,12 @@ export default async function NcrList({ searchParams }: { searchParams: { f?: st
         <div className="flex flex-wrap items-center gap-1.5">
           {F.map(([k, l]) => <Link key={k} href={href(k)} className={`rounded-lg px-3 py-1.5 text-[13px] ${k === f ? 'bg-ink text-canvas' : 'bg-surface-2 hover:bg-border'}`} scroll={false}>{l}</Link>)}
           <span className="seg ms-auto"><Link href={view()} className={board ? '' : 'on'}>{tx('List')}</Link><Link href={view('pano')} className={board ? 'on' : ''}>{tx('Life cycle')}</Link></span>
-          <form className="flex gap-1.5">
+          <form className="flex flex-wrap gap-1.5">
             {board && <input type="hidden" name="v" value="pano" />}
             <input type="hidden" name="f" value={f} />
-            <select name="p" defaultValue={searchParams.p ?? ''} aria-label={tx('Project')} className="input h-9 w-44 py-1"><option value="">{tx('All projects')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
+            <select name="p" defaultValue={searchParams.p ?? ''} aria-label={tx('Project')} className="input h-9 w-60 py-1 max-sm:w-full"><option value="">{tx('All projects')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
             <label htmlFor="ncr-q" className="sr-only">{tx('Search')}</label>
-            <input id="ncr-q" name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('No, title, location')} className="input h-9 w-56 py-1" />
+            <input id="ncr-q" name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('No, title, location')} className="input h-9 w-56 py-1 max-sm:w-auto max-sm:flex-1" />
             <button className="btn-ghost h-9 py-1">{tx('Search')}</button>
           </form>
         </div>

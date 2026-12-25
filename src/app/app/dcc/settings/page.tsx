@@ -159,10 +159,10 @@ async function Orgs({ ro }: { ro: boolean }) {
                 <input type="hidden" name="id" value={o.id} />
                 <input name="code" defaultValue={o.code} aria-label={tx('Code')} className="input h-9 py-1 font-mono font-semibold" disabled={ro} />
                 <input name="name" defaultValue={o.name} aria-label={tx('Name')} className="input h-9 py-1" disabled={ro} />
-                <select name="kind" defaultValue={o.kind} aria-label={tx('Type')} className="input col-span-2 h-9 py-1 sm:col-span-1" disabled={ro || o.is_home}>{ORG_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1">
-                  <select name="vendor_id" defaultValue={o.vendor_id ?? ''} aria-label={tx('Vendor card')} className="input h-9 py-1" disabled={ro}><option value="">{tx('No vendor card')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+                <div className="col-span-2 grid grid-cols-2 gap-2">
+                  <select name="kind" defaultValue={o.kind} aria-label={tx('Type')} className="input h-9 py-1" disabled={ro || o.is_home}>{ORG_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                   <input name="email_domain" defaultValue={o.email_domain ?? ''} placeholder={tx('company.com')} aria-label={tx('E-mail domain')} className="input h-9 py-1" disabled={ro} />
+                  <select name="vendor_id" defaultValue={o.vendor_id ?? ''} aria-label={tx('Vendor card')} className="input col-span-2 h-9 py-1" disabled={ro}><option value="">{tx('No vendor card')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
                 </div>
                 {!ro && <button className="btn-ghost col-span-2 h-8 py-1 text-[12px]">{tx('Save')}</button>}
               </form>
@@ -171,9 +171,9 @@ async function Orgs({ ro }: { ro: boolean }) {
                 <li key={m.user_id} className="flex items-center justify-between text-[13px]"><span>{m.profiles ? displayName(m.profiles) : m.user_id}<span className="ms-2 text-[11px] text-muted">{ORG_ROLES.find(([k]) => k === m.role)?.[1]}</span></span>
                   {!ro && <form action={removeMember}><input type="hidden" name="org_id" value={o.id} /><input type="hidden" name="user_id" value={m.user_id} /><button className="text-[12px] text-muted hover:text-danger">{tx('Take out')}</button></form>}</li>))}</ul>
               {!ro && (
-                <form action={addMember} className="mt-2 grid grid-cols-[1fr_150px_auto] gap-1.5">
+                <form action={addMember} className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 sm:grid-cols-[minmax(0,1fr)_150px_auto]">
                   <input type="hidden" name="org_id" value={o.id} />
-                  <Picker name="user" options={users} single placeholder={tx('Add user…')} />
+                  <div className="max-sm:col-span-2"><Picker name="user" options={users} single placeholder={tx('Add user…')} /></div>
                   <select name="role" aria-label={tx('Role')} className="input h-10 py-1">{ORG_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                   <button className="btn-ghost h-10 py-1 text-[12px]">{tx('Add')}</button>
                 </form>

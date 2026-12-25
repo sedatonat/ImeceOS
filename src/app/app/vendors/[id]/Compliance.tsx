@@ -25,7 +25,7 @@ export async function VendorDocuments({ supabase, vendorId, today }: { supabase:
   const { now, earlier } = newestDocs((docs ?? []) as any[]);
   // Only the paper that counts gets a colour: an earlier one has done its work.
   const list = (rows: any[], old = false) => (
-    <table className="tbl"><thead><tr><th>{tx('Type')}</th><th>{tx('Scope')}</th><th>{tx('Number')}</th><th>{tx('Valid until')}</th><th>{tx('Verified')}</th><th /></tr></thead>
+    <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Type')}</th><th>{tx('Scope')}</th><th>{tx('Number')}</th><th>{tx('Valid until')}</th><th>{tx('Verified')}</th><th /></tr></thead>
       <tbody>{rows.map((d) => {
         const expired = !old && d.valid_until && d.valid_until < today, near = !old && !expired && d.valid_until && warnOn(d)! <= today, file: any = F.get(d.id);
         return (
@@ -37,7 +37,7 @@ export async function VendorDocuments({ supabase, vendorId, today }: { supabase:
             <td className="text-[12px]">{d.verified_at ? fmtDate(d.verified_at) : <form action={verifyVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><button className="text-gold">{tx('Mark verified')}</button></form>}</td>
             <td><form action={removeVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><DeleteButton what={kindLabel(d.kind)} className="text-[12px] text-muted hover:text-danger">{tx('Remove')}</DeleteButton></form></td>
           </tr>);
-      })}</tbody></table>);
+      })}</tbody></table></div>);
   return (
     <section className="card overflow-x-auto p-3">
       <p className="mb-2 font-semibold">{tx('Vendor documents')}</p>

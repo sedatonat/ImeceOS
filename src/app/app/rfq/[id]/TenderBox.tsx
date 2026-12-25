@@ -32,8 +32,8 @@ export default async function TenderBox({ supabase, rfqId }: { supabase: Supabas
       </form>
       <div className="border-t border-border pt-2">
         <p className="kicker">{tx('Minimum bid period')}</p>
-        <table className="tbl mt-1"><thead><tr><th>{tx('RFQ type')}</th><th className="text-end">{tx('Budget from (TRY)')}</th><th className="text-end">{tx('Minimum days')}</th><th /></tr></thead>
-          <tbody>{(rows ?? []).map((r: any) => <tr key={r.id}><td>{r.rfq_type ? RFQ_TYPE.find(([k]) => k === r.rfq_type)?.[1] ?? r.rfq_type : tx('All types')}</td><td className="text-end tabular-nums">{fmtMoney(Number(r.budget_from))}</td><td className="text-end tabular-nums">{r.days}</td><td className="text-end">{canEdit && <form action={removeMinDays}><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="id" value={r.id} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form>}</td></tr>)}</tbody></table>
+        <div className="overflow-x-auto"><table className="tbl mt-1"><thead><tr><th>{tx('RFQ type')}</th><th className="text-end">{tx('Budget from (TRY)')}</th><th className="text-end">{tx('Minimum days')}</th><th /></tr></thead>
+          <tbody>{(rows ?? []).map((r: any) => <tr key={r.id}><td>{r.rfq_type ? RFQ_TYPE.find(([k]) => k === r.rfq_type)?.[1] ?? r.rfq_type : tx('All types')}</td><td className="text-end tabular-nums">{fmtMoney(Number(r.budget_from))}</td><td className="text-end tabular-nums">{r.days}</td><td className="text-end">{canEdit && <form action={removeMinDays}><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="id" value={r.id} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form>}</td></tr>)}</tbody></table></div>
         {!(rows ?? []).length && <p className="text-[12px] text-muted">{tx('No minimum period defined.')}</p>}
         {canEdit && <form action={addMinDays} className="mt-2 grid gap-2 sm:grid-cols-5">
           <input type="hidden" name="rfq_id" value={rfqId} />

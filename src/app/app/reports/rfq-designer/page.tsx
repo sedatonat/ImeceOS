@@ -51,8 +51,8 @@ export default async function RfqDesigner({ searchParams }: { searchParams: SP }
   const filter = (name: string) => <input name={name} defaultValue={one(name)} className="input !py-0.5 text-[11px]" />;
   const rules = [...choice.rules, ...Array(Math.max(0, 6 - choice.rules.length)).fill({ c: '', o: 'cs', v: '' })].slice(0, 6);
   const table = (list: any[]) => (
-    <table className="tbl min-w-full"><thead><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
-      <tbody>{list.map((r) => <tr key={r.id}>{columns.map((c) => <td key={c.key} className={`whitespace-nowrap ${c.type === 'num' ? 'num' : ''}`}>{cellText(c, r[c.key]) || '—'}</td>)}</tr>)}</tbody></table>
+    <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
+      <tbody>{list.map((r) => <tr key={r.id}>{columns.map((c) => <td key={c.key} className={`whitespace-nowrap ${c.type === 'num' ? 'num' : ''}`}>{cellText(c, r[c.key]) || '—'}</td>)}</tr>)}</tbody></table></div>
   );
 
   return (

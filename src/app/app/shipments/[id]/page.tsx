@@ -164,8 +164,8 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
       {tab === 'muayene' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-4 lg:col-span-2">
-            <table className="tbl"><thead><tr><th>{tx('Type')}</th><th>{tx('No.')}</th><th>{tx('Inspecting party')}</th><th>{tx('Estimated date')}</th><th>{tx('Actuals')}</th><th>{tx('Inspection report')}</th><th>{tx('Result')}</th><th>{tx('Waiver')}</th></tr></thead>
-              <tbody>{(insp ?? []).map((i) => <tr key={i.id}><td>{INSPECTION_TYPE[i.inspection_type] ?? i.inspection_type}</td><td>{i.inspection_no ?? '—'}</td><td>{[i.inspector, i.location].filter(Boolean).join(' · ') || '—'}</td><td>{fmtDate(i.forecast_date)}</td><td>{fmtDate(i.actual_date)}</td><td>{fmtDate(i.report_date)}</td><td className={i.result === 'failed' ? 'text-danger' : i.result === 'passed' ? 'text-ok' : ''}>{({ pending: tx('Pending'), passed: tx('Passed'), failed: tx('Failed result'), waived: tx('Waiver') } as any)[i.result ?? 'pending']}</td><td>{i.waiver_no ? `${i.waiver_no} · ${fmtDate(i.waiver_date)}` : '—'}</td></tr>)}</tbody></table>
+            <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Type')}</th><th>{tx('No.')}</th><th>{tx('Inspecting party')}</th><th>{tx('Estimated date')}</th><th>{tx('Actuals')}</th><th>{tx('Inspection report')}</th><th>{tx('Result')}</th><th>{tx('Waiver')}</th></tr></thead>
+              <tbody>{(insp ?? []).map((i) => <tr key={i.id}><td>{INSPECTION_TYPE[i.inspection_type] ?? i.inspection_type}</td><td>{i.inspection_no ?? '—'}</td><td>{[i.inspector, i.location].filter(Boolean).join(' · ') || '—'}</td><td>{fmtDate(i.forecast_date)}</td><td>{fmtDate(i.actual_date)}</td><td>{fmtDate(i.report_date)}</td><td className={i.result === 'failed' ? 'text-danger' : i.result === 'passed' ? 'text-ok' : ''}>{({ pending: tx('Pending'), passed: tx('Passed'), failed: tx('Failed result'), waived: tx('Waiver') } as any)[i.result ?? 'pending']}</td><td>{i.waiver_no ? `${i.waiver_no} · ${fmtDate(i.waiver_date)}` : '—'}</td></tr>)}</tbody></table></div>
             {!insp?.length && <p className="mt-3 text-sm text-muted">{tx('No records.')}</p>}
           </section>
           <section className="card h-fit p-4"><p className="kicker">{tx('Add inspection / waiver')}</p>
@@ -187,8 +187,8 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-4 lg:col-span-2">
             <p className="kicker">{tx('Logistics costs allocated to this shipment')}</p>
-            <table className="tbl mt-2"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Invoicing company')}</th><th>{tx('Cost level')}</th><th className="text-end">{tx('Share')}</th></tr></thead>
-              <tbody>{(alloc ?? []).map((a: any, i: number) => <tr key={i}><td>{a.logistics_costs?.invoice_no}</td><td>{a.logistics_costs?.company}</td><td>{a.logistics_costs?.level === 'voyage' ? tx('Voyage (distributed)') : tx('Shipment')}</td><td className="text-end">{fmtMoney(a.amount)} {a.logistics_costs?.currency}</td></tr>)}</tbody></table>
+            <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Invoicing company')}</th><th>{tx('Cost level')}</th><th className="text-end">{tx('Share')}</th></tr></thead>
+              <tbody>{(alloc ?? []).map((a: any, i: number) => <tr key={i}><td>{a.logistics_costs?.invoice_no}</td><td>{a.logistics_costs?.company}</td><td>{a.logistics_costs?.level === 'voyage' ? tx('Voyage (distributed)') : tx('Shipment')}</td><td className="text-end">{fmtMoney(a.amount)} {a.logistics_costs?.currency}</td></tr>)}</tbody></table></div>
             {!alloc?.length && <p className="mt-3 text-sm text-muted">{tx('No costs.')}</p>}
             <p className="mt-3 text-[12px] text-muted">{tx('Shipment-level invoices')}: {(costs ?? []).length}</p>
           </section>

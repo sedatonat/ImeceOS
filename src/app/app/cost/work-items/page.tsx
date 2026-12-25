@@ -32,7 +32,7 @@ export default async function IsKalemleri({ searchParams }: { searchParams: { p?
   return (
     <div>
       <PageHead title={tx('Common work items (lower BOQ level)')} kicker={tx('Same work has the same code everywhere · parent level = sum of its children · budget quantity ↔ requisition ↔ order')}>
-        <form className="flex gap-2"><select name="p" defaultValue={pid} className="input !w-72"><option value="">{tx('All projects')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
+        <form className="flex flex-wrap gap-2"><select name="p" defaultValue={pid} className="input !w-72"><option value="">{tx('All projects')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
       </PageHead>
       <CostNav at="/app/cost/work-items" />
       <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-4">

@@ -53,12 +53,12 @@ export default async function Approvals() {
 
         <section className="card mt-6 p-4">
           <p className="kicker">{tx('Recent decisions')}</p>
-          <table className="tbl mt-2">
+          <div className="overflow-x-auto"><table className="tbl mt-2">
             <thead><tr><th>{tx('Person')}</th><th>{tx('E-mail')}</th><th>{tx('Decision')}</th><th>{tx('Role')}</th><th>{tx('Date')}</th></tr></thead>
             <tbody>{(decided as Profile[] ?? []).map((p) => (
               <tr key={p.id}><td>{displayName(p)}</td><td className="text-muted">{p.email}</td><td><Status s={p.status} /></td><td>{({ admin: tx('Admin'), manager: tx('Manager'), user: tx('User') } as Record<string, string>)[p.role] ?? p.role}</td><td className="text-muted">{fmtDateTime(p.decided_at)}</td></tr>
             ))}</tbody>
-          </table>
+          </table></div>
         </section>
       </div>
     </div>

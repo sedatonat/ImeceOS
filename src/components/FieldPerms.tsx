@@ -31,7 +31,7 @@ export default function FieldPerms({ fields, init, base, role, module, action }:
       <p className="mb-2 text-[12px] text-muted">{tx('Without a rule the field follows the module permission:')} <b className="text-ink">{baseL}</b>. {tx('A rule only narrows; if the module has no write access the field stays read-only even with “view + edit”.')}</p>
       <div className="mb-2 flex flex-wrap gap-2 text-[11px]"><span className="text-muted">{tx('All listed:')}</span>
         <button type="button" onClick={() => bulk('hidden')} className="text-danger">{tx('hidden')}</button><button type="button" onClick={() => bulk('read')} className="text-warn">{tx('view only')}</button><button type="button" onClick={() => bulk('write')} className="text-ok">{tx('view + edit')}</button><button type="button" onClick={() => bulk('')} className="text-muted">{tx('remove rule')}</button></div>
-      <table className="tbl">
+      <div className="overflow-x-auto"><table className="tbl">
         <thead><tr><th>{tx('Field')}</th><th>{tx('Technical name')}</th><th>{tx('Data type')}</th>{[['', tx('From module')], ['hidden', tx('Hidden')], ['read', tx('Can only view')], ['write', tx('View + edit')]].map(([k, l]) => <th key={k} className="text-center">{l}</th>)}</tr></thead>
         <tbody>{shown.map((f) => {
           const v = rules[f.key] ?? '';
@@ -42,7 +42,7 @@ export default function FieldPerms({ fields, init, base, role, module, action }:
               {['', 'hidden', 'read', 'write'].map((k) => <td key={k} className="text-center"><input type="radio" checked={v === k} onChange={() => put(f.key, k)} className="h-4 w-4" /></td>)}
             </tr>);
         })}</tbody>
-      </table>
+      </table></div>
       {!shown.length && <p className="p-3 text-sm text-muted">{only ? tx('No rules in this module. Add one by picking a field from the list above, or turn off “only fields with rules”.') : tx('No matching field.')}</p>}
     </form>
   );

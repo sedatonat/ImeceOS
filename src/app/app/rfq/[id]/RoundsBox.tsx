@@ -29,8 +29,8 @@ export default async function RoundsBox({ supabase, rfqId, open, names }: { supa
         </div>
       )}
       {(rounds ?? []).length > 0 ? (
-        <table className="tbl"><thead><tr><th>#</th><th>{tx('Reason')}</th><th>{tx('Requisition rev.')}</th><th>{tx('Closing')}</th><th className="text-end">{tx('Carried quotes')}</th><th>{tx('Opened')}</th><th>{tx('Note')}</th></tr></thead>
-          <tbody>{(rounds ?? []).map((r: any) => <tr key={r.round_no}><td>{r.round_no}</td><td>{reasonLabel(r.reason_code)}</td><td>{r.mr_rev ?? '—'}</td><td>{r.due_at ? fmtDate(r.due_at) : '—'}</td><td className="text-end tabular-nums">{r.carried_quotes || '—'}</td><td className="text-[11px]">{fmtDateTime(r.opened_at)}</td><td className="text-[12px] text-muted">{r.note}</td></tr>)}</tbody></table>
+        <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>#</th><th>{tx('Reason')}</th><th>{tx('Requisition rev.')}</th><th>{tx('Closing')}</th><th className="text-end">{tx('Carried quotes')}</th><th>{tx('Opened')}</th><th>{tx('Note')}</th></tr></thead>
+          <tbody>{(rounds ?? []).map((r: any) => <tr key={r.round_no}><td>{r.round_no}</td><td>{reasonLabel(r.reason_code)}</td><td>{r.mr_rev ?? '—'}</td><td>{r.due_at ? fmtDate(r.due_at) : '—'}</td><td className="text-end tabular-nums">{r.carried_quotes || '—'}</td><td className="text-[11px]">{fmtDateTime(r.opened_at)}</td><td className="text-[12px] text-muted">{r.note}</td></tr>)}</tbody></table></div>
       ) : <p className="text-[12px] text-muted">{tx('No round record for this RFQ (opened before rounds were recorded). Opening a new round starts the record.')}</p>}
       {open && canQuote && (
         <form action={openRound} className="grid gap-2 border-t border-border pt-3 sm:grid-cols-6">

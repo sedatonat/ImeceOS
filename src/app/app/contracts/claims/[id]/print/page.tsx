@@ -21,16 +21,16 @@ export default async function ClaimPrint({ params }: { params: { id: string } })
       <p className="text-[12px] text-muted">{project ? `${project.job_no} · ${project.name}` : ''}{contract ? ` · ${contract.number} · ${contract.client_name ?? ''}` : ''}</p>
       <h1 className="mt-1 text-[24px] font-semibold leading-tight">{c.title}</h1>
       <p className="mt-1 text-[13px]">{c.number} · {CLAIM_STATUS[c.claim_status]}{c.clause ? ` · ${tx('Clause {c}', { c: clauseNo(c.clause) })}` : ''}</p>
-      <table className="tbl mt-4 w-full"><tbody>
+      <div className="overflow-x-auto print:overflow-visible"><table className="tbl mt-4 w-full"><tbody>
         {[[tx('Extra time asked'), tx('{n} days', { n: c.eot_days ?? 0 })], [tx('Extra payment asked'), money?.asked ? `${fmtMoney(money.asked)} ${money.currency}` : '—'], [tx('Became aware'), fmtDay(c.aware_date)], [tx('Notice given'), c.notice_date ? tx('{d} (limit {l})', { d: fmtDay(c.notice_date), l: fmtDay(c.notice_due) }) : '—'], [tx('In charge'), people.name(c.owner_id ?? c.created_by)]].map(([k, v]) => <tr key={k}><td className="w-56 text-muted">{k}</td><td>{v}</td></tr>)}
-      </tbody></table>
+      </tbody></table></div>
       <H>{tx('What happened')}</H><p className="whitespace-pre-wrap text-[13px] leading-relaxed">{c.facts ?? c.description ?? '—'}</p>
       <H>{tx('Order of events')}</H>
-      <table className="tbl w-full"><tbody>{events.map((e, i) => <tr key={i}><td className="w-28 whitespace-nowrap">{fmtDay(e.on)}</td><td>{e.what}</td><td className="w-40 text-muted">{e.ref}</td></tr>)}</tbody></table>
+      <div className="overflow-x-auto print:overflow-visible"><table className="tbl w-full"><tbody>{events.map((e, i) => <tr key={i}><td className="w-28 whitespace-nowrap">{fmtDay(e.on)}</td><td>{e.what}</td><td className="w-40 text-muted">{e.ref}</td></tr>)}</tbody></table></div>
       <H>{tx('What the site recorded')}</H>
       <p className="mb-2 text-[13px]">{tx('{a} to {b}: {h} hours stopped, {d} working days lost, {m} man-hours and {s} machine hours waited.', { a: fmtDay(from), b: fmtDay(to), h: fmtNum(sum.hours, 0), d: fmtNum(sum.lost, 1), m: fmtNum(sum.manHours, 0), s: fmtNum(sum.standby, 0) })}</p>
-      <table className="tbl w-full"><thead><tr><th>{tx('Day')}</th><th>{tx('What the daily report says')}</th><th className="num">{tx('Hours stopped')}</th><th className="num">{tx('People on site')}</th></tr></thead>
-        <tbody>{days.map((d) => <tr key={d.day}><td className="whitespace-nowrap">{fmtDay(d.day)}</td><td>{[d.weather, d.delays].filter(Boolean).join(' · ') || '—'}</td><td className="num">{fmtNum(d.stopped, 1)}</td><td className="num">{fmtNum(d.people, 0)}</td></tr>)}</tbody></table>
+      <div className="overflow-x-auto print:overflow-visible"><table className="tbl w-full"><thead><tr><th>{tx('Day')}</th><th>{tx('What the daily report says')}</th><th className="num">{tx('Hours stopped')}</th><th className="num">{tx('People on site')}</th></tr></thead>
+        <tbody>{days.map((d) => <tr key={d.day}><td className="whitespace-nowrap">{fmtDay(d.day)}</td><td>{[d.weather, d.delays].filter(Boolean).join(' · ') || '—'}</td><td className="num">{fmtNum(d.stopped, 1)}</td><td className="num">{fmtNum(d.people, 0)}</td></tr>)}</tbody></table></div>
       <p className="mt-8 text-[11px] text-muted">{tx('Read from the records of ImeceOS; the daily reports themselves are the originals.')}</p>
     </div>
   );

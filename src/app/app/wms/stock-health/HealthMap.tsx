@@ -51,7 +51,7 @@ export default function HealthMap({ stock, warehouses }: { stock: Stock[]; wareh
                       className={`absolute -translate-x-1/2 translate-y-1/2 rounded-full border border-surface ${ZONE_DOT[s.zone]} ${s.zone === zone ? 'h-3 w-3 opacity-90 hover:h-4 hover:w-4' : 'h-2 w-2 opacity-35'}`} style={{ left: `${s.cover === null ? spread(s.id) : x(s.cover)}%`, bottom: `${y(s.usd!)}%` }} />))}
                 </div>
               </div>
-              <div aria-hidden className="relative ms-12 mt-1.5 h-9 text-[12px] text-muted" dir="ltr">{TICKS.map(([d, t]) => <span key={d} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${x(d)}%` }}>{t()}</span>)}<span className="absolute end-0 text-center leading-tight" style={{ left: `${IDLE_AT}%` }}>{tx('no issue')}</span></div>
+              <div aria-hidden className="relative ms-12 mt-1.5 h-9 text-[12px] text-muted" dir="ltr">{TICKS.map(([d, t]) => <span key={d} className={`absolute -translate-x-1/2 whitespace-nowrap ${d === 30 ? 'max-sm:hidden' : ''}`} style={{ left: `${x(d)}%` }}>{t()}</span>)}<span className="absolute end-0 text-center leading-tight" style={{ left: `${IDLE_AT}%` }}>{tx('no issue')}</span></div>
             </div>) : <Empty compact title={rows.length ? tx('The chart needs the right to see prices') : tx('Nothing is in stock yet')} />}
         </section>
         <section className="card overflow-hidden">

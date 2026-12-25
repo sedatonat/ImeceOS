@@ -101,8 +101,8 @@ export default async function Genel({ searchParams }: { searchParams: { p?: stri
             </Section>
 
             <Section title={tx('WPS most over budget')} sub={tx('Projected budget − EAC · negative = overrun')} pad={false} action={<More href={`/app/cost${q}`}>{tx('Report')}</More>}>
-              {worst.length ? <table className="tbl min-w-full"><thead><tr><th>WPS</th><th>{tx('Name')}</th><th className="text-end">{tx('Projected budget')}</th><th className="text-end">EAC</th><th className="text-end">{tx('Over / under')}</th><th>{tx('Method')}</th></tr></thead>
-                <tbody>{worst.map((r) => <tr key={r.code}><td className="code"><Link href={`/app/cost/wps/${encodeURIComponent(r.code)}${q}`} className="text-gold hover:underline">{r.code}</Link></td><td>{r.name}</td><td className="text-end tabular-nums">{N0(r.pb)}</td><td className="text-end tabular-nums">{N0(r.eac)}</td><td className="text-end tabular-nums text-danger">{N0(r.over)}</td><td className="text-[12px] text-muted">{METHODS.find((m) => m[0] === (r.method ?? 'auto'))?.[1] ?? r.method}</td></tr>)}</tbody></table>
+              {worst.length ? <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>WPS</th><th>{tx('Name')}</th><th className="text-end">{tx('Projected budget')}</th><th className="text-end">EAC</th><th className="text-end">{tx('Over / under')}</th><th>{tx('Method')}</th></tr></thead>
+                <tbody>{worst.map((r) => <tr key={r.code}><td className="code"><Link href={`/app/cost/wps/${encodeURIComponent(r.code)}${q}`} className="text-gold hover:underline">{r.code}</Link></td><td>{r.name}</td><td className="text-end tabular-nums">{N0(r.pb)}</td><td className="text-end tabular-nums">{N0(r.eac)}</td><td className="text-end tabular-nums text-danger">{N0(r.over)}</td><td className="text-[12px] text-muted">{METHODS.find((m) => m[0] === (r.method ?? 'auto'))?.[1] ?? r.method}</td></tr>)}</tbody></table></div>
                 : <Empty compact title={tx('No overrunning WPS')} text={tx('EAC is within the projected budget on all WPS nodes.')} />}
             </Section>
           </div>

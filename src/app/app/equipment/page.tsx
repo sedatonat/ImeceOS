@@ -68,7 +68,7 @@ export default async function EquipmentHome() {
     </section>
   );
   const AL = ({ a, right, tone }: { a: any; right: React.ReactNode; tone?: string }) => (
-    <li className="flex items-center justify-between gap-2 py-1.5"><Link href={`/app/equipment/assets/${a.code}`} className="min-w-0 truncate hover:text-gold"><span className="font-mono text-[12px]">{a.code}</span> · {a.name}</Link><span className={`shrink-0 text-[12px] ${tone ?? 'text-muted'}`}>{right}</span></li>
+    <li className="flex items-center justify-between gap-2 py-1.5"><Link href={`/app/equipment/assets/${a.code}`} className="min-w-0 truncate hover:text-gold"><span className="font-mono text-[12px]">{a.code}</span> · {a.name}</Link><span className={`shrink-0 text-end text-[12px] max-sm:max-w-[55%] max-sm:shrink ${tone ?? 'text-muted'}`}>{right}</span></li>
   );
 
   return (
