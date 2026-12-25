@@ -53,7 +53,7 @@ export default async function Muhasebe() {
                 <tbody>{(cash ?? []).map((c: any) => <tr key={c.id}><td className="code">{c.account_code}</td><td>{c.name}{c.is_default && <span className="ms-1.5 chip">{tx('default')}</span>}</td><td className="text-end tabular-nums">{money(c.balance)}</td><td className="text-end tabular-nums text-muted">{c.currency !== 'TRY' ? `${money(c.balance_fc)} ${c.currency}` : ''}</td></tr>)}</tbody></table>
             ) : <Empty compact title={tx('No bank / cash account')} text={tx('Open at least one account for payments and collections.')} action={<Link href="/app/accounting/bank" className="btn-ghost">{tx('Open account')}</Link>} />}
           </Section>
-          <Section title={tx('Aging')} sub={tx('Open items · TRY{a}', { a: fx ? tx(' (FX items are on the Accounts screen)') : '' })} action={<More href="/app/accounting/accounts" />} pad={false}>
+          <Section title={tx('Ageing')} sub={tx('Open items · TRY{a}', { a: fx ? tx(' (FX items are on the Accounts screen)') : '' })} action={<More href="/app/accounting/accounts" />} pad={false}>
             <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th /> {BUCKETS.map(([k, l]) => <th key={k} className="text-end">{l}</th>)}</tr></thead>
               <tbody>{[['receivable', tx('Credit')], ['payable', tx('Debit')]].map(([s, l]) => <tr key={s}><td className="font-medium">{l}</td>{BUCKETS.map(([k]) => <td key={k} className={`text-end tabular-nums ${k === '90+' && age(s, k) > 0 ? 'text-danger' : ''}`}>{money(age(s, k), true)}</td>)}</tr>)}</tbody></table></div>
           </Section>

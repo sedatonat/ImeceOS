@@ -69,6 +69,7 @@ export default async function KpiPortfolio({ searchParams }: { searchParams: SP 
           <button className="btn-ghost">{tx('Show')}</button>
         </form>
         <FilterChips chips={chips} clear="/app/kpi/portfolio" />
+        {projects.length > 0 && !res.size && <p className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-2 text-[12px] text-ink">{tx('The figures could not be read this time. Open the page again in a few minutes.')}</p>}
         <StatGrid cols={3}>
           <Stat label={tx('Projects in view')} value={projects.length} icon={Gauge} sub={tx('{n} computed', { n: res.size })} />
           <Stat label={tx('KPIs off target')} value={off.length} icon={Target} tone={off.length ? 'warn' : 'ok'} sub={tx('of {n} KPIs with a target and enough data', { n: rows.filter((r) => r.status).length })} href={keep({ off: '1' })} />

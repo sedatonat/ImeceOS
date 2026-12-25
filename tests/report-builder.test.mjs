@@ -37,6 +37,12 @@ test('periods follow the calendar', () => {
   assert.deepEqual(p('custom'), [null, null]);
 });
 
+test('a group of days is written like every other date of the site', () => {
+  const name = (grain) => R.groupLabel(R.cleanChoice({ src: 'rb_invoices', by: 'invoice_date', grain }), 'invoice_date', '2026-12-09');
+  assert.deepEqual([name('day'), name('month'), name('year')], ['09.12.2026', 'Dec 2026', '2026']);
+  assert.match(name('quarter'), /4.*2026/);
+});
+
 test('the records behind a total: one more rule, the whole period, and never when it would change the meaning', () => {
   const back = (q) => R.readChoice(Object.fromEntries(new URLSearchParams(q)));
   const c = R.cleanChoice({ src: 'rb_invoices', by: 'invoice_date', grain: 'quarter', sum: 'net_amount', split: 'status' });

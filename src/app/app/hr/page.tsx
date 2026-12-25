@@ -98,7 +98,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
             </table>
           </div>
           {list.length > SHOW && <p className="border-t border-border px-4 py-2.5 text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: SHOW, total: fmtNum(list.length, 0) })}</p>}
-          {!list.length && <Empty compact title={tx('No employee card you can view')} text={tx('To view cards, your organization admin must grant you the “Human resources” profile.')} />}
+          {!list.length && <Empty compact title={tx('No employee card you can view')} text={tx('To view cards, your organisation admin must grant you the “Human resources” profile.')} />}
         </Section>
 
         {due.length > 0 && (rights.has('hr.employees.view') ? (
@@ -219,7 +219,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
                   <ul className="mt-2 space-y-1 text-[13px]">
                     <li className={sel.end_date <= today ? 'text-ok' : 'text-warn'}>{tx('{a} Termination date: {end_date}{c}', { a: sel.end_date <= today ? '✓' : '○', end_date: fmtDate(sel.end_date), c: sel.end_date > today ? tx(' (not yet reached)') : '' })}</li>
                     <li className={holdings.length ? 'text-warn' : 'text-ok'}>{holdings.length ? tx('○ {length} custody items must be returned (from the IT assets and tool custody screens)', { length: holdings.length }) : tx('✓ Custody items returned')}</li>
-                    <li className="text-muted">{sel.user_id ? tx('○ The user account will be suspended in this organization with “Complete exit”') : tx('— No linked user account')}</li>
+                    <li className="text-muted">{sel.user_id ? tx('○ The user account will be suspended in this organisation with “Complete exit”') : tx('— No linked user account')}</li>
                   </ul>
                   {canOffboard && (
                     <form action={completeExit} className="mt-3"><input type="hidden" name="employee_id" value={sel.id} />

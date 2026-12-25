@@ -74,7 +74,7 @@ export default async function Journal({ params }: { params: { id: string } }) {
                 <label className="text-[11px] text-muted">{tx('Credit')}<input name="credit" inputMode="decimal" className="input text-end" /></label>
                 <label className="text-[11px] text-muted">{tx('Account')}<select name="party_id" className="input"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></label>
                 <label className="text-[11px] text-muted">{tx('Project')}<select name="project_id" className="input"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></label>
-                <label className="text-[11px] text-muted">{tx('Cost center (WPS)')}<input name="wps_code" className="input" /></label>
+                <label className="text-[11px] text-muted">{tx('Cost centre (WPS)')}<input name="wps_code" className="input" /></label>
                 <label className="text-[11px] text-muted">{tx('Description')}<input name="description" className="input" /></label>
                 <details className="text-[11px] text-muted lg:col-span-4"><summary className="cursor-pointer">{tx('Foreign currency line')}</summary>
                   <div className="mt-2 grid gap-2 sm:grid-cols-3">

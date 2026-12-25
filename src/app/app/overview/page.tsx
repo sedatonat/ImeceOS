@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { requireActive, displayName } from '@/lib/session';
 import { dashboardData } from '@/lib/dashboard';
 import { tx, uiLocale } from '@/lib/tx';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtDay, fmtNum } from '@/lib/format';
 import { DOC } from '../warehouse/meta';
 import { Tube } from '@/components/LiquidParts';
 
@@ -90,7 +90,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
       {/* 02 · Attention */}
       <section className="card min-w-0 p-5">
         <header className="mb-1 flex flex-wrap items-center gap-x-2"><span className="w-full text-[13px] font-semibold">{tx('Watch today')}</span>
-          <Dot c="r" /><b className="text-[13px]">{tx('{n} urgent', { n: d.att.filter((a) => a.lvl === 'r').length })}</b><Dot c="a" /><b className="text-[13px]">{tx('{n} waiting', { n: d.att.filter((a) => a.lvl === 'a').length })}</b><Dot c="b" /><b className="text-[13px]">{tx('{n} information', { n: d.att.filter((a) => a.lvl === 'b').length })}</b><Link href="/app/alerts" className="ms-auto text-[10px] text-gold hover:underline">{tx('Alert center →')}</Link><Link href={`/app/kpi?p=${prj.id}`} className="text-[10px] text-gold hover:underline">KPI →</Link></header>
+          <Dot c="r" /><b className="text-[13px]">{tx('{n} urgent', { n: d.att.filter((a) => a.lvl === 'r').length })}</b><Dot c="a" /><b className="text-[13px]">{tx('{n} waiting', { n: d.att.filter((a) => a.lvl === 'a').length })}</b><Dot c="b" /><b className="text-[13px]">{tx('{n} information', { n: d.att.filter((a) => a.lvl === 'b').length })}</b><Link href="/app/alerts" className="ms-auto text-[10px] text-gold hover:underline">{tx('Alert centre →')}</Link><Link href={`/app/kpi?p=${prj.id}`} className="text-[10px] text-gold hover:underline">KPI →</Link></header>
         {d.att.length ? <ul>{d.att.slice(0, 5).map((a, i) => (
           <li key={i}><Link href={a.href} className="flex items-center gap-2 border-b border-border/60 py-1.5 text-[12.5px] hover:text-gold"><Dot c={a.lvl} /><span className="min-w-0 flex-1 truncate"><b>{a.t}</b> <span className="text-muted">· {a.s}</span></span><span className="shrink-0 text-[11px] text-gold">→</span></Link></li>))}</ul>
           : <p className="text-[12px] text-muted">{tx('No pending work.')}</p>}
@@ -155,7 +155,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
               <div><p className={`font-mono text-[18px] font-semibold ${d.stock.uosd ? 'text-danger' : ''}`}>{d.stock.uosd}</p><p className="text-[10px] text-muted">{tx('open UOS&D')}</p></div>
             </div>
             <div className="mt-2"><ColHead l={tx('Latest warehouse documents')} r={tx('date')} />
-              {d.stock.recent.map((s: any, i: number) => <Link key={s.id} href={`/app/warehouse/${s.id}`} className="flex justify-between border-t border-border/50 py-1 font-mono text-[12px] hover:text-gold" style={zebra(i)}><span><b>{s.number}</b> <span className="text-muted">{DOC[s.doc_type]?.label ?? s.doc_type}</span></span><span className="text-muted">{new Date(s.doc_date).toLocaleDateString(uiLocale())}</span></Link>)}
+              {d.stock.recent.map((s: any, i: number) => <Link key={s.id} href={`/app/warehouse/${s.id}`} className="flex justify-between border-t border-border/50 py-1 font-mono text-[12px] hover:text-gold" style={zebra(i)}><span><b>{s.number}</b> <span className="text-muted">{DOC[s.doc_type]?.label ?? s.doc_type}</span></span><span className="text-muted">{fmtDay(s.doc_date)}</span></Link>)}
               {!d.stock.recent.length && <p className="text-[12px] text-muted">{tx('No documents.')}</p>}</div>
           </Card>
         </div>
@@ -164,7 +164,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { p?: 
       <div className="flex flex-col gap-2"><h2 className={GT}>{tx('Site')}</h2>
         <div className="grid gap-3 lg:grid-cols-2">
           {/* 09 · Site today */}
-          <Card title={tx('Site · last 14 days')} href="/app/site/daily" stamp={d.daily ? tx('daily report {a}', { a: new Date(d.daily.report_date).toLocaleDateString(uiLocale()) }) : tx('no daily report')}>
+          <Card title={tx('Site · last 14 days')} href="/app/site/daily" stamp={d.daily ? tx('daily report {a}', { a: fmtDay(d.daily.report_date) }) : tx('no daily report')}>
             <div className="flex items-end gap-4">
               <div><p className="font-mono text-[22px] font-semibold">{d.lastDay ? d.lastDay.hc : 0}</p><p className="text-[10px] text-muted">{tx('people · {a}', { a: d.lastDay ? tx('{n} man-hours', { n: fmtNum(d.lastDay.v, 0) }) : tx('no timesheet') })}</p></div>
               <div className="flex h-16 flex-1 items-end gap-[3px]">{d.mh.map((x) => <i key={x.d} title={`${fmtDate(x.d)}: ${tx('{n} man-hours', { n: fmtNum(x.v, 0) })}`} className={`block flex-1 rounded-t ${x.v ? 'bg-gold/80' : 'bg-surface-2'}`} style={{ height: `${Math.max(4, (x.v / mhmax) * 100)}%` }} />)}</div>

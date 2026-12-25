@@ -47,7 +47,7 @@ export default async function Mizan({ searchParams: sp }: { searchParams: { bas?
           </table>
           {!rows.length && <Empty compact title={tx('No movement in this range')} />}
         </div>
-        {rows.length > 0 && (Math.abs(T[2] - T[3]) > 0.005 || Math.abs(T[4] - T[5]) > 0.005) && <p className="text-sm text-danger">{tx('Totals do not match: notify your organization admin.')}</p>}
+        {rows.length > 0 && (Math.abs(T[2] - T[3]) > 0.005 || Math.abs(T[4] - T[5]) > 0.005) && <p className="text-sm text-danger">{tx('Totals do not match: notify your organisation admin.')}</p>}
       </div>
     </div>
   );

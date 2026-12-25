@@ -62,7 +62,7 @@ export default function TopBar({ spaces, types, people, admin, me }: { spaces: O
                 <p className="mt-1 border-t border-border px-2 pb-1 pt-2 text-[10px] uppercase tracking-[0.16em] text-muted">{tx('Task management settings (admin)')}</p>
                 {[
                   ['types', tx('Work types'), tx('Types, hierarchy, which workflow they use')],
-                  ['statuses', tx('Statuses'), tx('Status catalog and categories')],
+                  ['statuses', tx('Statuses'), tx('Status catalogue and categories')],
                   ['workflows', tx('Workflows'), tx('Statuses, transitions and transition rules')],
                   ['priorities', tx('Priority and resolution'), tx('Priorities and resolution types')],
                   ['automation', tx('Automation'), tx('Recurring task rules in all spaces')],

@@ -4,7 +4,8 @@ import ConfirmButton from '@/components/ConfirmButton';
 import { requireActive, displayName } from '@/lib/session';
 import { REPORTS } from '@/lib/reports';
 import { REPORT_GRIDS, REPORT_KEYS } from '@/lib/report-defs';
-import { tx, uiLocale } from '@/lib/tx';
+import { fmtDateTimeS } from '@/lib/format';
+import { tx } from '@/lib/tx';
 import { saveSchedule, deleteSchedule, sendNow } from './actions';
 
 export default async function Schedules({ searchParams }: { searchParams: { id?: string } }) {
@@ -30,7 +31,7 @@ export default async function Schedules({ searchParams }: { searchParams: { id?:
                   <td>{r.report_template}</td>
                   <td className="font-mono">{r.period}</td>
                   <td>{r.is_disabled ? tx('Yes') : tx('No')}</td>
-                  <td className="text-[12px]">{r.last_try_at ? `${new Date(r.last_try_at).toLocaleString(uiLocale(), { timeZone: 'Europe/Istanbul' })} · ${STATUS[r.last_try_status] ?? ''}` : ''}</td>
+                  <td className="text-[12px]">{r.last_try_at ? `${fmtDateTimeS(r.last_try_at)} · ${STATUS[r.last_try_status] ?? ''}` : ''}</td>
                   <td className="whitespace-nowrap">
                     <form action={sendNow} className="inline"><input type="hidden" name="id" value={r.id} /><button className="text-[12px] text-gold">{tx('Send now')}</button></form>
                     <form action={deleteSchedule} className="ms-2 inline"><input type="hidden" name="id" value={r.id} /><ConfirmButton title={tx('Delete this scheduled mail?')} className="text-[12px] text-danger">{tx('Delete')}</ConfirmButton></form>

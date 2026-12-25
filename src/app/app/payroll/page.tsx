@@ -25,7 +25,7 @@ export default async function Payroll({ searchParams }: { searchParams: { durum?
       <PayNav at="/app/payroll" />
       <div className="space-y-4 p-4 sm:p-6">
         {!canView ? (
-          <Empty title={tx('You do not have permission to view payroll')} text={tx('Your organization admin must grant you the “Payroll” profile. The standard profile has no payroll or salary data.')} />
+          <Empty title={tx('You do not have permission to view payroll')} text={tx('Your organisation admin must grant you the “Payroll” profile. The standard profile has no payroll or salary data.')} />
         ) : (
           <>
             {canCalc && (

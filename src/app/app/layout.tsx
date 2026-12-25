@@ -66,7 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="p-10">
           <p className="kicker">{tx('Permission')}</p>
           <h1 className="mt-1 text-[22px] font-semibold">{offApp ? tx('This module is not enabled for your company') : tx('You do not have access to this page')}</h1>
-          <p className="mt-2 max-w-xl text-sm text-muted">{offApp ? tx('The “{name}” module is disabled in your organization. Ask your organization admin to enable it (Organization › Modules).', { name: app!.name }) : tx('“{name}” is not included in your role. If you need access, ask your administrator to add it to your role.', { name: m!.label })}</p>
+          <p className="mt-2 max-w-xl text-sm text-muted">{offApp ? tx('The “{name}” module is disabled in your organisation. Ask your organisation admin to enable it (Organisation › Modules).', { name: app!.name }) : tx('“{name}” is not included in your role. If you need access, ask your administrator to add it to your role.', { name: m!.label })}</p>
           <a href="/app" className="mt-4 inline-block text-gold">{tx('Back to module selection →')}</a>
         </div>
       ) : children}

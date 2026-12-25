@@ -92,6 +92,7 @@ export const wave4Insight: Record<string, string> = {
   'Portfolio': 'Portföy',
   'No KPIs to show': 'Gösterilecek KPI yok',
   'not enough frozen months': 'yeterli dondurulmuş ay yok',
+  'The figures could not be read this time. Open the page again in a few minutes.': 'Rakamlar bu sefer okunamadı. Sayfayı birkaç dakika sonra yeniden açın.',
   'Percentage KPIs add the records of all projects; day KPIs are averaged by number of records. A cell is grey when there are too few records for a target status. The trend uses the months frozen in the KPI centre.': 'Yüzde KPI\'larda tüm projelerin kayıtları toplanır; gün KPI\'larında kayıt sayısına göre ortalama alınır. Hedef durumu için kayıt azsa hücre gri kalır. Eğilim, KPI merkezinde dondurulan aylardan gelir.',
   // M66 · KPIs
   'Late requisitions': 'Geç talepler',

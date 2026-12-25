@@ -25,7 +25,7 @@ export default async function Privacy({ searchParams }: { searchParams: { ok?: s
     <main className="mx-auto max-w-2xl px-6 py-16 text-[15px] leading-relaxed text-[#d8d2c6]">
       <a href={user ? '/app' : '/'} className="text-sm text-gold">← ImeceOS</a>
       <h1 className="mt-6 text-2xl font-semibold text-ink">{tx('Personal data protection privacy notice')}</h1>
-      <p className="mt-1 text-sm text-muted">{tx('Version {v} · Draft: the legal department must approve it before release; parts in square brackets are filled in per organization.', { v: fmtDate(PRIVACY_VERSION) })}</p>
+      <p className="mt-1 text-sm text-muted">{tx('Version {v} · Draft: the legal department must approve it before release; parts in square brackets are filled in per organisation.', { v: fmtDate(PRIVACY_VERSION) })}</p>
       {searchParams.ok && <p className="mt-4 rounded-xl border border-ok/40 bg-ok/10 px-4 py-2 text-sm text-ok">{searchParams.ok}</p>}
       {searchParams.hata && <p className="mt-4 rounded-xl border border-danger/40 bg-danger/10 px-4 py-2 text-sm text-danger">{searchParams.hata}</p>}
 

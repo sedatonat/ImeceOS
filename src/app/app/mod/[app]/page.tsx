@@ -166,7 +166,7 @@ async function ModAlerts({ keys }: { keys: string[] }) {
   const tone = { r: 'danger', a: 'warn', b: 'gold' } as const;
   const order = { r: 0, a: 1, b: 2 } as const;
   return (
-    <Section title={tx('Waiting for you')} sub={mine.length ? tx('{n} records, {h} topics', { n: mine.reduce((a, x) => a + x.rows.length, 0), h: mine.length }) : undefined} action={<Link href="/app/alerts" className="text-[12px] text-gold">{tx('Alert center')}</Link>} pad={false} className="xl:sticky xl:top-4 xl:self-start">
+    <Section title={tx('Waiting for you')} sub={mine.length ? tx('{n} records, {h} topics', { n: mine.reduce((a, x) => a + x.rows.length, 0), h: mine.length }) : undefined} action={<Link href="/app/alerts" className="text-[12px] text-gold">{tx('Alert centre')}</Link>} pad={false} className="xl:sticky xl:top-4 xl:self-start">
       {mine.length ? (
         <div className="p-1.5">{mine.sort((a, b) => order[a.level] - order[b.level]).map((a) => <ActionRow key={a.key} href={`/app/alerts?u=${a.key}`} title={a.title} sub={a.why} n={a.rows.length} tone={tone[a.level]} />)}</div>
       ) : <Empty compact icon={CheckCircle2} title={tx('Nothing pending')} text={tx('This module has no overdue, pending-approval or incomplete records.')} />}

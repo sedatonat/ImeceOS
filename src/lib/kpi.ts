@@ -32,7 +32,7 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
   const [{ data: rv }, { data: ap }, { data: match }, { data: hk }, { data: hkl }] = await Promise.all([
     rfqIds.length ? s.from('rfq_vendors_r').select('rfq_id, vendor_id, status, quote_total, tech_result').in('rfq_id', rfqIds) : Promise.resolve({ data: [] as any[] }),
     ids.length ? s.from('po_approvals').select('po_id, decided_at, decision').in('po_id', ids) : Promise.resolve({ data: [] as any[] }),
-    ids.length ? s.from('v_match').select('po_id, po_line_id, po_number, description, received_qty, invoiced_qty, po_price, material_type').in('po_id', ids) : Promise.resolve({ data: [] as any[] }),
+    ids.length ? s.from('v_match').select('po_id, po_line_id, po_number, description, received_qty, invoiced_qty, po_price, material_type').in('po_id', ids).gt('invoiced_qty', 0) : Promise.resolve({ data: [] as any[] }),
     ids.length ? s.from('hakedis').select('id, po_id, period_no, status').in('po_id', ids).in('status', ['approved', 'paid']) : Promise.resolve({ data: [] as any[] }),
     s.from('v_hakedis_lines').select('hakedis_id, po_id, cum_qty, unit_price'),
   ]);
@@ -58,8 +58,6 @@ export async function computeKpis(s: SupabaseClient, pid: string, job: string, p
     const first = (inv ?? []).filter((i) => i.po_id === p.id).map((i) => i.invoice_date).sort()[0]; const a = lastAppr(p.id);
     const bad = !!a && !!first && a.slice(0, 10) > first; return poItem(p, !bad, bad ? tx('invoice {invoice} · approval {approval}', { invoice: first, approval: a!.slice(0, 10) }) : undefined);
   }));
-  const invoicedByLine = new Map<string, number>();
-  (match ?? []).forEach((m) => invoicedByLine.set(m.po_line_id, Number(m.invoiced_qty)));
   const mat = (match ?? []).filter((m) => m.material_type !== 'service' && Number(m.invoiced_qty) > 0);
   out.WHS = R('WHS', mat.map((m) => { const p = appr.find((x) => x.id === m.po_id)!; const r = rate(p?.currency); const paid = Number(m.invoiced_qty) * Number(m.po_price) * r; const rec = Math.min(Number(m.received_qty), Number(m.invoiced_qty)) * Number(m.po_price) * r;
     return { ref_type: 'po_line', ref_id: m.po_line_id, label: m.po_number, sub: m.description, amount: paid, ok: rec >= paid - 0.01, why: rec >= paid - 0.01 ? undefined : tx('invoiced {inv} · received {rec}', { inv: Number(m.invoiced_qty), rec: Number(m.received_qty) }), href: `/app/orders/${m.po_id}` }; }));

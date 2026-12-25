@@ -43,7 +43,7 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
       <PageHead title={tx('Payroll parameters')} kicker={tx('Dated · owner identified · editable on screen')} />
       <PayNav at="/app/payroll/parameters" />
       <div className="space-y-4 p-4 sm:p-6">
-        <p className="rounded-lg border border-warn px-3 py-2 text-[13px] text-warn">{tx('The preset rows are')} <b>{tx('examples')}</b>{tx('. The payroll officer must verify the values against Official Gazette, GİB and SGK announcements and save their own row for the organization with “Copy and edit”.')}</p>
+        <p className="rounded-lg border border-warn px-3 py-2 text-[13px] text-warn">{tx('The preset rows are')} <b>{tx('examples')}</b>{tx('. The payroll officer must verify the values against Official Gazette, GİB and SGK announcements and save their own row for the organisation with “Copy and edit”.')}</p>
         <Section title={tx('Parameter rows')} pad={false}>
           <div className="overflow-x-auto">
             <table className="tbl">
@@ -51,7 +51,7 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
               <tbody>{(rows ?? []).map((r) => (
                 <tr key={r.id} className={cur?.id === r.id ? 'bg-surface-2' : ''}>
                   <td>{fmtDate(r.valid_from)}</td>
-                  <td>{r.org_id ? <Pill tone="ok">{tx('Organization\'s')}</Pill> : <Pill tone="warn">{tx('Example')}</Pill>}</td>
+                  <td>{r.org_id ? <Pill tone="ok">{tx('Organisation\'s')}</Pill> : <Pill tone="warn">{tx('Example')}</Pill>}</td>
                   <td className="num">{tl(r.min_wage_gross)}</td>
                   <td className="num">{tl(r.sgk_floor)} / {tl(r.sgk_ceiling)}</td>
                   <td className="num">{pctText(pct(r.sgk_employee_rate))} / {pctText(pct(r.unemp_employee_rate))}</td>
@@ -66,7 +66,7 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
         </Section>
 
         {canManage && (
-          <Section title={edit ? tx('Parameter · {a}', { a: edit.org_id ? tx('edit') : tx('copy for organization') }) : tx('New dated parameter')} sub={tx('Stamp tax per mille; rates in percent. Leave the upper limit of the last bracket empty.')}>
+          <Section title={edit ? tx('Parameter · {a}', { a: edit.org_id ? tx('edit') : tx('copy for organisation') }) : tx('New dated parameter')} sub={tx('Stamp tax per mille; rates in percent. Leave the upper limit of the last bracket empty.')}>
             <form action={saveParams} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4" key={edit?.id ?? 'yeni'}>
               <Field label={tx('Effective from')} required><input name="valid_from" type="date" required defaultValue={edit?.valid_from ?? ''} className="input" /></Field>
               <Field label={tx('Minimum wage (gross)')} required><input name="min_wage_gross" inputMode="decimal" defaultValue={edit?.min_wage_gross ?? ''} className="input" /></Field>
@@ -107,7 +107,7 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
           </form>
         </Section>
 
-        <Section title={tx('Calculator')} sub={cur ? tx('With parameter of {valid_from} ({b})', { valid_from: fmtDate(cur.valid_from), b: cur.org_id ? tx('organization\'s') : tx('example') }) : tx('No parameter for this date')}>
+        <Section title={tx('Calculator')} sub={cur ? tx('With parameter of {valid_from} ({b})', { valid_from: fmtDate(cur.valid_from), b: cur.org_id ? tx('organisation\'s') : tx('example') }) : tx('No parameter for this date')}>
           <form className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:items-end">
             <Field label={tx('Amount')}><input name="tutar" defaultValue={searchParams.tutar ?? ''} inputMode="decimal" className="input" /></Field>
             <Field label={tx('Direction')}><select name="yon" defaultValue={searchParams.yon ?? 'brut'} className="input"><option value="brut">{tx('Gross to net')}</option><option value="net">{tx('Net to gross')}</option></select></Field>

@@ -22,7 +22,7 @@ export default async function Organizasyon() {
   const nodes = await orgChart(supabase, org?.name ?? '', access, mods);
   return (
     <div>
-      <PageHead title={tx('Organization chart')} kicker={tx('Company · Group · Project · Department')} sub={tx('Click a box to open the dashboard for that level.')} />
+      <PageHead title={tx('Organisation chart')} kicker={tx('Company · Group · Project · Department')} sub={tx('Click a box to open the dashboard for that level.')} />
       {nodes.length === 1
         ? <div className="p-6"><Empty title={tx('No active projects yet')} text={tx('Add a project under Master data › Projects.')} /></div>
         : <OrgChart chart={packChart(nodes)} />}

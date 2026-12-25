@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { computeKpis, pct, DAY_KPIS, type KRes } from './kpi';
+import { computeKpis, pct, DAY_KPIS } from './kpi';
+import { kpiStore } from './kpi-store';
 
 /** KPI portfolio (M64): one result per project from the project KPI engine, combined across projects. */
 export type Totals = { den_count: number; num_count: number; den_amount: number; num_amount: number };
@@ -22,11 +23,12 @@ export function combine(code: string, weighting: string, rs: (Totals | null | un
   return { value: kpiValue(code, weighting, sum), n };
 }
 
-/** Runs computeKpis for each project, a few at a time. A project that fails is left out. */
-export async function portfolioKpis(s: SupabaseClient, projects: { id: string; job_no: string }[], period: string, concurrency = 3): Promise<Map<string, Record<string, KRes>>> {
-  const out = new Map<string, Record<string, KRes>>();
-  for (let i = 0; i < projects.length; i += concurrency) {
-    await Promise.all(projects.slice(i, i + concurrency).map(async (p) => { try { out.set(p.id, await computeKpis(s, p.id, p.job_no, period)); } catch { /* left out */ } }));
-  }
-  return out;
+/** The KPI totals of several projects. Each source is read once for all of them (kpi-store.ts); the records behind a KPI are on the KPI centre of the project.
+ *  When a source cannot be read the map stays empty: the page says so instead of showing half a result. */
+export async function portfolioKpis(s: SupabaseClient, projects: { id: string; job_no: string }[], period: string): Promise<Map<string, Record<string, Totals>>> {
+  const once = kpiStore(s);
+  try {
+    const all = await Promise.all(projects.map(async (p) => [p.id, await computeKpis(once, p.id, p.job_no, period)] as const));
+    return new Map(all.map(([id, k]) => [id, Object.fromEntries(Object.entries(k).map(([code, r]) => [code, { den_count: r.den_count, num_count: r.num_count, den_amount: r.den_amount, num_amount: r.num_amount }]))]));
+  } catch { return new Map(); }
 }

@@ -55,7 +55,7 @@ export default async function Raporlar({ searchParams: sp }: { searchParams: { b
           <Side title={tx('Assets')} rows={A} />
           <Side title={tx('Liabilities (sources)')} rows={L} />
         </div>
-        {Math.abs(total(A) - total(L)) > 0.005 && <p className="text-sm text-danger">{tx('Assets and liabilities are not equal ({a}): notify your organization admin.', { a: money(total(A) - total(L)) })}</p>}
+        {Math.abs(total(A) - total(L)) > 0.005 && <p className="text-sm text-danger">{tx('Assets and liabilities are not equal ({a}): notify your organisation admin.', { a: money(total(A) - total(L)) })}</p>}
 
         <Section title={tx('Income statement')} sub={tx('Plus: income · minus: expense and cost')} pad={false}>
           <table className="tbl min-w-full"><tbody>
@@ -65,7 +65,7 @@ export default async function Raporlar({ searchParams: sp }: { searchParams: { b
           {!inc.length && <Empty compact title={tx('No income / expense records in this range')} />}
         </Section>
 
-        <Section title={tx('Aging summary')} sub={tx('Today\'s open items by due date')} pad={false}>
+        <Section title={tx('Ageing summary')} sub={tx('Today\'s open items by due date')} pad={false}>
           <table className="tbl min-w-full"><thead><tr><th>{tx('Side')}</th><th>{tx('Cur.')}</th>{BUCKETS.map(([k, l]) => <th key={k} className="text-end">{l}</th>)}<th className="text-end">{tx('Total')}</th></tr></thead>
             <tbody>{['receivable', 'payable'].flatMap((s) => cur.map((c) => {
               const rows = agingRows.filter((r) => r.side === s && r.currency === c);

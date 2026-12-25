@@ -54,7 +54,7 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
             </form>
           </Section>)}
 
-        <Section title={tx('Open items')} sub={tx('Aging by due date')} pad={false}>
+        <Section title={tx('Open items')} sub={tx('Ageing by due date')} pad={false}>
           {(open ?? []).length ? (
             <table className="tbl min-w-full"><thead><tr><th>{tx('Document')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th>{tx('Age')}</th><th className="text-end">{tx('Open amount')}</th></tr></thead>
               <tbody>{(open ?? []).map((o: any) => <tr key={o.doc_id}>

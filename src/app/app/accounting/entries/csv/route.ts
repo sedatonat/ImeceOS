@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   const d = (iso: string) => iso.split('-').reverse().join('.');
   return csvResponse([
     [tx('Entry No'), tx('Date'), tx('Entry Description'), tx('Line'), tx('Account Code'), tx('Account Name'), tx('Line Description'), tx('Debit'), tx('Credit'), tx('Party Code'), tx('Party Name'),
-      tx('Project'), tx('Cost Center'), tx('FX'), tx('Rate'), tx('FX Amount'), tx('Entry Type'), tx('Source')],
+      tx('Project'), tx('Cost Centre'), tx('FX'), tx('Rate'), tx('FX Amount'), tx('Entry Type'), tx('Source')],
     ...rows.map((r) => [r.number, d(r.entry_date), r.journal_text, r.line_no, r.account_code, r.account_name, r.description,
       Number(r.debit), Number(r.credit), r.party_code, r.party_name, job.get(r.project_id) ?? '', r.wps_code, r.currency,
       r.currency === 'TRY' ? '' : Number(r.fx_rate), r.amount_fc === null ? '' : Number(r.amount_fc), r.kind, r.source_table]),
