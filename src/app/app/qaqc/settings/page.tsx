@@ -32,8 +32,8 @@ export default async function Settings({ searchParams: sp }: { searchParams: { o
             <div><p className="label">{tx('Consultant notice period (hours)')}</p><div className="grid grid-cols-4 gap-2">{Object.entries(KIND).map(([k, x]) => <F key={k} l={x.short}><input name={`n_${k}`} defaultValue={numberInput(v.notice_hours?.[k])} inputMode="numeric" className="input" /></F>)}</div>
               <p className="mt-1 text-[11px] text-muted">{tx('Usually 24–48 hours in Gulf projects; a shorter request is marked as “short notice”.')}</p></div>
             <div><p className="label">{tx('Parties whose signature is required on requests without ITP (Quality always)')}</p>
-              <table className="tbl"><thead><tr><th>{tx('Type / kind')}</th>{['CONSULTANT', 'CLIENT', 'THIRD'].map((p) => <th key={p} className="text-center">{PARTY[p]}</th>)}</tr></thead>
-                <tbody>{Object.entries(KIND).map(([k, x]) => <tr key={k}><td>{x.short}</td>{['CONSULTANT', 'CLIENT', 'THIRD'].map((p) => <td key={p} className="text-center"><input type="checkbox" name={`p_${k}_${p}`} defaultChecked={(v.default_parties?.[k] ?? []).includes(p)} className="h-4 w-4" /></td>)}</tr>)}</tbody></table>
+              <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Type / kind')}</th>{['CONSULTANT', 'CLIENT', 'THIRD'].map((p) => <th key={p} className="text-center">{PARTY[p]}</th>)}</tr></thead>
+                <tbody>{Object.entries(KIND).map(([k, x]) => <tr key={k}><td>{x.short}</td>{['CONSULTANT', 'CLIENT', 'THIRD'].map((p) => <td key={p} className="text-center"><input type="checkbox" name={`p_${k}_${p}`} defaultChecked={(v.default_parties?.[k] ?? []).includes(p)} className="h-4 w-4" /></td>)}</tr>)}</tbody></table></div>
               <p className="mt-1 text-[11px] text-muted">{tx('In requests linked to an ITP, parties come from the H / W codes of the activity. A user\'s party is determined from DCC company membership (consultant company → consultant).')}</p></div>
             <div><p className="label">{tx('Punch due period (days)')}</p><div className="grid grid-cols-3 gap-2">{Object.keys(PUNCH_CAT).map((c) => <F key={c} l={tx('Category {c}', { c })}><input name={`d_${c}`} defaultValue={numberInput(v.punch_due_days?.[c])} inputMode="numeric" className="input" /></F>)}</div></div>
             <div className="grid grid-cols-2 gap-2">
@@ -56,7 +56,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { o
           <Link href={`${QC}/invites`} className="btn-ghost">{tx('Invitations →')}</Link>
         </Section>
         <Section title={tx('Root cause catalogue')} sub={tx('Shared by NCR, punch, CAR and lessons learned; to filter recurring problems by category')} pad={false}>
-          <table className="tbl"><tbody>{(rc ?? []).map((r: any) => <tr key={r.code} className={r.is_active ? '' : 'opacity-50'}><td className="code">{r.code}</td><td className="text-[12px] text-muted">{CATS.find(([k]) => k === r.category)?.[1]}</td><td>{sys(r.name)}</td></tr>)}</tbody></table>
+          <div className="overflow-x-auto"><table className="tbl"><tbody>{(rc ?? []).map((r: any) => <tr key={r.code} className={r.is_active ? '' : 'opacity-50'}><td className="code">{r.code}</td><td className="text-[12px] text-muted">{CATS.find(([k]) => k === r.category)?.[1]}</td><td>{sys(r.name)}</td></tr>)}</tbody></table></div>
           <form action={addRootCause} className="grid gap-2 border-t border-border/70 p-4 sm:grid-cols-[100px_150px_1fr_auto] sm:items-end">
             <F l={tx('Code')}><input name="code" required className="input" placeholder="WRK-04" /></F>
             <F l={tx('Category')}><select name="category" className="input">{CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>

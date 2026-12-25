@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fmtNum } from '@/lib/format';
 import { rateFn } from '@/lib/cost';
-import { TECH_RESULT } from '@/lib/grids';
+import { BIDDING, TECH_RESULT } from '@/lib/grids';
 import { tx } from '@/lib/tx';
 
 /** At-a-glance summary for the PO approver (commitment authorisation): budget item status, quote comparison, bidding type and reason, pros/cons. No attachment needs opening. */
@@ -34,15 +34,14 @@ export default async function ApprovalSummary({ supabase, po, gross }: { supabas
   return (
     <div className="mt-3 rounded-xl border border-gold/30 bg-gold/5 p-3 text-[12.5px]">
       <p className="kicker text-gold">{tx('Approver summary · commitment authorisation')}</p>
-      <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-        <div><p className="font-mono text-[15px]">{fmtNum(thisTry, 0)}</p><p className="text-[10px] text-muted">{tx('this order (TRY)')}</p></div>
-        <div><p className="font-mono text-[15px]">{budget ? fmtNum(budget, 0) : '—'}</p><p className="text-[10px] text-muted">{tx('budget item')} {po.budget_item ?? ''}</p></div>
-        <div><p className={`font-mono text-[15px] ${budget && after > budget ? 'text-danger' : ''}`}>{fmtNum(after, 0)}</p><p className="text-[10px] text-muted">{tx('committed with this order')}</p></div>
-      </div>
-      {quotes.length > 0 && <table className="mt-2 w-full text-[12px]"><thead><tr className="text-[10px] uppercase text-muted"><th className="text-start">#</th><th className="text-start">{tx('Bidder')}</th><th className="text-end">{tx('Amount (TRY)')}</th><th className="text-end">{tx('Lead time')}</th></tr></thead>
-        <tbody>{quotes.slice(0, 3).map((q: any, i: number) => <tr key={q.vendor_id} className={q.vendor_id === po.vendor_id ? 'text-gold' : ''}><td>{i + 1}</td><td>{q.vendors?.name}</td><td className="text-end font-mono">{fmtNum(q.t, 0)}</td><td className="text-end">{q.lead_days ? tx('{n} d', { n: q.lead_days }) : '—'}</td></tr>)}</tbody></table>}
-      <p className="mt-2"><b>{tx('Bidding type:')}</b> {po.bidding_type ?? '—'}{po.sole_reason ? tx(' · reason: {reason}', { reason: po.sole_reason }) : ''}</p>
-      <div className="mt-1 grid grid-cols-2 gap-2"><ul>{pros.map((x) => <li key={x} className="text-ok">+ {x}</li>)}</ul><ul>{cons.map((x) => <li key={x} className="text-danger">− {x}</li>)}</ul></div>
+      <dl className="mt-2 grid gap-1">
+        {([[tx('This order (TRY)'), fmtNum(thisTry, 0), false], [[tx('Budget item'), po.budget_item].filter(Boolean).join(' '), budget ? fmtNum(budget, 0) : '—', false], [tx('Committed with this order'), fmtNum(after, 0), budget > 0 && after > budget]] as [string, string, boolean][]).map(([k, v, over]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3"><dt className="min-w-0 text-muted">{k}</dt><dd className={`shrink-0 text-[15px] tabular-nums ${over ? 'text-danger' : ''}`}>{v}</dd></div>))}
+      </dl>
+      {quotes.length > 0 && <table className="mt-2 w-full text-[12px]"><thead><tr className="text-[10px] uppercase text-muted"><th className="pe-2 text-start">#</th><th className="text-start">{tx('Bidder')}</th><th className="text-end">{tx('Amount (TRY)')}</th><th className="text-end">{tx('Lead time')}</th></tr></thead>
+        <tbody>{quotes.slice(0, 3).map((q: any, i: number) => <tr key={q.vendor_id} className={q.vendor_id === po.vendor_id ? 'text-gold' : ''}><td className="pe-2 align-top">{i + 1}</td><td>{q.vendors?.name}</td><td className="text-end font-mono">{fmtNum(q.t, 0)}</td><td className="text-end">{q.lead_days ? tx('{n} d', { n: q.lead_days }) : '—'}</td></tr>)}</tbody></table>}
+      <p className="mt-2"><b>{tx('Procurement method')}:</b> {BIDDING.find(([k]) => k === po.bidding_type)?.[1] ?? '—'}{po.sole_reason ? tx(' · reason: {reason}', { reason: po.sole_reason }) : ''}</p>
+      <ul className="mt-1">{cons.map((x) => <li key={x} className="text-danger">− {x}</li>)}{pros.map((x) => <li key={x} className="text-ok">+ {x}</li>)}</ul>
       <p className="mt-1 text-[10px] text-muted">{tx('The second and third quotes are shown only to approvers and users allowed to view RFQs.')}</p>
     </div>
   );

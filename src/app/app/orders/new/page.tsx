@@ -54,7 +54,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
           <Field label={tx('Project')} required><select name="project_id" required defaultValue={mr?.project_id ?? ''} className="input"><option value="" disabled>{tx('Select project')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
           <Field label="B.L.I.O"><select name="budget_item" className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select></Field>
         </FormSection>
-        <FormSection n={2} title={tx('Order type')} hint={tx('PO for material, SO for service, SC for subcontract. A blanket order is used through releases after approval.')} cols={3}>
+        <FormSection n={2} title={tx('Order type')} hint={tx('PO for material, SO for service, SC for subcontract. A blanket order is used through releases after approval.')} cols={2}>
           <Field label={tx('PO type')}><select name="po_type" className="input">{lk.poTypes.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label={tx('Division (Div)')}><select name="division" defaultValue="200" className="input">{(divs ?? []).map((d) => <option key={d.code} value={d.code}>{d.code} · {sys(d.name)}</option>)}</select></Field>
           <Field label={tx('Commodity')}><CodePicker name="commodity" defaultValue="GEN" codes={(coms ?? []).map((c) => ({ code: c.code, name: sys(c.name) }))} /></Field>

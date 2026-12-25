@@ -34,7 +34,7 @@ export default async function IsverenHakedis({ searchParams }: { searchParams: {
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C} />
         <StatGrid cols={4}>
-          <Stat label={tx('Revised contract')} value={N0(rev.revised)} />
+          <Stat label={tx('Revised contract')} value={N0(rev.revised)} sub={rev.escalation ? tx('incl. {n} price escalation', { n: N0(rev.escalation) }) : undefined} />
           <Stat label={tx('Certified progress payments (cumulative gross)')} value={N0(rev.billed)} sub={rev.revised ? tx('{a} of contract', { a: P0(rev.billed / rev.revised) }) : undefined} bar={rev.revised ? { v: rev.billed, max: rev.revised } : undefined} />
           <Stat label={tx('Earned revenue (cost %)')} value={N0(w.earned)} sub={tx('Completion {pct} · actual ÷ EAC', { pct: P0(w.pct) })} />
           <Stat label={w.overUnder >= 0 ? tx('Overbilling') : tx('Underbilling')} value={N0(Math.abs(w.overUnder))} tone={w.overUnder < 0 ? 'warn' : 'info'} sub={w.overUnder < 0 ? tx('Work done exceeds billing: prepare a progress payment') : tx('Billed more than work done')} />

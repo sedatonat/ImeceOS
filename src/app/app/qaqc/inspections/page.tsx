@@ -50,7 +50,7 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
         <StatusTabs tabs={TABS.map(([k, l]) => ({ k, l, n: rows.filter(f[k]).length, tone: k === 'late' || k === 'rejected' || k === 'hold' ? 'danger' : k === 'mine' ? 'gold' : k === 'wet' ? 'warn' : undefined }))} cur={tab} href={(k) => keep({ tab: k })} />}
         <div className="flex flex-wrap items-center gap-3">
           <Chips items={[['', tx('All types')], ...Object.entries(KIND).map(([k, v]) => [k, v.short] as [string, string])]} cur={sp.k ?? ''} href={(k) => keep({ k: k || undefined })} />
-          <form className="ms-auto flex gap-2"><input type="hidden" name="tab" value={tab} />{sp.k && <input type="hidden" name="k" value={sp.k} />}
+          <form className="ms-auto flex flex-wrap gap-2"><input type="hidden" name="tab" value={tab} />{sp.k && <input type="hidden" name="k" value={sp.k} />}
             <select name="v" defaultValue={sp.v ?? ''} className="input !w-auto"><option value="">{tx('All companies')}</option>{L.vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
             <input name="q" defaultValue={sp.q ?? ''} placeholder={tx('No or title')} className="input !w-48" /><button className="btn-ghost">{tx('Search')}</button></form>
         </div>

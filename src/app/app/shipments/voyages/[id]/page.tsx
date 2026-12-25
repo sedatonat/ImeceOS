@@ -116,8 +116,8 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
       {tab === 'sevkiyat' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-2 lg:col-span-2">
-            <table className="tbl"><thead><tr><th>SCN</th><th>{tx('Item name')}</th><th>{tx('Bill of lading')}</th><th className="text-end">{tx('Gross kg')}</th></tr></thead>
-              <tbody>{(sh ?? []).map((s) => <tr key={s.id}><td><Link href={`/app/shipments/${s.id}`} className="font-mono text-gold">{s.scn}</Link></td><td>{s.description}</td><td>{(cons ?? []).find((c) => c.id === s.consignment_id)?.number ?? '—'}</td><td className="text-end">{fmtNum(s.gross_weight)}</td></tr>)}</tbody></table>
+            <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>SCN</th><th>{tx('Item name')}</th><th>{tx('Bill of lading')}</th><th className="text-end">{tx('Gross kg')}</th></tr></thead>
+              <tbody>{(sh ?? []).map((s) => <tr key={s.id}><td><Link href={`/app/shipments/${s.id}`} className="font-mono text-gold">{s.scn}</Link></td><td>{s.description}</td><td>{(cons ?? []).find((c) => c.id === s.consignment_id)?.number ?? '—'}</td><td className="text-end">{fmtNum(s.gross_weight)}</td></tr>)}</tbody></table></div>
           </section>
           <section className="card h-fit p-4"><p className="kicker">{tx('Attach shipment')}</p>
             <form action={attachShipment} className="mt-3 grid gap-2"><input type="hidden" name="voyage_id" value={v.id} />
@@ -130,11 +130,11 @@ export default async function VoyageDetail({ params, searchParams }: { params: {
       {tab === 'konteyner' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-2 lg:col-span-2">
-            <table className="tbl"><thead><tr><th>{tx('No.')}</th><th>{tx('Container type')}</th><th>{tx('ISO type code')}</th><th>{tx('Container ownership')}</th><th>{tx('Port arrival')}</th><th className="text-end">{tx('Free days')}</th><th>{tx('Demurrage')}</th></tr></thead>
+            <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('No.')}</th><th>{tx('Container type')}</th><th>{tx('ISO type code')}</th><th>{tx('Container ownership')}</th><th>{tx('Port arrival')}</th><th className="text-end">{tx('Free days')}</th><th>{tx('Demurrage')}</th></tr></thead>
               <tbody>{(cont ?? []).map((c) => {
                 const box = clock.find((b) => b.id === c.id), left = box ? daysLeft(box, todayIst()) : null;
                 return <tr key={c.id}><td className="font-mono">{c.container_no}{c.no_override_reason && <span className="block text-[10px] text-warn" title={c.no_override_reason}>{tx('Container number check digit is wrong')}</span>}</td><td>{c.container_type}{ct.get(c.iso_type)?.is_high_cube && <span className="ms-1"><Pill tone="info" dot={false} title={tx('High cube (HC)')}>HC</Pill></span>}</td><td className="font-mono text-[12px]">{c.iso_type ?? '—'}</td><td>{c.ownership === 'shipper' ? tx('Shipper (SOC)') : tx('Carrier (COC)')}</td><td>{fmtDate(c.ata_port)}</td><td className="text-end">{c.allowance_days ?? '—'}</td><td>{left === null ? '—' : <Link href={`/app/logistics/containers?id=${c.id}`} className={`hover:underline ${left < 0 ? 'text-danger' : 'text-ok'}`}>{box!.back_on ? (left < 0 ? tx('handed back {n} days late', { n: -left }) : tx('handed back in time')) : left < 0 ? tx('{n} days over', { n: -left }) : tx('{n} days left', { n: left })}</Link>}</td></tr>;
-              })}</tbody></table>
+              })}</tbody></table></div>
             {!cont?.length && <p className="p-3 text-sm text-muted">{tx('No containers.')}</p>}
             {!!cont?.length && <p className="p-3 text-[12px] text-muted">{tx('TEU total')}: <b className="font-mono text-ink">{fmtNum(teu, 2)}</b> · {tx('{n} containers', { n: cont.length })}</p>}
           </section>

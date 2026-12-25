@@ -273,7 +273,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
         {n.status === 'closed' && <section className="card p-4 text-[14px]"><p className="font-semibold text-ok">{tx('Closed ·')}{' '}{fmtDate(n.closed_date)}</p><p className="text-muted">{tx('Approved by:')}{' '}{n.approved_by ?? '—'}</p>{n.verification && <p className="mt-1">{tx('Verification:')}{' '}{n.verification}</p>}<Link href={lessonDraftHref({ source: 'ncr', source_ref: n.number, title: n.title, project_id: n.project_id, vendor_id: n.vendor_id, area: 'kalite', what_happened: n.description, root_cause: n.root_cause })} className="mt-2 inline-block text-[13px] text-gold hover:underline">{tx('Save as lesson')} →</Link></section>}
         <section className="card p-4">
           <div className="flex items-center justify-between"><p className="kicker">{tx('Cost ·')}{' '}{n.currency}</p>{n.backcharge && <span className="pill border-warn/60 text-warn">{tx('Back-charge:')}{' '}{vendors?.find((v) => v.id === (n.backcharge_vendor_id ?? n.vendor_id))?.name ?? tx('no company selected')}</span>}</div>
-          <table className="tbl mt-2">
+          <div className="overflow-x-auto"><table className="tbl mt-2">
             {!canEdit && <thead><tr><th>{tx('Code')}</th><th className="text-end">{tx('Estimated')}</th><th className="text-end">{tx('Actual amount spent')}</th></tr></thead>}
             <tbody>
               {(costs ?? []).map((c: any) => {
@@ -297,7 +297,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
                 ? <tr><td colSpan={3}><div className="flex flex-wrap justify-between gap-x-3 font-semibold"><span>{tx('Total')}</span><span>{tx('Estimated')} {fmtMoney(totEst)}</span><span>{tx('Actual amount spent')} {fmtMoney(totAct)}</span></div></td></tr>
                 : <tr><td className="font-semibold">{tx('Total')}</td><td className="text-end font-semibold">{fmtMoney(totEst)}</td><td className="text-end font-semibold">{fmtMoney(totAct)}</td></tr>}
             </tbody>
-          </table>
+          </table></div>
           {!costs?.length && <p className="mt-2 text-[12px] text-muted">{tx('No cost code. In chat type')}{' '}<code>{tx('/cost 2310')}</code>{' '}{tx('or add it from Detail.')}</p>}
         </section>
         <Link href="?sekme=detay" className="card flex flex-wrap items-center gap-1.5 p-4 hover:border-layer/60">

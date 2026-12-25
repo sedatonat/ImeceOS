@@ -175,11 +175,11 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
           <section className="card p-4">
             <p className="kicker">{tx('Invited bidders')}</p>
-            <table className="tbl mt-2"><thead><tr><th>{tx('Vendor')}</th><th>{tx('Status')}</th><th>{tx('Invitation')}</th><th /></tr></thead>
+            <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Vendor')}</th><th>{tx('Status')}</th><th>{tx('Invitation')}</th><th /></tr></thead>
               <tbody>{B.map((b: any) => (
                 <tr key={b.vendor_id} className={b.status === 'declined' ? 'opacity-50' : ''}><td>{b.vendors?.name}{r.nda_required && <span className="ms-2"><Pill tone={ndaOk.has(b.vendor_id) ? 'ok' : 'warn'}>{ndaOk.has(b.vendor_id) ? 'NDA' : tx('No NDA')}</Pill></span>}</td><td>{b.status === 'quoted' ? tx('Quoted') : b.status === 'declined' ? tx('Inactive {a}', { a: fmtDateTime(b.passive_at) }) : tx('Invited')}</td><td className="text-[11px]">{fmtDate(b.invited_at)}</td>
                   <td><form action={setBidderPassive}><input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} /><input type="hidden" name="on" value={b.status === 'declined' ? '0' : '1'} /><button className="text-[12px] text-muted hover:text-gold">{b.status === 'declined' ? tx('Make active') : tx('Deactivate')}</button></form></td></tr>
-              ))}</tbody></table>
+              ))}</tbody></table></div>
             {!B.length && <p className="mt-2 text-sm text-muted">{tx('No invitations yet.')}</p>}
           </section>
           <section className="card p-4">
@@ -202,10 +202,10 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
 
       {tab === 'kalem' && (
         <section className="card m-4 sm:m-6 p-4">
-          <table className="tbl"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th>{tx('MR item')}</th></tr></thead>
+          <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th>{tx('MR item')}</th></tr></thead>
             <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}
               {open && lk && <details><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary><form action={updateRfqLine} className="mt-2 grid gap-2 sm:grid-cols-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="rfq_id" value={r.id} /><LineFields fields={RFQ_LINE_EXTRA} lk={lk} row={l} id={'rl' + l.id} /><button className="btn-ghost !py-1 sm:col-span-3">{tx('Save')}</button></form></details>}
-            </td><td className="text-end">{fmtNum(l.qty, 3)}</td><td>{l.unit}</td><td className="text-[11px] text-muted">{l.mr_line_id ? tx('linked') : tx('free item')}</td></tr>)}</tbody></table>
+            </td><td className="text-end">{fmtNum(l.qty, 3)}</td><td>{l.unit}</td><td className="text-[11px] text-muted">{l.mr_line_id ? tx('linked') : tx('free item')}</td></tr>)}</tbody></table></div>
           {open && <form action={addRfqLine} className="mt-3 grid gap-2 sm:grid-cols-6"><input type="hidden" name="rfq_id" value={r.id} /><input name="item_no" placeholder="#" className="input" /><input name="description" required placeholder={tx('Item description')} className="input sm:col-span-3" /><input name="qty" required placeholder={tx('Qty')} className="input" /><input name="unit" defaultValue="EA" className="input" /><button className="btn-ghost sm:col-span-6 sm:w-32">{tx('+ Item')}</button></form>}
         </section>
       )}

@@ -15,7 +15,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import { Cols, FORM_ROW, rowStyle } from '@/components/FormTable';
 
 /** Widths of the columns: WPS, type, cost code, budget item, description, original, old changes, currency, buttons. */
-const LINE = [72, 84, 92, 112, null, 146, 116, 66, 118];
+const LINE = [78, 84, 106, 112, null, 146, 116, 66, 118];
 
 export default async function Butce({ searchParams }: { searchParams: { p?: string; sekme?: string; durum?: string } }) {
   const { supabase, user } = await requireActive();
@@ -91,7 +91,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                 <input name="reason" placeholder={tx('Reason')} className="input" />
               </div>
               <div className="grid gap-1.5">
-                {lines.map((_, i) => <div key={i} className="grid grid-cols-[1fr_140px_160px_2fr] gap-1.5">
+                {lines.map((_, i) => <div key={i} className="grid grid-cols-2 gap-1.5 border-b border-border/60 pb-2 last:border-0 sm:grid-cols-[1fr_140px_160px_2fr] sm:border-0 sm:pb-0">
                   <input name={`wps_code_${i}`} list="wps" placeholder={i === 0 ? tx('Source WPS (−)') : i === 1 ? tx('Target WPS (+)') : 'WPS'} className="input !py-1.5 font-mono text-[12px]" />
                   <select name={`cost_type_${i}`} className="input !py-1.5"><option value="">{tx('Type')}</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
                   <input name={`amount_${i}`} placeholder={i === 0 ? '-1.000.000' : tx('Amount (±)')} className="input !py-1.5 text-end" />
@@ -109,7 +109,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                   <span className="code text-gold">{c.number}</span><span className="font-semibold">{c.title}</span><StatusPill s={c.status} label={STATUS_TR[c.status]} /><span className="chip">{BCH_KIND_TR[c.kind]}</span>
                   <span className="ms-auto text-[12px] text-muted">{tx('{created_at} · net', { created_at: fmtDateTime(c.created_at) })} <b className="tabular-nums text-ink">{N0(sum)}</b></span>
                 </div>
-                <table className="tbl min-w-full"><tbody>{ls.map((l) => <tr key={l.id}><td className="code w-32">{l.wps_code}</td><td className="w-24">{l.cost_type ?? '—'}</td><td>{l.note ?? ''}</td><td className={`text-end tabular-nums ${Number(l.amount) < 0 ? 'text-danger' : 'text-ok'}`}>{N0(Number(l.amount))}</td></tr>)}</tbody></table>
+                <div className="overflow-x-auto"><table className="tbl min-w-full"><tbody>{ls.map((l) => <tr key={l.id}><td className="code w-32">{l.wps_code}</td><td className="w-24">{l.cost_type ?? '—'}</td><td>{l.note ?? ''}</td><td className={`text-end tabular-nums ${Number(l.amount) < 0 ? 'text-danger' : 'text-ok'}`}>{N0(Number(l.amount))}</td></tr>)}</tbody></table></div>
                 <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-[12px]">
                   {c.reason && <span className="me-auto text-muted">{tx('Reason:')} {c.reason}</span>}
                   {c.status === 'draft' && <form action={setBudgetChangeStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="to" value="pending" /><button className="btn-ghost !py-1 text-[12px]">{tx('Send for approval')}</button></form>}

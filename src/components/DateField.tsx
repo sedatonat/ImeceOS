@@ -30,7 +30,7 @@ export default function DateField({ name, value, defaultValue, onChange, classNa
     onChange?.({ target: { value: next, name }, currentTarget: { value: next, name } } as unknown as ChangeEvent<HTMLInputElement>);
   };
   return (
-    <span className={`relative inline-flex min-w-[8.5rem] max-w-full align-middle ${/(^|\s)!?w-/.test(className) ? '' : 'w-full'}`}>
+    <span className={`relative inline-flex max-w-full align-middle ${/(^|\s)!?w-/.test(className) ? '' : 'w-full min-w-[8.5rem]'}`}>
       <input {...rest} ref={box} type="text" inputMode="numeric" placeholder={tx('dd.mm.yyyy')} autoComplete="off" form={form} required={required} disabled={disabled} className={`${className} !pe-8`}
         value={text}
         onChange={(e) => { setText(e.target.value); commit(textToIso(e.target.value)); }}

@@ -42,7 +42,7 @@ export default async function Donemler() {
             action={<div className="flex items-center gap-2">{P.close && y.status === 'open' && (closing.get(y.id)
               ? <a href={`/app/accounting/entries/${closing.get(y.id)}`} className="text-[12px] text-gold">{tx('Closing entry →')}</a>
               : <form action={closeYear}><input type="hidden" name="year" value={y.year} /><ConfirmButton className="btn-ghost !py-1 text-[12px]" title={tx('{year} year-end closing', { year: y.year })} message={tx('The year balances of class 6 and 7 accounts are closed and the result is posted to 590 / 591. Enter final records such as the tax provision first. Can be undone with a reversal if needed.')}>{tx('Closing entry')}</ConfirmButton></form>)}<StatusPill s={y.status === 'open' ? 'approved' : 'closed'} label={y.status === 'open' ? tx('Open') : tx('Closed')} /><Toggle table="year" row={y} /></div>} pad={false}>
-            <table className="tbl min-w-full">
+            <div className="overflow-x-auto"><table className="tbl min-w-full">
               <thead><tr><th>{tx('Period')}</th><th>{tx('Date')}</th><th>{tx('Status')}</th><th>{tx('Last action')}</th><th /></tr></thead>
               <tbody>{(periods ?? []).filter((p: any) => p.fiscal_year_id === y.id).map((p: any) => (
                 <tr key={p.id}>
@@ -52,7 +52,7 @@ export default async function Donemler() {
                   <td className="text-[12px] text-muted">{p.reopened_at && (!p.closed_at || p.reopened_at > p.closed_at) ? tx('Reopened {reopened_at} · {b}', { reopened_at: fmtDateTime(p.reopened_at), b: p.reopen_reason ?? '' }) : p.closed_at ? tx('Closed {closed_at}', { closed_at: fmtDateTime(p.closed_at) }) : '—'}</td>
                   <td>{y.status === 'open' && <Toggle table="period" row={p} />}</td>
                 </tr>))}</tbody>
-            </table>
+            </table></div>
           </Section>))}
       </div>
     </div>

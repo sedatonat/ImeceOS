@@ -23,7 +23,8 @@ export default async function WorkflowsPanel({ searchParams, base }: { searchPar
     const a = st.indexOf(t.from_status), b = st.indexOf(t.to_status);
     const fwd = b > a, span = Math.abs(b - a);
     const x1 = x(t.from_status) + W / 2 + (fwd ? 10 : -10), x2 = x(t.to_status) + W / 2 + (fwd ? -10 : 10);
-    const y = fwd ? Y : Y + H, k = fwd ? -1 : 1, h = span === 1 ? 34 + (i % 2) * 10 : 30 + span * 26;
+    const twin = trs.slice(0, i).filter((o) => o.from_status === t.from_status && o.to_status === t.to_status).length; // each further transition between the same two gets an arc of its own
+    const y = fwd ? Y : Y + H, k = fwd ? -1 : 1, h = (span === 1 ? 34 + (i % 2) * 10 : 30 + span * 26) + twin * 18;
     const d = `M${x1} ${y} C${x1} ${y + k * h}, ${x2} ${y + k * h}, ${x2} ${y}`;
     return { d, lx: (x1 + x2) / 2, ly: y + k * (h * 0.75) + (fwd ? -4 : 12) };
   };

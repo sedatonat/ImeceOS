@@ -25,8 +25,8 @@ export default async function UosdDetail({ params }: { params: { id: string } })
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card p-4 lg:col-span-2">
-          <table className="tbl"><thead><tr><th>{tx('Inv.')}</th><th>{tx('Item name')}</th><th>{tx('Type')}</th><th className="text-end">{tx('Qty.')}</th><th>{tx('Note')}</th></tr></thead>
-            <tbody>{(items ?? []).map((i: any) => <tr key={i.id}><td className="font-mono">{i.inventory_items?.inv_no}</td><td>{i.inventory_items?.description}</td><td>{UOSD[i.uosd_type]}</td><td className="text-end">{fmtNum(i.qty, 3)} {i.inventory_items?.unit}</td><td className="text-[12px]">{i.notes}</td></tr>)}</tbody></table>
+          <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Inv.')}</th><th>{tx('Item name')}</th><th>{tx('Type')}</th><th className="text-end">{tx('Qty.')}</th><th>{tx('Note')}</th></tr></thead>
+            <tbody>{(items ?? []).map((i: any) => <tr key={i.id}><td className="font-mono">{i.inventory_items?.inv_no}</td><td>{i.inventory_items?.description}</td><td>{UOSD[i.uosd_type]}</td><td className="text-end">{fmtNum(i.qty, 3)} {i.inventory_items?.unit}</td><td className="text-[12px]">{i.notes}</td></tr>)}</tbody></table></div>
           {!items?.length && <p className="mt-3 text-sm text-muted">{tx('No items.')}</p>}
         </section>
         <section className="card h-fit p-4">

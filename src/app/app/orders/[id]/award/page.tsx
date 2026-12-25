@@ -85,8 +85,8 @@ export default async function Award({ params, searchParams }: { params: { id: st
           {groups.map(([g, ls]) => (
             <details key={g} open className="card p-3">
               <summary className="cursor-pointer text-sm font-medium"><span className="font-mono text-gold">{g}</span>{' '}{tx('· {length} items', { length: ls.length })}</summary>
-              <table className="tbl mt-2"><thead><tr><th>{tx('Select')}</th><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Remaining')}</th><th>{tx('Item type')}</th><th>{tx('Cost')}</th><th>ROS</th></tr></thead>
-                <tbody>{ls.map((l: any) => <tr key={l.id}><td><input type="checkbox" name="sec" value={l.id} disabled={l.left <= 0} /></td><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)} {l.unit}</td><td className="text-end">{fmtNum(l.left, 3)}</td><td className="text-[11px]">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? ''}</td><td className="font-mono text-[11px]">{l.cost_code ?? '—'}</td><td>{fmtDate(l.ros_date)}</td></tr>)}</tbody></table>
+              <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Select')}</th><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Remaining')}</th><th>{tx('Item type')}</th><th>{tx('Cost')}</th><th>ROS</th></tr></thead>
+                <tbody>{ls.map((l: any) => <tr key={l.id}><td><input type="checkbox" name="sec" value={l.id} disabled={l.left <= 0} /></td><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)} {l.unit}</td><td className="text-end">{fmtNum(l.left, 3)}</td><td className="text-[11px]">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? ''}</td><td className="font-mono text-[11px]">{l.cost_code ?? '—'}</td><td>{fmtDate(l.ros_date)}</td></tr>)}</tbody></table></div>
             </details>
           ))}
           {!rows.length && <p className="text-sm text-muted">{tx('No items to award.')}</p>}

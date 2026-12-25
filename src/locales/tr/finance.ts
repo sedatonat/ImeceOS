@@ -589,6 +589,7 @@ export const finance: Record<string, string> = {
   'screen. When the invoice is fully collected, this progress payment becomes “Collected” automatically and the accounting entry is written.': 'ekranından girin. Fatura tamamen tahsil edilince bu hakediş kendiliğinden “Tahsil edildi” olur ve muhasebe fişi yazılır.',
   'Progress payment schedule (SOV) · cumulative % · retention, advance recovery, VAT · client approval · collection · WIP': 'Hakediş planı (SOV) · kümülatif % · teminat, avans mahsubu, KDV · işveren onayı · tahsilat · WIP',
   'Revised contract': 'Revize sözleşme',
+  'incl. {n} price escalation': '{n} fiyat farkı dahil',
   'Certified progress payments (cumulative gross)': 'Onaylı hakediş (kümülatif brüt)',
   '{a} of contract': 'Sözleşmenin {a}\'i',
   'Earned revenue (cost %)': 'Kazanılmış hasılat (maliyet %)',

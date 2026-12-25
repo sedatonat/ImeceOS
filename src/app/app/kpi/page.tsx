@@ -104,7 +104,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                   <label className="text-[11px] text-muted">{tx('Indicator type')}<select name="kind" defaultValue={t.kind ?? 'lagging'} className="input mt-1"><option value="leading">{tx('Leading')}</option><option value="lagging">{tx('Lagging')}</option></select></label>
                   <div className="flex items-end"><button className="btn-gold">{tx('Save target')}</button></div></form></details>; })()}<p className="mt-1 text-[11px] text-muted">{tx('Source:')} {sel.d.source}{sel.d.overlap_note ? tx(' · Overlap: {overlap_note}', { overlap_note: sel.d.overlap_note }) : ''}</p>
               <p className="mt-3 font-semibold">{tx('Records lowering the score · what if fixed?')}</p>
-              <table className="tbl mt-1"><thead><tr><th>{tx('Records')}</th><th>{tx('Cause')}</th><th className="text-end">{tx('Amount')}</th><th className="text-end">{tx('If fixed')}</th><th></th></tr></thead>
+              <div className="overflow-x-auto"><table className="tbl mt-1"><thead><tr><th>{tx('Records')}</th><th>{tx('Cause')}</th><th className="text-end">{tx('Amount')}</th><th className="text-end">{tx('If fixed')}</th><th></th></tr></thead>
                 <tbody>{bad.slice(0, 15).map((i) => { const r = sel.r!; const low = LOWER_KPIS.includes(sel.d.code); const ifC = pct(r.num_count + (low ? -1 : 1), r.den_count), ifA = pct(r.num_amount + (low ? -i.amount : i.amount), r.den_amount); return (
                   <tr key={i.ref_id + i.label}><td><Link href={i.href} className="font-mono text-[12px] text-gold">{i.label}</Link><p className="max-w-[220px] truncate text-[11px] text-muted">{i.sub}</p></td><td className="text-[12px]">{i.why}</td><td className="text-end font-mono">{isDay(sel.d.code) ? tx('{n} d', { n: fmtNum(i.amount, 0) }) : M(i.amount)}</td>
                     <td className="text-end font-mono text-[12px] text-ok">{isDay(sel.d.code) ? '—' : <>{N(ifC)} / {N(ifA)}</>}</td>
@@ -112,7 +112,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                       <form action={addKpiNote} className="mt-1 w-64 space-y-1"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><input type="hidden" name="kpi_code" value={sel.d.code} /><input type="hidden" name="ref_type" value={i.ref_type} /><input type="hidden" name="ref_id" value={i.ref_id} /><input type="hidden" name="ref_label" value={i.label} />
                         <select name="kind" className="input !py-1 text-[12px]"><option value="explanation">{tx('Description')}</option><option value="dispute">{tx('Objection (exclude from score)')}</option></select>
                         <select name="reason_code" className="input !py-1 text-[12px]">{REASONS.map(([k2, l]) => <option key={k2} value={k2}>{l}</option>)}</select>
-                        <textarea name="body" required className="input !py-1 text-[12px]" placeholder={tx('Note')} /><button className="btn-gold !py-1 text-[12px]">{tx('Save')}</button></form></details></td></tr>); })}</tbody></table>
+                        <textarea name="body" required className="input !py-1 text-[12px]" placeholder={tx('Note')} /><button className="btn-gold !py-1 text-[12px]">{tx('Save')}</button></form></details></td></tr>); })}</tbody></table></div>
               {!bad.length && <p className="text-sm text-ok">{tx('No record lowers the score on this criterion.')}</p>}
             </section>
             <section className="space-y-3">

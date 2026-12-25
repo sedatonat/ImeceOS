@@ -57,12 +57,12 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
 
         <Section title={tx('Open items')} sub={tx('Ageing by due date')} pad={false}>
           {(open ?? []).length ? (
-            <table className="tbl min-w-full"><thead><tr><th>{tx('Document')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th>{tx('Age')}</th><th className="text-end">{tx('Open amount')}</th></tr></thead>
+            <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Document')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th>{tx('Age')}</th><th className="text-end">{tx('Open amount')}</th></tr></thead>
               <tbody>{(open ?? []).map((o: any) => <tr key={o.doc_id}>
                 <td>{o.doc_type === 'sales_invoice' ? <Link href={`/app/accounting/sales/${o.doc_id}`} className="text-gold">{o.ref}</Link> : <Link href={`/app/cost/${o.doc_type === 'invoice' ? 'invoices' : 'progress-payments'}/${o.doc_id}`} className="text-gold">{o.ref}</Link>} <span className="text-muted">{o.side === 'receivable' ? tx('credit') : tx('debit')}</span></td>
                 <td>{fmtDate(o.doc_date)}</td><td>{fmtDate(o.due_date)}</td>
                 <td className={o.bucket === '90+' ? 'text-danger' : o.bucket === 'not_due' ? 'text-muted' : ''}>{BUCKETS.find(([k]) => k === o.bucket)?.[1]}</td>
-                <td className="text-end tabular-nums">{money(o.open_amount)} {o.currency}</td></tr>)}</tbody></table>
+                <td className="text-end tabular-nums">{money(o.open_amount)} {o.currency}</td></tr>)}</tbody></table></div>
           ) : <Empty compact title={tx('No open items')} />}
         </Section>
 

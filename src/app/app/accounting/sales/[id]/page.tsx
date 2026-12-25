@@ -57,8 +57,8 @@ export default async function SalesInvoice({ params }: { params: { id: string } 
           </Section>
           <Section title={tx('Collections')} pad={false}>
             {(rec ?? []).length ? (
-              <table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Status')}</th></tr></thead>
-                <tbody>{(rec ?? []).map((r: any) => <tr key={r.id} className={r.status === 'posted' ? '' : 'text-muted line-through'}><td className="code">{r.number}</td><td>{fmtDate(r.received_on)}</td><td className="text-end tabular-nums">{money(r.amount)}</td><td>{r.status === 'posted' ? tx('Recorded') : tx('Cancel · {a}', { a: r.cancel_reason ?? '' })}</td></tr>)}</tbody></table>
+              <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Status')}</th></tr></thead>
+                <tbody>{(rec ?? []).map((r: any) => <tr key={r.id} className={r.status === 'posted' ? '' : 'text-muted line-through'}><td className="code">{r.number}</td><td>{fmtDate(r.received_on)}</td><td className="text-end tabular-nums">{money(r.amount)}</td><td>{r.status === 'posted' ? tx('Recorded') : tx('Cancel · {a}', { a: r.cancel_reason ?? '' })}</td></tr>)}</tbody></table></div>
             ) : <Empty compact title={tx('No collections')} />}
           </Section>
         </div>
