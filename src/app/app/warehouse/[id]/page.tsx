@@ -25,7 +25,7 @@ import DeleteButton from '@/components/DeleteButton';
 
 export default async function StockDoc({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
-  const { data: d } = await supabase.from('stock_docs').select('*, w:warehouses!stock_docs_warehouse_id_fkey(code, name), tw:warehouses!stock_docs_to_warehouse_id_fkey(code, name), projects(job_no), vendors(name), shipments(scn)').eq('id', params.id).maybeSingle();
+  const { data: d } = await supabase.from('stock_docs').select('*, w:warehouses!stock_docs_warehouse_id_fkey(code, name), tw:warehouses!stock_docs_to_warehouse_id_fkey(code, name), projects(job_no), vendors(name), shipments(scn), sc:po!stock_docs_for_po_fkey(id, number, vendors(name))').eq('id', params.id).maybeSingle();
   if (!d) notFound();
   const m = DOC[d.doc_type];
   const [{ data: moves }, { data: locs }, { data: items }, { data: stock }, { data: outs }] = await Promise.all([
@@ -75,7 +75,7 @@ export default async function StockDoc({ params }: { params: { id: string } }) {
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card grid grid-cols-2 gap-3 p-4 text-sm sm:grid-cols-4 lg:col-span-3">
-          {F(tx('Project'), d.projects?.job_no)}{F(tx('Vendor'), d.vendors?.name)}{F(tx('Shipment'), d.shipments?.scn)}{F(tx('Invoice'), d.invoice_no)}{F(tx('Delivery note'), d.delivery_note_no)}{F(tx('Licence plate'), d.truck_no)}{F(tx('Work order'), d.work_order)}{F(tx('Equipment'), d.equipment_code)}
+          {F(tx('Project'), d.projects?.job_no)}{F(tx('Vendor'), d.vendors?.name)}{F(tx('Shipment'), d.shipments?.scn)}{F(tx('Invoice'), d.invoice_no)}{F(tx('Delivery note'), d.delivery_note_no)}{F(tx('Licence plate'), d.truck_no)}{F(tx('Work order'), d.work_order)}{F(tx('Equipment'), d.equipment_code)}{F(tx('For a subcontractor'), d.sc && <Link className="text-gold" href={`/app/orders/${d.sc.id}`}>{d.sc.vendors?.name} · {d.sc.number}</Link>)}
           {F(tx('Received by'), d.received_by)}{F(tx('Issued by'), d.issued_by)}{F(tx('Requester / custodian'), d.requested_by)}{F(tx('Returned by'), d.returned_by)}{F(tx('Transferred by'), d.transferred_by)}{F(tx('Back-dating reason'), d.date_reason)}{F(tx('Liquid operation'), d.is_liquid ? tx('Yes') : null)}{F(tx('Equipment work order'), d.eq_wo_number && <Link className="text-gold" href={`/app/equipment/maintenance/${d.eq_wo_number}`}>{d.eq_wo_number}</Link>)}{F(tx('Mass process'), d.mass_process ? tx('Yes') : null)}{F(tx('Update date'), d.updated_at && fmtDateTime(d.updated_at))}{F(tx('Note'), d.notes)}
         </section>
         {(appr ?? []).length > 0 && (

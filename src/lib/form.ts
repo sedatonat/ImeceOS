@@ -1,7 +1,7 @@
 import { fail } from './fail';
 import { getLang } from './i18n';
 import { readNumber } from './form-number';
-import { parseMoney } from './number';
+import { numberInput, parseMoney } from './number';
 import { tx } from './tx';
 export const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 export const num = (f: FormData, k: string) => readNumber(f.get(k)?.toString());
@@ -13,4 +13,9 @@ export function between(f: FormData, k: string, what: string, lo: number, hi = I
   const n = num(f, k);
   if (n === null || (Number.isInteger(n) && n >= lo && n <= hi)) return n;
   return fail(hi === Infinity ? tx('{what} must be a whole number, {a} or more.', { what, a: lo }) : tx('{what} must be a whole number between {a} and {b}.', { what, a: lo, b: hi }));
+}
+/** The same for a figure that may have decimals: a volume, litres per hour, a percentage. */
+export function within(f: FormData, k: string, what: string, lo: number, hi: number): number | null {
+  const n = num(f, k);
+  return n === null || (n >= lo && n <= hi) ? n : fail(tx('{what} must lie between {a} and {b}.', { what, a: numberInput(lo), b: numberInput(hi) }));
 }

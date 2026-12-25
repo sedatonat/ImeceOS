@@ -136,6 +136,10 @@ export function parseBill(text: string, lang: 'tr' | 'en' = 'tr'): { items: NewI
 export const searchWords = (d: string) => d.replace(/[^\p{L}\p{N}Ø.\s-]/gu, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(ve|ile|için|the|and|for|with|yapılması|temini|montajı|işleri|adet)$/i.test(w)).slice(0, 2).join(' ');
 export const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 
+/** "M2", "m²" and "M²" are one unit. A side without a unit takes every figure. */
+const unitKey = (u: string | null | undefined) => (u ?? '').trim().toLowerCase().replace('²', '2').replace('³', '3').replace(/^(mt|metre|mtül)$/, 'm').replace(/^tn$/, 'ton');
+export const sameUnit = (a: string | null | undefined, b: string | null | undefined) => { const x = unitKey(a), y = unitKey(b); return !x || !y || x === y; };
+
 // ── What past tenders teach ──
 export type Won = { key: string; bids: number; won: number; pct: number; value: number };
 /** Won against won plus lost, by any property. Tenders we did not enter are not counted. */

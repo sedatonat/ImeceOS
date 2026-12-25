@@ -333,7 +333,7 @@ export const components: Record<string, string> = {
   'Not saved:': 'Kaydedilmedi:',
   'One part could not be saved:': 'Bir bölümü kaydedilemedi:',
   'Nothing was changed. The record may have changed in the meantime, or you may not have the right to do this.': 'Hiçbir şey değişmedi. Kayıt bu arada değişmiş olabilir ya da bunu yapma yetkiniz olmayabilir.',
-  '{what} must be a whole number between {a} and {b}.': '{what} {a} ile {b} arasında bir tam sayı olmalı.',
+  '{what} must be a whole number between {a} and {b}.': '{what} {a} ile {b} arasında bir tam sayı olmalı.', '{what} must lie between {a} and {b}.': '{what} {a} ile {b} arasında olmalı.',
   '{what} must be a whole number, {a} or more.': '{what} tam sayı olmalı, en az {a}.',
   'The budget cannot be below zero.': 'Bütçe sıfırın altında olamaz.',
   'Organisation (tenant)': 'Kuruluş',

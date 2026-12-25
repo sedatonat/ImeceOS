@@ -218,6 +218,7 @@ export const FORMS: Record<string, [table: string, arg: string, column?: string]
   ct_damage_save: [['ct_damages', 'p.id']], ct_policy_save: [['ct_policies', 'p.paper_id', 'paper_id']],
   fb_load_save: [['fb_loads', 'p.id']], fb_piece_save: [['fb_pieces', 'p_id']], fn_loan_note: [['fn_loans', 'p_id']], fn_loan_save: [['fn_loans', 'p_id']],
   hse_scaffold_save: [['hse_scaffolds', 'p.id']], la_complaint_save: [['la_complaints', 'p.id']], lg_stay_save: [['lg_stays', 'p.id'], ['lg_stay_items', 'p.id', 'stay_id']],
+  po_return_save: [['po_returns', 'p_doc', 'doc_id']], wh_handed_save: [['wh_handed', 'p_id']],
   jv_save: [['jv_ventures', 'p.id'], ['jv_partners', 'p.id', 'venture_id']], jv_call_save: [['jv_calls', 'p.id']], jv_move_save: [['jv_moves', 'p.id']], jv_matter_save: [['jv_matters', 'p.id']],
 };
 

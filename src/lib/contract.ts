@@ -43,9 +43,9 @@ export function planCondition(l: { trigger_type: string; milestone_actual?: stri
   return null;
 }
 
-export const CLAIM_KINDS = ['overbilling', 'fx_difference', 'return', 'damage', 'penalty', 'advance_refund', 'camp', 'property'] as const;
+export const CLAIM_KINDS = ['overbilling', 'fx_difference', 'return', 'damage', 'penalty', 'advance_refund', 'camp', 'property', 'material'] as const;
 export const claimKindLabel = (k: string): string =>
-  L({ overbilling: 'Over-invoicing', fx_difference: 'FX difference', return: 'Return', damage: 'Damage', penalty: 'Penalty', advance_refund: 'Advance refund', camp: 'Camp and meals', property: 'Property' } as Record<string, string>)[k] ?? k;
+  L({ overbilling: 'Over-invoicing', fx_difference: 'FX difference', return: 'Return', damage: 'Damage', penalty: 'Penalty', advance_refund: 'Advance refund', camp: 'Camp and meals', property: 'Property', material: 'Missing material' } as Record<string, string>)[k] ?? k;
 export const CLAIM_OPEN = ['open', 'agreed'] as const;
 export const CLAIM_CLOSED = ['credit_note', 'offset', 'refunded', 'written_off'] as const;
 export const claimStatusLabel = (k: string): string =>

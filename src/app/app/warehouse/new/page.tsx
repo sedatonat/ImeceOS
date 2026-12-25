@@ -8,6 +8,7 @@ import { DOC } from '../meta';
 import { createStockDoc } from '../actions';
 import { withOk } from '@/lib/fail';
 import { todayIst } from '@/lib/day';
+import { loadSubs } from '@/lib/handed-server';
 
 async function createOk(f: FormData) { 'use server'; await withOk(() => createStockDoc(f), tx('Warehouse document created.')); }
 
@@ -23,7 +24,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
     supabase.from('eq_assets').select('code, name').neq('status', 'DISPOSED').order('code').limit(1000),
     supabase.from('eq_work_orders').select('number, title, eq_assets(code)').not('status', 'in', '(DONE,CANCELLED)').order('opened_at', { ascending: false }).limit(500),
   ]);
-  const from = (sh ?? []).find((s) => s.id === searchParams.sevkiyat);
+  const from = (sh ?? []).find((s) => s.id === searchParams.sevkiyat), subs = ['withdrawal', 'return'].includes(t) ? await loadSubs(supabase) : [];
   const W = (n: string, l: string) => <Field label={l} required><select name={n} required className="input">{(whs ?? []).filter((w) => !['withdrawal', 'debit'].includes(t) || w.withdrawal_allowed !== false).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></Field>;
   const I = (n: string, l: string, p = '', req = false) => <Field label={l} required={req}><input name={n} placeholder={p} required={req} className="input" /></Field>;
   const who = { receipt: tx('Received by'), withdrawal: tx('Issued by'), debit: tx('Custody given by'), return: tx('Returned by'), transfer: tx('Transferred by'), vendor_return: tx('Returned by') }[t]!;
@@ -50,6 +51,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
           {I('person', who, '', ['receipt', 'withdrawal', 'debit', 'return', 'vendor_return'].includes(t))}
           {['withdrawal', 'debit'].includes(t) && I('requested_by', t === 'debit' ? tx('Custodian') : tx('Requested by'), '', true)}
           {t === 'return' && I('received_by', tx('Received by'), '', true)}
+          {subs.length > 0 && <Field label={tx('For a subcontractor')} hint={tx('Choose his contract, and the material is counted against his work.')} wide><select name="for_po" className="input"><option value="">{tx('No, for our own crew')}</option>{subs.map((x) => <option key={x.id} value={x.id}>{x.job} · {x.vendor} · {x.title}</option>)}</select></Field>}
           {['withdrawal', 'debit'].includes(t) && I('work_order', tx('Work order'))}
           {['withdrawal', 'debit'].includes(t) && <Field label={tx('Equipment / asset code')}><input name="equipment_code" list="eq-assets" className="input" /><datalist id="eq-assets">{(assets ?? []).map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}</datalist></Field>}
           {['withdrawal', 'debit'].includes(t) && <Field label={tx('Equipment work order')}><select name="eq_wo_number" className="input"><option value="">—</option>{(eqWo ?? []).map((w: any) => <option key={w.number} value={w.number}>{w.number} · {w.eq_assets?.code} · {w.title}</option>)}</select></Field>}
