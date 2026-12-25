@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
-import { str, num, bool } from '@/lib/form';
+import { bool, num, str, within } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
 import { leaveAsked, leaveDecided } from './notices';
 import { fmtDay, fmtNum } from '@/lib/format';
@@ -18,7 +18,7 @@ function done(r: { error: { message: string } | null; data?: unknown[] | null },
 export async function saveEmployee(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
-  const row: Record<string, unknown> = { reg_no: str(f, 'reg_no'), first_name: str(f, 'first_name'), last_name: str(f, 'last_name'), title: str(f, 'title'), email: str(f, 'email'), phone: str(f, 'phone'), unit_id: str(f, 'unit_id'), project_id: str(f, 'project_id'), manager_id: str(f, 'manager_id'), start_date: str(f, 'start_date'), end_date: str(f, 'end_date'), note: str(f, 'note'), annual_leave_days: num(f, 'annual_leave_days') ?? 14 };
+  const row: Record<string, unknown> = { reg_no: str(f, 'reg_no'), first_name: str(f, 'first_name'), last_name: str(f, 'last_name'), title: str(f, 'title'), email: str(f, 'email'), phone: str(f, 'phone'), unit_id: str(f, 'unit_id'), project_id: str(f, 'project_id'), manager_id: str(f, 'manager_id'), start_date: str(f, 'start_date'), end_date: str(f, 'end_date'), note: str(f, 'note'), annual_leave_days: num(f, 'annual_leave_days') ?? 14, leave_before: within(f, 'leave_before', tx('Leave used before our records'), 0, 2000) ?? 0 };
   if (f.has('user_id')) row.user_id = str(f, 'user_id');
   if (!row.reg_no || !row.first_name || !row.last_name || !row.start_date) fail(tx('Employee no., first name, last name and hire date are required.'));
   done(id ? await supabase.from('hr_employees').update(row).eq('id', id).select('id') : await supabase.from('hr_employees').insert(row));
