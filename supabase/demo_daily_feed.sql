@@ -4160,7 +4160,7 @@ CREATE OR REPLACE FUNCTION demo_feed.provision(p_day date)
 AS $function$
 declare v uuid; v_end date := (date_trunc('month', p_day) - interval '1 day')::date;
 begin
-  if p_day <> demo_feed.office_day(p_day, 3) or exists (select 1 from acc_journals where entry_date = v_end and description = 'Kıdem tazminatı karşılığı') then return; end if;
+  if p_day <> demo_feed.office_day(p_day, 3) or exists (select 1 from acc_journals where description = 'Kıdem tazminatı karşılığı' and (entry_date = v_end or status = 'draft')) then return; end if;
   perform demo_feed.act_as(demo_feed.who('MI-01'));
   v := pr_burden_book(v_end);
   update acc_journals set status = 'posted' where id = v;
