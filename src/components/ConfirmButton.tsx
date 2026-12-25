@@ -56,10 +56,10 @@ export default function ConfirmButton({
     <>
       {/* A field left empty is shown at once, not after the question. */}
       <button type="button" className={className} onClick={() => { if (unchecked || submit.current?.form?.reportValidity() !== false) setOpen(true); }} aria-haspopup="dialog" aria-label={label} title={hint}>{children}</button>
-      {/* The real submitter is hidden; name/value go with it. */}
-      <button ref={submit} type="submit" name={formAction ? undefined : name} value={formAction ? undefined : value} formAction={formAction} formNoValidate={unchecked} hidden tabIndex={-1} aria-hidden />
-      {/* React does not send the value of a button with an action of its own (see ActionButton). */}
-      {formAction && name && <input ref={pressed} type="hidden" name={name} value={value} disabled />}
+      {/* The real submitter is hidden; name/value go with it. React does not send the value of a button with an action of its own (see ActionButton). */}
+      {formAction
+        ? <>{name && <input ref={pressed} type="hidden" name={name} value={value} disabled />}<button ref={submit} type="submit" formAction={formAction} formNoValidate={unchecked} hidden tabIndex={-1} aria-hidden /></>
+        : <button ref={submit} type="submit" name={name} value={value} formNoValidate={unchecked} hidden tabIndex={-1} aria-hidden />}
       {reason && <input type="hidden" name={reason.name} value={why} />}
       <dialog ref={dlg} aria-labelledby={`${id}-t`} aria-describedby={message ? `${id}-m` : undefined} onClose={() => setOpen(false)} onCancel={() => setOpen(false)}
         className="w-[min(92vw,420px)] rounded-2xl whitespace-normal border border-border bg-surface p-0 text-start text-ink shadow-2xl backdrop:bg-black/50">
