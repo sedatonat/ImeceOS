@@ -34,3 +34,5 @@ begin
 end $function$;
 revoke all on function public.work_overview() from public, anon;
 grant execute on function public.work_overview() to authenticated, service_role;
+
+insert into ops.schema_versions(version) values ('0161_open_work') on conflict do nothing;
