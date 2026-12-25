@@ -1021,4 +1021,6 @@ export const database: Record<string, string> = {
   'The credit note for returned goods did not come: %': 'Geri giden malın alacak dekontu gelmedi: %',
   'Goods that were to come again are late: %': 'Yeniden gelecek mal gecikti: %',
   'Count the material of a subcontractor: %': 'Taşerondaki malzemeyi sayın: %',
+  'Enter an amount greater than zero.': 'Sıfırdan büyük bir tutar girin.',
+  'The same invoice number is already recorded for this vendor (duplicate invoice).': 'Bu tedarikçide aynı fatura numarası zaten kayıtlı (mükerrer fatura).',
 };

@@ -251,7 +251,7 @@ export const materialGaps: Record<string, string> = {
   'Lost by element': 'Elemana göre kayıp',
   'Against the limit of each element': 'Her elemanın kendi sınırına göre',
   'No pour has its drawing volume yet': 'Henüz çizim hacmi girilmiş döküm yok',
-  'Change the limits': 'Sınırları değiştir',
+  'Change the limits': 'Sınırları değiştir', 'Nothing to change: the usual limits apply.': 'Değişecek bir şey yok: olağan sınırlar geçerli.', 'ton': 'ton',
   'Save the limits': 'Sınırları kaydet',
   'Lost by site': 'Şantiyeye göre kayıp',
   'By the drawing': 'Çizime göre',
