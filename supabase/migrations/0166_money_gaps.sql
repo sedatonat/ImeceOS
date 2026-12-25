@@ -258,10 +258,11 @@ begin
   perform acc__statement_free(p_line, 'Ekstre eşleşmesi geri alındı');
 end $$;
 create or replace function public.acc_statement_note(p_line uuid, p_note text) returns void language plpgsql security definer set search_path = public as $$
+declare o uuid := core_may('acc.statements.change'); w text := nullif(btrim(p_note), '');
 begin
-  update acc_statement_lines set note = nullif(btrim(p_note), ''), noted_by = case when nullif(btrim(p_note), '') is null then null else auth.uid() end, noted_on = case when nullif(btrim(p_note), '') is null then null else core_today() end
-   where id = p_line and org_id = core_may('acc.statements.change');
-  if not found then raise exception 'Record not found'; end if;
+  if not exists (select 1 from acc_statement_lines where id = p_line and org_id = o) then raise exception 'Record not found'; end if;
+  -- the same words saved again stay the note of the person who wrote them
+  update acc_statement_lines set note = w, noted_by = case when w is not null then auth.uid() end, noted_on = case when w is not null then core_today() end where id = p_line and note is distinct from w;
 end $$;
 create or replace function public.acc_statement_undo(p_id uuid, p_reason text) returns int language plpgsql security definer set search_path = public as $$
 declare o uuid := core_may('acc.statements.change'); s acc_statements; r record; n int := 0;
@@ -472,7 +473,9 @@ begin
   if nullif(p->>'id', '') is null then
     select * into x from po where id = (p->>'po')::uuid and org_id = o and po_type = 'SC' and status in ('approved', 'closed');
     if x.id is null then raise exception 'Choose an approved subcontract'; end if;
-    insert into fin_finals(org_id, po_id, owner_id, taken_on) values (o, x.id, auth.uid(), (p->>'taken_on')::date) on conflict (po_id) do nothing returning * into f;
+    -- the defects period starts as long as the one we have with our client; without such a term it is a year
+    insert into fin_finals(org_id, po_id, owner_id, taken_on, defects_until) values (o, x.id, auth.uid(), (p->>'taken_on')::date, ((p->>'taken_on')::date + make_interval(months => coalesce((select max(t.defects_months) from ct_terms t where t.project_id = x.project_id and t.defects_months > 0), 12)::int))::date)
+      on conflict (po_id) do nothing returning * into f;
     if f.id is null then raise exception 'The final account of this subcontract is already open'; end if;
     return f.id;
   end if;
