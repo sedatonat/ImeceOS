@@ -38,7 +38,7 @@ function store(tables) {
     };
     return q;
   };
-  return { from, rpc: async () => ({ data: 7, error: null }) };
+  return { from, rpc: async (fn, a) => ({ data: fn === 'notice_send' ? ((tables.notifications ??= []).push(...a.p), a.p) : 7, error: null }) };
 }
 const home = { id: 'home', code: 'HOM', name: 'Home', is_home: true }, firm = { id: 'firm', code: 'CON', name: 'Consultant', is_home: false };
 const data = () => ({

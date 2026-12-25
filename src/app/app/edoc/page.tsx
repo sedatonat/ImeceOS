@@ -13,7 +13,7 @@ import DeleteButton from '@/components/DeleteButton';
 
 const ST: Record<string, string> = L({ draft: 'Draft', queued: 'Queued', sent: 'Sent', accepted: 'Accepted', rejected: 'Rejected', cancelled: 'Cancelled' });
 const KIND: Record<string, string> = L({ efatura: 'e-Invoice', earsiv: 'e-Archive', eirsaliye: 'e-Despatch' });
-const EV: Record<string, string> = L({ number: 'Number given', request: 'Asked for', sent: 'Sent', status: 'Answer', cancel: 'Cancelled', answer: 'Answer', error: 'Error' });
+const EV: Record<string, string> = L({ number: 'Number given', request: 'Asked for', sent: 'Sent', status: 'Answer', cancel: 'Cancelled', answer: 'Answer', error: 'Failed' });
 const TABS = L([['giden', 'Outgoing documents'], ['gelen', 'Incoming invoices'], ['ayar', 'Settings']] as const);
 
 type SP = { sekme?: string; durum?: string; q?: string; id?: string; yeni?: string };
