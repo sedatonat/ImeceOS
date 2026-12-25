@@ -421,7 +421,7 @@ export const moneyGaps: Record<string, string> = {
   'Moved': 'Değişim',
   'In money': 'Para olarak',
   'month end {m}': '{m} ay sonu',
-  'from the bill': 'tekliften',
+  'from our bid': 'tekliften',
   'from the budget': 'bütçeden',
   'Line by line: {n}': 'Kalem kalem: {n}',
   'Our cost of one unit, before general costs and profit. The line that moves the most money stands first.': 'Genel gider ve kârdan önce bir birimin bize maliyeti. En çok para oynatan kalem en üstte.',
