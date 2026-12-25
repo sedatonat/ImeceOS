@@ -6,7 +6,7 @@ import { Empty, Props, Section, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { accPerms, JOURNAL_KIND_TR, JOURNAL_STATUS_TR, money, SOURCE, todayIso } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../../nav';
+import { NoAccess } from '../../nav';
 import { addJournalLine, deleteJournal, deleteJournalLine, postJournal, reverseJournal } from '../../actions';
 import { tx, uiLocale } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
@@ -40,7 +40,6 @@ export default async function Journal({ params }: { params: { id: string } }) {
         {editable && <form action={deleteJournal}><input type="hidden" name="id" value={j.id} /><DeleteButton what={`${j.number} · ${j.description}`} className="btn-ghost" whole>{tx('Delete draft')}</DeleteButton></form>}
         {editable && <form action={postJournal}><input type="hidden" name="id" value={j.id} /><button className="btn-gold" disabled={diff !== 0 || (lines ?? []).length < 2}>{tx('Post')}</button></form>}
       </PageHead>
-      <AccNav at="/app/accounting/entries" />
       <div className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <Section title={tx('Lines')} sub={draft ? (diff === 0 ? tx('Debit = credit: ready to post') : tx('Difference {a} {b}', { a: money(Math.abs(diff)), b: diff > 0 ? tx('excess debit') : tx('excess credit') })) : tx('A posted entry cannot be changed')} pad={false}>

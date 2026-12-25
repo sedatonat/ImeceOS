@@ -7,7 +7,7 @@ import { fmtDate, pctText } from '@/lib/format';
 import { numberInput, parseMoney } from '@/lib/number';
 import { grossToNet, netToGross, noticePay, pickParams, severancePay, toParams } from '@/lib/payroll';
 import { saveEmployer, saveParams } from '../actions';
-import { PayNav, tl } from '../nav';
+import { tl } from '../nav';
 import { tx } from '@/lib/tx';
 
 const pct = (v: unknown, d = 2) => Number((Number(v) * 100).toFixed(d));
@@ -41,7 +41,6 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
   return (
     <div>
       <PageHead title={tx('Payroll parameters')} kicker={tx('Dated · owner identified · editable on screen')} />
-      <PayNav at="/app/payroll/parameters" />
       <div className="space-y-4 p-4 sm:p-6">
         <p className="rounded-lg border border-warn px-3 py-2 text-[13px] text-warn">{tx('The preset rows are')} <b>{tx('examples')}</b>{tx('. The payroll officer must verify the values against Official Gazette, GİB and SGK announcements and save their own row for the organisation with “Copy and edit”.')}</p>
         <Section title={tx('Parameter rows')} pad={false}>

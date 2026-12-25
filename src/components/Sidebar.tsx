@@ -10,10 +10,11 @@ import { LiquidPill } from './Liquid';
 const I = { ArrowDownToLine, CreditCard, BookOpenCheck, GraduationCap, Combine, Droplets, Fuel, Undo2, FileCheck2, FileSpreadsheet, Percent, PhoneCall, HeartHandshake, Vote, PlaneTakeoff, MapPinned, Handshake, Factory, Construction, Fence, GitCompareArrows, Container, ScrollText, UsersRound, FileSignature, Tag, BedDouble, UtensilsCrossed, Bus, UserSearch, Flame, FlaskConical, FolderCheck, ScanSearch, Wrench, Power, Smartphone, CalendarRange, HelpCircle, PencilRuler, Gavel, FileBadge, MessageSquareQuote, CalendarClock, LayoutDashboard, Search, ListChecks, FilePlus2, FileQuestion, ShoppingCart, List, PackagePlus, Radar, Truck, Ship, ReceiptText, Warehouse, Boxes, FileStack, AlertTriangle, ArrowLeftRight, ClipboardCheck, Gauge, Building2, PieChart, Wallet, Scale, HandCoins, Banknote, NotebookPen, Clock, Tractor, ShieldAlert, SearchCheck, HardHat, KeyRound, FolderOpen, BarChart3, Coins, Hash, Star, Database, FolderKanban, Users, Network, Map: MapIcon, Shapes, BellRing, Target, MessageSquarePlus, KanbanSquare, Repeat, UserRoundCheck, Stamp, ListTodo, Footprints, PackageCheck, Circle, ChevronsRight, ChevronsLeft, ChevronDown, Pencil, Palette, Settings, LogOut, Layers, LayoutGrid, Check, Bell, Menu, X, QrCode, Inbox, PenSquare, Send, Megaphone, FileUp, FileEdit, GitBranch, Workflow, GanttChart, BookOpen, Landmark, ListTree, CalendarCheck, FileText, CalendarDays, FileCode, Calculator, ShieldCheck, MessageCircle } as const;
 import { openPalette } from './CommandPalette';
 import { openWhatsNew } from './WhatsNew';
+import { foldMenu, litLine, menuLines, starLines } from '@/lib/menu-lines';
 import { tx, uiLocale } from '@/lib/tx';
 import ThemeButton from './ThemeButton';
 
-export type SItem = { href: string; key?: string; label: string; count?: number | null; icon?: string; exact?: boolean };
+export type SItem = { href: string; key?: string; label: string; count?: number | null; icon?: string; exact?: boolean; /** href of the page that holds this one as a tab */ in?: string; /** shorter name on the tab */ tab?: string; /** only for the search */ find?: boolean; /** waits under "Other pages" */ more?: boolean };
 export type SGroup = { title?: string; items: SItem[]; fold?: boolean };
 
 const Ico = ({ n, s = 15 }: { n?: string; s?: number }) => { const C = (n && (I as any)[n]) || Circle; return <C size={s} strokeWidth={1.7} className="shrink-0 opacity-90" />; };
@@ -32,7 +33,7 @@ const initials = (name: string) => {
 const tile = (on: boolean) => `relief-sm relative grid min-w-0 content-center justify-items-center gap-1 rounded-xl px-1 py-2.5 text-[12px] font-semibold !no-underline ${on ? 'bg-gold text-on-gold' : 'bg-surface text-gold hover:brightness-110'}`;
 const tileCount = (on: boolean) => `absolute left-1/2 top-1 ms-1 rounded-full px-1.5 text-[11px] font-bold ${on ? 'bg-canvas text-ink' : 'bg-gold text-on-gold'}`;
 
-export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lang, version, notif, msg }: { groups: SGroup[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null; msg?: number | null }) {
+export default function Sidebar({ groups, menus, stars: kept, app, apps, user, isAdmin, pending, lang, version, notif, msg }: { groups: SGroup[]; menus: Record<string, SGroup[]>; stars: string[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null; msg?: number | null }) {
   const path = usePathname();
   const router = useRouter();
   const sec = useSearchParams().get('sec');
@@ -90,9 +91,23 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   });
   const toggle = () => setOpen((o) => { try { localStorage.setItem('sb3', o ? '0' : '1'); } catch {} return !o; });
   const fold = (t: string) => setClosed((c) => { const n = { ...c, [t]: !c[t] }; try { localStorage.setItem('sbg', JSON.stringify(n)); } catch {} return n; });
-  // Active row: the longest link matching the address (e.g. on /app/requisitions/new only "New MR" lights up, not "Find MR").
-  const hit = (it: SItem) => { const h = it.href.split('?')[0]; return it.exact ? path === h : path === h || path.startsWith(h + '/'); };
-  const best = groups.flatMap((g) => g.items).filter(hit).sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
+  // Active row: the longest link matching the address (e.g. on /app/requisitions/new only "New MR" lights up, not "Find MR"); a tab lights its main page.
+  const best = litLine(groups, path);
+  // The menu: own shortcuts, the lines used most, and the rest folded away. Task Management keeps its own order (starred and recent spaces).
+  const [stars, setStars] = useState(kept);
+  const [more, setMore] = useState(false);
+  const mine = useMemo(() => starLines(menus, stars), [menus, stars]);
+  const { open: lines, rest } = useMemo(() => { const l = menuLines(groups); return app.key === 'gorev' ? { open: l, rest: [] } : foldMenu(l, mine.map((it) => it.href)); }, [groups, mine, app.key]);
+  // The lit line is never below the edge of the list.
+  const list = useRef<HTMLElement>(null);
+  useEffect(() => { const e = list.current?.querySelector<HTMLElement>('.rail-on'), box = list.current; if (e && box) { const y = e.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom; if (y > -8) box.scrollTop += y + 48; } }, [path, open]);
+  const inRest = !!best && rest.some((it) => it.href === best.href);
+  const star = async (it: SItem) => {
+    const was = stars, on = !was.includes(it.href);
+    setStars(on ? [...was, it.href] : was.filter((h) => h !== it.href));
+    const r = await fetch('/api/menu-star', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ href: it.href, on }) }).catch(() => null);
+    if (!r?.ok) setStars(was);
+  };
   // Organisation menu: same address, the selected level is told apart by ?sec.
   const level = !sec ? 'firma' : sec.startsWith('duzey-') ? sec.slice(6) : sec === 'f' ? 'firma' : sec.startsWith('g:') ? 'grup' : sec.includes(':') ? 'departman' : 'proje';
   const active = (it: SItem) => (it.href.includes('?sec=') ? path === '/app/organization' && it.href.endsWith(`duzey-${level}`) : !!best && it.href === best.href);
@@ -127,6 +142,21 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
   // My to-dos and Task Management: fixed above the messenger, for those who may open the module.
   const tasks = apps.find((a) => a.key === 'gorev'), inTodos = path === '/app/tasks/my', inTasks = !inTodos && (path === '/app/tasks' || path.startsWith('/app/tasks/'));
 
+  const head = 'flex w-full items-center gap-1 px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted';
+  const row = (it: SItem) => {
+    const a = active(it), on = stars.includes(it.href);
+    return (
+      <div key={it.href} className={`group/line mb-0.5 flex items-center rounded-lg transition ${a ? 'rail-on bg-gold font-semibold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}>
+        <Link href={it.href} aria-current={a ? 'page' : undefined} title={it.key ? `${tx('Shortcut')}: ${it.key}` : undefined} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1.5 ps-3 text-[13px] !no-underline">
+          <Ico n={it.icon} s={18} />
+          <span className="flex-1 whitespace-nowrap pe-1">{it.label}</span>
+          {it.count ? <span className={`rounded-full border px-1.5 text-[10px] ${a ? 'border-on-gold/40' : 'border-border text-muted'}`}>{it.count.toLocaleString(uiLocale())}</span> : null}
+        </Link>
+        <button type="button" onClick={() => star(it)} aria-pressed={on} title={on ? tx('Remove from my shortcuts') : tx('Add to my shortcuts')} aria-label={`${on ? tx('Remove from my shortcuts') : tx('Add to my shortcuts')}: ${it.label}`}
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${on || a ? '' : 'text-muted md:opacity-0 md:focus-visible:opacity-100 md:group-hover/line:opacity-100 [@media(pointer:coarse)]:!opacity-100'}`}><I.Star size={14} fill={on ? 'currentColor' : 'none'} /></button>
+      </div>);
+  };
+
   // A collapsed menu stays in place: logo, page icons, bell. Only the top button opens and closes it.
   if (!open && !mob) return (
     <>{bar}
@@ -141,7 +171,7 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
       </button>
       <nav className="relative flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-2">
         <LiquidPill target=".rail-on" />
-        {groups.flatMap((g) => g.items).map((it) => (
+        {[...mine, ...lines.flatMap((g) => g.items), ...rest.filter(active)].map((it) => (
           <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}><Ico n={it.icon} /></Link>))}
       </nav>
       {tasks && <Link href="/app/tasks/my" title={tx('My to-dos')} aria-label={tx('My to-dos')} aria-current={inTodos ? 'page' : undefined} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${inTodos ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.ListChecks size={14} /></Link>}
@@ -206,9 +236,10 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             })}
           </div>)}
       </div>
-      <nav className="relative flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-gutter:stable]">
+      <nav ref={list} className="relative flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-gutter:stable]">
         <LiquidPill target=".rail-on" />
-        {groups.map((g, gi) => {
+        {!ql && mine.length > 0 && <div className="mt-2.5"><p className={head}>{tx('My shortcuts')}</p>{mine.map(row)}</div>}
+        {(ql ? groups : lines).map((g, gi) => {
           const items = ql ? g.items.filter((it) => it.label.toLocaleLowerCase(loc).includes(ql)) : g.items;
           if (!items.length) return null;
           const shut = !ql && g.title && (closed[g.title] ?? !!g.fold);
@@ -216,17 +247,16 @@ export default function Sidebar({ groups, app, apps, user, isAdmin, pending, lan
             <div key={gi} className="mt-2.5">
               {g.title && <button onClick={() => fold(g.title!)} className="flex w-full items-center gap-1 px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted hover:text-ink">
                 <I.ChevronDown size={11} className={`transition ${shut ? '-rotate-90' : ''}`} />{g.title}</button>}
-              {!shut && items.map((it) => {
-                const a = active(it);
-                return (
-                  <Link key={it.href} href={it.href} title={it.key ? `${tx('Shortcut')}: ${it.key}` : undefined} className={`mb-0.5 flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13px] transition ${a ? 'rail-on bg-gold font-semibold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}>
-                    <Ico n={it.icon} s={18} />
-                    <span className="flex-1 whitespace-nowrap pe-4">{it.label}</span>
-                    {it.count ? <span className={`rounded-full border px-1.5 text-[10px] ${a ? 'border-on-gold/40' : 'border-border text-muted'}`}>{it.count.toLocaleString(uiLocale())}</span> : null}
-                  </Link>);
-              })}
+              {!shut && items.map(row)}
             </div>);
         })}
+        {!ql && rest.length > 0 && (
+          <div className="mt-3">
+            <button type="button" onClick={() => setMore(!(more || inRest))} aria-expanded={more || inRest} disabled={inRest} className="relief-sm mb-1.5 flex w-full items-center gap-2 rounded-xl bg-surface px-3 py-2 text-[13px] font-semibold text-gold">
+              <span className="flex-1 text-start">{tx('Other pages')}</span><span className="text-[11px] text-muted">{rest.length}</span><I.ChevronDown size={13} className={`transition ${more || inRest ? 'rotate-180' : ''}`} />
+            </button>
+            {(more || inRest) && rest.map(row)}
+          </div>)}
       </nav>
       <div ref={foot} className="relative p-3">
         {menu === 'set' && (

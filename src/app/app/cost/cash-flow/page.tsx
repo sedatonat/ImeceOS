@@ -2,7 +2,7 @@ import { PageHead } from '@/components/Shell';
 import { Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addMonths, billingCalc, billingOpts, fxTo, resolveCur, leafRows, loadCost, loadProjects, loadRevenue, monthLabel, monthRange, spread, thisMonth } from '@/lib/finance';
-import { CostNav, Help, N0, ProjectBar } from '../nav';
+import { Help, N0, ProjectBar } from '../nav';
 import { tx } from '@/lib/tx';
 import { forecastPoOutflow, UNDATED } from '@/lib/po-cash-forecast';
 
@@ -67,7 +67,6 @@ export default async function Nakit({ searchParams }: { searchParams: { p?: stri
   return (
     <div>
       <PageHead title={tx('Cash flow')} kicker={tx('Outflow: payment plan · invoice due dates · uncommitted forecast  ·  Inflow: client progress payments · remaining to invoice  ·  net · cumulative')} />
-      <CostNav at="/app/cost/cash-flow" p={pid} pb={C.pb} kur={C.kur} />
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C} />
         <StatGrid cols={4}>

@@ -7,7 +7,6 @@ import { OPEN, standing, type Kind, type Round } from '@/lib/negotiation';
 import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../../supply-chain/PageTitle';
-import { CostNav } from '../../nav';
 
 /** Every open change of all projects: last number of each side, the gap, and who has to answer. */
 export default async function Page() {
@@ -32,7 +31,6 @@ export default async function Page() {
   return (
     <div>
       <PageTitle title={tx('Change negotiations')} sub={tx('Open changes of every project: what each side last offered, how far apart you are and who has to answer.')} />
-      <CostNav at="/app/cost/changes" />
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={4}>
           <Stat label={tx('Our answer is due')} value={ours.length} tone={ours.length ? 'warn' : 'ok'} />

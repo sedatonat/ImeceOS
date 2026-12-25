@@ -11,7 +11,6 @@ export default async function PoSearch({ searchParams }: { searchParams: Record<
   return (
     <div>
       <PageHead title={tx('Orders (PO · SO · SC)')} kicker={tx('Procurement · including blanket orders and releases')}>
-        <span className="seg"><Link href="/app/orders" className={"on"}>{tx('Orders')}</Link><Link href="/app/orders/items" className={''}>{tx('Items')}</Link></span>
         <Link href="/app/orders/new" className="btn-gold">{tx('+ New PO')}</Link>
       </PageHead>
       <div className="p-4 sm:p-6"><DataGrid supabase={supabase} def={GRIDS.po} sp={searchParams} /></div>

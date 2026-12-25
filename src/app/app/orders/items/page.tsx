@@ -11,7 +11,6 @@ export default async function PoLineSearch({ searchParams }: { searchParams: Rec
   return (
     <div>
       <PageHead title={tx('PO items')} kicker={tx('Procurement · with quantity received into the warehouse')}>
-        <span className="seg"><Link href="/app/orders" className={''}>{tx('Orders')}</Link><Link href="/app/orders/items" className={"on"}>{tx('Items')}</Link></span>
         <Link href="/app/orders/new" className="btn-gold">{tx('+ New PO')}</Link>
       </PageHead>
       <div className="p-4 sm:p-6"><DataGrid supabase={supabase} def={GRIDS.po_lines} sp={searchParams} statusKey="po_status" /></div>

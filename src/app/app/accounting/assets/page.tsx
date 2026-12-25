@@ -10,7 +10,7 @@ import { numberInput } from '@/lib/number';
 import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { fromEquipment, removeAsset, runDepreciation, saveAsset, undoDepreciation } from './actions';
 
 /** Fixed asset cards, their book value, and the depreciation of the month. */
@@ -43,7 +43,6 @@ export default async function Page({ searchParams: sp }: { searchParams: { id?: 
   return (
     <div>
       <PageTitle title={tx('Fixed assets')} sub={tx('Machines, vehicles and fixtures with their cost, depreciation and book value, in TRY.')}>{can && <Link href={at({ id: 'new' })} scroll={false} className="btn-gold">{tx('New card')}</Link>}</PageTitle>
-      <AccNav at="/app/accounting/assets" />
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={4}>
           <Stat label={tx('Cards')} value={list.length} /><Stat label={tx('Cost')} value={fmtNum(sum('cost'), 0)} sub="TRY" /><Stat label={tx('Depreciation so far')} value={fmtNum(sum('accumulated'), 0)} sub="TRY" /><Stat label={tx('Net book value')} value={fmtNum(sum('book_value'), 0)} sub="TRY" />

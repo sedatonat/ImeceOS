@@ -6,7 +6,7 @@ import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs } from '@/co
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, money, SALES_STATUS_TR, todayIso } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { saveSalesInvoice } from '../actions';
 import { tx } from '@/lib/tx';
 
@@ -35,7 +35,6 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
         <Link href="/app/cost/client-payments" className="btn-ghost">{tx('Client progress payments')}</Link>
         {P.sales && <Link href={link({ yeni: '1' })} className="btn-gold">{tx('New sales invoice')}</Link>}
       </PageHead>
-      <AccNav at="/app/accounting/sales" />
       <div className="space-y-3 p-4 sm:p-6">
         {sp.yeni && P.sales && (
           <Section title={tx('New sales invoice (manual)')} action={<Link href={link({ yeni: undefined })} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>

@@ -9,7 +9,7 @@ import { readings, share, timePassed, type PctKey, type Pcts, type Reading } fro
 import { actualProject, plannedProject } from '@/lib/schedule';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
-import { CostNav, N0, ProjectBar } from '../nav';
+import { N0, ProjectBar } from '../nav';
 
 const P1 = (v: number | null) => (v === null ? '—' : pctText(fmtNum(v, 1)));
 
@@ -48,7 +48,6 @@ export default async function Percentages({ searchParams: sp }: { searchParams: 
   return (
     <div>
       <PageHead title={tx('How far is the project: which percentage?')} kicker={project ? `${project.job_no} · ${project.name}` : undefined} sub={tx('Every department gives another figure, and each is right: each is a part of another whole. Name the whole when you say the percentage.')} />
-      <CostNav at="/app/cost/percentages" p={pid} pb={C.pb} />
       <div className="space-y-4 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C} />
         {!seen.length ? <div className="card"><Empty title={tx('Nothing to compare yet')} text={tx('The project has no contract dates, no programme and no cost.')} /></div> : <>

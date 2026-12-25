@@ -9,7 +9,7 @@ import { checks, HARD, pickPeriod } from '@/lib/month-end';
 import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { setPeriod } from '../actions';
 import { markStep, saveStep } from './actions';
 
@@ -21,7 +21,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { d?: s
   const { data: periods, error } = await supabase.from('acc_periods').select('id, start_date, end_date, status, closed_at').order('start_date');
   if (error) throw new Error(error.message);
   const p = pickPeriod(periods ?? [], todayIst(), sp.d);
-  if (!p) return <div><PageTitle title={tx('Month end')} /><AccNav at="/app/accounting/month-end" /><Empty title={tx('No fiscal year')} text={tx('Open a fiscal year on the Periods page first.')} /></div>;
+  if (!p) return <div><PageTitle title={tx('Month end')} /><Empty title={tx('No fiscal year')} text={tx('Open a fiscal year on the Periods page first.')} /></div>;
   const [found, steps, marks, { data: canMark }] = await Promise.all([
     supabase.rpc('acc_month_end', { p_period: p.id }), supabase.from('acc_close_steps').select('id, title').eq('is_active', true).order('sort'),
     supabase.from('acc_close_marks').select('step_id, done_at, done_by').eq('period_id', p.id), supabase.rpc('has_perm', { p_org: P.org, p_key: 'acc.month_end.manage' }),
@@ -43,7 +43,6 @@ export default async function Page({ searchParams: sp }: { searchParams: { d?: s
         {!closed && P.close && <form action={setPeriod}><input type="hidden" name="table" value="period" /><input type="hidden" name="id" value={p.id} /><input type="hidden" name="to" value="closed" />
           <ConfirmButton className="btn-gold" title={tx('Close {m}?', { m: month })} confirmLabel={tx('Close the month')} message={open.length || left ? tx('{n} items are still open. After closing, records dated in this month cannot be added or changed. Reopening needs a separate permission and a reason.', { n: open.length + left }) : tx('Nothing is open. After closing, records dated in this month cannot be added or changed.')}>{tx('Close the month')}</ConfirmButton></form>}
       </PageTitle>
-      <AccNav at="/app/accounting/month-end" />
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={3}>
           <Stat label={tx('State')} value={closed ? tx('Closed') : tx('Open')} sub={closed && p.closed_at ? fmtDateTime(p.closed_at) : undefined} tone={closed ? 'ok' : undefined} />

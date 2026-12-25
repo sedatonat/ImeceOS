@@ -6,7 +6,7 @@ import { fetchAll } from '@/lib/fetch-all';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, balanceText, BUCKETS, money, PARTY_KIND_TR, range } from '@/lib/accounting';
-import { AccNav, NoAccess, RangeBar } from '../../nav';
+import { NoAccess, RangeBar } from '../../nav';
 import { saveParty } from '../../actions';
 import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
@@ -33,7 +33,6 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
         {P.party && !edit && <Link href={`/app/accounting/accounts/${p.id}?duzenle=1`} className="btn-ghost">{tx('Edit card')}</Link>}
         {P.receipt && <Link href={`/app/accounting/collections?cari=${p.id}`} className="btn-ghost">{tx('Enter collection')}</Link>}
       </PageHead>
-      <AccNav at="/app/accounting/accounts" />
       <div className="space-y-4 p-4 sm:p-6">
         {edit && (
           <Section title={tx('Account card')}>

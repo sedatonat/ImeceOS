@@ -5,7 +5,7 @@ import { Empty, Props, Section, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { accPerms, money, SALES_STATUS_TR } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../../nav';
+import { NoAccess } from '../../nav';
 import { deleteSalesDraft, setSalesStatus } from '../../actions';
 import { draftFromSales } from '../../../edoc/actions';
 import { tx } from '@/lib/tx';
@@ -38,7 +38,6 @@ export default async function SalesInvoice({ params }: { params: { id: string } 
         {P.receipt && s.status === 'issued' && <Link href={`/app/accounting/collections?cari=${s.party_id}&fatura=${s.id}`} className="btn-ghost">{tx('Enter collection')}</Link>}
         {P.sales && s.status === 'draft' && <form action={setSalesStatus}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="to" value="issued" /><button className="btn-gold">{tx('Issue and post')}</button></form>}
       </PageHead>
-      <AccNav at="/app/accounting/sales" />
       <div className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <Section title={tx('Amount breakdown')}>

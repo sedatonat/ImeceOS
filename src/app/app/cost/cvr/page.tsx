@@ -5,7 +5,7 @@ import { Empty, Pill, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { addMonths, ADJ_TR, fxHistory, loadCost, loadProjects, resolveCur, loadRevenue, rollup, thisMonth, totals, wip } from '@/lib/finance';
-import { CostNav, Help, N0, P0, ProjectBar } from '../nav';
+import { Help, N0, P0, ProjectBar } from '../nav';
 import { addCvrAdjustment, cvrAction, deleteCvrAdjustment } from '../fin-actions';
 import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
@@ -43,7 +43,6 @@ export default async function CVR({ searchParams }: { searchParams: { p?: string
         {!closed && prep && <form action={cvrAction}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} /><input type="hidden" name="act" value="close" /><button className="btn-gold" disabled={mine} title={mine ? tx('The preparer cannot close (C-14)') : ''}><Lock size={15} /> {tx('Close period')}</button></form>}
         {closed && profile.role === 'admin' && <form action={cvrAction}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} /><input type="hidden" name="act" value="reopen" /><button className="btn-ghost">{tx('Reopen (admin)')}</button></form>}
       </PageHead>
-      <CostNav at="/app/cost/cvr" p={pid} pb={C.pb} kur={C.kur} />
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C}>
           <select name="period" defaultValue={period} className="input !w-36 font-mono">{months.map((m) => <option key={m} value={m}>{m}</option>)}</select>

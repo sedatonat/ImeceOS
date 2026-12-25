@@ -11,7 +11,6 @@ export default async function RfqLineSearch({ searchParams }: { searchParams: Re
   return (
     <div>
       <PageHead title={tx('RFQ items')} kicker={tx('Procurement · all requested lines with the delivery and payment terms of their RFQ')}>
-        <span className="seg"><Link href="/app/rfq" className="">{tx('RFQs')}</Link><Link href="/app/rfq/items" className="on">{tx('Items')}</Link></span>
         <Link href="/app/rfq/new" className="btn-gold">{tx('+ New RFQ')}</Link>
       </PageHead>
       <div className="p-4 sm:p-6"><DataGrid supabase={supabase} def={GRIDS.rfq_lines} sp={searchParams} statusKey="rfq_status" /></div>

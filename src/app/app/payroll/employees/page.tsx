@@ -7,7 +7,7 @@ import { noticePay, severancePay, toParams } from '@/lib/payroll';
 import { loadParamsFor } from '@/lib/payroll-server';
 import { EXIT_REASONS } from '@/lib/sgk';
 import { savePayCard } from '../actions';
-import { PayNav, tl } from '../nav';
+import { tl } from '../nav';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 import { numberInput } from '@/lib/number';
@@ -22,7 +22,6 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
     return (
       <div>
         <PageHead title={tx('Employee salary card')} kicker={tx('Payroll')} />
-        <PayNav at="/app/payroll/employees" />
         <div className="p-6"><Empty title={tx('You do not have permission to view salary data')} text={tx('The “Salary card: view” permission exists only in the “Payroll” profile; the standard profile does not have it.')} /></div>
       </div>
     );
@@ -47,7 +46,6 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
   return (
     <div>
       <PageHead title={tx('Employee salary card')} kicker={tx('Payroll · personal data: authorised users only')} />
-      <PayNav at="/app/payroll/employees" />
       <div className="space-y-4 p-4 sm:p-6">
         <form className="flex gap-2"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search emp. no., name')} className="input max-w-xs" /><button className="btn-ghost">{tx('Search')}</button></form>
         <div className="card overflow-x-auto">

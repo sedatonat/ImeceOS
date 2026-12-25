@@ -4,7 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { ActionRow, Empty, More, QuickAction, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { METHODS, fxHistory, loadCost, loadProjects, resolveCur, loadRevenue, monthLabel, rollup, sCurve, thisMonth, totals, wip } from '@/lib/finance';
-import { CostNav, N0, P0, ProjectBar } from '../nav';
+import { N0, P0, ProjectBar } from '../nav';
 import { tx } from '@/lib/tx';
 
 /** Cost & Finance home page (U-05, U-10): items waiting for you, indicators, S-curve, WIP, most overrunning WPS, EAC trend. */
@@ -64,7 +64,6 @@ export default async function Genel({ searchParams }: { searchParams: { p?: stri
         <a href={`/app/cost/cvr${q}`} className="btn-ghost">{tx('Period closing')}</a>
         <a href={`/app/cost${q}`} className="btn-gold">{tx('Cost report')}</a>
       </PageHead>
-      <CostNav at="/app/cost/general" p={pid} pb={C.pb} kur={C.kur} />
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C} />
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">

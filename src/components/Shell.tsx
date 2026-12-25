@@ -58,6 +58,7 @@ export default function Shell({
   return (
     <ShellFrame
       menus={menus}
+      stars={profile.menu_stars ?? []}
       apps={APPS.filter((a) => !enabled || enabled.includes(a.key)).map(meta)}
       all={APPS.map(meta)}
       user={{ name: displayName(profile), role }}

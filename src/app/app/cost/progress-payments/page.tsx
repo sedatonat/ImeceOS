@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
-import { CostNav } from '../nav';
 import { createHakedis } from '../actions';
 import { tx, L } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
@@ -19,7 +18,6 @@ export default async function Hakedisler() {
   return (
     <div>
       <PageHead title={tx('Progress payments')} kicker={tx('Subcontract and service contracts · cumulative work · retention · advance recovery · price escalation · VAT')} />
-      <CostNav at="/app/cost/progress-payments" />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={createHakedis} className="card space-y-2 p-4">
           <p className="font-semibold">{tx('New progress payment period')}</p>

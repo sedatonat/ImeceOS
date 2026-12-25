@@ -15,7 +15,6 @@ import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { percent, shortDay } from '@/lib/supply-chain';
 import { L, tx } from '@/lib/tx';
-import { CostNav } from '../nav';
 import { addLine, dropLine, moveItem, paySalaries, saveBalances } from './actions';
 
 type SP = { c?: string; s?: string; w?: string; k?: string; set?: string };
@@ -25,7 +24,7 @@ const TONE: Record<string, Tone> = { known: 'ok', likely: 'gold', estimate: 'mut
 /** Thirteen weeks ahead: which week runs short, and what can be done about it while there is still time. */
 export default async function CashWeeks({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'maliyet'), can = rights.has('maliyet.cash.change'), base = await loadCashBase(supabase);
-  const head = (more?: React.ReactNode) => <><PageHead title={tx('Weekly cash')} kicker={tx('The next 13 weeks, from the records where the amounts already stand')} sub={tx('Invoices, progress payments, orders, salaries, taxes, cheques and what clients owe are read where they are. You add only what no record knows, and move a payment to another day.')}>{more}</PageHead><CostNav at="/app/cost/cash-weeks" /></>;
+  const head = (more?: React.ReactNode) => <><PageHead title={tx('Weekly cash')} kicker={tx('The next 13 weeks, from the records where the amounts already stand')} sub={tx('Invoices, progress payments, orders, salaries, taxes, cheques and what clients owe are read where they are. You add only what no record knows, and move a payment to another day.')}>{more}</PageHead></>;
   if (!base) return <div>{head()}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('Amounts are not shown to you')} text={tx('This page is for those with the right “Weekly cash, cheques and notes: see”.')} /></div></div></div>;
   const today = base.today, [items, lines, projects, tills, past] = await Promise.all([loadCashItems(supabase, lastDay(today)), loadCashLines(supabase), loadProjects(supabase), loadTills(supabase), loadCashCheck(supabase, addDays(mondayOf(today), -7 * (BACK + Math.max(...AHEAD))))]);
   const all = currenciesOf(base, items), cur = all.includes(sp.c ?? '') ? sp.c! : all[0] ?? 'TRY', sure = sp.s === 'sure';

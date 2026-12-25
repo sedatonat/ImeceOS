@@ -6,7 +6,7 @@ import { Props, Section, StatusPill, Stepper, flowSteps, StatusMark } from '@/co
 import { requireActive } from '@/lib/session';
 import { fmtDate, pctText } from '@/lib/format';
 import { billingCalc, billingOpts, escalationCalc, escWeights, STATUS_TR } from '@/lib/finance';
-import { CostNav, N0 } from '../../nav';
+import { N0 } from '../../nav';
 import { saveClientBilling, setClientBillingStatus } from '../../fin-actions';
 import BillingLink from '@/app/app/accounting/BillingLink';
 import { tx, L } from '@/lib/tx';
@@ -38,7 +38,6 @@ export default async function IPA({ params }: { params: { id: string } }) {
         {b.status === 'draft' && <form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="submitted" /><button className="btn-gold">{tx('Submit to client')}</button></form>}
         {['submitted', 'rejected'].includes(b.status) && <form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form>}
       </PageHead>
-      <CostNav at="/app/cost/client-payments" p={k?.project_id} />
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={flowSteps(FLOW, b.status)} /></div>
       <form action={saveClientBilling} className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <input type="hidden" name="id" value={b.id} />

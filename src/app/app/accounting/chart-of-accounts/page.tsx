@@ -4,7 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Field, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, KIND_TR, PARTY_MODE_TR } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { installChart, postMissing, saveAccount, saveRule } from '../actions';
 import { tx } from '@/lib/tx';
 
@@ -29,7 +29,6 @@ export default async function HesapPlani({ searchParams: sp }: { searchParams: {
         {P.setup && <form action={postMissing}><button className="btn-ghost" title={tx('Writes the entries for invoices, progress payments and payments approved before this setup')}>{tx('Write missing entries')}</button></form>}
         {P.setup && !all.length && <form action={installChart}><button className="btn-gold">{tx('Set up standard chart of accounts')}</button></form>}
       </PageHead>
-      <AccNav at="/app/accounting/chart-of-accounts" />
       <div className="space-y-4 p-4 sm:p-6">
         {sp.ok && <p className="rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-[13px]">{sp.ok}</p>}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">

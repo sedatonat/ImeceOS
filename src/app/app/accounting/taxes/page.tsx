@@ -15,7 +15,7 @@ import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
 import { periodName, TAX_FREQ, TAX_SOURCE, taxState, whenDue, type TaxDue, type TaxRule, type TaxState } from '@/lib/taxes';
 import { tx, uiLang, uiLocale } from '@/lib/tx';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { saveTax, saveTaxRule } from './actions';
 
 type SP = { y?: string; r?: string; d?: string; rules?: string; rule?: string };
@@ -25,7 +25,7 @@ const TONE: Record<TaxState, Tone> = { done: 'ok', late: 'danger', soon: 'warn',
 export default async function Taxes({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'acc'), can = rights.has('acc.taxes.manage'), { data: seen } = await supabase.rpc('acc_tax_seen');
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ y: sp.y, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/accounting/taxes${q ? `?${q}` : ''}`; };
-  const head = (more?: React.ReactNode) => <><PageHead title={tx('Tax calendar')} kicker={tx('What is sent, what is paid, and when')} sub={tx('VAT comes from the books, income tax and premiums from the payroll. When you write that a VAT return was sent, the month is closed in the books; when you write that it was paid, the bank entry is made.')}>{more}</PageHead><AccNav at="/app/accounting/taxes" /></>;
+  const head = (more?: React.ReactNode) => <><PageHead title={tx('Tax calendar')} kicker={tx('What is sent, what is paid, and when')} sub={tx('VAT comes from the books, income tax and premiums from the payroll. When you write that a VAT return was sent, the month is closed in the books; when you write that it was paid, the bank entry is made.')}>{more}</PageHead></>;
   if (!seen) return <div>{head()}<NoAccess what={tx('Tax calendar: amounts, filed and paid')} /></div>;
   const year = /^20\d\d$/.test(sp.y ?? '') ? sp.y! : null, [list, tills, rules] = await Promise.all([loadTaxes(supabase, year ? `${year}-01-01` : addDays(today, -60), year ? `${year}-12-31` : addDays(today, 75)), loadTills(supabase),
     sp.rules || sp.rule ? supabase.from('acc_tax_rules').select('id, code, name, name_en, freq, after, due_month, day, prior, source, pays, account, since, active, sort').order('sort').order('name').then((r) => (r.data ?? []) as TaxRule[]) : []]);

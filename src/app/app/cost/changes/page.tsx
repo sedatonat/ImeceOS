@@ -5,7 +5,7 @@ import { noticeState } from '@/lib/schedule';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { CE_TYPE_TR, COST_TYPES, loadProjects, ORIGIN_TR, SCOPE_TR, STATUS_TR } from '@/lib/finance';
-import { CostNav, Help, N0, Nz, ProjectBar } from '../nav';
+import { Help, N0, Nz, ProjectBar } from '../nav';
 import { createChangeEvent } from '../fin-actions';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
@@ -47,7 +47,6 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
         <Link href="/app/cost/changes/negotiations" className="btn-ghost">{tx('Change negotiations')}</Link>
         <a href={`/app/cost/changes?p=${pid}&yeni=1`} className="btn-gold">{tx('New event')}</a>
       </PageHead>
-      <CostNav at="/app/cost/changes" p={pid} />
       <div className="space-y-4 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} keep={{ durum }}><input name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('Search: no., title, reference')} className="input !w-60" /></ProjectBar>
         {searchParams.yeni && (

@@ -10,7 +10,6 @@ export default async function RfqList({ searchParams }: { searchParams: Record<s
   return (
     <div>
       <PageHead title={tx('Requests for quotation (RFQ)')} kicker={tx('Opened from an approved MR · bidder invitation · technical + commercial evaluation · award by item · PO from award')}>
-        <span className="seg"><Link href="/app/rfq" className="on">{tx('RFQs')}</Link><Link href="/app/rfq/items" className="">{tx('Items')}</Link></span>
         <Link href="/app/rfq/new" className="btn-ghost">{tx('+ RFQ without MR')}</Link>
         <Link href="/app/requisitions?f_status=approved" className="btn-gold">{tx('Open RFQ from an approved MR')}</Link>
       </PageHead>

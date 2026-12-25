@@ -6,7 +6,6 @@ import { PageHead } from '@/components/Shell';
 import { Empty, StatusMark, Stat, StatGrid, SectionBar, MatchBadge, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
-import { CostNav } from '../../nav';
 import { saveInvoiceLine, setInvoiceStatus } from '../../actions';
 import PayDocs from '@/components/PayDocs';
 import { payDocs } from '@/lib/payment-docs';
@@ -30,7 +29,6 @@ export default async function Fatura({ params }: { params: { id: string } }) {
     <div>
       <PageHead title={tx('Invoice {invoice_no}', { invoice_no: inv.invoice_no })} back={{ href: '/app/cost/invoices', label: tx('Invoices') }} status={inv.status ? <StatusMark s={inv.status} label={ST[inv.status]?.[0]} /> : undefined}
         meta={<><span className="font-medium text-ink">{(inv as any).vendors?.name ?? ''}</span>{(inv as any).po && <Link href={`/app/orders/${(inv as any).po.id}`} className="text-gold hover:underline">{(inv as any).po.number}</Link>}<span>{fmtDate(inv.invoice_date)}</span></>} />
-      <CostNav at="/app/cost/invoices" />
       <div className="space-y-4 p-4 sm:p-6">
         {(() => {
           const rows = (m ?? []).map((x) => { const l = (lines ?? []).find((y) => y.po_line_id === x.po_line_id); return { l, over: Number(x.invoiced_qty) > Number(x.received_qty) + 1e-6, price: !!l && Math.abs(Number(l.unit_price) - Number(x.po_price)) > Number(x.po_price) * 0.01 }; }).filter((r) => r.l);

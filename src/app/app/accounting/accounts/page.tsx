@@ -4,7 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Field, FilterChips, Section, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, balanceText, BUCKETS, money, PARTY_KIND_TR } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { saveParty } from '../actions';
 import { tx } from '@/lib/tx';
 
@@ -36,7 +36,6 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
         sub={tx('Vendor and subcontractor accounts open automatically with their first invoice. A client account is linked to the contract, or opens under the client name with the first sales invoice.')}>
         {P.party && <Link href={link({ yeni: '1' })} className="btn-gold">{tx('New account')}</Link>}
       </PageHead>
-      <AccNav at="/app/accounting/accounts" />
       <div className="space-y-3 p-4 sm:p-6">
         {sp.yeni && P.party && (
           <Section title={tx('New account card')} action={<Link href={link({ yeni: undefined })} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>

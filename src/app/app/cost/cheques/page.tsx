@@ -16,7 +16,6 @@ import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
-import { CostNav } from '../nav';
 import { editCheque, moveCheque, undoCheque } from './actions';
 import { ChequeForm, PassOn } from './ChequeForm';
 
@@ -28,7 +27,7 @@ const sums = (list: Cheque[]) => { const by = new Map<string, number>(); for (co
 export default async function Cheques({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive(), today = todayIst(), [rights, books] = await Promise.all([loadRights(supabase, 'maliyet'), loadRights(supabase, 'acc')]), can = rights.has('maliyet.cash.change');
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ v: sp.v, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/cost/cheques${q ? `?${q}` : ''}`; };
-  const head = (more?: React.ReactNode) => <><PageHead title={tx('Cheques and notes')} kicker={tx('What customers gave us and what we gave to suppliers')} sub={tx('The invoice is closed the day the cheque changes hands; the bank account moves the day it is collected. If it comes back unpaid, the invoice is open again by itself.')}>{more}</PageHead><CostNav at="/app/cost/cheques" /></>;
+  const head = (more?: React.ReactNode) => <><PageHead title={tx('Cheques and notes')} kicker={tx('What customers gave us and what we gave to suppliers')} sub={tx('The invoice is closed the day the cheque changes hands; the bank account moves the day it is collected. If it comes back unpaid, the invoice is open again by itself.')}>{more}</PageHead></>;
   if (!rights.has('maliyet.cash.view')) return <div>{head()}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('Amounts are not shown to you')} text={tx('This page is for those with the right “Weekly cash, cheques and notes: see”.')} /></div></div></div>;
   const list = await loadCheques(supabase), sel = list.find((c) => c.id === sp.id) ?? null, form = can && !sel && (sp.new === 'in' || sp.new === 'out') ? sp.new : null;
   const [projects, tills, moves, people] = await Promise.all([loadProjects(supabase), loadTills(supabase), sel ? loadChequeMoves(supabase, sel.id) : [], sel ? loadPeople(supabase) : null]);

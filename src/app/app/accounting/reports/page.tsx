@@ -3,7 +3,7 @@ import { Empty, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, BUCKETS, money, range } from '@/lib/accounting';
-import { AccNav, NoAccess, RangeBar } from '../nav';
+import { NoAccess, RangeBar } from '../nav';
 import { tx, L } from '@/lib/tx';
 
 const CLASS_TR: Record<string, string> = L({ '1': 'Current assets', '2': 'Non-current assets', '3': 'Short-term liabilities', '4': 'Long-term liabilities', '5': 'Equity' });
@@ -47,7 +47,6 @@ export default async function Raporlar({ searchParams: sp }: { searchParams: { b
     <div>
       <PageHead title={tx('Balance sheet and income statement')} kicker={tx('Accounting · Uniform Chart group level')}
         sub={tx('Balance sheet as of {to}; income statement {from} – {to3}. Until the year-end closing entry is written, the period result is shown on line 59.', { to: fmtDate(to), from: fmtDate(from), to3: fmtDate(to) })} />
-      <AccNav at="/app/accounting/reports" />
       <div className="space-y-4 p-4 sm:p-6">
         <RangeBar from={from} to={to} />
         {(e1 || e2) && <p className="text-sm text-danger">{tx('Could not read the report: {message}', { message: (e1 ?? e2)!.message })}</p>}

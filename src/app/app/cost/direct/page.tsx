@@ -5,7 +5,7 @@ import { Empty, Section, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { COST_TYPES, ctName, DC_TYPE_TR, loadProjects, STATUS_TR } from '@/lib/finance';
-import { CostNav, Help, N0, ProjectBar } from '../nav';
+import { Help, N0, ProjectBar } from '../nav';
 import { importAccounting, importEquipmentCharges, saveDirectCost, setDirectCostStatus } from '../fin-actions';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
@@ -32,7 +32,6 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
       <PageHead title={tx('Direct cost')} kicker={tx('Cost without contract · payroll, expense, cash, internal equipment hire, journal adjustment · WPS × cost type')}>
         <form action={importEquipmentCharges}><input type="hidden" name="project_id" value={pid} /><button className="btn-ghost" title={tx('{a} internal hire records finalised in Equipment; {imported} of them imported', { a: eqN ?? 0, imported })}><Download size={15} /> {tx('Import internal hire ({a})', { a: Math.max((eqN ?? 0) - imported, 0) })}</button></form>
       </PageHead>
-      <CostNav at="/app/cost/direct" p={pid} />
       <div className="space-y-4 p-4 sm:p-6">
         {searchParams.mesaj && <p className="card border-ok/40 p-3 text-[13px] text-ok">{searchParams.mesaj}</p>}
         <ProjectBar projects={projects} pid={pid} keep={{ durum }}>

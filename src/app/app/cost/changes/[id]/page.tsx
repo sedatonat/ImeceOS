@@ -5,7 +5,7 @@ import { Empty, Props, Section, StatusPill, Stepper, type Step, StatusMark } fro
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { CE_TYPE_TR, COST_TYPES, ORIGIN_TR, SCOPE_TR, STATUS_TR } from '@/lib/finance';
-import { CostNav, N0, Nz } from '../../nav';
+import { N0, Nz } from '../../nav';
 import { createBchFromEvent, createCcoFromEvent, createPcoFromEvent, saveEventLine, updateChangeEvent } from '../../fin-actions';
 import { saveNotice } from '../actions';
 import DateField from '@/components/DateField';
@@ -51,7 +51,6 @@ export default async function Olay({ params }: { params: { id: string } }) {
         {e.status === 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: e.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="btn-ghost">{tx('Cancel record')}</ConfirmButton></form>}
         {e.status !== 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="open" /><button className="btn-ghost">{tx('Reopen')}</button></form>}
       </PageHead>
-      <CostNav at="/app/cost/changes" p={e.project_id} />
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={steps} /></div>
       <div className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">

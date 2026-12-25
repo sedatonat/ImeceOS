@@ -6,7 +6,7 @@ import { numberInput } from '@/lib/number';
 import { loadProjects, resolveCur, thisMonth } from '@/lib/finance';
 import { loadEvm, evmThresholds } from '@/lib/evm-load';
 import { evmFlags } from '@/lib/evm';
-import { CostNav, Help, N0, ProjectBar } from '../nav';
+import { Help, N0, ProjectBar } from '../nav';
 import { saveEvmThresholds } from './actions';
 import { tx } from '@/lib/tx';
 
@@ -27,7 +27,6 @@ export default async function EarnedValue({ searchParams }: { searchParams: { p?
   return (
     <div>
       <PageHead title={tx('Earned value')} kicker={tx('Per cost code / WPS · BAC, PV, EV, AC · CPI, SPI · EAC, ETC, TCPI · status month {m}', { m: asOf })} />
-      <CostNav at="/app/cost/earned-value" p={pid} pb={C.pb} />
       <div className="space-y-4 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C}>
           <input name="m" type="month" defaultValue={asOf} className="input !w-40 font-mono" />

@@ -15,7 +15,6 @@ import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { addPayment } from '../actions';
-import { CostNav } from '../nav';
 
 type Row = { kind: 'invoice' | 'hakedis'; id: string; ref: string; vendor_id: string | null; project_id: string | null; currency: string; due_date: string | null; total: number; paid: number; open_amount: number };
 
@@ -45,7 +44,6 @@ export default async function Payments({ searchParams: sp }: { searchParams: { v
   return (
     <div>
       <PageHead title={tx('Payment list')} kicker={tx('Open amounts of approved invoices and subcontractor progress payments, by due date')}><Link href="/app/cost/cheques?new=out" className="btn-ghost">{tx('Pay with a cheque')}</Link></PageHead>
-      <CostNav at="/app/cost/payments" />
       <div className="space-y-4 p-4 sm:p-6">
         {error && <p role="alert" className="text-sm text-danger">{tx('Could not read the list: {message}', { message: error.message })}</p>}
         {!rows.length && !error ? <div className="card"><Empty title={tx('No approved records to pay.')} /></div> : <>

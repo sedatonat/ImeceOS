@@ -3,7 +3,7 @@ import { Field, FormSection, Pill, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDateTime, fmtDay } from '@/lib/format';
 import { COST_TYPES, loadProjects } from '@/lib/finance';
-import { CostNav, ProjectBar } from '../nav';
+import { ProjectBar } from '../nav';
 import { saveCompanyCurrency, saveFinSettings } from '../fin-actions';
 import { deleteMatchTolerance, saveMatchTolerance } from '../procure-fin-actions';
 import { tx, uiLocale, sys } from '@/lib/tx';
@@ -31,7 +31,6 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
   return (
     <div>
       <PageHead title={tx('Finance settings')} kicker={tx('Per project · contingency · default deductions · cost types')} />
-      <CostNav at="/app/cost/settings" p={pid} />
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} />
         <form action={saveFinSettings} className="card px-5">

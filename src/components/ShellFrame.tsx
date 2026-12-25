@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Sidebar, { type SApp, type SGroup } from './Sidebar';
 import { appOfPath } from '@/lib/apps';
 import CommandPalette from './CommandPalette';
+import PageTabs from './PageTabs';
 import { tx } from '@/lib/tx';
 import { LiquidIntro } from './Liquid';
 import { WhatsNewNotice, WhatsNewDialog } from './WhatsNew';
@@ -42,11 +43,12 @@ const orgMenu = (): SGroup[] => [
  * going from /app (module picker) into a module would leave the layout without a menu. Hence it lives here.
  */
 export default function ShellFrame({
-  menus, apps, all, user, isAdmin, pending, notif, msg, lang, version, last: initialLast, banner, children, orgName, intro,
+  menus, stars, apps, all, user, isAdmin, pending, notif, msg, lang, version, last: initialLast, banner, children, orgName, intro,
 }: {
   intro?: boolean; // play the liquid opening (once in a while, not on every page load)
   orgName?: string;
   menus: Record<string, SGroup[]>;
+  stars: string[]; // own shortcuts, on top of every menu
   apps: SApp[]; // shown in the module switcher (enabled for the company and permitted)
   all: SApp[]; // all modules (the menu of whichever module the address falls into)
   user: { name: string; role: string };
@@ -84,10 +86,12 @@ export default function ShellFrame({
   useEffect(() => { if (!initialLast) { const c = document.cookie.match(/(?:^|; )app=([^;]+)/)?.[1]; if (c) setLast(c); } }, [initialLast]);
   useEffect(() => { if (!home && found) setLast(found.key); }, [home, found?.key]);
 
+  const menu = kept === 'org' ? orgMenu() : kept === 'yonetim' ? boardMenu() : menus[app.key] ?? [];
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
-      <Sidebar groups={kept === 'org' ? orgMenu() : kept === 'yonetim' ? boardMenu() : menus[app.key] ?? []} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} msg={msg} lang={lang} version={version} />
-      <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}<WhatsNewNotice />{children}</main>
+      <Sidebar groups={menu} menus={menus} stars={stars} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} msg={msg} lang={lang} version={version} />
+      <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}<WhatsNewNotice /><PageTabs groups={menu} />{children}</main>
       {intro && <LiquidIntro />}
       <WhatsNewDialog />
       <CommandPalette menus={menus} apps={apps} />

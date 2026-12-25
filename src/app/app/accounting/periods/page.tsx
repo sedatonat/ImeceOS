@@ -3,7 +3,7 @@ import { Empty, Section, StatusPill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { accPerms } from '@/lib/accounting';
-import { AccNav, NoAccess } from '../nav';
+import { NoAccess } from '../nav';
 import { closeYear, openYear, setPeriod } from '../actions';
 import ConfirmButton from '@/components/ConfirmButton';
 import { tx, L } from '@/lib/tx';
@@ -34,7 +34,6 @@ export default async function Donemler() {
         sub={tx('No invoice, progress payment, payment, client progress payment, expense, sales invoice, collection or entry can be dated within a closed month; records on those dates cannot be changed. Closing requires the \'Close period\' permission; reopening requires the separate \'Reopen period\' permission and a reason.')}>
         {P.close && <form action={openYear}><input type="hidden" name="year" value={next} /><button className="btn-gold">{tx('Open fiscal year {next}', { next })}</button></form>}
       </PageHead>
-      <AccNav at="/app/accounting/periods" />
       <div className="space-y-4 p-4 sm:p-6">
         {!(years ?? []).length && <Empty title={tx('No fiscal year')} text={tx('The year opens automatically with the first record, or open it with the button in the header.')} />}
         {(years ?? []).map((y: any) => (
