@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { INSP_KIND, INSP_RESULT, addDays, failedPoints, pill, today } from '@/lib/equipment';
-import { Empty, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
+import { Empty, Head, NotInstalled, Pill, lookups } from '../ui';
 import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +31,6 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
       <Head kicker={tx('inspection')} title={tx('Inspections and checks')} sub={tx("In a daily check one failed item means 'passed with notes', more than one means failed; a fail locks the equipment and opens a work order. A statutory periodic inspection report is also saved as a document and releases the lock.")}>
         <Link href="/app/equipment/inspections/new" className="btn-gold">{tx('Enter check')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         <div className="grid gap-3 md:grid-cols-3">
           <div className="card p-4"><p className="kicker">{tx('Missing daily check today')}</p><p className={`mt-1 text-2xl font-semibold ${missing.length ? 'text-warn' : 'text-ok'}`}>{missing.length}</p><p className="text-[12px] text-muted">{tx('of {n} on-site items with a checklist', { n: needDaily.length })}</p></div>

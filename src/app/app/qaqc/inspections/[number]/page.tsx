@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { requireActive, displayName } from '@/lib/session';
 import { DetailLayout, Pill, Props, Section, Stepper, Timeline, flowSteps } from '@/components/ui';
 import { DECISION, INSP_STATUS, inspFlow, ITEM_KIND, KIND, PARTY, PUNCH_STATUS, QC, RESULT, dayOf, discLabel, dt, itemFails, limits, today, type Answer, type CItem } from '@/lib/qaqc';
-import { Cat, Flash, NotInstalled, Point, lookups } from '../../ui';
+import { Cat, NotInstalled, Point, lookups } from '../../ui';
 import { decideHold, markNoShow, moveInspection, ncrFromInspection, recordResult, reinspect, setWetRequired } from '../../actions';
 import WetUpload from '../../WetUpload';
 import { fmtTime } from '@/lib/format';
@@ -60,7 +60,6 @@ export default async function Inspection({ params, searchParams: sp }: { params:
         <p className="mt-1 text-[12px] text-muted">{L.pj[i.project_id]?.job_no} · {L.loc[i.location_id] ? `${L.loc[i.location_id].code} · ${L.loc[i.location_id].name}` : i.location_text ?? tx('no location')} · {discLabel(i.discipline)}{' '}{tx('· planned')}{' '}{dt(i.planned_at)}</p>
         <div className="mt-4"><Stepper steps={steps} /></div>
       </div>
-      <Flash sp={sp} />
       <DetailLayout
         main={<>
           {i.hold_override && <p className="rounded-lg border border-warn/60 bg-warn/10 px-3 py-2 text-[13px]">{tx('Sent before the previous hold point was passed · reason:')}{' '}{i.hold_override} · {L.who[i.hold_override_by] ?? ''}</p>}

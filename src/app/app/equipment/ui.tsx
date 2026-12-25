@@ -5,16 +5,6 @@ import { Empty as KitEmpty, Antet, SDot } from '@/components/ui';
 
 export const Pill = ({ p }: { p: { l: string; c: string } }) => <span className={`pill whitespace-nowrap ${p.c}`}>{p.l}</span>;
 
-export function Flash({ sp }: { sp: { ok?: string; err?: string; warn?: string } }) {
-  return (
-    <>
-      {sp.ok && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-[13px]">{sp.ok}</p>}
-      {sp.warn && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-warn/60 bg-warn/10 px-3 py-2 text-[13px]">{sp.warn}</p>}
-      {sp.err && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-[13px]">{sp.err}</p>}
-    </>
-  );
-}
-
 export function Head({ kicker, title, sub, children }: { kicker: string; title: string; sub?: string; children?: React.ReactNode }) {
   return <Antet kicker={`${tx('Equipment')} · ${kicker}`} title={title} sub={sub} actions={children} />;
 }

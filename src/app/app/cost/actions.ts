@@ -124,16 +124,15 @@ export async function saveHakedis(f: FormData) {
   const { data: h } = await supabase.from('hakedis').select('status').eq('id', id).single();
   if (h?.status !== 'draft') fail(tx('Only a draft progress payment can be changed.'));
   await assertFresh(f, () => hakedisStamp(supabase, id));
-  const { error } = await supabase.from('hakedis').update({ period_start: str(f, 'period_start'), period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_deduction: num(f, 'advance_deduction') ?? 0, price_escalation: num(f, 'price_escalation') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0, deduction_note: str(f, 'deduction_note'), vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
-  if (error) fail(error.message);
   const { data: lines } = await supabase.from('v_hakedis_lines').select('id, contract_qty, prev_qty, item_no').eq('hakedis_id', id);
-  for (const l of lines ?? []) {
-    const v = num(f, `q_${l.id}`);
-    if (v === null) continue;
+  const typed = (lines ?? []).map((l) => ({ l, v: num(f, `q_${l.id}`) })).filter((x): x is { l: any; v: number } => x.v !== null);
+  for (const { l, v } of typed) {
     if (v < Number(l.prev_qty)) fail(tx('Line {item_no}: cumulative quantity cannot go below the previous progress payment.', { item_no: l.item_no }));
     if (v > Number(l.contract_qty) * 1.1) fail(tx('Line {item_no}: more than 10% over the contract quantity; revise the contract (quantity increase) first.', { item_no: l.item_no }));
-    await supabase.from('hakedis_lines').update({ cum_qty: v }).eq('id', l.id);
   }
+  const { error } = await supabase.from('hakedis').update({ period_start: str(f, 'period_start'), period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_deduction: num(f, 'advance_deduction') ?? 0, price_escalation: num(f, 'price_escalation') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0, deduction_note: str(f, 'deduction_note'), vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
+  if (error) fail(error.message);
+  for (const { l, v } of typed) await supabase.from('hakedis_lines').update({ cum_qty: v }).eq('id', l.id);
   revalidatePath(`/app/cost/progress-payments/${id}`);
 }
 export async function setHakedisStatus(f: FormData) {

@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { BASIS, money, num, periodLabel, periodOf, today } from '@/lib/equipment';
-import { Empty, Flash, Head, NotInstalled, lookups, pjName } from '../ui';
+import { Empty, Head, NotInstalled, lookups, pjName } from '../ui';
 import { postCharges, runCharges } from '../actions';
 import { fetchAll } from '@/lib/fetch-all';
 
@@ -44,7 +44,6 @@ export default async function Charges({ searchParams: sp }: { searchParams: { p?
         {dept.data && <form action={runCharges}><input type="hidden" name="period" value={per} /><button className="btn-ghost">{tx('Calculate period')}</button></form>}
         {dept.data && draft > 0 && <form action={postCharges}><input type="hidden" name="period" value={per} /><button className="btn-gold">{tx('Finalise {n} lines', { n: draft })}</button></form>}
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap gap-1.5">{periods.slice(0, 8).map((x) => <Link key={x} href={`?p=${x}&by=${by}`} className={x === per ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{periodLabel(x)}</Link>)}</div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

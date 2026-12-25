@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { cookies } from 'next/headers';
-import ErrorBanner, { FormKeeper } from './ErrorBanner';
-import OkBanner from './OkBanner';
+import Answers from './Answers';
+import { FormKeeper } from './FormKeeper';
 import OrgBar from './OrgBar';
 import ShellFrame from './ShellFrame';
 import { Antet } from './ui';
@@ -69,7 +69,7 @@ export default function Shell({
       last={last}
       orgName={orgName}
       intro={!cookies().get('liq')}
-      banner={<>{profile.read_only && <p role="status" className="border-b border-border bg-surface-2 px-4 py-1.5 text-center text-[12px] text-gold">{tx('Read-only trial account: you can see everything, but you cannot add or change data.')}</p>}{/* Answers to a save stay in sight while scrolling: below the bar of the phone (57 px), above the bars of single modules. */}<div className="sticky top-[57px] z-[35] bg-canvas md:top-0"><Suspense fallback={null}><ErrorBanner /><OkBanner /><FormKeeper /></Suspense></div><Suspense fallback={null}><OrgBar /></Suspense></>}
+      banner={<>{profile.read_only && <p role="status" className="border-b border-border bg-surface-2 px-4 py-1.5 text-center text-[12px] text-gold">{tx('Read-only trial account: you can see everything, but you cannot add or change data.')}</p>}{/* Answers to a save stay in sight while scrolling: below the bar of the phone (57 px), above the bars of single modules. */}<div className="sticky top-[57px] z-[35] bg-canvas md:top-0"><Suspense fallback={null}><Answers /><FormKeeper /></Suspense></div><Suspense fallback={null}><OrgBar /></Suspense></>}
     >
       {children}
     </ShellFrame>

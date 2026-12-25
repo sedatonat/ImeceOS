@@ -31,7 +31,6 @@ export default async function Cihazlar({ searchParams }: { searchParams: { k?: s
         <Link href="/app/tracking/history" className="btn-ghost">{tx('Location history')}</Link>
       </div>
       {searchParams.ok && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-[13px]">{tx('Device {code} added.', { code: searchParams.ok })}</p>}
-      {searchParams.err && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-[13px]">{searchParams.err}</p>}
       <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[1fr_380px]">
         <section className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-1.5">

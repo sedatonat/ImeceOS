@@ -3,7 +3,7 @@ import { tx, L } from '@/lib/tx';
 import { requireActive } from '@/lib/session';
 import { Pill, Section } from '@/components/ui';
 import { INVITE_STATUS, ORG_KIND, PARTY, QC, dt } from '@/lib/qaqc';
-import { Chips, Empty, F, Flash, Head, NotInstalled } from '../ui';
+import { Chips, Empty, F, Head, NotInstalled } from '../ui';
 import { cancelInvite, inviteBulk, resendInvite } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,6 @@ export default async function Invites({ searchParams: sp }: { searchParams: { s?
   return (
     <div className="min-w-0">
       <Head kicker={tx('invitations')} title={tx('External user invitations')} sub={tx('Consultant, employer, subcontractor, vendor and authority users enter the system with their own accounts; inspection signatures, ITP decisions and handover signatures are made in their name. A person\'s QA/QC party comes from the type of the company they are linked to (consultant company → consultant).')} />
-      <Flash sp={sp} />
       <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,440px)_1fr]">
         <Section title={tx('Send invitation')} sub={tx('One person or a list. You can copy and paste columns from Excel.')}>
           <form action={inviteBulk} className="space-y-3">

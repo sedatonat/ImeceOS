@@ -26,6 +26,9 @@ const fromMrLine = (l: any) => ({ category_code: l.category_code, third_party_co
 export async function createPo(f: FormData) {
   const { supabase, user } = await requireActive();
   const mr_id = str(f, 'mr_id');
+  // checked before the order exists: a refusal afterwards would leave an empty order behind, and a second one after the next try
+  if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail(tx('A justification is required for single source / client nominated / site initiative procurement.'));
+  if (mr_id) await requirePrice(supabase);
   const { data: po, error } = await supabase.from('po').insert({
     ...headerExtra(f, ['company_id', 'job_number_id', 'country', 'city', 'delivery_address']),
     ...(str(f, 'opening_date') ? { opening_date: str(f, 'opening_date') } : {}),
@@ -48,11 +51,9 @@ export async function createPo(f: FormData) {
     retention_pct: num(str(f, 'retention_pct')) ?? 0,
     advance_pct: num(str(f, 'advance_pct')) ?? 0,
   }).select('id, number').single();
-  if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail(tx('A justification is required for single source / client nominated / site initiative procurement.'));
   if (error) fail(error.message);
 
   if (mr_id) {
-    await requirePrice(supabase);
     // Selected requisition lines; cannot exceed the remaining quantity (Round 32)
     const { data: bal } = await supabase.from('mr_line_balance').select('*').eq('mr_id', mr_id);
     const { data: lines } = await supabase.from('mr_lines_r').select('*').eq('mr_id', mr_id).eq('deleted', false);

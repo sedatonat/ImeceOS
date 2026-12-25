@@ -11,7 +11,7 @@ import { fmtDateTime } from '@/lib/format';
 import {
   addComment, addLink, addRecords, checklistAdd, checklistToSub, checklistToggle, createItem, removeLink, removeRecord, setCoAssignees, toggleWatch, transition, updateItem,
 } from '../../actions';
-import { Avatar, Due, ExtraFields, Field, Flash, KeyLink, NotInstalled, Prio, StatusPill, TypeBadge } from '../../ui';
+import { Avatar, Due, ExtraFields, Field, KeyLink, NotInstalled, Prio, StatusPill, TypeBadge } from '../../ui';
 import { tx, L, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
@@ -85,7 +85,6 @@ export default async function ItemView({ params, searchParams }: { params: { key
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2"><h1 className="tracking-[-0.01em] text-[22px] font-semibold leading-tight">{item.title}</h1>{st?.category === 'DONE' && <Damga tone={item.resolution && /cancel|skip|dup/i.test(item.resolution) ? 'muted' : 'ok'}>{item.resolution ? (RESOLUTION[item.resolution] ?? item.resolution) : (st?.name ?? tx('Completed state'))}</Damga>}</div>
       </div>
-      <Flash sp={searchParams} />
       <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           {(ap.data ?? []).length > 0 && (

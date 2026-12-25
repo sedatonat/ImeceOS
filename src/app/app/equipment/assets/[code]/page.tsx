@@ -8,7 +8,7 @@ import {
   ASG_NEXT, ASG_STATUS, DOC_STATE, DOC_TYPE, INSP_KIND, INSP_RESULT, OWNERSHIP, PRIORITY, STATUS, WO_KIND, WO_OPEN, WO_STATUS, BASIS,
   addDays, failedPoints, money, num, pct, pill, pmDue, rateLabel, rates, today, utilization,
 } from '@/lib/equipment';
-import { Field, Flash, NotInstalled, Pill, lookups, pjName } from '../../ui';
+import { Field, NotInstalled, Pill, lookups, pjName } from '../../ui';
 import { addDocument, addUsage, createWorkOrder, moveAssignment, updateAsset } from '../../actions';
 import { fmtDay } from '@/lib/format';
 
@@ -68,7 +68,6 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
         </div>
         <div className="flex gap-2"><Link href={`/app/equipment/usage?asset=${a.id}`} className="btn-ghost">{tx('Log usage')}</Link><Link href={`/app/equipment/inspections/new?asset=${a.id}`} className="btn-ghost">{tx('Daily check')}</Link></div>
       </div>
-      <Flash sp={sp} />
       <div className="tabrow gap-1 border-b border-border px-6 pt-3">
         {TABS.map(([k, l]) => <Link key={k} href={`?tab=${k}`} className={`whitespace-nowrap rounded-t-lg px-3 py-2 text-[13px] ${tab === k ? 'border border-b-0 border-border bg-surface font-semibold' : 'text-muted hover:text-ink'}`}>{l}</Link>)}
       </div>

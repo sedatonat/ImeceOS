@@ -65,9 +65,10 @@ export async function saveLists(f: FormData) {
     if (!v) continue;
     if (k.startsWith('cost:')) costs.push({ year, class: k.slice(5), amount: v }); else ratios.push({ code: k.slice(6), ratio: v });
   }
+  if (str(f, 'new_name') && !num(f, 'new_ratio')) fail(tx('Enter the labour ratio in percent.'));
   if (costs.length) must(await supabase.from('pr_unit_costs').upsert(costs, { onConflict: 'org_id,year,class' }).select('class'));
   for (const r of ratios) must(await supabase.from('pr_labour_ratios').update({ ratio: r.ratio }).eq('code', String(r.code)).select('code'));
-  if (str(f, 'new_name')) { if (!num(f, 'new_ratio')) fail(tx('Enter the labour ratio in percent.')); must(await supabase.from('pr_labour_ratios').insert({ code: `own_${Date.now().toString(36)}`, name: str(f, 'new_name'), ratio: num(f, 'new_ratio'), sort: 500 }).select('code')); }
+  if (str(f, 'new_name')) must(await supabase.from('pr_labour_ratios').insert({ code: `own_${Date.now().toString(36)}`, name: str(f, 'new_name'), ratio: num(f, 'new_ratio'), sort: 500 }).select('code'));
   await audit(supabase, user, 'pr_lists', String(year || ''), { costs: costs.length, ratios: ratios.length });
   refresh();
   ok(tx('Saved'), `/app/payroll/min-labour?lists=1${year ? `&y=${year}` : ''}`);

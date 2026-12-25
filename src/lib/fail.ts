@@ -12,11 +12,12 @@ import { dbMessage } from './db-message';
  * key, check, not null, RLS "row-level security", date/number format) into a plain sentence with
  * `humanError`; our own `raise exception` texts and already readable messages pass through unchanged, so
  * writing `fail(error.message)` or `fail(error)` in actions is enough.
- * On success the action ends with `ok(tx('Saved'))`: the user returns with `?ok=` and the shared `OkBanner`
- * in the shell shows the green banner. To wrap an action we cannot touch (in another file) use
+ * On success the action ends with `ok(tx('Saved'))`: the user returns with `?ok=` and a green banner appears
+ * (components/Answers.tsx). An action that stays on its page may end without a word: the person then sees "Saved."
+ * or what the database refused, read from what its writes did (lib/did.ts). To wrap an action we cannot touch (in another file) use
  * `withOk(() => action(f), 'message')`: if the action redirects by itself, `ok` is added to that address; if
  * it returns with `hata`, it is left alone. Form data is not lost: `FormKeeper` in the shell
- * (ErrorBanner.tsx) keeps the fields of a submitted form in the browser session (sessionStorage); if the
+ * (FormKeeper.tsx) keeps the fields of a submitted form in the browser session (sessionStorage); if the
  * page returns with `?hata=` the fields are refilled, if it returns with `?ok=` the draft is deleted and a
  * form marked `data-reset` is cleared. Password, file and hidden fields are not stored; add `data-nodraft`
  * to leave a form out.

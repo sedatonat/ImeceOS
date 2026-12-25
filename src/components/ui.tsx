@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { ChevronRight, Inbox, X } from 'lucide-react';
 import { tx, uiLocale } from '@/lib/tx';
+import { AnswerSlot } from './Answers';
 
 /**
  * ImeceOS shared UI kit (UX Board round 44, decisions U-05…U-16).
@@ -372,6 +373,7 @@ export function SidePanel({ title, sub, close, children, actions, wide }: { titl
           {actions}
           <Link href={close} scroll={false} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label={tx('Close')}><X size={18} /></Link>
         </header>
+        <AnswerSlot />
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
       </aside>
     </>

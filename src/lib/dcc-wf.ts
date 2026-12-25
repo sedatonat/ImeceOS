@@ -105,15 +105,18 @@ export async function submitDocSteps(c: Ctx, items: { id: string; outcome: strin
   const s = c.supabase;
   if (!items.length) fail(tx('Select documents to submit.'));
   const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, revision_id, status, assignees').in('id', items.map((i) => i.id));
-  const reviews = new Set<string>();
+  const reviews = new Set<string>(), step = (id: string) => (ds ?? []).find((x) => x.id === id);
+  // All rows are checked before the first one is written: a decision stored without moving its document on would leave the document stuck in the workflow.
   for (const it of items) {
-    const d = (ds ?? []).find((x) => x.id === it.id);
+    const d = step(it.id);
     if (!d || d.status !== 'in_progress') fail(tx('One of the selected documents is no longer open in this step.'));
     if (!(d!.assignees as string[]).includes(c.user.id) && !c.org.is_home) fail(tx('This step is not assigned to you.'));
     if (!it.outcome) fail(tx('Select a review outcome for every document.'));
+  }
+  for (const it of items) {
     const { error } = await s.from('dc_wf_doc_steps').update({ status: 'completed', outcome: it.outcome, comment: it.comment || null, completed_at: new Date().toISOString(), completed_by: c.user.id }).eq('id', it.id).eq('status', 'in_progress');
     if (error) fail(error.message);
-    reviews.add(d!.review_id);
+    reviews.add(step(it.id)!.review_id);
   }
   for (const rid of Array.from(reviews)) {
     const revs = uniq((ds ?? []).filter((d) => d.review_id === rid).map((d) => d.revision_id));
@@ -223,8 +226,8 @@ export async function reassignDocSteps(c: Ctx, ids: string[], users: string[]) {
   const s = c.supabase;
   if (!users.length) fail(tx('Select a person.'));
   const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, status, dc_reviews!dc_wf_doc_steps_review_id_fkey(number, title, initiator_org)').in('id', ids);
+  if (!c.org.is_home && (ds ?? []).some((d: any) => d.dc_reviews?.initiator_org !== c.org.id)) fail(tx('Only the initiating company can reassign.'));
   for (const d of ds ?? []) {
-    if ((d as any).dc_reviews?.initiator_org !== c.org.id && !c.org.is_home) fail(tx('Only the initiating company can reassign.'));
     if (d.status !== 'in_progress' && d.status !== 'not_started') continue;
     await s.from('dc_wf_doc_steps').update({ assignees: users }).eq('id', d.id);
     if (d.status === 'in_progress') {
@@ -266,8 +269,8 @@ export async function terminateWorkflow(c: Ctx, reviewId: string, reason?: strin
 export async function delegateDocSteps(c: Ctx, ids: string[], to: string) {
   const s = c.supabase;
   const { data: ds } = await s.from('dc_wf_doc_steps').select('id, review_id, step_id, status, assignees, dc_reviews!dc_wf_doc_steps_review_id_fkey(number, title)').in('id', ids).eq('status', 'in_progress');
+  if ((ds ?? []).some((d) => !(d.assignees as string[]).includes(c.user.id))) fail(tx('You can only delegate documents assigned to you.'));
   for (const d of ds ?? []) {
-    if (!(d.assignees as string[]).includes(c.user.id)) fail(tx('You can only delegate documents assigned to you.'));
     await s.from('dc_wf_doc_steps').update({ assignees: uniq([...(d.assignees as string[]).filter((u) => u !== c.user.id), to]), delegated_from: c.user.id }).eq('id', d.id);
     const { data: have } = await s.from('dc_review_tasks').select('id').eq('step_id', d.step_id).eq('user_id', to).eq('status', 'pending').maybeSingle();
     if (!have) await s.from('dc_review_tasks').insert({ review_id: d.review_id, step_id: d.step_id, user_id: to, via: tx('Delegated by {who}', { who: who(c) }) });

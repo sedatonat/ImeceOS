@@ -2,14 +2,14 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { num, str } from '@/lib/form';
+import { between, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 
 const refresh = () => { revalidatePath('/app/dcc/prints'); revalidatePath('/app/site/print', 'layout'); };
 const must = (r: { data: unknown; error: { message: string } | null }) => { if (r.error) fail(r.error.message); if (!r.data || (Array.isArray(r.data) && !r.data.length)) fail(tx('You do not have permission for this action.')); };
-const copies = (f: FormData) => Math.min(200, Math.max(1, Math.round(num(f, 'copies') ?? 1)));
+const copies = (f: FormData) => between(f, 'copies', tx('Copies of each'), 1, 200) ?? 1;
 
 /** Several drawings to one place in one go; each gets its own label. */
 export async function handOut(f: FormData) {

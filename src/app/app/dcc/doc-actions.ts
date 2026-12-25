@@ -42,14 +42,21 @@ export async function registerDocs(f: FormData) {
   const { data: pj } = await s.from('projects').select('job_no').eq('id', project_id!).single();
   const out: string[] = [];
   const events: any[] = [];
+  // All rows are checked before the first one is written: a refusal half-way would leave the rows above it registered, and the next try would register them again.
+  const nos = rows.flatMap((r) => r.number?.trim().toUpperCase() || []);
+  const locked = s.from('dc_documents').select('number, locked_by').eq('locked', true);
+  const { data: held } = docId ? await locked.eq('id', docId) : await locked.eq('project_id', project_id!).eq('owner_org_id', c.org.id).in('number', nos);
+  const shut = (held ?? []).find((d) => d.locked_by !== c.user.id);
+  if (shut) fail(tx('{number}: document is locked; it cannot be updated until the person who locked it unlocks it.', { number: shut.number }));
   for (const r of rows) {
     if (r.path && !r.path.startsWith('dcc/')) fail(tx('Invalid file path.'));
-    const missing = [!r.title?.trim() && !docId ? tx('title') : '', !r.doc_status ? tx('status') : '', !r.rev?.trim() && !r.placeholder ? '' : ''].filter(Boolean);
-    let doc: any = null;
-    if (docId) ({ data: doc } = await s.from('dc_documents').select('id, number, title, locked, locked_by, status').eq('id', docId).single());
-    else if (r.number?.trim()) ({ data: doc } = await s.from('dc_documents').select('id, number, title, locked, locked_by, status').eq('project_id', project_id!).eq('owner_org_id', c.org.id).eq('number', r.number.trim().toUpperCase()).maybeSingle());
-    if (doc?.locked && doc.locked_by !== c.user.id) fail(tx('{number}: document is locked; it cannot be updated until the person who locked it unlocks it.', { number: doc.number }));
+    const missing = [!r.title?.trim() && !docId ? tx('title') : '', !r.doc_status ? tx('status') : ''].filter(Boolean);
     if (missing.length) fail(tx('{row}: missing information ({list}).', { row: r.number || r.name || tx('Row'), list: missing.join(', ') }));
+  }
+  for (const r of rows) {
+    let doc: any = null;
+    if (docId) ({ data: doc } = await s.from('dc_documents').select('id, number, title, status').eq('id', docId).single());
+    else if (r.number?.trim()) ({ data: doc } = await s.from('dc_documents').select('id, number, title, status').eq('project_id', project_id!).eq('owner_org_id', c.org.id).eq('number', r.number.trim().toUpperCase()).maybeSingle());
     if (!doc) {
       const disc = r.discipline || 'GEN', type = r.doc_type || 'DWG';
       const number = r.number?.trim().toUpperCase() || `${pj?.job_no}-${disc}-${type}-${pad(Number((await s.rpc('dc_next', { p_project: project_id, p_org: c.org.id, p_code: `DOC-${disc}-${type}` })).data), 4)}`;

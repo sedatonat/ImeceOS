@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail } from '@/lib/fail';
-import { str, num } from '@/lib/form';
+import { between, str, num } from '@/lib/form';
 import { tx } from '@/lib/tx';
 
 const back = (id: string) => revalidatePath(`/app/rfq/${id}`);
@@ -73,7 +73,7 @@ export async function saveQuotePolicy(f: FormData) {
   if (threshold == null || threshold < 0) fail(tx('Enter a threshold amount (0 or more).'));
   const row = {
     project_id, currency: (str(f, 'currency') ?? 'TRY').toUpperCase(), threshold_amount: threshold,
-    min_quotes: Math.max(1, Math.round(w(f, 'min_quotes') ?? 3)), split_window_days: Math.min(366, Math.max(1, Math.round(w(f, 'split_window_days') ?? 30))),
+    min_quotes: between(f, 'min_quotes', tx('Minimum number of quotes'), 1) ?? 3, split_window_days: between(f, 'split_window_days', tx('Split check window (days)'), 1, 366) ?? 30,
     exempt_bidding_types: f.getAll('exempt_bidding_types').map(String).filter(Boolean),
     public_law: f.get('public_law') === 'on', active: f.get('active') === 'on',
   };

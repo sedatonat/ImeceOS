@@ -6,7 +6,7 @@ import { loadCatalog } from '@/lib/tasks-server';
 import Automation from '../automation';
 import { addLevel, removeLevel, saveHierarchy, saveWorkType } from '../actions';
 import WorkflowsPanel from '../workflows-panel';
-import { Flash, NotInstalled, SETTINGS } from '../ui';
+import { NotInstalled, SETTINGS } from '../ui';
 import { tx, L, sys } from '@/lib/tx';
 import ActionButton from '@/components/ActionButton';
 
@@ -47,7 +47,6 @@ export default async function TaskAdmin({ searchParams }: { searchParams: { tab?
       </nav>
       <div className={SETTINGS.body}>
         <h1 className="tracking-[-0.01em] text-[22px] font-semibold">{TABS.find((t) => t[0] === tab)?.[1]}</h1>
-        <Flash sp={searchParams} />
         <div className="mt-4">
           {tab === 'types' && (
             <div className="max-w-5xl space-y-5">

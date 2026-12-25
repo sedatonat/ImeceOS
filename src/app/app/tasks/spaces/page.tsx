@@ -4,7 +4,7 @@ import type { Space } from '@/lib/tasks';
 import { DEPTS, SPACE_CAT, deptLabel, todayTR } from '@/lib/tasks';
 import { loadCatalog, loadCompanies, loadPeople } from '@/lib/tasks-server';
 import { createSpace, toggleStar } from '../actions';
-import { Empty, Field, Flash, NotInstalled } from '../ui';
+import { Empty, Field, NotInstalled } from '../ui';
 import { tx, sys } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 
@@ -44,7 +44,6 @@ export default async function Spaces({ searchParams }: { searchParams: { ok?: st
         <h1 className="tracking-[-0.01em] me-auto text-[22px] font-semibold">{tx('Spaces')}</h1>
         <Link href="/app/tasks/spaces?new=1" className="btn-gold">{tx('Create space')}</Link>
       </div>
-      <Flash sp={searchParams} />
       <form className="mt-4 flex flex-wrap gap-2"><input name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('Search spaces')} className="input w-64" />{companies.length > 1 && <select name="company" defaultValue={searchParams.company ?? ''} className="input w-auto"><option value="">{tx('All companies')}</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}<button className="btn-ghost">{tx('Search')}</button></form>
       <p className="mt-3 text-[13px] text-muted">{tx('{n} spaces', { n: rows.length })}</p>
       <div className={`mt-2 grid grid-cols-1 gap-6 ${searchParams.new ? 'xl:grid-cols-[minmax(0,1fr)_360px]' : ''}`}>

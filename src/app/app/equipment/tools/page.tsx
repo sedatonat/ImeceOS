@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { TOOL_STATUS, addDays, pill, today } from '@/lib/equipment';
-import { Field, Flash, Head, NotInstalled, Pill, lookups } from '../ui';
+import { Field, Head, NotInstalled, Pill, lookups } from '../ui';
 import { checkoutTool, returnTool } from '../actions';
 import { fmtDay } from '@/lib/format';
 
@@ -28,7 +28,6 @@ export default async function Tools({ searchParams: sp }: { searchParams: { ok?:
   return (
     <div className="min-w-0">
       <Head kicker={tx('small tools · custody')} title={tx('Tool custody')} sub={tx('Pick a tool by QR or code and issue it to a person / subcontractor / project. Overdue rows are red; a damaged return opens a maintenance work order, a lost tool leaves the fleet.')} />
-      <Flash sp={sp} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-4">

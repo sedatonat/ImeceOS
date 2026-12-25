@@ -4,16 +4,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { Empty as KitEmpty, HeadActions, Pill, Antet } from '@/components/ui';
 import { PUNCH_CAT, POINT } from '@/lib/qaqc';
 
-export function Flash({ sp }: { sp: { ok?: string; err?: string; warn?: string } }) {
-  return (
-    <>
-      {sp.ok && <p className="mx-4 mt-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-[13px] sm:mx-6">{sp.ok}</p>}
-      {sp.warn && <p className="mx-4 mt-4 rounded-lg border border-warn/60 bg-warn/10 px-3 py-2 text-[13px] sm:mx-6">{sp.warn}</p>}
-      {sp.err && <p className="mx-4 mt-4 rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-[13px] sm:mx-6">{sp.err}</p>}
-    </>
-  );
-}
-
 export function Head({ kicker, title, sub, children }: { kicker: string; title: React.ReactNode; sub?: string; children?: React.ReactNode }) {
   return <Antet kicker={`QA / QC · ${kicker}`} title={title} sub={sub} actions={children} />;
 }

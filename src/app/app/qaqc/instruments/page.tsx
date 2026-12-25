@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import { Pill, StatusTabs } from '@/components/ui';
 import { CAL_STATE, INSTR_STATUS, QC, today } from '@/lib/qaqc';
-import { Empty, F, Flash, Head, NotInstalled, VendorSelect, lookups } from '../ui';
+import { Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { calibrate, saveInstrument } from '../actions';
 import { fmtDay } from '@/lib/format';
 
@@ -22,7 +22,6 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
     <div className="min-w-0">
       <Head kicker={tx('calibration')} title={tx('Measuring instruments')}
         sub={tx('Total station, level, compression machine, pressure gauge, torque wrench, megger, cover meter… When the calibration date is entered, the next date is calculated from the interval. An expired or uncalibrated instrument cannot be selected in a test (database lock); a warning is shown 30 days ahead.')} />
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         <StatusTabs tabs={[['all', tx('All')], ['VALID', tx('Valid')], ['EXPIRING', tx('Expiring')], ['LOCK', tx('Locked')]].map(([k, l]) => ({ k, l, n: rows.filter((r: any) => k === 'all' || r.cal_state === k || (k === 'LOCK' && ['EXPIRED', 'MISSING'].includes(r.cal_state))).length, tone: k === 'LOCK' ? 'danger' as const : k === 'EXPIRING' ? 'warn' as const : undefined }))} cur={tab} href={(k) => `${QC}/instruments?s=${k}`} />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">

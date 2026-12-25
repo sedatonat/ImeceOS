@@ -5,7 +5,7 @@ import { requireActive } from '@/lib/session';
 import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
 import { pctText, fmtDay } from '@/lib/format';
 import { CAL_STATE, QC, TEST_RESULT, TEST_TYPE, addDays, today } from '@/lib/qaqc';
-import { Empty, F, Flash, Head, LocSelect, NotInstalled, VendorSelect, lookups } from '../ui';
+import { Empty, F, Head, LocSelect, NotInstalled, VendorSelect, lookups } from '../ui';
 import { createTest, recordTest } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +35,6 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
         sub={tx('Concrete cube 7 and 28 days, slump, fill compaction, NDT, pressure test, insulation resistance. Opening a cube set creates the 7 and 28 day result dates automatically. When the result value is entered, pass / fail is calculated against the specification limit; no result is accepted with an instrument past calibration.')}>
         <Link href={href({ new: '1' })} className="btn-gold">{tx('Open sample / test')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="card p-4"><p className="text-[12px] text-muted">{tx('Results within 2 days')}</p><p className="text-[24px] font-semibold tabular-nums">{rows.filter(tf.due).length}</p></div>

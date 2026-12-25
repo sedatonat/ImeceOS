@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { SidePanel } from '@/components/ui';
 import { DISC, FORM_TYPE, ITEM_KIND, QC, discLabel, itemsToText, limits } from '@/lib/qaqc';
-import { Empty, F, Flash, Head, NotInstalled } from '../ui';
+import { Empty, F, Head, NotInstalled } from '../ui';
 import { saveChecklist } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,6 @@ export default async function Checklists({ searchParams: sp }: { searchParams: {
         sub={tx('Forms filled in on the phone during inspection. A nonconforming item opens a punch automatically; if a critical item is nonconforming the result is C and an NCR is suggested (Autodesk Build / Dalux automatic task). A list linked to an ITP activity comes along automatically when the request is opened.')}>
         {dept && <Link href={`${QC}/checklists?new=1`} className="btn-gold">{tx('New template')}</Link>}
       </Head>
-      <Flash sp={sp} />
       <div className="grid gap-3 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3">
         {rows.length ? rows.map((c: any) => (
           <Link key={c.id} href={`${QC}/checklists?id=${c.id}`} className={`card block p-4 transition hover:border-layer/60 ${c.is_active ? '' : 'opacity-60'}`}>

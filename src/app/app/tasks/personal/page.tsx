@@ -5,7 +5,7 @@ import { todayTR } from '@/lib/tasks';
 import { fmtDate } from '@/lib/format';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { closeDelegationTM, saveDelegationTM } from '../actions';
-import { Field, Flash, NotInstalled, Row } from '../ui';
+import { Field, NotInstalled, Row } from '../ui';
 import { tx } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,6 @@ export default async function Personal({ searchParams }: { searchParams: { id?: 
     <div className="min-w-0">
       <div className="antet bg-canvas border-b border-border px-4 py-4 sm:px-6"><p className="text-[12px] text-muted">{tx('Settings / Personal settings')}</p><h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold">{tx('Delegation (leave · handover)')}</h1>
         <p className="mt-1 max-w-3xl text-[13px] text-muted">{tx('While you are on leave, your approval steps are assigned to the delegate automatically. Your open items and recurrence rules show in the handover list. Notification preferences:')} <a href="/app/account/notifications" className="text-gold">{tx('My account › Notifications')}</a>.</p></div>
-      <Flash sp={searchParams} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
           <div className="card overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Delegator')}</th><th>{tx('Deputy')}</th><th>{tx('Date range')}</th><th>{tx('Why')}</th><th>{tx('Status')}</th><th /></tr></thead>

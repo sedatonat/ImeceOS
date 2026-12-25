@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
-import { str, num } from '@/lib/form';
+import { between, str, num } from '@/lib/form';
 import { fail } from '@/lib/fail';
 import { calculateRun } from '@/lib/payroll-server';
 import { isValidTckn } from '@/lib/edoc/ubl';
@@ -56,11 +56,11 @@ export async function saveLineInputs(f: FormData) {
     const { error } = await supabase.from('pr_runs').update({ status: 'draft' }).eq('id', run);
     if (error) fail(why(error.message));
   }
-  const days = num(f, 'days');
+  const days = between(f, 'days', tx('Premium days'), 0, 30);
   const { data: old } = await supabase.from('pr_lines').select('detail').eq('id', line).maybeSingle();
   const { error } = await supabase.from('pr_lines').update({
     overtime_hours: num(f, 'overtime_hours') ?? 0, additions: num(f, 'additions') ?? 0, deductions: num(f, 'deductions') ?? 0, advances: num(f, 'advances') ?? 0,
-    ...(days != null ? { days: Math.max(0, Math.min(30, Math.round(days))) } : {}), missing_days_reason: str(f, 'missing_days_reason'),
+    ...(days != null ? { days } : {}), missing_days_reason: str(f, 'missing_days_reason'),
     detail: { ...(old?.detail ?? {}), days_manual: days != null },
   }).eq('id', line);
   if (error) fail(why(error.message));
@@ -119,7 +119,7 @@ export async function saveEmployer(f: FormData) {
   const { data: org } = await supabase.rpc('current_org');
   const { error } = await supabase.from('pr_settings').upsert({
     org_id: org, employer_name: str(f, 'employer_name'), sgk_workplace_no: (str(f, 'sgk_workplace_no') ?? '').replace(/\D/g, '') || null,
-    tax_no: (str(f, 'tax_no') ?? '').replace(/\D/g, '') || null, monthly_hours: num(f, 'monthly_hours') ?? 225, overtime_factor: num(f, 'overtime_factor') ?? 1.5, declare_day: Math.min(Math.max(num(f, 'declare_day') ?? 26, 1), 28), pay_day: Math.min(Math.max(num(f, 'pay_day') ?? 5, 1), 28), books_from: str(f, 'books_from'), labour_share: num(f, 'labour_share') ?? 75, updated_at: new Date().toISOString(),
+    tax_no: (str(f, 'tax_no') ?? '').replace(/\D/g, '') || null, monthly_hours: num(f, 'monthly_hours') ?? 225, overtime_factor: num(f, 'overtime_factor') ?? 1.5, declare_day: between(f, 'declare_day', tx('Declaration day'), 1, 28) ?? 26, pay_day: between(f, 'pay_day', tx('Pay day'), 1, 28) ?? 5, books_from: str(f, 'books_from'), labour_share: num(f, 'labour_share') ?? 75, updated_at: new Date().toISOString(),
   }, { onConflict: 'org_id' });
   if (error) fail(why(error.message));
   revalidatePath('/app/payroll/parameters');

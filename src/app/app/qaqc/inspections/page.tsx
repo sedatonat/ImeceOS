@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { Pill, StatusTabs } from '@/components/ui';
 import { INSP_STATUS, KIND, QC, RESULT, dayOf, discLabel, hm, today } from '@/lib/qaqc';
-import { Chips, Empty, Flash, Head, NotInstalled, lookups, systemScope } from '../ui';
+import { Chips, Empty, Head, NotInstalled, lookups, systemScope } from '../ui';
 import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +45,6 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
         <a href={`/api/qaqc/export?kind=inspections`} className="btn-ghost">CSV</a>
         <Link href={`${QC}/inspections/new`} className="btn-gold">{tx('New request')}</Link>
       </Head>
-      <Flash sp={sp} />
       <div className="space-y-4 p-4 sm:p-6">
         {scope ? <p className="text-[13px] text-muted">{tx('What still stands before the signature')}: {scope.name} · <Link href={keep({ sys: undefined, tab: undefined })} className="text-gold hover:underline">{tx('Show all systems')}</Link></p> :
         <StatusTabs tabs={TABS.map(([k, l]) => ({ k, l, n: rows.filter(f[k]).length, tone: k === 'late' || k === 'rejected' || k === 'hold' ? 'danger' : k === 'mine' ? 'gold' : k === 'wet' ? 'warn' : undefined }))} cur={tab} href={(k) => keep({ tab: k })} />}

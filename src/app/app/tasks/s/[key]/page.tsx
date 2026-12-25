@@ -3,7 +3,7 @@ import { requireActive } from '@/lib/session';
 import type { Board as B, Item, Space } from '@/lib/tasks';
 import { PRIO_COLOR, TYPE_COLOR, addDays, hueOf, isLate, parseTql, runTql, todayTR } from '@/lib/tasks';
 import { canEditBoard, loadBoard, loadCatalog, loadPeople } from '@/lib/tasks-server';
-import { Flash, NotInstalled } from '../../ui';
+import { NotInstalled } from '../../ui';
 import Board, { type Card, type Col } from './Board';
 import { tx, sys } from '@/lib/tx';
 import { istDay } from '@/lib/day';
@@ -95,7 +95,6 @@ export default async function SpaceBoard({ params, searchParams }: { params: { k
 
   return (
     <div className="min-w-0">
-      <Flash sp={searchParams} />
       <Board
         k={sp.key} board={{ id: board.id, name: board.name, constraint: board.constraint_type, swimlane: board.swimlane, laneNames: board.swimlane_queries.map((x) => x.name), fields: board.card_fields, days: board.days_in_column, hideDone: board.hide_done_days }}
         cards={cards} cols={cols} transitions={cat.transitions} typeWf={typeWf} statusName={Object.fromEntries(cat.statuses.map((s) => [s.code, s.name]))}

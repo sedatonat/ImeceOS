@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
 import { GROUPS, OWNERSHIP, rateLabel, rates } from '@/lib/equipment';
-import { Field, Flash, Head, NotInstalled, lookups } from '../../ui';
+import { Field, Head, NotInstalled, lookups } from '../../ui';
 import { createAsset } from '../../actions';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,6 @@ export default async function NewAsset({ searchParams: sp }: { searchParams: { e
       <Head kicker={tx('fleet')} title={tx('New equipment')} sub={tx('If the code is left empty it is assigned by class (EQ-EXC-0006). Internal rent and maintenance interval come from the class and can be changed on the card. Opening rented equipment from the External rental screen also links the contract.')}>
         <Link href="/app/equipment/rentals" className="btn-ghost">{tx('External rental')}</Link>
       </Head>
-      <Flash sp={sp} />
       <form action={createAsset} className="grid max-w-5xl gap-4 p-6 lg:grid-cols-2">
         <section className="card space-y-3 p-4">
           <p className="font-semibold">{tx('Identity')}</p>
