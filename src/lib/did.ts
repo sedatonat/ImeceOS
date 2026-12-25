@@ -14,7 +14,7 @@ export function readDid(raw: string | null | undefined): Did {
 export const LOOKUPS = new Set(['acc_statement_accounts', 'acc_statement_left', 'can_see_price', 'core_file_perm', 'core_my_rights', 'current_org', 'has_perm', 'hr_paper_names', 'hse_find_people', 'mr_supply_numbers', 'msg_people', 'po_close_blockers', 'qc_party', 'rfq_has_quote', 'rfq_is_sealed', 'st_day_facts', 'tm_can_edit_id']);
 
 /** Written by the way and never what a save is for: logs, notices to others, lists that prepare themselves. */
-const ASIDE = /^((audit_write|touch_last_seen|usage_record|msg_ensure_channels|dc_ensure_home|contract_defaults_ensure|\w+_history|\w+_views|dc_doc_events|edoc_events) \w+|notifications POST|push_subscriptions PATCH)$/;
+const ASIDE = /^((audit_write|touch_last_seen|usage_record|msg_ensure_channels|dc_ensure_home|contract_defaults_ensure|\w+_history|\w+_views|dc_doc_events|edoc_events) \w+|notifications POST|notice_send POST|push_subscriptions PATCH)$/;
 
 /** The write a request to the database makes, or null when it only reads. `counted`: the database can say how many rows it met. */
 export function writeOf(url: string, method = 'GET'): { name: string; call: boolean; counted: boolean } | null {

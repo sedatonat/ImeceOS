@@ -39,7 +39,7 @@ export default async function Settings() {
           <p className="kicker">{tx('Server settings')}</p>
           <ul className="mt-2 divide-y divide-border/60 text-sm">
             <Row ok={env.resend} title={tx('Approval e-mails (Resend)')} text={env.resend ? tx('On: approval and rejection e-mails are sent.') : tx('Off: approval still works, the user just gets no e-mail. Add RESEND_API_KEY.')} />
-            <Row ok={env.service} title={tx('Server key')} text={env.service ? tx('Set.') : tx('Not set; not needed for now (approvals are done with the admin session).')} />
+            <Row ok={env.service} title={tx('Server key')} text={env.service ? tx('Set.') : tx('Not set. It is only needed for e-mails, phone notices and a real e-invoice provider.')} />
             <Row ok title={tx('Site address')} text={env.site} />
           </ul>
         </section>

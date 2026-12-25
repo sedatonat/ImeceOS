@@ -1,18 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { readUbl } from '@/lib/edoc/read-ubl';
-import { drainOutbox, pullInbox } from '@/lib/edoc/service';
+import { askInbox, runQueue } from '@/lib/edoc/service';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
-import { createAdminClient } from '@/lib/supabase/server';
 import { tx } from '@/lib/tx';
 
 const HOME = '/app/edoc/incoming';
 const refresh = () => { for (const p of [HOME, '/app/cost/invoices', '/app/cost/cash-weeks']) revalidatePath(p); };
-/** The answer goes out at once when a provider is connected; otherwise the scheduled job sends it. */
-const send = async (org: string) => { const admin = createAdminClient(); if (admin) await drainOutbox(admin, { orgId: org, limit: 20 }); };
 
 /** Right: the invoice record is opened from it, so nobody types it again. */
 export async function takeInvoice(f: FormData) {
@@ -21,7 +18,7 @@ export async function takeInvoice(f: FormData) {
   if (error) fail(error);
   await audit(supabase, user, 'incoming_invoice_recorded', id, { invoice: data, ...p });
   const { data: org } = await supabase.rpc('current_org');
-  await send(org);
+  await runQueue(supabase, org);
   refresh();
   ok(tx('The invoice is recorded and goes on to matching and approval.'), `${HOME}?id=${id}`);
 }
@@ -31,7 +28,7 @@ export async function objectInvoice(f: FormData) {
   if (error) fail(error);
   await audit(supabase, user, 'incoming_invoice_objected', id, { note });
   const { data: org } = await supabase.rpc('current_org');
-  await send(org);
+  await runQueue(supabase, org);
   refresh();
   ok(tx('The objection is recorded.'), `${HOME}?id=${id}&v=objected`);
 }
@@ -57,9 +54,9 @@ export async function loadFiles(f: FormData) {
 export async function fetchNow() {
   const { supabase } = await requireActive(), { data: org } = await supabase.rpc('current_org');
   if (!(await supabase.rpc('has_perm', { p_org: org, p_key: 'edoc.inbox.answer' })).data) fail(tx('You do not have permission for this action.'));
-  const admin = createAdminClient();
-  if (!admin) fail(tx('No service key on the server; the queue is processed by the scheduled job.'));
-  const { received, errors } = await pullInbox(admin!, org);
+  const got = await askInbox(supabase, org);
+  if (!got) fail(tx('The provider can only be asked with the server key (SUPABASE_SERVICE_ROLE_KEY).'));
+  const { received, errors } = got!;
   refresh();
   if (errors.length) fail(errors[0]);
   ok(received ? tx('{n} documents added.', { n: received }) : tx('Nothing new.'), HOME);

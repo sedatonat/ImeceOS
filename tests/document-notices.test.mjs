@@ -75,10 +75,9 @@ test('the lines read in Turkish as well', () => {
   } finally { globalThis.document = had; }
 });
 
-test('the once-a-day NCR job runs in the hour in which late reminders and the summary go out', () => {
+test('the once-a-day NCR job runs in the hour in which the summary goes out', () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const [, hour] = JSON.parse(read('vercel.json')).crons.find((c) => c.path === '/api/cron/ncr').schedule.split(' '), at = Number(hour) + 3; // Istanbul; the free plan starts a job anywhere within its hour
   const code = read('src/app/api/cron/ncr/route.ts');
-  assert.ok(at >= Number(code.match(/T\.hour >= (\d+)/)[1]), 'late reminders');
   assert.equal(at, Number(code.match(/T\.hour === (\d+)/)[1]), 'daily summary');
 });

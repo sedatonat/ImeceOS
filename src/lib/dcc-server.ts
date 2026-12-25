@@ -5,6 +5,7 @@ import { loadEff, type Act } from '@/lib/perms';
 import { fail } from '@/lib/fail';
 import { sendMail } from '@/lib/mail';
 import { inQuiet, teamUsers } from '@/lib/notify';
+import { putNotices } from '@/lib/put-notices';
 import { pad } from '@/lib/dcc';
 import { tx } from './tx';
 
@@ -169,11 +170,11 @@ export async function dccNotify(s: SupabaseClient, m: { event: DEv; userIds: str
     return { user_id: uid, event: m.event, title: m.title, body: m.body ?? null, link: m.link, critical: !!m.critical, dedupe_key: m.dedupe?.(uid) ?? null, email_wanted: email, emailed_at: now ? new Date().toISOString() : null };
   });
   if (!rows.length) return 0;
-  const { data: ins } = await s.from('notifications').upsert(rows, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('user_id, emailed_at');
-  for (const r of ins ?? []) {
+  const ins = await putNotices(s, rows);
+  for (const r of ins) {
     if (!r.emailed_at) continue;
     const to = profs?.find((p) => p.id === r.user_id)?.email;
     if (to) await sendMail(to, m.title, dccMailHtml({ title: m.title, intro: m.body ?? '', rows: m.rows ?? [], link: site() + m.link }));
   }
-  return ins?.length ?? 0;
+  return ins.length;
 }

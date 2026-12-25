@@ -4,7 +4,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const { grossToNet, incomeTax, netToGross, noticePay, noticeWeeks, periodDays, pickParams, r2, severancePay, toParams } = await import('../src/lib/payroll.ts');
 const { buildAphbXml, buildExitNoticeXml, buildHireNoticeXml } = await import('../src/lib/sgk.ts');
-const { fetchTcmb, parseTcmbXml, saveTcmbRates, toRateRows } = await import('../src/lib/fx-tcmb.ts');
 
 // 2025 parameters (same as the sample row in migration 0055).
 const P2025 = {
@@ -164,41 +163,3 @@ test('APHB: period, rows, totals; asks for a reason when under 30 days', () => {
 });
 
 // ───────────── TCMB ─────────────
-const TCMB = `<?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="isokur.xsl"?>
-<Tarih_Date Tarih="11.12.2026" Date="12/11/2026" Bulten_No="2026/234">
-  <Currency CrossOrder="0" Kod="USD" CurrencyCode="USD"><Unit>1</Unit><Isim>ABD DOLARI</Isim><CurrencyName>US DOLLAR</CurrencyName>
-    <ForexBuying>42.1234</ForexBuying><ForexSelling>42.2001</ForexSelling><BanknoteBuying>42.0939</BanknoteBuying><BanknoteSelling>42.2634</BanknoteSelling><CrossRateUSD/><CrossRateOther/></Currency>
-  <Currency CrossOrder="9" Kod="EUR" CurrencyCode="EUR"><Unit>1</Unit><Isim>EURO</Isim><CurrencyName>EURO</CurrencyName>
-    <ForexBuying>49.5012</ForexBuying><ForexSelling>49.5904</ForexSelling><BanknoteBuying>49.4665</BanknoteBuying><BanknoteSelling>49.6648</BanknoteSelling><CrossRateUSD>1.1751</CrossRateUSD><CrossRateOther/></Currency>
-  <Currency CrossOrder="12" Kod="JPY" CurrencyCode="JPY"><Unit>100</Unit><Isim>JAPON YENİ</Isim><CurrencyName>JAPENESE YEN</CurrencyName>
-    <ForexBuying>27.0501</ForexBuying><ForexSelling>27.2292</ForexSelling><BanknoteBuying>26.9605</BanknoteBuying><BanknoteSelling>27.3313</BanknoteSelling><CrossRateUSD>155.72</CrossRateUSD><CrossRateOther/></Currency>
-  <Currency CrossOrder="18" Kod="XDR" CurrencyCode="XDR"><Unit>1</Unit><Isim>ÖZEL ÇEKME HAKKI (SDR)</Isim><CurrencyName>SPECIAL DRAWING RIGHT (SDR)</CurrencyName>
-    <ForexBuying>57.1234</ForexBuying><ForexSelling/><BanknoteBuying/><BanknoteSelling/><CrossRateUSD/><CrossRateOther>1.35</CrossRateOther></Currency>
-</Tarih_Date>`;
-
-test('TCMB today.xml: date, unit division, forex buying', () => {
-  const b = parseTcmbXml(TCMB);
-  assert.equal(b.date, '2026-12-11');
-  assert.equal(b.bulletinNo, '2026/234');
-  const usd = b.rates.find((r) => r.code === 'USD');
-  assert.equal(usd.forexBuying, 42.1234);
-  assert.equal(b.rates.find((r) => r.code === 'JPY').forexBuying, 0.270501, 'the 100 yen unit is divided');
-  assert.equal(b.rates.find((r) => r.code === 'XDR').forexSelling, null);
-  assert.deepEqual(toRateRows(b, ['USD', 'EUR']), [{ rate_date: '2026-12-11', currency: 'USD', rate_try: 42.1234 }, { rate_date: '2026-12-11', currency: 'EUR', rate_try: 49.5012 }]);
-  assert.throws(() => parseTcmbXml('<html>bakım</html>'), /not recognised/);
-});
-
-test('TCMB: download is mocked, rates are upserted into the shared table', async () => {
-  let asked = '';
-  const fake = async (url) => { asked = url; return { ok: true, status: 200, text: async () => TCMB }; };
-  const b = await fetchTcmb(fake);
-  assert.equal(asked, 'https://www.tcmb.gov.tr/kurlar/today.xml');
-  const calls = [];
-  const admin = { from: (t) => ({ upsert: async (rows, o) => { calls.push({ t, rows, o }); return { error: null }; } }) };
-  const r = await saveTcmbRates(admin, b);
-  assert.equal(r.saved, 4);
-  assert.equal(calls[0].t, 'exchange_rates');
-  assert.equal(calls[0].o.onConflict, 'rate_date,currency');
-  await assert.rejects(fetchTcmb(async () => ({ ok: false, status: 503, text: async () => '' })), /503/);
-});

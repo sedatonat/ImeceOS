@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Props, Section, SidePanel, StatusPill, StatusTabs, Timeline } from '@/components/ui';
+import { dbMessage } from '@/lib/db-message';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtMoney } from '@/lib/format';
 import { PROVIDERS } from '@/lib/edoc/providers';
@@ -10,8 +11,9 @@ import { WITHHOLDING_CODES } from '@/lib/edoc/sources';
 import { cancelDoc, deleteDraft, draftFromBilling, draftFromShipment, draftManual, processNow, refreshDoc, saveSettings, sendDoc } from './actions';
 import DeleteButton from '@/components/DeleteButton';
 
-const ST: Record<string, string> = L({ draft: 'Draft', queued: 'Queued', sent: 'Sent', accepted: 'Accept invoice', rejected: 'Reject invoice', cancelled: 'Cancelled' });
+const ST: Record<string, string> = L({ draft: 'Draft', queued: 'Queued', sent: 'Sent', accepted: 'Accepted', rejected: 'Rejected', cancelled: 'Cancelled' });
 const KIND: Record<string, string> = L({ efatura: 'e-Invoice', earsiv: 'e-Archive', eirsaliye: 'e-Despatch' });
+const EV: Record<string, string> = L({ number: 'Number given', request: 'Asked for', sent: 'Sent', status: 'Answer', cancel: 'Cancelled', answer: 'Answer', error: 'Failed' });
 const TABS = L([['giden', 'Outgoing documents'], ['gelen', 'Incoming invoices'], ['ayar', 'Settings']] as const);
 
 type SP = { sekme?: string; durum?: string; q?: string; id?: string; yeni?: string };
@@ -86,7 +88,7 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
           <>
             <StatusTabs cur={durum} href={(k) => href({ durum: k })} tabs={[
               { k: 'hepsi', l: tx('All documents') }, { k: 'draft', l: tx('Draft'), n: count('draft') }, { k: 'queued', l: tx('Queued'), n: count('queued'), tone: 'warn' },
-              { k: 'sent', l: tx('Sent'), n: count('sent'), tone: 'info' }, { k: 'accepted', l: tx('Accept invoice'), tone: 'ok' }, { k: 'rejected', l: tx('Reject invoice'), n: count('rejected'), tone: 'danger' }, { k: 'cancelled', l: tx('Cancelled') }]} />
+              { k: 'sent', l: tx('Sent'), n: count('sent'), tone: 'info' }, { k: 'accepted', l: tx('Accepted'), tone: 'ok' }, { k: 'rejected', l: tx('Rejected'), n: count('rejected'), tone: 'danger' }, { k: 'cancelled', l: tx('Cancelled') }]} />
             <div className="flex flex-wrap items-center gap-2">
               <form className="flex gap-2"><input type="hidden" name="sekme" value="giden" /><input name="q" defaultValue={searchParams.q} placeholder={tx('Search number, receiver, tax no.')} className="input max-w-xs" /><button className="btn-ghost">{tx('Search')}</button></form>
               <form action={processNow} className="ml-auto"><button className="btn-ghost text-[12px]">{tx('Process queue now')}</button></form>
@@ -103,7 +105,7 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
                       <td>{d.receiver_name}<span className="block text-[11px] text-muted">{d.receiver_vkn}</span></td>
                       <td>{fmtDate(d.issue_date)}</td>
                       <td className="num">{d.payable_amount != null ? `${fmtMoney(d.payable_amount)} ${d.currency}` : '—'}</td>
-                      <td><StatusPill s={d.status} label={ST[d.status]} />{o?.state === 'dead' && <span className="block text-[11px] text-danger">{tx('Could not send:')} {o.last_error}</span>}{o && o.state !== 'dead' && o.attempts > 0 && <span className="block text-[11px] text-warn">{tx('attempt {n}', { n: o.attempts })} · {o.last_error}</span>}</td>
+                      <td><StatusPill s={d.status} label={ST[d.status]} />{o?.state === 'dead' && <span className="block text-[11px] text-danger">{tx('Could not send:')} {dbMessage(o.last_error ?? '')}</span>}{o && o.state !== 'dead' && o.attempts > 0 && <span className="block text-[11px] text-warn">{tx('attempt {n}', { n: o.attempts })} · {o.last_error}</span>}</td>
                       <td>
                         <div className="flex justify-end gap-2">
                           {d.status === 'draft' && canSend && <form action={sendDoc}><input type="hidden" name="id" value={d.id} /><button className="btn-gold !py-1 text-[12px]">{tx('Send')}</button></form>}
@@ -149,10 +151,10 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
             [tx('Scenario / type'), `${sel.kind === 'earsiv' ? 'EARSIVFATURA' : sel.kind === 'eirsaliye' ? 'TEMELIRSALIYE' : sel.scenario + 'FATURA'} · ${sel.type_code}`],
             [tx('Payable'), sel.payable_amount != null ? `${fmtMoney(sel.payable_amount)} ${sel.currency}` : tx('Calculated when sent')],
             [tx('Source'), sel.source_type === 'client_billing' ? tx('Client progress payment') : sel.source_type === 'shipment' ? tx('Shipment') : sel.source_type === 'sales_invoice' ? tx('Sales invoice') : tx('Manual')],
-            [tx('Provider note'), sel.answer_note ?? '—'],
+            [tx('Provider note'), sel.answer_note ? dbMessage(sel.answer_note) : '—'],
           ]} />
           <p className="mt-4 text-[14px] font-semibold">{tx('Activity log')}</p>
-          <Timeline items={(events ?? []).map((e: any) => ({ when: fmtDateTime(e.created_at), text: `${e.kind}${e.detail ? ': ' + e.detail : ''}`, tone: e.kind === 'error' ? 'danger' : undefined }))} />
+          <Timeline items={(events ?? []).map((e: any) => ({ when: fmtDateTime(e.created_at), text: `${EV[e.kind] ?? e.kind}${e.detail ? ': ' + (e.detail === 'send' ? tx('to be sent') : e.detail === 'status' ? tx('its status') : dbMessage(e.detail.replace(/^cancel: /, ''))) : ''}`, tone: e.kind === 'error' ? 'danger' : undefined }))} />
           <div className="mt-4 flex flex-wrap gap-2">
             {sel.status === 'draft' && canPrepare && !sel.number && <form action={deleteDraft}><input type="hidden" name="id" value={sel.id} /><DeleteButton what={`${KIND[sel.kind]} · ${sel.receiver_name}`} className="btn-danger" whole>{tx('Delete draft')}</DeleteButton></form>}
             {['sent', 'accepted'].includes(sel.status) && canSend && (

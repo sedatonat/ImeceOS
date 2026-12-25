@@ -46,7 +46,7 @@ Functions: `dc_ensure_home`, `dc_my_orgs`, `dc_is_home`, `dc_next`, `dc_import_l
 1. Run `supabase/migrations/0022_dcc.sql` (old `documents_register` rows are carried over; safe to re-run).
 2. Demo: `seed_demo.sql` then `seed_dcc.sql` (6 companies, 12 documents, 11 mail items, 2 workflows, 8 VDRL items). The first user stays in the main company; the next 3 users become consultant, mechanical subcontractor and client in that order → to try it through different companies' eyes.
 3. DCC › Settings: correct the main company's code and name, add external companies and their members, define project participants and the distribution matrix.
-4. Scheduled job: on Vercel `vercel.json` (`/api/cron/dcc`, daily 08:10 Turkey time). On-prem: system cron `curl -H "Authorization: Bearer $CRON_SECRET" https://erp.example.com/api/cron/dcc`.
+4. Scheduled job: the database runs `dc_remind()` by itself (pg_cron, 07:52 Turkey time). Only without pg_cron: system cron `curl -H "Authorization: Bearer $CRON_SECRET" https://erp.example.com/api/cron/dcc`.
 
 ## Verification (24.11.2026)
 All migrations from scratch + two seeds were run on Postgres 16; RLS was tried with users of different companies: the consultant sees only the 2 documents sent to them, the client 1, the subcontractor only its own 2; a draft is invisible to the recipient and visible once sent; a recipient sees confidential mail, another member of the recipient company does not; no mail / document can be opened in another company's name; an external company cannot write to the settings table. `tsc` and `next build` clean.
