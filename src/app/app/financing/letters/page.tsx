@@ -20,9 +20,9 @@ const STEP_TONE: Record<LetterStep, Tone> = { ask: 'info', ship: 'gold', late: '
 const PICK = 'id, number, title, currency, project_id, vendor_id, vendors(name)';
 /** The newest orders to choose from, and always the one that is meant: an older order may not fall out of the list, or saving would lose it. */
 async function pickOrders(s: Parameters<typeof loadBanks>[0], own: string | null): Promise<OrderPick[]> {
-  const [list, one] = await Promise.all([s.from('po').select(PICK).in('status', ['approved', 'waiting', 'draft']).not('po_type', 'eq', 'SC').order('created_at', { ascending: false }).order('id').limit(400), own ? s.from('po').select(PICK).eq('id', own) : null]);
-  const rows = (list.data ?? []) as unknown as OrderPick[], mine = (one?.data ?? []) as unknown as OrderPick[];
-  return [...mine.filter((o) => !rows.some((r) => r.id === o.id)), ...rows];
+  const [list, one, lines] = await Promise.all([s.from('po').select(PICK).in('status', ['approved', 'waiting', 'draft']).not('po_type', 'eq', 'SC').order('created_at', { ascending: false }).order('id').limit(400), own ? s.from('po').select(PICK).eq('id', own) : null, own ? s.from('po_lines').select('qty, unit_price').eq('po_id', own) : null]);
+  const rows = (list.data ?? []) as unknown as OrderPick[], total = (lines?.data ?? []).reduce((a, l) => a + Number(l.qty) * Number(l.unit_price), 0), mine = ((one?.data ?? []) as unknown as OrderPick[]).map((o) => ({ ...o, total }));
+  return [...mine, ...rows.filter((r) => r.id !== own)];
 }
 
 /** Letters of credit: until when the goods have to leave, the documents have to reach the bank, and the bank takes the money. */
