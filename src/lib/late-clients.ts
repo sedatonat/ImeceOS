@@ -1,7 +1,7 @@
 // Late clients (0166): what was said, what was promised and what comes next. Plain functions, no database.
 import { addDays, dayDiff } from './claims';
 import { fmtDay, fmtMoney } from './format';
-import { L } from './tx';
+import { L, tx } from './tx';
 
 export type ChaseKind = 'mail' | 'call' | 'visit' | 'letter' | 'dispute' | 'legal';
 export type Chase = { id: string; party_id: string; invoice_id: string | null; kind: ChaseKind; on_day: string; person: string | null; says: string | null; promise_on: string | null; promise_amount: number | null; currency: string | null; next_on: string | null; closed_on: string | null; result: string | null; created_by: string | null; created_at: string };
@@ -32,6 +32,19 @@ export function nextStep(c: { oldest_due: string | null; next_due: string | null
   const coming = list.find((s) => s.days > days && RANK[s.kind] > got);
   return coming ? { k: 'step', kind: coming.kind, on: addDays(c.oldest_due, coming.days), now: false } : { k: 'end', on: last?.on_day ?? null, now: !last || dayDiff(last.on_day, today) >= 14 };
 }
+export type Client = { party_id: string; name: string; phone: string | null; email: string | null; property: boolean; cur: { currency: string; open: number; late: number }[]; late_n: number; oldest_due: string | null; next_due: string | null; paid_n: number; paid_late: number | null };
+/** What is next, in words. */
+export const nextText = (n: Next): string => {
+  if (n.k === 'legal') return tx('with the lawyer since {d}', { d: fmtDay(n.on) });
+  if (n.k === 'dispute') return tx('they object since {d}', { d: fmtDay(n.on) });
+  if (n.k === 'due') return tx('falls due on {d}', { d: fmtDay(n.on) });
+  if (n.k === 'waiting') return tx('money expected on {d}', { d: fmtDay(n.on) });
+  if (n.k === 'broken') return tx('the money promised for {d} did not come: call', { d: fmtDay(n.on) });
+  if (n.k === 'again') return n.now ? tx('ask again, agreed for {d}', { d: fmtDay(n.on) }) : tx('ask again on {d}', { d: fmtDay(n.on) });
+  if (n.k === 'step') return n.now ? `${CHASE_KIND[n.kind!]}: ${tx('should have been done on {d}', { d: fmtDay(n.on) })}` : `${CHASE_KIND[n.kind!]}: ${fmtDay(n.on)}`;
+  return tx('every step is done: decide how to go on');
+};
+
 /** Interest of the contract on one invoice until today, simple, 365 days. */
 export const lateInterest = (open: number, due: string, pct: number | null | undefined, today: string) => (pct && dayDiff(due, today) > 0 ? Math.round(open * pct * dayDiff(due, today) / 365) / 100 : 0);
 /** How far a client's word can be trusted: promises kept among those whose day has passed. */

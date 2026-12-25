@@ -7,7 +7,8 @@ import { requireActive } from '@/lib/session';
 import { rateFn } from '@/lib/cost';
 import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { factorOf, heavyItems, isPriced, offerLine, offerTotal, searchWords, SOURCE, totalsOf, unitCost } from '@/lib/tender';
-import { loadItems, loadTender, loadTenders, tenderRights } from '@/lib/tender-server';
+import { earlierLike, type Earlier } from '@/lib/bid-held';
+import { loadItems, loadKnown, loadTender, loadTenders, tenderRights } from '@/lib/tender-server';
 import { loadProjectNames } from '@/lib/claims-server';
 import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
@@ -32,13 +33,14 @@ export default async function Price({ params, searchParams }: { params: { id: st
   const open = edit && (line || searchParams.line === 'new');
 
   // Beside an open line: how long this work took us, and what we paid for something like it.
-  let own: Own[] = [], paid: Paid[] = []; const work = searchParams.w ?? line?.work_code ?? '', words = searchParams.s ?? (line ? searchWords(line.description) : '');
+  let own: Own[] = [], paid: Paid[] = [], earlier: Earlier[] = []; const work = searchParams.w ?? line?.work_code ?? '', words = searchParams.s ?? (line ? searchWords(line.description) : '');
   if (open) {
     const parent = work.includes('.') ? work.slice(0, work.lastIndexOf('.')) : '';
     const [a, b, projects, rate] = await Promise.all([work ? supabase.rpc('td_own_rates', { p_work: work }) : { data: [] }, words ? supabase.rpc('td_past_prices', { p_search: words }) : { data: [] }, loadProjectNames(supabase), rateFn(supabase)]);
     const up = !(a.data ?? []).length && parent ? (await supabase.rpc('td_own_rates', { p_work: parent })).data ?? [] : [];
     own = [...(a.data ?? []), ...up].map((r: any) => ({ project: projects.of(r.project_id)?.name ?? '—', unit: r.unit, qty: Number(r.qty), per: Number(r.per_unit), from: fmtDay(r.first_day), to: fmtDay(r.last_day), code: up.length ? parent : work }));
     const to = rate(t.currency);
+    if (line) earlier = earlierLike(line, (await loadKnown(supabase)).filter((k) => k.tender !== t.id));
     paid = (b.data ?? []).map((r: any) => ({ id: r.id, what: r.description, po_id: r.po_id, po: r.po_number, vendor: r.vendor, on: fmtDay(r.bought_on), unit: r.unit, price: Number(r.unit_price), currency: r.currency, here: to ? (Number(r.unit_price) * rate(r.currency)) / to : null }));
   }
   const parts = [{ v: sum.labour, c: 'bg-gold', l: tx('Labour') }, { v: sum.material, c: 'bg-ok', l: tx('Material') }, { v: sum.machine, c: 'bg-muted', l: tx('Machine') }, { v: sum.subcontract, c: 'bg-warn', l: tx('Subcontractor') }, { v: sum.overhead + sum.risk, c: 'bg-gold/45', l: tx('General costs and risk') }, { v: sum.profit, c: 'bg-ink', l: tx('Profit') }].filter((p) => p.v > 0);
@@ -97,7 +99,7 @@ export default async function Price({ params, searchParams }: { params: { id: st
         </SidePanel>)}
       {open && (
         <SidePanel wide title={line ? line.description : tx('New line')} sub={line?.section ?? undefined} close={f ? `${here}?f=${f}` : here} actions={line ? <form action={removeItem}><input type="hidden" name="row_id" value={line.id} /><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={here} /><ConfirmButton className="btn-ghost text-danger" title={tx('Delete this line?')} message={line.description}>{tx('Delete')}</ConfirmButton></form> : undefined}>
-          <ItemForm key={line?.id ?? 'new'} tender={t.id} item={line ?? null} rates={{ labour_rate: t.labour_rate, overhead_pct: t.overhead_pct, risk_pct: t.risk_pct, profit_pct: t.profit_pct }} currency={t.currency} works={(works.data ?? []) as { code: string; name: string }[]} own={own} paid={paid} words={words} work={work} next={next?.id ?? null} at={here} />
+          <ItemForm key={line?.id ?? 'new'} tender={t.id} item={line ?? null} rates={{ labour_rate: t.labour_rate, overhead_pct: t.overhead_pct, risk_pct: t.risk_pct, profit_pct: t.profit_pct }} currency={t.currency} works={(works.data ?? []) as { code: string; name: string }[]} own={own} paid={paid} earlier={earlier} words={words} work={work} next={next?.id ?? null} at={here} />
         </SidePanel>)}
     </div>
   );

@@ -316,6 +316,7 @@ export const APPS: App[] = [
         { href: '/app/cost/changes/unbilled', label: tx('Changes nobody has billed'), icon: 'FileText' },
         { href: '/app/cost/invoices', key: 'F', label: tx('Invoices · matching'), icon: 'Scale' },
         { href: '/app/cost/progress-payments', key: 'H', label: tx('Progress payments'), icon: 'HandCoins' },
+        { href: '/app/cost/final-accounts', label: tx('Final accounts'), icon: 'FileCheck2' },
         { href: '/app/cost/payments', key: 'O', label: tx('Payment list'), icon: 'HandCoins' },
         { href: '/app/vendors/documents', label: tx('Documents before payment'), icon: 'ShieldCheck' },
         { href: '/app/cost/cash-weeks', label: tx('Weekly cash'), icon: 'CalendarCheck' },
@@ -326,6 +327,7 @@ export const APPS: App[] = [
         { href: '/app/cost/bonds', label: tx('Bonds & guarantees'), icon: 'ShieldCheck' },
         { href: '/app/cost/fx-exposure', label: tx('FX exposure'), icon: 'Coins' },
         { href: '/app/cost/earned-value', label: tx('Earned value'), icon: 'Gauge' },
+        { href: '/app/cost/percentages', label: tx('Which percentage?'), icon: 'Percent' },
       ] },
       { title: tx('Definitions'), items: [
         { href: '/app/misc/rates', key: '6', label: tx('Exchange rates'), icon: 'Coins' },
@@ -339,6 +341,7 @@ export const APPS: App[] = [
       { items: [
         { href: '/app/tender', key: 'B', label: tx('Tenders'), icon: 'Stamp', exact: true },
         { href: '/app/tender/results', key: 'S', label: tx('Results and lessons'), icon: 'BarChart3' },
+        { href: '/app/tender/held', label: tx('Did our bid hold?'), icon: 'Scale' },
       ] },
       { title: tx('Related'), items: [
         { href: '/app/contracts/papers', label: tx('Papers that expire'), icon: 'FileBadge' },
@@ -483,7 +486,9 @@ export const APPS: App[] = [
         { href: '/app/accounting/entries', key: 'F', label: tx('Journal vouchers'), icon: 'FileText' },
         { href: '/app/accounting/sales', key: 'S', label: tx('Sales invoices'), icon: 'ReceiptText' },
         { href: '/app/accounting/collections', key: 'T', label: tx('Customer collections'), icon: 'HandCoins' },
+        { href: '/app/accounting/follow-up', label: tx('Late clients'), icon: 'PhoneCall' },
         { href: '/app/accounting/bank', key: 'K', label: tx('Bank · cash'), icon: 'Landmark' },
+        { href: '/app/accounting/statements', label: tx('Bank statement'), icon: 'FileSpreadsheet' },
         { href: '/app/accounting/accounts', key: 'C', label: tx('Accounts'), icon: 'Users' },
         { href: '/app/accounting/assets', label: tx('Fixed assets'), icon: 'Boxes' },
         { href: '/app/accounting/taxes', label: tx('Tax calendar'), icon: 'CalendarCheck' },

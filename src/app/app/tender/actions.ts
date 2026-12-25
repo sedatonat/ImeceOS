@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { between, bool, num, str } from '@/lib/form';
+import { between, bool, moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { addDays } from '@/lib/claims';
 import { offerTotal, parseBill, QUESTIONS, usualTasks } from '@/lib/tender';
@@ -195,4 +195,17 @@ export async function copyPrices(f: FormData) {
   for (let i = 0; i < todo.length; i += 20) for (const r of await Promise.all(todo.slice(i, i + 20).map((x) => { const p = by.get(key(x))!; return supabase.from('td_items').update({ labour_hours: p.labour_hours, material: p.material, machine: p.machine, subcontract: p.subcontract, work_code: x.work_code ?? p.work_code, source: 'estimate', source_note: b.title.slice(0, 300) }).eq('id', x.id).select('id'); }))) must(r);
   refresh();
   ok(todo.length ? tx('{n} lines were priced from {t}', { n: todo.length, t: b.title }) : tx('No unpriced line has the same description and unit there.'), `${home(id)}/price`);
+}
+
+/** What one unit of a bid line really costs. The next bid shows it beside its lines. */
+export async function saveActual(f: FormData) {
+  const { supabase } = await requireActive(), cost = moneyIn(f, 'unit_cost'), qty = num(f, 'qty');
+  if (cost === null || cost < 0) fail(tx('Enter the cost of one unit.'));
+  must(await supabase.from('td_actuals').upsert({ item_id: str(f, 'item'), unit_cost: cost, qty, source: str(f, 'source') ?? 'typed', note: str(f, 'note'), on_day: str(f, 'on_day') ?? todayIst() }, { onConflict: 'item_id' }).select('item_id'));
+  refresh();
+}
+export async function dropActual(f: FormData) {
+  const { supabase } = await requireActive();
+  must(await supabase.from('td_actuals').delete().eq('item_id', str(f, 'item')!).select('item_id'));
+  refresh();
 }

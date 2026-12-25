@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Field } from '@/components/ui';
-import { fmtNum, fmtMoney } from '@/lib/format';
+import { fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { numberInput, parseNumber } from '@/lib/number';
+import type { Earlier } from '@/lib/bid-held';
 import { factorOf, median, SOURCE, unitCost, type Item, type Rates } from '@/lib/tender';
 import { tx, uiLang } from '@/lib/tx';
 import { saveItem } from '../../actions';
@@ -13,7 +14,7 @@ export type Own = { project: string; unit: string; qty: number; per: number; fro
 export type Paid = { id: string; what: string; po_id: string; po: string; vendor: string | null; on: string; unit: string | null; price: number; currency: string; here: number | null };
 
 /** One line of the bill. The right side shows what this work took us before and what we paid; one press puts it into the line. */
-export default function ItemForm({ tender, item, rates, currency, works, own, paid, words, work, next, at }: { tender: string; item: Item | null; rates: Rates; currency: string; works: { code: string; name: string }[]; own: Own[]; paid: Paid[]; words: string; work: string; next: string | null; at: string }) {
+export default function ItemForm({ tender, item, rates, currency, works, own, paid, earlier, words, work, next, at }: { tender: string; item: Item | null; rates: Rates; currency: string; works: { code: string; name: string }[]; own: Own[]; paid: Paid[]; earlier: Earlier[]; words: string; work: string; next: string | null; at: string }) {
   const router = useRouter(), lang = uiLang(), show = (v: number | null | undefined) => numberInput(v === null || v === undefined ? v : Math.round(Number(v) * 1e4) / 1e4).replace('.', lang === 'tr' ? ',' : '.');
   const [v, setV] = useState({ qty: show(item?.qty), labour_hours: show(item?.labour_hours), material: show(item?.material), machine: show(item?.machine), subcontract: show(item?.subcontract), source: item?.source ?? '', source_note: item?.source_note ?? '' });
   const [q, setQ] = useState(words), n = (s: string) => { const x = parseNumber(s, lang); return x === null || Number.isNaN(x) ? null : x; };
@@ -45,6 +46,10 @@ export default function ItemForm({ tender, item, rates, currency, works, own, pa
         {next && <button name="next" value={next} className="btn-ghost">{tx('Save, next line without a price')}</button>}
       </form>
       <div className="space-y-4">
+        {earlier.length > 0 && <section className="rounded-xl border border-gold/40 bg-gold/5 p-3">
+          <h3 className="text-[13px] font-semibold">{tx('How our last bid held')}</h3>
+          <ul className="divide-y divide-border/60 text-[13px]">{earlier.slice(0, 4).map((e) => <li key={`${e.title}${e.what}`} className="flex items-start justify-between gap-3 py-1.5"><span className="min-w-0"><span className="block">{e.what}</span><span className="block text-[11px] text-muted">{e.title}</span></span><span className="shrink-0 text-end"><b className={`block tabular-nums ${e.pct > 3 ? 'text-danger' : e.pct < -3 ? 'text-ok' : ''}`}>{e.pct > 0 ? '+' : ''}{pctText(fmtNum(e.pct, 1))}</b><span className="block text-[11px] tabular-nums text-muted">{tx('bid {a}, real {b}', { a: fmtMoney(e.bid), b: fmtMoney(e.real) })}</span></span></li>)}</ul>
+        </section>}
         <section className="rounded-xl border border-border p-3">
           <h3 className="text-[13px] font-semibold">{tx('How long it took us')}</h3>
           <p className="mb-2 text-[11px] text-muted">{tx('Man-hours of the crews divided by the quantity in the daily reports')}</p>

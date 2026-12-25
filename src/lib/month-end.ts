@@ -17,6 +17,8 @@ export function checks(r: Record<string, number>): Check[] {
     { key: 'drafts', label: tx('Journal entries left as draft'), why: tx('Post them or delete them; after closing neither is possible.'), href: '/app/accounting/entries' },
     { key: 'no_entry', label: tx('Approved documents without a journal entry'), why: tx('Use "Write missing entries" on the chart of accounts page.'), href: '/app/accounting/chart-of-accounts' },
     { key: 'no_bank', label: tx('Payments without a bank or cash account'), why: tx('They were booked to the default bank account.'), href: '/app/cost/payments' },
+    { key: 'statements', label: tx('Bank accounts without a statement until the end of the month'), why: tx('Load the statement, so that the bank balance is proven.'), href: '/app/accounting/statements' },
+    { key: 'bank_lines', label: tx('Lines of the bank that are not in our books'), why: tx('Charges, interest or a collection nobody has entered.'), href: '/app/accounting/statements?tab=bank' },
     { key: 'no_rate', label: tx('Currencies without a rate in the last week of the month'), why: tx('An older rate is used instead.'), href: '/app/misc/rates' },
     { key: 'minus_cash', label: tx('Cash accounts below zero'), why: tx('Cash cannot be negative: a receipt or a transfer is missing.'), href: '/app/accounting/bank' },
     { key: 'depreciation', label: tx('Assets waiting for depreciation'), why: tx('Book the depreciation of the month.'), href: '/app/accounting/assets' },
