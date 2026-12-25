@@ -409,7 +409,7 @@ language sql stable security definer set search_path = public as $$
             from t join re_units u on u.org_id = t.org and u.offer in ('sale', 'both') and coalesce(u.side, '') <> 'landowner' left join re_holds h on h.unit_id = u.id and h.closed_on is null
            where not exists (select 1 from re_deals d where d.unit_id = u.id and d.kind = 'sale' and d.status = 'active') group by 1)
   select b.id, b.project_id, b.currency, coalesce(s.n, 0), coalesce(s.amount, 0), coalesce(s.list, 0), coalesce(s.m2, 0), coalesce(l.n, 0), coalesce(l.held, 0), coalesce(l.list, 0), coalesce(l.m2, 0), coalesce(l.no_price, 0), coalesce(s.new_n, 0), coalesce(s.new_amount, 0), coalesce(s.new_m2, 0),
-         (select jsonb_agg(jsonb_build_object('month', x.period, 'eac', x.eac) order by x.period desc) from (select f.period, f.eac from fin_forecast_snapshots f where f.project_id = b.project_id order by f.period desc limit 13) x)
+         (select jsonb_agg(jsonb_build_object('month', x.period, 'eac', x.eac) order by x.period desc) from (select f.period, f.eac from fin_forecast_snapshots f where f.project_id = b.project_id and f.eac is not null order by f.period desc limit 13) x)
     from t join re_buildings b on b.org_id = t.org and b.is_active left join s on s.building_id = b.id left join l on l.building_id = b.id where s.building_id is not null or l.building_id is not null
 $$;
 create or replace function public.re_floor_save(p_building uuid, p jsonb) returns void language plpgsql security definer set search_path = public as $$
@@ -557,7 +557,7 @@ begin
     h as (select q.id, core_plain(coalesce(e.email, u.email)) as mail, core_plain(e.reg_no) as reg, core_plain(e.first_name || ' ' || e.last_name) as name, count(*) over (partition by core_plain(e.first_name || ' ' || e.last_name)) as twins
             from it_sub_people q join hr_employees e on e.id = q.employee_id left join profiles u on u.id = e.user_id where q.sub_id = p_sub and q.back_on is null),
     k as materialized (select h.id, f.who, f.on_day from h join f on f.who = h.mail or f.who = h.reg or f.who = h.name and h.twins = 1),
-    w as (update it_sub_people q set last_used = greatest(q.last_used, least(z.on_day, p_day)) from (select k.id, max(k.on_day) as on_day from k group by 1) z where q.id = z.id returning q.id)
+    w as (update it_sub_people q set last_used = case when z.on_day is null then q.last_used else greatest(q.last_used, least(z.on_day, p_day)) end from (select k.id, max(k.on_day) as on_day from k group by 1) z where q.id = z.id returning q.id)
   select (select count(*) from w), (select coalesce(jsonb_agg(f.shown order by f.shown), '[]') from f where not exists (select 1 from k where k.who = f.who)) into n, others;
   if n = 0 then raise exception 'Nobody in this list holds a seat here. The first column must be the e-mail, the number or the name.'; end if;
   update it_subs set used_on = greatest(used_on, p_day) where id = p_sub;

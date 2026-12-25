@@ -10,6 +10,7 @@ import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
 import { amountInput, fmtDay, fmtNum } from '@/lib/format';
 import { sums } from '@/lib/money-sums';
+import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { enough, lastDay, perSeat, STEP, subState, TURN, waste, yearly, type Sub, type SubState } from '@/lib/subs';
@@ -41,11 +42,11 @@ export default async function Subscriptions({ searchParams: sp }: { searchParams
     <Field label={tx('Name')} required><input name="name" required maxLength={120} defaultValue={s?.name ?? ''} className="input" placeholder={tx('e.g. drawing program, office package')} /></Field><Field label={tx('Supplier')}><input name="supplier" maxLength={120} defaultValue={s?.supplier ?? ''} className="input" /></Field>
     <Field label={tx('What is it used for?')} wide><input name="use_for" maxLength={200} defaultValue={s?.use_for ?? ''} className="input" /></Field>
     <Field label={tx('Paid')}><select name="per" defaultValue={s?.per ?? 'seat'} className="input"><option value="seat">{tx('for every person')}</option><option value="whole">{tx('once for the whole company')}</option></select></Field>
-    <Field label={tx('Seats bought')} hint={tx('Empty when it is paid for the whole company')}><input name="seats" inputMode="numeric" defaultValue={s?.seats ?? ''} className="input" /></Field>
+    <Field label={tx('Seats bought')} hint={tx('Empty when it is paid for the whole company')}><input name="seats" inputMode="numeric" defaultValue={numberInput(s?.seats)} className="input" /></Field>
     <Field label={tx('Price (of one seat, or of the whole)')} required><span className="flex gap-2"><input name="price" required inputMode="decimal" defaultValue={amountInput(s?.price)} className="input min-w-0 flex-1" /><select name="currency" aria-label={tx('Currency')} defaultValue={s?.currency ?? 'USD'} className="input !w-24">{['TRY', 'USD', 'EUR', 'GBP', 'RUB'].map((c) => <option key={c}>{c}</option>)}</select></span></Field>
     <Field label={tx('The price is for')}><select name="every" defaultValue={s?.every ?? 'year'} className="input"><option value="month">{tx('a month')}</option><option value="year">{tx('a year')}</option></select></Field>
-    <Field label={tx('Renews on')} required><DateField name="renews_on" required defaultValue={s?.renews_on ?? ''} className="input" /></Field><Field label={tx('Then for how many months')}><input name="months" inputMode="numeric" defaultValue={s?.months ?? 12} className="input" /></Field>
-    <Field label={tx('Cancel how many days before')}><input name="notice_days" inputMode="numeric" defaultValue={s?.notice_days ?? 30} className="input" /></Field><Field label={tx('Who decides?')} hint={tx('Gets the reminder before the last day')}><PeopleSelect name="owner_id" list={people.list} value={s?.owner_id} /></Field>
+    <Field label={tx('Renews on')} required><DateField name="renews_on" required defaultValue={s?.renews_on ?? ''} className="input" /></Field><Field label={tx('Then for how many months')}><input name="months" inputMode="numeric" defaultValue={numberInput(s?.months ?? 12)} className="input" /></Field>
+    <Field label={tx('Cancel how many days before')}><input name="notice_days" inputMode="numeric" defaultValue={numberInput(s?.notice_days ?? 30)} className="input" /></Field><Field label={tx('Who decides?')} hint={tx('Gets the reminder before the last day')}><PeopleSelect name="owner_id" list={people.list} value={s?.owner_id} /></Field>
     <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="self_renews" defaultChecked={s ? s.self_renews : true} />{tx('It renews itself when nobody cancels')}</label>
     <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={600} defaultValue={s?.note ?? ''} className="input" /></Field>
     <button className={`sm:col-span-2 ${s ? 'btn-ghost' : 'btn-gold'}`}>{s ? tx('Save') : tx('Add the subscription')}</button></form>;
@@ -77,7 +78,7 @@ export default async function Subscriptions({ searchParams: sp }: { searchParams
           : can && <Section title={tx('The next renewal')} sub={row.w.seats > 0 && sel.per === 'seat' ? tx('{n} seats would be enough: {a} less every year', { n: enough(sel, counts.get(sel.id)), a: `${fmtNum(row.w.money, 0)} ${sel.currency}` }) : tx('Decide before the last day, or it is decided by itself')}>
             <form action={decideSub} className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_110px]"><input type="hidden" name="id" value={sel.id} />
               <Field label={tx('What happens?')} required><select name="what" required defaultValue={row.w.seats > 0 && sel.per === 'seat' ? 'fewer' : ''} className="input"><option value="">—</option><option value="keep">{tx('It goes on as it is')}</option>{sel.per === 'seat' && (sel.seats ?? 0) > 1 && <option value="fewer">{tx('It goes on with fewer seats')}</option>}<option value="end">{tx('It is cancelled')}</option></select></Field>
-              {sel.per === 'seat' && (sel.seats ?? 0) > 1 ? <Field label={tx('Seats from then on')}><input name="seats" inputMode="numeric" defaultValue={row.w.seats > 0 ? enough(sel, counts.get(sel.id)) : ''} className="input" /></Field> : <span className="hidden sm:block" />}
+              {sel.per === 'seat' && (sel.seats ?? 0) > 1 ? <Field label={tx('Seats from then on')}><input name="seats" inputMode="numeric" defaultValue={numberInput(row.w.seats > 0 ? enough(sel, counts.get(sel.id)) : null)} className="input" /></Field> : <span className="hidden sm:block" />}
               <Field label={tx('Why?')} wide><input name="why" maxLength={400} className="input" /></Field><div className="flex justify-end sm:col-span-2"><button className="btn-gold">{tx('Write the decision down')}</button></div></form></Section>)}
 
         {sel.per === 'seat' && !sel.ended_on && <Section title={tx('Who has a seat')} n={seats.length} sub={sel.used_on ? tx('sign-ins read in for {d}', { d: fmtDay(sel.used_on) }) : tx('nobody has read in the sign-ins yet: who does not use it is not known')} pad={false}>

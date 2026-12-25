@@ -30,14 +30,14 @@ export default async function ChangesSheet({ searchParams: sp }: { searchParams:
       <div className="mt-5 space-y-5">{news.map((c) => <section key={c.id || 'company'} className="break-inside-avoid border-t border-border pt-3">
         <h2 className="text-[16px] font-semibold">{name(c.id)}{c.id && <span className="ms-2 text-[12px] font-normal text-muted">{projects.of(c.id)?.job_no}</span>}</h2>
         {c.word && <p className="mt-1 text-[14px]">“{c.word.body}” <span className="text-[12px] text-muted">{people.name(c.word.written_by)}, {fmtDay(c.word.written_at)}</span></p>}
-        <table className="mt-1 w-full text-[13px]"><tbody>
+        <div className="overflow-x-auto print:overflow-visible"><table className="mt-1 w-full text-[13px]"><tbody>
           {c.finish?.is_now && <Row label={tx('End of the work')}>{end(c)}</Row>}
           {c.cost && costNews(c) && <Row label={tx('Expected cost, TRY')}><span className="tabular-nums">{fmtNum(c.cost.is.eac, 0)}, {signed(fmtNum(c.cost.delta, 0), c.cost.delta)} ({signed(pctText(fmtNum(c.cost.pct, 1)), c.cost.pct)}), {monthLabel(c.cost.was.period)} → {monthLabel(c.cost.is.period)}</span><span className="block text-muted">{costMoves(c.cost.was, c.cost.is).slice(0, 3).map((m) => `${names(c.id, m.code)} ${signed(fmtNum(m.delta, 0), m.delta)}`).join(' · ')}</span></Row>}
           {c.clients.length > 0 && <Row label={tx('Changes the client approved')}><ul>{c.clients.map((k) => <li key={k.id}>{k.title}: <span className="tabular-nums">{signed(fmtNum(k.amount, 0), k.amount)} {k.currency}</span>{k.days > 0 && `, ${tx('{n} more days', { n: k.days })}`}</li>)}</ul></Row>}
           {c.risks.length > 0 && <Row label={tx('Risks')}><ul>{c.risks.map((m) => <li key={m.risk.id}>{m.risk.title} <span className="text-muted">({RISK_MOVE[m.what]}{m.now ? `, ${fmtNum(m.now, 0)} ${m.risk.currency}` : ''})</span></li>)}</ul></Row>}
           {c.taken.length > 0 && <Row label={tx('Decisions taken')}><ul>{c.taken.map((d) => <li key={d.id}>{d.title} <span className="text-muted">({fmtDay(d.decided_on)}{d.status === 'rejected' && `, ${tx('not approved')}`})</span></li>)}</ul></Row>}
           {c.waiting.length + c.late.length > 0 && <Row label={tx('To decide or to do')}><ul>{c.waiting.map((d) => <li key={d.id}>{d.title} <span className="text-muted">({d.needed_on ? tx('needed by {d}', { d: fmtDay(d.needed_on) }) : tx('waits for a board')})</span></li>)}{c.late.map((d) => <li key={d.id}>{d.title} <span className="text-muted">({tx('{n} days late', { n: dayDiff(d.due_on!, today) })})</span></li>)}</ul></Row>}
-        </tbody></table></section>)}</div>
+        </tbody></table></div></section>)}</div>
       {!news.length && <p className="mt-6 text-[14px]">{tx('No date, cost, risk or decision of any project has moved since then.')}</p>}
       {still.length > 0 && news.length > 0 && <p className="mt-6 border-t border-border pt-3 text-[13px] text-muted">{tx('No change')}: {still.map((c) => name(c.id)).join(', ')}</p>}
     </div>
