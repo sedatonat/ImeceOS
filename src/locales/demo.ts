@@ -3714,6 +3714,33 @@ Taşerona bildirilip fotoğrafla teyit alınsın.|Tell the subcontractor and ask
 Tedarikçi siparişi ve termini teyit etti.|The supplier confirmed the order and its date.
 Sahamıza teslim edilen maldan %# fazla fatura edilmiş. Sipariş fiyatı geçerlidir.|#% more was invoiced than was delivered to our site. The order price applies.
 # gün|# days
+# People: plans of the day, papers and trainings, journeys home, man-days, documents to read (0168)
+Rüzgâr # km/s üstüne çıkarsa kule vinç durur, demir ekibi yerde çalışır.|Above # km/h of wind the tower crane stops and the rebar crew works on the ground.
+Sabah # kapı önünde toplanıyoruz, sonra herkes kendi yerine geçiyor.|We meet at the gate at #, then everybody goes to his place.
+# ikinci yarı: yalnız kıdem tazminatı tavanı değişti, diğer değerler ilk yarıyla aynı.|Second half of #: only the ceiling of severance pay changed, the other values are those of the first half.
+Sorumlu kişi doğrulamalı.|To be confirmed by the person in charge.
+Öğleden sonra işveren temsilcisi sahayı gezecek, geçiş yolları açık kalsın.|The client's representative visits the site in the afternoon; keep the walkways clear.
+Yük indirme ve taşıma|Unloading and hauling
+Saha düzeni ve malzeme taşıma|Housekeeping and carrying material
+Montaj işi|Installation work
+Kapı defteriyle karşılaştırıldı, puantaj esas alındı|Compared with the gate book, the timesheet counts
+Cumartesi gelen usta sayısı eksik yazılmış, yarısı kabul edildi|The craftsmen of the Saturdays were written too low, half of it was accepted
+Şantiye eğitim odası|Training room on site
+Meslek eğitim merkezi|Vocational training centre
+Çalışma dairesi, Erbil|Labour office, Erbil
+Göç idaresi, Kazan|Migration office, Kazan
+Yabancılar dairesi, Frankfurt|Foreigners' office, Frankfurt
+Yabancılar şubesi|Foreigners' office
+Aile sebebiyle iki gün geç dönecek, haber verdi|Comes back two days late for family reasons, let us know
+Ambarda çalışıyor, sahaya çıkmıyor|Works in the store, does not go on site
+Şubatta emekli olacak, yerine gelen kişi belgeli|Retires in February, the successor has the certificate
+İmza föyü iş başı konuşmasında toplandı|The signatures were collected at the toolbox talk
+Kaldırma planı değişti: #. sayfadaki yeni yaklaşma mesafesine bakın.|The lifting plan changed: see the new safe distance on page #.
+Sıcak çalışma için yangın nöbetçisi şartı eklendi.|A fire watch is now required for hot work.
+Kat döşemesinde geçici destek sırası değişti.|The order of the temporary props under the slab changed.
+Basınç testi öncesi kontrol listesi yenilendi.|The checklist before the pressure test was renewed.
+# sonuna kadar kazanılan kıdem tazminatı|Severance earned until the end of #
+Kıdem tazminatı karşılığı|Provision for severance pay
 `;
 
 const CATEGORIES: [string, string][] = [
@@ -3801,6 +3828,8 @@ const RULES: [RegExp, (m: RegExpExecArray, t: Tr) => string | undefined][] = [
   [/^([\p{L} .-]+), ([\p{L} ]+)$/u, (m) => { const r = role(m[2]); return r && `${m[1]}, ${r}`; }],
   // Notifications: the beginning is already English, the title of the record follows.
   [/^((?:[A-Z][A-Za-z\d ,]* )?(?:is late|is today|is due today|are late|in \d+ days|passed|expired|expiring|failed|again|now|soon|needed|found|down|out|for|from you|for you|for it|for material|to you|it|site|missing|approval|came)|Reminder|Overdue|Accepted|Interface): (.+)$/, (m, t) => one(t, m[2], (a) => `${m[1]}: ${a}`)],
+  // The note on a certificate from a training: the trainer keeps his name, the place is translated.
+  [/^([\p{L} .-]+) · Şantiye eğitim odası$/u, (m, t) => `${t(m[1]) ?? m[1]} · Training room on site`],
   [/^(.+) meets on (\d\d\.\d\d\.\d{4})$/, (m, t) => one(t, m[1], (a) => `${a} meets on ${m[2]}`)],
   [/^(EW-\S+) · (.+)$/, (m, t) => { const all = m[2].split(', ').map((x) => TRADES[x] ?? t(x)); return all.some((x) => !x) ? undefined : `${m[1]} · ${all.join(', ')}`; }],
   [/^([A-F]) blok (.+)$/, (m, t) => one(t, m[2], (a) => `Block ${m[1]} ${lowerFirst(a)}`)],

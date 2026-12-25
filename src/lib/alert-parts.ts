@@ -15,6 +15,8 @@ export const ALERT_PARTS: string[][] = [
   ['nakit-acik', 'cek-gun', 'vergi-gun', 'fatura-itiraz', 'faturasiz-degisiklik'],
   ['ekstre-acik', 'alacak-takip', 'kesin-hesap'],
   ['iade-bekler', 'ortak-alim', 'taseron-malzeme', 'beton-fark', 'yakit-fark'],
+  ['yarin-plan', 'adam-gun', 'okundu'],
+  ['evrak-bitti', 'egitim-sonuc', 'rotasyon', 'kidem'],
   ['finans-taksit', 'finans-akreditif', 'finans-limit', 'finans-mektup'],
   ['imalat-vinc', 'imalat-revizyon', 'imalat-duzeltme', 'revizyon-etki', 'iskele-kontrol'],
   ['arazi-durur', 'arazi-soz', 'komsu-cevap', 'iskan-gec', 'gecici-izin'],

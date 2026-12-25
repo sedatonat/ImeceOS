@@ -273,9 +273,11 @@ export const APPS: App[] = [
         { href: '/phone', label: tx('On site, from the phone'), icon: 'Smartphone' },
         { href: '/app/site/daily', key: 'G', label: tx('Daily report'), icon: 'NotebookPen' },
         { href: '/app/site/result', key: 'S', label: tx('Yesterday\'s result'), icon: 'Gauge' },
+        { href: '/app/site/tomorrow', key: 'Y', label: tx('Tomorrow on site'), icon: 'CalendarClock' },
         { href: '/app/site/extra', key: 'E', label: tx('Extra-work tickets'), icon: 'FileSignature' },
         { href: '/app/site/concrete', key: 'C', label: tx('Concrete check'), icon: 'Droplets' },
         { href: '/app/site/puantaj', key: 'P', label: tx('Timesheets'), icon: 'Clock' },
+        { href: '/app/site/man-days', key: 'A', label: tx('Man-days of the firms'), icon: 'UsersRound' },
         { href: '/app/site/kira', key: 'K', label: tx('Site rentals'), icon: 'Clock' },
       ] },
       common(),
@@ -469,6 +471,7 @@ export const APPS: App[] = [
         { href: '/app/dcc/documents', key: 'D', label: tx('Register'), icon: 'FolderOpen', exact: true },
         { href: '/app/dcc/documents/upload', key: '1', label: tx('Add / update document'), icon: 'FileUp' },
         { href: '/app/dcc/prints', key: 'P', label: tx('Prints on site'), icon: 'QrCode' },
+        { href: '/app/dcc/read', key: 'O', label: tx('Read and understood'), icon: 'BookOpenCheck' },
       ] },
       { title: tx('Workflows'), items: [
         { href: '/app/dcc/workflows?mine=1', key: 'İ', label: tx('Reviews assigned to me'), count: c.dccTasks, icon: 'ClipboardCheck' },
@@ -527,6 +530,7 @@ export const APPS: App[] = [
         { href: '/app/payroll', key: 'B', label: tx('Periods'), icon: 'CalendarDays', exact: true },
         { href: '/app/payroll/employees', key: 'P', label: tx('Salary cards'), icon: 'Users' },
         { href: '/app/payroll/parameters', key: 'A', label: tx('Parameters and calculation'), icon: 'Calculator' },
+        { href: '/app/payroll/severance', key: 'Y', label: tx('What we owe our people'), icon: 'HandCoins' },
       ] },
       { title: tx('Social security'), items: [
         { href: '/app/payroll/min-labour', key: 'M', label: tx('Minimum labour'), icon: 'Scale' },
@@ -589,6 +593,10 @@ export const APPS: App[] = [
         { href: '/app/hr', key: 'B', label: tx('Personnel and leave'), icon: 'Users', exact: true },
         { href: '/app/hr/moves', key: 'G', label: tx('Joiners and leavers'), icon: 'ArrowLeftRight' },
         { href: '/app/hr/holidays', key: 'T', label: tx('Public holidays'), icon: 'CalendarDays' },
+      ] },
+      { title: tx('Papers and journeys'), items: [
+        { href: '/app/hr/training', key: 'E', label: tx('Training table'), icon: 'GraduationCap' },
+        { href: '/app/hr/rotation', key: 'R', label: tx('Rotation and journeys home'), icon: 'PlaneTakeoff' },
       ] },
       { title: tx('Finding people'), items: [
         { href: '/app/hr/headcount', key: 'K', label: tx('Headcount plan'), icon: 'CalendarRange' },

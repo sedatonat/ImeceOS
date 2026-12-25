@@ -21,7 +21,7 @@ export const TARGETS: Record<string, BulkTarget> = L<Record<string, BulkTarget>>
   employees: { title: 'Employee cards', about: 'Title, manager, phone, e-mail, position, yearly leave', table: 'hr_employees', key: 'id', perm: 'hr.employees.change', select: '*', order: 'reg_no', href: '/app/hr', cols: [
     { key: 'reg_no', label: 'Registration no.', fixed: true }, { key: 'first_name', label: 'First name', fixed: true }, { key: 'last_name', label: 'Last name', fixed: true }, { key: 'title', label: 'Title' },
     { key: 'manager_reg_no', label: 'Registration no. of the manager', field: 'manager_id' }, { key: 'email', label: 'E-mail' }, { key: 'phone', label: 'Phone' }, { key: 'position_code', label: 'Position code' },
-    { key: 'annual_leave_days', label: 'Yearly leave (days)', type: 'num', required: true, max: 366 }, { key: 'note', label: 'Notes' },
+    { key: 'annual_leave_days', label: 'Yearly leave (days)', type: 'num', required: true, max: 366 }, { key: 'leave_before', label: 'Leave used before our records', type: 'num', required: true, max: 2000 }, { key: 'note', label: 'Notes' },
   ] },
   equipment: { title: 'Machine cards', about: 'Make, model, plate, place and rates', table: 'eq_assets', key: 'id', perm: 'equipment.eq_assets.change', select: '*', order: 'code', project: 'project_id', href: '/app/equipment/assets', cols: [
     { key: 'code', label: 'Code', fixed: true }, { key: 'name', label: 'Name', required: true }, { key: 'make', label: 'Make' }, { key: 'model', label: 'Model' }, { key: 'year', label: 'Year', type: 'int', max: 2100 }, { key: 'serial_no', label: 'Serial no.' },

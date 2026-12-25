@@ -17,6 +17,7 @@ test('templates, composed titles, numbers and codes', () => {
   assert.equal(en('Kalıp, döşeme devam etti; Kablo tavası için hazırlık yapıldı. Sahada 297 kişi çalıştı.', 'work_done'), 'Formwork, slab continued; preparations were made for cable tray. 297 people worked on site.');
   assert.deepEqual([en('Boru yalıtımı', 'planned_tomorrow'), en('Hafif', 'wind'), en('Hafif', 'title')], ['Pipe insulation', 'Light', 'Hafif']);
   assert.equal(en('Yangın senaryosu revizyonu. Talep durumu ve süre etkisi kayıt altında.'), 'Fire scenario revision. Claim status and time impact are recorded.');
+  assert.deepEqual([en('Erdem Coşar · Şantiye eğitim odası', 'note'), en('Meslek eğitim merkezi · Şantiye eğitim odası', 'note')], ['Erdem Coşar · Training room on site', 'Vocational training centre · Training room on site'], 'a trainer keeps his name');
 });
 
 test('texts the database writes when something is undone, closed, marked or refused', () => {

@@ -2,14 +2,15 @@ import { tx, L } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { FileText, Lock, Download, Upload, Send, GitBranch, Pencil, QrCode } from 'lucide-react';
+import { BookOpenCheck, FileText, Lock, Download, Upload, Send, GitBranch, Pencil, QrCode } from 'lucide-react';
 import { dccPage } from '@/lib/dcc-server';
 import { loadCfg, outcomeOf, ATTR_KEYS } from '@/lib/dcc-config';
 import { displayName } from '@/lib/session';
-import { fmtDate, fmtDateTime } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtDay } from '@/lib/format';
 import { DCC_BASE, EVENT, WF_ST, fileSize, STATE } from '@/lib/dcc';
 import { Tag, Menu, MSubmit, MSep, Ok } from '../../kit';
 import { bulkDocs, restoreVersion, editMeta } from '../../doc-actions';
+import { confirmRead } from '../../read/actions';
 import { loadRights } from '@/lib/rights';
 
 const TABS = L<[string, string][]>([['details', 'Document overview tab'], ['versions', 'Versions'], ['transmittals', 'Transmittals'], ['workflows', 'Workflows'], ['shares', 'Distribution'], ['events', 'Event log']]);
@@ -35,7 +36,7 @@ export default async function DocView({ params, searchParams: sp }: { params: { 
   const { data: seen } = await s.from('dc_doc_events').select('id').eq('document_id', d.id).eq('actor', user.id).eq('event', 'viewed').gte('at', new Date(Date.now() - 3600000).toISOString()).limit(1);
   if (!seen?.length) await s.from('dc_doc_events').insert({ document_id: d.id, revision_id: cur?.id ?? null, event: 'viewed', org_id: org.id });
   // paper copies out on site; the button shows once a revision is released for the site
-  const [{ data: out }, { data: stage }, rights] = await Promise.all([s.from('v_dc_prints').select('copies, state').eq('document_id', d.id).is('returned_on', null), s.from('v_en_documents').select('site_rev_id').eq('id', d.id).maybeSingle(), loadRights(s, 'dokuman')]);
+  const [{ data: ask }, { data: out }, { data: stage }, rights] = await Promise.all([s.from('dc_reads').select('id, due_on').eq('document_id', d.id).eq('user_id', user.id).is('done_at', null).order('due_on').limit(1).maybeSingle(), s.from('v_dc_prints').select('copies, state').eq('document_id', d.id).is('returned_on', null), s.from('v_en_documents').select('site_rev_id').eq('id', d.id).maybeSingle(), loadRights(s, 'dokuman')]);
   const outside = (out ?? []) as { copies: number; state: string }[], printable = !!stage?.site_rev_id && rights.has('dokuman.prints.change');
   const revOf = (id: string) => (revs ?? []).find((r: any) => r.id === id);
   const oc = cur?.review_code ? outcomeOf(cfg.defSet, cur.review_code) : null;
@@ -61,6 +62,7 @@ export default async function DocView({ params, searchParams: sp }: { params: { 
           <button formAction={`${DCC_BASE}/mail/new`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><Send size={13} />Transmittal</button>
           <button formAction={`${DCC_BASE}/workflows/new`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><GitBranch size={13} />{tx('Start workflow')}</button>
           {printable && <Link href={`${DCC_BASE}/prints?p=${d.project_id}&new=1&doc=${d.id}`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><QrCode size={13} />{tx('Hand out a print')}</Link>}
+          {!!stage?.site_rev_id && rights.has('dokuman.reads.change') && <Link href={`${DCC_BASE}/read?p=${d.project_id}&t=docs&d=${d.id}`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><BookOpenCheck size={13} />{tx('Who has read it?')}</Link>}
           {mine && <Link href={`?tab=details&edit=1`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-[13px] hover:bg-surface-2"><Pencil size={13} />{tx('Edit details')}</Link>}
           {mine && (
             <Menu label={tx('More')}>
@@ -71,6 +73,7 @@ export default async function DocView({ params, searchParams: sp }: { params: { 
           )}
         </form>
       </div>
+      {ask && <form action={confirmRead} className="flex flex-wrap items-center gap-3 border-b border-gold/40 bg-gold/10 px-4 py-3 text-[13px] sm:px-6"><input type="hidden" name="id" value={ask.id} /><input type="hidden" name="back" value={`${DCC_BASE}/documents/${d.id}`} /><span className="min-w-0 flex-1 basis-64">{tx('You are asked to read this document by {d}. Confirm it when you know what changes for your work.', { d: fmtDay(ask.due_on) })}</span><button className="btn-gold">{tx('I have read and understood it')}</button></form>}
       {sp.ok && <Ok>{sp.ok === 'revizyon' ? tx('The new revision has been entered into the register; the old revision is now “superseded”.') : tx('Saved.')}</Ok>}
 
       <nav className="tabrow gap-1 border-b border-border px-4 sm:px-6" aria-label={tx('Tabs')}>

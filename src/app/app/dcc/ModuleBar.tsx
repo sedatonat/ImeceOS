@@ -29,7 +29,7 @@ export default function ModuleBar({ projects, project, counts, home }: { project
     ] },
     { key: 'docs', label: tx('Documents'), icon: FolderOpen, match: `${B}/documents`, items: [
       { href: `${B}/documents`, label: tx('Document Register') }, { href: `${B}/documents/upload`, label: tx('Add / update documents') }, { href: `${B}/documents/upload?placeholder=1`, label: tx('Add placeholder') },
-      { href: `${B}/prints`, label: tx('Prints on site') }, { href: `${B}/documents?activity=1`, label: tx('Recent document activity'), sep: true }, { href: `${B}/documents?view=received`, label: tx('Received by transmittal') },
+      { href: `${B}/prints`, label: tx('Prints on site') }, { href: `${B}/read`, label: tx('Read and understood') }, { href: `${B}/documents?activity=1`, label: tx('Recent document activity'), sep: true }, { href: `${B}/documents?view=received`, label: tx('Received by transmittal') },
     ] },
     { key: 'wf', label: tx('Workflows'), icon: GitBranch, match: `${B}/workflows`, count: counts.wf, items: [
       { href: `${B}/workflows?mine=1`, label: tx('Reviews assigned to me') }, { href: `${B}/workflows?initiated=1`, label: tx('Workflows I started') }, { href: `${B}/workflows`, label: tx('Search workflows') },
