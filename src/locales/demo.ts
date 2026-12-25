@@ -3058,7 +3058,7 @@ Bahar dönemi kredisi|Spring loan
 Üç kule vinç|Three tower cranes
 Ocak maaş ve vergi kredisi|January salaries and taxes loan
 Beton pompası ve mobil vinç alımı|Concrete pumps and mobile crane
-Nehir Köprüsü işletme sermayesi|Nehir Köprüsü working capital
+Nehir Köprüsü işletme sermayesi|River Bridge working capital
 Temmuz, ekim ve aralıkta alınan krediler 24 Aralık’ta tek plana bağlandı.|The loans taken in July, October and December were put into one plan on 24 December.
 Vadesinden üç ay önce kapatıldı.|Closed three months before its end.
 Son taksitten sonra vinçler 1 avroya devralınacak.|After the last instalment the cranes become ours for 1 euro.

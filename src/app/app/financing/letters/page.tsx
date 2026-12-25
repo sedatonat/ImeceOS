@@ -17,6 +17,14 @@ import LetterPanel, { type Order } from './LetterPanel';
 type SP = { id?: string; do?: string; draw?: string; new?: string; po?: string; s?: string };
 const STEP_TONE: Record<LetterStep, Tone> = { ask: 'info', ship: 'gold', late: 'danger', present: 'warn', pay: 'gold', close: 'muted', done: 'ok' };
 
+const PICK = 'id, number, title, currency, project_id, vendor_id, vendors(name)';
+/** The newest orders to choose from, and always the one that is meant: an older order may not fall out of the list, or saving would lose it. */
+async function pickOrders(s: Parameters<typeof loadBanks>[0], own: string | null): Promise<OrderPick[]> {
+  const [list, one] = await Promise.all([s.from('po').select(PICK).in('status', ['approved', 'waiting', 'draft']).not('po_type', 'eq', 'SC').order('created_at', { ascending: false }).order('id').limit(400), own ? s.from('po').select(PICK).eq('id', own) : null]);
+  const rows = (list.data ?? []) as unknown as OrderPick[], mine = (one?.data ?? []) as unknown as OrderPick[];
+  return [...mine.filter((o) => !rows.some((r) => r.id === o.id)), ...rows];
+}
+
 /** Letters of credit: until when the goods have to leave, the documents have to reach the bank, and the bank takes the money. */
 export default async function Letters({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'financing');
@@ -26,7 +34,7 @@ export default async function Letters({ searchParams: sp }: { searchParams: SP }
   const pos = all.map((c) => c.po_id).filter(Boolean) as string[], [orders, vendors, picks] = await Promise.all([
     pos.length ? supabase.from('po').select('id, number, title, delivery_date').in('id', pos).then((r) => (r.data ?? []) as Order[]) : [],
     supabase.from('vendors').select('id, name').in('id', [...new Set(all.map((c) => c.vendor_id).filter(Boolean) as string[]), '00000000-0000-0000-0000-000000000000']).then((r) => (r.data ?? []) as { id: string; name: string }[]),
-    can && (sp.new || sp.do === 'edit') ? supabase.from('po').select('id, number, title, currency, project_id, vendor_id, vendors(name)').in('status', ['approved', 'waiting', 'draft']).not('po_type', 'eq', 'SC').order('created_at', { ascending: false }).order('id').limit(400).then((r) => (r.data ?? []) as unknown as OrderPick[]) : []]);
+    can && (sp.new || sp.do === 'edit') ? pickOrders(supabase, sp.po ?? all.find((c) => c.id === sp.id)?.po_id ?? null) : []]);
   const order = new Map(orders.map((o) => [o.id, o])), who = new Map(vendors.map((v) => [v.id, v.name])), step = (c: Letter) => letterStep(c, draws, today), live = all.filter((c) => c.status === 'asked' || c.status === 'open'), over = all.filter((c) => c.status === 'closed' || c.status === 'cancelled');
   const list = (done ? over : live).map((c) => ({ c, st: step(c) })).sort((a, b) => done ? (b.c.opened_on ?? '').localeCompare(a.c.opened_on ?? '') : (a.st.on ?? '9').localeCompare(b.st.on ?? '9')), open = live.filter((c) => c.status === 'open');
   const ships = live.map(step).filter((s) => (s.step === 'ship' || s.step === 'late' || s.step === 'present') && s.on && s.on <= addDays(today, 30)), unpaid = draws.filter((d) => !d.paid_on).map((d) => ({ d, c: all.find((c) => c.id === d.letter_id)! }));

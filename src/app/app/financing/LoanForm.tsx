@@ -6,7 +6,6 @@ import { Field } from '@/components/ui';
 import { costOf, PLAN_NAME, planOf, readDues, whole, yearlyCost, type Due, type Loan, type PlanKind } from '@/lib/financing';
 import { fmtDay, fmtMoney, fmtNum } from '@/lib/format';
 import { numberInput, parseSmall } from '@/lib/number';
-import { monthsLater } from '@/lib/property';
 import { tx } from '@/lib/tx';
 import { replan, saveLoan } from './actions';
 
@@ -53,7 +52,7 @@ export default function LoanForm({ loan, need, banks, projects, today, rest, bac
       {!own && plan === 'end' && <input type="hidden" name="every" value={1} />}
       {!rest && <Field label={tx('Fee kept on the first day')} hint={tx('File fee, commission, insurance')}><AmountInput value={fee} onChange={setFee} /></Field>}
 
-      <div className={`rounded-xl border p-3 text-[13px] sm:col-span-2 ${fits ? 'border-border bg-canvas' : 'border-danger/40 bg-danger/10'}`} aria-live="polite">
+      <div className={`rounded-xl border p-3 text-[13px] sm:col-span-2 ${fits || !amount ? 'border-border bg-canvas' : 'border-danger/40 bg-danger/10'}`} aria-live="polite">
         {!amount ? <p className="text-muted">{tx('Enter the amount and the rate; the cost is worked out here.')}</p> : !fits ? <p className="text-danger">{off > 0 ? tx('{a} is still missing', { a: money(off) }) : tx('{a} too much', { a: money(-off) })}</p>
           : <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div><dt className="text-[12px] text-muted">{tx('{n} payments', { n: dues.length })}</dt><dd className="mt-0.5 font-semibold tabular-nums">{high - low < 1 ? money(high) : `${fmtMoney(low)} – ${money(high)}`}</dd></div>
@@ -63,7 +62,7 @@ export default function LoanForm({ loan, need, banks, projects, today, rest, bac
           <div className="mt-2 max-h-[280px] overflow-auto rounded-lg border border-border bg-surface"><table className="tbl w-full text-[12px]"><thead><tr><th>{tx('Day')}</th><th className="!text-end">{tx('Principal')}</th><th className="!text-end">{tx('Interest')}</th><th className="!text-end">{tx('Tax')}</th><th className="!text-end">{tx('Total')}</th></tr></thead>
             <tbody>{dues.map((d, i) => <tr key={i}><td className="tabular-nums">{fmtDay(d.due_on)}</td><td className="text-end tabular-nums">{fmtMoney(d.principal)}</td><td className="text-end tabular-nums">{fmtMoney(d.interest)}</td><td className="text-end tabular-nums">{fmtMoney(d.tax + d.fee)}</td><td className="text-end font-medium tabular-nums">{fmtMoney(whole(d))}</td></tr>)}</tbody></table></div></details>}
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">{own ? <button type="button" onClick={() => { setOwn(null); setPaste(false); }} className="text-gold hover:underline">{tx('Work it out from the rate again')}</button> : <button type="button" onClick={() => setPaste(!paste)} className="text-gold hover:underline">{tx('The bank sent its own table')}</button>}
-          {!rest && <span className="text-muted">{tx('Last payment: {d}', { d: fmtDay(dues[dues.length - 1]?.due_on ?? monthsLater(start || today, 1)) })}</span>}</div>
+          {!rest && !!amount && dues.length > 0 && <span className="text-muted">{tx('Last payment: {d}', { d: fmtDay(dues[dues.length - 1].due_on) })}</span>}</div>
         {paste && !own && <div className="mt-2 space-y-1.5"><textarea rows={4} aria-label={tx('Table of the bank')} placeholder={tx('Copy the table from Excel, the web page or the PDF of the bank and paste it here. Columns: day, principal, interest, tax')} className="input" onChange={(e) => { const r = readDues(e.target.value); setSkipped(r.skipped); if (r.dues.length) setOwn(r.dues); }} />
           <p className="text-[12px] text-muted">{skipped ? tx('No payment was found in it. Each line needs a day and an amount.') : tx('The titles may stand in the first line, in Turkish or English.')}</p></div>}
       </div>
