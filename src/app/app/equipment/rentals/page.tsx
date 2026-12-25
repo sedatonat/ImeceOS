@@ -1,3 +1,4 @@
+import { MoreFields } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -71,11 +72,16 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ok
           <Field l={tx('Class')}><select name="class_code" className="input">{L.classes.map((c: any) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>
           <Field l={tx('Item name')}><input name="description" required className="input" placeholder={tx('Crawler excavator 45 t')} /></Field>
           <div className="grid grid-cols-2 gap-2">
-            <Field l={tx('MR code')}><input name="mr_code" className="input" /></Field><Field l={tx('PO code')}><input name="po_code" className="input" /></Field>
             <Field l={tx('Charging basis')}><select name="rate_basis" className="input" defaultValue="MONTH">{['HOUR', 'DAY', 'WEEK', 'MONTH'].map((k) => <option key={k} value={k}>{BASIS[k]}</option>)}</select></Field><Field l={tx('Price / fee')}><input name="rate" className="input" /></Field>
-            <Field l={tx('Minimum days')}><input name="min_days" className="input" defaultValue={0} /></Field><Field l={tx('Internal markup %')}><input name="markup_pct" className="input" defaultValue={5} /></Field>
             <Field l={tx('Start')}><DateField name="on_hire" className="input" /></Field><Field l={tx('Planned off-hire')}><DateField name="planned_off_hire" className="input" /></Field>
-            <Field l={tx('Serial no.')}><input name="serial_no" className="input" /></Field><Field l={tx('Licence plate')}><input name="plate" className="input" /></Field>
+            <MoreFields what={[tx('MR code'), tx('PO code'), tx('Minimum days'), tx('Internal markup %'), tx('Serial no.'), tx('Licence plate')].join(', ')}>
+              <Field l={tx('MR code')}><input name="mr_code" className="input" /></Field>
+              <Field l={tx('PO code')}><input name="po_code" className="input" /></Field>
+              <Field l={tx('Minimum days')}><input name="min_days" className="input" defaultValue={0} /></Field>
+              <Field l={tx('Internal markup %')}><input name="markup_pct" className="input" defaultValue={5} /></Field>
+              <Field l={tx('Serial no.')}><input name="serial_no" className="input" /></Field>
+              <Field l={tx('Licence plate')}><input name="plate" className="input" /></Field>
+            </MoreFields>
           </div>
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="wet" /> {tx('With operator (wet)')}</label>
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="make_asset" defaultChecked /> {tx('Open an equipment card in the fleet')}</label>

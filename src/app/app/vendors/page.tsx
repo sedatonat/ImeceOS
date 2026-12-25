@@ -11,6 +11,7 @@ import { syncDirectory } from './actions';
 import { tx } from '@/lib/tx';
 import { scorecard, pickWeights } from '@/lib/vendorscore';
 import { BAND_TONE, bandLabel } from './[id]/Performance';
+import { findWords } from '@/lib/find-words';
 
 export const maxDuration = 60;
 const PAGE = 100;
@@ -23,8 +24,7 @@ export default async function Vendors({ searchParams }: { searchParams: { q?: st
   let q: any = supabase.from('vendors').select('*', { count: 'exact' }).order('status').order('name').range((page - 1) * PAGE, page * PAGE - 1);
   if (searchParams.t) q = q.eq('vendor_type', searchParams.t);
   q = searchParams.s ? q.eq('status', searchParams.s) : q.neq('status', 'merged');
-  const term = searchParams.q?.replace(/[,()*]/g, ' ');
-  if (term) q = q.or(['name', 'tax_no', 'brands', 'materials', 'contact_name', 'email', 'phone'].map((c) => `${c}.ilike.*${term}*`).join(','));
+  q = findWords(q, searchParams.q, ['name', 'tax_no', 'brands', 'materials', 'contact_name', 'email', 'phone']);
   if (searchParams.c === 'none') q = q.eq('category_codes', '{}').in('status', ['active', 'approved', 'candidate']); // vendors that can never be suggested (0096)
   else if (searchParams.c) q = q.contains('category_codes', [searchParams.c.toUpperCase()]);
   const [{ data: vs, count }, { count: mergeReq }] = await Promise.all([

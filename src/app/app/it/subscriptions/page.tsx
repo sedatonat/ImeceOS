@@ -3,7 +3,7 @@ import { CalendarClock, CircleOff, Receipt, Users } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, Timeline, type Tone } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, Timeline, type Tone, MoreFields } from '@/components/ui';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { todayIst } from '@/lib/day';
@@ -39,16 +39,20 @@ export default async function Subscriptions({ searchParams: sp }: { searchParams
   const cost = (s: Sub) => `${fmtNum(yearly(s), 0)} ${s.currency}`, wasted = (r: (typeof rows)[number]) => [r.w.gone ? tx('{n} of leavers', { n: r.w.gone }) : null, r.w.idle ? tx('{n} not used', { n: r.w.idle }) : null, r.w.free ? tx('{n} free', { n: r.w.free }) : null].filter(Boolean).join(' · ');
 
   const SubForm = ({ s }: { s: Sub | null }) => <form key={s?.id ?? 'new'} action={saveSub} className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">{s && <input type="hidden" name="id" value={s.id} />}
-    <Field label={tx('Name')} required><input name="name" required maxLength={120} defaultValue={s?.name ?? ''} className="input" placeholder={tx('e.g. drawing program, office package')} /></Field><Field label={tx('Supplier')}><input name="supplier" maxLength={120} defaultValue={s?.supplier ?? ''} className="input" /></Field>
-    <Field label={tx('What is it used for?')} wide><input name="use_for" maxLength={200} defaultValue={s?.use_for ?? ''} className="input" /></Field>
+    <Field label={tx('Name')} required><input name="name" required maxLength={120} defaultValue={s?.name ?? ''} className="input" placeholder={tx('e.g. drawing program, office package')} /></Field>
     <Field label={tx('Paid')}><select name="per" defaultValue={s?.per ?? 'seat'} className="input"><option value="seat">{tx('for every person')}</option><option value="whole">{tx('once for the whole company')}</option></select></Field>
     <Field label={tx('Seats bought')} hint={tx('Empty when it is paid for the whole company')}><input name="seats" inputMode="numeric" defaultValue={numberInput(s?.seats)} className="input" /></Field>
     <Field label={tx('Price (of one seat, or of the whole)')} required><span className="flex gap-2"><input name="price" required inputMode="decimal" defaultValue={amountInput(s?.price)} className="input min-w-0 flex-1" /><select name="currency" aria-label={tx('Currency')} defaultValue={s?.currency ?? 'USD'} className="input !w-24">{['TRY', 'USD', 'EUR', 'GBP', 'RUB'].map((c) => <option key={c}>{c}</option>)}</select></span></Field>
     <Field label={tx('The price is for')}><select name="every" defaultValue={s?.every ?? 'year'} className="input"><option value="month">{tx('a month')}</option><option value="year">{tx('a year')}</option></select></Field>
-    <Field label={tx('Renews on')} required><DateField name="renews_on" required defaultValue={s?.renews_on ?? ''} className="input" /></Field><Field label={tx('Then for how many months')}><input name="months" inputMode="numeric" defaultValue={numberInput(s?.months ?? 12)} className="input" /></Field>
+    <Field label={tx('Renews on')} required><DateField name="renews_on" required defaultValue={s?.renews_on ?? ''} className="input" /></Field>
     <Field label={tx('Cancel how many days before')}><input name="notice_days" inputMode="numeric" defaultValue={numberInput(s?.notice_days ?? 30)} className="input" /></Field><Field label={tx('Who decides?')} hint={tx('Gets the reminder before the last day')}><PeopleSelect name="owner_id" list={people.list} value={s?.owner_id} /></Field>
     <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="self_renews" defaultChecked={s ? s.self_renews : true} />{tx('It renews itself when nobody cancels')}</label>
-    <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={600} defaultValue={s?.note ?? ''} className="input" /></Field>
+    <MoreFields what={[tx('Supplier'), tx('What is it used for?'), tx('Then for how many months'), tx('Note')].join(', ')}>
+      <Field label={tx('Supplier')}><input name="supplier" maxLength={120} defaultValue={s?.supplier ?? ''} className="input" /></Field>
+      <Field label={tx('What is it used for?')} wide><input name="use_for" maxLength={200} defaultValue={s?.use_for ?? ''} className="input" /></Field>
+      <Field label={tx('Then for how many months')}><input name="months" inputMode="numeric" defaultValue={numberInput(s?.months ?? 12)} className="input" /></Field>
+      <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={600} defaultValue={s?.note ?? ''} className="input" /></Field>
+    </MoreFields>
     <button className={`sm:col-span-2 ${s ? 'btn-ghost' : 'btn-gold'}`}>{s ? tx('Save') : tx('Add the subscription')}</button></form>;
 
   return (

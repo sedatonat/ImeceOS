@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Bus, Combine, Users, Wallet } from 'lucide-react';
 import DateField from '@/components/DateField';
-import { Bar, Empty, Field, Pill, Section, SidePanel, Stat, StatGrid } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Section, SidePanel, Stat, StatGrid, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { joinable, routeStats, type RouteStat } from '@/lib/camp';
@@ -76,10 +76,12 @@ export default async function Shuttles({ searchParams: sp }: { searchParams: SP 
           <Field label={tx('Leaves at')} required><input type="time" name="leaves_at" required defaultValue={sel?.leaves_at.slice(0, 5)} className="input" /></Field>
           <Field label={tx('Back at')}><input type="time" name="back_at" defaultValue={sel?.back_at?.slice(0, 5)} className="input" /></Field>
           <Field label={tx('Seats')} required><input name="seats" required inputMode="numeric" defaultValue={numberInput(sel?.seats ?? 46)} className="input" /></Field>
-          <Field label={tx('Plate')}><input name="plate" maxLength={20} defaultValue={sel?.plate ?? ''} className="input" /></Field>
-          <Field label={tx('Bus company')} wide><select name="vendor_id" defaultValue={sel?.vendor_id ?? ''} className="input"><option value="">{tx('Our own vehicle')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
           {money && <><Field label={tx('Price of a day')}><input name="day_price" inputMode="decimal" defaultValue={numberInput(sel?.price)} className="input" /></Field><Field label={tx('Currency')}><select name="currency" defaultValue={sel?.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD'].map((c) => <option key={c}>{c}</option>)}</select></Field></>}
-          {sel && <label className="flex min-h-[44px] items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="stopped" defaultChecked={!sel.is_active} className="h-4 w-4" />{tx('This route has been stopped')}</label>}
+          <MoreFields what={[tx('Plate'), tx('Bus company'), tx('This route has been stopped')].join(', ')}>
+            <Field label={tx('Plate')}><input name="plate" maxLength={20} defaultValue={sel?.plate ?? ''} className="input" /></Field>
+            <Field label={tx('Bus company')} wide><select name="vendor_id" defaultValue={sel?.vendor_id ?? ''} className="input"><option value="">{tx('Our own vehicle')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+            {sel && <label className="flex min-h-[44px] items-center gap-2 text-[13px] sm:col-span-full"><input type="checkbox" name="stopped" defaultChecked={!sel.is_active} className="h-4 w-4" />{tx('This route has been stopped')}</label>}
+          </MoreFields>
           <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form> : <p className="text-[13px] text-muted">{tx('Routes are changed with the permission “Shuttles: routes and passengers”.')}</p>}
       </SidePanel>}
     </div>

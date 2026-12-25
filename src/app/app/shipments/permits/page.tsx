@@ -3,7 +3,7 @@ import { Banknote, CalendarClock, PlaneTakeoff, ShieldAlert } from 'lucide-react
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline } from '@/components/ui';
+import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline, MoreFields } from '@/components/ui';
 import { loadPeople } from '@/lib/claims-server';
 import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
@@ -72,13 +72,17 @@ export default async function Permits({ searchParams: sp }: { searchParams: SP }
       <SidePanel wide title={x ? tx('Edit the permit') : tx('Enter a permit')} sub={projects.of(p)?.name} close={url({ id: x?.id })}>
         <form action={saveStay} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{x ? <input type="hidden" name="id" value={x.id} /> : <input type="hidden" name="project_id" value={p} />}
           <Field label={tx('What came in')} required wide><input name="title" required maxLength={160} defaultValue={x?.title} placeholder={tx('Two excavators and a crane')} className="input" /></Field>
-          <Field label={tx('Number of the declaration')} required><input name="number" required maxLength={60} defaultValue={x?.number} className="input" /></Field><Field label={tx('Customs point')}><input name="point" maxLength={120} defaultValue={x?.point ?? ''} className="input" /></Field>
+          <Field label={tx('Number of the declaration')} required><input name="number" required maxLength={60} defaultValue={x?.number} className="input" /></Field>
           <Field label={tx('Came in on')} required><DateField name="in_on" required max={today} defaultValue={x?.in_on ?? ''} /></Field>{x ? <Field label={tx('Last day')} hint={tx('Changes when an extension is entered')}><p className="py-2 text-[14px] tabular-nums">{fmtDay(x.until_on)}</p></Field> : <Field label={tx('Last day')} required><DateField name="until_on" required /></Field>}
-          <Field label={tx('Deposit or guarantee at customs')} hint={tx('Lost when it stays longer')}><span className="grid grid-cols-[minmax(0,1fr)_90px] gap-2"><input name="deposit" inputMode="decimal" defaultValue={amountInput(x?.deposit)} className="input tabular-nums" /><select name="currency" defaultValue={x?.currency ?? 'USD'} aria-label={tx('Currency')} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></span></Field>
           <Field label={tx('Who looks after it')} hint={tx('Gets a reminder 45, 15 and 5 days before the last day')}><PeopleSelect name="owner_id" list={people.list} value={x?.owner_id} /></Field>
+          <MoreFields what={[tx('Customs point'), tx('Deposit or guarantee at customs'), tx('Anything else on it'), tx('Note')].join(', ')}>
+            <Field label={tx('Customs point')}><input name="point" maxLength={120} defaultValue={x?.point ?? ''} className="input" /></Field>
+            <Field label={tx('Deposit or guarantee at customs')} hint={tx('Lost when it stays longer')}><span className="grid grid-cols-[minmax(0,1fr)_90px] gap-2"><input name="deposit" inputMode="decimal" defaultValue={amountInput(x?.deposit)} className="input tabular-nums" /><select name="currency" defaultValue={x?.currency ?? 'USD'} aria-label={tx('Currency')} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></span></Field>
+            <Field label={tx('Anything else on it')} hint={tx('One piece in each line: formwork, a measuring set, a container')} wide><textarea name="things" rows={3} defaultValue={things} className="input" /></Field>
+            <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field>
+          </MoreFields>
           {list.length > 0 && <fieldset className="space-y-1 rounded-xl border border-border p-3 text-[13px] sm:col-span-2"><legend className="px-1 text-[12px] text-muted">{tx('Machines on this permit')}</legend><div className="grid max-h-64 grid-cols-1 gap-x-4 gap-y-1.5 overflow-y-auto sm:grid-cols-2">{list.map((m) => <label key={m.id} className="flex items-start gap-2"><input type="checkbox" name="asset" value={m.id} defaultChecked={mine.has(m.id)} className="mt-0.5" /><span>{m.name}<span className="block text-[12px] text-muted">{m.code}</span></span></label>)}</div></fieldset>}
-          <Field label={tx('Anything else on it')} hint={tx('One piece in each line: formwork, a measuring set, a container')} wide><textarea name="things" rows={3} defaultValue={things} className="input" /></Field>
-          <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
+          <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         {x && <form action={dropStay} className="mt-4 border-t border-border pt-4"><input type="hidden" name="id" value={x.id} /><DeleteButton what={x.number} whole className="text-[13px] text-danger">{tx('Delete')}</DeleteButton></form>}
       </SidePanel>);
   }

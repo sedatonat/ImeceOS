@@ -8,6 +8,7 @@ import { fmtDate } from '@/lib/format';
 import { DOMS, flat, moduleKey, fieldsOf, liveFor, REC_STATUS } from '@/lib/modules';
 import { createRecord } from '../../actions';
 import { todayIst } from '@/lib/day';
+import { findWords } from '@/lib/find-words';
 
 export default async function ModulePage({ params, searchParams }: { params: { d: string; i: string }; searchParams: { q?: string; durum?: string; yeni?: string } }) {
   const dom = DOMS[Number(params.d)];
@@ -18,7 +19,7 @@ export default async function ModulePage({ params, searchParams }: { params: { d
   const fields = fieldsOf(it);
   let q = supabase.from('module_records').select('*, projects(job_no)').eq('module_key', key).order('number', { ascending: false }).limit(300);
   if (searchParams.durum) q = q.eq('status', searchParams.durum);
-  if (searchParams.q) q = q.ilike('title', `%${searchParams.q}%`);
+  q = findWords(q, searchParams.q, ['title']);
   const [{ data: recs }, { data: projects }, { data: people }] = await Promise.all([q, supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active')]);
   const who = (id?: string) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };
   const path = `/app/m/${params.d}/${params.i}`;

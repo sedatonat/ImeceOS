@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Section } from '@/components/ui';
+import { Empty, Field, Section, MoreFields } from '@/components/ui';
 import { fetchAll } from '@/lib/fetch-all';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
@@ -42,14 +42,16 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
               <Field label={tx('Name / title')} required><input name="name" required defaultValue={p.name} className="input" /></Field>
               <Field label={tx('Type')}><select name="kind" defaultValue={p.kind} className="input">{Object.entries(PARTY_KIND_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <Field label={tx('Tax no. / national ID')}><input name="tax_no" defaultValue={p.tax_no ?? ''} className="input" /></Field>
-              <Field label={tx('Tax office')}><input name="tax_office" defaultValue={p.tax_office ?? ''} className="input" /></Field>
               <Field label={tx('Payment term (days)')}><input name="payment_days" defaultValue={numberInput(p.payment_days)} className="input" /></Field>
               <Field label="IBAN"><input name="iban" defaultValue={p.iban ?? ''} className="input" /></Field>
-              <Field label={tx('Email')}><input name="email" defaultValue={p.email ?? ''} className="input" /></Field>
-              <Field label={tx('Phone')}><input name="phone" defaultValue={p.phone ?? ''} className="input" /></Field>
-              <Field label={tx('Address')} wide><input name="address" defaultValue={p.address ?? ''} className="input" /></Field>
-              <Field label={tx('Note')} wide><input name="note" defaultValue={p.note ?? ''} className="input" /></Field>
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" defaultChecked={p.is_active} /> {tx('Active')}</label>
+              <MoreFields what={[tx('Tax office'), tx('Email'), tx('Phone'), tx('Address'), tx('Note')].join(', ')}>
+                <Field label={tx('Tax office')}><input name="tax_office" defaultValue={p.tax_office ?? ''} className="input" /></Field>
+                <Field label={tx('Email')}><input name="email" defaultValue={p.email ?? ''} className="input" /></Field>
+                <Field label={tx('Phone')}><input name="phone" defaultValue={p.phone ?? ''} className="input" /></Field>
+                <Field label={tx('Address')} wide><input name="address" defaultValue={p.address ?? ''} className="input" /></Field>
+                <Field label={tx('Note')} wide><input name="note" defaultValue={p.note ?? ''} className="input" /></Field>
+              </MoreFields>
               <div className="flex gap-2 sm:col-span-2 lg:col-span-4"><button className="btn-gold">{tx('Save')}</button><Link href={`/app/accounting/accounts/${p.id}`} className="btn-ghost">{tx('Cancel')}</Link></div>
             </form>
           </Section>)}

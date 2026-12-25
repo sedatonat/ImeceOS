@@ -3,7 +3,7 @@ import { CircleAlert, Flame, Radiation, ShieldCheck } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { addDays, dayDiff } from '@/lib/claims';
@@ -19,6 +19,7 @@ import { PageTitle } from '../../supply-chain/PageTitle';
 import { Chips } from '../ui';
 import { lookedAt, pasteWelds, removeTest, repaired, saveClass, saveReport, saveWeld, saveWelder } from './actions';
 import { numberInput } from '@/lib/number';
+import { findWords } from '@/lib/find-words';
 
 type SP = { p?: string; t?: string; s?: string; q?: string; sys?: string; who?: string; page?: string; id?: string; edit?: string; report?: string; lot?: string; paste?: string; welder?: string; cls?: string; all?: string };
 const COLS = 'id, project_id, system_id, class_id, line, number, kind, shop, size_inch, thick_mm, material, wps, welder_id, welded_on, visual, visual_on, repairs, repaired_on, repair_welder_id, note, class_code, method, pct, extra, tested, failed, last_on, last_report, last_defect, state', SIZE = 100;
@@ -40,7 +41,7 @@ export default async function Welds({ searchParams: sp }: { searchParams: SP }) 
   const from = (q: any) => q.from('v_qc_welds').select(COLS, { count: 'exact' }).eq('project_id', cur.id);
   // Joints: a page at a time, filtered by the database.
   const page = Math.max(1, Number(sp.page) || 1), word = sp.q?.replace(/[%_,()*\\]/g, ' ').trim();
-  let q = from(supabase); if (sp.s) q = q.eq('state', sp.s); if (sp.sys) q = q.eq('system_id', sp.sys); if (sp.who) q = q.eq('welder_id', sp.who); if (word) q = q.or(`line.ilike.%${word}%,number.ilike.%${word}%`);
+  let q = from(supabase); if (sp.s) q = q.eq('state', sp.s); if (sp.sys) q = q.eq('system_id', sp.sys); if (sp.who) q = q.eq('welder_id', sp.who); q = findWords(q, word, ['line', 'number']);
   const lot = sp.lot ? lots.find((l) => `${l.class_id}.${l.welder_id}` === sp.lot) : undefined, wantReport = sp.report === '1';
   const [joints, one, untested, must, tests] = await Promise.all([
     tab === 'joints' ? q.order('line').order('number').range((page - 1) * SIZE, page * SIZE - 1) : null, sp.id ? supabase.from('v_qc_welds').select(COLS).eq('id', sp.id).maybeSingle() : null,
@@ -140,8 +141,14 @@ export default async function Welds({ searchParams: sp }: { searchParams: SP }) 
           <details open={!!sel}><summary className={sel ? 'hidden' : 'cursor-pointer text-[13px] text-muted hover:text-ink'}>{tx('Or write a single joint')}</summary>
             <form action={saveWeld} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">{sel ? <input type="hidden" name="id" value={sel.id} /> : <input type="hidden" name="project_id" value={cur.id} />}<input type="hidden" name="back" value={url({ page: sp.page, id: sel?.id, t: 'joints' })} />
               <Field label={tx('Line or part')} required><input name="line" required maxLength={60} defaultValue={sel?.line} className="input" /></Field><Field label={tx('Joint')} required><input name="number" required maxLength={20} defaultValue={sel?.number} className="input" /></Field>
-              <Field label={tx('Class')}>{classPick(sel?.class_id)}</Field><Field label={tx('System')}><SystemSelect list={systems} value={sel?.system_id} /></Field><Field label={tx('Size (inch)')}><input name="size_inch" inputMode="decimal" defaultValue={numberInput(sel?.size_inch)} className="input" /></Field><Field label={tx('Wall thickness (mm)')}><input name="thick_mm" inputMode="decimal" defaultValue={numberInput(sel?.thick_mm)} className="input" /></Field>
-              <Field label={tx('Welder')}>{welderPick(sel?.welder_id)}</Field><Field label={tx('Welded on')}><DateField name="welded_on" defaultValue={sel?.welded_on ?? ''} /></Field><Field label={tx('Kind')}><select name="kind" defaultValue={sel?.kind ?? 'butt'} className="input">{(Object.keys(WKIND_NAME) as Weld['kind'][]).map((k) => <option key={k} value={k}>{WKIND_NAME[k]}</option>)}</select></Field><Field label={tx('Material')}><input name="material" maxLength={60} defaultValue={sel?.material ?? ''} className="input" /></Field><Field label="WPS"><input name="wps" maxLength={40} defaultValue={sel?.wps ?? ''} className="input" /></Field>
+              <Field label={tx('Class')}>{classPick(sel?.class_id)}</Field><Field label={tx('Size (inch)')}><input name="size_inch" inputMode="decimal" defaultValue={numberInput(sel?.size_inch)} className="input" /></Field>
+              <Field label={tx('Welder')}>{welderPick(sel?.welder_id)}</Field><Field label={tx('Welded on')}><DateField name="welded_on" defaultValue={sel?.welded_on ?? ''} /></Field><Field label="WPS"><input name="wps" maxLength={40} defaultValue={sel?.wps ?? ''} className="input" /></Field>
+            <MoreFields what={[tx('System'), tx('Wall thickness (mm)'), tx('Kind'), tx('Material')].join(', ')}>
+              <Field label={tx('System')}><SystemSelect list={systems} value={sel?.system_id} /></Field>
+              <Field label={tx('Wall thickness (mm)')}><input name="thick_mm" inputMode="decimal" defaultValue={numberInput(sel?.thick_mm)} className="input" /></Field>
+              <Field label={tx('Kind')}><select name="kind" defaultValue={sel?.kind ?? 'butt'} className="input">{(Object.keys(WKIND_NAME) as Weld['kind'][]).map((k) => <option key={k} value={k}>{WKIND_NAME[k]}</option>)}</select></Field>
+              <Field label={tx('Material')}><input name="material" maxLength={60} defaultValue={sel?.material ?? ''} className="input" /></Field>
+            </MoreFields>
               <button className={`${sel ? 'btn-gold' : 'btn-ghost'} sm:col-span-2`}>{tx('Save')}</button></form></details>
         </SidePanel>)}
 

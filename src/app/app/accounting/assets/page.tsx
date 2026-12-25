@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
-import { Empty, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, dbMessage } from '@/lib/accounting';
 import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
@@ -88,15 +88,17 @@ export default async function Page({ searchParams: sp }: { searchParams: { id?: 
             {cur && <input type="hidden" name="id" value={cur.id} />}
             <label className="col-span-2">{tx('Fixed asset')} *<input name="name" required maxLength={200} defaultValue={cur?.name} className="input mt-1" /></label>
             <label>{tx('Ledger account')} *<select name="account_id" required defaultValue={cur?.account_id ?? group(['253'])[0]?.id} className="input mt-1">{group(['25', '26']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></label>
-            <label>{tx('Expense ledger account')}<select name="expense_account_id" defaultValue={cur?.expense_account_id ?? ''} className="input mt-1"><option value="">{tx('By the posting rule')}</option>{group(['73', '74', '76', '77']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></label>
             <label>{tx('Purchased')} *<DateField name="acquired_on" required defaultValue={cur?.acquired_on ?? today} className="input mt-1" /></label>
-            <label>{tx('Depreciation starts')}<DateField name="start_on" defaultValue={cur?.start_on ?? ''} className="input mt-1" /></label>
             <label>{tx('Cost')} (TRY) *<input name="cost" required inputMode="decimal" defaultValue={numberInput(cur?.cost)} className="input mt-1 text-end" /></label>
             <label>{tx('Useful life (years)')} *<input name="life_years" required inputMode="decimal" defaultValue={cur ? numberInput(Math.round((cur.life_months / 12) * 100) / 100) : '5'} className="input mt-1 text-end" /></label>
-            <label className="col-span-2">{tx('Depreciation booked before this card')} (TRY)<input name="opening_amount" inputMode="decimal" defaultValue={numberInput(cur?.opening_amount ?? 0)} className="input mt-1 text-end" /></label>
             <label>{tx('Project')}<select name="project_id" defaultValue={cur?.project_id ?? ''} className="input mt-1"><option value="">—</option>{(projects.data ?? []).map((x) => <option key={x.id} value={x.id}>{x.job_no} · {x.name}</option>)}</select></label>
-            <label>{tx('Sold or scrapped on')}<DateField name="disposed_on" defaultValue={cur?.disposed_on ?? ''} className="input mt-1" /></label>
-            <label className="col-span-2">{tx('Note')}<textarea name="note" rows={2} maxLength={1000} defaultValue={cur?.note ?? ''} className="input mt-1" /></label>
+            <MoreFields what={[tx('Expense ledger account'), tx('Depreciation starts'), tx('Depreciation booked before this card'), tx('Sold or scrapped on'), tx('Note')].join(', ')}>
+              <label>{tx('Expense ledger account')}<select name="expense_account_id" defaultValue={cur?.expense_account_id ?? ''} className="input mt-1"><option value="">{tx('By the posting rule')}</option>{group(['73', '74', '76', '77']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></label>
+              <label>{tx('Depreciation starts')}<DateField name="start_on" defaultValue={cur?.start_on ?? ''} className="input mt-1" /></label>
+              <label className="col-span-2">{tx('Depreciation booked before this card')} (TRY)<input name="opening_amount" inputMode="decimal" defaultValue={numberInput(cur?.opening_amount ?? 0)} className="input mt-1 text-end" /></label>
+              <label>{tx('Sold or scrapped on')}<DateField name="disposed_on" defaultValue={cur?.disposed_on ?? ''} className="input mt-1" /></label>
+              <label className="col-span-2">{tx('Note')}<textarea name="note" rows={2} maxLength={1000} defaultValue={cur?.note ?? ''} className="input mt-1" /></label>
+            </MoreFields>
             <p className="col-span-2">{tx('Depreciation stops after the month it leaves. The sale and the removal from the books are entered by hand as a journal entry.')}</p>
             <button className="btn-gold col-span-2">{tx('Save')}</button>
           </form>

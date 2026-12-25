@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const { applyGrid, ruleExpr } = await import('../src/lib/grid.ts');
 const { SHEETS, readSheet } = await import('../src/lib/sheet.ts');
+const { findWords, searchWords } = await import('../src/lib/find-words.ts');
 const { itemFails, itemsToText, limits, parseItems } = await import('../src/lib/qaqc.ts');
 
 const none = (key) => `and(${key}.is.null,${key}.not.is.null)`;
@@ -43,6 +44,14 @@ test('the search box finds the words in any order, each in some text column', ()
   applyGrid(q, def, { q: '  20005  (pump) ' });
   assert.deepEqual(asked.filter(([k]) => k === 'or').map((a) => a[1]), ['no.ilike.*20005*,name.ilike.*20005*', 'no.ilike.*pump*,name.ilike.*pump*']);
   asked.length = 0; applyGrid(q, def, { q: ' , ' }); assert.equal(asked.filter(([k]) => k === 'or').length, 0);
+});
+
+test('a search outside the lists goes by words too, with a condition of its own for each word', () => {
+  const asked = []; const q = new Proxy({}, { get: (_, k) => (...a) => { asked.push([k, ...a]); return q; } });
+  findWords(q, ' beton,  (C35) 100% ', ['name', 'code'], (w) => (/^\d+$/.test(w) ? `no.eq.${w}` : undefined));
+  assert.deepEqual(asked, [['or', 'name.ilike.%beton%,code.ilike.%beton%'], ['or', 'name.ilike.%C35%,code.ilike.%C35%'], ['or', 'name.ilike.%100%,code.ilike.%100%,no.eq.100']]);
+  asked.length = 0; for (const x of [undefined, null, '', ' ,% ']) assert.equal(findWords(q, x, ['name']), q); assert.equal(asked.length, 0, 'nothing typed leaves the list as it is');
+  assert.equal(searchWords('a b c d e f g h').length, 6);
 });
 
 test('a definition list from a spreadsheet: numbers follow the file, a wrong one stops the whole list', () => {

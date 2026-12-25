@@ -3,7 +3,7 @@ import { CalendarX2, FileBadge, FileClock, Wallet } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { amountInput, fmtDay, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { lossOf, PAPER_KINDS } from '@/lib/claims';
@@ -39,17 +39,19 @@ export default async function Papers({ searchParams }: { searchParams: { p?: str
       <Field label={tx('Kind')}><select name="kind" defaultValue={x?.kind ?? searchParams.kind ?? 'insurance'} className="input">{Object.entries(PAPER_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field label={tx('Name')} required><input name="title" required maxLength={200} defaultValue={x?.title ?? ''} className="input" /></Field>
       <Field label={tx('Project')} hint={tx('Empty: the whole company')}><ProjectSelect list={projects.list} value={x?.project_id ?? searchParams.p} /></Field>
-      <Field label={tx('Issued by')}><input name="issuer" maxLength={160} defaultValue={x?.issuer ?? ''} className="input" /></Field>
-      <Field label={tx('Number')}><input name="ref_no" maxLength={80} defaultValue={x?.ref_no ?? ''} className="input" /></Field>
-      <Field label={tx('Person it is for')}><input name="person" maxLength={160} defaultValue={x?.person ?? ''} className="input" /></Field>
       <Field label={tx('Starts')}><DateField name="issued_on" defaultValue={x?.issued_on ?? ''} /></Field>
       <Field label={tx('Ends')}><DateField name="expires_on" defaultValue={x?.expires_on ?? ''} /></Field>
       <Field label={tx('Show it how many days before')}><input name="remind_days" inputMode="numeric" defaultValue={numberInput(x?.remind_days ?? 45)} className="input" /></Field>
       <Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={x?.owner_id} /></Field>
-      <Field label={tx('Cost')}><input name="amount" inputMode="decimal" defaultValue={numberInput(x?.amount)} className="input" /></Field>
-      <Field label={tx('Currency')}><select name="currency" defaultValue={x?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR', 'RUB', 'IQD'].map((c) => <option key={c}>{c}</option>)}</select></Field>
-      <Field label={tx('What stops when it lapses')} wide><input name="consequence" maxLength={300} defaultValue={x?.consequence ?? ''} className="input" /></Field>
-      <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field>
+      <MoreFields what={[tx('Issued by'), tx('Number'), tx('Person it is for'), tx('Cost'), tx('Currency'), tx('What stops when it lapses'), tx('Note')].join(', ')}>
+        <Field label={tx('Issued by')}><input name="issuer" maxLength={160} defaultValue={x?.issuer ?? ''} className="input" /></Field>
+        <Field label={tx('Number')}><input name="ref_no" maxLength={80} defaultValue={x?.ref_no ?? ''} className="input" /></Field>
+        <Field label={tx('Person it is for')}><input name="person" maxLength={160} defaultValue={x?.person ?? ''} className="input" /></Field>
+        <Field label={tx('Cost')}><input name="amount" inputMode="decimal" defaultValue={numberInput(x?.amount)} className="input" /></Field>
+        <Field label={tx('Currency')}><select name="currency" defaultValue={x?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR', 'RUB', 'IQD'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <Field label={tx('What stops when it lapses')} wide><input name="consequence" maxLength={300} defaultValue={x?.consequence ?? ''} className="input" /></Field>
+        <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field>
+      </MoreFields>
       <button className="btn-gold sm:col-span-2">{tx('Save')}</button>
     </form>);
   return (

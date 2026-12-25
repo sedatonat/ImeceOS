@@ -1,3 +1,4 @@
+import { MoreFields } from '@/components/ui';
 import { tx, L as labels } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -101,11 +102,17 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
               <p className="font-semibold">{tx('Card details')} {!isDept && <span className="text-[11px] font-normal text-muted">{tx('(only the department can change these)')}</span>}</p>
               <Field l={tx('Item name')}><input name="name" defaultValue={a.name} className="input" /></Field>
               <div className="grid grid-cols-2 gap-2">
-                <Field l={tx('Make')}><input name="make" defaultValue={a.make ?? ''} className="input" /></Field><Field l="Model"><input name="model" defaultValue={a.model ?? ''} className="input" /></Field>
-                <Field l={tx('Year')}><input name="year" defaultValue={numberInput(a.year)} className="input" /></Field><Field l={tx('Capacity')}><input name="capacity" defaultValue={a.capacity ?? ''} className="input" /></Field>
-                <Field l={tx('Serial no.')}><input name="serial_no" defaultValue={a.serial_no ?? ''} className="input" /></Field><Field l={tx('Licence plate')}><input name="plate" defaultValue={a.plate ?? ''} className="input" /></Field>
+                <Field l={tx('Licence plate')}><input name="plate" defaultValue={a.plate ?? ''} className="input" /></Field>
                 <Field l={tx('Location (on project)')}><input name="location" defaultValue={a.location ?? ''} className="input" /></Field><Field l={tx('Yard')}><input name="yard" defaultValue={a.yard ?? ''} className="input" /></Field>
-                <Field l={tx('Telematics no.')}><input name="telematics_id" defaultValue={a.telematics_id ?? ''} className="input" /></Field><Field l={tx('Tracker (TRK-…)')}><input name="tracker_code" defaultValue={a.tracker_code ?? ''} className="input" /></Field>
+            <MoreFields what={[tx('Make'), 'Model', tx('Year'), tx('Capacity'), tx('Serial no.'), tx('Telematics no.'), tx('Tracker (TRK-…)')].join(', ')}>
+              <Field l={tx('Make')}><input name="make" defaultValue={a.make ?? ''} className="input" /></Field>
+              <Field l="Model"><input name="model" defaultValue={a.model ?? ''} className="input" /></Field>
+              <Field l={tx('Year')}><input name="year" defaultValue={numberInput(a.year)} className="input" /></Field>
+              <Field l={tx('Capacity')}><input name="capacity" defaultValue={a.capacity ?? ''} className="input" /></Field>
+              <Field l={tx('Serial no.')}><input name="serial_no" defaultValue={a.serial_no ?? ''} className="input" /></Field>
+              <Field l={tx('Telematics no.')}><input name="telematics_id" defaultValue={a.telematics_id ?? ''} className="input" /></Field>
+              <Field l={tx('Tracker (TRK-…)')}><input name="tracker_code" defaultValue={a.tracker_code ?? ''} className="input" /></Field>
+            </MoreFields>
               </div>
               <p className="kicker pt-1">{tx('Custom internal rent (class rate if empty: {rate})', { rate: rateLabel(rates({}, c)) })}</p>
               <div className="grid grid-cols-2 gap-2">

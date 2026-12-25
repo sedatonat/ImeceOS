@@ -5,11 +5,12 @@ import { Paperclip, Lock, Megaphone, FileText } from 'lucide-react';
 import { dccPage, curProject } from '@/lib/dcc-server';
 import { loadCfg } from '@/lib/dcc-config';
 import { fmtDate } from '@/lib/format';
-import { DCC_BASE, MAIL_ST, aconexRcp, aconexMail, today, like } from '@/lib/dcc';
+import { DCC_BASE, MAIL_ST, aconexRcp, aconexMail, today } from '@/lib/dcc';
 import { MAIL_SEL, senderName } from '../q';
 import { DHead, Tag, Menu, MSubmit, MItem, Btn, Ok, qs, arr } from '../kit';
 import SelectAll from '../SelectAll';
 import { bulkMail } from '../mail-actions';
+import { findWords } from '@/lib/find-words';
 
 const BOXES = L<[string, string][]>([['all', 'All'], ['inbox', 'Received mail'], ['sent', 'Outgoing'], ['draft', 'Draft']]);
 const COLS = L<[string, string][]>([['no', 'Mail no.'], ['subject', 'Subject'], ['date', 'Date'], ['from', 'Sender'], ['from_org', 'Sender company'], ['to', 'Recipient companies'], ['type', 'Type'], ['reason', 'Reason for issue'], ['due', 'Response date'], ['status', 'Status'], ['ref', 'Thread (reference)'], ['project', 'Project']]);
@@ -48,7 +49,7 @@ export default async function MailSearch({ searchParams: sp }: { searchParams: S
     if (box === 'all') q = q.eq('status', 'sent');
   }
   if (p) q = q.eq('project_id', p);
-  if (sp.q) { const x = like(sp.q); q = q.or(`number.ilike.${x},subject.ilike.${x},body.ilike.${x}`); }
+  q = findWords(q, sp.q, ['number', 'subject', 'body']);
   if (sp.type) q = q.eq('mail_type', sp.type);
   if (sp.reason) q = q.eq('purpose', sp.reason);
   if (sp.org) q = q.eq('from_org', sp.org);

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { findWords } from '@/lib/find-words';
 
 /**
  * Command palette (⌘K) record search: jump to a record by MR, PO or NCR number.
@@ -11,11 +12,10 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ rows: [] }, { status: 401 });
   const q = (req.nextUrl.searchParams.get('q') ?? '').replace(/[%_\\,()*]/g, '').trim().slice(0, 40);
   if (q.length < 2) return NextResponse.json({ rows: [] });
-  const like = `%${q}%`;
   const [mr, po, ncr] = await Promise.all([
-    supabase.from('mr').select('id, number, title, status').ilike('number', like).order('created_at', { ascending: false }).limit(6),
-    supabase.from('po').select('id, number, title, status').ilike('number', like).order('created_at', { ascending: false }).limit(6),
-    supabase.from('ncr').select('id, number, title, status').ilike('number', like).order('created_at', { ascending: false }).limit(6),
+    findWords(supabase.from('mr').select('id, number, title, status'), q, ['number', 'title']).order('created_at', { ascending: false }).limit(6),
+    findWords(supabase.from('po').select('id, number, title, status'), q, ['number', 'title']).order('created_at', { ascending: false }).limit(6),
+    findWords(supabase.from('ncr').select('id, number, title, status'), q, ['number', 'title']).order('created_at', { ascending: false }).limit(6),
   ]);
   const rows = [
     ...(mr.data ?? []).map((r: any) => ({ href: `/app/requisitions/${r.id}`, kind: 'MR', number: r.number, title: r.title, status: r.status })),

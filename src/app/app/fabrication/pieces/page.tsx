@@ -18,6 +18,7 @@ import { PageTitle } from '../../supply-chain/PageTitle';
 import { fixPieces, putOnLoad, releasePieces, revisionFits, stepPieces } from '../actions';
 import { kilos, NoSight } from '../parts';
 import { PiecePanel } from './PiecePanel';
+import { findWords } from '@/lib/find-words';
 
 export type SP = { p?: string; at?: string; f?: string; job?: string; zone?: string; q?: string; page?: string; id?: string; edit?: string; new?: string };
 const SIZE = 100;
@@ -32,7 +33,7 @@ export default async function Pieces({ searchParams: sp }: { searchParams: SP })
   const at = (WAITS as string[]).includes(sp.at ?? '') ? sp.at as Wait : null, f = sp.f === 'fix' || sp.f === 'old' ? sp.f : null, mine = lots.filter((l) => l.project_id === cur.id), job = mine.find((l) => l.id === sp.job), page = Math.max(1, Number(sp.page) || 1), word = sp.q?.replace(/[%_,()*\\]/g, ' ').trim();
   let q: any = supabase.from('v_fb_pieces').select(PIECE, { count: 'exact' }).eq('project_id', cur.id);
   if (at === 'ready') q = q.eq('ready', true); else if (at === 'paint') q = q.eq('stage', 'checked').eq('ready', false); else if (at) q = q.eq('stage', ({ begin: 'todo', making: 'cut', inspect: 'made', road: 'sent', site: 'site', set: 'set' } as Record<string, string>)[at]);
-  if (f === 'fix') q = q.not('fix', 'is', null); if (f === 'old') q = q.eq('old', true); if (job) q = q.eq('lot_id', job.id); if (sp.zone) q = q.eq('zone_id', sp.zone); if (word) q = q.or(`mark.ilike.%${word}%,name.ilike.%${word}%,doc_number.ilike.%${word}%,line.ilike.%${word}%`);
+  if (f === 'fix') q = q.not('fix', 'is', null); if (f === 'old') q = q.eq('old', true); if (job) q = q.eq('lot_id', job.id); if (sp.zone) q = q.eq('zone_id', sp.zone); q = findWords(q, word, ['mark', 'name', 'doc_number', 'line']);
   q = sp.zone ? q.order('seq', { nullsFirst: false }) : at && at !== 'begin' ? q.order('stage_on', { ascending: at !== 'set' }) : q;
   const [found, rows, zones, loads] = await Promise.all([q.order('mark').order('id').range((page - 1) * SIZE, page * SIZE - 1), loadBoard(supabase, cur.id), loadZones(supabase, cur.id), loadLoads(supabase, cur.id)]);
   const list = ((found.data ?? []) as any[]).map(toPiece), total = found.count ?? 0, sel = one ? toPiece(one) : null, sums = (job ? [job] : mine).map((l) => lotSum(l, rows)), n = (w: Wait) => sums.reduce((a, s) => a + (s.at[w]?.n ?? 0), 0), all = sums.reduce((a, s) => a + s.n, 0), fixes = sums.reduce((a, s) => a + s.fixes, 0), olds = sums.reduce((a, s) => a + s.olds, 0), exact = !sp.zone && !word;

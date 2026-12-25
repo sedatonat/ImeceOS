@@ -1,3 +1,4 @@
+import { MoreFields } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -33,10 +34,16 @@ export default async function NewAsset({ searchParams: sp }: { searchParams: { e
         <section className="card space-y-3 p-4">
           <p className="font-semibold">{tx('Meter · finance · tracking')}</p>
           <div className="grid grid-cols-2 gap-2">
-            <Field l={tx('Hour meter')}><input name="hour_meter" inputMode="decimal" className="input" /></Field><Field l={tx('Odometer (km)')}><input name="odometer" inputMode="decimal" className="input" /></Field>
-            <Field l={tx('Purchase date')}><DateField name="purchase_date" className="input" /></Field><Field l={tx('Purchase price')}><input name="purchase_cost" inputMode="decimal" className="input" /></Field>
-            <Field l={tx('Currency')}><select name="currency" className="input" defaultValue="EUR">{['EUR', 'USD', 'TRY'].map((c) => <option key={c}>{c}</option>)}</select></Field><Field l={tx('Yard')}><input name="yard" className="input" defaultValue={tx('Tuzla central yard')} /></Field>
-            <Field l={tx('Telematics no. (OEM)')}><input name="telematics_id" className="input" /></Field><Field l={tx('Tracker (TRK-…)')}><input name="tracker_code" className="input" /></Field>
+            <Field l={tx('Hour meter')}><input name="hour_meter" inputMode="decimal" className="input" /></Field>
+            <Field l={tx('Yard')}><input name="yard" className="input" defaultValue={tx('Tuzla central yard')} /></Field>
+            <MoreFields what={[tx('Odometer (km)'), tx('Purchase date'), tx('Purchase price'), tx('Currency'), tx('Telematics no. (OEM)'), tx('Tracker (TRK-…)')].join(', ')}>
+              <Field l={tx('Odometer (km)')}><input name="odometer" inputMode="decimal" className="input" /></Field>
+              <Field l={tx('Purchase date')}><DateField name="purchase_date" className="input" /></Field>
+              <Field l={tx('Purchase price')}><input name="purchase_cost" inputMode="decimal" className="input" /></Field>
+              <Field l={tx('Currency')}><select name="currency" className="input" defaultValue="EUR">{['EUR', 'USD', 'TRY'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <Field l={tx('Telematics no. (OEM)')}><input name="telematics_id" className="input" /></Field>
+              <Field l={tx('Tracker (TRK-…)')}><input name="tracker_code" className="input" /></Field>
+            </MoreFields>
           </div>
           <Field l={tx('Note')}><textarea name="note" rows={3} className="input" /></Field>
           <button className="btn-gold w-full">{tx('Create equipment')}</button>

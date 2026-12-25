@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Field, Pill, Props, SidePanel, Timeline } from '@/components/ui';
+import { Field, Pill, Props, SidePanel, Timeline, MoreFields } from '@/components/ui';
 import { loadPeople } from '@/lib/claims-server';
 import type { loadProjects } from '@/lib/design-server';
 import { fmtDay, fmtMoney, fmtNum } from '@/lib/format';
@@ -56,11 +56,17 @@ export function ParcelForm({ x, projects, sp, sees, close }: { x?: Parcel; proje
         {x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
         <Field label={tx('Block / parcel')} required><input name="name" required maxLength={60} defaultValue={x?.name} placeholder="112/7" className="input" /></Field><Field label={tx('Village or district')}><input name="place" maxLength={120} defaultValue={x?.place ?? ''} className="input" /></Field>
         <Field label={tx('From kilometre')} hint={tx('Empty: it lies beside the route')}><input name="km_from" defaultValue={x?.km_from === null || !x ? '' : kmText(x.km_from)} placeholder="24+350" className="input tabular-nums" /></Field><Field label={tx('To kilometre')}><input name="km_to" defaultValue={x?.km_to === null || !x ? '' : kmText(x.km_to)} placeholder="24+780" className="input tabular-nums" /></Field>
-        <Field label={tx('Side')}><select name="side" defaultValue={x?.side ?? 'both'} className="input">{SIDES.map((k) => <option key={k} value={k}>{SIDE_NAME[k]}</option>)}</select></Field><Field label={tx('Area (m²)')}><input name="area_m2" inputMode="decimal" defaultValue={numberInput(x?.area_m2)} className="input tabular-nums" /></Field>
-        <Field label={tx('Used as')}><select name="used_as" defaultValue={x?.used_as ?? 'field'} className="input">{USES.map((k) => <option key={k} value={k}>{USE_NAME[k]}</option>)}</select></Field><Field label={tx('How we get it')}><select name="how" defaultValue={x?.how ?? 'buy'} className="input">{HOWS.map((k) => <option key={k} value={k}>{HOW_NAME[k]}</option>)}</select></Field>
-        {!x && <Field label={tx('The crew may enter on')} hint={tx('Expected day')}><DateField name="expected_on" /></Field>}<Field label={tx('Has to go back by')} hint={tx('Rented land only')}><DateField name="until_on" defaultValue={x?.until_on ?? ''} /></Field>
+        <Field label={tx('Area (m²)')}><input name="area_m2" inputMode="decimal" defaultValue={numberInput(x?.area_m2)} className="input tabular-nums" /></Field>
+        <Field label={tx('How we get it')}><select name="how" defaultValue={x?.how ?? 'buy'} className="input">{HOWS.map((k) => <option key={k} value={k}>{HOW_NAME[k]}</option>)}</select></Field>
+        {!x && <Field label={tx('The crew may enter on')} hint={tx('Expected day')}><DateField name="expected_on" /></Field>}
         {!x && sees && <><Field label={tx('Land owner')}><input name="owner" maxLength={160} className="input" /></Field><Field label={tx('Phone')}><input name="phone" type="tel" maxLength={40} className="input" /></Field></>}
-        <Field label={tx('Note')} hint={tx('Everybody in the company can read this note.')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
+        <MoreFields what={[tx('Side'), tx('Used as'), tx('Has to go back by'), tx('Note')].join(', ')}>
+          <Field label={tx('Side')}><select name="side" defaultValue={x?.side ?? 'both'} className="input">{SIDES.map((k) => <option key={k} value={k}>{SIDE_NAME[k]}</option>)}</select></Field>
+          <Field label={tx('Used as')}><select name="used_as" defaultValue={x?.used_as ?? 'field'} className="input">{USES.map((k) => <option key={k} value={k}>{USE_NAME[k]}</option>)}</select></Field>
+          <Field label={tx('Has to go back by')} hint={tx('Rented land only')}><DateField name="until_on" defaultValue={x?.until_on ?? ''} /></Field>
+          <Field label={tx('Note')} hint={tx('Everybody in the company can read this note.')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field>
+        </MoreFields>
+        <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
       {x && <form action={dropParcel} className="mt-4 border-t border-border pt-4"><input type="hidden" name="id" value={x.id} /><input type="hidden" name="back" value={close.replace(/[?&]id=[^&]*/, '')} /><DeleteButton what={x.name} whole className="text-[13px] text-danger">{tx('Delete')}</DeleteButton></form>}
     </SidePanel>);
 }

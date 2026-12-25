@@ -5,13 +5,14 @@ import { dccPage, curProject } from '@/lib/dcc-server';
 import { loadCfg, outcomeOf, ATTR_KEYS } from '@/lib/dcc-config';
 import { displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { DCC_BASE, EVENT, fileSize, like } from '@/lib/dcc';
+import { DCC_BASE, EVENT, fileSize } from '@/lib/dcc';
 import { DHead, Tag, Menu, MSubmit, MItem, MSep, Btn, Ok, qs, arr } from '../kit';
 import SelectAll from '../SelectAll';
 import { bulkDocs, autoUpdateTargets } from '../doc-actions';
 import { saveSearch, deleteSearch } from '../mail-actions';
 import ActionButton from '@/components/ActionButton';
 import DeleteButton from '@/components/DeleteButton';
+import { findWords } from '@/lib/find-words';
 
 const COLS = L<[string, string][]>([
   ['file', 'File'], ['lock', 'Lock status'], ['number', 'Document no.'], ['title', 'Title'], ['rev', 'Revision'], ['version', 'Version'], ['status', 'Status'], ['discipline', 'Discipline'], ['type', 'Type'],
@@ -41,7 +42,7 @@ export default async function Register({ searchParams: sp }: { searchParams: SP 
   if (sp.inuse !== 'all') dq = dq.eq('status', sp.inuse === 'void' ? 'void' : 'active');
   if (sp.disc) dq = dq.eq('discipline', sp.disc);
   if (sp.type) dq = dq.eq('doc_type', sp.type);
-  if (sp.q) { const x = like(sp.q); dq = dq.or(`number.ilike.${x},title.ilike.${x},wps_code.ilike.${x}`); }
+  dq = findWords(dq, sp.q, ['number', 'title', 'wps_code']);
   dq = dq.order(sp.sort === 'title' ? 'title' : sp.sort === 'modified' ? 'updated_at' : 'number', { ascending: sp.sort !== 'modified' });
   const { data: docs } = await dq;
   const ids = (docs ?? []).map((d: any) => d.id);

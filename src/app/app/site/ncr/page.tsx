@@ -7,6 +7,7 @@ import { fmtDate } from '@/lib/format';
 import { NCR_BASE, sevLabel, stageLabel, STAGES } from '@/lib/ncr';
 import { Empty, Pill, toneOf } from '@/components/ui';
 import { todayIst } from '@/lib/day';
+import { findWords } from '@/lib/find-words';
 
 const F: [string, string][] = L([['bana', 'Assigned to me'], ['ekip', 'My crews'], ['acik', 'Open'], ['gecikmis', 'Running late'], ['taslak', 'Drafts'], ['tum', 'All']]);
 
@@ -29,7 +30,7 @@ export default async function NcrList({ searchParams }: { searchParams: { f?: st
   if (f === 'gecikmis') q = q.not('status', 'in', '(closed,void)').lt('due_date', today);
   if (f === 'taslak') q = q.eq('status', 'draft');
   if (searchParams.p) q = q.eq('project_id', searchParams.p);
-  if (searchParams.q) { const t = searchParams.q.replace(/[%_,()*]/g, ' '); q = q.or(`number.ilike.%${t}%,title.ilike.%${t}%,location.ilike.%${t}%`); }
+  q = findWords(q, searchParams.q, ['number', 'title', 'location']);
   const [{ data: rows }, { data: projects }] = await Promise.all([q, supabase.from('projects').select('id, job_no, name').order('job_no')]);
   const board = searchParams.v === 'pano';
   const href = (k: string) => `?f=${k}${searchParams.p ? `&p=${searchParams.p}` : ''}${board ? '&v=pano' : ''}`;

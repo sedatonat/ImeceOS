@@ -2,7 +2,7 @@ import { tx, uiLocale, sys } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
+import { Pill, Props, SidePanel, StatusTabs, MoreFields } from '@/components/ui';
 import { DISC, PUNCH_CAT, PUNCH_NEXT, PUNCH_OPEN, PUNCH_STATUS, QC, ballInCourt, discLabel, today } from '@/lib/qaqc';
 import { Cat, Chips, Empty, F, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups, systemScope } from '../ui';
 import { createPunch, deductPunch, movePunch, ncrFromPunch } from '../actions';
@@ -97,13 +97,15 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
             <F l={tx('Site location')}><LocSelect locations={L.locations} projects={L.projects} value={sp.loc} /></F>
             <div className="grid grid-cols-2 gap-2">
               <F l={tx('Project (no location)')}><select name="project_id" className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select></F>
-              <F l={tx('Discipline')}><select name="discipline" className="input"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
               <F l={tx('Company to fix')}><VendorSelect vendors={L.vendors} /></F>
               <F l={tx('Person to fix')}><PersonSelect people={L.people} name="assignee_id" /></F>
-              <F l={tx('Approver (closes)')}><PersonSelect people={L.people} name="approver_id" value={user.id} /></F>
               <F l={tx('Target date')}><DateField name="due_date" className="input" /></F>
-              <F l={tx('Root cause')}><select name="root_cause" className="input"><option value="">—</option>{(rc ?? []).map((r: any) => <option key={r.code} value={r.code}>{r.code} · {sys(r.name)}</option>)}</select></F>
-              <F l={tx('Estimated cost')}><input name="cost_est" inputMode="decimal" className="input" /></F>
+              <MoreFields what={[tx('Discipline'), tx('Approver (closes)'), tx('Root cause'), tx('Estimated cost')].join(', ')}>
+                <F l={tx('Discipline')}><select name="discipline" className="input"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
+                <F l={tx('Approver (closes)')}><PersonSelect people={L.people} name="approver_id" value={user.id} /></F>
+                <F l={tx('Root cause')}><select name="root_cause" className="input"><option value="">—</option>{(rc ?? []).map((r: any) => <option key={r.code} value={r.code}>{r.code} · {sys(r.name)}</option>)}</select></F>
+                <F l={tx('Estimated cost')}><input name="cost_est" inputMode="decimal" className="input" /></F>
+              </MoreFields>
             </div>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="backcharge" className="h-4 w-4" />{' '}{tx('Charge to company (back-charge)')}</label>
             <p className="text-[11px] text-muted">{tx('If the due date is empty, the number of days set per category applies.')}</p>

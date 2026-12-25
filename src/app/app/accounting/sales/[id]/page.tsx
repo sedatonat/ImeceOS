@@ -35,6 +35,7 @@ export default async function SalesInvoice({ params }: { params: { id: string } 
         {P.sales && s.status === 'draft' && <form action={deleteSalesDraft}><input type="hidden" name="id" value={s.id} /><DeleteButton what={`${s.number} · ${s.acc_parties?.name ?? ''}`} className="btn-ghost" whole>{tx('Delete draft')}</DeleteButton></form>}
         {ed ? <Link href={`/app/edoc?id=${ed.id}`} className="btn-ghost">{ed.number ? tx('E-document {number} →', { number: ed.number }) : tx('E-document draft →')}</Link>
           : P.sales && ['issued', 'paid'].includes(s.status) && <form action={draftFromSales}><input type="hidden" name="sales_invoice_id" value={s.id} /><button className="btn-ghost">{tx('E-invoice draft')}</button></form>}
+        {P.sales && !s.billing_id && <Link href={`/app/accounting/sales?yeni=1&kopya=${s.id}`} title={tx('Fills a new invoice with the same client, text and price')} className="btn-ghost">{tx('Copy as new')}</Link>}
         {P.receipt && s.status === 'issued' && <Link href={`/app/accounting/collections?cari=${s.party_id}&fatura=${s.id}`} className="btn-ghost">{tx('Enter collection')}</Link>}
         {P.sales && s.status === 'draft' && <form action={setSalesStatus}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="to" value="issued" /><button className="btn-gold">{tx('Issue and post')}</button></form>}
       </PageHead>

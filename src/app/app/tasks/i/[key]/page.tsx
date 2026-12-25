@@ -1,5 +1,5 @@
 import DateField from '@/components/DateField';
-import { Damga } from '@/components/ui';
+import { Damga, MoreFields } from '@/components/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -82,6 +82,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
             edges={cat.transitions.filter((t) => t.workflow_code === wfx?.code).map((t) => ({ from: t.from_status, to: t.to_status, name: t.name }))} />{item.resolution && <span className="text-[12px] text-muted">· {RESOLUTION[item.resolution] ?? item.resolution}</span>}
           {item.confidential && <span className="pill border-danger/50 text-danger">{tx('Confidential')}</span>}
           <Link href={`/app/messages?k=${item.key}`} className="btn-ghost ms-auto !py-1.5 text-[12px]">{tx('Conversation')} · {(cm.data ?? []).length}</Link>
+          <Link href={`/app/tasks/new?from=${item.key}`} title={tx('Opens a new card with the same text, checklist and person')} className="btn-ghost !py-1.5 text-[12px]">{tx('Copy as new')}</Link>
           <form action={toggleWatch}><input type="hidden" name="key" value={item.key} /><input type="hidden" name="on" value={watching ? '0' : '1'} /><button className="btn-ghost !py-1.5 text-[12px]">{watching ? `★ ${tx('Watching')}` : `☆ ${tx('Watch item')}`} · {(wt.data ?? []).length}</button></form>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2"><h1 className="tracking-[-0.01em] text-[22px] font-semibold leading-tight">{item.title}</h1>{st?.category === 'DONE' && <Damga tone={item.resolution && /cancel|skip|dup/i.test(item.resolution) ? 'muted' : 'ok'}>{item.resolution ? (RESOLUTION[item.resolution] ?? item.resolution) : (st?.name ?? tx('Completed state'))}</Damga>}</div>
@@ -185,10 +186,12 @@ export default async function ItemView({ params, searchParams }: { params: { key
               <Field l={tx('Meeting date')}><DateField name="meeting_date" defaultValue={item.meeting_date ?? ''} className="input" /></Field>
             </div>
             <ExtraFields v={item} categories={space.categories ?? []} people={people} />
-            <Field l={tx('Labels (comma separated)')}><input name="labels" defaultValue={item.labels.join(', ')} className="input" /></Field>
             <Field l={tx('Description')}><textarea name="description" defaultValue={item.description ?? ''} rows={4} className="input" /></Field>
-            <Field l={tx('Space (moving gives a new key)')}><select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
-            <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="confidential" defaultChecked={item.confidential} /> {tx('Confidential (space members only)')}</label>
+            <MoreFields what={[tx('Labels (comma separated)'), tx('Space (moving gives a new key)'), tx('Confidential (space members only)')].join(', ')}>
+              <Field l={tx('Labels (comma separated)')}><input name="labels" defaultValue={item.labels.join(', ')} className="input" /></Field>
+              <Field l={tx('Space (moving gives a new key)')}><select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
+              <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="confidential" defaultChecked={item.confidential} /> {tx('Confidential (space members only)')}</label>
+            </MoreFields>
             {canEdit && <button className="btn-gold w-full">{tx('Save')}</button>}
             </fieldset>
           </form>
