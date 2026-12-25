@@ -94,6 +94,7 @@ export const land: Record<string, string> = {
   'To respect on the way of the next two weeks': 'Önümüzdeki iki haftanın yolunda uyulacak sözler',
   'Parcels ahead that are not free': 'Öndeki girilemeyen parseller',
   'Every parcel up to the end is free.': 'Sona kadar bütün parseller açık.',
+  'Every parcel in the list is free.': 'Listedeki bütün parseller açık.',
   'and {n} more parcels': 've {n} parsel daha',
   'Metres in a day': 'Günde kaç metre',
   'At this pace it ends on': 'Bu hızla biteceği gün',
