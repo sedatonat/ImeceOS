@@ -360,7 +360,7 @@ export const finance: Record<string, string> = {
   'All accounts': 'Tüm hesaplar',
   'Show zero balances too': 'Bakiyesizleri de göster',
   'Could not read the trial balance: {message}': 'Mizan okunamadı: {message}',
-  'Opening': 'Devir',
+  'Opening': 'Devir', 'Opening balance': 'Devir',
   'Movement': 'Hareket',
   'No movement in this range': 'Bu aralıkta hareket yok',
   'Totals do not match: notify your organisation admin.': 'Toplamlar tutmuyor: kuruluş yöneticisine bildirin.',

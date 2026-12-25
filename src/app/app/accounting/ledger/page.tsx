@@ -47,7 +47,7 @@ export default async function Defter({ searchParams: sp }: { searchParams: { hes
                   <td className="whitespace-nowrap">{fmtDate(r.entry_date)}</td>
                   <td>{r.journal_id ? <Link href={`/app/accounting/entries/${r.journal_id}`} className="code text-gold">{r.number}</Link> : ''}</td>
                   <td className="code">{r.account_code ?? ''}</td><td>{r.party_name ?? ''}</td>
-                  <td className="max-w-[360px] truncate">{r.description}</td>
+                  <td className="max-w-[360px] truncate">{r.journal_id ? r.description : tx('Opening balance')}</td>
                   <td className="text-end tabular-nums">{money(r.debit, true)}</td><td className="text-end tabular-nums">{money(r.credit, true)}</td>
                   <td className="text-end tabular-nums">{balanceText(Number(r.balance))}</td>
                 </tr>))}</tbody>

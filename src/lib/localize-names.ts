@@ -13,7 +13,7 @@ export function localizeJson(json: string, pairs: NamePair[]) {
 const SOURCES = [['projects', 'name,name_en,group_name,group_name_en'], ['lg_project', 'name,name_en']];
 
 // Only these columns can hold catalog text. Codes, statuses, person and vendor fields, mail and report text are never touched.
-const KEYS = new Set(('name label title description note department owner family formula overlap_note work_type activity reference criteria method frequency record '
+const KEYS = new Set(('name label grp_name title description note department owner family formula overlap_note work_type activity reference criteria method frequency record '
   + 'recipients timing starts basis reason_for_issue purpose procedure control_text evidence_text auto_note owner_role checker_role checklist checked_items tasks items t weather').split(' '));
 // Free text on real records too: a single word there ("Beton" as an order title) is left as typed.
 const FREE = new Set(['title', 'description', 'note']);
