@@ -59,7 +59,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { id?:
       </div>
       {sel && (
         <SidePanel wide title={projects.of(sel.k.project_id)?.name ?? sel.k.title} sub={[sel.k.number, sel.k.client_name].filter(Boolean).join(' · ')} close="/app/contracts/terms">
-          {can ? <TermsForm id={sel.k.id} init={sel.t ?? null} action={saveTerms} /> : sel.t ? <dl className="grid gap-3 text-[13px]">{([[tx('Form of contract'), FORMS[sel.t.form]], [tx('Law'), sel.t.law], [tx('Where disputes are settled'), sel.t.forum], [tx('Defects period (months)'), sel.t.defects_months], [tx('Points to remember'), sel.t.key_points]] as [string, any][]).map(([l, v]) => <div key={l}><dt className="text-[11px] text-muted">{l}</dt><dd className="whitespace-pre-wrap">{v ?? '—'}</dd></div>)}</dl> : <Empty title={tx('No terms entered for this contract.')} />}
+          {can ? <TermsForm id={sel.k.id} init={sel.t ?? null} action={saveTerms} /> : sel.t ? <dl className="grid gap-3 text-[13px]">{([[tx('Form of contract'), FORMS[sel.t.form]], [tx('Law'), sel.t.law], [tx('Where disputes are settled'), sel.t.forum], [tx('Defects period (months)'), sel.t.defects_months], [tx('Interest for late payment (% a year)'), sel.t.late_pct], [tx('Work may stop after (days)'), sel.t.stop_days], [tx('Points to remember'), sel.t.key_points]] as [string, any][]).map(([l, v]) => <div key={l}><dt className="text-[11px] text-muted">{l}</dt><dd className="whitespace-pre-wrap">{v ?? '—'}</dd></div>)}</dl> : <Empty title={tx('No terms entered for this contract.')} />}
         </SidePanel>)}
     </div>
   );

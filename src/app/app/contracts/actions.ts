@@ -165,7 +165,7 @@ export async function saveTerms(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'contract_id')!, silence = num(f, 'silence_days');
   must(await supabase.from('ct_terms').upsert({ contract_id: id, ...pick(f, ['form', 'law', 'forum', 'key_points']), notice_days: num(f, 'notice_days') ?? 28, claim_days: num(f, 'claim_days'), answer_days: num(f, 'answer_days'), confirm_days: num(f, 'confirm_days') ?? 2,
-    silence_days: silence, silence_means: silence ? str(f, 'silence_means') ?? 'accepted' : null, delay_rate_pct: num(f, 'delay_rate_pct'), delay_cap_pct: num(f, 'delay_cap_pct'), quantity_limit_pct: num(f, 'quantity_limit_pct'), defects_months: num(f, 'defects_months') }, { onConflict: 'contract_id' }).select('contract_id'));
+    silence_days: silence, silence_means: silence ? str(f, 'silence_means') ?? 'accepted' : null, delay_rate_pct: num(f, 'delay_rate_pct'), delay_cap_pct: num(f, 'delay_cap_pct'), quantity_limit_pct: num(f, 'quantity_limit_pct'), defects_months: num(f, 'defects_months'), late_pct: num(f, 'late_pct'), stop_days: num(f, 'stop_days') }, { onConflict: 'contract_id' }).select('contract_id'));
   await audit(supabase, user, 'contract_terms', id);
   refresh();
   ok(tx('Saved'), '/app/contracts/terms');

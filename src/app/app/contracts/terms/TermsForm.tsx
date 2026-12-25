@@ -5,7 +5,7 @@ import { FORMS, PRESETS, type Form, type Terms } from '@/lib/claims';
 import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
 
-type Init = Partial<Terms> & { form?: Form; delay_rate_pct?: number | null; delay_cap_pct?: number | null; defects_months?: number | null; law?: string | null; forum?: string | null; key_points?: string | null };
+type Init = Partial<Terms> & { form?: Form; delay_rate_pct?: number | null; delay_cap_pct?: number | null; defects_months?: number | null; late_pct?: number | null; stop_days?: number | null; law?: string | null; forum?: string | null; key_points?: string | null };
 /** Time limits of one contract. Choosing the form fills in its usual limits; every number can be changed. */
 export default function TermsForm({ id, init, action }: { id: string; init: Init | null; action: (f: FormData) => void }) {
   const first = init?.form ?? 'fidic2017', [form, setForm] = useState<Form>(first), [v, setV] = useState<Terms>({ ...PRESETS[first], ...(init ? { notice_days: init.notice_days!, claim_days: init.claim_days ?? null, answer_days: init.answer_days ?? null, confirm_days: init.confirm_days!, silence_days: init.silence_days ?? null, silence_means: init.silence_means ?? null, quantity_limit_pct: init.quantity_limit_pct ?? null } : {}) });
@@ -24,6 +24,8 @@ export default function TermsForm({ id, init, action }: { id: string; init: Init
       <Field label={tx('Highest delay penalty (%)')}><input name="delay_cap_pct" inputMode="decimal" className="input" defaultValue={numberInput(init?.delay_cap_pct)} /></Field>
       <Field label={tx('Limit of extra work (%)')}>{n('quantity_limit_pct', tx('Beyond it the price opens or a new contract is needed'))}</Field>
       <Field label={tx('Defects period (months)')}><input name="defects_months" inputMode="numeric" className="input" defaultValue={numberInput(init?.defects_months)} /></Field>
+      <Field label={tx('Interest for late payment (% a year)')}><input name="late_pct" inputMode="decimal" className="input" defaultValue={numberInput(init?.late_pct)} /></Field>
+      <Field label={tx('Work may stop after (days)')} hint={tx('Days after the due date of an unpaid bill')}><input name="stop_days" inputMode="numeric" className="input" defaultValue={numberInput(init?.stop_days)} /></Field>
       <Field label={tx('Law')}><input name="law" maxLength={120} className="input" defaultValue={init?.law ?? ''} /></Field>
       <Field label={tx('Where disputes are settled')}><input name="forum" maxLength={200} className="input" defaultValue={init?.forum ?? ''} /></Field>
       <Field label={tx('Points to remember')} hint={tx('One per line. The site and the buyers see these too.')} wide><textarea name="key_points" rows={6} maxLength={4000} className="input" defaultValue={init?.key_points ?? ''} /></Field>
