@@ -48,12 +48,14 @@ export function sendsAction(ev: { target: unknown; submitter?: unknown }): boole
 
 export type Said = { tone: 'ok' | 'warn' | 'danger'; what: 'saved' | 'done' | 'nothing' | 'part' | 'not'; more?: string };
 
-/** What to say after an action. `form`: a form was sent (and whether its button says "save"); `went`: the address the action led to, which carries its own message. */
-export function sayOf(d: Did, form: { save: boolean } | null, went: string | null): Said | null {
+/** What to say after an action. `form`: a form was sent (and whether its button says "save"); `went`: the address the action led to; `here`: the page the button was on.
+ *  Another page shows by itself what was saved. The same page with another selection does not, so there the answer is given, unless the address carries one. */
+export function sayOf(d: Did, form: { save: boolean } | null, went: string | null, here = ''): Said | null {
   if (went && /[?&](hata|err)=/.test(went)) return null; // the refusal is already told
   const bad = Object.values(d.bad);
   if (bad.length) return d.c || went ? { tone: 'warn', what: 'part', more: bad[0] } : { tone: 'danger', what: 'not', more: bad[0] };
   if (!form) return null;
-  if (d.z && !d.c && !d.n && (!went || /[?&]ok=/.test(went))) return { tone: 'warn', what: 'nothing' };
-  return !went && (d.c || d.n) ? { tone: 'ok', what: form.save ? 'saved' : 'done' } : null;
+  const told = /[?&]ok=/.test(went ?? ''), stays = !went || went.split(/[?#]/)[0] === here;
+  if (d.z && !d.c && !d.n && (stays || told)) return { tone: 'warn', what: 'nothing' };
+  return stays && !told && (d.c || d.n) ? { tone: 'ok', what: form.save ? 'saved' : 'done' } : null;
 }

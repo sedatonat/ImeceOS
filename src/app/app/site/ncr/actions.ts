@@ -238,11 +238,11 @@ export async function registerMedia(f: FormData) {
   const c = await ctx('edit');
   const id = str(f, 'ncr_id')!, path = str(f, 'storage_path')!, name = str(f, 'file_name') ?? 'dosya', mime = str(f, 'mime') ?? '';
   if (!path.startsWith(`ncr/${id}/`)) fail(tx('Invalid file path.'));
-  const category = str(f, 'category') === 'closure' ? 'closure' : 'evidence';
+  const category = str(f, 'category') === 'closure' ? 'closure' : 'evidence', seconds = num(f, 'seconds');
   const { data: a, error } = await c.supabase.from('attachments').insert({ doc_type: 'ncr', doc_id: id, category, file_name: name, storage_path: path, size_bytes: num(f, 'size'), uploaded_by: c.user.id }).select('id').single();
   if (error) fail(error.message);
   const kind = mediaKind(mime);
-  await c.supabase.from('ncr_entries').insert({ ncr_id: id, kind, body: str(f, 'caption'), attachment_id: a!.id, meta: { mime, category, seconds: num(f, 'seconds') } });
+  await c.supabase.from('ncr_entries').insert({ ncr_id: id, kind, body: str(f, 'caption'), attachment_id: a!.id, meta: { mime, category, seconds } });
   await touch(c, id);
   done(id);
 }

@@ -25,6 +25,7 @@ import TenderBox from './TenderBox';
 import LessonsPanel from '@/components/LessonsPanel';
 import { rateFn } from '@/lib/cost';
 import { todayIst } from '@/lib/day';
+import { numberInput } from '@/lib/number';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
 
@@ -37,7 +38,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
   const [{ data: divs }, { data: coms }] = tab === 'ana' ? await Promise.all([supabase.from('divisions').select('code, name').order('code'), supabase.from('commodity_codes').select('code, name').eq('is_active', true).order('code')]) : [{ data: null }, { data: null }];
   const { data: sealed } = await supabase.rpc('rfq_is_sealed', { p_rfq: params.id });
   const [{ data: bidders }, { data: lines }, { data: quotes }, { data: awards }, { data: msgs }, { data: people }, { data: cats }] = await Promise.all([
-    supabase.from('rfq_vendors_r').select('*, vendors(id, name, status, category_codes, email)').eq('rfq_id', r.id),
+    supabase.from('rfq_vendors_r').select('*, vendors(id, name, status, category_codes, email)').eq('rfq_id', r.id).order('invited_at').order('vendor_id'),
     supabase.from('rfq_lines').select('*').eq('rfq_id', r.id).order('item_no'),
     supabase.from('rfq_quotes').select('*').eq('rfq_id', r.id),
     supabase.from('rfq_awards').select('*, rfq_lines!inner(rfq_id)').eq('rfq_lines.rfq_id', r.id),
@@ -120,7 +121,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <div><label className="label">{tx('Type')}</label><select name="rfq_type" defaultValue={r.rfq_type} className="input">{RFQ_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
             <div><label className="label">{tx('Category')}</label><select name="category_code" defaultValue={r.category_code ?? ''} className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select></div>
             <div><label className="label">{tx('Buyer')}</label><select name="buyer" defaultValue={r.buyer ?? ''} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></div>
-            <div><label className="label">{tx('Budget (TRY)')}</label><input name="budget" defaultValue={r.budget ?? ''} className="input" /></div>
+            <div><label className="label">{tx('Budget (TRY)')}</label><input name="budget" defaultValue={numberInput(r.budget)} className="input" /></div>
             <div className="sm:col-span-2"><label className="label">{tx('Evaluation criteria')}{r.criteria_locked_at && <span className="ms-2"><Pill tone="warn">{tx('Criteria locked (first quote: {a})', { a: fmtDate(r.criteria_locked_at) })}</Pill></span>}</label><textarea name="eval_criteria" defaultValue={r.eval_criteria ?? ''} rows={2} readOnly={!!r.criteria_locked_at} placeholder={tx('e.g. price 70%, delivery 20%, technical 10%')} className="input" /></div>
             <div className="sm:col-span-2"><button className="btn-gold">{tx('Save')}</button></div>
           </form>
@@ -128,7 +129,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <form action={setRfqRules} className="space-y-2 border-b border-border pb-3">
               <input type="hidden" name="id" value={r.id} /><p className="kicker">{tx('RFQ rules')}</p>
               <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="tbe_required" defaultChecked={r.tbe_required} />{' '}{tx('A vendor whose technical evaluation is not complete cannot have prices entered')}</label>
-              <label className="flex items-center gap-2 text-[12px]">{tx('Quantity tolerance (vs MR) %')}<input name="qty_tolerance_pct" defaultValue={r.qty_tolerance_pct ?? 0} className="input !w-16 !py-0.5" /></label>
+              <label className="flex items-center gap-2 text-[12px]">{tx('Quantity tolerance (vs MR) %')}<input name="qty_tolerance_pct" defaultValue={numberInput(r.qty_tolerance_pct ?? 0)} className="input !w-16 !py-0.5" /></label>
               <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="nda_required" defaultChecked={!!r.nda_required} />{' '}{tx('NDA required')}<span className="text-muted">{tx('(only vendors with a valid NDA can be invited)')}</span></label>
               <button className="btn-ghost !py-1 text-[12px]">{tx('Save rules')}</button>
             </form>
@@ -217,9 +218,9 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
               <input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
               <div className="flex flex-wrap items-end gap-2">
                 <p className="me-auto font-medium">{b.vendors?.name} {b.tech_result === 'rejected' && <span className="text-danger">{tx('· technically rejected')}</span>}{r.tbe_required && (!b.tech_result || b.tech_result === 'pending') && <span className="text-warn">{' '}{tx('· technical evaluation missing, price cannot be entered')}</span>}<span className="ms-2 text-[11px] text-muted">{tx('filled: {a}%', { a: (lines ?? []).length ? Math.round(((lines ?? []).filter((l) => latest(l.id, b.vendor_id)?.unit_price !== undefined && latest(l.id, b.vendor_id)?.unit_price !== null).length / (lines ?? []).length) * 100) : 0 })}</span></p>
-                <label className="text-[11px] text-muted">{tx('Round')}<input name="round" defaultValue={maxRound} className="input !w-14 !py-1" /></label>
+                <label className="text-[11px] text-muted">{tx('Round')}<input name="round" defaultValue={numberInput(maxRound)} className="input !w-14 !py-1" /></label>
                 <label className="text-[11px] text-muted">{tx('Ccy')}<select name="currency" defaultValue={b.currency ?? 'TRY'} className="input !w-20 !py-1">{(lk?.currencies ?? ['TRY', 'USD', 'EUR']).map((c) => <option key={c}>{c}</option>)}</select></label>
-                <label className="text-[11px] text-muted">{tx('Delivery (days)')}<input name="lead_days" defaultValue={b.lead_days ?? ''} className="input !w-20 !py-1" /></label>
+                <label className="text-[11px] text-muted">{tx('Delivery (days)')}<input name="lead_days" defaultValue={numberInput(b.lead_days)} className="input !w-20 !py-1" /></label>
                 <label className="text-[11px] text-muted">{tx('Payment terms')}<input name="payment_terms" defaultValue={b.payment_terms ?? ''} className="input !w-36 !py-1" /></label>
                 <label className="text-[11px] text-muted">{tx('Delivery terms')}<input name="delivery_terms" defaultValue={b.delivery_terms ?? ''} className="input !w-28 !py-1" /></label>
                 <label className="text-[11px] text-muted">{tx('Validity')}<DateField name="validity_date" defaultValue={b.validity_date ?? ''} className="input !w-36 !py-1" /></label>
@@ -227,7 +228,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
               <table className="tbl mt-2"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit price')}</th><th>{tx('Free of charge')}</th><th>{tx('Non-compliant')}</th><th>{tx('Note')}</th></tr></thead>
                 <tbody>{(lines ?? []).map((l) => { const q = latest(l.id, b.vendor_id); return (
                   <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)} {l.unit}</td>
-                    <td><input name={'p_' + l.id} defaultValue={q?.unit_price ?? ''} placeholder={tx('blank = no quote')} className="input !w-28 !py-1" /></td><td className="text-center"><input type="checkbox" name={'free_' + l.id} defaultChecked={q?.unit_price === 0} /></td><td className="text-center"><input type="checkbox" name={'nc_' + l.id} defaultChecked={q ? !q.compliant : false} /></td><td><input name={'r_' + l.id} defaultValue={q?.remarks ?? ''} className="input !py-1" /></td></tr>); })}</tbody></table>
+                    <td><input name={'p_' + l.id} defaultValue={numberInput(q?.unit_price)} placeholder={tx('blank = no quote')} className="input !w-28 !py-1" /></td><td className="text-center"><input type="checkbox" name={'free_' + l.id} defaultChecked={q?.unit_price === 0} /></td><td className="text-center"><input type="checkbox" name={'nc_' + l.id} defaultChecked={q ? !q.compliant : false} /></td><td><input name={'r_' + l.id} defaultValue={q?.remarks ?? ''} className="input !py-1" /></td></tr>); })}</tbody></table>
               <button className="btn-gold mt-2">{tx('Save quote')}</button>
             </form>
           ))}

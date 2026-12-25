@@ -11,6 +11,7 @@ import {
 import { Field, NotInstalled, Pill, lookups, pjName } from '../../ui';
 import { addDocument, addUsage, createWorkOrder, moveAssignment, updateAsset } from '../../actions';
 import { fmtDay } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 
 export const dynamic = 'force-dynamic';
 
@@ -101,15 +102,15 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
               <Field l={tx('Item name')}><input name="name" defaultValue={a.name} className="input" /></Field>
               <div className="grid grid-cols-2 gap-2">
                 <Field l={tx('Make')}><input name="make" defaultValue={a.make ?? ''} className="input" /></Field><Field l="Model"><input name="model" defaultValue={a.model ?? ''} className="input" /></Field>
-                <Field l={tx('Year')}><input name="year" defaultValue={a.year ?? ''} className="input" /></Field><Field l={tx('Capacity')}><input name="capacity" defaultValue={a.capacity ?? ''} className="input" /></Field>
+                <Field l={tx('Year')}><input name="year" defaultValue={numberInput(a.year)} className="input" /></Field><Field l={tx('Capacity')}><input name="capacity" defaultValue={a.capacity ?? ''} className="input" /></Field>
                 <Field l={tx('Serial no.')}><input name="serial_no" defaultValue={a.serial_no ?? ''} className="input" /></Field><Field l={tx('Licence plate')}><input name="plate" defaultValue={a.plate ?? ''} className="input" /></Field>
                 <Field l={tx('Location (on project)')}><input name="location" defaultValue={a.location ?? ''} className="input" /></Field><Field l={tx('Yard')}><input name="yard" defaultValue={a.yard ?? ''} className="input" /></Field>
                 <Field l={tx('Telematics no.')}><input name="telematics_id" defaultValue={a.telematics_id ?? ''} className="input" /></Field><Field l={tx('Tracker (TRK-…)')}><input name="tracker_code" defaultValue={a.tracker_code ?? ''} className="input" /></Field>
               </div>
               <p className="kicker pt-1">{tx('Custom internal rent (class rate if empty: {rate})', { rate: rateLabel(rates({}, c)) })}</p>
               <div className="grid grid-cols-2 gap-2">
-                <Field l={tx('Hourly')}><input name="rate_hour" defaultValue={a.rate_hour ?? ''} className="input" /></Field><Field l={tx('Standby / h')}><input name="rate_standby_hour" defaultValue={a.rate_standby_hour ?? ''} className="input" /></Field>
-                <Field l={tx('Daily')}><input name="rate_day" defaultValue={a.rate_day ?? ''} className="input" /></Field><Field l={tx('Monthly')}><input name="rate_month" defaultValue={a.rate_month ?? ''} className="input" /></Field>
+                <Field l={tx('Hourly')}><input name="rate_hour" defaultValue={numberInput(a.rate_hour)} className="input" /></Field><Field l={tx('Standby / h')}><input name="rate_standby_hour" defaultValue={numberInput(a.rate_standby_hour)} className="input" /></Field>
+                <Field l={tx('Daily')}><input name="rate_day" defaultValue={numberInput(a.rate_day)} className="input" /></Field><Field l={tx('Monthly')}><input name="rate_month" defaultValue={numberInput(a.rate_month)} className="input" /></Field>
               </div>
               <Field l={tx('Status')}><select name="status" defaultValue={a.status} className="input">{Object.entries(STATUS).map(([k, s]) => <option key={k} value={k}>{s.l}</option>)}</select></Field>
               <Field l={tx('Note')}><textarea name="note" defaultValue={a.note ?? ''} rows={2} className="input" /></Field>

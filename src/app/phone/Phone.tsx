@@ -5,8 +5,9 @@ import CodeScanner, { loadReader } from '@/components/CodeScanner';
 import { findItems, findPlace, search, type PhoneItem, type PhonePlace } from '@/lib/phone-codes';
 import { clearPhone, drop, entries, kvDel, kvGet, kvSet, put, sendAll, shrink, type Entry, type Kind, type Net } from '@/lib/phone-store';
 import { fmtNum } from '@/lib/format';
+import { amountOf as num, numberInput, unreadable } from '@/lib/number';
 import { tx, uiLocale } from '@/lib/tx';
-import { Choose, Chips, dayIst, F, INPUT, num, Step, type Part, type Start } from './parts';
+import { Choose, Chips, dayIst, F, INPUT, Step, type Part, type Start } from './parts';
 import { checkTalk, checkTicket, Output, outRows, TalkForm, TicketForm } from './site-day';
 
 type Form = { data: Record<string, any>; photos: Blob[] };
@@ -171,13 +172,13 @@ function Fill({ kind, start, save }: { kind: Kind; start: Start; save: (k: Kind,
   const check = (): [string, string] => { // [what is missing, title]
     if (kind === 'daily') {
       const p = start.projects.find((x) => x.id === d.project);
-      return [!p ? tx('Choose the site.') : !String(d.text ?? '').trim() ? tx('Write the work of the day.') : '', p?.name ?? ''];
+      return [!p ? tx('Choose the site.') : !String(d.text ?? '').trim() ? tx('Write the work of the day.') : unreadable(d.hours, d.stopped, ...(d.crews ?? []).map((c: any) => c.n), ...(d.out ?? []).flatMap((c: any) => c.out.map((o: any) => o.qty))), p?.name ?? ''];
     }
     if (kind === 'ticket') return checkTicket(d);
     if (kind === 'talk') return checkTalk(d, start);
     if (kind === 'instruction') return [!d.project ? tx('Choose the site.') : !String(d.who ?? '').trim() ? tx('Write who gave the instruction.') : !String(d.text ?? '').trim() ? tx('Write what was asked.') : '', String(d.text ?? '').split('\n')[0]];
     if (kind === 'ncr') return [!d.location && !(d.project && String(d.place ?? '').trim()) ? tx('Choose the location or type it.') : !String(d.text ?? '').trim() ? tx('Write what is wrong.') : '', String(d.text ?? '').split('\n')[0]];
-    return [!d.item ? tx('Choose the material.') : !d.warehouse ? tx('Choose the warehouse.') : !num(d.count) && !num(d.expected) ? tx('Enter the quantity that arrived.') : '', d.name ?? ''];
+    return [!d.item ? tx('Choose the material.') : !d.warehouse ? tx('Choose the warehouse.') : unreadable(d.count, d.expected) || (!num(d.count) && !num(d.expected) ? tx('Enter the quantity that arrived.') : ''), d.name ?? ''];
   };
   const submit = async () => {
     const [m, title] = check();
@@ -244,7 +245,7 @@ function Defect({ d, set, start }: Part) {
 function Receipt({ d, set, start }: Part) {
   const [scan, setScan] = useState(false), [q, setQ] = useState(''), [say, setSay] = useState(''), [found, setFound] = useState<PhoneItem[]>([]);
   const hits = useMemo(() => (q ? search(q, start.items, (i) => `${i.name} ${i.po} ${i.no} ${i.codes.join(' ')}`) : found), [q, found, start.items]);
-  const pick = (i: PhoneItem) => { set({ item: i.id, name: i.name, unit: i.unit, po: i.po, open: i.open, expected: String(i.open), count: String(i.open) }); setScan(false); setQ(''); setFound([]); setSay(''); };
+  const pick = (i: PhoneItem) => { set({ item: i.id, name: i.name, unit: i.unit, po: i.po, open: i.open, expected: numberInput(i.open), count: numberInput(i.open) }); setScan(false); setQ(''); setFound([]); setSay(''); };
   const read = (raw: string) => {
     const r = findItems(raw, start.items);
     if (r.length === 1) return pick(r[0]);

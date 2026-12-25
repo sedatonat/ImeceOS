@@ -7,6 +7,7 @@ import { fmtDate, fmtDateTime, fmtNum, pctText } from '@/lib/format';
 import { STEP_ROLES, stepRoleLabel, stepProgress, missingSteps, PLAN_TRIGGERS, planTriggerLabel, planStatusLabel, planCondition, type StepTemplate } from '@/lib/contract';
 import { toggleContractStep, savePoTerms, saveClauseChecks, savePlanTrigger, setPlanStatus, recordPlanAcceptance, refreshPlan } from '../contract-actions';
 import { localName, tx } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 const dueTone = (s: string) => (s === 'paid' ? 'ok' : s === 'due' || s === 'claimed' ? 'warn' : 'muted') as any;
 
@@ -74,9 +75,9 @@ export default async function Contract({ supabase, po, org }: { supabase: Supaba
 
       <Section title={tx('Contract terms')} sub={locked ? tx('The order is closed') : undefined}>
         <form action={savePoTerms} className="grid gap-3 text-sm sm:grid-cols-4"><input type="hidden" name="po_id" value={po.id} />
-          <label className="text-[11px] text-muted">{tx('Delay damages, % per week')}<input name="ld_pct_per_week" defaultValue={terms?.ld_pct_per_week ?? ''} inputMode="decimal" disabled={!canTerms || locked} className="input mt-1" /></label>
-          <label className="text-[11px] text-muted">{tx('Delay damages cap, %')}<input name="ld_cap_pct" defaultValue={terms?.ld_cap_pct ?? ''} inputMode="decimal" disabled={!canTerms || locked} className="input mt-1" /></label>
-          <label className="text-[11px] text-muted">{tx('Warranty, months')}<input name="warranty_months" defaultValue={terms?.warranty_months ?? ''} inputMode="numeric" disabled={!canTerms || locked} className="input mt-1" /></label>
+          <label className="text-[11px] text-muted">{tx('Delay damages, % per week')}<input name="ld_pct_per_week" defaultValue={numberInput(terms?.ld_pct_per_week)} inputMode="decimal" disabled={!canTerms || locked} className="input mt-1" /></label>
+          <label className="text-[11px] text-muted">{tx('Delay damages cap, %')}<input name="ld_cap_pct" defaultValue={numberInput(terms?.ld_cap_pct)} inputMode="decimal" disabled={!canTerms || locked} className="input mt-1" /></label>
+          <label className="text-[11px] text-muted">{tx('Warranty, months')}<input name="warranty_months" defaultValue={numberInput(terms?.warranty_months)} inputMode="numeric" disabled={!canTerms || locked} className="input mt-1" /></label>
           <label className="text-[11px] text-muted">{tx('Warranty starts at')}<select name="warranty_start" defaultValue={terms?.warranty_start ?? ''} disabled={!canTerms || locked} className="input mt-1"><option value="">—</option><option value="delivery">{tx('Delivery')}</option><option value="acceptance">{tx('Acceptance')}</option></select></label>
           <label className="text-[11px] text-muted sm:col-span-4">{tx('Acceptance criteria')}<textarea name="acceptance_criteria" defaultValue={terms?.acceptance_criteria ?? ''} rows={2} disabled={!canTerms || locked} className="input mt-1" /></label>
           <label className="text-[11px] text-muted">{tx('Price adjustment')}<select name="price_adjustment" defaultValue={terms?.price_adjustment ?? 'fixed'} disabled={!canTerms || locked} className="input mt-1"><option value="fixed">{tx('Fixed')}</option><option value="index">{tx('Index based')}</option><option value="formula">{tx('Formula')}</option></select></label>

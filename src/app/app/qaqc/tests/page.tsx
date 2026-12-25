@@ -7,6 +7,7 @@ import { pctText, fmtDay } from '@/lib/format';
 import { CAL_STATE, QC, TEST_RESULT, TEST_TYPE, addDays, today } from '@/lib/qaqc';
 import { Empty, F, Head, LocSelect, NotInstalled, VendorSelect, lookups } from '../ui';
 import { createTest, recordTest } from '../actions';
+import { numberInput } from '@/lib/number';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,7 +94,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
           <div className="space-y-4">
             <form action={recordTest.bind(null, cur.id)} className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
-                <F l={tx('Result value {v0}', { v0: cur.unit ? `(${cur.unit})` : '' })}><input name="result_value" defaultValue={cur.result_value ?? ''} inputMode="decimal" className="input text-[18px]" /></F>
+                <F l={tx('Result value {v0}', { v0: cur.unit ? `(${cur.unit})` : '' })}><input name="result_value" defaultValue={numberInput(cur.result_value)} inputMode="decimal" className="input text-[18px]" /></F>
                 <F l={tx('Test date')}><DateField name="tested_on" defaultValue={cur.tested_on ?? t} className="input" /></F>
                 <F l={tx('Measuring instrument')}><select name="instrument_id" defaultValue={cur.instrument_id ?? ''} className="input"><option value="">—</option>{ok.map((i: any) => <option key={i.id} value={i.id}>{i.code} · {i.name} ({CAL_STATE[i.cal_state].l}, {fmtDay(i.cal_due)})</option>)}</select></F>
                 <F l={tx('Report no')}><input name="report_no" defaultValue={cur.report_no ?? ''} className="input" /></F>

@@ -23,7 +23,7 @@ export default function TermsForm({ id, init, action }: { id: string; init: Init
       <Field label={tx('Delay penalty per day (% of the contract)')}><input name="delay_rate_pct" inputMode="decimal" className="input" defaultValue={numberInput(init?.delay_rate_pct)} /></Field>
       <Field label={tx('Highest delay penalty (%)')}><input name="delay_cap_pct" inputMode="decimal" className="input" defaultValue={numberInput(init?.delay_cap_pct)} /></Field>
       <Field label={tx('Limit of extra work (%)')}>{n('quantity_limit_pct', tx('Beyond it the price opens or a new contract is needed'))}</Field>
-      <Field label={tx('Defects period (months)')}><input name="defects_months" inputMode="numeric" className="input" defaultValue={init?.defects_months ?? ''} /></Field>
+      <Field label={tx('Defects period (months)')}><input name="defects_months" inputMode="numeric" className="input" defaultValue={numberInput(init?.defects_months)} /></Field>
       <Field label={tx('Law')}><input name="law" maxLength={120} className="input" defaultValue={init?.law ?? ''} /></Field>
       <Field label={tx('Where disputes are settled')}><input name="forum" maxLength={200} className="input" defaultValue={init?.forum ?? ''} /></Field>
       <Field label={tx('Points to remember')} hint={tx('One per line. The site and the buyers see these too.')} wide><textarea name="key_points" rows={6} maxLength={4000} className="input" defaultValue={init?.key_points ?? ''} /></Field>

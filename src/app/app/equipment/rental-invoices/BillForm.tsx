@@ -7,6 +7,7 @@ import { money } from '@/lib/accounting';
 import { tooMuch, type Bill } from '@/lib/rental-bills';
 import { tx } from '@/lib/tx';
 import { saveBill } from './actions';
+import { numberInput } from '@/lib/number';
 
 export type Machine = { rental: string; vendor: string; site: string; name: string; how: string; count: number; currency: string };
 type Entry = { amount: number | null; accepted: number | null; reason: string };
@@ -29,7 +30,7 @@ export default function BillForm({ period, today, firms, machines, bill, firm }:
       <Field label={tx('Invoice date')} required><DateField name="invoice_date" required max={today} defaultValue={bill?.invoice_date ?? ''} /></Field>
       <Field label={tx('Arrived on')} required hint={tx('The days to object run from this day')}><DateField name="received_on" required max={today} defaultValue={bill?.received_on ?? today} /></Field>
       <Field label={tx('Due date')}><DateField name="due_date" defaultValue={bill?.due_date ?? ''} /></Field>
-      <Field label={tx('VAT %')}><input name="vat_pct" inputMode="decimal" defaultValue={bill?.vat_pct ?? 20} className="input" /></Field>
+      <Field label={tx('VAT %')}><input name="vat_pct" inputMode="decimal" defaultValue={numberInput(bill?.vat_pct ?? 20)} className="input" /></Field>
       {vendor && <fieldset className="sm:col-span-2">
         <div className="mb-1.5 flex flex-wrap items-end justify-between gap-2"><legend className="label">{tx('Amounts on the invoice, without VAT')} *</legend>
           {sites.length > 1 && <select value={site} onChange={(e) => setSite(e.target.value)} aria-label={tx('Construction site')} className="input !w-auto"><option value="">{tx('All sites')}</option>{sites.map((s) => <option key={s}>{s}</option>)}</select>}</div>

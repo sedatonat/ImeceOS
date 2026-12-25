@@ -14,6 +14,7 @@ import { tx } from '@/lib/tx';
 import { ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { savePlan } from '../plan-actions';
+import { numberInput } from '@/lib/number';
 
 type SP = { p?: string; m?: string; edit?: string; all?: string };
 /** A difference in words of colour: people are missing, people become free, or it fits. */
@@ -71,7 +72,7 @@ export default async function Headcount({ searchParams: sp }: { searchParams: SP
       {sp.edit && cur && can && <SidePanel wide title={tx('Headcount plan')} sub={cur.name} close={url({})}>
         <form action={savePlan}><input type="hidden" name="project_id" value={cur.id} />
           <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Trade')}</th><th className="!text-end">{tx('Now')}</th>{ahead.map((m) => <th key={m} className="!text-end">{monthLabel(m.slice(0, 7))}</th>)}</tr></thead>
-            <tbody>{[...new Set([...trades, ...TRADES.filter((t) => ['mason', 'rigger'].includes(t))])].sort(byTrade).map((t) => <tr key={t}><td className="whitespace-nowrap font-medium">{name(t)}</td><td className="text-end tabular-nums text-muted">{nowOf(board, cur.id, t)}</td>{ahead.map((m) => <td key={m} className="!px-1"><input name={`n_${t}_${m}`} inputMode="numeric" defaultValue={planOf(plan, cur.id, t, m) ?? ''} aria-label={`${name(t)} · ${monthLabel(m.slice(0, 7))}`} className="input !w-[68px] !px-2 text-end tabular-nums" /></td>)}</tr>)}</tbody></table></div>
+            <tbody>{[...new Set([...trades, ...TRADES.filter((t) => ['mason', 'rigger'].includes(t))])].sort(byTrade).map((t) => <tr key={t}><td className="whitespace-nowrap font-medium">{name(t)}</td><td className="text-end tabular-nums text-muted">{nowOf(board, cur.id, t)}</td>{ahead.map((m) => <td key={m} className="!px-1"><input name={`n_${t}_${m}`} inputMode="numeric" defaultValue={numberInput(planOf(plan, cur.id, t, m))} aria-label={`${name(t)} · ${monthLabel(m.slice(0, 7))}`} className="input !w-[68px] !px-2 text-end tabular-nums" /></td>)}</tr>)}</tbody></table></div>
           <button className="btn-gold mt-4 w-full">{tx('Save')}</button></form>
         <details className="mt-5 border-t border-border/60 pt-4"><summary className="cursor-pointer text-[13px] text-gold">{tx('Paste from Excel')}</summary>
           <form action={savePlan} className="mt-3 space-y-2"><input type="hidden" name="project_id" value={cur.id} /><p className="text-[12px] text-muted">{tx('First column: the trade. Then one column per month, beginning with {m}. A title row such as 01.2027, 02.2027 may be on top.', { m: monthLabel(first.slice(0, 7)) })}</p><textarea name="paste" rows={6} required className="input font-mono text-[12px]" /><button className="btn-ghost w-full">{tx('Take over')}</button></form></details>

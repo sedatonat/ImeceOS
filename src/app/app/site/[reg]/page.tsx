@@ -7,6 +7,7 @@ import { PageHead } from '@/components/Shell';
 import { Bar, Empty, FilterChips, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, pctText, fmtDateTimeS } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { regByKey, type RF, type Reg } from '@/lib/registers';
 import { roles, isClosed, weekBuckets } from '@/lib/reg-view';
 import { loadEff } from '@/lib/perms';
@@ -113,7 +114,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
         {o ? <select name={fd.key} disabled={ro} defaultValue={v === null || v === undefined ? '' : String(v)} className="input mt-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           : fd.type === 'area' ? <textarea name={fd.key} disabled={ro} defaultValue={v ?? ''} rows={3} className="input mt-1" />
           : fd.type === 'date' ? <DateField name={fd.key} disabled={ro} defaultValue={v ?? ''} className="input mt-1" />
-          : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' ? utcToZoned(v, SITE_TZ) : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? tx('{v0}-{v1}-#### (automatic if empty)', { v0: r.prefix, v1: today.slice(0, 4) }) : ''} className="input mt-1" />}
+          : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' ? utcToZoned(v, SITE_TZ) : fd.type === 'num' || fd.type === 'int' ? numberInput(v) : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? tx('{v0}-{v1}-#### (automatic if empty)', { v0: r.prefix, v1: today.slice(0, 4) }) : ''} className="input mt-1" />}
       </label>
     );
   };

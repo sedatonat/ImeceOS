@@ -18,6 +18,8 @@ function refusal(n, top) {
   let q = n; while (q !== top && !ts.isIfStatement(q)) q = q.parent;
   return ts.isIfStatement(q) && !/error|\bok\b|^e\d?$/i.test(q.expression.getText()) ? { n, why: q.expression.getText() } : null;
 }
+/** A typed number, which is refused when it cannot be read. */
+const reading = (n) => (ts.isCallExpression(n) && /^(num|N|readNumber|between)$/.test(n.expression.getText()) && n.arguments.length > 0 && !/^\d/.test(n.arguments[0].getText()) ? { n, why: n.getText().slice(0, 60) } : null);
 const names = (n) => { const out = []; walk(n, (x) => { if ((ts.isBindingElement(x) || ts.isVariableDeclaration(x)) && ts.isIdentifier(x.name)) out.push(x.name.text); }); return out; };
 
 /** Checks that come too late in one source text: `line: condition`. */
@@ -28,7 +30,7 @@ export function late(text, file = 'x.ts') {
     // a loop over the typed rows that writes one row and may refuse the next
     if (ts.isForOfStatement(n) || ts.isForStatement(n) || ts.isForInStatement(n)) {
       let write = false; const stops = [];
-      walk(n.statement, (m) => { write ||= isWrite(m); const r = refusal(m, n); if (r) stops.push(r); });
+      walk(n.statement, (m) => { write ||= isWrite(m); const r = refusal(m, n) ?? reading(m); if (r) stops.push(r); });
       if (write) stops.forEach((r) => out.add(`${line(r.n)}: ${r.why}`));
     }
     // a check in a later statement of the same block, on something known before the write
@@ -37,7 +39,7 @@ export function late(text, file = 'x.ts') {
       for (const st of n.statements) {
         if (since) {
           const known = (text) => since.some((x) => new RegExp(`(^|[^\\w.])${x}\\b`).test(text));
-          walk(st, (m) => { const r = refusal(m, st); if (r && !known(r.why)) out.add(`${line(r.n)}: ${r.why}`); });
+          walk(st, (m) => { const r = refusal(m, st); if (r && !known(r.why)) out.add(`${line(r.n)}: ${r.why}`); const t = reading(m); if (t) out.add(`${line(t.n)}: ${t.why}`); });
           if (/\bawait\b/.test(st.getText()) || known(st.getText())) since.push(...names(st)); // what was read afterwards may be checked afterwards
         }
         else if (!ts.isIfStatement(st) && !ts.isSwitchStatement(st) && !ts.isReturnStatement(st)) { let w = false; walk(st, (m) => { w ||= isWrite(m); }); if (w) since = names(st); }
@@ -55,6 +57,9 @@ test('the search itself', () => {
   assert.deepEqual(late(act("const { data } = await s.from('t').update({}).select('id'); if (!data?.length) fail(tx('You may not.'));")), [], 'what the write itself answered');
   assert.equal(late(act("for (const l of lines) { if (v(l) > 100) fail(tx('Too much')); await s.from('t').update({}).eq('id', l.id); }")).length, 1);
   assert.deepEqual(late(act("for (const l of lines) if (v(l) > 100) fail(tx('Too much')); for (const l of lines) await s.from('t').update({}).eq('id', l.id);")), []);
+  assert.equal(late(act("await s.from('t').insert({}); await s.from('l').insert({ qty: num(f, 'qty') });")).length, 1, 'a number that cannot be read is refused too');
+  assert.equal(late(act("for (const id of ids) await s.from('t').update({ qty: readNumber(f.get(id)) }).eq('id', id);")).length, 1);
+  assert.deepEqual(late(act("const qty = num(f, 'qty'); await s.from('t').insert({}); await s.from('l').insert({ qty });")), []);
 });
 
 test('no action refuses a typed value after it has begun to write', () => {

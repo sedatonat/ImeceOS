@@ -4,6 +4,7 @@ import { requireActive } from '@/lib/session';
 import { APPROVERS, DEFAULT_TIERS, type Tier } from '@/lib/overage';
 import { saveOveragePolicy } from '../overage-actions';
 import { tx } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 /** Over-quantity rules (0099): master switch and approval tiers. No row = switch on with the default tiers. */
 export default async function OveragePolicy() {
@@ -28,7 +29,7 @@ export default async function OveragePolicy() {
             <div className="-mx-4 overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>#</th><th>{tx('Overage up to (%)')}</th><th>{tx('Approver')}</th></tr></thead>
               <tbody>{rows.map((t, i) => (
                 <tr key={i}><td>{i + 1}</td>
-                  <td><input name={`upto_${i}`} defaultValue={t?.upto ?? ''} inputMode="decimal" disabled={!can} className="input !w-28 !py-1" aria-label={tx('Overage up to (%)')} /></td>
+                  <td><input name={`upto_${i}`} defaultValue={numberInput(t?.upto)} inputMode="decimal" disabled={!can} className="input !w-28 !py-1" aria-label={tx('Overage up to (%)')} /></td>
                   <td><select name={`approver_${i}`} defaultValue={t?.approver ?? ''} disabled={!can} className="input !py-1" aria-label={tx('Approver')}><option value="">—</option>{APPROVERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
                 </tr>))}</tbody></table></div>
             <p className="mt-2 text-[11px] text-muted">{tx('Limits must rise. Leave the limit of the last tier empty for "and above"; an overage above every limit is not allowed. The manager is the lead of a team the preparer belongs to; without one, an organisation administrator.')}</p>

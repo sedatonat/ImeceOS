@@ -7,6 +7,7 @@ import { createCount, saveCount, decideCount } from '../actions';
 import { countDue } from '@/lib/minstock';
 import { AbcBadge } from '@/components/AbcBadge';
 import ActionButton from '@/components/ActionButton';
+import { numberInput } from '@/lib/number';
 
 const ST: Record<string, string> = L({ open: 'Open (status)', counted: 'Pending approval', closed: 'Closed' });
 
@@ -28,6 +29,8 @@ export default async function Sayim({ searchParams }: { searchParams: { id?: str
   const whCode = (id: string) => (whs ?? []).find((w) => w.id === id)?.code;
   const cur = counts?.find((c) => c.id === searchParams.id);
   const { data: items } = cur ? await supabase.from('cycle_count_items').select('*, inventory_items(inv_no, description, unit), locations(code)').eq('count_id', cur.id) : { data: null };
+  // shelf by shelf, the way it is counted
+  items?.sort((a: any, b: any) => String(a.locations?.code ?? '~').localeCompare(String(b.locations?.code ?? '~')) || String(a.inventory_items?.inv_no).localeCompare(String(b.inventory_items?.inv_no)));
   return (
     <div>
       <PageHead title={tx('Stocktake')} back={{ href: '/app/warehouse', label: tx('Warehouse') }} kicker={tx('Weekly sample count · accuracy target 85%')} />
@@ -52,7 +55,7 @@ export default async function Sayim({ searchParams }: { searchParams: { id?: str
             <p className="kicker">{cur.number} · {tx('count list')}</p>
             <table className="tbl mt-2"><thead><tr><th>{tx('Inv.')}</th><th>{tx('Item name')}</th><th>{tx('Location')}</th><th className="text-end">{tx('System')}</th><th>{tx('Counted')}</th><th>{tx('Location correct')}</th><th>{tx('Label present')}</th><th>{tx('Note')}</th></tr></thead>
               <tbody>{(items ?? []).map((i: any) => <tr key={i.id} className={i.counted_qty !== null && Number(i.counted_qty) !== Number(i.system_qty) ? 'text-danger' : ''}><td className="font-mono">{i.inventory_items?.inv_no}</td><td>{i.inventory_items?.description}</td><td>{i.locations?.code ?? '—'}</td><td className="text-end">{fmtNum(i.system_qty, 3)}</td>
-                <td><input name={'c_' + i.id} defaultValue={i.counted_qty ?? ''} disabled={cur.status !== 'open'} className="input !w-24 !py-0.5" /></td><td className="text-center"><input type="checkbox" name={'lo_' + i.id} defaultChecked={!!i.location_ok} /></td><td className="text-center"><input type="checkbox" name={'la_' + i.id} defaultChecked={!!i.label_ok} /></td><td><input name={'n_' + i.id} defaultValue={i.notes ?? ''} className="input !py-0.5" /></td></tr>)}</tbody></table>
+                <td><input name={'c_' + i.id} defaultValue={numberInput(i.counted_qty)} disabled={cur.status !== 'open'} className="input !w-24 !py-0.5" /></td><td className="text-center"><input type="checkbox" name={'lo_' + i.id} defaultChecked={!!i.location_ok} /></td><td className="text-center"><input type="checkbox" name={'la_' + i.id} defaultChecked={!!i.label_ok} /></td><td><input name={'n_' + i.id} defaultValue={i.notes ?? ''} className="input !py-0.5" /></td></tr>)}</tbody></table>
             {cur.status === 'open' && <div className="mt-2 flex gap-2"><button className="btn-ghost">{tx('Save')}</button><button name="close" value="1" className="btn-gold">{tx('Save and submit for approval')}</button></div>}
             {cur.status === 'counted' && <div className="mt-2 flex items-center gap-2"><span className="flex-1 text-[12px] text-muted">{tx('On approval differences are written to stock as a count adjustment. Whoever opened / counted cannot approve.')}</span>
               <ActionButton formAction={decideCount} name="decision" value="returned" className="btn-ghost">{tx('Send back')}</ActionButton><ActionButton formAction={decideCount} name="decision" value="approved" className="btn-gold">{tx('Approve and close')}</ActionButton></div>}

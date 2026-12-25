@@ -8,6 +8,7 @@ import { LINK_TYPES, POST_TEXT, PRIORITY, RECORD_TYPES, RESOLUTION, SCREEN_TEXT,
 import { loadCatalog, loadPeople, spaceRole, touchView, transitionsFor } from '@/lib/tasks-server';
 import StatusButton from './StatusButton';
 import { fmtDateTime } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import {
   addComment, addLink, addRecords, checklistAdd, checklistToSub, checklistToggle, createItem, removeLink, removeRecord, setCoAssignees, toggleWatch, transition, updateItem,
 } from '../../actions';
@@ -177,7 +178,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
             <Field l={tx('Assigned to')}><select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
             <div className="grid grid-cols-2 gap-2">
               <Field l={tx('Priority')}><select name="priority" defaultValue={item.priority} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-              <Field l={tx('Estimate (hours)')}><input name="estimate_h" type="number" step="0.5" defaultValue={item.estimate_min != null ? item.estimate_min / 60 : ''} className="input" /></Field>
+              <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" defaultValue={numberInput(item.estimate_min != null ? Math.round((item.estimate_min / 60) * 100) / 100 : null)} className="input" /></Field>
               <Field l={tx('Start')}><DateField name="start_date" defaultValue={item.start_date ?? ''} className="input" /></Field>
               <Field l={`${tx('Due')}${isLate(item) ? ` · ${tx('past due date')}` : ''}`}><DateField name="due_date" defaultValue={item.due_date ?? ''} className={`input ${isLate(item) ? '!border-danger' : ''}`} /></Field>
               <Field l={tx('Expected finish')}><DateField name="eta_date" defaultValue={item.eta_date ?? ''} className="input" /></Field>

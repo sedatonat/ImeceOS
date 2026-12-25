@@ -51,6 +51,11 @@ test('a page the action leads to speaks for itself, unless nothing was changed',
   assert.deepEqual(sayOf(none, save, '/app/projects?ok=Saved'), { tone: 'warn', what: 'nothing' }, 'the action says "Saved" but no row was met');
   assert.equal(sayOf(none, save, '/app/projects/7'), null);
   assert.equal(sayOf(bad, save, '/app/projects/7')?.what, 'part');
+  // back on the page the button was on: a closed panel or another selection does not show that something was saved
+  assert.deepEqual(sayOf(one, save, '/app/projects?s=7#row', '/app/projects'), { tone: 'ok', what: 'saved' });
+  assert.equal(sayOf(none, save, '/app/projects?s=7', '/app/projects')?.what, 'nothing');
+  assert.equal(sayOf(one, save, '/app/projects?s=7&ok=Saved', '/app/projects'), null, 'said by the action itself');
+  assert.equal(sayOf(one, save, '/app/projects/7', '/app/projects'), null);
   // no form was sent: a list reading itself again, a tick that saves by itself
   assert.equal(sayOf(one, null, null), null);
   assert.equal(sayOf(bad, null, null)?.what, 'not');

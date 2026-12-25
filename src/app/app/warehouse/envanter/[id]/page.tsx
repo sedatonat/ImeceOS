@@ -8,6 +8,7 @@ import DocExtras from '@/components/DocExtras';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { updateInventory, linkInventory } from '../../actions';
+import { numberInput } from '@/lib/number';
 
 /** Inventory item: edit (quantity locked after receipt), attach/detach to a PO line, documents, movement history. */
 export default async function InvItem({ params, searchParams }: { params: { id: string }; searchParams: { ara?: string } }) {
@@ -26,7 +27,7 @@ export default async function InvItem({ params, searchParams }: { params: { id: 
         meta={<><span className="code text-ink">{it.inv_no}</span><span className="tabular-nums">{tx('In stock (warehouse)')} <b className="text-ink">{fmtNum(sum?.in_stock, 3)}</b> {it.unit}</span>{it.stock_code && <span className="code">{it.stock_code}</span>}</>} />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={updateInventory} className="card grid gap-2 p-4 text-sm sm:grid-cols-3 lg:col-span-2"><input type="hidden" name="id" value={it.id} />
-          <div><label className="label">{tx('Weight coefficient')}</label><input name="weight_coef" defaultValue={it.weight_coef} className="input" /></div>
+          <div><label className="label">{tx('Weight coefficient')}</label><input name="weight_coef" defaultValue={numberInput(it.weight_coef)} className="input" /></div>
           <ReserveFields supabase={supabase} it={it} locked={locked} />
           <button className="btn-gold sm:w-32">{tx('Save')}</button>
         </form>

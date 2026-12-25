@@ -85,7 +85,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
               <input name="description" defaultValue={l.description} className="input sm:col-span-3" disabled={!editable} />
               <input name="qty" defaultValue={numberInput(l.qty)} className="input" disabled={!editable} />
               <input name="unit" defaultValue={l.unit} className="input" disabled={!editable} />
-              <input name="unit_price" defaultValue={t === 'po' ? l.unit_price : l.est_unit_price ?? ''} placeholder={tx('price')} className="input" disabled={!editable} />
+              <input name="unit_price" defaultValue={numberInput(t === 'po' ? l.unit_price : l.est_unit_price)} placeholder={tx('price')} className="input" disabled={!editable} />
               <input name="cost_code" defaultValue={l.cost_code ?? ''} placeholder={tx('cost')} className="input" disabled={!editable} />
               <input name="wps_code" defaultValue={l.wps_code ?? ''} placeholder="WPS" className="input" disabled={!editable} />
               <input name="tag_no" defaultValue={l.tag_no ?? ''} placeholder={tx('tag (item)')} className="input" disabled={!editable} />

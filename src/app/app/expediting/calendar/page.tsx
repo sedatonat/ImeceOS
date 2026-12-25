@@ -9,6 +9,7 @@ import { tx } from '@/lib/tx';
 import { loadPackageFloats } from '@/lib/proc-float-load';
 import { simulateDelivery, seedOf } from '@/lib/sched-risk';
 import { todayIst } from '@/lib/day';
+import { numberInput } from '@/lib/number';
 
 /** Procurement schedule (MAS/MEM): 11 stages per package · baseline / forecast / actual. Red when there is no actual date and the forecast is past baseline. */
 export default async function Takvim({ searchParams }: { searchParams: { p?: string; k?: string } }) {
@@ -88,14 +89,14 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
             <div className="mt-2 flex gap-2"><select name="mr_id" defaultValue={sel.mr_id ?? ''} className="input !w-64"><option value="">{tx('Link MR')}</option>{(mrs ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</select><select name="po_id" defaultValue={sel.po_id ?? ''} className="input !w-64"><option value="">{tx('Link PO')}</option>{(pos ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</select>
               <select name="supply_risk" defaultValue={sel.supply_risk ?? ''} className="input !w-44"><option value="">{tx('Supply risk')}</option>{RISK.map(([v, l]) => <option key={v} value={v}>{tx('Risk: {l}', { l })}</option>)}</select>
               <select name="profit_impact" defaultValue={sel.profit_impact ?? ''} className="input !w-44"><option value="">{tx('Profit impact')}</option>{RISK.map(([v, l]) => <option key={v} value={v}>{tx('Impact: {l}', { l })}</option>)}</select>
-              <input name="lead_weeks" defaultValue={sel.lead_weeks ?? ''} placeholder={tx('Procurement (weeks)')} className="input !w-32" />
+              <input name="lead_weeks" defaultValue={numberInput(sel.lead_weeks)} placeholder={tx('Procurement (weeks)')} className="input !w-32" />
               <select name="criticality" defaultValue={sel.criticality ?? 'normal'} className="input !w-36"><option value="normal">Normal</option><option value="long_lead">{tx('Long lead')}</option><option value="critical">{tx('Critical')}</option></select></div>
             <div className="mt-2 flex flex-wrap items-end gap-2 text-[11px] text-muted">
               <label>{tx('ROS (required on site)')}<DateField name="ros_date" defaultValue={sel.ros_date ?? ''} className="input !w-36" /></label>
-              <label title={tx('Optimistic / pessimistic lead time for the schedule risk; empty = ±20 % around the lead time')}>{tx('Lead optimistic (wk)')}<input name="lead_weeks_opt" defaultValue={sel.lead_weeks_opt ?? ''} className="input !w-24" /></label>
-              <label title={tx('Optimistic / pessimistic lead time for the schedule risk; empty = ±20 % around the lead time')}>{tx('Lead pessimistic (wk)')}<input name="lead_weeks_pess" defaultValue={sel.lead_weeks_pess ?? ''} className="input !w-24" /></label>
-              <label>{tx('Approval buffer (wk)')}<input name="approval_weeks" defaultValue={sel.approval_weeks ?? 0} className="input !w-24" /></label>
-              <label>{tx('Inspection buffer (wk)')}<input name="inspection_weeks" defaultValue={sel.inspection_weeks ?? 0} className="input !w-24" /></label>
+              <label title={tx('Optimistic / pessimistic lead time for the schedule risk; empty = ±20 % around the lead time')}>{tx('Lead optimistic (wk)')}<input name="lead_weeks_opt" defaultValue={numberInput(sel.lead_weeks_opt)} className="input !w-24" /></label>
+              <label title={tx('Optimistic / pessimistic lead time for the schedule risk; empty = ±20 % around the lead time')}>{tx('Lead pessimistic (wk)')}<input name="lead_weeks_pess" defaultValue={numberInput(sel.lead_weeks_pess)} className="input !w-24" /></label>
+              <label>{tx('Approval buffer (wk)')}<input name="approval_weeks" defaultValue={numberInput(sel.approval_weeks ?? 0)} className="input !w-24" /></label>
+              <label>{tx('Inspection buffer (wk)')}<input name="inspection_weeks" defaultValue={numberInput(sel.inspection_weeks ?? 0)} className="input !w-24" /></label>
               <label>{tx('Expected delivery')}<DateField name="expected_delivery" defaultValue={sel.expected_delivery ?? ''} className="input !w-36" /></label>
               <label>{tx('Buyer')}<select name="buyer" defaultValue={sel.buyer ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</select></label>
               <label>{tx('Expeditor')}<select name="expeditor" defaultValue={sel.expeditor ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</select></label>

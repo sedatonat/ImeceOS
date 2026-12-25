@@ -5,6 +5,7 @@ import { Field } from '@/components/ui';
 import { REASON } from '@/lib/tender';
 import { tx } from '@/lib/tx';
 import { setResult } from '../actions';
+import { numberInput } from '@/lib/number';
 
 type Known = { id: string; currency: string; stage: 'won' | 'lost' | null; on: string; bidders: number | null; rank: number | null; reason: string | null; said: string | null; winner: string | null; price: string; lesson: string | null };
 
@@ -22,13 +23,13 @@ export default function Result({ narrow, ...t }: Known & { narrow?: boolean }) {
       </fieldset>
       {stage && <>
         <Field label={tx('Day of the result')}><DateField name="result_on" defaultValue={t.on} /></Field>
-        <Field label={tx('Number of bidders')}><input name="bidders" inputMode="numeric" defaultValue={t.bidders ?? ''} className="input" /></Field>
+        <Field label={tx('Number of bidders')}><input name="bidders" inputMode="numeric" defaultValue={numberInput(t.bidders)} className="input" /></Field>
         {stage === 'lost' && <>
-          <Field label={tx('Our place in price')}><input name="our_rank" inputMode="numeric" defaultValue={t.rank ?? ''} className="input" /></Field>
+          <Field label={tx('Our place in price')}><input name="our_rank" inputMode="numeric" defaultValue={numberInput(t.rank)} className="input" /></Field>
           <Field label={tx('Why we lost')}><select name="reason" defaultValue={t.reason ?? 'price'} className="input">{Object.entries(REASON).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label={tx('In one sentence')} required wide={!narrow}><input name="lost_reason" required maxLength={300} defaultValue={t.said ?? ''} className="input" /></Field>
           <Field label={tx('Winner')}><input name="winner" maxLength={160} defaultValue={t.winner ?? ''} className="input" /></Field>
-          <Field label={tx('Their price ({c})', { c: t.currency })}><input name="winner_amount" inputMode="decimal" defaultValue={t.price} className="input" /></Field>
+          <Field label={tx('Their price ({c})', { c: t.currency })}><input name="winner_amount" inputMode="decimal" defaultValue={numberInput(t.price)} className="input" /></Field>
         </>}
         <Field label={tx('What we learned')} wide={!narrow}><textarea name="lesson" rows={3} maxLength={2000} defaultValue={t.lesson ?? ''} className="input" /></Field>
         <button className={`btn-gold ${wide}`}>{tx('Save')}</button>

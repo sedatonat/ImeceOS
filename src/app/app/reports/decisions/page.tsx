@@ -18,6 +18,7 @@ import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { decideTopic, saveBoard, saveMeeting, saveTopic, signDecision, stepDecision } from './actions';
+import { numberInput } from '@/lib/number';
 
 type SP = { v?: string; b?: string; id?: string; m?: string; new?: string; set?: string; t?: string; link?: string; p?: string };
 const VIEWS = ['waiting', 'open', 'sign', 'done'] as const, CURS = ['TRY', 'EUR', 'USD', 'GBP', 'RUB'];
@@ -104,7 +105,7 @@ export default async function Decisions({ searchParams: sp }: { searchParams: SP
       <Field label={tx('Project')}><ProjectSelect list={projects.live} value={d.project_id ?? null} none={tx('The company')} /></Field>
       <Field label={tx('Why, and what happens if it says no?')} wide><textarea name="reason" rows={4} maxLength={4000} defaultValue={d.reason ?? ''} className="input" /></Field>
       <Field label={tx('Needed by')} hint={tx('After this day the choice is gone')}><DateField name="needed_on" defaultValue={d.needed_on ?? ''} /></Field>
-      <Field label={tx('How much is it about?')}><span className="flex gap-2"><input name="amount" inputMode="decimal" defaultValue={d.amount ?? ''} className="input text-end" /><select name="currency" defaultValue={d.currency ?? 'TRY'} aria-label={tx('Currency')} className="input !w-24">{[...new Set([...CURS, d.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</select></span></Field>
+      <Field label={tx('How much is it about?')}><span className="flex gap-2"><input name="amount" inputMode="decimal" defaultValue={numberInput(d.amount)} className="input text-end" /><select name="currency" defaultValue={d.currency ?? 'TRY'} aria-label={tx('Currency')} className="input !w-24">{[...new Set([...CURS, d.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</select></span></Field>
       <div className="sm:col-span-2 sm:text-end"><button className={d.id ? 'btn-ghost' : 'btn-gold'}>{d.id ? tx('Save') : tx('Put it forward')}</button></div>
       {d.id && <input type="hidden" name="id" value={d.id} />}{d.link && <input type="hidden" name="link" value={d.link} />}
     </form>;

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtDateTime } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { computeKpis, pct, DAY_KPIS, LOWER_KPIS } from '@/lib/kpi';
 import { rag } from '@/lib/vendorscore';
 import { sampleSize, sufficiency, defaultMinN } from '@/lib/kpi-sufficiency';
@@ -95,9 +96,9 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
               {sel.r?.avgSlip !== undefined && <p className="mt-1 text-[13px]">{tx('Average slip (days)')}: <b className="font-mono">{sel.r.avgSlip === null ? '—' : fmtNum(sel.r.avgSlip, 1)}</b></p>}
               {(() => { const t = tgtOf(sel.d); return <details className="mt-2"><summary className="cursor-pointer text-[12px] text-gold">{tx('Target, direction and owner')}</summary>
                 <form action={saveKpiTarget} className="mt-2 grid gap-2 sm:grid-cols-3"><input type="hidden" name="code" value={sel.d.code} />
-                  <label className="text-[11px] text-muted">{tx('Target')}<input name="target" type="number" step="0.1" required defaultValue={t.target ?? ''} className="input mt-1" /></label>
+                  <label className="text-[11px] text-muted">{tx('Target')}<input name="target" inputMode="decimal" required defaultValue={numberInput(t.target)} className="input mt-1" /></label>
                   <label className="text-[11px] text-muted">{tx('Direction')}<select name="direction" defaultValue={t.direction} className="input mt-1"><option value="higher">{tx('Higher is better')}</option><option value="lower">{tx('Lower is better')}</option></select></label>
-                  <label className="text-[11px] text-muted">{tx('Amber band')}<input name="amber_band" type="number" step="0.1" min="0" defaultValue={t.amber} className="input mt-1" /></label>
+                  <label className="text-[11px] text-muted">{tx('Amber band')}<input name="amber_band" inputMode="decimal" defaultValue={numberInput(t.amber)} className="input mt-1" /></label>
                   <label className="text-[11px] text-muted">{tx('Owner')}<select name="owner" defaultValue={t.ownerId} className="input mt-1"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{[p.first_name, p.last_name].filter(Boolean).join(' ') || p.email}</option>)}</select></label>
                   <label className="text-[11px] text-muted">{tx('Minimum sample size (n)')}<input name="min_n" type="number" step="1" min="0" defaultValue={t.minN ?? 5} className="input mt-1" /></label>
                   <label className="text-[11px] text-muted">{tx('Indicator type')}<select name="kind" defaultValue={t.kind ?? 'lagging'} className="input mt-1"><option value="leading">{tx('Leading')}</option><option value="lagging">{tx('Lagging')}</option></select></label>

@@ -115,14 +115,14 @@ export async function addRfqLine(f: FormData) {
 /** Quote entry: all item prices of one vendor in a single form; with a round number. */
 export async function saveQuotes(f: FormData) {
   const { supabase, user } = await requireActive();
-  const rfq_id = str(f, 'rfq_id')!, vendor_id = str(f, 'vendor_id')!, round = num(f, 'round') ?? 1;
+  const rfq_id = str(f, 'rfq_id')!, vendor_id = str(f, 'vendor_id')!, round = num(f, 'round') ?? 1, lead_days = num(f, 'lead_days');
   const [{ data: bidder }, { data: rq }] = await Promise.all([supabase.from('rfq_vendors_r').select('tech_result').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).single(), supabase.from('rfq_r').select('tbe_required').eq('id', rfq_id).single()]);
   if (bidder?.tech_result === 'rejected') fail(tx('No price can be entered for a vendor rejected in technical evaluation.'));
   if (rq?.tbe_required && (!bidder?.tech_result || bidder.tech_result === 'pending')) fail(tx('Technical evaluation is required for this RFQ: no price can be entered for a vendor whose evaluation is not complete. (Technical tab → enter the result; the rule can be switched off on the RFQ main tab.)'));
   const { data: lines } = await supabase.from('rfq_lines').select('id').eq('rfq_id', rfq_id);
   // Telling a 0 price from "no quote": blank = no quote; 0 is accepted only when "free of charge" is ticked
   for (const l of lines ?? []) { const v = num(f, 'p_' + l.id); if (v === 0 && f.get('free_' + l.id) !== 'on') fail(tx('Unit price was entered as 0. Leave it blank if there is no quote; if it really is free, tick the "free of charge" box on the line.')); if (v !== null && v < 0) fail(tx('Unit price cannot be negative.')); }
-  const rows = (lines ?? []).map((l) => ({ rfq_id, rfq_line_id: l.id, vendor_id, round, unit_price: num(f, 'p_' + l.id), currency: str(f, 'currency') ?? 'TRY', lead_days: num(f, 'lead_days'), compliant: f.get('nc_' + l.id) !== 'on', remarks: str(f, 'r_' + l.id) })).filter((r) => r.unit_price !== null);
+  const rows = (lines ?? []).map((l) => ({ rfq_id, rfq_line_id: l.id, vendor_id, round, unit_price: num(f, 'p_' + l.id), currency: str(f, 'currency') ?? 'TRY', lead_days, compliant: f.get('nc_' + l.id) !== 'on', remarks: str(f, 'r_' + l.id) })).filter((r) => r.unit_price !== null);
   if (!rows.length) fail(tx('Enter at least one item price.'));
   const { data: sealed } = await supabase.rpc('rfq_is_sealed', { p_rfq: rfq_id });
   const { error } = sealed ? await supabase.from('rfq_quotes').insert(rows) : await supabase.from('rfq_quotes').upsert(rows, { onConflict: 'rfq_line_id,vendor_id,round' });
@@ -130,7 +130,7 @@ export async function saveQuotes(f: FormData) {
   if (error) fail(error.message);
   // Quote total = Σ quantity × unit price (last round per item). The database writes it when rfq_quotes changes (0053);
   // it is not written here so the two calculations cannot diverge (the sum of unit prices used to be written).
-  const { error: totalError } = await supabase.from('rfq_vendors').update({ status: 'quoted', currency: str(f, 'currency') ?? 'TRY', lead_days: num(f, 'lead_days'), payment_terms: str(f, 'payment_terms'), validity_date: str(f, 'validity_date'), delivery_terms: str(f, 'delivery_terms') }).eq('rfq_id', rfq_id).eq('vendor_id', vendor_id);
+  const { error: totalError } = await supabase.from('rfq_vendors').update({ status: 'quoted', currency: str(f, 'currency') ?? 'TRY', lead_days, payment_terms: str(f, 'payment_terms'), validity_date: str(f, 'validity_date'), delivery_terms: str(f, 'delivery_terms') }).eq('rfq_id', rfq_id).eq('vendor_id', vendor_id);
   if (totalError) fail(totalError.message);
   await audit(supabase, user, 'rfq_quote', rfq_id, { vendor_id, round, lines: rows.length });
   revalidatePath(path(rfq_id, 'teklif'));

@@ -12,6 +12,7 @@ import { PayNav, RUN_ST, tl } from '../nav';
 import { paySalaries } from '../../cost/cash-weeks/actions';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
+import { numberInput } from '@/lib/number';
 
 const whole = (v?: number | null) => fmtNum(v ?? 0, 0);
 /** Payroll breakdown: per-person items, period totals, calculate / approve, APHB file. */
@@ -106,11 +107,11 @@ export default async function Run({ params, searchParams }: { params: { id: stri
           {editable && (
             <form action={saveLineInputs} className="mt-4 grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="id" value={sel.id} /><input type="hidden" name="run_id" value={run.id} />
-              <Field label={tx('Overtime (hours)')}><input name="overtime_hours" defaultValue={sel.overtime_hours} inputMode="decimal" className="input" /></Field>
-              <Field label={tx('Extra payment (premium, bonus)')}><input name="additions" defaultValue={sel.additions} inputMode="decimal" className="input" /></Field>
-              <Field label={tx('Deduction (garnishment, union…)')}><input name="deductions" defaultValue={sel.deductions} inputMode="decimal" className="input" /></Field>
-              <Field label={tx('Advance')}><input name="advances" defaultValue={sel.advances} inputMode="decimal" className="input" /></Field>
-              <Field label={tx('Premium days (empty = automatic)')}><input name="days" defaultValue={(sel.detail as any)?.days_manual ? sel.days : ''} inputMode="numeric" className="input" /></Field>
+              <Field label={tx('Overtime (hours)')}><input name="overtime_hours" defaultValue={numberInput(sel.overtime_hours)} inputMode="decimal" className="input" /></Field>
+              <Field label={tx('Extra payment (premium, bonus)')}><input name="additions" defaultValue={numberInput(sel.additions)} inputMode="decimal" className="input" /></Field>
+              <Field label={tx('Deduction (garnishment, union…)')}><input name="deductions" defaultValue={numberInput(sel.deductions)} inputMode="decimal" className="input" /></Field>
+              <Field label={tx('Advance')}><input name="advances" defaultValue={numberInput(sel.advances)} inputMode="decimal" className="input" /></Field>
+              <Field label={tx('Premium days (empty = automatic)')}><input name="days" defaultValue={numberInput((sel.detail as any)?.days_manual ? sel.days : '')} inputMode="numeric" className="input" /></Field>
               <Field label={tx('Missing-day reason')}><select name="missing_days_reason" defaultValue={sel.missing_days_reason ?? ''} className="input"><option value="">—</option>{MISSING_DAY_REASONS.map(([c, l]) => <option key={c} value={c}>{c} · {l}</option>)}</select></Field>
               <button className="btn-gold sm:col-span-2">{tx('Save and recalculate')}</button>
             </form>

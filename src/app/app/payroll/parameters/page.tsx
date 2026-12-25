@@ -4,7 +4,7 @@ import { Field, Pill, Props, Section } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addMonths, monthLabel } from '@/lib/finance';
 import { fmtDate, pctText } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { numberInput, parseMoney } from '@/lib/number';
 import { grossToNet, netToGross, noticePay, pickParams, severancePay, toParams } from '@/lib/payroll';
 import { saveEmployer, saveParams } from '../actions';
 import { PayNav, tl } from '../nav';
@@ -33,7 +33,7 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
 
   // Calculator (GET form)
   const P = cur ? toParams(cur) : null;
-  const amount = Number((searchParams.tutar ?? '').replace(/\./g, '').replace(',', '.'));
+  const amount = parseMoney(searchParams.tutar) ?? 0;
   const month = Number(searchParams.ay ?? today.slice(5, 7));
   const calc = P && amount > 0 ? (searchParams.yon === 'net' ? netToGross(amount, { month }, P) : grossToNet({ gross: amount, month }, P)) : null;
   const sev = P && amount > 0 && searchParams.giris && searchParams.cikis ? { k: severancePay({ start: searchParams.giris, end: searchParams.cikis, gross: calc?.gross ?? amount }, P), i: noticePay({ start: searchParams.giris, end: searchParams.cikis, gross: calc?.gross ?? amount }, P) } : null;
@@ -69,20 +69,20 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
           <Section title={edit ? tx('Parameter · {a}', { a: edit.org_id ? tx('edit') : tx('copy for organisation') }) : tx('New dated parameter')} sub={tx('Stamp tax per mille; rates in percent. Leave the upper limit of the last bracket empty.')}>
             <form action={saveParams} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4" key={edit?.id ?? 'yeni'}>
               <Field label={tx('Effective from')} required><input name="valid_from" type="date" required defaultValue={edit?.valid_from ?? ''} className="input" /></Field>
-              <Field label={tx('Minimum wage (gross)')} required><input name="min_wage_gross" inputMode="decimal" defaultValue={edit?.min_wage_gross ?? ''} className="input" /></Field>
-              <Field label={tx('SGK floor')}><input name="sgk_floor" inputMode="decimal" defaultValue={edit?.sgk_floor ?? ''} className="input" /></Field>
-              <Field label={tx('SGK ceiling')}><input name="sgk_ceiling" inputMode="decimal" defaultValue={edit?.sgk_ceiling ?? ''} className="input" /></Field>
-              <Field label={tx('SGK employee %')}><input name="sgk_employee_rate" inputMode="decimal" defaultValue={edit ? pct(edit.sgk_employee_rate) : 14} className="input" /></Field>
-              <Field label={tx('Unemployment employee %')}><input name="unemp_employee_rate" inputMode="decimal" defaultValue={edit ? pct(edit.unemp_employee_rate) : 1} className="input" /></Field>
-              <Field label={tx('SGK employer %')}><input name="sgk_employer_rate" inputMode="decimal" defaultValue={edit ? pct(edit.sgk_employer_rate) : 20.75} className="input" /></Field>
-              <Field label={tx('Treasury incentive (points)')}><input name="employer_incentive_rate" inputMode="decimal" defaultValue={edit ? pct(edit.employer_incentive_rate) : 5} className="input" /></Field>
-              <Field label={tx('Unemployment employer %')}><input name="unemp_employer_rate" inputMode="decimal" defaultValue={edit ? pct(edit.unemp_employer_rate) : 2} className="input" /></Field>
-              <Field label={tx('Stamp tax (per mille)')}><input name="stamp_rate" inputMode="decimal" defaultValue={edit ? Number((Number(edit.stamp_rate) * 1000).toFixed(3)) : 7.59} className="input" /></Field>
-              <Field label={tx('Severance pay ceiling')}><input name="severance_ceiling" inputMode="decimal" defaultValue={edit?.severance_ceiling ?? ''} className="input" /></Field>
+              <Field label={tx('Minimum wage (gross)')} required><input name="min_wage_gross" inputMode="decimal" defaultValue={numberInput(edit?.min_wage_gross)} className="input" /></Field>
+              <Field label={tx('SGK floor')}><input name="sgk_floor" inputMode="decimal" defaultValue={numberInput(edit?.sgk_floor)} className="input" /></Field>
+              <Field label={tx('SGK ceiling')}><input name="sgk_ceiling" inputMode="decimal" defaultValue={numberInput(edit?.sgk_ceiling)} className="input" /></Field>
+              <Field label={tx('SGK employee %')}><input name="sgk_employee_rate" inputMode="decimal" defaultValue={numberInput(edit ? pct(edit.sgk_employee_rate) : 14)} className="input" /></Field>
+              <Field label={tx('Unemployment employee %')}><input name="unemp_employee_rate" inputMode="decimal" defaultValue={numberInput(edit ? pct(edit.unemp_employee_rate) : 1)} className="input" /></Field>
+              <Field label={tx('SGK employer %')}><input name="sgk_employer_rate" inputMode="decimal" defaultValue={numberInput(edit ? pct(edit.sgk_employer_rate) : 20.75)} className="input" /></Field>
+              <Field label={tx('Treasury incentive (points)')}><input name="employer_incentive_rate" inputMode="decimal" defaultValue={numberInput(edit ? pct(edit.employer_incentive_rate) : 5)} className="input" /></Field>
+              <Field label={tx('Unemployment employer %')}><input name="unemp_employer_rate" inputMode="decimal" defaultValue={numberInput(edit ? pct(edit.unemp_employer_rate) : 2)} className="input" /></Field>
+              <Field label={tx('Stamp tax (per mille)')}><input name="stamp_rate" inputMode="decimal" defaultValue={numberInput(edit ? Number((Number(edit.stamp_rate) * 1000).toFixed(3)) : 7.59)} className="input" /></Field>
+              <Field label={tx('Severance pay ceiling')}><input name="severance_ceiling" inputMode="decimal" defaultValue={numberInput(edit?.severance_ceiling)} className="input" /></Field>
               <Field label={tx('Minimum wage exemption')}><span className="flex gap-4 py-2 text-[13px]"><label><input type="checkbox" name="mw_tax_exempt" defaultChecked={edit?.mw_tax_exempt ?? true} /> GV</label><label><input type="checkbox" name="mw_stamp_exempt" defaultChecked={edit?.mw_stamp_exempt ?? true} /> {tx('Stamp')}</label></span></Field>
               {[0, 1, 2, 3, 4, 5].map((i) => (
                 <Field key={i} label={tx('Bracket {a}: upper limit / %', { a: i + 1 })}>
-                  <span className="flex gap-2"><input name={`br_upto_${i}`} inputMode="decimal" defaultValue={brs[i]?.upto ?? ''} placeholder={i === brs.length - 1 ? tx('empty') : ''} className="input" /><input name={`br_rate_${i}`} inputMode="decimal" defaultValue={brs[i] ? pct(brs[i].rate, 0) : ''} className="input !w-20" /></span>
+                  <span className="flex gap-2"><input name={`br_upto_${i}`} inputMode="decimal" defaultValue={numberInput(brs[i]?.upto)} placeholder={i === brs.length - 1 ? tx('empty') : ''} className="input" /><input name={`br_rate_${i}`} inputMode="decimal" defaultValue={numberInput(brs[i] ? pct(brs[i].rate, 0) : '')} className="input !w-20" /></span>
                 </Field>))}
               <Field label={tx('Responsible person')} required><input name="responsible" required defaultValue={edit?.org_id ? edit.responsible ?? '' : ''} className="input" /></Field>
               <Field label={tx('Verification')}><label className="flex items-center gap-2 py-2 text-[13px]"><input type="checkbox" name="verified" defaultChecked={!!edit?.verified_at && !!edit.org_id} /> {tx('I verified it from the official source')}</label></Field>
@@ -97,11 +97,11 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
             <Field label={tx('Employer legal name')}><input name="employer_name" defaultValue={employer?.employer_name ?? ''} className="input" disabled={!canManage} /></Field>
             <Field label={tx('SGK workplace registration no.')} hint={tx('20–30 digits')}><input name="sgk_workplace_no" defaultValue={employer?.sgk_workplace_no ?? ''} inputMode="numeric" className="input" disabled={!canManage} /></Field>
             <Field label={tx('Tax no.')}><input name="tax_no" defaultValue={employer?.tax_no ?? ''} inputMode="numeric" className="input" disabled={!canManage} /></Field>
-            <Field label={tx('Monthly working hours')}><input name="monthly_hours" defaultValue={employer?.monthly_hours ?? 225} inputMode="decimal" className="input" disabled={!canManage} /></Field>
-            <Field label={tx('Overtime multiplier')}><input name="overtime_factor" defaultValue={employer?.overtime_factor ?? 1.5} inputMode="decimal" className="input" disabled={!canManage} /></Field>
-            <Field label={tx('Declaration day')} hint={tx('Of the next month')}><input name="declare_day" defaultValue={employer?.declare_day ?? 26} inputMode="numeric" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Monthly working hours')}><input name="monthly_hours" defaultValue={numberInput(employer?.monthly_hours ?? 225)} inputMode="decimal" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Overtime multiplier')}><input name="overtime_factor" defaultValue={numberInput(employer?.overtime_factor ?? 1.5)} inputMode="decimal" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Declaration day')} hint={tx('Of the next month')}><input name="declare_day" defaultValue={numberInput(employer?.declare_day ?? 26)} inputMode="numeric" className="input" disabled={!canManage} /></Field>
             <Field label={tx('Minimum labour, share asked %')} hint={tx('The office asks for the ratio less a quarter')}><input name="labour_share" defaultValue={numberInput(employer?.labour_share ?? 75)} inputMode="decimal" className="input" disabled={!canManage} /></Field>
-            <Field label={tx('Pay day')} hint={tx('Of the next month')}><input name="pay_day" defaultValue={employer?.pay_day ?? 5} inputMode="numeric" className="input" disabled={!canManage} /></Field>
+            <Field label={tx('Pay day')} hint={tx('Of the next month')}><input name="pay_day" defaultValue={numberInput(employer?.pay_day ?? 5)} inputMode="numeric" className="input" disabled={!canManage} /></Field>
             <Field label={tx('In the books since')} hint={tx('An approved payroll of this month or later is booked by itself')}><select name="books_from" defaultValue={employer?.books_from ?? ''} className="input" disabled={!canManage}><option value="">{tx('Not booked')}</option>{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></Field>
             {canManage && <button className="btn-ghost sm:col-span-3 lg:col-span-5">{tx('Save')}</button>}
           </form>

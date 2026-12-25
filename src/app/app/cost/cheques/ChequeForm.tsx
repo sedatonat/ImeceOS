@@ -8,6 +8,7 @@ import { CHEQUE_KIND } from '@/lib/cheques';
 import { tx } from '@/lib/tx';
 import { moveCheque, newCheque } from './actions';
 import { PaperList, usePapers } from './Papers';
+import { numberInput } from '@/lib/number';
 
 type Named = { id: string; name: string };
 
@@ -18,7 +19,7 @@ export function ChequeForm({ side, people, papers, tills, projects, currencies, 
   const currency = out ? banks.find((b) => b.id === account)?.currency ?? 'TRY' : own, mine = papers.filter((p) => p.who === who && p.currency === currency), st = usePapers(mine);
   return (
     <form action={newCheque} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <input type="hidden" name="side" value={side} /><input type="hidden" name="pays" value={st.json} /><input type="hidden" name="amount" value={st.amount ?? ''} />{!out && <input type="hidden" name="currency" value={currency} />}
+      <input type="hidden" name="side" value={side} /><input type="hidden" name="pays" value={st.json} /><input type="hidden" name="amount" value={numberInput(st.amount)} />{!out && <input type="hidden" name="currency" value={currency} />}
       <Field label={out ? tx('Supplier') : tx('Customer')} required wide><select name="who" required value={who} onChange={(e) => { setWho(e.target.value); st.clear(); }} className="input"><option value="" disabled>{tx('Choose')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
       <Field label={tx('Type')}><select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className="input">{Object.entries(CHEQUE_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field label={kind === 'note' ? tx('Note no.') : tx('Cheque no.')} required><input name="number" required maxLength={60} className="input" /></Field>

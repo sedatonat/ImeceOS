@@ -7,6 +7,7 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { saveBond } from '../procure-fin-actions';
 import { tx, L } from '@/lib/tx';
 import { dayIst, todayIst } from '@/lib/day';
+import { numberInput } from '@/lib/number';
 
 const TYPES: Record<string, string> = L({ bid: 'Bid bond', advance: 'Advance payment guarantee', performance: 'Performance bond', warranty: 'Warranty bond', retention: 'Retention bond' });
 const ST: Record<string, string> = L({ active: 'Active', released: 'Released', called: 'Called', expired: 'Expired' });
@@ -72,7 +73,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
               <Field label={tx('Direction')}><select name="direction" defaultValue={f.direction ?? 'received'} className="input"><option value="received">{tx('Received')}</option><option value="given">{tx('Given by us')}</option></select></Field>
               <Field label={tx('Bond number')}><input name="bond_no" defaultValue={f.bond_no ?? ''} className="input" /></Field>
               <Field label={tx('Issuer bank')}><input name="issuer_bank" defaultValue={f.issuer_bank ?? ''} className="input" /></Field>
-              <Field label={tx('Amount')} required><input name="amount" inputMode="decimal" required defaultValue={f.amount ?? ''} className="input" /></Field>
+              <Field label={tx('Amount')} required><input name="amount" inputMode="decimal" required defaultValue={numberInput(f.amount)} className="input" /></Field>
               <Field label={tx('Currency')}><select name="currency" defaultValue={f.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD', 'GBP'].map((c) => <option key={c}>{c}</option>)}</select></Field>
               <Field label={tx('Issue date')}><DateField name="issue_date" defaultValue={f.issue_date ?? ''} /></Field>
               <Field label={tx('Expiry date')}><DateField name="expiry_date" defaultValue={f.expiry_date ?? ''} /></Field>

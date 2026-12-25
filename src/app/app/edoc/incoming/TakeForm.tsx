@@ -8,6 +8,7 @@ import { fmtNum } from '@/lib/format';
 import { against, netOf, type Incoming, type InOrder } from '@/lib/incoming';
 import { tx } from '@/lib/tx';
 import { takeInvoice } from './actions';
+import { numberInput } from '@/lib/number';
 
 type Named = { id: string; name: string };
 
@@ -35,7 +36,7 @@ export default function TakeForm({ i, projects, vendors, sites }: { i: Incoming;
       </div>
       {Math.abs(off) > 0.05 && <p className="text-[13px] text-danger">{tx('Together they make {a}; the invoice says {b}.', { a: money((net ?? 0) + (vat ?? 0)), b: money(i.payable ?? 0) })}</p>}
       {i.twin && <Pill tone="danger">{tx('Same number is already recorded')}</Pill>}
-      <input type="hidden" name="net" value={net ?? ''} /><input type="hidden" name="vat" value={vat ?? ''} />
+      <input type="hidden" name="net" value={numberInput(net)} /><input type="hidden" name="vat" value={numberInput(vat)} />
       <button className="btn-gold w-full" disabled={!!i.twin || net === null || vat === null}>{tx('It is right, record the invoice')}</button>
     </form>
   );

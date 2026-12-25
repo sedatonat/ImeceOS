@@ -2,6 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { tx, L, uiLocale } from './tx';
 import { LC } from './tx-labels';
 import { fmtDay } from './format';
+import { addDays } from './claims';
+import { parseNumber, plainNumber } from './number';
+import { low, readDay } from './paste';
 
 export type Col = {
   key: string; label: string;
@@ -29,15 +32,15 @@ export function applyGrid(q: any, def: GridDef, sp: Params) {
   for (const c of def.columns) {
     const v = sp['f_' + c.key];
     if (!v) continue;
-    if (c.type === 'num') q = q.gte(c.key, Number(v.replace(',', '.')));
+    if (c.type === 'num') { const n = parseNumber(v); q = Number.isNaN(n) ? q.or(nothing(c.key)) : q.gte(c.key, n); }
     else if (c.type === 'date') q = q.gte(c.key, v);
     else if (c.type === 'select' || c.type === 'bool') q = q.eq(c.key, v);
     else q = q.ilike(c.key, `%${v}%`);
   }
   const rules = parseRules(sp.adv);
   if (rules.length) {
-    const expr = rules.map((r) => ruleExpr(r)).filter(Boolean) as string[];
-    if (sp.advop === 'or') q = q.or(expr.join(','));
+    const expr = rules.map((r) => ruleExpr(r, def.columns.find((c) => c.key === r.c))).filter(Boolean) as string[];
+    if (sp.advop === 'or') q = expr.length ? q.or(expr.join(',')) : q;
     else for (const e of expr) q = q.or(e);
   }
   for (const [k, v] of Object.entries(def.base ?? {})) q = q.eq(k, v);
@@ -53,8 +56,27 @@ export function parseRules(adv?: string): Rule[] {
   try { return (JSON.parse(Buffer.from(adv, 'base64url').toString('utf8')) as Rule[]).filter((r) => r.c && r.o); } catch { return []; }
 }
 const esc = (v: string) => v.replace(/[,()]/g, ' ');
-function ruleExpr(r: Rule) {
-  const v = esc(r.v ?? '');
+/** Matches no row, whatever the type of the column. */
+const nothing = (key: string) => `and(${key}.is.null,${key}.not.is.null)`;
+/** One line of the advanced search. Numbers, days and list values are typed as they are shown; for them "contains" means "equals". A line without a value is left out, a value that cannot be read finds nothing. */
+export function ruleExpr(r: Rule, c?: Col): string | null {
+  if (r.o === 'nu') return `${r.c}.is.null`;
+  if (r.o === 'nn') return `${r.c}.not.is.null`;
+  const typed = (r.v ?? '').trim();
+  if (!typed) return null;
+  const o = r.o === 'cs' || r.o === 'bw' ? 'eq' : r.o;
+  if (c?.type === 'num') { const n = parseNumber(typed); return n === null || Number.isNaN(n) ? nothing(r.c) : `${r.c}.${o === 'ne' ? 'neq' : o}.${plainNumber(n)}`; }
+  if (c?.type === 'date') {
+    const day = readDay(typed), next = day && addDays(day, 1);   // the column can also hold the time of the day
+    return !day ? nothing(r.c) : o === 'eq' ? `and(${r.c}.gte.${day},${r.c}.lt.${next})` : o === 'ne' ? `or(${r.c}.lt.${day},${r.c}.gte.${next})` : o === 'gt' ? `${r.c}.gte.${next}` : `${r.c}.lt.${day}`;
+  }
+  if (c?.type === 'bool' || (c?.type === 'select' && c.options?.length)) {
+    const list: [string, string][] = c.type === 'bool' ? [['true', tx('Yes')], ['false', tx('No')]] : c.options ?? [], want = low(typed);
+    const hits = list.filter(([k, l]) => [k, l].some((x) => low(x).some((y) => want.some((w) => (r.o === 'cs' ? y.includes(w) : r.o === 'bw' ? y.startsWith(w) : y === w))))).map(([k]) => k);
+    if (!hits.length) return r.o === 'ne' ? `${r.c}.not.is.null` : nothing(r.c);
+    return `${r.c}.${r.o === 'ne' ? 'not.in' : 'in'}.(${hits.map((k) => `"${k}"`).join(',')})`;
+  }
+  const v = esc(typed);
   switch (r.o) {
     case 'cs': return `${r.c}.ilike.*${v}*`;
     case 'bw': return `${r.c}.ilike.${v}*`;
@@ -62,8 +84,6 @@ function ruleExpr(r: Rule) {
     case 'ne': return `${r.c}.neq.${v}`;
     case 'gt': return `${r.c}.gt.${v}`;
     case 'lt': return `${r.c}.lt.${v}`;
-    case 'nu': return `${r.c}.is.null`;
-    case 'nn': return `${r.c}.not.is.null`;
   }
   return null;
 }

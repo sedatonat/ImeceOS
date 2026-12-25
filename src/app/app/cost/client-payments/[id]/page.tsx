@@ -10,6 +10,7 @@ import { CostNav, N0 } from '../../nav';
 import { saveClientBilling, setClientBillingStatus } from '../../fin-actions';
 import BillingLink from '@/app/app/accounting/BillingLink';
 import { tx, L } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 const FLOW: [string, string][] = L([['draft', 'Draft'], ['submitted', 'Submitted to client'], ['certified', 'Client approved'], ['paid', 'Collected'], ['rejected', 'Rejected']]);
 
@@ -46,7 +47,7 @@ export default async function IPA({ params }: { params: { id: string } }) {
             <tbody>{lines.map((l) => <tr key={l.id}>
               <td className="code">{l.s?.code}{l.s?.co_id && <span className="ms-1 chip">PCO</span>}</td><td>{l.s?.description}</td><td className="code">{l.s?.wps_code ?? '—'}</td><td className="text-end tabular-nums">{N0(l.amount)}</td>
               <td className="text-end tabular-nums text-muted">{pctText(l.prev_pct)}</td>
-              <td className="text-end">{edit ? <input name={`p_${l.id}`} defaultValue={l.cum_pct} className="input !w-24 !py-1 text-end" /> : <span className="tabular-nums">{pctText(l.cum_pct)}</span>}</td>
+              <td className="text-end">{edit ? <input name={`p_${l.id}`} defaultValue={numberInput(l.cum_pct)} className="input !w-24 !py-1 text-end" /> : <span className="tabular-nums">{pctText(l.cum_pct)}</span>}</td>
               <td className="text-end tabular-nums">{N0((l.amount * l.cum_pct) / 100)}</td><td className="text-end tabular-nums font-semibold">{N0((l.amount * (l.cum_pct - l.prev_pct)) / 100)}</td></tr>)}</tbody>
             <tfoot><tr className="font-semibold"><td colSpan={3}>{tx('Total')}</td><td className="text-end tabular-nums">{N0(lines.reduce((a, l) => a + l.amount, 0))}</td><td /><td /><td className="text-end tabular-nums">{N0(c.cumGross)}</td><td className="text-end tabular-nums">{N0(c.periodGross)}</td></tr></tfoot></table></div>
         </Section>
@@ -71,15 +72,15 @@ export default async function IPA({ params }: { params: { id: string } }) {
           {edit ? (
             <div className="card grid gap-2 p-4">
               <label className="text-[11px] text-muted">{tx('Period end')}<DateField name="period_end" defaultValue={b.period_end} className="input" /></label>
-              <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">{tx('Retention %')}<input name="retention_pct" defaultValue={b.retention_pct} className="input" /></label><label className="text-[11px] text-muted">{tx('VAT %')}<input name="vat_pct" defaultValue={b.vat_pct} className="input" /></label></div>
-              <label className="text-[11px] text-muted">{tx('Advance recovery (this period)')}<input name="advance_recovery" defaultValue={b.advance_recovery} className="input" /></label>
-              <label className="text-[11px] text-muted">{tx('Other deduction (this period)')}<input name="other_deductions" defaultValue={b.other_deductions} className="input" /></label>
+              <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">{tx('Retention %')}<input name="retention_pct" defaultValue={numberInput(b.retention_pct)} className="input" /></label><label className="text-[11px] text-muted">{tx('VAT %')}<input name="vat_pct" defaultValue={numberInput(b.vat_pct)} className="input" /></label></div>
+              <label className="text-[11px] text-muted">{tx('Advance recovery (this period)')}<input name="advance_recovery" defaultValue={numberInput(b.advance_recovery)} className="input" /></label>
+              <label className="text-[11px] text-muted">{tx('Other deduction (this period)')}<input name="other_deductions" defaultValue={numberInput(b.other_deductions)} className="input" /></label>
               {k?.escalation_enabled && <div className="grid gap-1.5 rounded-xl border border-border p-2.5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{tx('Price escalation · period indices')}</p>
-                {weights.map((w) => <label key={w.code} className="grid grid-cols-[1fr_110px] items-center gap-2 text-[12px]"><span>{w.name} <span className="text-muted">{tx('({weight} · base {base})', { weight: w.weight, base: w.base })}</span></span><input name={`idx_${w.code}`} defaultValue={idx[w.code] ?? ''} placeholder={tx('index')} className="input !py-1 text-end" /></label>)}
+                {weights.map((w) => <label key={w.code} className="grid grid-cols-[1fr_110px] items-center gap-2 text-[12px]"><span>{w.name} <span className="text-muted">{tx('({weight} · base {base})', { weight: w.weight, base: w.base })}</span></span><input name={`idx_${w.code}`} defaultValue={numberInput(idx[w.code])} placeholder={tx('index')} className="input !py-1 text-end" /></label>)}
                 {!esc.ok && !b.escalation_manual && <p className="text-[11px] text-warn">{tx('Calculated once all indices are entered.')}</p>}
                 <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="escalation_manual" defaultChecked={!!b.escalation_manual} /> {tx('Enter amount manually')}</label>
-                <input name="escalation_amount" defaultValue={b.escalation_manual ? b.escalation_amount : ''} placeholder={tx('Manual price escalation')} className="input !py-1 text-end" />
+                <input name="escalation_amount" defaultValue={numberInput(b.escalation_manual ? b.escalation_amount : '')} placeholder={tx('Manual price escalation')} className="input !py-1 text-end" />
               </div>}
               <textarea name="notes" defaultValue={b.notes ?? ''} placeholder={tx('Note')} rows={2} className="input" />
               <button className="btn-gold">{tx('Save')}</button>
@@ -87,7 +88,7 @@ export default async function IPA({ params }: { params: { id: string } }) {
           ) : <Props title={tx('Records')} rows={[[tx('Certified amount'), b.certified_amount ? N0(Number(b.certified_amount)) : '—'], [tx('Approval date'), fmtDate(b.certified_at)], [tx('Due date'), fmtDate(b.due_date)], [tx('Collection'), b.paid_date ? `${fmtDate(b.paid_date)} · ${N0(Number(b.paid_amount))}` : '—'], [tx('Note'), b.notes ?? '—']]} />}
         </aside>
       </form>
-      {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">{tx('Client approval (certified)')}</p><label className="text-[11px] text-muted">{tx('Certified payable amount')}<input name="certified_amount" defaultValue={Math.round(c.payable)} className="input" /></label><label className="text-[11px] text-muted">{tx('Due date (if empty, period end +')} {k?.payment_days ?? 30} {tx('days)')}<DateField name="due_date" className="input" /></label><button className="btn-gold">{tx('Mark as approved')}</button></form>}
+      {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">{tx('Client approval (certified)')}</p><label className="text-[11px] text-muted">{tx('Certified payable amount')}<input name="certified_amount" defaultValue={numberInput(Math.round(c.payable))} className="input" /></label><label className="text-[11px] text-muted">{tx('Due date (if empty, period end +')} {k?.payment_days ?? 30} {tx('days)')}<DateField name="due_date" className="input" /></label><button className="btn-gold">{tx('Mark as approved')}</button></form>}
       {b.status === 'submitted' && <form action={setClientBillingStatus} className="mx-4 mb-6 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Client rejected')}</button></form>}
       {b.status === 'certified' && <p className="card mx-4 mb-6 p-4 text-[13px] sm:mx-6"><b>{tx('Collection')}</b> {tx('· First issue the sales invoice from the Accounting box above, then enter the collection')} <Link href="/app/accounting/collections" className="text-gold">{tx('on the Accounting › Collections')}</Link> {tx('screen. When the invoice is fully collected, this progress payment becomes “Collected” automatically and the accounting entry is written.')}</p>}
       <BillingLink billing={b} contract={k} />

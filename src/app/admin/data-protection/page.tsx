@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { erasePrivacyRequest, handlePrivacyRequest, saveRetention } from './actions';
 import { tx, L } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 const KIND: Record<string, string> = L({ access: 'Access', rectify: 'Rectification', erase: 'Erasure / anonymisation' });
 const ST: Record<string, string> = L({ open: 'Received', in_progress: 'Being reviewed', done: 'Resolved', rejected: 'Rejected' });
@@ -98,7 +99,7 @@ export default async function Kvkk({ searchParams }: { searchParams: { bolum?: s
                 <form action={saveRetention} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={r.id} />
                   <span className="min-w-[200px] flex-1 font-medium">{r.label}<span className="block text-[11px] font-normal text-muted">{tx('from {starts}', { starts: r.starts })}</span></span>
-                  <input name="keep_years" defaultValue={r.keep_years} inputMode="numeric" className="input !w-20 text-end" aria-label={tx('Years')} /><span>{tx('years')}</span>
+                  <input name="keep_years" defaultValue={numberInput(r.keep_years)} inputMode="numeric" className="input !w-20 text-end" aria-label={tx('Years')} /><span>{tx('years')}</span>
                   <input name="basis" defaultValue={r.basis ?? ''} className="input min-w-0 flex-1" aria-label={tx('Basis')} />
                   <button className="btn-ghost">{tx('Save')}</button>
                 </form>

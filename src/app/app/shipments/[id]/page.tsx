@@ -16,6 +16,7 @@ import CostForm from '../CostForm';
 import ExceptionForm from '../exceptions/ExceptionForm';
 import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
 import { istDay, todayIst } from '@/lib/day';
+import { numberInput } from '@/lib/number';
 
 /** Keys are the values stored in the database. */
 const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre-shipment inspection', 'Fabrika kabul testi (FAT)': 'Factory acceptance test (FAT)', 'Ara muayene': 'Interim inspection', 'Saha kabul (SAT)': 'Site acceptance (SAT)', 'Feragat': 'Waiver' });
@@ -74,8 +75,8 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <div><label className="label">{tx('Delivery term')}</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>
           <div><label className="label">{tx('Sub-vendor')}</label><input name="sub_supplier" defaultValue={s.sub_supplier ?? ''} className="input" /></div>
           <div><label className="label">{tx('Shipper details')}</label><input name="shipper_info" defaultValue={s.shipper_info ?? ''} className="input" /></div>
-          <div><label className="label">{tx('Net kg')}</label><input name="net_weight" defaultValue={s.net_weight ?? ''} className="input" /></div>
-          <div><label className="label">{tx('Gross kg')} {totalWeight ? <span className="normal-case text-gold">({tx('packages total')} {fmtNum(totalWeight)})</span> : null}</label><input name="gross_weight" defaultValue={s.gross_weight ?? (totalWeight || '')} className="input" /></div>
+          <div><label className="label">{tx('Net kg')}</label><input name="net_weight" defaultValue={numberInput(s.net_weight)} className="input" /></div>
+          <div><label className="label">{tx('Gross kg')} {totalWeight ? <span className="normal-case text-gold">({tx('packages total')} {fmtNum(totalWeight)})</span> : null}</label><input name="gross_weight" defaultValue={numberInput(s.gross_weight ?? (totalWeight || ''))} className="input" /></div>
           <div><label className="label">{tx('Volume')}</label><p className="py-2 text-sm">{fmtNum(totalVol, 3)} m³</p></div>
           <div><label className="label">{tx('Port charges paid by')}</label><input name="port_charge_payer" defaultValue={s.port_charge_payer ?? ''} className="input" /></div>
           <div><label className="label">{tx('Inland haulage paid by')}</label><input name="inland_payer" defaultValue={s.inland_payer ?? ''} className="input" /></div>

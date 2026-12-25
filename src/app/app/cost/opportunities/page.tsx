@@ -66,7 +66,7 @@ export default async function Tenders({ searchParams }: { searchParams: { id?: s
             <Field label={tx('Bid due date')}><DateField name="due_date" defaultValue={sel.due_date ?? ''} /></Field>
             <Field label={tx('Bid amount')}><input name="amount" inputMode="decimal" defaultValue={numberInput(sel.amount)} className="input" /></Field>
             <Field label={tx('Currency')}><select name="currency" defaultValue={sel.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
-            <Field label={tx('Win probability (%)')}><input name="probability" inputMode="numeric" defaultValue={sel.probability ?? 50} className="input" /></Field>
+            <Field label={tx('Win probability (%)')}><input name="probability" inputMode="numeric" defaultValue={numberInput(sel.probability ?? 50)} className="input" /></Field>
             <Field label={tx('Reason if lost')}><input name="lost_reason" defaultValue={sel.lost_reason ?? ''} className="input" /></Field>
             <Field label={tx('Note')} wide><textarea name="note" defaultValue={sel.note ?? ''} rows={3} className="input" /></Field>
             <button className="btn-gold sm:col-span-2">{tx('Save')}</button>

@@ -11,6 +11,7 @@ import { saveHakedis, setHakedisStatus } from '../../actions';
 import PayDocs from '@/components/PayDocs';
 import { payDocs } from '@/lib/payment-docs';
 import { tx, L } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 const ST: Record<string, string> = L({ draft: 'Draft', waiting: 'In approval', approved: 'Approved', paid: 'Paid' });
 
@@ -53,14 +54,14 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
         <div className="card overflow-x-auto p-2">
           <table className="tbl"><thead><tr><th>#</th><th>{tx('Work item')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Contract quantity')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('Previous cumulative')}</th><th className="text-end">{tx('Cumulative (this progress payment)')}</th><th className="text-end">{tx('This period')}</th><th className="text-end">{tx('Progress %')}</th><th className="text-end">{tx('Cumulative amount')}</th></tr></thead>
             <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td>{l.item_no}</td><td>{l.description}</td><td>{l.unit}</td><td className="text-end">{fmtNum(l.contract_qty, 2)}</td><td className="text-end">{N(l.unit_price)}</td><td className="text-end">{fmtNum(l.prev_qty, 2)}</td>
-              <td className="text-end">{draft ? <input name={`q_${l.id}`} defaultValue={l.cum_qty} className="input !w-28 !py-1 text-end" /> : fmtNum(l.cum_qty, 2)}</td>
+              <td className="text-end">{draft ? <input name={`q_${l.id}`} defaultValue={numberInput(l.cum_qty)} className="input !w-28 !py-1 text-end" /> : fmtNum(l.cum_qty, 2)}</td>
               <td className="text-end">{fmtNum(Number(l.cum_qty) - Number(l.prev_qty), 2)}</td><td className="text-end">{Number(l.contract_qty) ? fmtNum((Number(l.cum_qty) / Number(l.contract_qty)) * 100, 0) : '—'}%</td><td className="text-end">{N(Number(l.cum_qty) * Number(l.unit_price))}</td></tr>)}</tbody></table>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="card grid content-start gap-2 p-4 sm:grid-cols-2">
             <p className="font-semibold sm:col-span-2">{tx('Period and deductions (for this period)')}</p>
             {[['period_start', tx('Period start'), 'date'], ['period_end', tx('Period end'), 'date'], ['retention_pct', tx('Retention deduction %')], ['vat_pct', tx('VAT %')], ['advance_deduction', tx('Advance recovery (this period)')], ['price_escalation', tx('Price escalation (this period)')], ['other_deductions', tx('Other deduction (penalty, materials, HSE…)')], ['deduction_note', tx('Deduction description')]].map(([k, l, t]) => (
-              <label key={k} className="text-[12px] text-muted">{l}<input name={k} type={t === 'date' ? 'date' : 'text'} defaultValue={(h as any)[k] ?? ''} disabled={!draft} className="input mt-1" /></label>))}
+              <label key={k} className="text-[12px] text-muted">{l}<input name={k} type={t === 'date' ? 'date' : 'text'} defaultValue={k === 'deduction_note' || t === 'date' ? (h as any)[k] ?? '' : numberInput((h as any)[k])} disabled={!draft} className="input mt-1" /></label>))}
             <label className="text-[12px] text-muted sm:col-span-2">{tx('Notes')}<textarea name="notes" defaultValue={h.notes ?? ''} disabled={!draft} className="input mt-1" /></label>
             {draft && <button className="btn-gold sm:col-span-2">{tx('Save and calculate')}</button>}
           </div>

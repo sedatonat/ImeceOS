@@ -40,7 +40,7 @@ export default async function Papers({ searchParams }: { searchParams: { p?: str
       <Field label={tx('Person it is for')}><input name="person" maxLength={160} defaultValue={x?.person ?? ''} className="input" /></Field>
       <Field label={tx('Starts')}><DateField name="issued_on" defaultValue={x?.issued_on ?? ''} /></Field>
       <Field label={tx('Ends')}><DateField name="expires_on" defaultValue={x?.expires_on ?? ''} /></Field>
-      <Field label={tx('Show it how many days before')}><input name="remind_days" inputMode="numeric" defaultValue={x?.remind_days ?? 45} className="input" /></Field>
+      <Field label={tx('Show it how many days before')}><input name="remind_days" inputMode="numeric" defaultValue={numberInput(x?.remind_days ?? 45)} className="input" /></Field>
       <Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={x?.owner_id} /></Field>
       <Field label={tx('Cost')}><input name="amount" inputMode="decimal" defaultValue={numberInput(x?.amount)} className="input" /></Field>
       <Field label={tx('Currency')}><select name="currency" defaultValue={x?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR', 'RUB', 'IQD'].map((c) => <option key={c}>{c}</option>)}</select></Field>

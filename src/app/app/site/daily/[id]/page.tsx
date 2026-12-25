@@ -11,6 +11,7 @@ import { withOk } from '@/lib/fail';
 import { REASON } from '@/lib/lookahead';
 import { RESULT } from '@/lib/qaqc';
 import { tradeNames } from '@/lib/people-plan-server';
+import { numberInput } from '@/lib/number';
 
 // Record actions are in site/actions.ts; wrapped here for the common success banner (src/lib/fail.ts · withOk).
 const ST_MSG: Record<string, string> = L({ draft: 'Report moved back to draft.', submitted: 'Report sent; awaiting approval.', approved: 'Report approved.' });
@@ -48,10 +49,10 @@ export default async function GunlukDetay({ params }: { params: { id: string } }
         <form action={saveOk} className="card grid content-start gap-3 p-4 sm:grid-cols-4">
           <input type="hidden" name="_id" value={r.id} /><input type="hidden" name="project_id" value={r.project_id} /><input type="hidden" name="report_date" value={d} />
           <label className="text-[12px] text-muted sm:col-span-2">{tx('Weather')}<input name="weather" defaultValue={r.weather ?? ''} className="input mt-1" /></label>
-          <label className="text-[12px] text-muted">{tx('Min °C')}<input name="temp_min" defaultValue={r.temp_min ?? ''} className="input mt-1" /></label>
-          <label className="text-[12px] text-muted">{tx('Max °C')}<input name="temp_max" defaultValue={r.temp_max ?? ''} className="input mt-1" /></label>
+          <label className="text-[12px] text-muted">{tx('Min °C')}<input name="temp_min" defaultValue={numberInput(r.temp_min)} className="input mt-1" /></label>
+          <label className="text-[12px] text-muted">{tx('Max °C')}<input name="temp_max" defaultValue={numberInput(r.temp_max)} className="input mt-1" /></label>
           <label className="text-[12px] text-muted sm:col-span-2">{tx('Wind')}<input name="wind" defaultValue={r.wind ?? ''} className="input mt-1" /></label>
-          <label className="text-[12px] text-muted sm:col-span-2">{tx('Stoppage (hours)')}<input name="work_stopped_hours" defaultValue={r.work_stopped_hours ?? 0} className="input mt-1" /></label>
+          <label className="text-[12px] text-muted sm:col-span-2">{tx('Stoppage (hours)')}<input name="work_stopped_hours" defaultValue={numberInput(r.work_stopped_hours ?? 0)} className="input mt-1" /></label>
           <A n="work_done" l={tx('Summary of work done')} /><A n="planned_tomorrow" l={tx('Planned for tomorrow')} /><A n="delays" l={tx('Delays / obstacles / pending information')} /><A n="incidents" l={tx('Incidents')} /><A n="visitors" l={tx('Visitors / inspections')} />
           <div className="sm:col-span-4"><button className="btn-gold">{tx('Save')}</button></div>
         </form>

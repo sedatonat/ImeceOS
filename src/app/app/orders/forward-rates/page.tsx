@@ -8,6 +8,7 @@ import { procLookups } from '@/lib/lookups';
 import { saveForwardRate, addRatesFromPo, uploadForwardRates } from './actions';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
+import { numberInput } from '@/lib/number';
 
 export default async function ForwardRates({ searchParams }: { searchParams: Record<string, string | undefined> }) {
   const { supabase } = await requireActive();
@@ -30,7 +31,7 @@ export default async function ForwardRates({ searchParams }: { searchParams: Rec
           <label className="text-[11px] text-muted">{tx('Date')}<DateField name="rate_date" defaultValue={edit?.rate_date ?? todayIst()} className="input" /></label>
           {ccy('from_currency', edit?.from_currency, tx('From currency'))}
           {ccy('to_currency', edit?.to_currency, tx('To currency'))}
-          <label className="text-[11px] text-muted">{tx('Rate')}<input name="rate" defaultValue={edit?.rate ?? ''} inputMode="decimal" className="input" /></label>
+          <label className="text-[11px] text-muted">{tx('Rate')}<input name="rate" defaultValue={numberInput(edit?.rate)} inputMode="decimal" className="input" /></label>
           <div className="flex gap-2 sm:col-span-6"><button className="btn-gold">{tx('Save')}</button><button type="reset" className="btn-ghost">{tx('Undo')}</button>{edit && <Link href="/app/orders/forward-rates" className="btn-ghost">{tx('Cancel')}</Link>}</div>
         </form>
         <div className="grid gap-4 lg:grid-cols-2">

@@ -13,6 +13,7 @@ import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { saveMoveRule, tickMove } from '../plan-actions';
+import { numberInput } from '@/lib/number';
 
 export type MovesParams = { k?: string; dept?: string; id?: string; rules?: string; done?: string };
 const TONE: Record<IState, Tone> = { done: 'ok', late: 'danger', now: 'warn', later: 'muted' };
@@ -81,4 +82,4 @@ export async function Moves({ base, own, sp }: { base: string; own?: Dept; sp: M
 const RuleFields = ({ dept, who, days, names }: { dept: Dept; who: 'all' | 'office' | 'site'; days: number; names: Record<string, string> }) => <>
   <Field label={tx('Department')}><select name="dept" defaultValue={dept} className="input">{DEPTS.map((d) => <option key={d} value={d}>{DEPT_NAME[d]}</option>)}</select></Field>
   <Field label={tx('For whom')}><select name="who" defaultValue={who} className="input">{Object.entries(names).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-  <Field label={tx('Days')}><input name="days" inputMode="numeric" defaultValue={days} className="input !w-20" /></Field></>;
+  <Field label={tx('Days')}><input name="days" inputMode="numeric" defaultValue={numberInput(days)} className="input !w-20" /></Field></>;

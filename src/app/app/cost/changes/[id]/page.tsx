@@ -13,12 +13,13 @@ import { Pill } from '@/components/ui';
 import { noticeState } from '@/lib/schedule';
 import { tx, L } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
+import { numberInput } from '@/lib/number';
 
 const CLAIM: [string, string][] = L([['none', 'No claim'], ['notified', 'Notified'], ['submitted', 'Detailed claim submitted'], ['under_review', 'Under review'], ['agreed', 'Settled'], ['rejected', 'Rejected'], ['disputed', 'Dispute']]);
 
 export default async function Olay({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
-  const { data: e } = await supabase.from('fin_change_events').select('*, fin_change_event_lines(*, po(number, title))').eq('id', params.id).maybeSingle();
+  const { data: e } = await supabase.from('fin_change_events').select('*, fin_change_event_lines(*, po(number, title))').eq('id', params.id).order('wps_code', { referencedTable: 'fin_change_event_lines' }).order('id', { referencedTable: 'fin_change_event_lines' }).maybeSingle();
   if (!e) notFound();
   const [{ data: pcos }, { data: ccos }, { data: bchs }, { data: wps }, { data: pos }, { data: kont }] = await Promise.all([
     supabase.from('fin_prime_cos').select('id, number, title, status, fin_prime_co_lines(revenue_amount, cost_amount)').eq('event_id', e.id),
@@ -62,8 +63,8 @@ export default async function Olay({ params }: { params: { id: string } }) {
                   <select name="cost_type" defaultValue={l.cost_type ?? ''} className="input !py-1 text-[12px]"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
                   <input name="description" defaultValue={l.description ?? ''} className="input !py-1 text-[12px]" />
                   <select name="po_id" defaultValue={l.po_id ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('— no contract —')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
-                  <input name="rom_cost" defaultValue={l.rom_cost} className="input !py-1 text-end text-[12px]" title={tx('ROM cost')} />
-                  <input name="rom_revenue" defaultValue={l.rom_revenue} className="input !py-1 text-end text-[12px]" title={tx('ROM revenue')} />
+                  <input name="rom_cost" defaultValue={numberInput(l.rom_cost)} className="input !py-1 text-end text-[12px]" title={tx('ROM cost')} />
+                  <input name="rom_revenue" defaultValue={numberInput(l.rom_revenue)} className="input !py-1 text-end text-[12px]" title={tx('ROM revenue')} />
                   <span className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><button name="delete" value="1" className="text-[12px] text-danger">{tx('Delete')}</button></span>
                 </form>))}
               <form action={saveEventLine} className="grid grid-cols-2 items-center gap-1.5 bg-surface-2/40 px-3 py-2 sm:grid-cols-[110px_90px_2fr_1.4fr_1fr_1fr_auto]">
@@ -109,11 +110,11 @@ export default async function Olay({ params }: { params: { id: string } }) {
                 <form action={saveNotice} className="grid grid-cols-2 gap-2">
                   <input type="hidden" name="id" value={e.id} />
                   <label className="text-[12px] text-muted">{tx('Awareness')}<DateField name="aware_date" defaultValue={e.aware_date ?? ''} className="input mt-1" /></label>
-                  <label className="text-[12px] text-muted">{tx('Notice period (days)')}<input name="notice_days" defaultValue={e.notice_days ?? 28} inputMode="numeric" className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">{tx('Notice period (days)')}<input name="notice_days" defaultValue={numberInput(e.notice_days ?? 28)} inputMode="numeric" className="input mt-1" /></label>
                   <label className="text-[12px] text-muted">{tx('Notice date')}<DateField name="notice_date" defaultValue={e.notice_date ?? ''} className="input mt-1" /></label>
                   <label className="text-[12px] text-muted">{tx('Claim')}<select name="claim_status" defaultValue={e.claim_status ?? 'none'} className="input mt-1">{CLAIM.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-                  <label className="text-[12px] text-muted">{tx('Extension of time claimed (days)')}<input name="eot_days" defaultValue={e.eot_days ?? ''} inputMode="numeric" className="input mt-1" /></label>
-                  <label className="text-[12px] text-muted">{tx('Days granted')}<input name="eot_granted_days" defaultValue={e.eot_granted_days ?? ''} inputMode="numeric" className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">{tx('Extension of time claimed (days)')}<input name="eot_days" defaultValue={numberInput(e.eot_days)} inputMode="numeric" className="input mt-1" /></label>
+                  <label className="text-[12px] text-muted">{tx('Days granted')}<input name="eot_granted_days" defaultValue={numberInput(e.eot_granted_days)} inputMode="numeric" className="input mt-1" /></label>
                   <button className="btn-ghost col-span-2">{tx('Save')}</button>
                 </form>
                 <p className="mt-2 text-[11px] text-muted">{tx('If the contractor does not give notice within 28 days of becoming aware of the event, the right to extra time and payment may be lost. The period can be changed to match the contract.')}</p>

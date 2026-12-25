@@ -1,6 +1,6 @@
 // The weld log: how far each joint is, and the tests a welder's joints still owe (server + client, no I/O here).
 // The state of a joint and the number of owed tests are decided in the database (v_qc_welds, v_qc_weld_lots, 0143).
-import { parseNumber } from './number';
+import { parseSmall } from './number';
 import { readDay, readTable } from './paste';
 import { L, tx } from './tx';
 import type { Tone } from '@/components/ui';
@@ -56,7 +56,7 @@ export function parseWelds(text: string): { rows: WeldRow[]; skipped: number; er
     cells.forEach((c, i) => {
       const k = cols[i];
       if (!k || !c) return;
-      if (k === 'size_inch' || k === 'thick_mm') { const n = parseNumber(c.replace(/["”″]|mm|inch|inç/gi, '')); if (n && n > 0) r[k] = n; }
+      if (k === 'size_inch' || k === 'thick_mm') { const n = parseSmall(c.replace(/["”″]|mm|inch|inç/gi, '')); if (n && n > 0) r[k] = n; }
       else if (k === 'welded_on') { const d = readDay(c); if (d) r.welded_on = d; }
       else if (k === 'kind') { const f = KINDS.find(([, re]) => re.test(c)); if (f) r.kind = f[0]; }
       else r[k] = c;

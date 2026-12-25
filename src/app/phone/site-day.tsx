@@ -4,8 +4,9 @@ import { useMemo } from 'react';
 import SignPad from '@/components/SignPad';
 import TicketLines, { clean, type LineDraft } from '@/components/TicketLines';
 import { fmtNum } from '@/lib/format';
+import { amountOf as num, unreadable } from '@/lib/number';
 import { tx, uiLang } from '@/lib/tx';
-import { Choose, Chips, F, INPUT, num, Step, type Part, type Start } from './parts';
+import { Choose, Chips, F, INPUT, Step, type Part, type Start } from './parts';
 
 type Out = { crew: string; out: { job: string; qty: string | number }[] };
 /** Only crews with a quantity are sent. */
@@ -56,7 +57,7 @@ export function TicketForm({ d, set, start }: Part) {
 const topicOf = (d: Record<string, any>, start: Start) => start.more?.topics.find((t) => t.id === d.topic), name = (t: { tr: string; en: string }) => (uiLang() === 'en' ? t.en : t.tr);
 export function checkTalk(d: Record<string, any>, start: Start): [string, string] {
   const t = topicOf(d, start), text = String(d.text ?? '').trim();
-  return [!d.project ? tx('Choose the site.') : !t && !text ? tx('Choose a topic or write one.') : !num(d.people) ? tx('Enter how many people were there.') : '', t ? name(t) : text.split('\n')[0]];
+  return [!d.project ? tx('Choose the site.') : !t && !text ? tx('Choose a topic or write one.') : unreadable(d.people) || (!num(d.people) ? tx('Enter how many people were there.') : ''), t ? name(t) : text.split('\n')[0]];
 }
 /** Ten minutes before work: the topic that fits today, its points in large letters, and who was there. */
 export function TalkForm({ d, set, start }: Part) {

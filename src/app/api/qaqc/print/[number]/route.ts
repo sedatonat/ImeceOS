@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { KIND, RESULT, itemFails, limits, type Answer, type CItem } from '@/lib/qaqc';
 import { fmtDateTimeS } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { tx, uiLang, uiLocale } from '@/lib/tx';
 
 const e = (v: any) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -22,7 +23,7 @@ export async function GET(_: NextRequest, { params }: { params: { number: string
   const items: CItem[] = cl?.items ?? [], ans: Answer[] = i.answers ?? [];
   const PN: Record<string, string> = { QC: tx('Quality (QC)'), CONSULTANT: tx('Consultant'), CLIENT: tx('Client'), THIRD: tx('3rd party'), CONTRACTOR: tx('Contractor') };
   const sigRows = (sg ?? []).map((x: any) => `<tr><td>${e(PN[x.party] ?? x.party)}</td><td>${e([x.profiles?.first_name, x.profiles?.last_name].filter(Boolean).join(' ') || x.profiles?.email)}</td><td><b>${e(x.decision === 'NOSHOW' ? tx('Did not attend') : x.decision)}</b></td><td>${fmtDateTimeS(x.signed_at)}</td><td>${e(x.comment ?? '')}</td><td style="font:9px monospace">${e(x.sig_hash)}</td></tr>`).join('');
-  const rows = items.map((it, k) => { const a = ans.find((x) => x.i === k), f = itemFails(it, a); return `<tr><td>${k + 1}</td><td>${e(it.t)}${it.crit ? ` <b>(${tx('critical')})</b>` : ''}</td><td>${e(it.k === 'number' ? limits(it) : '')}</td><td>${a ? e(a.v === 'ok' ? tx('Acceptable') : a.v === 'nok' ? tx('Not acceptable') : a.v === 'na' ? '—' : a.v) : ''}</td><td>${f === true ? '✗' : f === false ? '✓' : ''}</td><td>${e(a?.note ?? '')}</td></tr>`; }).join('');
+  const rows = items.map((it, k) => { const a = ans.find((x) => x.i === k), f = itemFails(it, a); return `<tr><td>${k + 1}</td><td>${e(it.t)}${it.crit ? ` <b>(${tx('critical')})</b>` : ''}</td><td>${e(it.k === 'number' ? limits(it) : '')}</td><td>${a ? e(a.v === 'ok' ? tx('Acceptable') : a.v === 'nok' ? tx('Not acceptable') : a.v === 'na' ? '—' : it.k === 'number' ? numberInput(a.v) : a.v) : ''}</td><td>${f === true ? '✗' : f === false ? '✓' : ''}</td><td>${e(a?.note ?? '')}</td></tr>`; }).join('');
   const box = (k: string) => `<span class="b">${i.result === k ? '■' : '□'}</span> ${e(RESULT[k].l)}`;
   const html = `<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${e(i.number)}</title>
 <style>body{font:12px/1.5 -apple-system,Segoe UI,Arial,sans-serif;color:#111;margin:28px}h1{font-size:18px;margin:4px 0}.k{color:#666;font-size:10px;text-transform:uppercase;letter-spacing:.14em}

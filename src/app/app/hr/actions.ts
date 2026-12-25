@@ -4,7 +4,7 @@ import { requireActive } from '@/lib/session';
 import { str, num, bool } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
 import { leaveAsked, leaveDecided } from './notices';
-import { fmtDay } from '@/lib/format';
+import { fmtDay, fmtNum } from '@/lib/format';
 import { documentsDue } from '@/lib/hr-documents';
 import { tx } from '@/lib/tx';
 
@@ -47,7 +47,7 @@ export async function askLeave(f: FormData) {
   const { data: e } = await supabase.from('hr_employees').select('first_name, last_name, user_id').eq('id', employee_id).maybeSingle();
   await leaveAsked(supabase, user.id, data, e ? `${e.first_name} ${e.last_name}` : '', e?.user_id);
   revalidatePath('/app/hr');
-  ok(tx('Leave request sent: {a} working days.', { a: String(data.days).replace('.', ',') }));
+  ok(tx('Leave request sent: {a} working days.', { a: fmtNum(data.days) }));
 }
 
 /** A person cancels their own pending leave (rule and function in the database: Block 1, hr_cancel_leave). */

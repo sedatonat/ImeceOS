@@ -26,9 +26,10 @@ export async function saveTender(f: FormData) {
   if (!row.title || !row.client) fail(tx('Job name and client are required.'));
   const visit = str(f, 'visit_on'), docs = str(f, 'docs_on');
   if (visit && docs && visit < docs) fail(tx('The site visit cannot be before the day the documents came.'));
+  const file = { ...pick(f, ['place', 'lead_id', 'visit_on', 'docs_on', 'questions_by', 'opens_on', 'valid_until', 'starts_on']), kind: str(f, 'kind') ?? 'public', work_type: str(f, 'work_type') ?? 'building', country: str(f, 'country')?.toUpperCase() ?? null, duration_days: whole(f, 'duration_days'), bond_amount: num(f, 'bond_amount') };
   const r = id ? await supabase.from('crm_tenders').update(row).eq('id', id).select('id').maybeSingle() : await supabase.from('crm_tenders').insert(row).select('id').maybeSingle();
   must(r); id = (r.data as { id: string }).id;
-  await saveFile(supabase, id, { ...pick(f, ['place', 'lead_id', 'visit_on', 'docs_on', 'questions_by', 'opens_on', 'valid_until', 'starts_on']), kind: str(f, 'kind') ?? 'public', work_type: str(f, 'work_type') ?? 'building', country: str(f, 'country')?.toUpperCase() ?? null, duration_days: whole(f, 'duration_days'), bond_amount: num(f, 'bond_amount') });
+  await saveFile(supabase, id, file);
   await audit(supabase, user, 'tender_save', id);
   refresh();
   ok(tx('Saved'), home(id));

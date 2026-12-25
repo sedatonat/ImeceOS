@@ -7,6 +7,7 @@ import { audit } from '@/lib/audit';
 import { fetchAll } from '@/lib/fetch-all';
 import { str, num } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
+import { fileLang, notNumber, parseNumber } from '@/lib/number';
 import { parseSheet } from '@/lib/sheet';
 import { RESERVE_SHEET } from '@/lib/reserve-sheet';
 import { todayIst } from '@/lib/day';
@@ -35,7 +36,7 @@ export async function uploadReserves(f: FormData) {
   if (!may) fail(tx('You do not have permission for this action.'));
   const file = f.get('file') as File | null;
   if (!file || !file.size) fail(tx('Select a file.'));
-  const rows = parseSheet(await file.text()).slice(1);
+  const text = await file.text(), lang = fileLang(text), rows = parseSheet(text).slice(1);
   if (!rows.length) fail(tx('No rows to upload were found.'));
   if (rows.length > 2000) fail(tx('At most 2000 rows can be uploaded at once.'));
   const [{ data: projects }, { data: every }] = await Promise.all([supabase.from('projects').select('id, job_no'), fetchAll<{ id: string; name: string; status: string }>(() => supabase.from('vendors').select('id, name, status').neq('status', 'merged'))]);
@@ -48,7 +49,7 @@ export async function uploadReserves(f: FormData) {
     RESERVE_SHEET.forEach(([key, label], j) => {
       const v = (r[j] ?? '').trim();
       if (!v) { if (key === 'description' || key === 'qty') bad(tx('{field} is required.', { field: tx(label) })); return; }
-      if (['qty', 'unit_price', 'official_qty'].includes(key)) { const n = Number(v.replace(/\s/g, '').replace(',', '.')); if (Number.isFinite(n) && n >= 0) rec[key] = n; else bad(tx('{field}: not a number.', { field: tx(label) })); }
+      if (['qty', 'unit_price', 'official_qty'].includes(key)) { const n = parseNumber(v, lang); if (n !== null && n >= 0) rec[key] = n; else bad(`${tx(label)}: ${notNumber(v)}`); }
       else if (key === 'job_no') { const p = (projects ?? []).find((x) => x.job_no === v); if (p) rec.project_id = p.id; else bad(tx('Unknown project: {name}', { name: v })); }
       else if (key === 'vendor') { const p = (vendors ?? []).find((x) => x.name.toLocaleLowerCase('tr') === v.toLocaleLowerCase('tr')); if (p) rec.vendor_id = p.id; else bad(tx('Unknown vendor: {name}', { name: v })); }
       else if (key === 'buyer_email') { const p = (people ?? []).find((x) => x.email?.toLowerCase() === v.toLowerCase()); if (p) rec.buyer = p.id; else bad(tx('Unknown user: {name}', { name: v })); }

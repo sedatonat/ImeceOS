@@ -112,9 +112,9 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
                 <td className="font-mono">{fmtNum(k.item_no)}</td>
                 <td><input form={'pk' + k.id} name="description" defaultValue={k.description} className="input !py-1" /></td>
                 <td className="text-end">{fmtNum(k.qty, 3)} {k.unit}</td>
-                <td><input form={'pk' + k.id} name="weight_coef" defaultValue={k.weight_coef} className="input !w-20 !py-1" /></td>
-                <td><input form={'pk' + k.id} name="net_weight" defaultValue={k.net_weight ?? ''} className="input !w-20 !py-1" /></td>
-                <td><input form={'pk' + k.id} name="gross_weight" defaultValue={k.gross_weight ?? ''} className="input !w-20 !py-1" /></td>
+                <td><input form={'pk' + k.id} name="weight_coef" defaultValue={numberInput(k.weight_coef)} className="input !w-20 !py-1" /></td>
+                <td><input form={'pk' + k.id} name="net_weight" defaultValue={numberInput(k.net_weight)} className="input !w-20 !py-1" /></td>
+                <td><input form={'pk' + k.id} name="gross_weight" defaultValue={numberInput(k.gross_weight)} className="input !w-20 !py-1" /></td>
                 <td><input form={'pk' + k.id} name="notes" defaultValue={k.notes ?? ''} className="input !py-1" /></td>
                 <td><form id={'pk' + k.id} action={savePackItem}><input type="hidden" name="id" value={k.id} /><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-gold">{tx('Save')}</button></form></td>
                 <td><form action={splitPackItem} className="flex gap-1"><input type="hidden" name="id" value={k.id} /><input type="hidden" name="po_id" value={po.id} /><input name="parts" placeholder="10; 15" className="input !w-20 !py-1" /><button className="text-[12px] text-gold">{tx('Split')}</button></form></td>
@@ -174,7 +174,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
             <input name="title" defaultValue={po.title} disabled={!editable} className="input" />
             <textarea name="remarks" defaultValue={po.remarks ?? ''} rows={3} placeholder={tx('Description / special terms')} disabled={!editable} className="input" />
             <div className="grid grid-cols-2 gap-2"><input name="delivery_place" defaultValue={po.delivery_place ?? ''} placeholder={tx('Delivery location')} disabled={!editable} className="input" /><DateField name="delivery_date" defaultValue={po.delivery_date ?? ''} disabled={!editable} className="input" /></div>
-            <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">{tx('Advance %')}<input name="advance_pct" defaultValue={po.advance_pct} disabled={!editable} className="input" /></label><label className="text-[11px] text-muted">{tx('Retention deduction %')}<input name="retention_pct" defaultValue={po.retention_pct} disabled={!editable} className="input" /></label></div>
+            <div className="grid grid-cols-2 gap-2"><label className="text-[11px] text-muted">{tx('Advance %')}<input name="advance_pct" defaultValue={numberInput(po.advance_pct)} disabled={!editable} className="input" /></label><label className="text-[11px] text-muted">{tx('Retention deduction %')}<input name="retention_pct" defaultValue={numberInput(po.retention_pct)} disabled={!editable} className="input" /></label></div>
           </div>
           <div className="space-y-2">
             <p className="kicker">{tx('PO details')}</p>

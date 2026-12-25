@@ -2,6 +2,7 @@
 // earned value, LTIFR / TRIR, notice period and CSV / MS Project XML / P6 XER import.
 // Calendar days are used; the finish day is included (a 3-day activity starts on the 1st and ends on the 3rd). Duration 0 = milestone.
 // Tests run this file directly in Node (with tests/load.mjs): TypeScript that only needs type stripping (no enum, no '@/' imports).
+import { notNumber, parseSmall } from './number';
 import { tx } from './tx';
 
 export type LinkType = 'FS' | 'SS' | 'FF';
@@ -205,7 +206,7 @@ export function readDate(v?: string | null): string | null {
   if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
   return null;
 }
-const readNum = (v?: string | null) => { const s = String(v ?? '').trim().replace('%', '').replace(',', '.'); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : null; };
+const readNum = (v?: string | null) => { const n = parseSmall((v ?? '').replace('%', '')); return Number.isNaN(n) ? null : n; };
 
 /** Predecessor notation: "A10", "A10FS+2", "A20 SS -1", "A30FF" — separated by commas or semicolons. */
 export function parsePredecessors(text?: string | null): { code: string; type: LinkType; lag: number }[] {
@@ -256,7 +257,8 @@ export function parseCsvSchedule(text: string): Imported {
   rows.slice(1).forEach((r, i) => {
     const code = g(r, 'code'), name = g(r, 'name');
     if (!code || !name) { warnings.push(tx('Row {n}: code or name is empty, skipped.', { n: i + 2 })); return; }
-    activities.push({ code, name, start: readDate(g(r, 'start')), finish: readDate(g(r, 'finish')), duration: readNum(g(r, 'duration')), weight: readNum(g(r, 'weight')), responsible: g(r, 'responsible') || null, progress: readNum(g(r, 'progress')), wps: g(r, 'wps') || null });
+    const read = (k: string) => { const cell = g(r, k), n = readNum(cell); if (cell && n === null) warnings.push(tx('Row {n}: {errors}', { n: i + 2, errors: notNumber(cell) })); return n; };
+    activities.push({ code, name, start: readDate(g(r, 'start')), finish: readDate(g(r, 'finish')), duration: read('duration'), weight: read('weight'), responsible: g(r, 'responsible') || null, progress: read('progress'), wps: g(r, 'wps') || null });
     for (const p of parsePredecessors(g(r, 'pred'))) links.push({ pred: p.code, succ: code, type: p.type, lag: p.lag });
   });
   return { activities, links, warnings };

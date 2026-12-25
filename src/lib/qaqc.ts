@@ -1,3 +1,4 @@
+import { numberInput, parseNumber, parseSmall } from './number';
 import { tx, uiLocale } from './tx';
 import { LC } from './tx-labels';
 /** QA/QC module (board decision 47) · constants and helpers. Data model: supabase/migrations/0028_qaqc.sql */
@@ -72,24 +73,23 @@ export function itemFails(it: CItem, a?: Answer): boolean | null {
   if (!a || a.v === '' || a.v === 'na') return null;
   if (it.k === 'check') return a.v === 'nok';
   if (it.k === 'number') {
-    const v = Number(String(a.v).replace(',', '.'));
-    if (!isFinite(v)) return null;
+    const v = parseSmall(a.v);   // stored as plain text by recordResult
+    if (v === null || Number.isNaN(v)) return null;
     return (it.min != null && v < it.min) || (it.max != null && v > it.max);
   }
   return null;
 }
-export const limits = (it: CItem) => [it.min != null ? `≥ ${it.min}` : '', it.max != null ? `≤ ${it.max}` : ''].filter(Boolean).join(' · ') + (it.u ? ` ${it.u}` : '');
+export const limits = (it: CItem) => [it.min != null ? `≥ ${numberInput(it.min)}` : '', it.max != null ? `≤ ${numberInput(it.max)}` : ''].filter(Boolean).join(' · ') + (it.u ? ` ${it.u}` : '');
 
-/** Line syntax "text | type | min | max | unit | !" (template editor). */
+/** Line syntax "text | type | min | max | unit | !" (template editor). A limit that cannot be read becomes NaN: the action refuses it. */
 export function parseItems(src: string): CItem[] {
   return src.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
     const [t, k, min, max, u, c] = l.split('|').map((x) => x.trim());
     const kind = (['check', 'number', 'text', 'photo'].includes(k) ? k : k === 'ölçüm' ? 'number' : k === 'foto' ? 'photo' : 'check') as CItem['k'];
-    const n = (x?: string) => (x && isFinite(Number(x.replace(',', '.'))) ? Number(x.replace(',', '.')) : null);
-    return { t: t.replace(/^!\s*/, ''), k: kind, min: n(min), max: n(max), u: u || null, crit: c === '!' || c === 'kritik' || t.startsWith('!') };
+    return { t: t.replace(/^!\s*/, ''), k: kind, min: parseNumber(min), max: parseNumber(max), u: u || null, crit: c === '!' || c === 'kritik' || t.startsWith('!') };
   });
 }
-export const itemsToText = (items: CItem[]) => items.map((it) => [it.crit ? `! ${it.t}` : it.t, it.k, it.min ?? '', it.max ?? '', it.u ?? ''].join(' | ').replace(/( \| )+$/, '')).join('\n');
+export const itemsToText = (items: CItem[]) => items.map((it) => [it.crit ? `! ${it.t}` : it.t, it.k, numberInput(it.min), numberInput(it.max), it.u ?? ''].join(' | ').replace(/( \| )+$/, '')).join('\n');
 
 // ── Punch ────────────────────────────────────────────────────────────────────
 export const PUNCH_CAT: Record<string, { l: string; c: string; desc: string }> = LC({

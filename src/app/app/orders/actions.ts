@@ -9,6 +9,7 @@ import { fail, ok } from '@/lib/fail';
 import { PO_LINE_EXTRA, PO_FOLLOW_UP, readFields } from '@/lib/line-fields';
 import { unitFromCode } from '@/lib/units';
 import { readNumber } from '@/lib/form-number';
+import { fmtNum } from '@/lib/format';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { incotermFields } from '@/lib/incoterms';
@@ -23,12 +24,35 @@ const headerExtra = (f: FormData, keys: string[]) => Object.fromEntries(keys.fil
 /** Line fields that travel from the requisition line to the order line. */
 const fromMrLine = (l: any) => ({ category_code: l.category_code, third_party_code: l.third_party_code, brand: l.brand, model: l.model, classification_1: l.classification_1, classification_2: l.classification_2, stock_code_2: l.item_code && l.item_code !== l.stock_code ? l.item_code : null });
 
+/** The ticked requisition lines as order lines. A quantity over what is left is refused, unless the company allows an overage (the order then needs its approval). */
+async function linesFromMr(supabase: any, f: FormData, mr_id: string) {
+  const { data: bal } = await supabase.from('mr_line_balance').select('*').eq('mr_id', mr_id);
+  const { data: lines } = await supabase.from('mr_lines_r').select('*').eq('mr_id', mr_id).eq('deleted', false).order('item_no');
+  const over = await overageEnabled(supabase), vat_pct = num(str(f, 'vat_pct')) ?? 20, rows: any[] = [];
+  for (const l of lines ?? []) {
+    if (f.get(`sel_${l.id}`) !== 'on') continue;
+    const left = Number((bal ?? []).find((x: any) => x.mr_line_id === l.id)?.remaining ?? l.qty), qty = num(str(f, `qty_${l.id}`)) ?? left;
+    if (!over && qty > left) fail(tx('“{item}”: you wrote {a}, but only {b} is left on the requisition.', { item: l.description, a: fmtNum(qty, 3), b: fmtNum(left, 3) }));
+    if (qty <= 0) continue;
+    rows.push({
+      mr_line_id: l.id, item_no: rows.length + 1, description: l.description, qty, unit: l.unit,
+      unit_price: num(str(f, `price_${l.id}`)) ?? Number(l.est_unit_price ?? 0),
+      vat_pct, cost_code: l.cost_code, wps_code: l.wps_code, ros_date: l.ros_date,
+      stock_code: l.stock_code, work_code: l.work_code, material_type: l.material_type, buyer: l.buyer, tag_no: l.tag_no, drawing_no: l.drawing_no,
+      manufacturer: l.manufacturer, supplier_part_no: l.supplier_part_no, system_code: l.system_code, size_info: l.size_info, material_info: l.material_info,
+      ...fromMrLine(l),
+    });
+  }
+  return rows;
+}
+
 export async function createPo(f: FormData) {
   const { supabase, user } = await requireActive();
   const mr_id = str(f, 'mr_id');
   // checked before the order exists: a refusal afterwards would leave an empty order behind, and a second one after the next try
   if (['sole_source', 'client_nominated', 'own_initiative'].includes(str(f, 'bidding_type') ?? '') && !str(f, 'sole_reason')) fail(tx('A justification is required for single source / client nominated / site initiative procurement.'));
   if (mr_id) await requirePrice(supabase);
+  const rows = mr_id ? await linesFromMr(supabase, f, mr_id) : [];
   const { data: po, error } = await supabase.from('po').insert({
     ...headerExtra(f, ['company_id', 'job_number_id', 'country', 'city', 'delivery_address']),
     ...(str(f, 'opening_date') ? { opening_date: str(f, 'opening_date') } : {}),
@@ -53,30 +77,7 @@ export async function createPo(f: FormData) {
   }).select('id, number').single();
   if (error) fail(error.message);
 
-  if (mr_id) {
-    // Selected requisition lines; cannot exceed the remaining quantity (Round 32)
-    const { data: bal } = await supabase.from('mr_line_balance').select('*').eq('mr_id', mr_id);
-    const { data: lines } = await supabase.from('mr_lines_r').select('*').eq('mr_id', mr_id).eq('deleted', false);
-    const rows: any[] = [];
-    const over = await overageEnabled(supabase); // over the remaining quantity is allowed; the order then needs the overage approval
-    let n = 1;
-    for (const l of lines ?? []) {
-      if (f.get(`sel_${l.id}`) !== 'on') continue;
-      const b = (bal ?? []).find((x: any) => x.mr_line_id === l.id);
-      const asked = num(str(f, `qty_${l.id}`)) ?? Number(b?.remaining ?? l.qty);
-      const qty = over ? asked : Math.min(asked, Number(b?.remaining ?? l.qty));
-      if (qty <= 0) continue;
-      rows.push({
-        po_id: po.id, mr_line_id: l.id, item_no: n++, description: l.description, qty, unit: l.unit,
-        unit_price: num(str(f, `price_${l.id}`)) ?? Number(l.est_unit_price ?? 0),
-        vat_pct: num(str(f, 'vat_pct')) ?? 20, cost_code: l.cost_code, wps_code: l.wps_code, ros_date: l.ros_date,
-        stock_code: l.stock_code, work_code: l.work_code, material_type: l.material_type, buyer: l.buyer, tag_no: l.tag_no, drawing_no: l.drawing_no,
-        manufacturer: l.manufacturer, supplier_part_no: l.supplier_part_no, system_code: l.system_code, size_info: l.size_info, material_info: l.material_info,
-        ...fromMrLine(l),
-      });
-    }
-    if (rows.length) await supabase.from('po_lines').insert(rows);
-  }
+  if (rows.length) await supabase.from('po_lines').insert(rows.map((r) => ({ po_id: po.id, ...r })));
   await audit(supabase, user, 'create_po', po.number, { mr_id });
   redirect(`/app/orders/${po.id}`);
 }
@@ -306,7 +307,7 @@ export async function savePackItem(f: FormData) {
 export async function splitPackItem(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
-  const parts = (str(f, 'parts') ?? '').split(/[;+\s]+/).map((x) => Number(x.replace(',', '.'))).filter((x) => x > 0);
+  const parts = (str(f, 'parts') ?? '').split(/[;+\s]+/).map((x) => readNumber(x) ?? 0).filter((x) => x > 0);
   const { data: it } = await supabase.from('po_pack_items').select('*').eq('id', id).single();
   const sum = parts.reduce((a, b) => a + b, 0);
   if (!parts.length || sum >= Number(it.qty)) fail(tx('The sum of the parts ({sum}) must be less than the item quantity ({qty}); the remainder stays in the first item.', { sum, qty: it.qty }));

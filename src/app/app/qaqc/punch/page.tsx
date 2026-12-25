@@ -7,6 +7,7 @@ import { DISC, PUNCH_CAT, PUNCH_NEXT, PUNCH_OPEN, PUNCH_STATUS, QC, ballInCourt,
 import { Cat, Chips, Empty, F, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups, systemScope } from '../ui';
 import { createPunch, deductPunch, movePunch, ncrFromPunch } from '../actions';
 import { fmtDay, fmtDateTimeS } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,8 +140,8 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="backcharge" defaultChecked={cur.backcharge} className="h-4 w-4" />{' '}{tx('Charge to company (back-charge)')}</label>
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="deduct" defaultChecked={cur.deduct} className="h-4 w-4" />{' '}{tx('Deduct from progress payment')}</label>
               <div className="grid grid-cols-2 gap-2">
-                <F l={tx('Estimated cost')}><input name="cost_est" defaultValue={cur.cost_est ?? ''} inputMode="decimal" className="input" /></F>
-                <F l={tx('Deduction amount')}><input name="deduct_amount" defaultValue={cur.deduct_amount ?? ''} inputMode="decimal" placeholder={tx('cost if empty')} className="input" /></F>
+                <F l={tx('Estimated cost')}><input name="cost_est" defaultValue={numberInput(cur.cost_est)} inputMode="decimal" className="input" /></F>
+                <F l={tx('Deduction amount')}><input name="deduct_amount" defaultValue={numberInput(cur.deduct_amount)} inputMode="decimal" placeholder={tx('cost if empty')} className="input" /></F>
                 <F l={tx('Subcontract (PO)')} className="col-span-2"><select name="po_id" defaultValue={cur.po_id ?? ''} className="input"><option value="">—</option>{(myPos.length ? myPos : pos ?? []).map((o: any) => <option key={o.id} value={o.id}>{o.number} · {o.title}</option>)}</select></F>
               </div>
               <button className="btn-ghost" disabled={!!cur.hakedis_id}>{tx('Save')}</button>

@@ -39,7 +39,7 @@ export default async function NewItem({ searchParams }: { searchParams: { space?
           <Field l={tx('Assigned to')}><select name="assignee_id" defaultValue={searchParams.assignee ?? user.id} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
           <Field l={tx('Priority')}><select name="priority" defaultValue="normal" className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2"><Field l={tx('Start')}><DateField name="start_date" className="input" /></Field><Field l={`${tx('Due')} *`}><DateField name="due_date" required defaultValue={searchParams.due ?? ''} className="input" /></Field></div>
-          <Field l={tx('Estimate (hours)')}><input type="number" step="0.5" name="estimate_h" className="input" /></Field>
+          <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" className="input" /></Field>
           <ExtraFields categories={chosen?.categories ?? []} people={people} />
           <Field l={tx('Parent task / epic (key)')}><input name="parent_key" defaultValue={searchParams.parent ?? ''} className="input font-mono uppercase" placeholder="IST01-PRC-128" /></Field>
           <Field l={tx('Labels (comma separated)')}><input name="labels" className="input" /></Field>
