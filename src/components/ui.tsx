@@ -142,13 +142,15 @@ export function Stat({ label, value, sub, icon: Icon, tone, href, ring, bar, spa
   const big = tone && tone !== 'muted';
   // Sums in several currencies: smaller, and a line never ends between an amount and its currency.
   const parts = typeof value === 'string' && value.includes(' + ') ? value.split(' + ') : null;
+  // A long amount gets smaller with the card instead of running out of it.
+  const long = typeof value === 'string' && !parts && value.length > 9 && !/ .* /.test(value) ? { fontSize: `clamp(13px, ${Math.round(160 / value.length * 10) / 10}cqi, 26px)` } : undefined;
   const body = (
     <>
       <p className="flex items-center gap-2 text-[12px] font-medium text-muted">{Icon && <Icon size={15} className="shrink-0" />}<span className="truncate">{label}</span></p>
-      <div className="mt-1 flex items-end justify-between gap-3">
-        <p className={`min-w-0 ${parts ? 'text-[20px]' : 'text-[26px]'} font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{parts ? parts.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < parts.length - 1 && ' +'}</span></Fragment>) : value}</p>
+      <div className="mt-1 flex items-end justify-between gap-3 [container-type:inline-size]">
+        <p style={long} className={`min-w-0 ${parts ? 'text-[20px]' : 'text-[26px]'} font-semibold leading-tight tabular-nums ${big ? TONE_TXT[tone] : ''}`}>{parts ? parts.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < parts.length - 1 && ' +'}</span></Fragment>) : value}</p>
         {ring !== undefined && <Ring value={ring} tone={tone ?? 'gold'} />}
-        {spark && <Spark values={spark} tone={tone ?? 'gold'} />}
+        {spark && !long && <Spark values={spark} tone={tone ?? 'gold'} />}
       </div>
       {bar && <div className="mt-2"><Bar value={bar.v} max={bar.max} tone={bar.tone ?? tone ?? 'gold'} /></div>}
       {sub && <p className="mt-1 truncate text-[12px] text-muted">{sub}</p>}
@@ -449,6 +451,15 @@ export function FormSection({ n, title, hint, children, cols = 2 }: { n?: number
       </div>
       <div className={`grid gap-3 ${cols === 2 ? 'sm:grid-cols-2' : cols === 3 ? 'sm:grid-cols-3' : ''}`}>{children}</div>
     </section>
+  );
+}
+/** Fields that are seldom needed, folded away: the line says what is inside. Never put a required field here. `open` when one of them already holds something worth seeing. */
+export function MoreFields({ title, what, open, children, cols = 2 }: { title?: ReactNode; what: ReactNode; open?: boolean; children: ReactNode; cols?: 1 | 2 | 3 }) {
+  return (
+    <details open={open} className="group/more border-t border-border/70 py-3 sm:col-span-full">
+      <summary className="flex min-h-[36px] cursor-pointer list-none flex-wrap items-center gap-x-2 text-[13px] font-semibold"><span aria-hidden className="text-muted transition group-open/more:rotate-90">›</span>{title ?? tx('More details')}<span className="text-[12px] font-normal text-muted">{what}</span></summary>
+      <div className={`mt-3 grid gap-3 ${cols === 2 ? 'sm:grid-cols-2' : cols === 3 ? 'sm:grid-cols-3' : ''}`}>{children}</div>
+    </details>
   );
 }
 /** Labelled field wrapper. */

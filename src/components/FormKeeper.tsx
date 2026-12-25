@@ -23,6 +23,9 @@ export const sigOf = (f: HTMLFormElement) => elems(f).map((e) => (e.type === 'hi
 export const keepable = (e: El) => !SKIP.has(e.type) && !e.disabled && !(e.name ?? '').startsWith('$ACTION') && !(!e.name && (e.type === 'date' || e.getAttribute('aria-hidden') === 'true'));
 
 export function setValue(e: El, v: string) {
+  // What the person had typed into a folded part must be seen again.
+  const typed = e instanceof HTMLInputElement && (e.type === 'checkbox' || e.type === 'radio') ? e.defaultChecked !== (v === '1') : e instanceof HTMLSelectElement ? e.value !== v : e.defaultValue !== v;
+  if (typed) for (let n: HTMLElement | null = e.parentElement; n; n = n.parentElement) if (n instanceof HTMLDetailsElement) n.open = true;
   if (e instanceof HTMLInputElement && (e.type === 'checkbox' || e.type === 'radio')) {
     e.checked = v === '1';
   } else {

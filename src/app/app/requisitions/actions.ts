@@ -47,6 +47,25 @@ export async function createMr(f: FormData) {
   ok(tx('Requisition {number} created.{lineMsg}', { number: data.number, lineMsg }), `/app/requisitions/${data.id}`);
 }
 
+/** The same need again: a new draft with the header and the items of an earlier requisition. Dates, urgency, reasons and approvals belong to the old one and stay there. */
+export async function copyMr(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const { data: old, error: oe } = await supabase.from('mr').select('id, number, rev, title, remarks, project_id, division, mr_type, commodity, wps_code, budget_item, category_code, company_id, job_number_id').eq('id', str(f, 'id')!).maybeSingle();
+  if (oe) fail(oe);
+  if (!old) fail(tx('Requisition not found.'));
+  const { id: oldId, number: oldNumber, rev: oldRev, ...head } = old;
+  const { data: items, error: ie } = await supabase.from('mr_lines_r')
+    .select('item_no, description, material_type, item_code, stock_code, work_code, cost_code, wps_code, qty, unit, entered_qty, entered_unit, est_unit_price, currency, tag_no, drawing_no, notes, manufacturer, brand, model, system_code, size_info, supplier_part_no, third_party_code, material_info, standard_ref, sample_required, acceptance_test, spec_doc_id, category_code, classification_1, classification_2')
+    .eq('mr_id', oldId).eq('rev', oldRev).eq('deleted', false).order('item_no');
+  if (ie) fail(ie);
+  const { data, error } = await supabase.from('mr').insert({ ...head, originator: user.id, urgency: 'normal' }).select('id, number, rev').single();
+  if (error) fail(error);
+  const { error: le } = items?.length ? await supabase.from('mr_lines').insert(items.map((l: any, i: number) => ({ ...l, item_no: i + 1, mr_id: data.id, rev: data.rev ?? 0 }))) : { error: null };
+  await audit(supabase, user, 'create_mr', data.number, { copied_from: oldNumber });
+  if (le) fail(tx('Requisition {number} was opened, but its items could not be copied: {message}', { number: data.number, message: le.message }));
+  ok(tx('Requisition {number} was opened as a copy of {old}. Check the quantities and enter the date you need it.', { number: data.number, old: oldNumber }), `/app/requisitions/${data.id}`);
+}
+
 /** Header edit: title, description, private note, BLIO (locked once sent for approval), ROS, WPS. */
 export async function updateMr(f: FormData) {
   const { supabase, user } = await requireActive();

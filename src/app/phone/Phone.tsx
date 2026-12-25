@@ -4,7 +4,7 @@ import { AlertTriangle, Camera, ChevronLeft, ChevronRight, CloudOff, FileSignatu
 import CodeScanner, { loadReader } from '@/components/CodeScanner';
 import { findItems, findPlace, search, type PhoneItem, type PhonePlace } from '@/lib/phone-codes';
 import { clearPhone, drop, entries, kvDel, kvGet, kvSet, put, sendAll, shrink, type Entry, type Kind, type Net } from '@/lib/phone-store';
-import { fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum } from '@/lib/format';
 import { amountOf as num, numberInput, unreadable } from '@/lib/number';
 import { tx, uiLocale } from '@/lib/tx';
 import { Choose, Chips, dayIst, F, INPUT, Step, type Part, type Start } from './parts';
@@ -202,19 +202,27 @@ function Fill({ kind, start, save }: { kind: Kind; start: Start; save: (k: Kind,
 function Daily({ d, set, start }: Part) {
   const crews: { crew: string; trade: string | null; n: number | string }[] = d.crews ?? [];
   const project = d.project as string | undefined, forP = d.crewsOf as string | undefined;
+  const last = start.last?.find((x) => x.p === project), offers = ([[tx('What was planned for today'), last?.plan], [tx('What was done last time'), last?.work]] as [string, string | null | undefined][]).filter((x): x is [string, string] => !!x[1]);
   useEffect(() => { if (project && forP !== project) set({ crewsOf: project, crews: start.can.crews ? start.crews.filter((c) => c.p === project).map(({ crew, trade, n }) => ({ crew, trade, n })) : [], out: [] }); });
   return (
     <>
       <Choose label={tx('Which site?')} value={project} rows={start.projects} onChange={(v) => set({ project: v })} />
-      <F label={tx('Day')}><input type="date" max={dayIst()} value={d.date ?? ''} onChange={(e) => set({ date: e.target.value || dayIst() })} className={INPUT} /></F>
       <Chips label={tx('Weather')} value={d.weather} rows={WEATHER.map(([k, en]) => [k, tx(en)])} onChange={(v) => set({ weather: v })} />
       {crews.length > 0 && <section className="space-y-2">
         <h2 className="text-[13px] font-medium">{tx('Crews')} <span className="font-normal text-muted">{tx('(numbers of the last timesheet, correct them)')}</span></h2>
         {crews.map((c, i) => <div key={c.crew} className="card px-4 py-2.5"><div className="flex items-center justify-between gap-2"><b className="min-w-0 text-[15px] font-semibold">{c.crew}</b><Step name={c.crew} value={c.n} onChange={(v) => set({ crews: crews.map((x, j) => (j === i ? { ...x, n: v } : x)) })} /></div><Output d={d} set={set} start={start} crew={c.crew} /></div>)}
-        <F label={tx('Working hours per person')}><input inputMode="decimal" value={d.hours ?? '8'} onChange={(e) => set({ hours: e.target.value })} className={INPUT} /></F>
       </section>}
+      {offers.length > 0 && !String(d.text ?? '').trim() && <section className="space-y-2"><h2 className="text-[13px] font-medium">{tx('Start from the last report')} <span className="font-normal text-muted">{fmtDate(last!.d)}</span></h2>
+        {offers.map(([l, t]) => <button key={l} type="button" onClick={() => set({ text: t })} className="btn-ghost relief-sm min-h-[52px] w-full !flex-col !items-start !gap-0.5 !whitespace-normal py-2.5 text-start"><b className="text-[15px] font-semibold">{l}</b><span className="line-clamp-2 text-[13px] font-normal text-muted">{t}</span></button>)}</section>}
       <F label={tx('Work of the day')}><textarea rows={4} value={d.text ?? ''} onChange={(e) => set({ text: e.target.value })} className={INPUT} placeholder={tx('e.g. Block B, floor 3 slab concrete poured')} /></F>
-      <F label={tx('Hours the work stood still')}><input inputMode="decimal" value={d.stopped ?? ''} onChange={(e) => set({ stopped: e.target.value })} placeholder="0" className={INPUT} /></F>
+      <details className="card px-4 py-3" open={!!num(d.stopped) || (!!d.date && d.date !== dayIst())}>
+        <summary className="flex min-h-[36px] cursor-pointer items-center text-[14px] font-medium">{tx('Another day, other hours, or the work stood still')}</summary>
+        <div className="mt-3 space-y-4">
+          <F label={tx('Day')}><input type="date" max={dayIst()} value={d.date ?? ''} onChange={(e) => set({ date: e.target.value || dayIst() })} className={INPUT} /></F>
+          <F label={tx('Working hours per person')}><input inputMode="decimal" value={d.hours ?? '8'} onChange={(e) => set({ hours: e.target.value })} className={INPUT} /></F>
+          <F label={tx('Hours the work stood still')}><input inputMode="decimal" value={d.stopped ?? ''} onChange={(e) => set({ stopped: e.target.value })} placeholder="0" className={INPUT} /></F>
+        </div>
+      </details>
     </>
   );
 }

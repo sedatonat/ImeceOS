@@ -77,7 +77,6 @@ export default function HalfForms({ user }: { user: string }) {
     if (f) {
       const list = elems(f);
       half.fields.forEach(([i, name, v]) => { const e = list[i]; if (e && e.name === name && keepable(e)) setValue(e, v); });
-      for (let n: HTMLElement | null = list[half.fields[0][0]] ?? f; n; n = n.parentElement) if (n instanceof HTMLDetailsElement) n.open = true;
       f.scrollIntoView({ block: 'nearest' });
     }
     setHalf(null);

@@ -71,6 +71,16 @@ test('0128: a short delivery opens a shortage record; an excess is not put on th
   await as(admin, 'select field_photo($1,$2,10)', [id, `${org}/uosd/${x.record}/${id}-0.jpg`]);
 });
 
+test('0172: the phone offers the last report of a site, not the one of today and not an old one', async () => {
+  const site = (await one(`insert into projects(job_no,name,org_id) values ('PL','Last report',$1) returning id`, [org])).id;
+  const add = (ago, work, plan) => db.query(`insert into daily_reports(project_id,report_date,work_done,planned_tomorrow,org_id) values ($1,(now() at time zone 'Europe/Istanbul')::date - $2::int,$3,$4,$5)`, [site, ago, work, plan, org]);
+  const last = async (uid) => (await as(uid, 'select field_start() r')).rows[0].r.last?.filter((x) => x.p === site).map((x) => [x.work, x.plan]) ?? [];
+  await add(9, 'Too old', null);
+  assert.deepEqual(await last(admin), []);
+  await add(3, 'Older', 'Older plan'); await add(1, 'Slab poured', '  '); await add(0, 'Today', null);
+  assert.deepEqual(await last(admin), [['Slab poured', null]]);
+});
+
 test('0128: a warehouse with its own list, a person without permission, and what the phone may keep', async () => {
   const start = (await as(admin, 'select field_start() r')).rows[0].r;
   assert.deepEqual([start.can.ncr, start.projects.some((p) => p.code === 'PH'), start.places[0].code, start.warehouses.filter((w) => w.id === wh).length, start.items.filter((i) => i.id === item).length], [true, true, 'B-3-C4', 1, 0]);
@@ -81,7 +91,7 @@ test('0128: a warehouse with its own list, a person without permission, and what
   await assert.rejects(send(other, 'receipt', { item, warehouse: wh, count: 1, expected: 1 }), /not authorised for this warehouse/);
   await db.query('delete from profile_permissions');
   const none = (await as(other, 'select field_start() r')).rows[0].r;
-  assert.deepEqual([none.can.daily, none.can.ncr, none.can.receipt, none.projects, none.items], [false, false, false, [], []]);
+  assert.deepEqual([none.can.daily, none.can.ncr, none.can.receipt, none.projects, none.items, none.last], [false, false, false, [], [], []]);
   const before = await n('ncr');
   await assert.rejects(send(other, 'ncr', { project, text: 'x', place: 'y' }), /not authorised/);
   await assert.rejects(send(other, 'receipt', { item, warehouse: wh, count: 1, expected: 1 }), /not authorised/);
