@@ -23,6 +23,6 @@ test('the headings come without the database, and each has a place', async () =>
   const titles = await alertTitles(), keys = titles.map((a) => a.key);
   assert.equal(new Set(keys).size, keys.length); assert.ok(titles.every((a) => a.title && a.group && a.why && a.owner && !a.rows.length));
   assert.deepEqual(keys.filter((k) => !all.includes(k)), []);
-  // these say something only when there is a camp or a property; their heading comes with their part
-  assert.deepEqual(all.filter((k) => !keys.includes(k)), ['kamp-yatak', 'yemek-fatura', 'kamp-yansit', 'emlak-gec', 'emlak-kira', 'emlak-borc', 'emlak-ayir']);
+  // these say something only when there is a bank, a camp or a property; their heading comes with their part
+  assert.deepEqual(all.filter((k) => !keys.includes(k)), ['finans-taksit', 'finans-akreditif', 'finans-limit', 'finans-mektup', 'kamp-yatak', 'yemek-fatura', 'kamp-yansit', 'emlak-gec', 'emlak-kira', 'emlak-borc', 'emlak-ayir']);
 });

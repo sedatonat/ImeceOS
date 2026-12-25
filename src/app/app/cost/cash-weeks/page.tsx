@@ -4,15 +4,16 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Pill, Section, SidePanel, Stat, StatGrid, type Tone } from '@/components/ui';
-import { loadCashBase, loadCashItems, loadCashLines, loadTills, tillFor } from '@/lib/cash-desk-server';
-import { CASH_KIND, currenciesOf, IN_KINDS, lastDay, lowestOf, OUT_KINDS, rescue, shortage, shortMoney, SURE, unitOf, weeksOf, type CashKind, type Item, type Week } from '@/lib/cash-weeks';
-import { dayDiff } from '@/lib/claims';
+import { AHEAD, BACK, GROUP_NAME, heldUp, worst, type Held } from '@/lib/cash-check';
+import { loadCashBase, loadCashCheck, loadCashItems, loadCashLines, loadTills, tillFor } from '@/lib/cash-desk-server';
+import { CASH_KIND, currenciesOf, IN_KINDS, lastDay, lowestOf, mondayOf, OUT_KINDS, rescue, shortage, shortMoney, SURE, unitOf, weeksOf, type CashKind, type Item, type Week } from '@/lib/cash-weeks';
+import { addDays, dayDiff } from '@/lib/claims';
 import { loadProjects } from '@/lib/design-server';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
-import { shortDay } from '@/lib/supply-chain';
+import { percent, shortDay } from '@/lib/supply-chain';
 import { L, tx } from '@/lib/tx';
 import { CostNav } from '../nav';
 import { addLine, dropLine, moveItem, paySalaries, saveBalances } from './actions';
@@ -26,7 +27,7 @@ export default async function CashWeeks({ searchParams: sp }: { searchParams: SP
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'maliyet'), can = rights.has('maliyet.cash.change'), base = await loadCashBase(supabase);
   const head = (more?: React.ReactNode) => <><PageHead title={tx('Weekly cash')} kicker={tx('The next 13 weeks, from the records where the amounts already stand')} sub={tx('Invoices, progress payments, orders, salaries, taxes, cheques and what clients owe are read where they are. You add only what no record knows, and move a payment to another day.')}>{more}</PageHead><CostNav at="/app/cost/cash-weeks" /></>;
   if (!base) return <div>{head()}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('Amounts are not shown to you')} text={tx('This page is for those with the right “Weekly cash, cheques and notes: see”.')} /></div></div></div>;
-  const today = base.today, [items, lines, projects, tills] = await Promise.all([loadCashItems(supabase, lastDay(today)), loadCashLines(supabase), loadProjects(supabase), loadTills(supabase)]);
+  const today = base.today, [items, lines, projects, tills, past] = await Promise.all([loadCashItems(supabase, lastDay(today)), loadCashLines(supabase), loadProjects(supabase), loadTills(supabase), loadCashCheck(supabase, addDays(mondayOf(today), -7 * (BACK + Math.max(...AHEAD))))]);
   const all = currenciesOf(base, items), cur = all.includes(sp.c ?? '') ? sp.c! : all[0] ?? 'TRY', sure = sp.s === 'sure';
   const url = (o: Partial<SP>) => `/app/cost/cash-weeks?${new URLSearchParams(Object.entries({ c: cur, s: sure ? 'sure' : undefined, ...o }).filter(([, v]) => v) as [string, string][])}`;
   const site = (id: string | null) => (id ? projects.of(id)?.name ?? '' : ''), weeks = weeksOf(items, base, cur, !sure), floor = base.floors[cur] ?? 0, low = lowestOf(weeks), gap = shortage(weeks, floor), help = gap && rescue(items, base, cur, weeks, gap);
@@ -36,6 +37,7 @@ export default async function CashWeeks({ searchParams: sp }: { searchParams: SP
   const top = Math.max(floor, ...weeks.map((w) => w.close), 1), bottom = Math.min(0, ...weeks.map((w) => w.close)), H = 96, y = (v: number) => ((v - bottom) / (top - bottom)) * H;
   const flow = Math.max(1, ...weeks.flatMap((w) => [w.in, w.out])), F = 42;
   const sel = weeks.find((w) => w.start === sp.w), kind = (sp.k ?? '') as CashKind | '', chosen = sel ? mine.filter((x) => !x.held && x.plan_on >= sel.start && x.plan_on <= sel.end && (!kind || x.kind === kind) && (!sure || x.sure !== 'estimate')).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)) : [];
+  const check = heldUp(past.shots, past.moved, cur, today), kept = Math.max(0, ...check.map((c) => c.held[1].weeks)), far = worst(check, 4), miss = far ?? worst(check, 1), lesson = miss?.held[far ? 4 : 1];
   const here = url({ w: sel?.start, k: kind || undefined }), money = (v: number) => `${fmtNum(v, 0)} ${cur}`, late = (x: Item) => dayDiff(x.due_on, today);
 
   const Move = ({ x, to, back }: { x: Item; to?: string | null; back: string }) => (
@@ -59,6 +61,8 @@ export default async function CashWeeks({ searchParams: sp }: { searchParams: SP
           <DateField name="on" max={today} defaultValue={today} aria-label={tx('Paid on')} /><select name="account" defaultValue={tillFor(tills, cur)?.id} aria-label={tx('From which account')} className="input">{tills.filter((t) => t.currency === cur).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="btn-ghost max-sm:col-span-2">{tx('Paid')}</button></form>}
         <Move x={x} back={here} /></details>}
     </li>); };
+  // What was expected so long before, and how far it was off: red when less came in or more went out
+  const Then = ({ h }: { h: Held }) => <td className="text-end tabular-nums">{h.weeks ? <>{shortMoney(h.expected)}{h.off !== null && <span className={`block text-[12px] ${Math.abs(h.off) < 5 ? 'text-muted' : h.off < 0 === h.expected > 0 ? 'text-danger' : 'text-ok'}`}>{h.off > 0 ? '+' : ''}{percent(h.off)}</span>}</> : <span className="text-border">·</span>}</td>;
   const Cell = ({ w, k }: { w: Week; k: CashKind }) => <td className="!px-1.5 text-end tabular-nums">{w.by[k] ? k === 'usual' ? <span className="text-muted">{n(w.by[k])}</span> : <Link href={url({ w: w.start, k })} scroll={false} className="hover:text-gold hover:underline">{n(w.by[k])}</Link> : <span className="text-border">·</span>}</td>;
   const Group = ({ title, list }: { title: string; list: CashKind[] }) => list.length ? <><tr className="bg-surface-2/50"><td colSpan={weeks.length + 1} className="!py-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{title}</td></tr>
     {list.map((k) => <tr key={k}><td className="sticky start-0 z-[1] bg-surface !pe-2">{CASH_KIND[k]}</td>{weeks.map((w) => <Cell key={w.start} w={w} k={k} />)}</tr>)}</> : null;
@@ -111,6 +115,13 @@ export default async function CashWeeks({ searchParams: sp }: { searchParams: SP
             </Section></div>}
 
           {held.length > 0 && <Section title={tx('Held payments')} n={held.length} pad={false} sub={tx('Not in the weeks until somebody releases them')}><ul className="divide-y divide-border/60">{held.map((x) => <Row key={x.item} x={x} />)}</ul></Section>}
+
+          <Section title={tx('Did the forecast hold?')} pad={false} sub={!kept ? undefined : miss && lesson ? `${GROUP_NAME[miss.group]}: ${lesson.expected > 0 ? far ? tx('for every 100 expected four weeks before, {n} came in', { n: 100 + lesson.off! }) : tx('for every 100 expected a week before, {n} came in', { n: 100 + lesson.off! }) : far ? tx('for every 100 expected four weeks before, {n} went out', { n: 100 + lesson.off! }) : tx('for every 100 expected a week before, {n} went out', { n: 100 + lesson.off! })}` : tx('The last weeks came close to what was expected.')}>
+            {kept ? <div className="overflow-x-auto"><table className="tbl w-full text-[13px]">
+              <thead><tr><th>{tx('{n} full weeks, {c}', { n: kept, c: cur })}</th><th className="!text-end">{tx('Happened')}</th><th className="!text-end">{tx('Expected a week before')}</th><th className="!text-end">{tx('Expected four weeks before')}</th></tr></thead>
+              <tbody>{check.map((c) => <tr key={c.group}><td className="font-medium">{GROUP_NAME[c.group]}</td><td className="text-end tabular-nums">{shortMoney(c.held[1].happened)}</td>{AHEAD.map((a) => <Then key={a} h={c.held[a]} />)}</tr>)}</tbody></table></div>
+              : <Empty compact title={tx('The forecast is put aside every Monday')} text={tx('A week later, what really came in and went out stands next to it here.')} />}
+          </Section>
         </>}
       </div>
 

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Moved, Shot } from './cash-check';
 import type { Base, Item } from './cash-weeks';
 import type { Cheque, ChequeStatus } from './cheques';
 import { fetchAll } from './fetch-all';
@@ -19,6 +20,12 @@ export async function loadCashBase(s: SupabaseClient): Promise<Base | null> {
 export type CashLine = { id: string; name: string; project_id: string | null; currency: string; amount: number; first_on: string; every: 'once' | 'week' | 'month' | 'quarter'; until: string | null; sure: 'known' | 'likely' | 'estimate' };
 export const loadCashLines = async (s: SupabaseClient): Promise<CashLine[]> =>
   ((await s.from('fin_cash_lines').select('id, name, project_id, currency, amount, first_on, every, until, sure').order('first_on').limit(500)).data ?? []).map((r: any) => nums(r, 'amount'));
+
+/** The forecasts that were put aside each Monday, and what the accounts did since then. */
+export async function loadCashCheck(s: SupabaseClient, from: string): Promise<{ shots: Shot[]; moved: Moved[] }> {
+  const [shots, moved] = await Promise.all([s.from('fin_cash_shots').select('taken_on, currency, weeks').gte('taken_on', from).order('taken_on').order('currency').limit(500), s.rpc('fin_cash_happened', { p_from: from })]);
+  return { shots: (shots.data ?? []) as Shot[], moved: ((moved.data ?? []) as any[]).map((r) => nums(r, 'amount')) };
+}
 
 export type Till = { id: string; name: string; kind: string; currency: string; is_default: boolean };
 /** Bank accounts and cash boxes: where money really is. Cheque accounts are left out. */
