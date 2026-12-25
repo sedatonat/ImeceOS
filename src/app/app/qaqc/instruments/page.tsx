@@ -1,7 +1,7 @@
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
-import { Pill, StatusTabs } from '@/components/ui';
+import { Pill, StatusTabs, MoreFields } from '@/components/ui';
 import { CAL_STATE, INSTR_STATUS, QC, today } from '@/lib/qaqc';
 import { Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { calibrate, saveInstrument } from '../actions';
@@ -43,14 +43,16 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
             <p className="font-semibold">{tx('Add instrument')}</p>
             <F l={tx('Name')}><input name="name" required className="input" placeholder={tx('Digital spirit level')} /></F>
             <div className="grid grid-cols-2 gap-2">
-              <F l={tx('Type / kind')}><input name="kind" className="input" placeholder={tx('Measurement')} /></F>
               <F l={tx('Serial no')}><input name="serial_no" className="input" /></F>
-              <F l={tx('Brand')}><input name="make" className="input" /></F>
-              <F l={tx('Model')}><input name="model" className="input" /></F>
               <F l={tx('Interval (months)')}><input name="interval_months" defaultValue={12} inputMode="numeric" className="input" /></F>
               <F l={tx('Status')}><select name="status" className="input">{Object.entries(INSTR_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
               <F l={tx('Last calibration')}><DateField name="last_cal" className="input" /></F>
               <F l={tx('Certificate no')}><input name="cert_no" className="input" /></F>
+              <MoreFields what={[tx('Type / kind'), tx('Brand'), tx('Model')].join(', ')}>
+                <F l={tx('Type / kind')}><input name="kind" className="input" placeholder={tx('Measurement')} /></F>
+                <F l={tx('Brand')}><input name="make" className="input" /></F>
+                <F l={tx('Model')}><input name="model" className="input" /></F>
+              </MoreFields>
             </div>
             <F l={tx('Project')}><select name="project_id" className="input"><option value="">{tx('Head office')}</option>{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select></F>
             <F l={tx('Custody (person / team)')}><input name="holder" className="input" /></F>

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { CalendarClock, Gavel, PiggyBank, Scale } from 'lucide-react';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
+import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { CASE_KINDS, CASE_STATUS, CASE_STEPS } from '@/lib/claims';
@@ -38,19 +38,21 @@ export default async function Cases({ searchParams }: { searchParams: { tab?: st
       <Field label={tx('Other party')} required><input name="other_party" required maxLength={200} defaultValue={c?.other_party ?? ''} className="input" /></Field>
       <Field label={tx('Project')}><ProjectSelect list={projects.list} value={c?.project_id} /></Field>
       <Field label={tx('What it is about')} required wide><textarea name="subject" required rows={2} maxLength={500} defaultValue={c?.subject ?? ''} className="input" /></Field>
-      <Field label={tx('Court or board')}><input name="forum" maxLength={200} defaultValue={c?.forum ?? ''} className="input" /></Field>
-      <Field label={tx('File number')}><input name="file_no" maxLength={80} defaultValue={c?.file_no ?? ''} className="input" /></Field>
       <Field label={tx('Opened on')}><DateField name="opened_on" defaultValue={c?.opened_on ?? today} /></Field>
-      <Field label={tx('Lawyer')}><input name="lawyer" maxLength={160} defaultValue={c?.lawyer ?? ''} className="input" /></Field>
       <Field label={tx('Amount at stake')}><input name="amount" inputMode="decimal" defaultValue={numberInput(c?.amount)} className="input" /></Field>
       <Field label={tx('Currency')}><select name="currency" defaultValue={c?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR', 'RUB', 'IQD'].map((x) => <option key={x}>{x}</option>)}</select></Field>
-      <Field label={tx('Set aside in the books')}><input name="provision" inputMode="decimal" defaultValue={numberInput(c?.provision)} className="input" /></Field>
       <Field label={tx('Risk of losing')}><select name="risk" defaultValue={c?.risk ?? 'medium'} className="input">{Object.keys(RISK).map((k) => <option key={k} value={k}>{RISK[k][0]}</option>)}</select></Field>
       <Field label={tx('Next date')}><DateField name="next_on" defaultValue={c?.next_on ?? ''} /></Field>
       <Field label={tx('What happens on that day')}><input name="next_what" maxLength={300} defaultValue={c?.next_what ?? ''} className="input" /></Field>
-      <Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={c?.owner_id} /></Field>
       <Field label={tx('Status')}><select name="status" defaultValue={c?.status ?? 'open'} className="input">{Object.entries(CASE_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       {c && <><Field label={tx('Ended on')} hint={tx('Needed when the status is not open')}><DateField name="closed_on" defaultValue={c.closed_on ?? ''} /></Field><Field label={tx('Result')}><input name="result" maxLength={1000} defaultValue={c.result ?? ''} className="input" /></Field></>}
+      <MoreFields what={[tx('Court or board'), tx('File number'), tx('Lawyer'), tx('Set aside in the books'), tx('In charge')].join(', ')}>
+        <Field label={tx('Court or board')}><input name="forum" maxLength={200} defaultValue={c?.forum ?? ''} className="input" /></Field>
+        <Field label={tx('File number')}><input name="file_no" maxLength={80} defaultValue={c?.file_no ?? ''} className="input" /></Field>
+        <Field label={tx('Lawyer')}><input name="lawyer" maxLength={160} defaultValue={c?.lawyer ?? ''} className="input" /></Field>
+        <Field label={tx('Set aside in the books')}><input name="provision" inputMode="decimal" defaultValue={numberInput(c?.provision)} className="input" /></Field>
+        <Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={c?.owner_id} /></Field>
+      </MoreFields>
       <button className="btn-gold sm:col-span-2">{tx('Save')}</button>
     </form>);
   if (sees !== true) return <div><PageTitle title={tx('Disputes and lawsuits')} /><div className="p-4 sm:p-6"><div className="card"><Empty icon={Gavel} title={tx('This page is closed to you')} text={tx('Disputes are seen only by the people who follow them.')} action={<Link href="/app/why" className="btn-ghost">{tx('Why can’t I do this?')}</Link>} /></div></div></div>;

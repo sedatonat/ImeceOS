@@ -1,11 +1,11 @@
 import { tx, L } from '@/lib/tx';
 import IncotermStrip from '@/components/IncotermStrip';
-import { INCOTERM_CODES } from '@/lib/incoterms';
+import { INCOTERM_CODES, parseIncoterm } from '@/lib/incoterms';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Pill, StatusPill, Stepper, type Step } from '@/components/ui';
+import { Pill, StatusPill, Stepper, type Step, MoreFields } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
@@ -70,21 +70,23 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <input type="hidden" name="id" value={s.id} />
           <div className="sm:col-span-2"><label className="label">{tx('Item name')}</label><input name="description" defaultValue={s.description} className="input" /></div>
           <div><label className="label">{tx('Status')}</label><select name="status" defaultValue={s.status} className="input">{Object.entries(SH_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-          <div><label className="label">{tx('Creation date')}</label><DateField name="creation_date" defaultValue={s.creation_date ?? istDay(s.created_at)} className="input" /></div>
-          <div><label className="label">{tx('Job number')}</label><select name="job_number_id" defaultValue={s.job_number_id ?? ''} className="input"><option value="">{s.projects?.job_no ?? '—'}</option>{(jobs ?? []).map((j) => <option key={j.id} value={j.id}>{j.job_no}</option>)}</select></div>
-          <div><label className="label">{tx('Delivery terms (Incoterms)')}</label><select name="incoterm_code" defaultValue={s.incoterm_code ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
-          <div><label className="label">{tx('Delivery term')}</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>
-          <div><label className="label">{tx('Sub-vendor')}</label><input name="sub_supplier" defaultValue={s.sub_supplier ?? ''} className="input" /></div>
-          <div><label className="label">{tx('Shipper details')}</label><input name="shipper_info" defaultValue={s.shipper_info ?? ''} className="input" /></div>
+          <div><label className="label">{tx('Delivery terms (Incoterms)')}</label><select name="incoterm_code" defaultValue={s.incoterm_code ?? parseIncoterm(s.incoterms) ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div><label className="label">{tx('Net kg')}</label><input name="net_weight" defaultValue={numberInput(s.net_weight)} className="input" /></div>
           <div><label className="label">{tx('Gross kg')} {totalWeight ? <span className="normal-case text-gold">({tx('packages total')} {fmtNum(totalWeight)})</span> : null}</label><input name="gross_weight" defaultValue={numberInput(s.gross_weight ?? (totalWeight || ''))} className="input" /></div>
           <div><label className="label">{tx('Volume')}</label><p className="py-2 text-sm">{fmtNum(totalVol, 3)} m³</p></div>
-          <div><label className="label">{tx('Port charges paid by')}</label><input name="port_charge_payer" defaultValue={s.port_charge_payer ?? ''} className="input" /></div>
-          <div><label className="label">{tx('Inland haulage paid by')}</label><input name="inland_payer" defaultValue={s.inland_payer ?? ''} className="input" /></div>
           <div><label className="label">{tx('Voyage')}</label><select name="voyage_id" defaultValue={s.voyage_id ?? ''} className="input"><option value="">—</option>{(voyages ?? []).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.description}</option>)}</select></div>
           <div><label className="label">{tx('Bill of lading')}</label><select name="consignment_id" defaultValue={s.consignment_id ?? ''} className="input"><option value="">—</option>{(cons ?? []).filter((c) => !s.voyage_id || c.voyage_id === s.voyage_id).map((c) => <option key={c.id} value={c.id}>{c.number}</option>)}</select></div>
           <div className="sm:col-span-2"><label className="label">{tx('Note')}</label><input name="remarks" defaultValue={s.remarks ?? ''} className="input" /></div>
           {s.incoterm_code && <div className="sm:col-span-3"><IncotermStrip code={s.incoterm_code} place={s.incoterms?.replace(/^\s*[A-Za-z]{3}\s*/, '') || null} containerised={(packs ?? []).some((p: any) => p.container_id) || ['FCL', 'LCL'].includes((s as any).consignments?.shipment_type)} /></div>}
+          <MoreFields what={[tx('Creation date'), tx('Job number'), tx('Delivery term in the words of the order'), tx('Sub-vendor'), tx('Shipper details'), tx('Port charges paid by'), tx('Inland haulage paid by')].join(', ')} cols={3}>
+            <div><label className="label">{tx('Creation date')}</label><DateField name="creation_date" defaultValue={s.creation_date ?? istDay(s.created_at)} className="input" /></div>
+            <div><label className="label">{tx('Job number')}</label><select name="job_number_id" defaultValue={s.job_number_id ?? ''} className="input"><option value="">{s.projects?.job_no ?? '—'}</option>{(jobs ?? []).map((j) => <option key={j.id} value={j.id}>{j.job_no}</option>)}</select></div>
+            <div><label className="label">{tx('Delivery term in the words of the order')}</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>
+            <div><label className="label">{tx('Sub-vendor')}</label><input name="sub_supplier" defaultValue={s.sub_supplier ?? ''} className="input" /></div>
+            <div><label className="label">{tx('Shipper details')}</label><input name="shipper_info" defaultValue={s.shipper_info ?? ''} className="input" /></div>
+            <div><label className="label">{tx('Port charges paid by')}</label><input name="port_charge_payer" defaultValue={s.port_charge_payer ?? ''} className="input" /></div>
+            <div><label className="label">{tx('Inland haulage paid by')}</label><input name="inland_payer" defaultValue={s.inland_payer ?? ''} className="input" /></div>
+          </MoreFields>
           <div className="flex flex-wrap gap-3 text-[13px] sm:col-span-3">{FLAGS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" name={k} defaultChecked={!!(s as any)[k]} />{l}</label>)}</div>
           <div className="sm:col-span-3 flex items-center gap-3"><button className="btn-gold">{tx('Save')}</button>
             {receipts?.length ? <span className="text-[12px] text-muted">{tx('Warehouse receipts')}: {receipts.map((r) => <Link key={r.id} href={`/app/warehouse/${r.id}`} className="me-2 font-mono text-gold">{r.number}</Link>)}</span> : null}</div>

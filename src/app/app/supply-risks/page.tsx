@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Pill, Section, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Field, FilterChips, Pill, Section, StatusPill, StatusTabs, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { riskLevel } from '@/lib/vendorscore';
@@ -92,19 +92,21 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { du
               <Field label={tx('Title')} required wide><input name="title" required defaultValue={f.title ?? ''} className="input" /></Field>
               <Field label={tx('Category')}><select name="category" defaultValue={f.category ?? 'other'} className="input">{RISK_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <Field label={tx('Project')}><select name="project_id" defaultValue={f.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
-              <Field label={tx('Package')}><select name="schedule_id" defaultValue={f.schedule_id ?? ''} className="input"><option value="">—</option>{(pkgs ?? []).map((p) => <option key={p.id} value={p.id}>{p.package_code} · {p.title}</option>)}</select></Field>
-              <Field label={tx('Order (PO)')}><select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</select></Field>
-              <Field label={tx('Vendor')}><select name="vendor_id" defaultValue={f.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
-              <Field label={tx('Item')}><input name="item" defaultValue={f.item ?? ''} className="input" /></Field>
               <Field label={tx('Probability (1–5)')} required><select name="probability" defaultValue={f.probability ?? 3} className="input">{opts}</select></Field>
               <Field label={tx('Impact (1–5)')} required><select name="impact" defaultValue={f.impact ?? 3} className="input">{opts}</select></Field>
               <Field label={tx('Response')}><select name="response" defaultValue={f.response ?? 'treat'} className="input">{RISK_RESPONSES.map(([k, l, d]) => <option key={k} value={k} title={d}>{l}</option>)}</select></Field>
               <Field label={tx('Owner')}><select name="owner" defaultValue={f.owner ?? ''} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{[p.first_name, p.last_name].filter(Boolean).join(' ') || p.email}</option>)}</select></Field>
               <Field label={tx('Review due')}><DateField name="review_due" defaultValue={f.review_due ?? ''} /></Field>
               <Field label={tx('Action')} wide><input name="action" defaultValue={f.action ?? ''} className="input" /></Field>
-              <Field label={tx('Residual probability')}><select name="residual_probability" defaultValue={f.residual_probability ?? ''} className="input"><option value="">—</option>{opts}</select></Field>
-              <Field label={tx('Residual impact')}><select name="residual_impact" defaultValue={f.residual_impact ?? ''} className="input"><option value="">—</option>{opts}</select></Field>
               <Field label={tx('Status')}><select name="status" defaultValue={f.status ?? 'open'} className="input"><option value="open">{tx('Open')}</option><option value="closed">{tx('Closed')}</option></select></Field>
+              <MoreFields what={[tx('Package'), tx('Order (PO)'), tx('Vendor'), tx('Item'), tx('Residual probability'), tx('Residual impact')].join(', ')}>
+                <Field label={tx('Package')}><select name="schedule_id" defaultValue={f.schedule_id ?? ''} className="input"><option value="">—</option>{(pkgs ?? []).map((p) => <option key={p.id} value={p.id}>{p.package_code} · {p.title}</option>)}</select></Field>
+                <Field label={tx('Order (PO)')}><select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</select></Field>
+                <Field label={tx('Vendor')}><select name="vendor_id" defaultValue={f.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+                <Field label={tx('Item')}><input name="item" defaultValue={f.item ?? ''} className="input" /></Field>
+                <Field label={tx('Residual probability')}><select name="residual_probability" defaultValue={f.residual_probability ?? ''} className="input"><option value="">—</option>{opts}</select></Field>
+                <Field label={tx('Residual impact')}><select name="residual_impact" defaultValue={f.residual_impact ?? ''} className="input"><option value="">—</option>{opts}</select></Field>
+              </MoreFields>
               <button className="btn-gold">{tx('Save')}</button>
             </form>
           </Section>

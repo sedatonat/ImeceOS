@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Building2, CircleAlert, Hourglass, KeyRound, Tag } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
-import { Field, Pill, Props, Section, SidePanel, Stat, StatGrid } from '@/components/ui';
+import { Field, Pill, Props, Section, SidePanel, Stat, StatGrid, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addDays, dayDiff } from '@/lib/claims';
 import { amountInput, fmtDay, fmtNum } from '@/lib/format';
@@ -97,21 +97,33 @@ export default async function Units({ searchParams: sp }: { searchParams: SP }) 
       {unit && cur && forming && sp.do === 'rent' && set && (
         <SidePanel wide title={tx('Rent out {u}', { u: unitName(unit) })} sub={cur.name} close={url({ u: unit.id })}>
           <form action={rentOut} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="unit_id" value={unit.id} />
-            <Field label={tx('Tenant')} required><input name="person" required maxLength={160} defaultValue={hold?.person} className="input" /></Field><Field label={tx('Phone')}><input name="phone" type="tel" maxLength={40} defaultValue={hold?.phone ?? ''} className="input" /></Field><Field label={tx('E-mail')} wide><input name="email" type="email" maxLength={160} className="input" /></Field>
+            <Field label={tx('Tenant')} required><input name="person" required maxLength={160} defaultValue={hold?.person} className="input" /></Field>
             <Field label={tx('Lease starts on')} required><DateField name="start_on" required defaultValue={today} /></Field><Field label={tx('Lease ends on')} required><DateField name="end_on" required defaultValue={addDays(monthsLater(today, unit.kind === 'flat' ? 12 : 36), -1)} /></Field>
             <Field label={tx('Rent a month without VAT ({c})', { c: coin })} required hint={unit.list_rent ? tx('Asking rent: {a}', { a: fmtNum(unit.list_rent, 0) }) : undefined}><input name="amount" required inputMode="decimal" defaultValue={amountInput(unit.list_rent || null)} className="input tabular-nums" /></Field>
             <Field label={tx('VAT %')}><input name="vat_pct" inputMode="decimal" defaultValue={unit.kind === 'flat' ? '0' : '20'} className="input" /></Field><Field label={tx('Pay day of the month')} hint={tx('Between 1 and 28')}><input name="pay_day" type="number" min={1} max={28} defaultValue={5} className="input" /></Field>
             <Field label={tx('Deposit ({c})', { c: coin })} hint={tx('Usually up to {n} rents', { n: fmtNum(set.deposit_months, 0) })}><input name="deposit" inputMode="decimal" className="input" /></Field><Field label={tx('Deposit as')}><select name="deposit_by" defaultValue="cash" className="input"><option value="cash">{tx('Paid in cash')}</option><option value="letter">{tx('Letter of guarantee')}</option></select></Field>
             <Field label={tx('Yearly raise')}><select name="raise_by" defaultValue="cpi" className="input"><option value="cpi">{tx('By the legal limit (inflation)')}</option><option value="fixed">{tx('A fixed percentage')}</option><option value="none">{tx('No raise')}</option></select></Field><Field label={tx('Fixed percentage')} hint={tx('Only for a fixed raise')}><input name="raise_pct" inputMode="decimal" className="input" /></Field>
-            <Field label={tx('Follow the rents from')} hint={tx('For a lease that began earlier: the first month we follow here')} wide><DateField name="track_from" /></Field><Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Record the lease')}</button></form>
+            <MoreFields what={[tx('Phone'), tx('E-mail'), tx('Follow the rents from'), tx('Note')].join(', ')}>
+              <Field label={tx('Phone')}><input name="phone" type="tel" maxLength={40} defaultValue={hold?.phone ?? ''} className="input" /></Field>
+              <Field label={tx('E-mail')} wide><input name="email" type="email" maxLength={160} className="input" /></Field>
+              <Field label={tx('Follow the rents from')} hint={tx('For a lease that began earlier: the first month we follow here')} wide><DateField name="track_from" /></Field>
+              <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} className="input" /></Field>
+            </MoreFields>
+            <button className="btn-gold sm:col-span-2">{tx('Record the lease')}</button></form>
         </SidePanel>)}
 
       {unit && cur && sp.do === 'edit' && can.edit && (
         <SidePanel title={tx('Change {u}', { u: unitName(unit) })} sub={cur.name} close={url({ u: unit.id })}>
           <form action={saveUnit} className="grid grid-cols-2 gap-3"><input type="hidden" name="id" value={unit.id} /><input type="hidden" name="back" value={url({ u: unit.id })} />
             <Field label={tx('Building block')}><input name="block" maxLength={20} defaultValue={unit.block} className="input" /></Field><Field label={tx('Door no.')} required><input name="code" required maxLength={20} defaultValue={unit.code} className="input" /></Field><Field label={tx('Floor')} required><input name="floor" type="number" required min={-5} max={120} defaultValue={unit.floor} className="input" /></Field><Field label={tx('Kind')}><select name="kind" defaultValue={unit.kind} className="input">{Object.entries(UNIT_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-            <Field label={tx('Room layout')}><input name="layout" maxLength={40} defaultValue={unit.layout ?? ''} placeholder="2+1" className="input" /></Field><Field label={tx('Offered for')}><select name="offer" defaultValue={unit.offer} className="input"><option value="sale">{tx('For sale')}</option><option value="rent">{tx('For rent')}</option><option value="none">{tx('Nobody, we use it')}</option></select></Field><Field label={tx('Gross m²')}><input name="gross_m2" inputMode="decimal" defaultValue={numberInput(unit.gross_m2 || null)} className="input" /></Field><Field label={tx('Net m²')}><input name="net_m2" inputMode="decimal" defaultValue={numberInput(unit.net_m2 || null)} className="input" /></Field>
-            <Field label={tx('List price ({c})', { c: coin })}><input name="list_price" inputMode="decimal" defaultValue={amountInput(unit.list_price || null)} className="input" /></Field><Field label={tx('Asking rent ({c})', { c: coin })}><input name="list_rent" inputMode="decimal" defaultValue={amountInput(unit.list_rent || null)} className="input" /></Field><Field label={tx('Whose unit')} wide><select name="side" defaultValue={unit.side} className="input"><option value="ours">{tx('Ours')}</option><option value="landowner">{tx('The landowner’s share')}</option></select></Field><Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={500} defaultValue={unit.note ?? ''} className="input" /></Field>
+            <Field label={tx('Offered for')}><select name="offer" defaultValue={unit.offer} className="input"><option value="sale">{tx('For sale')}</option><option value="rent">{tx('For rent')}</option><option value="none">{tx('Nobody, we use it')}</option></select></Field><Field label={tx('Gross m²')}><input name="gross_m2" inputMode="decimal" defaultValue={numberInput(unit.gross_m2 || null)} className="input" /></Field>
+            <Field label={tx('List price ({c})', { c: coin })}><input name="list_price" inputMode="decimal" defaultValue={amountInput(unit.list_price || null)} className="input" /></Field><Field label={tx('Asking rent ({c})', { c: coin })}><input name="list_rent" inputMode="decimal" defaultValue={amountInput(unit.list_rent || null)} className="input" /></Field>
+            <MoreFields what={[tx('Room layout'), tx('Net m²'), tx('Whose unit'), tx('Note')].join(', ')}>
+              <Field label={tx('Room layout')}><input name="layout" maxLength={40} defaultValue={unit.layout ?? ''} placeholder="2+1" className="input" /></Field>
+              <Field label={tx('Net m²')}><input name="net_m2" inputMode="decimal" defaultValue={numberInput(unit.net_m2 || null)} className="input" /></Field>
+              <Field label={tx('Whose unit')} wide><select name="side" defaultValue={unit.side} className="input"><option value="ours">{tx('Ours')}</option><option value="landowner">{tx('The landowner’s share')}</option></select></Field>
+              <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={500} defaultValue={unit.note ?? ''} className="input" /></Field>
+            </MoreFields>
             <button className="btn-gold col-span-2">{tx('Save')}</button></form>
           {['for_sale', 'for_rent', 'own', 'landowner'].includes(s ?? '') && <form action={removeUnit} className="mt-4 border-t border-border pt-4"><input type="hidden" name="id" value={unit.id} /><input type="hidden" name="back" value={url({ u: undefined })} /><ConfirmButton className="btn-danger" title={tx('Delete this unit?')} message={tx('Only a unit that was never sold or rented can be deleted.')} confirmLabel={tx('Delete')}>{tx('Delete the unit')}</ConfirmButton></form>}
         </SidePanel>)}

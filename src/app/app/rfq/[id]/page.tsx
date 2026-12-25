@@ -27,6 +27,7 @@ import LessonsPanel from '@/components/LessonsPanel';
 import { rateFn } from '@/lib/cost';
 import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
+import { findWords } from '@/lib/find-words';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
 
@@ -92,7 +93,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
   if (tab === 'teklifci') {
     let q = supabase.from('vendors').select('id, name, vendor_type, city, category_codes, status, approved_until').eq('status', 'active').order('name').limit(500);
     if (searchParams.tum !== '1' && r.category_code) q = q.contains('category_codes', [r.category_code]);
-    if (searchParams.ara) q = q.ilike('name', `%${searchParams.ara}%`);
+    q = findWords(q, searchParams.ara, ['name']);
     suggest = (await q).data ?? [];
   }
   const today = todayIst();

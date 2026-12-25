@@ -5,6 +5,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import { priceTrends } from '@/lib/pricetrend';
+import { findWords } from '@/lib/find-words';
 
 /** From whom and at what price we bought a material before: read from issued order items, no extra data entry. */
 export default async function PriceHistory({ searchParams }: { searchParams: { q?: string } }) {
@@ -15,9 +16,7 @@ export default async function PriceHistory({ searchParams }: { searchParams: { q
   if (sees !== false) {
     let query = supabase.from('v_po_lines').select('id, po_id, po_number, po_status, vendor_name, description, stock_code, qty, unit, unit_price, currency, date:po_created_at')
       .eq('deleted', false).not('po_status', 'in', '(draft,waiting,cancelled,declined)').gt('unit_price', 0);
-    // Commas and parentheses break the filter syntax; they are removed from the search.
-    const term = q.replace(/[,()%*\\]/g, ' ').trim();
-    if (term) query = query.or(`description.ilike.%${term}%,stock_code.ilike.%${term}%,vendor_name.ilike.%${term}%`);
+    query = findWords(query, q, ['description', 'stock_code', 'vendor_name']);
     const { data } = await query.order('po_created_at', { ascending: false }).order('id').limit(500);
     rows = data ?? [];
   }

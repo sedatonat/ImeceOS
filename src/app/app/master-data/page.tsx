@@ -9,6 +9,7 @@ import { fmtDay } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
+import { findWords } from '@/lib/find-words';
 
 export default async function AnaVeri({ searchParams }: { searchParams: { t?: string; q?: string } }) {
   const { supabase } = await requireActive();
@@ -16,7 +17,7 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
   let q: any = supabase.from(m.table).select('*').limit(1000);
   for (const k of new Set([...m.order.split(','), ...m.pk])) q = q.order(k); // rows keep their place after a save
   const textKeys = m.fields.filter((f) => !f.type || f.type === 'text').map((f) => f.key);
-  if (searchParams.q && textKeys.length) q = q.or(textKeys.map((k) => `${k}.ilike.*${searchParams.q!.replace(/[,()]/g, ' ')}*`).join(','));
+  if (textKeys.length) q = findWords(q, searchParams.q, textKeys);
   const refs = Array.from(new Set(m.fields.map((f) => f.ref).filter(Boolean))) as string[];
   const [{ data: rows }, ...refData] = await Promise.all([q, ...refs.map((r) => supabase.from(REFS[r].table).select(REFS[r].cols).limit(2000))]);
   const opts: Record<string, [string, string][]> = {};

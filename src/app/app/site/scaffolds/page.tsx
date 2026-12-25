@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline } from '@/components/ui';
+import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, MoreFields } from '@/components/ui';
 import { addDays, dayDiff } from '@/lib/claims';
 import { loadVendors } from '@/lib/completions-server';
 import { todayIst } from '@/lib/day';
@@ -72,15 +72,18 @@ export default async function Scaffolds({ searchParams: sp }: { searchParams: SP
         <form action={saveScaffold} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('Where it stands and what it is for')} required wide><input name="title" required maxLength={160} defaultValue={x?.title} placeholder={tx('North face, axis 3 to 9, for the cladding')} className="input" /></Field>
           <Field label={tx('Kind')} required><select name="kind" required defaultValue={x?.kind ?? 'scaffold'} className="input">{SKINDS.map((k) => <option key={k} value={k}>{SKIND_NAME[k]}</option>)}</select></Field>
-          {places?.length ? <Field label={tx('Place on site')}><select name="location_id" defaultValue={x?.location_id ?? ''} className="input"><option value="">—</option>{places.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</select></Field> : null}
           <Field label={tx('Built by')} hint={tx('Empty: our own people')}><select name="vendor_id" defaultValue={x?.vendor_id ?? ''} className="input"><option value="">{tx('Our own people')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
-          <Field label={tx('Whom to call')} hint={tx('Stands on the tag for everybody to read')}><input name="contact" maxLength={120} defaultValue={x?.contact ?? ''} placeholder={tx('Site safety, extension 112')} className="input" /></Field>
-          <Field label={tx('Height (m)')}><input name="height_m" inputMode="decimal" defaultValue={numberInput(x?.height_m)} className="input tabular-nums" /></Field>
-          <Field label={tx('Load on one square metre (kg)')} hint={tx('Light work 75, general work 200, bricklaying 300')}><input name="max_kg" inputMode="numeric" defaultValue={numberInput(x?.max_kg)} className="input tabular-nums" /></Field>
           <Field label={tx('Check every (days)')} hint={tx('Seven at the most for a scaffold')}><input name="every_days" inputMode="numeric" defaultValue={numberInput(x?.every_days ?? 7)} className="input tabular-nums" /></Field>
           <label className="flex items-center gap-2 self-center text-[14px]"><input type="checkbox" name="drawn" defaultChecked={x?.drawn} />{tx('It needs the calculation of an engineer')}</label>
           <Field label={tx('Who calculated it')}><input name="drawn_by" maxLength={160} defaultValue={x?.drawn_by ?? ''} className="input" /></Field><Field label={tx('Day of the calculation')}><DateField name="drawn_on" defaultValue={x?.drawn_on ?? ''} /></Field>
-          <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
+            <MoreFields what={[tx('Place on site'), tx('Whom to call'), tx('Height (m)'), tx('Load on one square metre (kg)'), tx('Note')].join(', ')}>
+              {places?.length ? <Field label={tx('Place on site')}><select name="location_id" defaultValue={x?.location_id ?? ''} className="input"><option value="">—</option>{places.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</select></Field> : null}
+              <Field label={tx('Whom to call')} hint={tx('Stands on the tag for everybody to read')}><input name="contact" maxLength={120} defaultValue={x?.contact ?? ''} placeholder={tx('Site safety, extension 112')} className="input" /></Field>
+              <Field label={tx('Height (m)')}><input name="height_m" inputMode="decimal" defaultValue={numberInput(x?.height_m)} className="input tabular-nums" /></Field>
+              <Field label={tx('Load on one square metre (kg)')} hint={tx('Light work 75, general work 200, bricklaying 300')}><input name="max_kg" inputMode="numeric" defaultValue={numberInput(x?.max_kg)} className="input tabular-nums" /></Field>
+              <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field>
+            </MoreFields>
+          <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         {x && !x.handed_on && !checks.some((c) => c.scaffold_id === x.id) && <form action={dropScaffold} className="mt-4 border-t border-border pt-4"><input type="hidden" name="id" value={x.id} /><DeleteButton what={x.title} className="text-[13px] text-danger">{tx('Delete')}</DeleteButton></form>}
       </SidePanel>);
   }

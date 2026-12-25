@@ -5,6 +5,7 @@ import { Pill, StatusTabs } from '@/components/ui';
 import { INSP_STATUS, KIND, QC, RESULT, dayOf, discLabel, hm, today } from '@/lib/qaqc';
 import { Chips, Empty, Head, NotInstalled, lookups, systemScope } from '../ui';
 import { fmtDay } from '@/lib/format';
+import { findWords } from '@/lib/find-words';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
   if (sp.k) q = q.eq('kind', sp.k);
   if (sp.p) q = q.eq('project_id', sp.p);
   if (sp.v) q = q.eq('vendor_id', sp.v);
-  if (sp.q) q = q.or(`number.ilike.%${sp.q.replace(/[%,()]/g, '')}%,title.ilike.%${sp.q.replace(/[%,()]/g, '')}%`);
+  q = findWords(q, sp.q, ['number', 'title']);
   // One system: only what still keeps its certificate from being signed (no result, or rejected without a good re-inspection).
   const scope = sp.sys ? systemScope(L, sp.sys) : null;
   if (scope) q = q.eq('project_id', L.sys[sp.sys!]?.project_id ?? '00000000-0000-0000-0000-000000000000').or('result.is.null,result.eq.C,status.eq.AWAIT_WET').not('status', 'in', '(CANCELLED,DRAFT)');

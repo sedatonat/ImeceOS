@@ -8,6 +8,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { reorganize } from '../ext-actions';
+import { findWords } from '@/lib/find-words';
 
 /** Inventory reorganization: move stock to another location of the same warehouse, or correct its lot / expiry date. */
 export default async function Reorganize({ searchParams }: { searchParams: { depo?: string; q?: string } }) {
@@ -15,7 +16,7 @@ export default async function Reorganize({ searchParams }: { searchParams: { dep
   const q = (searchParams.q ?? '').replace(/[%,()*\\]/g, '').trim();
   let query = supabase.from('v_stock_place').select('*').order('inv_no').limit(300);
   if (searchParams.depo) query = query.eq('warehouse_id', searchParams.depo);
-  if (q) query = query.or(`description.ilike.%${q}%,stock_code.ilike.%${q}%,lot_no.ilike.%${q}%${/^\d+$/.test(q) ? `,inv_no.eq.${q}` : ''}`);
+  query = findWords(query, q, ['description', 'stock_code', 'lot_no'], (w) => (/^\d{1,9}$/.test(w) ? `inv_no.eq.${w}` : undefined));
   const [{ data: rows }, { data: whs }, { data: locs }] = await Promise.all([query,
     supabase.from('warehouses').select('id, code, name').eq('is_active', true).order('code'),
     supabase.from('locations').select('id, code, warehouse_id').order('code')]);

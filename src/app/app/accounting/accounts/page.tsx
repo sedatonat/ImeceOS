@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Section, StatusTabs } from '@/components/ui';
+import { Empty, Field, FilterChips, Section, StatusTabs, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, balanceText, BUCKETS, money, PARTY_KIND_TR } from '@/lib/accounting';
 import { NoAccess } from '../nav';
 import { saveParty } from '../actions';
 import { tx } from '@/lib/tx';
+import { findWords } from '@/lib/find-words';
 
 type SP = { tur?: string; q?: string; bakiye?: string; yeni?: string };
 
@@ -17,7 +18,7 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
   if (!P.view && !P.party) return <div><PageHead title={tx('Accounts')} /><NoAccess /></div>;
   let q = supabase.from('v_acc_party_balances').select('*').order('name').limit(1000);
   if (sp.tur && PARTY_KIND_TR[sp.tur]) q = q.eq('kind', sp.tur);
-  if (sp.q) q = q.or(`name.ilike.%${sp.q.replace(/[%,()]/g, '')}%,code.ilike.%${sp.q.replace(/[%,()]/g, '')}%,tax_no.ilike.%${sp.q.replace(/[%,()]/g, '')}%`);
+  q = findWords(q, sp.q, ['name', 'code', 'tax_no']);
   const [{ data: rows, error }, { data: aging }, { data: vendors }] = await Promise.all([
     q, supabase.from('v_acc_aging').select('party_id, side, bucket, open_amount, currency'),
     sp.yeni ? supabase.from('vendors').select('id, name').neq('status', 'candidate').order('name') : Promise.resolve({ data: [] as any[] }),
@@ -43,14 +44,16 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
               <Field label={tx('Name / title')} required><input name="name" required className="input" /></Field>
               <Field label={tx('Type')}><select name="kind" className="input">{Object.entries(PARTY_KIND_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <Field label={tx('Code')} hint={tx('Left empty, one like CR-00001 is assigned')}><input name="code" className="input" /></Field>
-              <Field label={tx('Vendor record')}><select name="vendor_id" className="input"><option value="">—</option>{(vendors ?? []).map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
               <Field label={tx('Tax no. / national ID')}><input name="tax_no" className="input" /></Field>
-              <Field label={tx('Tax office')}><input name="tax_office" className="input" /></Field>
               <Field label={tx('Payment term (days)')}><input name="payment_days" inputMode="numeric" className="input" /></Field>
               <Field label="IBAN"><input name="iban" className="input" /></Field>
-              <Field label={tx('Email')}><input name="email" type="email" className="input" /></Field>
-              <Field label={tx('Phone')}><input name="phone" className="input" /></Field>
-              <Field label={tx('Address')} wide><input name="address" className="input" /></Field>
+              <MoreFields what={[tx('Vendor record'), tx('Tax office'), tx('Email'), tx('Phone'), tx('Address')].join(', ')}>
+                <Field label={tx('Vendor record')}><select name="vendor_id" className="input"><option value="">—</option>{(vendors ?? []).map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+                <Field label={tx('Tax office')}><input name="tax_office" className="input" /></Field>
+                <Field label={tx('Email')}><input name="email" type="email" className="input" /></Field>
+                <Field label={tx('Phone')}><input name="phone" className="input" /></Field>
+                <Field label={tx('Address')} wide><input name="address" className="input" /></Field>
+              </MoreFields>
               <div className="sm:col-span-2 lg:col-span-4"><button className="btn-gold">{tx('Save')}</button></div>
             </form>
           </Section>)}

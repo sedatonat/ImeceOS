@@ -5,7 +5,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { StatusPill, StatusMark, Pill } from '@/components/ui';
+import { StatusPill, StatusMark, Pill, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtMoney, fmtDate } from '@/lib/format';
 import { VTYPE, VSTATUS, PASSIVE_REASONS, taxCheck, vendorBlockReason, blockText } from '@/lib/vendors';
@@ -60,9 +60,12 @@ export default async function Vendor({ params, searchParams }: { params: { id: s
             <label className="block text-[11px] text-muted">{tx('Item type')}<select name="vendor_type" defaultValue={v?.vendor_type ?? 'supplier'} className="input mt-1">{VTYPE.map(([k, l, d]) => <option key={k} value={k} title={d}>{l}</option>)}</select></label>
             <F n="tax_no" l={tx('Tax no.{a}', { a: tw ? ` · ⚠ ${tw}` : '' })} />
             <F n="country" l={tx('Country (TR, RU…)')} /><F n="city" l={tx('City')} /><F n="contact_name" l={tx('Contact name')} /><F n="email" l={tx('Email')} />
-            <F n="phone" l={tx('Phone')} /><F n="payment_terms" l={tx('Payment terms')} /><F n="approved_until" l={tx('Approved vendor until')} type="date" />
-            <label className="block text-[11px] text-muted sm:col-span-2">{tx('Category codes (comma-separated)')}<input name="category_codes" defaultValue={(v?.category_codes ?? []).join(', ')} className="input mt-1" /></label>
-            <label className="block text-[11px] text-muted sm:col-span-4">{tx('Notes')}<textarea name="notes" defaultValue={v?.notes ?? ''} className="input mt-1" /></label>
+            <F n="phone" l={tx('Phone')} />
+            <MoreFields what={[tx('Payment terms'), tx('Approved vendor until'), tx('Category codes (comma-separated)'), tx('Notes')].join(', ')}>
+              <F n="payment_terms" l={tx('Payment terms')} /><F n="approved_until" l={tx('Approved vendor until')} type="date" />
+              <label className="block text-[11px] text-muted sm:col-span-full">{tx('Category codes (comma-separated)')}<input name="category_codes" defaultValue={(v?.category_codes ?? []).join(', ')} className="input mt-1" /></label>
+              <label className="block text-[11px] text-muted sm:col-span-full">{tx('Notes')}<textarea name="notes" defaultValue={v?.notes ?? ''} className="input mt-1" /></label>
+            </MoreFields>
             <div className="flex items-center gap-3 sm:col-span-4"><button className="btn-gold">{isNew ? tx('Check and save') : tx('Save')}</button>{isNew && <label className="text-[12px] text-muted"><input type="checkbox" name="force" value="1" />{' '}{tx('Add anyway even if a similar record exists')}</label>}</div>
           </form>
           {(v?.legal_name || v?.materials || v?.brands || v?.address || v?.website) && <section className="card space-y-1 p-4 text-sm">

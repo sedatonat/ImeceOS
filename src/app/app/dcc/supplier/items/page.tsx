@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { dccPage, curProject } from '@/lib/dcc-server';
 import { loadCfg, outcomeOf } from '@/lib/dcc-config';
 import { fmtDate } from '@/lib/format';
-import { DCC_BASE, SD_ST, today, daysLate, like } from '@/lib/dcc';
+import { DCC_BASE, SD_ST, today, daysLate } from '@/lib/dcc';
 import { DHead, Tag, Btn, Ok } from '../../kit';
+import { findWords } from '@/lib/find-words';
 
 /** Supplier document search (Aconex Supplier Documents › Search): items across all packages; for the vendor, “Awaiting submission”. */
 export default async function SdItems({ searchParams: sp }: { searchParams: { st?: string; q?: string; pkg?: string; ok?: string } }) {
@@ -16,7 +17,7 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
   if (p) q = q.eq('dc_sd_packages.project_id', p);
   if (sp.st) q = q.eq('submission_status', sp.st);
   if (sp.pkg) q = q.eq('package_id', sp.pkg);
-  if (sp.q) q = q.or(`code.ilike.${like(sp.q)},title.ilike.${like(sp.q)}`);
+  q = findWords(q, sp.q, ['code', 'title']);
   const { data } = await q;
   // What is awaited and what is in review come first, the finished ones last (the newest of them on top).
   const place = (x: any) => ['submission_required', 'submitted', 'not_started', 'completed', 'canceled'].indexOf(x.submission_status), day = (x: any) => String(x.required_date ?? '9999');

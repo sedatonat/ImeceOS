@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import AmountInput from '@/components/AmountInput';
 import DateField from '@/components/DateField';
-import { Field } from '@/components/ui';
+import { Field, MoreFields } from '@/components/ui';
 import { costOf, PLAN_NAME, planOf, readDues, whole, yearlyCost, type Due, type Loan, type PlanKind } from '@/lib/financing';
 import { fmtDay, fmtMoney, fmtNum } from '@/lib/format';
 import { numberInput, parseSmall } from '@/lib/number';
@@ -43,14 +43,12 @@ export default function LoanForm({ loan, need, banks, projects, today, rest, bac
       {rest && <><p className="text-[13px] text-muted sm:col-span-2">{tx('{a} of the loan is still open. What was paid stays as it is.', { a: money(rest.left) })}</p>
         <Field label={tx('Paid today outside the plan')} hint={tx('Principal only; leave it empty when nothing is paid early')}><AmountInput value={now} onChange={setNow} /></Field><Field label={tx('Interest of the new plan runs from')}><DateField value={start} onChange={(e) => setStart(e.target.value)} /></Field></>}
       <Field label={tx('Interest rate, %')} required><span className="flex gap-2"><input name="rate" required inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} className="input min-w-0 flex-1 tabular-nums" /><select name="rate_per" aria-label={tx('Rate for')} value={per} onChange={(e) => setPer(e.target.value as 'month' | 'year')} className="input !w-32"><option value="month">{tx('a month')}</option><option value="year">{tx('a year')}</option></select></span></Field>
-      <Field label={tx('Tax on the interest, %')} hint={tx('In Türkiye the bank adds 5% BSMV to a commercial loan in lira')}><input name="tax_pct" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} className="input tabular-nums" /></Field>
       {!own && <><Field label={tx('How it is paid back')}><select value={plan} onChange={(e) => setPlan(e.target.value as PlanKind)} className="input">{(['equal', 'principal', 'interest', 'end'] as PlanKind[]).map((k) => <option key={k} value={k}>{PLAN_NAME[k]}</option>)}</select></Field>
         <span className="grid grid-cols-2 gap-2"><Field label={tx('Months')} required><input name="months" required inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value)} className="input tabular-nums" /></Field>
           <Field label={tx('A payment every')}><select name="every" value={every} disabled={plan === 'end'} onChange={(e) => setEvery(Number(e.target.value))} className="input">{EVERY.map((m) => <option key={m} value={m}>{m === 1 ? tx('month') : tx('{n} months', { n: m })}</option>)}</select></Field></span>
         {(plan === 'equal' || plan === 'principal') && <Field label={tx('Months with interest only')}><input name="grace" inputMode="numeric" value={grace} onChange={(e) => setGrace(e.target.value)} className="input tabular-nums" /></Field>}</>}
       {own && <><input type="hidden" name="months" value={Math.max(1, Math.round((Date.parse(own[own.length - 1].due_on) - Date.parse(start)) / 2629800000))} /><input type="hidden" name="every" value={1} /></>}
       {!own && plan === 'end' && <input type="hidden" name="every" value={1} />}
-      {!rest && <Field label={tx('Fee kept on the first day')} hint={tx('File fee, commission, insurance')}><AmountInput value={fee} onChange={setFee} /></Field>}
 
       <div className={`rounded-xl border p-3 text-[13px] sm:col-span-2 ${fits || !amount ? 'border-border bg-canvas' : 'border-danger/40 bg-danger/10'}`} aria-live="polite">
         {!amount ? <p className="text-muted">{tx('Enter the amount and the rate; the cost is worked out here.')}</p> : !fits ? <p className="text-danger">{off > 0 ? tx('{a} is still missing', { a: money(off) }) : tx('{a} too much', { a: money(-off) })}</p>
@@ -71,7 +69,11 @@ export default function LoanForm({ loan, need, banks, projects, today, rest, bac
         {!need && <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="running" checked={running} onChange={(e) => setRunning(e.target.checked)} className="mt-0.5" /><span>{tx('We have it already')}<span className="block text-[12px] text-muted">{tx('The money came on that day and stands in the books; nothing is posted now')}</span></span></label>}
         <Field label={tx('Security')} hint={tx('Mortgage, pledge, guarantor')}><input name="collateral" maxLength={500} defaultValue={loan?.collateral ?? ''} className="input" /></Field>
         <Field label={tx('Account in the books')} hint={tx('Empty: 300, longer than a year 400, leasing 309')}><input name="account" maxLength={20} defaultValue={loan?.account ?? ''} className="input" /></Field></>}
-      <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={rest ? '' : loan?.note ?? ''} className="input" /></Field>
+      <MoreFields what={[tx('Tax on the interest, %'), tx('Fee kept on the first day'), tx('Note')].join(', ')}>
+        <Field label={tx('Tax on the interest, %')} hint={tx('In Türkiye the bank adds 5% BSMV to a commercial loan in lira')}><input name="tax_pct" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} className="input tabular-nums" /></Field>
+        {!rest && <Field label={tx('Fee kept on the first day')} hint={tx('File fee, commission, insurance')}><AmountInput value={fee} onChange={setFee} /></Field>}
+        <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={rest ? '' : loan?.note ?? ''} className="input" /></Field>
+      </MoreFields>
       <button className="btn-gold sm:col-span-2" disabled={!fits}>{rest ? tx('Save the new plan') : need ? tx('Save the offer') : tx('Save')}</button>
     </form>);
 }

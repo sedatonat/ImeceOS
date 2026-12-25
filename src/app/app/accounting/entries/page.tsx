@@ -7,6 +7,7 @@ import { fmtDate } from '@/lib/format';
 import { accPerms, JOURNAL_KIND_TR, JOURNAL_STATUS_TR, money, range, SOURCE } from '@/lib/accounting';
 import { NoAccess, RangeBar } from '../nav';
 import { tx } from '@/lib/tx';
+import { findWords } from '@/lib/find-words';
 
 type SP = { durum?: string; tur?: string; q?: string; bas?: string; bit?: string };
 
@@ -21,7 +22,7 @@ export default async function Fisler({ searchParams: sp }: { searchParams: SP })
     .gte('entry_date', from).lte('entry_date', to).order('entry_date', { ascending: false }).order('number', { ascending: false }).limit(500);
   if (durum) q = q.eq('status', durum);
   if (sp.tur && JOURNAL_KIND_TR[sp.tur]) q = q.eq('kind', sp.tur);
-  if (sp.q) q = q.or(`number.ilike.%${sp.q.replace(/[%,()]/g, '')}%,description.ilike.%${sp.q.replace(/[%,()]/g, '')}%`);
+  q = findWords(q, sp.q, ['number', 'description']);
   const [{ data: rows, error }, { count: nDraft }] = await Promise.all([
     q, supabase.from('acc_journals').select('id', { count: 'exact', head: true }).eq('status', 'draft'),
   ]);

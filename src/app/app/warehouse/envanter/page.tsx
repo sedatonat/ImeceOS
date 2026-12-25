@@ -7,11 +7,12 @@ import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { createInventoryItem, splitInventoryItem } from '../actions';
 import { AbcBadge } from '@/components/AbcBadge';
+import { findWords } from '@/lib/find-words';
 
 export default async function Envanter({ searchParams }: { searchParams: { q?: string; stok?: string; v?: string } }) {
   const { supabase } = await requireActive();
   let q = supabase.from('inventory_summary').select('*').order('inv_no', { ascending: false }).limit(300);
-  if (searchParams.q) q = q.ilike('description', `%${searchParams.q}%`);
+  q = findWords(q, searchParams.q, ['description']);
   if (searchParams.stok === '1') q = q.gt('in_stock', 0);
   const [{ data: inv }, { data: projects }, { data: sums }] = await Promise.all([q, supabase.from('projects').select('id, job_no'), supabase.from('v_inventory_totals').select('*').maybeSingle()]);
   // Summary cards above the table (8/23 of Pinterest inventory screens): total · in warehouse · used up · not arrived.

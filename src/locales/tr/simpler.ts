@@ -33,4 +33,7 @@ export const simpler: Record<string, string> = {
   'Requisition not found.': 'Talep bulunamadı.',
   'Requisition {number} was opened, but its items could not be copied: {message}': '{number} talebi açıldı ama kalemleri kopyalanamadı: {message}',
   'Requisition {number} was opened as a copy of {old}. Check the quantities and enter the date you need it.': '{number} talebi, {old} talebinin kopyası olarak açıldı. Miktarları gözden geçir ve ihtiyaç tarihini gir.',
+  'Opens a new card with the same text, checklist and person': 'Aynı metin, kontrol listesi ve kişiyle yeni bir kart açar',
+  'Fills a new invoice with the same client, text and price': 'Aynı müşteri, açıklama ve tutarla yeni bir fatura doldurur',
+  'Delivery term in the words of the order': 'Siparişte yazdığı gibi teslim şekli',
 };

@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Field, FormBar, FormSection } from '@/components/ui';
+import { Field, FormBar, FormSection, MoreFields } from '@/components/ui';
 import { DISC, KIND, QC, addDays, isHold, today } from '@/lib/qaqc';
 import { Head, LocSelect, NotInstalled, Point, VendorSelect, lookups } from '../../ui';
 import { createInspection } from '../../actions';
@@ -59,10 +59,7 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
           <Field label={tx('Title')} hint={tx('If left empty: activity name + location code')} wide><input name="title" className="input" placeholder={kind === 'MIR' ? tx('Ø16–Ø25 B500C rebar · 42 t') : tx('Column rebar · A-K3')} /></Field>
           <Field label={tx('Project')}><select name="project_id" defaultValue={sp.p ?? L.projects[0]?.id} className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
           <Field label={tx('Site location')}><LocSelect locations={L.locations} projects={L.projects} value={sp.loc} /></Field>
-          <Field label={tx('Location (free text)')} hint={tx('Places without a QR')}><input name="location_text" className="input" placeholder={tx('Grid 3-5 / B-D, level +7.20')} /></Field>
-          <Field label={tx('Discipline')}><select name="discipline" className="input"><option value="">{tx('From ITP')}</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label={tx('Company (performing / delivering)')}><VendorSelect vendors={L.vendors} /></Field>
-          <Field label={tx('WPS (work package)')}><input name="wps_code" className="input" placeholder="03.01" /></Field>
           {kind === 'MIR' && (
             <>
               <Field label={tx('Order line')} wide>
@@ -71,6 +68,11 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
               <Field label={tx('Quantity received')}><input name="qty" inputMode="decimal" className="input" /></Field>
               <Field label={tx('Unit')}><input name="unit" className="input" placeholder={tx('TON')} /></Field>
             </>)}
+          <MoreFields what={[tx('Location (free text)'), tx('Discipline'), tx('WPS (work package)')].join(', ')}>
+            <Field label={tx('Location (free text)')} hint={tx('Places without a QR')}><input name="location_text" className="input" placeholder={tx('Grid 3-5 / B-D, level +7.20')} /></Field>
+            <Field label={tx('Discipline')}><select name="discipline" className="input"><option value="">{tx('From ITP')}</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('WPS (work package)')}><input name="wps_code" className="input" placeholder="03.01" /></Field>
+          </MoreFields>
         </FormSection>
         <FormSection n={3} title={tx('Control and drawing')} hint={tx('Select the current revision of the applied drawing: a request cannot be sent with a superseded revision or one with review code C (D-07).')}>
           <Field label={tx('Checklist')}><select name="checklist_id" className="input"><option value="">{tx('From ITP / none')}</option>{(cl.data ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></Field>

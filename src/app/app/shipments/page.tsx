@@ -10,6 +10,7 @@ import { createShipment } from './actions';
 import { SH_STATUS, FLAGS, SH_STEPS } from './meta';
 import { fetchAll } from '@/lib/fetch-all';
 import { todayIst } from '@/lib/day';
+import { findWords } from '@/lib/find-words';
 
 const FILTERS = [['prj', 'job_no'], ['voyage', 'voyage_name'], ['vendor', 'vendor_name'], ['order', 'po_number']] as const;
 
@@ -17,8 +18,7 @@ export default async function Sevkiyat({ searchParams }: { searchParams: { po?: 
   const { supabase } = await requireActive();
   let q = supabase.from('v_shipment_list').select('*').order('created_at', { ascending: false }).limit(300);
   if (searchParams.durum) q = q.eq('status', searchParams.durum);
-  const term = (searchParams.q ?? '').replace(/[,()*%\\]/g, ' ').trim();
-  if (term) q = q.or(['scn', 'description', 'voyage_name', 'vendor_name', 'po_number', 'po_agreement'].map((c) => `${c}.ilike.%${term}%`).join(','));
+  q = findWords(q, searchParams.q, ['scn', 'description', 'voyage_name', 'vendor_name', 'po_number', 'po_agreement']);
   for (const [k, col] of FILTERS) if (searchParams[k]) q = q.ilike(col, `%${searchParams[k]}%`);
   const [{ data: list }, { data: pos }, { data: projects }, { data: allSt }, { data: jobs }] = await Promise.all([
     q, supabase.from('po').select('id, number, title').neq('status', 'closed').order('created_at', { ascending: false }), supabase.from('projects').select('id, job_no, name'),

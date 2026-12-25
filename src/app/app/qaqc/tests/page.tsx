@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, SidePanel, StatusTabs } from '@/components/ui';
+import { Pill, Props, SidePanel, StatusTabs, MoreFields } from '@/components/ui';
 import { pctText, fmtDay } from '@/lib/format';
 import { CAL_STATE, QC, TEST_RESULT, TEST_TYPE, addDays, today } from '@/lib/qaqc';
 import { Empty, F, Head, LocSelect, NotInstalled, VendorSelect, lookups } from '../ui';
@@ -80,10 +80,12 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
               <F l={tx('Requirement lower limit')}><input name="spec_min" inputMode="decimal" className="input" placeholder={tx('cube: 37')} /></F>
               <F l={tx('Requirement upper limit')}><input name="spec_max" inputMode="decimal" className="input" /></F>
             </div>
-            <F l={tx('Requirement text')}><input name="spec_text" className="input" placeholder={tx('C30/37 · fck,cube ≥ 37 MPa')} /></F>
             <F l={tx('Site location')}><LocSelect locations={L.locations} projects={L.projects} /></F>
             <F l={tx('Project')}><select name="project_id" className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select></F>
-            <F l={tx('Laboratory')}><VendorSelect vendors={L.vendors} name="lab_vendor_id" types={['service']} /></F>
+            <MoreFields what={[tx('Requirement text'), tx('Laboratory')].join(', ')}>
+              <F l={tx('Requirement text')}><input name="spec_text" className="input" placeholder={tx('C30/37 · fck,cube ≥ 37 MPa')} /></F>
+              <F l={tx('Laboratory')}><VendorSelect vendors={L.vendors} name="lab_vendor_id" types={['service']} /></F>
+            </MoreFields>
             <button className="btn-gold w-full">{tx('Open sample')}</button>
             <p className="text-[11px] text-muted">{tx('In a cube set, the 7 day lower limit is suggested as 65% of the 28 day value.')}</p>
           </form>

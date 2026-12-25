@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import { saveBond } from '../procure-fin-actions';
@@ -81,13 +81,15 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
               <Field label={tx('Expiry date')}><DateField name="expiry_date" defaultValue={f.expiry_date ?? ''} /></Field>
               <Field label={tx('Project')}><select name="project_id" defaultValue={f.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
               <Field label={tx('Vendor')}><select name="vendor_id" defaultValue={f.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
-              <Field label={tx('Order (PO)')}><select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</select></Field>
-              <Field label={tx('Client contract')}><select name="contract_id" defaultValue={f.contract_id ?? ''} className="input"><option value="">—</option>{(contracts ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.number ?? c.title}</option>)}</select></Field>
               <Field label={tx('Status')}><select name="status" defaultValue={f.status ?? 'active'} className="input">{Object.entries(ST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-              <Field label={tx('Released on')}><DateField name="released_at" defaultValue={f.released_at ?? ''} /></Field>
-              <Field label={tx('Commission a year, %')} hint={tx('What the bank takes for a letter given by us; it stands in the weekly cash.')}><input name="commission_pct" inputMode="decimal" defaultValue={numberInput(f.commission_pct)} className="input" /></Field>
-              <Field label={tx('The bank takes it')}><select name="commission_every" defaultValue={f.commission_every ?? 3} className="input">{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m === 1 ? tx('Every month') : m === 12 ? tx('Once a year') : tx('Every {n} months', { n: m })}</option>)}</select></Field>
-              <Field label={tx('Notes')} wide><input name="notes" defaultValue={f.notes ?? ''} className="input" /></Field>
+              <MoreFields what={[tx('Order (PO)'), tx('Client contract'), tx('Released on'), tx('Commission a year, %'), tx('The bank takes it'), tx('Notes')].join(', ')}>
+                <Field label={tx('Order (PO)')}><select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</select></Field>
+                <Field label={tx('Client contract')}><select name="contract_id" defaultValue={f.contract_id ?? ''} className="input"><option value="">—</option>{(contracts ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.number ?? c.title}</option>)}</select></Field>
+                <Field label={tx('Released on')}><DateField name="released_at" defaultValue={f.released_at ?? ''} /></Field>
+                <Field label={tx('Commission a year, %')} hint={tx('What the bank takes for a letter given by us; it stands in the weekly cash.')}><input name="commission_pct" inputMode="decimal" defaultValue={numberInput(f.commission_pct)} className="input" /></Field>
+                <Field label={tx('The bank takes it')}><select name="commission_every" defaultValue={f.commission_every ?? 3} className="input">{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m === 1 ? tx('Every month') : m === 12 ? tx('Once a year') : tx('Every {n} months', { n: m })}</option>)}</select></Field>
+                <Field label={tx('Notes')} wide><input name="notes" defaultValue={f.notes ?? ''} className="input" /></Field>
+              </MoreFields>
               <button className="btn-gold">{tx('Save')}</button>
             </form>
           </Section>

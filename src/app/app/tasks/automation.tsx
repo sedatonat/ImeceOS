@@ -1,3 +1,4 @@
+import { MoreFields } from '@/components/ui';
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
@@ -72,11 +73,13 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
           </div>
           <label className="flex items-start gap-2 text-[13px]"><input type="checkbox" name="replace_old" defaultChecked={cur?.replace_old ?? false} className="mt-0.5" /><span>{tx('A new copy replaces the open one')}<span className="block text-[12px] text-muted">{tx('For daily routines: yesterday\'s copy is closed as skipped, so they do not pile up.')}</span></span></label>
           <Field l={tx('First day (required for yearly)')}><DateField name="start_on" defaultValue={cur?.start_on ?? ''} className="input" /></Field>
-          <Field l={tx('Priority')}><select name="priority" defaultValue={cur?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <MoreFields what={[tx('Priority'), tx('Subtasks (one per line)'), tx('Checklist (one per line)'), tx('Description (purpose, method, evidence)')].join(', ')}>
+            <Field l={tx('Priority')}><select name="priority" defaultValue={cur?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field l={tx('Subtasks (one per line)')}><textarea name="subtasks" rows={3} defaultValue={(cur?.subtasks ?? []).join('\n')} className="input" /></Field>
+            <Field l={tx('Checklist (one per line)')}><textarea name="checklist" rows={4} defaultValue={(cur?.checklist ?? []).join('\n')} className="input" /></Field>
+            <Field l={tx('Description (purpose, method, evidence)')}><textarea name="description" rows={3} defaultValue={cur?.description ?? ''} className="input" /></Field>
+          </MoreFields>
           <ExtraFields key={cur?.id ?? 'new'} v={cur} categories={cur ? SPC[cur.space_id] ?? [] : categories} people={people} />
-          <Field l={tx('Subtasks (one per line)')}><textarea name="subtasks" rows={3} defaultValue={(cur?.subtasks ?? []).join('\n')} className="input" /></Field>
-          <Field l={tx('Checklist (one per line)')}><textarea name="checklist" rows={4} defaultValue={(cur?.checklist ?? []).join('\n')} className="input" /></Field>
-          <Field l={tx('Description (purpose, method, evidence)')}><textarea name="description" rows={3} defaultValue={cur?.description ?? ''} className="input" /></Field>
           <button className="btn-gold w-full">{cur ? tx('Save') : tx('Add rule')}</button>
           {cur && <Link href={base} className="block text-center text-[12px] text-muted underline">{tx('new rule')}</Link>}
         </form> : <p className="text-[13px] text-muted">{tx('Recurrence rules are set up by the space lead or administrator.')}</p>}
