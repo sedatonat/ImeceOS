@@ -43,7 +43,10 @@ function listen() {
     tell?.(null);
     const res = await send(input, init), went = res.headers.get('x-action-redirect');
     const raw = res.ok || went ? document.cookie.match(new RegExp(`(?:^|; )${DID}=([^;]*)`))?.[1] : undefined;
-    if (raw) tell?.(sayOf(readDid(decodeURIComponent(raw)), form, went, here), went);
+    const said = raw ? sayOf(readDid(decodeURIComponent(raw)), form, went, here) : null;
+    if (raw) tell?.(said, went);
+    // Only a save that went through lets go of what was typed (components/HalfForms.tsx).
+    if (form && (res.ok || went) && !/[?&](hata|err)=/.test(went ?? '') && (!said || said.tone === 'ok')) window.dispatchEvent(new Event('form-saved'));
     return res;
   };
 }
