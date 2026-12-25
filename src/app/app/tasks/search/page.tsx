@@ -8,6 +8,7 @@ import { deleteFilter, saveFilterV2 } from '../actions';
 import { Avatar, Due, Empty, KeyLink, NotInstalled, StatusPill, TypeBadge } from '../ui';
 import { tx } from '@/lib/tx';
 import { fmtDay } from '@/lib/format';
+import DeleteButton from '@/components/DeleteButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
         <div className="flex flex-wrap gap-1.5 text-[12px]">
           {TQL_EXAMPLES.map(([l, x]) => <Link key={l} href={`?q=${encodeURIComponent(x)}`} className="btn-ghost !px-3 !py-1 !text-[12px]">{l}</Link>)}
           {(flt ?? []).map((f: any) => <span key={f.id} className="inline-flex items-center gap-1"><Link href={`?q=${encodeURIComponent(f.tql)}`} className="btn-ghost !px-3 !py-1 !text-[12px] !border-gold/60">★ {dbMessage(f.name)}{f.shared ? ` · ${tx('shared')}` : ''}</Link>
-            {f.owner_id === user.id && <form action={deleteFilter}><input type="hidden" name="id" value={f.id} /><button className="text-[11px] text-muted">✕</button></form>}</span>)}
+            {f.owner_id === user.id && <form action={deleteFilter}><input type="hidden" name="id" value={f.id} /><DeleteButton what={dbMessage(f.name)} label={tx('Delete')} className="text-[11px] text-muted">✕</DeleteButton></form>}</span>)}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] text-muted">{tx('{n} tasks', { n: rows.length })}{rows.length > shown.length ? ` · ${tx('showing the first {n}', { n: shown.length })}` : ''}</p>

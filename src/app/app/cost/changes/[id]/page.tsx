@@ -14,6 +14,8 @@ import { noticeState } from '@/lib/schedule';
 import { tx, L } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
+import ConfirmButton from '@/components/ConfirmButton';
 
 const CLAIM: [string, string][] = L([['none', 'No claim'], ['notified', 'Notified'], ['submitted', 'Detailed claim submitted'], ['under_review', 'Under review'], ['agreed', 'Settled'], ['rejected', 'Rejected'], ['disputed', 'Dispute']]);
 
@@ -46,7 +48,7 @@ export default async function Olay({ params }: { params: { id: string } }) {
     <div>
       <PageHead title={e.title} back={{ href: back, label: tx('Changes') }} kicker={e.number} status={<StatusMark s={e.status} label={STATUS_TR[e.status]} />} meta={<><span>{ORIGIN_TR[e.origin]}{e.origin_ref ? ` · ${e.origin_ref}` : ''}</span><span>{SCOPE_TR[e.scope]}</span><span>{CE_TYPE_TR[e.ce_type]}</span></>}>
         {e.status === 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="closed" /><button className="btn-ghost">{tx('Close event')}</button></form>}
-        {e.status === 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="void" /><button className="btn-ghost">{tx('Cancel record')}</button></form>}
+        {e.status === 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: e.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="btn-ghost">{tx('Cancel record')}</ConfirmButton></form>}
         {e.status !== 'open' && <form action={updateChangeEvent}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value="open" /><button className="btn-ghost">{tx('Reopen')}</button></form>}
       </PageHead>
       <CostNav at="/app/cost/changes" p={e.project_id} />
@@ -65,7 +67,7 @@ export default async function Olay({ params }: { params: { id: string } }) {
                   <select name="po_id" defaultValue={l.po_id ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('— no contract —')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
                   <input name="rom_cost" defaultValue={numberInput(l.rom_cost)} className="input !py-1 text-end text-[12px]" title={tx('ROM cost')} />
                   <input name="rom_revenue" defaultValue={numberInput(l.rom_revenue)} className="input !py-1 text-end text-[12px]" title={tx('ROM revenue')} />
-                  <span className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><button name="delete" value="1" className="text-[12px] text-danger">{tx('Delete')}</button></span>
+                  <span className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><DeleteButton what={[l.wps_code, l.description].filter(Boolean).join(' · ')} className="text-[12px] text-danger" name="delete" value="1">{tx('Delete')}</DeleteButton></span>
                 </form>))}
               <form action={saveEventLine} className="grid grid-cols-2 items-center gap-1.5 bg-surface-2/40 px-3 py-2 sm:grid-cols-[110px_90px_2fr_1.4fr_1fr_1fr_auto]">
                 <input type="hidden" name="event_id" value={e.id} />

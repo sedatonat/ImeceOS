@@ -8,6 +8,7 @@ import { OPEN, opener, standing, type Kind, type Round } from '@/lib/negotiation
 import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { addRound, removeRound, setHold } from './negotiation-actions';
+import DeleteButton from '@/components/DeleteButton';
 
 /** The talks on one change: offers of both sides, hold, agreement per line. Shown inside the PCO and CCO panels. */
 export default async function Negotiation({ supabase, kind, id, userId, currency, base }: { supabase: SupabaseClient; kind: Kind; id: string; userId: string; currency: string; base: string }) {
@@ -40,7 +41,7 @@ export default async function Negotiation({ supabase, kind, id, userId, currency
         {list.map((r) => (
           <li key={r.id} className="px-3 py-2">
             <p className="flex flex-wrap items-baseline gap-x-3"><span className="w-20 text-muted">{fmtDay(r.offered_on)}</span><span className="flex-1">{who(r.side)}{r.schedule_days !== null && <span className="text-muted"> · {tx('{n} days extra time', { n: r.schedule_days })}</span>}</span><b className="num">{fmtNum(r.amount, 0)} {currency}</b></p>
-            {(r.note || r.valid_until || (open && r.created_by === userId)) && <div className="flex flex-wrap items-baseline gap-x-3 text-[12px] text-muted"><span className="min-w-0 flex-1 break-words">{r.note}{r.valid_until && <> {tx('Valid until {d}', { d: fmtDay(r.valid_until) })}</>}</span>{open && r.created_by === userId && <form action={removeRound}><input type="hidden" name="id" value={r.id} /><button className="hover:text-danger">{tx('Remove')}</button></form>}</div>}
+            {(r.note || r.valid_until || (open && r.created_by === userId)) && <div className="flex flex-wrap items-baseline gap-x-3 text-[12px] text-muted"><span className="min-w-0 flex-1 break-words">{r.note}{r.valid_until && <> {tx('Valid until {d}', { d: fmtDay(r.valid_until) })}</>}</span>{open && r.created_by === userId && <form action={removeRound}><input type="hidden" name="id" value={r.id} /><DeleteButton what={`${fmtDay(r.offered_on)} · ${who(r.side)}`} className="hover:text-danger">{tx('Remove')}</DeleteButton></form>}</div>}
           </li>))}
         {st.gap !== null && !c.agreed_at && <li className="flex justify-between px-3 py-2 font-semibold"><span>{tx('Between the two sides')}</span><span className="num">{fmtNum(st.gap, 0)} {currency}</span></li>}
         {c.agreed_at && <li className="flex justify-between px-3 py-2 font-semibold"><span>{tx('Agreed amount')}</span><span className="num">{fmtNum(agreed, 0)} {currency}</span></li>}

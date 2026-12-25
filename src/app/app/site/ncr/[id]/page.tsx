@@ -16,6 +16,8 @@ import { lessonDraftHref } from '@/lib/lessons';
 import { saveDetail, addLinkForm, acceptLink, removeLink, removeAssignee, saveCost, advance, removeEntry, saveDisposition, saveEffectiveness } from '../actions';
 import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
+import ConfirmButton from '@/components/ConfirmButton';
 
 const DISP: [string, string][] = L([['use_as_is', 'Use as is'], ['rework', 'Rework (bring to specification)'], ['repair', 'Repair (permanent deviation)'], ['scrap', 'Scrap / remove'], ['return_to_vendor', 'Return to vendor']]);
 
@@ -85,7 +87,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
                 {e.body && <p className={e.kind !== 'text' ? 'mt-1' : ''}>{e.body}</p>}
               </div>
               <span className="mt-0.5 flex items-center gap-2 px-1 text-[10px] text-muted">{fmtDateTimeS(e.created_at)}{String(e.meta?.via ?? '').startsWith('email') && <span title={e.meta?.subject ?? undefined}>{tx('· by email')}</span>}
-                {mine && canEdit && <form action={removeEntry}><H n="ncr_id" v={n.id} /><H n="entry_id" v={e.id} /><button className="hover:text-danger" aria-label={tx('Delete entry')}>{tx('delete')}</button></form>}</span>
+                {mine && canEdit && <form action={removeEntry}><H n="ncr_id" v={n.id} /><H n="entry_id" v={e.id} /><DeleteButton label={tx('Delete entry')} className="hover:text-danger">{tx('delete')}</DeleteButton></form>}</span>
             </div>);
         })}
         {!entries?.length && <p className="py-10 text-center text-sm text-muted">{tx('Add photo, video or audio, write a note. Start with / to link: /po 0412')}</p>}
@@ -230,7 +232,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
               </form>)}
             <div className="flex flex-wrap gap-3 text-[12px]">
               {BACK[n.status] && <form action={advance}><H n="_id" v={n.id} /><H n="to" v={BACK[n.status]} /><button className="text-muted hover:text-ink">← {stageLabel(BACK[n.status])}{' '}{tx('— send back to this stage')}</button></form>}
-              <form action={advance}><H n="_id" v={n.id} /><H n="to" v="void" /><button className="text-muted hover:text-danger">{tx('Cancel NCR')}</button></form>
+              <form action={advance}><H n="_id" v={n.id} /><H n="to" v="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: n.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="text-muted hover:text-danger">{tx('Cancel NCR')}</ConfirmButton></form>
             </div>
           </section>)}
         {!['draft', 'void'].includes(n.status) && (

@@ -8,6 +8,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { decideRa, deleteRa, saveRa, saveRaItem } from '../actions';
 import { todayIst } from '@/lib/day';
+import DeleteButton from '@/components/DeleteButton';
 
 type SP = { id?: string; s?: string; q?: string; p?: string; yeni?: string };
 const ST: [string, string][] = L([['draft', 'Draft'], ['approved', 'Signed off'], ['rejected', 'Was rejected'], ['superseded', 'Invalid']]);
@@ -106,7 +107,7 @@ export default async function RiskAnalizleri({ searchParams: sp }: { searchParam
                       <td className="text-center tabular-nums">{i.likelihood}×{i.severity}</td><td><Pill tone={t1} dot={false}>{i.risk_score}</Pill></td>
                       <td className="max-w-[220px]">{i.controls}</td>
                       <td className="text-center tabular-nums">{i.residual_likelihood ?? i.likelihood}×{i.residual_severity ?? i.severity}</td><td><Pill tone={t2} dot={false}>{i.residual_score} · {l2}</Pill></td>
-                      {draft && canEdit && <td><form action={saveRaItem}><H n="assessment_id" v={rec.id} /><H n="_id" v={i.id} /><button name="_delete" value="1" className="text-[11px] text-muted hover:text-danger">{tx('Delete')}</button></form></td>}
+                      {draft && canEdit && <td><form action={saveRaItem}><H n="assessment_id" v={rec.id} /><H n="_id" v={i.id} /><DeleteButton what={i.hazard} className="text-[11px] text-muted hover:text-danger" name="_delete" value="1">{tx('Delete')}</DeleteButton></form></td>}
                     </tr>); })}</tbody>
                 </table>
               </div>
@@ -137,7 +138,7 @@ export default async function RiskAnalizleri({ searchParams: sp }: { searchParam
               </Section>
 
               {(permits ?? []).length > 0 && <p className="text-[12px] text-muted">{tx('Linked permits:')}{' '}{(permits ?? []).map((w: any) => <Link key={w.id} href={`/app/site/permits?id=${w.id}`} className="me-2 code text-gold underline">{w.number}</Link>)}</p>}
-              {draft && canDel && <form action={deleteRa} className="text-end"><H n="_id" v={rec.id} /><button className="text-[12px] text-muted hover:text-danger">{tx('Delete draft')}</button></form>}
+              {draft && canDel && <form action={deleteRa} className="text-end"><H n="_id" v={rec.id} /><DeleteButton what={rec.title} className="text-[12px] text-muted hover:text-danger" whole>{tx('Delete draft')}</DeleteButton></form>}
             </div>)}
         </SidePanel>)}
     </div>

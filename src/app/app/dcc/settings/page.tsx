@@ -8,6 +8,7 @@ import { saveOrg, orgsFromVendors, addMember, removeMember, setProjectOrg, addDi
 import { projects } from '../q';
 import { DHead, Tag } from '../kit';
 import Picker from '../Picker';
+import DeleteButton from '@/components/DeleteButton';
 
 const TABS = L<[string, string][]>([['orgs', 'Companies and users'], ['project', 'Project participants'], ['types', 'Mail types'], ['lists', 'Fields and lists'], ['sets', 'Review outcome sets'], ['dist', 'Distribution rules']]);
 const COLORS = ['ok', 'warn', 'danger', 'gold', 'info', 'muted'];
@@ -231,7 +232,7 @@ async function Dist({ pid, ro, cfg }: { pid: string; ro: boolean; cfg: Awaited<R
       <div className="card overflow-x-auto">
         <table className="tbl min-w-[700px]"><thead><tr><th>{tx('Discipline')}</th><th>{tx('Type')}</th><th>{tx('Company')}</th><th>{tx('Person')}</th><th>{tx('Role')}</th><th /></tr></thead>
           <tbody>{(rules ?? []).map((r: any) => <tr key={r.id}><td>{r.discipline ? cfg.lbl('discipline', r.discipline) : tx('All')}</td><td>{r.doc_type ? cfg.lbl('doc_type', r.doc_type) : tx('All')}</td><td>{r.dc_orgs?.name}</td><td>{r.profiles ? displayName(r.profiles) : tx('Document controllers')}</td><td>{r.action === 'action' ? tx('Action (To)') : tx('Information (Cc)')}</td>
-            <td>{!ro && <form action={removeDistRule}><input type="hidden" name="id" value={r.id} /><button className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</button></form>}</td></tr>)}</tbody></table>
+            <td>{!ro && <form action={removeDistRule}><input type="hidden" name="id" value={r.id} /><DeleteButton what={[r.discipline, r.doc_type, r.dc_orgs?.name].filter(Boolean).join(' · ')} className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</DeleteButton></form>}</td></tr>)}</tbody></table>
         {!ro && <form action={addDistRule} className="grid gap-2 border-t border-border p-3 md:grid-cols-[150px_150px_200px_1fr_130px_auto]"><input type="hidden" name="project_id" value={pid} />
           <select name="discipline" aria-label={tx('Discipline')} className="input h-10 py-1"><option value="">{tx('All disciplines')}</option>{cfg.list('discipline').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>
           <select name="doc_type" aria-label={tx('Type')} className="input h-10 py-1"><option value="">{tx('All types')}</option>{cfg.list('doc_type').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>

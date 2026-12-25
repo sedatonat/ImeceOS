@@ -13,6 +13,7 @@ import { paySalaries } from '../../cost/cash-weeks/actions';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
 
 const whole = (v?: number | null) => fmtNum(v ?? 0, 0);
 /** Payroll breakdown: per-person items, period totals, calculate / approve, APHB file. */
@@ -52,7 +53,7 @@ export default async function Run({ params, searchParams }: { params: { id: stri
           {run.approved_at && <span>{tx('Approval: {approved_at}', { approved_at: fmtDateTime(run.approved_at) })}</span>}
           {run.status === 'calculated' && run.calculated_by === user.id && <span className="text-warn">{tx('The person who calculated cannot approve; another payroll officer must approve.')}</span>}
           {rows.length > 0 && <a href={`/app/payroll/file?tur=csv&run=${run.id}`} className="text-gold hover:underline">{tx('Breakdown (CSV)')}</a>}
-          {run.status !== 'approved' && canCalc && <form action={deleteRun}><input type="hidden" name="id" value={run.id} /><button className="text-danger hover:underline">{tx('Delete period')}</button></form>}
+          {run.status !== 'approved' && canCalc && <form action={deleteRun}><input type="hidden" name="id" value={run.id} /><DeleteButton what={tx('Payroll · {period}', { period: run.period })} className="text-danger hover:underline" whole>{tx('Delete period')}</DeleteButton></form>}
         </div>
         {rows.length > 0 && (
           <StatGrid cols={5}>

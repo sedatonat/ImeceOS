@@ -11,6 +11,7 @@ import WetUpload from '../../WetUpload';
 import { fmtTime } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { istDay } from '@/lib/day';
+import ConfirmButton from '@/components/ConfirmButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -200,7 +201,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
                 <button className="btn-ghost w-full">{tx('Scheduled with consultant')}</button></form>)}
             <p className="text-[11px] text-muted">{tx('Your party:')}{' '}<b>{PARTY[party] ?? party}</b>{myRole ? ` · ${myRole === 'H' ? tx('signature required') : tx('witness')}` : ''}</p>
             {!i.ncr_id && i.result && i.result !== 'A' && <form action={ncrFromInspection.bind(null, i.number)}><button className="btn-ghost w-full">{tx('Raise NCR')}</button></form>}
-            {['DRAFT', 'SUBMITTED', 'SCHEDULED'].includes(i.status) && <form action={moveInspection.bind(null, i.number)}><input type="hidden" name="to" value="CANCELLED" /><button className="w-full py-1 text-[12px] text-muted hover:text-danger">{tx('Cancel request')}</button></form>}
+            {['DRAFT', 'SUBMITTED', 'SCHEDULED'].includes(i.status) && <form action={moveInspection.bind(null, i.number)}><input type="hidden" name="to" value="CANCELLED" /><ConfirmButton title={tx('Cancel “{a}”?', { a: i.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="w-full py-1 text-[12px] text-muted hover:text-danger">{tx('Cancel request')}</ConfirmButton></form>}
             <a href={`/api/qaqc/print/${i.number}`} target="_blank" className="block text-center text-[12px] text-gold">{tx('Print (signature form)')}</a>
           </div>
           <Props title={tx('Properties')} rows={[

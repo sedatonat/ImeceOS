@@ -14,6 +14,7 @@ import { loadEff } from '@/lib/perms';
 import { istDay, todayIst } from '@/lib/day';
 import { SITE_TZ, utcToZoned } from '@/lib/tz';
 import { saveReg, setRegStatus, deleteReg, addEqLog } from '../actions';
+import DeleteButton from '@/components/DeleteButton';
 
 type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string };
 const DAY = 864e5, LIMIT = 2000;
@@ -268,7 +269,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
               <div className="grid gap-3 sm:grid-cols-4">{long.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>}
             {(rec ? can.edit : can.create) ? <div className="sticky bottom-0 -mx-5 flex items-center gap-2 border-t border-border bg-surface px-5 py-3"><button className="btn-gold">{rec ? tx('Save changes') : tx('Open record')}</button><Link href={close} scroll={false} className="btn-ghost">{tx('Cancel')}</Link><span className="ms-auto text-[11px] text-muted"><span className="text-gold">*</span>{' '}{tx('required')}</span></div> : <p className="text-[12px] text-muted">{tx('You have view-only permission on this record.')}</p>}
           </form>
-          {rec && can.delete && <form action={deleteReg} className="mt-2 text-end"><input type="hidden" name="_r" value={r.key} /><input type="hidden" name="_id" value={rec.id} /><button className="text-[12px] text-danger hover:underline">{tx('Delete record')}</button></form>}
+          {rec && can.delete && <form action={deleteReg} className="mt-2 text-end"><input type="hidden" name="_r" value={r.key} /><input type="hidden" name="_id" value={rec.id} /><DeleteButton what={recTitle} className="text-[12px] text-danger hover:underline">{tx('Delete record')}</DeleteButton></form>}
           {r.key === 'ekipman' && rec && (
             <div className="mt-5 border-t border-border pt-4">
               <p className="mb-2 font-semibold">{tx('Usage / fuel / service records')}</p>

@@ -9,6 +9,7 @@ import { tx } from '@/lib/tx';
 import { fmtDate } from '@/lib/format';
 import { BIDDING } from '@/lib/grids';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
 
 type Bidder = { vendor_id: string; name: string; currency: string | null; lead_days: number | null; payment_terms: string | null; tech_result: string | null; total: number };
 
@@ -131,7 +132,7 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
         <div className="space-y-2 p-3">{bidders.map((b) => { const mine = (adjs ?? []).filter((a: any) => a.vendor_id === b.vendor_id); return (
           <div key={b.vendor_id} className="rounded-lg border border-border/60 p-2">
             <p className="font-medium">{b.name} <span className="text-[11px] text-muted">{b.currency ?? 'TRY'}</span></p>
-            {mine.length > 0 && <table className="tbl mt-1"><tbody>{mine.map((a: any) => <tr key={a.id}><td>{ADJ_KIND(a.kind)}</td><td className="text-end tabular-nums">{fmtNum(Number(a.amount))}</td><td className="text-[12px]">{a.basis_text}</td>{canEdit && <td className="text-end"><form action={removeAdjustment}><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="id" value={a.id} /><button className="text-[12px] text-danger">{tx('Remove')}</button></form></td>}</tr>)}</tbody></table>}
+            {mine.length > 0 && <table className="tbl mt-1"><tbody>{mine.map((a: any) => <tr key={a.id}><td>{ADJ_KIND(a.kind)}</td><td className="text-end tabular-nums">{fmtNum(Number(a.amount))}</td><td className="text-[12px]">{a.basis_text}</td>{canEdit && <td className="text-end"><form action={removeAdjustment}><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="id" value={a.id} /><DeleteButton what={ADJ_KIND(a.kind)} className="text-[12px] text-danger">{tx('Remove')}</DeleteButton></form></td>}</tr>)}</tbody></table>}
             {canEdit && <form action={addAdjustment} className="mt-1 grid gap-2 sm:grid-cols-6">
               <input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
               <select name="kind" className="input !py-1">{ADJ_KINDS.map((k) => <option key={k} value={k}>{ADJ_KIND(k)}</option>)}</select>

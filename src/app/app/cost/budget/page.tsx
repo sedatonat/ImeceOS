@@ -10,6 +10,8 @@ import { saveBudgetLine, deleteBudgetLine } from '../actions';
 import { createBudgetChange, setBudgetChangeStatus, setBudgetLock } from '../fin-actions';
 import { tx, sys } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
+import ConfirmButton from '@/components/ConfirmButton';
 
 export default async function Butce({ searchParams }: { searchParams: { p?: string; sekme?: string; durum?: string } }) {
   const { supabase, user } = await requireActive();
@@ -67,7 +69,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                     <input name="cost_code" defaultValue={r.cost_code ?? ''} list="cc" className="input !py-1" /><input name="budget_item" defaultValue={r.budget_item ?? ''} className="input !py-1" />
                     <input name="description" defaultValue={r.description ?? ''} className="input !py-1" /><input type="hidden" name="work_code" value={r.work_code ?? ''} /><input type="hidden" name="qty" value={numberInput(r.qty)} /><input type="hidden" name="unit" value={r.unit ?? ''} />
                     <input name="original_amount" defaultValue={numberInput(r.original_amount)} className="input !py-1 text-end" /><input name="approved_changes" defaultValue={numberInput(r.approved_changes)} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />
-                    <input name="currency" defaultValue={r.currency} className="input !py-1" /><div className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><button formAction={deleteBudgetLine} className="text-[12px] text-danger">{tx('Delete')}</button></div>
+                    <input name="currency" defaultValue={r.currency} className="input !py-1" /><div className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><DeleteButton what={[r.wps_code, r.description].filter(Boolean).join(' · ')} className="text-[12px] text-danger" formAction={deleteBudgetLine}>{tx('Delete')}</DeleteButton></div>
                   </form></td></tr>))}</tbody>
               <tfoot><tr className="font-semibold"><td colSpan={5}>{tx('Total original (currencies may be mixed)')}</td><td className="text-end tabular-nums">{N0(tot)}</td><td colSpan={3} /></tr></tfoot></table>
             {!rows?.length && <Empty title={tx('No budget lines')} text={tx('The won bid\'s WPS becomes the project budget (B-03). Enter the lines above, then lock the budget.')} />}
@@ -110,7 +112,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                   {c.status === 'pending' && <>
                     <form action={setBudgetChangeStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold !py-1 text-[12px]" disabled={mine} title={mine ? tx('The preparer cannot approve') : ''}>{tx('Approve')}</button></form>
                     <form action={setBudgetChangeStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger !py-1 text-[12px]">{tx('Reject')}</button></form></>}
-                  {['draft', 'pending'].includes(c.status) && <form action={setBudgetChangeStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="to" value="void" /><button className="text-muted hover:text-danger">{tx('Cancel record')}</button></form>}
+                  {['draft', 'pending'].includes(c.status) && <form action={setBudgetChangeStatus}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="to" value="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: c.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="text-muted hover:text-danger">{tx('Cancel record')}</ConfirmButton></form>}
                 </div>
               </div>); })}
             {!list.length && <div className="card"><Empty title={tx('No budget changes')} text={tx('Transfers, contingency use and scope changes are tracked here; they can also be generated from a change event.')} /></div>}

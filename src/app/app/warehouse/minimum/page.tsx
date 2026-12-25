@@ -8,6 +8,7 @@ import { minStockPlan, holdingCost, suggestMin } from '@/lib/minstock';
 import { AbcBadge } from '@/components/AbcBadge';
 import ActionButton from '@/components/ActionButton';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
 
 const POLICY = labels<[string, string][]>([['fixed', 'Fixed quantity'], ['cover', 'Cover N days'], ['eoq', 'Economic order (EOQ ≈)']]);
 
@@ -89,7 +90,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
           <select name="policy" defaultValue={edit?.policy ?? 'fixed'} className="input">{POLICY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="auto_mr" defaultChecked={edit?.auto_mr} /> {tx('Automatic MR (a draft requisition opens every morning for an approved rule)')}</label>
           <button className="btn-gold w-full">{edit ? tx('Save (needs re-approval)') : tx('Add')}</button>
-          {edit && <button formAction={deleteMinStock} className="w-full text-[12px] text-danger">{tx('Delete rule')}</button>}
+          {edit && <DeleteButton what={edit.stock_code ?? edit.description} className="w-full text-[12px] text-danger" formAction={deleteMinStock}>{tx('Delete rule')}</DeleteButton>}
           <p className="text-[11px] text-muted">{tx('Reorder point = base + lead time × daily usage. The decision uses on hand + on the way + requested quantity; what is on the way is not ordered twice.')}</p>
         </form>
         <form action={saveStockSettings} className="card h-fit space-y-2 p-4 xl:col-start-2">

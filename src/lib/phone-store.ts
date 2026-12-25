@@ -38,10 +38,13 @@ async function post(body: unknown): Promise<any> {
   let r: Response;
   try { r = await fetch('/api/field', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) }); } catch { throw new Stop('off'); }
   if (r.status === 401 || r.redirected) throw new Stop('signin');
-  const j = await r.json().catch(() => null);
+  const said = await r.text().catch(() => ''), plain = r.headers.get('content-type')?.startsWith('text/plain');
+  let j: any = null;
+  try { j = JSON.parse(said); } catch { /* a sentence or a page */ }
   if (r.ok && j) return j;
-  if (r.status >= 500 || !j) throw new Stop('off'); // the server is unwell: keep waiting, do not call it a refusal
-  throw Object.assign(new Error(j.error), { code: j.code });
+  // A sentence is a refusal too (a read-only account). Anything else: the server is unwell, keep waiting.
+  if (r.status < 400 || r.status >= 500 || r.status === 429 || !(j?.error || (plain && said))) throw new Stop('off');
+  throw Object.assign(new Error(j?.error ?? said.slice(0, 200)), { code: j?.code });
 }
 
 async function sendOne(e: Entry): Promise<Entry> {

@@ -9,6 +9,7 @@ import { AccNav, NoAccess } from '../../nav';
 import { deleteSalesDraft, setSalesStatus } from '../../actions';
 import { draftFromSales } from '../../../edoc/actions';
 import { tx } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Sales invoice: amount breakdown, entry, collections; issue when draft, cancel when issued. */
 export default async function SalesInvoice({ params }: { params: { id: string } }) {
@@ -31,7 +32,7 @@ export default async function SalesInvoice({ params }: { params: { id: string } 
       <PageHead title={`${s.number} · ${s.acc_parties?.name ?? ''}`} back={{ href: '/app/accounting/sales', label: tx('Sales invoices') }}
         status={<StatusMark s={s.status === 'issued' ? 'pending' : s.status} label={SALES_STATUS_TR[s.status]} />}
         meta={<><span>{fmtDate(s.invoice_date)}</span><span>{tx('Due {due_date}', { due_date: fmtDate(s.due_date) })}</span><span>{s.currency}</span>{bill && <Link href={`/app/cost/client-payments/${bill.id}`} className="text-gold">{tx('IPA-{a} →', { a: String(bill.period_no).padStart(2, '0') })}</Link>}</>}>
-        {P.sales && s.status === 'draft' && <form action={deleteSalesDraft}><input type="hidden" name="id" value={s.id} /><button className="btn-ghost">{tx('Delete draft')}</button></form>}
+        {P.sales && s.status === 'draft' && <form action={deleteSalesDraft}><input type="hidden" name="id" value={s.id} /><DeleteButton what={`${s.number} · ${s.acc_parties?.name ?? ''}`} className="btn-ghost" whole>{tx('Delete draft')}</DeleteButton></form>}
         {ed ? <Link href={`/app/edoc?id=${ed.id}`} className="btn-ghost">{ed.number ? tx('E-document {number} →', { number: ed.number }) : tx('E-document draft →')}</Link>
           : P.sales && ['issued', 'paid'].includes(s.status) && <form action={draftFromSales}><input type="hidden" name="sales_invoice_id" value={s.id} /><button className="btn-ghost">{tx('E-invoice draft')}</button></form>}
         {P.receipt && s.status === 'issued' && <Link href={`/app/accounting/collections?cari=${s.party_id}&fatura=${s.id}`} className="btn-ghost">{tx('Enter collection')}</Link>}

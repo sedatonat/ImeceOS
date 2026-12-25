@@ -9,6 +9,7 @@ import { accPerms, JOURNAL_KIND_TR, JOURNAL_STATUS_TR, money, SOURCE, todayIso }
 import { AccNav, NoAccess } from '../../nav';
 import { addJournalLine, deleteJournal, deleteJournalLine, postJournal, reverseJournal } from '../../actions';
 import { tx, uiLocale } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Entry detail: lines, debit/credit totals; add lines and post a draft, reverse a posted entry. */
 export default async function Journal({ params }: { params: { id: string } }) {
@@ -36,7 +37,7 @@ export default async function Journal({ params }: { params: { id: string } }) {
       <PageHead title={`${j.number} · ${j.description}`} back={{ href: '/app/accounting/entries', label: tx('Journal vouchers') }}
         status={<StatusMark s={draft ? 'draft' : 'approved'} label={JOURNAL_STATUS_TR[j.status]} />}
         meta={<><span>{fmtDate(j.entry_date)}</span><span>{JOURNAL_KIND_TR[j.kind]}</span>{src && <Link href={src[1](j.source_id)} className="text-gold hover:underline">{src[0]} →</Link>}</>}>
-        {editable && <form action={deleteJournal}><input type="hidden" name="id" value={j.id} /><button className="btn-ghost">{tx('Delete draft')}</button></form>}
+        {editable && <form action={deleteJournal}><input type="hidden" name="id" value={j.id} /><DeleteButton what={`${j.number} · ${j.description}`} className="btn-ghost" whole>{tx('Delete draft')}</DeleteButton></form>}
         {editable && <form action={postJournal}><input type="hidden" name="id" value={j.id} /><button className="btn-gold" disabled={diff !== 0 || (lines ?? []).length < 2}>{tx('Post')}</button></form>}
       </PageHead>
       <AccNav at="/app/accounting/entries" />
@@ -55,7 +56,7 @@ export default async function Journal({ params }: { params: { id: string } }) {
                   <td className="text-end tabular-nums">{money(l.debit, true)}</td>
                   <td className="text-end tabular-nums">{money(l.credit, true)}</td>
                   <td className="text-muted">{l.currency !== 'TRY' ? `${money(l.amount_fc)} ${l.currency} @ ${Number(l.fx_rate).toLocaleString(uiLocale(), { maximumFractionDigits: 4 })}` : ''}</td>
-                  {editable && <td><form action={deleteJournalLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="journal_id" value={j.id} /><button className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</button></form></td>}
+                  {editable && <td><form action={deleteJournalLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="journal_id" value={j.id} /><DeleteButton what={`${l.acc_accounts?.code ?? ''} ${l.acc_accounts?.name ?? ''}`} className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</DeleteButton></form></td>}
                 </tr>))}</tbody>
               <tfoot><tr className="font-semibold"><td colSpan={5}>{tx('Total')}</td><td className="text-end tabular-nums">{money(d)}</td><td className="text-end tabular-nums">{money(c)}</td><td colSpan={editable ? 2 : 1} className={diff ? 'text-danger' : 'text-ok'}>{diff ? tx('Difference {diff}', { diff: money(diff) }) : tx('Balanced')}</td></tr></tfoot>
             </table></div>

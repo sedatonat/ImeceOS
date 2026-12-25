@@ -7,6 +7,7 @@ import { PREQUAL_CHECKS, PREQUAL_RESULTS, DEFAULT_CHECKS, prequalSuggestion } fr
 import { addVendorDoc, verifyVendorDoc, removeVendorDoc, startPrequal, savePrequalChecks, decidePrequal, savePrequalPolicy } from '../compliance-actions';
 import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
+import DeleteButton from '@/components/DeleteButton';
 
 const kindLabel = (k: string) => DOC_KINDS.find((x) => x[0] === k)?.[1] ?? k;
 
@@ -34,7 +35,7 @@ export async function VendorDocuments({ supabase, vendorId, today }: { supabase:
             <td className="text-[12px]">{d.number ?? '—'}{d.issuer ? ` · ${d.issuer}` : ''}</td>
             <td className="text-[12px]">{d.valid_until ? fmtDate(d.valid_until) : tx('Open-ended')}{expired && <span className="ms-2"><Pill tone="danger">{tx('Expired')}</Pill></span>}{near && <span className="ms-2"><Pill tone="warn">{tx('Ending soon')}</Pill></span>}</td>
             <td className="text-[12px]">{d.verified_at ? fmtDate(d.verified_at) : <form action={verifyVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><button className="text-gold">{tx('Mark verified')}</button></form>}</td>
-            <td><form action={removeVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><button className="text-[12px] text-muted hover:text-danger">{tx('Remove')}</button></form></td>
+            <td><form action={removeVendorDoc}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="vendor_id" value={vendorId} /><DeleteButton what={kindLabel(d.kind)} className="text-[12px] text-muted hover:text-danger">{tx('Remove')}</DeleteButton></form></td>
           </tr>);
       })}</tbody></table>);
   return (

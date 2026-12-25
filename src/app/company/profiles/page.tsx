@@ -4,6 +4,7 @@ import { Section } from '@/components/ui';
 import { requireOrg } from '@/lib/org';
 import { addProfile, removeProfile, saveProfile } from '../actions';
 import { tx, localName } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 export default async function Profiles({ searchParams }: { searchParams: { p?: string } }) {
   const { supabase, orgId, orgName, can, orgAdmin } = await requireOrg();
@@ -54,7 +55,7 @@ export default async function Profiles({ searchParams }: { searchParams: { p?: s
                   </fieldset>))}
               </Section>
             </form>
-            {editable && <form action={removeProfile}><input type="hidden" name="id" value={sel.id} /><button className="btn-danger">{tx('Delete this profile')}</button></form>}
+            {editable && <form action={removeProfile}><input type="hidden" name="id" value={sel.id} /><DeleteButton what={sel.name} className="btn-danger" message={tx('Those who hold it lose its rights. This cannot be undone.')}>{tx('Delete this profile')}</DeleteButton></form>}
             <p className="text-[12px] text-muted">{tx('“Create / change / delete / approve” permissions are enforced in the database. The old role rules (Admin › Permissions) also still apply: both must allow.')}</p>
           </div>)}
       </div>

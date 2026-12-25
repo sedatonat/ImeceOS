@@ -4,6 +4,7 @@ import { requireOrg } from '@/lib/org';
 import { addUnit, removeUnit, saveUnit } from '../actions';
 import { KINDS, tree } from '../tree';
 import { tx } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 export default async function Units() {
   const { supabase, orgId, orgName, can } = await requireOrg();
@@ -42,7 +43,7 @@ export default async function Units() {
                         <label className="flex items-center gap-1.5 pb-2 text-[12px]"><input type="checkbox" name="sees_group" defaultChecked={group.has(u.id)} /> {tx('Sees the task spaces of all group companies')}</label>
                         <button className="btn-ghost">{tx('Save')}</button>
                       </form>
-                      <form action={removeUnit}><input type="hidden" name="id" value={u.id} /><button className="btn-danger">{tx('Delete')}</button></form>
+                      <form action={removeUnit}><input type="hidden" name="id" value={u.id} /><DeleteButton what={u.name} message={tx('Its message channel is deleted with it. This cannot be undone.')} className="btn-danger">{tx('Delete')}</DeleteButton></form>
                     </div>)}
                 </details>
               </li>))}

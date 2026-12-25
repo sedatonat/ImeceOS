@@ -7,6 +7,7 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { ageTone } from '@/lib/qchold';
 import { decideHold, disposeHold, holdLine, removeHold, saveQcSetting } from './actions';
 import { tx } from '@/lib/tx';
+import ConfirmButton from '@/components/ConfirmButton';
 
 /**
  * QC hold: received goods waiting for the quality decision. Held quantity is in the warehouse but not free stock
@@ -73,7 +74,7 @@ export default async function QcHold({ searchParams }: { searchParams: { t?: str
                         <label className="flex items-center gap-1 text-[11px]"><input type="checkbox" name="open_ncr" defaultChecked /> NCR</label>
                         <button className="text-[12px] text-danger">{tx('Reject')}</button></form>
                     </div>)}
-                  {r.status === 'pending' && canHold && <form action={removeHold} className="mt-1"><input type="hidden" name="id" value={r.id} /><button className="text-[11px] text-muted hover:text-danger">{tx('Remove hold')}</button></form>}
+                  {r.status === 'pending' && canHold && <form action={removeHold} className="mt-1"><input type="hidden" name="id" value={r.id} /><ConfirmButton title={tx('Remove the hold from “{a}”?', { a: r.description ?? r.inv_no })} message={tx('Only for a hold put by mistake: the goods can be issued at once, without an inspection.')} className="text-[11px] text-muted hover:text-danger">{tx('Remove hold')}</ConfirmButton></form>}
                   {r.status === 'rejected' && !r.disposed && (canDecide || canHold) && <form action={disposeHold}><input type="hidden" name="id" value={r.id} /><button className="btn-ghost !py-1 text-[12px]" title={tx('Returned to the vendor or scrapped; it no longer blocks stock')}>{tx('Mark disposed')}</button></form>}
                   {r.status !== 'pending' && r.decided_at && <span className="block text-[11px] text-muted">{fmtDate(r.decided_at)}</span>}
                 </td>

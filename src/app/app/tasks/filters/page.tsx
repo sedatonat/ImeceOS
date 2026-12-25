@@ -6,6 +6,7 @@ import { loadPeople } from '@/lib/tasks-server';
 import { deleteFilter, saveFilterV2, toggleStar } from '../actions';
 import { Empty } from '../ui';
 import { tx } from '@/lib/tx';
+import DeleteButton from '@/components/DeleteButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,7 @@ export default async function Filters({ searchParams }: { searchParams: { q?: st
               <td><Link href={`/app/tasks/search?filter=${f.id}`} className="font-medium text-gold">{dbMessage(f.name)}</Link>{f.description && <span className="block text-[11px] text-muted">{dbMessage(f.description)}</span>}</td>
               <td className="text-[13px]">{P[f.owner_id] ?? '—'}</td><td className="text-[13px]">{f.shared ? tx('My organisation') : tx('Private')}</td>
               <td className="max-w-md truncate font-mono text-[12px] text-muted">{f.tql}</td>
-              <td className="text-end">{f.owner_id === user.id && <form action={deleteFilter}><input type="hidden" name="id" value={f.id} /><input type="hidden" name="back" value="/app/tasks/filters" /><button className="text-[12px] text-muted underline">{tx('delete')}</button></form>}</td></tr>))}</tbody></table>
+              <td className="text-end">{f.owner_id === user.id && <form action={deleteFilter}><input type="hidden" name="id" value={f.id} /><input type="hidden" name="back" value="/app/tasks/filters" /><DeleteButton what={f.name} className="text-[12px] text-muted underline">{tx('delete')}</DeleteButton></form>}</td></tr>))}</tbody></table>
           : <Empty t={tx('No saved filters. Write a query on the search page and choose “Save filter”.')} />}
       </div>
       <h2 className="mt-8 text-[16px] font-semibold">{tx('Default filters')}</h2>

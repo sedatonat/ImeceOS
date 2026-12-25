@@ -8,6 +8,7 @@ import { DHead, Tag, Btn, Ok } from '../../kit';
 import Picker from '../../Picker';
 import StepEditor from '../../StepEditor';
 import { saveTemplate, templateOp } from '../../wf-actions';
+import DeleteButton from '@/components/DeleteButton';
 
 /** Workflow templates (Aconex Workflow Templates): name, note, outcome rule, initiator options, transmittal settings, step completion rules, final transmittal, steps. Draft → Active. */
 export default async function Templates({ searchParams: sp }: { searchParams: { id?: string; new?: string; ok?: string } }) {
@@ -34,7 +35,7 @@ export default async function Templates({ searchParams: sp }: { searchParams: { 
                 <td><Tag tone={t.status === 'active' ? 'ok' : 'muted'}>{t.status === 'active' ? tx('Active template') : tx('Draft')}</Tag></td>
                 <td><form action={templateOp} className="flex gap-2 text-[12px]"><input type="hidden" name="id" value={t.id} />
                   <button name="op" value="copy" className="text-muted hover:text-ink">{tx('Copy')}</button>
-                  {t.status === 'active' ? <button name="op" value="draft" className="text-muted hover:text-ink">{tx('Set to draft')}</button> : <button name="op" value="delete" className="text-muted hover:text-danger">{tx('Delete')}</button>}</form></td>
+                  {t.status === 'active' ? <button name="op" value="draft" className="text-muted hover:text-ink">{tx('Set to draft')}</button> : <DeleteButton what={t.name} className="text-muted hover:text-danger" name="op" value="delete" whole>{tx('Delete')}</DeleteButton>}</form></td>
               </tr>
             ))}</tbody>
           </table>
