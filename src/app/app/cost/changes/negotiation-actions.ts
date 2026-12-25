@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail, humanError, ok } from '@/lib/fail';
 import { audit } from '@/lib/audit';
-import { num, str } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import type { Choice, Kind } from '@/lib/negotiation';
 import { tx } from '@/lib/tx';
 
@@ -13,7 +13,7 @@ const fresh = () => ['/app/cost/contracts', '/app/cost/changes', '/app/cost/chan
 /** Records an offer of one side. */
 export async function addRound(f: FormData) {
   const { supabase, user } = await requireActive();
-  const kind = str(f, 'kind'), id = str(f, 'id')!, amount = num(f, 'amount'), days = num(f, 'schedule_days');
+  const kind = str(f, 'kind'), id = str(f, 'id')!, amount = moneyIn(f, 'amount'), days = num(f, 'schedule_days');
   if (amount === null) fail(tx('Enter the offered amount.'));
   const { error } = await supabase.from('fin_co_rounds').insert({
     [kind === 'pco' ? 'prime_co_id' : 'commitment_co_id']: id, side: str(f, 'side') === 'us' ? 'us' : 'them', offered_on: str(f, 'offered_on') ?? undefined, amount,

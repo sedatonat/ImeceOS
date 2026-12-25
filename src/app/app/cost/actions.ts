@@ -4,14 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
-import { str, num } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { tx } from '@/lib/tx';
 import { matchLine, pickTolerance } from '@/lib/match-tolerance';
 import { todayIst } from '@/lib/day';
 
 export async function saveBudgetLine(f: FormData) {
   const { supabase } = await requireActive();
-  const row = { project_id: str(f, 'project_id'), wps_code: str(f, 'wps_code'), cost_code: str(f, 'cost_code'), budget_item: str(f, 'budget_item'), cost_type: str(f, 'cost_type'), description: str(f, 'description'), original_amount: num(f, 'original_amount') ?? 0, approved_changes: num(f, 'approved_changes') ?? 0, currency: str(f, 'currency') ?? 'TRY', work_code: str(f, 'work_code'), qty: num(f, 'qty'), unit: str(f, 'unit') };
+  const row = { project_id: str(f, 'project_id'), wps_code: str(f, 'wps_code'), cost_code: str(f, 'cost_code'), budget_item: str(f, 'budget_item'), cost_type: str(f, 'cost_type'), description: str(f, 'description'), original_amount: moneyIn(f, 'original_amount') ?? 0, approved_changes: moneyIn(f, 'approved_changes') ?? 0, currency: str(f, 'currency') ?? 'TRY', work_code: str(f, 'work_code'), qty: num(f, 'qty'), unit: str(f, 'unit') };
   if (row.work_code) { const { data: w } = await supabase.from('work_items').select('unit').eq('code', row.work_code).maybeSingle(); if (!w) fail(tx('Common work item not defined: {work_code}. Add it under Cost → Common work items.', { work_code: row.work_code })); if (w.unit && !row.unit) row.unit = w.unit; if (w.unit && row.unit && row.unit !== w.unit) fail(tx('The unit of {work_code} is {unit}; the budget line must also be entered in {unit3}.', { work_code: row.work_code, unit: w.unit, unit3: w.unit })); }
   if (!row.project_id || !row.wps_code) fail(tx('Project and WPS are required.'));
   const id = str(f, 'id');
@@ -27,7 +27,7 @@ export async function deleteBudgetLine(f: FormData) {
 }
 export async function saveForecast(f: FormData) {
   const { supabase } = await requireActive();
-  const { error } = await supabase.from('cost_forecasts').insert({ project_id: str(f, 'project_id'), wps_code: str(f, 'wps_code'), cost_code: str(f, 'cost_code'), etc_amount: num(f, 'etc_amount') ?? 0, basis: str(f, 'basis'), notes: str(f, 'notes') });
+  const { error } = await supabase.from('cost_forecasts').insert({ project_id: str(f, 'project_id'), wps_code: str(f, 'wps_code'), cost_code: str(f, 'cost_code'), etc_amount: moneyIn(f, 'etc_amount') ?? 0, basis: str(f, 'basis'), notes: str(f, 'notes') });
   if (error) fail(error.message);
   revalidatePath('/app/cost');
 }
@@ -130,7 +130,7 @@ export async function saveHakedis(f: FormData) {
     if (v < Number(l.prev_qty)) fail(tx('Line {item_no}: cumulative quantity cannot go below the previous progress payment.', { item_no: l.item_no }));
     if (v > Number(l.contract_qty) * 1.1) fail(tx('Line {item_no}: more than 10% over the contract quantity; revise the contract (quantity increase) first.', { item_no: l.item_no }));
   }
-  const { error } = await supabase.from('hakedis').update({ period_start: str(f, 'period_start'), period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_deduction: num(f, 'advance_deduction') ?? 0, price_escalation: num(f, 'price_escalation') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0, deduction_note: str(f, 'deduction_note'), vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
+  const { error } = await supabase.from('hakedis').update({ period_start: str(f, 'period_start'), period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_deduction: moneyIn(f, 'advance_deduction') ?? 0, price_escalation: moneyIn(f, 'price_escalation') ?? 0, other_deductions: moneyIn(f, 'other_deductions') ?? 0, deduction_note: str(f, 'deduction_note'), vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
   if (error) fail(error.message);
   for (const { l, v } of typed) await supabase.from('hakedis_lines').update({ cum_qty: v }).eq('id', l.id);
   revalidatePath(`/app/cost/progress-payments/${id}`);
@@ -160,7 +160,7 @@ export async function saveWorkItem(f: FormData) {
 /** Payment (may be partial). Permission, open amount and status are checked in the database. */
 export async function addPayment(f: FormData) {
   const { supabase } = await requireActive();
-  const amount = num(f, 'amount');
+  const amount = moneyIn(f, 'amount');
   if (!amount || amount <= 0) fail(tx('Enter the payment amount.'));
   const { error } = await supabase.from('fin_payments').insert({ invoice_id: str(f, 'invoice_id'), hakedis_id: str(f, 'hakedis_id'), paid_on: str(f, 'paid_on') ?? todayIst(), amount, cash_account_id: str(f, 'cash_account_id') });
   if (error) fail(/row-level security/.test(error.message) ? tx('You do not have permission to record payments (Finance approval profile required).') : error.message);

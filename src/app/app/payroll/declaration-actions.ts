@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { num, str } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { tx } from '@/lib/tx';
 
@@ -13,10 +13,10 @@ const back = (f: FormData, d: string) => { const b = str(f, 'back'); return b?.s
 
 /** One month of one firm on one site; without a firm it is our own line. */
 export async function saveDeclaration(f: FormData) {
-  const { supabase, user } = await requireActive(), project = str(f, 'project_id'), vendor = str(f, 'vendor_id'), period = str(f, 'period'), people = num(f, 'people'), days = num(f, 'days'), base = num(f, 'base');
+  const { supabase, user } = await requireActive(), project = str(f, 'project_id'), vendor = str(f, 'vendor_id'), period = str(f, 'period'), people = num(f, 'people'), days = num(f, 'days'), base = moneyIn(f, 'base');
   if (!project || !period || !/^\d{4}-\d{2}$/.test(period)) fail(tx('Choose the site and the month.'));
   if (people === null || days === null || base === null) fail(tx('Enter the people, the days and the earnings of the declaration.'));
-  const row = { project_id: project, vendor_id: vendor, period, people: Math.round(people!), days: Math.round(days!), base, premium: num(f, 'premium'), paid_on: str(f, 'paid_on'), note: str(f, 'note') };
+  const row = { project_id: project, vendor_id: vendor, period, people: Math.round(people!), days: Math.round(days!), base, premium: moneyIn(f, 'premium'), paid_on: str(f, 'paid_on'), note: str(f, 'note') };
   const id = str(f, 'id');
   must(id ? await supabase.from('pr_declarations').update(row).eq('id', id).select('id') : await supabase.from('pr_declarations').insert(row).select('id'));
   await audit(supabase, user, id ? 'pr_declaration_change' : 'pr_declaration_new', project!, { period, vendor });
@@ -61,7 +61,7 @@ export async function saveSite(f: FormData) {
 export async function saveLists(f: FormData) {
   const { supabase, user } = await requireActive(), year = Number(str(f, 'year')), costs: { year: number; class: string; amount: number }[] = [], ratios: Record<string, unknown>[] = [];
   for (const k of f.keys()) {
-    const v = /^(cost|ratio):/.test(k) ? num(f, k) : null;
+    const v = k.startsWith('cost:') ? moneyIn(f, k) : k.startsWith('ratio:') ? num(f, k) : null;
     if (!v) continue;
     if (k.startsWith('cost:')) costs.push({ year, class: k.slice(5), amount: v }); else ratios.push({ code: k.slice(6), ratio: v });
   }

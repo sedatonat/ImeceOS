@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
-import { str, num, bool } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { dbMessage } from '@/lib/accounting';
 import { tx } from '@/lib/tx';
 
@@ -23,7 +23,7 @@ export async function createJournal(f: FormData) {
 export async function addJournalLine(f: FormData) {
   const { supabase } = await requireActive();
   const journal_id = str(f, 'journal_id')!;
-  const d = num(f, 'debit') ?? 0, c = num(f, 'credit') ?? 0;
+  const d = moneyIn(f, 'debit') ?? 0, c = moneyIn(f, 'credit') ?? 0;
   if (Number.isNaN(d) || Number.isNaN(c)) fail(tx('Could not read the amount; example: 1.234,56'));
   if ((d > 0) === (c > 0)) fail(tx('A line takes either a debit or a credit (one of them zero).'));
   const code = str(f, 'account_code');
@@ -33,7 +33,7 @@ export async function addJournalLine(f: FormData) {
   const { error } = await supabase.from('acc_journal_lines').insert({
     journal_id, account_id: a!.id, party_id: str(f, 'party_id'), project_id: str(f, 'project_id'), wps_code: str(f, 'wps_code'),
     description: str(f, 'description'), debit: d, credit: c, currency: cur,
-    fx_rate: cur === 'TRY' ? 1 : num(f, 'fx_rate') ?? 1, amount_fc: cur === 'TRY' ? null : num(f, 'amount_fc'),
+    fx_rate: cur === 'TRY' ? 1 : num(f, 'fx_rate') ?? 1, amount_fc: cur === 'TRY' ? null : moneyIn(f, 'amount_fc'),
   });
   must(error, tx('entry line'));
   R(`/app/accounting/entries/${journal_id}`);
@@ -167,15 +167,15 @@ export async function saveCashAccount(f: FormData) {
 export async function saveSalesInvoice(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
-  const net = num(f, 'net_amount') ?? 0, pct = num(f, 'vat_pct') ?? 20;
+  const net = moneyIn(f, 'net_amount') ?? 0, pct = num(f, 'vat_pct') ?? 20;
   if (Number.isNaN(net) || net <= 0) fail(tx('Enter the invoice amount (excl. VAT).'));
   const vat = Math.round(net * pct) / 100;
   const whRatio = num(f, 'vat_wh_ratio') ?? 0;
   const row = {
     party_id: str(f, 'party_id'), project_id: str(f, 'project_id'), invoice_date: str(f, 'invoice_date'), due_date: str(f, 'due_date'),
     currency: str(f, 'currency') ?? 'TRY', description: str(f, 'description'), net_amount: net, vat_pct: pct, vat_amount: vat,
-    vat_withheld: Math.round(vat * whRatio * 100) / 100, withholding: num(f, 'withholding') ?? 0, retention: num(f, 'retention') ?? 0,
-    advance_recovery: num(f, 'advance_recovery') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0,
+    vat_withheld: Math.round(vat * whRatio * 100) / 100, withholding: moneyIn(f, 'withholding') ?? 0, retention: moneyIn(f, 'retention') ?? 0,
+    advance_recovery: moneyIn(f, 'advance_recovery') ?? 0, other_deductions: moneyIn(f, 'other_deductions') ?? 0,
     ...(id ? {} : { status: str(f, 'issue') ? 'issued' : 'draft' }),
   };
   if (!row.party_id) fail(tx('Select an account.'));
@@ -212,7 +212,7 @@ export async function invoiceFromBilling(f: FormData) {
 // ───────── Collection ─────────
 export async function addReceipt(f: FormData) {
   const { supabase } = await requireActive();
-  const amount = num(f, 'amount');
+  const amount = moneyIn(f, 'amount');
   if (!amount || Number.isNaN(amount) || amount <= 0) fail(tx('Enter the collection amount.'));
   const inv = str(f, 'sales_invoice_id');
   let party = str(f, 'party_id'), currency = str(f, 'currency') ?? 'TRY';

@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { num, str } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { tx } from '@/lib/tx';
 
@@ -25,8 +25,8 @@ export async function moveItem(f: FormData) {
 /** What the bank shows today, and the least the company wants to keep. */
 export async function saveBalances(f: FormData) {
   const { supabase, user } = await requireActive(), on = str(f, 'on');
-  const counts = [...f.keys()].filter((k) => k.startsWith('bal:')).map((k) => ({ cash_account_id: k.slice(4), on_date: on, amount: num(f, k) })).filter((c) => c.amount !== null);
-  const floors = [...f.keys()].filter((k) => k.startsWith('floor:')).map((k) => ({ currency: k.slice(6), amount: num(f, k) }));
+  const counts = [...f.keys()].filter((k) => k.startsWith('bal:')).map((k) => ({ cash_account_id: k.slice(4), on_date: on, amount: moneyIn(f, k) })).filter((c) => c.amount !== null);
+  const floors = [...f.keys()].filter((k) => k.startsWith('floor:')).map((k) => ({ currency: k.slice(6), amount: moneyIn(f, k) }));
   if (floors.some((x) => (x.amount ?? 0) < 0)) fail(tx('The amount cannot be below zero.'));
   if (counts.length) { const { error } = await supabase.from('fin_cash_counts').upsert(counts, { onConflict: 'cash_account_id,on_date' }); if (error) fail(error.message); }
   const keep = floors.filter((x) => x.amount !== null), gone = floors.filter((x) => x.amount === null).map((x) => x.currency);
@@ -37,7 +37,7 @@ export async function saveBalances(f: FormData) {
   ok(tx('Saved'), back(f));
 }
 export async function addLine(f: FormData) {
-  const { supabase, user } = await requireActive(), amount = num(f, 'amount'), every = str(f, 'every') ?? 'once';
+  const { supabase, user } = await requireActive(), amount = moneyIn(f, 'amount'), every = str(f, 'every') ?? 'once';
   if (!amount || amount < 0) fail(tx('Enter an amount'));
   const row = { name: str(f, 'name'), project_id: str(f, 'project_id'), currency: str(f, 'currency') ?? 'TRY', amount: str(f, 'way') === 'in' ? amount : -amount!, first_on: str(f, 'first_on'), every, until: every === 'once' ? null : str(f, 'until'), sure: str(f, 'sure') ?? 'known' };
   const { data, error } = await supabase.from('fin_cash_lines').insert(row).select('id').single();

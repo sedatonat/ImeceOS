@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
-import { str, num, bool } from '@/lib/form';
+import { bool, moneyIn, str } from '@/lib/form';
 import { readTiers } from '@/lib/overage';
 import { tx } from '@/lib/tx';
 
@@ -33,7 +33,7 @@ export async function decideOverage(f: FormData) {
 export async function saveOveragePolicy(f: FormData) {
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
-  const tiers = readTiers([0, 1, 2, 3, 4, 5].map((i) => ({ upto: num(f, `upto_${i}`), approver: str(f, `approver_${i}`) })));
+  const tiers = readTiers([0, 1, 2, 3, 4, 5].map((i) => ({ upto: moneyIn(f, `upto_${i}`), approver: str(f, `approver_${i}`) })));
   const enabled = bool(f, 'enabled');
   const { error } = await supabase.from('po_overage_policy').upsert({ org_id: org, enabled, tiers }, { onConflict: 'org_id' });
   if (error) fail(error);

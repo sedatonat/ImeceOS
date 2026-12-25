@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { bool, num, str } from '@/lib/form';
+import { bool, moneyIn, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { tx } from '@/lib/tx';
 
@@ -14,7 +14,7 @@ const pays = (f: FormData): unknown[] => { try { const l = JSON.parse(String(f.g
 
 /** A cheque or note taken from a customer, or given to a supplier. */
 export async function newCheque(f: FormData) {
-  const { supabase, user } = await requireActive(), out = str(f, 'side') === 'out', amount = num(f, 'amount');
+  const { supabase, user } = await requireActive(), out = str(f, 'side') === 'out', amount = moneyIn(f, 'amount');
   const p = { kind: str(f, 'kind') ?? 'cheque', number: str(f, 'number'), bank: str(f, 'bank'), drawer: str(f, 'drawer'), account: str(f, 'account'), currency: str(f, 'currency'), project: str(f, 'project_id'), amount, on: str(f, 'on'), due: str(f, 'due'), same_place: bool(f, 'same_place'), note: str(f, 'note'), ...(out ? { vendor: str(f, 'who') } : { party: str(f, 'who') }) };
   if (!amount || amount < 0) fail(tx('Enter an amount'));
   const { data, error } = await supabase.rpc(out ? 'fin_cheque_give' : 'fin_cheque_take', { p, p_pays: pays(f) });

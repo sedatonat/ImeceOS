@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { bool, num, str } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { addDays } from '@/lib/claims';
 import type { PlanRow } from '@/lib/property';
@@ -31,14 +31,14 @@ export async function changeHold(f: FormData) {
 }
 export async function saveUnit(f: FormData) {
   const { supabase } = await requireActive(), id = str(f, 'id')!;
-  must(await supabase.from('re_units').update({ block: str(f, 'block') ?? '', floor: num(f, 'floor') ?? 0, code: str(f, 'code'), kind: str(f, 'kind'), layout: str(f, 'layout'), gross_m2: num(f, 'gross_m2'), net_m2: num(f, 'net_m2'), side: str(f, 'side') ?? 'ours', offer: str(f, 'offer') ?? 'sale', list_price: num(f, 'list_price'), list_rent: num(f, 'list_rent'), note: str(f, 'note') }).eq('id', id).select('id'));
+  must(await supabase.from('re_units').update({ block: str(f, 'block') ?? '', floor: num(f, 'floor') ?? 0, code: str(f, 'code'), kind: str(f, 'kind'), layout: str(f, 'layout'), gross_m2: num(f, 'gross_m2'), net_m2: num(f, 'net_m2'), side: str(f, 'side') ?? 'ours', offer: str(f, 'offer') ?? 'sale', list_price: moneyIn(f, 'list_price'), list_rent: moneyIn(f, 'list_rent'), note: str(f, 'note') }).eq('id', id).select('id'));
   refresh();
   ok(tx('Saved'), back(f, '/app/property'));
 }
 
 // ── Sale and lease ──
 export async function sell(f: FormData) {
-  const { supabase, user } = await requireActive(), p = { ...text(f, 'person', 'phone', 'email', 'vendor_id', 'signed_on', 'promised_on', 'note'), amount: num(f, 'amount') };
+  const { supabase, user } = await requireActive(), p = { ...text(f, 'person', 'phone', 'email', 'vendor_id', 'signed_on', 'promised_on', 'note'), amount: moneyIn(f, 'amount') };
   const { data, error } = await supabase.rpc('re_sell', { p_unit: str(f, 'unit_id'), p, p_plan: plan(f) });
   if (error) fail(error.message);
   await audit(supabase, user, 're_sell', String(data), { unit: str(f, 'unit_id'), amount: p.amount });
@@ -47,7 +47,7 @@ export async function sell(f: FormData) {
 }
 export async function rentOut(f: FormData) {
   const { supabase, user } = await requireActive();
-  const p = { ...text(f, 'person', 'phone', 'email', 'vendor_id', 'start_on', 'end_on', 'deposit_by', 'raise_by', 'track_from', 'note'), amount: num(f, 'amount'), vat_pct: num(f, 'vat_pct'), pay_day: num(f, 'pay_day'), deposit: num(f, 'deposit'), raise_pct: num(f, 'raise_pct') };
+  const p = { ...text(f, 'person', 'phone', 'email', 'vendor_id', 'start_on', 'end_on', 'deposit_by', 'raise_by', 'track_from', 'note'), amount: moneyIn(f, 'amount'), vat_pct: num(f, 'vat_pct'), pay_day: num(f, 'pay_day'), deposit: moneyIn(f, 'deposit'), raise_pct: num(f, 'raise_pct') };
   const { data, error } = await supabase.rpc('re_rent', { p_unit: str(f, 'unit_id'), p });
   if (error) fail(error.message);
   await audit(supabase, user, 're_rent', String(data), { unit: str(f, 'unit_id'), amount: p.amount });
@@ -63,7 +63,7 @@ export async function replan(f: FormData) {
   ok(tx('The new payment plan is saved.'), back(f, `/app/property/sales?id=${id}`));
 }
 export async function raiseRent(f: FormData) {
-  const { supabase, user } = await requireActive(), id = str(f, 'id')!, amount = num(f, 'amount');
+  const { supabase, user } = await requireActive(), id = str(f, 'id')!, amount = moneyIn(f, 'amount');
   const { error } = await supabase.rpc('re_raise', { p_deal: id, p_from: str(f, 'from_on'), p_amount: amount, p_until: str(f, 'until_on'), p_note: str(f, 'note') });
   if (error) fail(error.message);
   await audit(supabase, user, 're_raise', id, { amount });
@@ -81,7 +81,7 @@ export async function mark(f: FormData) {
   ok(tx('Saved'), back(f, '/app/property'));
 }
 export async function closeDeal(f: FormData) {
-  const { supabase, user } = await requireActive(), id = str(f, 'id')!, refund = num(f, 'refund') ?? 0, sale = str(f, 'kind') === 'sale';
+  const { supabase, user } = await requireActive(), id = str(f, 'id')!, refund = moneyIn(f, 'refund') ?? 0, sale = str(f, 'kind') === 'sale';
   const { error } = await supabase.rpc('re_close', { p_deal: id, p_on: str(f, 'on') ?? todayIst(), p_reason: str(f, 'reason'), p_refund: refund });
   if (error) fail(error.message);
   await audit(supabase, user, 're_close', id, { refund });
@@ -91,7 +91,7 @@ export async function closeDeal(f: FormData) {
 
 // ── Money ──
 export async function receive(f: FormData) {
-  const { supabase, user } = await requireActive(), id = str(f, 'id')!, amount = num(f, 'amount');
+  const { supabase, user } = await requireActive(), id = str(f, 'id')!, amount = moneyIn(f, 'amount');
   const { error } = await supabase.rpc('re_receive', { p_deal: id, p_on: str(f, 'on') ?? todayIst(), p_amount: amount, p_method: str(f, 'method') ?? 'transfer', p_cash: str(f, 'cash_id'), p_note: str(f, 'note') });
   if (error) fail(error.message);
   await audit(supabase, user, 're_receive', id, { amount });
@@ -157,7 +157,7 @@ export async function removeUnit(f: FormData) {
   ok(tx('The unit is deleted.'), back(f, '/app/property'));
 }
 export async function reprice(f: FormData) {
-  const { supabase, user } = await requireActive(), id = str(f, 'building_id')!, how = str(f, 'how') ?? 'pct', value = num(f, 'value');
+  const { supabase, user } = await requireActive(), id = str(f, 'building_id')!, how = str(f, 'how') ?? 'pct', value = how === 'pct' ? num(f, 'value') : moneyIn(f, 'value');
   const { data, error } = await supabase.rpc('re_reprice', { p_building: id, p_what: str(f, 'what') ?? 'price', p_how: how, p_value: value, p_block: str(f, 'block'), p_layout: str(f, 'layout') });
   if (error) fail(error.message);
   await audit(supabase, user, 're_reprice', id, { how, value, n: data });

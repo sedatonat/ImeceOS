@@ -3,6 +3,7 @@ import { BellRing, CalendarCheck, HandCoins, Wallet } from 'lucide-react';
 import CopyText from '@/components/CopyText';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
+import { numberInput } from '@/lib/number';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
 import { addDays, dayDiff } from '@/lib/claims';
@@ -59,7 +60,7 @@ export default async function FollowUp({ searchParams: sp }: { searchParams: SP 
               </tr>); })}</tbody></table>}
         </div>
         <Section title={tx('When we ask')} sub={tx('Days after the due date of the oldest invoice. The page asks for the next step; nothing is sent by itself.')}>
-          {can ? <form action={saveSteps} className="space-y-3"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: Math.min(6, steps.length + 1) }, (_, i) => steps[i]).map((s, i) => <div key={i} className="flex items-center gap-2"><input name={`days${i}`} inputMode="numeric" defaultValue={s?.days ?? ''} aria-label={tx('Days after the due date')} className="input !w-20 text-end" /><span className="text-[12px] text-muted">{tx('days')}</span><select name={`kind${i}`} defaultValue={s?.kind ?? ''} aria-label={tx('What we do')} className="input min-w-0 flex-1"><option value="">—</option>{(['mail', 'call', 'visit', 'letter', 'legal'] as ChaseKind[]).map((k) => <option key={k} value={k}>{CHASE_KIND[k]}</option>)}</select></div>)}</div><button className="btn-ghost">{tx('Keep these steps')}</button></form>
+          {can ? <form action={saveSteps} className="space-y-3"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: Math.min(6, steps.length + 1) }, (_, i) => steps[i]).map((s, i) => <div key={i} className="flex items-center gap-2"><input name={`days${i}`} inputMode="numeric" defaultValue={numberInput(s?.days)} aria-label={tx('Days after the due date')} className="input !w-20 text-end" /><span className="text-[12px] text-muted">{tx('days')}</span><select name={`kind${i}`} defaultValue={s?.kind ?? ''} aria-label={tx('What we do')} className="input min-w-0 flex-1"><option value="">—</option>{(['mail', 'call', 'visit', 'letter', 'legal'] as ChaseKind[]).map((k) => <option key={k} value={k}>{CHASE_KIND[k]}</option>)}</select></div>)}</div><button className="btn-ghost">{tx('Keep these steps')}</button></form>
             : <ol className="flex flex-wrap gap-2">{steps.map((s) => <li key={`${s.days}${s.kind}`}><Pill tone="muted" dot={false}>{tx('{n} days', { n: s.days })} · {CHASE_KIND[s.kind]}</Pill></li>)}</ol>}
         </Section>
       </div>

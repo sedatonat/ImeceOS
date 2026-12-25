@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail } from '@/lib/fail';
-import { str, num } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { tx } from '@/lib/tx';
 
 // Wave 4 · tender process (0096). The rules live in the database; these actions only call it.
@@ -97,8 +97,8 @@ export async function addMinDays(f: FormData) {
   const rfq_id = str(f, 'rfq_id');
   const days = Math.round(num(f, 'days') ?? 0);
   if (days < 1 || days > 365) fail(tx('Enter the minimum number of days (1 to 365).'));
-  if ((num(f, 'budget_from') ?? 0) < 0) fail(tx('The budget cannot be below zero.'));
-  const row = { rfq_type: str(f, 'rfq_type'), budget_from: num(f, 'budget_from') ?? 0, days };
+  if ((moneyIn(f, 'budget_from') ?? 0) < 0) fail(tx('The budget cannot be below zero.'));
+  const row = { rfq_type: str(f, 'rfq_type'), budget_from: moneyIn(f, 'budget_from') ?? 0, days };
   const { error } = await supabase.from('tender_min_days').insert(row);
   if (error) fail(error.message);
   await audit(supabase, user, 'tender_min_days', 'company', row);
@@ -118,7 +118,7 @@ export async function removeMinDays(f: FormData) {
 export async function addAdjustment(f: FormData) {
   const { supabase, user } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!, vendor_id = str(f, 'vendor_id')!;
-  const amount = num(f, 'amount');
+  const amount = moneyIn(f, 'amount');
   if (amount == null || amount === 0) fail(tx('Enter the adjustment amount (+ cost / − credit).'));
   if ((str(f, 'basis_text') ?? '').length < 5) fail(tx('Write the basis of the adjustment (at least 5 characters).'));
   const { error } = await supabase.from('rfq_bid_adjustments').insert({ rfq_id, vendor_id, kind: str(f, 'kind') ?? 'other', amount, basis_text: str(f, 'basis_text') });

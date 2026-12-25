@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail } from '@/lib/fail';
-import { str, num } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { vendorBlockReason, blockText } from '@/lib/vendors';
@@ -69,7 +69,7 @@ export async function updateRfq(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
   const { data: r } = await supabase.from('rfq_r').select('status, eval_criteria').eq('id', id).single();
-  const patch: any = { title: str(f, 'title'), rfq_type: str(f, 'rfq_type'), category_code: str(f, 'category_code'), budget: num(f, 'budget'), buyer: str(f, 'buyer') };
+  const patch: any = { title: str(f, 'title'), rfq_type: str(f, 'rfq_type'), category_code: str(f, 'category_code'), budget: moneyIn(f, 'budget'), buyer: str(f, 'buyer') };
   // Evaluation criteria are sent only when changed: after the first quote they are locked (0092).
   if ((str(f, 'eval_criteria') ?? null) !== (r?.eval_criteria ?? null)) patch.eval_criteria = str(f, 'eval_criteria');
   const { error } = await supabase.from('rfq').update(patch).eq('id', id);

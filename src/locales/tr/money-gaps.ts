@@ -191,6 +191,7 @@ export const moneyGaps: Record<string, string> = {
   'Seen': 'Görülen',
   'both': 'ikisi de',
   'in the last {n} lines': 'son {n} satırda',
+  'Vouchers that were written with it stay.': 'Bu kuralla yazılmış fişler olduğu gibi kalır.',
   'Capital letters do not matter': 'Büyük küçük harf fark etmez',
   'Add the rule': 'Kuralı ekle',
   'Choose the bank account of this file.': 'Bu dosyanın banka hesabını seçin.',

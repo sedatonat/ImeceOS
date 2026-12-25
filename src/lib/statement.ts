@@ -26,7 +26,7 @@ function readMt940(text: string): BankFile {
     const t = row.match(/^:(\d{2}[A-Z]?):(.*)$/);
     if (t) tags.push([t[1], t[2]]); else if (tags.length && !/^[-{}]/.test(row)) tags[tags.length - 1][1] += `\n${row}`;
   }
-  const num = (v: string) => Number(v.replace(/\./g, '').replace(',', '.')), ymd = (v: string) => `20${v.slice(0, 2)}-${v.slice(2, 4)}-${v.slice(4, 6)}`;
+  const num = (v: string) => { const [whole, part] = v.split(','); return Number(`${whole.replace(/\./g, '')}.${part || 0}`); }, ymd = (v: string) => `20${v.slice(0, 2)}-${v.slice(2, 4)}-${v.slice(4, 6)}`;
   const balance = (v?: string) => { const m = v?.match(/^([CD])(\d{6})([A-Z]{3})([\d.,]+)/); return m ? { v: (m[1] === 'D' ? -1 : 1) * num(m[4]), on: ymd(m[2]), cur: m[3] } : null; };
   const lines: BankLine[] = [];
   for (const [k, v] of tags) {

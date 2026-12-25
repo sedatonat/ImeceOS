@@ -8,6 +8,7 @@ import { audit } from '@/lib/audit';
 import { KIND, QC, TEST_TYPE, addDays, itemFails, parseItems, today, type Answer, type CItem } from '@/lib/qaqc';
 import { systemOf } from './ui';
 import { fail } from '@/lib/fail';
+import { moneyIn } from '@/lib/form';
 import { readNumber } from '@/lib/form-number';
 import { todayIst } from '@/lib/day';
 
@@ -238,7 +239,7 @@ export async function createPunch(fd: FormData) {
     system_id: systemOf(sys ?? [], Object.fromEntries((locs ?? []).map((l: any) => [l.id, l])), location)?.id ?? null,
     vendor_id: S(fd, 'vendor_id'), assignee_id: S(fd, 'assignee_id'), manager_id: S(fd, 'manager_id') ?? c.user.id, approver_id: S(fd, 'approver_id') ?? c.user.id,
     due_date: S(fd, 'due_date') ?? addDays(today(), Number((st?.value as any)?.[cat] ?? 14)), root_cause: S(fd, 'root_cause'),
-    cost_est: N(fd, 'cost_est'), backcharge: B(fd, 'backcharge'), status: S(fd, 'go') === 'draft' ? 'DRAFT' : 'OPEN', created_by: c.user.id,
+    cost_est: moneyIn(fd, 'cost_est'), backcharge: B(fd, 'backcharge'), status: S(fd, 'go') === 'draft' ? 'DRAFT' : 'OPEN', created_by: c.user.id,
   });
   if (error) back(to, { err: why(error.message) });
   done(`${QC}/punch`);
@@ -251,7 +252,7 @@ export async function movePunch(number: string, fd: FormData) {
   const patch: Record<string, any> = { status: S(fd, 'to') };
   if (S(fd, 'response')) patch.response = S(fd, 'response');
   for (const k of ['category', 'vendor_id', 'assignee_id', 'due_date', 'root_cause']) if (fd.has(k)) patch[k] = S(fd, k);
-  if (fd.has('deduct_form')) { patch.backcharge = B(fd, 'backcharge'); patch.deduct = B(fd, 'deduct'); patch.deduct_amount = N(fd, 'deduct_amount'); patch.po_id = S(fd, 'po_id'); patch.cost_est = N(fd, 'cost_est'); }
+  if (fd.has('deduct_form')) { patch.backcharge = B(fd, 'backcharge'); patch.deduct = B(fd, 'deduct'); patch.deduct_amount = moneyIn(fd, 'deduct_amount'); patch.po_id = S(fd, 'po_id'); patch.cost_est = moneyIn(fd, 'cost_est'); }
   if (!patch.status) delete patch.status;
   const { error } = await c.supabase.from('qc_punch').update(patch).eq('number', number);
   if (error) back(to, { err: why(error.message) });

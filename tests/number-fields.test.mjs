@@ -64,6 +64,18 @@ test('a box with a stored number shows it in the language of the reader', () => 
   assert.deepEqual(raw, [], 'use numberInput() of src/lib/number.ts');
 });
 
+/** Boxes with money. In the English interface "100.000" would be read as a hundred by num(); moneyIn() knows that an amount has two decimals at most. Unit prices (also the price of a litre, fuel_amount), percentages and rates of exchange may have three: they stay with num(). */
+const MONEY = new RegExp(`^(${['amount', 'other_deductions', 'ordering_cost', 'winner_amount', 'vendor_balance', 'our_balance', 'withholding', 'retention', 'wage', 'tax', 'sgk_floor', 'sgk_ceiling', 'severance_ceiling', 'revenue_amount', 'rom_revenue', 'rom_cost',
+  'refund', 'provision', 'price_escalation', 'premium', 'paid_amount', 'original_amount', 'opening_amount', 'net_amount', 'net', 'min_wage_gross', 'min_amount', 'list_rent', 'list_price', 'interest', 'hour_cost', 'etc_amount', 'est_amount', 'escalation_amount', 'deposit',
+  'deductions', 'debit', 'credit', 'day_price', 'cost_impact', 'cost_amount', 'cost', 'cost_est', 'certified_amount', 'budget', 'budget_from', 'bond_amount', 'approved_changes', 'amount_fc', 'advances', 'advance_deduction', 'advance_amount', 'advance_recovery', 'additions',
+  'actual_amount', 'base', 'manual_value', 'fee', 'gate_threshold', 'labour_rate', 'purchase_cost', 'deduct_amount', 'rate_day', 'rate_hour', 'rate_month', 'rate_standby_hour', '(cost|charge|upto|br_upto)_\\$.*', '\\w+_amount'].join('|')})$`);
+
+test('an amount of money is read as money', () => {
+  const plain = [];
+  for (const f of files) { const t = text(f); for (const m of t.matchAll(/\b(?:num|N|between)\((?:f|fd|form), ?['`]([^'`]+)['`]/g)) if (MONEY.test(m[1]) && m[1] !== 'fuel_amount') plain.push(`${f}:${t.slice(0, m.index).split('\n').length} ${m[1]}`); }
+  assert.deepEqual(plain, [], 'use moneyIn() of src/lib/form.ts');
+});
+
 test('typed numbers are read in one place', () => {
   const own = [];
   for (const f of files) {

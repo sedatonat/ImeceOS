@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
-import { bool, num, str } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
@@ -13,7 +13,7 @@ const list = (f: FormData, name: string) => f.getAll(name).map(String).filter(Bo
 
 /** Puts a topic before a board, or corrects one that still waits. */
 export async function saveTopic(f: FormData) {
-  const { supabase, user } = await requireActive(), id = str(f, 'id'), amount = num(f, 'amount');
+  const { supabase, user } = await requireActive(), id = str(f, 'id'), amount = moneyIn(f, 'amount');
   if (id) await recall(() => supabase.from('bd_decisions').select('title, reason').eq('id', id));
   const { data, error } = await supabase.rpc('bd_ask', { p: { id, board: str(f, 'board'), title: str(f, 'title'), reason: str(f, 'reason'), project: str(f, 'project_id'), needed_on: str(f, 'needed_on'), amount, currency: amount === null ? null : str(f, 'currency'), link: str(f, 'link') } });
   if (error) fail(error);

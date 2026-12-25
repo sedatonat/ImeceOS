@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
-import { num, str } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { HOWS, parseParcels, PROMISES, readKm, SIDES, STATES, USES, type How, type PromiseKind, type Side, type State, type Use } from '@/lib/land';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
@@ -122,7 +122,7 @@ export async function dropFront(f: FormData) {
 
 // ── Promises ──
 export async function saveVow(f: FormData) {
-  const { supabase, user } = await requireActive(), id = str(f, 'id'), kind = str(f, 'kind') as PromiseKind, amount = num(f, 'amount'), name = str(f, 'parcel'), row = { ...text(f, 'what', 'due_on', 'who'), kind, amount, currency: amount ? str(f, 'currency') : null }, given = str(f, 'parcel_id'), complaint = str(f, 'complaint_id'), project = str(f, 'project_id');
+  const { supabase, user } = await requireActive(), id = str(f, 'id'), kind = str(f, 'kind') as PromiseKind, amount = moneyIn(f, 'amount'), name = str(f, 'parcel'), row = { ...text(f, 'what', 'due_on', 'who'), kind, amount, currency: amount ? str(f, 'currency') : null }, given = str(f, 'parcel_id'), complaint = str(f, 'complaint_id'), project = str(f, 'project_id');
   if (!row.what || !PROMISES.includes(kind)) fail(tx('Write what was promised.'));
   if (amount !== null && !(amount > 0)) fail(tx('The amount has to be above zero.'));
   if (kind === 'pay' && !amount) fail(tx('Enter the amount of the payment.'));

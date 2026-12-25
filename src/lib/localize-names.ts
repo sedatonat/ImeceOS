@@ -213,7 +213,7 @@ export function localizeCatalog(json: string, lang: 'en' | 'tr' | 'stored', tabl
 
 /** Database functions that save a whole form: where the texts lie that the form had shown, as [table, argument that holds the key, column of the key]. */
 export const FORMS: Record<string, [table: string, arg: string, column?: string][]> = {
-  acc_statement_note: [['acc_statement_lines', 'p_line']], fin_final_point: [['fin_final_points', 'p.id']], fin_final_save: [['fin_finals', 'p.id']],
+  acc_statement_note: [['acc_statement_lines', 'p_line']], fin_final_point: [['fin_final_points', 'p.id']], fin_final_save: [['fin_finals', 'p.id']], fin_final_agree: [['fin_finals', 'p.id']],
   cm_permit_save: [['cm_permits', 'p.id']], cm_permit_set_save: [['cm_permit_sets', 'p.id']], cm_permit_step: [['cm_permits', 'p_id']],
   ct_damage_save: [['ct_damages', 'p.id']], ct_policy_save: [['ct_policies', 'p.paper_id', 'paper_id']],
   fb_load_save: [['fb_loads', 'p.id']], fb_piece_save: [['fb_pieces', 'p_id']], fn_loan_note: [['fn_loans', 'p_id']], fn_loan_save: [['fn_loans', 'p_id']],

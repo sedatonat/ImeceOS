@@ -22,11 +22,11 @@ const saveFile = async (s: any, id: string, row: Record<string, unknown>) => mus
 export async function saveTender(f: FormData) {
   const { supabase, user } = await requireActive();
   let id = str(f, 'id');
-  const row = { ...pick(f, ['title', 'client', 'contact', 'due_date', 'note']), amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'TRY', probability: between(f, 'probability', tx('Chance of winning (%)'), 0, 100) ?? 30 };
+  const row = { ...pick(f, ['title', 'client', 'contact', 'due_date', 'note']), amount: moneyIn(f, 'amount'), currency: str(f, 'currency') ?? 'TRY', probability: between(f, 'probability', tx('Chance of winning (%)'), 0, 100) ?? 30 };
   if (!row.title || !row.client) fail(tx('Job name and client are required.'));
   const visit = str(f, 'visit_on'), docs = str(f, 'docs_on');
   if (visit && docs && visit < docs) fail(tx('The site visit cannot be before the day the documents came.'));
-  const file = { ...pick(f, ['place', 'lead_id', 'visit_on', 'docs_on', 'questions_by', 'opens_on', 'valid_until', 'starts_on']), kind: str(f, 'kind') ?? 'public', work_type: str(f, 'work_type') ?? 'building', country: str(f, 'country')?.toUpperCase() ?? null, duration_days: whole(f, 'duration_days'), bond_amount: num(f, 'bond_amount') };
+  const file = { ...pick(f, ['place', 'lead_id', 'visit_on', 'docs_on', 'questions_by', 'opens_on', 'valid_until', 'starts_on']), kind: str(f, 'kind') ?? 'public', work_type: str(f, 'work_type') ?? 'building', country: str(f, 'country')?.toUpperCase() ?? null, duration_days: whole(f, 'duration_days'), bond_amount: moneyIn(f, 'bond_amount') };
   const r = id ? await supabase.from('crm_tenders').update(row).eq('id', id).select('id').maybeSingle() : await supabase.from('crm_tenders').insert(row).select('id').maybeSingle();
   must(r); id = (r.data as { id: string }).id;
   await saveFile(supabase, id, file);
@@ -102,7 +102,7 @@ export async function addNote(f: FormData) {
 // ── Result ──
 export async function submitBid(f: FormData) {
   const { supabase, user } = await requireActive();
-  const id = str(f, 'id')!, amount = num(f, 'amount');
+  const id = str(f, 'id')!, amount = moneyIn(f, 'amount');
   if (amount === null) fail(tx('Enter the amount we offered.'));
   must(await supabase.from('crm_tenders').update({ stage: 'submitted', amount, due_date: str(f, 'due_date') ?? todayIst() }).eq('id', id).select('id'));
   await saveFile(supabase, id, pick(f, ['valid_until']));
@@ -115,7 +115,7 @@ export async function setResult(f: FormData) {
   const id = str(f, 'id')!, stage = str(f, 'stage'), reason = str(f, 'reason'), said = str(f, 'lost_reason');
   if (stage !== 'won' && stage !== 'lost') return fail(tx('Say whether we won or lost.'));
   if (stage === 'lost' && !said) fail(tx('For a lost job enter the reason.'));
-  await saveFile(supabase, id, { result_on: str(f, 'result_on') ?? todayIst(), reason: stage === 'lost' ? reason ?? 'other' : null, bidders: whole(f, 'bidders'), our_rank: stage === 'won' ? 1 : whole(f, 'our_rank'), winner: stage === 'lost' ? str(f, 'winner') : null, winner_amount: stage === 'lost' ? num(f, 'winner_amount') : null, lesson: str(f, 'lesson') });
+  await saveFile(supabase, id, { result_on: str(f, 'result_on') ?? todayIst(), reason: stage === 'lost' ? reason ?? 'other' : null, bidders: whole(f, 'bidders'), our_rank: stage === 'won' ? 1 : whole(f, 'our_rank'), winner: stage === 'lost' ? str(f, 'winner') : null, winner_amount: stage === 'lost' ? moneyIn(f, 'winner_amount') : null, lesson: str(f, 'lesson') });
   must(await supabase.from('crm_tenders').update({ stage, probability: stage === 'won' ? 100 : 0, lost_reason: stage === 'lost' ? said : null }).eq('id', id).select('id'));
   await audit(supabase, user, 'tender_result', id, { stage });
   refresh();
@@ -166,7 +166,7 @@ export async function saveItem(f: FormData) {
 export async function saveRates(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id')!;
-  await saveFile(supabase, id, { labour_rate: num(f, 'labour_rate'), overhead_pct: num(f, 'overhead_pct') ?? 0, risk_pct: num(f, 'risk_pct') ?? 0, profit_pct: num(f, 'profit_pct') ?? 0 });
+  await saveFile(supabase, id, { labour_rate: moneyIn(f, 'labour_rate'), overhead_pct: num(f, 'overhead_pct') ?? 0, risk_pct: num(f, 'risk_pct') ?? 0, profit_pct: num(f, 'profit_pct') ?? 0 });
   refresh();
   ok(tx('Saved'), `${home(id)}/price`);
 }

@@ -4,7 +4,7 @@ import { audit } from '@/lib/audit';
 import { todayIst } from '@/lib/day';
 import { fail, ok } from '@/lib/fail';
 import { planOf, USE_KINDS, type Due, type LimitKind, type Loan } from '@/lib/financing';
-import { between, bool, num, str } from '@/lib/form';
+import { between, bool, moneyIn, num, str } from '@/lib/form';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 
@@ -32,7 +32,7 @@ export async function saveBank(f: FormData) {
 
 // ── Something money is needed for ──
 export async function saveNeed(f: FormData) {
-  const { supabase } = await requireActive(), id = str(f, 'id'), row = { ...text(f, 'title', 'project_id', 'needed_on', 'note'), currency: str(f, 'currency') ?? 'TRY', amount: num(f, 'amount') };
+  const { supabase } = await requireActive(), id = str(f, 'id'), row = { ...text(f, 'title', 'project_id', 'needed_on', 'note'), currency: str(f, 'currency') ?? 'TRY', amount: moneyIn(f, 'amount') };
   if (!row.title || !row.amount) fail(tx('Enter what the money is for and how much.'));
   const r = await (id ? supabase.from('fn_needs').update(row).eq('id', id).select('id') : supabase.from('fn_needs').insert(row).select('id'));
   must(r);
@@ -49,7 +49,7 @@ export async function dropNeed(f: FormData) {
 // ── Loans, leases and offers ──
 export async function saveLoan(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id'), need = str(f, 'need_id');
-  const p = { ...text(f, 'bank_id', 'kind', 'title', 'number', 'project_id', 'currency', 'rate_per', 'plan', 'start_on', 'account', 'collateral', 'note'), ...(need ? { need_id: need } : {}), amount: num(f, 'amount'), rate: num(f, 'rate'), every: num(f, 'every'), months: num(f, 'months'), grace: num(f, 'grace') ?? 0, tax_pct: num(f, 'tax_pct') ?? 0, fee: num(f, 'fee') ?? 0, floating: bool(f, 'floating'), running: bool(f, 'running') };
+  const p = { ...text(f, 'bank_id', 'kind', 'title', 'number', 'project_id', 'currency', 'rate_per', 'plan', 'start_on', 'account', 'collateral', 'note'), ...(need ? { need_id: need } : {}), amount: moneyIn(f, 'amount'), rate: num(f, 'rate'), every: num(f, 'every'), months: num(f, 'months'), grace: num(f, 'grace') ?? 0, tax_pct: num(f, 'tax_pct') ?? 0, fee: moneyIn(f, 'fee') ?? 0, floating: bool(f, 'floating'), running: bool(f, 'running') };
   const { data, error } = await supabase.rpc('fn_loan_save', { p_id: id, p, p_plan: dues(f) });
   if (error) fail(error.message);
   await audit(supabase, user, 'fn_loan', String(data), { title: p.title, amount: p.amount, currency: p.currency });
@@ -91,7 +91,7 @@ const step = async (f: FormData, fn: string, args: Record<string, unknown>, done
   ok(done, back(f, to));
 };
 export const undoMoney = async (f: FormData) => step(f, 'fn_loan_money_undo', { p_loan: str(f, 'id') }, tx('Taken back.'));
-export const payDue = async (f: FormData) => { const n = { interest: num(f, 'interest'), tax: num(f, 'tax'), fee: num(f, 'fee') }; return step(f, 'fn_due_pay', { p_due: str(f, 'due'), p: { on: str(f, 'on'), account: str(f, 'account'), book: !bool(f, 'booked'), ...n } }, tx('The instalment is paid.')); };
+export const payDue = async (f: FormData) => { const n = { interest: moneyIn(f, 'interest'), tax: moneyIn(f, 'tax'), fee: moneyIn(f, 'fee') }; return step(f, 'fn_due_pay', { p_due: str(f, 'due'), p: { on: str(f, 'on'), account: str(f, 'account'), book: !bool(f, 'booked'), ...n } }, tx('The instalment is paid.')); };
 export const undoDue = async (f: FormData) => step(f, 'fn_due_undo', { p_due: str(f, 'due') }, tx('Taken back.'));
 export const linkInvoice = async (f: FormData) => step(f, 'fn_due_invoice', { p_due: str(f, 'due'), p_invoice: str(f, 'invoice_id') }, tx('Saved'));
 export const replan = async (f: FormData) => { const rate = num(f, 'rate'); return step(f, 'fn_replan', { p_loan: str(f, 'id'), p: { rate, note: str(f, 'note') }, p_plan: dues(f) }, tx('The rest of the plan is written anew.')); };
@@ -100,7 +100,7 @@ export const dropLoan = async (f: FormData) => step(f, 'fn_loan_drop', { p_loan:
 // ── Letters of credit ──
 export async function saveLetter(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id'), po = str(f, 'po_id');
-  const row = { ...text(f, 'bank_id', 'number', 'goods', 'opened_on', 'ship_by', 'valid_until', 'papers', 'note'), po_id: po, vendor_id: str(f, 'vendor_id'), project_id: str(f, 'project_id'), currency: str(f, 'currency') ?? 'USD', amount: num(f, 'amount'), over_pct: between(f, 'over_pct', tx('Tolerance'), 0, 20) ?? 0, present_days: between(f, 'present_days', tx('Days to present the documents'), 1, 120) ?? 21, pay_days: between(f, 'pay_days', tx('Paid after'), 0, 720) ?? 0, status: str(f, 'status') ?? 'asked' };
+  const row = { ...text(f, 'bank_id', 'number', 'goods', 'opened_on', 'ship_by', 'valid_until', 'papers', 'note'), po_id: po, vendor_id: str(f, 'vendor_id'), project_id: str(f, 'project_id'), currency: str(f, 'currency') ?? 'USD', amount: moneyIn(f, 'amount'), over_pct: between(f, 'over_pct', tx('Tolerance'), 0, 20) ?? 0, present_days: between(f, 'present_days', tx('Days to present the documents'), 1, 120) ?? 21, pay_days: between(f, 'pay_days', tx('Paid after'), 0, 720) ?? 0, status: str(f, 'status') ?? 'asked' };
   if (!row.bank_id || !row.amount) fail(tx('Enter the bank and the amount.'));
   if (row.status === 'open' && (!row.opened_on || !row.valid_until)) fail(tx('An open letter of credit needs the day it was opened and the day it ends.'));
   if (row.ship_by && row.valid_until && row.valid_until < row.ship_by) fail(tx('It ends before the last day of shipment.'));
@@ -116,7 +116,7 @@ export async function closeLetter(f: FormData) {
   refresh();
   ok(tx('Saved'), back(f, '/app/financing/letters'));
 }
-export const saveDraw = async (f: FormData) => { const amount = num(f, 'amount'); return step(f, 'fn_draw_save', { p_letter: str(f, 'id'), p: { ...text(f, 'on', 'pay_on', 'invoice_id', 'remark'), id: str(f, 'draw'), amount } }, tx('Saved'), '/app/financing/letters'); };
+export const saveDraw = async (f: FormData) => { const amount = moneyIn(f, 'amount'); return step(f, 'fn_draw_save', { p_letter: str(f, 'id'), p: { ...text(f, 'on', 'pay_on', 'invoice_id', 'remark'), id: str(f, 'draw'), amount } }, tx('Saved'), '/app/financing/letters'); };
 export const payDraw = async (f: FormData) => step(f, 'fn_draw_pay', { p_draw: str(f, 'draw'), p: { on: str(f, 'on'), account: str(f, 'account') } }, tx('The payment is entered.'), '/app/financing/letters');
 export const undoDraw = async (f: FormData) => step(f, 'fn_draw_undo', { p_draw: str(f, 'draw') }, tx('Taken back.'), '/app/financing/letters');
 export const dropDraw = async (f: FormData) => step(f, 'fn_draw_drop', { p_draw: str(f, 'draw') }, tx('Deleted.'), '/app/financing/letters');

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowDownToLine, BookOpen, CalendarClock, Scale } from 'lucide-react';
 import CodePicker from '@/components/CodePicker';
 import ConfirmButton from '@/components/ConfirmButton';
+import DeleteButton from '@/components/DeleteButton';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, FilterChips, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
@@ -201,7 +202,7 @@ async function Rules({ supabase, rules, can }: { supabase: any; rules: Awaited<R
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
       <Section pad={false} title={tx('What the bank writes, and where it belongs')} sub={tx('The charges and the interest come every month with the same words.')}>
         {!rules.length ? <Empty compact title={tx('No rule yet')} /> : <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Words of the bank')}</th><th className="hidden sm:table-cell">{tx('Direction')}</th><th>{tx('Account of the other side')}</th><th className="hidden md:table-cell">{tx('Text in our books')}</th><th className="text-end">{tx('Seen')}</th><th /></tr></thead>
-          <tbody>{rules.map((r) => <tr key={r.id}><td className="font-medium">{r.words}</td><td className="hidden sm:table-cell">{r.side ? SIDE[r.side] : tx('both')}</td><td className="text-[13px]">{r.account}</td><td className="hidden text-[13px] md:table-cell">{r.says ?? '—'}</td><td className="text-end tabular-nums" title={tx('in the last {n} lines', { n: recent?.length ?? 0 })}>{(recent ?? []).filter((l: any) => ruleFor({ text: l.text, amount: Number(l.amount) }, rules)?.id === r.id).length}</td><td className="text-end">{can && <form action={dropRule}><input type="hidden" name="id" value={r.id} /><button className="btn-ghost !py-1">{tx('Remove')}</button></form>}</td></tr>)}</tbody></table></div>}
+          <tbody>{rules.map((r) => <tr key={r.id}><td className="font-medium">{r.words}</td><td className="hidden sm:table-cell">{r.side ? SIDE[r.side] : tx('both')}</td><td className="text-[13px]">{r.account}</td><td className="hidden text-[13px] md:table-cell">{r.says ?? '—'}</td><td className="text-end tabular-nums" title={tx('in the last {n} lines', { n: recent?.length ?? 0 })}>{(recent ?? []).filter((l: any) => ruleFor({ text: l.text, amount: Number(l.amount) }, rules)?.id === r.id).length}</td><td className="text-end">{can && <form action={dropRule}><input type="hidden" name="id" value={r.id} /><DeleteButton what={r.words} message={tx('Vouchers that were written with it stay.')} className="btn-ghost !py-1" /></form>}</td></tr>)}</tbody></table></div>}
       </Section>
       {can && <Section title={tx('New rule')}><form action={addRule} data-reset className="grid gap-3">
         <Field label={tx('Words of the bank')} required hint={tx('Capital letters do not matter')}><input name="words" required minLength={3} maxLength={80} className="input" /></Field>
