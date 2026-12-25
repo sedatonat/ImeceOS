@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
-import { str, num, bool } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
 import { parseIncoterm } from '@/lib/incoterms';
 import { isValid, normalizeContainerNo } from '@/lib/iso6346';
@@ -89,7 +89,7 @@ export async function addInspection(f: FormData) {
 }
 
 export async function addCost(f: FormData) {
-  const { supabase, user } = await requireActive(), voyage = str(f, 'voyage_id'), shipment = str(f, 'shipment_id'), amount = num(f, 'amount');
+  const { supabase, user } = await requireActive(), voyage = str(f, 'voyage_id'), shipment = str(f, 'shipment_id'), amount = moneyIn(f, 'amount');
   const p = { kind: str(f, 'kind'), company: str(f, 'company'), issued_to: str(f, 'issued_to'), number: str(f, 'invoice_no'), on: str(f, 'invoice_date'), amount, currency: str(f, 'currency'), note: str(f, 'description'), cost_code: str(f, 'cost_code'), charge_back: f.get('is_backcharge') === 'on', charge_on: str(f, 'backcharge_date'), voyage, shipments: shipment ? [shipment] : [] };
   const { error } = await supabase.rpc('lg_cost_save', { p });
   if (error) fail(error);

@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { bool, num, str } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { fmtNum } from '@/lib/format';
 import { letterText, type LetterData, type Purpose } from '@/lib/claims';
@@ -165,14 +165,14 @@ export async function saveTerms(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'contract_id')!, silence = num(f, 'silence_days');
   must(await supabase.from('ct_terms').upsert({ contract_id: id, ...pick(f, ['form', 'law', 'forum', 'key_points']), notice_days: num(f, 'notice_days') ?? 28, claim_days: num(f, 'claim_days'), answer_days: num(f, 'answer_days'), confirm_days: num(f, 'confirm_days') ?? 2,
-    silence_days: silence, silence_means: silence ? str(f, 'silence_means') ?? 'accepted' : null, delay_rate_pct: num(f, 'delay_rate_pct'), delay_cap_pct: num(f, 'delay_cap_pct'), quantity_limit_pct: num(f, 'quantity_limit_pct'), defects_months: num(f, 'defects_months') }, { onConflict: 'contract_id' }).select('contract_id'));
+    silence_days: silence, silence_means: silence ? str(f, 'silence_means') ?? 'accepted' : null, delay_rate_pct: num(f, 'delay_rate_pct'), delay_cap_pct: num(f, 'delay_cap_pct'), quantity_limit_pct: num(f, 'quantity_limit_pct'), defects_months: num(f, 'defects_months'), late_pct: num(f, 'late_pct'), stop_days: num(f, 'stop_days') }, { onConflict: 'contract_id' }).select('contract_id'));
   await audit(supabase, user, 'contract_terms', id);
   refresh();
   ok(tx('Saved'), '/app/contracts/terms');
 }
 export async function savePaper(f: FormData) {
   const { supabase } = await requireActive();
-  const id = str(f, 'id'), amount = num(f, 'amount'), row = { ...pick(f, ['kind', 'title', 'project_id', 'issuer', 'ref_no', 'person', 'issued_on', 'expires_on', 'consequence', 'owner_id', 'note']), remind_days: num(f, 'remind_days') ?? 45, amount, currency: amount ? str(f, 'currency') ?? 'TRY' : null };
+  const id = str(f, 'id'), amount = moneyIn(f, 'amount'), row = { ...pick(f, ['kind', 'title', 'project_id', 'issuer', 'ref_no', 'person', 'issued_on', 'expires_on', 'consequence', 'owner_id', 'note']), remind_days: num(f, 'remind_days') ?? 45, amount, currency: amount ? str(f, 'currency') ?? 'TRY' : null };
   const r = id ? await supabase.from('ct_papers').update(row).eq('id', id).select('id').maybeSingle() : await supabase.from('ct_papers').insert(row).select('id').maybeSingle();
   must(r);
   refresh();
@@ -180,7 +180,7 @@ export async function savePaper(f: FormData) {
 }
 export async function renewPaper(f: FormData) {
   const { supabase, user } = await requireActive();
-  const id = str(f, 'id')!, { data, error } = await supabase.rpc('ct_paper_renew', { p_id: id, p_ref: str(f, 'ref_no'), p_issued: str(f, 'issued_on'), p_expires: str(f, 'expires_on'), p_amount: num(f, 'amount') });
+  const id = str(f, 'id')!, { data, error } = await supabase.rpc('ct_paper_renew', { p_id: id, p_ref: str(f, 'ref_no'), p_issued: str(f, 'issued_on'), p_expires: str(f, 'expires_on'), p_amount: moneyIn(f, 'amount') });
   if (error) fail(error.message);
   await audit(supabase, user, 'paper_renew', id);
   refresh();
@@ -197,7 +197,7 @@ export async function cancelPaper(f: FormData) {
 export async function saveCase(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id'), status = str(f, 'status') ?? 'open';
-  const row = { ...pick(f, ['kind', 'our_side', 'other_party', 'subject', 'forum', 'file_no', 'project_id', 'risk', 'lawyer', 'owner_id', 'next_on', 'next_what', 'result']), opened_on: str(f, 'opened_on') ?? undefined, amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'TRY', provision: num(f, 'provision'), status, closed_on: status === 'open' ? null : str(f, 'closed_on') };
+  const row = { ...pick(f, ['kind', 'our_side', 'other_party', 'subject', 'forum', 'file_no', 'project_id', 'risk', 'lawyer', 'owner_id', 'next_on', 'next_what', 'result']), opened_on: str(f, 'opened_on') ?? undefined, amount: moneyIn(f, 'amount'), currency: str(f, 'currency') ?? 'TRY', provision: moneyIn(f, 'provision'), status, closed_on: status === 'open' ? null : str(f, 'closed_on') };
   if (status !== 'open' && !row.closed_on) fail(tx('Enter the date it ended.'));
   const r = id ? await supabase.from('ct_cases').update(row).eq('id', id).select('id').maybeSingle() : await supabase.from('ct_cases').insert(row).select('id').maybeSingle();
   must(r);

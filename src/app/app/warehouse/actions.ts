@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
-import { between, str, num } from '@/lib/form';
+import { between, moneyIn, num, str } from '@/lib/form';
 import { readNumber } from '@/lib/form-number';
 import { DOC } from './meta';
 import { fail } from '@/lib/fail';
@@ -296,7 +296,7 @@ export async function decideCount(f: FormData) {
 export async function saveMinStock(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'id');
-  const row: any = { warehouse_id: str(f, 'warehouse_id'), stock_code: str(f, 'stock_code'), description: str(f, 'description'), unit: str(f, 'unit') ?? 'EA', min_qty: num(f, 'min_qty'), reorder_qty: num(f, 'reorder_qty'), lead_days: num(f, 'lead_days') ?? 14, daily_usage: num(f, 'daily_usage') ?? 0, policy: str(f, 'policy') ?? 'fixed', cover_days: num(f, 'cover_days') ?? 30, material_group: str(f, 'material_group'), auto_mr: f.get('auto_mr') === 'on', ordering_cost: num(f, 'ordering_cost'), holding_pct: num(f, 'holding_pct'), holding_cost: num(f, 'holding_cost'), abc_override: ['A', 'B', 'C'].includes(str(f, 'abc_override') ?? '') ? str(f, 'abc_override') : null };
+  const row: any = { warehouse_id: str(f, 'warehouse_id'), stock_code: str(f, 'stock_code'), description: str(f, 'description'), unit: str(f, 'unit') ?? 'EA', min_qty: num(f, 'min_qty'), reorder_qty: num(f, 'reorder_qty'), lead_days: num(f, 'lead_days') ?? 14, daily_usage: num(f, 'daily_usage') ?? 0, policy: str(f, 'policy') ?? 'fixed', cover_days: num(f, 'cover_days') ?? 30, material_group: str(f, 'material_group'), auto_mr: f.get('auto_mr') === 'on', ordering_cost: moneyIn(f, 'ordering_cost'), holding_pct: num(f, 'holding_pct'), holding_cost: num(f, 'holding_cost'), abc_override: ['A', 'B', 'C'].includes(str(f, 'abc_override') ?? '') ? str(f, 'abc_override') : null };
   if (id) row.status = 'draft'; // cost approval is needed again when parameters change
   const { error } = id ? await supabase.from('min_stock').update(row).eq('id', id) : await supabase.from('min_stock').insert(row);
   if (error) fail(error.message);
@@ -344,7 +344,7 @@ export async function applyMinSuggestion(f: FormData) {
 /** Company planning defaults (ordering cost, holding rate, service levels by ABC class, count intervals). Organisation admin only (RLS). */
 export async function saveStockSettings(f: FormData) {
   const { supabase } = await requireActive();
-  const row: any = { ordering_cost: num(f, 'ordering_cost'), holding_pct: num(f, 'holding_pct'), service_a: num(f, 'service_a') ?? 98, service_b: num(f, 'service_b') ?? 95, service_c: num(f, 'service_c') ?? 90, count_days_a: num(f, 'count_days_a') ?? 30, count_days_b: num(f, 'count_days_b') ?? 91, count_days_c: num(f, 'count_days_c') ?? 365, dead_days: num(f, 'dead_days') ?? 180, updated_at: new Date().toISOString() };
+  const row: any = { ordering_cost: moneyIn(f, 'ordering_cost'), holding_pct: num(f, 'holding_pct'), service_a: num(f, 'service_a') ?? 98, service_b: num(f, 'service_b') ?? 95, service_c: num(f, 'service_c') ?? 90, count_days_a: num(f, 'count_days_a') ?? 30, count_days_b: num(f, 'count_days_b') ?? 91, count_days_c: num(f, 'count_days_c') ?? 365, dead_days: num(f, 'dead_days') ?? 180, updated_at: new Date().toISOString() };
   const { data: org } = await supabase.rpc('current_org');
   const { error } = await supabase.from('wh_stock_settings').upsert({ org_id: org, ...row });
   if (error) fail(error.message);

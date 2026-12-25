@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive, displayName } from '@/lib/session';
 import { fail } from '@/lib/fail';
-import { str, num, bool } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { loadEff } from '@/lib/perms';
 import { NCR_MOD, NCR_BASE, NEXT, BACK, SEVERITY, STAGES, parseLine, mediaKind, stageLabel, linkLabel } from '@/lib/ncr';
@@ -315,7 +315,7 @@ export async function removeAssignee(f: FormData) {
 export async function saveCost(f: FormData) {
   const c = await ctx('edit');
   const id = str(f, 'ncr_id')!;
-  const { error } = await c.supabase.from('ncr_costs').update({ est_amount: num(f, 'est_amount'), actual_amount: num(f, 'actual_amount'), note: str(f, 'note'), suggested: false }).eq('ncr_id', id).eq('cost_code', str(f, 'cost_code')!);
+  const { error } = await c.supabase.from('ncr_costs').update({ est_amount: moneyIn(f, 'est_amount'), actual_amount: moneyIn(f, 'actual_amount'), note: str(f, 'note'), suggested: false }).eq('ncr_id', id).eq('cost_code', str(f, 'cost_code')!);
   if (error) fail(error.message);
   done(id);
 }

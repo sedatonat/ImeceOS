@@ -2,13 +2,13 @@
 import { revalidatePath } from 'next/cache';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
-import { bool, num, str } from '@/lib/form';
+import { bool, moneyIn, str } from '@/lib/form';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 
 /** A freight, customs or other invoice for the chosen orders; the database shares it out in the same step. */
 export async function saveCost(f: FormData) {
-  const { supabase, user } = await requireActive(), orders = f.getAll('order').map(String).filter(Boolean), amount = num(f, 'amount');
+  const { supabase, user } = await requireActive(), orders = f.getAll('order').map(String).filter(Boolean), amount = moneyIn(f, 'amount');
   if (!orders.length) fail(tx('Choose the orders this invoice belongs to.'));
   if (!amount || amount < 0) fail(tx('Enter an amount'));
   const p = { kind: str(f, 'kind'), company: str(f, 'company'), number: str(f, 'number'), on: str(f, 'on'), amount, currency: str(f, 'currency'), basis: str(f, 'basis'), note: str(f, 'note'), charge_back: bool(f, 'charge_back'), orders };

@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
-import { bool, num, str } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
@@ -45,7 +45,7 @@ export async function setBox(f: FormData) {
 }
 /** What the line charged for the waiting; it becomes a cost of the orders in the box. */
 export async function billBox(f: FormData) {
-  const { supabase, user } = await requireActive(), id = str(f, 'id')!, amount = num(f, 'amount');
+  const { supabase, user } = await requireActive(), id = str(f, 'id')!, amount = moneyIn(f, 'amount');
   if (!amount || amount < 0) fail(tx('Enter an amount'));
   const { error } = await supabase.rpc('lg_container_step', { p_id: id, p_step: 'bill', p: { company: str(f, 'company'), number: str(f, 'number'), on: str(f, 'on'), amount, currency: str(f, 'currency'), days: num(f, 'days'), charge_back: bool(f, 'charge_back') } });
   if (error) fail(error);
@@ -57,7 +57,7 @@ export async function billBox(f: FormData) {
 export async function saveTariff(f: FormData) {
   const { supabase, user } = await requireActive(), free = num(f, 'free_days');
   if (free === null || free < 0) fail(tx('Enter the free days.'));
-  const steps = [1, 2, 3].map((i) => ({ days: num(f, `days${i}`), rate: num(f, `rate${i}`) })).filter((s) => s.rate !== null && s.rate > 0).map((s, i, all) => (i === all.length - 1 ? { rate: s.rate } : { days: s.days, rate: s.rate }));
+  const steps = [1, 2, 3].map((i) => ({ days: num(f, `days${i}`), rate: moneyIn(f, `rate${i}`) })).filter((s) => s.rate !== null && s.rate > 0).map((s, i, all) => (i === all.length - 1 ? { rate: s.rate } : { days: s.days, rate: s.rate }));
   if (steps.slice(0, -1).some((s) => !('days' in s) || !s.days)) fail(tx('Write for how many days each rate counts; only the last one goes on without an end.'));
   const row = { line: str(f, 'line'), country: str(f, 'country')?.toUpperCase() ?? null, size: str(f, 'size'), free_days: free, steps, currency: str(f, 'currency') ?? 'USD', since: str(f, 'since') ?? undefined, note: str(f, 'note') };
   const { data, error } = await supabase.from('lg_container_terms').insert(row).select('id').single();

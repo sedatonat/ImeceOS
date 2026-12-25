@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
-import { str, num, bool } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
@@ -109,7 +109,7 @@ export async function saveContractPolicy(f: FormData) {
   const { data: cur } = await supabase.from('po_contract_policy').select('id, stages_enabled').maybeSingle();
   const stages = bool(f, 'stages_enabled');
   const row: Record<string, unknown> = {
-    org_id: org, stages_enabled: stages, terms_enabled: bool(f, 'terms_enabled'), gate_threshold: num(f, 'gate_threshold') ?? 0,
+    org_id: org, stages_enabled: stages, terms_enabled: bool(f, 'terms_enabled'), gate_threshold: moneyIn(f, 'gate_threshold') ?? 0,
     currency: (str(f, 'currency') ?? 'TRY').toUpperCase(), unsigned_days: num(f, 'unsigned_days') ?? 30,
   };
   // The unsigned-order alert only looks at orders approved from the day the rule is first switched on.
@@ -141,7 +141,7 @@ export async function saveClauseTemplate(f: FormData) {
   const id = str(f, 'id');
   const row = {
     title_en: str(f, 'title_en'), title_tr: str(f, 'title_tr') ?? str(f, 'title_en'), required: bool(f, 'required'),
-    min_amount: num(f, 'min_amount') ?? 0, sort: num(f, 'sort') ?? 100, active: bool(f, 'active'),
+    min_amount: moneyIn(f, 'min_amount') ?? 0, sort: num(f, 'sort') ?? 100, active: bool(f, 'active'),
   };
   if (!row.title_en) fail(tx('Write the clause title.'));
   const { error } = id ? await supabase.from('contract_clause_library').update(row).eq('id', id)

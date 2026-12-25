@@ -1672,7 +1672,7 @@ begin
         for x in select s.id, s.org_id, s.project_id, s.party_id, s.currency, s.receivable - coalesce((select sum(r.amount) from acc_receipts r where r.sales_invoice_id = s.id and r.status = 'posted'), 0) as open from acc_sales_invoices s left join fin_client_billings k on k.id = s.billing_id
                    where s.status = 'issued' and not exists (select 1 from fin_cheques q where q.party_id = s.party_id and q.status = 'bounced' and q.due_on > p_day - 90) and p_day >= demo_feed.pct(s.id::text) % 9
                      + case when k.id is not null then k.period_end + coalesce((select round(avg(h.paid_date - h.period_end))::int from (select z.paid_date, z.period_end from fin_client_billings z where z.contract_id = k.contract_id and z.paid_date is not null order by z.period_no desc limit 6) h), 45) else coalesce(s.due_date, s.invoice_date + 30) end loop
-          continue when x.open < 0.01;
+          continue when x.open < 0.01 or demo_feed.bank_first(x.id); -- such a tenant is seen at the bank first
           perform demo_feed.ins(p_day, x.project_id, 'acc_receipts', jsonb_build_object('org_id', x.org_id, 'kind', 'invoice', 'party_id', x.party_id, 'sales_invoice_id', x.id, 'cash_account_id', demo_feed.till(x.currency), 'received_on', p_day, 'amount', x.open, 'currency', x.currency, 'status', 'posted', 'created_by', b));
         end loop;
       elsif part = 'taxes' then
@@ -2130,7 +2130,7 @@ begin
       end;
     end loop;
   end if;
-  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages'] end loop
+  foreach part in array case when v_off then array['logistics','trips'] else array['office','finance','logistics','trips','boxes','carriage','closing','asks','counts','others','extra','more','payroll','enrich','crews','rentals','declarations','property','money','cards','risks','boards','project_end','documents','drawings','letters','supplier_docs','papers','deals','calls','tanks','wear','shop','scaffolds','revise','land','permits','stays','ventures','damages','statements','chases','finals'] end loop
     begin
       execute format('select demo_feed.%I($1)', part) using p_day;
     exception when others then
@@ -3473,6 +3473,224 @@ begin
         union all select 'ship:' || x.id, null, x.created_at::date from lg_shipment_exceptions x where x.exc_type = 'damage' and x.created_at::date between p_day - 40 and p_day - 5 and x.project_id is not null) e
       where p_day >= e.day + 5 + demo_feed.pct(e.day || coalesce(e.lti::text, 'ship')) % 16 and not exists (select 1 from ct_damage_skips k where k.source = e.source) and not exists (select 1 from ct_damages z where z.source = e.source) loop
     perform ct_damage_skip(d.source, case d.lti when true then 'İş göremezlik ödemesi sosyal güvenlikten karşılandı.' when false then 'Bizim üstlendiğimiz tutardan küçük.' else 'Yalnızca ambalaj hasarlı, mal sağlam.' end);
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.at_bank(p_account uuid, p_a date, p_b date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- What the bank shows between two days: the payments and collections of our books, some of them a day later, and what only the bank knows (its charges, interest, a tenant who paid without a word).
+declare c acc_cash_accounts; r record; ls jsonb := '[]'; first_ date; d date; k int; big boolean; start_ date; typo text := nullif(current_setting('demo.bank_typo', true), ''); paid text := nullif(current_setting('demo.bank_first', true), '');
+begin
+  select * into c from acc_cash_accounts where id = p_account; first_ := core_next_workday(c.org_id, p_a); start_ := coalesce((select min(s.from_on) from acc_statements s where s.cash_account_id = c.id and s.undone_on is null), p_a); big := c.currency = 'TRY';
+  for r in
+    with b as materialized (select x.*, case when x.source_table is null and x.text !~* 'döviz|kredi|borç' then 'grp' || x.on_day else x.id::text end as grp from acc__bank_lines(c.org_id, c.id, p_a - 60, p_b) x where x.twin is null and not exists (select 1 from acc_statement_links k where k.journal_line_id = x.id)),
+      g as (select b.grp, min(b.on_day) as on_day, sum(b.amount) as amount, count(*) as n, min(b.text) as text, min(b.party) as party, min(b.source_table) as src, bool_or(coalesce(b.source_table, '') = 'fin_payments' and demo_feed.pct('bank:miss:' || b.id) < 3) as miss, bool_or(demo_feed.pct('bank:next:' || b.id) < 25 and coalesce(b.source_table, '') <> 'acc_receipts') as next_ from b group by b.grp)
+    select g.*, 'DB' || upper(substr(md5(c.id || g.grp), 1, 8)) as ref, case when g.miss then core_next_workday(c.org_id, g.on_day + 24) when g.next_ then core_next_workday(c.org_id, core_next_workday(c.org_id, g.on_day) + 1) else core_next_workday(c.org_id, g.on_day) end as day from g where round(g.amount, 2) <> 0 order by g.on_day, g.grp loop
+    d := greatest(r.day, first_);
+    continue when r.day < start_ or d > p_b or exists (select 1 from acc_statement_lines l where l.cash_account_id = c.id and l.ref = r.ref);
+    ls := ls || jsonb_build_object('on', d, 'ref', r.ref, 'before', r.on_day < start_, 'amount', case when typo is not null and position(typo in r.text) > 0 then sign(r.amount) * regexp_replace(round(abs(r.amount), 2)::text, '^(\d)(\d)(\d)', '\1\3\2')::numeric else round(r.amount, 2) end, 'text',
+      demo_feed.bank_text(case when r.src = 'fin_payments' then 'GİDEN ' || case when big then 'EFT' else 'SWIFT' end || ' ' || coalesce(r.party, '') || ' ' || coalesce(substring(r.text from 'fatura (\S+)'), substring(r.text from 'hakediş (\S+)'), '')
+        when r.src = 'acc_receipts' then 'GELEN ' || case when big then 'EFT' else 'SWIFT' end || ' ' || coalesce(r.party, '') when r.src = 'acc_tax_items' then 'VERGİ SGK TAHSİLATI ' || r.text when r.src = 'fin_cheque_moves' then case when r.amount < 0 then 'ÇEK ÖDEMESİ ' else 'ÇEK TAHSİLİ ' end || coalesce(substring(r.text from '\d{5,}'), '')
+        when r.grp like 'grp%' then 'TOPLU ÖDEME TALİMATI ' || to_char(r.on_day, 'MM/YYYY') when r.src = 'fin_direct_costs' then 'GİDEN TOPLU EFT ' || r.text else r.text end));
+  end loop;
+  -- the bank's own lines
+  for d in select g::date from generate_series(p_a, p_b, '1 day') g where core_next_workday(c.org_id, g::date) = g::date loop
+    if core_next_workday(c.org_id, d + 1) - d > 2 then
+      select count(*) into k from acc__bank_lines(c.org_id, c.id, d - 6, d) x where x.amount < 0 and x.source_table = 'fin_payments';
+      if k > 0 then ls := ls || jsonb_build_object('on', d, 'ref', 'MS' || to_char(d, 'YYMMDD') || c.currency, 'text', case when big then 'EFT HAVALE MASRAFI ' else 'SWIFT MASRAFI ' end || k || ' İŞLEM', 'amount', -round(k * case when big then 212.75 else 18.5 end, 2)); end if;
+    end if;
+    if extract(month from core_next_workday(c.org_id, d + 1)) <> extract(month from d) then
+      ls := ls || jsonb_build_object('on', d, 'ref', 'HI' || to_char(d, 'YYMM') || c.currency, 'text', 'HESAP İŞLETİM ÜCRETİ ' || to_char(d, 'MM/YYYY'), 'amount', case c.currency when 'TRY' then -1850 when 'EUR' then -35 else -40 end);
+      if big then
+        k := 180000 + demo_feed.pct('bank:int:' || to_char(d, 'YYYYMM')) * 2350;
+        ls := ls || jsonb_build_object('on', d, 'ref', 'FT' || to_char(d, 'YYMM'), 'text', 'VADESİZ MEVDUAT FAİZİ ' || to_char(d, 'MM/YYYY'), 'amount', k) || jsonb_build_object('on', d, 'ref', 'FS' || to_char(d, 'YYMM'), 'text', 'FAİZ STOPAJI ' || to_char(d, 'MM/YYYY'), 'amount', -round(k * 0.15, 2));
+      end if;
+    end if;
+    if big and extract(month from d)::int % 3 = 0 and d = core_next_workday(c.org_id, date_trunc('month', d)::date + 14) then
+      ls := ls || jsonb_build_object('on', d, 'ref', 'TM' || to_char(d, 'YYMM'), 'text', 'TEMİNAT MEKTUBU DÖNEM KOMİSYONU ' || to_char(d, 'Q') || '/' || to_char(d, 'YYYY'), 'amount', -184250);
+    end if;
+  end loop;
+  -- a supplier gives back what we paid twice; nothing in our books says so
+  if big then
+    for d in select g::date from generate_series(p_a, p_b, '1 day') g where core_next_workday(c.org_id, g::date) = g::date and demo_feed.pct('bank:refund:' || g::date) < 3 loop
+      select p.name into typo from acc_parties p where p.org_id = c.org_id and p.kind = 'supplier' and p.is_active order by md5(p.id::text || d) limit 1;
+      ls := ls || jsonb_build_object('on', d, 'ref', 'IA' || to_char(d, 'YYMMDD'), 'text', demo_feed.bank_text('GELEN EFT ' || typo || ' FAZLA ÖDEME İADESİ'), 'amount', 8000 + demo_feed.pct('bank:sum:' || d) * 1550);
+    end loop;
+  end if;
+  -- money of a tenant that the books do not know yet
+  if big then
+    for r in select i.id, p.name, i.receivable - coalesce((select sum(q.amount) from acc_receipts q where q.sales_invoice_id = i.id and q.status = 'posted'), 0) as open, i.invoice_date, core_next_workday(c.org_id, coalesce(i.due_date, i.invoice_date + 30) + demo_feed.pct(i.id::text) % 9) as day from acc_sales_invoices i join acc_parties p on p.id = i.party_id
+        where i.org_id = c.org_id and i.status = 'issued' and i.currency = c.currency and (i.id::text = paid or demo_feed.bank_first(i.id)) loop
+      d := case when r.id::text = paid then p_b else greatest(r.day, first_) end;
+      continue when d > p_b or r.open < 1 or exists (select 1 from acc_statement_lines l where l.cash_account_id = c.id and l.ref = 'GE' || upper(substr(md5(r.id::text), 1, 8)));
+      ls := ls || jsonb_build_object('on', d, 'ref', 'GE' || upper(substr(md5(r.id::text), 1, 8)), 'text', demo_feed.bank_text('GELEN EFT ' || r.name || ' KİRA ' || to_char(r.invoice_date, 'MM/YYYY')), 'amount', round(r.open, 2));
+    end loop;
+  end if;
+  return (select coalesce(jsonb_agg(x order by x->>'on', x->>'ref'), '[]') from jsonb_array_elements(ls) x);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.bank_text(p text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ select left(btrim(regexp_replace(upper(translate(p, 'iıçğöşü·', 'İIÇĞÖŞÜ')), '\s+', ' ', 'g')), 200) $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.bank_first(p_invoice uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- One tenant in three pays without telling us: the bank shows the money before our books do. Nobody whose cheque came back is among them.
+  select demo_feed.pct('bank:first:' || i.id) < 34 and i.billing_id is null and exists (select 1 from acc_statements s where s.org_id = i.org_id and s.undone_on is null) and not exists (select 1 from fin_cheques q where q.party_id = i.party_id and q.status = 'bounced')
+    from acc_sales_invoices i where i.id = p_invoice $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.statements(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare c record; l record; r record; ls jsonb; a date; open_ numeric; sum_ numeric; ids uuid[]; v uuid; n int;
+begin
+  if core_next_workday((select org_id from acc_cash_accounts order by created_at limit 1), p_day) <> p_day then return; end if;
+  perform demo_feed.act_as(demo_feed.who('MI-01'));
+  for c in select x.*, s.to_on, s.closing from acc_cash_accounts x cross join lateral (select t.to_on, t.closing from acc_statements t where t.cash_account_id = x.id and t.undone_on is null order by t.to_on desc limit 1) s where x.kind = 'bank' and x.is_active order by x.currency loop
+    -- every morning the statement until yesterday
+    a := c.to_on + 1;
+    if a < p_day then
+      ls := demo_feed.at_bank(c.id, a, p_day - 1);
+      if jsonb_array_length(ls) > 0 then
+        select sum((x->>'amount')::numeric) into sum_ from jsonb_array_elements(ls) x;
+        perform acc_statement_add(jsonb_build_object('account', c.id, 'from', a, 'to', p_day - 1, 'opening', c.closing, 'closing', c.closing + sum_, 'file', 'ekstre-' || lower(c.currency) || '-' || to_char(p_day - 1, 'YYYY-MM-DD') || '.xlsx', 'hash', md5(c.id::text || a || p_day), 'lines', ls));
+      end if;
+    end if;
+    -- then the lines nobody could match are worked off, some today, some in a few days
+    for l in select x.* from acc_statement_lines x where x.cash_account_id = c.id and not exists (select 1 from acc_statement_links k where k.line_id = x.id) and x.on_day < p_day - demo_feed.pct(coalesce(x.ref, x.id::text)) % 4 order by x.on_day, x.sort loop
+      begin
+        select q.* into r from acc_statement_rules q where q.org_id = l.org_id and position(core_plain(q.words) in core_plain(l.text)) > 0 and (q.side is null or (q.side = 'in') = (l.amount > 0)) order by length(q.words) desc limit 1;
+        if r.id is not null then perform acc_statement_book(l.id, jsonb_build_object('account', r.account_id, 'party', r.party_id, 'text', r.says)); continue; end if;
+        if l.ref like 'GE%' and l.on_day < p_day - 3 then
+          select i.id into v from acc_sales_invoices i join acc_parties p on p.id = i.party_id where i.status = 'issued' and i.currency = c.currency and position(core_plain(split_part(p.name, ' ', 1)) in core_plain(l.text)) > 0
+            and i.receivable - coalesce((select sum(q.amount) from acc_receipts q where q.sales_invoice_id = i.id and q.status = 'posted'), 0) = l.amount order by coalesce(i.due_date, i.invoice_date) limit 1;
+          if v is not null then perform acc_statement_receive(l.id, jsonb_build_object('invoice', v)); end if;
+          continue;
+        end if;
+        -- one transfer for several entries of the same day, or an entry the bank showed much later
+        select array_agg(o.id), count(*) into ids, n from acc_statement_open(c.id, l.on_day - 60) o where o.on_day = (select q.on_day from acc_statement_open(c.id, l.on_day - 60) q group by q.on_day having sum(q.amount) = l.amount order by q.on_day desc limit 1);
+        if n > 0 then perform acc_statement_link(l.id, ids); continue; end if;
+        select array_agg(o.id), count(*) into ids, n from acc_statement_open(c.id, l.on_day - 60) o where o.source_table is null and o.on_day between l.on_day - 5 and l.on_day and o.text !~* 'döviz|kredi|borç' having sum(o.amount) = l.amount;
+        if n > 0 then perform acc_statement_link(l.id, ids); continue; end if;
+        select o.id into v from acc_statement_open(c.id, l.on_day - 60) o where o.amount = l.amount order by o.on_day limit 1;
+        if v is not null then perform acc_statement_link(l.id, array[v]); continue; end if;
+        if l.ref like 'IA%' and l.on_day < p_day - 6 then
+          select p.id into v from acc_parties p where p.org_id = l.org_id and p.kind = 'supplier' and position(core_plain(p.name) in core_plain(l.text)) > 0 order by p.name limit 1;
+          if v is not null then perform acc_statement_book(l.id, jsonb_build_object('account', '320', 'party', v, 'text', 'Satıcının fazla ödeme iadesi')); end if;
+          continue;
+        end if;
+        if l.text like 'TEMİNAT MEKTUBU%' and l.on_day < p_day - 12 then perform acc_statement_book(l.id, jsonb_build_object('account', '780', 'text', 'Teminat mektubu dönem komisyonu')); continue; end if;
+        -- two digits changed places in our books: the difference is booked, then both entries make the amount of the bank
+        if l.on_day < p_day - 14 then
+          select o.* into r from acc_statement_open(c.id, l.on_day - 60) o where o.source_table = 'fin_payments' and abs(o.amount - l.amount) < abs(l.amount) * 0.1 and mod(abs(o.amount - l.amount) * 100, 900) = 0 limit 1;
+          if r.id is not null then
+            select x.party_id into v from acc_journal_lines x where x.journal_id = r.journal_id and x.party_id is not null limit 1;
+            perform acc_statement_note(l.id, 'Bizim kayıtta iki rakam yer değiştirmiş, fark düzeltildi');
+            v := demo_feed.je(p_day, 'Düzeltme · ' || r.number || ' · banka tutarı farklı', jsonb_build_array(jsonb_build_object('account', c.account_id, 'amount', l.amount - r.amount), jsonb_build_object('code', '320', 'party', v, 'amount', r.amount - l.amount)));
+            select array_agg(x.id) || r.id into ids from acc_journal_lines x where x.journal_id = v and x.account_id = c.account_id;
+            perform acc_statement_link(l.id, ids);
+          end if;
+        end if;
+      exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'statements', left(l.text, 60) || ': ' || sqlerrm); end;
+    end loop;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.chases(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- Clients who are late: a list by mail, a call, a letter, the lawyer. What they promise is sometimes kept.
+declare r record; l acc_chases; o uuid := (select org_id from acc_cash_accounts order by created_at limit 1); k text; k_day int; late int; says text; person text; pr date; n int;
+begin
+  if core_next_workday(o, p_day) <> p_day then return; end if;
+  perform demo_feed.act_as(demo_feed.who('MI-01'));
+  -- the money came: what stood open at the lawyer is closed
+  update acc_chases c set closed_on = p_day, result = 'Ödeme geldi, dosya kapandı' where c.org_id = o and c.kind in ('dispute', 'legal') and c.closed_on is null and c.on_day < p_day and not exists (select 1 from acc_sales_invoices i where i.party_id = c.party_id and i.status in ('issued', 'paid') and (i.id = c.invoice_id or c.invoice_id is null)
+    and coalesce(i.due_date, i.invoice_date + 30) < c.on_day - 30 and i.receivable - coalesce((select sum(q.amount) from acc_receipts q where q.sales_invoice_id = i.id and q.status = 'posted' and q.received_on <= p_day), 0) > 0.5);
+  for r in
+    with s as (select i.party_id, i.currency, coalesce(i.due_date, i.invoice_date + 30) as due, i.receivable - coalesce((select sum(q.amount) from acc_receipts q where q.sales_invoice_id = i.id and q.status = 'posted' and q.received_on <= p_day), 0) as open from acc_sales_invoices i where i.org_id = o and i.status in ('issued', 'paid') and i.invoice_date <= p_day)
+    select p.id, p.name, min(s.due) as oldest, sum(s.open) as owed, min(s.currency) as cur, exists (select 1 from re_deals e where e.party_id = p.id) as rent from s join acc_parties p on p.id = s.party_id where s.open > 0.5 and s.due < p_day group by p.id, p.name loop
+    begin
+      select * into l from acc_chases c where c.party_id = r.id and c.on_day <= p_day order by c.on_day desc, c.created_at desc limit 1;
+      continue when l.promise_on >= p_day or l.on_day > p_day - 2 or exists (select 1 from acc_chases c where c.party_id = r.id and c.kind = 'legal' and c.on_day <= p_day and (c.closed_on is null or c.closed_on > p_day));
+      late := p_day - r.oldest; pr := null; k := null;
+      person := (array['Leyla Aksoy', 'Murat Sezer', 'Sevgi Korkut', 'Taner Bilgin'])[1 + demo_feed.pct('person' || r.id) % 4];
+      if r.name ~* 'volga' then person := 'Irina Petrova'; elsif r.name ~* 'güney|ninova' then person := 'Omar Rashid'; elsif r.name ~* 'gmbh' then person := 'Jonas Keller'; end if;
+      if l.promise_on between p_day - 12 and p_day - 1 and not exists (select 1 from acc_receipts q where q.party_id = r.id and q.status = 'posted' and q.received_on between l.on_day and p_day) then
+        k := 'call'; says := 'Söz verilen gün para gelmedi, yeni gün istendi.';
+        if demo_feed.pct('again' || l.id) < 60 then pr := core_next_workday(o, p_day + 7 + demo_feed.pct('day' || l.id) % 8); end if;
+      else
+        select t.kind, t.days into k, k_day from (select x.days, x.kind from acc_chase_steps x where x.org_id = o union all select * from (values (3, 'mail'), (15, 'call'), (30, 'letter'), (60, 'legal')) z(days, kind) where not exists (select 1 from acc_chase_steps x where x.org_id = o)) t where t.days <= late - demo_feed.pct(r.id::text || t.days) % 4 order by t.days desc limit 1;
+        if k is not null and exists (select 1 from acc_chases c where c.party_id = r.id and c.kind = k and c.on_day between r.oldest + k_day and p_day) then k := case when l.on_day < p_day - 15 then 'call' end; end if;
+        if k = 'legal' and not r.rent and late < 90 then k := case when l.on_day < p_day - 12 then 'call' end; end if; -- a public client is not taken to the lawyer after two months
+        continue when k is null;
+        n := demo_feed.pct('says' || r.id || p_day);
+        if k = 'call' and n < 70 then pr := core_next_workday(o, p_day + 6 + n % 10); end if;
+        says := case k when 'mail' then 'Açık faturaların listesi ve vade günleri gönderildi.' when 'letter' then 'Sözleşmenin gecikme faizi maddesi hatırlatıldı, 14 gün süre verildi.' when 'legal' then 'İhtarname noterden gönderildi, dosya avukatta.'
+          else case when r.rent then 'Kira için nakit sıkışıklığı var, parça parça ödeyecekler.' when pr is null then 'Net gün vermediler, onayın kimde beklediği soruldu.' when n % 3 = 0 then 'Hakediş ödemesi onaydan geçmiş, hazineden çıkması bekleniyor.' when n % 3 = 1 then 'Bütçe onayı gecikmiş, ödeme sonraki haftaya kaldı.' else 'Ödeme emri imzaya gönderilmiş.' end end;
+      end if;
+      perform acc_chase_add(jsonb_build_object('party', r.id, 'kind', k, 'on', p_day, 'person', case when k <> 'legal' then person end, 'says', says, 'promise_on', pr, 'promise_amount', case when pr is not null then r.owed end, 'currency', case when pr is not null then r.cur end, 'next_on', case when k = 'call' and pr is null then core_next_workday(o, p_day + 5) end));
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'chases', r.name || ': ' || sqlerrm); end;
+  end loop;
+  perform demo_feed.act_as(null);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION demo_feed.finals(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- The last account with a subcontractor: papers come in, points are settled, both sides sign, the closing bill goes its usual way.
+declare f record; g record; q record; k text; v uuid; o uuid := (select org_id from acc_cash_accounts order by created_at limit 1); a uuid := demo_feed.who('PL-01'); m uuid := demo_feed.who('MI-MD');
+begin
+  if core_next_workday(o, p_day) <> p_day then return; end if;
+  for f in select x.*, b.status as bill, e.status as release from fin_finals x left join hakedis b on b.id = x.bill_id left join hakedis e on e.id = x.release_id where x.closed_on is null order by x.opened_on, x.id loop
+    begin
+      perform demo_feed.act_as(a);
+      select * into g from fin_final_list(f.po_id);
+      if f.agreed is null then
+        continue when demo_feed.pct('final:' || f.id || p_day) >= 14;
+        select y.key into k from unnest(array['measure', 'papers', 'sgk', 'wages', 'site', 'release']) with ordinality y(key, n) where not exists (select 1 from fin_final_marks z where z.final_id = f.id and z.key = y.key) order by y.n limit 1;
+        select * into q from fin_final_points z where z.final_id = f.id and z.settled is null order by z.created_at, z.id limit 1;
+        if q.id is not null and (k is null or demo_feed.pct(f.id::text || p_day) < 50) then
+          perform fin_final_point(jsonb_build_object('final', f.id, 'id', q.id, 'settled', round(q.ours + (q.theirs - q.ours) * 0.4, 0), 'why', 'Ortak ölçüm yapıldı, iki taraf bu tutarda anlaştı'));
+        elsif k is not null then perform fin_final_mark(f.id, k, true);
+        elsif g.waiting = 0 then
+          perform demo_feed.act_as(m);
+          perform fin_final_agree(jsonb_build_object('id', f.id, 'agreed', round(g.work + g.extra + coalesce((select sum(z.settled) from fin_final_points z where z.final_id = f.id), 0), 2), 'on', p_day, 'signed_by', coalesce((select x.contact_name from vendors x where x.id = g.vendor_id), g.vendor)));
+        end if;
+      elsif f.bill_id is null then
+        if f.agreed_on < p_day - 2 then
+          v := fin_final_bill(f.id, coalesce((select array_agg((c->>'id')::uuid) from jsonb_array_elements(g.claims) c where c->>'currency' = g.currency and (c->>'mine')::boolean), '{}'));
+          insert into demo_feed.log(run_day, project_id, table_name, row_id) values (p_day, g.project_id, 'hakedis', v);
+        end if;
+      elsif f.bill = 'paid' and f.keep_pct > 0 and f.release_id is null then
+        if f.defects_until < p_day then v := fin_final_bill(f.id); insert into demo_feed.log(run_day, project_id, table_name, row_id) values (p_day, g.project_id, 'hakedis', v); end if;
+      elsif f.bill = 'paid' and (f.keep_pct = 0 or f.release = 'paid') then
+        perform demo_feed.act_as(m); perform fin_final_close(f.id);
+      end if;
+    exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'finals', coalesce(g.number, '') || ': ' || sqlerrm); end;
   end loop;
   perform demo_feed.act_as(null);
 end $function$

@@ -4,7 +4,7 @@ import { readUbl } from '@/lib/edoc/read-ubl';
 import { drainOutbox, pullInbox } from '@/lib/edoc/service';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { num, str } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { createAdminClient } from '@/lib/supabase/server';
 import { tx } from '@/lib/tx';
@@ -16,7 +16,7 @@ const send = async (org: string) => { const admin = createAdminClient(); if (adm
 
 /** Right: the invoice record is opened from it, so nobody types it again. */
 export async function takeInvoice(f: FormData) {
-  const { supabase, user } = await requireActive(), id = str(f, 'id')!, p = { vendor: str(f, 'vendor'), po: str(f, 'po'), project: str(f, 'project'), net: num(f, 'net'), vat: num(f, 'vat'), due: str(f, 'due'), note: str(f, 'note') };
+  const { supabase, user } = await requireActive(), id = str(f, 'id')!, p = { vendor: str(f, 'vendor'), po: str(f, 'po'), project: str(f, 'project'), net: moneyIn(f, 'net'), vat: moneyIn(f, 'vat'), due: str(f, 'due'), note: str(f, 'note') };
   const { data, error } = await supabase.rpc('edoc_take', { p_inbox: id, p });
   if (error) fail(error);
   await audit(supabase, user, 'incoming_invoice_recorded', id, { invoice: data, ...p });

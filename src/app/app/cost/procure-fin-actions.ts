@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
-import { str, num } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
@@ -31,7 +31,7 @@ export async function saveBond(f: FormData) {
   const status = str(f, 'status') ?? 'active';
   const row = {
     bond_type: str(f, 'bond_type'), direction: str(f, 'direction') ?? 'received', project_id: str(f, 'project_id'), po_id: str(f, 'po_id'), contract_id: str(f, 'contract_id'), vendor_id: str(f, 'vendor_id'),
-    bond_no: str(f, 'bond_no'), issuer_bank: str(f, 'issuer_bank'), amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'TRY',
+    bond_no: str(f, 'bond_no'), issuer_bank: str(f, 'issuer_bank'), amount: moneyIn(f, 'amount'), currency: str(f, 'currency') ?? 'TRY',
     issue_date: str(f, 'issue_date'), expiry_date: str(f, 'expiry_date'), status, released_at: str(f, 'released_at') ?? (status === 'released' ? todayIst() : null), owner: str(f, 'owner'), notes: str(f, 'notes'), commission_pct: num(f, 'commission_pct'), commission_every: num(f, 'commission_every') ?? 3,
   };
   if (!row.bond_type || !row.amount) fail(tx('Type and amount are required.'));

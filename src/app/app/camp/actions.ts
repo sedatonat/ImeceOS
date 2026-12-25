@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { bool, num, str } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { MEALS, monthOf } from '@/lib/camp';
 import { todayIst } from '@/lib/day';
@@ -84,7 +84,7 @@ export async function saveBill(f: FormData) {
 // ── Shuttles ──
 export async function saveRoute(f: FormData) {
   const { supabase, user } = await requireActive();
-  const id = str(f, 'id'), price = num(f, 'day_price'), row = { project_id: str(f, 'project_id'), name: str(f, 'name'), from_place: str(f, 'from_place'), to_place: str(f, 'to_place'), leaves_at: str(f, 'leaves_at'), back_at: str(f, 'back_at'), seats: num(f, 'seats'), plate: str(f, 'plate'), vendor_id: str(f, 'vendor_id'), is_active: !bool(f, 'stopped') };
+  const id = str(f, 'id'), price = moneyIn(f, 'day_price'), row = { project_id: str(f, 'project_id'), name: str(f, 'name'), from_place: str(f, 'from_place'), to_place: str(f, 'to_place'), leaves_at: str(f, 'leaves_at'), back_at: str(f, 'back_at'), seats: num(f, 'seats'), plate: str(f, 'plate'), vendor_id: str(f, 'vendor_id'), is_active: !bool(f, 'stopped') };
   if (!row.project_id || !row.name || !row.from_place || !row.to_place || !row.leaves_at || !row.seats) fail(tx('A route needs a project, a name, both ends, the time and the number of seats.'));
   const r = id ? await supabase.from('cp_routes').update(row).eq('id', id).select('id') : await supabase.from('cp_routes').insert(row).select('id');
   must(r);
@@ -155,7 +155,7 @@ export async function saveRoom(f: FormData) {
 }
 export async function savePrices(f: FormData) {
   const { supabase, user } = await requireActive();
-  const camp = str(f, 'camp_id'), rows = ['bed', ...MEALS].map((item) => ({ camp_id: camp, item, cost: num(f, `cost_${item}`), charge: num(f, `charge_${item}`) }));
+  const camp = str(f, 'camp_id'), rows = ['bed', ...MEALS].map((item) => ({ camp_id: camp, item, cost: moneyIn(f, `cost_${item}`), charge: moneyIn(f, `charge_${item}`) }));
   must(await supabase.from('cp_prices').upsert(rows, { onConflict: 'camp_id,item' }).select('item'));
   await audit(supabase, user, 'camp_prices', camp!);
   refresh();

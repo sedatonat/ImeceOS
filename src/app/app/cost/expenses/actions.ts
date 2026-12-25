@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
-import { str, num } from '@/lib/form';
+import { moneyIn, str } from '@/lib/form';
 import { fail, ok } from '@/lib/fail';
 import { orgPath } from '@/lib/storage-path';
 import { expenseAsked, expenseDecided } from '../../hr/notices';
@@ -12,7 +12,7 @@ const MAX = 10 * 1024 * 1024; // receipt photo 10 MB max (server action limit 12
 
 export async function addExpense(f: FormData) {
   const { supabase, user } = await requireActive();
-  const spent_on = str(f, 'spent_on'), description = str(f, 'description'), amount = num(f, 'amount');
+  const spent_on = str(f, 'spent_on'), description = str(f, 'description'), amount = moneyIn(f, 'amount');
   if (!spent_on || !description || !amount) fail(tx('Date, description and amount are required.'));
   const file = f.get('receipt');
   const receipt = file instanceof File && file.size > 0 ? file : null;

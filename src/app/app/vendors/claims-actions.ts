@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { fail, ok } from '@/lib/fail';
-import { str, num } from '@/lib/form';
+import { moneyIn, str } from '@/lib/form';
 import { CLAIM_KINDS } from '@/lib/contract';
 import { tx } from '@/lib/tx';
 
@@ -11,7 +11,7 @@ import { tx } from '@/lib/tx';
 
 export async function addVendorClaim(f: FormData) {
   const { supabase, user } = await requireActive();
-  const vendor_id = str(f, 'vendor_id'); const kind = str(f, 'kind'); const amount = num(f, 'amount');
+  const vendor_id = str(f, 'vendor_id'); const kind = str(f, 'kind'); const amount = moneyIn(f, 'amount');
   if (!vendor_id) fail(tx('Select the vendor.'));
   if (!kind || !(CLAIM_KINDS as readonly string[]).includes(kind)) fail(tx('Select the claim type.'));
   if (!amount || amount <= 0) fail(tx('Enter an amount greater than zero.'));
@@ -43,7 +43,7 @@ export async function addReconciliation(f: FormData) {
   const { supabase, user } = await requireActive();
   const vendor_id = str(f, 'vendor_id');
   if (!vendor_id) fail(tx('Select the vendor.'));
-  const our = num(f, 'our_balance'); const theirs = num(f, 'vendor_balance');
+  const our = moneyIn(f, 'our_balance'); const theirs = moneyIn(f, 'vendor_balance');
   if (our == null || theirs == null) fail(tx('Enter both balances.'));
   const { data, error } = await supabase.from('vendor_reconciliations').insert({ vendor_id, as_of: str(f, 'as_of') ?? undefined, currency: (str(f, 'currency') ?? 'TRY').toUpperCase(), our_balance: our, vendor_balance: theirs, notes: str(f, 'notes') }).select('id').single();
   if (error) fail(error);

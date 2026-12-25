@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
-import { between, str, num } from '@/lib/form';
+import { between, moneyIn, num, str } from '@/lib/form';
 import { readNumber } from '@/lib/form-number';
 import { parseMoney } from '@/lib/number';
 import { loadCost, loadRevenue, rollup, totals, wip, ADJ_TR, thisMonth, billingCalc, billingOpts, escalationCalc, escWeights, type EscW } from '@/lib/finance';
@@ -103,7 +103,7 @@ export async function saveEventLine(f: FormData) {
   const { supabase } = await requireActive();
   const event_id = str(f, 'event_id')!, id = str(f, 'id');
   if (str(f, 'delete') && id) { await supabase.from('fin_change_event_lines').delete().eq('id', id); R(`/app/cost/changes/${event_id}`); return; }
-  const row = { event_id, wps_code: str(f, 'wps_code'), cost_type: str(f, 'cost_type'), description: str(f, 'description'), po_id: str(f, 'po_id'), rom_cost: num(f, 'rom_cost') ?? 0, rom_revenue: num(f, 'rom_revenue') ?? 0 };
+  const row = { event_id, wps_code: str(f, 'wps_code'), cost_type: str(f, 'cost_type'), description: str(f, 'description'), po_id: str(f, 'po_id'), rom_cost: moneyIn(f, 'rom_cost') ?? 0, rom_revenue: moneyIn(f, 'rom_revenue') ?? 0 };
   if (!row.wps_code) fail(tx('WPS is required.'));
   const { error } = id ? await supabase.from('fin_change_event_lines').update(row).eq('id', id) : await supabase.from('fin_change_event_lines').insert(row);
   if (error) fail(error.message);
@@ -184,7 +184,7 @@ export async function savePrimeContract(f: FormData) {
     const sw = weights.reduce((a, w) => a + w.weight, 0);
     if (Math.abs(sw - 1) > 0.001) fail(tx('Index weights must total 1 (currently {a}).', { a: sw.toFixed(3) }));
   }
-  const row = { project_id: str(f, 'project_id'), number: str(f, 'number') ?? 'PC-01', title: str(f, 'title') ?? tx('Prime contract'), client_name: str(f, 'client_name'), currency: str(f, 'currency') ?? 'TRY', retention_pct: num(f, 'retention_pct') ?? 5, advance_amount: num(f, 'advance_amount') ?? 0, vat_pct: num(f, 'vat_pct') ?? 20, payment_days: num(f, 'payment_days') ?? 30, start_date: str(f, 'start_date'), end_date: str(f, 'end_date'),
+  const row = { project_id: str(f, 'project_id'), number: str(f, 'number') ?? 'PC-01', title: str(f, 'title') ?? tx('Prime contract'), client_name: str(f, 'client_name'), currency: str(f, 'currency') ?? 'TRY', retention_pct: num(f, 'retention_pct') ?? 5, advance_amount: moneyIn(f, 'advance_amount') ?? 0, vat_pct: num(f, 'vat_pct') ?? 20, payment_days: num(f, 'payment_days') ?? 30, start_date: str(f, 'start_date'), end_date: str(f, 'end_date'),
     escalation_enabled: escOn, escalation_b: num(f, 'escalation_b') ?? 0.9, escalation_weights: weights, withholding_enabled: f.get('withholding_enabled') === 'on', withholding_pct: num(f, 'withholding_pct') ?? 3,
     vat_wh_enabled: f.get('vat_wh_enabled') === 'on', vat_wh_num: num(f, 'vat_wh_num') ?? 4, vat_wh_den: num(f, 'vat_wh_den') ?? 10 };
   if (row.vat_wh_enabled && !(row.vat_wh_den > 0 && row.vat_wh_num >= 0 && row.vat_wh_num <= row.vat_wh_den)) fail(tx('The VAT withholding rate must be entered as numerator/denominator (e.g. 4/10).'));
@@ -201,7 +201,7 @@ export async function saveSovLine(f: FormData) {
     await supabase.from('fin_prime_sov').delete().eq('id', id); R('/app/cost/contracts'); return;
   }
   const qty = num(f, 'qty'), up = num(f, 'unit_price');
-  const amount = num(f, 'amount') ?? (qty !== null && up !== null ? qty * up : 0);
+  const amount = moneyIn(f, 'amount') ?? (qty !== null && up !== null ? qty * up : 0);
   const row = { contract_id, code: str(f, 'code'), description: str(f, 'description'), wps_code: str(f, 'wps_code'), qty, unit: str(f, 'unit'), unit_price: up, amount, sort: num(f, 'sort') ?? 0 };
   if (!row.code || !row.description) fail(tx('Code and description are required.'));
   const { error } = id ? await supabase.from('fin_prime_sov').update(row).eq('id', id) : await supabase.from('fin_prime_sov').insert(row);
@@ -228,7 +228,7 @@ export async function saveCoLine(f: FormData) {
   if (h && !['draft'].includes(h.status)) fail(tx('Only a draft change can be edited.'));
   if (str(f, 'delete') && id) { await supabase.from(tbl).delete().eq('id', id); R('/app/cost/contracts'); return; }
   const row: any = { co_id, wps_code: str(f, 'wps_code'), cost_type: str(f, 'cost_type'), description: str(f, 'description') };
-  if (kind === 'cco') row.amount = num(f, 'amount') ?? 0; else { row.revenue_amount = num(f, 'revenue_amount') ?? 0; row.cost_amount = num(f, 'cost_amount') ?? 0; }
+  if (kind === 'cco') row.amount = moneyIn(f, 'amount') ?? 0; else { row.revenue_amount = moneyIn(f, 'revenue_amount') ?? 0; row.cost_amount = moneyIn(f, 'cost_amount') ?? 0; }
   if (!row.wps_code) fail(tx('WPS is required.'));
   const { error } = id ? await supabase.from(tbl).update(row).eq('id', id) : await supabase.from(tbl).insert(row);
   if (error) fail(error.message);
@@ -314,7 +314,7 @@ export async function saveClientBilling(f: FormData) {
     if (v > 100) fail(tx('{code}: cannot exceed 100%.', { code: l.fin_prime_sov?.code }));
     typed.push({ id: l.id, v });
   }
-  const { error } = await supabase.from('fin_client_billings').update({ period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_recovery: num(f, 'advance_recovery') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0, vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
+  const { error } = await supabase.from('fin_client_billings').update({ period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_recovery: moneyIn(f, 'advance_recovery') ?? 0, other_deductions: moneyIn(f, 'other_deductions') ?? 0, vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
   if (error) fail(error.message);
   for (const { id: line, v } of typed) await supabase.from('fin_client_billing_lines').update({ cum_pct: v }).eq('id', line);
   await recalcBilling(supabase, id, f);
@@ -337,7 +337,7 @@ async function recalcBilling(supabase: any, id: string, f?: FormData) {
     const manual = f ? f.get('escalation_manual') === 'on' : b.escalation_manual;
     patch.escalation_manual = manual;
     const period = billingCalc(lines, { ...b, escalation_amount: 0 }).periodGross;
-    patch.escalation_amount = manual ? (f ? num(f, 'escalation_amount') ?? 0 : b.escalation_amount) : Math.round(escalationCalc(period, Number(k.escalation_b), escWeights(k), indices).amount * 100) / 100;
+    patch.escalation_amount = manual ? (f ? moneyIn(f, 'escalation_amount') ?? 0 : b.escalation_amount) : Math.round(escalationCalc(period, Number(k.escalation_b), escWeights(k), indices).amount * 100) / 100;
   } else patch.escalation_amount = 0;
   const c = billingCalc(lines, { ...b, escalation_amount: patch.escalation_amount }, billingOpts(k));
   patch.withholding_amount = Math.round(c.withholding * 100) / 100;
@@ -352,11 +352,11 @@ export async function setClientBillingStatus(f: FormData) {
   const patch: any = { status: to };
   if (to === 'certified') {
     if (b!.status !== 'submitted') fail(tx('Submit to the client first.'));
-    patch.certified_amount = num(f, 'certified_amount'); patch.certified_by = user.id; patch.certified_at = now();
+    patch.certified_amount = moneyIn(f, 'certified_amount'); patch.certified_by = user.id; patch.certified_at = now();
     const days = Number((b as any).fin_prime_contracts?.payment_days ?? 30);
     const d = new Date(b!.period_end); d.setDate(d.getDate() + days); patch.due_date = str(f, 'due_date') ?? d.toISOString().slice(0, 10);
   }
-  if (to === 'paid') { patch.paid_date = str(f, 'paid_date') ?? todayIst(); patch.paid_amount = num(f, 'paid_amount') ?? b!.certified_amount; }
+  if (to === 'paid') { patch.paid_date = str(f, 'paid_date') ?? todayIst(); patch.paid_amount = moneyIn(f, 'paid_amount') ?? b!.certified_amount; }
   if (to === 'draft' && b!.status === 'paid') fail(tx('A collected progress payment cannot be reverted.'));
   const { error } = await supabase.from('fin_client_billings').update(patch).eq('id', id);
   if (error) fail(error.message);
@@ -367,7 +367,7 @@ export async function setClientBillingStatus(f: FormData) {
 export async function saveDirectCost(f: FormData) {
   const { supabase } = await requireActive();
   const project_id = str(f, 'project_id')!, id = str(f, 'id');
-  const row = { project_id, cost_date: str(f, 'cost_date') ?? todayIst(), dc_type: str(f, 'dc_type') ?? 'EXPENSE', wps_code: str(f, 'wps_code'), cost_type: str(f, 'cost_type'), vendor_id: str(f, 'vendor_id'), description: str(f, 'description'), amount: num(f, 'amount') ?? 0, currency: str(f, 'currency') ?? 'TRY' };
+  const row = { project_id, cost_date: str(f, 'cost_date') ?? todayIst(), dc_type: str(f, 'dc_type') ?? 'EXPENSE', wps_code: str(f, 'wps_code'), cost_type: str(f, 'cost_type'), vendor_id: str(f, 'vendor_id'), description: str(f, 'description'), amount: moneyIn(f, 'amount') ?? 0, currency: str(f, 'currency') ?? 'TRY' };
   if (!row.wps_code || !row.description || !row.amount) fail(tx('WPS, description and amount are required.'));
   if (row.dc_type === 'PAYROLL' || row.cost_type === 'LAB') fail(tx('Labour (payroll) cost is imported from accounting (C-15); use the "Import from accounting" section.'));
   const { error } = id ? await supabase.from('fin_direct_costs').update(row).eq('id', id).eq('status', 'pending') : await supabase.from('fin_direct_costs').insert({ ...row, number: await nextNo(supabase, project_id, 'DC', 6) });
@@ -438,14 +438,14 @@ export async function saveForecastRow(f: FormData) {
   const { supabase } = await requireActive();
   const project_id = str(f, 'project_id')!, wps_code = str(f, 'wps_code')!;
   const method = str(f, 'method') ?? 'auto';
-  if (['manual_etc', 'manual_eac'].includes(method) && num(f, 'manual_value') === null) fail(tx('Enter an amount for the manual method.'));
+  if (['manual_etc', 'manual_eac'].includes(method) && moneyIn(f, 'manual_value') === null) fail(tx('Enter an amount for the manual method.'));
   if (['manual_etc', 'manual_eac', 'performance'].includes(method) && !str(f, 'note')) fail(tx('Enter a reason for the manual / performance method (C-07).'));
   if (method === 'performance' && !(Number(num(f, 'pct_complete')) > 0)) fail(tx('Enter physical completion % for the performance method.'));
   const sm = str(f, 'start_month'), em = str(f, 'end_month');
   if (sm && em && em < sm) fail(tx('The end month cannot be before the start.'));
   const spread: Record<string, number> = {};
   for (const [k, v] of Array.from(f.entries())) if (k.startsWith('m_') && String(v).trim()) spread[k.slice(2)] = readNumber(String(v)) ?? 0;
-  const { error } = await supabase.from('fin_forecast').upsert({ project_id, wps_code, method, pct_complete: num(f, 'pct_complete'), manual_value: num(f, 'manual_value'), curve: str(f, 'curve') ?? 'linear', start_month: sm, end_month: em, spread, note: str(f, 'note'), updated_at: now() }, { onConflict: 'project_id,wps_code' });
+  const { error } = await supabase.from('fin_forecast').upsert({ project_id, wps_code, method, pct_complete: num(f, 'pct_complete'), manual_value: moneyIn(f, 'manual_value'), curve: str(f, 'curve') ?? 'linear', start_month: sm, end_month: em, spread, note: str(f, 'note'), updated_at: now() }, { onConflict: 'project_id,wps_code' });
   if (error) fail(error.message);
   R('/app/cost/forecast', '/app/cost', '/app/cost/general');
 }
@@ -467,7 +467,7 @@ export async function addCvrAdjustment(f: FormData) {
   const { supabase } = await requireActive();
   const kind = str(f, 'kind')!;
   if (!ADJ_TR[kind]) fail(tx('Invalid adjustment type.'));
-  const row = { project_id: str(f, 'project_id'), period: str(f, 'period'), kind, wps_code: str(f, 'wps_code'), amount: num(f, 'amount') ?? 0, reason: str(f, 'reason') };
+  const row = { project_id: str(f, 'project_id'), period: str(f, 'period'), kind, wps_code: str(f, 'wps_code'), amount: moneyIn(f, 'amount') ?? 0, reason: str(f, 'reason') };
   if (!row.amount || !row.reason) fail(tx('Amount and reason are required.'));
   const { error } = await supabase.from('fin_cvr_adjustments').insert(row);
   if (error) fail(error.message);

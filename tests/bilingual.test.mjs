@@ -76,7 +76,7 @@ test('English: one thing is written in the singular, percent signs follow the la
   assert.equal(tx('{n} guarantee letters end earlier', { n: 2 }, 'en'), '2 guarantee letters end earlier');
   try {
     globalThis.document = { documentElement: { lang: 'en' } }; assert.equal(pctText(35), '35%');
-    globalThis.document = { documentElement: { lang: 'tr' } }; assert.equal(pctText(35), '%35');
+    globalThis.document = { documentElement: { lang: 'tr' } }; assert.deepEqual([pctText(35), pctText('-0,6')], ['%35', '-%0,6']);
   } finally { globalThis.document = had; }
 });
 

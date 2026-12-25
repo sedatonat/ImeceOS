@@ -4,7 +4,7 @@ import { recall } from '@/lib/recall';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { loadCrews, loadJobs } from '@/lib/site-day-server';
-import { bool, num, str } from '@/lib/form';
+import { bool, moneyIn, num, str } from '@/lib/form';
 import { tx } from '@/lib/tx';
 
 const refresh = () => revalidatePath('/app/site/result', 'layout');
@@ -42,7 +42,7 @@ export async function takeRealRate(f: FormData) {
   ok(tx('The norm is now what the job really takes.'), setup(str(f, 'project_id')));
 }
 export async function saveHourCost(f: FormData) {
-  const { supabase } = await requireActive(), project_id = str(f, 'project_id'), hour_cost = num(f, 'hour_cost');
+  const { supabase } = await requireActive(), project_id = str(f, 'project_id'), hour_cost = moneyIn(f, 'hour_cost');
   if (!hour_cost || hour_cost <= 0) fail(tx('Enter what one hour costs.'));
   must(await supabase.from('st_rates').upsert({ project_id, hour_cost, currency: str(f, 'currency') ?? 'TRY' }, { onConflict: 'project_id' }).select('project_id'));
   refresh();

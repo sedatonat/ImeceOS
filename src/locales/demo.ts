@@ -3636,6 +3636,37 @@ Bakım kayıtları tamamlandı, Sigorta Tahkim Komisyonuna başvuruldu.|The main
 Hukuk itirazın sonuç vermeyeceğini yazdı.|Legal wrote that an objection would not succeed.
 İş göremezlik ödemesi sosyal güvenlikten karşılandı.|Social security paid for the days off work.
 Yalnızca ambalaj hasarlı, mal sağlam.|Only the packaging is damaged, the goods are fine.
+Açık faturaların listesi ve vade günleri gönderildi.|The list of open invoices with their due dates was sent.
+Bütçe onayı gecikmiş, ödeme sonraki haftaya kaldı.|Their budget approval is late, the payment slipped to next week.
+Fiyat farkı tablosuna itiraz ettiler, endeks hesabını yeniden istediler.|They object to the price adjustment table and want the index calculation again.
+Hakediş ödemesi onaydan geçmiş, hazineden çıkması bekleniyor.|The progress payment is approved and waits to leave the treasury.
+Kira için nakit sıkışıklığı var, parça parça ödeyecekler.|They are short of cash for the rent and will pay in parts.
+Net gün vermediler, onayın kimde beklediği soruldu.|They gave no day; we asked who holds the approval.
+Söz verilen gün para gelmedi, yeni gün istendi.|The money did not come on the promised day; we asked for a new one.
+Sözleşmenin gecikme faizi maddesi hatırlatıldı, # gün süre verildi.|Reminded them of the late interest in the contract and gave them # days.
+Ödeme emri imzaya gönderilmiş.|The payment order has gone for signature.
+İhtarname noterden gönderildi, dosya avukatta.|A formal notice went out through the notary; the lawyer has the file.
+Ödeme geldi, dosya kapandı|The payment came, the file is closed
+Bankaya soruldu, dekont bekleniyor|Asked the bank, waiting for the receipt
+Bizim kayıtta iki rakam yer değiştirmiş, fark düzeltildi|Two digits had changed places in our entry, the difference was corrected
+Düzeltme · # · banka tutarı farklı|Correction · # · the bank has another amount
+Satıcının fazla ödeme iadesi|Refund of a supplier who was paid too much
+Teminat mektubu dönem komisyonu|Commission on the letters of guarantee
+Faiz stopajı|Withholding tax on interest
+Havale ve EFT masrafı|Transfer charges
+Hesap işletim ücreti|Account maintenance fee
+Vadesiz mevduat faizi|Interest on the current account
+Konteynerler ve kalıp söküldü|Cabins and formwork were taken away
+Son metraj iki tarafça imzalandı|Final measurement signed by both sides
+İlişiksizlik yazısı geldi|The clearance letter has arrived
+Beton yüzey tamirleri|Repairs of the concrete surface
+Fiyat farkı endeksinin son iki ayı|Price index of the last two months
+Temel altı fazla kazı ve dolgu|Extra excavation and fill under the foundation
+Çizim gecikmesi yüzünden bekleyen ekip|Crew that waited for late drawings
+Ortak ölçüm yapıldı, iki taraf bu tutarda anlaştı|Measured together, both sides agreed on this amount
+Kesin hesap · #|Final account · #
+Teminat kesintisinin iadesi|Return of the retention
+Ekstre eşleşmesi geri alındı|Match with the statement taken back
 `;
 
 const CATEGORIES: [string, string][] = [

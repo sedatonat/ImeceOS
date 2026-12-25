@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
-import { num, str } from '@/lib/form';
+import { moneyIn, num, str } from '@/lib/form';
 import { dbMessage } from '@/lib/accounting';
 import { tx } from '@/lib/tx';
 
@@ -12,7 +12,7 @@ const fresh = () => [PATH, '/app/accounting/month-end', '/app/accounting', '/app
 
 export async function saveAsset(f: FormData) {
   const { supabase } = await requireActive();
-  const id = str(f, 'id'), years = num(f, 'life_years'), cost = num(f, 'cost'), acquired_on = str(f, 'acquired_on'), opening = num(f, 'opening_amount') ?? 0;
+  const id = str(f, 'id'), years = num(f, 'life_years'), cost = moneyIn(f, 'cost'), acquired_on = str(f, 'acquired_on'), opening = moneyIn(f, 'opening_amount') ?? 0;
   if (!str(f, 'name') || !cost || cost <= 0 || !years || years <= 0 || !acquired_on || Number.isNaN(opening)) fail(tx('Name, date, cost and useful life are required.'));
   if (opening > cost!) fail(tx('The depreciation booked before cannot be more than the cost.'));
   const row = {

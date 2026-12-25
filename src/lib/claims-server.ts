@@ -4,7 +4,7 @@ import { displayName } from './session';
 import { dayDiff, type Deadline, type Form, type Silence } from './claims';
 
 export type Project = { id: string; job_no: string; name: string };
-export type TermRow = { contract_id: string; project_id: string; form: Form; notice_days: number; claim_days: number | null; answer_days: number | null; confirm_days: number; silence_days: number | null; silence_means: Silence | null; delay_rate_pct: number | null; delay_cap_pct: number | null; quantity_limit_pct: number | null; defects_months: number | null; law: string | null; forum: string | null; key_points: string | null };
+export type TermRow = { contract_id: string; project_id: string; form: Form; notice_days: number; claim_days: number | null; answer_days: number | null; confirm_days: number; silence_days: number | null; silence_means: Silence | null; delay_rate_pct: number | null; delay_cap_pct: number | null; quantity_limit_pct: number | null; defects_months: number | null; law: string | null; forum: string | null; key_points: string | null; late_pct: number | null; stop_days: number | null };
 
 /** People of the company, for "in charge" lists and names. */
 export async function loadPeople(s: SupabaseClient) {

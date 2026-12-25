@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { periodOf, today } from '@/lib/equipment';
+import { moneyIn } from '@/lib/form';
 import { readNumber } from '@/lib/form-number';
 
 const S = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v || null; };
@@ -27,7 +28,7 @@ export async function createAsset(fd: FormData) {
   const { error } = await supabase.from('eq_assets').insert({
     code, name: S(fd, 'name'), class_code: cls, ownership: S(fd, 'ownership') ?? 'OWN', make: S(fd, 'make'), model: S(fd, 'model'), year: N(fd, 'year'),
     serial_no: S(fd, 'serial_no'), plate: S(fd, 'plate'), capacity: S(fd, 'capacity'), vendor_id: S(fd, 'vendor_id'), yard: S(fd, 'yard'),
-    hour_meter: N(fd, 'hour_meter'), odometer: N(fd, 'odometer'), purchase_date: S(fd, 'purchase_date'), purchase_cost: N(fd, 'purchase_cost'),
+    hour_meter: N(fd, 'hour_meter'), odometer: N(fd, 'odometer'), purchase_date: S(fd, 'purchase_date'), purchase_cost: moneyIn(fd, 'purchase_cost'),
     telematics_id: S(fd, 'telematics_id'), tracker_code: S(fd, 'tracker_code'), note: S(fd, 'note'), currency: S(fd, 'currency'),
   });
   if (error) back('/app/equipment/assets/new', { err: why(error.message) });
@@ -295,7 +296,7 @@ export async function addRental(fd: FormData) {
   const { supabase } = await requireActive();
   const { data: r, error } = await supabase.from('eq_rentals').insert({
     vendor_id: S(fd, 'vendor_id'), project_id: S(fd, 'project_id'), class_code: S(fd, 'class_code'), description: S(fd, 'description') ?? tx('Rented equipment'), wet: B(fd, 'wet'),
-    mr_code: S(fd, 'mr_code'), po_code: S(fd, 'po_code'), rate_basis: S(fd, 'rate_basis') ?? 'MONTH', rate: N(fd, 'rate') ?? 0, currency: S(fd, 'currency') ?? 'EUR',
+    mr_code: S(fd, 'mr_code'), po_code: S(fd, 'po_code'), rate_basis: S(fd, 'rate_basis') ?? 'MONTH', rate: moneyIn(fd, 'rate') ?? 0, currency: S(fd, 'currency') ?? 'EUR',
     min_days: N(fd, 'min_days') ?? 0, markup_pct: N(fd, 'markup_pct') ?? 0, on_hire: S(fd, 'on_hire'), planned_off_hire: S(fd, 'planned_off_hire'), status: S(fd, 'on_hire') ? 'ON_HIRE' : 'PLANNED', note: S(fd, 'note'),
   }).select('id, number, class_code, description, vendor_id, wet').single();
   if (error || !r) back('/app/equipment/rentals', { err: why(error?.message ?? tx('Could not save')) });
@@ -329,8 +330,8 @@ export async function saveClass(code: string, fd: FormData) {
   const keep = (x: string) => stored.get(x) ?? x;
   const name = S(fd, 'name');
   const { error } = await supabase.from('eq_classes').update({
-    name: name && keep(name), charge_basis: S(fd, 'charge_basis'), rate_hour: N(fd, 'rate_hour'), rate_standby_hour: N(fd, 'rate_standby_hour'), rate_day: N(fd, 'rate_day'),
-    rate_month: N(fd, 'rate_month'), shift_hours: N(fd, 'shift_hours') ?? 10, pm_hours: N(fd, 'pm_hours'), pm_days: N(fd, 'pm_days'), periodic_months: N(fd, 'periodic_months'),
+    name: name && keep(name), charge_basis: S(fd, 'charge_basis'), rate_hour: moneyIn(fd, 'rate_hour'), rate_standby_hour: moneyIn(fd, 'rate_standby_hour'), rate_day: moneyIn(fd, 'rate_day'),
+    rate_month: moneyIn(fd, 'rate_month'), shift_hours: N(fd, 'shift_hours') ?? 10, pm_hours: N(fd, 'pm_hours'), pm_days: N(fd, 'pm_days'), periodic_months: N(fd, 'periodic_months'),
     required_docs: fd.getAll('required_docs').map(String), operator_cert: S(fd, 'operator_cert'), checklist: String(fd.get('checklist') ?? '').split('\n').map((x) => x.trim()).filter(Boolean).map(keep),
   }).eq('code', code);
   if (error) back(`/app/equipment/settings?c=${code}`, { err: why(error.message) });

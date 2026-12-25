@@ -46,7 +46,8 @@ export const fmtMoney = (v?: number | string | null, d = 2) => {
 export const amountInput = (v?: number | string | null, d = 2) =>
   v === null || v === undefined || v === '' ? '' : Number(v).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: d });
 /** The percent sign where the language puts it: %35 in Turkish, 35% in English. */
-export const pctText = (v: number | string) => (uiLocale() === 'tr-TR' ? `%${v}` : `${v}%`);
+/** In Turkish the sign stands in front, after the minus: -%0,6. */
+export const pctText = (v: number | string) => (uiLocale() === 'tr-TR' ? `${v}`.replace(/^([-−]?)/, '$1%') : `${v}%`);
 export const ago = (v?: string | null) => {
   if (!v) return '—';
   const s = (Date.now() - new Date(v).getTime()) / 1000;
