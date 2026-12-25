@@ -26,7 +26,7 @@ Design: the "SOPS008XA · NCR Site Flow v1" canvas. Flow: **start with QR → (o
 - When an order is linked, the WPS and cost codes on its lines are added as **suggestions**; they are confirmed in Detail.
 
 ## M7 · Teams, notifications, room QR, all platforms
-Setup: run `supabase/migrations/0014_ekip_bildirim_qr.sql`. Vercel environment variables: `CRON_SECRET` (long random string), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_SITE_URL`. `vercel.json` calls the job once a day at 08:35 Turkey time (the free Vercel plan allows nothing more frequent); keep it between 08:00 and 08:59, otherwise the late reminders and the summary do not go out. For hourly reminders call `/api/cron/ncr` from an external scheduler (header: `Authorization: Bearer <CRON_SECRET>`; the key is not accepted in the URL).
+Setup: run `supabase/migrations/0014_ekip_bildirim_qr.sql`. Vercel environment variables: `CRON_SECRET` (long random string), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_SITE_URL`. Reminders, escalation and the 24-hour rule run in the database (`nc_remind`, pg_cron, 08:30 Turkey time) and need none of these; the variables are only for e-mail and phone notices. `vercel.json` calls the job for those once a day at 08:35 (the free Vercel plan allows nothing more frequent); keep it between 08:00 and 08:59, otherwise the summary does not go out. To send held e-mails every hour call `/api/cron/ncr` from an external scheduler (header: `Authorization: Bearer <CRON_SECRET>`; the key is not accepted in the URL).
 
 | Path | What it does |
 |---|---|
@@ -37,7 +37,8 @@ Setup: run `supabase/migrations/0014_ekip_bildirim_qr.sql`. Vercel environment v
 | `/app/site/ncr/qr` | Room QR codes: pick a floor, tick, 50×50 / 70×100 / A4 labels, renew QR, add rooms in bulk |
 | `/q/<code>` | The short address in the QR. Counts the scan and goes to the location page; without a session, returns there after sign-in |
 | `/.well-known/*` | When `IOS_APP_IDS` / `ANDROID_*` are set, the QR opens in the app on phones that have it installed |
-| `/api/cron/ncr` | E-mails held during quiet hours, due dates (2 / 1 days, today), overdue + escalation (+1 lead, +3 project quality, +7 project manager + head office quality; half the time for critical), lead-first 24-hour rule, daily digest 08:30 |
+| `nc_remind()` | One line a morning per person: due within 2 days, overdue, raised (+1 lead, +3 project quality, +7 project manager + head office quality; half the time for critical); lead-first 24-hour rule |
+| `/api/cron/ncr` | E-mails and phone notices held during quiet hours, daily digest |
 
 Screen layout: phone (<768) top bar + menu drawer, NCR in tabs; tablet (≥1024) NCR list on the left; desktop (≥1280) list + chat + General / Detail on the right. The site can be added to the home screen (manifest).
 

@@ -69,7 +69,7 @@ You need a free [Supabase](https://supabase.com) account (database and sign-in),
 
 4. **Copy the keys.** `cp .env.example .env.local`, then fill in the project URL and the publishable (anon) key from Supabase › Project Settings › API. The service role key is needed for invitations and e-mail; never publish it.
 5. **Start it.** `npm install`, then `npm run dev`, and open http://localhost:3000. Sign up with the e-mail from step 3.
-6. **Publish (optional).** Import the repository in Vercel, add the same variables plus `CRON_SECRET` and `NEXT_PUBLIC_SITE_URL`, and put the Vercel address into Supabase › Authentication › URL Configuration.
+6. **Publish (optional).** Import the repository in Vercel, add the same variables plus `NEXT_PUBLIC_SITE_URL` (and `CRON_SECRET` if you send e-mails; everything else that runs by itself runs in the database), and put the Vercel address into Supabase › Authentication › URL Configuration.
 
 **Updating:** back up first, then run only the new migration files, in order.
 

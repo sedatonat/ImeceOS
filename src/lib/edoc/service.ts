@@ -2,6 +2,7 @@
 // Use cases: issue a draft (number → XML → queue), drain the outbox, poll statuses, pull the inbox.
 import { readUbl } from './read-ubl';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createAdminClient } from '../supabase/server';
 import { tx } from '../tx';
 import type { EdocSettings } from './port';
 import { providerFor } from './providers';
@@ -74,6 +75,20 @@ export async function drainOutbox(admin: SupabaseClient, opts: { orgId?: string;
   }, { limit: opts.limit ?? 50, orgId: opts.orgId });
 }
 
+/** Processes the queue of the signed-in person's organisation at once: the test provider lives in the database, a real one needs the server key (without it the queue waits). */
+export async function runQueue(s: SupabaseClient, orgId: string, limit = 20) {
+  await s.rpc('edoc_try_queue', { p_org: orgId });
+  const admin = createAdminClient();
+  if (admin) await drainOutbox(admin, { orgId, limit });
+}
+
+/** Inbox of one organisation, on demand. The test provider has nothing new without a server key; a real one cannot be asked without it (null). */
+export async function askInbox(s: SupabaseClient, orgId: string) {
+  const admin = createAdminClient();
+  if (admin) return pullInbox(admin, orgId);
+  return ((await loadSettings(s, orgId))?.provider ?? 'mock') === 'mock' ? { received: 0, errors: [] as string[] } : null;
+}
+
 /** Queues an hourly status check for documents that are sent and awaiting a reply. */
 export async function enqueueStatusChecks(admin: SupabaseClient) {
   const hour = todayIst().slice(0, 13).replace(/[-T]/g, '');
@@ -131,6 +146,7 @@ type DocRow = { kind: string; scenario: string; type_code: string; ettn: string;
 
 /** XML and totals from the data object on the record. */
 export function buildXml(d: DocRow, number: string) {
+  if (!d.data?.supplier || !d.data?.customer || !Array.isArray(d.data?.lines)) return { errors: [tx('This draft holds no lines and no parties. Delete it and prepare it again from its source.')], xml: '', totals: { line: null, tax: null, withheld: null, payable: null } };
   if (d.kind === 'eirsaliye') {
     const x: DespatchData = { ...(d.data as DespatchData), ettn: d.ettn, number, issueDate: d.issue_date };
     const errors = validateDespatch(x);

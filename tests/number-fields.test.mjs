@@ -79,7 +79,7 @@ test('an amount of money is read as money', () => {
 test('typed numbers are read in one place', () => {
   const own = [];
   for (const f of files) {
-    if (/^lib\/(number|fx-tcmb)\.ts$/.test(f)) continue; // the central bank's file is written by a machine, always with a point
+    if (/^lib\/number\.ts$/.test(f)) continue;
     const t = text(f);
     for (const m of t.matchAll(/\.replace\((?:','|\/,\/g?), ?'\.'\)/g)) own.push(`${f}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
     if (!/FormData/.test(t)) continue;

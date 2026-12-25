@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { sendMail } from '@/lib/mail';
 import { sevLabel, stageLabel } from '@/lib/ncr';
+import { putNotices } from '@/lib/put-notices';
 import { pushToUser, pushReady } from '@/lib/push';
 import { ncrReplyTo } from '@/lib/inbound';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -28,7 +29,6 @@ export const ESCALATION: { days: number; label: string; to: string }[] = LC([
   { days: 3, label: '+3 days', to: 'Lead of the project Quality team' },
   { days: 7, label: '+7 days', to: 'Lead of the project Project Management team + head office Quality lead' },
 ]);
-export const escDays = (d: number, critical: boolean) => (critical ? Math.ceil(d / 2) : d);
 
 const site = () => process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
@@ -82,17 +82,9 @@ export async function notify(s: SupabaseClient, m: Msg) {
     return { user_id: uid, event: m.event, title: m.title, body: m.body ?? null, link, ncr_id: m.ncr?.id ?? null, critical, dedupe_key: m.dedupe?.(uid) ?? null, email_wanted: email, emailed_at: now ? new Date().toISOString() : null, push_wanted: push };
   });
   if (!rows.length) return 0;
-  // The notification rows belong to other people, whom the sender cannot read back under RLS: write with the server key when present.
-  // The server key skips the wall's org stamp, so the sender's organisation is written explicitly.
-  let writer: SupabaseClient = s;
-  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    const { data: org } = await s.rpc('current_org');
-    const a = createAdminClient();
-    if (org && a) { writer = a; for (const r of rows as any[]) r.org_id = r.org_id ?? org; }
-  }
-  const { data: ins } = await writer.from('notifications').upsert(rows, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id, user_id, emailed_at, push_wanted');
+  const ins = await putNotices(s, rows);
   const admin = pushReady() ? createAdminClient() : null;
-  for (const r of ins ?? []) {
+  for (const r of ins) {
     if (r.emailed_at) {
       const to = profs?.find((p) => p.id === r.user_id)?.email;
       const replyTo = ncrReplyTo(m.ncr?.id, r.user_id);
@@ -103,7 +95,7 @@ export async function notify(s: SupabaseClient, m: Msg) {
       await admin.from('notifications').update({ pushed_at: new Date().toISOString() }).eq('id', r.id);
     }
   }
-  return ins?.length ?? 0;
+  return ins.length;
 }
 
 // ───────── Recipients ─────────

@@ -3,11 +3,10 @@ import { tx } from '@/lib/tx';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
-import { createAdminClient } from '@/lib/supabase/server';
 import { str, bool, num } from '@/lib/form';
 import { fail } from '@/lib/fail';
 import { providerFor } from '@/lib/edoc/providers';
-import { drainOutbox, issueDocument, loadSettings, pullInbox } from '@/lib/edoc/service';
+import { askInbox, issueDocument, loadSettings, runQueue } from '@/lib/edoc/service';
 import { despatchFromShipment, invoiceFromBilling, invoiceFromSalesInvoice, senderParty } from '@/lib/edoc/sources';
 import { isValidTaxId, isValidTckn, type Party } from '@/lib/edoc/ubl';
 
@@ -20,12 +19,6 @@ async function ctx() {
   const { data: org } = await c.supabase.rpc('current_org');
   if (!org) fail(tx('No working organisation is selected.'));
   return { ...c, org: org as string };
-}
-
-/** Processes the queue for this organisation immediately (without a service key the scheduled job does it). */
-async function drainNow(org: string) {
-  const admin = createAdminClient();
-  if (admin) await drainOutbox(admin, { orgId: org, limit: 20 });
 }
 
 function party(f: FormData, p = 'c_'): Party {
@@ -149,7 +142,7 @@ export async function sendDoc(f: FormData) {
   const { supabase, org } = await ctx();
   const r = await issueDocument(supabase, str(f, 'id') ?? '');
   if (!r.ok) fail(why(r.errors.join(' · ')));
-  await drainNow(org);
+  await runQueue(supabase, org);
   revalidatePath('/app/edoc');
 }
 
@@ -157,7 +150,7 @@ export async function refreshDoc(f: FormData) {
   const { supabase, org } = await ctx();
   const { error } = await supabase.rpc('edoc_request', { p_doc: str(f, 'id'), p_op: 'status' });
   if (error) fail(why(error.message));
-  await drainNow(org);
+  await runQueue(supabase, org);
   revalidatePath('/app/edoc');
 }
 
@@ -165,7 +158,7 @@ export async function cancelDoc(f: FormData) {
   const { supabase, org } = await ctx();
   const { error } = await supabase.rpc('edoc_request', { p_doc: str(f, 'id'), p_op: 'cancel', p_reason: str(f, 'reason') });
   if (error) fail(why(error.message));
-  await drainNow(org);
+  await runQueue(supabase, org);
   revalidatePath('/app/edoc');
 }
 
@@ -179,9 +172,7 @@ export async function deleteDraft(f: FormData) {
 export async function processNow() {
   const { supabase, org } = await ctx();
   if (!(await supabase.rpc('has_perm', { p_org: org, p_key: 'edoc.documents.view' })).data) fail(tx('You are not authorised for this.'));
-  const admin = createAdminClient();
-  if (!admin) fail(tx('No service key on the server; the queue is processed by the scheduled job.'));
-  await drainOutbox(admin, { orgId: org, limit: 50 });
-  await pullInbox(admin, org);
+  await runQueue(supabase, org, 50);
+  if (!(await askInbox(supabase, org))) fail(tx('The provider can only be asked with the server key (SUPABASE_SERVICE_ROLE_KEY).'));
   revalidatePath('/app/edoc');
 }

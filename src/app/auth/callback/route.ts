@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/supabase/server';
 import { CONSENTS } from '@/app/privacy/metin';
 import { sendMail, mails } from '@/lib/mail';
 
@@ -16,10 +16,9 @@ export async function GET(request: Request) {
       const u = data.user;
       const fresh = !!u && Date.now() - new Date(u.created_at).getTime() < 15 * 60 * 1000;
       // Sign-up with Google / Apple: the two consent boxes were ticked on the sign-up form (onay=1). Metadata cannot be
-      // carried during sign-up, so consent is written here with its version. The account is still pending, so the server key is used.
+      // carried during sign-up, so consent is written here with its version. A pending account may write its own consent (0170).
       if (fresh && searchParams.get('onay') === '1') {
-        const admin = createAdminClient();
-        if (admin) await admin.from('core_consents').upsert(CONSENTS.map((c) => ({ user_id: u!.id, kind: c.kind, version: c.version })), { onConflict: 'user_id,kind,version', ignoreDuplicates: true });
+        await supabase.from('core_consents').upsert(CONSENTS.map((c) => ({ user_id: u!.id, kind: c.kind, version: c.version })), { onConflict: 'user_id,kind,version', ignoreDuplicates: true });
       }
       if (u && fresh) {
         const { data: p } = await supabase.from('profiles').select('status').eq('id', u.id).maybeSingle();
