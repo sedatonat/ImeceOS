@@ -1,5 +1,6 @@
 // Power, water, gas and fuel of a site (0169): what each meter used in a month, who pays it, and what nobody accounts for.
 import { addMonths, lastDay } from './camp';
+import { parseNumber, twoMeanings } from './number';
 import { L } from './tx';
 
 export const METER_KINDS = ['power', 'water', 'gas', 'fuel'] as const;
@@ -23,6 +24,12 @@ export function swing(u: MeterMonth | undefined, month: string): number | null {
   if (!u || u.used === null || !u.usual || !u.until_on) return null;
   const all = days(month, addMonths(month, 1)), seen = Math.min(all, days(month, u.until_on));
   return seen < 7 ? null : (u.used / seen) * all / u.usual - 1;
+}
+/** A number read from a meter. "27,016" may mean two numbers; the one before it tells which, because a meter never runs backwards. NaN when it cannot be known. */
+export function readingOf(raw: string | null | undefined, last: number | null): number | null {
+  const two = last ? twoMeanings(raw) : null;
+  if (two && two[1] < last!) return two[0];
+  return two && two[1] < last! * 3 ? two[1] : parseNumber(raw);
 }
 /** Far more than usual, or far less (a leak, a broken meter, a wrong number). */
 export const unusual = (s: number | null) => s !== null && (s > 0.4 || s < -0.6);

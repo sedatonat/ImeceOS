@@ -50,5 +50,5 @@ export async function readUse(f: FormData) {
   if (error) fail(error);
   const r = data as { found: number; others: string[] }, names = (xs: string[]) => `${xs.slice(0, 5).join(', ')}${xs.length > 5 ? '…' : ''}`;
   again();
-  ok([tx('{n} people of the list were found.', { n: r.found }), r.others.length ? tx('{n} in the list hold no seat here: {names}', { n: r.others.length, names: names(r.others) }) : null, unread.length ? tx('{n} lines could not be read.', { n: unread.length }) : null].filter(Boolean).join(' '), at(id));
+  ok([tx('{n} people of the list were found.', { n: r.found }), r.others.length ? tx('In the list, but without a seat here: {names}', { names: names(r.others) }) : null, unread.length ? tx('{n} lines could not be read.', { n: unread.length }) : null].filter(Boolean).join(' '), at(id));
 }

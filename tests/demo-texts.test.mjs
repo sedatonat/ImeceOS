@@ -20,6 +20,12 @@ test('templates, composed titles, numbers and codes', () => {
   assert.deepEqual([en('Erdem Coşar · Şantiye eğitim odası', 'note'), en('Meslek eğitim merkezi · Şantiye eğitim odası', 'note')], ['Erdem Coşar · Training room on site', 'Vocational training centre · Training room on site'], 'a trainer keeps his name');
 });
 
+test('figures inside a sentence follow the language, dates and codes stay', () => {
+  assert.equal(en('Maliyet bütçeyi %11,8 aşabilir', 'title'), 'The cost may run 11.8% over the budget');
+  assert.equal(en('Baraj çıkışı saniyede 2.500 m³ olursa', 'title'), 'If the dam releases 2,500 m³ a second');
+  assert.equal(en('Boşaltma günü: 24.12.2026'), 'Unloading day: 24.12.2026');
+});
+
 test('texts the database writes when something is undone, closed, marked or refused', () => {
   const pairs = {
     'Ters kayıt: 2026-000123 · bordro ödemesi geri alındı': 'Reversal: 2026-000123 · payroll payment undone', 'Bordro 11.2026 · SGK ve işsizlik': 'Payroll 11.2026 · Social security and unemployment',

@@ -1,7 +1,7 @@
 import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { amountOf, fileLang, numberInput, parseMoney, parseNumber, parseSmall, plainNumber, unreadable } = await import('../src/lib/number.ts');
+const { amountOf, fileLang, notNumber, numberInput, parseMoney, parseNumber, parseSmall, plainNumber, unreadable } = await import('../src/lib/number.ts');
 
 test('thousands separators are not read as decimals', () => {
   for (const [text, tr, en] of [['1250', 1250, 1250], ['1.250', 1250, 1.25], ['1,250', 1.25, 1250],
@@ -24,6 +24,17 @@ test('a stored value stands in the box as the reader writes it, and saving it ag
   assert.equal(numberInput(undefined, 'tr'), '');
   assert.equal(numberInput('1.250,5', 'tr'), '1.250,5', 'typed text stays as it was typed');
   for (const lang of ['tr', 'en']) for (const n of [12.125, 1250.5, 7]) assert.equal(parseNumber(plainNumber(n), lang), n, 'a saved filter reads the same in both languages');
+});
+
+test('a number with two meanings is refused with both of them', () => {
+  const had = globalThis.document;
+  try {
+    globalThis.document = { documentElement: { lang: 'en' } };
+    assert.equal(notNumber('27,016'), '"27,016" can mean 27016 or 27.016. Write the one you mean.');
+    assert.equal(notNumber('12 a'), 'Not a number: "12 a". Example: 1250 or 1,250.5');
+    globalThis.document = { documentElement: { lang: 'tr' } };
+    assert.equal(notNumber('27.016'), '"27.016" hem 27016 hem 27,016 olabilir. Hangisiyse öyle yazın.');
+  } finally { globalThis.document = had; }
 });
 
 test('an amount of money never has three decimals', () => {

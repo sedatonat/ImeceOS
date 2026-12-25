@@ -1381,6 +1381,7 @@ export const rest: Record<string, string> = {
   'Your expense claim was approved': 'Masraf talebiniz onaylandı',
   'Your expense claim was rejected': 'Masraf talebiniz reddedildi',
   'Not a number: "{raw}". Example: 1250 or 1,250.5': 'Sayı anlaşılamadı: "{raw}". Örnek: 1250 ya da 1.250,5',
+  '"{raw}" can mean {a} or {b}. Write the one you mean.': '"{raw}" hem {a} hem {b} olabilir. Hangisiyse öyle yazın.',
   '“{item}”: you wrote {a}, but only {b} is left on the requisition.': '“{item}”: {a} yazdınız, talepte ise yalnız {b} kaldı.',
   'The limits of “{item}” are not numbers. Example: 40 or 12.5': '“{item}” için yazılan sınırlar sayı değil. Örnek: 40 ya da 12,5',
   'Change event {number}': 'Değişiklik olayı {number}',

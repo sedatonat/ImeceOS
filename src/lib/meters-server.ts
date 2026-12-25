@@ -19,6 +19,12 @@ export async function loadFirmUse(s: SupabaseClient, month: string): Promise<Fir
   if (error) throw new Error(error.message);
   return figures((data ?? []) as FirmUse[], ['amount', 'charged']);
 }
+/** What each of these meters showed before a day. */
+export async function numbersBefore(s: SupabaseClient, meters: string[], day: string): Promise<Map<string, number>> {
+  const [m, r] = await Promise.all([s.from('cp_meters').select('id, start_value').in('id', meters), s.from('cp_readings').select('id, meter_id, value, new_from').in('meter_id', meters).lt('on_day', day).order('on_day', { ascending: false }).order('id').limit(1000)]);
+  for (const x of [m, r]) if (x.error) throw new Error(x.error.message);
+  return new Map([...(m.data ?? []).map((x) => [x.id, Number(x.start_value)] as const), ...(r.data ?? []).reverse().map((x) => [x.meter_id, Number(x.new_from ?? x.value)] as const)]);
+}
 /** Numbers and bills of one meter; the bills are those of the supplier's meter in front of it. */
 export async function loadMeterHistory(s: SupabaseClient, m: Meter): Promise<{ readings: Reading[]; bills: MeterBill[] }> {
   const [r, b] = await Promise.all([s.from('cp_readings').select('id, meter_id, on_day, value, new_from, guess, note, created_by').eq('meter_id', m.id).order('on_day', { ascending: false }).order('id').limit(400),

@@ -42,13 +42,13 @@ export function Donut({ parts, unit }: { parts: { label: string; v: number; tone
   );
 }
 
-/** Period columns (e.g. monthly amount). */
+/** Period columns (e.g. monthly amount). Of a long row the phone shows the last six. */
 export function Columns({ items }: { items: { label: string; v: number; text: string }[] }) {
   const m = Math.max(1, ...items.map((i) => i.v));
   return (
-    <ul className="flex h-44 items-end gap-3">
-      {items.map((i) => (
-        <li key={i.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+    <ul className="flex h-44 items-end gap-2 sm:gap-3">
+      {items.map((i, n) => (
+        <li key={i.label} className={`${items.length > 7 && n < items.length - 6 ? 'hidden sm:flex' : 'flex'} h-full min-w-0 flex-1 flex-col items-center justify-end gap-1`}>
           <span className="max-w-full truncate text-[11px] tabular-nums text-muted">{i.v ? i.text : ''}</span>
           <span title={`${i.label}: ${i.text}`} className="w-full max-w-14 rounded-full bg-gold" style={{ height: `${Math.max(2, (i.v / m) * 72)}%` }} />
           <span className="text-[11px] text-muted">{i.label}</span>

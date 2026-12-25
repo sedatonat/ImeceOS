@@ -321,7 +321,7 @@ begin
     if a_on is not null and coalesce(nf, v) > a_value then raise exception 'Meter % showed only % on %', m.code, trim_scale(a_value), to_char(a_on, 'DD.MM.YYYY'); end if;
     select (max(c.total) - min(c.total)) / nullif(max(c.on_day) - min(c.on_day), 0) into usual from cp__meter_curve(o) c where c.meter_id = m.id and c.on_day between b_on - 125 and b_on;
     per_day := (v - b_value) * m.factor / (p_day - b_on);
-    if usual > 0 and per_day > usual * 5 and not coalesce((r->>'sure')::boolean, false) then raise exception 'Meter %: % a day, until now it was %. Look at the number again. If it is right, tick “The number is right”.', m.code, trim_scale(round(per_day, 1)), trim_scale(round(usual, 1)); end if;
+    if usual > 0 and per_day > usual * 5 and not coalesce((r->>'sure')::boolean, false) then raise exception 'Meter %: % a day, until now it was %. Look at the number again. If it is right, tick “The number is right”.', m.code, trim_scale(round(per_day, case when per_day < 10 then 1 else 0 end)), trim_scale(round(usual, case when usual < 10 then 1 else 0 end)); end if;
     insert into cp_readings(org_id, meter_id, on_day, value, new_from, guess, note) values (o, m.id, p_day, v, nf, coalesce((r->>'guess')::boolean, false), nullif(btrim(coalesce(r->>'note', '')), ''))
       on conflict (meter_id, on_day) do update set value = excluded.value, new_from = excluded.new_from, guess = excluded.guess, note = coalesce(excluded.note, cp_readings.note);
     n := n + 1;

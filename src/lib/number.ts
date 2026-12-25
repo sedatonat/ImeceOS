@@ -26,8 +26,17 @@ export function parseNumber(raw: string | null | undefined, lang: Lang = uiLang(
   return sign * Number(s.replace(',', '.'));
 }
 
+/** "27,016" may mean two numbers: 27016 and 27.016. Null when a typed text has only one meaning, or none. */
+export function twoMeanings(raw: string | null | undefined): [number, number] | null {
+  const v = (raw ?? '').replace(/\s/g, '');
+  return /^[+-]?[1-9]\d{0,2}[.,]\d{3}$/.test(v) ? [Number(v.replace(/[.,]/g, '')), Number(v.replace(',', '.'))] : null;
+}
+
 /** What is said when a typed number cannot be read, or could mean two numbers. */
-export const notNumber = (raw: string | null | undefined) => tx('Not a number: "{raw}". Example: 1250 or 1,250.5', { raw });
+export function notNumber(raw: string | null | undefined): string {
+  const two = twoMeanings(raw), dec = uiLang() === 'tr' ? ',' : '.';
+  return two ? tx('"{raw}" can mean {a} or {b}. Write the one you mean.', { raw, a: String(two[0]), b: (raw ?? '').trim().replace(/[.,]/, dec) }) : tx('Not a number: "{raw}". Example: 1250 or 1,250.5', { raw });
+}
 
 /** An amount of money has at most two decimals, so "283.125" can only be 283125. Empty or unreadable text gives null. */
 export function parseMoney(raw: string | null | undefined, lang: Lang = uiLang()): number | null {

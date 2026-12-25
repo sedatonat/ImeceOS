@@ -4,6 +4,9 @@ import { audit } from '@/lib/audit';
 import { monthOf } from '@/lib/camp';
 import { fail, ok } from '@/lib/fail';
 import { bool, moneyIn, num, str } from '@/lib/form';
+import { readingOf } from '@/lib/meters';
+import { numbersBefore } from '@/lib/meters-server';
+import { notNumber, twoMeanings } from '@/lib/number';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 
@@ -12,8 +15,11 @@ const back = (f: FormData) => { const v = str(f, 'back'); return v && /^\/app\/c
 
 /** The round of a day: the numbers of all meters of a site in one go. */
 export async function readMeters(f: FormData) {
-  const { supabase } = await requireActive(), rows = f.getAll('meter').map(String).map((m) => ({ meter: m, value: num(f, `v_${m}`), new_from: num(f, `n_${m}`), guess: bool(f, `g_${m}`), note: str(f, `t_${m}`), sure: bool(f, 'sure') })).filter((r) => r.value !== null);
-  const { data, error } = await supabase.rpc('cp_meter_read', { p_day: str(f, 'day'), p_rows: rows });
+  const { supabase } = await requireActive(), meters = f.getAll('meter').map(String), day = str(f, 'day'), unsure = meters.filter((m) => twoMeanings(str(f, `v_${m}`)));
+  const before = unsure.length && day ? await numbersBefore(supabase, unsure, day) : new Map<string, number>();
+  const read = (m: string) => { const raw = str(f, `v_${m}`), n = readingOf(raw, before.get(m) ?? null); return Number.isNaN(n) ? fail(notNumber(raw)) : n; };
+  const rows = meters.map((m) => ({ meter: m, value: read(m), new_from: num(f, `n_${m}`), guess: bool(f, `g_${m}`), note: str(f, `t_${m}`), sure: bool(f, 'sure') })).filter((r) => r.value !== null);
+  const { data, error } = await supabase.rpc('cp_meter_read', { p_day: day, p_rows: rows });
   if (error) fail(error);
   again();
   ok(Number(data) === 1 ? tx('The number is saved.') : tx('{n} numbers are saved.', { n: Number(data) }), back(f));

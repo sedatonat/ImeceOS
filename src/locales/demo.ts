@@ -1165,7 +1165,7 @@ Kesin hesapta ilave iş bedeli kabul edilmeyebilir|The price of extra work may b
 Komşu bina, çatlak için tazminat isteyebilir|The neighbouring building may claim damages for cracks
 Kur farkı yıl başında büyüyebilir|The exchange difference may grow at the start of the year
 Köprü halatı tek üreticiden geliyor|The bridge cable comes from a single maker
-Maliyet bütçeyi %11,8 aşabilir|The cost may run 11,8 % over the budget
+Maliyet bütçeyi %# aşabilir|The cost may run #% over the budget
 Medikal gaz projesi bakanlıktan geç dönebilir|The ministry may return the medical gas design late
 Ruble tahsilatı bankada bekleyebilir|Rouble receipts may wait at the bank
 Ruhsat çıkmadan imza atılırsa süre aleyhimize işler|If we sign before the permit is out, the time runs against us
@@ -3951,6 +3951,8 @@ function shape(s: string): [string, string[]] {
   });
   return [key, found];
 }
+/** A Turkish figure inside an English sentence: 11,8 → 11.8 and 2.500 → 2,500. Dates, codes and section numbers stay. */
+const figure = (v: string) => (/^(\d+,\d{1,2}|[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?)$/.test(v) ? v.replace(/[.,]/g, (c) => (c === ',' ? '.' : ',')) : v);
 const table = new Map<string, string>();
 for (const line of PHRASES.split('\n')) {
   const at = line.indexOf('|');
@@ -4070,7 +4072,7 @@ export function demoTranslator(known: Map<string, string>): Tr {
     if (hit === undefined && key.endsWith('.')) { hit = table.get(key.slice(0, -1)); stop = '.'; }
     if (hit !== undefined) {
       let i = 0;
-      return hit.replace(/#/g, (mark) => values[i++] ?? mark) + stop;
+      return hit.replace(/#/g, (mark) => { const v = values[i++]; return v === undefined ? mark : figure(v); }) + stop;
     }
     if (s.includes('\n')) {
       let missing = false;

@@ -58,6 +58,11 @@ test('meters: what stands behind a meter, who pays, and what nobody accounts for
   assert.deepEqual(M.nets([meter({ ended_on: '2026-10-15' }), meter({ id: 'n', code: 'E-9', start_on: '2026-12-05' })], [], '2026-11-01'), [], 'taken off before the month, or hung up after it');
   assert.deepEqual(M.shares(M.nets([meter({ vendor_id: 'v' })], [use('main', 10)], '2026-11-01')[0]), { cost: 20, firms: 20, own: 0, lost: 0 });
 });
+test('meters: a number that may mean two is read with the help of the one before it', () => {
+  for (const [typed, last, n] of [['27,016', 26756, 27016], ['27.016', 26756, 27016], ['27,016', 26.9, 27.016], ['27,010', 26.9, 27.01], ['27016', 26756, 27016], ['1,027,016', 26756, 1027016], ['', 26756, null]]) assert.equal(M.readingOf(typed, last), n, `${typed} after ${last}`);
+  for (const [typed, last] of [['27,016', 5], ['27,016', null], ['abc', 26756]]) assert.ok(Number.isNaN(M.readingOf(typed, last)), `${typed} after ${last}: ask`);
+});
+
 test('meters: which have to be read, and what is unusual', () => {
   const need = (o, last) => M.toRead(meter(o), last ? { last_on: last } : undefined, today);
   assert.deepEqual([need({}, '2026-11-30'), need({}, '2026-12-01'), need({ start_on: '2026-12-03' }), need({}), need({ ended_on: '2026-11-15' }, '2026-11-15')], [true, false, false, true, false]);
