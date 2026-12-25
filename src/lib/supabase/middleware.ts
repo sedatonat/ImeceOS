@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 //   /pending-approval   → user with a session who is not approved yet
 //   /app/**, /admin/** → active accounts only; /admin also needs the admin role
 // No guest access without an account.
-const PUBLIC = ['/', '/auth', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/api/i18n', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound', '/robots.txt', '/sitemap.xml', '/google8e0c27c7d52a39cd.html'];
+const PUBLIC = ['/', '/t', '/auth', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/api/i18n', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound', '/robots.txt', '/sitemap.xml', '/google8e0c27c7d52a39cd.html'];
 
 /**
  * "?lang=tr|en" in a link picks the language, so a shared link carries its language (and preview image).

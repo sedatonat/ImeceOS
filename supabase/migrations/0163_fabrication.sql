@@ -148,6 +148,12 @@ begin
   return new;
 end $$;
 create trigger bb_number before insert or update on public.fb_lots for each row execute function public.fb_lot_number();
+create or replace function public.fb_lot_keep() returns trigger language plpgsql set search_path = public as $$
+begin
+  if pg_trigger_depth() = 1 and exists (select 1 from fb_pieces p where p.lot_id = old.id and p.stage <> 'todo') then raise exception 'Work on its pieces has begun, so the job stays in the list. Close it instead.'; end if;
+  return old;
+end $$;
+create trigger bb_keep before delete on public.fb_lots for each row execute function public.fb_lot_keep();
 create or replace function public.fb_zone_guard() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.project_id <> old.project_id and exists (select 1 from fb_pieces p where p.zone_id = old.id) then raise exception 'This zone has pieces: its project cannot be changed.'; end if;
@@ -449,17 +455,16 @@ create or replace function public.fb_pace(p_project uuid default null) returns t
   select p.lot_id, (count(*) filter (where m.on_day > core_today() - 28))::int, min(m.on_day) from fb_moves m join fb_pieces p on p.id = m.piece_id
    where m.step = 'checked' and (p_project is null or p.project_id = p_project) group by 1 $$;
 -- Each erection zone: what is set, what lies on site, and the first piece in the order that is missing. The crane works until it reaches that piece.
--- owed_on: the last day on which a shop still owes a piece of it.
+-- A piece that is finished in the shop counts as "coated" here, painted or not. owed_on: the last day on which a shop still owes a piece of the zone.
 create or replace function public.fb_zone_state(p_project uuid default null) returns table(zone_id uuid, total int, kg numeric, set_n int, set_kg numeric, here_n int, here_kg numeric, road_n int, ready_n int, shop_n int, fix_n int, row_n int, row_kg numeric,
   gap_id uuid, gap_mark text, gap_stage text, gap_fix text, last_set date, owed_on date) language sql stable security invoker set search_path = public as $$
   with p as materialized (
-    select x.zone_id, x.id, x.mark, x.stage, x.fix, x.stage_on, l.due_on, coalesce(x.weight_kg, 0) as kg, x.stage = 'site' and x.fix is null as here, x.stage = fb_ready(l.has_coat) as ready, row_number() over (partition by x.zone_id order by x.seq nulls last, x.mark, x.id) as k
+    select x.zone_id, x.id, x.mark, case when x.stage = fb_ready(l.has_coat) then 'coated' else x.stage end as stage, x.fix, x.stage_on, l.due_on, coalesce(x.weight_kg, 0) as kg, x.stage = 'site' and x.fix is null as here, row_number() over (partition by x.zone_id order by x.seq nulls last, x.mark, x.id) as k
       from fb_pieces x join fb_lots l on l.id = x.lot_id where x.zone_id is not null and (p_project is null or x.project_id = p_project)),
     g as materialized (select distinct on (p.zone_id) p.zone_id, p.id, p.mark, p.stage, p.fix, p.k from p where p.stage <> 'set' and not p.here order by p.zone_id, p.k)
   select p.zone_id, count(*)::int, sum(p.kg), (count(*) filter (where p.stage = 'set'))::int, coalesce(sum(p.kg) filter (where p.stage = 'set'), 0), (count(*) filter (where p.here))::int, coalesce(sum(p.kg) filter (where p.here), 0),
-         (count(*) filter (where p.stage = 'sent'))::int, (count(*) filter (where p.ready and p.fix is null))::int, (count(*) filter (where p.stage in ('todo', 'cut', 'made', 'checked') and not p.ready))::int, count(p.fix)::int,
-         (count(*) filter (where p.here and (g.k is null or p.k < g.k)))::int, coalesce(sum(p.kg) filter (where p.here and (g.k is null or p.k < g.k)), 0), g.id, g.mark, g.stage, g.fix, max(p.stage_on) filter (where p.stage = 'set'),
-         max(p.due_on) filter (where p.stage not in ('site', 'set'))
+         (count(*) filter (where p.stage = 'sent'))::int, (count(*) filter (where p.stage = 'coated'))::int, (count(*) filter (where p.stage in ('todo', 'cut', 'made', 'checked')))::int, count(p.fix)::int,
+         (count(*) filter (where p.here and (g.k is null or p.k < g.k)))::int, coalesce(sum(p.kg) filter (where p.here and (g.k is null or p.k < g.k)), 0), g.id, g.mark, g.stage, g.fix, max(p.stage_on) filter (where p.stage = 'set'), max(p.due_on) filter (where p.stage in ('todo', 'cut', 'made', 'checked'))
     from p left join g on g.zone_id = p.zone_id group by p.zone_id, g.id, g.mark, g.stage, g.fix, g.k $$;
 
 -- ───────────── Who still works from an old revision? ─────────────

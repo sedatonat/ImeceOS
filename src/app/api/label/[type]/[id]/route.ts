@@ -1,7 +1,14 @@
 import QRCode from 'qrcode';
 import { createClient } from '@/lib/supabase/server';
-import { fmtDay } from '@/lib/format';
+import { fetchAll } from '@/lib/fetch-all';
+import { fmtDay, fmtNum } from '@/lib/format';
 import { tx, uiLang } from '@/lib/tx';
+
+const esc = (x: unknown) => String(x ?? '').replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
+const CARD = '.g{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm}.c{display:flex;gap:4mm;align-items:center;border:0.5mm solid #000;border-radius:2mm;padding:4mm;break-inside:avoid}.c svg{width:34mm;height:34mm;flex:none}.t{display:grid;gap:1mm;min-width:0}strong{font-size:16pt}span{font-size:9pt}small{font-size:7.5pt}';
+const SHEET = 'body{padding:4mm}h1{font-size:16pt;margin:0 0 2mm}p{font-size:10pt;line-height:1.5;margin:0 0 4mm}table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:0.2mm solid #888;padding:1.4mm 2mm;text-align:left}.r{text-align:right}.k{width:18mm}thead{display:table-header-group}tr{break-inside:avoid}.s{display:grid;grid-template-columns:1fr 1fr;gap:20mm;margin-top:18mm;font-size:9pt}.s span{border-top:0.2mm solid #000;padding-top:1.5mm}';
+/** A page that opens the printer window by itself. */
+const page = (title: string, body: string, css: string) => new Response(`<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${title}</title><style>@page{margin:8mm}body{font-family:Arial,sans-serif;margin:0}${css}</style></head><body onload="print()">${body}</body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 
 /** QR labels: PO no + item no + inventory no (stuck on the material; scanned at counting and issue). */
 export async function GET(req: Request, { params }: { params: { type: string; id: string } }) {
@@ -40,6 +47,32 @@ export async function GET(req: Request, { params }: { params: { type: string; id
       return Array.from({ length: Math.min(p.copies, 50) }, (_, i) => `<div class="c">${qr}<div class="t"><b>${esc(p.number)}</b><strong>${tx('Rev {r}', { r: esc(p.rev) })}</strong><span>${esc(p.title)}</span><small>${esc([p.location_name, p.place, p.holder].filter(Boolean).join(' · '))}</small><small>${esc(fmtDay(p.handed_on))}${p.copies > 1 ? ` · ${i + 1}/${p.copies}` : ''}</small><em>${tx('Scan it before you build: is this copy still valid?')}</em></div></div>`).join(''); }))).join('');
     const html = `<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${tx('Labels of the prints')}</title><style>@page{margin:8mm}body{font-family:Arial,sans-serif;margin:0}.g{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm}.c{display:flex;gap:4mm;align-items:center;border:0.5mm solid #000;border-radius:2mm;padding:4mm;break-inside:avoid}.c svg{width:34mm;height:34mm;flex:none}.t{display:grid;gap:1mm;min-width:0}b{font-size:10pt}strong{font-size:16pt}span{font-size:9pt}small{font-size:7.5pt}em{font-size:7pt}</style></head><body onload="print()"><div class="g">${cards}</div></body></html>`;
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  }
+  if (params.type === 'parca') {
+    // Labels of the pieces of a shop job (id = job), or only of ?ids=a,b,c: the scan opens the piece with its next step
+    const u = new URL(req.url), ids = u.searchParams.getAll('ids').flatMap((x) => x.split(',')).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 200);
+    const { data: ps } = await fetchAll<any>(() => { const q = s.from('v_fb_pieces').select('id, token, mark, name, size, weight_kg, zone_name, seq, lot_number, doc_number').eq('lot_id', params.id); return ids.length ? q.in('id', ids) : q; });
+    if (!ps.length) return new Response(tx('No piece here'), { status: 404 });
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || u.origin;
+    const cards = (await Promise.all(ps.sort((a, b) => a.mark.localeCompare(b.mark, 'tr', { numeric: true })).map(async (p) => `<div class="c">${await QRCode.toString(`${origin}/q/${p.token}`, { type: 'svg', margin: 0, width: 150, errorCorrectionLevel: 'M' })}<div class="t"><strong>${esc(p.mark)}</strong><span>${esc([p.name, p.size].filter(Boolean).join(' · '))}</span><span>${p.weight_kg ? esc(`${fmtNum(Number(p.weight_kg), 0)} kg`) : ''}</span><small>${esc([p.zone_name, p.seq ? `#${p.seq}` : ''].filter(Boolean).join(' · '))}</small><small>${esc([p.lot_number, p.doc_number].filter(Boolean).join(' · '))}</small></div></div>`))).join('');
+    return page(tx('Labels of the pieces'), `<div class="g">${cards}</div>`, CARD);
+  }
+  if (params.type === 'sevk') {
+    // Packing list of a truckload: the driver takes it along, the site ticks it off
+    const [{ data: b }, { data: ps }] = await Promise.all([s.from('fb_loads').select('number, planned_on, sent_on, plate, driver, note, projects(job_no, name)').eq('id', params.id).maybeSingle(), fetchAll<any>(() => s.from('v_fb_pieces').select('id, mark, name, size, weight_kg, zone_name, seq').eq('load_id', params.id))]);
+    if (!b) return new Response(tx('No document'), { status: 404 });
+    const list = ps.sort((x, y) => (x.zone_name ?? '').localeCompare(y.zone_name ?? '', 'tr') || (x.seq ?? 1e9) - (y.seq ?? 1e9) || x.mark.localeCompare(y.mark, 'tr', { numeric: true })), pr = (b as any).projects, kg = list.reduce((a, p) => a + Number(p.weight_kg ?? 0), 0);
+    const rows = list.map((p, i) => `<tr><td class="r">${i + 1}</td><td><b>${esc(p.mark)}</b></td><td>${esc([p.name, p.size].filter(Boolean).join(' · '))}</td><td>${esc([p.zone_name, p.seq ? `#${p.seq}` : ''].filter(Boolean).join(' · '))}</td><td class="r">${p.weight_kg ? fmtNum(Number(p.weight_kg), 0) : ''}</td><td class="k"></td></tr>`).join('');
+    return page(`${tx('Packing list')} ${esc(b.number)}`, `<h1>${tx('Packing list')} · ${esc(b.number)}</h1><p>${esc([pr?.job_no, pr?.name].filter(Boolean).join(' · '))}<br>${esc([b.plate, b.driver, b.sent_on ? fmtDay(b.sent_on) : b.planned_on ? fmtDay(b.planned_on) : ''].filter(Boolean).join(' · '))}${b.note ? `<br>${esc(b.note)}` : ''}</p>
+      <table><thead><tr><th class="r">#</th><th>${tx('Mark')}</th><th>${tx('Name')}</th><th>${tx('Erection zone')}</th><th class="r">${tx('Weight (kg)')}</th><th class="k">${tx('Arrived')}</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><td colspan="3"><b>${tx('{n} pieces', { n: list.length })}</b></td><td class="r"><b>${fmtNum(kg, 0)}</b></td><td></td></tr></tfoot></table><div class="s"><span>${tx('Handed over by')}</span><span>${tx('Received by')}</span></div>`, SHEET);
+  }
+  if (params.type === 'iskele') {
+    // The tag of a scaffold: anybody can scan it and see whether it may be used (public page /t/<code>)
+    const u = new URL(req.url), { data: x } = await s.from('hse_scaffolds').select('number, title, max_kg, contact, token, projects(job_no, name)').eq('id', params.id).maybeSingle();
+    if (!x) return new Response(tx('No document'), { status: 404 });
+    const qr = await QRCode.toString(`${process.env.NEXT_PUBLIC_SITE_URL || u.origin}/t/${x.token}?lang=${uiLang()}`, { type: 'svg', margin: 0, width: 300, errorCorrectionLevel: 'M' }), pr = (x as any).projects;
+    return page(`${tx('Tag')} ${esc(x.number)}`, `<div class="tag"><small>${esc([pr?.job_no, pr?.name].filter(Boolean).join(' · '))}</small><h1>${esc(x.number)}</h1><p>${esc(x.title)}</p>${qr}<strong>${tx('Scan before you go up')}</strong>${x.max_kg ? `<p class="kg">${tx('At most {n} kg on one square metre', { n: fmtNum(x.max_kg, 0) })}</p>` : ''}${x.contact ? `<small>${tx('Call')}: ${esc(x.contact)}</small>` : ''}</div>`,
+      '.tag{width:148mm;margin:0 auto;border:1mm solid #000;border-radius:4mm;padding:8mm;text-align:center;display:grid;gap:3mm;justify-items:center;box-sizing:border-box}.tag h1{font-size:34pt;margin:0}.tag p{font-size:14pt;margin:0}.tag svg{width:78mm;height:78mm}.tag strong{font-size:18pt}.tag .kg{font-size:16pt;font-weight:bold}.tag small{font-size:11pt}');
   }
   if (params.type === 'palet') {
     const { data: d } = await s.from('stock_docs').select('number, doc_date, pallets, notes, transferred_by, w:warehouses!stock_docs_warehouse_id_fkey(code, name), tw:warehouses!stock_docs_to_warehouse_id_fkey(code, name), projects(job_no, name)').eq('id', params.id).maybeSingle();
