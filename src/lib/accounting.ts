@@ -44,6 +44,7 @@ export const SOURCE: Record<string, [string, (id: string) => string]> = L({
   acc_sales_invoices: ['Sales invoice', (id: string) => `/app/accounting/sales/${id}`],
   acc_depreciation_runs: ['Depreciation', () => '/app/accounting/assets'],
   acc_receipts: ['Collection', () => '/app/accounting/collections'],
+  acc_statement_lines: ['Bank statement', () => '/app/accounting/statements?tab=done'],
   pr_runs: ['Payroll', (id: string) => `/app/payroll/${id}`],
   pr_payments: ['Salary payment', () => '/app/payroll'],
   acc_tax_items: ['Tax calendar', () => '/app/accounting/taxes'],

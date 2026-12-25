@@ -209,7 +209,7 @@ async function Rules({ supabase, rules, can }: { supabase: any; rules: Awaited<R
         <Field label={tx('Direction')}><select name="side" className="input"><option value="out">{SIDE.out}</option><option value="in">{SIDE.in}</option><option value="">{tx('both')}</option></select></Field>
         <Field label={tx('Account of the other side')} required><CodePicker name="account" codes={(gl ?? []) as { code: string; name: string }[]} /></Field>
         <Field label={tx('Text in our books')}><input name="says" maxLength={160} className="input" /></Field>
-        <div><button className="btn-gold">{tx('Add the rule')}</button></div>
+        <div><button className="btn-ghost">{tx('Add the rule')}</button></div>
       </form></Section>}
     </div>
   );

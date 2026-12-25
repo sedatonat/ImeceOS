@@ -42,9 +42,9 @@ export default async function Held({ searchParams: sp }: { searchParams: SP }) {
       <PageTitle title={tx('Did our bid hold?')} sub={tx('What we promised ourselves on the bid day, and what the work costs us today. The next bid shows these figures beside its lines.')} />
       <div className="space-y-4 p-4 sm:p-6">
         {!won.length ? <div className="card"><Empty title={tx('No won tender with a project yet')} text={tx('A tender appears here once it is won and handed over to its project.')} action={<Link href="/app/tender" className="btn-ghost">{tx('Tenders')}</Link>} /></div> : <>
-          <StatGrid>
+          <StatGrid cols={3}>
             <Stat label={tx('Projects that earn less than planned')} value={tx('{a} of {b}', { a: worse.length, b: rows.length })} tone={worse.length ? 'warn' : 'ok'} icon={TrendingDown} sub={worse[0] ? tx('most: {n}, {p} points', { n: worse[0].w.title, p: fmtNum(worse[0].moved, 1) }) : tx('no margin fell by more than a point')} />
-            {H && <Stat label={tx('The lines we know cost')} value={signed(H.effect, short(H.effect, t!.currency))} tone={H.effect > 0 ? 'danger' : 'ok'} icon={Scale} sub={most ? tx('most: {n}', { n: most.item.description }) : tx('nothing is dearer than in the bid')} />}
+            {H && <Stat label={tx('Difference on the lines we know')} value={signed(H.effect, short(H.effect, t!.currency))} tone={H.effect > 0 ? 'danger' : 'ok'} icon={Scale} sub={most ? tx('most: {n}', { n: most.item.description }) : tx('nothing is dearer than in the bid')} />}
             {H && <Stat label={tx('Lines with a real cost')} value={tx('{a} of {b}', { a: H.known, b: H.rows.length })} icon={ClipboardCheck} sub={tx('{p} of the bid’s cost', { p: pctText(fmtNum(H.covered, 0)) })} bar={{ v: H.covered, max: 100, tone: 'gold' }} />}
           </StatGrid>
           <Section title={tx('Margin: planned and today')} sub={tx('Today: contract with its approved changes, less the cost expected at the end, at the last month end.')} pad={false}>
