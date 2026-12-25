@@ -74,6 +74,13 @@ export async function createStockDoc(f: FormData) {
   const number = `${meta.prefix}-${String((count ?? 0) + 1).padStart(5, '0')}`;
   const rec: any = { doc_type: type, number, doc_date, warehouse_id: wh, to_warehouse_id: str(f, 'to_warehouse_id'), project_id: str(f, 'project_id'), vendor_id: str(f, 'vendor_id'), shipment_id: str(f, 'shipment_id'), invoice_no: str(f, 'invoice_no'), truck_no: str(f, 'truck_no'), delivery_note_no: str(f, 'delivery_note_no'), work_order: str(f, 'work_order'), equipment_code: str(f, 'equipment_code'), requested_by: str(f, 'requested_by'), received_by: str(f, 'received_by'), is_liquid: f.get('is_liquid') === 'on', eq_wo_number: str(f, 'eq_wo_number'), notes: str(f, 'notes'), date_reason: str(f, 'date_reason') };
   rec[meta.who] = str(f, 'person');
+  // Material for a subcontractor is counted against his contract, so the contract must belong to the same project.
+  const sub = ['withdrawal', 'return'].includes(type) ? str(f, 'for_po') : null;
+  if (sub) {
+    const { data: sc } = await supabase.from('po').select('project_id').eq('id', sub).maybeSingle();
+    if (!sc || sc.project_id !== rec.project_id) fail(tx('This subcontract belongs to another project.'));
+    rec.for_po = sub;
+  }
   // A receipt opened from a shipment takes its project and vendor from the shipment.
   if (rec.shipment_id) {
     const { data: sh } = await supabase.from('shipments').select('project_id, vendor_id').eq('id', rec.shipment_id).maybeSingle();

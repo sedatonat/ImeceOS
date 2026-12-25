@@ -21,10 +21,11 @@ type Bidder = { vendor_id: string; name: string; tech_result: string | null; sta
 export default async function AwardDecisions({ supabase, rfqId, bidders }: { supabase: SupabaseClient; rfqId: string; bidders: Bidder[] }) {
   const [{ data: dec }, { data: pos }] = await Promise.all([
     supabase.from('rfq_award_decisions').select('*').eq('rfq_id', rfqId),
-    supabase.from('po').select('number, vendor_id, status').eq('rfq_id', rfqId).not('status', 'in', '(cancelled,declined)'),
+    supabase.from('po').select('number, vendor_id, status').eq('rfq_id', rfqId).not('status', 'in', '(cancelled,declined)').order('number'),
   ]);
   const D = new Map((dec ?? []).map((d: any) => [d.vendor_id, d]));
-  const P = new Map((pos ?? []).map((p: any) => [p.vendor_id, p.number]));
+  const P = new Map<string, string>();
+  for (const p of (pos ?? []) as any[]) P.set(p.vendor_id, [P.get(p.vendor_id), p.number].filter(Boolean).join(', '));
   const label = (k: string) => REASON.find(([x]) => x === k)?.[1] ?? '';
   const suggest = (b: Bidder) => {
     if (b.awarded) return { o: 'selected', c: b.rank === 1 ? 'lowest_compliant' : 'best_value', t: b.rank === 1 ? label('lowest_compliant') : '' };

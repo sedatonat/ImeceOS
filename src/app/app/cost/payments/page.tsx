@@ -22,18 +22,21 @@ type Row = { kind: 'invoice' | 'hakedis'; id: string; ref: string; vendor_id: st
 /** What is approved and not paid yet: this week first. Who is owed how much is one click away. */
 export default async function Payments({ searchParams: sp }: { searchParams: { v?: string } }) {
   const { supabase } = await requireActive(), today = todayIst();
-  const [{ data, error }, { data: vendors }, cash, { data: dates }, { data: before }, { data: letters }] = await Promise.all([
+  const [{ data, error }, { data: vendors }, cash, { data: dates }, { data: before }, { data: letters }, { data: credits }] = await Promise.all([
     supabase.from('v_payables').select('*').gt('open_amount', 0).order('due_date', { nullsFirst: false }).limit(500),
     supabase.from('vendors').select('id, name').neq('status', 'candidate'), loadTills(supabase),
     supabase.from('fin_cash_dates').select('item, plan_on, hold, note').limit(1000),
     supabase.from('fin_payments').select('paid_on, hakedis!inner(period_end)').order('paid_on', { ascending: false }).limit(100),
     supabase.rpc('fn_letter_pays'),
+    supabase.from('po_returns').select('doc_id, invoices(invoice_no, vendor_id, currency)').not('credit_id', 'is', null).is('closed_on', null).limit(500),
   ]);
   const rows = (data ?? []) as Row[], docs = await payDocs(supabase, rows as any[]), short = rows.filter((r) => gaps(docs.of(r.vendor_id, r.project_id)).length).length, name = new Map((vendors ?? []).map((v) => [v.id, v.name]));
   // A subcontractor's month has no due date: it is expected as many days after the period as the last hundred were paid
   const waits = (before ?? []).map((b: any) => dayDiff(b.hakedis.period_end, b.paid_on)), usual = waits.length ? Math.round(waits.reduce((a, n) => a + n, 0) / waits.length) : 30;
   // What the weekly cash page decided for a payment: held, or another day
   const plan = new Map((dates ?? []).map((d) => [d.item as string, d])), of = (r: Row) => plan.get(`${r.kind}:${r.id}`), byBank = new Map(((letters ?? []) as { invoice_id: string; letter_id: string; number: string | null; pay_on: string }[]).map((l) => [l.invoice_id, l])), day = (r: Row) => (of(r)?.plan_on as string | undefined) ?? byBank.get(r.id)?.pay_on ?? (r.due_date ? addDays(r.due_date, r.kind === 'hakedis' ? usual : 0) : today), sum = (l: Row[]) => l.reduce((a, r) => a + Number(r.open_amount), 0);
+  // A credit note of the firm that nobody has taken off a bill yet
+  const spare = new Map(((credits ?? []) as any[]).filter((c) => c.invoices).map((c) => [`${c.invoices.vendor_id}|${c.invoices.currency}`, { id: c.doc_id as string, no: c.invoices.invoice_no as string }]));
   const held = rows.filter((r) => of(r)?.hold), free = rows.filter((r) => !of(r)?.hold).sort((a, b) => day(a).localeCompare(day(b))), week = addDays(today, 7), list = { now: free.filter((r) => day(r) <= week), later: free.filter((r) => day(r) > week), held }, view = sp.v === 'later' || sp.v === 'held' ? sp.v : 'now';
   // Currencies are not mixed
   const currencies = [...new Set(rows.map((r) => r.currency))].sort((a, b) => Number(b === 'TRY') - Number(a === 'TRY') || a.localeCompare(b)), firms = new Map<string, number>();
@@ -61,6 +64,7 @@ export default async function Payments({ searchParams: sp }: { searchParams: { v
                   <span className="max-lg:col-span-2 lg:text-end">{p?.hold ? <Pill tone="gold">{tx('on hold')}</Pill> : <Pill tone={n < 0 ? 'danger' : n <= 7 ? 'warn' : 'muted'}>{n < 0 ? tx('{n} days past due', { n: -n }) : n === 0 ? tx('due today') : tx('in {n} days', { n })}</Pill>}</span>
                 </div>
                 {p && <p className="mt-0.5 text-[12px] text-gold">{p.hold ? tx('Held on the weekly cash page') : tx('planned for {d}', { d: fmtDay(p.plan_on) })}{p.note ? ` · ${p.note}` : ''} <Link href="/app/cost/cash-weeks" className="hover:underline">→</Link></p>}
+                {spare.has(`${r.vendor_id}|${r.currency}`) && <p className="mt-0.5 text-[12px] text-warn">{tx('Their credit note {n} is not used yet: take it off before you pay.', { n: spare.get(`${r.vendor_id}|${r.currency}`)!.no })} <Link href={`/app/procurement/returns?id=${spare.get(`${r.vendor_id}|${r.currency}`)!.id}`} className="hover:underline">→</Link></p>}
                 {lc ? <p className="mt-0.5 text-[12px] text-gold">{tx('No transfer: the bank pays it on {d} through the letter of credit {n}', { d: fmtDay(lc.pay_on), n: lc.number ?? '' })} <Link href={`/app/financing/letters?id=${lc.letter_id}`} className="hover:underline">→</Link></p> : <details className="mt-1"><summary className="cursor-pointer select-none text-[12px] text-gold">{tx('Record payment')}</summary>
                   <form action={addPayment} className="mt-2 grid grid-cols-2 items-end gap-2 rounded-lg border border-border bg-canvas p-2.5 sm:grid-cols-[150px_160px_minmax(0,1fr)_auto]">
                     <label className="text-[11px] text-muted">{tx('Date')}<DateField name="paid_on" max={today} defaultValue={today} /></label>

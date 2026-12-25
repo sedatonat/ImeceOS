@@ -20,8 +20,9 @@ export default async function Fatura({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
   const { data: inv } = await supabase.from('invoices').select('*, vendors(name), po(id, number, title)').eq('id', params.id).maybeSingle();
   if (!inv) notFound();
-  const [{ data: lines }, { data: m }, { data: rent }] = await Promise.all([supabase.from('invoice_lines').select('*').eq('invoice_id', inv.id), inv.po_id ? supabase.from('v_match').select('*').eq('po_id', inv.po_id).order('item_no') : { data: [] as any[] },
-    inv.po_id ? { data: null } : supabase.from('eq_rental_bills').select('id, period, status').eq('invoice_id', inv.id).maybeSingle()]);
+  const [{ data: lines }, { data: m }, { data: rent }, { data: back }] = await Promise.all([supabase.from('invoice_lines').select('*').eq('invoice_id', inv.id), inv.po_id ? supabase.from('v_match').select('*').eq('po_id', inv.po_id).order('item_no') : { data: [] as any[] },
+    inv.po_id ? { data: null } : supabase.from('eq_rental_bills').select('id, period, status').eq('invoice_id', inv.id).maybeSingle(),
+    Number(inv.net_amount) < 0 ? supabase.from('po_returns').select('doc_id, stock_docs(number)').eq('credit_id', inv.id).maybeSingle() : { data: null }]);
   const check = rent ? `/app/equipment/rental-invoices?m=${rent.period}&id=${rent.id}` : '';
   const locked = ['approved', 'paid'].includes(inv.status);
   const docs = inv.status === 'paid' ? null : await payDocs(supabase, [inv]);
@@ -44,6 +45,7 @@ export default async function Fatura({ params }: { params: { id: string } }) {
             </StatGrid>);
         })()}
         {docs && <PayDocs docs={docs.of(inv.vendor_id, inv.project_id)} vendorId={inv.vendor_id} error={docs.error} />}
+        {back && <p className="card px-4 py-3 text-[13px]">{tx('Credit note for goods that went back with the slip {n}.', { n: (back as any).stock_docs?.number ?? '' })} <Link href={`/app/procurement/returns?id=${(back as any).doc_id}`} className="text-gold hover:underline">{tx('Follow the return')}</Link></p>}
         <div className="card flex flex-wrap items-end gap-2 p-3">
           {inv.status === 'matched' && <form action={setInvoiceStatus}><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">{tx('Approve for payment')}</button></form>}
           {inv.status === 'exception' && <form action={setInvoiceStatus} className="flex gap-2"><input type="hidden" name="id" value={inv.id} /><input type="hidden" name="to" value="approved" /><input name="reason" required placeholder={tx('Exception approval reason')} className="input !w-72" /><button className="btn-gold">{tx('Approve with reason')}</button></form>}

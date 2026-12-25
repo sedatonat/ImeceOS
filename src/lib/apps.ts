@@ -33,6 +33,7 @@ export const APPS: App[] = [
         { href: '/app/supply-chain/scorecard', key: 'K', label: tx('Scorecard'), icon: 'Gauge' },
         { href: '/app/supply-chain/scenario', key: 'S', label: tx('Scenario desk'), icon: 'Workflow' },
         { href: '/app/supply-chain/real-cost', label: tx('Real cost of an order'), icon: 'Calculator' },
+        { href: '/app/supply-chain/together', label: tx('Buy together'), icon: 'Combine' },
       ] },
       { title: tx('Modules'), items: [
         { href: '/app/mod/procurement', key: 'P', label: tx('Procurement'), icon: 'ShoppingCart' },
@@ -57,6 +58,7 @@ export const APPS: App[] = [
         { href: '/app/procurement/categories', label: tx('Category strategy'), icon: 'Shapes' },
         { href: '/app/procurement/prices', label: tx('Price tracking'), icon: 'BarChart3' },
         { href: '/app/procurement/closing', label: tx('Orders to close'), icon: 'PackageCheck' },
+        { href: '/app/procurement/returns', label: tx('Goods that went back'), icon: 'Undo2' },
       ] },
       { title: tx('MR operations'), items: [
         { href: '/app/requisitions', key: 'M', label: tx('Find MR'), count: c.mrOpen, icon: 'Search' },
@@ -142,6 +144,7 @@ export const APPS: App[] = [
         { href: '/app/wms/counts', label: tx('Count programme'), icon: 'ClipboardCheck' },
         { href: '/app/wms/pulse', label: tx('In and out pulse'), icon: 'BarChart3' },
         { href: '/app/wms/surplus', label: tx('Another site has it'), icon: 'ArrowLeftRight' },
+        { href: '/app/wms/handed', label: tx('Material given to subcontractors'), icon: 'HardHat' },
       ] },
       { title: tx('Stock'), items: [
         { href: '/app/warehouse', key: 'A', label: tx('Warehouse overview'), icon: 'Warehouse', exact: true },
@@ -271,6 +274,7 @@ export const APPS: App[] = [
         { href: '/app/site/daily', key: 'G', label: tx('Daily report'), icon: 'NotebookPen' },
         { href: '/app/site/result', key: 'S', label: tx('Yesterday\'s result'), icon: 'Gauge' },
         { href: '/app/site/extra', key: 'E', label: tx('Extra-work tickets'), icon: 'FileSignature' },
+        { href: '/app/site/concrete', key: 'C', label: tx('Concrete check'), icon: 'Droplets' },
         { href: '/app/site/puantaj', key: 'P', label: tx('Timesheets'), icon: 'Clock' },
         { href: '/app/site/kira', key: 'K', label: tx('Site rentals'), icon: 'Clock' },
       ] },
@@ -289,6 +293,7 @@ export const APPS: App[] = [
       ] },
       { title: tx('Site operations'), items: [
         { href: '/app/equipment/usage', key: 'G', label: tx('Daily usage'), icon: 'NotebookPen' },
+        { href: '/app/equipment/fuel', key: 'Y', label: tx('Fuel check'), icon: 'Fuel' },
         { href: '/app/equipment/inspections', key: 'M', label: tx('Inspection · checks'), icon: 'ClipboardCheck' },
         { href: '/app/equipment/tools', key: 'Z', label: tx('Tool custody'), icon: 'ArrowLeftRight' },
         { href: '/app/equipment/procurement', label: tx('Requisitions and orders'), icon: 'ShoppingCart' },

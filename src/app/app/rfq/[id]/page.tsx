@@ -1,5 +1,6 @@
 import DateField from '@/components/DateField';
 import Link from 'next/link';
+import { loadProjects } from '@/lib/design-server';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
@@ -46,6 +47,9 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active'),
     supabase.from('category_codes').select('code, name').order('code'),
   ]);
+  // Which requisition, and which site, asked for a line: a request can carry the lines of several sites (0167)
+  const wanted = tab === 'kalem' ? (lines ?? []).map((l) => l.mr_line_id).filter(Boolean) : [], [{ data: from }, places] = wanted.length ? await Promise.all([supabase.from('mr_lines').select('id, mr(id, number, project_id)').in('id', wanted), loadProjects(supabase)]) : [{ data: [] as any[] }, null];
+  const asker = (id?: string | null) => { const m = (from ?? []).find((x: any) => x.id === id) as any; return m?.mr ? { id: m.mr.id as string, number: m.mr.number as string, site: places?.of(m.mr.project_id)?.name ?? '' } : null; };
   const { data: members } = await supabase.from('rfq_members').select('*').eq('rfq_id', r.id).order('added_at').order('user_id').order('role');
   const ROLES: [string, string][] = [['originator', tx('Additional RFQ owner')], ['tech_admin', tx('Technical evaluator')], ['viewer', tx('Observer (sees bid tab)')]];
   const aw = awards ?? [];
@@ -205,7 +209,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
           <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th>{tx('MR item')}</th></tr></thead>
             <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}
               {open && lk && <details><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary><form action={updateRfqLine} className="mt-2 grid gap-2 sm:grid-cols-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="rfq_id" value={r.id} /><LineFields fields={RFQ_LINE_EXTRA} lk={lk} row={l} id={'rl' + l.id} /><button className="btn-ghost !py-1 sm:col-span-3">{tx('Save')}</button></form></details>}
-            </td><td className="text-end">{fmtNum(l.qty, 3)}</td><td>{l.unit}</td><td className="text-[11px] text-muted">{l.mr_line_id ? tx('linked') : tx('free item')}</td></tr>)}</tbody></table></div>
+            </td><td className="text-end">{fmtNum(l.qty, 3)}</td><td>{l.unit}</td><td className="text-[11px] text-muted">{asker(l.mr_line_id) ? <><Link href={`/app/requisitions/${asker(l.mr_line_id)!.id}`} className="whitespace-nowrap text-gold hover:underline">{asker(l.mr_line_id)!.number}</Link><span className="block">{asker(l.mr_line_id)!.site}</span></> : l.mr_line_id ? tx('linked') : tx('free item')}</td></tr>)}</tbody></table></div>
           {open && <form action={addRfqLine} className="mt-3 grid gap-2 sm:grid-cols-6"><input type="hidden" name="rfq_id" value={r.id} /><input name="item_no" placeholder="#" className="input" /><input name="description" required placeholder={tx('Item description')} className="input sm:col-span-3" /><input name="qty" required placeholder={tx('Qty')} className="input" /><input name="unit" defaultValue="EA" className="input" /><button className="btn-ghost sm:col-span-6 sm:w-32">{tx('+ Item')}</button></form>}
         </section>
       )}

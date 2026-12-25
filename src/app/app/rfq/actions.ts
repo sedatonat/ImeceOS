@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
-import { fail } from '@/lib/fail';
+import { fail, ok } from '@/lib/fail';
 import { moneyIn, num, str } from '@/lib/form';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
@@ -197,15 +197,19 @@ export async function createPoFromAward(f: FormData) {
   if (dec?.outcome !== 'selected') fail(tx('Record the award decision and its reason before creating the order (Award decision table).'));
   const { data: qs } = await supabase.from('rfq_quotes').select('rfq_line_id, unit_price, currency, round').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).order('round', { ascending: false });
   const price = (lid: string) => qs?.find((q) => q.rfq_line_id === lid);
-  const project_id = rfq.project_id ?? rfq.mr?.project_id;
-  const { data: po, error } = await supabase.from('po').insert({ project_id, vendor_id, title: rfq.title, currency: price((aw[0] as any).rfq_lines.id)?.currency ?? 'TRY', division: rfq.mr?.division ?? '200', commodity: rfq.mr?.commodity ?? 'GEN', budget_item: rfq.mr?.budget_item, rfq_id, bidding_type: rfq.rfq_type === 'sole_source' ? 'sole_source' : rfq.rfq_type === 'e_auction' ? 'e_auction' : 'competitive' }).select('id, number').single();
-  if (error) fail(error.message);
   const { data: mls } = await supabase.from('mr_lines_r').select('*').in('id', aw.map((a: any) => a.rfq_lines.mr_line_id).filter(Boolean));
-  const rows = aw.map((a: any, i: number) => { const ml = mls?.find((m) => m.id === a.rfq_lines.mr_line_id); return { po_id: po.id, mr_line_id: a.rfq_lines.mr_line_id, item_no: i + 1, description: a.rfq_lines.description, qty: a.qty, unit: a.rfq_lines.unit, unit_price: price(a.rfq_lines.id)?.unit_price ?? 0, cost_code: ml?.cost_code, wps_code: ml?.wps_code, ros_date: ml?.ros_date, tag_no: ml?.tag_no, drawing_no: ml?.drawing_no, stock_code: a.rfq_lines.stock_code ?? ml?.stock_code, material_type: a.rfq_lines.material_type ?? ml?.material_type, buyer: ml?.buyer, category_code: a.rfq_lines.category_code ?? ml?.category_code, third_party_code: a.rfq_lines.third_party_code ?? ml?.third_party_code, brand: a.rfq_lines.brand ?? ml?.brand, model: a.rfq_lines.model ?? ml?.model, classification_1: ml?.classification_1, classification_2: ml?.classification_2 }; });
+  const { data: mrs } = mls?.length ? await supabase.from('mr').select('id, project_id, division, commodity, budget_item').in('id', [...new Set(mls.map((m) => m.mr_id))]) : { data: [] as any[] };
+  // A request can carry the lines of several sites (0167): every site gets its own order.
+  const line = (a: any) => mls?.find((m) => m.id === a.rfq_lines.mr_line_id), asker = (a: any) => mrs?.find((m) => m.id === line(a)?.mr_id), site = (a: any): string => asker(a)?.project_id ?? rfq.project_id ?? rfq.mr?.project_id, sites = [...new Set(aw.map(site))];
+  const head = (id: string) => { const own = aw.filter((a) => site(a) === id), m = rfq.mr ?? asker(own[0]); return { project_id: id, vendor_id, title: rfq.title, currency: price((own[0] as any).rfq_lines.id)?.currency ?? 'TRY', division: m?.division ?? '200', commodity: m?.commodity ?? 'GEN', budget_item: m?.budget_item ?? null, rfq_id, bidding_type: rfq.rfq_type === 'sole_source' ? 'sole_source' : rfq.rfq_type === 'e_auction' ? 'e_auction' : 'competitive' }; };
+  const { data: pos, error } = await supabase.from('po').insert(sites.map(head)).select('id, number, project_id');
+  if (error) fail(error.message);
+  const rows = sites.flatMap((id) => aw.filter((a) => site(a) === id).map((a: any, i: number) => { const ml = line(a); return { po_id: pos!.find((p) => p.project_id === id)!.id, mr_line_id: a.rfq_lines.mr_line_id, item_no: i + 1, description: a.rfq_lines.description, qty: a.qty, unit: a.rfq_lines.unit, unit_price: price(a.rfq_lines.id)?.unit_price ?? 0, cost_code: ml?.cost_code, wps_code: ml?.wps_code, ros_date: ml?.ros_date, tag_no: ml?.tag_no, drawing_no: ml?.drawing_no, stock_code: a.rfq_lines.stock_code ?? ml?.stock_code, material_type: a.rfq_lines.material_type ?? ml?.material_type, buyer: ml?.buyer, category_code: a.rfq_lines.category_code ?? ml?.category_code, third_party_code: a.rfq_lines.third_party_code ?? ml?.third_party_code, brand: a.rfq_lines.brand ?? ml?.brand, model: a.rfq_lines.model ?? ml?.model, classification_1: ml?.classification_1, classification_2: ml?.classification_2 }; }));
   const { error: e2 } = await supabase.from('po_lines').insert(rows);
   if (e2) fail(e2.message);
-  await audit(supabase, user, 'po_from_rfq', po.number, { rfq_id });
-  redirect(`/app/orders/${po.id}`);
+  for (const p of pos!) await audit(supabase, user, 'po_from_rfq', p.number, { rfq_id });
+  if (pos!.length > 1) ok(tx('{n} orders are written, one for each site: {list}', { n: pos!.length, list: pos!.map((p) => p.number).join(', ') }), path(rfq_id, 'odul'));
+  redirect(`/app/orders/${pos![0].id}`);
 }
 
 export async function addMessage(f: FormData) {
