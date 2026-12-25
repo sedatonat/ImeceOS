@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
-import { Empty, Props, Section, SidePanel, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, MoreFields, Props, Section, SidePanel, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { amountInput, fmtDate, pctText } from '@/lib/format';
 import { COST_TYPES, ctName, escWeights, fxTo, loadProjects, loadRevenue, resolveCur, STATUS_TR } from '@/lib/finance';
@@ -88,26 +88,28 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
               <form action={savePrimeContract} className="mt-3 grid gap-2 sm:grid-cols-6">
                 <input type="hidden" name="project_id" value={pid} />{k && <input type="hidden" name="id" value={k.id} />}
                 <input name="number" defaultValue={k?.number ?? 'PC-01'} placeholder={tx('No.')} className="input" /><input name="title" defaultValue={k?.title ?? ''} placeholder={tx('Title')} className="input sm:col-span-2" /><input name="client_name" defaultValue={k?.client_name ?? ''} placeholder={tx('Client')} className="input sm:col-span-2" /><input name="currency" defaultValue={k?.currency ?? 'TRY'} className="input" />
+                <label className="text-[11px] text-muted">{tx('Start')}<DateField name="start_date" defaultValue={k?.start_date ?? ''} className="input" /></label>
+                <label className="text-[11px] text-muted">{tx('End')}<DateField name="end_date" defaultValue={k?.end_date ?? ''} className="input" /></label>
+                <MoreFields what={tx('retention, advance, VAT, payment days, price escalation, withholding')} open={!!(k?.escalation_enabled || k?.withholding_enabled || k?.vat_wh_enabled)} cols={2}>
                 <label className="text-[11px] text-muted">{tx('Retention %')}<input name="retention_pct" defaultValue={numberInput(k?.retention_pct ?? 5)} className="input" /></label>
                 <label className="text-[11px] text-muted">{tx('Advance amount')}<input name="advance_amount" defaultValue={numberInput(k?.advance_amount ?? 0)} className="input" /></label>
                 <label className="text-[11px] text-muted">{tx('VAT %')}<input name="vat_pct" defaultValue={numberInput(k?.vat_pct ?? 20)} className="input" /></label>
                 <label className="text-[11px] text-muted">{tx('Payment days')}<input name="payment_days" defaultValue={numberInput(k?.payment_days ?? 30)} className="input" /></label>
-                <label className="text-[11px] text-muted">{tx('Start')}<DateField name="start_date" defaultValue={k?.start_date ?? ''} className="input" /></label>
-                <label className="text-[11px] text-muted">{tx('End')}<DateField name="end_date" defaultValue={k?.end_date ?? ''} className="input" /></label>
-                <fieldset className="grid gap-2 rounded-xl border border-border p-3 sm:col-span-3">
+                <fieldset className="grid gap-2 rounded-xl border border-border p-3">
                   <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" name="escalation_enabled" defaultChecked={!!k?.escalation_enabled} /> {tx('Price escalation (index-based) applies')}</label>
                   <label className="text-[11px] text-muted">{tx('Fixed coefficient B (share subject to escalation)')}<input name="escalation_b" defaultValue={numberInput(k?.escalation_b ?? 0.9)} className="input" /></label>
                   <label className="text-[11px] text-muted">{tx('Indices · each line: code;name;weight;base index (weights total 1)')}
                     <textarea name="escalation_weights" rows={4} className="input font-mono text-[12px]" defaultValue={escWeights(k).map((w) => `${w.code};${w.name};${numberInput(w.weight)};${numberInput(w.base)}`).join('\n')} placeholder={tx('UFE;PPI general;0,40;3421,50\nIS;Minimum wage index;0,30;100\nDEM;Rebar;0,20;2985,10\nCIM;Cement;0,10;2710,30')} /></label>
                   <p className="text-[11px] text-muted">{tx('F = this period\'s work × B × (Pn − 1), Pn = Σ weight × (period index ÷ base index).')}</p>
                 </fieldset>
-                <fieldset className="grid content-start gap-2 rounded-xl border border-border p-3 sm:col-span-3">
+                <fieldset className="grid content-start gap-2 rounded-xl border border-border p-3">
                   <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" name="withholding_enabled" defaultChecked={!!k?.withholding_enabled} /> {tx('Withholding tax (income/corporate tax deduction) applies')}</label>
                   <label className="text-[11px] text-muted">{tx('Withholding tax %')}<input name="withholding_pct" defaultValue={numberInput(k?.withholding_pct ?? 3)} className="input" /></label>
                   <p className="text-[11px] text-muted">{tx('Tax base: this period\'s work + price escalation. The rate is entered according to the contract and legislation.')}</p>
                   <label className="mt-2 flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" name="vat_wh_enabled" defaultChecked={!!k?.vat_wh_enabled} /> {tx('VAT withholding applies')}</label>
                   <span className="flex items-center gap-1 text-[11px] text-muted">{tx('Ratio')} <input name="vat_wh_num" defaultValue={numberInput(k?.vat_wh_num ?? 4)} className="input !w-16 text-end" /> / <input name="vat_wh_den" defaultValue={numberInput(k?.vat_wh_den ?? 10)} className="input !w-16 text-end" /> <span>{tx('(4/10 in construction work)')}</span></span>
                 </fieldset>
+                </MoreFields>
                 <button className="btn-gold sm:col-span-6 sm:justify-self-start">{tx('Save')}</button>
               </form>
             </details>

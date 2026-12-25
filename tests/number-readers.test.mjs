@@ -37,6 +37,14 @@ test('the box above a column reads its number the same way', () => {
   assert.deepEqual(asked.filter(([k]) => k === 'gte' || k === 'or'), [['gte', 'net', 1250], ['or', none('net')]]);
 });
 
+test('the search box finds the words in any order, each in some text column', () => {
+  const asked = []; const q = new Proxy({}, { get: (_, k) => (...a) => { asked.push([k, ...a]); return q; } });
+  const def = { table: 't', columns: [{ key: 'no', label: 'No' }, { key: 'name', label: 'Name', type: 'text' }, { key: 'net', label: 'Net', type: 'num' }], sort: 'no' };
+  applyGrid(q, def, { q: '  20005  (pump) ' });
+  assert.deepEqual(asked.filter(([k]) => k === 'or').map((a) => a[1]), ['no.ilike.*20005*,name.ilike.*20005*', 'no.ilike.*pump*,name.ilike.*pump*']);
+  asked.length = 0; applyGrid(q, def, { q: ' , ' }); assert.equal(asked.filter(([k]) => k === 'or').length, 0);
+});
+
 test('a definition list from a spreadsheet: numbers follow the file, a wrong one stops the whole list', () => {
   const [sheet, col] = Object.values(SHEETS).flatMap((s) => s.cols.filter((c) => c.type === 'num').map((c) => [s, c]))[0];
   const rows = (v) => [sheet.cols.map((c) => c.label), sheet.cols.map((c) => (c === col ? v : c.type ? '' : 'x'))];

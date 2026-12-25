@@ -8,6 +8,8 @@ import { tx } from '@/lib/tx';
 export type Start = {
   me: string; can: Partial<Record<Kind | 'crews', boolean>>; projects: { id: string; code: string; name: string }[];
   crews: { p: string; crew: string; trade: string | null; n: number }[]; places: PhonePlace[]; warehouses: { id: string; name: string }[]; items: PhoneItem[];
+  /** The last report of each site, at most a week old (0172). */
+  last?: { p: string; d: string; work: string | null; plan: string | null }[];
   /** Lists of 0147; a phone that kept its lists before that has none of them yet. */
   more?: {
     jobs: { id: string; p: string; crew: string; name: string; unit: string }[]; crews: { p: string; crew: string; n: number }[]; firms: { p: string; id: string; name: string }[]; signers: { p: string; name: string; role: string | null }[];

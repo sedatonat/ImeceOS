@@ -24,12 +24,9 @@ export const OPS = LC<[string, string][]>([['cs', 'contains'], ['eq', 'equals'],
 
 /** Grid rules: text "contains", number and date "greater than", numeric id equals, select equals; advanced search AND/OR. */
 export function applyGrid(q: any, def: GridDef, sp: Params) {
-  // Quick search (toolbar): "contains" over text columns, joined with OR.
-  if (sp.q?.trim()) {
-    const t = sp.q.trim().replace(/[,()*]/g, ' ');
-    const txt = def.columns.filter((c) => !c.type || c.type === 'text').map((c) => `${c.key}.ilike.*${t}*`);
-    if (txt.length) q = q.or(txt.join(','));
-  }
+  // Quick search (toolbar): every word has to stand in some text column, in any order ("20005 pump" finds the pump of that job).
+  const txt = def.columns.filter((c) => !c.type || c.type === 'text');
+  if (txt.length) for (const w of (sp.q ?? '').replace(/[,()*]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 6)) q = q.or(txt.map((c) => `${c.key}.ilike.*${w}*`).join(','));
   for (const c of def.columns) {
     const v = sp['f_' + c.key];
     if (!v) continue;

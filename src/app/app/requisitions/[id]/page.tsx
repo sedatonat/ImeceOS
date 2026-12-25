@@ -13,7 +13,7 @@ import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { roleLabel } from '@/lib/approval';
 import { ROLES } from '@/lib/master';
 import { MAT_TYPE, URGENCY } from '@/lib/grids';
-import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, revise, closeMr, updateMr, addApprover, toggleBlock, setStockReason, updateMrLine } from '../actions';
+import { addLine, removeLine, issueForApproval, decide, revoke, claimForEdit, revise, closeMr, updateMr, addApprover, toggleBlock, setStockReason, updateMrLine, copyMr } from '../actions';
 import LineFields from '@/components/LineFields';
 import { MR_LINE_EXTRA } from '@/lib/line-fields';
 import { procLookups } from '@/lib/lookups';
@@ -99,6 +99,7 @@ importance (status actions first, then outputs). */}
             <form action={revise}><input type="hidden" name="id" value={mr.id} /><button className="btn-ghost">{tx('Revise')}</button></form>
           </>
         )}
+        <form action={copyMr}><input type="hidden" name="id" value={mr.id} /><button className="btn-ghost" title={tx('Opens a new draft with the same items')}>{tx('Copy as new')}</button></form>
         <a href={`/api/print/mr/${mr.id}`} target="_blank" className="btn-ghost">{tx('Print')}</a>
         <Link href={`/app/requisitions/${mr.id}?sekme=durum`} className="btn-ghost">{tx('Item status report')}</Link>
         <a href={`/api/rfp/${mr.id}`} className="btn-ghost" title={tx('Request for proposal (RFP) Excel file')}>RFP (Excel)</a>

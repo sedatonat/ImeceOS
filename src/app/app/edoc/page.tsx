@@ -2,7 +2,7 @@ import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Props, Section, SidePanel, StatusPill, StatusTabs, Timeline } from '@/components/ui';
+import { Empty, Field, MoreFields, Props, Section, SidePanel, StatusPill, StatusTabs, Timeline } from '@/components/ui';
 import { dbMessage } from '@/lib/db-message';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtMoney } from '@/lib/format';
@@ -24,12 +24,14 @@ function Receiver({ name }: { name?: string }) {
     <>
       <Field label={tx('Receiver tax no. / national ID')} required><input name="c_id" required inputMode="numeric" className="input" /></Field>
       <Field label={tx('Receiver title')} required={false}><input name="c_name" defaultValue={name} className="input" /></Field>
+      <MoreFields title={tx('Receiver details')} what={tx('tax office, address; first and last name for a person')}>
       <Field label={tx('Tax office')}><input name="c_tax_office" className="input" /></Field>
       <Field label={tx('Province')}><input name="c_city" className="input" /></Field>
       <Field label={tx('District')}><input name="c_district" className="input" /></Field>
       <Field label={tx('Address')}><input name="c_street" className="input" /></Field>
       <Field label={tx('First name (if national ID)')}><input name="c_first_name" className="input" /></Field>
       <Field label={tx('Last name (if national ID)')}><input name="c_family_name" className="input" /></Field>
+      </MoreFields>
     </>
   );
 }
@@ -188,14 +190,16 @@ export default async function Edoc({ searchParams }: { searchParams: SP }) {
             <Field label={tx('Unit')}><select name="unit" className="input"><option value="C62">{tx('Piece')}</option><option value="MTR">{tx('Metre')}</option><option value="MTK">m²</option><option value="MTQ">m³</option><option value="KGM">kg</option><option value="TNE">{tx('Tonne')}</option><option value="HUR">{tx('Hour')}</option><option value="DAY">{tx('Day')}</option></select></Field>
             <Field label={tx('Unit price')} required><input name="price" required inputMode="decimal" className="input" /></Field>
             <Field label={tx('Currency')}><select name="currency" className="input"><option>TRY</option><option>USD</option><option>EUR</option></select></Field>
-            <Field label={tx('Exchange rate (if foreign currency)')}><input name="fx_rate" inputMode="decimal" className="input" /></Field>
             <Field label={tx('VAT %')}><select name="vat" className="input" defaultValue="20"><option>20</option><option>10</option><option>1</option><option>0</option></select></Field>
+            <MoreFields title={tx('Tax and scenario')} what={tx('exchange rate, exemption, withholding, scenario, note')}>
+            <Field label={tx('Exchange rate (if foreign currency)')}><input name="fx_rate" inputMode="decimal" className="input" /></Field>
             <Field label={tx('Exemption code (VAT 0)')}><input name="exemption" placeholder={tx('e.g. 301')} className="input" /></Field>
             <Field label={tx('Exemption description')}><input name="exemption_reason" className="input" /></Field>
             <Field label={tx('Withholding code')}><select name="wh_code" className="input" defaultValue=""><option value="">{tx('None')}</option>{WITHHOLDING_CODES.map((w) => <option key={w.code} value={w.code}>{w.code} · {w.label}</option>)}</select></Field>
             <Field label={tx('Withholding rate %')} hint={tx('4/10 → 40')}><input name="wh_rate" defaultValue="40" inputMode="numeric" className="input" /></Field>
             <Field label={tx('Scenario')}><select name="scenario" className="input"><option value="TEMEL">{tx('Basic')}</option><option value="TICARI">{tx('Commercial')}</option></select></Field>
             <Field label={tx('Note')} wide><input name="note" className="input" /></Field>
+            </MoreFields>
             <button className="btn-gold sm:col-span-2">{tx('Create draft')}</button>
           </form>
         </SidePanel>
