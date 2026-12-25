@@ -14,7 +14,7 @@ export default async function RoundsBox({ supabase, rfqId, open, names }: { supa
   const [{ data: rounds }, { data: stale }, { data: fx }, { data: can }] = await Promise.all([
     supabase.from('rfq_rounds').select('*').eq('rfq_id', rfqId).order('round_no'),
     supabase.from('v_rfq_mr_rev_stale').select('*').eq('rfq_id', rfqId).maybeSingle(),
-    supabase.from('v_rfq_fx_stale').select('*').eq('rfq_id', rfqId),
+    supabase.from('v_rfq_fx_stale').select('*').eq('rfq_id', rfqId).order('quote_date').order('vendor_id').order('currency'),
     supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.rfq.new_round' }),
   ]);
   const canQuote = !!can;

@@ -24,7 +24,7 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
   const { data: who } = editors.length ? await supabase.from('profiles').select(REFS.people.cols).in('id', editors) : { data: [] };
   const names = new Map(((who ?? []) as any[]).map((p) => [p.id, REFS.people.label(p)]));
   const [{ data: memberships }, { data: groupList }] = m.key === 'stok'
-    ? await Promise.all([supabase.from('stock_code_groups').select('stock_code, group_code').limit(5000), supabase.from('material_groups').select('code, name').order('code').limit(2000)])
+    ? await Promise.all([supabase.from('stock_code_groups').select('stock_code, group_code').order('stock_code').order('group_code').limit(5000), supabase.from('material_groups').select('code, name').order('code').limit(2000)])
     : [{ data: [] }, { data: [] }];
   const { data: files } = m.files ? await supabase.from('attachments').select('id, doc_id, file_name').eq('doc_type', 'doc_template').limit(2000) : { data: [] };
   const groups = Array.from(new Set(MASTERS.map((x) => x.group)));

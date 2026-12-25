@@ -46,7 +46,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
     supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active'),
     supabase.from('category_codes').select('code, name').order('code'),
   ]);
-  const { data: members } = await supabase.from('rfq_members').select('*').eq('rfq_id', r.id);
+  const { data: members } = await supabase.from('rfq_members').select('*').eq('rfq_id', r.id).order('added_at').order('user_id').order('role');
   const ROLES: [string, string][] = [['originator', tx('Additional RFQ owner')], ['tech_admin', tx('Technical evaluator')], ['viewer', tx('Observer (sees bid tab)')]];
   const aw = awards ?? [];
   const B = bidders ?? [];

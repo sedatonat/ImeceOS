@@ -16,7 +16,7 @@ export default async function UserCard({ params }: { params: { id: string } }) {
   const [{ data: p }, { data: roles }, { data: ur }, { data: mp }, { data: fp }, { data: ov }] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', params.id).maybeSingle<Profile>(), supabase.from('access_roles').select('*').order('name'),
     supabase.from('user_roles').select('role_name').eq('user_id', params.id), supabase.from('role_module_perms').select('*'), supabase.from('role_field_perms').select('*'),
-    supabase.from('user_perm_overrides').select('*').eq('user_id', params.id),
+    supabase.from('user_perm_overrides').select('*').eq('user_id', params.id).order('module').order('field'),
   ]);
   if (!p) notFound();
   const mine = (ur ?? []).map((x) => x.role_name);

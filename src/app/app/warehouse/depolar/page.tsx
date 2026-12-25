@@ -9,7 +9,7 @@ export default async function Depolar() {
     supabase.from('warehouses').select('*, projects(job_no)').order('code'),
     supabase.from('locations').select('*').order('code'),
     supabase.from('warehouse_users').select('*'),
-    supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active'),
+    supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name').order('last_name').order('id'),
     supabase.from('projects').select('id, job_no, name').order('job_no'),
   ]);
   return (

@@ -209,7 +209,7 @@ async function Participants({ pid, ro }: { pid: string; ro: boolean }) {
   return (
     <div className="card overflow-x-auto">
       <table className="tbl"><thead><tr><th>{tx('Company')}</th><th>{tx('Role on project')}</th><th /></tr></thead>
-        <tbody>{(po ?? []).map((x: any) => <tr key={x.org_id}><td>{x.dc_orgs?.code} · {x.dc_orgs?.name}</td><td>{x.role ?? orgKindLabel(x.dc_orgs?.kind)}</td><td>{!ro && <form action={setProjectOrg}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="org_id" value={x.org_id} /><input type="hidden" name="remove" value="1" /><button className="text-[12px] text-muted hover:text-danger">{tx('Take out')}</button></form>}</td></tr>)}</tbody></table>
+        <tbody>{[...(po ?? [])].sort((a: any, b: any) => (a.dc_orgs?.code ?? '').localeCompare(b.dc_orgs?.code ?? '')).map((x: any) => <tr key={x.org_id}><td>{x.dc_orgs?.code} · {x.dc_orgs?.name}</td><td>{x.role ?? orgKindLabel(x.dc_orgs?.kind)}</td><td>{!ro && <form action={setProjectOrg}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="org_id" value={x.org_id} /><input type="hidden" name="remove" value="1" /><button className="text-[12px] text-muted hover:text-danger">{tx('Take out')}</button></form>}</td></tr>)}</tbody></table>
       {!po?.length && <p className="p-4 text-[13px] text-muted">{tx('No participants defined: pickers show all companies.')}</p>}
       {!ro && <form action={setProjectOrg} className="flex flex-wrap gap-2 border-t border-border p-3"><input type="hidden" name="project_id" value={pid} />
         <select name="org_id" aria-label={tx('Company')} className="input h-9 w-64 py-1">{(orgs ?? []).map((o) => <option key={o.id} value={o.id}>{o.code} · {o.name}</option>)}</select>

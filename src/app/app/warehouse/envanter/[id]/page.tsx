@@ -18,7 +18,7 @@ export default async function InvItem({ params, searchParams }: { params: { id: 
   const [{ data: sum }, { data: mv }, { data: cand }] = await Promise.all([
     supabase.from('inventory_summary').select('*').eq('id', it.id).single(),
     supabase.from('stock_moves').select('qty, created_at, stock_docs(id, number, doc_type), warehouses(code), locations(code)').eq('inventory_item_id', it.id).order('created_at'),
-    !it.po_line_id && searchParams.ara ? supabase.from('v_po_lines').select('id, po_number, item_no, description, qty, unit').ilike('description', `%${searchParams.ara}%`).limit(30) : Promise.resolve({ data: null }),
+    !it.po_line_id && searchParams.ara ? supabase.from('v_po_lines').select('id, po_number, item_no, description, qty, unit').ilike('description', `%${searchParams.ara}%`).order('po_number', { ascending: false }).order('item_no').limit(30) : Promise.resolve({ data: null }),
   ]);
   const locked = Number(sum?.received ?? 0) > 0;
   return (
