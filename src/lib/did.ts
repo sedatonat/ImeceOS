@@ -38,6 +38,14 @@ export function note(was: Did, w: { name: string; call: boolean }, res: { ok: bo
   return { ...was, bad, c: was.c + met, z: was.z + (met ? 0 : 1) };
 }
 
+type Marks = { getAttribute?: (name: string) => string | null } | null | undefined;
+/** Whether a submit changes something. Search and filter forms go by "get", but a button inside one may have a server action of its own (the bulk buttons of a list).
+ *  React marks a server action with the method "post" where the server drew the page, and with a "javascript:" address where the browser did. */
+export function sendsAction(ev: { target: unknown; submitter?: unknown }): boolean {
+  const marked = (el: Marks, how: string, to: string) => el?.getAttribute?.(how)?.toLowerCase() === 'post' || !!el?.getAttribute?.(to)?.startsWith('javascript:');
+  return marked(ev.target as Marks, 'method', 'action') || marked(ev.submitter as Marks, 'formmethod', 'formaction');
+}
+
 export type Said = { tone: 'ok' | 'warn' | 'danger'; what: 'saved' | 'done' | 'nothing' | 'part' | 'not'; more?: string };
 
 /** What to say after an action. `form`: a form was sent (and whether its button says "save"); `went`: the address the action led to, which carries its own message. */

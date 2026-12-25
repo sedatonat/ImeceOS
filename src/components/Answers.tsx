@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2, X } from 'lucide-react';
 import { dbMessage } from '@/lib/db-message';
-import { DID, readDid, sayOf, type Said } from '@/lib/did';
+import { DID, readDid, sayOf, sendsAction, type Said } from '@/lib/did';
 import { L, tx } from '@/lib/tx';
 import { whyLink } from '@/lib/why';
 
@@ -32,9 +32,7 @@ function listen() {
   if (listening) return;
   listening = true;
   document.addEventListener('submit', (ev) => {
-    const f = ev.target;
-    if (!(f instanceof HTMLFormElement) || (f.method === 'get' && !f.getAttribute('action')?.startsWith('javascript:'))) return; // search and filter forms
-    sent = { at: Date.now(), save: /\bsave|kaydet/i.test((ev as SubmitEvent).submitter?.textContent ?? '') };
+    if (sendsAction(ev)) sent = { at: Date.now(), save: /\bsave|kaydet/i.test((ev as SubmitEvent).submitter?.textContent ?? '') };
   }, true);
   const send = window.fetch.bind(window);
   window.fetch = async (input, init) => {

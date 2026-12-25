@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { freshDb } from './db.mjs';
-const { LOOKUPS, metRows, note, readDid, sayOf, writeOf } = await import('../src/lib/did.ts');
+const { LOOKUPS, metRows, note, readDid, sayOf, sendsAction, writeOf } = await import('../src/lib/did.ts');
 
 const root = new URL('../src/', import.meta.url), read = (f) => readFileSync(new URL(f, root), 'utf8');
 const files = readdirSync(root, { recursive: true }).filter((f) => /\.tsx?$/.test(f));
@@ -54,6 +54,18 @@ test('a page the action leads to speaks for itself, unless nothing was changed',
   // no form was sent: a list reading itself again, a tick that saves by itself
   assert.equal(sayOf(one, null, null), null);
   assert.equal(sayOf(bad, null, null)?.what, 'not');
+});
+
+test('buttons that change something are heard inside a search form too', () => {
+  const act = "javascript:throw new Error('A React form was unexpectedly submitted.')";
+  const sent = (form, button) => sendsAction({ target: { getAttribute: (k) => form[k] ?? null }, submitter: button && { getAttribute: (k) => button[k] ?? null } });
+  assert.equal(sent({ method: 'get' }), false);
+  assert.equal(sent({ action: '/app/projects' }, {}), false);
+  assert.equal(sent({}, { formaction: '/app/dcc/mail/new' }), false, 'a button that opens another page with the ticked rows');
+  assert.equal(sent({ method: 'POST', action: '' }, {}), true, 'a form drawn by the server');
+  assert.equal(sent({ action: act }), true, 'a form drawn in the browser');
+  assert.equal(sent({ method: 'get' }, { formmethod: 'POST', formaction: '' }), true, 'lock or retire the ticked rows of a list, drawn by the server');
+  assert.equal(sent({}, { formaction: act }), true, 'the same, drawn in the browser');
 });
 
 test('the list of functions that only look something up agrees with the database', async () => {

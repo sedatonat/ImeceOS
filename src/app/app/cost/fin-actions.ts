@@ -301,18 +301,20 @@ export async function saveClientBilling(f: FormData) {
   const id = str(f, 'id')!;
   const { data: b } = await supabase.from('fin_client_billings').select('status, contract_id, period_no').eq('id', id).single();
   if (b?.status !== 'draft') fail(tx('Only a draft progress payment can be edited.'));
-  const { error } = await supabase.from('fin_client_billings').update({ period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_recovery: num(f, 'advance_recovery') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0, vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
-  if (error) fail(error.message);
   const { data: prevB } = await supabase.from('fin_client_billings').select('id').eq('contract_id', b!.contract_id).eq('period_no', b!.period_no - 1).maybeSingle();
   const prev = prevB ? (await supabase.from('fin_client_billing_lines').select('sov_id, cum_pct').eq('billing_id', prevB.id)).data ?? [] : [];
   const { data: lines } = await supabase.from('fin_client_billing_lines').select('id, sov_id, fin_prime_sov(code)').eq('billing_id', id);
+  const typed: { id: string; v: number }[] = [];
   for (const l of (lines ?? []) as any[]) {
     const v = num(f, `p_${l.id}`); if (v === null) continue;
     const p = Number(prev.find((x) => x.sov_id === l.sov_id)?.cum_pct ?? 0);
     if (v < p) fail(tx('{code}: cumulative % cannot go below the previous progress payment ({b}%).', { code: l.fin_prime_sov?.code, b: p }));
     if (v > 100) fail(tx('{code}: cannot exceed 100%.', { code: l.fin_prime_sov?.code }));
-    await supabase.from('fin_client_billing_lines').update({ cum_pct: v }).eq('id', l.id);
+    typed.push({ id: l.id, v });
   }
+  const { error } = await supabase.from('fin_client_billings').update({ period_end: str(f, 'period_end'), retention_pct: num(f, 'retention_pct') ?? 0, advance_recovery: num(f, 'advance_recovery') ?? 0, other_deductions: num(f, 'other_deductions') ?? 0, vat_pct: num(f, 'vat_pct') ?? 20, notes: str(f, 'notes') }).eq('id', id);
+  if (error) fail(error.message);
+  for (const { id: line, v } of typed) await supabase.from('fin_client_billing_lines').update({ cum_pct: v }).eq('id', line);
   await recalcBilling(supabase, id, f);
   R(`/app/cost/client-payments/${id}`);
 }

@@ -69,6 +69,18 @@ test('a company with nobody on the system answers through document control', asy
   assert.deepEqual([t.dc_reviews[0].status, t.dc_reviews[0].outcome, t.dc_revisions[0].review_status, t.dc_revisions[0].review_code, theirs.completed_by], ['completed', 'C', 'reviewed', 'C', 'bo']);
 });
 
+test('decisions are stored together or not at all: a stored one always moves its document on', async () => {
+  const t = data();
+  t.dc_revisions.push({ id: 'rev2', rev: '01', document_id: 'doc2', dc_documents: { project_id: 'job', number: 'D-2', title: 'Section', locked: false } });
+  await inRequest(() => startWorkflow(as('bo', t), { revs: ['rev', 'rev2'], steps: steps('u:ada', 'u:bo') }));
+  const first = t.dc_wf_doc_steps.filter((d) => d.assignees.includes('ada')), next = t.dc_wf_doc_steps.filter((d) => d.assignees.includes('bo'));
+  const error = await inRequest(() => submitDocSteps(as('ada', t), [{ id: first[0].id, outcome: 'A' }, { id: first[1].id, outcome: '' }]).catch((e) => e));
+  assert.match(decodeURIComponent(error.digest).replaceAll('+', ' '), /Select a review outcome for every document/);
+  assert.deepEqual([first, next].map((x) => x.map((d) => d.status)), [['in_progress', 'in_progress'], ['not_started', 'not_started']]);
+  await inRequest(() => submitDocSteps(as('ada', t), first.map((d) => ({ id: d.id, outcome: 'A' }))));
+  assert.deepEqual([first, next].map((x) => x.map((d) => d.status)), [['completed', 'completed'], ['in_progress', 'in_progress']]);
+});
+
 const db = await freshDb();
 const one = async (sql, p) => (await db.query(sql, p)).rows[0];
 const org = (await one('select id from organizations')).id;

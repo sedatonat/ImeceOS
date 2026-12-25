@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { sendsAction } from '@/lib/did';
 
 /*
  * FormKeeper: keeps the fields of a submitted form in the browser session (sessionStorage).
@@ -41,8 +42,7 @@ export function FormKeeper() {
   useEffect(() => {
     const onSubmit = (ev: Event) => {
       const f = ev.target;
-      if (!(f instanceof HTMLFormElement) || f.hasAttribute('data-nodraft')) return;
-      if (f.method === 'get' && !f.getAttribute('action')?.startsWith('javascript:')) return; // search / filter forms
+      if (!(f instanceof HTMLFormElement) || f.hasAttribute('data-nodraft') || !sendsAction(ev)) return;
       const fields: Field[] = [];
       elems(f).forEach((e, i) => {
         if (!keepable(e)) return;
