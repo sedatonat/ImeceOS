@@ -395,6 +395,7 @@ create table public.fin_finals (
   claims        uuid[] not null default '{}',                                                        -- open claims against him that the closing bill deducts
   bill_id       uuid references public.hakedis(id) on delete set null,                               -- the closing bill
   release_id    uuid references public.hakedis(id) on delete set null,                               -- the bill that gives the rest of the retention back
+  release_claims uuid[] not null default '{}',                                                       -- what that second bill deducts
   closed_on     date,
   owner_id      uuid references auth.users(id) on delete set null,
   note          text check (length(note) <= 1000),
@@ -428,7 +429,7 @@ create table public.fin_final_marks (
   done_by  uuid default auth.uid() references auth.users(id) on delete set null,
   primary key (final_id, key)
 );
-select public.core_setup_table('fin_finals', null, null), public.core_setup_table('fin_final_points', null, null), public.core_setup_table('fin_final_marks', null, null);
+select public.core_setup_table(t, '(select public.can_see_price())', null) from unnest(array['fin_finals', 'fin_final_points', 'fin_final_marks']) t; -- all of it is prices
 
 -- Every subcontract with its figures: worth, done, held back, paid, and what still stands open against it. Amounts without VAT except "due" and "paid".
 create or replace function public.fin_final_list(p_po uuid default null)
@@ -544,7 +545,7 @@ begin
     values (f.po_id, b.period_no + 1, b.period_end + 1, d, case when first then f.keep_pct else 0 end, b.vat_pct, case when first then round(f.agreed - gross - extra, 2) else 0 end, coalesce(cuts, 0), left(words, 300),
       case when first then 'Kesin hesap · ' || to_char(f.agreed_on, 'DD.MM.YYYY') else 'Teminat kesintisinin iadesi' end) returning id into v;
   insert into hakedis_lines(hakedis_id, po_line_id, cum_qty) select v, po_line_id, cum_qty from hakedis_lines where hakedis_id = b.id;
-  if first then update fin_finals set bill_id = v, claims = p_claims where id = f.id; else update fin_finals set release_id = v, claims = claims || p_claims where id = f.id; end if;
+  if first then update fin_finals set bill_id = v, claims = p_claims where id = f.id; else update fin_finals set release_id = v, release_claims = p_claims where id = f.id; end if;
   return v;
 end $$;
 create or replace function public.fin_final_close(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
@@ -552,13 +553,22 @@ declare f fin_finals := fin__final(p_id, 'maliyet.finals.agree');
 begin
   if f.agreed is null or not exists (select 1 from hakedis where id = f.bill_id and status = 'paid') then raise exception 'The closing bill is not paid yet'; end if;
   if f.keep_pct > 0 and not exists (select 1 from hakedis where id = f.release_id and status = 'paid') then raise exception 'A part of the retention is still held back'; end if;
-  update vendor_claims set status = 'offset' where id = any(f.claims) and status in ('open', 'agreed');
+  perform set_config('ime.final', 'on', true); -- whoever closes the account settles what its bills have deducted
+  update vendor_claims set status = 'offset' where id = any(f.claims || f.release_claims) and status in ('open', 'agreed');
+  perform set_config('ime.final', '', true);
   update fin_finals set closed_on = core_today() where id = f.id;
 end $$;
+do $do$ declare d text := pg_get_functiondef('public.vendor_claim_guard()'::regprocedure); a text := 'if v_closing and w3_app_user() then'; begin
+  if position('ime.final' in d) = 0 then
+    if position(a in d) = 0 then raise exception 'patch: vendor_claim_guard'; end if;
+    execute replace(d, a, $b$if v_closing and w3_app_user() and coalesce(current_setting('ime.final', true), '') <> 'on' then$b$);
+  end if;
+end $do$;
 -- When a closing bill is thrown away as a draft the account is simply without a bill again: the claims it would have taken are free.
 create or replace function public.fin_final_free() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   update fin_finals set claims = '{}' where bill_id = old.id and closed_on is null;
+  update fin_finals set release_claims = '{}' where release_id = old.id and closed_on is null;
   return old;
 end $$;
 create trigger fin_final_free before delete on public.hakedis for each row execute function public.fin_final_free();

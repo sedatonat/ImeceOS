@@ -180,10 +180,9 @@ async function Done({ supabase, account, accounts, can }: { supabase: any; accou
 }
 
 async function Files({ supabase, account, accounts, can }: { supabase: any; account?: string; accounts: { id: string; name: string; currency: string; to_on: string | null }[]; can: boolean }) {
-  let q = supabase.from('acc_statements').select('id, cash_account_id, from_on, to_on, opening, closing, file_name, created_at, undone_on, undo_reason, acc_statement_lines(count), profiles:created_by(full_name)').order('to_on', { ascending: false }).order('id').limit(60);
+  let q = supabase.from('acc_statements').select('id, cash_account_id, from_on, to_on, opening, closing, file_name, created_at, undone_on, undo_reason, acc_statement_lines(count)').order('to_on', { ascending: false }).order('id').limit(60);
   if (account) q = q.eq('cash_account_id', account);
-  let { data, error } = await q;
-  if (error) ({ data } = await supabase.from('acc_statements').select('id, cash_account_id, from_on, to_on, opening, closing, file_name, created_at, undone_on, undo_reason, acc_statement_lines(count)').order('to_on', { ascending: false }).order('id').limit(60));
+  const { data } = await q;
   const rows = (data ?? []) as any[];
   return (
     <Section pad={false} title={tx('Loaded statements')}>

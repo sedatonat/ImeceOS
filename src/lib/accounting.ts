@@ -49,6 +49,9 @@ export const SOURCE: Record<string, [string, (id: string) => string]> = L({
   pr_payments: ['Salary payment', () => '/app/payroll'],
   acc_tax_items: ['Tax calendar', () => '/app/accounting/taxes'],
   fin_cheque_moves: ['Cheques and notes', () => '/app/cost/cheques'],
+  fn_loans: ['Loan', () => '/app/financing/loans'],
+  fn_dues: ['Instalment', () => '/app/financing/loans'],
+  fn_letter_draws: ['Letter of credit', () => '/app/financing/letters'],
   fin_prime_contracts: ['Client contract', () => '/app/cost/contracts'],
   organizations: ['Opening entry', () => '/app/accounting/entries'],
 });

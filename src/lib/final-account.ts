@@ -17,7 +17,7 @@ export const MARKS = L({ measure: 'Final measurement signed by both sides', pape
 const n = (v: unknown) => Number(v ?? 0), r2 = (v: number) => Math.round(v * 100) / 100;
 
 export const asRow = (r: any): SubRow => ({ ...r, ...Object.fromEntries(['value', 'changes', 'asked', 'work', 'extra', 'vat_pct', 'keep_rate', 'kept', 'advance_pct', 'advance', 'cut', 'due', 'paid'].map((k) => [k, n(r[k])])), claims: (r.claims ?? []).map((c: any) => ({ ...c, amount: n(c.amount) })), bonds: (r.bonds ?? []).map((b: any) => ({ ...b, amount: n(b.amount) })) });
-export const asFinal = (f: any): Final => ({ ...f, keep_pct: n(f.keep_pct), theirs: f.theirs === null ? null : n(f.theirs), agreed: f.agreed === null ? null : n(f.agreed), claims: f.claims ?? [] });
+export const asFinal = (f: any): Final => ({ ...f, keep_pct: n(f.keep_pct), theirs: f.theirs === null ? null : n(f.theirs), agreed: f.agreed === null ? null : n(f.agreed), claims: [...(f.claims ?? []), ...(f.release_claims ?? [])] });
 export const asPoint = (p: any): Point => ({ ...p, theirs: n(p.theirs), ours: n(p.ours), settled: p.settled === null ? null : n(p.settled) });
 
 /** How much of the contract is done, 0–100. */
