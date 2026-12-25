@@ -15,13 +15,13 @@ const parse = (f, t) => ts.createSourceFile(f, t, ts.ScriptTarget.Latest, true, 
 const lineOf = (sf, n) => sf.getLineAndCharacterOfPosition(n.getStart()).line + 1;
 
 /** Fields that an action file reads as numbers: num(f, 'qty'), between(f, 'days', …), readNumber(str(f, 'rate')), a short name of the file's own
- *  (`const w = (f, k) => … num(f, k)`), a list (`for (const k of ['labor_hours', …]) … num(f, k)`). Names built per row stand with their beginning: "a_". */
+ *  (`const w = (f, k) => … num(f, k)`), moneyIn(f, 'amount'), a list (`for (const k of ['labor_hours', …]) … num(f, k)`). Names built per row stand with their beginning: "a_". */
 const fieldsOf = new Map();
 function numbersOf(f) {
   if (fieldsOf.has(f)) return fieldsOf.get(f);
   const t = text(f), names = new Set();
-  const own = [...t.matchAll(/const (\w+) = \(f: FormData, k: string\) => [^\n]*\bnum\(f, k\)/g)].map((m) => m[1]);
-  const read = `\\b(?:${['num', 'N', 'between', 'readNumber\\((?:str|S)', 'num\\(str', ...own].join('|')})\\((?:f|fd|form), `;
+  const own = [...t.matchAll(/const (\w+) = \(f: FormData, k: string\) => [^\n]*\b(?:num|moneyIn)\(f, k\)/g)].map((m) => m[1]);
+  const read = `\\b(?:${['num', 'moneyIn', 'N', 'between', 'readNumber\\((?:str|S)', 'num\\(str', ...own].join('|')})\\((?:f|fd|form), `;
   for (const m of t.matchAll(new RegExp(`${read}'(\\w+)'`, 'g'))) names.add(m[1]);
   for (const m of t.matchAll(new RegExp(`${read}(?:\`([^\`$]+)\\$\\{|'([^']+)' \\+)`, 'g'))) names.add(m[1] ?? m[2]);
   for (const m of t.matchAll(/for \(const (\w+) of \[([^\]]*)\](?: as const)?\)([^\n]*)/g)) if (new RegExp(`${read}${m[1]}\\)`).test(m[3])) for (const k of m[2].matchAll(/'(\w+)'/g)) names.add(k[1]);

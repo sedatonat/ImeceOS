@@ -25,7 +25,7 @@ const CATALOG_TABLES = new Set(('wps_nodes cost_codes work_items category_codes 
   + 'profiles routine_templates routine_runs acc_accounts acc_cash_accounts acc_posting_rules warehouses site_locations budget_items daily_reports').split(' '));
 
 // Free texts of the demo records (src/locales/demo.ts): translated for English users only, whole values only.
-const DEMO_KEYS = /^(title|name|justification|payment_terms|delivery_location|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|sign|minutes|answer|goods|trouble|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|planned_tomorrow|delays|weather|wind|reference|actions|items?|t|tasks|checklist|issued_by|forum|law|key_points|collateral|papers|remark|next_what|other_party|result|facts|given_by|instruction|consequence|issuer|holder|detail|points|defect|source|what|work|section|question|asked_by|signer_role|reported_by|person|closed|manufacturer|material_info|responsible|fix|gap_fix|contact|drawn_by|zone|zone_name|office|point|sub|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
+const DEMO_KEYS = /^(title|name|why|does|both_for|split_rule|tell_who|justification|payment_terms|delivery_location|label|note|notes|remarks|description|body|comment|text|subject|summary|reason|cause|action|location|area|activity|scope|observation|recommendation|lesson|purpose|sign|minutes|answer|goods|trouble|place|from_place|to_place|origin|destination|pickup|drop_point|provider|crew|yard|company|model|work_done|planned_tomorrow|delays|weather|wind|reference|actions|items?|t|tasks|checklist|issued_by|forum|law|key_points|collateral|papers|remark|next_what|other_party|result|facts|given_by|instruction|consequence|issuer|holder|detail|points|defect|source|what|work|section|question|asked_by|signer_role|reported_by|person|closed|manufacturer|material_info|responsible|fix|gap_fix|contact|drawn_by|zone|zone_name|office|point|sub|(to|requested|inspector|receiver)_name|.+_(note|notes|reason|cause|title|text|description|action))$/;
 const DEMO_NOT = new Set(['feedback', 'vendors']); // what people really typed, and company records (their status reason and note excepted)
 // Feedback: only the listed demo entries (src/locales/demo-feedback.ts) are translated, never by pattern.
 let demo: Promise<Demo> | undefined;
@@ -211,6 +211,15 @@ export function localizeCatalog(json: string, lang: 'en' | 'tr' | 'stored', tabl
   return changed ? JSON.stringify(out) : json;
 }
 
+/** Database functions that save a whole form: where the texts lie that the form had shown, as [table, argument that holds the key, column of the key]. */
+export const FORMS: Record<string, [table: string, arg: string, column?: string][]> = {
+  cm_permit_save: [['cm_permits', 'p.id']], cm_permit_set_save: [['cm_permit_sets', 'p.id']], cm_permit_step: [['cm_permits', 'p_id']],
+  ct_damage_save: [['ct_damages', 'p.id']], ct_policy_save: [['ct_policies', 'p.paper_id', 'paper_id']],
+  fb_load_save: [['fb_loads', 'p.id']], fb_piece_save: [['fb_pieces', 'p_id']], fn_loan_note: [['fn_loans', 'p_id']], fn_loan_save: [['fn_loans', 'p_id']],
+  hse_scaffold_save: [['hse_scaffolds', 'p.id']], la_complaint_save: [['la_complaints', 'p.id']], lg_stay_save: [['lg_stays', 'p.id'], ['lg_stay_items', 'p.id', 'stay_id']],
+  jv_save: [['jv_ventures', 'p.id'], ['jv_partners', 'p.id', 'venture_id']], jv_call_save: [['jv_calls', 'p.id']], jv_move_save: [['jv_moves', 'p.id']], jv_matter_save: [['jv_matters', 'p.id']],
+};
+
 /** A fetch for the Supabase client: translates names and catalog texts in data responses into the interface language. `ask` sends the requests. */
 export function localizedFetch(english: () => boolean, ask: typeof fetch = (...a) => fetch(...a)): typeof fetch {
   let pairs: Promise<NamePair[]> | undefined; // read once per client
@@ -258,13 +267,27 @@ export function localizedFetch(english: () => boolean, ask: typeof fetch = (...a
       return init;
     }
   };
+  // The same for a form that is saved through a database function: its record is read as it was shown, and `shown` then turns the texts back.
+  const readForm = async (name: string, init: RequestInit, base: string) => {
+    const body = JSON.parse(init.body as string) as Record<string, unknown>, h = new Headers(init.headers);
+    ['content-type', 'content-profile', 'prefer', 'range', 'accept'].forEach((k) => h.delete(k));
+    await Promise.all((FORMS[name] ?? []).map(async ([table, arg, column = 'id']) => {
+      const key = arg.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown> | null)?.[k], body);
+      if (!key) return; // a new record: nothing was shown
+      try {
+        const res = await ask(`${base}/rest/v1/${table}?select=*&${column}=eq.${encodeURIComponent(String(key))}`, { headers: h, cache: 'no-store' });
+        if (res.ok) await translate(await res.text(), true, base, init.headers, table, shown);
+      } catch { /* the save itself says what is wrong */ }
+    }));
+  };
   return async (input, init) => {
     const url = String(input instanceof Request ? input.url : input);
     const at = url.indexOf('/rest/v1/'), base = url.slice(0, at);
     const table = at < 0 ? '' : url.slice(at + 9).split('?')[0];
     const en = at >= 0 && english();
     if (en && typeof init?.body === 'string' && (init.method === 'POST' || init.method === 'PATCH' || init.method === 'PUT')) {
-      if (init.method !== 'PUT' && !table.startsWith('rpc/')) init = await keepStored(url, init, base, table);
+      if (table.startsWith('rpc/')) await readForm(table.slice(4), init, base);
+      else if (init.method !== 'PUT') init = await keepStored(url, init, base, table);
       if (shown.size) init = { ...init, body: restoreJson(init.body as string, shown) }; // tables and RPC arguments
       if (CATALOG_TABLES.has(table) && init.method !== 'PUT') init = { ...init, body: localizeCatalog(init.body as string, 'stored', table) };
     }

@@ -1,10 +1,10 @@
 // Demo free texts in the English interface: whole values only, and saving puts the stored text back.
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import './load.mjs';
 
-const { englishDemo, localizeDemo, restore, localizedFetch } = await import('../src/lib/localize-names.ts');
+const { englishDemo, FORMS, localizeDemo, restore, localizedFetch } = await import('../src/lib/localize-names.ts');
 const tr = await englishDemo();
 const en = (value, key = 'description', table = '') => tr(value, key, table);
 
@@ -146,4 +146,29 @@ test('people, trades, blocks and notices of the demo records', () => {
   assert.equal(en('Şantiye Şefi', 'title', 'hr_employees'), 'Şantiye Şefi');
   assert.equal(en('A blok temel kalıp planı', 'title'), 'Block A foundation formwork plan');
   assert.equal(en('C blok kırmızı oda', 'place'), 'C blok kırmızı oda');
+});
+
+test('a form that is saved through a database function keeps the stored texts too', async () => {
+  const real = globalThis.fetch, calls = [];
+  globalThis.fetch = async (url, init) => {
+    const at = decodeURIComponent(String(url)).replace('https://x.test/rest/v1/', ''); if (!/^(projects|lg_project)\?/.test(at)) calls.push([init?.method ?? 'GET', at, init?.body && JSON.parse(init.body)]);
+    return new Response(JSON.stringify(at.startsWith('ct_damages?') ? [{ id: 'd1', place: 'B blok', what: 'Beton dökümü' }] : []), { headers: { 'content-type': 'application/json' } });
+  };
+  const save = async (name, body) => { calls.length = 0; await localizedFetch(() => true)(`https://x.test/rest/v1/rpc/${name}`, { method: 'POST', body: JSON.stringify(body) }); return calls; };
+  try {
+    let c = await save('ct_damage_save', { p: { id: 'd1', place: 'Block B', what: 'Typed by the user' } });
+    assert.deepEqual(c[0].slice(0, 2), ['GET', 'ct_damages?select=*&id=eq.d1']); assert.deepEqual(c[1][2], { p: { id: 'd1', place: 'B blok', what: 'Typed by the user' } });
+    c = await save('ct_damage_save', { p: { id: null, place: 'Block B' } }); assert.equal(c.length, 1, 'a new record has shown nothing'); assert.deepEqual(c[0][2], { p: { id: null, place: 'Block B' } });
+    assert.equal((await save('ct_damage_drop', { p_id: 'd1' })).length, 1, 'no form, no reading');
+  } finally { globalThis.fetch = real; }
+});
+
+test('every function that writes typed texts over a record is known, or its action calls recall()', () => {
+  const sql = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n'), body = new Map();
+  for (const m of sql.matchAll(/create or replace function (?:public\.)?(\w+)\(([^)]*p jsonb[^)]*)\)[\s\S]*?\$\$([\s\S]*?)\$\$/gi)) body.set(m[1], m[3]);
+  // A text of the form goes into an update of the row that has the id of the form
+  const writes = (b) => [...b.matchAll(/\bupdate (?:public\.)?\w+(?: \w+)? set ([^;]*)/g)].some((u) => /(?:nullif\(|coalesce\()?btrim\(p->>'\w+'|= p->>'(?:title|name|note|what|why|place)'/.test(u[1])) && /p->>'id'|p->>'paper_id'|p_id/.test(b);
+  const files = readdirSync('src/app', { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f)), missing = [];
+  for (const f of files) { const t = readFileSync(`src/app/${f}`, 'utf8'); if (t.includes('recall(')) continue; for (const m of t.matchAll(/\.rpc\('(\w+)'/g)) if (body.has(m[1]) && writes(body.get(m[1])) && !FORMS[m[1]]) missing.push(`${m[1]} (${f})`); }
+  assert.deepEqual([...new Set(missing)], [], 'add it to FORMS in src/lib/localize-names.ts');
 });

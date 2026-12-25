@@ -3503,6 +3503,139 @@ Kalıp panosu, # adet|Formwork panels, # pieces
 Ölçüm seti|Measuring set
 Gümrük ikinci kez uzatma vermedi.|Customs refused a second extension.
 Vergisi ödendi, makineler ülkede kalıyor.|The duty was paid, the machines stay in the country.
+İmece Dicle İş Ortaklığı|İmece Dicle Joint Venture
+İmece Anka Medi İş Ortaklığı|İmece Anka Medi Joint Venture
+İmece Volt Konsorsiyumu|İmece Volt Consortium
+Firma yöneticileri on gün içinde görüşür, sonuç çıkmazsa hakem karar verir.|The heads of the firms meet within ten days; without a result an arbitrator decides.
+Yönetim kurulu çoğunlukla karar verir, eşitlikte pilot ortağın oyu geçerlidir.|The board decides by majority; with equal votes that of the leading partner counts.
+Proje müdürünün değişmesi, işverene karşı hak talebi, kredi kullanımı|Change of the project manager, a claim against the client, drawing on a loan
+Taşeron değişikliği, kredi kullanımı|Change of a subcontractor, drawing on a loan
+İki iş bölümünü birden etkileyen her değişiklik|Every change that touches both parts of the work
+Kazıklar, ayaklar ve çelik üst yapı|Piles, piers and steel superstructure
+Yaklaşım dolguları, döşeme ve bağlantı yolları|Approach embankments, deck and access roads
+Kaba iş, cephe ve genel koordinasyon|Structure, facade and overall coordination
+İnce işler ve kule vinçler|Finishes and tower cranes
+Mekanik tesisat ve medikal gaz|Mechanical installations and medical gas
+İnşaat işleri, borulama ve montaj|Civil works, piping and erection
+Elektrik, kumanda ve şalt sahası|Electrical, controls and switchyard
+Kuruluş: şantiye binaları, avans teminatı ve ilk alımlar|Start: site buildings, advance guarantee and first purchases
+Ortak giderler: ofis, kamp ve sigorta, #|Common costs: office, camp and insurance, #
+Demir, maaş ve taşeron ödemeleri, #|Rebar, wages and subcontractors, #
+Beton, akaryakıt ve maaşlar, #|Concrete, fuel and wages, #
+Taşeron hakedişleri ve makine kiraları, #|Subcontractor bills and machine rent, #
+Kazık makinesi ve vinç kirası, #|Rent of piling rig and crane, #
+Proje yönetimi ve mühendislik kadrosu, #|Project management and engineering staff, #
+Teminat mektuplarının komisyonu, #|Commission of the guarantee letters, #
+Dalgıç ve saha kadrosu, #|Divers and site staff, #
+Nehir ocağından agrega, #|Aggregate from the river quarry, #
+Proje yönetimi ve satın alma kadrosu, #|Project management and purchasing staff, #
+Kule vinç ve kalıp seti kirası, #|Rent of tower crane and formwork set, #
+Mekanik tasarım ekibi, #|Mechanical design team, #
+Ortak şantiye ofisi ve kampın işletmesi, #|Running the shared site office and camp, #
+Elektrik koordinasyon ekibi, #|Electrical coordination team, #
+Nehir ayakları için ikinci kazık makinesi|Second piling rig for the river piers
+Tek makineyle kazıklar bahar taşkınından önce bitmiyor.|With one rig the piles are not finished before the spring flood.
+Çelik kiriş siparişinin verilmesi|Placing the order for the steel girders
+Fabrikanın sırası ay sonunda doluyor, sonraki yer üç ay sonra.|The mill is booked out at the end of the month, the next slot is three months later.
+MR odasının büyütülmesi|Larger room for the MRI scanner
+Cihaz üreticisi daha geniş bir kapı ve ek kurşun istiyor.|The maker of the scanner asks for a wider door and more lead.
+Cephe malzemesinin değişmesi|Another facade material
+Onaylı malzeme sekiz ay sonra gelecek, eşdeğeri stokta var.|The approved material comes in eight months, an equal one is in stock.
+Klima santrallerinin üreticisi|Maker of the air handling units
+İki teklif var, ucuz olan altı hafta geç teslim ediyor.|There are two offers; the cheaper one delivers six weeks later.
+Kablo kanallarının iş sınırı|Who builds the cable trenches
+Kanalları kimin yapacağı iki iş bölümünde de yazmıyor.|Neither part of the work says who builds the trenches.
+Ortak devreye alma ekibinin kurulması|One commissioning team for both partners
+Testler için tek ekip çalışacak, masraf paylara göre bölünecek.|One team does the tests, the cost is split by the shares.
+Kampın büyütülmesi|Larger camp
+Elektrik montajı için yüz yirmi kişi daha geliyor.|A hundred and twenty more people come for the electrical work.
+İşverenden süre uzatımı istenmesi|Asking the client for more time
+Ödemeler gecikiyor, ihbar süresi işliyor.|Payments are late and the notice period is running.
+Yeni kalıp taşeronu|New formwork subcontractor
+Mevcut taşeron söz verdiği ekip sayısını tutturamıyor.|The present one does not bring the crews it promised.
+Şantiye müdürünün değişmesi|Change of the site manager
+Bugünkü müdür ay sonunda ayrılıyor.|The present manager leaves at the end of the month.
+İkinci vardiyaya geçilmesi|Going to a second shift
+Kaba iş üç hafta geride, gece vardiyası farkı kapatır.|The structure is three weeks behind; a night shift makes up for it.
+Bankadan doksan günlük kredi|Bank loan for ninety days
+İşveren ödemesi gelene kadar maaşlar için gerekli.|Needed for the wages until the client pays.
+Tasarım değişikliği için ortak fiyat|Joint price for the design change
+İşveren cevabı on beş gün içinde bekliyor.|The client wants the answer within fifteen days.
+Fiyat yüksek, iki teklif daha alınsın.|The price is high, get two more offers.
+Bu iş bizim payımıza düşmüyor.|This is not in our part of the work.
+Önce işverenin yazılı onayı gelsin.|First the written approval of the client.
+Firma yöneticileri görüştü, masraf paylara göre bölünecek.|The heads of the firms talked; the cost is split by the shares.
+Teklif yenilenecek, konu yeniden sorulacak.|The offer will be renewed and the question asked again.
+Şantiye sigortası (Berlin)|Site insurance (Berlin)
+Şantiye sigortası (Volgograd)|Site insurance (Volgograd)
+Şantiyedeki her hasarı kendimiz öderiz|We pay for every damage on site ourselves
+Belediye şantiyeyi durdurur|The city stops the site
+İşveren sahaya giriş izni vermez|The client does not let us onto the site
+Banka hakediş ödemesini durdurur|The bank stops paying the progress bills
+Örnek Sigorta hasar hattı, # # # #|Örnek Sigorta, claims line, # # # #
+Acente: Körfez Örnek, # # # #|Agent: Körfez Örnek, # # # #
+Fırat Örnek, Erbil bürosu|Fırat Örnek, Erbil office
+Örnek Sigorta mühendislik hasarları, # # # #|Örnek Sigorta, engineering claims, # # # #
+Volga Örnek, Kazan bürosu|Volga Örnek, Kazan office
+Volga Örnek, Volgograd bürosu|Volga Örnek, Volgograd office
+Körfez Örnek nakliyat hasarları, # # # #|Körfez Örnek, cargo claims, # # # #
+Örnek Sigorta makine hasarları, # # # #|Örnek Sigorta, machinery claims, # # # #
+Örnek Sigorta sorumluluk hasarları, # # # #|Örnek Sigorta, liability claims, # # # #
+Körfez Örnek sorumluluk hasarları, # # # #|Körfez Örnek, liability claims, # # # #
+Ekskavatörün bomu ayak kalıbına çarptı, iki pano ve bir dikme eğildi.|The boom of the excavator hit the pier formwork; two panels and a prop are bent.
+Ayak kalıbı|Pier formwork
+Rüzgârda iskele örtüsü koptu, cephe kaplamasının bir bölümü çizildi.|The wind tore the scaffold sheeting and part of the cladding is scratched.
+Kuzey cephesi|North facade
+Döküm sırasında kalıp açıldı, döşemenin bir gözü yeniden dökülecek.|The formwork opened during the pour; one bay of the slab has to be poured again.
+# kat döşemesi|Slab of floor #
+Gece yağan yağmurda kablo odasına su girdi, pano ve kablo tavaları ıslandı.|Rain got into the cable room at night; a panel and cable trays are wet.
+Bodrum kat, kablo odası|Basement, cable room
+Sel kazı çukurunu doldurdu, pompalar ve hazır donatı zarar gördü.|A flood filled the excavation; pumps and prepared rebar are damaged.
+Kazı çukuru|Excavation pit
+Açık depodan iki makara bakır kablo çalındı, kilit kırılmış.|Two reels of copper cable were stolen from the open store, the lock is broken.
+Açık depo sahası|Open storage yard
+Jeneratörden yakıt ve iki akü çalındı.|Fuel and two batteries were stolen from the generator.
+Yükleyici geri manevrada şevden kaydı, kepçe kolu ve radyatör hasarlı.|The loader slid off the slope while reversing; bucket arm and radiator are damaged.
+Mobil vincin denge ayağı zemine battı, bom başka bir vince değdi.|An outrigger of the mobile crane sank in and the boom touched another crane.
+Montaj sahası|Erection area
+Kaynak kıvılcımından yalıtım malzemesi tutuştu, iki oda hasar gördü.|A welding spark set insulation on fire; two rooms are damaged.
+# kat|Floor #
+Vinçten düşen kalıp parçası park hâlindeki bir aracın camını kırdı.|A piece of formwork fell from the crane and broke the window of a parked car.
+Şantiye girişinin karşısı|Opposite the site entrance
+Kazıda komşu binanın su borusu kırıldı, bodrumunu su bastı.|The excavation broke a water pipe of the next building; its basement is flooded.
+Komşu parsel|Neighbouring plot
+Taşıma sırasında trafo sandığı devrildi, buşinglerden biri kırık.|The transformer crate fell over during transport; one of the bushings is broken.
+Gümrük sahası|Customs yard
+Konteynere su girmiş, kırk rulo membran kullanılamaz durumda.|Water got into the container; forty rolls of membrane cannot be used.
+Liman sahası|Port yard
+İşçi kalıp iskelesinden düştü, bileği kırık, kırk gün iş göremez raporu var.|A worker fell from the formwork scaffold; broken wrist, forty days off work.
+Hasarın ve çevresinin fotoğrafları|Photos of the damage and its surroundings
+Sahada imzalanmış olay tutanağı|Report of the event, signed on site
+Hasarlı bölümün çizimi ya da metrajı|Drawing or measurement of the damaged part
+O günün şantiye defteri|Site diary of the day
+Makinenin ruhsatı|Licence of the machine
+Operatör belgesi|Certificate of the operator
+Servis raporu|Report of the service firm
+Üzerine hasar notu düşülmüş taşıma belgesi|Transport document with the remark of the damage
+Taşıyıcıya yazılı ihbar|Written notice to the carrier
+Fatura ve çeki listesi|Invoice and packing list
+Polis tutanağı|Police report
+Çalınan malın stok kaydı|Stock record of the stolen goods
+O günün meteoroloji raporu|Weather report of the day
+Zarar görenin yazılı talebi|Written claim of the injured party
+Zarar gören malın belgeleri|Papers of the damaged property
+SGK iş kazası bildirimi|Accident notice to social security
+Sağlık raporu|Medical report
+İşçinin maaş bordroları|Payslips of the worker
+Onarım teklifi ya da faturası|Repair offer or invoice
+Bu hasarı karşılayan poliçe yok, onarımı biz yapıyoruz.|No policy pays for this damage, we do the repair ourselves.
+Bizim üstlendiğimiz tutardan küçük.|Smaller than what we carry ourselves.
+Bakım kayıtları eksik, hasar teminat dışı sayıldı.|The maintenance records are incomplete, so the damage is not covered.
+Eksperin hesabına itiraz edildi, işçilik fiyatları düzeltildi.|We objected to the calculation of the expert; the labour prices were corrected.
+Bakım kayıtları tamamlandı, Sigorta Tahkim Komisyonuna başvuruldu.|The maintenance records are complete now; the Insurance Arbitration Commission has the case.
+Hukuk itirazın sonuç vermeyeceğini yazdı.|Legal wrote that an objection would not succeed.
+İş göremezlik ödemesi sosyal güvenlikten karşılandı.|Social security paid for the days off work.
+Yalnızca ambalaj hasarlı, mal sağlam.|Only the packaging is damaged, the goods are fine.
 `;
 
 const CATEGORIES: [string, string][] = [
