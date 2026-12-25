@@ -697,6 +697,7 @@ export const CATALOG: Pair[] = [
   ['Satış faturası · işverenin teminat kesintisi', 'Sales invoice · client retention'],
   ['Satış faturası · satış geliri', 'Sales invoice · sales revenue'],
   ['Satış faturası · stopaj (peşin ödenen vergi)', 'Sales invoice · withholding (prepaid tax)'],
+  ['Kredi ve leasing · faiz, vergi, masraf', 'Loans and leasing · interest, tax, fees'],
   ['Taşeron hakedişi · avans mahsubu', 'Subcontractor payment · advance offset'],
   ['Taşeron hakedişi · diğer kesinti (maliyetten düşer)', 'Subcontractor payment · other deduction (reduces cost)'],
   ['Taşeron hakedişi · maliyet', 'Subcontractor payment · cost'],

@@ -22,17 +22,18 @@ type Row = { kind: 'invoice' | 'hakedis'; id: string; ref: string; vendor_id: st
 /** What is approved and not paid yet: this week first. Who is owed how much is one click away. */
 export default async function Payments({ searchParams: sp }: { searchParams: { v?: string } }) {
   const { supabase } = await requireActive(), today = todayIst();
-  const [{ data, error }, { data: vendors }, cash, { data: dates }, { data: before }] = await Promise.all([
+  const [{ data, error }, { data: vendors }, cash, { data: dates }, { data: before }, { data: letters }] = await Promise.all([
     supabase.from('v_payables').select('*').gt('open_amount', 0).order('due_date', { nullsFirst: false }).limit(500),
     supabase.from('vendors').select('id, name').neq('status', 'candidate'), loadTills(supabase),
     supabase.from('fin_cash_dates').select('item, plan_on, hold, note').limit(1000),
     supabase.from('fin_payments').select('paid_on, hakedis!inner(period_end)').order('paid_on', { ascending: false }).limit(100),
+    supabase.rpc('fn_letter_pays'),
   ]);
   const rows = (data ?? []) as Row[], docs = await payDocs(supabase, rows as any[]), short = rows.filter((r) => gaps(docs.of(r.vendor_id, r.project_id)).length).length, name = new Map((vendors ?? []).map((v) => [v.id, v.name]));
   // A subcontractor's month has no due date: it is expected as many days after the period as the last hundred were paid
   const waits = (before ?? []).map((b: any) => dayDiff(b.hakedis.period_end, b.paid_on)), usual = waits.length ? Math.round(waits.reduce((a, n) => a + n, 0) / waits.length) : 30;
   // What the weekly cash page decided for a payment: held, or another day
-  const plan = new Map((dates ?? []).map((d) => [d.item as string, d])), of = (r: Row) => plan.get(`${r.kind}:${r.id}`), day = (r: Row) => (of(r)?.plan_on as string | undefined) ?? (r.due_date ? addDays(r.due_date, r.kind === 'hakedis' ? usual : 0) : today), sum = (l: Row[]) => l.reduce((a, r) => a + Number(r.open_amount), 0);
+  const plan = new Map((dates ?? []).map((d) => [d.item as string, d])), of = (r: Row) => plan.get(`${r.kind}:${r.id}`), byBank = new Map(((letters ?? []) as { invoice_id: string; letter_id: string; number: string | null; pay_on: string }[]).map((l) => [l.invoice_id, l])), day = (r: Row) => (of(r)?.plan_on as string | undefined) ?? byBank.get(r.id)?.pay_on ?? (r.due_date ? addDays(r.due_date, r.kind === 'hakedis' ? usual : 0) : today), sum = (l: Row[]) => l.reduce((a, r) => a + Number(r.open_amount), 0);
   const held = rows.filter((r) => of(r)?.hold), free = rows.filter((r) => !of(r)?.hold).sort((a, b) => day(a).localeCompare(day(b))), week = addDays(today, 7), list = { now: free.filter((r) => day(r) <= week), later: free.filter((r) => day(r) > week), held }, view = sp.v === 'later' || sp.v === 'held' ? sp.v : 'now';
   // Currencies are not mixed
   const currencies = [...new Set(rows.map((r) => r.currency))].sort((a, b) => Number(b === 'TRY') - Number(a === 'TRY') || a.localeCompare(b)), firms = new Map<string, number>();
@@ -51,7 +52,7 @@ export default async function Payments({ searchParams: sp }: { searchParams: { v
           </StatGrid>
           <div className="card">
             <div className="px-2"><StatusTabs cur={view} href={(k) => `/app/cost/payments${k === 'now' ? '' : `?v=${k}`}`} tabs={[{ k: 'now', l: tx('Due and this week'), n: list.now.length, tone: 'warn' }, { k: 'later', l: tx('Later payments'), n: list.later.length, tone: 'muted' }, { k: 'held', l: tx('Held payments'), n: held.length, tone: 'gold' }]} /></div>
-            {list[view].length ? <ul className="divide-y divide-border/60">{list[view].map((r) => { const p = of(r), n = dayDiff(today, day(r)), missing = gaps(docs.of(r.vendor_id, r.project_id)).length, mine = cash.filter((c) => c.currency === r.currency), tills = mine.length ? mine : cash; return (
+            {list[view].length ? <ul className="divide-y divide-border/60">{list[view].map((r) => { const p = of(r), lc = byBank.get(r.id), n = dayDiff(today, day(r)), missing = gaps(docs.of(r.vendor_id, r.project_id)).length, mine = cash.filter((c) => c.currency === r.currency), tills = mine.length ? mine : cash; return (
               <li key={r.id} className="px-4 py-2.5 text-[13px]">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 lg:grid-cols-[minmax(0,1fr)_170px_170px_150px]">
                   <span className="min-w-0"><b className="block truncate font-medium">{name.get(r.vendor_id ?? '') ?? '—'}</b><Link href={`/app/cost/${r.kind === 'invoice' ? 'invoices' : 'progress-payments'}/${r.id}`} className="block truncate text-[12px] text-muted hover:text-gold">{r.kind === 'invoice' ? tx('Invoice') : tx('Progress payment')} {r.ref} · {r.kind === 'invoice' ? tx('due {d}', { d: fmtDay(r.due_date) }) : tx('period until {d}', { d: fmtDay(r.due_date) })}</Link></span>
@@ -60,7 +61,7 @@ export default async function Payments({ searchParams: sp }: { searchParams: { v
                   <span className="max-lg:col-span-2 lg:text-end">{p?.hold ? <Pill tone="gold">{tx('on hold')}</Pill> : <Pill tone={n < 0 ? 'danger' : n <= 7 ? 'warn' : 'muted'}>{n < 0 ? tx('{n} days past due', { n: -n }) : n === 0 ? tx('due today') : tx('in {n} days', { n })}</Pill>}</span>
                 </div>
                 {p && <p className="mt-0.5 text-[12px] text-gold">{p.hold ? tx('Held on the weekly cash page') : tx('planned for {d}', { d: fmtDay(p.plan_on) })}{p.note ? ` · ${p.note}` : ''} <Link href="/app/cost/cash-weeks" className="hover:underline">→</Link></p>}
-                <details className="mt-1"><summary className="cursor-pointer select-none text-[12px] text-gold">{tx('Record payment')}</summary>
+                {lc ? <p className="mt-0.5 text-[12px] text-gold">{tx('No transfer: the bank pays it on {d} through the letter of credit {n}', { d: fmtDay(lc.pay_on), n: lc.number ?? '' })} <Link href={`/app/financing/letters?id=${lc.letter_id}`} className="hover:underline">→</Link></p> : <details className="mt-1"><summary className="cursor-pointer select-none text-[12px] text-gold">{tx('Record payment')}</summary>
                   <form action={addPayment} className="mt-2 grid grid-cols-2 items-end gap-2 rounded-lg border border-border bg-canvas p-2.5 sm:grid-cols-[150px_160px_minmax(0,1fr)_auto]">
                     <label className="text-[11px] text-muted">{tx('Date')}<DateField name="paid_on" max={today} defaultValue={today} /></label>
                     <label className="text-[11px] text-muted">{tx('Amount')}<input name="amount" required inputMode="decimal" defaultValue={numberInput(r.open_amount)} className="input text-end" /></label>
@@ -68,7 +69,7 @@ export default async function Payments({ searchParams: sp }: { searchParams: { v
                     <button className="btn-ghost max-sm:col-span-2">{tx('Save payment')}</button><input type="hidden" name={r.kind === 'invoice' ? 'invoice_id' : 'hakedis_id'} value={r.id} />
                   </form>
                   <div className="mt-2"><PayDocs docs={docs.of(r.vendor_id, r.project_id)} vendorId={r.vendor_id} error={docs.error} /></div>
-                </details>
+                </details>}
               </li>); })}</ul> : <Empty title={view === 'now' ? tx('Nothing is due this week') : view === 'held' ? tx('No payment is on hold') : tx('No later payment')} />}
           </div>
           {rows.some((r) => r.kind === 'hakedis') && <p className="text-[12px] text-muted">{tx('Subcontractors are expected {n} days after the end of the period, as the last ones were paid.', { n: usual })}</p>}

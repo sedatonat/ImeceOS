@@ -32,9 +32,10 @@ export async function saveBond(f: FormData) {
   const row = {
     bond_type: str(f, 'bond_type'), direction: str(f, 'direction') ?? 'received', project_id: str(f, 'project_id'), po_id: str(f, 'po_id'), contract_id: str(f, 'contract_id'), vendor_id: str(f, 'vendor_id'),
     bond_no: str(f, 'bond_no'), issuer_bank: str(f, 'issuer_bank'), amount: num(f, 'amount'), currency: str(f, 'currency') ?? 'TRY',
-    issue_date: str(f, 'issue_date'), expiry_date: str(f, 'expiry_date'), status, released_at: str(f, 'released_at') ?? (status === 'released' ? todayIst() : null), owner: str(f, 'owner'), notes: str(f, 'notes'),
+    issue_date: str(f, 'issue_date'), expiry_date: str(f, 'expiry_date'), status, released_at: str(f, 'released_at') ?? (status === 'released' ? todayIst() : null), owner: str(f, 'owner'), notes: str(f, 'notes'), commission_pct: num(f, 'commission_pct'), commission_every: num(f, 'commission_every') ?? 3,
   };
   if (!row.bond_type || !row.amount) fail(tx('Type and amount are required.'));
+  if ((row.commission_pct ?? 0) < 0 || (row.commission_pct ?? 0) > 20) fail(tx('The commission is a percentage of the amount for one year, e.g. 1.8.'));
   if (!row.owner) delete (row as any).owner;
   const { data, error } = id ? await supabase.from('fin_bonds').update(row).eq('id', id).select('id') : await supabase.from('fin_bonds').insert(row).select('id');
   if (error) fail(/row-level security/.test(error.message) ? tx('You do not have the right to manage bonds and guarantees.') : error.message);

@@ -451,6 +451,9 @@ language sql stable security definer set search_path = public as $$
   select c.id, c.number, b.name, c.status, c.currency, case when can_see_price() then c.amount end, case when can_see_price() then coalesce((select sum(d.amount) from fn_letter_draws d where d.letter_id = c.id), 0) end, c.ship_by, c.valid_until, c.present_days, has_perm(c.org_id, 'financing.records.view')
     from fn_letters c join fn_banks b on b.id = c.bank_id where c.po_id = p_po and c.org_id = current_org() and c.status in ('asked', 'open') and is_active() and not core_is_external() order by c.ship_by, c.id
 $$;
+-- For the payment list: these invoices are paid by the bank against documents, not by a transfer. Without an amount.
+create or replace function public.fn_letter_pays() returns table(invoice_id uuid, letter_id uuid, number text, pay_on date) language sql stable security definer set search_path = public as $$
+  select d.invoice_id, c.id, c.number, d.pay_on from fn_letter_draws d join fn_letters c on c.id = d.letter_id where d.org_id = (select current_org()) and d.invoice_id is not null and d.paid_on is null and is_active() and not core_is_external() $$;
 
 -- ───────────── Files ─────────────
 -- The contract of a loan and the papers of a letter of credit: only for those who see the record.
@@ -548,17 +551,21 @@ begin
   get diagnostics n = row_count;
   return n;
 end $$;
--- What really moved in the bank and cash accounts, week by week and by the record behind it. Moving money between two accounts of the same currency is no movement.
+-- What really moved in the bank and cash accounts, week by week and by the record behind it. An entry typed by hand (or from a bank statement) is told by the account on its other side.
+-- Moving money between two own accounts of the same currency is no movement; buying and selling currency is named `exchange`.
 create or replace function public.fin_cash_happened(p_from date) returns table(currency text, week date, kind text, amount numeric)
 language sql stable security definer set search_path = public as $$
   with o as materialized (select current_org() as id, core_today() as d where has_perm(current_org(), 'maliyet.cash.view') and is_active() and not core_is_external()),
-    j as materialized (select j.id, j.entry_date, j.source_table, j.source_id, c.currency, sum(case when c.currency = 'TRY' then l.debit - l.credit when l.currency = c.currency then sign(l.debit - l.credit) * l.amount_fc else 0 end) as v
-      from o join acc_cash_accounts c on c.org_id = o.id and c.kind in ('bank', 'cash') join acc_journal_lines l on l.account_id = c.account_id join acc_journals j on j.id = l.journal_id and j.status = 'posted' and j.entry_date between p_from and o.d group by 1, 2, 3, 4, 5)
+    v as (select j.id, j.entry_date, j.source_table, j.source_id, c.currency, sum(case when c.currency = 'TRY' then l.debit - l.credit when l.currency = c.currency then sign(l.debit - l.credit) * l.amount_fc else 0 end) as v
+      from o join acc_cash_accounts c on c.org_id = o.id and c.kind in ('bank', 'cash') join acc_journal_lines l on l.account_id = c.account_id join acc_journals j on j.id = l.journal_id and j.status = 'posted' and j.entry_date between p_from and o.d group by 1, 2, 3, 4, 5),
+    j as materialized (select v.*, count(*) over (partition by v.id) > 1 as swap from v where abs(v.v) > 0.005)
   select j.currency, j.entry_date - (extract(isodow from j.entry_date)::int - 1), case j.source_table
       when 'fin_payments' then case when f.hakedis_id is not null then 'subcontractors' else 'suppliers' end when 'acc_receipts' then case when r.receipt_id is not null then 'property' else 'clients' end when 'fin_prime_contracts' then 'clients' when 'pr_runs' then 'payroll'
       when 'acc_tax_items' then 'taxes' when 'exp_claims' then 'expenses' when 'fn_loans' then 'loan_in' when 'fn_dues' then 'loans' when 'fn_letter_draws' then 'letters' when 'fin_cheque_moves' then case when j.v > 0 then 'cheques_in' else 'cheques_out' end
-      else case when j.v > 0 then 'other_in' else 'other_out' end end, round(sum(j.v), 2)
-    from j left join fin_payments f on j.source_table = 'fin_payments' and f.id = j.source_id left join lateral (select x.receipt_id from re_receipts x where j.source_table = 'acc_receipts' and x.receipt_id = j.source_id limit 1) r on true where abs(j.v) > 0.005 group by 1, 2, 3
+      else case when j.swap then 'exchange' when m.code in ('300', '303', '309', '400', '409') then case when j.v > 0 then 'loan_in' else 'loans' end when m.code in ('780', '660', '661') then 'bank_costs' when m.code = '335' then 'payroll' when m.code in ('360', '361', '368') then 'taxes'
+        when m.code in ('320', '321') then 'suppliers' when m.code in ('120', '121') then 'clients' when j.v > 0 then 'other_in' else 'other_out' end end, round(sum(j.v), 2)
+    from j left join fin_payments f on j.source_table = 'fin_payments' and f.id = j.source_id left join lateral (select x.receipt_id from re_receipts x where j.source_table = 'acc_receipts' and x.receipt_id = j.source_id limit 1) r on true
+      left join lateral (select left(a.code, 3) as code from acc_journal_lines y join acc_accounts a on a.id = y.account_id where j.source_table is null and y.journal_id = j.id and a.code !~ '^10' order by abs(y.debit - y.credit) desc, a.code limit 1) m on true group by 1, 2, 3
 $$;
 -- Every Monday, seen with the eyes of somebody of that company who may see the forecast.
 create or replace function public.fin_cash_keep_all() returns int language plpgsql security definer set search_path = public as $$
@@ -612,7 +619,7 @@ insert into public.acc_posting_rules(org_id, rule_key, account_id, name_tr)
 revoke all on function public.fn__may(text), public.fn__plan(public.fn_loans, jsonb, numeric, int), public.fn__till(uuid, text, text), public.fn__account(uuid, text), public.fn_remind() from public, anon, authenticated;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('fn_use', 'fn_back', 'fn_tills', 'fn_loan_save', 'fn_loan_note', 'fn_choose', 'fn_loan_money', 'fn_loan_money_undo', 'fn_replan', 'fn_loan_drop', 'fn_due_pay', 'fn_due_undo',
-      'fn_due_invoice', 'fn_draw_save', 'fn_draw_pay', 'fn_draw_undo', 'fn_draw_drop', 'fn_letter_of') loop
+      'fn_due_invoice', 'fn_draw_save', 'fn_draw_pay', 'fn_draw_undo', 'fn_draw_drop', 'fn_letter_of', 'fn_letter_pays') loop
     execute format('revoke all on function %s from public, anon', f); execute format('grant execute on function %s to authenticated', f);
   end loop;
 end $$;

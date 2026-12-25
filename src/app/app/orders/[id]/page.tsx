@@ -28,6 +28,7 @@ import IncotermStrip from '@/components/IncotermStrip';
 import { INCOTERM_CODES } from '@/lib/incoterms';
 import { savePoAck } from '../ack-actions';
 import Contract from './Contract';
+import CreditLetter from './CreditLetter';
 import Overage from './Overage';
 
 // Order actions live in orders/actions.ts; wrapped here for the shared success banner (src/lib/fail.ts · withOk).
@@ -243,6 +244,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
               <div className="grid grid-cols-2 gap-2"><select name="pay_type" aria-label={tx('Payment method')} className="input"><option>{tx('Bank transfer')}</option><option>{tx('Letter of credit')}</option><option>{tx('Cash against documents')}</option><option>{tx('Cheque')}</option><option>{tx('Progress payment')}</option></select><input name="amount" required inputMode="decimal" defaultValue={gross - planned > 0.01 ? numberInput(Math.round((gross - planned) * 100) / 100) : ''} placeholder={tx('Remaining {a}', { a: fmtMoney(gross - planned) })} aria-label={tx('Amount')} className="input" /></div>
               <DateField name="due_date" className="input" /><button className="btn-ghost">{tx('+ Payment')}</button></form>
           )}
+          {!po.is_blanket && <CreditLetter supabase={supabase} po={po} asked={(plan ?? []).some((p) => /letter of credit|akreditif/i.test(p.pay_type ?? ''))} />}
         </section>
         <LessonsPanel kind="po" id={po.id} />
         <Reminders type="po" id={po.id} />

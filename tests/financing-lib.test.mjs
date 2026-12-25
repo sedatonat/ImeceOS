@@ -68,3 +68,18 @@ test('a letter of credit says what comes next and until when', () => {
   assert.deepEqual(at(c, [draw()], '2027-01-25'), ['pay', '2027-04-10', 600]); assert.deepEqual(at(c, [draw({ paid_on: '2027-01-12' })], '2027-01-25'), ['late', '2027-01-20', 600]);
   assert.deepEqual(at(c, [draw({ amount: 995, paid_on: '2027-01-12' })], '2027-01-15'), ['close', '2027-02-15', 5]); assert.deepEqual(at(c, [], '2027-02-16'), ['close', '2027-02-15', 1000]); assert.deepEqual(at({ ...c, status: 'closed' }, [], '2027-02-16'), ['done', null, 0]);
 });
+
+test('the forecast kept on Mondays against what really moved', async () => {
+  const { heldUp, worst } = await import('../src/lib/cash-check.ts');
+  const today = '2026-12-25', shot = (taken_on, week, by, currency = 'TRY') => ({ taken_on, currency, weeks: [{ week, by }] }), did = (week, kind, amount, currency = 'TRY') => ({ week, kind, amount, currency });
+  // Week of 14 December: kept on 7 December (a week before) and on 16 November (four weeks before); the running week is not finished and does not count
+  const shots = [shot('2026-12-07', '2026-12-14', { clients: 90, next_billings: 10, suppliers: -40, usual: -10 }), shot('2026-11-16', '2026-12-14', { next_billings: 200, usual: -50 }), shot('2026-12-14', '2026-12-21', { clients: 999 }), shot('2026-12-07', '2026-12-14', { clients: 5 }, 'USD')];
+  const moved = [did('2026-12-14', 'clients', 80), did('2026-12-14', 'suppliers', -45), did('2026-12-14', 'letters', -15), did('2026-12-07', 'clients', 500), did('2026-12-21', 'clients', 1)];
+  const list = heldUp(shots, moved, 'TRY', today), of = (g) => list.find((c) => c.group === g);
+  assert.deepEqual(of('clients').held[1], { weeks: 1, expected: 100, happened: 80, off: -20 }, 'only the week for which a forecast was kept is compared, on both sides');
+  assert.deepEqual(of('clients').held[4], { weeks: 1, expected: 200, happened: 80, off: -60 });
+  assert.deepEqual(of('buying').held[1], { weeks: 1, expected: -50, happened: -60, off: 20 }, 'an ordinary week of purchases and the invoices it turned into stand together');
+  assert.equal(of('payroll'), undefined, 'a group without money on either side is left out'); assert.equal(worst(list, 4).group, 'clients');
+  assert.equal(worst(heldUp([shot('2026-12-07', '2026-12-14', { taxes: -100 })], [did('2026-12-14', 'taxes', -103)], 'TRY', today), 1), null, 'three percent is no news');
+  assert.deepEqual(heldUp([], [], 'TRY', today), []);
+});

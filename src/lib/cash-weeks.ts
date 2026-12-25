@@ -4,8 +4,8 @@ import { L, tx } from './tx';
 
 // The next thirteen weeks of money (0149): what is expected to come in and go out, read from the records where it already stands.
 export const WEEKS = 13;
-export const IN_KINDS = ['clients', 'next_billings', 'property', 'cheques_in', 'other_in'] as const;
-export const OUT_KINDS = ['suppliers', 'subcontractors', 'orders', 'usual', 'payroll', 'taxes', 'expenses', 'cheques_out', 'other_out'] as const;
+export const IN_KINDS = ['clients', 'next_billings', 'property', 'cheques_in', 'loan_in', 'other_in'] as const;
+export const OUT_KINDS = ['suppliers', 'subcontractors', 'orders', 'usual', 'payroll', 'taxes', 'expenses', 'cheques_out', 'letters', 'loans', 'bank_costs', 'other_out'] as const;
 export type CashKind = (typeof IN_KINDS)[number] | (typeof OUT_KINDS)[number];
 export type Sure = 'known' | 'likely' | 'estimate';
 export type Item = { item: string; kind: CashKind; project_id: string | null; who: string | null; ref: string | null; currency: string; amount: number; due_on: string; usual_on: string; plan_on: string; moved: boolean; held: boolean; sure: Sure; note: string | null; href: string | null };
@@ -13,8 +13,8 @@ export type CashAccount = { id: string; name: string; kind: string; currency: st
 export type Base = { today: string; accounts: CashAccount[]; floors: Record<string, number>; usual: Record<string, number> };
 export type Week = { start: string; end: string; in: number; out: number; open: number; close: number; by: Partial<Record<CashKind, number>> };
 
-export const CASH_KIND: Record<CashKind, string> = L({ clients: 'Clients: billed work', next_billings: 'Clients: bills still to come', property: 'Flats and rents', cheques_in: 'Cheques and notes in hand', other_in: 'Own lines, money in',
-  suppliers: 'Supplier invoices', subcontractors: 'Subcontractor payments', orders: 'Orders without an invoice', usual: 'Usual purchases', payroll: 'Salaries', taxes: 'Taxes and premiums', expenses: 'Expense claims', cheques_out: 'Our cheques and notes', other_out: 'Own lines, money out' });
+export const CASH_KIND: Record<CashKind, string> = L({ clients: 'Clients: billed work', next_billings: 'Clients: bills still to come', property: 'Flats and rents', cheques_in: 'Cheques and notes in hand', loan_in: 'Loans still to be paid out', other_in: 'Own lines, money in',
+  suppliers: 'Supplier invoices', subcontractors: 'Subcontractor payments', orders: 'Orders without an invoice', usual: 'Usual purchases', payroll: 'Salaries', taxes: 'Taxes and premiums', expenses: 'Expense claims', cheques_out: 'Our cheques and notes', letters: 'Letters of credit', loans: 'Loan instalments', bank_costs: 'Commission of guarantee letters', other_out: 'Own lines, money out' });
 export const SURE: Record<Sure, string> = L({ known: 'Certain', likely: 'Likely', estimate: 'Estimate' });
 /** Payments that can wait when both sides agree. A salary, a tax, a cheque and a fixed line such as a rent or a loan cannot. */
 const canWait = (x: Item) => ['suppliers', 'subcontractors', 'orders', 'expenses'].includes(x.kind) || (x.kind === 'other_out' && x.sure !== 'known');

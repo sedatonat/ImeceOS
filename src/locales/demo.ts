@@ -3052,6 +3052,55 @@ KDV beyannamesi (KDV #)|VAT return (VAT #)
 Kurumlar vergisi|Corporate income tax
 SGK primleri|Social security premiums
 Demo Banka kredisi taksiti|Demo Bank loan instalment
+İşletme sermayesi kredisi|Working capital loan
+İşletme sermayesi kredisi #|Working capital loan #
+Bahar dönemi kredisi|Spring loan
+Üç kule vinç|Three tower cranes
+Ocak maaş ve vergi kredisi|January salaries and taxes loan
+Beton pompası ve mobil vinç alımı|Concrete pumps and mobile crane
+Nehir Köprüsü işletme sermayesi|Nehir Köprüsü working capital
+Temmuz, ekim ve aralıkta alınan krediler 24 Aralık’ta tek plana bağlandı.|The loans taken in July, October and December were put into one plan on 24 December.
+Vadesinden üç ay önce kapatıldı.|Closed three months before its end.
+Son taksitten sonra vinçler 1 avroya devralınacak.|After the last instalment the cranes become ours for 1 euro.
+İki beton pompası, bir 200 tonluk mobil vinç. Gelir dolar olduğu için kredi de dolar istendi.|Two concrete pumps and a 200 t mobile crane. The income is in dollars, so the loan was asked for in dollars as well.
+İşveren 60 günde ödüyor; şubat ve martta çelik ve beton faturaları üst üste geliyor.|The client pays after 60 days; in February and March the steel and concrete invoices come at the same time.
+İşlem masrafı %#|Handling fee of #%
+Kâr payı oranı sabit|The profit rate is fixed
+Dosya masrafı %#|File fee of #%
+Komisyon ve dosya masrafı %# peşin kesiliyor|Commission and file fee of #% are kept on the first day
+Masraf yok, kâr payı oranı sabit|No fee, the profit rate is fixed
+Dolar seçeneği|The option in dollars
+Aile kefaleti|Guarantee of the family
+Aile kefaletiyle|With the guarantee of the family
+Aile kefaleti, Tuzla arsası ipoteği|Guarantee of the family, mortgage on the Tuzla land
+Ekipman rehni|Pledge of the equipment
+Hakediş temliki|Assignment of the progress payments
+Henüz mektup alınmadı|No letter taken yet
+Limit yazısı her yıl şubat sonunda yenilenir.|The limit letter is renewed at the end of February every year.
+Teminat mektubunda komisyonu en düşük banka.|The bank with the lowest commission on letters of guarantee.
+Erken ödeme #|Paid early on #
+Proforma bankada, metin tedarikçiyle konuşuluyor.|The proforma is at the bank, the wording is being agreed with the supplier.
+Çeki listesindeki ağırlık konşimentodan farklıydı; tedarikçi düzeltilmişini gönderdi.|The weight on the packing list differed from the bill of lading; the supplier sent a corrected one.
+Klima santrali # m3/h|Air handling unit # m3/h
+Kelebek vana DN#|Butterfly valve DN#
+N#XH kablo #x#|N#XH cable #x#
+Kredi kullanımı|Loan drawdown
+Kredi taksiti #|Loan instalment #
+Leasing taksiti #|Leasing instalment #
+Leasing borcunun açılışı|Opening of the leasing debt
+faiz ve vergi|interest and tax
+masraf|fee
+Teminat mektubu komisyonu|Commission of guarantee letters
+# mektup|# letters
+Akreditif AKR-#-# ödemesi|Payment of letter of credit AKR-#-#
+Kredi kullanımı geri alındı|Loan drawdown taken back
+taksit ödemesi geri alındı|instalment taken back
+akreditif ödemesi geri alındı|payment of the letter of credit taken back
+Ticari fatura, 3 asıl|Commercial invoice, 3 originals
+Tam takım deniz konşimentosu|Full set of ocean bills of lading
+Menşe şahadetnamesi|Certificate of origin
+Çeki listesi|Packing list
+Sigorta poliçesi|Insurance policy
 Türk lirası|Turkish lira
 Deneme projesi|Trial project
 Otoyol Kesimi # km, Konya (demo)|Motorway Section # km, Konya (demo)
