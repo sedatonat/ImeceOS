@@ -10,6 +10,7 @@ import { savePayCard } from '../actions';
 import { PayNav, tl } from '../nav';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
+import { numberInput } from '@/lib/number';
 
 /** Employee salary card: salary, national ID, SGK no., occupation code, IBAN. Opens only with the "Salary card: view" permission. */
 export default async function PayCards({ searchParams }: { searchParams: { id?: string; q?: string } }) {
@@ -77,7 +78,7 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
             <input type="hidden" name="employee_id" value={sel.id} />
             <Field label={tx('Effective from')} required><input name="valid_from" type="date" required defaultValue={card?.valid_from ?? sel.start_date} className="input" /></Field>
             <Field label={tx('Salary type')}><select name="wage_kind" defaultValue={card?.wage_kind ?? 'gross'} className="input"><option value="gross">{tx('Gross')}</option><option value="net">{tx('Net (payroll converts to gross)')}</option></select></Field>
-            <Field label={tx('Monthly salary')} required><input name="wage" required inputMode="decimal" defaultValue={card?.wage ?? ''} className="input" /></Field>
+            <Field label={tx('Monthly salary')} required><input name="wage" required inputMode="decimal" defaultValue={numberInput(card?.wage)} className="input" /></Field>
             <Field label="TCKN"><input name="tckn" inputMode="numeric" maxLength={11} defaultValue={card?.tckn ?? ''} className="input" disabled={!canManage} /></Field>
             <Field label={tx('SGK registration no.')}><input name="sgk_no" defaultValue={card?.sgk_no ?? ''} className="input" /></Field>
             <Field label={tx('Occupation code')} hint={tx('e.g. 7112.01')}><input name="occupation_code" defaultValue={card?.occupation_code ?? ''} className="input" /></Field>

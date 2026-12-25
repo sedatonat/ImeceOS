@@ -6,6 +6,7 @@ import { DOC_KINDS, DOC_SCOPES, newestDocs, warnOn } from '@/lib/vendor-docs';
 import { PREQUAL_CHECKS, PREQUAL_RESULTS, DEFAULT_CHECKS, prequalSuggestion } from '@/lib/prequal';
 import { addVendorDoc, verifyVendorDoc, removeVendorDoc, startPrequal, savePrequalChecks, decidePrequal, savePrequalPolicy } from '../compliance-actions';
 import { tx } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 const kindLabel = (k: string) => DOC_KINDS.find((x) => x[0] === k)?.[1] ?? k;
 
@@ -122,7 +123,7 @@ export async function Prequalification({ supabase, vendorId, userId }: { supabas
           <input type="hidden" name="vendor_id" value={vendorId} />
           <p className="kicker">{tx('Company policy')}</p>
           <label className="flex items-center gap-2"><input type="checkbox" name="required_for_activation" defaultChecked={!!pol?.required_for_activation} />{tx('Prequalification required before a candidate is activated')}</label>
-          <label className="flex items-center gap-2">{tx('Validity (months)')}<input name="valid_months" defaultValue={pol?.valid_months ?? 24} className="input !w-16 !py-0.5" /></label>
+          <label className="flex items-center gap-2">{tx('Validity (months)')}<input name="valid_months" defaultValue={numberInput(pol?.valid_months ?? 24)} className="input !w-16 !py-0.5" /></label>
           <button className="btn-ghost !py-1 text-[12px]">{tx('Save policy')}</button>
         </form>
       )}

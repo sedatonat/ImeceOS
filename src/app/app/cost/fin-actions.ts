@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { between, str, num } from '@/lib/form';
+import { readNumber } from '@/lib/form-number';
+import { parseMoney } from '@/lib/number';
 import { loadCost, loadRevenue, rollup, totals, wip, ADJ_TR, thisMonth, billingCalc, billingOpts, escalationCalc, escWeights, type EscW } from '@/lib/finance';
 import { tx, uiLocale } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
@@ -174,7 +176,7 @@ export async function savePrimeContract(f: FormData) {
   const id = str(f, 'id');
   // price escalation weights: each line "code;name;weight;base index"
   const weights: EscW[] = String(f.get('escalation_weights') ?? '').split(/\r?\n/).map((l) => l.split(/\t|;/).map((x) => x.trim())).filter((c) => c[0])
-    .map(([code, name, w, b]) => ({ code, name: name || code, weight: Number(String(w ?? '').replace(',', '.')), base: Number(String(b ?? '').replace(/\s/g, '').replace(',', '.')) }));
+    .map(([code, name, w, b]) => ({ code, name: name || code, weight: readNumber(w) ?? 0, base: readNumber(b) ?? 0 }));
   const escOn = f.get('escalation_enabled') === 'on';
   if (escOn) {
     if (!weights.length) fail(tx('With price escalation on, enter at least one index line (code;name;weight;base index).'));
@@ -420,9 +422,8 @@ export async function importAccounting(f: FormData) {
     if (i === 0 && /tarih|date/i.test(c[0])) continue;
     const [d0, ref, wps_code, ct, desc, amt, cur] = c;
     const date = /^\d{2}\.\d{2}\.\d{4}$/.test(d0 ?? '') ? d0.split('.').reverse().join('-') : d0;
-    const a0 = String(amt ?? '').replace(/\s/g, '');
-    const amount = Number(a0.includes(',') ? a0.replace(/\./g, '').replace(',', '.') : a0);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || !ref || !wps_code || !isFinite(amount) || !amount) { bad.push(tx('{a}: format', { a: i + 1 })); continue; }
+    const amount = parseMoney(amt);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || !ref || !wps_code || !amount) { bad.push(tx('{a}: format', { a: i + 1 })); continue; }
     if (!known.has(wps_code)) { bad.push(tx('{a}: no WPS {wps_code}', { a: i + 1, wps_code })); continue; }
     const type = (ct || 'LAB').toUpperCase();
     const { error } = await supabase.from('fin_direct_costs').insert({ project_id, number: await nextNo(supabase, project_id, 'DC', 6), cost_date: date, dc_type: type === 'LAB' ? 'PAYROLL' : 'JOURNAL', wps_code, cost_type: ['LAB', 'MAT', 'EQP', 'SUB', 'SRV', 'OVH', 'OTH'].includes(type) ? type : 'OTH', description: desc || tx('Accounting entry {ref}', { ref }), amount, currency: (cur || 'TRY').toUpperCase(), status: 'approved', approved_by: user.id, approved_at: now(), source: 'accounting', source_ref: `acc:${project_id}:${ref}`, import_batch: batch });
@@ -443,7 +444,7 @@ export async function saveForecastRow(f: FormData) {
   const sm = str(f, 'start_month'), em = str(f, 'end_month');
   if (sm && em && em < sm) fail(tx('The end month cannot be before the start.'));
   const spread: Record<string, number> = {};
-  for (const [k, v] of Array.from(f.entries())) if (k.startsWith('m_') && String(v).trim()) spread[k.slice(2)] = Number(String(v).replace(/\s/g, '').replace(',', '.'));
+  for (const [k, v] of Array.from(f.entries())) if (k.startsWith('m_') && String(v).trim()) spread[k.slice(2)] = readNumber(String(v)) ?? 0;
   const { error } = await supabase.from('fin_forecast').upsert({ project_id, wps_code, method, pct_complete: num(f, 'pct_complete'), manual_value: num(f, 'manual_value'), curve: str(f, 'curve') ?? 'linear', start_month: sm, end_month: em, spread, note: str(f, 'note'), updated_at: now() }, { onConflict: 'project_id,wps_code' });
   if (error) fail(error.message);
   R('/app/cost/forecast', '/app/cost', '/app/cost/general');

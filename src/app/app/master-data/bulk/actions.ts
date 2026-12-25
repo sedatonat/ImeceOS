@@ -5,10 +5,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireActive } from '@/lib/session';
 import { bulkRecords, regNumbers } from '@/lib/bulk-server';
 import { compare, fileIds, MAX_ROWS, targetOf } from '@/lib/bulk';
+import { fileLang } from '@/lib/number';
 import { parseSheet } from '@/lib/sheet';
 import { readXlsx } from '@/lib/xlsx-read';
 import { fail, ok } from '@/lib/fail';
-import { tx } from '@/lib/tx';
+import { tx, type Lang } from '@/lib/tx';
 
 const HERE = '/app/master-data/bulk';
 
@@ -19,11 +20,11 @@ export async function readFile(f: FormData) {
   if (!t) fail(tx('No such table.'));
   if (!file || !file.size) fail(tx('Select a file.'));
   if (file.size > 8_000_000) fail(tx('The file is too large. Choose a smaller file.'));
-  let grid: (string | number)[][] = [];
-  try { grid = /\.(csv|txt)$/i.test(file.name) ? parseSheet(await file.text()) : readXlsx(Buffer.from(await file.arrayBuffer())); } catch { fail(tx('The file could not be read. Save it as an Excel workbook (.xlsx).')); }
+  let grid: (string | number)[][] = [], lang: Lang | undefined;
+  try { if (/\.(csv|txt)$/i.test(file.name)) { const text = await file.text(); grid = parseSheet(text); lang = fileLang(text); } else grid = readXlsx(Buffer.from(await file.arrayBuffer())); } catch { fail(tx('The file could not be read. Save it as an Excel workbook (.xlsx).')); }
   const ids = fileIds(t, grid);
   if (!ids) fail(tx('This file was not downloaded from this list. Download the list first, change it and upload the same file.'));
-  const { rows, errors } = compare(t, grid, await bulkRecords(supabase, t, { ids: Array.from(new Set(ids)) }));
+  const { rows, errors } = compare(t, grid, await bulkRecords(supabase, t, { ids: Array.from(new Set(ids)) }), lang);
   if (t.table === 'hr_employees') {
     // The file shows the registration number of the manager, the card keeps the person.
     const people = await regNumbers(supabase, rows.map((r) => r.after.manager_reg_no as string | null), 'reg_no');

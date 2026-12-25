@@ -78,7 +78,7 @@ export default async function SpaceSettings({ params, searchParams }: { params: 
                 <button className="btn-gold">{tx('Add')}</button>
               </form>)}
             <div className="card overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Name')}</th><th>{tx('Role')}</th><th>{tx('What they can do')}</th><th /></tr></thead>
-              <tbody>{(mem ?? []).map((m: any) => (
+              <tbody>{[...(mem ?? [])].sort((a: any, b: any) => (P[a.user_id] ?? '').localeCompare(P[b.user_id] ?? '', 'tr') || (a.user_id < b.user_id ? -1 : 1)).map((m: any) => (
                 <tr key={m.user_id}><td>{P[m.user_id] ?? m.user_id}{sp.lead_id === m.user_id && <span className="ms-2 rounded border border-gold/60 px-1 text-[10px] text-gold">{tx('lead')}</span>}</td>
                   <td>{can ? <form action={setMember} className="flex gap-1"><input type="hidden" name="key" value={sp.key} /><input type="hidden" name="back" value={here} /><input type="hidden" name="user_id" value={m.user_id} />
                     <select name="role" defaultValue={m.role} className="input min-w-[120px] !py-1 text-[13px]">{SPACE_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="text-[12px] text-gold">{tx('save')}</button></form>

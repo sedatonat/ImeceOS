@@ -2,6 +2,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Pill, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { loadProjects, resolveCur, thisMonth } from '@/lib/finance';
 import { loadEvm, evmThresholds } from '@/lib/evm-load';
 import { evmFlags } from '@/lib/evm';
@@ -58,8 +59,8 @@ export default async function EarnedValue({ searchParams }: { searchParams: { p?
         <Section title={tx('Alert thresholds')} sub={tx('A cost code with CPI below the threshold appears in the alert centre.')}>
           <form action={saveEvmThresholds} className="flex flex-wrap items-end gap-2 text-[12px] text-muted">
             <input type="hidden" name="project_id" value={pid} />
-            <label>{tx('CPI alert below')}<input name="evm_cpi_alert" type="number" step="0.01" min="0.01" max="2" defaultValue={th.cpi} className="input mt-1 !w-28" /></label>
-            <label>{tx('SPI alert below')}<input name="evm_spi_alert" type="number" step="0.01" min="0.01" max="2" defaultValue={th.spi} className="input mt-1 !w-28" /></label>
+            <label>{tx('CPI alert below')}<input name="evm_cpi_alert" inputMode="decimal" defaultValue={numberInput(th.cpi)} className="input mt-1 !w-28" /></label>
+            <label>{tx('SPI alert below')}<input name="evm_spi_alert" inputMode="decimal" defaultValue={numberInput(th.spi)} className="input mt-1 !w-28" /></label>
             <button className="btn-ghost">{tx('Save')}</button>
             {flagged.length > 0 && <Pill tone="danger">{tx('{n} cost codes over-running', { n: flagged.length })}</Pill>}
           </form>

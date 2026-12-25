@@ -1,5 +1,6 @@
 // Design: how far each drawing is against its plan, and what waits for it (server + client, no I/O here). How far a revision has come is decided in the database (0142).
 import { addDays, dayDiff } from './claims';
+import { parseSmall } from './number';
 import { low, readDay, readTable } from './paste';
 import { L, tx } from './tx';
 import type { Tone } from '@/components/ui';
@@ -118,7 +119,7 @@ export function parseList(text: string): { rows: Row[]; skipped: number; error?:
   const rows: Row[] = []; let skipped = 0;
   for (const cells of lines) {
     const r: Row = {};
-    if (titled) cells.forEach((c, i) => { const k = head[i]; if (!k || !c) return; if (k === 'weight') { const n = Number(c.replace(',', '.')); if (n > 0) r.weight = n; } else if (k.endsWith('_on')) { const d = readDay(c); if (d) (r as any)[k] = d; } else (r as any)[k] = c; });
+    if (titled) cells.forEach((c, i) => { const k = head[i]; if (!k || !c) return; if (k === 'weight') { const n = parseSmall(c); if (n !== null && n > 0) r.weight = n; } else if (k.endsWith('_on')) { const d = readDay(c); if (d) (r as any)[k] = d; } else (r as any)[k] = c; });
     else {
       const days = cells.map(readDay).filter((x): x is string => !!x), words = cells.filter((c) => c && !readDay(c));
       if (words.length > 1 && /\d/.test(words[0]) && !/\s\S+\s/.test(words[0])) { r.number = words[0]; r.title = words[1]; } else r.title = words[0];

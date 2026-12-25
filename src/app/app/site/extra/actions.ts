@@ -58,8 +58,9 @@ export async function deleteTicket(f: FormData) {
 export async function priceTicket(f: FormData) {
   const { supabase, user } = await requireActive(), id = str(f, 'id')!;
   const prices = [...f.keys()].filter((k) => k.startsWith('rate:')).flatMap((k) => { const rate = num(f, k); return rate === null ? [] : [{ line_id: k.slice(5), rate }]; });
+  const markup_pct = num(f, 'markup_pct') ?? 0;
   if (prices.length) must(await supabase.from('st_ticket_prices').upsert(prices, { onConflict: 'line_id' }).select('line_id'));
-  if (f.has('markup_pct')) must(await supabase.from('st_tickets').update({ markup_pct: num(f, 'markup_pct') ?? 0 }).eq('id', id).select('id'));
+  if (f.has('markup_pct')) must(await supabase.from('st_tickets').update({ markup_pct }).eq('id', id).select('id'));
   if (!str(f, 'pass')) { refresh(); ok(tx('Saved'), at(id)); }
   const { data, error } = await supabase.rpc('st_ticket_pass', { p_id: id, p_work: str(f, 'wps_code') ?? '', p_event: str(f, 'event_id') });
   if (error) fail(error.message);

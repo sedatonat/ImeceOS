@@ -8,6 +8,7 @@ import { accPerms, money, RECEIPT_KIND_TR, todayIso } from '@/lib/accounting';
 import { AccNav, NoAccess } from '../nav';
 import { addReceipt, cancelReceipt } from '../actions';
 import { tx } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 /** Collection: against an invoice (may be partial), as advance or on account. The entry is written automatically; cancelling writes a reversal. */
 export default async function Tahsilat({ searchParams: sp }: { searchParams: { cari?: string; fatura?: string; durum?: string } }) {
@@ -41,7 +42,7 @@ export default async function Tahsilat({ searchParams: sp }: { searchParams: { c
                 <Field label={tx('Type (without invoice)')}><select name="kind" className="input"><option value="on_account">{tx('On account (120)')}</option><option value="advance">{tx('Advance (340)')}</option></select></Field>
                 <Field label={tx('Bank / cash')} required><select name="cash_account_id" required defaultValue={(cash ?? []).find((c: any) => c.is_default)?.id} className="input">{(cash ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name} · {c.currency}</option>)}</select></Field>
                 <Field label={tx('Date')} required><DateField name="received_on" defaultValue={todayIso()} required /></Field>
-                <Field label={tx('Amount')} required><input name="amount" required inputMode="decimal" defaultValue={pick ? String(pick.open_amount).replace('.', ',') : ''} className="input text-end" /></Field>
+                <Field label={tx('Amount')} required><input name="amount" required inputMode="decimal" defaultValue={numberInput(pick?.open_amount)} className="input text-end" /></Field>
                 <Field label={tx('Currency (without invoice)')}><select name="currency" className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
                 <Field label={tx('Note')}><input name="note" className="input" placeholder={tx('e.g. receipt no.')} /></Field>
                 <div className="sm:col-span-2 lg:col-span-4"><button className="btn-gold">{tx('Save collection')}</button></div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { KIND, PARTY, PUNCH_CAT, QC, WET_KINDS } from '@/lib/qaqc';
 import { F, Head, NotInstalled } from '../ui';
 import { addRootCause, saveSettings, saveWetSettings } from '../actions';
+import { numberInput } from '@/lib/number';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,16 +29,16 @@ export default async function Settings({ searchParams: sp }: { searchParams: { o
       <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-2">
         <Section title={tx('Periods and limits')}>
           <form action={saveSettings} className="space-y-4">
-            <div><p className="label">{tx('Consultant notice period (hours)')}</p><div className="grid grid-cols-4 gap-2">{Object.entries(KIND).map(([k, x]) => <F key={k} l={x.short}><input name={`n_${k}`} defaultValue={v.notice_hours?.[k] ?? ''} inputMode="numeric" className="input" /></F>)}</div>
+            <div><p className="label">{tx('Consultant notice period (hours)')}</p><div className="grid grid-cols-4 gap-2">{Object.entries(KIND).map(([k, x]) => <F key={k} l={x.short}><input name={`n_${k}`} defaultValue={numberInput(v.notice_hours?.[k])} inputMode="numeric" className="input" /></F>)}</div>
               <p className="mt-1 text-[11px] text-muted">{tx('Usually 24–48 hours in Gulf projects; a shorter request is marked as “short notice”.')}</p></div>
             <div><p className="label">{tx('Parties whose signature is required on requests without ITP (Quality always)')}</p>
               <table className="tbl"><thead><tr><th>{tx('Type / kind')}</th>{['CONSULTANT', 'CLIENT', 'THIRD'].map((p) => <th key={p} className="text-center">{PARTY[p]}</th>)}</tr></thead>
                 <tbody>{Object.entries(KIND).map(([k, x]) => <tr key={k}><td>{x.short}</td>{['CONSULTANT', 'CLIENT', 'THIRD'].map((p) => <td key={p} className="text-center"><input type="checkbox" name={`p_${k}_${p}`} defaultChecked={(v.default_parties?.[k] ?? []).includes(p)} className="h-4 w-4" /></td>)}</tr>)}</tbody></table>
               <p className="mt-1 text-[11px] text-muted">{tx('In requests linked to an ITP, parties come from the H / W codes of the activity. A user\'s party is determined from DCC company membership (consultant company → consultant).')}</p></div>
-            <div><p className="label">{tx('Punch due period (days)')}</p><div className="grid grid-cols-3 gap-2">{Object.keys(PUNCH_CAT).map((c) => <F key={c} l={tx('Category {c}', { c })}><input name={`d_${c}`} defaultValue={v.punch_due_days?.[c] ?? ''} inputMode="numeric" className="input" /></F>)}</div></div>
+            <div><p className="label">{tx('Punch due period (days)')}</p><div className="grid grid-cols-3 gap-2">{Object.keys(PUNCH_CAT).map((c) => <F key={c} l={tx('Category {c}', { c })}><input name={`d_${c}`} defaultValue={numberInput(v.punch_due_days?.[c])} inputMode="numeric" className="input" /></F>)}</div></div>
             <div className="grid grid-cols-2 gap-2">
-              <F l={tx('Calibration warning (days before)')}><input name="cal_warn_days" defaultValue={v.cal_warn_days ?? 30} inputMode="numeric" className="input" /></F>
-              <F l={tx('Re-inspection limit')}><input name="reinspect_limit" defaultValue={v.reinspect_limit ?? 3} inputMode="numeric" className="input" /></F>
+              <F l={tx('Calibration warning (days before)')}><input name="cal_warn_days" defaultValue={numberInput(v.cal_warn_days ?? 30)} inputMode="numeric" className="input" /></F>
+              <F l={tx('Re-inspection limit')}><input name="reinspect_limit" defaultValue={numberInput(v.reinspect_limit ?? 3)} inputMode="numeric" className="input" /></F>
             </div>
             <p className="text-[11px] text-muted">{tx('When the same activity receives C this many times, opening an NCR becomes mandatory.')}</p>
             <button className="btn-gold" disabled={!dept}>{tx('Save')}</button>

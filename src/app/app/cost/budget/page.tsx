@@ -9,6 +9,7 @@ import { CostNav, Help, N0, ProjectBar } from '../nav';
 import { saveBudgetLine, deleteBudgetLine } from '../actions';
 import { createBudgetChange, setBudgetChangeStatus, setBudgetLock } from '../fin-actions';
 import { tx, sys } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 export default async function Butce({ searchParams }: { searchParams: { p?: string; sekme?: string; durum?: string } }) {
   const { supabase, user } = await requireActive();
@@ -19,7 +20,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
     supabase.from('wps_nodes').select('code, name').order('code'), supabase.from('budget_items').select('code, name').order('code'), supabase.from('cost_codes').select('code, name').order('code').limit(1000),
     supabase.from('work_items').select('code, name').order('code'),
     supabase.from('fin_settings').select('*').eq('project_id', pid).maybeSingle(),
-    supabase.from('fin_budget_changes').select('*, fin_budget_change_lines(*)').eq('project_id', pid).order('created_at', { ascending: false }),
+    supabase.from('fin_budget_changes').select('*, fin_budget_change_lines(*)').eq('project_id', pid).order('created_at', { ascending: false }).order('wps_code', { referencedTable: 'fin_budget_change_lines' }).order('id', { referencedTable: 'fin_budget_change_lines' }),
   ]);
   const locked = !!st?.budget_locked;
   const tot = (rows ?? []).reduce((a, r) => a + Number(r.original_amount), 0);
@@ -64,8 +65,8 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                     <input name="wps_code" defaultValue={r.wps_code} list="wps" className="input !py-1 font-mono text-[12px]" />
                     <select name="cost_type" defaultValue={r.cost_type ?? ''} className="input !py-1"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
                     <input name="cost_code" defaultValue={r.cost_code ?? ''} list="cc" className="input !py-1" /><input name="budget_item" defaultValue={r.budget_item ?? ''} className="input !py-1" />
-                    <input name="description" defaultValue={r.description ?? ''} className="input !py-1" /><input type="hidden" name="work_code" value={r.work_code ?? ''} /><input type="hidden" name="qty" value={r.qty ?? ''} /><input type="hidden" name="unit" value={r.unit ?? ''} />
-                    <input name="original_amount" defaultValue={r.original_amount} className="input !py-1 text-end" /><input name="approved_changes" defaultValue={r.approved_changes} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />
+                    <input name="description" defaultValue={r.description ?? ''} className="input !py-1" /><input type="hidden" name="work_code" value={r.work_code ?? ''} /><input type="hidden" name="qty" value={numberInput(r.qty)} /><input type="hidden" name="unit" value={r.unit ?? ''} />
+                    <input name="original_amount" defaultValue={numberInput(r.original_amount)} className="input !py-1 text-end" /><input name="approved_changes" defaultValue={numberInput(r.approved_changes)} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />
                     <input name="currency" defaultValue={r.currency} className="input !py-1" /><div className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><button formAction={deleteBudgetLine} className="text-[12px] text-danger">{tx('Delete')}</button></div>
                   </form></td></tr>))}</tbody>
               <tfoot><tr className="font-semibold"><td colSpan={5}>{tx('Total original (currencies may be mixed)')}</td><td className="text-end tabular-nums">{N0(tot)}</td><td colSpan={3} /></tr></tfoot></table>

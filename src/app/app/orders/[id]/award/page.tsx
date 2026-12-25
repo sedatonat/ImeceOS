@@ -7,6 +7,7 @@ import { fmtNum, fmtDate } from '@/lib/format';
 import { MAT_TYPE } from '@/lib/grids';
 import { addAwardLines } from '../../actions';
 import { tx } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 /** MR search (lower grid) or MR item search → "Award selected" → a form per item. For a release, blanket items. */
 export default async function Award({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | string[] | undefined> }) {
@@ -21,11 +22,11 @@ export default async function Award({ params, searchParams }: { params: { id: st
     const [{ data: people }] = await Promise.all([supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active')]);
     let items: any[] = [];
     if (po.blanket_id) {
-      const { data } = await supabase.from('po_lines_r').select('*').in('id', sel);
+      const { data } = await supabase.from('po_lines_r').select('*').in('id', sel).order('item_no');
       const { data: used } = await supabase.from('po_lines_r').select('blanket_line_id, qty').in('blanket_line_id', sel).eq('deleted', false);
       items = (data ?? []).map((l) => ({ ...l, left: Number(l.qty) - (used ?? []).filter((u) => u.blanket_line_id === l.id).reduce((a, u) => a + Number(u.qty), 0), src: tx('Blanket') }));
     } else {
-      const { data } = await supabase.from('v_mr_lines').select('*').in('id', sel);
+      const { data } = await supabase.from('v_mr_lines').select('*').in('id', sel).order('mr_number').order('item_no');
       items = (data ?? []).map((l: any) => ({ ...l, left: Number(l.qty) - Number(l.ordered_qty), src: l.mr_number }));
     }
     return (
@@ -39,8 +40,8 @@ export default async function Award({ params, searchParams }: { params: { id: st
               <div className="rounded-lg bg-surface-2 p-2 text-[12px] sm:col-span-8">{tx('Award {a} / {length} ·', { a: i + 1, length: items.length })}{' '}<b>{l.src}</b>{' '}{tx('· #{a} {description} · remaining {b} {unit}{c}', { a: fmtNum(l.item_no), description: l.description, b: fmtNum(l.left, 3), unit: l.unit, c: !po.blanket_id && l.est_unit_price ? tx(' · estimated price {a}', { a: fmtNum(l.est_unit_price) }) : '' })}</div>
               <label className="text-[11px] text-muted">{tx('Item no.')}<input name={`no_${l.id}`} placeholder={tx('auto')} className="input" /></label>
               <label className="text-[11px] text-muted sm:col-span-3">{tx('Item description')}<input name={`desc_${l.id}`} defaultValue={l.description} disabled={!!po.blanket_id} className="input" /></label>
-              <label className="text-[11px] text-muted">{tx('Quantity *')}<input name={`qty_${l.id}`} defaultValue={l.left > 0 ? l.left : ''} className="input" /></label>
-              {!po.blanket_id && <label className="text-[11px] text-muted">{tx('Unit price ({currency})', { currency: po.currency })}<input name={`price_${l.id}`} defaultValue={l.est_unit_price ?? ''} className="input" /></label>}
+              <label className="text-[11px] text-muted">{tx('Quantity *')}<input name={`qty_${l.id}`} defaultValue={numberInput(l.left > 0 ? l.left : '')} className="input" /></label>
+              {!po.blanket_id && <label className="text-[11px] text-muted">{tx('Unit price ({currency})', { currency: po.currency })}<input name={`price_${l.id}`} defaultValue={numberInput(l.est_unit_price)} className="input" /></label>}
               {!po.blanket_id && <label className="text-[11px] text-muted">{tx('VAT %')}<input name={`vat_${l.id}`} defaultValue="20" className="input" /></label>}
               <label className="text-[11px] text-muted">ROS<DateField name={`ros_${l.id}`} defaultValue={l.ros_date ?? ''} className="input" /></label>
               {!po.blanket_id && <>

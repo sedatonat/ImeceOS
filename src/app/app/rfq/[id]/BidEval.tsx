@@ -8,6 +8,7 @@ import { addAdjustment, removeAdjustment } from '../tender-actions';
 import { tx } from '@/lib/tx';
 import { fmtDate } from '@/lib/format';
 import { BIDDING } from '@/lib/grids';
+import { numberInput } from '@/lib/number';
 
 type Bidder = { vendor_id: string; name: string; currency: string | null; lead_days: number | null; payment_terms: string | null; tech_result: string | null; total: number };
 
@@ -96,8 +97,8 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
           <label className="text-[11px] text-muted sm:col-span-2">{tx('Applies to')}<select name="project_id" defaultValue={qpProject ? rq?.project_id ?? '' : ''} className="input !py-1" disabled={!canQuote}><option value="">{tx('Company (all projects)')}</option>{rq?.project_id && <option value={rq.project_id}>{tx('This RFQ\'s project only')}</option>}</select></label>
           <label className="text-[11px] text-muted">{tx('Threshold amount')}<input name="threshold_amount" defaultValue={qp?.threshold_amount ?? ''} className="input !py-1" disabled={!canQuote} /></label>
           <label className="text-[11px] text-muted">{tx('Currency')}<select name="currency" defaultValue={qp?.currency ?? 'TRY'} className="input !py-1" disabled={!canQuote}><option>TRY</option><option>USD</option><option>EUR</option></select></label>
-          <label className="text-[11px] text-muted">{tx('Minimum number of quotes')}<input name="min_quotes" defaultValue={qp?.min_quotes ?? 3} className="input !py-1" disabled={!canQuote} /></label>
-          <label className="text-[11px] text-muted">{tx('Split check window (days)')}<input name="split_window_days" defaultValue={qp?.split_window_days ?? 30} className="input !py-1" disabled={!canQuote} /></label>
+          <label className="text-[11px] text-muted">{tx('Minimum number of quotes')}<input name="min_quotes" defaultValue={numberInput(qp?.min_quotes ?? 3)} className="input !py-1" disabled={!canQuote} /></label>
+          <label className="text-[11px] text-muted">{tx('Split check window (days)')}<input name="split_window_days" defaultValue={numberInput(qp?.split_window_days ?? 30)} className="input !py-1" disabled={!canQuote} /></label>
           <fieldset className="text-[11px] text-muted sm:col-span-6"><legend>{tx('Exempt bidding types')}</legend><div className="mt-1 flex flex-wrap gap-3">{BIDDING.map(([k, l]) => <label key={k} className="flex items-center gap-1 text-[12px] text-ink"><input type="checkbox" name="exempt_bidding_types" value={k} defaultChecked={(qp?.exempt_bidding_types ?? ['framework', 'client_nominated']).includes(k)} disabled={!canQuote} />{l}</label>)}</div></fieldset>
           <label className="flex items-center gap-2 text-[12px] sm:col-span-3"><input type="checkbox" name="public_law" defaultChecked={!!qp?.public_law} disabled={!canQuote} />{tx('Public procurement law (4734) applies')}</label>
           <label className="flex items-center gap-2 text-[12px] sm:col-span-3"><input type="checkbox" name="active" defaultChecked={qp ? !!qp.active : true} disabled={!canQuote} />{tx('Rule active')}</label>
@@ -112,13 +113,13 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
             <input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
             <div className="sm:col-span-2"><p className="font-medium">{b.name}</p><p className="text-[11px] text-muted">{fmtNum(b.total)} {b.currency ?? 'TRY'}{b.payment_terms ? ` · ${b.payment_terms}` : ''}</p></div>
             <label className="text-[11px] text-muted">{tx('Tech. score')}<input name="tech_score" defaultValue={x.tech_score ?? ''} disabled={!canEdit} className="input !py-1" /></label>
-            <label className="text-[11px] text-muted">{tx('Rate → {cur}', { cur })}<input name="fx_rate" defaultValue={x.fx_rate ?? ''} placeholder={fmtNum(r.fx, 4)} disabled={!canEdit} className="input !py-1" /></label>
+            <label className="text-[11px] text-muted">{tx('Rate → {cur}', { cur })}<input name="fx_rate" defaultValue={numberInput(x.fx_rate)} placeholder={fmtNum(r.fx, 4)} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Freight')}<input name="freight" defaultValue={x.freight ?? ''} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Duty / customs')}<input name="duty" defaultValue={x.duty ?? ''} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Installation')}<input name="installation" defaultValue={x.installation ?? ''} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Warranty credit')}<input name="warranty_credit" defaultValue={x.warranty_credit ?? ''} disabled={!canEdit} className="input !py-1" /></label>
             <div className="text-[11px] text-muted">{tx('Other (+/−)')}<p className="mt-1 py-1 text-sm tabular-nums text-ink" title={tx('Sum of the adjustment items below')}>{fmtNum(Number(x.other_adjust ?? 0))}</p></div>
-            <label className="text-[11px] text-muted">{tx('Advance %')}<input name="advance_pct" defaultValue={x.advance_pct ?? ''} disabled={!canEdit} className="input !py-1" /></label>
+            <label className="text-[11px] text-muted">{tx('Advance %')}<input name="advance_pct" defaultValue={numberInput(x.advance_pct)} disabled={!canEdit} className="input !py-1" /></label>
             <label className="text-[11px] text-muted">{tx('Advance months')}<input name="advance_months" defaultValue={x.advance_months ?? ''} placeholder={b.lead_days ? fmtNum(b.lead_days / 30, 1) : ''} disabled={!canEdit} className="input !py-1" /></label>
             {canEdit && <button className="btn-ghost">{tx('Save')}</button>}
           </form>); })}

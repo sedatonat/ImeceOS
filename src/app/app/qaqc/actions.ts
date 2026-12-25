@@ -106,7 +106,7 @@ export async function recordResult(number: string, fd: FormData) {
   let failed: { it: CItem; a: Answer }[] = [];
   let decision = S(fd, 'result');
   if (party === 'QC') {
-    const answers: Answer[] = items.map((_, i) => ({ i, v: S(fd, `a_${i}`) ?? '', note: S(fd, `n_${i}`) ?? undefined }));
+    const answers: Answer[] = items.map((it, i) => { const v = S(fd, `a_${i}`) ?? ''; return { i, v: it.k === 'number' && v !== 'na' ? String(readNumber(v) ?? '') : v, note: S(fd, `n_${i}`) ?? undefined }; });
     failed = items.map((it, i) => ({ it, a: answers[i], f: itemFails(it, answers[i]) })).filter((x) => x.f === true);
     const critical = failed.filter((x) => x.it.crit);
     if (!decision) decision = critical.length ? 'C' : failed.length ? 'B' : 'A';
@@ -349,6 +349,8 @@ export async function setItpStatus(itpId: string, fd: FormData) {
 export async function saveChecklist(fd: FormData) {
   const c = await requireActive();
   const id = S(fd, 'id'), items = parseItems(String(fd.get('items') ?? '')), to = `${QC}/checklists`;
+  const odd = items.find((x) => Number.isNaN(x.min) || Number.isNaN(x.max));
+  if (odd) back(to + (id ? `?id=${id}` : '?new=1'), { err: tx('The limits of “{item}” are not numbers. Example: 40 or 12.5', { item: odd.t }) });
   if (!S(fd, 'code') || !S(fd, 'name') || !items.length) back(to + (id ? `?id=${id}` : '?new=1'), { err: tx('Code, name and at least one item are required.') });
   const row = { code: S(fd, 'code'), name: S(fd, 'name'), discipline: S(fd, 'discipline'), form_type: S(fd, 'form_type') ?? 'WIR', items, note: S(fd, 'note'), is_active: !B(fd, 'passive'), updated_at: new Date().toISOString() };
   const { error } = id
@@ -368,7 +370,7 @@ export async function createTest(fd: FormData) {
   if (location) project = (await s.from('site_locations').select('project_id').eq('id', location).single()).data?.project_id ?? project;
   if (!project) back(to, { err: tx('Select a project.') });
   const sampled = S(fd, 'sampled_on') ?? today();
-  const types = type === 'CUBESET' ? ['CUBE7', 'CUBE28'] : [type];
+  const types = type === 'CUBESET' ? ['CUBE7', 'CUBE28'] : [type], lo = N(fd, 'spec_min'), hi = N(fd, 'spec_max');
   const made: string[] = [];
   for (const t of types) {
     const tt = TEST_TYPE[t] ?? TEST_TYPE.OTHER;
@@ -376,8 +378,8 @@ export async function createTest(fd: FormData) {
     const { error } = await s.from('qc_tests').insert({
       number: num, project_id: project, test_type: t, title: S(fd, 'title') ?? tt.l, inspection_id: S(fd, 'inspection_id'), location_id: location, location_text: S(fd, 'location_text'),
       wps_code: S(fd, 'wps_code'), sample_ref: S(fd, 'sample_ref'), sampled_on: sampled, due_on: tt.days ? addDays(sampled, tt.days) : S(fd, 'due_on') ?? sampled,
-      lab_vendor_id: S(fd, 'lab_vendor_id'), spec_text: S(fd, 'spec_text') ?? tt.spec ?? null, spec_min: t === 'CUBE7' ? Math.round((N(fd, 'spec_min') ?? tt.min ?? 37) * 0.65) : N(fd, 'spec_min') ?? tt.min ?? null,
-      spec_max: N(fd, 'spec_max'), unit: S(fd, 'unit') ?? tt.unit ?? null,
+      lab_vendor_id: S(fd, 'lab_vendor_id'), spec_text: S(fd, 'spec_text') ?? tt.spec ?? null, spec_min: t === 'CUBE7' ? Math.round((lo ?? tt.min ?? 37) * 0.65) : lo ?? tt.min ?? null,
+      spec_max: hi, unit: S(fd, 'unit') ?? tt.unit ?? null,
     });
     if (error) back(to, { err: why(error.message) });
     made.push(num as string);

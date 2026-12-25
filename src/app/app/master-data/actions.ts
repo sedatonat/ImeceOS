@@ -4,6 +4,8 @@ import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { audit } from '@/lib/audit';
 import { MASTERS } from '@/lib/master';
+import { readNumber } from '@/lib/form-number';
+import { fileLang } from '@/lib/number';
 import { SHEETS, parseSheet, readSheet } from '@/lib/sheet';
 import { orgPath } from '@/lib/storage-path';
 import { tx } from '@/lib/tx';
@@ -25,7 +27,7 @@ export async function saveMaster(f: FormData) {
         row[fd.key] = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString('base64')}`;
       }
       continue;
-    } else if (fd.type === 'num') row[fd.key] = v === '' ? null : Number(v.replace(',', '.'));
+    } else if (fd.type === 'num') row[fd.key] = readNumber(v);
     else row[fd.key] = v === '' ? null : fd.key === 'code' ? v.toUpperCase() : v;
     if (fd.required && (row[fd.key] === null || row[fd.key] === '')) fail(tx('{field} is required.', { field: fd.label }));
   }
@@ -102,7 +104,7 @@ export async function uploadSheet(f: FormData) {
   await need(supabase, sheet.perm);
   const file = f.get('file') as File | null;
   if (!file || !file.size) fail(tx('Select a file.'));
-  const { records, errors } = readSheet(sheet, parseSheet(await file.text()));
+  const text = await file.text(), { records, errors } = readSheet(sheet, parseSheet(text), fileLang(text));
   if (errors.length) fail(`${tx('Errors in {n} rows, nothing was loaded.', { n: errors.length })} ${errors.slice(0, 8).join(' | ')}${errors.length > 8 ? ' …' : ''}`);
   if (!records.length) fail(tx('No rows to upload were found.'));
   if (records.length > 2000) fail(tx('At most 2000 rows can be uploaded at once.'));

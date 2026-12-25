@@ -1,5 +1,6 @@
 // Spreadsheet (CSV) templates of the definition lists and the reader for the uploaded file.
-import { L, tx } from './tx';
+import { L, tx, uiLang, type Lang } from './tx';
+import { notNumber, parseNumber } from './number';
 
 /** Semicolon, tab or comma separated text with quoted cells ("" inside quotes is one quote). Empty rows are dropped. */
 export function parseSheet(text: string): string[][] {
@@ -43,8 +44,8 @@ export const SHEETS: Record<string, Sheet> = L<Record<string, Sheet>>({
   'ambar-kisi': { table: 'warehouse_transaction_users', perm: 'anaveri.warehouse_transaction_users.import', cols: [{ key: 'alias', label: 'Alias', required: true }] },
 });
 
-/** Header row + records → objects holding only the filled cells. Every problem is collected; nothing is half loaded. */
-export function readSheet(sheet: Sheet, rows: string[][]): { records: Record<string, any>[]; errors: string[] } {
+/** Header row + records → objects holding only the filled cells. Every problem is collected; nothing is half loaded. `lang`: how the file writes its numbers (fileLang). */
+export function readSheet(sheet: Sheet, rows: string[][], lang: Lang = uiLang()): { records: Record<string, any>[]; errors: string[] } {
   const records: Record<string, any>[] = [], errors: string[] = [];
   const data = rows.slice(1); // the first row is the template's header (in either language)
   data.forEach((r, i) => {
@@ -52,7 +53,7 @@ export function readSheet(sheet: Sheet, rows: string[][]): { records: Record<str
     sheet.cols.forEach((c, j) => {
       const v = (r[j] ?? '').trim();
       if (!v) { if (c.required) e.push(tx('{field} is required.', { field: c.label })); return; }
-      if (c.type === 'num') { const n = Number(v.replace(/\s/g, '').replace(',', '.')); if (Number.isFinite(n) && n >= 0) rec[c.key] = n; else e.push(tx('{field}: not a number.', { field: c.label })); }
+      if (c.type === 'num') { const n = parseNumber(v, lang); if (n !== null && n >= 0) rec[c.key] = n; else e.push(`${c.label}: ${notNumber(v)}`); }
       else if (c.type === 'bool') {
         const t = v.toLocaleLowerCase('tr');
         if (['1', 'yes', 'true', 'evet', 'x'].includes(t)) rec[c.key] = true;

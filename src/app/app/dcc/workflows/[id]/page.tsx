@@ -26,7 +26,7 @@ export default async function WorkflowView({ params, searchParams: sp }: { param
   const set = cfg.set(w.review_set_id);
   const [{ data: steps }, { data: ds }, { data: docs }, { data: comments }] = await Promise.all([
     s.from('dc_review_steps').select('id, seq, stage, name, days, status, due_date, reviewers, cc').eq('review_id', w.id).order('seq'),
-    s.from('dc_wf_doc_steps').select('*').eq('review_id', w.id),
+    s.from('dc_wf_doc_steps').select('*').eq('review_id', w.id).order('revision_id').order('step_id').order('id'),
     s.from('dc_review_docs').select('revision_id, outcome, dc_revisions(id, rev, version, file_name, doc_status, dc_documents!dc_revisions_document_id_fkey(id, number, title))').eq('review_id', w.id),
     s.from('dc_review_comments').select('*, author:profiles!dc_review_comments_created_by_fkey(first_name, last_name, email), dc_revisions(rev, dc_documents!dc_revisions_document_id_fkey(number))').eq('review_id', w.id).order('created_at'),
   ]);

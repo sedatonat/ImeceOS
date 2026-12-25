@@ -20,7 +20,7 @@ export default async function Members({ searchParams }: { searchParams: { id?: s
     supabase.from('org_members').select('id, user_id, kind, status, unit_id').eq('org_id', orgId).order('created_at'),
     supabase.from('org_units').select('id, parent_id, kind, name').eq('org_id', orgId),
     supabase.from('access_profiles').select('id, name, is_system').eq('org_id', orgId).order('name'),
-    supabase.from('member_profiles').select('id, member_id, profile_id, unit_id, project_id').eq('org_id', orgId),
+    supabase.from('member_profiles').select('id, member_id, profile_id, unit_id, project_id').eq('org_id', orgId).order('profile_id').order('id'),
     supabase.from('projects').select('id, job_no, name').order('job_no'),
   ]);
   const ids = (members ?? []).map((m) => m.user_id);

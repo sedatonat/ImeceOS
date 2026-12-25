@@ -37,13 +37,13 @@ function listen() {
   const send = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     if (!init?.headers || !new Headers(init.headers).has('next-action')) return send(input, init);
-    const form = sent && Date.now() - sent.at < 5000 ? sent : null;
+    const form = sent && Date.now() - sent.at < 5000 ? sent : null, here = window.location.pathname;
     sent = null;
     document.cookie = `${DID}=; path=/; max-age=0`;
     tell?.(null);
     const res = await send(input, init), went = res.headers.get('x-action-redirect');
     const raw = res.ok || went ? document.cookie.match(new RegExp(`(?:^|; )${DID}=([^;]*)`))?.[1] : undefined;
-    if (raw) tell?.(sayOf(readDid(decodeURIComponent(raw)), form, went), went);
+    if (raw) tell?.(sayOf(readDid(decodeURIComponent(raw)), form, went, here), went);
     return res;
   };
 }

@@ -5,7 +5,7 @@ import { createHash } from 'crypto';
 import { TR } from '../locales/tr/index';
 import { fmtDay, fmtNum } from './format';
 import { parseNumber } from './number';
-import { tx, L, uiLang } from './tx';
+import { tx, L, uiLang, type Lang } from './tx';
 
 export type BulkCol = { key: string; label: string; type?: 'num' | 'int' | 'date'; fixed?: boolean; required?: boolean; max?: number; /** database column, when the file shows something else */ field?: string };
 export type BulkTarget = { title: string; about: string; table: string; key: string; perm: string; select: string; order: string; /** column of the project filter */ project?: string; href: string; cols: BulkCol[] };
@@ -68,7 +68,7 @@ function columns(t: BulkTarget, grid: (string | number)[][]) {
   return { control: head.findIndex((h) => h === CONTROL || h === TR[CONTROL]), at: new Map(t.cols.map((c) => [c.key, find(c.label)])) };
 }
 
-function read(c: BulkCol, v: string | number): { value?: string | number | null; error?: string } {
+function read(c: BulkCol, v: string | number, lang: Lang): { value?: string | number | null; error?: string } {
   if (typeof v === 'string' && v.trim() === CLEAR) return c.required ? { error: tx('{field} is required.', { field: c.label }) } : { value: null };
   if (c.type === 'date') {
     let d = '';
@@ -82,7 +82,7 @@ function read(c: BulkCol, v: string | number): { value?: string | number | null;
     return d ? { value: d } : { error: tx('{field}: not a date (write it as 31.12.2026).', { field: c.label }) };
   }
   if (c.type) {
-    const n = typeof v === 'number' ? v : parseNumber(v, uiLang());
+    const n = typeof v === 'number' ? v : parseNumber(v, lang);
     if (n === null || !Number.isFinite(n) || n < 0 || (c.type === 'int' && !Number.isInteger(n))) return { error: tx('{field}: not a number.', { field: c.label }) };
     return c.max !== undefined && n > c.max ? { error: tx('{field}: at most {n}.', { field: c.label, n: c.max }) } : { value: n };
   }
@@ -91,7 +91,7 @@ function read(c: BulkCol, v: string | number): { value?: string | number | null;
 }
 
 /** What the person changed in the file against the records as they are now. An empty cell changes nothing. */
-export function compare(t: BulkTarget, grid: (string | number)[][], records: Record<string, any>[]): { rows: BulkRow[]; errors: string[]; read: number } {
+export function compare(t: BulkTarget, grid: (string | number)[][], records: Record<string, any>[], lang: Lang = uiLang()): { rows: BulkRow[]; errors: string[]; read: number } {
   const { control, at } = columns(t, grid), now = new Map(records.map((r) => [String(r[t.key]), r]));
   const rows: BulkRow[] = [], errors: string[] = [], seen = new Set<string>();
   let count = 0;
@@ -110,7 +110,7 @@ export function compare(t: BulkTarget, grid: (string | number)[][], records: Rec
     edits(t).forEach((c, k) => {
       const j = at.get(c.key) ?? -1, raw = j < 0 ? '' : line[j] ?? '';
       if (raw === '' || (typeof raw === 'string' && !raw.trim()) || mark(raw) === was[k]) return;
-      const v = read(c, raw);
+      const v = read(c, raw, lang);
       if (v.error) { e.push(v.error); return; }
       if (mark(v.value) === was[k] || mark(v.value) === mark(rec[c.key])) return;
       after[c.key] = v.value!;

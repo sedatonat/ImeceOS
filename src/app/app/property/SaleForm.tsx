@@ -9,6 +9,7 @@ import { monthsLater, raisePct, type Settings } from '@/lib/property';
 import { tx } from '@/lib/tx';
 import { sell } from './actions';
 import PlanEditor from './PlanEditor';
+import { numberInput } from '@/lib/number';
 
 /** Selling one unit: the buyer, the price against the list, and a payment plan that adds up. */
 export default function SaleForm({ unit, list, currency, m2, today, person, phone, prepaid, hand, finish, set, decide, firms }: { unit: string; list: number | null; currency: string; m2: number | null; today: string; person?: string; phone?: string; prepaid: boolean; hand: string | null; finish: string | null; set: Pick<Settings, 'max_discount' | 'withdraw_days' | 'delivery_months'>; decide: boolean; firms: { id: string; name: string }[] }) {
@@ -17,7 +18,7 @@ export default function SaleForm({ unit, list, currency, m2, today, person, phon
   const latest = monthsLater(signed || today, set.delivery_months);
   return (
     <form action={sell} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <input type="hidden" name="unit_id" value={unit} /><input type="hidden" name="amount" value={price || ''} />
+      <input type="hidden" name="unit_id" value={unit} /><input type="hidden" name="amount" value={numberInput(price || '')} />
       <Field label={tx('Buyer')} required><input name="person" required maxLength={160} defaultValue={person} className="input" /></Field>
       <Field label={tx('Phone')}><input name="phone" type="tel" maxLength={40} defaultValue={phone} className="input" /></Field>
       <Field label={tx('E-mail')}><input name="email" type="email" maxLength={160} className="input" /></Field>

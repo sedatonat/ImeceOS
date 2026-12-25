@@ -45,8 +45,8 @@ export default async function Taxes({ searchParams: sp }: { searchParams: SP }) 
     <form action={saveTaxRule} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{r && <input type="hidden" name="id" value={r.id} />}
       <Field label={tx('Name')} required wide><input name="name" required maxLength={160} defaultValue={r?.name ?? ''} className="input" /></Field>
       <Field label={tx('How often')}><select name="freq" defaultValue={r?.freq ?? 'month'} className="input">{Object.entries(TAX_FREQ).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-      <Field label={tx('Day of the month')} hint={tx('0 = the last day. A weekend or a holiday moves to the next working day')}><input name="day" inputMode="numeric" defaultValue={r?.day ?? 0} className="input" /></Field>
-      <Field label={tx('Months after the period')} hint={tx('Monthly and quarterly: 1 = the next month')}><input name="after" inputMode="numeric" defaultValue={r?.after ?? 1} className="input" /></Field>
+      <Field label={tx('Day of the month')} hint={tx('0 = the last day. A weekend or a holiday moves to the next working day')}><input name="day" inputMode="numeric" defaultValue={numberInput(r?.day ?? 0)} className="input" /></Field>
+      <Field label={tx('Months after the period')} hint={tx('Monthly and quarterly: 1 = the next month')}><input name="after" inputMode="numeric" defaultValue={numberInput(r?.after ?? 1)} className="input" /></Field>
       <Field label={tx('Month, if once a year')}><select name="due_month" defaultValue={r?.due_month ?? 1} className="input">{Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{monthName(i + 1)}</option>)}</select></Field>
       <Field label={tx('Where the amount comes from')}><select name="source" defaultValue={r?.source ?? 'manual'} className="input">{Object.entries(TAX_SOURCE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field label={tx('Account it is paid from in the books')} hint={tx('e.g. 360, 361, 193')}><input name="account" defaultValue={r?.account ?? '360'} className="input" /></Field>

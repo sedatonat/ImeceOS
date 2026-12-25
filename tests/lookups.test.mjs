@@ -31,7 +31,7 @@ test('every field of every definition screen is a column of its table', async ()
   for (const m of MASTERS) {
     const { rows } = await db.query(`select column_name c from information_schema.columns where table_schema='public' and table_name=$1`, [m.table]);
     const have = new Set(rows.map((r) => r.c));
-    for (const k of [...m.fields.map((f) => f.key), m.order, ...m.pk, ...(m.audit ? ['updated_by', 'updated_at'] : [])]) assert.ok(have.has(k), `${m.table}.${k}`);
+    for (const k of [...m.fields.map((f) => f.key), ...m.order.split(','), ...m.pk, ...(m.audit ? ['updated_by', 'updated_at'] : [])]) assert.ok(have.has(k), `${m.table}.${k}`);
     for (const f of m.fields) if (f.ref) assert.ok(REFS[f.ref], f.ref);
   }
 });

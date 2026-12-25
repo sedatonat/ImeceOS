@@ -11,6 +11,7 @@ import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 import { documentsDue } from '@/lib/hr-documents';
 import { loadRights } from '@/lib/rights';
+import { numberInput } from '@/lib/number';
 
 const SHOW = 200;
 const d1 = (n: unknown) => fmtNum(Number(n ?? 0), 1);
@@ -160,7 +161,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
             <Field label={tx('Work phone')}><input name="phone" defaultValue={sel.phone ?? ''} className="input" /></Field>
             <Field label={tx('Hire date')} required><DateField name="start_date" defaultValue={sel.start_date ?? ''} required /></Field>
             <Field label={tx('Termination date')}><DateField name="end_date" defaultValue={sel.end_date ?? ''} /></Field>
-            <Field label={tx('Annual leave by contract (days)')} hint={tx('The statutory entitlement is calculated by the system; enter this if the contract grants more.')}><input name="annual_leave_days" inputMode="decimal" defaultValue={sel.annual_leave_days ?? 14} className="input" /></Field>
+            <Field label={tx('Annual leave by contract (days)')} hint={tx('The statutory entitlement is calculated by the system; enter this if the contract grants more.')}><input name="annual_leave_days" inputMode="decimal" defaultValue={numberInput(sel.annual_leave_days ?? 14)} className="input" /></Field>
             <Field label={tx('Unit')}><select name="unit_id" defaultValue={sel.unit_id ?? ''} className="input"><option value="">{tx('— No unit —')}</option>{(units ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
             <Field label={tx('Construction site')} hint={tx('Social security declarations are counted for this site')}><select name="project_id" defaultValue={sel.project_id ?? ''} className="input"><option value="">{tx('— Not on a site —')}</option>{(sites ?? []).filter((p) => p.is_active || p.id === sel.project_id).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
             <Field label={tx('Reports to')} wide hint={tx('Cards this person sends for approval go to this manager first, then to the manager above.')}><select name="manager_id" defaultValue={sel.manager_id ?? ''} className="input"><option value="">{tx('— Nobody —')}</option>{bosses.filter((e) => e.id !== sel.id).map((e) => <option key={e.id} value={e.id}>{e.first_name} {e.last_name}{e.title ? ` · ${e.title}` : ''}</option>)}</select></Field>

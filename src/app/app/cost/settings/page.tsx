@@ -7,6 +7,7 @@ import { CostNav, ProjectBar } from '../nav';
 import { saveCompanyCurrency, saveFinSettings } from '../fin-actions';
 import { deleteMatchTolerance, saveMatchTolerance } from '../procure-fin-actions';
 import { tx, uiLocale, sys } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 /** Project finance settings: reporting currency, contingency WPS, default retention/advance/VAT, budget lock state; cost types. */
 export default async function Ayarlar({ searchParams }: { searchParams: { p?: string } }) {
@@ -41,9 +42,9 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
             <Field label={tx('Budget lock')}>{st?.budget_locked ? <Pill tone="ok">{tx('Locked · {locked_at}', { locked_at: fmtDateTime(st.locked_at) })}</Pill> : <Pill tone="warn">{tx('Open')}</Pill>}</Field>
           </FormSection>
           <FormSection n={3} title={tx('Default deductions')} hint={tx('Used as a suggestion on a new client contract.')} cols={3}>
-            <Field label={tx('Retention %')}><input name="retention_pct" defaultValue={st?.retention_pct ?? 5} className="input" /></Field>
-            <Field label={tx('Advance %')}><input name="advance_pct" defaultValue={st?.advance_pct ?? 0} className="input" /></Field>
-            <Field label={tx('VAT %')}><input name="vat_pct" defaultValue={st?.vat_pct ?? 20} className="input" /></Field>
+            <Field label={tx('Retention %')}><input name="retention_pct" defaultValue={numberInput(st?.retention_pct ?? 5)} className="input" /></Field>
+            <Field label={tx('Advance %')}><input name="advance_pct" defaultValue={numberInput(st?.advance_pct ?? 0)} className="input" /></Field>
+            <Field label={tx('VAT %')}><input name="vat_pct" defaultValue={numberInput(st?.vat_pct ?? 20)} className="input" /></Field>
           </FormSection>
           <div className="py-4"><button className="btn-gold">{tx('Save')}</button></div>
         </form>
@@ -51,7 +52,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
           <form action={saveCompanyCurrency} className="flex flex-wrap items-end gap-2">
             <label className="text-[11px] text-muted">{tx('Currency')}<select name="reporting_currency" defaultValue={co?.reporting_currency ?? 'EUR'} className="input !w-32" disabled={profile.role !== 'admin'}>{curs.map((c) => <option key={c} value={c}>{({ permanent: tx('Permanent material'), consumable: tx('Consumable'), service: tx('Service'), equipment: tx('Equipment') } as Record<string, string>)[c]}</option>)}</select></label>
             <label className="text-[11px] text-muted">{tx('Past period figures (default)')}<select name="fx_mode" defaultValue={co?.fx_mode ?? 'current'} className="input !w-56" disabled={profile.role !== 'admin'}><option value="current">{tx('At today\'s rate')}</option><option value="period">{tx('At period-end rate')}</option></select></label>
-            <label className="text-[11px] text-muted">{tx('Days to object to an invoice')}<input name="invoice_object_days" inputMode="numeric" defaultValue={co?.invoice_object_days ?? 8} className="input !w-28" disabled={profile.role !== 'admin'} /></label>
+            <label className="text-[11px] text-muted">{tx('Days to object to an invoice')}<input name="invoice_object_days" inputMode="numeric" defaultValue={numberInput(co?.invoice_object_days ?? 8)} className="input !w-28" disabled={profile.role !== 'admin'} /></label>
             <button className="btn-ghost" disabled={profile.role !== 'admin'}>{tx('Save{a}', { a: profile.role !== 'admin' ? ' (admin)' : '' })}</button>
             <span className="text-[12px] text-muted">{co?.reporting_currency && last.has(co.reporting_currency) ? tx('Latest rate: 1 {reporting_currency} = {b} TRY ({rate_date})', { reporting_currency: co.reporting_currency, b: Number(last.get(co.reporting_currency).rate_try).toLocaleString(uiLocale()), rate_date: fmtDay(last.get(co.reporting_currency).rate_date) }) : tx('No rate entered: Definitions → Exchange rates')}</span>
           </form>
@@ -64,7 +65,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
                   <form action={saveMatchTolerance} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
                     <input type="hidden" name="id" value={t.id} />{t.category && <input type="hidden" name="category" value={t.category} />}
                     <span className="w-40 text-[13px]">{t.scope === 'company' ? tx('Company default') : ({ permanent: tx('Permanent material'), consumable: tx('Consumable'), service: tx('Service'), equipment: tx('Equipment') } as Record<string, string>)[t.category] ?? t.category}</span>
-                    {(['price_pct', 'price_abs', 'qty_pct', 'qty_abs'] as const).map((k) => <input key={k} name={k} defaultValue={t[k] ?? ''} className="input !w-28 text-end" />)}
+                    {(['price_pct', 'price_abs', 'qty_pct', 'qty_abs'] as const).map((k) => <input key={k} name={k} inputMode="decimal" defaultValue={numberInput(t[k])} className="input !w-28 text-end" />)}
                     <button className="btn-ghost">{tx('Save')}</button>
                   </form>
                   {t.scope === 'category' && <form action={deleteMatchTolerance} className="px-3 pb-1.5"><input type="hidden" name="id" value={t.id} /><button className="text-[11px] text-danger hover:underline">{tx('Remove')}</button></form>}

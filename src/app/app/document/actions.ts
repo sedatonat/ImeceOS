@@ -6,6 +6,8 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { str, num, bool } from '@/lib/form';
+import { fileLang, notNumber, parseNumber } from '@/lib/number';
+import { parseSheet } from '@/lib/sheet';
 import { fail } from '@/lib/fail';
 import { requirePrice } from '@/lib/price';
 import { todayIst } from '@/lib/day';
@@ -91,10 +93,8 @@ export async function uploadLines(f: FormData) {
   const file = f.get('file') as File | null;
   let text = str(f, 'text') ?? '';
   if (file && file.size) text = await file.text();
-  text = text.replace(/^\ufeff/, '');
-  const sep = text.includes('\t') ? '\t' : text.split('\n')[0].includes(';') ? ';' : ',';
-  let rows = text.split(/\r?\n/).map((r) => r.split(sep).map((c) => c.replace(/^"|"$/g, '').trim())).filter((r) => r.some(Boolean));
-  if (rows.length && isNaN(Number((rows[0][2] ?? '').replace(',', '.')))) rows = rows.slice(1);
+  let rows = parseSheet(text);
+  if (rows[0]?.[2] && !/\d/.test(rows[0][2])) rows = rows.slice(1);   // a title row: words where the quantity stands
   if (!rows.length) fail(tx('No rows to upload were found.'));
   const table = t === 'mr' ? 'mr_lines' : 'po_lines';
   const { data: doc } = await supabase.from(t).select('status, rev, budget_item').eq('id', id).single();
@@ -105,7 +105,7 @@ export async function uploadLines(f: FormData) {
   ]);
   const U = new Set((units ?? []).map((u) => u.code)); const S = new Map((stock ?? []).map((x) => [x.code, x]));
   const types = ['permanent', 'consumable', 'service', 'subcontract', 'equipment', 'temporary'];
-  const n2 = (v?: string) => (v ? Number(v.replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) : null);
+  const lang = fileLang(text), n2 = (v?: string) => parseNumber(v, lang);
   const errors: string[] = []; const recs: any[] = [];
   const { data: last } = await supabase.from(table).select('item_no').eq(`${t}_id`, id).order('item_no', { ascending: false }).limit(1).maybeSingle();
   let auto = f.get('mode') === 'append' ? Math.floor(Number(last?.item_no ?? 0)) : 0;
@@ -114,13 +114,13 @@ export async function uploadLines(f: FormData) {
     const e: string[] = [];
     const q = n2(qty);
     if (!desc) e.push(tx('description is empty'));
-    if (q === null || isNaN(q) || q <= 0) e.push(tx('invalid quantity'));
+    if (q === null || isNaN(q) || q <= 0) e.push(Number.isNaN(q) ? notNumber(qty) : tx('invalid quantity'));
     const u = (unit || 'EA').toUpperCase(); if (!U.has(u)) e.push(tx('unit not defined ({unit})', { unit: u }));
     const mt = (mtype || 'permanent').toLowerCase(); if (!types.includes(mt)) e.push(tx('invalid material type ({type})', { type: mtype }));
     if (sc) { const s = S.get(sc); if (!s) e.push(tx('stock code does not exist ({code})', { code: sc })); else if (s.status === 'closed') e.push(tx('stock code is closed ({code})', { code: sc })); else if (s.unit && s.unit !== u) e.push(tx('unit does not match the stock code ({a}≠{b})', { a: u, b: s.unit })); }
     if (cc && bcc && !bcc.some((x: any) => x.cost_code === cc)) e.push(tx('cost code is not linked to the BLIO ({code})', { code: cc }));
     if (ros && !/^\d{4}-\d{2}-\d{2}$/.test(ros)) e.push(tx('ROS date must be YYYY-MM-DD'));
-    const p = n2(price); if (price && (p === null || isNaN(p))) e.push(tx('invalid price'));
+    const p = n2(price); if (Number.isNaN(p)) e.push(notNumber(price));
     if (e.length) { errors.push(tx('Row {n}: {errors}', { n: line, errors: e.join(', ') })); return; }
     const item_no = n2(no) ?? ++auto;
     const common: any = { [`${t}_id`]: id, item_no, description: desc, qty: q, unit: u, stock_code: sc || null, cost_code: cc || null, wps_code: wps || null, ros_date: ros || null, tag_no: tag || null, drawing_no: drw || null, manufacturer: man || null, notes: note || null, material_type: mt };

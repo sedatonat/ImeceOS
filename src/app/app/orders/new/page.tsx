@@ -19,6 +19,7 @@ import { BIDDING } from '@/lib/grids';
 import { SOLE_REASONS } from '@/lib/grids';
 import { tx, sys } from '@/lib/tx';
 import { INCOTERM_CODES } from '@/lib/incoterms';
+import { numberInput } from '@/lib/number';
 
 export default async function NewPo({ searchParams }: { searchParams: { mr?: string } }) {
   const { supabase, user } = await requireActive();
@@ -98,8 +99,8 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
                       <td className="code">{fmtNum(l.item_no)}</td>
                       <td>{l.description}</td>
                       <td className="num">{fmtNum(rem, 3)} <span className="text-muted">{l.unit}</span></td>
-                      <td><input name={`qty_${l.id}`} defaultValue={rem > 0 ? rem : ''} inputMode="decimal" className="input w-28" /></td>
-                      <td><input name={`price_${l.id}`} defaultValue={l.est_unit_price ?? ''} inputMode="decimal" className="input w-32" /></td>
+                      <td><input name={`qty_${l.id}`} defaultValue={numberInput(rem > 0 ? rem : '')} inputMode="decimal" className="input w-28" /></td>
+                      <td><input name={`price_${l.id}`} defaultValue={numberInput(l.est_unit_price)} inputMode="decimal" className="input w-32" /></td>
                     </tr>
                   );
                 })}

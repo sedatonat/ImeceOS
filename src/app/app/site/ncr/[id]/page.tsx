@@ -15,6 +15,7 @@ import Composer from '../Composer';
 import { lessonDraftHref } from '@/lib/lessons';
 import { saveDetail, addLinkForm, acceptLink, removeLink, removeAssignee, saveCost, advance, removeEntry, saveDisposition, saveEffectiveness } from '../actions';
 import { todayIst } from '@/lib/day';
+import { numberInput } from '@/lib/number';
 
 const DISP: [string, string][] = L([['use_as_is', 'Use as is'], ['rework', 'Rework (bring to specification)'], ['repair', 'Repair (permanent deviation)'], ['scrap', 'Scrap / remove'], ['return_to_vendor', 'Return to vendor']]);
 
@@ -282,8 +283,8 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
                         {code}
                         <form action={saveCost} className="mt-1.5 flex flex-wrap items-end gap-1.5">
                           <H n="ncr_id" v={n.id} /><H n="cost_code" v={c.cost_code} />
-                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Estimated')}<input name="est_amount" defaultValue={c.est_amount ?? ''} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
-                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Actual amount spent')}<input name="actual_amount" defaultValue={c.actual_amount ?? ''} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
+                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Estimated')}<input name="est_amount" defaultValue={numberInput(c.est_amount)} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
+                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Actual amount spent')}<input name="actual_amount" defaultValue={numberInput(c.actual_amount)} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
                           <button className="btn-ghost h-8 px-3 py-1">{tx('Save')}</button>
                         </form>
                       </td>

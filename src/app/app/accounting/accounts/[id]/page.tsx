@@ -9,6 +9,7 @@ import { accPerms, balanceText, BUCKETS, money, PARTY_KIND_TR, range } from '@/l
 import { AccNav, NoAccess, RangeBar } from '../../nav';
 import { saveParty } from '../../actions';
 import { tx } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 /** Account card and statement: opening, movements, running balance; open items with their ages. */
 export default async function Cari({ params, searchParams: sp }: { params: { id: string }; searchParams: { bas?: string; bit?: string; duzenle?: string } }) {
@@ -43,7 +44,7 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
               <Field label={tx('Type')}><select name="kind" defaultValue={p.kind} className="input">{Object.entries(PARTY_KIND_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <Field label={tx('Tax no. / national ID')}><input name="tax_no" defaultValue={p.tax_no ?? ''} className="input" /></Field>
               <Field label={tx('Tax office')}><input name="tax_office" defaultValue={p.tax_office ?? ''} className="input" /></Field>
-              <Field label={tx('Payment term (days)')}><input name="payment_days" defaultValue={p.payment_days ?? ''} className="input" /></Field>
+              <Field label={tx('Payment term (days)')}><input name="payment_days" defaultValue={numberInput(p.payment_days)} className="input" /></Field>
               <Field label="IBAN"><input name="iban" defaultValue={p.iban ?? ''} className="input" /></Field>
               <Field label={tx('Email')}><input name="email" defaultValue={p.email ?? ''} className="input" /></Field>
               <Field label={tx('Phone')}><input name="phone" defaultValue={p.phone ?? ''} className="input" /></Field>

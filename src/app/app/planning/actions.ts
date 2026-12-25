@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
 import { between, str, num } from '@/lib/form';
+import { parseSmall } from '@/lib/number';
 import { cpm, findCycle, parsePredecessors, parseScheduleFile, readDate } from '@/lib/schedule';
 import { todayIst } from '@/lib/day';
 
@@ -122,8 +123,8 @@ export async function saveProgress(f: FormData) {
     if (!k.startsWith('pct_')) continue;
     const id = k.slice(4), t = String(v).trim();
     if (!t) continue;
-    const pct = Number(t.replace(',', '.'));
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) fail(tx('Progress must be between 0 and 100.'));
+    const pct = parseSmall(t);
+    if (pct === null || !(pct >= 0 && pct <= 100)) fail(tx('Progress must be between 0 and 100.'));
     if (String(f.get('cur_' + id) ?? '') === String(pct)) continue;
     rows.push({ activity_id: id, as_of: as_of!, pct });
   }

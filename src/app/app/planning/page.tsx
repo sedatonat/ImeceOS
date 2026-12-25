@@ -12,6 +12,7 @@ import { actualProject, addDays, cpm, diffDays, earnedValue, isLate, plannedProj
 import { computeDates, createSchedule, deleteActivity, deleteSchedule, importSchedule, saveActivity, saveProgress, setBaseline } from './actions';
 import { Gantt, SCurve } from './charts';
 import { todayIst } from '@/lib/day';
+import { numberInput } from '@/lib/number';
 
 type SP = { p?: string; s?: string; sekme?: string; f?: string; q?: string };
 const F = L<[string, string][]>([['', 'All'], ['todo', 'Not started'], ['wip', 'Underway (schedule)'], ['done', 'Done'], ['late', 'Overdue'], ['crit', 'Critical path']]);
@@ -126,8 +127,8 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
                               <td><input form={fid} name="name" defaultValue={a.name} disabled={ro} className="input !py-1 text-[12px]" /></td>
                               <td><DateField form={fid} name="start_date" defaultValue={a.start_date ?? ''} disabled={ro} className="input !w-[120px] !py-1 text-[12px]" /></td>
                               <td><DateField form={fid} name="finish_date" defaultValue={a.finish_date ?? ''} disabled={ro} className="input !w-[120px] !py-1 text-[12px]" /></td>
-                              <td><input form={fid} name="duration" defaultValue={a.duration ?? ''} disabled={ro} inputMode="numeric" className="input !w-16 !py-1 text-end text-[12px]" /></td>
-                              <td><input form={fid} name="weight" defaultValue={a.weight} disabled={ro} inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
+                              <td><input form={fid} name="duration" defaultValue={numberInput(a.duration)} disabled={ro} inputMode="numeric" className="input !w-16 !py-1 text-end text-[12px]" /></td>
+                              <td><input form={fid} name="weight" defaultValue={numberInput(a.weight)} disabled={ro} inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
                               <td><input form={fid} name="responsible" defaultValue={a.responsible ?? ''} disabled={ro} className="input !w-28 !py-1 text-[12px]" /></td>
                               <td><input form={fid} name="preds" defaultValue={predsOf(a.id)} disabled={ro} className="input !w-32 !py-1 font-mono text-[11px]" /></td>
                               <td className="num whitespace-nowrap">{isL ? <Pill tone="danger" dot={false}>{pctText(fmtNum(a.progress, 0))}</Pill> : pctText(fmtNum(a.progress, 0))}</td>
@@ -250,7 +251,7 @@ async function Progress({ supabase, sch, pid, acts, P, today, canProg, actual, p
                       <td className="whitespace-nowrap text-muted">{a.start_date ? `${fmtDate(a.start_date).slice(0, 5)} – ${fmtDate(a.finish_date).slice(0, 5)}` : '—'}</td>
                       {dates.slice().reverse().map((d) => { const e = E.find((x) => x.activity_id === a.id && x.as_of === d); return <td key={d} className="num text-muted">{e ? fmtNum(e.pct, 0) : ''}</td>; })}
                       <td className={`num ${Number(a.progress) + 0.5 < pp ? 'text-danger' : 'text-muted'}`}>{fmtNum(pp, 0)}</td>
-                      <td className="text-end"><H n={`cur_${a.id}`} v={String(Number(a.progress))} /><input name={`pct_${a.id}`} defaultValue={Number(a.progress)} disabled={!canProg} inputMode="decimal" className="input !w-20 !py-1 text-end text-[12px]" /></td>
+                      <td className="text-end"><H n={`cur_${a.id}`} v={String(Number(a.progress))} /><input name={`pct_${a.id}`} defaultValue={numberInput(a.progress)} disabled={!canProg} inputMode="decimal" className="input !w-20 !py-1 text-end text-[12px]" /></td>
                     </tr>);
                 })}</tbody>
               </table>

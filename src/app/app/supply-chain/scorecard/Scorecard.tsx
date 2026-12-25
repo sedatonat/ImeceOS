@@ -6,6 +6,7 @@ import { useUrlState } from '../parts';
 import { saveScoreTarget } from './actions';
 import { Empty, Pill, Section, type Tone } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { health, monthName, percent, type Direction, type Health } from '@/lib/supply-chain';
 import { tx } from '@/lib/tx';
 
@@ -93,8 +94,8 @@ export default function Scorecard({ metrics, months, month, canEdit }: { metrics
             {canEdit ? (
               <form key={`${sel.code}${sel.target}${sel.alarm}`} action={saveScoreTarget} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="code" value={sel.code} /><input type="hidden" name="direction" value={sel.dir} />
-                <label className="w-28 text-[12px] text-muted">{tx('Target')}<input name="target" inputMode="decimal" defaultValue={fmtNum(sel.target)} required className="input mt-1" /></label>
-                <label className="w-28 text-[12px] text-muted">{tx('Alarm value')}<input name="alarm" inputMode="decimal" defaultValue={fmtNum(sel.alarm)} required className="input mt-1" /></label>
+                <label className="w-28 text-[12px] text-muted">{tx('Target')}<input name="target" inputMode="decimal" defaultValue={numberInput(sel.target)} required className="input mt-1" /></label>
+                <label className="w-28 text-[12px] text-muted">{tx('Alarm value')}<input name="alarm" inputMode="decimal" defaultValue={numberInput(sel.alarm)} required className="input mt-1" /></label>
                 <button className="btn-gold">{tx('Save')}</button>
               </form>
             ) : <p className="text-[13px]">{tx('Target {t}, alarm {a}', { t: show(sel, sel.target), a: show(sel, sel.alarm) })}</p>}

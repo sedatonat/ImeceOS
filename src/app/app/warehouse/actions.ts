@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { between, str, num } from '@/lib/form';
+import { readNumber } from '@/lib/form-number';
 import { DOC } from './meta';
 import { fail } from '@/lib/fail';
 import { todayIst } from '@/lib/day';
@@ -270,9 +271,8 @@ export async function saveCount(f: FormData) {
   const { supabase } = await requireActive();
   const id = str(f, 'count_id')!;
   const { data: items } = await supabase.from('cycle_count_items').select('id').eq('count_id', id);
-  for (const it of items ?? []) {
-    await supabase.from('cycle_count_items').update({ counted_qty: num(f, 'c_' + it.id), location_ok: f.get('lo_' + it.id) === 'on', label_ok: f.get('la_' + it.id) === 'on', notes: str(f, 'n_' + it.id) }).eq('id', it.id);
-  }
+  const counted = (items ?? []).map((it) => ({ id: it.id, row: { counted_qty: num(f, 'c_' + it.id), location_ok: f.get('lo_' + it.id) === 'on', label_ok: f.get('la_' + it.id) === 'on', notes: str(f, 'n_' + it.id) } }));
+  for (const it of counted) await supabase.from('cycle_count_items').update(it.row).eq('id', it.id);
   // "Save and close" submits the count for approval; closing (and difference adjustment) needs approval by a different person.
   if (str(f, 'close') === '1') {
     const { error } = await supabase.from('cycle_counts').update({ status: 'counted' }).eq('id', id);
@@ -320,9 +320,11 @@ export async function createReorderMr(f: FormData) {
   const [{ data: wh }, { data: rules }] = await Promise.all([supabase.from('warehouses').select('project_id, code').eq('id', wid).single(), supabase.from('min_stock').select('*').in('id', ids)]);
   if (!wh?.project_id) fail(tx('The warehouse has no project defined.'));
   if ((rules ?? []).some((r) => r.status !== 'approved')) fail(tx('An MR can only be opened from cost-approved rules.'));
+  const qty = new Map((rules ?? []).map((r) => [r.id, readNumber(str(f, 'q_' + r.id)) ?? Number(r.reorder_qty ?? 1)]));
+  if ([...qty.values()].some((q) => !(q > 0))) fail(tx('The quantity must be greater than zero.'));
   const { data: mr, error } = await supabase.from('mr').insert({ project_id: wh!.project_id, originator: user.id, division: '200', mr_type: 'MR', commodity: 'GEN', title: `${tx('Minimum stock replenishment')} · ${wh!.code} · ${todayIst()}`, remarks: tx('Created from the minimum stock module'), urgency: 'normal' }).select('id').single();
   if (error) fail(error.message);
-  const lines = (rules ?? []).map((r, i) => ({ mr_id: mr!.id, item_no: i + 1, description: r.description, stock_code: r.stock_code, unit: r.unit, qty: Number(f.get('q_' + r.id) ?? r.reorder_qty ?? 0) || Number(r.reorder_qty ?? 1), material_type: 'consumable', notes: r.material_group ? tx('Material group: {g}', { g: r.material_group }) : null }));
+  const lines = (rules ?? []).map((r, i) => ({ mr_id: mr!.id, item_no: i + 1, description: r.description, stock_code: r.stock_code, unit: r.unit, qty: qty.get(r.id), material_type: 'consumable', notes: r.material_group ? tx('Material group: {g}', { g: r.material_group }) : null }));
   const { error: e2 } = await supabase.from('mr_lines').insert(lines);
   if (e2) fail(e2.message);
   await supabase.from('min_stock').update({ last_mr_id: mr!.id }).in('id', ids);

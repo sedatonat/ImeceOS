@@ -8,6 +8,7 @@ import { PUNCH_STATUS } from './qaqc';
 import { ORIGIN_TR, CE_TYPE_TR } from './finance';
 import { OWNERSHIP } from './equipment';
 import { regByKey } from './registers';
+import { parseNumber, plainNumber } from './number';
 import { tx, L, uiLocale } from './tx';
 import { fmtDay } from './format';
 
@@ -91,7 +92,7 @@ export function cleanChoice(raw: Record<string, any>): Choice {
     if (!c || !opsFor(c).some(([k]) => k === r.o)) return [];
     if (r.o === 'nu' || r.o === 'nn') return [{ c: c.key, o: r.o, v: '' }];
     if (!v) return [];
-    if (c.type === 'num') { const x = v.replace(/\s/g, '').replace(',', '.'); return Number.isFinite(Number(x)) ? [{ c: c.key, o: r.o, v: x }] : []; }
+    if (c.type === 'num') { const n = parseNumber(v); return n === null || Number.isNaN(n) ? [] : [{ c: c.key, o: r.o, v: plainNumber(n) }]; }
     if (c.type === 'date' && !isDay(v)) return [];
     if (c.type === 'bool' && v !== 'true' && v !== 'false') return [];
     return [{ c: c.key, o: r.o, v }];

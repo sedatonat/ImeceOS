@@ -64,7 +64,7 @@ export default async function CampSetup({ searchParams: sp }: { searchParams: SP
       {sp.new && can && <SidePanel title={tx('New camp')} close={url({})}>{campForm()}</SidePanel>}
       {room && can && <SidePanel title={tx('Room {r}', { r: room.code })} close={url({})}>
         <form action={saveRoom} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={room.id} /><input type="hidden" name="back" value={url({})} />
-          <Field label={tx('Beds in a room')} required><input name="beds" required inputMode="numeric" defaultValue={room.beds} className="input" /></Field><Field label={tx('For whom')}><select name="kind" defaultValue={room.kind} className="input">{kinds}</select></Field>
+          <Field label={tx('Beds in a room')} required><input name="beds" required inputMode="numeric" defaultValue={numberInput(room.beds)} className="input" /></Field><Field label={tx('For whom')}><select name="kind" defaultValue={room.kind} className="input">{kinds}</select></Field>
           <Field label={tx('Closed because')} hint={tx('While something is written here nobody can be put into this room.')} wide><input name="closed" maxLength={200} defaultValue={room.closed ?? ''} placeholder={tx('Water leak, waiting for repair')} className="input" /></Field>
           <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         <form action={saveRoom} className="mt-3"><input type="hidden" name="id" value={room.id} /><input type="hidden" name="what" value="delete" /><input type="hidden" name="back" value={url({})} /><ConfirmButton className="btn-ghost" title={tx('Delete the room?')} message={tx('Only a room where nobody has ever slept can be deleted. Close it otherwise.')} confirmLabel={tx('Delete')}>{tx('Delete the room')}</ConfirmButton></form>
@@ -78,7 +78,7 @@ function FirmForm({ camp, f, vendors }: { camp: string; f?: Firm; vendors?: Name
   return (
     <div className="mt-3"><form action={saveFirm} className="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2"><input type="hidden" name="camp_id" value={camp} />
       {f ? <input type="hidden" name="vendor_id" value={f.vendor_id} /> : <Field label={tx('Firm')} required><select name="vendor_id" required defaultValue="" className="input"><option value="">—</option>{vendors?.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>}
-      <Field label={tx('Beds kept for the firm')}><input name="beds" inputMode="numeric" defaultValue={f?.beds ?? 0} className="input" /></Field>
+      <Field label={tx('Beds kept for the firm')}><input name="beds" inputMode="numeric" defaultValue={numberInput(f?.beds ?? 0)} className="input" /></Field>
       {box('pays_beds', tx('Pays for beds'), f?.pays_beds ?? true)}{box('pays_empty', tx('Pays for kept beds that stay empty'), f?.pays_empty ?? false)}{box('pays_meals', tx('Pays for meals'), f?.pays_meals ?? true)}
       <button className="btn-ghost sm:col-span-2">{tx('Save')}</button></form>
       {f && <form action={saveFirm} className="mt-2"><input type="hidden" name="camp_id" value={camp} /><input type="hidden" name="vendor_id" value={f.vendor_id} /><input type="hidden" name="what" value="delete" /><ConfirmButton className="text-[12px] text-danger hover:underline" title={tx('Remove the agreement?')} message={tx('The firm then pays for the beds and meals it uses. People and past charges stay.')} confirmLabel={tx('Remove')}>{tx('Remove the agreement')}</ConfirmButton></form>}</div>);

@@ -2,6 +2,7 @@
 import { tx } from './tx';
 import { readDay } from './forward-date';
 import { todayIst } from './day';
+import { parseSmall } from './number';
 
 export function readRates(rows: string[][], poIds: Map<string, string>) {
   const records: Record<string, any>[] = [], errors: string[] = [];
@@ -9,7 +10,7 @@ export function readRates(rows: string[][], poIds: Map<string, string>) {
     const [stock, po, day, from, to, rate] = [0, 1, 2, 3, 4, 5].map((j) => (r[j] ?? '').trim());
     const e: string[] = [];
     const date = day ? readDay(day) : todayIst();
-    const value = rate ? Number(rate.replace(/\s/g, '').replace(',', '.')) : null;
+    const value = parseSmall(rate);
     if (!date) e.push(tx('Date is not readable.'));
     if (!/^[A-Za-z]{3}$/.test(from) || !/^[A-Za-z]{3}$/.test(to)) e.push(tx('Currencies are three-letter codes.'));
     if (value !== null && !(value > 0)) e.push(tx('The rate must be a number above zero.'));

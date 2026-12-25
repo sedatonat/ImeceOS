@@ -4,6 +4,7 @@ import Status from '@/components/Status';
 import ConfirmButton from '@/components/ConfirmButton';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { procLookups } from '@/lib/lookups';
 import { loadRights } from '@/lib/rights';
 import { updateBa, setBaStatus, saveBaItem, removeBaItem, requestRegistration } from '../actions';
@@ -32,7 +33,7 @@ export default async function Agreement({ params }: { params: { id: string } }) 
     <form action={saveBaItem} className="grid gap-2 sm:grid-cols-6">
       <input type="hidden" name="ba_id" value={a.id} />{l && <input type="hidden" name="id" value={l.id} />}
       <label className="text-[11px] text-muted sm:col-span-3">{tx('Item description')}<input name="description" required defaultValue={l?.description ?? ''} className="input !py-1" /></label>
-      {inp('qty', tx('Qty'), l?.qty)}{inp('unit', tx('Unit'), l?.unit ?? 'EA')}{inp('unit_price', tx('Unit price'), l?.unit_price)}
+      {inp('qty', tx('Qty'), numberInput(l?.qty))}{inp('unit', tx('Unit'), l?.unit ?? 'EA')}{inp('unit_price', tx('Unit price'), numberInput(l?.unit_price))}
       {inp('category_code', tx('Category code'), l?.category_code, 'ba-cat')}{inp('material_type', tx('Material type'), l?.material_type, 'ba-mt')}{inp('stock_code', tx('Stock code'), l?.stock_code)}
       {inp('third_party_code', tx('3rd party stock code'), l?.third_party_code)}{inp('brand', tx('Brand'), l?.brand)}{inp('model', tx('Model'), l?.model)}
       <label className="text-[11px] text-muted sm:col-span-5">{tx('Notes')}<input name="notes" defaultValue={l?.notes ?? ''} className="input !py-1" /></label>

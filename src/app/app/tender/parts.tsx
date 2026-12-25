@@ -35,11 +35,11 @@ export function TenderForm({ t, people }: { t: Partial<Tender>; people: { id: st
           {date('opens_on', tx('Opening of the bids'))}
           {date('valid_until', tx('Our offer is valid until'))}
           {date('starts_on', tx('Work would start on'))}
-          <Field label={tx('Length of the job (days)')}><input name="duration_days" inputMode="numeric" defaultValue={t.duration_days ?? ''} className="input" /></Field>
+          <Field label={tx('Length of the job (days)')}><input name="duration_days" inputMode="numeric" defaultValue={numberInput(t.duration_days)} className="input" /></Field>
           <Field label={tx('Expected amount')}><input name="amount" inputMode="decimal" defaultValue={numberInput(t.amount)} className="input" /></Field>
           <Field label={tx('Currency')}><select name="currency" defaultValue={t.currency ?? 'TRY'} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label={tx('Bid bond')}><input name="bond_amount" inputMode="decimal" defaultValue={numberInput(t.bond_amount)} className="input" /></Field>
-          <Field label={tx('Chance of winning (%)')}><input name="probability" inputMode="numeric" defaultValue={t.probability ?? 30} className="input" /></Field>
+          <Field label={tx('Chance of winning (%)')}><input name="probability" inputMode="numeric" defaultValue={numberInput(t.probability ?? 30)} className="input" /></Field>
           <Field label={tx('Country')} hint={tx('Two letters: TR, DE, IQ')}><input name="country" maxLength={2} pattern="[A-Za-z]{2}" defaultValue={t.country ?? ''} className="input uppercase" /></Field>
           <Field label={tx('City or place')}><input name="place" maxLength={160} defaultValue={t.place ?? ''} className="input" /></Field>
           <Field label={tx('Contact person')} wide><input name="contact" maxLength={160} defaultValue={t.contact ?? ''} className="input" /></Field>

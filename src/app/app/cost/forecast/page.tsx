@@ -6,6 +6,7 @@ import { addMonths, CURVES, fxHistory, leafRows, loadCost, loadProjects, resolve
 import { CostNav, Help, N0, ProjectBar } from '../nav';
 import { saveForecastRow, saveForecastSnapshot } from '../fin-actions';
 import { tx } from '@/lib/tx';
+import { numberInput } from '@/lib/number';
 
 /** Forecast: method per WPS, physical %, manual ETC/EAC, time phasing curve; 12-month spread; monthly snapshot. */
 export default async function Tahmin({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
@@ -55,14 +56,14 @@ export default async function Tahmin({ searchParams }: { searchParams: { p?: str
                 <span className="text-end tabular-nums">{N0(r.pb)}</span><span className="text-end tabular-nums">{N0(r.pc)}</span><span className="text-end tabular-nums">{N0(r.act)}</span>
                 <span className={`text-end tabular-nums font-semibold ${r.over < -0.5 ? 'text-danger' : ''}`} title={tx('FTC {ftc} · over/under {over}', { ftc: N0(r.ftc), over: N0(r.over) })}>{N0(r.eac)}{pe !== undefined && Math.abs(r.eac - pe) > 0.5 && <span className={`ms-1 text-[10px] ${r.eac > pe ? 'text-danger' : 'text-ok'}`}>{r.eac > pe ? '▲' : '▼'}{N0(Math.abs(r.eac - pe))}</span>}</span>
                 <select name="method" defaultValue={r.fc?.legacy ? 'manual_etc' : r.fc?.method ?? 'auto'} className="input !py-1 text-[12px]" title={METHODS.map((m) => `${m[1]}: ${m[2]}`).join('\n')}>{METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                <input name="pct_complete" defaultValue={r.fc?.pct_complete ?? ''} placeholder="%" className="input !py-1 text-end text-[12px]" />
-                <input name="manual_value" defaultValue={r.fc?.manual_value ?? ''} placeholder={tx('ETC / EAC')} className="input !py-1 text-end text-[12px]" />
+                <input name="pct_complete" defaultValue={numberInput(r.fc?.pct_complete)} placeholder="%" className="input !py-1 text-end text-[12px]" />
+                <input name="manual_value" defaultValue={numberInput(r.fc?.manual_value)} placeholder={tx('ETC / EAC')} className="input !py-1 text-end text-[12px]" />
                 <select name="curve" defaultValue={r.fc?.curve ?? 'linear'} className="input !py-1 text-[12px]">{CURVES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                 <span className="flex gap-1"><input name="start_month" defaultValue={r.fc?.start_month ?? ''} placeholder={now} className="input !px-1.5 !py-1 font-mono text-[11px]" /><input name="end_month" defaultValue={r.fc?.end_month ?? ''} placeholder={addMonths(now, 11)} className="input !px-1.5 !py-1 font-mono text-[11px]" /></span>
                 <input name="note" defaultValue={r.fc?.legacy ? tx('From old ETC record') : r.fc?.note ?? ''} placeholder={tx('Reason')} className="input !py-1 text-[12px]" />
                 <button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button>
                 {r.fc?.curve === 'manual' && <details className="sm:col-span-4 2xl:col-span-12"><summary className="cursor-pointer text-[11px] text-gold">{tx('Manual monthly spread ({a} / FTC {ftc})', { a: N0(Object.values(r.fc.spread ?? {}).reduce((a, b) => a + Number(b), 0)), ftc: N0(r.ftc) })}</summary>
-                  <div className="mt-1 grid grid-cols-4 gap-1 sm:grid-cols-6 xl:grid-cols-12">{months.map((m) => <label key={m} className="text-[10px] text-muted">{monthLabel(m)}<input name={`m_${m}`} defaultValue={r.fc?.spread?.[m] ?? ''} className="input !px-1.5 !py-1 text-end text-[11px]" /></label>)}</div></details>}
+                  <div className="mt-1 grid grid-cols-4 gap-1 sm:grid-cols-6 xl:grid-cols-12">{months.map((m) => <label key={m} className="text-[10px] text-muted">{monthLabel(m)}<input name={`m_${m}`} defaultValue={numberInput(r.fc?.spread?.[m])} className="input !px-1.5 !py-1 text-end text-[11px]" /></label>)}</div></details>}
               </form>); })}
           </div>
           {!leaves.length && <Empty title={tx('No WPS to forecast')} text={tx('Enter a budget or commitment first.')} />}

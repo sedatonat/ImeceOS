@@ -9,6 +9,7 @@ import { Cat, NotInstalled, Point, lookups } from '../../ui';
 import { decideHold, markNoShow, moveInspection, ncrFromInspection, recordResult, reinspect, setWetRequired } from '../../actions';
 import WetUpload from '../../WetUpload';
 import { fmtTime } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 import { istDay } from '@/lib/day';
 
 export const dynamic = 'force-dynamic';
@@ -137,7 +138,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
                           {it.k === 'check' ? (
                             <div className="seg w-full">{[['ok', tx('Conforming')], ['nok', tx('Not OK')], ['na', tx('N/A')]].map(([v, l]) => (
                               <label key={v} className="flex flex-1 cursor-pointer justify-center"><input type="radio" name={`a_${k}`} value={v} defaultChecked={(a?.v ?? 'ok') === v} className="peer sr-only" /><span className="w-full rounded-md px-2 py-1.5 text-center text-[13px] text-muted peer-checked:bg-surface-2 peer-checked:font-semibold peer-checked:text-ink">{l}</span></label>))}</div>
-                          ) : it.k === 'number' ? <input name={`a_${k}`} defaultValue={a?.v ?? ''} inputMode="decimal" placeholder={limits(it)} className="input" />
+                          ) : it.k === 'number' ? <input name={`a_${k}`} defaultValue={numberInput(a?.v)} inputMode="decimal" placeholder={limits(it)} className="input" />
                             : <input name={`a_${k}`} defaultValue={a?.v ?? ''} className="input" placeholder={it.k === 'photo' ? tx('Photo no / description') : ''} />}
                           <input name={`n_${k}`} defaultValue={a?.note ?? ''} placeholder={tx('Note (if nonconforming, what did you see?)')} className="input !py-1.5 text-[12px]" />
                         </div>
@@ -165,7 +166,7 @@ export default async function Inspection({ params, searchParams: sp }: { params:
                 const a = ans.find((x) => x.i === k); const bad = itemFails(it, a);
                 return <li key={k} className="flex items-start gap-3 px-4 py-2 text-[13px]"><span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${bad ? 'bg-danger' : bad === false ? 'bg-ok' : 'bg-muted'}`} />
                   <span className="flex-1">{it.t}{a?.note && <span className="block text-[12px] text-muted">{a.note}</span>}</span>
-                  <span className={`shrink-0 ${bad ? 'text-danger' : 'text-muted'}`}>{a?.v === 'ok' ? tx('Conforming') : a?.v === 'nok' ? tx('Not OK') : a?.v === 'na' ? '—' : `${a?.v ?? ''} ${it.u ?? ''}`}</span></li>;
+                  <span className={`shrink-0 ${bad ? 'text-danger' : 'text-muted'}`}>{a?.v === 'ok' ? tx('Conforming') : a?.v === 'nok' ? tx('Not OK') : a?.v === 'na' ? '—' : `${it.k === 'number' ? numberInput(a?.v) : a?.v ?? ''} ${it.u ?? ''}`}</span></li>;
               })}</ol>}
               {i.result_note && <p className="border-t border-border/70 px-4 py-3 text-[13px]">{i.result_note}</p>}
             </Section>)}

@@ -6,6 +6,7 @@ import { PRIORITY, WO_KIND, WO_STATUS, failedPoints, money, num, pill } from '@/
 import { Field, Pill, lookups, pjName } from '../../ui';
 import { updateWorkOrder } from '../../actions';
 import { fmtDay, fmtDateTimeS } from '@/lib/format';
+import { numberInput } from '@/lib/number';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ export default async function WorkOrder({ params, searchParams: sp }: { params: 
             <Field l={tx('Mechanic')}><input name="mechanic" defaultValue={w.mechanic ?? ''} className="input" /></Field><Field l={tx('Priority')}><select name="priority" defaultValue={w.priority} className="input">{['LOW', 'MED', 'HIGH', 'CRIT'].map((k) => <option key={k} value={k}>{PRIORITY[k].l}</option>)}</select></Field>
             <Field l={tx('Labour h')}><input name="labor_hours" defaultValue={w.labor_hours} className="input" /></Field><Field l={tx('Labour amount')}><input name="labor_cost" defaultValue={w.labor_cost} className="input" /></Field>
             <Field l={tx('Parts (WMS issue)')}><input name="parts_cost" defaultValue={w.parts_cost} className="input" /></Field><Field l={tx('External service')}><input name="external_cost" defaultValue={w.external_cost} className="input" /></Field>
-            <Field l={tx('Service PO')}><input name="po_code" defaultValue={w.po_code ?? ''} className="input" /></Field><Field l={tx('Meter')}><input name="meter_at" defaultValue={w.meter_at ?? a?.hour_meter ?? ''} className="input" /></Field>
+            <Field l={tx('Service PO')}><input name="po_code" defaultValue={w.po_code ?? ''} className="input" /></Field><Field l={tx('Meter')}><input name="meter_at" defaultValue={numberInput(w.meter_at ?? a?.hour_meter)} className="input" /></Field>
           </div>
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="warranty" defaultChecked={w.warranty} /> {tx('Under warranty')}</label>
           <Field l={tx('Note')}><textarea name="note" rows={3} defaultValue={w.note ?? ''} className="input" /></Field>
