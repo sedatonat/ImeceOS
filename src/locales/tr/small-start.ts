@@ -87,4 +87,5 @@ export const smallStart: Record<string, string> = {
   'Quantity to split off': 'Ayrılacak miktar',
   'The part becomes an item of its own, for example when it stands at another place.': 'Ayrılan miktar kendi başına bir kalem olur, örneğin başka bir yerde duruyorsa.',
   'Created automatically when an order line is added; add an item without an order with the button above.': 'Sipariş kalemi eklenince kendiliğinden oluşur; siparişsiz kalemi yukarıdaki düğmeyle ekle.',
+  'Item {n}': 'Kalem {n}',
 };

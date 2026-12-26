@@ -1,7 +1,7 @@
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, MatchBadge, Section, StatusPill } from '@/components/ui';
+import { Empty, Field, FilterChips, Section, StatusPill } from '@/components/ui';
 import { Search } from 'lucide-react';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtMoney } from '@/lib/format';
@@ -61,9 +61,9 @@ export default async function Faturalar({ searchParams: sp }: { searchParams: SP
         <FilterChips chips={sp.q ? [{ label: <>{tx('Search:')} <b>{sp.q}</b></>, href: href({ q: undefined }) }] : []} clear="/app/cost/invoices" />
         {error && <p className="text-sm text-danger">{tx('Could not read the list: {message}', { message: error.message })}</p>}
         <section className="card overflow-x-auto">
-          <table className="tbl min-w-full"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Vendor')}</th><th>{tx('Order')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th className="text-end">{tx('Net')}</th><th className="text-end">{tx('VAT')}</th><th>{tx('Match')}</th><th>{tx('Status')}</th></tr></thead>
+          <table className="tbl min-w-full"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Vendor')}</th><th>{tx('Order')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th className="text-end">{tx('Net')}</th><th className="text-end">{tx('VAT')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{firstRows(rows as any[], sp).map((r) => <tr key={r.id}><td><Link href={`/app/cost/invoices/${r.id}`} className="code text-gold">{r.invoice_no}</Link></td><td>{r.vendor_name}</td><td className="code">{r.po_number ?? '—'}</td><td className="whitespace-nowrap">{fmtDay(r.invoice_date)}</td><td className={`whitespace-nowrap ${r.status !== 'paid' && r.due_date && r.due_date < today ? 'text-danger' : ''}`}>{fmtDay(r.due_date)}</td><td className="num">{fmtMoney(r.net_amount)} <span className="text-muted">{r.currency}</span></td><td className="num">{fmtMoney(r.vat_amount)}</td>
-              <td>{r.status === 'received' ? <span className="text-[12px] text-muted">{tx('Pending')}</span> : <MatchBadge po={r.po_number ? 'ok' : 'danger'} gr={r.status === 'exception' ? 'danger' : 'ok'} inv={r.status === 'exception' ? 'danger' : 'ok'} />}</td><td><StatusPill s={r.status} label={INV_ST[r.status]?.[0] ?? r.status} /></td></tr>)}</tbody></table><MoreRows of={rows?.length ?? 0} limit={LIMIT} />
+              <td><StatusPill s={r.status} label={INV_ST[r.status]?.[0] ?? r.status} /></td></tr>)}</tbody></table><MoreRows of={rows?.length ?? 0} limit={LIMIT} />
           {!rows?.length && <Empty compact title={sp.q || sp.s ? tx('No records match the filter') : tx('No invoices.')} />}
         </section>
       </div>

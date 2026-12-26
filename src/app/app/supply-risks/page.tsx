@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, FilterChips, Pill, Section, StatusPill, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate } from '@/lib/format';
+import { fmtDay } from '@/lib/format';
 import { riskLevel } from '@/lib/vendorscore';
 import { RISK_CATEGORIES, RISK_RESPONSES } from '@/lib/supply-risk';
 import { saveSupplyRisk } from './actions';
@@ -48,47 +48,12 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { al
   const opts = [1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>);
   return (
     <div>
-      <PageHead title={tx('Supply risk register')} kicker={tx('Probability × impact (5×5) · response · owner · review date')} />
+      <PageHead title={tx('Supply risk register')} kicker={tx('Probability × impact (5×5) · response · owner · review date')}>
+        {can && !sel && !searchParams.new && <Link href={qs({ new: '1' })} className="btn-gold">{tx('New supply risk')}</Link>}
+      </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
-        <StatusTabs cur={durum} href={(k) => qs({ durum: k })} tabs={[{ k: 'open', l: tx('Open'), n: open.length }, { k: 'overdue', l: tx('Review overdue'), n: all.filter(overdue).length, tone: 'danger' }, { k: 'closed', l: tx('Closed'), n: all.filter((r) => r.status === 'closed').length }, { k: 'all', l: tx('Everything'), n: all.length }]} />
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="space-y-3">
-            <form className="flex flex-wrap items-center gap-2">
-              {searchParams.durum && <input type="hidden" name="durum" value={searchParams.durum} />}
-              <input name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('Search: title, item, vendor, package, PO')} className="input !w-72" />
-              <select name="kat" defaultValue={searchParams.kat ?? ''} className="input !w-56"><option value="">{tx('All categories')}</option>{RISK_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <button className="btn-ghost">{tx('Show')}</button>
-            </form>
-            <FilterChips chips={[...(searchParams.kat ? [{ label: CAT[searchParams.kat], href: qs({ kat: undefined }) }] : []), ...(searchParams.p && searchParams.i ? [{ label: tx('P{p} × I{i}', { p: searchParams.p, i: searchParams.i }), href: qs({ p: undefined, i: undefined }) }] : []), ...(searchParams.q ? [{ label: `“${searchParams.q}”`, href: qs({ q: undefined }) }] : [])]} clear={qs({ kat: undefined, q: undefined, p: undefined, i: undefined })} />
-            <div className="card overflow-x-auto">
-              <table className="tbl min-w-full">
-                <thead><tr><th>{tx('Risk')}</th><th>{tx('Linked to')}</th><th className="num">{tx('Score')}</th><th>{tx('Response')}</th><th>{tx('Owner')}</th><th>{tx('Review')}</th><th className="num">{tx('Residual')}</th><th>{tx('Status')}</th></tr></thead>
-                <tbody>{firstRows(shown, searchParams).map((r) => (
-                  <tr key={r.id}>
-                    <td><Link href={qs({ id: r.id })} className="text-gold hover:underline">{r.title}</Link><span className="block text-[11px] text-muted">{CAT[r.category]}{r.item ? ` · ${r.item}` : ''}</span></td>
-                    <td className="text-[12px]">{[r.projects?.job_no, r.proc_schedule?.package_code, r.vendors?.name].filter(Boolean).join(' · ') || '—'}{r.po_id && <Link href={`/app/orders/${r.po_id}`} className="block code text-gold">{r.po?.number}</Link>}</td>
-                    <td className="num"><Pill tone={TONE[riskLevel(r.score)]}>{r.score} · {LVL(r.score)}</Pill><span className="block text-[11px] text-muted">P{r.probability} × I{r.impact}</span></td>
-                    <td className="text-[12px]">{RESP[r.response]}</td>
-                    <td className="text-[12px]">{nm(r.owner)}</td>
-                    <td className={overdue(r) ? 'font-semibold text-danger' : ''}>{fmtDate(r.review_due)}</td>
-                    <td className="num text-[12px]">{r.residual_probability && r.residual_impact ? r.residual_probability * r.residual_impact : '—'}</td>
-                    <td><StatusPill s={r.status === 'open' ? 'open' : 'closed'} label={r.status === 'open' ? tx('Open') : tx('Closed')} /></td>
-                  </tr>))}</tbody>
-              </table><MoreRows of={shown.length} />
-              {!shown.length && <Empty title={tx('No supply risks')} />}
-            </div>
-          </div>
-          <section className="card p-4">
-            <p className="font-semibold">{tx('Heat map (open risks)')}</p>
-            <div className="mt-2 grid grid-cols-[20px_repeat(5,1fr)] gap-1 text-center text-[12px]">
-              {[5, 4, 3, 2, 1].map((p) => [<span key={`l${p}`} className="self-center text-[10px] text-muted">{p}</span>, ...[1, 2, 3, 4, 5].map((i) => { const n = cnt(p, i); return <Link key={`${p}${i}`} href={qs({ p: String(p), i: String(i), durum: 'open' })} title={tx('Probability {p} × impact {i}', { p, i })} className={`flex aspect-square items-center justify-center rounded ${CELL[riskLevel(p * i)]} ${n ? 'font-semibold text-ink' : 'text-muted/50'}`}>{n || '·'}</Link>; })])}
-              <span />{[1, 2, 3, 4, 5].map((i) => <span key={`b${i}`} className="text-[10px] text-muted">{i}</span>)}
-            </div>
-            <p className="mt-2 text-[11px] text-muted">{tx('Rows: probability · columns: impact. Click a cell to filter.')}</p>
-          </section>
-        </div>
-        {can && (
-          <Section title={sel ? tx('Edit risk') : tx('New supply risk')}>
+        {can && (sel || searchParams.new) && (
+          <Section title={sel ? tx('Edit risk') : tx('New supply risk')} action={<Link href={qs({})} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
             <form action={saveSupplyRisk} key={sel?.id ?? (pre?.id ?? 'new')} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:items-end">
               {sel && <input type="hidden" name="id" value={sel.id} />}
               <Field label={tx('Title')} required wide><input name="title" required defaultValue={f.title ?? ''} className="input" /></Field>
@@ -113,6 +78,42 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { al
             </form>
           </Section>
         )}
+        <StatusTabs cur={durum} href={(k) => qs({ durum: k })} tabs={[{ k: 'open', l: tx('Open'), n: open.length }, { k: 'overdue', l: tx('Review overdue'), n: all.filter(overdue).length, tone: 'danger' }, { k: 'closed', l: tx('Closed'), n: all.filter((r) => r.status === 'closed').length }, { k: 'all', l: tx('Everything'), n: all.length }]} />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="space-y-3">
+            <form className="flex flex-wrap items-center gap-2">
+              {searchParams.durum && <input type="hidden" name="durum" value={searchParams.durum} />}
+              <input name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('Search: title, item, vendor, package, PO')} className="input !w-72" />
+              <select name="kat" defaultValue={searchParams.kat ?? ''} className="input !w-56"><option value="">{tx('All categories')}</option>{RISK_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <button className="btn-ghost">{tx('Show')}</button>
+            </form>
+            <FilterChips chips={[...(searchParams.kat ? [{ label: CAT[searchParams.kat], href: qs({ kat: undefined }) }] : []), ...(searchParams.p && searchParams.i ? [{ label: tx('P{p} × I{i}', { p: searchParams.p, i: searchParams.i }), href: qs({ p: undefined, i: undefined }) }] : []), ...(searchParams.q ? [{ label: `“${searchParams.q}”`, href: qs({ q: undefined }) }] : [])]} clear={qs({ kat: undefined, q: undefined, p: undefined, i: undefined })} />
+            <div className="card overflow-x-auto">
+              <table className="tbl min-w-full">
+                <thead><tr><th>{tx('Risk')}</th><th>{tx('Linked to')}</th><th className="num">{tx('Score')}</th><th>{tx('Response')}</th><th>{tx('Owner')}</th><th>{tx('Review')}</th>{durum === 'all' && <th>{tx('Status')}</th>}</tr></thead>
+                <tbody>{firstRows(shown, searchParams).map((r) => (
+                  <tr key={r.id}>
+                    <td className="min-w-[220px]"><Link href={qs({ id: r.id })} className="text-gold hover:underline">{r.title}</Link><span className="block text-[11px] text-muted">{CAT[r.category]}{r.item ? ` · ${r.item}` : ''}</span></td>
+                    <td className="text-[12px]">{(r.po_id ? [r.vendors?.name] : [r.projects?.job_no, r.proc_schedule?.package_code, r.vendors?.name]).filter(Boolean).join(' · ') || (r.po_id ? '' : '—')}{r.po_id && <Link href={`/app/orders/${r.po_id}`} className="block code text-gold">{r.po?.number}</Link>}</td>
+                    <td className="num"><Pill tone={TONE[riskLevel(r.score)]}>{r.score} · {LVL(r.score)}</Pill><span className="block text-[11px] text-muted">P{r.probability} × I{r.impact}{r.residual_probability && r.residual_impact ? ` → ${r.residual_probability * r.residual_impact}` : ''}</span></td>
+                    <td className="text-[12px]">{RESP[r.response]}</td>
+                    <td className="text-[12px]">{nm(r.owner)}</td>
+                    <td className={overdue(r) ? 'font-semibold text-danger' : ''}>{fmtDay(r.review_due)}</td>
+                    {durum === 'all' && <td><StatusPill s={r.status === 'open' ? 'open' : 'closed'} label={r.status === 'open' ? tx('Open') : tx('Closed')} /></td>}
+                  </tr>))}</tbody>
+              </table><MoreRows of={shown.length} />
+              {!shown.length && <Empty title={tx('No supply risks')} />}
+            </div>
+          </div>
+          <section className="card h-fit p-4">
+            <p className="font-semibold">{tx('Heat map (open risks)')}</p>
+            <div className="mt-2 grid grid-cols-[20px_repeat(5,1fr)] gap-1 text-center text-[12px]">
+              {[5, 4, 3, 2, 1].map((p) => [<span key={`l${p}`} className="self-center text-[10px] text-muted">{p}</span>, ...[1, 2, 3, 4, 5].map((i) => { const n = cnt(p, i); return <Link key={`${p}${i}`} href={qs({ p: String(p), i: String(i), durum: 'open' })} title={tx('Probability {p} × impact {i}', { p, i })} className={`flex aspect-square items-center justify-center rounded ${CELL[riskLevel(p * i)]} ${n ? 'font-semibold text-ink' : 'text-muted/50'}`}>{n || '·'}</Link>; })])}
+              <span />{[1, 2, 3, 4, 5].map((i) => <span key={`b${i}`} className="text-[10px] text-muted">{i}</span>)}
+            </div>
+            <p className="mt-2 text-[11px] text-muted">{tx('Rows: probability · columns: impact. Click a cell to filter.')}</p>
+          </section>
+        </div>
       </div>
     </div>
   );

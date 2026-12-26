@@ -20,7 +20,7 @@ export default async function Hakedisler({ searchParams: sp }: { searchParams: S
   const { supabase } = await requireActive();
   const adding = sp.new === '1';
   const [{ data, error }, { data: pos }, { data: sums }] = await Promise.all([
-    supabase.from('hakedis').select('id, period_no, period_end, status, po(id, number, title, currency, vendors(name))').order('created_at', { ascending: false }).order('id'),
+    supabase.from('hakedis').select('id, period_no, period_end, status, po(id, number, title, currency, vendors(name))').order('period_end', { ascending: false, nullsFirst: false }).order('id'),
     adding ? supabase.from('v_po').select('id, number, vendor_name, po_type, title').eq('status', 'approved').order('number') : Promise.resolve({ data: [] as any[] }),
     supabase.from('v_hakedis_payable').select('id, payable'),
   ]);
