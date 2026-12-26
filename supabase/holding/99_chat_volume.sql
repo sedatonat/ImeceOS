@@ -152,8 +152,8 @@ begin
       and exists (select 1 from hr_employees e where e.project_id = p.id and (e.end_date is null or e.end_date >= p_day))
   loop
     if site.ch is null then continue; end if;
-    pool := (select jsonb_object_agg(r, ids) from (select r, (select coalesce(array_agg(e.id), '{}') from hr_employees e
-               where e.project_id = site.id and e.title ~* demo_feed.role_re(r) and (e.start_date is null or e.start_date <= p_day) and (e.end_date is null or e.end_date >= p_day)) ids
+    pool := (select jsonb_object_agg(x.r, x.pp) from (select r, (select coalesce(array_agg(e.id), '{}') from hr_employees e
+               where e.project_id = site.id and e.title ~* demo_feed.role_re(r) and (e.start_date is null or e.start_date <= p_day) and (e.end_date is null or e.end_date >= p_day)) pp
              from unnest(array['S','F','P','L','Q','H','M','T','K','A','E','C','D']) r) x);
     nthreads := case when dow <= 5 then 22 + demo_feed.h(site.id||p_day::text) % 12 when dow = 6 then 8 + demo_feed.h(site.id||p_day::text) % 5
                      else demo_feed.h(site.id||p_day::text) % 3 end;
