@@ -2891,5 +2891,6 @@ export const lib: Record<string, string> = {
   'Removed from the TradeArtery directory': 'TradeArtery rehberinden kaldırıldı',
   'This account is read-only; data cannot be added.': 'Bu hesap salt okunur; veri eklenemez.',
   '{n} staff': '{n} staff',
+  'Workers': 'İşçi',
   '{n} workers': '{n} işçi',
 };
