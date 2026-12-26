@@ -1,6 +1,7 @@
+import { canWrite } from '@/lib/rights';
 import { Camera } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Empty, Section, Stat, StatGrid } from '@/components/ui';
+import { Empty, Section, Stat, StatGrid, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addMonths, CURVES, fxHistory, leafRows, loadCost, loadProjects, resolveCur, METHODS, monthLabel, monthRange, rollup, spread, thisMonth, totals } from '@/lib/finance';
 import { Help, N0, ProjectBar } from '../nav';
@@ -11,6 +12,7 @@ import { numberInput } from '@/lib/number';
 /** Forecast: method per WPS, physical %, manual ETC/EAC, time phasing curve; 12-month spread; monthly snapshot. */
 export default async function Tahmin({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['fin_forecast_snapshots', 'fin_forecast']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const C = await resolveCur(supabase, pid, searchParams.pb, searchParams.kur);
   const d = await loadCost(supabase, pid, null, C.cur);
@@ -39,7 +41,7 @@ export default async function Tahmin({ searchParams }: { searchParams: { p?: str
         </StatGrid>
 
         <Section title={tx('Monthly snapshot')} sub={tx('Stores the period EAC; the EAC trend and previous-period difference come from it. Taken automatically at period close.')} action={
-          <form action={saveForecastSnapshot} className="flex items-center gap-2"><input type="hidden" name="project_id" value={pid} /><input name="period" defaultValue={now} className="input !w-28 !py-1.5 font-mono text-[12px]" /><button className="btn-gold !py-1.5"><Camera size={15} /> {tx('Take snapshot')}</button></form>}>
+          <May write={may('fin_forecast_snapshots')}><form action={saveForecastSnapshot} className="flex items-center gap-2"><input type="hidden" name="project_id" value={pid} /><input name="period" defaultValue={now} className="input !w-28 !py-1.5 font-mono text-[12px]" /><button className="btn-gold !py-1.5"><Camera size={15} /> {tx('Take snapshot')}</button></form></May>}>
           {snaps?.length ? <div className="flex flex-wrap gap-2">{snaps.map((s) => <span key={s.period} className="chip"><b className="font-mono text-ink">{s.period}</b> {tx('EAC {a} · budget {b}', { a: N0(fxh.at(Number(s.eac), s.period)), b: N0(fxh.at(Number(s.revised_budget), s.period)) })}</span>)}</div> : <p className="text-[12px] text-muted">{tx('No snapshots yet.')}</p>}
         </Section>
 
@@ -49,7 +51,7 @@ export default async function Tahmin({ searchParams }: { searchParams: { p?: str
           </div>
           <div className="divide-y divide-border/60">
             {leaves.map((r) => { const pe = prev.get(r.code); return (
-              <form key={r.code} id={`w-${r.code}`} action={saveForecastRow} className="grid gap-1.5 px-3 py-2 text-[12px] sm:grid-cols-4 2xl:grid-cols-[150px_repeat(4,minmax(0,1fr))_130px_70px_110px_100px_150px_minmax(0,1fr)_70px] 2xl:items-center">
+              <May key={r.code} write={may('fin_forecast')}><form key={r.code} id={`w-${r.code}`} action={saveForecastRow} className="grid gap-1.5 px-3 py-2 text-[12px] sm:grid-cols-4 2xl:grid-cols-[150px_repeat(4,minmax(0,1fr))_130px_70px_110px_100px_150px_minmax(0,1fr)_70px] 2xl:items-center">
                 <input type="hidden" name="project_id" value={pid} /><input type="hidden" name="wps_code" value={r.code} />
                 <span className="truncate sm:col-span-4 2xl:col-span-1"><b className="code text-gold">{r.code}</b> {r.name}{r.fc?.legacy && <span className="ms-1 text-[10px] text-warn">{tx('old ETC')}</span>}</span>
                 <span className="text-end tabular-nums">{N0(r.pb)}</span><span className="text-end tabular-nums">{N0(r.pc)}</span><span className="text-end tabular-nums">{N0(r.act)}</span>
@@ -63,7 +65,7 @@ export default async function Tahmin({ searchParams }: { searchParams: { p?: str
                 <button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button>
                 {r.fc?.curve === 'manual' && <details className="sm:col-span-4 2xl:col-span-12"><summary className="cursor-pointer text-[11px] text-gold">{tx('Manual monthly spread ({a} / FTC {ftc})', { a: N0(Object.values(r.fc.spread ?? {}).reduce((a, b) => a + Number(b), 0)), ftc: N0(r.ftc) })}</summary>
                   <div className="mt-1 grid grid-cols-4 gap-1 sm:grid-cols-6 xl:grid-cols-12">{months.map((m) => <label key={m} className="text-[10px] text-muted">{monthLabel(m)}<input name={`m_${m}`} defaultValue={numberInput(r.fc?.spread?.[m])} className="input !px-1.5 !py-1 text-end text-[11px]" /></label>)}</div></details>}
-              </form>); })}
+              </form></May>); })}
           </div>
           {!leaves.length && <Empty title={tx('No WPS to forecast')} text={tx('Enter a budget or commitment first.')} />}
         </Section>

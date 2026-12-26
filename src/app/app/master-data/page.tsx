@@ -1,3 +1,4 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
@@ -5,7 +6,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import { MASTERS, REFS } from '@/lib/master';
 import { SHEETS } from '@/lib/sheet';
 import { saveMaster, deleteMaster, deleteMaterials, assignGroups, removeFromGroup, uploadSheet, uploadTemplateFile } from './actions';
-import { Field, Section, Select } from '@/components/ui';
+import { Field, Section, Select, May } from '@/components/ui';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
@@ -15,6 +16,7 @@ import { findWords } from '@/lib/find-words';
 export default async function AnaVeri({ searchParams }: { searchParams: { t?: string; q?: string; e?: string; new?: string } }) {
   const { supabase } = await requireActive();
   const m = MASTERS.find((x) => x.key === searchParams.t) ?? MASTERS[0];
+  const may = await canWrite(supabase, [m.table, 'stock_codes']), write = may(m.table);
   let q: any = supabase.from(m.table).select('*').limit(1000);
   for (const k of new Set([...m.order.split(','), ...m.pk])) q = q.order(k); // rows keep their place after a save
   const textKeys = m.fields.filter((f) => !f.type || f.type === 'text').map((f) => f.key);
@@ -79,8 +81,9 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
             <Link href="/admin/roles" className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">{tx('Role assignments')}</Link></div>
         </nav>
         <div className="min-w-0 flex-1 space-y-4">
-        {(sel || isNew) && (
+        {(sel || (isNew && write)) && (
           <Section title={sel ? tx('Change: {name}', { name: String(sel.name ?? sel.title ?? sel.description ?? sel[m.pk[0]]) }) : tx('New record: {table}', { table: m.title })} action={<Link href={here()} className="btn-ghost !py-1">{tx('Close')}</Link>}>
+            <May write={write}>
             <form key={sel ? keyOf(sel) : 'new'} action={saveMaster}>
               <input type="hidden" name="_m" value={m.key} /><input type="hidden" name="_back" value={here()} />
               {sel && (m.pk.includes('id') ? <input type="hidden" name="_id" value={sel.id} /> : m.pk.length === 1 && <input type="hidden" name="_code" value={sel[m.pk[0]]} />)}
@@ -92,23 +95,24 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
               {m.audit && sel.updated_at && <span>{tx('Last change: {who} · {day}', { who: names.get(sel.updated_by) ?? '—', day: fmtDay(sel.updated_at) })}</span>}
               <form action={deleteMaster} className="ms-auto"><input type="hidden" name="_m" value={m.key} /><input type="hidden" name="_back" value={here()} />{m.pk.map((k) => <input key={k} type="hidden" name={'_pk_' + k} value={sel[k]} />)}<DeleteButton what={sel.name ?? sel.title ?? sel.code} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>
             </div>}
+            </May>
           </Section>)}
         <section className="card overflow-x-auto p-4">
           <div className="flex flex-wrap items-center gap-2"><div className="flex-1"><p className="text-lg font-semibold">{m.title}</p><p className="text-[12px] text-muted">{m.desc}</p></div>
             <form><input type="hidden" name="t" value={m.key} /><input name="q" defaultValue={searchParams.q} placeholder={tx('Search')} className="input !py-1" /></form>
-            {!m.tree && <Link href={here({ new: '1' })} className="btn-gold !py-1">{tx('Add')}</Link>}</div>
+            {write && !m.tree && <Link href={here({ new: '1' })} className="btn-gold !py-1">{tx('Add')}</Link>}</div>
           {m.sheet && SHEETS[m.key] && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <a href={`/api/template/${m.key}`} className="btn-ghost !py-1">{tx('Download Excel template')}</a>
-              <form action={uploadSheet} className="flex flex-wrap items-center gap-2"><input type="hidden" name="_m" value={m.key} /><input type="file" name="file" accept=".csv,.txt" required aria-label={tx('File')} className="text-[12px]" /><button className="btn-ghost !py-1">{m.key === 'ambar' ? tx('Bulk upload (warehouses & locations)') : tx('Upload')}</button></form>
+              <May write={write} hide><form action={uploadSheet} className="flex flex-wrap items-center gap-2"><input type="hidden" name="_m" value={m.key} /><input type="file" name="file" accept=".csv,.txt" required aria-label={tx('File')} className="text-[12px]" /><button className="btn-ghost !py-1">{m.key === 'ambar' ? tx('Bulk upload (warehouses & locations)') : tx('Upload')}</button></form></May>
             </div>
           )}
           {m.key === 'stok' && (
-            <form id="bulk" action={deleteMaterials} className="mt-3 flex flex-wrap items-center gap-2">
+            <May write={may('stock_codes')}><form id="bulk" action={deleteMaterials} className="mt-3 flex flex-wrap items-center gap-2">
               <select multiple size={3} name="groups" aria-label={tx('Material groups')} className="input !w-64 !py-1">{((groupList ?? []) as any[]).map((g) => <option key={g.code} value={g.code}>{g.code} · {g.name}</option>)}</select>
               <button formAction={assignGroups} className="btn-ghost !py-1">{tx('Assign to material group(s)')}</button>
               <ConfirmButton title={tx('Delete the selected materials?')} message={tx('This cannot be undone.')} className="btn-danger !py-1">{tx('Delete all selected')}</ConfirmButton>
-            </form>
+            </form></May>
           )}
           {m.tree ? <Tree rows={(rows ?? []) as any[]} /> : <table className="tbl mt-3">
             <thead><tr>{m.key === 'stok' && <th />}{cols.map((fd) => <th key={fd.key} className={fd.type === 'num' ? 'text-end' : ''}>{fd.label}</th>)}{m.key === 'stok' && <th>{tx('Groups')}</th>}{m.files && <th>{tx('File')}</th>}<th /></tr></thead>
@@ -117,7 +121,7 @@ export default async function AnaVeri({ searchParams }: { searchParams: { t?: st
                 <tr key={keyOf(r)} className={sel === r ? 'bg-surface-2/60' : ''}>
                   {m.key === 'stok' && <td><input type="checkbox" form="bulk" name="sel" value={r.code} aria-label={r.code} /></td>}
                   {cols.map((fd) => <td key={fd.key} className={fd.type === 'num' ? 'num' : m.pk.includes(fd.key) ? 'font-mono' : 'break-words'}>{shown(fd, r[fd.key])}</td>)}
-                  {m.key === 'stok' && <td><div className="flex flex-wrap gap-1">{(groupsOf.get(r.code) ?? []).map((g) => <form key={g} action={removeFromGroup}><input type="hidden" name="stock_code" value={r.code} /><input type="hidden" name="group_code" value={g} /><button className="pill border-border font-mono" title={tx('Remove from group')}>{g} ×</button></form>)}</div></td>}
+                  {m.key === 'stok' && <td><div className="flex flex-wrap gap-1">{(groupsOf.get(r.code) ?? []).map((g) => <May key={g} write={may('stock_codes')}><form key={g} action={removeFromGroup}><input type="hidden" name="stock_code" value={r.code} /><input type="hidden" name="group_code" value={g} /><button className="pill border-border font-mono" title={tx('Remove from group')}>{g} ×</button></form></May>)}</div></td>}
                   {m.files && <td>{((files ?? []) as any[]).filter((a) => a.doc_id === r.id).map((a) => <a key={a.id} href={`/api/file/${a.id}`} className="block break-all text-[12px] text-gold">{a.file_name}</a>)}</td>}
                   <td className="text-end"><Link href={here({ e: keyOf(r) })} className="text-[12px] text-gold">{tx('Edit')}</Link></td>
                 </tr>))}

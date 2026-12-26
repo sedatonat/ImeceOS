@@ -1,10 +1,11 @@
+import { canWrite } from '@/lib/rights';
 import { tx, L } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MapPin, Check, X } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Pill, StatusPill, Stepper, StatusMark, Select } from '@/components/ui';
+import { Pill, StatusPill, Stepper, StatusMark, Select, May } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
@@ -25,6 +26,7 @@ const DISC: [string, string][] = L([['CIV', 'Civil'], ['STR', 'Steel / structura
 
 export default async function NcrPage({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
   const { supabase, user, profile } = await requireActive();
+  const may = await canWrite(supabase, ['ncr_entries', 'ncr_links', 'ncr_assignees', 'ncr_costs']);
   const eff = await loadEff(supabase, user.id, profile.role);
   const canEdit = eff.can(NCR_MOD, 'edit');
   const { data: n } = await supabase.from('ncr').select('*, projects(job_no, name), vendors!ncr_vendor_id_fkey(name), site_locations(code, name, qr_token)').eq('id', params.id).maybeSingle();
@@ -87,7 +89,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
                 {e.body && <p className={e.kind !== 'text' ? 'mt-1' : ''}>{e.body}</p>}
               </div>
               <span className="mt-0.5 flex items-center gap-2 px-1 text-[10px] text-muted">{fmtDateTimeS(e.created_at)}{String(e.meta?.via ?? '').startsWith('email') && <span title={e.meta?.subject ?? undefined}>{tx('· by email')}</span>}
-                {mine && canEdit && <form action={removeEntry}><H n="ncr_id" v={n.id} /><H n="entry_id" v={e.id} /><DeleteButton label={tx('Delete entry')} className="hover:text-danger">{tx('delete')}</DeleteButton></form>}</span>
+                {mine && canEdit && <May write={may('ncr_entries')}><form action={removeEntry}><H n="ncr_id" v={n.id} /><H n="entry_id" v={e.id} /><DeleteButton label={tx('Delete entry')} className="hover:text-danger">{tx('delete')}</DeleteButton></form></May>}</span>
             </div>);
         })}
         {!entries?.length && <p className="py-10 text-center text-sm text-muted">{tx('Add photo, video or audio, write a note. Start with / to link: /po 0412')}</p>}
@@ -99,7 +101,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
             <Link href={`?sekme=detay`} className="inline-block text-gold">{tx('Review the detail and open →')}</Link>
           </div>)}
       </div>
-      {canEdit && !['closed', 'void'].includes(n.status) && <div className="sticky bottom-0"><Composer ncrId={n.id} category={n.status === 'action' ? 'closure' : 'evidence'} planHref={loc ? `${NCR_BASE}/plan?ncr=${n.id}&back=sohbet` : undefined} /></div>}
+      {canEdit && may('ncr_entries') && !['closed', 'void'].includes(n.status) && <div className="sticky bottom-0"><Composer ncrId={n.id} category={n.status === 'action' ? 'closure' : 'evidence'} planHref={loc ? `${NCR_BASE}/plan?ncr=${n.id}&back=sohbet` : undefined} /></div>}
     </div>
   );
 
@@ -147,8 +149,8 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
                 {g.items.map((it) => (
                   <span key={it.ref} className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] ${it.suggested ? 'border border-dashed border-gold/70 text-gold' : 'bg-surface-2'}`}>
                     {it.suggested && tx('Suggestion:')}{it.label}
-                    {canEdit && it.suggested && <form action={acceptLink}><H n="ncr_id" v={n.id} /><H n="link_type" v={g.key} /><H n="ref" v={it.ref} /><button aria-label={tx('Confirm suggestion')} className="ms-1 hover:text-ok"><Check size={13} /></button></form>}
-                    {canEdit && <form action={removeLink}><H n="ncr_id" v={n.id} /><H n="link_type" v={g.key} /><H n="ref" v={it.ref} /><H n="label" v={it.label} /><button aria-label={tx('Remove link')} className="hover:text-danger"><X size={13} /></button></form>}
+                    {canEdit && it.suggested && <May write={may('ncr_links')}><form action={acceptLink}><H n="ncr_id" v={n.id} /><H n="link_type" v={g.key} /><H n="ref" v={it.ref} /><button aria-label={tx('Confirm suggestion')} className="ms-1 hover:text-ok"><Check size={13} /></button></form></May>}
+                    {canEdit && <May write={may('ncr_links')}><form action={removeLink}><H n="ncr_id" v={n.id} /><H n="link_type" v={g.key} /><H n="ref" v={it.ref} /><H n="label" v={it.label} /><button aria-label={tx('Remove link')} className="hover:text-danger"><X size={13} /></button></form></May>}
                   </span>))}
                 {!g.items.length && <span className="text-[12px] text-muted">{tx('None yet')}</span>}
               </div>
@@ -161,7 +163,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
         <div className="flex flex-wrap gap-1.5">
           {(asg ?? []).map((a) => (
             <span key={a.kind + a.ref} className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] ${a.kind === 'team' ? 'bg-ink text-canvas' : 'border border-border'}`}>{asgLabel(a)}{a.role === 'approver' ? ' · ' + tx('approver') : a.role === 'watcher' ? tx(' · follower') : ''}
-              {canEdit && <form action={removeAssignee}><H n="ncr_id" v={n.id} /><H n="kind" v={a.kind} /><H n="ref" v={a.ref} /><H n="label" v={asgLabel(a)} /><button aria-label={tx('Unassign')} className="ms-1 opacity-70 hover:opacity-100"><X size={13} /></button></form>}</span>))}
+              {canEdit && <May write={may('ncr_assignees')}><form action={removeAssignee}><H n="ncr_id" v={n.id} /><H n="kind" v={a.kind} /><H n="ref" v={a.ref} /><H n="label" v={asgLabel(a)} /><button aria-label={tx('Unassign')} className="ms-1 opacity-70 hover:opacity-100"><X size={13} /></button></form></May>}</span>))}
           {!asg?.length && <span className="text-[12px] text-warn">{tx('No assignee')}</span>}
         </div>
         {canEdit && <form action={addLinkForm} className="flex max-w-lg flex-wrap gap-1.5"><H n="ncr_id" v={n.id} /><H n="link_type" v="assign" /><label htmlFor="q-asg" className="sr-only">{tx('Search assignee')}</label><input id="q-asg" name="q" placeholder={tx('Crew, person or company name')} className="input h-9 min-w-[180px] flex-1 py-1" /><select name="role" aria-label={tx('Role')} className="input h-9 w-36 py-1"><option value="responsible">{tx('Responsible party')}</option><option value="approver">{tx('Approving party')}</option><option value="watcher">{tx('Follower')}</option></select><button className="btn-ghost h-9 py-1">{tx('+ Assign')}</button></form>}
@@ -222,7 +224,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
               <div className="rounded-xl border border-border">
                 <p className="px-3 pt-2 text-[12px] text-muted">{tx('Closing evidence (after) ·')}{' '}{closureN}{' '}{tx('files')}</p>
                 <div className="grid grid-cols-4 gap-1.5 px-3 pt-2">{(atts ?? []).filter((a) => a.category === 'closure').map((a) => { const e = media.find((m: any) => m.attachment_id === a.id); return <Media key={a.id} a={a} kind={e?.kind ?? 'photo'} cls="block h-16 w-full" />; })}</div>
-                <Composer ncrId={n.id} category="closure" compact />
+                {may('ncr_entries') && <Composer ncrId={n.id} category="closure" compact />}
               </div>)}
             {nextTo && (
               <form action={advance} className="flex flex-wrap items-end gap-2">
@@ -283,12 +285,12 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
                     {canEdit ? (
                       <td colSpan={3}>
                         {code}
-                        <form action={saveCost} className="mt-1.5 flex flex-wrap items-end gap-1.5">
+                        <May write={may('ncr_costs')}><form action={saveCost} className="mt-1.5 flex flex-wrap items-end gap-1.5">
                           <H n="ncr_id" v={n.id} /><H n="cost_code" v={c.cost_code} />
                           <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Estimated')}<input name="est_amount" defaultValue={numberInput(c.est_amount)} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
                           <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Actual amount spent')}<input name="actual_amount" defaultValue={numberInput(c.actual_amount)} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
                           <button className="btn-ghost h-8 px-3 py-1">{tx('Save')}</button>
-                        </form>
+                        </form></May>
                       </td>
                     ) : (<><td>{code}</td><td className="text-end">{fmtMoney(c.est_amount)}</td><td className="text-end">{fmtMoney(c.actual_amount)}</td></>)}
                   </tr>);

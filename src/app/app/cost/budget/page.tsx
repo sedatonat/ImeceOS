@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import { Lock, Unlock } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
-import { Empty, Pill, Section, Select, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Pill, Section, Select, StatusPill, StatusTabs, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { needsOther } from '@/lib/approval';
 import { amountInput, fmtDateTime } from '@/lib/format';
@@ -20,6 +21,7 @@ const LINE = [78, 84, 106, 112, null, 146, 116, 66, 118];
 
 export default async function Butce({ searchParams }: { searchParams: { p?: string; sekme?: string; durum?: string } }) {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['fin_settings', 'budget_lines', 'fin_budget_change_lines']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const sekme = searchParams.sekme === 'degisiklik' ? 'degisiklik' : 'satirlar';
   const [{ data: rows }, { data: wps }, { data: bi }, { data: cc }, { data: wis }, { data: st }, { data: chg }] = await Promise.all([
@@ -39,7 +41,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
   return (
     <div>
       <PageHead title={tx('Budget')} kicker={tx('Project control budget · WPS × cost type × cost code · lock · budget changes (BCH)')} status={locked ? <Pill tone="ok">{tx('Locked')}</Pill> : <Pill tone="warn">{tx('Open (draft budget)')}</Pill>}>
-        <form action={setBudgetLock}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="lock" value={locked ? '0' : '1'} /><button className="btn-ghost">{locked ? <><Unlock size={15} /> {tx('Unlock (admin)')}</> : <><Lock size={15} /> {tx('Lock budget')}</>}</button></form>
+        <May write={may('fin_settings')}><form action={setBudgetLock}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="lock" value={locked ? '0' : '1'} /><button className="btn-ghost">{locked ? <><Unlock size={15} /> {tx('Unlock (admin)')}</> : <><Lock size={15} /> {tx('Lock budget')}</>}</button></form></May>
       </PageHead>
       <Tabs base="/app/cost/budget" cur={sekme} keep={{ p: pid }} tabs={[['satirlar', tx('Budget lines')], ['degisiklik', tx('Budget changes ({length})', { length: (chg ?? []).length })]]} />
       <div className="space-y-4 p-4 sm:p-6">
@@ -51,7 +53,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
         {sekme === 'satirlar' && <>
           {locked
             ? <div className="card flex items-center gap-3 border-ok/40 p-3 text-[13px]"><Lock size={16} className="text-ok" /><span>{tx('The budget was locked on {locked_at}. Original amounts do not change; changes', { locked_at: fmtDateTime(st?.locked_at) })} <a className="text-gold underline" href={`/app/cost/budget?p=${pid}&sekme=degisiklik`}>{tx('budget change (BCH)')}</a> {tx('are entered with (C-03).')}</span></div>
-            : <form action={saveBudgetLine} className="card grid gap-2 p-4 sm:grid-cols-9">
+            : <May write={may('budget_lines')}><form action={saveBudgetLine} className="card grid gap-2 p-4 sm:grid-cols-9">
                 <input type="hidden" name="project_id" value={pid} />
                 <input name="wps_code" list="wps" required placeholder={tx('WPS *')} className="input" />
                 <select name="cost_type" className="input"><option value="">{tx('Cost type')}</option>{COST_TYPES.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select>
@@ -60,14 +62,14 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                 <input name="description" placeholder={tx('Description')} className="input sm:col-span-2" /><input name="work_code" list="wi" placeholder={tx('Work item (BOQ)')} className="input font-mono" />
                 <input name="original_amount" placeholder={tx('Original budget')} className="input" /><input name="currency" defaultValue="TRY" className="input" />
                 <input name="qty" placeholder={tx('Quantity')} className="input" /><input name="unit" placeholder={tx('Unit')} className="input" /><button className="btn-gold">{tx('Add')}</button>
-              </form>}
+              </form></May>}
           <div className="card overflow-x-auto">
             <table className={`tbl ${locked ? 'min-w-full' : 'min-w-[950px] table-fixed'}`}>{!locked && <Cols w={LINE} />}<thead><tr><th>WPS</th><th>{tx('Type')}</th><th>{tx('Cost code')}</th><th>{tx('Budget item')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Original budget')}</th><th className="text-end">{tx('Old approved chg.')}</th><th>{tx('Curr.')}</th><th></th></tr></thead>
               <tbody>{(rows ?? []).map((r) => locked ? (
                 <tr key={r.id}><td className="code">{r.wps_code}</td><td>{ctName(r.cost_type)}</td><td>{r.cost_code ?? '—'}</td><td>{r.budget_item ?? '—'}</td><td>{r.description}</td><td className="text-end tabular-nums">{N0(Number(r.original_amount))}</td><td className="text-end tabular-nums">{Number(r.approved_changes) ? N0(Number(r.approved_changes)) : '—'}</td><td>{r.currency}</td><td /></tr>
               ) : (
                 <tr key={r.id}><td colSpan={9} className="!p-0">
-                  <form action={saveBudgetLine} className={FORM_ROW} style={rowStyle(LINE)}>
+                  <May write={may('budget_lines')}><form action={saveBudgetLine} className={FORM_ROW} style={rowStyle(LINE)}>
                     <input type="hidden" name="id" value={r.id} /><input type="hidden" name="project_id" value={pid} />
                     <input name="wps_code" defaultValue={r.wps_code} list="wps" className="input !py-1 font-mono text-[12px]" />
                     <Select name="cost_type" defaultValue={r.cost_type ?? ''} className="input !py-1"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</Select>
@@ -75,7 +77,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                     <input name="description" defaultValue={r.description ?? ''} title={r.description ?? ''} className="input !py-1" /><input type="hidden" name="work_code" value={r.work_code ?? ''} /><input type="hidden" name="qty" value={numberInput(r.qty)} /><input type="hidden" name="unit" value={r.unit ?? ''} />
                     <input name="original_amount" defaultValue={amountInput(r.original_amount)} className="input !py-1 text-end" /><input name="approved_changes" defaultValue={amountInput(r.approved_changes)} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />
                     <input name="currency" defaultValue={r.currency} className="input !py-1" /><div className="flex items-center gap-2 px-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><DeleteButton what={[r.wps_code, r.description].filter(Boolean).join(' · ')} className="text-[12px] text-danger" formAction={deleteBudgetLine}>{tx('Delete')}</DeleteButton></div>
-                  </form></td></tr>))}</tbody>
+                  </form></May></td></tr>))}</tbody>
               <tfoot><tr className="font-semibold"><td colSpan={5}>{tx('Total original (currencies may be mixed)')}</td><td className="text-end tabular-nums">{N0(tot)}</td><td colSpan={3} /></tr></tfoot></table>
             {!rows?.length && <Empty title={tx('No budget lines')} text={tx('The won bid\'s WPS becomes the project budget (B-03). Enter the lines above, then lock the budget.')} />}
           </div>
@@ -84,7 +86,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
 
         {sekme === 'degisiklik' && <>
           <Section title={tx('New budget change')} sub={tx('For transfers and contingency use the line total must be 0 · a scope change grows/shrinks the budget')}>
-            <form action={createBudgetChange} className="space-y-3">
+            <May write={may('fin_budget_change_lines')} hide><form action={createBudgetChange} className="space-y-3">
               <input type="hidden" name="project_id" value={pid} />
               <div className="grid gap-2 sm:grid-cols-4">
                 <input name="title" required placeholder={tx('Title *')} className="input sm:col-span-2" />
@@ -100,7 +102,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                 </div>)}
               </div>
               <div className="flex gap-2"><button className="btn-ghost">{tx('Save draft')}</button><button name="submit" value="1" className="btn-gold">{tx('Send for approval')}</button></div>
-            </form>
+            </form></May>
           </Section>
           <StatusTabs cur={durum} href={(k) => `/app/cost/budget?p=${pid}&sekme=degisiklik&durum=${k}`} tabs={[{ k: 'all', l: tx('All'), n: chg?.length }, { k: 'pending', l: tx('Pending approval'), n: cnt('pending'), tone: 'warn' }, { k: 'draft', l: tx('Draft'), n: cnt('draft') }, { k: 'approved', l: tx('Approved'), n: cnt('approved'), tone: 'ok' }, { k: 'rejected', l: tx('Rejected'), n: cnt('rejected'), tone: 'danger' }]} />
           <div className="space-y-3">

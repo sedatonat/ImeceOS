@@ -1,5 +1,6 @@
+import { canWrite } from '@/lib/rights';
 import { PageHead } from '@/components/Shell';
-import { Empty, Pill, Section, Stat, StatGrid } from '@/components/ui';
+import { Empty, Pill, Section, Stat, StatGrid, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum, pctText } from '@/lib/format';
 import { numberInput } from '@/lib/number';
@@ -16,6 +17,7 @@ const A = (v: number | null) => (v === null ? '—' : N0(v));
 /** Earned value per cost code / WPS: BAC, PV, EV, AC, CPI, SPI, CV, SV, EAC, ETC, TCPI. Alert when CPI is below the project threshold. */
 export default async function EarnedValue({ searchParams }: { searchParams: { p?: string; pb?: string; m?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['fin_settings']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   if (!pid) return <div className="p-4 sm:p-6 text-sm text-muted">{tx('No projects.')}</div>;
   const C = await resolveCur(supabase, pid, searchParams.pb, null);
@@ -56,13 +58,13 @@ export default async function EarnedValue({ searchParams }: { searchParams: { p?
           </div>
         </Section>
         <Section title={tx('Alert thresholds')} sub={tx('A cost code with CPI below the threshold appears in the alert centre.')}>
-          <form action={saveEvmThresholds} className="flex flex-wrap items-end gap-2 text-[12px] text-muted">
+          <May write={may('fin_settings')}><form action={saveEvmThresholds} className="flex flex-wrap items-end gap-2 text-[12px] text-muted">
             <input type="hidden" name="project_id" value={pid} />
             <label>{tx('CPI alert below')}<input name="evm_cpi_alert" inputMode="decimal" defaultValue={numberInput(th.cpi)} className="input mt-1 !w-28" /></label>
             <label>{tx('SPI alert below')}<input name="evm_spi_alert" inputMode="decimal" defaultValue={numberInput(th.spi)} className="input mt-1 !w-28" /></label>
             <button className="btn-ghost">{tx('Save')}</button>
             {flagged.length > 0 && <Pill tone="danger">{tx('{n} cost codes over-running', { n: flagged.length })}</Pill>}
-          </form>
+          </form></May>
         </Section>
       </div>
     </div>

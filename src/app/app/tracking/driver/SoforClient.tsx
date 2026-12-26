@@ -19,7 +19,7 @@ const QUICK = [
   { kind: 'FUEL', text: 'Refuelled.', label: 'I refuelled', I: Fuel },
 ];
 
-export default function SoforClient({ data, initial }: { data: LgData; initial?: string }) {
+export default function SoforClient({ data, initial, canReport }: { data: LgData; initial?: string; canReport: boolean }) {
   const active = data.trips.filter((t) => ['IN_TRANSIT', 'BORDER', 'CUSTOMS', 'DELAYED', 'ON_FERRY', 'LOADING'].includes(t.status));
   const [code, setCode] = useState(initial && data.trips.some((t) => t.code === initial) ? initial : active[0]?.code);
   const t = data.trips.find((x) => x.code === code)!;
@@ -54,11 +54,13 @@ export default function SoforClient({ data, initial }: { data: LgData; initial?:
           <p className="text-[15px] font-bold text-gold">ETA {fmt(t.eta_system, true)}</p>
           <p className="text-[11px] text-muted">{LTL[t.load_type]} · {p.phase.label}{p.phase.left ? ` · ${p.phase.left}` : ''}{p.speed ? ` · ${p.speed} ${tx('km/h')}` : ''}</p>
         </div>
+        {canReport && <>
         <p className="text-[13px] font-semibold">{tx('Quick report')}</p>
         <div className="grid grid-cols-2 gap-2">{QUICK.map(({ kind, text, label, I }) => (
           <button key={kind} disabled={pending} onClick={() => send(kind, tx(text))} className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-border bg-surface text-[13px] font-semibold disabled:opacity-50"><I size={16} />{tx(label)}</button>))}</div>
         <div className="flex gap-2"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx('Write a free note…')} className="input" /><button disabled={pending || !note.trim()} onClick={() => send('STATUS', note)} className="btn-gold shrink-0">{tx('Send')}</button></div>
         {msg && <p className="rounded-lg border border-border bg-surface px-3 py-2 text-[12px]">{msg}</p>}
+        </>}
         <p className="text-[13px] font-semibold">{tx('My reports')}</p>
         {t.reports.slice().reverse().map((r, i) => <div key={i} className="card p-2.5 text-[12px]"><p className="text-muted">{fmt(r.ts, true)} · {RK[r.kind] ?? r.kind}</p><p>{r.text}</p></div>)}
         <p className="text-[13px] font-semibold">{tx('Cargo on the vehicle')}</p>

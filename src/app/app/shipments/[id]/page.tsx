@@ -1,3 +1,4 @@
+import { canWrite } from '@/lib/rights';
 import { tx, L } from '@/lib/tx';
 import IncotermStrip from '@/components/IncotermStrip';
 import { INCOTERM_CODES, parseIncoterm } from '@/lib/incoterms';
@@ -5,7 +6,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Pill, StatusPill, Stepper, MoreFields, Select, type Step } from '@/components/ui';
+import { Pill, StatusPill, Stepper, MoreFields, Select, type Step, May } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
@@ -24,6 +25,7 @@ const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre
 
 export default async function ShipmentDetail({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['inspections']);
   const { data: s } = await supabase.from('shipments').select('*, po(id, number, cls_inspection, cls_sds, blanket_id), vendors(name), projects(job_no), voyages(id, name), consignments(number, shipment_type)').eq('id', params.id).maybeSingle();
   if (!s) notFound();
   const tab = searchParams.sekme ?? 'ana';
@@ -171,7 +173,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
             {!insp?.length && <p className="mt-3 text-sm text-muted">{tx('No records.')}</p>}
           </section>
           <section className="card h-fit p-4"><p className="kicker">{tx('Add inspection / waiver')}</p>
-            <form action={addInspection} className="mt-3 grid gap-2"><input type="hidden" name="shipment_id" value={s.id} />
+            <May write={may('inspections')} hide><form action={addInspection} className="mt-3 grid gap-2"><input type="hidden" name="shipment_id" value={s.id} />
               <select name="inspection_type" className="input">{Object.entries(INSPECTION_TYPE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               <input name="inspection_no" placeholder={tx('Inspection no.')} className="input" />
               <div className="grid grid-cols-2 gap-1"><input name="inspector" placeholder={tx('Inspector / body')} className="input" /><input name="location" placeholder={tx('Location (factory)')} className="input" /></div>
@@ -180,7 +182,7 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
               <div className="grid grid-cols-3 gap-1"><DateField name="forecast_date" className="input" /><DateField name="actual_date" className="input" /><DateField name="report_date" className="input" /></div>
               <div className="grid grid-cols-2 gap-1"><input name="waiver_no" placeholder={tx('Waiver no.')} className="input" /><DateField name="waiver_date" className="input" /></div>
               <textarea name="remarks" placeholder={tx('Note')} className="input" />
-              <button className="btn-gold">{tx('Add')}</button></form>
+              <button className="btn-gold">{tx('Add')}</button></form></May>
           </section>
         </div>
       )}

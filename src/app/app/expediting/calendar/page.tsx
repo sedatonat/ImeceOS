@@ -1,4 +1,5 @@
-import { Select } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
+import { Select, May } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -17,6 +18,7 @@ import { numberInput } from '@/lib/number';
 /** Procurement schedule (MAS/MEM): 11 stages per package · baseline / forecast / actual. Red when there is no actual date and the forecast is past baseline. */
 export default async function Takvim({ searchParams }: { searchParams: { all?: string; p?: string; k?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['proc_schedule_stages', 'proc_schedule']);
   const [{ data: sched }, { data: st }, { data: projects }, { data: mrs }, { data: pos }] = await Promise.all([
     supabase.from('proc_schedule').select('*').order('package_code'),
     supabase.from('proc_schedule_stages').select('*'),
@@ -88,7 +90,7 @@ export default async function Takvim({ searchParams }: { searchParams: { all?: s
             </section>);
         })()}
         {sel && (
-          <form action={saveStages} className="card overflow-x-auto p-4">
+          <May write={may('proc_schedule_stages')}><form action={saveStages} className="card overflow-x-auto p-4">
             <input type="hidden" name="schedule_id" value={sel.id} />
             <p className="kicker">{sel.package_code} · {sel.title}</p>
             <div className="mt-2 flex gap-2"><Select name="mr_id" defaultValue={sel.mr_id ?? ''} className="input !w-64"><option value="">{tx('Link MR')}</option>{(mrs ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</Select><Select name="po_id" defaultValue={sel.po_id ?? ''} className="input !w-64"><option value="">{tx('Link PO')}</option>{(pos ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</Select>
@@ -110,9 +112,9 @@ export default async function Takvim({ searchParams }: { searchParams: { all?: s
             <table className="tbl mt-2"><thead><tr><th>{tx('Stage')}</th><th>{tx('Baseline')}</th><th>{tx('Forecast date')}</th><th>{tx('Actual date')}</th></tr></thead>
               <tbody>{STAGES.map((s, i) => { const c = cell(sel.id, i + 1); return <tr key={i}><td>{i + 1}. {s}</td><td><DateField name={`b${i + 1}`} defaultValue={c?.baseline ?? ''} className="input !py-0.5" /></td><td><DateField name={`f${i + 1}`} defaultValue={c?.forecast ?? ''} className="input !py-0.5" /></td><td><DateField name={`a${i + 1}`} defaultValue={c?.actual ?? ''} className="input !py-0.5" /></td></tr>; })}</tbody></table>
             <button className="btn-gold mt-2">{tx('Save')}</button>
-          </form>
+          </form></May>
         )}
-        <form action={saveSchedule} className="card grid gap-2 p-4 sm:grid-cols-6">
+        <May write={may('proc_schedule')}><form action={saveSchedule} className="card grid gap-2 p-4 sm:grid-cols-6">
           <p className="kicker sm:col-span-6">{tx('New package')}</p>
           <select name="project_id" className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select>
           <input name="package_code" required placeholder={tx('Package code (PH06)')} className="input" /><input name="title" required placeholder={tx('Title')} className="input sm:col-span-2" /><input name="wps_code" placeholder="WPS" className="input" />
@@ -121,7 +123,7 @@ export default async function Takvim({ searchParams }: { searchParams: { all?: s
           <select name="profit_impact" className="input"><option value="">{tx('Profit impact')}</option>{RISK.map(([v, l]) => <option key={v} value={v}>{tx('Impact: {l}', { l })}</option>)}</select>
           <input name="lead_weeks" placeholder={tx('Lead time (weeks)')} className="input" />
           <button className="btn-gold sm:col-span-6 sm:w-32">{tx('Add')}</button>
-        </form>
+        </form></May>
       </div>
     </div>
   );

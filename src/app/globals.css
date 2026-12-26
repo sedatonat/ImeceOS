@@ -304,3 +304,7 @@ select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
   --in: inset 3px 4px 8px var(--lo), inset -2px -2px 5px var(--hi);
   color: rgb(var(--c-ink)); }
 :root:is([data-palette="classicLight"], [data-palette="classicDim"]) :is(aside.side-rail, header.side-rail, .card.ink) { background-color: rgb(var(--c-side)); box-shadow: var(--up); }
+
+/* May (ui.tsx): read only */
+fieldset.only-read { display: contents; }
+fieldset.only-read button, fieldset.only-read input[type="file"] { display: none !important; }

@@ -1,10 +1,11 @@
+import { canWrite } from '@/lib/rights';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { loadProjects } from '@/lib/design-server';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
-import { Bar, Pill, Ring, StatusPill, Stepper, StatusMark, Select, type Step } from '@/components/ui';
+import { Bar, Pill, Ring, StatusPill, Stepper, StatusMark, Select, type Step, May } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { RFQ_TYPE, RFQ_STATUS, TECH_RESULT } from '@/lib/grids';
@@ -33,6 +34,7 @@ const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], 
 
 export default async function RfqDetail({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | undefined> }) {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['rfq_members', 'rfq_vendors', 'rfq_lines', 'rfq_quotes', 'rfq_messages']);
   const { data: r } = await supabase.from('rfq_r').select('*, mr(id, number, title)').eq('id', params.id).maybeSingle();
   if (!r) notFound();
   const tab = searchParams.sekme ?? 'ana';
@@ -147,8 +149,8 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             )}
             <div className="space-y-1 border-b border-border pb-3"><p className="kicker">{tx('RFQ team')}</p>
               <p className="text-[11px] text-muted">{tx('Site engineer, design, deputy, budget owner… Several owners and evaluators so vendor correspondence stays inside the RFQ instead of e-mail.')}</p>
-              {(members ?? []).map((m) => <div key={m.user_id + m.role} className="flex items-center gap-2 text-[12px]"><span className="flex-1">{displayName((people ?? []).find((p) => p.id === m.user_id) ?? { email: m.user_id } as any)}</span><span className="text-muted">{ROLES.find((x) => x[0] === m.role)?.[1]}</span><form action={removeRfqMember}><input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="user_id" value={m.user_id} /><input type="hidden" name="role" value={m.role} /><button className="text-danger">✕</button></form></div>)}
-              <form action={addRfqMember} className="flex gap-1"><input type="hidden" name="rfq_id" value={r.id} /><select name="user_id" className="input !py-1 text-[12px]">{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select><select name="role" className="input !w-36 !py-1 text-[12px]">{ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="btn-ghost !py-1 text-[12px]">+</button></form>
+              {(members ?? []).map((m) => <div key={m.user_id + m.role} className="flex items-center gap-2 text-[12px]"><span className="flex-1">{displayName((people ?? []).find((p) => p.id === m.user_id) ?? { email: m.user_id } as any)}</span><span className="text-muted">{ROLES.find((x) => x[0] === m.role)?.[1]}</span><May write={may('rfq_members')}><form action={removeRfqMember}><input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="user_id" value={m.user_id} /><input type="hidden" name="role" value={m.role} /><button className="text-danger">✕</button></form></May></div>)}
+              <May write={may('rfq_members')} hide><form action={addRfqMember} className="flex gap-1"><input type="hidden" name="rfq_id" value={r.id} /><select name="user_id" className="input !py-1 text-[12px]">{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select><select name="role" className="input !w-36 !py-1 text-[12px]">{ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="btn-ghost !py-1 text-[12px]">+</button></form></May>
             </div>
             <p className="kicker">{tx('Summary')}</p>
             <p>{tx('Invited {length} · quoted {length2} · technically evaluated {length3}', { length: active.length, length2: quoted.length, length3: evaluated.length })}</p>
@@ -183,7 +185,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Vendor')}</th><th>{tx('Status')}</th><th>{tx('Invitation')}</th><th /></tr></thead>
               <tbody>{B.map((b: any) => (
                 <tr key={b.vendor_id} className={b.status === 'declined' ? 'opacity-50' : ''}><td>{b.vendors?.name}{r.nda_required && <span className="ms-2"><Pill tone={ndaOk.has(b.vendor_id) ? 'ok' : 'warn'}>{ndaOk.has(b.vendor_id) ? 'NDA' : tx('No NDA')}</Pill></span>}</td><td>{b.status === 'quoted' ? tx('Quoted') : b.status === 'declined' ? tx('Inactive {a}', { a: fmtDateTime(b.passive_at) }) : tx('Invited')}</td><td className="text-[11px]">{fmtDate(b.invited_at)}</td>
-                  <td><form action={setBidderPassive}><input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} /><input type="hidden" name="on" value={b.status === 'declined' ? '0' : '1'} /><button className="text-[12px] text-muted hover:text-gold">{b.status === 'declined' ? tx('Make active') : tx('Deactivate')}</button></form></td></tr>
+                  <td><May write={may('rfq_vendors')}><form action={setBidderPassive}><input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} /><input type="hidden" name="on" value={b.status === 'declined' ? '0' : '1'} /><button className="text-[12px] text-muted hover:text-gold">{b.status === 'declined' ? tx('Make active') : tx('Deactivate')}</button></form></May></td></tr>
               ))}</tbody></table></div>
             {!B.length && <p className="mt-2 text-sm text-muted">{tx('No invitations yet.')}</p>}
           </section>
@@ -191,7 +193,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <div className="flex items-center gap-2"><p className="kicker flex-1">{tx('Vendor suggestions {a}', { a: r.category_code && searchParams.tum !== '1' ? tx('· category {code}', { code: r.category_code }) : tx('· all') })}</p>
               <Link href={`?sekme=teklifci${searchParams.tum === '1' ? '' : '&tum=1'}`} className="text-[12px] text-gold">{searchParams.tum === '1' ? tx('Category only') : tx('All vendors')}</Link></div>
             <form className="mt-2"><input type="hidden" name="sekme" value="teklifci" />{searchParams.tum && <input type="hidden" name="tum" value="1" />}<input name="ara" defaultValue={searchParams.ara} placeholder={tx('Search by name')} className="input" /></form>
-            <form action={inviteMany} className="mt-2">
+            <May write={may('rfq_vendors')} hide><form action={inviteMany} className="mt-2">
               <input type="hidden" name="rfq_id" value={r.id} />
               <div className="max-h-80 overflow-y-auto rounded-lg border border-border/60">
                 {suggest.filter((v) => !B.some((b: any) => b.vendor_id === v.id)).map((v) => { const why = blockText(vendorBlockReason(v, today)) ?? (r.nda_required && !ndaOk.has(v.id) ? tx('No valid NDA') : null); return (
@@ -199,7 +201,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
               </div>
               <p className="mt-1 text-[11px] text-muted">{tx('All vendors suggested in the category come ticked (invite them all for RFQ success).')}</p>
               <button className="btn-gold mt-2">{tx('Invite selected')}</button>
-            </form>
+            </form></May>
           </section>
         </div>
       )}
@@ -209,9 +211,9 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
         <section className="card m-4 sm:m-6 p-4">
           <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th>{tx('MR item')}</th></tr></thead>
             <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}
-              {open && lk && <details><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary><form action={updateRfqLine} className="mt-2 grid gap-2 sm:grid-cols-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="rfq_id" value={r.id} /><LineFields fields={RFQ_LINE_EXTRA} lk={lk} row={l} id={'rl' + l.id} /><button className="btn-ghost !py-1 sm:col-span-3">{tx('Save')}</button></form></details>}
+              {open && lk && <details><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary><May write={may('rfq_lines')}><form action={updateRfqLine} className="mt-2 grid gap-2 sm:grid-cols-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="rfq_id" value={r.id} /><LineFields fields={RFQ_LINE_EXTRA} lk={lk} row={l} id={'rl' + l.id} /><button className="btn-ghost !py-1 sm:col-span-3">{tx('Save')}</button></form></May></details>}
             </td><td className="text-end">{fmtNum(l.qty, 3)}</td><td>{l.unit}</td><td className="text-[11px] text-muted">{asker(l.mr_line_id) ? <><Link href={`/app/requisitions/${asker(l.mr_line_id)!.id}`} className="whitespace-nowrap text-gold hover:underline">{asker(l.mr_line_id)!.number}</Link><span className="block">{asker(l.mr_line_id)!.site}</span></> : l.mr_line_id ? tx('linked') : tx('free item')}</td></tr>)}</tbody></table></div>
-          {open && <form action={addRfqLine} className="mt-3 grid gap-2 sm:grid-cols-6"><input type="hidden" name="rfq_id" value={r.id} /><input name="item_no" placeholder="#" className="input" /><input name="description" required placeholder={tx('Item description')} className="input sm:col-span-3" /><input name="qty" required placeholder={tx('Qty')} className="input" /><input name="unit" defaultValue="EA" className="input" /><button className="btn-ghost sm:col-span-6 sm:w-32">{tx('+ Item')}</button></form>}
+          {open && <May write={may('rfq_lines')} hide><form action={addRfqLine} className="mt-3 grid gap-2 sm:grid-cols-6"><input type="hidden" name="rfq_id" value={r.id} /><input name="item_no" placeholder="#" className="input" /><input name="description" required placeholder={tx('Item description')} className="input sm:col-span-3" /><input name="qty" required placeholder={tx('Qty')} className="input" /><input name="unit" defaultValue="EA" className="input" /><button className="btn-ghost sm:col-span-6 sm:w-32">{tx('+ Item')}</button></form></May>}
         </section>
       )}
 
@@ -219,7 +221,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
       {tab === 'teklif' && (
         <div className="space-y-4 p-4 sm:p-6">
           {active.map((b: any) => (
-            <form key={b.vendor_id} action={saveQuotes} className="card overflow-x-auto p-4">
+            <May key={b.vendor_id} write={may('rfq_quotes')}><form key={b.vendor_id} action={saveQuotes} className="card overflow-x-auto p-4">
               <input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
               <div className="flex flex-wrap items-end gap-2">
                 <p className="me-auto font-medium">{b.vendors?.name} {b.tech_result === 'rejected' && <span className="text-danger">{tx('· technically rejected')}</span>}{r.tbe_required && (!b.tech_result || b.tech_result === 'pending') && <span className="text-warn">{' '}{tx('· technical evaluation missing, price cannot be entered')}</span>}<span className="ms-2 text-[11px] text-muted">{tx('filled: {a}%', { a: (lines ?? []).length ? Math.round(((lines ?? []).filter((l) => latest(l.id, b.vendor_id)?.unit_price !== undefined && latest(l.id, b.vendor_id)?.unit_price !== null).length / (lines ?? []).length) * 100) : 0 })}</span></p>
@@ -235,7 +237,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
                   <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)} {l.unit}</td>
                     <td><input name={'p_' + l.id} defaultValue={numberInput(q?.unit_price)} placeholder={tx('blank = no quote')} className="input !w-28 !py-1" /></td><td className="text-center"><input type="checkbox" name={'free_' + l.id} defaultChecked={q?.unit_price === 0} /></td><td className="text-center"><input type="checkbox" name={'nc_' + l.id} defaultChecked={q ? !q.compliant : false} /></td><td><input name={'r_' + l.id} defaultValue={q?.remarks ?? ''} className="input !py-1" /></td></tr>); })}</tbody></table>
               <button className="btn-gold mt-2">{tx('Save quote')}</button>
-            </form>
+            </form></May>
           ))}
           {!active.length && <p className="text-sm text-muted">{tx('Invite bidders first.')}</p>}
         </div>
@@ -246,13 +248,13 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
         <section className="card m-4 sm:m-6 p-4">
           <p className="text-[13px] text-muted">{tx('Technical evaluation is mandatory for every vendor who quoted. The price of a technically rejected one is not considered in the award.')}</p>
           <div className="mt-3 space-y-2">{quoted.map((b: any) => (
-            <form key={b.vendor_id} action={saveTech} className="grid items-center gap-2 rounded-lg border border-border/60 p-2 sm:grid-cols-6">
+            <May key={b.vendor_id} write={may('rfq_vendors')}><form key={b.vendor_id} action={saveTech} className="grid items-center gap-2 rounded-lg border border-border/60 p-2 sm:grid-cols-6">
               <input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
               <span className="sm:col-span-2">{b.vendors?.name}</span>
               <select name="tech_result" defaultValue={b.tech_result ?? 'pending'} className="input">{TECH_RESULT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               <input name="tech_notes" defaultValue={b.tech_notes ?? ''} placeholder={tx('Reason / condition')} className="input sm:col-span-2" />
               <button className="btn-ghost">{tx('Save')}</button>
-            </form>))}</div>
+            </form></May>))}</div>
           {!quoted.length && <p className="mt-2 text-sm text-muted">{tx('No one has quoted.')}</p>}
         </section>
       )}
@@ -310,7 +312,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <p className="kicker">{tx('All vendor communication is recorded in the RFQ (for audit)')}</p>
             <ul className="mt-3 space-y-2 text-sm">{(msgs ?? []).map((m) => <li key={m.id} className={`rounded-lg p-2 ${m.kind === 'answer' ? 'ms-8 bg-surface-2' : 'bg-surface-2/50'}`}><p className="text-[11px] text-muted">{({ question: tx('Question'), answer: tx('Answer'), note: tx('Note'), call: tx('Phone'), email: 'E-posta' } as any)[m.kind]} · {B.find((b: any) => b.vendor_id === m.vendor_id)?.vendors?.name ?? tx('All bidders')} · {who(m.author)} · {fmtDateTime(m.created_at)}</p><p>{m.body}</p></li>)}</ul>
           </section>
-          <form action={addMessage} className="card h-fit space-y-2 p-4">
+          <May write={may('rfq_messages')} hide><form action={addMessage} className="card h-fit space-y-2 p-4">
             <input type="hidden" name="rfq_id" value={r.id} />
             <p className="kicker">{tx('Add record')}{' '}{r.qa_deadline && <span className="normal-case text-muted">{tx('· Q&A deadline {a}', { a: fmtDate(r.qa_deadline) })}</span>}</p>
             <select name="kind" className="input"><option value="question">{tx('Question (from vendor)')}</option><option value="answer">{tx('Answer (to all bidders)')}</option><option value="note">{tx('Note')}</option><option value="call">{tx('Phone call')}</option><option value="email">{tx('E-mail summary')}</option></select>
@@ -318,7 +320,7 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <select name="category" className="input"><option value="">{tx('No category')}</option>{CATS.map((k) => <option key={k} value={k}>{catLabel(k)}</option>)}</select>
             <textarea name="body" required rows={4} className="input" />
             <button className="btn-gold">{tx('Save')}</button>
-          </form>
+          </form></May>
         </div>
       )}
     </div>

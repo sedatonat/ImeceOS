@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Empty, Section, Stat, StatGrid, StatusPill } from '@/components/ui';
+import { Empty, Section, Stat, StatGrid, StatusPill, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { billingCalc, billingOpts, loadCost, loadProjects, resolveCur, loadRevenue, rollup, STATUS_TR, totals, wip } from '@/lib/finance';
@@ -13,6 +14,7 @@ import { todayIst } from '@/lib/day';
 /** Client progress payment (payment application): cumulative % on SOV lines, deductions, client approval, collection. */
 export default async function IsverenHakedis({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['fin_client_billings']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const C = await resolveCur(supabase, pid, searchParams.pb, searchParams.kur);
   const [rev, d] = await Promise.all([loadRevenue(supabase, pid, C.cur), loadCost(supabase, pid, null, C.cur)]);
@@ -40,7 +42,7 @@ export default async function IsverenHakedis({ searchParams }: { searchParams: {
         </StatGrid>
         {k ? (
           <Section title={tx('New progress payment')} sub={tx('{number} · {title} · retention {retention_pct}% · VAT {vat_pct}%', { number: k.number, title: k.title, retention_pct: k.retention_pct, vat_pct: k.vat_pct })}>
-            <form action={createClientBilling} className="flex flex-wrap items-end gap-2"><input type="hidden" name="contract_id" value={k.id} /><label className="text-[11px] text-muted">{tx('Period end')}<DateField name="period_end" defaultValue={todayIst()} className="input" /></label><button className="btn-gold">{tx('Prepare progress payment')}</button><span className="text-[12px] text-muted">{tx('The previous progress payment\'s cumulative % values are copied; you only enter the increase.')}</span></form>
+            <May write={may('fin_client_billings')} hide><form action={createClientBilling} className="flex flex-wrap items-end gap-2"><input type="hidden" name="contract_id" value={k.id} /><label className="text-[11px] text-muted">{tx('Period end')}<DateField name="period_end" defaultValue={todayIst()} className="input" /></label><button className="btn-gold">{tx('Prepare progress payment')}</button><span className="text-[12px] text-muted">{tx('The previous progress payment\'s cumulative % values are copied; you only enter the increase.')}</span></form></May>
           </Section>) : <div className="card"><Empty title={tx('No client contract')} text={tx('First enter the client contract and progress payment schedule (SOV) on the Contracts tab.')} action={<a href={`/app/cost/contracts?p=${pid}`} className="btn-gold">{tx('Define contract')}</a>} /></div>}
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Period end')}</th><th className="text-end">{tx('Gross this period')}</th><th className="text-end">{tx('Cumulative gross')}</th><th className="text-end">{tx('Retention')}</th><th className="text-end">{tx('Price escalation')}</th><th className="text-end">{tx('Withholding tax')}</th><th className="text-end">{tx('Advance recovery')}</th><th className="text-end">{tx('VAT')}</th><th className="text-end">{tx('VAT withholding')}</th><th className="text-end">{tx('Payable')}</th><th className="text-end">{tx('Certified amount')}</th><th>{tx('Due date')}</th><th>{tx('Status')}</th></tr></thead>

@@ -1,4 +1,5 @@
-import { MoreFields, Select } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
+import { MoreFields, Select, May } from '@/components/ui';
 import { tx, L as labels } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -20,6 +21,7 @@ const TABS = labels<[string, string][]>([['info', 'Summary'], ['field', 'Field (
 
 export default async function AssetCard({ params, searchParams: sp }: { params: { code: string }; searchParams: { tab?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['eq_usage']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const code = decodeURIComponent(params.code);
@@ -135,7 +137,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
             </div>
             {comp.locked && <p className="rounded-lg border border-danger/60 bg-danger/10 p-3 text-[13px]"><b>{tx('DO NOT USE.')}</b> {tx('Equipment locked:')} {[comp.missing && tx('mandatory document missing'), comp.expired && tx('document expired'), comp.last_insp_fail && tx('last daily check failed')].filter(Boolean).join(', ')}. {tx('Report it to the Plant & Equipment department.')}</p>}
             <Link href={`/app/equipment/inspections/new?asset=${a.id}`} className="btn-gold w-full !py-4 text-base">{tx('Daily checklist')}</Link>
-            <form action={addUsage} className="card space-y-2 p-4">
+            <May write={may('eq_usage')} hide><form action={addUsage} className="card space-y-2 p-4">
               <input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="back" value={`${backTo}?tab=field`} /><input type="hidden" name="source" value="OPERATOR" />
               <p className="font-semibold">{tx("Today's usage")}</p>
               <div className="grid grid-cols-3 gap-2">
@@ -148,7 +150,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
                 <Field l={tx('Operator')}><select name="operator_id" className="input"><option value="">—</option>{L.operators.filter((o: any) => (o.classes ?? []).includes(a.class_code)).map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></Field>
               </div>
               <button className="btn-gold w-full">{tx('Save')}</button>
-            </form>
+            </form></May>
             <form action={createWorkOrder} className="card space-y-2 p-4">
               <input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="field" value="1" /><input type="hidden" name="kind" value="BREAKDOWN" /><input type="hidden" name="back" value={`${backTo}?tab=field`} />
               <p className="font-semibold text-danger">{tx('Report breakdown')}</p>

@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
@@ -11,6 +13,7 @@ export const dynamic = 'force-dynamic';
 /** Checklist for use on a phone: large touch targets, the class items, a note when not OK. */
 export default async function NewInspection({ searchParams: sp }: { searchParams: { asset?: string; kind?: string; err?: string } }) {
   const { supabase, profile } = await requireActive();
+  const may = await canWrite(supabase, ['eq_inspections']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const { data: as } = await supabase.from('eq_assets').select('id, code, name, class_code, hour_meter').neq('status', 'DISPOSED').order('code');
@@ -29,7 +32,7 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
           <button className="btn-gold w-full !py-3">{tx('Continue')}</button>
         </form>
       ) : (
-        <form action={addInspection} className="mx-auto max-w-md space-y-3 p-6">
+        <May write={may('eq_inspections')} hide><form action={addInspection} className="mx-auto max-w-md space-y-3 p-6">
           <input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="kind" value={kind} /><input type="hidden" name="back" value={`/app/equipment/assets/${a.code}?tab=insp`} />
           <p className="text-[13px] text-muted">{a.name} · {c?.name}</p>
           <div className="grid grid-cols-2 gap-2"><Field l={tx('Date')}><DateField name="insp_date" defaultValue={today()} className="input" /></Field><Field l={tx('Meter')}><input name="meter" defaultValue={numberInput(a.hour_meter)} inputMode="decimal" className="input" /></Field></div>
@@ -52,7 +55,7 @@ export default async function NewInspection({ searchParams: sp }: { searchParams
           <Field l={tx('Note')}><textarea name="note" rows={2} className="input" /></Field>
           <button className="btn-gold w-full !py-3 text-base">{tx('Save')}</button>
           {kind !== 'PERIODIC' && <p className="text-[11px] text-muted">{tx('Every item you untick counts as not OK. One item: passed with notes; two or more: failed (equipment locked, work order opened).')}</p>}
-        </form>
+        </form></May>
       )}
     </div>
   );

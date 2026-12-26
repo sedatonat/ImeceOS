@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -10,6 +12,7 @@ import { renewQr, bulkLocations } from '../actions';
  *  The QR holds a short address (/q/<code>): opens in the app if installed, otherwise on the web. */
 export default async function MahalQR({ searchParams }: { searchParams: { p?: string; kat?: string; f?: string; ok?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['site_locations']);
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');
   const pid = searchParams.p ?? projects?.[0]?.id;
   const { data: all } = pid ? await supabase.from('site_locations').select('*').eq('project_id', pid).order('code') : { data: [] as any[] };
@@ -56,7 +59,7 @@ export default async function MahalQR({ searchParams }: { searchParams: { p?: st
             </div>
           </form>
           <p className="text-[12px] text-muted">{tx('Renewal (lost label): from the room\'s card in the row or from below. The old code of a renewed label no longer opens.')}</p>
-          <div className="flex flex-wrap gap-1.5">{rows.filter((l) => l.qr_printed_at).slice(0, 12).map((l) => <form key={l.id} action={renewQr}><input type="hidden" name="id" value={l.id} /><button className="rounded-lg border border-border px-2 py-1 text-[12px] text-muted hover:border-warn hover:text-warn">{tx('Renew QR ·')}{' '}{l.code}</button></form>)}</div>
+          <div className="flex flex-wrap gap-1.5">{rows.filter((l) => l.qr_printed_at).slice(0, 12).map((l) => <May key={l.id} write={may('site_locations')}><form key={l.id} action={renewQr}><input type="hidden" name="id" value={l.id} /><button className="rounded-lg border border-border px-2 py-1 text-[12px] text-muted hover:border-warn hover:text-warn">{tx('Renew QR ·')}{' '}{l.code}</button></form></May>)}</div>
         </div>
         <div className="space-y-4">
           <section className="card p-4">
@@ -69,14 +72,14 @@ export default async function MahalQR({ searchParams }: { searchParams: { p?: st
             </ol>
           </section>
           {pid && (
-            <form action={bulkLocations} className="card grid gap-2 p-4">
+            <May write={may('site_locations')} hide><form action={bulkLocations} className="card grid gap-2 p-4">
               <p className="font-semibold">{tx('Add rooms in bulk')}</p>
               <p className="text-[12px] text-muted">{tx('Copy and paste from Excel. Each line:')}{' '}<code>{tx('code; name; parent code; type')}</code>{' '}{tx('(type: block, floor, room, zone). The parent code must be in earlier lines or in the existing tree.')}</p>
               <input type="hidden" name="project_id" value={pid} />
               <label htmlFor="bulk" className="sr-only">{tx('Rows')}</label>
               <textarea id="bulk" name="rows" rows={7} placeholder={tx('A; Block A;; block A-03; 3rd Floor; A; floor A-03-312; Room 3.12 Wet area; A-03; room')} className="input font-mono text-[12px]" />
               <button className="btn-gold">{tx('Add')}</button>
-            </form>)}
+            </form></May>)}
         </div>
       </div>
     </div>

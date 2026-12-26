@@ -1,6 +1,7 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Empty, FilterChips, Pill, Section, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, FilterChips, Pill, Section, StatusPill, StatusTabs, May } from '@/components/ui';
 import { noticeState } from '@/lib/schedule';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
@@ -13,6 +14,7 @@ import { todayIst } from '@/lib/day';
 /** Change events (Procore Change Events): every event affecting scope in one record; the client (PCO) and subcontractor (CCO) sides are generated from here. */
 export default async function Degisiklik({ searchParams }: { searchParams: { p?: string; durum?: string; yeni?: string; q?: string; bild?: string; ref?: string; title?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['fin_change_events']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const [{ data: evs }, { data: wps }, { data: pos }] = await Promise.all([
     supabase.from('fin_change_events').select('*, fin_change_event_lines(rom_cost, rom_revenue), fin_prime_cos(id, status, fin_prime_co_lines(revenue_amount, cost_amount)), fin_commitment_cos(id, status, fin_commitment_co_lines(amount))').eq('project_id', pid).order('created_at', { ascending: false }),
@@ -52,7 +54,7 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
         {searchParams.yeni && (
           <Section title={tx('New change event')} sub={tx('Source (RFI, site instruction, NCR…), scope and rough estimate (ROM). Lines can also be added later.')}>
             <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
-            <form action={createChangeEvent} className="space-y-3">
+            <May write={may('fin_change_events')} hide><form action={createChangeEvent} className="space-y-3">
               <input type="hidden" name="project_id" value={pid} />
               <div className="grid gap-2 sm:grid-cols-6">
                 <input name="title" required defaultValue={searchParams.title} placeholder={tx('Title *')} className="input sm:col-span-3" />
@@ -73,7 +75,7 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
                 </div>)}
               </div>
               <div className="flex gap-2"><button className="btn-gold">{tx('Open event')}</button><a href={`/app/cost/changes?p=${pid}`} className="btn-ghost">{tx('Cancel')}</a></div>
-            </form>
+            </form></May>
           </Section>)}
         {nUrgent > 0 && !searchParams.bild && <a href={`${base}&bild=1`} className="inline-flex items-center gap-1.5 rounded-lg border border-danger/50 px-3 py-1 text-[12px] text-danger hover:bg-danger/10">{tx('Notice period due / passed · {nUrgent}', { nUrgent })}</a>}
         <FilterChips chips={searchParams.bild ? [{ label: tx('Only notice period due / passed'), href: base }] : []} />

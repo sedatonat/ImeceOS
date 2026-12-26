@@ -1,5 +1,6 @@
+import { canWrite } from '@/lib/rights';
 import { PageHead } from '@/components/Shell';
-import { Field, FormSection, Pill, Section, Select } from '@/components/ui';
+import { Field, FormSection, Pill, Section, Select, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDateTime, fmtDay } from '@/lib/format';
 import { COST_TYPES, loadProjects } from '@/lib/finance';
@@ -16,6 +17,7 @@ const TOL = [null, 130, 130, 130, 130, 110];
 /** Project finance settings: reporting currency, contingency WPS, default retention/advance/VAT, budget lock state; cost types. */
 export default async function Ayarlar({ searchParams }: { searchParams: { p?: string } }) {
   const { supabase, profile } = await requireActive();
+  const may = await canWrite(supabase, ['fin_settings']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const [{ data: st }, { data: wps }, { data: ct }, { data: co }, { data: rates }] = await Promise.all([
     supabase.from('fin_settings').select('*').eq('project_id', pid).maybeSingle(),
@@ -33,7 +35,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
       <PageHead title={tx('Finance settings')} kicker={tx('Per project · contingency · default deductions · cost types')} />
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} />
-        <form action={saveFinSettings} className="card px-5">
+        <May write={may('fin_settings')}><form action={saveFinSettings} className="card px-5">
           <input type="hidden" name="project_id" value={pid} />
           <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</datalist>
           <FormSection n={1} title={tx('General')} hint={tx('Reports open in the project currency by default; each report can be switched to the company reporting currency or TRY (C-17). Conversion uses the latest entered rate.')}>
@@ -50,7 +52,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
             <Field label={tx('VAT %')}><input name="vat_pct" defaultValue={numberInput(st?.vat_pct ?? 20)} className="input" /></Field>
           </FormSection>
           <div className="py-4"><button className="btn-gold">{tx('Save')}</button></div>
-        </form>
+        </form></May>
         <Section title={tx('Company reporting currency and rate method (C-17, C-20)')} sub={tx('Shared by all projects · closed period (CVR) and monthly forecast snapshots are converted with the chosen method; can be changed on each report')}>
           <form action={saveCompanyCurrency} className="flex flex-wrap items-end gap-2">
             <label className="text-[11px] text-muted">{tx('Currency')}<Select name="reporting_currency" defaultValue={co?.reporting_currency ?? 'EUR'} className="input !w-32" disabled={profile.role !== 'admin'}>{curs.map((c) => <option key={c} value={c}>{({ permanent: tx('Permanent material'), consumable: tx('Consumable'), service: tx('Service'), equipment: tx('Equipment') } as Record<string, string>)[c]}</option>)}</Select></label>

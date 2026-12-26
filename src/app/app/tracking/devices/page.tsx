@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
@@ -13,6 +15,7 @@ const fmtT = (s: string) => (s ? `${+s.slice(8, 10)}.${s.slice(5, 7)} ${s.slice(
 
 export default async function Cihazlar({ searchParams }: { searchParams: { all?: string; k?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['lg_tracker']);
   const [tr, tp] = await Promise.all([
     supabase.from('lg_tracker').select('*').order('code').limit(2000),
     supabase.from('lg_trip').select('code,status,vehicle_id,lg_vehicle(plate)').order('code').limit(2000),
@@ -47,13 +50,13 @@ export default async function Cihazlar({ searchParams }: { searchParams: { all?:
                   <td className="px-3 py-2">{t.trip_code ? <Link className="text-gold" href={`/app/tracking/history?t=${t.trip_code}`}>{t.trip_code} · {plate[t.trip_code]}</Link> : '—'}</td>
                   <td className="px-3 py-2">{t.cargo_ref ?? '—'}</td><td className="px-3 py-2">{tx('{n} min', { n: t.poll_minutes })}</td><td className="px-3 py-2">{fmtT(t.last_fetch)}</td>
                   <td className="px-3 py-2">{t.active ? <span className="pill border-ok/50 text-ok">{tx('Active')}</span> : <span className="pill border-border text-muted">{tx('Inactive')}</span>}</td>
-                  <td className="px-3 py-2"><form action={toggleTracker.bind(null, t.code, !t.active)}><button className="text-[12px] text-gold">{t.active ? tx('Set inactive') : tx('Set active')}</button></form></td>
+                  <td className="px-3 py-2"><May write={may('lg_tracker')}><form action={toggleTracker.bind(null, t.code, !t.active)}><button className="text-[12px] text-gold">{t.active ? tx('Set inactive') : tx('Set active')}</button></form></May></td>
                 </tr>))}</tbody>
             </table><MoreRows of={rows.length} />
           </div>
         </section>
         <aside className="space-y-4">
-          <form action={addTracker} className="card space-y-3 p-4">
+          <May write={may('lg_tracker')} hide><form action={addTracker} className="card space-y-3 p-4">
             <p className="text-[14px] font-semibold">{tx('New device')}</p>
             <label className="block"><span className="label">{tx('Device type')}</span><select name="kind" className="input" defaultValue="GPS_TRACKER">{Object.entries(KL).map(([x, l]) => <option key={x} value={x}>{l}</option>)}</select></label>
             <label className="block"><span className="label">{tx('Name')}</span><input name="label" required className="input" placeholder={tx('e.g. Reactor R-101 crate AirTag')} /></label>
@@ -68,7 +71,7 @@ export default async function Cihazlar({ searchParams }: { searchParams: { all?:
             </div>
             <label className="block"><span className="label">{tx('Note')}</span><input name="note" className="input" /></label>
             <button className="btn-gold w-full justify-center">{tx('Add device')}</button>
-          </form>
+          </form></May>
           <div className="card space-y-2 p-4 text-[12px]">
             <p className="text-[14px] font-semibold">{tx('How is the position collected?')}</p>
             <p><strong>{tx('Telematics / GPS tracker:')}</strong> {tx('The device or its provider sends the position to the address below at regular intervals (the most reliable way; position, speed and ignition data every minute).')}</p>

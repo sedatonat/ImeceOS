@@ -1,4 +1,5 @@
-import { Details, Empty, Field, MoreFields, Section, Select } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
+import { Details, Empty, Field, MoreFields, Section, Select, May } from '@/components/ui';
 import { tx, L as labels } from '@/lib/tx';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -20,6 +21,7 @@ const POLICY = labels<[string, string][]>([['fixed', 'Fixed quantity'], ['cover'
  */
 export default async function MinStock({ searchParams }: { searchParams: { w?: string; e?: string; new?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['min_stock']);
   const [{ data: whs }, { data: rules }, { data: nums }] = await Promise.all([
     supabase.from('warehouses').select('id, code, name').order('code'),
     supabase.from('min_stock').select('*, warehouses(code), mr:last_mr_id(id, number)').order('material_group').order('description'),
@@ -49,7 +51,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
       <div className="space-y-4 p-4 sm:p-6">
         {open && (
           <Section title={edit ? tx('Edit rule') : tx('Add rule')} sub={tx('Reorder point = base + lead time × daily usage. The decision uses on hand + on the way + requested quantity; what is on the way is not ordered twice.')} action={<Link href={`?w=${wid ?? ''}`} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
-            <form action={saveMinStock} key={edit?.id ?? 'new'} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+            <May key={edit?.id ?? 'new'} write={may('min_stock')}><form action={saveMinStock} key={edit?.id ?? 'new'} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
               {edit && <input type="hidden" name="id" value={edit.id} />}
               <Field label={tx('Item name (e.g. welding electrode 3.25)')} required wide><input name="description" defaultValue={edit?.description ?? ''} required className="input" /></Field>
               <Field label={tx('Stock code')}><input name="stock_code" defaultValue={edit?.stock_code ?? ''} className="input" /></Field>
@@ -71,14 +73,14 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
               <label className="flex items-center gap-2 text-[12px] sm:col-span-2"><input type="checkbox" name="auto_mr" defaultChecked={edit?.auto_mr} /> {tx('Automatic MR (a draft requisition opens every morning for an approved rule)')}</label>
               <div className="flex items-center gap-4"><button className="btn-gold">{edit ? tx('Save (needs re-approval)') : tx('Add')}</button>
                 {edit && <DeleteButton what={edit.stock_code ?? edit.description} className="text-[12px] text-danger" formAction={deleteMinStock}>{tx('Delete rule')}</DeleteButton>}</div>
-            </form>
+            </form></May>
           </Section>)}
         <div className="grid grid-cols-3 gap-3">
           <div className="card p-3"><p className="kicker">{tx('Rule count')}</p><p className="font-mono text-xl">{L.length}</p></div>
           <div className="card p-3"><p className="kicker">{tx('At reorder point')}</p><p className="font-mono text-xl text-warn">{L.filter((x) => x.c.state === 'reorder').length}</p></div>
           <div className="card p-3"><p className="kicker">{tx('Below base stock')}</p><p className="font-mono text-xl text-danger">{L.filter((x) => x.c.state === 'under').length}</p></div>
         </div>
-        <form action={createReorderMr} className="card overflow-x-auto p-2">
+        <May write={may('min_stock')}><form action={createReorderMr} className="card overflow-x-auto p-2">
           <input type="hidden" name="warehouse_id" value={wid} />
           <div className="flex flex-wrap items-center gap-3 p-2"><p className="min-w-[12rem] flex-1 font-semibold">{tx('Rules · by material group')}</p>{due.length > 0 && <button className="btn-gold">{tx('Open MR from selected ({n} suggestions)', { n: due.length })}</button>}</div>
           <table className="tbl min-w-full"><thead><tr><th></th><th>{tx('Item name')}</th><th className="text-end">{tx('Stock')}</th><th className="text-end" title={tx('Suggested min = safety stock by ABC service level; suggested reorder point in brackets')}>Min</th><th className="text-end">{tx('Reorder point')}</th><th className="text-end" title={tx('Manual value / suggested from the last 90 days of issues to site (transfers, returns, custody and count adjustments excluded)')}>{tx('Daily usage')}</th><th className="text-end">{tx('Days left')}</th><th className="text-end">{tx('Suggested order')}</th><th>{tx('Approval')}</th><th></th></tr></thead>
@@ -101,11 +103,11 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
                   </tr>))}</tbody>))}
           </table>
           {!L.length && <Empty compact title={tx('No rules for this warehouse.')} text={tx('To avoid forgetting and late ordering of consumables bought at long intervals, to stop work halting for project material such as welding electrodes, to cut transaction cost and purchasing load with fewer POs, and to tender more efficiently with economies of scale. Approval is given by the cost unit from the list below, not by clicking in the table.')} />}
-        </form>
+        </form></May>
         {waiting.length > 0 && (
           <Details title={tx('Rules awaiting cost approval')} sub={fmtNum(waiting.length, 0)} open={waiting.length <= 10}>
             {waiting.map((r: any) => <div key={r.id} className="flex flex-wrap items-center gap-3 border-b border-border/60 py-1.5 text-[12px] last:border-0"><span className="min-w-[12rem] flex-1">{r.warehouses?.code} · {r.description} · min {fmtNum(r.min_qty, 0)} · {tx('{u}/day · {d} days lead time', { u: fmtNum(r.daily_usage, 2), d: r.lead_days })}</span>
-              {['approved', 'draft'].map((t) => <form key={t} action={approveMinStock}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="to" value={t} /><button className={t === 'approved' ? 'text-ok' : 'text-muted'}>{t === 'approved' ? tx('Approve') : tx('Send back')}</button></form>)}</div>)}
+              {['approved', 'draft'].map((t) => <May key={t} write={may('min_stock')}><form key={t} action={approveMinStock}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="to" value={t} /><button className={t === 'approved' ? 'text-ok' : 'text-muted'}>{t === 'approved' ? tx('Approve') : tx('Send back')}</button></form></May>)}</div>)}
           </Details>)}
         <Details title={tx('Company planning defaults')} sub={tx('Organisation admins only. EOQ = √(2·D·S/H), H = holding % × latest unit cost.')}>
           <form action={saveStockSettings} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:items-end">

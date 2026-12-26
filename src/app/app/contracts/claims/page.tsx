@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { CalendarPlus, HandCoins, Hourglass, TriangleAlert } from 'lucide-react';
 import DateField from '@/components/DateField';
-import { Empty, Field, Section, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, Field, Section, SidePanel, Stat, StatGrid, StatusTabs, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { CLAIM_STATUS, lossOf, stagesOf, STEP_NAME, type Claim, type Stage } from '@/lib/claims';
@@ -21,6 +22,7 @@ const short = (n: number) => new Intl.NumberFormat(uiLocale(), { notation: 'comp
 /** All claims with the stage each one has reached, what is next and by when. */
 export default async function Claims({ searchParams }: { searchParams: { p?: string; tab?: string; new?: string; title?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['fin_change_events']);
   const today = todayIst(), { data: org } = await supabase.rpc('current_org');
   const [{ data }, { data: loose }, projects, people, { data: can }] = await Promise.all([
     fetchAll<Row>(() => { const q = supabase.from('v_ct_claims').select('*'); return searchParams.p ? q.eq('project_id', searchParams.p) : q; }),
@@ -69,7 +71,7 @@ export default async function Claims({ searchParams }: { searchParams: { p?: str
           <Section title={tx('Change events without a day we became aware')} sub={tx('No clock runs for them. Enter the day and the notice period starts.')} pad={false}>
             <ul className="divide-y divide-border/60">{loose.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[13px]"><Link href={`/app/cost/changes/${e.id}`} className="min-w-0 flex-1 truncate hover:text-gold">{e.title}<span className="text-[11px] text-muted"> · {e.number} · {projects.of(e.project_id)?.job_no}</span></Link>
-                {can && <form action={startClock} className="flex items-center gap-2"><input type="hidden" name="id" value={e.id} /><DateField name="aware_date" required defaultValue={istDay(e.created_at)} className="input !w-40 !py-1" /><button className="btn-ghost !py-1">{tx('Start the clock')}</button></form>}</li>))}</ul>
+                {can && <May write={may('fin_change_events')} hide><form action={startClock} className="flex items-center gap-2"><input type="hidden" name="id" value={e.id} /><DateField name="aware_date" required defaultValue={istDay(e.created_at)} className="input !w-40 !py-1" /><button className="btn-ghost !py-1">{tx('Start the clock')}</button></form></May>}</li>))}</ul>
           </Section>)}
       </div>
       {searchParams.new && can && (

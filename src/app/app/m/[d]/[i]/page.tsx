@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -15,6 +17,7 @@ export default async function ModulePage({ params, searchParams }: { params: { d
   const it = dom && flat(dom)[Number(params.i)];
   if (!it) notFound();
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['module_records']);
   const key = moduleKey(dom, it);
   const fields = fieldsOf(it);
   let q = supabase.from('module_records').select('*, projects(job_no)').eq('module_key', key).order('number', { ascending: false }).limit(300);
@@ -35,11 +38,11 @@ export default async function ModulePage({ params, searchParams }: { params: { d
       </PageHead>
       <p className="px-6 pt-4 text-[13px] text-muted">{it.d}</p>
       {searchParams.yeni && (
-        <form action={createRecord} className="card m-4 sm:m-6 grid gap-3 p-5 sm:grid-cols-3">
+        <May write={may('module_records')} hide><form action={createRecord} className="card m-4 sm:m-6 grid gap-3 p-5 sm:grid-cols-3">
           <input type="hidden" name="module_key" value={key} /><input type="hidden" name="domain" value={params.d} /><input type="hidden" name="path" value={path} />
           <RecordFields fields={fields} projects={projects ?? []} people={people ?? []} />
           <div className="sm:col-span-3 flex gap-2"><button className="btn-gold">{tx('Save')}</button><Link href={path} className="btn-ghost">{tx('Cancel')}</Link></div>
-        </form>
+        </form></May>
       )}
       <div className="px-6 pb-6 pt-4">
         <div className="flex flex-wrap items-center gap-1.5">

@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
@@ -14,6 +16,7 @@ export const dynamic = 'force-dynamic';
 /** Custody of small tools and measuring instruments (Hilti ON!Track / ToolWatch): to whom, which project, when due back. A tool with expired calibration cannot be issued. */
 export default async function Tools({ searchParams: sp }: { searchParams: { all?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['eq_tool_checkouts']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const t = today();
@@ -45,10 +48,10 @@ export default async function Tools({ searchParams: sp }: { searchParams: { all?
                   <td className="px-3 py-2">{x.to_name} <span className="text-muted">({x.to_kind === 'PERSON' ? tx('person') : x.to_kind === 'VENDOR' ? tx('subcontractor') : tx('project')})</span></td><td className="px-3 py-2">{L.pj[x.project_id]?.job_no ?? '—'}</td>
                   <td className="whitespace-nowrap px-3 py-2">{fmtDay(x.out_at)}</td><td className={`px-3 py-2 ${x.status === 'OUT' && x.due_back && x.due_back < t ? 'font-semibold text-danger' : ''}`}>{fmtDay(x.due_back)}</td>
                   <td className="px-3 py-2"><Pill p={pill(TOOL_STATUS, x.status)} />{x.back_condition && <span className="ms-1 text-muted">{x.back_condition}</span>}</td>
-                  <td className="px-3 py-2">{x.status === 'OUT' && <form action={returnTool.bind(null, x.id)} className="flex gap-1"><select name="status" className="input !py-1 text-[12px]"><option value="RETURNED">{tx('Intact')}</option><option value="DAMAGED">{tx('Damaged')}</option><option value="LOST">{tx('Lost item')}</option></select><input name="back_condition" placeholder={tx('condition')} className="input !w-28 !py-1 text-[12px]" /><button className="text-[12px] text-gold">{tx('Receive')}</button></form>}</td></tr>))}</tbody></table><MoreRows of={co.data?.length ?? 0} limit={300} />
+                  <td className="px-3 py-2">{x.status === 'OUT' && <May write={may('eq_tool_checkouts')}><form action={returnTool.bind(null, x.id)} className="flex gap-1"><select name="status" className="input !py-1 text-[12px]"><option value="RETURNED">{tx('Intact')}</option><option value="DAMAGED">{tx('Damaged')}</option><option value="LOST">{tx('Lost item')}</option></select><input name="back_condition" placeholder={tx('condition')} className="input !w-28 !py-1 text-[12px]" /><button className="text-[12px] text-gold">{tx('Receive')}</button></form></May>}</td></tr>))}</tbody></table><MoreRows of={co.data?.length ?? 0} limit={300} />
           </div>
         </section>
-        <form action={checkoutTool} className="card h-fit space-y-2 p-4">
+        <May write={may('eq_tool_checkouts')} hide><form action={checkoutTool} className="card h-fit space-y-2 p-4">
           <p className="font-semibold">{tx('Issue')}</p>
           <Field l={tx('Tool')}><select name="asset_id" required className="input">{(as.data ?? []).filter((a: any) => !outIds.has(a.id)).map((a: any) => <option key={a.id} value={a.id} disabled={comp[a.id]?.locked}>{a.code} · {a.name}{comp[a.id]?.locked ? ` · ${tx('NO CALIBRATION / DOCUMENT')}` : comp[a.id]?.expiring ? ` · ${tx('calibration due soon')}` : ''}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2"><Field l={tx('To')}><select name="to_kind" className="input"><option value="PERSON">{tx('Person')}</option><option value="VENDOR">{tx('Subcontractor')}</option><option value="PROJECT">{tx('Project / team')}</option></select></Field><Field l={tx('Due back')}><DateField name="due_back" defaultValue={addDays(t, 14)} className="input" /></Field></div>
@@ -56,7 +59,7 @@ export default async function Tools({ searchParams: sp }: { searchParams: { all?
           <Field l={tx('Project')}><select name="project_id" className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
           <Field l={tx('Condition at issue')}><input name="out_condition" defaultValue={tx('Good')} className="input" /></Field>
           <button className="btn-gold w-full">{tx('Issue')}</button>
-        </form>
+        </form></May>
       </div>
     </div>
   );
