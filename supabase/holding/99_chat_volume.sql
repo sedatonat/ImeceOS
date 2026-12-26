@@ -121,6 +121,10 @@ create or replace function demo_feed.hq_threads(u int) returns text[] language s
    'Projelerin aylık sunumları hazır mı?|{n} proje gönderdi, kalanlar bugün.']
  else array['Günaydın, bugünkü işler listesi ekte.|Teşekkürler.', 'Toplantı {t}''de, katılım lütfen.|Tamam.'] end $$;
 
+-- First letter upper case (Turkish i becomes İ).
+create or replace function demo_feed.cap(s text) returns text language sql immutable as
+$$ select case when left(s, 1) = 'i' then 'İ' else upper(left(s, 1)) end || substr(s, 2) $$;
+
 create or replace function demo_feed.fill(p text, k text, p_job text, p_site text, p_name text) returns text language sql stable as $$
   select replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(p,
     '{job}', coalesce(p_job, '')), '{site}', coalesce(p_site, '')), '{name}', coalesce(p_name, '')),
@@ -172,8 +176,8 @@ begin
         who := ids[1 + demo_feed.h(k||parts[1]) % array_length(ids, 1)];
         mid := gen_random_uuid();
         insert into chat_out values (mid, site.ch, who,
-          case when j = 1 then site.job_no||' · ' else '' end || demo_feed.fill(parts[2], k, site.job_no, site.name,
-            (select e.first_name from hr_employees e where e.id = coalesce(prev, ids[1 + demo_feed.h(k||'o') % array_length(ids, 1)]))),
+          case when j = 1 then site.job_no||' · ' else '' end || demo_feed.cap(demo_feed.fill(parts[2], k, site.job_no, site.name,
+            (select e.first_name from hr_employees e where e.id = coalesce(prev, ids[1 + demo_feed.h(k||'o') % array_length(ids, 1)])))),
           prev, at);
         prev := mid; at := at + (2 + demo_feed.h(k||j) % 25) * interval '1 minute';
       end loop;
@@ -248,7 +252,7 @@ begin
       if who is null then who := (select e.id from hr_employees e where e.project_id = ev.project_id and (e.end_date is null or e.end_date >= p_day) order by md5(e.id::text||k) limit 1); end if;
       if who is null then exit; end if;
       mid := gen_random_uuid();
-      insert into chat_out values (mid, ch, who, case when j = 1 then ev.job_no||' · ' else '' end || demo_feed.fill(replace(parts[2], '{what}', trim(ev.what)), k, ev.job_no, ev.name, null), prev, at);
+      insert into chat_out values (mid, ch, who, case when j = 1 then ev.job_no||' · ' else '' end || demo_feed.cap(demo_feed.fill(replace(parts[2], '{what}', trim(ev.what)), k, ev.job_no, ev.name, null)), prev, at);
       prev := mid; at := at + (5 + demo_feed.h(k||j) % 50) * interval '1 minute';
     end loop;
   end loop;
@@ -267,10 +271,10 @@ declare s record; d date;
 begin
   select * into s from demo_feed.chat_back_state where id = 1;
   if s is null or s.next_day > s.last_day then perform cron.unschedule('demo-chat-back'); return; end if;
-  for d in select generate_series(s.next_day, least(s.last_day, s.next_day + 2), interval '1 day')::date loop
+  for d in select generate_series(s.next_day, least(s.last_day, s.next_day + 1), interval '1 day')::date loop
     perform demo_feed.chat(d);
   end loop;
-  update demo_feed.chat_back_state set next_day = least(s.last_day, s.next_day + 2) + 1 where id = 1;
+  update demo_feed.chat_back_state set next_day = least(s.last_day, s.next_day + 1) + 1 where id = 1;
 end $$;
 create or replace function demo_feed.chat_back(p_from date, p_to date) returns void language plpgsql security definer set search_path = public as $$
 begin
