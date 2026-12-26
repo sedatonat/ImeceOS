@@ -126,18 +126,19 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const rest = rec ? [] : vis.filter((f) => LATER[r.key]?.includes(f.key)), now = vis.filter((f) => !rest.includes(f));
   const short = now.filter((f) => f.type !== 'area'), long = now.filter((f) => f.type === 'area');
 
+  // What kind it is and how grave share one column, one under the other.
+  const kindIds = [R.type && R.title ? R.type : null, R.sev ?? null].filter(Boolean) as RF[], kinds = kindIds.length > 0;
   const RowCells = ({ x }: { x: any }) => (
     <>
       {R.num && <td className="code whitespace-nowrap">{x[R.num.key] ?? '—'}</td>}
-      <td className="min-w-[220px] max-w-[460px]">
-        <Link href={href({ id: x.id })} scroll={false} className="block truncate font-medium text-ink hover:text-gold">{titleOf(x)}</Link>
-        {subOf(x) && <span className="block truncate text-[12px] text-muted">{subOf(x)}</span>}
+      <td className="min-w-[160px] max-w-[420px]">
+        <Link href={href({ id: x.id })} scroll={false} title={titleOf(x)} className="line-clamp-2 font-medium text-ink hover:text-gold">{titleOf(x)}</Link>
+        {subOf(x) && <span title={subOf(x)} className="line-clamp-1 break-all text-[12px] text-muted">{subOf(x)}</span>}
       </td>
-      {R.type && R.title && <td className="max-w-[190px]">{x[R.type.key] ? <span className="block max-w-[190px] truncate" title={label(R.type, x[R.type.key])}><Pill tone={toneOf(x[R.type.key])}>{label(R.type, x[R.type.key])}</Pill></span> : '—'}</td>}
-      {R.sev && <td>{x[R.sev.key] ? <Pill tone={toneOf(x[R.sev.key])} dot={false}>{label(R.sev, x[R.sev.key])}</Pill> : '—'}</td>}
-      {R.extra.map((c) => <td key={c.key} className={c.type === 'num' || c.type === 'int' ? 'num' : 'whitespace-nowrap'}>{c.options && x[c.key] ? <Pill tone={toneOf(x[c.key])}>{label(c, x[c.key])}</Pill> : label(c, x[c.key])}</td>)}
-      {R.date && <td className="whitespace-nowrap text-muted"><Ago v={x[R.date.key]} fd={R.date} today={today} /></td>}
-      {r.status && <td><span className="inline-flex items-center gap-1.5"><StatusPill s={x[r.status.key]} label={stLabel(x[r.status.key])} />{late(x) && <Pill tone="danger" dot={false}>{tx('late')}</Pill>}</span></td>}
+      {kinds && <td className="max-w-[150px] space-y-1">{kindIds.map((k) => (x[k.key] ? <span key={k.key} className="block truncate" title={`${k.label}: ${label(k, x[k.key])}`}><Pill tone={toneOf(x[k.key])} dot={k !== R.sev}>{label(k, x[k.key])}</Pill></span> : null))}</td>}
+      {R.extra.map((c) => <td key={c.key} className={c.type === 'num' || c.type === 'int' ? 'num' : 'max-w-[170px]'}>{c.options && x[c.key] ? <Pill tone={toneOf(x[c.key])}>{label(c, x[c.key])}</Pill> : label(c, x[c.key])}</td>)}
+      {R.date && <td className="max-w-[130px] text-muted"><Ago v={x[R.date.key]} fd={R.date} today={today} /></td>}
+      {r.status && <td className="max-w-[170px]"><span className="inline-flex max-w-full flex-wrap items-center gap-1.5 [&>span]:!whitespace-normal"><StatusPill s={x[r.status.key]} label={stLabel(x[r.status.key])} />{late(x) && <Pill tone="danger" dot={false}>{tx('late')}</Pill>}</span></td>}
     </>
   );
 
@@ -210,10 +211,10 @@ export default async function Register({ params, searchParams: sp }: { params: {
                     </Link></li>))}
                 </ul>
                 <div className="hidden max-h-[calc(100vh-360px)] min-h-[200px] overflow-auto sm:block">
-                  <table className="tbl tbl-sticky min-w-full">
+                  <table className="tbl tbl-sticky min-w-full [&_td]:!px-2 [&_th]:!px-2">
                     <thead><tr>
                       {R.num && <th>{R.num.label}</th>}<th>{R.title?.label ?? R.type?.label ?? tx('Record')}</th>
-                      {R.type && R.title && <th>{R.type.label}</th>}{R.sev && <th>{R.sev.label}</th>}
+                      {kinds && <th>{kindIds.map((k) => k.label).join(' / ')}</th>}
                       {R.extra.map((c) => <th key={c.key} className={c.type === 'num' || c.type === 'int' ? 'text-end' : ''}>{c.label}</th>)}
                       {R.date && <th>{R.date.label}</th>}{r.status && <th>{tx('Status')}</th>}
                     </tr></thead>

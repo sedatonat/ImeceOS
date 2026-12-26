@@ -177,7 +177,7 @@ export default async function Register({ searchParams: sp }: { searchParams: SP 
             <span className="ms-auto text-[12px] text-muted">{tx('{n} results', { n: total })}{total > PER ? ` · ${tx('page {n}', { n: page })}` : ''}</span>
           </div>
           <div className="card overflow-x-auto">
-            <table className="tbl tbl-sticky min-w-[1100px]">
+            <table className="tbl tbl-sticky min-w-full">
               <thead><tr><th className="w-8" />
                 {has('file') && <th>{tx('File')}</th>}{has('lock') && <th>{tx('Lock status')}</th>}
                 {has('number') && <th><Link href={qs(base, { sort: 'number' })}>{tx('Document no.')}</Link></th>}{has('title') && <th><Link href={qs(base, { sort: 'title' })}>{tx('Title')}</Link></th>}
@@ -196,17 +196,17 @@ export default async function Register({ searchParams: sp }: { searchParams: SP 
                       {has('file') && <td>{r.file_name ? <a href={`/api/dcc/file/${r.id}`} title={`${r.file_name} · ${fileSize(r.size_bytes)}`}><FileText size={15} className="text-danger" /></a> : <span className="text-[10px] uppercase text-muted" title={tx('Placeholder')}>—</span>}</td>}
                       {has('lock') && <td>{d.locked ? <Lock size={13} className="text-warn" /> : <Unlock size={13} className="text-muted/50" />}</td>}
                       {has('number') && <td className="whitespace-nowrap font-mono text-[12px]"><Link href={`${DCC_BASE}/documents/${d.id}`} className="text-ink hover:text-gold">{d.number}</Link></td>}
-                      {has('title') && <td className="max-w-[340px]"><Link href={`${DCC_BASE}/documents/${d.id}`} className="block truncate text-gold hover:underline">{r.title ?? d.title}</Link>{d.confidential && <span className="text-[11px] text-muted">{tx('confidential')}</span>}</td>}
+                      {has('title') && <td className="min-w-[160px] max-w-[340px]"><Link href={`${DCC_BASE}/documents/${d.id}`} title={r.title ?? d.title} className="line-clamp-2 text-gold hover:underline">{r.title ?? d.title}</Link>{d.confidential && <span className="text-[11px] text-muted">{tx('confidential')}</span>}</td>}
                       {has('rev') && <td className="font-semibold">{r.rev}</td>}
                       {has('version') && <td>{r.version}</td>}
-                      {has('status') && <td className="whitespace-nowrap text-[13px]">{r.placeholder ? <Tag tone="muted">{tx('Placeholder')}</Tag> : cfg.lbl('doc_status', r.doc_status)}</td>}
+                      {has('status') && <td className="text-[13px]">{r.placeholder ? <Tag tone="muted">{tx('Placeholder')}</Tag> : cfg.lbl('doc_status', r.doc_status)}</td>}
                       {has('discipline') && <td className="text-[13px]">{cfg.lbl('discipline', d.discipline)}</td>}
                       {has('type') && <td className="text-[13px]">{cfg.lbl('doc_type', d.doc_type)}</td>}
-                      {has('review') && <td>{r.review_status === 'in_review' ? <Tag tone="warn">{tx('In review')}</Tag> : oc ? <Tag tone={oc.color} title={oc.label}>{oc.code} · {oc.label}</Tag> : ''}</td>}
-                      {has('date') && <td className="whitespace-nowrap text-[13px]">{fmtDate(r.revision_date)}</td>}
-                      {has('modified') && <td className="whitespace-nowrap text-[13px]">{fmtDate(r.created_at)}</td>}
+                      {has('review') && <td className="max-w-[120px] [&_span]:!whitespace-normal">{r.review_status === 'in_review' ? <Tag tone="warn">{tx('In review')}</Tag> : oc ? <Tag tone={oc.color} title={oc.label}>{oc.code} · {oc.label}</Tag> : ''}</td>}
+                      {has('date') && <td className="max-w-[110px] text-[13px]">{fmtDate(r.revision_date)}</td>}
+                      {has('modified') && <td className="max-w-[110px] text-[13px]">{fmtDate(r.created_at)}</td>}
                       {has('by') && <td className="text-[13px]">{r.profiles ? displayName(r.profiles) : ''}</td>}
-                      {has('org') && <td className="whitespace-nowrap text-[13px]">{d.owner_org_id === org.id ? tx('Us') : d.dc_orgs?.name}</td>}
+                      {has('org') && <td className="text-[13px]">{d.owner_org_id === org.id ? tx('Us') : d.dc_orgs?.name}</td>}
                       {has('author') && <td className="text-[13px]">{r.author}</td>}
                       {has('category') && <td className="text-[13px]">{cfg.lbl('category', r.category)}</td>}
                       {has('print') && <td className="text-[13px]">{r.print_size}</td>}

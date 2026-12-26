@@ -92,7 +92,7 @@ export default function HistoryClient({ trips, trip, events }: { trips: Lite[]; 
   const list = trips.filter((t) => !ql || `${t.plate} ${t.code} ${t.driver} ${t.carrier}`.toLocaleLowerCase('tr-TR').includes(ql));
 
   return (
-    <div className="flex h-screen min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col lg:h-screen">
       <header className="flex flex-wrap items-end gap-3 border-b border-border px-5 py-3">
         <div className="me-2"><p className="kicker">{tx('Logistics · location history')}</p><h1 className="mt-1 text-[20px] font-semibold">{trip.vehicle.plate} <span className="text-[14px] font-normal text-muted">· {trip.code} · {VTL[trip.vehicle.type]} · {LTL[trip.load_type]}</span></h1></div>
         <p className="min-w-[220px] flex-1 pb-1 text-[12px] text-muted">{trip.origin} → {trip.destination} · {trip.driver.name} · {trip.vehicle.carrier}</p>
@@ -101,8 +101,8 @@ export default function HistoryClient({ trips, trip, events }: { trips: Lite[]; 
         <button onClick={csv} className="btn-ghost !py-2"><Download size={14} />CSV</button>
         <Link href={`/app/tracking`} className="btn-ghost !py-2"><MapPin size={14} />{tx('Live map')}</Link>
       </header>
-      <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[270px] shrink-0 flex-col border-e border-border bg-surface">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <aside className="flex max-h-64 w-full shrink-0 flex-col border-b border-border bg-surface lg:max-h-none lg:w-[270px] lg:border-b-0 lg:border-e">
           <div className="border-b border-border p-3"><span className="flex items-center gap-2 rounded-lg border border-border bg-canvas px-2"><Search size={14} className="text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Plate, trip, driver')} className="w-full bg-transparent py-2 text-sm outline-none" /></span></div>
           <div className="flex-1 overflow-y-auto">{list.map((t) => (
             <Link key={t.code} href={`/app/tracking/history?t=${t.code}`} className={`block border-b border-border/60 px-3 py-2 ${t.code === trip.code ? 'bg-gold/10' : 'hover:bg-surface-2'}`}>
@@ -115,7 +115,7 @@ export default function HistoryClient({ trips, trip, events }: { trips: Lite[]; 
             {([[tx('Distance covered'), `${Math.round(km).toLocaleString(uiLocale())} km`], [tx('Total time'), dur(spanH)], [tx('Driving time'), dur(driveH)], [tx('Stop time'), dur(stopH)], [tx('Average speed (driving)'), driveH ? `${Math.round(km / driveH)} ${tx('km/h')}` : '—'], [tx('Longest stop'), longest ? `${dur(longest.h)} · ${longest.place}` : '—']] as [string, string][]).map(([l, v]) =>
               <div key={l} className="rounded-lg border border-border px-3 py-2"><p className="text-[11px] text-muted">{l}</p><p className="truncate text-[15px] font-semibold">{v}</p></div>)}
           </div>
-          <div className="relative min-h-0 flex-1">
+          <div className="relative h-[60vh] min-h-0 flex-none lg:h-auto lg:flex-1">
             <TrackMap line={main.map((e) => [e.lng, e.lat])} plan={trip.route.map((r) => [r.lng, r.lat])} stops={mapStops} tags={showTag ? tags.map((e) => [e.lng, e.lat]) : []} cursor={cursor} fitKey={`${trip.code}-${range}`}
               fly={selStop != null && stops[selStop] ? [stops[selStop].lng, stops[selStop].lat] : null} onStop={setSelStop} />
             <div className="absolute start-3 top-3 z-10 space-y-1 rounded-lg border border-border bg-surface/95 p-2.5 text-[11px] shadow">
@@ -134,7 +134,7 @@ export default function HistoryClient({ trips, trip, events }: { trips: Lite[]; 
               <span className="text-muted">{main.at(-1) ? fmt(main.at(-1)!.ts, true) : ''}</span></p>
           </div>
         </div>
-        <aside className="flex w-[380px] shrink-0 flex-col border-s border-border bg-surface">
+        <aside className="flex w-full shrink-0 flex-col border-t border-border bg-surface lg:w-[380px] lg:border-s lg:border-t-0">
           <div className="space-y-2 border-b border-border p-3">
             <p className="text-[13px] font-semibold">{tx('Stops')} · {stops.length}</p>
             <div className="flex flex-wrap gap-1.5">{byKind.map(([k, h]) => <span key={k} className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-[11px]"><span className="h-2.5 w-2.5 rounded-full" style={{ background: KIND[k].c }} />{KIND[k].l} {dur(h)}</span>)}</div>

@@ -73,13 +73,13 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
         {error && <p className="text-sm text-danger">{tx('Could not read the list: {message}', { message: error.message })}</p>}
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
-            <thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th>{tx('Account')}</th><th>{tx('Project')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Excl. VAT')}</th><th className="text-end">{tx('To be collected')}</th><th>{tx('Status')}</th></tr></thead>
+            <thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Account')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Excl. VAT')}</th><th className="text-end">{tx('To be collected')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{firstRows(rows, sp).map((r: any) => (
               <tr key={r.id}>
                 <td><Link href={`/app/accounting/sales/${r.id}`} className="code text-gold">{r.number}</Link></td>
-                <td className="whitespace-nowrap">{fmtDate(r.invoice_date)}</td><td className="whitespace-nowrap">{fmtDate(r.due_date)}</td>
-                <td>{r.acc_parties?.name}</td><td className="text-muted">{r.projects?.job_no ?? '—'}</td>
-                <td className="max-w-[320px] truncate">{r.description}</td>
+                <td className="whitespace-nowrap">{fmtDate(r.invoice_date)}<span className="block text-[12px] text-muted">{tx('Due: {day}', { day: fmtDate(r.due_date) })}</span></td>
+                <td>{r.acc_parties?.name}{r.projects?.job_no && <span className="block text-[12px] text-muted">{r.projects.job_no}</span>}</td>
+                <td className="min-w-[160px]">{r.description}</td>
                 <td className="text-end tabular-nums">{money(r.net_amount)} {r.currency}</td>
                 <td className="text-end tabular-nums font-medium">{money(r.receivable)}</td>
                 <td><StatusPill s={r.status === 'issued' ? 'pending' : r.status} label={SALES_STATUS_TR[r.status]} /></td>

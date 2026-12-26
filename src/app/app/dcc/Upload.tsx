@@ -142,10 +142,10 @@ export default function Upload({ projects, init, lists, attrs }: { projects: { i
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }} className="card overflow-x-auto">
-          <table className="tbl min-w-[980px]">
+          <table className="tbl">
             <thead><tr>
               <th className="w-8"><input type="checkbox" aria-label={tx('Select all')} checked={selAll} onChange={(e) => setSel(e.target.checked ? rows.map((r) => r.key) : [])} /></th>
-              <th>{tx('Upload status')}</th><th>{tx('File')}</th><th>{tx('Document no.')}</th><th>Rev</th><th>{tx('Title')}</th><th>{tx('Status')}</th><th>{tx('Discipline')}</th><th>{tx('Type')}</th><th />
+              <th>{tx('File')}</th><th>{tx('Document no.')}</th><th>Rev</th><th>{tx('Title')} / {tx('Status')}</th><th>{tx('Discipline')} / {tx('Type')}</th><th />
             </tr></thead>
             <tbody>
               {rows.map((r) => {
@@ -154,15 +154,14 @@ export default function Upload({ projects, init, lists, attrs }: { projects: { i
                 return (
                   <tr key={r.key} className={open === r.key ? 'bg-gold/5' : ''}>
                     <td><input type="checkbox" aria-label={tx('Select')} checked={sel.includes(r.key)} onChange={(e) => setSel((x) => (e.target.checked ? [...x, r.key] : x.filter((y) => y !== r.key)))} /></td>
-                    <td><span className={`pill ${toneCls(UP_ST[st].tone)}`}>{UP_ST[st].label}</span>{h?.locked && <div className="text-[11px] text-danger">{tx('locked')}</div>}</td>
-                    <td className="max-w-[170px] truncate text-[12px]">{r.file && !r.placeholder ? <span className="flex items-center gap-1"><FileText size={13} className="text-danger" />{r.file.name}</span> : <span className="text-muted">{tx('no file')}</span>}</td>
+                    <td className="max-w-[190px] text-[12px]"><span className="block truncate">{r.file && !r.placeholder ? <span className="flex items-center gap-1"><FileText size={13} className="text-danger" />{r.file.name}</span> : <span className="text-muted">{tx('no file')}</span>}</span><span className="mt-1 block"><span className={`pill ${toneCls(UP_ST[st].tone)}`}>{UP_ST[st].label}</span>{h?.locked && <div className="text-[11px] text-danger">{tx('locked')}</div>}</span></td>
                     <td><input aria-label={tx('Document no.')} value={r.number} disabled={!!fixed || !!sd?.number} onChange={(e) => set(r.key, { number: e.target.value.toUpperCase() })} placeholder={tx('blank = automatic')} className="input h-8 w-44 py-1 font-mono text-[12px]" />
                       {h && !fixed && <div className="text-[11px] text-gold">{tx('registered')} · rev {h.revs.join(', ')}</div>}</td>
                     <td><input aria-label={tx('Revision')} value={r.rev} onChange={(e) => set(r.key, { rev: e.target.value.toUpperCase() })} placeholder={tx('automatic value')} className="input h-8 w-16 py-1" /></td>
-                    <td><input aria-label={tx('Title')} value={r.title} onChange={(e) => set(r.key, { title: e.target.value })} className={`input h-8 w-56 py-1 ${!r.title.trim() ? 'border-danger/60' : ''}`} /></td>
-                    <td><select aria-label={tx('Status')} value={r.doc_status} onChange={(e) => set(r.key, { doc_status: e.target.value })} className={`input h-8 w-40 py-1 ${!r.doc_status ? 'border-danger/60' : ''}`}><option value="">—</option>{L('doc_status').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select></td>
-                    <td><select aria-label={tx('Discipline')} value={r.discipline} disabled={!!fixed} onChange={(e) => set(r.key, { discipline: e.target.value })} className={`input h-8 w-32 py-1 ${!r.discipline && !fixed ? 'border-danger/60' : ''}`}><option value="">—</option>{L('discipline').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select></td>
-                    <td><select aria-label={tx('Type')} value={r.doc_type} disabled={!!fixed} onChange={(e) => set(r.key, { doc_type: e.target.value })} className={`input h-8 w-32 py-1 ${!r.doc_type && !fixed ? 'border-danger/60' : ''}`}><option value="">—</option>{L('doc_type').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select></td>
+                    <td><input aria-label={tx('Title')} value={r.title} onChange={(e) => set(r.key, { title: e.target.value })} className={`input h-8 w-56 py-1 ${!r.title.trim() ? 'border-danger/60' : ''}`} />
+                      <select aria-label={tx('Status')} value={r.doc_status} onChange={(e) => set(r.key, { doc_status: e.target.value })} className={`input mt-1 h-8 w-56 py-1 ${!r.doc_status ? 'border-danger/60' : ''}`}><option value="">—</option>{L('doc_status').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select></td>
+                    <td><select aria-label={tx('Discipline')} value={r.discipline} disabled={!!fixed} onChange={(e) => set(r.key, { discipline: e.target.value })} className={`input h-8 w-32 py-1 ${!r.discipline && !fixed ? 'border-danger/60' : ''}`}><option value="">—</option>{L('discipline').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>
+                      <select aria-label={tx('Type')} value={r.doc_type} disabled={!!fixed} onChange={(e) => set(r.key, { doc_type: e.target.value })} className={`input mt-1 h-8 w-32 py-1 ${!r.doc_type && !fixed ? 'border-danger/60' : ''}`}><option value="">—</option>{L('doc_type').map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select></td>
                     <td className="whitespace-nowrap"><button type="button" onClick={() => setOpen(r.key)} className="text-[12px] text-gold hover:underline">{tx('Additional information')}</button>
                       {!fixed && !sd && <button type="button" aria-label={tx('Delete row')} onClick={() => setRows((x) => x.filter((y) => y.key !== r.key))} className="ms-2 text-muted hover:text-danger"><X size={14} /></button>}</td>
                   </tr>

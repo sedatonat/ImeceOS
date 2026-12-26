@@ -9,6 +9,7 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { updateInventory, linkInventory, splitInventoryItem } from '../../actions';
 import { numberInput } from '@/lib/number';
+import { DOC } from '../../meta';
 
 /** Inventory item: edit (quantity locked after receipt), attach/detach to a PO line, documents, movement history. */
 export default async function InvItem({ params, searchParams }: { params: { id: string }; searchParams: { ara?: string } }) {
@@ -51,7 +52,7 @@ export default async function InvItem({ params, searchParams }: { params: { id: 
         <section className="card overflow-x-auto p-4 lg:col-span-3">
           <p className="kicker">{tx('Movements (stock card)')}</p>
           <table className="tbl mt-2"><thead><tr><th>{tx('Date')}</th><th>{tx('Document')}</th><th>{tx('Type')}</th><th>{tx('Warehouse / location')}</th><th className="text-end">{tx('Qty.')}</th></tr></thead>
-            <tbody>{(mv ?? []).map((m: any, i: number) => <tr key={i}><td>{fmtDate(m.created_at)}</td><td><Link href={`/app/warehouse/${m.stock_docs?.id}`} className="font-mono text-gold">{m.stock_docs?.number}</Link></td><td>{m.stock_docs?.doc_type}</td><td>{m.warehouses?.code} {m.locations?.code ?? ''}</td><td className={`text-end ${Number(m.qty) < 0 ? 'text-danger' : 'text-ok'}`}>{fmtNum(m.qty, 3)}</td></tr>)}</tbody></table>
+            <tbody>{(mv ?? []).map((m: any, i: number) => <tr key={i}><td>{fmtDate(m.created_at)}</td><td><Link href={`/app/warehouse/${m.stock_docs?.id}`} className="font-mono text-gold">{m.stock_docs?.number}</Link></td><td>{DOC[m.stock_docs?.doc_type]?.label ?? m.stock_docs?.doc_type}</td><td>{m.warehouses?.code} {m.locations?.code ?? ''}</td><td className={`text-end ${Number(m.qty) < 0 ? 'text-danger' : 'text-ok'}`}>{fmtNum(m.qty, 3)}</td></tr>)}</tbody></table>
         </section>
       </div>
       <DocExtras supabase={supabase} t={'inv' as any} doc={it} tab="ekler" sp={{}} />

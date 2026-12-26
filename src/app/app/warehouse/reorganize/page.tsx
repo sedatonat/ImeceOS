@@ -32,17 +32,18 @@ export default async function Reorganize({ searchParams }: { searchParams: { all
           <button className="btn-ghost">{tx('Search')}</button>
         </form>
         <form action={reorganize} className="card overflow-x-auto p-2">
-          <table className="tbl min-w-full"><thead><tr><th>{tx('Select')}</th><th>{tx('Documents')}</th><th>{tx('Reserve #')}</th><th>{tx('Stock code')}</th><th>{tx('Description')}</th><th>{tx('Lot #')}</th><th>{tx('Expiry date')}</th><th>{tx('Warehouse')}</th><th>{tx('Location')}</th><th className="text-end">{tx('In stock')}</th><th className="text-end">{tx('Current custody qty')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Attachment count')}</th><th>{tx('Updated by')}</th><th>{tx('Quantity to move')}</th><th>{tx('New location')}</th><th>{tx('New lot #')}</th><th>{tx('New expiry date')}</th></tr></thead>
+          <table className="tbl min-w-full"><thead><tr><th /><th>{tx('Reserve #')}</th><th>{tx('Description')}</th><th>{tx('Lot #')}</th><th>{tx('Location')}</th><th className="text-end">{tx('In stock')}</th><th>{tx('Quantity to move')}</th><th>{tx('New location')}</th><th>{tx('New lot #')}</th></tr></thead>
             <tbody>{firstRows(rows, searchParams).map((r: any) => (
               <tr key={r.id}>
-                <td><input type="checkbox" name="k" value={r.id} /></td>
-                <td><Link href={`/app/warehouse/envanter/${r.inventory_item_id}?sekme=ekler`} className="text-gold">{tx('Open')}</Link></td>
-                <td className="font-mono">{r.inv_no}</td><td>{r.stock_code ?? '—'}</td><td>{r.description}</td><td>{r.lot_no ?? '—'}</td><td>{fmtDate(r.expiry_date)}</td><td>{r.warehouse_code}</td><td>{r.location_code ?? '—'}</td>
-                <td className="num">{fmtNum(r.qty, 3)}</td><td className="num">{fmtNum(r.debit_qty, 3)}</td><td>{r.unit}</td><td className="num">{r.attachment_count}</td><td>{r.updated_by_name ?? '—'}</td>
+                <td><input type="checkbox" name="k" value={r.id} aria-label={tx('Select {name}', { name: `${r.inv_no}` })} /></td>
+                <td className="font-mono"><Link href={`/app/warehouse/envanter/${r.inventory_item_id}?sekme=ekler`} className="text-gold" title={tx('{n} documents', { n: r.attachment_count })}>{r.inv_no}</Link></td>
+                <td className="min-w-[160px]">{r.description}<span className="block font-mono text-[12px] text-muted">{r.stock_code ?? '—'}</span></td>
+                <td>{r.lot_no ?? '—'}{r.expiry_date && <span className="block whitespace-nowrap text-[12px] text-muted" title={tx('Expiry date')}>{fmtDate(r.expiry_date)}</span>}</td>
+                <td>{r.location_code ?? '—'}<span className="block text-[12px] text-muted">{r.warehouse_code}</span></td>
+                <td className="num">{fmtNum(r.qty, 3)} {r.unit}{Number(r.debit_qty) > 0 && <span className="block text-[12px] text-muted">{tx('{n} in custody', { n: fmtNum(r.debit_qty, 3) })}</span>}</td>
                 <td><input name={'q_' + r.id} defaultValue={numberInput(r.qty)} className="input !w-24 !py-1" /></td>
-                <td><Select name={'tl_' + r.id} defaultValue={r.location_id ?? ''} className="input !py-1"><option value="">—</option>{(locs ?? []).filter((l) => l.warehouse_id === r.warehouse_id).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</Select></td>
-                <td><input name={'lot_' + r.id} className="input !w-28 !py-1" /></td>
-                <td><DateField name={'exp_' + r.id} className="input !py-1" /></td>
+                <td><Select name={'tl_' + r.id} defaultValue={r.location_id ?? ''} className="input !w-32 !py-1"><option value="">—</option>{(locs ?? []).filter((l) => l.warehouse_id === r.warehouse_id).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</Select></td>
+                <td className="space-y-1"><input name={'lot_' + r.id} placeholder={tx('Lot #')} aria-label={tx('New lot #')} className="input !w-32 !py-1" /><DateField name={'exp_' + r.id} aria-label={tx('New expiry date')} title={tx('New expiry date')} className="input !w-32 !py-1" /></td>
               </tr>))}</tbody></table><MoreRows of={rows?.length ?? 0} limit={300} />
           {!rows?.length && <Empty compact title={tx('No stock for this filter')} />}
           <div className="flex justify-end border-t border-border p-3"><button className="btn-gold">{tx('Apply to selected lines')}</button></div>
