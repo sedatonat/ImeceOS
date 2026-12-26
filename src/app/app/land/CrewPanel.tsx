@@ -11,6 +11,7 @@ import { tx } from '@/lib/tx';
 import { closeFront, dropFront, reportFront, saveFront } from './actions';
 import type { SP } from './page';
 import { NeedPill, wayText } from './parts';
+import { only } from '@/lib/only';
 
 type Projects = Awaited<ReturnType<typeof loadProjects>>;
 
@@ -35,7 +36,7 @@ export function CrewForm({ x, projects, sp, close }: { x?: Front; projects: Proj
   return (
     <SidePanel wide title={x ? tx('Edit the crew') : tx('Add a crew')} sub={x?.name ?? tx('A crew that moves along the route, and how fast')} close={close}>
       <form action={saveFront} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="p" value={sp.p ?? ''} />
-        {x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+        {x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
         <Field label={tx('Crew')} required wide><input name="name" required maxLength={120} defaultValue={x?.name} placeholder={tx('Earthworks, crew 1')} className="input" /></Field>
         <Field label={tx('From kilometre')} required><input name="km_from" required defaultValue={x ? kmText(x.km_from) : ''} placeholder="24+000" className="input tabular-nums" /></Field><Field label={tx('To kilometre')} required hint={tx('It may also run backwards')}><input name="km_to" required defaultValue={x ? kmText(x.km_to) : ''} placeholder="31+500" className="input tabular-nums" /></Field>
         <Field label={tx('First day')} required><DateField name="begins_on" required defaultValue={x?.begins_on ?? ''} /></Field><Field label={tx('Metres in a day')} required hint={tx('Saturday counts, Sunday and public holidays do not')}><input name="per_day" required inputMode="decimal" defaultValue={numberInput(x?.per_day)} className="input tabular-nums" /></Field>

@@ -2,6 +2,7 @@ import { PageHead } from '@/components/Shell';
 import { requireActive, displayName } from '@/lib/session';
 import { tx } from '@/lib/tx';
 import { addAuthorised, removeAuthorised } from './actions';
+import { only } from '@/lib/only';
 
 export default async function WarehouseUsers() {
   const { supabase } = await requireActive();
@@ -20,7 +21,7 @@ export default async function WarehouseUsers() {
       <div className="p-4 sm:p-6">
         <section className="card overflow-x-auto p-4">
           <form action={addAuthorised} className="flex flex-wrap gap-2">
-            <select name="warehouse_id" required aria-label={tx('Warehouse name')} className="input !w-64"><option value="">{tx('Warehouse name')}</option>{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select>
+            <select name="warehouse_id" required defaultValue={only(whs)} aria-label={tx('Warehouse name')} className="input !w-64"><option value="">{tx('Warehouse name')}</option>{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select>
             <select name="user_id" required aria-label={tx('User')} className="input !w-64"><option value="">{tx('User')}</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select>
             <button className="btn-gold">{tx('Add')}</button>
           </form>

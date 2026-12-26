@@ -21,7 +21,7 @@ const NEWEST = 8; // rows of a list before the rest is asked for
 
 export default async function Vendor({ params, searchParams }: { params: { id: string }; searchParams: { all?: string } }) {
   const { supabase, user } = await requireActive();
-  const isNew = params.id === 'yeni';
+  const isNew = params.id === 'new' || params.id === 'yeni'; // the second one stands in old links
   const { data: v } = isNew ? { data: null as any } : await supabase.from('vendors').select('*').eq('id', params.id).maybeSingle();
   if (!isNew && !v) notFound();
   const [{ data: pos }, { data: rv }, { data: rt }, { data: inv }, { data: ncr }, { data: target }] = isNew ? [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: null }] as any[] : await Promise.all([

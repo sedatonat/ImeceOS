@@ -82,6 +82,17 @@ export async function setApprovals(f: FormData) {
   ok(n ? tx('Saved. {n} waiting records follow the new steps.', { n }) : tx('Saved.'));
 }
 
+/** Gives a role of the approval steps to a colleague, or takes it back. */
+export async function giveRole(f: FormData) {
+  const { supabase, orgId } = await requireOrg();
+  const user_id = str(f, 'user'), role_name = str(f, 'role');
+  if (!user_id || !role_name) fail(tx('Choose a person.'));
+  if (f.get('off')) return done(await supabase.from('user_roles').delete().eq('org_id', orgId).eq('user_id', user_id!).eq('role_name', role_name!).select('user_id'));
+  const { data: m } = await supabase.from('org_members').select('id').eq('org_id', orgId).eq('user_id', user_id!).eq('status', 'active').maybeSingle();
+  if (!m) fail(tx('This person is no active member of the company.'));
+  done(await supabase.from('user_roles').insert({ org_id: orgId, user_id, role_name }));
+}
+
 /** Puts the list "First steps" away for good. */
 export async function closeFirstSteps() {
   const { supabase } = await requireActive();

@@ -17,6 +17,7 @@ import { loadBooks, loadVentures } from '@/lib/ventures-server';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { agreeMove, dropCall, dropMove, saveCall, saveMove } from '../actions';
 import { money, NoSight, share, sums, Until, VenturePick } from '../parts';
+import { only } from '@/lib/only';
 
 type SP = { v?: string; t?: string; id?: string; m?: string; new?: string; give?: string; edit?: string; amount?: string; due?: string };
 
@@ -70,7 +71,7 @@ export default async function Calls({ searchParams: sp }: { searchParams: SP }) 
     return (
       <SidePanel wide title={x ? tx('Edit the call') : tx('Ask the partners for money')} sub={x?.number ?? tx('Every partner owes his share of the amount')} close={x ? url({ id: x.id }) : url({})}>
         <form action={saveCall} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="v" value={sp.v ?? ''} />
-          {x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Venture')} required wide><select name="venture_id" required defaultValue={one ?? ''} className="input"><option value="">—</option>{live.map((v) => <option key={v.id} value={v.id}>{v.name} · {v.currency}</option>)}</select></Field>}
+          {x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Venture')} required wide><select name="venture_id" required defaultValue={one ?? only(live)} className="input"><option value="">—</option>{live.map((v) => <option key={v.id} value={v.id}>{v.name} · {v.currency}</option>)}</select></Field>}
           <Field label={tx('How much is needed in all?')} required hint={tx('in the currency of the account')}><input name="amount" required inputMode="decimal" defaultValue={amountInput(x?.amount ?? typed)} className="input tabular-nums" /></Field>
           <Field label={tx('To be paid by')} hint={x ? undefined : days ? tx('empty: {n} days after today, as agreed', { n: days }) : tx('empty: as many days as the agreement says')}><DateField name="due_on" defaultValue={x?.due_on ?? sp.due ?? ''} /></Field>
           <Field label={tx('What is the money needed for?')} required wide><input name="why" required maxLength={500} defaultValue={x?.why} placeholder={tx('Steel, wages and subcontractors of January')} className="input" /></Field>

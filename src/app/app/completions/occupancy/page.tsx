@@ -17,6 +17,7 @@ import { tx } from '@/lib/tx';
 import { PeopleSelect, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { dropPermit, dropSet, savePermit, saveSet, stepPermit } from './actions';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; set?: string; id?: string; new?: string; edit?: string; add?: string };
 
@@ -75,7 +76,7 @@ export default async function Occupancy({ searchParams: sp }: { searchParams: SP
   function SetForm({ s, c }: { s?: PermitSet; c?: Chain }) {
     return (
       <SidePanel title={s ? tx('Edit the list') : tx('Start a list')} sub={s?.title ?? tx('One list for each building or part with a permit of its own')} close={s ? url({ set: s.id }) : url({})}>
-        <form action={saveSet} className="space-y-3">{s ? <input type="hidden" name="id" value={s.id} /> : <Field label={tx('Project')} required><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+        <form action={saveSet} className="space-y-3">{s ? <input type="hidden" name="id" value={s.id} /> : <Field label={tx('Project')} required><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('Building or part')} required><input name="title" required maxLength={120} defaultValue={s?.title} placeholder={tx('Block A')} className="input" /></Field><Field label={tx('Day on which the permit is needed')}><DateField name="target_on" defaultValue={s?.target_on ?? ''} /></Field>
           {!s && <Field label={tx('Papers to begin with')} hint={tx('Offices ask for a little more or less from town to town: change the list afterwards.')}><select name="template" defaultValue="tr" className="input">{(Object.keys(TEMPLATE_NAME) as Template[]).map((k) => <option key={k} value={k}>{TEMPLATE_NAME[k]}</option>)}</select></Field>}
           <Field label={tx('Note')}><textarea name="note" rows={2} maxLength={1000} defaultValue={s?.note ?? ''} className="input" /></Field><button className="btn-gold w-full">{tx('Save')}</button></form>

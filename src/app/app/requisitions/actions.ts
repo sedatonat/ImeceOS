@@ -7,6 +7,7 @@ import { fail, ok } from '@/lib/fail';
 import { unitFromCode } from '@/lib/units';
 import { str, num } from '@/lib/form';
 import { buildChain, canAct, roleLabel, toTry } from '@/lib/approval';
+import { approveAlone } from '@/lib/approve-alone';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { needsReason, supplyHits } from '@/lib/mr-supply';
@@ -170,7 +171,7 @@ export async function removeLine(f: FormData) {
 }
 
 export async function issueForApproval(f: FormData) {
-  const { supabase, user } = await requireActive();
+  const { supabase, user, profile } = await requireActive();
   const id = str(f, 'id')!;
   const { data: mr } = await supabase.from('mr').select('originator, number, status, blocked, budget_item').eq('id', id).single();
   if (mr?.originator !== user.id) fail(tx('Only the requester can send it for approval.'));
@@ -194,8 +195,9 @@ export async function issueForApproval(f: FormData) {
   const { error: se } = await supabase.from('mr').update({ status: chain.length > 1 ? 'waiting' : 'approved', issued_once: true, ...touch() }).eq('id', id);
   if (se) { await supabase.from('mr_approvals').delete().eq('mr_id', id); fail(se); }
   await audit(supabase, user, 'issue_mr', mr.number, { total_try: Math.round(total), chain });
+  const done = await approveAlone(supabase, 'mr', id, user.id, profile.role === 'admin', chain);
   revalidatePath(`/app/requisitions/${id}`);
-  ok(chain.length > 1 ? tx('Requisition sent for approval. Next: {a}.', { a: roleLabel(chain[1]) }) : tx('Requisition approved (no other step in the approval chain).'));
+  ok(chain.length > 1 && done ? tx('Requisition approved. Nobody else approves it here, so sending was enough.') : chain.length > 1 ? tx('Requisition sent for approval. Next: {a}.', { a: roleLabel(chain[1]) }) : tx('Requisition approved (no other step in the approval chain).'));
 }
 
 export async function decide(f: FormData) {

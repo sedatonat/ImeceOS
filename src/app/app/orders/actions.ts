@@ -16,6 +16,7 @@ import { incotermFields } from '@/lib/incoterms';
 import { overageEnabled } from '@/lib/overage';
 import { tellSender } from '@/lib/decided';
 import { todayIst } from '@/lib/day';
+import { firstPlan, isWhole } from '@/lib/pay-plan';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
 const num = (v: string | null) => readNumber(v);
@@ -155,17 +156,17 @@ export async function setPoStatus(f: FormData) {
 }
 
 
-/** PO goes to approval: ≥1 item, payment plan = total incl. VAT; chain from the approval matrix (by amount threshold). */
+/** PO goes to approval: ≥1 item, payment plan = total incl. VAT (written here when it is empty); chain from the approval steps (by amount threshold). */
 export async function issuePo(f: FormData) {
-  const { supabase, user } = await requireActive();
+  const { supabase, user, profile } = await requireActive();
   const id = str(f, 'id')!;
-  const { data: po } = await supabase.from('po').select('number, status, currency, originator, created_by, bidding_type, sole_reason, vendor_id, is_blanket, rfq_id, rev').eq('id', id).single();
+  const { data: po } = await supabase.from('po').select('number, status, currency, originator, created_by, bidding_type, sole_reason, vendor_id, is_blanket, rfq_id, rev, advance_pct, delivery_date').eq('id', id).single();
   if (['waiting', 'approved'].includes(po?.status)) fail(tx('This record has already been sent for approval. Reload the page.'));
   await requirePrice(supabase);
   if (!po?.vendor_id) fail(tx('Cannot send for approval without a vendor.'));
+  const { data: vd } = await supabase.from('vendors').select('name, status, approved_until, payment_terms').eq('id', po.vendor_id).single();
   { // W3-01: same rule as the database guard (0092); checked early for a clear message.
     const { vendorBlockReason, blockText } = await import('@/lib/vendors');
-    const { data: vd } = await supabase.from('vendors').select('name, status, approved_until').eq('id', po.vendor_id).single();
     const why = vd ? blockText(vendorBlockReason(vd, todayIst())) : null;
     if (why) fail(tx('Vendor cannot be used: {a}', { a: `${vd!.name} (${why})` }));
   }
@@ -178,15 +179,22 @@ export async function issuePo(f: FormData) {
   }
   const [{ data: lines }, { data: plan }] = await Promise.all([
     supabase.from('po_lines_r').select('qty, unit_price, vat_pct').eq('po_id', id).eq('deleted', false),
-    supabase.from('po_payment_plan').select('amount').eq('po_id', id),
+    supabase.from('po_payment_plan').select('id, description, amount').eq('po_id', id),
   ]);
   if (!lines?.length) fail(tx('At least one item is required to send for approval.'));
   if (lines.some((l) => Number(l.unit_price) <= 0)) fail(tx('There is an item with zero unit price. A "shadow" order with zeroed prices cannot be opened; if the price varies use a blanket agreement and release orders.'));
   if (['sole_source', 'client_nominated', 'own_initiative'].includes(po.bidding_type ?? '') && !po.sole_reason) fail(tx('A justification is required for single source / client nominated / site initiative procurement; it is shown to the project manager in the approval summary.'));
   const total = lines.reduce((s2, l) => s2 + Number(l.qty) * Number(l.unit_price) * (1 + Number(l.vat_pct) / 100), 0);
-  const planned = (plan ?? []).reduce((s2, p) => s2 + Number(p.amount), 0);
-  if (Math.abs(total - planned) > 0.01) fail(tx('The payment plan total ({a}) does not equal the order total ({b}).', { a: planned.toFixed(2), b: total.toFixed(2) }));
+  const planned = (plan ?? []).reduce((s2, p) => s2 + Number(p.amount), 0), off = Math.abs(total - planned) > 0.01;
+  // No plan yet: the whole amount in one line. That one line follows the total when the order changes; any other plan is the buyer's own and has to add up.
+  const own = plan?.length ? null : firstPlan({ ...po, total }, vd?.payment_terms, todayIst()), whole = off && plan?.length === 1 && isWhole(plan[0]) ? plan[0] : null;
+  if (!own && !whole && off) fail(tx('The payment plan total ({a}) does not equal the order total ({b}).', { a: planned.toFixed(2), b: total.toFixed(2) }));
+  if (own || whole) {
+    const { error } = own ? await supabase.from('po_payment_plan').insert(own.map((l) => ({ po_id: id, ...l }))) : await supabase.from('po_payment_plan').update({ amount: Math.round(total * 100) / 100 }).eq('id', whole!.id);
+    if (error) fail(error.message);
+  }
   const { buildChain, toTry } = await import('@/lib/approval');
+  const { approveAlone } = await import('@/lib/approve-alone');
   const chain = await buildChain(supabase, 'po', await toTry(supabase, total, po.currency));
   await supabase.from('po_approvals').delete().eq('po_id', id);
   const now = new Date().toISOString();
@@ -195,7 +203,10 @@ export async function issuePo(f: FormData) {
   const { error: stError } = await supabase.from('po').update({ status: chain.length > 1 ? 'waiting' : 'approved' }).eq('id', id);
   if (stError) { await supabase.from('po_approvals').delete().eq('po_id', id); fail(stError.message); } // e.g. quote rule (0093)
   await audit(supabase, user, 'issue_po', po.number, { chain });
+  const done = await approveAlone(supabase, 'po', id, user.id, profile.role === 'admin', chain);
   revalidatePath(`/app/orders/${id}`);
+  ok([chain.length > 1 && done ? tx('Order approved. Nobody else approves it here, so sending was enough.') : done ? tx('Order approved (no other step in the approval chain).') : tx('Order sent for approval.'),
+    own ? tx('It had no payment plan: the whole amount stands in it now.') : ''].filter(Boolean).join(' '));
 }
 
 export async function decidePo(f: FormData) {

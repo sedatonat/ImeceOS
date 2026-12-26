@@ -15,6 +15,7 @@ import { dropOwner, dropParcel, pasteParcels, saveOwner, saveParcel, saveTalk } 
 import type { SP } from './page';
 import { span } from './parts';
 import { VowPill } from './promises/parts';
+import { only } from '@/lib/only';
 
 type Projects = Awaited<ReturnType<typeof loadProjects>>;
 
@@ -53,7 +54,7 @@ export function ParcelForm({ x, projects, sp, sees, close }: { x?: Parcel; proje
   return (
     <SidePanel wide title={x ? tx('Edit the parcel') : tx('Add a parcel')} sub={x?.name ?? tx('Also a yard, a spoil area or an access road beside the route')} close={close}>
       <form action={saveParcel} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="p" value={sp.p ?? ''} />
-        {x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+        {x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
         <Field label={tx('Block / parcel')} required><input name="name" required maxLength={60} defaultValue={x?.name} placeholder="112/7" className="input" /></Field><Field label={tx('Village or district')}><input name="place" maxLength={120} defaultValue={x?.place ?? ''} className="input" /></Field>
         <Field label={tx('From kilometre')} hint={tx('Empty: it lies beside the route')}><input name="km_from" defaultValue={x?.km_from === null || !x ? '' : kmText(x.km_from)} placeholder="24+350" className="input tabular-nums" /></Field><Field label={tx('To kilometre')}><input name="km_to" defaultValue={x?.km_to === null || !x ? '' : kmText(x.km_to)} placeholder="24+780" className="input tabular-nums" /></Field>
         <Field label={tx('Area (m²)')}><input name="area_m2" inputMode="decimal" defaultValue={numberInput(x?.area_m2)} className="input tabular-nums" /></Field>
@@ -75,7 +76,7 @@ export function PasteForm({ projects, project, close }: { projects: Projects; pr
   return (
     <SidePanel wide title={tx('Paste a parcel list')} sub={tx('As the land register or the expropriation plan gives it')} close={close}>
       <form action={pasteParcels} className="space-y-4">
-        <Field label={tx('Project')} required><select name="project_id" required defaultValue={project ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+        <Field label={tx('Project')} required><select name="project_id" required defaultValue={project ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
         <Field label={tx('Copy the list from Excel and paste it here')} hint={tx('Columns that are understood: block, parcel, village, from km, to km, side, area, use, how, owner, phone, share, expected, note. Without a title row they are read in this order: parcel, village, from km, to km, area, owner, phone, expected.')}><textarea name="text" rows={14} required className="input font-mono text-[12px]" placeholder={tx('Block\tParcel\tVillage\tFrom km\tTo km\tArea\tOwner\tExpected\n112\t7\tYeşilova\t24+350\t24+780\t18600\tHasan Örnek\t15.01.2027')} /></Field>
         <ul className="list-disc space-y-1 ps-5 text-[12px] text-muted"><li>{tx('The same parcel on several rows: one parcel with several owners.')}</li><li>{tx('A parcel that is already in the list is brought up to date; empty cells change nothing.')}</li><li>{tx('Its state is not changed. That is done with a talk, so that everybody can see why.')}</li></ul>
         <button className="btn-gold w-full">{tx('Add')}</button></form>

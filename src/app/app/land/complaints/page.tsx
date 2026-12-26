@@ -17,6 +17,7 @@ import { PeopleSelect, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { saveComplaint, stepComplaint } from '../actions';
 import { VowPill } from '../promises/parts';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; t?: string; k?: string; id?: string; new?: string; edit?: string };
 
@@ -65,7 +66,7 @@ export default async function Complaints({ searchParams: sp }: { searchParams: S
     return (
       <SidePanel wide title={c ? tx('Edit the complaint') : tx('Enter a complaint')} sub={c?.number ?? tx('In the words of the neighbour')} close={c ? url({ id: c.id }) : url({})}>
         <form action={saveComplaint} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="p" value={sp.p ?? ''} />
-          {c ? <input type="hidden" name="id" value={c.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+          {c ? <input type="hidden" name="id" value={c.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('What happened')} required wide><textarea name="what" rows={3} required maxLength={2000} defaultValue={c?.what} className="input" /></Field>
           <Field label={tx('Kind')} required><select name="kind" required defaultValue={c?.kind ?? ''} className="input"><option value="">—</option>{TROUBLES.map((k) => <option key={k} value={k}>{TROUBLE_NAME[k]}</option>)}</select></Field><Field label={tx('Day')}><DateField name="on" max={today} defaultValue={c?.on_day ?? today} /></Field>
           <Field label={tx('Name of the neighbour')}><input name="person" maxLength={160} defaultValue={c?.person ?? ''} className="input" /></Field><Field label={tx('Phone')} hint={tx('For the answer')}><input name="phone" type="tel" maxLength={40} defaultValue={c?.phone ?? ''} className="input" /></Field>

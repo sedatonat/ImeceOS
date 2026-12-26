@@ -8,6 +8,7 @@ import Tabs from '@/components/Tabs';
 import DocExtras, { PO_TABS } from '@/components/DocExtras';
 import Status from '@/components/Status';
 import { ApprovalTrail, Bar, DetailLayout, Pill, Props, Section, Stepper, type Step } from '@/components/ui';
+import { loadRights } from '@/lib/rights';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { istDay } from '@/lib/day';
@@ -36,7 +37,6 @@ import Overage from './Overage';
 // Order actions live in orders/actions.ts; wrapped here for the shared success banner (src/lib/fail.ts · withOk).
 const PO_ST: Record<string, string> = L({ draft: 'The order was moved to draft for editing.', closed: 'Order closed.', waiting: 'Order sent for approval.', approved: 'Order approved.' });
 const DEC: Record<string, string> = L({ approved: 'Your approval was saved.', declined: 'Order rejected; returned to the preparer.', suspended: 'Order put on hold.' });
-async function issueOk(f: FormData) { 'use server'; await withOk(() => issuePo(f), tx('Order sent for approval.')); }
 async function statusOk(f: FormData) { 'use server'; await withOk(() => setPoStatus(f), PO_ST[String(f.get('status'))] ?? tx('Status changed.')); }
 async function decideOk(f: FormData) { 'use server'; await withOk(() => decidePo(f), DEC[String(f.get('decision'))] ?? tx('Decision saved.')); }
 async function headerOk(f: FormData) { 'use server'; await withOk(() => updatePoHeader(f), tx('Order details saved.')); }
@@ -63,7 +63,13 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
     tab === 'paket' ? supabase.from('po_pack_items').select('*').eq('po_id', po.id).order('item_no') : Promise.resolve({ data: null }),
     po.blanket_id ? supabase.from('po').select('id, number').eq('id', po.blanket_id).single() : Promise.resolve({ data: null }),
   ]);
-  const { data: rcv } = await supabase.from('v_po_lines').select('qty, received_qty').eq('po_id', po.id).eq('deleted', false);
+  // What comes next on an approved order: the goods, then the invoice of what is here.
+  const goods = po.status === 'approved' && po.po_type === 'PO' && !po.is_blanket;
+  const [{ data: rcv }, stock, books, { data: billed }] = await Promise.all([
+    supabase.from('v_po_lines').select('qty, received_qty').eq('po_id', po.id).eq('deleted', false),
+    goods ? loadRights(supabase, 'warehouse') : null, goods ? loadRights(supabase, 'maliyet') : null,
+    goods ? supabase.from('v_match').select('received_qty, invoiced_qty').eq('po_id', po.id) : { data: null },
+  ]);
   const who = (id?: string | null) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };
   const live = (lines ?? []).filter((l) => !l.deleted);
   const net = live.reduce((s, l) => s + Number(l.qty) * Number(l.unit_price), 0);
@@ -93,9 +99,11 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
       <PageHead title={po.title} back={{ href: '/app/orders', label: tx('Orders') }} status={<Status s={po.status} mark />}
         cells={[[tx('Order'), <span key="n" className="code">{po.number}</span>], [tx('Project'), (po as any).projects?.job_no], [tx('Vendor'), po.vendors?.name ?? '—'], ['Rev', po.rev], ['Net', <span key="t" className="num">{fmtMoney(net)} {po.currency ?? ''}</span>]]}
         meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: po.number, rev: po.rev })}</span><span>{lk.poTypes.find(([k]) => k === po.po_type)?.[1] ?? po.po_type}</span><span className="font-medium text-ink">{po.vendors?.name ?? tx('No vendor selected')}</span><span>{(po as any).projects?.job_no}</span><span className="tabular-nums">Net {fmtMoney(net)} {po.currency ?? ''}</span></>}>
-        {editable && <form action={issueOk}><input type="hidden" name="id" value={po.id} /><button className="btn-gold">{tx('Send for approval')}</button></form>}
+        {editable && <form action={issuePo}><input type="hidden" name="id" value={po.id} /><button className="btn-gold">{tx('Send for approval')}</button></form>}
         {po.status === 'waiting' && <S s="draft" label={tx('Recall for editing')} />}
         {po.status === 'approved' && <Link href={`/app/orders/${po.id}?sekme=revizyon`} className="btn-ghost">{tx('Revise')}</Link>}
+        {books?.has('maliyet.invoices.create') && (billed ?? []).some((x) => Number(x.received_qty) > Number(x.invoiced_qty)) && <Link href={`/app/cost/invoices?po=${po.id}`} className={qIn < qAll && stock?.has('warehouse.stock_docs.create') ? 'btn-ghost' : 'btn-gold'}>{tx('Enter the invoice')}</Link>}
+        {stock?.has('warehouse.stock_docs.create') && qIn < qAll && <Link href={`/app/orders/${po.id}/arrived`} className="btn-gold">{tx('Goods arrived')}</Link>}
         <a href={`/api/print/po/${po.id}`} target="_blank" className="btn-ghost">{tx('Print')}</a>
         <a href={`/api/lines/po/${po.id}`} className="btn-ghost">⤓ Excel</a>
         {po.status !== 'closed' && <form action={statusOk}><input type="hidden" name="id" value={po.id} /><input type="hidden" name="status" value="closed" /><ConfirmButton title={tx('Close the order?')} message={tx('No goods receipt, invoice or revision can be made on a closed order. Closing cannot be undone.')} confirmLabel={tx('Close order')}>{tx('Close order')}</ConfirmButton></form>}
@@ -170,7 +178,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
             <p className="mt-2 text-[11px] text-muted">{po.is_blanket ? tx('Blanket order') : po.blanket_id ? tx('Release') : tx('Standard')} · Rev {po.rev}</p>
             <p className="kicker mt-3">{tx('Amounts')}</p>
             <p>{tx('Net {a} · incl. VAT {b} {currency}', { a: fmtMoney(net), b: fmtMoney(gross), currency: po.currency })}</p>
-            <p className={Math.abs(gross - planned) > 0.01 ? 'text-warn' : 'text-ok'}>{tx('Payment plan {a} {b}', { a: fmtMoney(planned), b: Math.abs(gross - planned) > 0.01 ? tx('· not equal') : tx('· equal') })}</p>
+            {(plan?.length || !editable) && <p className={Math.abs(gross - planned) > 0.01 ? 'text-warn' : 'text-ok'}>{tx('Payment plan {a} {b}', { a: fmtMoney(planned), b: Math.abs(gross - planned) > 0.01 ? tx('· not equal') : tx('· equal') })}</p>}
           </div>
           <div className="space-y-2">
             <p className="kicker">{tx('Descriptions')}</p>
@@ -227,7 +235,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Approval chain')}</p>{nSt > 0 && <span className="text-[12px] text-muted">{nOk}/{nSt}</span>}</div>
           {(po.status === 'waiting' || po.status === 'draft') && !!lines?.length && <Suspense fallback={null}><DecisionFacts kind="po" id={po.id} /></Suspense>}
           {(po.status === 'waiting' || po.status === 'draft') && <QuoteRuleHint supabase={supabase} po={po} />}
-          {!(steps ?? []).length && <p className="mt-2 text-sm text-muted">{tx('Not sent for approval. Condition: at least one item and payment plan = total incl. VAT. The chain is built from the approval matrix by amount.')}</p>}
+          {!(steps ?? []).length && <p className="mt-2 text-sm text-muted">{tx('Not sent for approval. It needs at least one item with a price; who approves depends on the amount.')}</p>}
           <ApprovalTrail steps={(steps ?? []).map((s) => ({ id: s.id, role: roleLabel(s.role_name), state: s.decision === 'approved' ? 'ok' : ['declined', 'suspended'].includes(s.decision) ? 'bad' : s.id === next?.id ? 'cur' : 'todo', who: s.approver ? `${who(s.approver)} · ${fmtDateTime(s.decided_at)}` : undefined, note: s.remarks }))} />
           {po.status === 'waiting' && next && (
             <form action={decideOk} className="mt-4 space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3"><p className="text-[12px] font-medium">{tx('Decide · {a}', { a: next ? roleLabel(next.role_name) : "" })}</p><input type="hidden" name="po_id" value={po.id} /><input name="remarks" placeholder={tx('Note (required to reject/hold)')} className="input" />
@@ -236,8 +244,9 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           {lastDone && lastDone.approver === user.id && lastDone.step > 0 && <form action={revokePo} className="mt-2"><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-muted hover:text-gold">{tx('Withdraw my approval')}</button></form>}
         </section>
         <section className="card p-4">
-          <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Payment plan')}</p><Pill tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'}>{Math.abs(gross - planned) > 0.01 ? tx('{amount} short', { amount: fmtMoney(gross - planned) }) : tx('Equal to total incl. VAT')}</Pill></div>
-          <div className="mt-2"><Bar value={planned} max={Math.max(gross, planned, 1)} tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'} /></div>
+          <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Payment plan')}</p>{(plan?.length || !editable) && <Pill tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'}>{Math.abs(gross - planned) > 0.01 ? tx('{amount} short', { amount: fmtMoney(gross - planned) }) : tx('Equal to total incl. VAT')}</Pill>}</div>
+          {plan?.length || !editable ? <div className="mt-2"><Bar value={planned} max={Math.max(gross, planned, 1)} tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'} /></div>
+            : <p className="mt-1 text-[12px] text-muted">{tx('Left empty, the whole amount is written in one line when the order is sent.')}</p>}
           <ul className="mt-2 divide-y divide-border/60 text-sm">{(plan ?? []).map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="flex-1">{p.description}<span className="block text-[11px] text-muted">{payWay(p.pay_type)} · {fmtDate(p.due_date)}</span></span><span>{fmtMoney(p.amount)}</span>{editable && <form action={unpayOk}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="rounded px-1 text-[12px] text-danger" title={tx('Delete the payment line?')} message={<>{tx('“{description}” · {a} is removed from the payment plan.', { description: p.description, a: fmtMoney(p.amount) })}</>} confirmLabel={tx('Delete')}><span aria-hidden>×</span><span className="sr-only">{tx('Delete payment line')}</span></ConfirmButton></form>}</li>)}</ul>
           {editable && (
             <form action={payOk} data-reset className="mt-2 grid gap-2"><input type="hidden" name="po_id" value={po.id} />

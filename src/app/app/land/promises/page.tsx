@@ -17,6 +17,7 @@ import { PeopleSelect, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { dropVow, keptVow, openVow, saveVow } from '../actions';
 import { VowPill } from './parts';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; t?: string; id?: string; new?: string; edit?: string; parcel?: string; complaint?: string };
 
@@ -59,7 +60,7 @@ export default async function Promises({ searchParams: sp }: { searchParams: SP 
     return (
       <SidePanel wide title={v ? tx('Edit the promise') : tx('Enter a promise')} sub={v ? where(v) : from ? from.number : on ? tx('parcel {p}', { p: on.name }) : tx('In the words that were used')} close={v || !(from || on) ? close : back}>
         <form action={saveVow} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="back" value={back} />
-          {v ? <input type="hidden" name="id" value={v.id} /> : from || on ? <><input type="hidden" name="project_id" value={project} />{on && <input type="hidden" name="parcel_id" value={on.id} />}{from && <input type="hidden" name="complaint_id" value={from.id} />}</> : <><Field label={tx('Project')} required><select name="project_id" required defaultValue={project ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field><Field label={tx('Parcel')} hint={tx('Empty: it concerns the whole site')}><input name="parcel" maxLength={60} placeholder="112/7" className="input" /></Field></>}
+          {v ? <input type="hidden" name="id" value={v.id} /> : from || on ? <><input type="hidden" name="project_id" value={project} />{on && <input type="hidden" name="parcel_id" value={on.id} />}{from && <input type="hidden" name="complaint_id" value={from.id} />}</> : <><Field label={tx('Project')} required><select name="project_id" required defaultValue={project ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field><Field label={tx('Parcel')} hint={tx('Empty: it concerns the whole site')}><input name="parcel" maxLength={60} placeholder="112/7" className="input" /></Field></>}
           <Field label={tx('What was promised')} required wide><input name="what" required maxLength={500} defaultValue={v?.what} placeholder={tx('A new gate before the sheep come back from the hills')} className="input" /></Field>
           <Field label={tx('Kind')}><select name="kind" defaultValue={v?.kind ?? 'notice'} className="input">{PROMISES.map((k) => <option key={k} value={k}>{PROMISE_NAME[k]}</option>)}</select></Field><Field label={tx('Last day')} hint={tx('Empty: it holds all the time')}><DateField name="due_on" defaultValue={v?.due_on ?? ''} /></Field>
           <Field label={tx('Amount')} hint={tx('Only for a payment')}><input name="amount" inputMode="decimal" defaultValue={amountInput(v?.amount)} className="input tabular-nums" /></Field><Field label={tx('Currency')}><select name="currency" defaultValue={v?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR'].concat(v?.currency && !['TRY', 'USD', 'EUR'].includes(v.currency) ? [v.currency] : []).map((c) => <option key={c}>{c}</option>)}</select></Field>

@@ -20,6 +20,7 @@ import { money, sums } from '../../financing/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { PeopleSelect, ProjectPick } from '../parts';
 import { addPaper, dropDamage, dropPaper, reportDamage, saveDamage, skipHint, stepDamage, tickPaper, undoDamage } from './actions';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; t?: string; id?: string; new?: string; edit?: string; source?: string };
 const CURRENCIES = ['TRY', 'USD', 'EUR', 'RUB', 'IQD'];
@@ -75,7 +76,7 @@ export default async function Damages({ searchParams: sp }: { searchParams: SP }
     return (
       <SidePanel wide title={tx('Report a damage')} sub={from ? from.title : tx('Two minutes on the phone, while it can still be seen')} close={url({})}>
         <form action={reportDamage} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{from && <input type="hidden" name="source" value={from.source} />}
-          {from ? <input type="hidden" name="project_id" value={from.project_id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+          {from ? <input type="hidden" name="project_id" value={from.project_id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('What was damaged?')} required><select name="kind" required defaultValue={from?.kind ?? ''} className="input"><option value="">—</option>{DAMAGE_KINDS.map((k) => <option key={k} value={k}>{DAMAGE_NAME[k]}</option>)}</select></Field>
           <Field label={tx('On which day?')} required><DateField name="on" required defaultValue={from?.on_day ?? today} /></Field>
           <Field label={tx('What happened?')} required wide><textarea name="what" required rows={3} maxLength={2000} defaultValue={from?.title ?? ''} placeholder={tx('The boom of the excavator hit the formwork of pier 3; two panels and a prop are bent.')} className="input" /></Field>

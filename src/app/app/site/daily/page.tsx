@@ -7,6 +7,7 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { saveDaily } from '../actions';
 import { Field, SDot, StatusPill, SectionBar, type Tone } from '@/components/ui';
 import { withOk } from '@/lib/fail';
+import { only } from '@/lib/only';
 
 /** New report: saved with its own action (site/actions.ts); the common success banner shows on return. */
 async function createDaily(f: FormData) {
@@ -64,7 +65,7 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
         <form action={createDaily} className="card space-y-3 p-4">
           <p className="font-semibold">{tx('New daily report')}</p>
           {/* Every field has a visible label (a placeholder does not replace a label; it disappears when typing). */}
-          <Field label={tx('Project')} required><select name="project_id" required defaultValue={sel ?? ''} className="input">{!sel && <option value="" disabled>{tx('Choose a project')}</option>}{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+          <Field label={tx('Project')} required><select name="project_id" required defaultValue={sel ?? only(projects)} className="input">{!sel && <option value="" disabled>{tx('Choose a project')}</option>}{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
           <Field label={tx('Report date')} required><DateField name="report_date" required defaultValue={searchParams.d ?? iso(today)} className="input" /></Field>
           <Field label={tx('Weather conditions')}><select name="weather" className="input"><option value="">—</option>{Object.entries(WEATHER).map(([w, l]) => <option key={w} value={w}>{l}</option>)}</select></Field>
           <div className="grid grid-cols-3 gap-2">

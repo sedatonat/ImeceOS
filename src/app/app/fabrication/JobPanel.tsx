@@ -12,6 +12,7 @@ import { tx } from '@/lib/tx';
 import { closeJob, dropJob, pastePieces, saveJob } from './actions';
 import type { SP } from './page';
 import { kilos, StatePill, WAIT_BG, WayBar } from './parts';
+import { only } from '@/lib/only';
 
 type Job = { l: Lot; s: LotSum; state: LotState; ends: string | null; days: number };
 
@@ -55,7 +56,7 @@ function JobForm({ job, projects, vendors, order, project, close }: { job?: Lot;
   return (
     <SidePanel wide title={job ? tx('Edit the shop job') : tx('New shop job')} sub={job?.number ?? tx('What one maker produces: a parts list is added in the next step')} close={close}>
       <form action={saveJob} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {job ? <input type="hidden" name="id" value={job.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={project ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+        {job ? <input type="hidden" name="id" value={job.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={project ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
         <Field label={tx('What is made')} required wide><input name="title" required maxLength={160} defaultValue={job?.title} placeholder={tx('Main girders, axis P3 to P6')} className="input" /></Field>
         <Field label={tx('Kind')}><select name="kind" defaultValue={job?.kind ?? 'steel'} className="input">{KINDS.map((k) => <option key={k} value={k}>{KIND_NAME[k]}</option>)}</select></Field>
         <Field label={tx('Last day of the shop')} hint={tx('The day the last piece has to be finished')}><DateField name="due_on" defaultValue={job?.due_on ?? ''} /></Field>

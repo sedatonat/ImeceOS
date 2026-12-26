@@ -46,12 +46,13 @@ export default function Shell({
   const role = tx(profile.role === 'admin' ? 'Admin' : profile.role === 'manager' ? 'Manager' : 'Standard user');
   const meta = (a: (typeof APPS)[number]): SApp => ({ key: a.key, name: a.name, icon: a.icon, tone: a.tone, home: a.home, group: a.group ? APP_GROUPS[a.group]?.name : undefined, lead: isLead(a) });
 
-  // Menu of each module: rows of modules the user may not view are hidden.
+  // Menu of each module: rows of modules the user may not view are hidden, and links to the front page of a module that is switched off.
   const menus: Record<string, SGroup[]> = {};
+  const off = new Set(enabled ? APPS.filter((a) => !enabled.includes(a.key)).flatMap((a) => [a.home, `/app/mod/${a.key}`]) : []);
   for (const a of APPS) {
     const groups = a.groups(counts);
-    menus[a.key] = hidden?.length
-      ? groups.map((g) => ({ ...g, items: g.items.filter((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }) })).filter((g) => g.items.length)
+    menus[a.key] = hidden?.length || off.size
+      ? groups.map((g) => ({ ...g, items: g.items.filter((it) => { const h = it.href.split('?')[0], m = modOfPath(h); return !off.has(h) && !(m && hidden?.includes(m.key)); }) })).filter((g) => g.items.length)
       : groups;
   }
 

@@ -22,7 +22,7 @@ export default function Sizes({ list, can }: { list: Mod[]; can: boolean }) {
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
         {SETS.map((s) => { const I = ICON[s.size]; return (
-          <button key={s.size} type="button" disabled={!can} aria-pressed={now === s.size} onClick={() => setOn(new Set(want(s.size).map((m) => m.code)))} className={`card relief-sm flex flex-col items-start gap-2 p-5 text-start transition enabled:hover:-translate-y-0.5 ${now === s.size ? 'ring-2 ring-gold' : ''}`}>
+          <button key={s.size} type="button" disabled={!can} aria-pressed={now === s.size} onClick={() => setOn(new Set(want(s.size).map((m) => m.code)))} className={`card relief-sm flex flex-col items-start gap-2 p-5 text-start transition enabled:hover:-translate-y-0.5 ${now === s.size ? 'outline outline-[3px] outline-gold' : ''}`}>
             <span className="flex w-full items-center gap-2"><I size={20} aria-hidden className="text-gold" /><b className="flex-1 text-[16px] font-semibold">{s.name}</b><span className="text-[12px] text-muted">{tx('{n} modules', { n: want(s.size).length })}</span></span>
             <span className="text-[13px] text-muted">{s.about}</span>
           </button>); })}
@@ -33,12 +33,12 @@ export default function Sizes({ list, can }: { list: Mod[]; can: boolean }) {
           <div className="card grid gap-x-6 p-3 sm:grid-cols-2 xl:grid-cols-3">
             {list.filter((m) => m.size === size).map((m) => (
               <label key={m.code} className="flex items-start gap-2.5 rounded-xl p-2 hover:bg-surface-2">
-                <input type="checkbox" name="on" value={m.code} checked={on.has(m.code)} onChange={() => flip(m.code)} disabled={!can} className="mt-1" />
+                <input type="checkbox" name="on" value={m.code} checked={on.has(m.code)} onChange={() => flip(m.code)} disabled={!can} className="mt-1.5 accent-gold" />
                 <span className="min-w-0"><span className="flex items-center gap-2 font-medium"><span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: m.tone }} />{m.name}</span><span className="block text-[12px] text-muted">{m.about}</span></span>
               </label>))}
           </div>
         </section>))}
-      {can && <div className="sticky bottom-3 z-10 flex items-center gap-3"><button className="btn-gold" disabled={!changed}>{tx('Save')}</button>{changed && <span role="status" className="card px-3 py-1.5 text-[12px] text-muted">{tx('{n} modules will be on', { n: on.size })}</span>}</div>}
+      {can && changed && <div className="card sticky bottom-3 z-10 flex w-fit items-center gap-3 p-2.5 pe-4"><button className="btn-gold">{tx('Save')}</button><span role="status" className="text-[13px] text-muted">{tx('{n} modules will be on', { n: on.size })}</span></div>}
     </div>
   );
 }

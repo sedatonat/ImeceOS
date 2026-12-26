@@ -10,11 +10,15 @@ import { todayIst } from '@/lib/day';
 
 const INV_ST: Record<string, [string, string]> = L({ received: ['Received', 'text-muted'], matched: ['Matched', 'text-ok'], exception: ['Exception', 'text-danger'], approved: ['Approved', 'text-gold'], paid: ['Paid', 'text-ok'] });
 
-export default async function Faturalar({ searchParams }: { searchParams: { s?: string } }) {
+export default async function Faturalar({ searchParams }: { searchParams: { s?: string; po?: string } }) {
   const { supabase } = await requireActive();
   let q: any = supabase.from('invoices').select('id, invoice_no, invoice_date, due_date, net_amount, vat_amount, currency, status, vendors(name), po(number)').order('invoice_date', { ascending: false }).limit(500);
   if (searchParams.s) q = q.eq('status', searchParams.s);
-  const [{ data: rows }, { data: pos }] = await Promise.all([q, supabase.from('v_po').select('id, number, vendor_name').eq('status', 'approved').order('number')]);
+  const [{ data: rows }, { data: pos }, { data: open }] = await Promise.all([q, supabase.from('v_po').select('id, number, vendor_name').eq('status', 'approved').order('number'),
+    supabase.from('v_match').select('po_id, received_qty, invoiced_qty').gt('received_qty', 0)]);
+  // Goods are here and nobody has entered their invoice: these stand first in the list of orders.
+  const due = new Set((open ?? []).filter((x) => Number(x.received_qty) > Number(x.invoiced_qty)).map((x) => x.po_id));
+  const lists: [string, any[]][] = [[tx('Goods are here, the invoice is not'), (pos ?? []).filter((p) => due.has(p.id))], [tx('Other approved orders'), (pos ?? []).filter((p) => !due.has(p.id))]];
   const today = todayIst();
   return (
     <div>
@@ -22,7 +26,8 @@ export default async function Faturalar({ searchParams }: { searchParams: { s?: 
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={createInvoice} className="card space-y-2 p-4">
           <p className="font-semibold">{tx('Record invoice')}</p>
-          <select name="po_id" required className="input"><option value="">{tx('Select an approved order…')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.vendor_name}</option>)}</select>
+          <select name="po_id" required defaultValue={(pos ?? []).some((p) => p.id === searchParams.po) ? searchParams.po : due.size === 1 ? Array.from(due)[0] : ''} key={searchParams.po} aria-label={tx('Order')} className="input"><option value="">{tx('Select an approved order…')}</option>
+            {lists.map(([l, list]) => list.length > 0 && <optgroup key={l} label={l}>{list.map((p) => <option key={p.id} value={p.id}>{p.number} · {p.vendor_name}</option>)}</optgroup>)}</select>
           <input name="invoice_no" required placeholder={tx('Invoice no. *')} className="input" />
           <label className="block text-[12px] text-muted">{tx('Invoice date')}<DateField name="invoice_date" required defaultValue={today} className="input mt-1" /></label>
           <label className="block text-[12px] text-muted">{tx('Due date')}<DateField name="due_date" className="input mt-1" /></label>

@@ -19,6 +19,7 @@ import { money, Until } from '../../financing/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { dropZone, saveZone } from '../actions';
 import { kilos, NoSight, VERDICT_TONE, WAIT_BG, zoneSays } from '../parts';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; id?: string; edit?: string; new?: string; done?: string };
 type Bit = { id: string; zone_id: string; lot_id: string; mark: string; name: string | null; seq: number | null; stage: Stage; fix: string | null };
@@ -71,7 +72,7 @@ export default async function Zones({ searchParams: sp }: { searchParams: SP }) 
       const near = [...cranes].sort((a, b) => Number(b.project_id === project) - Number(a.project_id === project) || a.code.localeCompare(b.code));
       return (
         <SidePanel wide title={z ? tx('Edit the zone') : tx('Add a zone')} sub={z?.name ?? tx('What one crane sets in one go')} close={z ? url({ id: z.id }) : url({})}>
-          <form action={saveZone} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{z ? <input type="hidden" name="id" value={z.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+          <form action={saveZone} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{z ? <input type="hidden" name="id" value={z.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
             <Field label={tx('Name of the zone')} required wide hint={tx('As the parts list names it')}><input name="name" required maxLength={120} defaultValue={z?.name} placeholder={tx('Span P3 to P4')} className="input" /></Field>
             <Field label={tx('Day of the crane')}><DateField name="crane_on" defaultValue={z?.crane_on ?? ''} /></Field><Field label={tx('Pieces it sets in a day')}><input name="per_day" inputMode="decimal" defaultValue={numberInput(z?.per_day)} className="input tabular-nums" /></Field>
             <Field label={tx('Crane')} hint={tx('Its day rate is the cost of a day of waiting')} wide><select name="crane_id" defaultValue={z?.crane_id ?? ''} className="input"><option value="">—</option>{near.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}{c.project_id === project ? ` · ${tx('in this project')}` : ''}</option>)}</select></Field>

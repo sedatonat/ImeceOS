@@ -3,6 +3,7 @@ import { Pill } from '@/components/ui';
 import type { Kind } from '@/lib/claims';
 import type { Project } from '@/lib/claims-server';
 import { tx } from '@/lib/tx';
+import { only } from '@/lib/only';
 
 export const KIND_ICON: Record<Kind, any> = { claim: Scale, instruction: MessageSquareQuote, case: Gavel, contract: Flag, paper: FileBadge, bond: ShieldCheck, official: Landmark };
 
@@ -25,5 +26,5 @@ export const PeopleSelect = ({ name, list, value, none = '—' }: { name: string
   <select name={name} defaultValue={value ?? ''} className="input"><option value="">{none}</option>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
 );
 export const ProjectSelect = ({ list, value, required, none = '—' }: { list: Project[]; value?: string | null; required?: boolean; none?: string }) => (
-  <select name="project_id" required={required} defaultValue={value ?? ''} className="input"><option value="">{none}</option>{list.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
+  <select name="project_id" required={required} defaultValue={value ?? (required ? only(list) : '')} className="input"><option value="">{none}</option>{list.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
 );

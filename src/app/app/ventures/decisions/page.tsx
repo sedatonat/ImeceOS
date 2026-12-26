@@ -17,6 +17,7 @@ import { loadMatters, loadVentures } from '@/lib/ventures-server';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { answerMatter, dropMatter, endMatter, saveMatter, silenceMatter } from '../actions';
 import { money, NoSight, Until, VenturePick } from '../parts';
+import { only } from '@/lib/only';
 
 type SP = { v?: string; t?: string; id?: string; new?: string; edit?: string };
 
@@ -63,7 +64,7 @@ export default async function Decisions({ searchParams: sp }: { searchParams: SP
     return (
       <SidePanel wide title={m ? tx('Edit the question') : tx('Ask the partners for a decision')} sub={m?.number ?? tx('It is settled when every partner has said yes')} close={m ? url({ id: m.id }) : url({})}>
         <form action={saveMatter} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="v" value={sp.v ?? ''} />
-          {m ? <input type="hidden" name="id" value={m.id} /> : <Field label={tx('Venture')} required wide><select name="venture_id" required defaultValue={live.length === 1 ? live[0].id : sp.v ?? ''} className="input"><option value="">—</option>{live.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>}
+          {m ? <input type="hidden" name="id" value={m.id} /> : <Field label={tx('Venture')} required wide><select name="venture_id" required defaultValue={sp.v ?? only(live)} className="input"><option value="">—</option>{live.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>}
           {m && fixed && <><p className="text-[13px] sm:col-span-2">{tx('A partner has answered already: the question, its amount and its day stay as they were asked. The reason and the day it is needed can still be changed.')}</p><input type="hidden" name="title" value={m.title} /><input type="hidden" name="amount" value={amountInput(m.amount)} /><input type="hidden" name="asked_on" value={m.asked_on} /></>}
           {!fixed && <Field label={tx('What has to be decided?')} required wide><input name="title" required maxLength={200} defaultValue={m?.title} placeholder={tx('A second piling rig for the river piers')} className="input" /></Field>}
           <Field label={tx('Why, and what happens without it')} wide><textarea name="why" rows={3} maxLength={2000} defaultValue={m?.why ?? ''} className="input" /></Field>

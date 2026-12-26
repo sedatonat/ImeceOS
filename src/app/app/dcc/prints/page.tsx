@@ -16,6 +16,7 @@ import { tx } from '@/lib/tx';
 import { PeopleSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { handOut, takeBack } from './actions';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; t?: string; q?: string; new?: string; doc?: string | string[]; dq?: string; labels?: string };
 
@@ -74,7 +75,7 @@ export default async function Prints({ searchParams: sp }: { searchParams: SP })
 
       {sp.new && can && (
         <SidePanel wide title={tx('Hand out prints')} sub={cur ? `${cur.job_no} · ${cur.name}` : tx('Choose the project first.')} close={url({})}>
-          {!project ? <form className="flex flex-wrap gap-2" data-nodraft><input type="hidden" name="new" value="1" /><select name="p" required className="input !w-72"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-gold">{tx('Continue')}</button></form> : <>
+          {!project ? <form className="flex flex-wrap gap-2" data-nodraft><input type="hidden" name="new" value="1" /><select name="p" required defaultValue={only(projects.live)} className="input !w-72"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-gold">{tx('Continue')}</button></form> : <>
             <form className="flex flex-wrap gap-2" data-nodraft><input type="hidden" name="p" value={project} /><input type="hidden" name="new" value="1" />{picked.map((d) => <input key={d} type="hidden" name="doc" value={d} />)}<input name="dq" defaultValue={sp.dq} placeholder={tx('Search number or name')} aria-label={tx('Search number or name')} className="input min-w-0 flex-1" /><button className="btn-ghost">{tx('Search')}</button></form>
             <form action={handOut} className="mt-4 space-y-4">
               <input type="hidden" name="project_id" value={project} />

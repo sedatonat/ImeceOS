@@ -671,7 +671,7 @@ export const rest: Record<string, string> = {
   'Incl. VAT': 'KDV dahil',
   'Prepared by': 'Hazırlayan',
   'Approval chain': 'Onay zinciri',
-  'Not sent for approval. Condition: at least one item and payment plan = total incl. VAT. The chain is built from the approval matrix by amount.': 'Onaya çıkmadı. Şart: en az bir kalem ve ödeme planı = KDV dahil toplam. Zincir onay matrisinden tutara göre kurulur.',
+  'Not sent for approval. It needs at least one item with a price; who approves depends on the amount.': 'Onaya gönderilmedi. En az bir fiyatlı kalem gerekir; kimin onaylayacağı tutara göre belirlenir.',
   'Decide · {a}': 'Karar ver · {a}',
   'Note (required to reject/hold)': 'Not (ret/askıda zorunlu)',
   'Reject the order?': 'Sipariş reddedilsin mi?',

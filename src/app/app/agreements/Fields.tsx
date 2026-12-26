@@ -4,12 +4,13 @@ import { displayName } from '@/lib/session';
 import { INCOTERM_CODES } from '@/lib/incoterms';
 import type { ProcLookups } from '@/lib/lookups';
 import { tx, sys } from '@/lib/tx';
+import { only } from '@/lib/only';
 
 export default function BaFields({ lk, projects, vendors, commodities, a, registered }: { lk: ProcLookups; projects: any[]; vendors: any[]; commodities: any[]; a: any; registered: string[] }) {
   const L = ({ t, children, wide }: { t: string; children: React.ReactNode; wide?: boolean }) => <label className={`text-[11px] text-muted ${wide ? 'sm:col-span-full' : ''}`}>{t}{children}</label>;
   return (
     <>
-      {L({ t: tx('Project'), children: <select name="project_id" required defaultValue={a?.project_id ?? ''} className="input"><option value="" disabled>{tx('Select project')}</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select> })}
+      {L({ t: tx('Project'), children: <select name="project_id" required defaultValue={a?.project_id ?? only(projects)} className="input"><option value="" disabled>{tx('Select project')}</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select> })}
       {L({ t: tx('Vendor'), children: <select name="vendor_id" required defaultValue={a?.vendor_id ?? ''} className="input"><option value="" disabled>{tx('Please select')}</option>{vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select> })}
       {L({ t: tx('Originator'), children: <select name="originator" defaultValue={a?.originator ?? ''} className="input">{lk.people.map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select> })}
       {L({ t: tx('Registered projects'), wide: true, children: <select name="registered" multiple size={4} defaultValue={registered} className="input">{projects.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select> })}

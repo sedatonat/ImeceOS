@@ -17,6 +17,7 @@ import { PeopleSelect, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { addSteps, removeStep, saveStep, stepResult } from '../actions';
 import { DayLeft, kindOptions, SystemSelect } from '../parts';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; sys?: string; t?: string; w?: string; id?: string; mine?: string; add?: string; k?: string; edit?: string };
 type Box = { key: string; text: string; title: string; href: string; look: string; day: string };
@@ -106,7 +107,7 @@ export default async function Weeks({ searchParams: sp }: { searchParams: SP }) 
         <SidePanel wide title={tx('Add steps')} sub={addTo ? <>{projects.of(addTo.project_id)?.name} · {addTo.name}</> : tx('First the system, then what has to be tried.')} close={url({ add: undefined, k: undefined })}>
           <form className="flex flex-wrap items-end gap-2" data-nodraft>{sp.mine && <input type="hidden" name="mine" value="1" />}
             {cur ? <><input type="hidden" name="p" value={cur.id} /><label className="block min-w-0 flex-1 basis-60"><span className="label">{tx('System')}</span><SystemSelect name="add" list={board.systems} value={addTo?.id} required /></label></>
-              : <><input type="hidden" name="add" value="1" /><label className="block min-w-0 flex-1 basis-60"><span className="label">{tx('Project')}</span><select name="p" required defaultValue="" className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></label></>}
+              : <><input type="hidden" name="add" value="1" /><label className="block min-w-0 flex-1 basis-60"><span className="label">{tx('Project')}</span><select name="p" required defaultValue={only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></label></>}
             <button className={addTo ? 'btn-ghost' : 'btn-gold'}>{tx('Next')}</button></form>
           {addTo && <form action={addSteps} className="mt-5 grid grid-cols-1 gap-4"><input type="hidden" name="system_id" value={addTo.id} /><input type="hidden" name="project_id" value={addTo.project_id} /><input type="hidden" name="back" value={url({ add: undefined, k: undefined, p: addTo.project_id })} />
             {usual.length > 0 && <div><p className="mb-1 text-[12px] font-semibold text-muted">{tx('Usual for this system')}</p><ul className="divide-y divide-border/60">{usual.map((u) => (

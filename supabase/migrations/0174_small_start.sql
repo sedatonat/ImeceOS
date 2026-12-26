@@ -49,6 +49,14 @@ do $do$ declare t text; begin
   end loop;
 end $do$;
 
+-- Both changes stand in the change history of the company, like members, modules and profiles.
+do $do$ declare t text; begin
+  foreach t in array array['approval_matrix', 'user_roles'] loop
+    if not exists (select 1 from pg_trigger where tgrelid = ('public.' || t)::regclass and tgname = t || '_audit') then
+      execute format('create trigger %I after insert or update or delete on public.%I for each row execute function core_audit()', t || '_audit', t); end if;
+  end loop;
+end $do$;
+
 -- Writes the own steps of a company for one kind of document. An empty list means: no approval, the record counts as approved when it is sent.
 create or replace function public.approval_write(p_org uuid, p_type text, p_steps jsonb) returns void
 language plpgsql security definer set search_path = public as $$
@@ -139,6 +147,11 @@ language plpgsql security definer set search_path = public as $$
 begin
   insert into org_modules(org_id, module, enabled) select p_org, code, size <= core_start_size() from modules where not is_core on conflict do nothing;
   if core_start_size() = 1 then perform approval_one_step(p_org); end if;
+  if not exists (select 1 from warehouses where org_id = p_org) then   -- the first delivery needs a place to go to
+    perform set_config('ime.may', 'warehouse.warehouses.create', true);
+    insert into warehouses(org_id, code, name) values (p_org, 'ANA', 'Ana ambar');
+    perform set_config('ime.may', '', true);
+  end if;
 end $$;
 do $do$ declare d text := pg_get_functiondef('public.core_join_single_org()'::regprocedure); a text := $a$insert into org_modules(org_id, module) select core_new_org('My organisation', new.id), code from modules where not is_core;$a$; begin
   if position('core_start' in d) = 0 then
@@ -163,6 +176,7 @@ begin
     'people', (select count(*) > 1 from org_members x where x.org_id = o.id and x.status = 'active' and x.kind = 'member'),
     'vendor', exists (select 1 from vendors x where x.org_id = o.id),
     'mr', exists (select 1 from mr x where x.org_id = o.id),
+    'mr_id', (select x.id from mr x where x.org_id = o.id and x.status in ('draft', 'waiting', 'approved') order by x.created_at desc limit 1),
     'po', exists (select 1 from po x where x.org_id = o.id and x.status in ('approved', 'closed')),
     'modules', (select count(*) from org_modules x where x.org_id = o.id and x.enabled),
     'one', exists (select 1 from approval_matrix x where x.org_id = o.id));

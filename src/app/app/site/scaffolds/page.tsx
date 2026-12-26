@@ -20,6 +20,7 @@ import { ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { afterStorm, dropScaffold, saveScaffold, takenDown } from './actions';
 import CheckForm from './CheckForm';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; t?: string; id?: string; tag?: string; edit?: string; new?: string };
 const WEEKS = 8;
@@ -69,7 +70,7 @@ export default async function Scaffolds({ searchParams: sp }: { searchParams: SP
     const project = x?.project_id ?? sp.p, { data: places } = project ? await supabase.from('site_locations').select('id, code, name').eq('project_id', project).order('code').order('id').limit(500) : { data: null };
     return (
       <SidePanel wide title={x ? tx('Edit') : tx('Add a scaffold')} sub={x ? `${x.number} · ${x.title}` : tx('Also shoring, a loading platform or the edge of an excavation')} close={x ? url({ id: x.id }) : url({})}>
-        <form action={saveScaffold} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+        <form action={saveScaffold} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('Where it stands and what it is for')} required wide><input name="title" required maxLength={160} defaultValue={x?.title} placeholder={tx('North face, axis 3 to 9, for the cladding')} className="input" /></Field>
           <Field label={tx('Kind')} required><select name="kind" required defaultValue={x?.kind ?? 'scaffold'} className="input">{SKINDS.map((k) => <option key={k} value={k}>{SKIND_NAME[k]}</option>)}</select></Field>
           <Field label={tx('Built by')} hint={tx('Empty: our own people')}><select name="vendor_id" defaultValue={x?.vendor_id ?? ''} className="input"><option value="">{tx('Our own people')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>

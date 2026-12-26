@@ -7,6 +7,7 @@ import { createMr } from '../actions';
 import CodePicker from '@/components/CodePicker';
 import { procLookups, mergeTypes } from '@/lib/lookups';
 import { tx, sys } from '@/lib/tx';
+import { only } from '@/lib/only';
 
 /** ?item= and ?unit= fill in the first item, for links from the warehouse pages. */
 export default async function NewMr({ searchParams }: { searchParams: { item?: string; unit?: string } }) {
@@ -32,7 +33,7 @@ export default async function NewMr({ searchParams }: { searchParams: { item?: s
         <FormSection n={1} title={tx('What do you need?')} hint={tx('Write a short, searchable title and select the project. You can complete the rest later.')}>
           <Field label={tx('Title')} required wide><input name="title" required defaultValue={searchParams.item} placeholder={tx('e.g. Foundation concrete C30/37 — Block B')} className="input" autoFocus /></Field>
           <Field label={tx('Project (Job)')} required wide>
-            <select name="project_id" required defaultValue="" className="input">
+            <select name="project_id" required defaultValue={only(projects)} className="input">
               <option value="" disabled>{tx('Select project')}</option>
               {(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}
             </select>
