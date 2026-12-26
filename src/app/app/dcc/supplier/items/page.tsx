@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { dccPage, curProject } from '@/lib/dcc-server';
@@ -8,7 +10,7 @@ import { DHead, Tag, Btn, Ok } from '../../kit';
 import { findWords } from '@/lib/find-words';
 
 /** Supplier document search (Aconex Supplier Documents › Search): items across all packages; for the vendor, “Awaiting submission”. */
-export default async function SdItems({ searchParams: sp }: { searchParams: { st?: string; q?: string; pkg?: string; ok?: string } }) {
+export default async function SdItems({ searchParams: sp }: { searchParams: { all?: string; st?: string; q?: string; pkg?: string; ok?: string } }) {
   const { supabase: s, org } = await dccPage();
   const p = curProject();
   const cfg = await loadCfg(s, p || null);
@@ -36,7 +38,7 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
         <div className="card overflow-x-auto">
           <table className="tbl min-w-[1000px]">
             <thead><tr><th>{tx('Package')}</th><th>{org.is_home ? tx('Vendor') : tx('Requesting company')}</th><th>{tx('Code')}</th><th>{tx('Controlled document')}</th><th>{tx('Status')}</th><th>{tx('Required date')}</th><th>{tx('Last submission')}</th><th className="text-center">{tx('Submissions')}</th><th>{tx('Last outcome')}</th><th /></tr></thead>
-            <tbody>{rows.map((x) => {
+            <tbody>{firstRows(rows, sp).map((x) => {
               const st = SD_ST[x.submission_status];
               const late = x.submission_status === 'submission_required' && x.required_date && x.required_date < t;
               const oc = x.last_outcome ? outcomeOf(cfg.set(x.dc_reviews?.review_set_id), x.last_outcome) : null;
@@ -57,7 +59,7 @@ export default async function SdItems({ searchParams: sp }: { searchParams: { st
                 </tr>
               );
             })}</tbody>
-          </table>
+          </table><MoreRows of={rows.length} />
           {!rows.length && <p className="py-10 text-center text-sm text-muted">{tx('No items.')}</p>}
         </div>
       </div>

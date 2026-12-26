@@ -7,11 +7,13 @@ import { fmtDate } from '@/lib/format';
 import { accPerms, money, RECEIPT_KIND_TR, todayIso } from '@/lib/accounting';
 import { NoAccess } from '../nav';
 import { addReceipt, cancelReceipt } from '../actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
 
 /** Collection: against an invoice (may be partial), as advance or on account. The entry is written automatically; cancelling writes a reversal. */
-export default async function Tahsilat({ searchParams: sp }: { searchParams: { cari?: string; fatura?: string; durum?: string } }) {
+export default async function Tahsilat({ searchParams: sp }: { searchParams: { all?: string; cari?: string; fatura?: string; durum?: string } }) {
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.receipt) return <div><PageHead title={tx('Collection')} /><NoAccess /></div>;
@@ -52,7 +54,7 @@ export default async function Tahsilat({ searchParams: sp }: { searchParams: { c
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Account')}</th><th>{tx('Type')}</th><th>{tx('Invoice')}</th><th>{tx('GL account')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Status')}</th><th /></tr></thead>
-            <tbody>{(rows ?? []).map((r: any) => (
+            <tbody>{firstRows(rows, sp).map((r: any) => (
               <tr key={r.id}>
                 <td className="code">{r.number}</td><td>{fmtDate(r.received_on)}</td>
                 <td><Link href={`/app/accounting/accounts/${r.party_id}`} className="hover:text-gold">{r.acc_parties?.name}</Link></td>
@@ -66,7 +68,7 @@ export default async function Tahsilat({ searchParams: sp }: { searchParams: { c
                     <form action={cancelReceipt} className="mt-1 flex gap-1"><input type="hidden" name="id" value={r.id} /><input name="reason" required placeholder={tx('Reason')} className="input !w-36 !py-1" /><button className="btn-danger !py-1 text-[12px]">{tx('Cancel record')}</button></form>
                   </details>)}</td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={rows?.length ?? 0} limit={300} />
           {!(rows ?? []).length && <Empty compact title={tx('No collections')} />}
         </div>
       </div>

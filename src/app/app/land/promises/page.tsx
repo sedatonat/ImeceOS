@@ -12,6 +12,8 @@ import { PROMISE_NAME, PROMISES, vowState, type Vow } from '@/lib/land';
 import { loadVows } from '@/lib/land-server';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { PeopleSelect, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
@@ -19,7 +21,7 @@ import { dropVow, keptVow, openVow, saveVow } from '../actions';
 import { VowPill } from './parts';
 import { only } from '@/lib/only';
 
-type SP = { p?: string; t?: string; id?: string; new?: string; edit?: string; parcel?: string; complaint?: string };
+type SP = { all?: string; p?: string; t?: string; id?: string; new?: string; edit?: string; parcel?: string; complaint?: string };
 
 /** What was promised to owners and neighbours, by whom and by when: said at the kitchen table, kept in one list. */
 export default async function Promises({ searchParams: sp }: { searchParams: SP }) {
@@ -47,7 +49,7 @@ export default async function Promises({ searchParams: sp }: { searchParams: SP 
           <section className="card overflow-hidden">
             <StatusTabs tabs={TABS.map((t) => ({ k: t.k, l: t.l, n: t.xs.length, tone: t.xs.length && 'tone' in t ? t.tone : undefined }))} cur={tab.k} href={(k) => url({ t: k === 'open' ? undefined : k })} />
             {tab.xs.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('What was promised')}</th><th className="hidden md:table-cell">{tx('Kind')}</th><th className="hidden text-end sm:table-cell">{tx('Amount')}</th><th className="hidden lg:table-cell">{tx('Who does it')}</th><th className="hidden sm:table-cell">{tab.k === 'done' ? tx('Kept on') : tx('Last day')}</th><th className="text-end">{tx('State')}</th></tr></thead>
-              <tbody>{tab.xs.slice(0, 300).map((v) => <tr key={v.id} className={`group ${sel?.id === v.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: v.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{v.what}</span><span className="block text-[12px] text-muted">{where(v)}<span className="sm:hidden">{v.amount ? ` · ${fmtMoney(v.amount)} ${v.currency}` : ''}{v.due_on ? ` · ${fmtDay(v.due_on)}` : ''}</span></span></Link></td><td className="hidden md:table-cell">{PROMISE_NAME[v.kind]}</td><td className="hidden whitespace-nowrap text-end tabular-nums sm:table-cell">{v.amount ? `${fmtMoney(v.amount)} ${v.currency}` : '—'}</td><td className="hidden lg:table-cell">{v.who ? people.name(v.who) : <span className="text-muted">{tx('nobody yet')}</span>}</td><td className="hidden whitespace-nowrap sm:table-cell">{tab.k === 'done' ? fmtDay(v.done_on) : v.due_on ? fmtDay(v.due_on) : <span className="text-muted">—</span>}</td><td className="text-end"><VowPill s={st(v)} v={v} today={today} /></td></tr>)}</tbody></table></div>
+              <tbody>{firstRows(tab.xs, sp).map((v) => <tr key={v.id} className={`group ${sel?.id === v.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: v.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{v.what}</span><span className="block text-[12px] text-muted">{where(v)}<span className="sm:hidden">{v.amount ? ` · ${fmtMoney(v.amount)} ${v.currency}` : ''}{v.due_on ? ` · ${fmtDay(v.due_on)}` : ''}</span></span></Link></td><td className="hidden md:table-cell">{PROMISE_NAME[v.kind]}</td><td className="hidden whitespace-nowrap text-end tabular-nums sm:table-cell">{v.amount ? `${fmtMoney(v.amount)} ${v.currency}` : '—'}</td><td className="hidden lg:table-cell">{v.who ? people.name(v.who) : <span className="text-muted">{tx('nobody yet')}</span>}</td><td className="hidden whitespace-nowrap sm:table-cell">{tab.k === 'done' ? fmtDay(v.done_on) : v.due_on ? fmtDay(v.due_on) : <span className="text-muted">—</span>}</td><td className="text-end"><VowPill s={st(v)} v={v} today={today} /></td></tr>)}</tbody></table><MoreRows of={tab.xs.length} /></div>
               : <Empty compact title={tx('Nothing here')} />}
           </section>
         </>}

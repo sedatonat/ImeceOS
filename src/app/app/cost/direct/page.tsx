@@ -8,11 +8,13 @@ import { fmtDate } from '@/lib/format';
 import { COST_TYPES, ctName, DC_TYPE_TR, loadProjects, STATUS_TR } from '@/lib/finance';
 import { Help, N0, ProjectBar } from '../nav';
 import { importAccounting, importEquipmentCharges, saveDirectCost, setDirectCostStatus } from '../fin-actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Direct costs (Procore Direct Costs): cost without a contract — payroll, expense, cash, internal hire, journal adjustment. */
-export default async function Dogrudan({ searchParams }: { searchParams: { p?: string; durum?: string; tur?: string; mesaj?: string; id?: string } }) {
+export default async function Dogrudan({ searchParams }: { searchParams: { all?: string; p?: string; durum?: string; tur?: string; mesaj?: string; id?: string } }) {
   const { supabase, user } = await requireActive();
   // A link from a journal entry names the record: open its project and show that one line.
   const one = searchParams.id ? (await supabase.from('fin_direct_costs').select('id, project_id').eq('id', searchParams.id).maybeSingle()).data : null;
@@ -70,10 +72,10 @@ export default async function Dogrudan({ searchParams }: { searchParams: { p?: s
             <span className="ms-auto text-muted">{tx('TRY total in list')} <b className="tabular-nums text-ink">{N0(tot)}</b></span>
           </div>
           <table className="tbl tbl-sticky min-w-full"><thead><tr><th className="w-8"></th><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Type')}</th><th>WPS</th><th>{tx('Cost type')}</th><th>{tx('Description')}</th><th>{tx('Company')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Curr.')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{list.map((d) => <tr key={d.id}>
+            <tbody>{firstRows(list, searchParams).map((d) => <tr key={d.id}>
               <td>{d.status === 'pending' && <input type="checkbox" name="ids" value={d.id} disabled={own && d.created_by === user.id} title={own && d.created_by === user.id ? tx('The preparer cannot approve') : ''} />}</td>
               <td className="code">{d.number}</td><td>{fmtDate(d.cost_date)}</td><td className="text-[12px]">{DC_TYPE_TR[d.dc_type]}{d.source === 'equipment' && <span className="ms-1 chip">EQ</span>}{d.source === 'accounting' && <span className="ms-1 chip" title={d.import_batch ?? ''}>MUH</span>}</td><td className="code">{d.wps_code}</td><td className="text-[12px]">{ctName(d.cost_type)}</td>
-              <td>{d.description}</td><td className="text-[12px]">{(d as any).vendors?.name ?? '—'}</td><td className="text-end tabular-nums">{N0(Number(d.amount))}</td><td>{d.currency}</td><td><StatusPill s={d.status} label={STATUS_TR[d.status]} /></td></tr>)}</tbody></table>
+              <td>{d.description}</td><td className="text-[12px]">{(d as any).vendors?.name ?? '—'}</td><td className="text-end tabular-nums">{N0(Number(d.amount))}</td><td>{d.currency}</td><td><StatusPill s={d.status} label={STATUS_TR[d.status]} /></td></tr>)}</tbody></table><MoreRows of={list.length} />
           {!list.length && <Empty title={tx('No direct costs')} text={tx('Enter costs not tied to a contract here; import Equipment internal hire with one click.')} />}
         </form>
         <Help>

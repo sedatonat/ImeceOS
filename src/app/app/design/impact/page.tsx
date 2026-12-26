@@ -9,12 +9,14 @@ import { fmtDay } from '@/lib/format';
 import { byWeight, EFFECT_NAME, EFFECT_TONE, EFFECTS, pending, touched, TRACE_NAME, traces, type Impact, type Trace } from '@/lib/impact';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { saveEffect } from '../actions';
 
-type SP = { p?: string; d?: string; t?: string; id?: string };
+type SP = { all?: string; p?: string; d?: string; t?: string; id?: string };
 const SPANS = [30, 60, 180];
 
 /** A drawing got a new revision: who still builds, orders, makes or inspects by the older one? */
@@ -41,11 +43,11 @@ export default async function ImpactPage({ searchParams: sp }: { searchParams: S
         <section className="card overflow-hidden">
           <StatusTabs tabs={TABS.map((t) => ({ k: t.k, l: t.l, n: t.xs.length, tone: t.xs.length ? t.tone : undefined }))} cur={tab.k} href={(k) => url({ t: k === 'open' ? undefined : k })} />
           {tab.xs.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Drawing')}</th><th className="hidden sm:table-cell">{tx('New revision')}</th><th className="hidden md:table-cell">{tab.k === 'seen' ? tx('What it means') : tx('Still follows the old one')}</th><th className="hidden lg:table-cell">{tx('Discipline')}</th></tr></thead>
-            <tbody>{tab.xs.slice(0, 200).map((x) => <tr key={x.document_id} className={`group ${sel?.document_id === x.document_id ? 'bg-gold/10' : ''}`}>
+            <tbody>{firstRows(tab.xs, sp).map((x) => <tr key={x.document_id} className={`group ${sel?.document_id === x.document_id ? 'bg-gold/10' : ''}`}>
               <td><Link href={url({ id: x.document_id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{x.title}</span><span className="block text-[12px] text-muted"><span className="code">{x.number}</span>{!sp.p && <> · {projects.of(x.project_id)?.name}</>}</span><span className="block text-[12px] sm:hidden">{x.before} → {x.rev} · {fmtDay(x.on_day)}</span><span className="block text-[12px] text-muted md:hidden">{x.effect ? EFFECT_NAME[x.effect] : traces(x).join(' · ')}</span></Link></td>
               <td className="hidden whitespace-nowrap sm:table-cell"><span className="block tabular-nums">{x.before} → <b>{x.rev}</b></span><span className="flex items-center gap-2 text-[12px] text-muted">{fmtDay(x.on_day)}<Valid x={x} /></span></td>
               <td className="hidden md:table-cell">{x.effect ? <><Pill tone={EFFECT_TONE[x.effect]}>{EFFECT_NAME[x.effect]}</Pill>{x.note && <span className="mt-1 block text-[12px] text-muted">{x.note}</span>}</> : <span className="flex flex-wrap gap-1.5">{traces(x).map((t) => <Pill key={t} tone={x.released ? 'warn' : 'muted'}>{t}</Pill>)}{!touched(x) && <span className="text-muted">—</span>}</span>}</td>
-              <td className="hidden lg:table-cell">{names.disc(x.discipline ?? '')}</td></tr>)}</tbody></table></div>
+              <td className="hidden lg:table-cell">{names.disc(x.discipline ?? '')}</td></tr>)}</tbody></table><MoreRows of={tab.xs.length} /></div>
             : <Empty icon={BadgeCheck} title={tab.k === 'open' ? tx('Nobody works from an old revision') : tx('Nothing here')} text={tab.k === 'open' ? tx('Every drawing that was revised in the last {n} days has been looked at, or nobody holds the older one.', { n: span }) : undefined} />}
         </section>
       </div>

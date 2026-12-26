@@ -6,6 +6,8 @@ import { TQL_EXAMPLES, TQL_FIELDS, isLate, parseTql, prioLabel, runTql } from '@
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { deleteFilter, saveFilterV2 } from '../actions';
 import { Avatar, Due, Empty, KeyLink, NotInstalled, StatusPill, TypeBadge } from '../ui';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { fmtDay } from '@/lib/format';
 import DeleteButton from '@/components/DeleteButton';
@@ -13,7 +15,7 @@ import DeleteButton from '@/components/DeleteButton';
 export const dynamic = 'force-dynamic';
 
 /** Query (TQL, the Jira JQL counterpart) + saved filters. The list view is fed from here too. */
-export default async function Search({ searchParams }: { searchParams: { q?: string; text?: string; filter?: string; ok?: string; err?: string; csv?: string } }) {
+export default async function Search({ searchParams }: { searchParams: { all?: string; q?: string; text?: string; filter?: string; ok?: string; err?: string; csv?: string } }) {
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;
@@ -62,7 +64,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
         {shown.length ? (
           <div className="card overflow-x-auto"><table className="tbl min-w-[900px]">
             <thead><tr><th>{tx('Item type')}</th><th>{tx('Key')}</th><th>{tx('Summary')}</th><th>{tx('Status')}</th><th>{tx('Assigned to')}</th><th>{tx('Priority')}</th><th>{tx('Due')}</th><th>{tx('Space')}</th><th>{tx('Last updated')}</th></tr></thead>
-            <tbody>{shown.map((i) => (
+            <tbody>{firstRows(shown, searchParams).map((i) => (
               <tr key={i.id} className={isLate(i) ? 'bg-danger/5' : ''}>
                 <td><TypeBadge t={i.type_code} /></td><td><KeyLink k={i.key} /></td>
                 <td><Link href={`/app/tasks/i/${i.key}`} className="hover:text-gold">{i.title}</Link>{i.labels.length > 0 && <span className="ms-1 text-[11px] text-muted">{i.labels.join(' · ')}</span>}</td>
@@ -71,7 +73,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
                 <td className="text-[12px]">{prioLabel(i.priority)}</td><td><Due i={i} /></td>
                 <td><Link href={`/app/tasks/s/${spaces[i.space_id]?.key}`} className="font-mono text-[12px] text-muted hover:text-gold">{spaces[i.space_id]?.key}</Link></td>
                 <td className="text-[12px] text-muted">{fmtDay(i.updated_at)}</td>
-              </tr>))}</tbody></table></div>
+              </tr>))}</tbody></table><MoreRows of={shown.length} /></div>
         ) : !tql.error && <Empty t={tx('No tasks match the query.')} />}
       </div>
     </div>

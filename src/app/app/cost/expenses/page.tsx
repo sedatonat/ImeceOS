@@ -6,12 +6,14 @@ import { CATEGORY } from '@/lib/expense';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import ConfirmButton from '@/components/ConfirmButton';
 import { addExpense, addReceipt, decideExpense, withdrawExpense } from './actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 
 const ST: Record<string, string> = L({ pending: 'Pending approval', approved: 'Payable', paid: 'Paid', rejected: 'Rejected' });
 
 /** Expense claim: the person records what they paid out of pocket, an authorised user approves and marks it paid. */
-export default async function Expenses({ searchParams }: { searchParams: { durum?: string } }) {
+export default async function Expenses({ searchParams }: { searchParams: { all?: string; durum?: string } }) {
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: decides }, { data: projects }, { data: people }, { data: files }] = await Promise.all([
@@ -55,7 +57,7 @@ export default async function Expenses({ searchParams }: { searchParams: { durum
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>{tx('Who')}</th><th>{tx('Date')}</th><th>{tx('Type')}</th><th>{tx('Description')}</th><th>{tx('Project')}</th><th className="num">{tx('Amount')}</th><th>{tx('Entry')}</th><th>{tx('Status')}</th><th /></tr></thead>
-            <tbody>{shown.map((x) => { const mine = x.requested_by === user.id; return (
+            <tbody>{firstRows(shown, searchParams).map((x) => { const mine = x.requested_by === user.id; return (
               <tr key={x.id}>
                 <td>{who(x.requested_by)}</td><td>{fmtDate(x.spent_on)}</td><td>{CATEGORY[x.category]}</td><td>{x.description}</td>
                 <td>{(projects ?? []).find((p) => p.id === x.project_id)?.job_no ?? '—'}</td>
@@ -78,7 +80,7 @@ export default async function Expenses({ searchParams }: { searchParams: { durum
                   </div>
                 </td>
               </tr>); })}</tbody>
-          </table>
+          </table><MoreRows of={shown.length} />
           {!shown.length && <Empty compact title={tx('No expenses in this list')} />}
         </div>
       </div>

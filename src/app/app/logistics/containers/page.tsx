@@ -13,12 +13,14 @@ import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
 import { loadBoxes, loadTariffs, type Tariff } from '@/lib/supply-gaps-server';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { billBox, dropTariff, saveTariff, setBox, stepBox, undoBox } from './actions';
 import { numberInput } from '@/lib/number';
 
-type SP = { v?: string; id?: string };
+type SP = { all?: string; v?: string; id?: string };
 const STEPS: BoxStage[] = ['customs', 'road', 'full', 'empty', 'back']; // the points a box passes, in order
 const cash = (n: number, cur: string | null) => `${fmtMoney(n)} ${cur ?? ''}`.trim();
 
@@ -52,14 +54,14 @@ export default async function Containers({ searchParams: sp }: { searchParams: S
         <div className="card">
           <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k === 'run' ? undefined : k, id: undefined })} tabs={[{ k: 'run', l: tx('Clock is running'), n: running.length, tone: late.length ? 'danger' : 'ok' }, { k: 'coming', l: tx('Not at the port yet'), n: coming.length, tone: 'info' }, { k: 'done', l: tx('Handed back'), n: done.length, tone: 'muted' }, { k: 'terms', l: tx('Free time and rates'), n: tariffs.length }]} /></div>
           {view === 'terms' ? <Tariffs /> : !rows.length ? <Empty title={view === 'run' ? tx('No container is waiting anywhere') : tx('No containers.')} text={view === 'coming' ? undefined : tx('Containers are added on the voyage; the clock starts with the day they reach the port.')} />
-            : <ul className="divide-y divide-border/60">{rows.slice(0, 150).map((b) => (
+            : <ul className="divide-y divide-border/60">{firstRows(rows, sp).map((b) => (
               <li key={b.id}><Link href={url({ id: b.id })} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 lg:grid-cols-[minmax(0,1fr)_190px_150px_120px_140px] ${sel?.id === b.id ? 'bg-gold/10' : ''}`}>
                 <span className="min-w-0"><b className="block truncate font-medium">{title(b)}</b><span className="block truncate text-[12px] text-muted"><span className="font-mono">{b.no}</span>{` · ${[BOX_SIZE[b.size], b.line, `${b.from ?? '?'} → ${b.to ?? '?'}`, projects.of(b.project_id)?.name].filter(Boolean).join(' · ')}`}</span></span>
                 <span className="hidden min-w-0 lg:block"><span className="block truncate">{view === 'done' ? tx('handed back on {d}', { d: fmtDay(b.back_on) }) : view === 'coming' ? (b.eta ? tx('expected on {d}', { d: fmtDay(b.eta) }) : tx('no date yet')) : waits[stageOf(b)]}</span>{view === 'run' && b.trouble && <span className="block truncate text-[12px] text-danger">{b.trouble}</span>}{view === 'done' && b.reason && overDays(b, today) > 0 && <span className="block truncate text-[12px] text-muted">{LATE_REASON[b.reason]}</span>}</span>
                 <span className="hidden lg:block">{b.port_on ? <Clock b={b} /> : null}</span>
                 <span className="hidden text-end tabular-nums lg:block">{b.billed ? cash(b.billed, b.billed_cur) : overDays(b, today) > 0 && b.steps.length ? cash(dueSoFar(b, today), b.cur) : ''}{billedTooMuch(b, today) && <span className="block text-[12px] text-danger">{tx('charged too much')}</span>}</span>
                 <span className="text-end">{b.port_on ? <Pill tone={b.back_on && (left(b) ?? 0) >= 0 ? 'muted' : tone(b)}>{says(b)}</Pill> : null}</span></Link></li>))}</ul>}
-          {view !== 'terms' && rows.length > 150 && <p className="border-t border-border/60 px-4 py-2 text-[12px] text-muted">{tx('The first {n} of {total} are listed.', { n: 150, total: rows.length })}</p>}
+          {view !== 'terms' && <MoreRows of={rows.length} />}
         </div>
       </div>
       {sel && <Panel b={sel} />}

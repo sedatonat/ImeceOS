@@ -5,6 +5,8 @@ import { Empty, Field, Pill, Section, Select, SidePanel, StatusPill, StatusTabs 
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { handleTicket, openTicket, saveAsset } from './actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 
@@ -21,7 +23,7 @@ function late(t: any, now: number) {
   return null;
 }
 
-export default async function IT({ searchParams }: { searchParams: { durum?: string; id?: string; q?: string } }) {
+export default async function IT({ searchParams }: { searchParams: { all?: string; durum?: string; id?: string; q?: string } }) {
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;
@@ -86,11 +88,11 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
             <div className="overflow-x-auto">
               <table className="tbl">
                 <thead><tr><th>{tx('Tag')}</th><th>{tx('Category type')}</th><th>Model</th><th>{tx('Used by')}</th><th>{tx('Warranty')}</th><th>{tx('Status')}</th></tr></thead>
-                <tbody>{list.slice(0, 200).map((a) => (
+                <tbody>{firstRows(list, searchParams).map((a) => (
                   <tr key={a.id}><td><Link href={`/app/it?id=${a.id}`} scroll={false} className="code text-gold hover:underline">{a.tag}</Link></td><td>{a.kind === 'laptop' ? tx('Laptop') : a.kind}</td><td>{a.model ?? '—'}</td><td>{a.holder ?? '—'}{a.employee_id && <span className="ms-1 text-[11px] text-ok" title={tx('Linked to employee card')}>●</span>}</td><td>{fmtDate(a.warranty_end)}</td><td><StatusPill s={a.status} label={AST[a.status]} /></td></tr>))}</tbody>
               </table>
             </div>
-            {list.length > 200 && <p className="border-t border-border px-4 py-2.5 text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</p>}
+            <MoreRows of={list.length} />
           {!list.length && <Empty compact title={tx('No asset records')} />}
           </Section>)}
       </div>

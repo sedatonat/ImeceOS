@@ -15,6 +15,8 @@ import { loadProjects } from '@/lib/design-server';
 import { amountInput, fmtDay, fmtMoney, fmtNum, pctText } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { money, sums } from '../../financing/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
@@ -22,7 +24,7 @@ import { PeopleSelect, ProjectPick } from '../parts';
 import { addPaper, dropDamage, dropPaper, reportDamage, saveDamage, skipHint, stepDamage, tickPaper, undoDamage } from './actions';
 import { only } from '@/lib/only';
 
-type SP = { p?: string; t?: string; id?: string; new?: string; edit?: string; source?: string };
+type SP = { all?: string; p?: string; t?: string; id?: string; new?: string; edit?: string; source?: string };
 const CURRENCIES = ['TRY', 'USD', 'EUR', 'RUB', 'IQD'];
 
 /** Damages an insurer pays for: told in time, with the papers he asks for, until the money is there. */
@@ -59,10 +61,10 @@ export default async function Damages({ searchParams: sp }: { searchParams: SP }
           <section className="card overflow-hidden">
             <StatusTabs cur={tab.k} href={(k) => url({ t: k })} tabs={TABS.map((t) => ({ k: t.k, l: t.l, n: t.xs.length, tone: t.tone }))} />
             {tab.xs.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Damage')}</th><th className="hidden md:table-cell">{tx('Insurance policy')}</th><th className="hidden text-end sm:table-cell">{tx('Amount')}</th><th className="hidden lg:table-cell">{tx('In charge')}</th><th className="hidden text-end sm:table-cell">{tab.k === 'closed' ? tx('Result') : tx('Next step')}</th></tr></thead>
-              <tbody>{tab.xs.slice(0, 300).map((l) => { const d = l.d, amount = d.state === 'paid' ? d.paid : d.offered ?? d.claimed ?? d.guess; return <tr key={d.id} className={`group ${sel?.d.id === d.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: d.id })} scroll={false} className="block"><span className="line-clamp-2 font-medium group-hover:text-gold">{d.what}</span><span className="block text-[11px] text-muted">{[d.number, DAMAGE_NAME[d.kind], fmtDay(d.on_day), d.place].filter(Boolean).join(' · ')}</span><span className="mt-1 block sm:hidden"><NextPill l={l} /></span></Link></td>
+              <tbody>{firstRows(tab.xs, sp).map((l) => { const d = l.d, amount = d.state === 'paid' ? d.paid : d.offered ?? d.claimed ?? d.guess; return <tr key={d.id} className={`group ${sel?.d.id === d.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: d.id })} scroll={false} className="block"><span className="line-clamp-2 font-medium group-hover:text-gold">{d.what}</span><span className="block text-[11px] text-muted">{[d.number, DAMAGE_NAME[d.kind], fmtDay(d.on_day), d.place].filter(Boolean).join(' · ')}</span><span className="mt-1 block sm:hidden"><NextPill l={l} /></span></Link></td>
                 <td className="hidden max-w-[260px] text-[13px] md:table-cell">{l.policy ? <><span className="block">{l.policy.title}</span><span className="block text-[11px] text-muted">{[l.policy.issuer, l.policy.ref_no].filter(Boolean).join(' · ')}</span></> : <span className="text-danger">{tx('no policy is chosen')}</span>}</td>
                 <td className="hidden whitespace-nowrap text-end text-[13px] tabular-nums sm:table-cell">{amount !== null ? money(amount, d.currency) : '—'}<span className="block text-[11px] text-muted">{d.state === 'paid' ? tx('paid') : d.offered !== null ? tx('offered') : d.claimed !== null ? tx('asked for') : amount !== null ? tx('our guess') : ''}</span></td>
-                <td className="hidden whitespace-nowrap text-[13px] lg:table-cell">{people.name(d.owner_id)}</td><td className="hidden text-end sm:table-cell"><NextPill l={l} />{l.next === 'closed' ? <span className="mt-0.5 block text-[11px] text-muted">{fmtDay(d.closed_on)}</span> : l.lapses <= LAPSE_SOON && <span className="mt-0.5 block text-[11px] text-danger">{tx('the claim lapses on {d}', { d: fmtDay(d.lapses_on) })}</span>}</td></tr>; })}</tbody></table></div>
+                <td className="hidden whitespace-nowrap text-[13px] lg:table-cell">{people.name(d.owner_id)}</td><td className="hidden text-end sm:table-cell"><NextPill l={l} />{l.next === 'closed' ? <span className="mt-0.5 block text-[11px] text-muted">{fmtDay(d.closed_on)}</span> : l.lapses <= LAPSE_SOON && <span className="mt-0.5 block text-[11px] text-danger">{tx('the claim lapses on {d}', { d: fmtDay(d.lapses_on) })}</span>}</td></tr>; })}</tbody></table><MoreRows of={tab.xs.length} /></div>
               : <Empty compact icon={ShieldCheck} title={tx('Nothing here')} />}
           </section>
           {bare.length > 0 && <section className="card overflow-hidden"><header className="border-b border-border/70 px-4 py-3"><h2 className="text-[14px] font-semibold">{tx('What no policy pays for today')}</h2><p className="text-[12px] text-muted">{tx('If this happens on one of these sites, we pay it ourselves')}</p></header>

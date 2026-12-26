@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
@@ -9,7 +11,7 @@ import { addOperator, toggleOperator } from '../actions';
 export const dynamic = 'force-dynamic';
 
 /** Operators: certificate type, number, expiry, classes allowed. Certificate / class fit is checked at usage entry (ToolWatch certification management). */
-export default async function Operators({ searchParams: sp }: { searchParams: { ok?: string; err?: string } }) {
+export default async function Operators({ searchParams: sp }: { searchParams: { all?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -21,12 +23,12 @@ export default async function Operators({ searchParams: sp }: { searchParams: { 
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[860px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Name'), tx('Employer'), tx('Staff no.'), tx('Licence / certificate'), tx('No.'), tx('Expiry'), tx('Classes'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
-            <tbody>{(data ?? []).map((o: any) => (
+            <tbody>{firstRows(data, sp).map((o: any) => (
               <tr key={o.id} className={`border-t border-border/70 ${o.is_active ? '' : 'opacity-50'}`}><td className="px-3 py-2">{o.name}</td><td className="px-3 py-2">{o.employer_vendor_id ? L.vn[o.employer_vendor_id] : tx('Our own staff')}</td><td className="px-3 py-2">{o.employee_no ?? '—'}</td>
                 <td className="px-3 py-2">{CERT[o.cert_type] ?? o.cert_type ?? '—'}</td><td className="px-3 py-2 font-mono">{o.cert_no ?? '—'}</td>
                 <td className={`px-3 py-2 ${o.cert_expires && o.cert_expires < t ? 'text-danger' : o.cert_expires && o.cert_expires < soon ? 'text-warn' : ''}`}>{fmtDay(o.cert_expires)}</td>
                 <td className="px-3 py-2">{(o.classes ?? []).map((c: string) => L.cls[c]?.name ?? c).join(', ')}</td>
-                <td className="px-3 py-2"><form action={toggleOperator.bind(null, o.id, !o.is_active)}><button className="text-[12px] text-gold">{o.is_active ? tx('Set inactive') : tx('Set active')}</button></form></td></tr>))}</tbody></table>
+                <td className="px-3 py-2"><form action={toggleOperator.bind(null, o.id, !o.is_active)}><button className="text-[12px] text-gold">{o.is_active ? tx('Set inactive') : tx('Set active')}</button></form></td></tr>))}</tbody></table><MoreRows of={data?.length ?? 0} />
         </div>
         <form action={addOperator} className="card h-fit space-y-2 p-4">
           <p className="font-semibold">{tx('New operator')}</p>

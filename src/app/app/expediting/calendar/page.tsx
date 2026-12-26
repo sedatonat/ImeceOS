@@ -3,9 +3,11 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtDay, pctText } from '@/lib/format';
+import { fmtDay, pctText } from '@/lib/format';
 import { STAGES, kraljic, KRAL_ORDER } from '@/lib/procstages';
 import { saveSchedule, saveStages } from '../actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { loadPackageFloats } from '@/lib/proc-float-load';
 import { simulateDelivery, seedOf } from '@/lib/sched-risk';
@@ -13,7 +15,7 @@ import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
 
 /** Procurement schedule (MAS/MEM): 11 stages per package · baseline / forecast / actual. Red when there is no actual date and the forecast is past baseline. */
-export default async function Takvim({ searchParams }: { searchParams: { p?: string; k?: string } }) {
+export default async function Takvim({ searchParams }: { searchParams: { all?: string; p?: string; k?: string } }) {
   const { supabase } = await requireActive();
   const [{ data: sched }, { data: st }, { data: projects }, { data: mrs }, { data: pos }] = await Promise.all([
     supabase.from('proc_schedule').select('*').order('package_code'),
@@ -46,11 +48,11 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
         </section>
         <section className="card overflow-x-auto p-2">
           <table className="tbl text-[11px]"><thead><tr><th>{tx('Package')}</th><th>{tx('Title')}</th><th>{tx('Criticality')}</th><th>Kraljic</th><th className="text-end">{tx('Lead (wk)')}</th><th>ROS</th><th>{tx('Latest order')}</th><th className="text-end" title={tx('Days between ROS and expected delivery; negative = late')}>{tx('Float (d)')}</th><th title={tx('Simulated delivery date, 50 % / 80 % confidence (triangular lead time, 2000 runs)')}>P50 / P80</th><th className="text-end" title={tx('Share of simulated runs delivered on or before ROS')}>{tx('P(ROS)')}</th>{STAGES.map((s, i) => <th key={i} className="!px-1 text-center">{i + 1}. {s}</th>)}</tr></thead>
-            <tbody>{list.map((p: any) => (
-              <tr key={p.id}><td><Link href={`?p=${p.id}`} className="font-mono text-gold">{p.package_code}</Link></td><td>{p.title}</td><td>{p.criticality === 'long_lead' ? tx('Long lead') : p.criticality === 'critical' ? tx('Critical') : tx('Normal')}</td><td className={kq(p)?.tone ?? 'text-muted'} title={kq(p)?.note}>{kq(p)?.l ?? '—'}</td><td className="text-end">{p.lead_weeks ?? ''}</td>
-                {(() => { const f = fl(p.id); return <><td className="whitespace-nowrap">{fmtDate(f?.ros)}</td><td className={`whitespace-nowrap ${f?.latestOrder && !p.po_id && f.latestOrder < today ? 'text-danger' : ''}`}>{fmtDate(f?.latestOrder)}</td><td className={`text-end tabular-nums ${f?.float == null ? 'text-muted' : f.float < 0 ? 'font-semibold text-danger' : f.float < 14 ? 'text-warn' : 'text-ok'}`} title={f?.expected ? tx('expected {d}', { d: fmtDay(f.expected) }) : undefined}>{f?.basis === 'delivered' ? '✓' : f?.float ?? '—'}</td>{(() => { const m = mc.get(p.id); return <><td className="whitespace-nowrap">{m ? <>{fmtDate(m.p50)}<span className="block text-muted">{fmtDate(m.p80)}</span></> : '—'}</td><td className={`text-end tabular-nums ${m?.pMeet == null ? 'text-muted' : m.pMeet < 0.5 ? 'font-semibold text-danger' : m.pMeet < 0.8 ? 'text-warn' : 'text-ok'}`}>{m?.pMeet == null ? '—' : pctText(Math.round(m.pMeet * 100))}</td></>; })()}</>; })()}
+            <tbody>{firstRows(list, searchParams).map((p: any) => (
+              <tr key={p.id}><td><Link href={`?p=${p.id}`} className="font-mono text-gold">{p.package_code}</Link></td><td className="min-w-[220px]">{p.title}</td><td>{p.criticality === 'long_lead' ? tx('Long lead') : p.criticality === 'critical' ? tx('Critical') : tx('Normal')}</td><td className={kq(p)?.tone ?? 'text-muted'} title={kq(p)?.note}>{kq(p)?.l ?? '—'}</td><td className="text-end">{p.lead_weeks ?? ''}</td>
+                {(() => { const f = fl(p.id); return <><td className="whitespace-nowrap">{fmtDay(f?.ros)}</td><td className={`whitespace-nowrap ${f?.latestOrder && !p.po_id && f.latestOrder < today ? 'text-danger' : ''}`}>{fmtDay(f?.latestOrder)}</td><td className={`text-end tabular-nums ${f?.float == null ? 'text-muted' : f.float < 0 ? 'font-semibold text-danger' : f.float < 14 ? 'text-warn' : 'text-ok'}`} title={f?.expected ? tx('expected {d}', { d: fmtDay(f.expected) }) : undefined}>{f?.basis === 'delivered' ? '✓' : f?.float ?? '—'}</td>{(() => { const m = mc.get(p.id); return <><td className="whitespace-nowrap">{m ? <>{fmtDay(m.p50)}<span className="block text-muted">{fmtDay(m.p80)}</span></> : '—'}</td><td className={`text-end tabular-nums ${m?.pMeet == null ? 'text-muted' : m.pMeet < 0.5 ? 'font-semibold text-danger' : m.pMeet < 0.8 ? 'text-warn' : 'text-ok'}`}>{m?.pMeet == null ? '—' : pctText(Math.round(m.pMeet * 100))}</td></>; })()}</>; })()}
                 {STAGES.map((_, i) => { const c = cell(p.id, i + 1); const late = c && !c.actual && ((c.forecast ?? c.baseline) ?? '9999') < today; const slip = c?.baseline && c?.forecast && c.forecast > c.baseline;
-                  return <td key={i} className={`!px-1 text-center ${c?.actual ? 'text-ok' : late ? 'text-danger' : slip ? 'text-warn' : 'text-muted'}`}>{c?.actual ? fmtDate(c.actual) : c?.forecast ? fmtDate(c.forecast) : c?.baseline ? fmtDate(c.baseline) : '·'}</td>; })}</tr>))}</tbody></table>
+                  return <td key={i} className={`!px-1 text-center ${c?.actual ? 'text-ok' : late ? 'text-danger' : slip ? 'text-warn' : 'text-muted'}`}>{c?.actual ? fmtDay(c.actual) : c?.forecast ? fmtDay(c.forecast) : c?.baseline ? fmtDay(c.baseline) : '·'}</td>; })}</tr>))}</tbody></table><MoreRows of={list.length} />
           {!sched?.length && <p className="p-3 text-sm text-muted">{tx('No packages.')}</p>}
         </section>
 
@@ -59,7 +61,7 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
           if (!all.length) return null;
           const min = Date.parse(all.reduce((a, b) => (a < b ? a : b))) - 7 * 864e5, max = Date.parse(all.reduce((a, b) => (a > b ? a : b))) + 7 * 864e5;
           const W = 900, LBL = 150, x = (d: string) => LBL + ((Date.parse(d) - min) / (max - min)) * (W - LBL - 10);
-          const rows = sel ? STAGES.map((s, i) => ({ k: `${i + 1}. ${s}`, cs: [cell(sel.id, i + 1)].filter(Boolean) as any[] })) : list.map((p: any) => ({ k: `${kq(p) ? kq(p)!.l[0] + ' · ' : ''}${p.package_code}`, cs: (st ?? []).filter((c) => c.schedule_id === p.id) }));
+          const rows = sel ? STAGES.map((s, i) => ({ k: `${i + 1}. ${s}`, cs: [cell(sel.id, i + 1)].filter(Boolean) as any[] })) : firstRows(list, searchParams).map((p: any) => ({ k: `${kq(p) ? kq(p)!.l[0] + ' · ' : ''}${p.package_code}`, cs: (st ?? []).filter((c) => c.schedule_id === p.id) }));
           const H = 22 * rows.length + 30;
           const months: string[] = []; for (let t = min; t <= max; t += 30 * 864e5) months.push(new Date(t).toISOString().slice(0, 7));
           return (

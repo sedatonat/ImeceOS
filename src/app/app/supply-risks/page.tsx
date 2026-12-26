@@ -7,6 +7,8 @@ import { fmtDate } from '@/lib/format';
 import { riskLevel } from '@/lib/vendorscore';
 import { RISK_CATEGORIES, RISK_RESPONSES } from '@/lib/supply-risk';
 import { saveSupplyRisk } from './actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
@@ -15,7 +17,7 @@ const LVL = (s: number) => ({ high: tx('High'), medium: tx('Medium'), low: tx('L
 const CELL = { high: 'bg-danger/25', medium: 'bg-warn/25', low: 'bg-ok/20' } as const;
 
 /** Supply risk register: list, 5×5 heat map and form. Opened from the single-source alert with the package filled in. */
-export default async function SupplyRisks({ searchParams }: { searchParams: { durum?: string; kat?: string; q?: string; id?: string; new?: string; schedule?: string; category?: string; p?: string; i?: string } }) {
+export default async function SupplyRisks({ searchParams }: { searchParams: { all?: string; durum?: string; kat?: string; q?: string; id?: string; new?: string; schedule?: string; category?: string; p?: string; i?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: can }, { data: projects }, { data: vendors }, { data: pos }, { data: pkgs }, { data: people }] = await Promise.all([
@@ -61,7 +63,7 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { du
             <div className="card overflow-x-auto">
               <table className="tbl min-w-full">
                 <thead><tr><th>{tx('Risk')}</th><th>{tx('Linked to')}</th><th className="num">{tx('Score')}</th><th>{tx('Response')}</th><th>{tx('Owner')}</th><th>{tx('Review')}</th><th className="num">{tx('Residual')}</th><th>{tx('Status')}</th></tr></thead>
-                <tbody>{shown.map((r) => (
+                <tbody>{firstRows(shown, searchParams).map((r) => (
                   <tr key={r.id}>
                     <td><Link href={qs({ id: r.id })} className="text-gold hover:underline">{r.title}</Link><span className="block text-[11px] text-muted">{CAT[r.category]}{r.item ? ` · ${r.item}` : ''}</span></td>
                     <td className="text-[12px]">{[r.projects?.job_no, r.proc_schedule?.package_code, r.vendors?.name].filter(Boolean).join(' · ') || '—'}{r.po_id && <Link href={`/app/orders/${r.po_id}`} className="block code text-gold">{r.po?.number}</Link>}</td>
@@ -72,7 +74,7 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { du
                     <td className="num text-[12px]">{r.residual_probability && r.residual_impact ? r.residual_probability * r.residual_impact : '—'}</td>
                     <td><StatusPill s={r.status === 'open' ? 'open' : 'closed'} label={r.status === 'open' ? tx('Open') : tx('Closed')} /></td>
                   </tr>))}</tbody>
-              </table>
+              </table><MoreRows of={shown.length} />
               {!shown.length && <Empty title={tx('No supply risks')} />}
             </div>
           </div>

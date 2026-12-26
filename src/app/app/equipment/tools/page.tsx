@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -10,7 +12,7 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Custody of small tools and measuring instruments (Hilti ON!Track / ToolWatch): to whom, which project, when due back. A tool with expired calibration cannot be issued. */
-export default async function Tools({ searchParams: sp }: { searchParams: { ok?: string; err?: string } }) {
+export default async function Tools({ searchParams: sp }: { searchParams: { all?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -38,12 +40,12 @@ export default async function Tools({ searchParams: sp }: { searchParams: { ok?:
           </div>
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[900px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Tool'), tx('To'), tx('Project'), tx('Issued on'), tx('Due back'), tx('Status'), tx('Take back')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
-              <tbody>{(co.data ?? []).map((x: any) => (
+              <tbody>{firstRows(co.data, sp).map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2"><Link className="font-mono text-gold" href={`/app/equipment/assets/${A[x.asset_id]?.code}`}>{A[x.asset_id]?.code}</Link> {A[x.asset_id]?.name}</td>
                   <td className="px-3 py-2">{x.to_name} <span className="text-muted">({x.to_kind === 'PERSON' ? tx('person') : x.to_kind === 'VENDOR' ? tx('subcontractor') : tx('project')})</span></td><td className="px-3 py-2">{L.pj[x.project_id]?.job_no ?? '—'}</td>
                   <td className="whitespace-nowrap px-3 py-2">{fmtDay(x.out_at)}</td><td className={`px-3 py-2 ${x.status === 'OUT' && x.due_back && x.due_back < t ? 'font-semibold text-danger' : ''}`}>{fmtDay(x.due_back)}</td>
                   <td className="px-3 py-2"><Pill p={pill(TOOL_STATUS, x.status)} />{x.back_condition && <span className="ms-1 text-muted">{x.back_condition}</span>}</td>
-                  <td className="px-3 py-2">{x.status === 'OUT' && <form action={returnTool.bind(null, x.id)} className="flex gap-1"><select name="status" className="input !py-1 text-[12px]"><option value="RETURNED">{tx('Intact')}</option><option value="DAMAGED">{tx('Damaged')}</option><option value="LOST">{tx('Lost item')}</option></select><input name="back_condition" placeholder={tx('condition')} className="input !w-28 !py-1 text-[12px]" /><button className="text-[12px] text-gold">{tx('Receive')}</button></form>}</td></tr>))}</tbody></table>
+                  <td className="px-3 py-2">{x.status === 'OUT' && <form action={returnTool.bind(null, x.id)} className="flex gap-1"><select name="status" className="input !py-1 text-[12px]"><option value="RETURNED">{tx('Intact')}</option><option value="DAMAGED">{tx('Damaged')}</option><option value="LOST">{tx('Lost item')}</option></select><input name="back_condition" placeholder={tx('condition')} className="input !w-28 !py-1 text-[12px]" /><button className="text-[12px] text-gold">{tx('Receive')}</button></form>}</td></tr>))}</tbody></table><MoreRows of={co.data?.length ?? 0} limit={300} />
           </div>
         </section>
         <form action={checkoutTool} className="card h-fit space-y-2 p-4">

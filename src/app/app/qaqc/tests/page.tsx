@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -12,7 +14,7 @@ import { numberInput } from '@/lib/number';
 export const dynamic = 'force-dynamic';
 
 /** Test register: sample → expected result date (cube 7/28) → result (pass / fail automatically from the limit) → NCR if failed. Instruments past calibration cannot be selected. */
-export default async function Tests({ searchParams: sp }: { searchParams: { tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Tests({ searchParams: sp }: { searchParams: { all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -47,7 +49,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
         {list.length ? (
           <div className="card overflow-x-auto"><table className="tbl min-w-[900px]">
             <thead><tr><th>{tx('No.')}</th><th>{tx('Test')}</th><th>{tx('Sample')}</th><th>{tx('Site location')}</th><th>{tx('Taken')}</th><th>{tx('Result day')}</th><th className="num">{tx('Requirement')}</th><th className="num">{tx('Value')}</th><th>{tx('Result')}</th></tr></thead>
-            <tbody>{list.map((x: any) => (
+            <tbody>{firstRows(list, sp).map((x: any) => (
               <tr key={x.id}>
                 <td><Link href={href({ id: x.id })} scroll={false} className="code hover:text-gold">{x.number}</Link></td>
                 <td><Link href={href({ id: x.id })} scroll={false} className="hover:text-gold">{x.title ?? TEST_TYPE[x.test_type]?.l}</Link><span className="block text-[11px] text-muted">{TEST_TYPE[x.test_type]?.l}{x.lab_vendor_id ? ` · ${L.vn[x.lab_vendor_id]}` : ''}</span></td>
@@ -58,7 +60,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
                 <td className="num text-[12px]">{x.spec_min != null ? `≥ ${Number(x.spec_min)}` : ''}{x.spec_max != null ? ` ≤ ${Number(x.spec_max)}` : ''} {x.unit}</td>
                 <td className="num font-semibold">{x.result_value != null ? Number(x.result_value) : '—'}</td>
                 <td><Pill tone={TEST_RESULT[x.result]?.tone}>{TEST_RESULT[x.result]?.l}</Pill>{x.ncr_id && <Link href={`/app/site/ncr/${x.ncr_id}`} className="ms-1 text-[11px] text-danger">NCR</Link>}</td>
-              </tr>))}</tbody></table></div>) : <Empty t={tx('No tests in this tab')} />}
+              </tr>))}</tbody></table><MoreRows of={list.length} /></div>) : <Empty t={tx('No tests in this tab')} />}
         {cubes.length > 0 && (
           <div className="card p-4"><p className="font-semibold">{tx('Cube strength (MPa)')}</p>
             <div className="mt-3 space-y-2">{cubes.map((x: any) => { const w = Math.min(100, (Number(x.result_value) / 50) * 100), m = (Number(x.spec_min ?? 0) / 50) * 100; return (

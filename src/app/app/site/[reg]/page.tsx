@@ -16,8 +16,10 @@ import { SITE_TZ, utcToZoned } from '@/lib/tz';
 import { saveReg, setRegStatus, deleteReg, addEqLog } from '../actions';
 import DeleteButton from '@/components/DeleteButton';
 
-type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string };
+type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string; all?: string };
 const DAY = 864e5, LIMIT = 2000;
+/** Rows drawn at first on a phone and on a screen; one link shows the rest. */
+const FIRST = [40, 100], ALL = [300, 500];
 
 export default async function Register({ params, searchParams: sp }: { params: { reg: string }; searchParams: SP }) {
   if (params.reg === 'ir') redirect('/app/qaqc/inspections'); // old IR register → QA/QC inspection requests (0028_qaqc migrates)
@@ -46,7 +48,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const ref = (fd: RF): [string, string][] | undefined => fd.options ?? (fd.ref === 'projects' ? (projects ?? []).map((p) => [p.id, `${p.job_no} · ${p.name}`]) : fd.ref === 'vendors' ? (vendors ?? []).map((v) => [v.id, v.name]) : undefined);
   const label = (fd: RF | undefined, v: any): string => {
     if (!fd || v === null || v === undefined || v === '') return '—';
-    if (fd.options) return fd.options.find(([k]) => k === String(v))?.[1] ?? String(v);
+    if (fd.options) return fd.options.find(([k]) => k === String(v))?.[1] ?? (v === 'general' ? tx('General worker') : String(v));
     if (fd.ref === 'projects') return projName.get(v) ?? '—';
     if (fd.ref === 'vendors' || /vendor_id|buyer_id|carrier_id/.test(fd.key)) return vendName.get(v) ?? '—';
     if (fd.type === 'date') return fmtDate(v);
@@ -71,6 +73,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const stN = (k: string) => preStatus.filter((x) => x[r.status!.key] === k).length;
 
   const href = (patch: Partial<SP>) => { const u = new URLSearchParams(); Object.entries({ q: sp.q, p: sp.p, s: sp.s, t: sp.t, v: sp.v, g: sp.g, ...patch }).forEach(([k, v]) => v && u.set(k, v)); const t = u.toString(); return `/app/site/${r.key}${t ? '?' + t : ''}`; };
+  const cut = sp.all ? ALL : FIRST;
   const close = href({ id: undefined, yeni: undefined });
   const lateRows = all.filter(late);
   const openRows = all.filter(open);
@@ -199,7 +202,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
               <section className="card overflow-hidden">
                 {/* Phone: card list */}
                 <ul className="divide-y divide-border sm:hidden">
-                  {rows.slice(0, 300).map((x) => (
+                  {rows.slice(0, cut[0]).map((x) => (
                     <li key={x.id}><Link href={href({ id: x.id })} scroll={false} className="block px-4 py-3">
                       <div className="flex items-center gap-2 text-[11px] text-muted">{R.num && <span className="code">{x[R.num.key]}</span>}<span className="ms-auto">{R.date ? <Ago v={x[R.date.key]} fd={R.date} today={today} /> : null}</span></div>
                       <p className="mt-0.5 truncate font-medium">{titleOf(x)}</p>
@@ -214,10 +217,10 @@ export default async function Register({ params, searchParams: sp }: { params: {
                       {R.extra.map((c) => <th key={c.key} className={c.type === 'num' || c.type === 'int' ? 'text-end' : ''}>{c.label}</th>)}
                       {R.date && <th>{R.date.label}</th>}{r.status && <th>{tx('Status')}</th>}
                     </tr></thead>
-                    <tbody>{rows.slice(0, 500).map((x) => <tr key={x.id} className={sp.id === x.id ? '[&>td]:!bg-gold/10' : ''}><RowCells x={x} /></tr>)}</tbody>
+                    <tbody>{rows.slice(0, cut[1]).map((x) => <tr key={x.id} className={sp.id === x.id ? '[&>td]:!bg-gold/10' : ''}><RowCells x={x} /></tr>)}</tbody>
                   </table>
                 </div>
-                <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{rows.length.toLocaleString(uiLocale())}{' '}{tx('records')}{rows.length !== all.length ? tx(' · total {n}', { n: all.length.toLocaleString(uiLocale()) }) : ''}{rows.length > 500 ? tx(' · showing first 500') : ''}{all.length >= LIMIT ? tx(' · only the newest {n} are read; choose a project to go further back', { n: LIMIT.toLocaleString(uiLocale()) }) : ''}</p>
+                <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{rows.length.toLocaleString(uiLocale())}{' '}{tx('records')}{rows.length !== all.length ? tx(' · total {n}', { n: all.length.toLocaleString(uiLocale()) }) : ''}{[['sm:hidden', cut[0]], ['hidden sm:inline', cut[1]]].map(([c, n]) => rows.length > Number(n) && <span key={c} className={String(c)}>{tx(' · the first {n} are shown', { n: fmtNum(Number(n), 0) })}{!sp.all && <Link href={href({ all: '1' })} scroll={false} className="ms-2 text-gold hover:underline">{tx('Show more')}</Link>}</span>)}{all.length >= LIMIT ? tx(' · only the newest {n} are read; choose a project to go further back', { n: LIMIT.toLocaleString(uiLocale()) }) : ''}</p>
               </section>
             )}
           </div>

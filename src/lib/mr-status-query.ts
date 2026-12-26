@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { OPEN_STAGES } from './mr-stage';
 import { findWords } from './find-words';
 
-export type MrStatusFilter = { durum?: string; q?: string; p?: string; buyer?: string; crit?: string };
+export type MrStatusFilter = { all?: string; durum?: string; q?: string; p?: string; buyer?: string; crit?: string };
 export const MR_STATUS_COLS = 'mr_line_id, mr_id, job_no, mr_number, mr_status, item_no, description, stock_code, qty, unit, buyer, buyer_name, ros_date, urgency, rfq_number, rfq_status, po_id, po_number, po_status, vendor_name, ordered_qty, promised_date, shipment_number, shipment_status, received_qty, qc_hold_qty, issued_qty, balance_qty, days_to_ros, stage';
 
 /** Filtered query on v_mr_line_status (0098), shared by the screen and the CSV export. `durum`: 'open' (default), a stage key or 'all'. */

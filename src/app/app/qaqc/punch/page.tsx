@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, uiLocale, sys } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -12,7 +14,7 @@ import { numberInput } from '@/lib/number';
 export const dynamic = 'force-dynamic';
 
 /** Punch / snag list. Procore Punch List flow: opener → company (work pending) → ready for check → approver (close / do not accept), dispute. Categories A/B/C block the handover certificate. */
-export default async function Punch({ searchParams: sp }: { searchParams: { s?: string; c?: string; v?: string; loc?: string; sys?: string; mine?: string; id?: string; new?: string; ok?: string; err?: string } }) {
+export default async function Punch({ searchParams: sp }: { searchParams: { all?: string; s?: string; c?: string; v?: string; loc?: string; sys?: string; mine?: string; id?: string; new?: string; ok?: string; err?: string } }) {
   const { supabase, user } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -64,7 +66,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
             {rows.length ? (
               <div className="card overflow-x-auto">
                 <table className="tbl min-w-[760px]"><thead><tr><th className="w-10">{tx('Cat.')}</th><th>{tx('No.')}</th><th>{tx('Title')}</th><th>{tx('Site location')}</th><th>{tx('Company')}</th><th>{tx('Ball in court')}</th><th>{tx('Target date')}</th><th>{tx('Status')}</th></tr></thead>
-                  <tbody>{rows.map((p: any) => (
+                  <tbody>{firstRows(rows, sp).map((p: any) => (
                     <tr key={p.id}>
                       <td><Cat c={p.category} /></td>
                       <td><Link href={keep({ id: p.number })} scroll={false} className="code hover:text-gold">{p.number}</Link></td>
@@ -74,7 +76,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
                       <td className="text-[12px]">{ballInCourt(p)}</td>
                       <td className={`whitespace-nowrap text-[12px] tabular-nums ${PUNCH_OPEN.includes(p.status) && p.due_date && p.due_date < t ? 'text-danger' : ''}`}>{fmtDay(p.due_date)}</td>
                       <td><Pill tone={PUNCH_STATUS[p.status]?.tone}>{PUNCH_STATUS[p.status]?.l}</Pill></td>
-                    </tr>))}</tbody></table>
+                    </tr>))}</tbody></table><MoreRows of={rows.length} />
               </div>) : <Empty t={tx('No punch matches this filter')} />}
           </div>
           <aside className="card self-start p-4">

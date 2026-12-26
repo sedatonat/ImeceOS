@@ -5,10 +5,15 @@ import { Empty, FilterChips, Section, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { redFlagBoard } from '@/lib/red-flags';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 
+/** Rows of each flag on the first tab; its own tab has the rest. */
+const FEW = 8;
+
 /** Red-flag board: procurement irregularities on one screen. Tabs = flag type with counts; search narrows the rows. */
-export default async function RedFlags({ searchParams }: { searchParams: { durum?: string; q?: string; level?: string } }) {
+export default async function RedFlags({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; level?: string } }) {
   const { supabase } = await requireActive();
   const flags = await redFlagBoard(supabase);
   const q = (searchParams.q ?? '').trim().toLowerCase();
@@ -40,8 +45,8 @@ export default async function RedFlags({ searchParams }: { searchParams: { durum
             <Section key={f.key} title={<span className="flex items-center gap-2"><FlagIcon size={15} className={f.level === 'r' ? 'text-danger' : 'text-warn'} />{f.title}</span>} sub={`${f.why} · ${tx('Owner: {name}', { name: f.owner })}`} n={rows.length} pad={false}>
               {f.error && <p className="px-4 pt-3 text-[12px] text-warn">{tx('Part of this data could not be read (missing permission or table).')}</p>}
               <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Record')}</th><th>{tx('Detail')}</th><th>{tx('Date')}</th></tr></thead>
-                <tbody>{rows.slice(0, 200).map((r, i) => <tr key={r.label + i}><td><Link href={r.href} className="code text-gold hover:underline">{r.label}</Link></td><td className="text-[12px]">{r.sub}</td><td className="whitespace-nowrap text-[12px]">{r.when ? fmtDate(r.when) : '—'}</td></tr>)}</tbody></table>
-                {rows.length > 200 && <p className="p-3 text-[11px] text-muted">{tx('Showing the first {n} of {m}.', { n: 200, m: rows.length })}</p>}
+                <tbody>{(cur === 'all' ? rows.slice(0, FEW) : firstRows(rows, searchParams)).map((r, i) => <tr key={r.label + i}><td><Link href={r.href} className="code text-gold hover:underline">{r.label}</Link></td><td className="text-[12px]">{r.sub}</td><td className="whitespace-nowrap text-[12px]">{r.when ? fmtDate(r.when) : '—'}</td></tr>)}</tbody></table>
+                {cur !== 'all' ? <MoreRows of={rows.length} /> : rows.length > FEW && <p className="border-t border-border px-4 py-2.5 text-[12px]"><Link href={href(f.key)} className="text-gold hover:underline">{tx('Show all {n}', { n: rows.length })}</Link></p>}
                 {!rows.length && <p className="p-4 text-[12px] text-muted">{tx('Nothing flagged.')}</p>}</div>
             </Section>);
         })}

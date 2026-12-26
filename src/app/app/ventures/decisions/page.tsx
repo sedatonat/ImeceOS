@@ -11,6 +11,8 @@ import { todayIst } from '@/lib/day';
 import { amountInput, fmtDay, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { askedOf, byNeed, MATTER_NAME, MATTER_TONE, needsAll, nextOf, type Answer, type Asked, type Matter, type Venture } from '@/lib/ventures';
 import { loadMatters, loadVentures } from '@/lib/ventures-server';
@@ -19,7 +21,7 @@ import { answerMatter, dropMatter, endMatter, saveMatter, silenceMatter } from '
 import { money, NoSight, Until, VenturePick } from '../parts';
 import { only } from '@/lib/only';
 
-type SP = { v?: string; t?: string; id?: string; new?: string; edit?: string };
+type SP = { all?: string; v?: string; t?: string; id?: string; new?: string; edit?: string };
 
 /** Decisions that no partner may take alone: who has answered, whose answer is missing, and until when it can wait. */
 export default async function Decisions({ searchParams: sp }: { searchParams: SP }) {
@@ -48,10 +50,10 @@ export default async function Decisions({ searchParams: sp }: { searchParams: SP
           <section className="card overflow-hidden">
             <StatusTabs cur={tab} href={(k) => url({ t: k || undefined })} tabs={[{ k: '', l: tx('Waits for an answer'), n: open.length, tone: late.length ? 'danger' : undefined }, { k: 'settled', l: tx('Decided'), n: settled.length }]} />
             {rows.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('What has to be decided')}</th><th className="hidden lg:table-cell">{tx('Venture')}</th><th className="hidden text-end md:table-cell">{tx('Amount')}</th><th className="hidden sm:table-cell">{tx('Answers')}</th><th>{tab ? tx('Decided') : tx('Needed by')}</th></tr></thead>
-              <tbody>{rows.slice(0, 300).map((a) => { const v = of(a.m.venture_id); return <tr key={a.m.id} className={`group ${sel?.m.id === a.m.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: a.m.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{a.m.title}</span><span className={`block text-[12px] ${a.late ? 'text-danger' : 'text-muted'}`}>{tab ? a.m.result ?? a.m.number : nextOf(a)}</span></Link></td>
+              <tbody>{firstRows(rows, sp).map((a) => { const v = of(a.m.venture_id); return <tr key={a.m.id} className={`group ${sel?.m.id === a.m.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: a.m.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{a.m.title}</span><span className={`block text-[12px] ${a.late ? 'text-danger' : 'text-muted'}`}>{tab ? a.m.result ?? a.m.number : nextOf(a)}</span></Link></td>
                 <td className="hidden text-[13px] text-muted lg:table-cell">{v.name}<span className="block text-[11px]">{a.m.number}</span></td><td className="hidden whitespace-nowrap text-end text-[13px] tabular-nums md:table-cell">{a.m.amount !== null ? money(a.m.amount, v.currency) : '—'}</td>
                 <td className="hidden sm:table-cell"><ul className="space-y-0.5 text-[12px]">{a.answers.map((x) => <Mark key={x.p.id} a={x} state={a.m.state} />)}</ul></td>
-                <td className="whitespace-nowrap text-[13px]">{tab ? <><Pill tone={MATTER_TONE[a.m.state]}>{MATTER_NAME[a.m.state]}</Pill><span className="mt-0.5 block text-[11px] text-muted">{fmtDay(a.m.settled_on)}</span></> : a.m.needed_on ? <Until on={a.m.needed_on} today={today} soon={7} /> : <span className="text-muted">{tx('no day is set')}</span>}</td></tr>; })}</tbody></table></div>
+                <td className="whitespace-nowrap text-[13px]">{tab ? <><Pill tone={MATTER_TONE[a.m.state]}>{MATTER_NAME[a.m.state]}</Pill><span className="mt-0.5 block text-[11px] text-muted">{fmtDay(a.m.settled_on)}</span></> : a.m.needed_on ? <Until on={a.m.needed_on} today={today} soon={7} /> : <span className="text-muted">{tx('no day is set')}</span>}</td></tr>; })}</tbody></table><MoreRows of={rows.length} /></div>
               : <Empty compact icon={VoteIcon} title={tab ? tx('Nothing is settled yet') : tx('No decision waits')} />}
           </section>
         </>}

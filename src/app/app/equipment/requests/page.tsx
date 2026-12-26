@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -13,7 +15,7 @@ export const dynamic = 'force-dynamic';
  * Requisition → decision → assignment → dispatch (Tenna "reservations / dispatch", B2W Schedule).
  * A project user opens a requisition; the department assigns an owned unit or decides on external rental (MR in Procurement, P-01).
  */
-export default async function Requests({ searchParams: sp }: { searchParams: { ok?: string; err?: string; warn?: string; v?: string } }) {
+export default async function Requests({ searchParams: sp }: { searchParams: { all?: string; ok?: string; err?: string; warn?: string; v?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -105,11 +107,11 @@ export default async function Requests({ searchParams: sp }: { searchParams: { o
 
             <p className="pt-2 font-semibold">{tx('Assignments awaiting dispatch / in transit')} <span className="text-muted">{moving.length}</span></p>
             {moving.length ? <div className="card overflow-x-auto"><table className="w-full min-w-[820px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Project'), 'Plan', tx('Trip'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
-              <tbody>{moving.map((x: any) => (
+              <tbody>{firstRows(moving, sp).map((x: any) => (
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono">{x.number}</td><td className="px-3 py-2"><Link className="text-gold" href={`/app/equipment/assets/${A[x.asset_id]?.code}`}>{A[x.asset_id]?.code}</Link> {locked.has(x.asset_id) && <span className="pill border-danger/60 text-danger">{tx('Locked')}</span>}</td>
                   <td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(x.start_date)}</td><td className="px-3 py-2">{x.trip_code ?? <Link className="text-gold" href="/app/requisitions/new">{tx('open a transport MR')}</Link>}</td>
                   <td className="px-3 py-2"><Pill p={pill(ASG_STATUS, x.status)} /></td>
-                  <td className="px-3 py-2">{isDept && <div className="flex flex-wrap gap-2">{(ASG_NEXT[x.status] ?? []).map(([s, l]) => <form key={s} action={moveAssignment.bind(null, x.id, s, '/app/equipment/requests')}><button className="text-[12px] text-gold">{l}</button></form>)}</div>}</td></tr>))}</tbody></table></div> : <Empty t={tx('No assignments awaiting dispatch.')} />}
+                  <td className="px-3 py-2">{isDept && <div className="flex flex-wrap gap-2">{(ASG_NEXT[x.status] ?? []).map(([s, l]) => <form key={s} action={moveAssignment.bind(null, x.id, s, '/app/equipment/requests')}><button className="text-[12px] text-gold">{l}</button></form>)}</div>}</td></tr>))}</tbody></table><MoreRows of={moving.length} /></div> : <Empty t={tx('No assignments awaiting dispatch.')} />}
 
             {done.length > 0 && <details className="card p-4"><summary className="cursor-pointer font-semibold">{tx('Closed requisitions')} · {done.length}</summary>
               <ul className="mt-2 space-y-1 text-[13px]">{done.map((r: any) => <li key={r.id} className="flex justify-between gap-2"><span>{r.number} · {L.pj[r.project_id]?.job_no} · {r.qty}× {L.cls[r.class_code]?.name}{r.source ? ` · ${r.source === 'RENT' ? tx('external rental') : tx('owned')}` : ''}{r.mr_code ? ` · ${r.mr_code}` : ''}</span><Pill p={pill(REQ_STATUS, r.status)} /></li>)}</ul></details>}

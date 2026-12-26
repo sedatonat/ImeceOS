@@ -10,6 +10,8 @@ import { GIVEN_BY, INSTRUCTION_STATUS, lossOf } from '@/lib/claims';
 import { leftOf, loadPeople, loadProjectNames, loadTerms } from '@/lib/claims-server';
 import { fetchAll } from '@/lib/fetch-all';
 import { todayIst } from '@/lib/day';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, uiLang } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { draftLetter, instructionToEvent, saveInstruction, setInstruction } from '../actions';
@@ -18,7 +20,7 @@ import { Left, ProjectPick, ProjectSelect } from '../parts';
 const TONE: Record<string, Tone> = { open: 'warn', sent: 'gold', accepted: 'ok', rejected: 'danger', cancelled: 'muted' };
 
 /** Instructions given by word of mouth: written down in a minute, confirmed by letter in time, turned into a change event when they cost something. */
-export default async function Instructions({ searchParams }: { searchParams: { p?: string; tab?: string; id?: string; new?: string } }) {
+export default async function Instructions({ searchParams }: { searchParams: { all?: string; p?: string; tab?: string; id?: string; new?: string } }) {
   const { supabase, user } = await requireActive();
   const today = todayIst(), { data: org } = await supabase.rpc('current_org');
   const [{ data }, projects, people, terms, { data: canAdd }, { data: can }] = await Promise.all([
@@ -60,7 +62,7 @@ export default async function Instructions({ searchParams }: { searchParams: { p
         <StatusTabs cur={tab} href={(k) => qs({ tab: k })} tabs={[{ k: 'open', l: tx('Not in writing'), n: of('open').length }, { k: 'sent', l: tx('Waiting for their answer'), n: of('sent').length }, { k: 'costly', l: tx('No claim yet'), n: costly.length }, { k: 'done', l: tx('Ended') }, { k: 'all', l: tx('Everything'), n: data.length }]} />
         <div className="card overflow-x-auto"><table className="tbl min-w-full">
           <thead><tr><th>{tx('Instruction')}</th><th>{tx('Given by')}</th><th>{tx('Effect')}</th><th>{tx('Time')}</th><th>{tx('Status')}</th><th>{tx('Claim')}</th></tr></thead>
-          <tbody>{rows.slice(0, 200).map((i) => { const p = projects.of(i.project_id); return (
+          <tbody>{firstRows(rows, searchParams).map((i) => { const p = projects.of(i.project_id); return (
             <tr key={i.id}>
               <td className="min-w-[260px]"><Link href={qs({ id: i.id })} scroll={false} className="line-clamp-2 font-medium hover:text-gold">{i.instruction}</Link><span className="block text-[11px] text-muted">{i.number} · {fmtDay(i.given_on)}{p ? ` · ${p.job_no} · ${p.name}` : ''}</span></td>
               <td className="text-[13px]">{i.given_by}<span className="block text-[11px] text-muted">{GIVEN_BY[i.given_role]}</span></td>
@@ -69,7 +71,7 @@ export default async function Instructions({ searchParams }: { searchParams: { p
               <td><Pill tone={TONE[i.status]}>{INSTRUCTION_STATUS[i.status]}</Pill></td>
               <td className="text-[13px]">{i.event_id ? <Link href={`/app/contracts/claims/${i.event_id}`} className="text-gold hover:underline">{i.fin_change_events?.number}</Link> : i.affects_cost || i.affects_time ? <span className="text-danger">{tx('None')}</span> : '—'}</td>
             </tr>); })}</tbody>
-        </table>{!rows.length && <Empty title={tx('Nothing here')} text={tab === 'open' ? tx('Every instruction is in writing.') : undefined} />}</div>
+        </table><MoreRows of={rows.length} />{!rows.length && <Empty title={tx('Nothing here')} text={tab === 'open' ? tx('Every instruction is in writing.') : undefined} />}</div>
       </div>
       {searchParams.new && canAdd && <SidePanel title={tx('Record an instruction')} sub={tx('Five fields now save a dispute later. It can also be recorded from the phone on site.')} close={qs({ new: undefined })}><Form /></SidePanel>}
       {sel && (

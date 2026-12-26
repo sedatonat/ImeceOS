@@ -3,6 +3,8 @@ import { requireActive } from '@/lib/session';
 import { Empty, Pill, Section, Stat, StatGrid, type Tone } from '@/components/ui';
 import { APPLIES, docLine, docName, gaps, RULE_KINDS, worst, type DocState, type PayDoc } from '@/lib/payment-docs';
 import { fmtDay, fmtNum } from '@/lib/format';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { saveRules } from './actions';
@@ -13,7 +15,7 @@ const STATE: Record<DocState, string> = L<Record<DocState, string>>({ ok: 'On fi
 const ORDER: DocState[] = ['missing', 'expired', 'soon', 'ok'];
 
 /** Which vendor lacks which document before payment, what is waiting to be paid to them, and which documents are asked for. */
-export default async function Page({ searchParams: sp }: { searchParams: { f?: string } }) {
+export default async function Page({ searchParams: sp }: { searchParams: { all?: string; f?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const since = dayIst(-90);
@@ -55,13 +57,13 @@ export default async function Page({ searchParams: sp }: { searchParams: { f?: s
             <div className="overflow-x-auto">
               <table className="tbl min-w-full">
                 <thead><tr><th>{tx('Vendor')}</th>{kinds.map((k) => <th key={k}>{docName(k)}</th>)}<th className="num text-end">{tx('Waiting to be paid')}</th></tr></thead>
-                <tbody>{only.slice(0, 300).map((r) => (
+                <tbody>{firstRows(only, sp).map((r) => (
                   <tr key={r.id}>
                     <td className="min-w-[180px]"><Link href={`/app/vendors/${r.id}`} className="text-gold hover:underline">{r.name}</Link></td>
                     {kinds.map((k) => { const d = r.docs.find((x) => x.kind === k); return <td key={k} className="whitespace-nowrap">{d ? <span title={docLine(d)}><Pill tone={TONE[d.state]}>{STATE[d.state]}</Pill>{d.until && <span className="mt-0.5 block text-[11px] text-muted">{fmtDay(d.until)}</span>}</span> : <span className="text-[12px] text-muted">{tx('not required')}</span>}</td>; })}
                     <td className="num whitespace-nowrap">{r.due ? Array.from(r.due, ([c, v]) => <span key={c} className="block">{fmtNum(v, 0)} {c}</span>) : '—'}</td>
                   </tr>))}</tbody>
-              </table>
+              </table><MoreRows of={only.length} />
             </div>
           ) : <Empty title={kinds.length ? tx('Every required document is on file') : tx('No document is required yet')} text={kinds.length ? undefined : tx('Choose below which documents you want to see before paying.')} />}
         </section>

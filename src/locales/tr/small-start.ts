@@ -76,4 +76,15 @@ export const smallStart: Record<string, string> = {
   'Choose a report and a day on the right; the link goes out that morning.': 'Sağdan rapor ve gün seçin; bağlantısı o sabah gider.',
   'advance recovery, price escalation, other deductions, notes': 'avans mahsubu, fiyat farkı, diğer kesinti, notlar',
   'E-mail is switched off: the list is kept, but nothing goes out until an administrator sets up the mail service.': 'E-posta gönderimi kapalı: liste durur, yönetici e-posta hizmetini kurana kadar hiçbir şey gitmez.',
+  ' · the first {n} are shown': ' · ilk {n} kayıt gösteriliyor',
+  // Lists
+  'Back to the short list': 'Kısa listeye dön',
+  'Number or description': 'Numara ya da açıklama',
+  'Search invoice, vendor or order': 'Fatura, tedarikçi ya da sipariş ara',
+  'Search contract, company or title': 'Sözleşme, firma ya da başlık ara',
+  'With all its details, or many at once from Excel': 'Bütün ayrıntılarıyla ya da Excel\'den topluca ekle',
+  'Split this item': 'Bu kalemi böl',
+  'Quantity to split off': 'Ayrılacak miktar',
+  'The part becomes an item of its own, for example when it stands at another place.': 'Ayrılan miktar kendi başına bir kalem olur, örneğin başka bir yerde duruyorsa.',
+  'Created automatically when an order line is added; add an item without an order with the button above.': 'Sipariş kalemi eklenince kendiliğinden oluşur; siparişsiz kalemi yukarıdaki düğmeyle ekle.',
 };

@@ -15,11 +15,13 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { editCheque, moveCheque, undoCheque } from './actions';
 import { ChequeForm, PassOn } from './ChequeForm';
 
-type SP = { v?: string; id?: string; new?: string; edit?: string };
+type SP = { all?: string; v?: string; id?: string; new?: string; edit?: string };
 const TONE: Record<ChequeState, Tone> = { lost: 'danger', overdue: 'danger', show: 'warn', asked: 'info', pay: 'warn', week: 'gold', later: 'muted', passed_on: 'info', finished: 'muted' };
 const sums = (list: Cheque[]) => { const by = new Map<string, number>(); for (const c of list) by.set(c.currency, (by.get(c.currency) ?? 0) + c.amount); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + ') || '—'; };
 
@@ -59,14 +61,14 @@ export default async function Cheques({ searchParams: sp }: { searchParams: SP }
         </StatGrid>
         <div className="card">
           <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k === 'in' ? undefined : k })} tabs={[{ k: 'in', l: tx('Taken from customers'), n: open.in.length, tone: 'ok' }, { k: 'out', l: tx('Given to suppliers'), n: open.out.length, tone: 'gold' }, { k: 'done', l: tx('Finished'), n: open.done.length, tone: 'muted' }]} /></div>
-          {rows.length ? <ul className="divide-y divide-border/60">{rows.slice(0, 200).map((c) => (
+          {rows.length ? <ul className="divide-y divide-border/60">{firstRows(rows, sp).map((c) => (
             <li key={c.id}><Link href={url({ id: c.id })} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 lg:grid-cols-[minmax(0,1fr)_minmax(0,220px)_110px_150px_210px] ${sel?.id === c.id ? 'bg-gold/10' : ''}`}>
               <span className="min-w-0"><b className="block truncate font-medium">{c.who}</b><span className="block truncate text-[12px] text-muted">{[CHEQUE_KIND[c.kind], c.number, c.bank].filter(Boolean).join(' · ')}</span></span>
               <span className="hidden min-w-0 truncate text-[12px] text-muted lg:block">{c.papers?.join(', ') ?? tx('on account')}</span>
               <span className="hidden tabular-nums lg:block">{fmtDay(c.due_on)}</span><span className="text-end font-medium tabular-nums">{money(c)}</span>
               <span className="max-lg:col-span-2 lg:text-end"><Pill tone={c.status === 'bounced' ? 'danger' : ['collected', 'paid'].includes(c.status) ? 'ok' : TONE[st(c).state]}>{c.status === 'bank' && st(c).days > 0 ? `${CHEQUE_STATUS.bank} · ${says(c)}` : says(c)}</Pill></span></Link></li>))}</ul>
             : <Empty title={view === 'in' ? tx('No cheque or note in hand') : view === 'out' ? tx('No cheque of ours is waiting') : tx('Nothing finished yet')} text={tx('A cheque entered here also appears in the weekly cash, on its own date.')} />}
-          {rows.length > 200 && <p className="border-t border-border/60 px-4 py-2 text-[12px] text-muted">{tx('The first {n} of {total} are listed.', { n: 200, total: rows.length })}</p>}
+          <MoreRows of={rows.length} />
         </div>
       </div>
 

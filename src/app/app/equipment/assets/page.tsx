@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { Tractor } from 'lucide-react';
@@ -9,7 +11,7 @@ import { fetchAll } from '@/lib/fetch-all';
 
 export const dynamic = 'force-dynamic';
 
-type SP = { s?: string; o?: string; g?: string; p?: string; f?: string; q?: string; ok?: string; err?: string };
+type SP = { all?: string; s?: string; o?: string; g?: string; p?: string; f?: string; q?: string; ok?: string; err?: string };
 
 export default async function Assets({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive();
@@ -59,7 +61,7 @@ export default async function Assets({ searchParams: sp }: { searchParams: SP })
         <div className="flex items-center gap-2"><p className="text-[12px] text-muted">{tx('{n} equipment items', { n: rows.length })}</p><span className="seg ms-auto hidden sm:inline-flex"><Link href={qs('v' as any, undefined)} className={cards ? '' : 'on'}>{tx('Table')}</Link><Link href={qs('v' as any, 'kart')} className={cards ? 'on' : ''}>{tx('Cards')}</Link></span></div>
         {rows.length ? (
           <>
-          <div className={`grid gap-3 sm:grid-cols-2 2xl:grid-cols-3 ${cards ? '' : 'sm:hidden'}`}>{rows.map((a: any) => {
+          <div className={`grid gap-3 sm:grid-cols-2 2xl:grid-cols-3 ${cards ? '' : 'sm:hidden'}`}>{firstRows(rows, sp).map((a: any) => {
             const c = comp[a.id], u = utilization(by[a.id] ?? [], L.cls[a.class_code]?.shift_hours ?? 10), tool = L.cls[a.class_code]?.grp === 'TOOL';
             return (
               <Link key={a.id} href={`/app/equipment/assets/${a.code}`} className={`card block p-4 transition hover:-translate-y-0.5 hover:border-layer/60 ${c?.locked ? 'border-danger/50' : ''}`}>
@@ -77,7 +79,7 @@ export default async function Assets({ searchParams: sp }: { searchParams: SP })
           <div className={`card overflow-x-auto ${cards ? 'hidden' : 'hidden sm:block'}`}>
             <table className="w-full min-w-[1100px] text-[12px]">
               <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Code'), tx('Item name'), tx('Class'), tx('Ownership'), tx('Status'), tx('Project · location'), tx('Meter'), tx('Usage 30 d'), tx('Compliance'), tx('Internal rent')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
-              <tbody>{rows.map((a: any) => {
+              <tbody>{firstRows(rows, sp).map((a: any) => {
                 const c = comp[a.id], u = utilization(by[a.id] ?? [], L.cls[a.class_code]?.shift_hours ?? 10), r = rates(a, L.cls[a.class_code]);
                 return (
                   <tr key={a.id} className="border-t border-border/70 hover:bg-surface-2/50">
@@ -94,7 +96,8 @@ export default async function Assets({ searchParams: sp }: { searchParams: SP })
                   </tr>);
               })}</tbody>
             </table>
-          </div></>) : <Empty t={tx('No equipment matches the filter.')} />}
+          </div>
+          <MoreRows of={rows.length} /></>) : <Empty t={tx('No equipment matches the filter.')} />}
       </div>
     </div>
   );

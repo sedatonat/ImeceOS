@@ -9,12 +9,14 @@ import { loadParamsFor } from '@/lib/payroll-server';
 import { EXIT_REASONS } from '@/lib/sgk';
 import { savePayCard } from '../actions';
 import { tl } from '../nav';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 import { numberInput } from '@/lib/number';
 
 /** Employee salary card: salary, national ID, SGK no., occupation code, IBAN. Opens only with the "Salary card: view" permission. */
-export default async function PayCards({ searchParams }: { searchParams: { id?: string; q?: string } }) {
+export default async function PayCards({ searchParams }: { searchParams: { all?: string; id?: string; q?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;
@@ -52,7 +54,7 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>{tx('Emp. no.')}</th><th>{tx('Full name')}</th><th>{tx('Hire date')}</th><th>{tx('Outflow')}</th><th className="num">{tx('Salary')}</th><th>TCKN</th><th>{tx('Occupation code')}</th><th>{tx('SGK file')}</th></tr></thead>
-            <tbody>{list.slice(0, 200).map((e) => {
+            <tbody>{firstRows(list, searchParams).map((e) => {
               const c = current(e.id);
               return (
                 <tr key={e.id}>
@@ -66,7 +68,7 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
                 </tr>);
             })}</tbody>
           </table>
-          {list.length > 200 && <p className="border-t border-border px-4 py-2.5 text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</p>}
+          <MoreRows of={list.length} />
           {!list.length && <Empty compact title={tx('No employees')} text={tx('Employee cards are opened on the Human Resources screen.')} />}
         </div>
       </div>

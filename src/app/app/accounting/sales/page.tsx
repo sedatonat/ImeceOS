@@ -9,10 +9,12 @@ import { numberInput } from '@/lib/number';
 import { accPerms, money, SALES_STATUS_TR, todayIso } from '@/lib/accounting';
 import { NoAccess } from '../nav';
 import { saveSalesInvoice } from '../actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { findWords } from '@/lib/find-words';
 
-type SP = { durum?: string; q?: string; yeni?: string; kopya?: string };
+type SP = { all?: string; durum?: string; q?: string; yeni?: string; kopya?: string };
 
 /** Sales invoices: from a client progress payment or manual. An issued invoice writes the 120 / 600 / 391 entry automatically. */
 export default async function Satis({ searchParams: sp }: { searchParams: SP }) {
@@ -72,7 +74,7 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th>{tx('Account')}</th><th>{tx('Project')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Excl. VAT')}</th><th className="text-end">{tx('To be collected')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{(rows ?? []).map((r: any) => (
+            <tbody>{firstRows(rows, sp).map((r: any) => (
               <tr key={r.id}>
                 <td><Link href={`/app/accounting/sales/${r.id}`} className="code text-gold">{r.number}</Link></td>
                 <td className="whitespace-nowrap">{fmtDate(r.invoice_date)}</td><td className="whitespace-nowrap">{fmtDate(r.due_date)}</td>
@@ -82,7 +84,7 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
                 <td className="text-end tabular-nums font-medium">{money(r.receivable)}</td>
                 <td><StatusPill s={r.status === 'issued' ? 'pending' : r.status} label={SALES_STATUS_TR[r.status]} /></td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={rows?.length ?? 0} limit={500} />
           {!(rows ?? []).length && <Empty compact title={tx('No sales invoices')} />}
         </div>
       </div>

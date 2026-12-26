@@ -60,7 +60,7 @@ export async function splitInventoryItem(f: FormData) {
   const { id: _, inv_no, created_at, ...rest } = it;
   { const { data: hit, error: dbErr } = await supabase.from('inventory_items').update({ qty: Number(it.qty) - part }).eq('id', id).eq('qty', it.qty).select('id'); if (dbErr) fail(dbErr.message); if (!hit?.length) fail(tx('Someone else changed this record while you were editing. Reload the page and enter your change again.')); }
   { const { error: dbErr } = await supabase.from('inventory_items').insert({ ...rest, qty: part, order_no: Number(it.order_no) + 0.01, notes: tx('Split from: {n}', { n: inv_no }) }); if (dbErr) fail(dbErr.message); }
-  revalidatePath('/app/warehouse/envanter');
+  revalidatePath('/app/warehouse/envanter'); revalidatePath(`/app/warehouse/envanter/${id}`);
 }
 
 export async function createStockDoc(f: FormData) {

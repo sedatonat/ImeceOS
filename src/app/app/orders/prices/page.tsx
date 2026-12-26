@@ -3,12 +3,14 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, fmtMoney, pctText } from '@/lib/format';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { priceTrends } from '@/lib/pricetrend';
 import { findWords } from '@/lib/find-words';
 
 /** From whom and at what price we bought a material before: read from issued order items, no extra data entry. */
-export default async function PriceHistory({ searchParams }: { searchParams: { q?: string } }) {
+export default async function PriceHistory({ searchParams }: { searchParams: { all?: string; q?: string } }) {
   const { supabase } = await requireActive();
   const q = (searchParams.q ?? '').trim();
   const { data: sees } = await supabase.rpc('can_see_price');
@@ -58,13 +60,13 @@ export default async function PriceHistory({ searchParams }: { searchParams: { q
             <div className="card overflow-x-auto">
               <table className="tbl">
                 <thead><tr><th>{tx('Material')}</th><th>{tx('Vendor')}</th><th>{tx('Order')}</th><th>{tx('Date')}</th><th className="num">{tx('Qty')}</th><th className="num">{tx('Unit price')}</th></tr></thead>
-                <tbody>{rows.map((r) => (
+                <tbody>{firstRows(rows, searchParams).map((r) => (
                   <tr key={r.id}>
                     <td>{r.description}</td><td>{r.vendor_name ?? '—'}</td>
                     <td><Link href={`/app/orders/${r.po_id}`} className="code text-gold hover:underline">{r.po_number}</Link></td>
                     <td>{fmtDate(r.date)}</td><td className="num">{fmtNum(r.qty)} {r.unit}</td><td className="num">{fmtMoney(r.unit_price)} {r.currency}</td>
                   </tr>))}</tbody>
-              </table>
+              </table><MoreRows of={rows.length} />
               {!rows.length && <Empty compact title={tx('No matching purchases')} text={tx('Only items of approved orders are listed.')} />}
             </div>
           </>)}

@@ -1,18 +1,20 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Bar, Empty, Pill, Stat, StatGrid } from '@/components/ui';
+import { Bar, Empty, Field, MoreFields, Pill, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
-import { createInventoryItem, splitInventoryItem } from '../actions';
+import { createInventoryItem } from '../actions';
 import { AbcBadge } from '@/components/AbcBadge';
 import { findWords } from '@/lib/find-words';
 
-export default async function Envanter({ searchParams }: { searchParams: { q?: string; stok?: string; v?: string } }) {
+export default async function Envanter({ searchParams }: { searchParams: { all?: string; q?: string; stok?: string; v?: string; new?: string } }) {
   const { supabase } = await requireActive();
   let q = supabase.from('inventory_summary').select('*').order('inv_no', { ascending: false }).limit(300);
-  q = findWords(q, searchParams.q, ['description']);
+  q = findWords(q, searchParams.q, ['description'], (w) => (/^\d{1,9}$/.test(w) ? `inv_no.eq.${w}` : undefined));
   if (searchParams.stok === '1') q = q.gt('in_stock', 0);
   const [{ data: inv }, { data: projects }, { data: sums }] = await Promise.all([q, supabase.from('projects').select('id, job_no'), supabase.from('v_inventory_totals').select('*').maybeSingle()]);
   // Summary cards above the table (8/23 of Pinterest inventory screens): total · in warehouse · used up · not arrived.
@@ -30,19 +32,35 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
   const state = (i: any): [string, 'ok' | 'warn' | 'muted'] => Number(i.in_stock) > 0 ? [tx('In stock (warehouse)'), 'ok'] : Number(i.received || 0) > 0 ? [tx('Used up'), 'warn'] : [tx('Not arrived'), 'muted'];
   return (
     <div>
-      <PageHead title={tx('Inventory')} kicker={tx('Created automatically from order lines · can be split · can be opened without an order')}><Link href="/app/warehouse/reserves" className="btn-ghost">{tx('Search reserve')}</Link><Link href="/app/warehouse/reserves/new" className="btn-ghost">{tx('New reserve item')}</Link><Link href="/app/warehouse/belgeler" className="btn-ghost">{tx('Supporting documents')}</Link><Link href="/app/warehouse/new?tur=receipt" className="btn-gold">+ {tx('Goods receipt')}</Link></PageHead>
+      <PageHead title={tx('Inventory')} kicker={tx('Created automatically from order lines · can be split · can be opened without an order')}><Link href="/app/warehouse/reserves" className="btn-ghost">{tx('Search reserve')}</Link><Link href="/app/warehouse/belgeler" className="btn-ghost">{tx('Supporting documents')}</Link><Link href="/app/warehouse/new?tur=receipt" className="btn-gold">+ {tx('Goods receipt')}</Link>{searchParams.new !== '1' && <Link href="/app/warehouse/envanter?new=1" className="btn-gold">{tx('Item without order')}</Link>}</PageHead>
       <div className="px-4 pt-4 sm:px-6 sm:pt-6"><StatGrid>
         <Stat label={tx('Total items')} value={fmtNum(nAll, 0)} href="/app/warehouse/envanter" />
         <Stat label={tx('In stock (warehouse)')} value={fmtNum(nIn, 0)} tone="ok" href="/app/warehouse/envanter?stok=1" bar={{ v: nIn, max: Math.max(1, nAll), tone: 'ok' }} />
         <Stat label={tx('Used up')} value={fmtNum(nOut, 0)} tone={nOut ? 'warn' : undefined} sub={tx('came in, all issued')} />
         <Stat label={tx('Not yet arrived')} value={fmtNum(nNo, 0)} sub={tx('ordered, not received')} />
       </StatGrid></div>
-      <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-4">
-        <section className="card overflow-x-auto p-4 lg:col-span-3">
-          <form className="flex flex-wrap items-center gap-2"><span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder={tx('Search descriptions')} className="w-full bg-transparent py-2 text-sm outline-none" /></span><label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px]"><input type="checkbox" name="stok" value="1" defaultChecked={searchParams.stok === '1'} className="h-4 w-4 accent-[#c9a227]" /> {tx('In stock only')}</label><button className="btn-ghost !py-2">{tx('Apply')}</button><span className="ms-auto text-[12px] text-muted">{tx('{n} stock items', { n: inv?.length ?? 0 })}</span></form>
+      <div className="space-y-4 p-4 sm:p-6">
+        {searchParams.new === '1' && (
+          <Section title={tx('Item without order')} sub={tx('Client-supplied, returns, old stock')} action={<Link href="/app/warehouse/envanter" className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
+            <form action={createInventoryItem} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+              <Field label={tx('Item name')} required wide><input name="description" required className="input" /></Field>
+              <Field label={tx('Qty.')} required><input name="qty" required inputMode="decimal" className="input text-end" /></Field>
+              <Field label={tx('Unit')}><input name="unit" defaultValue="EA" className="input" /></Field>
+              <MoreFields what={[tx('Project'), tx('Material code'), tx('Unit price'), tx('Note')].join(', ')}>
+                <Field label={tx('Project')}><select name="project_id" className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select></Field>
+                <Field label={tx('Material code')}><input name="item_code" className="input" /></Field>
+                <Field label={tx('Unit price')}><input name="unit_price" inputMode="decimal" className="input text-end" /></Field>
+                <Field label={tx('Currency')}><input name="currency" defaultValue="TRY" className="input" /></Field>
+                <Field label={tx('Note')} wide><input name="notes" className="input" /></Field>
+              </MoreFields>
+              <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4"><button className="btn-gold">{tx('Add')}</button><Link href="/app/warehouse/reserves/new" className="text-[13px] text-gold hover:underline">{tx('With all its details, or many at once from Excel')}</Link></div>
+            </form>
+          </Section>)}
+        <section className="card overflow-x-auto p-4">
+          <form className="flex flex-wrap items-center gap-2"><span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder={tx('Number or description')} className="w-full bg-transparent py-2 text-sm outline-none" /></span><label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px]"><input type="checkbox" name="stok" value="1" defaultChecked={searchParams.stok === '1'} className="h-4 w-4 accent-[#c9a227]" /> {tx('In stock only')}</label><button className="btn-ghost !py-2">{tx('Apply')}</button></form>
           <div className="mt-3 flex items-center justify-end gap-2"><span className="text-[12px] text-muted">{tx('Display')}</span><div className="seg"><a href={href('tablo')} className={v === 'tablo' ? 'on' : ''}>{tx('Table')}</a><a href={href('kart')} className={v === 'kart' ? 'on' : ''}>{tx('Cards')}</a></div></div>
           <div className={`mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 ${cardsCls}`}>
-            {(inv ?? []).map((i: any) => { const [sl, st] = state(i); return (
+            {firstRows(inv, searchParams).map((i: any) => { const [sl, st] = state(i); return (
               <Link key={i.id} href={`/app/warehouse/envanter/${i.id}`} className="flex flex-col gap-2 rounded-xl border border-border bg-canvas p-3 transition hover:border-layer/60">
                 <div className="flex items-center justify-between gap-2"><span className="code text-gold">{i.inv_no}</span><Pill tone={st}>{sl}</Pill></div>
                 <p className="line-clamp-2 min-h-[2.5em] text-[13px]"><AbcBadge cls={abcOf(i.id)} /> {i.description}</p>
@@ -51,8 +69,8 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
                 <p className="flex justify-between text-[11px] text-muted"><span className="num">↓ {fmtNum(i.received, 3)} · ↑ {fmtNum(i.withdrawn, 3)} · ⇄ {fmtNum(i.debited, 3)}</span><span className="code">{i.po_id ? poNo(i.po_id) : tx('No order')}</span></p>
               </Link>); })}
           </div>
-          <div className={`-mx-4 mt-3 overflow-x-auto ${tableCls}`}><table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Order')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Item')}</th><th>{tx('Flow (in · out · custody)')}</th><th className="text-end">{tx('In stock (warehouse)')}</th><th>{tx('Split')}</th></tr></thead>
-            <tbody>{(inv ?? []).map((i: any) => (
+          <div className={`-mx-4 mt-3 overflow-x-auto ${tableCls}`}><table className="tbl min-w-full"><thead><tr><th>{tx('No.')}</th><th>{tx('Order')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Item')}</th><th>{tx('Flow (in · out · custody)')}</th><th className="text-end">{tx('In stock (warehouse)')}</th></tr></thead>
+            <tbody>{firstRows(inv, searchParams).map((i: any) => (
               <tr key={i.id}>
                 <td><Link href={`/app/warehouse/envanter/${i.id}`} className="font-mono text-gold">{i.inv_no}</Link></td>
                 <td>{i.po_id ? <Link href={`/app/orders/${i.po_id}?sekme=envanter`} className="font-mono text-[12px] text-gold">{poNo(i.po_id)}</Link> : <span className="text-muted">—</span>}</td>
@@ -60,21 +78,9 @@ export default async function Envanter({ searchParams }: { searchParams: { q?: s
                 <td className="num">{fmtNum(i.qty, 3)} <span className="text-muted">{i.unit}</span></td>
                 <td className="min-w-[180px]"><Bar h={5} segments={flow(i)} /><span className="mt-1 block text-[11px] text-muted tabular-nums">↓ {fmtNum(i.received, 3)} · ↑ {fmtNum(i.withdrawn, 3)} · ⇄ {fmtNum(i.debited, 3)}</span></td>
                 <td className={`num font-semibold ${Number(i.in_stock) > 0 ? 'text-ok' : 'text-muted'}`}>{fmtNum(i.in_stock, 3)}</td>
-                <td><form action={splitInventoryItem} className="flex gap-1"><input type="hidden" name="id" value={i.id} /><input name="qty" placeholder={tx('qty')} className="input !w-16 !px-1 !py-0.5 text-[12px]" /><button className="text-[12px] text-gold">{tx('Split')}</button></form></td>
               </tr>))}</tbody></table></div>
-          {!inv?.length && <Empty title={tx('No inventory items')} text={tx('Created automatically when an order line is added; add an item without an order on the right.')} />}
-        </section>
-        <section className="card h-fit p-4">
-          <p className="text-[14px] font-semibold">{tx('Item without order')}</p><p className="text-[12px] text-muted">{tx('Client-supplied, returns, old stock')}</p>
-          <form action={createInventoryItem} className="mt-3 grid gap-2">
-            <input name="description" required placeholder={tx('Item name')} className="input" />
-            <div className="grid grid-cols-2 gap-2"><input name="qty" required placeholder={tx('Qty.')} className="input" /><input name="unit" defaultValue="EA" className="input" /></div>
-            <input name="item_code" placeholder={tx('Material code')} className="input" />
-            <div className="grid grid-cols-2 gap-2"><input name="unit_price" placeholder={tx('Unit price')} className="input" /><input name="currency" defaultValue="TRY" className="input" /></div>
-            <select name="project_id" className="input"><option value="">{tx('Project')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select>
-            <textarea name="notes" placeholder={tx('Note')} className="input" />
-            <button className="btn-gold">{tx('Add')}</button>
-          </form>
+          <MoreRows of={inv?.length ?? 0} limit={300} />
+          {!inv?.length && <Empty title={tx('No inventory items')} text={tx('Created automatically when an order line is added; add an item without an order with the button above.')} />}
         </section>
       </div>
     </div>

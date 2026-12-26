@@ -11,6 +11,8 @@ import { MISSING_DAY_REASONS, SGK_FORMAT_NOTE } from '@/lib/sgk';
 import { approveRun, calcRun, deleteRun, saveLineInputs } from '../actions';
 import { RUN_ST, tl } from '../nav';
 import { paySalaries } from '../../cost/cash-weeks/actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 import { numberInput } from '@/lib/number';
@@ -18,7 +20,7 @@ import DeleteButton from '@/components/DeleteButton';
 
 const whole = (v?: number | null) => fmtNum(v ?? 0, 0);
 /** Payroll breakdown: per-person items, period totals, calculate / approve, APHB file. */
-export default async function Run({ params, searchParams }: { params: { id: string }; searchParams: { kisi?: string; q?: string } }) {
+export default async function Run({ params, searchParams }: { params: { id: string }; searchParams: { all?: string; kisi?: string; q?: string } }) {
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;
@@ -72,14 +74,13 @@ export default async function Run({ params, searchParams }: { params: { id: stri
                 {(canApprove || canPay) && <form action={paySalaries} className="flex flex-wrap items-end gap-2"><input type="hidden" name="run" value={run.id} /><input type="hidden" name="back" value={`/app/payroll/${run.id}`} />
                   <DateField name="on" max={todayIst()} defaultValue={todayIst()} aria-label={tx('Paid on')} className="input !w-36" /><select name="account" defaultValue={tillFor(tills, 'TRY')?.id} aria-label={tx('From which account')} className="input !w-56">{tills.filter((x) => x.currency === 'TRY').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><button className="btn-gold">{tx('Paid')}</button></form>}</>}
           </div>)}
-        {rows.length > 200 && (
-          <form className="flex flex-wrap items-center gap-2"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search emp. no., name')} className="input max-w-xs" /><button className="btn-ghost">{tx('Search')}</button>
-            {list.length > 200 && <span className="text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</span>}</form>
+        {rows.length > 50 && (
+          <form className="flex flex-wrap items-center gap-2"><input name="q" defaultValue={searchParams.q} placeholder={tx('Search emp. no., name')} className="input max-w-xs" /><button className="btn-ghost">{tx('Search')}</button></form>
         )}
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>{tx('Employee')}</th><th className="num">{tx('Day')}</th><th className="num">{tx('Gross')}</th><th className="num">{tx('Overtime')}</th><th className="num">{tx('Extra')}</th><th className="num">{tx('SGK employee')}</th><th className="num">{tx('Unemployment')}</th><th className="num">{tx('Income tax base')}</th><th className="num">{tx('Cumulative')}</th><th className="num">{tx('Income tax')}</th><th className="num">{tx('Stamp')}</th><th className="num">{tx('Net')}</th><th className="num">{tx('Deduction + advance')}</th><th className="num">{tx('Payable')}</th><th className="num">{tx('Employer cost')}</th></tr></thead>
-            <tbody>{list.slice(0, 200).map((l) => (
+            <tbody>{firstRows(list, searchParams).map((l) => (
               <tr key={l.id}>
                 <td><Link href={`/app/payroll/${run.id}?kisi=${l.id}`} scroll={false} className="text-gold hover:underline">{name(l.employee_id)}</Link></td>
                 <td className="num">{l.days}</td><td className="num">{tl(l.total_gross - l.overtime_pay - l.additions)}</td><td className="num">{tl(l.overtime_pay)}</td><td className="num">{tl(l.additions)}</td>
@@ -87,7 +88,7 @@ export default async function Run({ params, searchParams }: { params: { id: stri
                 <td className="num">{tl(l.income_tax)}</td><td className="num">{tl(l.stamp_tax)}</td><td className="num">{tl(l.net_pay)}</td>
                 <td className="num">{tl(Number(l.deductions) + Number(l.advances))}</td><td className="num font-semibold">{tl(l.payout)}</td><td className="num">{tl(l.employer_cost)}</td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={list.length} />
           {!rows.length && <Empty compact title={tx('Not calculated yet')} text={tx('Press “Calculate” for staff with a salary card who work in this period.')} />}
         </div>
         <p className="text-[12px] text-muted">APHB: {tx(SGK_FORMAT_NOTE)}</p>

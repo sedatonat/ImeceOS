@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -12,7 +14,7 @@ export const dynamic = 'force-dynamic';
 const TABS: [string, string][] = L([['mine', 'Awaiting my signature'], ['open', 'Waiting'], ['hold', 'Awaiting override approval'], ['wet', 'Awaiting wet signature'], ['today', 'Today'], ['late', 'Past due'], ['rejected', 'Rejected (C)'], ['draft', 'Draft'], ['done', 'Completed'], ['all', 'All']]);
 
 /** Inspection request register (WIR / MIR / test / surveillance). Procore Inspections + Gulf WIR/MIR register. */
-export default async function Inspections({ searchParams: sp }: { searchParams: { tab?: string; k?: string; p?: string; v?: string; q?: string; sys?: string; ok?: string; err?: string } }) {
+export default async function Inspections({ searchParams: sp }: { searchParams: { all?: string; tab?: string; k?: string; p?: string; v?: string; q?: string; sys?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -60,7 +62,7 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
             <div className="card hidden overflow-x-auto md:block">
               <table className="tbl tbl-sticky min-w-[980px]">
                 <thead><tr><th>{tx('No.')}</th><th>{tx('Type / kind')}</th><th>{tx('Activity / work')}</th><th>{tx('Site location')}</th><th>{tx('Company')}</th><th>{tx('Scheduled for')}</th><th>{tx('Status')}</th><th>{tx('Result')}</th></tr></thead>
-                <tbody>{list.map((i: any) => (
+                <tbody>{firstRows(list, sp).map((i: any) => (
                   <tr key={i.id}>
                     <td><Link href={`${QC}/inspections/${i.number}`} className="code hover:text-gold">{i.number}</Link></td>
                     <td><span className="chip">{KIND[i.kind]?.short}</span></td>
@@ -74,12 +76,13 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
                   </tr>))}</tbody>
               </table>
             </div>
-            <div className="space-y-2 md:hidden">{list.map((i: any) => (
+            <div className="space-y-2 md:hidden">{firstRows(list, sp).map((i: any) => (
               <Link key={i.id} href={`${QC}/inspections/${i.number}`} className="card block p-3">
                 <div className="flex items-center justify-between gap-2"><span className="code">{i.number}</span>{i.result ? <Pill tone={RESULT[i.result].tone}>{RESULT[i.result].l}</Pill> : <Pill tone={INSP_STATUS[i.status]?.tone}>{INSP_STATUS[i.status]?.l}</Pill>}</div>
                 <p className="mt-1 text-[14px]">{i.title}</p>
                 <p className="mt-1 text-[12px] text-muted">{L.loc[i.location_id]?.code ?? i.location_text ?? ''} · {i.planned_at ? `${fmtDay(i.planned_at)} ${hm(i.planned_at)}` : ''}</p>
               </Link>))}</div>
+            <MoreRows of={list.length} />
           </>
         ) : <Empty t={tx('No records in this tab')} text={tx('Open a new inspection request or switch to another tab.')} action={<Link href={`${QC}/inspections/new`} className="btn-gold">{tx('New request')}</Link>} />}
       </div>

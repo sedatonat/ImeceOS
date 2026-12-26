@@ -10,6 +10,8 @@ import { leftOf, loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { fetchAll } from '@/lib/fetch-all';
 import { numberInput } from '@/lib/number';
 import { todayIst } from '@/lib/day';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { addCaseStep, saveCase } from '../actions';
@@ -19,7 +21,7 @@ const RISK: Record<string, [string, Tone]> = L({ low: ['Low', 'ok'], medium: ['M
 const DONE: Record<string, Tone> = { won: 'ok', settled: 'gold', lost: 'danger', closed: 'muted', open: 'gold' };
 
 /** Disputes, lawsuits and enforcement files: next date, amount at stake, what has been set aside. Only people with the permission see this page. */
-export default async function Cases({ searchParams }: { searchParams: { tab?: string; id?: string; new?: string } }) {
+export default async function Cases({ searchParams }: { searchParams: { all?: string; tab?: string; id?: string; new?: string } }) {
   const { supabase } = await requireActive(), today = todayIst(), { data: org } = await supabase.rpc('current_org');
   const [{ data }, projects, people, { data: sees }, { data: can }, { data: steps }] = await Promise.all([
     fetchAll<any>(() => supabase.from('ct_cases').select('*')), loadProjectNames(supabase), loadPeople(supabase),
@@ -70,14 +72,14 @@ export default async function Cases({ searchParams }: { searchParams: { tab?: st
         <StatusTabs cur={tab} href={(k) => qs({ tab: k })} tabs={[{ k: 'open', l: tx('Open'), n: open.length }, { k: 'done', l: tx('Ended'), n: data.length - open.length }, { k: 'all', l: tx('Everything'), n: data.length }]} />
         <div className="card overflow-x-auto"><table className="tbl min-w-full">
           <thead><tr><th>{tx('File')}</th><th>{tx('Next date')}</th><th className="num">{tx('Amount at stake')}</th><th>{tx('Risk of losing')}</th><th className="num">{tx('Set aside')}</th><th>{tx('Lawyer')}</th><th>{tx('Status')}</th></tr></thead>
-          <tbody>{rows.map((c) => { const p = projects.of(c.project_id); return (
+          <tbody>{firstRows(rows, searchParams).map((c) => { const p = projects.of(c.project_id); return (
             <tr key={c.id}>
               <td className="min-w-[260px]"><Link href={qs({ id: c.id })} scroll={false} className="font-medium hover:text-gold">{c.other_party}</Link><span className="line-clamp-1 block text-[12px] text-muted">{c.subject}</span><span className="block text-[11px] text-muted">{[c.number, CASE_KINDS[c.kind], c.our_side === 'claimant' ? tx('We started it') : tx('Against us'), p?.job_no].filter(Boolean).join(' · ')}</span></td>
               <td className="min-w-[170px]">{c.status !== 'open' ? '—' : c.next_on ? <><Left days={leftOf(c.next_on, today)} /><span className="mt-0.5 block text-[11px] text-muted">{fmtDay(c.next_on)}{c.next_what ? ` · ${c.next_what}` : ''}</span></> : <span className="text-[13px] text-warn">{tx('No date entered')}</span>}</td>
               <td className="num whitespace-nowrap">{c.amount ? `${fmtNum(c.amount, 0)} ${c.currency}` : '—'}</td><td>{c.status === 'open' ? <Pill tone={RISK[c.risk][1]}>{RISK[c.risk][0]}</Pill> : '—'}</td>
               <td className={`num whitespace-nowrap ${c.status === 'open' && c.risk === 'high' && !c.provision ? 'text-danger' : ''}`}>{c.provision ? `${fmtNum(c.provision, 0)} ${c.currency}` : '—'}</td><td className="text-[13px]">{c.lawyer ?? '—'}</td><td><Pill tone={DONE[c.status]}>{CASE_STATUS[c.status]}</Pill></td>
             </tr>); })}</tbody>
-        </table>{!rows.length && <Empty title={tx('No files here')} />}</div>
+        </table><MoreRows of={rows.length} />{!rows.length && <Empty title={tx('No files here')} />}</div>
       </div>
       {searchParams.new && can && <SidePanel wide title={tx('Open a file')} close={qs({ new: undefined })}><Form /></SidePanel>}
       {sel && (

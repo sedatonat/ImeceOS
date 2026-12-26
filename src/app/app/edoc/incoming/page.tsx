@@ -14,11 +14,13 @@ import { finding, inState, objectionText, type Finding, type Incoming } from '@/
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { fetchNow, loadFiles, objectInvoice } from './actions';
 import TakeForm from './TakeForm';
 
-type SP = { v?: string; id?: string; load?: string };
+type SP = { all?: string; v?: string; id?: string; load?: string };
 const TONE: Record<Finding['code'], Tone> = { twin: 'danger', unknown: 'warn', no_order: 'warn', over: 'danger', under: 'gold', match: 'ok' };
 const sums = (list: Incoming[]) => { const by = new Map<string, number>(); for (const i of list) by.set(i.currency, (by.get(i.currency) ?? 0) + (i.payable ?? 0)); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + ') || '—'; };
 
@@ -51,14 +53,14 @@ export default async function IncomingDesk({ searchParams: sp }: { searchParams:
         <div className="card">
           <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k === 'wait' ? undefined : k })} tabs={[{ k: 'wait', l: tx('To decide'), n: of.wait.length, tone: 'warn' }, { k: 'done', l: tx('Recorded'), n: of.done.length, tone: 'ok' }, { k: 'objected', l: tx('Objected to'), n: of.objected.length, tone: 'gold' }, ...((notes ?? []).length ? [{ k: 'notes', l: tx('Despatch notes'), n: (notes ?? []).length }] : [])]} /></div>
           {view === 'notes' ? <ul className="divide-y divide-border/60">{(notes ?? []).map((x: any) => <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2.5 text-[13px]"><span className="min-w-0"><b className="block truncate font-medium">{x.sender_name}</b><span className="block truncate text-[12px] text-muted">{[x.number, x.order_ref].filter(Boolean).join(' · ')}</span></span><span className="flex items-center gap-3 tabular-nums">{fmtDay(x.issue_date)}<a href={`/app/edoc/xml/${x.id}?gelen=1`} className="text-gold hover:underline">XML</a></span></li>)}</ul>
-            : rows.length ? <ul className="divide-y divide-border/60">{rows.slice(0, 200).map((i) => { const l = left(i), s = says(i); return (
+            : rows.length ? <ul className="divide-y divide-border/60">{firstRows(rows, sp).map((i) => { const l = left(i), s = says(i); return (
               <li key={i.id}><Link href={url({ id: i.id })} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 lg:grid-cols-[minmax(0,1fr)_170px_230px_200px] ${sel?.id === i.id ? 'bg-gold/10' : ''}`}>
                 <span className="min-w-0"><b className="block truncate font-medium">{i.vendor ?? i.sender_name}</b><span className="block truncate text-[12px] text-muted">{[i.number, i.order_ref, fmtDay(i.issue_date)].filter(Boolean).join(' · ')}</span></span>
                 <span className="text-end font-medium tabular-nums">{amount(i.payable)} {i.currency}</span>
                 <span className={`text-[12px] lg:text-end ${view === 'wait' ? s.tone === 'danger' ? 'font-medium text-danger' : s.tone === 'ok' ? 'text-ok' : 'text-muted' : 'text-muted'}`}>{view === 'wait' ? s.text : i.answer_note ?? (i.answered_on ? fmtDay(i.answered_on) : '')}</span>
                 <span className="text-end"><Pill tone={l.tone}>{l.text}</Pill></span></Link></li>); })}</ul>
             : <Empty title={view === 'wait' ? tx('No invoice waits for a decision') : tx('Nothing here yet')} text={view === 'wait' ? tx('New ones come from the provider every 10 minutes. Without a provider, save the files from the portal of the tax office and load them here.') : undefined} />}
-          {rows.length > 200 && <p className="border-t border-border/60 px-4 py-2 text-[12px] text-muted">{tx('The first {n} of {total} are listed.', { n: 200, total: rows.length })}</p>}
+          <MoreRows of={rows.length} />
         </div>
       </div>
 

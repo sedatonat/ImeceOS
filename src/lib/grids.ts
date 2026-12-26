@@ -30,6 +30,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   ...WH_GRIDS,
   rfq: {
     key: 'rfq', title: 'Requests for quotation', source: 'v_rfq_list', defaultSort: 'created_at',
+    first: ['number', 'title', 'status', 'due_date', 'budget', 'originator_name', 'job_no'],
     columns: [
       { key: 'number', label: 'RFQ no.', href: '/app/rfq/{id}', width: 160 },
       { key: 'title', label: 'Title', width: 240 },
@@ -59,6 +60,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   },
   mr: {
     key: 'mr', title: 'Requisitions', source: 'v_mr_list', defaultSort: 'created_at',
+    first: ['number', 'title', 'status', 'originator_name', 'urgency', 'line_count', 'est_total', 'ros_date'],
     columns: [
       { key: 'number', label: 'MR no.', href: '/app/requisitions/{id}', width: 190 },
       { key: 'title', label: 'Title', width: 220 },
@@ -82,6 +84,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   },
   mr_lines: {
     key: 'mr_lines', title: 'Requisition lines', source: 'v_mr_line_list', defaultSort: 'mr_number', scope: 'mr_id',
+    first: ['mr_number', 'mr_status', 'description', 'stock_code', 'qty', 'unit', 'ordered_qty', 'buyer_name', 'ros_date'],
     columns: [
       { key: 'mr_number', label: 'MR no.', href: '/app/requisitions/{mr_id}', width: 190 },
       { key: 'mr_status', label: 'MR status', type: 'select', options: MR_STATUS },
@@ -112,6 +115,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   },
   po: {
     key: 'po', title: 'Orders', source: 'v_po_list', defaultSort: 'created_at',
+    first: ['number', 'title', 'vendor_name', 'status', 'net_total', 'currency', 'created_at'],
     columns: [
       { key: 'number', label: 'PO no.', href: '/app/orders/{id}', width: 190 },
       { key: 'po_type', label: 'Kind', type: 'select', options: PO_TYPE },
@@ -138,6 +142,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   },
   po_lines: {
     key: 'po_lines', title: 'Order line items', source: 'v_po_line_list', defaultSort: 'po_number', scope: 'po_id',
+    first: ['po_number', 'po_status', 'vendor_name', 'description', 'qty', 'unit', 'unit_price', 'amount', 'currency', 'received_qty'],
     columns: [
       { key: 'po_number', label: 'PO no.', href: '/app/orders/{po_id}', width: 190 },
       { key: 'po_status', label: 'PO status', type: 'select', options: PO_STATUS },
@@ -184,6 +189,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   },
   rfq_lines: {
     key: 'rfq_lines', title: 'RFQ line items', source: 'v_rfq_line_list', defaultSort: 'rfq_number', scope: 'rfq_id',
+    first: ['rfq_number', 'rfq_status', 'item_no', 'description', 'stock_code', 'qty', 'unit', 'required_date'],
     columns: [
       { key: 'rfq_number', label: 'RFQ no.', href: '/app/rfq/{rfq_id}?sekme=kalem', width: 160 },
       { key: 'rfq_status', label: 'Status', type: 'select', options: RFQ_STATUS },
@@ -214,6 +220,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   },
   ba: {
     key: 'ba', title: 'Blanket agreements', source: 'v_ba', defaultSort: 'created_at', extra: baTab,
+    first: ['number', 'project_code', 'title', 'vendor_name', 'status', 'start_date', 'end_date'],
     columns: [
       { key: 'number', label: 'BA no.', href: '/app/agreements/{id}', width: 170 },
       { key: 'rev', label: 'Rev', type: 'num', digits: 0 },
@@ -235,6 +242,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   },
   ba_lines: {
     key: 'ba_lines', title: 'Blanket agreement line items', source: 'v_ba_lines', defaultSort: 'ba_number', scope: 'ba_id', extra: baTab,
+    first: ['ba_number', 'item_no', 'description', 'vendor_name', 'qty', 'unit', 'unit_price', 'currency', 'end_date'],
     columns: [
       { key: 'project_code', label: 'Project' },
       { key: 'ba_number', label: 'BA no.', href: '/app/agreements/{ba_id}', width: 170 },
@@ -259,6 +267,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   },
   forward_rates: {
     key: 'forward_rates', title: 'Forward rates', source: 'v_forward_rates', defaultSort: 'rate_date', defaultDir: 'desc',
+    first: ['stock_code', 'po_number', 'rate_date', 'from_currency', 'to_currency', 'rate', 'created_by_name'],
     columns: [
       { key: 'stock_code', label: 'Stock code', href: '/app/orders/forward-rates?edit={id}' },
       { key: 'po_number', label: 'PO', href: '/app/orders/forward-rates?edit={id}' },

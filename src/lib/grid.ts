@@ -18,9 +18,20 @@ export type Col = {
 export type GridDef = {
   key: string; title: string; source: string; columns: Col[];
   defaultSort?: string; defaultDir?: 'asc' | 'desc'; base?: Record<string, string>; scope?: string;
+  first?: string[];                   // the columns drawn until the reader picks others; without it all of them
   extra?: (q: any, sp: Params) => any; // fixed rules of a screen (tabs, switches)
 };
 export type Params = Record<string, string | undefined>;
+/**
+ * The columns a list draws. `picked` is what this browser remembers: the keys that were taken away, joined by dots,
+ * '-' when nothing was, undefined before the first choice. A column that filters or sorts the list is always drawn,
+ * or nobody would see why rows are missing.
+ */
+export function gridColumns(def: GridDef, picked?: string, sp: Params = {}) {
+  const all = def.columns.filter((c) => !c.hidden), away = picked ? new Set(picked.split('.')) : null;
+  const cols = all.filter((c) => (away ? !away.has(c.key) : def.first?.includes(c.key) ?? true) || !!sp['f_' + c.key] || sp.s === c.key);
+  return { all, cols: cols.length ? cols : all };
+}
 export const OPS = LC<[string, string][]>([['cs', 'contains'], ['eq', 'equals'], ['ne', 'not equal to'], ['gt', 'greater than'], ['lt', 'less than'], ['bw', 'starts with'], ['nu', 'is empty'], ['nn', 'is not empty']]);
 
 /** Grid rules: text "contains", number and date "greater than", numeric id equals, select equals; advanced search AND/OR. */

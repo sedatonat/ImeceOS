@@ -15,6 +15,8 @@ import { loadRights } from '@/lib/rights';
 import { byNeed, CHECK_NAME, checksFor, inTime, OTHER, pointName, SKIND_NAME, SKINDS, tagOf, TAG_NAME, TAG_TONE, type Check, type Scaffold } from '@/lib/scaffolds';
 import { loadChecks, loadScaffolds } from '@/lib/scaffolds-server';
 import { displayName, requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
@@ -22,7 +24,7 @@ import { afterStorm, dropScaffold, saveScaffold, takenDown } from './actions';
 import CheckForm from './CheckForm';
 import { only } from '@/lib/only';
 
-type SP = { p?: string; t?: string; id?: string; tag?: string; edit?: string; new?: string };
+type SP = { all?: string; p?: string; t?: string; id?: string; tag?: string; edit?: string; new?: string };
 const WEEKS = 8;
 
 /** Which scaffold may be used today, and which has to be looked at before anybody goes up. */
@@ -54,11 +56,11 @@ export default async function Scaffolds({ searchParams: sp }: { searchParams: SP
           <section className="card overflow-hidden">
             <StatusTabs tabs={TABS.map((t) => ({ k: t.k, l: t.l, n: t.xs.length, tone: t.xs.length ? t.tone : undefined }))} cur={tab.k} href={(k) => url({ t: k === 'up' ? undefined : k })} />
             {tab.xs.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Tag')}</th><th className="hidden lg:table-cell">{tx('Kind')}</th><th className="hidden md:table-cell">{tx('Built by')}</th><th className="hidden text-end lg:table-cell">{tx('Load (kg/m²)')}</th><th className="hidden md:table-cell">{tx('Last check')}</th><th className="hidden sm:table-cell">{tab.k === 'gone' ? TAG_NAME.gone : tx('Next check')}</th><th className="text-end">{tx('Today')}</th></tr></thead>
-              <tbody>{tab.xs.slice(0, 300).map((x) => { const t = tag(x), c = last.get(x.id); return (
+              <tbody>{firstRows(tab.xs, sp).map((x) => { const t = tag(x), c = last.get(x.id); return (
                 <tr key={x.id} className={`group ${sel?.id === x.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: x.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{x.title}</span><span className="block text-[12px] text-muted"><span className="code">{x.number}</span>{!cur && <> · {projects.of(x.project_id)?.name}</>}</span><span className={`block text-[12px] sm:hidden ${t === 'late' ? 'text-danger' : 'text-muted'}`}>{x.next_on ? t === 'late' ? nextText(x) : tx('next check {d}', { d: nextText(x) }) : ''}</span></Link></td>
                   <td className="hidden lg:table-cell">{SKIND_NAME[x.kind]}{x.height_m ? <span className="text-muted"> · {fmtNum(x.height_m, 1)} m</span> : null}</td><td className="hidden md:table-cell">{x.vendor_id ? vendors.name(x.vendor_id) : tx('Our own people')}</td><td className="hidden text-end tabular-nums lg:table-cell">{x.max_kg ? fmtNum(x.max_kg, 0) : '—'}</td>
                   <td className="hidden md:table-cell">{c ? <><span className="block">{fmtDay(c.on_day)}</span><span className="block text-[12px] text-muted">{c.person}</span></> : x.handed_on ? <span className="text-muted">{tx('more than {n} weeks ago', { n: WEEKS })}</span> : <span className="text-muted">{tx('not yet')}</span>}</td>
-                  <td className={`hidden whitespace-nowrap sm:table-cell ${t === 'late' ? 'font-medium text-danger' : ''}`}>{x.status === 'gone' ? fmtDay(x.gone_on) : nextText(x)}</td><td className="text-end"><Pill tone={TAG_TONE[t]}>{TAG_NAME[t]}</Pill></td></tr>); })}</tbody></table></div>
+                  <td className={`hidden whitespace-nowrap sm:table-cell ${t === 'late' ? 'font-medium text-danger' : ''}`}>{x.status === 'gone' ? fmtDay(x.gone_on) : nextText(x)}</td><td className="text-end"><Pill tone={TAG_TONE[t]}>{TAG_NAME[t]}</Pill></td></tr>); })}</tbody></table><MoreRows of={tab.xs.length} /></div>
               : <Empty compact title={tx('Nothing here')} />}
           </section>
         </>}

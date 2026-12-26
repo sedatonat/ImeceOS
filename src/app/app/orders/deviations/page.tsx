@@ -5,6 +5,8 @@ import { Empty, Pill, StatusTabs, FilterChips } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { requestDeviation, decideDeviation } from './actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 
 const TYPES = L<[string, string][]>([
@@ -15,7 +17,7 @@ const STATUS = L<[string, string][]>([['pending', 'Pending'], ['approved', 'Appr
 
 
 /** Procedure deviations (W3-04): requested on an order, decided by another person with the approve right. */
-export default async function Deviations({ searchParams }: { searchParams: { durum?: string; q?: string; po?: string; type?: string } }) {
+export default async function Deviations({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; po?: string; type?: string } }) {
   const { supabase, user } = await requireActive();
   const cur = searchParams.durum ?? 'pending';
   const q = (searchParams.q ?? '').trim().toLowerCase();
@@ -54,7 +56,7 @@ export default async function Deviations({ searchParams }: { searchParams: { dur
         {!list.length ? <Empty title={tx('No deviations')} /> : (
           <div className="card overflow-x-auto p-3">
             <table className="tbl"><thead><tr><th>{tx('Order')}</th><th>{tx('Type')}</th><th>{tx('Justification')}</th><th>{tx('Requested by')}</th><th>{tx('Status')}</th><th /></tr></thead>
-              <tbody>{list.map((r: any) => (
+              <tbody>{firstRows(list, searchParams).map((r: any) => (
                 <tr key={r.id}>
                   <td>{r.po_id ? <Link href={`/app/orders/${r.po_id}`} className="font-mono text-[12px] text-gold">{r.po?.number}</Link> : '—'}<span className="block text-[11px] text-muted">{r.po?.vendors?.name}</span></td>
                   <td className="text-[12px]">{TYPES.find((x) => x[0] === r.deviation_type)?.[1] ?? r.deviation_type}</td>
@@ -65,7 +67,7 @@ export default async function Deviations({ searchParams }: { searchParams: { dur
                     <form action={decideDeviation} className="flex flex-wrap gap-1"><input type="hidden" name="id" value={r.id} /><input name="decision_note" placeholder={tx('Note (required to reject)')} className="input !py-1 text-[12px]" />
                       <button name="status" value="approved" className="btn-gold !py-1 text-[12px]">{tx('Approve')}</button><button name="status" value="rejected" className="btn-ghost !py-1 text-[12px]">{tx('Reject')}</button></form>
                   )}</td>
-                </tr>))}</tbody></table>
+                </tr>))}</tbody></table><MoreRows of={list.length} />
           </div>
         )}
       </div>

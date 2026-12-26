@@ -32,7 +32,27 @@ const transfers = (key: string, title: string, side: 'from' | 'to'): GridDef => 
   ],
 });
 
-export const WH_GRIDS: Record<string, GridDef> = {
+/** What each list draws at first; the other columns wait in its column list. */
+const FIRST: Record<string, string> = {
+  voyages: 'projects name description origin_city dest_city shipment_count consignment_count',
+  waybills: 'projects waybill_no voyage_name transport_mode vehicle_info etd eta_port eta ata',
+  ship_invoices: 'scn kind invoice_no invoice_date company description amount currency',
+  doc_all: 'number doc_type status doc_date job_no warehouse_code to_warehouse_code delivery_note_no line_count',
+  doc_receipt: 'number delivery_note_no received_by doc_date status job_no vendor_name warehouse_code line_count',
+  doc_issue: 'number doc_type doc_date requested_by issued_by work_order status job_no warehouse_code',
+  doc_return: 'number doc_date returned_by received_by notes status job_no warehouse_code',
+  doc_vendor_return: 'job_no number delivery_note_no notes vendor_name returned_by doc_date status',
+  doc_transfer: 'number transferred_by doc_date notes job_no warehouse_code to_warehouse_code status',
+  receipt_items: 'number inv_no po_number vendor_name stock_code description qty unit warehouse_code location_code doc_date',
+  issue_items: 'number doc_type doc_date stock_code description qty unit warehouse_code requested_by issued_by',
+  return_items: 'number ref_number doc_date stock_code description qty unit location_code returned_by received_by',
+  transfer_items: 'number doc_date from_warehouse to_warehouse description qty unit in_stock stock_code',
+  reserves: 'inv_no po_number description vendor_name qty received withdrawn unit stock_code in_stock',
+  pt_in: 'number from_project_name requested_by issued_by item_count status',
+  pt_out: 'number transfer_date to_project_name requested_by issued_by item_count status',
+};
+
+const LISTS: Record<string, GridDef> = {
   voyages: { key: 'voyages', title: 'Voyages', source: 'v_voyage_list', defaultSort: 'created_at', columns: [
     t('projects', 'Project'), t('name', 'Voyage name', { href: '/app/shipments/voyages/{id}' }), t('description', 'Description'), t('origin_country', 'Origin country'), t('origin_city', 'Origin city'),
     t('dest_country', 'Destination country'), t('dest_city', 'Destination city'), t('remarks', 'Note'), n('shipment_count', 'Shipments', 0), n('consignment_count', 'Waybills', 0)] },
@@ -68,5 +88,7 @@ export const WH_GRIDS: Record<string, GridDef> = {
   pt_in: transfers('pt_in', 'Incoming transfers', 'to'),
   pt_out: transfers('pt_out', 'Outgoing transfers', 'from'),
 };
+
+export const WH_GRIDS: Record<string, GridDef> = Object.fromEntries(Object.entries(LISTS).map(([k, g]) => [k, { ...g, first: FIRST[k]?.split(' ') }]));
 
 function doc0(): Col { return { key: 'number', label: 'Receipt #', href: '/app/warehouse/{doc_id}' }; }

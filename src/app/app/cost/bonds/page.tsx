@@ -5,6 +5,8 @@ import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields,
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import { saveBond } from '../procure-fin-actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import { dayIst, todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
@@ -14,7 +16,7 @@ const TYPES: Record<string, string> = L({ bid: 'Bid bond', advance: 'Advance pay
 const ST: Record<string, string> = L({ active: 'Active', released: 'Released', called: 'Called', expired: 'Expired' });
 
 /** Bonds & guarantees register (0074): letters of guarantee received from vendors or given to clients; expiry within 30 days is an alert. */
-export default async function Bonds({ searchParams }: { searchParams: { durum?: string; tur?: string; q?: string; id?: string } }) {
+export default async function Bonds({ searchParams }: { searchParams: { all?: string; durum?: string; tur?: string; q?: string; id?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: can }, { data: projects }, { data: vendors }, { data: pos }, { data: contracts }, { data: banks }] = await Promise.all([
@@ -53,7 +55,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('Type')}</th><th>{tx('Number · bank')}</th><th>{tx('Vendor')}</th><th>{tx('Project · PO')}</th><th className="num">{tx('Amount')}</th><th>{tx('Issued')}</th><th>{tx('Expiry')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{shown.map((b) => (
+            <tbody>{firstRows(shown, searchParams).map((b) => (
               <tr key={b.id}>
                 <td><Link href={qs({ id: b.id })} className="text-gold hover:underline">{TYPES[b.bond_type]}</Link><span className="block text-[11px] text-muted">{b.direction === 'given' ? tx('Given by us') : tx('Received')}</span></td>
                 <td className="code">{b.bond_no ?? '—'}<span className="block text-[11px] text-muted">{b.issuer_bank}</span></td>
@@ -64,7 +66,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
                 <td className={soon(b) ? 'font-semibold text-danger' : ''}>{fmtDate(b.expiry_date)}{b.status === 'active' && b.expiry_date && b.expiry_date < today && <span className="block text-[11px]">{tx('past expiry')}</span>}</td>
                 <td><StatusPill s={b.status === 'active' ? 'approved' : b.status === 'called' ? 'declined' : 'closed'} label={ST[b.status]} />{b.released_at && <span className="block text-[11px] text-muted">{fmtDate(b.released_at)}</span>}</td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={shown.length} />
           {!shown.length && <Empty title={tx('No bonds or guarantees')} />}
         </div>
         {can && (

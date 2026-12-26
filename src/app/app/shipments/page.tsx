@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
@@ -14,7 +16,7 @@ import { findWords } from '@/lib/find-words';
 
 const FILTERS = [['prj', 'job_no'], ['voyage', 'voyage_name'], ['vendor', 'vendor_name'], ['order', 'po_number']] as const;
 
-export default async function Sevkiyat({ searchParams }: { searchParams: { po?: string; durum?: string; q?: string; yeni?: string; voyage?: string; vendor?: string; order?: string; prj?: string } }) {
+export default async function Sevkiyat({ searchParams }: { searchParams: { all?: string; po?: string; durum?: string; q?: string; yeni?: string; voyage?: string; vendor?: string; order?: string; prj?: string } }) {
   const { supabase } = await requireActive();
   let q = supabase.from('v_shipment_list').select('*').order('created_at', { ascending: false }).limit(300);
   if (searchParams.durum) q = q.eq('status', searchParams.durum);
@@ -48,7 +50,7 @@ export default async function Sevkiyat({ searchParams }: { searchParams: { po?: 
         </form>
         <div className="card overflow-hidden"><div className="max-h-[calc(100vh-300px)] overflow-auto">
           <table className="tbl tbl-sticky min-w-full"><thead><tr><th>SCN</th><th>{tx('Item name')}</th><th>{tx('Order · vendor')}</th><th>{tx('PO release')}</th><th>{tx('Creation date')}</th><th>{tx('Status')}</th><th>{tx('Voyage / bill of lading')}</th><th className="text-end">{tx('Gross kg')}</th></tr></thead>
-            <tbody>{(list ?? []).map((s: any) => (
+            <tbody>{firstRows(list, searchParams).map((s: any) => (
               <tr key={s.id}>
                 <td className="whitespace-nowrap"><Link href={`/app/shipments/${s.id}`} className="code font-medium text-gold hover:underline">{s.scn}</Link></td>
                 <td className="max-w-[280px] truncate" title={s.description}>{s.description}</td>
@@ -56,7 +58,7 @@ export default async function Sevkiyat({ searchParams }: { searchParams: { po?: 
                 <td className="code">{s.po_release ?? '—'}</td><td className="whitespace-nowrap">{fmtDate(s.creation_date)}</td>
                 <td><div className="flex flex-col gap-1.5"><Pill tone={tone[s.status] ?? 'muted'}>{SH_STATUS[s.status] ?? s.status}</Pill><Route st={s.status} /></div></td>
                 <td className="text-[12px]">{s.voyage_name ? <span className="chip">{s.voyage_name}</span> : <span className="text-muted/60">{tx('not on a voyage')}</span>}{s.consignment_number ? <span className="ms-1 text-muted">{s.consignment_number}</span> : ''}</td>
-                <td className="num">{s.gross_weight ? fmtNum(s.gross_weight) : '—'}</td></tr>))}</tbody></table>
+                <td className="num">{s.gross_weight ? fmtNum(s.gross_weight) : '—'}</td></tr>))}</tbody></table><MoreRows of={list?.length ?? 0} limit={300} />
           {!list?.length && <Empty title={searchParams.q || searchParams.durum ? tx('No shipments match the filter') : tx('No shipments yet')} text={tx('A shipment is the part of an order that is packed and sent; it can also be opened from the PO detail.')} action={<Link href={href({ yeni: '1' })} className="btn-gold">+ {tx('New shipment')}</Link>} />}
         </div></div>
       </div>

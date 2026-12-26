@@ -5,6 +5,8 @@ import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { mrStatusQuery, type MrStatusFilter } from '@/lib/mr-status-query';
 import { MR_STAGES, OPEN_STAGES, stageLabel } from '@/lib/mr-stage';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 
 const LIMIT = 300;
@@ -63,7 +65,7 @@ export default async function MrLineStatus({ searchParams }: { searchParams: MrS
             <table className="tbl min-w-full"><thead><tr>
               <th>MR</th><th>{tx('Item')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Buyer')}</th><th>ROS</th><th>RFQ</th><th>PO · {tx('Vendor')}</th><th>{tx('Promised date')}</th><th>{tx('Shipment')}</th>
               <th className="text-end">{tx('Received')}</th><th className="text-end">{tx('Issued')}</th><th className="text-end">{tx('Balance')}</th><th>{tx('Stage')}</th></tr></thead>
-              <tbody>{(rows as any[]).map((r) => (
+              <tbody>{firstRows(rows as any[], f).map((r) => (
                 <tr key={r.mr_line_id}>
                   <td><Link href={`/app/requisitions/${r.mr_id}`} className="font-mono text-[12px] text-gold">{r.mr_number}</Link><span className="block text-[11px] text-muted">{r.job_no}</span></td>
                   <td className="font-mono text-[12px]">{r.item_no}</td>
@@ -80,7 +82,7 @@ export default async function MrLineStatus({ searchParams }: { searchParams: MrS
                   <td className="text-end font-mono text-[12px]">{fmtNum(r.balance_qty, 2)}</td>
                   <td><Pill tone={tone(r.stage) as any}>{stageLabel(r.stage)}</Pill></td>
                 </tr>))}</tbody></table>
-            {rows.length >= LIMIT && <p className="p-2 text-[11px] text-muted">{tx('First {n} lines by required date. Narrow the filters or download the CSV for all.', { n: LIMIT })}</p>}
+            <MoreRows of={rows.length} limit={LIMIT} />
           </div>)}
       </div>
     </div>

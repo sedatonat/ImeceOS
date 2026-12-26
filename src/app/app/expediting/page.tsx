@@ -4,12 +4,14 @@ import { PageHead } from '@/components/Shell';
 import { Bar, Empty, Pill, Section, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, pctText } from '@/lib/format';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { loadPackageFloats } from '@/lib/proc-float-load';
 import { todayIst } from '@/lib/day';
 
 /** Expediting board: approved but not fully received orders; ROS risk, last contact, next follow-up, VDR delay. */
-export default async function Takip({ searchParams }: { searchParams: { risk?: string } }) {
+export default async function Takip({ searchParams }: { searchParams: { all?: string; risk?: string } }) {
   const { supabase } = await requireActive();
   const [{ data: pos }, { data: lines }, { data: logs }, { data: vdr }] = await Promise.all([
     supabase.from('v_po').select('id, number, title, vendor_name, status, gross_total, currency').eq('status', 'approved').neq('po_type', 'SC').order('number'),   // a subcontract brings no material to chase
@@ -68,7 +70,7 @@ export default async function Takip({ searchParams }: { searchParams: { risk?: s
 
         <div className="card overflow-hidden"><div className="overflow-x-auto">
           <table className="tbl min-w-full"><thead><tr><th>{tx('PO · vendor')}</th><th>{tx('Delivery')}</th><th>ROS</th><th className="text-end" title={tx('Days between ROS and expected delivery (procurement schedule); negative = late')}>{tx('Float (d)')}</th><th>{tx('VDR late')}</th><th>{tx('Last contact')}</th><th>{tx('Next follow-up')}</th><th>Risk</th></tr></thead>
-            <tbody>{shown.map((r) => { const d = dd(r.ros); return (
+            <tbody>{firstRows(shown, searchParams).map((r) => { const d = dd(r.ros); return (
               <tr key={r.id}>
                 <td><Link href={`/app/orders/${r.id}?sekme=takip`} className="code font-medium text-gold hover:underline">{r.number}</Link><span className="block max-w-[260px] truncate text-[12px] text-muted">{r.vendor_name} · {r.title}</span></td>
                 <td className="min-w-[120px]"><Bar value={r.pct * 100} tone={r.pct > 0.8 ? 'ok' : 'gold'} h={5} /><span className="mt-1 block text-[11px] text-muted tabular-nums">{pctText(fmtNum(r.pct * 100, 0))}</span></td>
@@ -77,7 +79,7 @@ export default async function Takip({ searchParams }: { searchParams: { risk?: s
                 <td>{r.vLate ? <Pill tone="danger">{r.vLate}/{r.vTotal}</Pill> : r.vTotal ? <span className="text-[12px] text-muted">0/{r.vTotal}</span> : '—'}</td>
                 <td className="max-w-xs text-[12px]" title={r.last?.body}>{r.last ? <><span className="block text-muted">{fmtDate(r.last.created_at)}</span><span className="block truncate">{r.last.body}</span></> : <Pill tone="warn" dot={false}>{tx('No contact')}</Pill>}</td>
                 <td className={`whitespace-nowrap ${r.due ? 'font-semibold text-warn' : ''}`}>{fmtDate(r.last?.next_action_date)}</td>
-                <td><Pill tone={T[r.risk as keyof typeof T]}>{RL[r.risk as keyof typeof RL]}</Pill></td></tr>); })}</tbody></table>
+                <td><Pill tone={T[r.risk as keyof typeof T]}>{RL[r.risk as keyof typeof RL]}</Pill></td></tr>); })}</tbody></table><MoreRows of={shown.length} />
           {!shown.length && <Empty title={tx('No orders to follow up')} text={tx('There are no approved, not fully received orders.')} />}
         </div></div>
       </div>
