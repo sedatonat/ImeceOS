@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { audit } from '@/lib/audit';
@@ -9,6 +10,12 @@ import { fileLang } from '@/lib/number';
 import { SHEETS, parseSheet, readSheet } from '@/lib/sheet';
 import { orgPath } from '@/lib/storage-path';
 import { tx } from '@/lib/tx';
+
+/** A saved or removed row closes its form: back to the list it was opened from. */
+function toList(f: FormData) {
+  const back = f.get('_back')?.toString();
+  if (back?.startsWith('/app/master-data?')) redirect(back);
+}
 
 export async function saveMaster(f: FormData) {
   const { supabase, user } = await requireActive();
@@ -41,6 +48,7 @@ export async function saveMaster(f: FormData) {
   if (!data?.length) fail(tx('The record was not saved: you may not have permission.'));
   await audit(supabase, user, 'master_save', m.table, { ...row, logo: undefined });
   revalidatePath('/app/master-data');
+  toList(f);
 }
 export async function deleteMaster(f: FormData) {
   const { supabase, user } = await requireActive();
@@ -52,6 +60,7 @@ export async function deleteMaster(f: FormData) {
   if (error) fail(error.code === '23503' ? tx('This record is used by other records and cannot be deleted. Close or deactivate it.') : error.message);
   await audit(supabase, user, 'master_delete', m.table);
   revalidatePath('/app/master-data');
+  toList(f);
 }
 
 async function need(supabase: Awaited<ReturnType<typeof requireActive>>['supabase'], key: string) {

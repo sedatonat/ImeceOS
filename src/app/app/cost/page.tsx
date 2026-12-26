@@ -27,8 +27,8 @@ const ALL: Col[] = L([
   { k: 'apct', l: 'Completion %', tip: 'K ÷ M (cost/cost)' },
 ]);
 const VIEWS: Record<string, { l: string; cols: Col['k'][] }> = L({
-  std: { l: 'Standard (Procore)', cols: ['ob', 'bc', 'aco', 'rb', 'pbc', 'pb', 'com', 'dc', 'pcc', 'pc', 'act', 'ftc', 'eac', 'over'] },
   ozet: { l: 'Summary', cols: ['rb', 'pc', 'cpct', 'act', 'apct', 'eac', 'over'] },
+  std: { l: 'All columns (A–N)', cols: ['ob', 'bc', 'aco', 'rb', 'pbc', 'pb', 'com', 'dc', 'pcc', 'pc', 'act', 'ftc', 'eac', 'over'] },
   buy: { l: 'Procurement savings', cols: ['rb', 'com', 'cpct', 'buy', 'eac', 'over'] },
 });
 
@@ -42,7 +42,7 @@ export default async function Maliyet({ searchParams }: { searchParams: { p?: st
   const d = await loadCost(supabase, pid, searchParams.ct || null, C.cur);
   const rows = rollup(d, Math.max(1, Number(searchParams.d ?? 9)));
   const T = totals(rollup(d));
-  const v = VIEWS[searchParams.v ?? 'std'] ? searchParams.v ?? 'std' : 'std';
+  const v = VIEWS[searchParams.v ?? ''] ? searchParams.v! : 'ozet';
   const cols: Col[] = VIEWS[v].cols.map((k) => k === 'buy' ? { k: 'buy', l: tx('Procurement savings'), tip: tx('D − G: left from budget to commitment (a gain where purchasing is complete)') } : ALL.find((c) => c.k === k)!);
   const val = (r: Row | typeof T, k: Col['k']) => k === 'cpct' ? (r.rb ? r.com / r.rb : null) : k === 'apct' ? (r.eac ? r.act / r.eac : null) : k === 'buy' ? r.rb - r.com : (r as any)[k] as number;
   const fmt = (k: Col['k'], x: number | null) => (k === 'cpct' || k === 'apct' ? P0(x) : Nz(x));
@@ -89,14 +89,13 @@ export default async function Maliyet({ searchParams }: { searchParams: { p?: st
         </div>
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
-            <thead><tr><th className="sticky start-0 z-10 bg-surface">WPS</th><th>{tx('Name')}</th>{cols.map((c) => <th key={c.k} className="whitespace-nowrap text-end" title={c.tip}>{c.letter && <span className="me-1 font-mono text-[10px] text-gold">{c.letter}</span>}{c.l}</th>)}</tr></thead>
+            <thead><tr><th className="sticky start-0 z-10 bg-surface">WPS</th>{cols.map((c) => <th key={c.k} className="text-end !align-bottom" title={c.tip}>{c.letter && <span className="me-1 font-mono text-[10px] text-gold">{c.letter}</span>}{c.l}</th>)}</tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.code} className={r.depth === 0 ? 'font-semibold' : ''}>
-                <td className="sticky start-0 z-10 bg-surface font-mono text-[12px]" style={{ paddingLeft: 8 + r.depth * 14 }}><Link href={`/app/cost/wps/${encodeURIComponent(r.code)}?p=${pid}`} className="hover:text-gold">{wps(r.code)}</Link></td>
-                <td className="whitespace-nowrap">{r.name}{r.method && r.method !== 'auto' && <span className="ms-1.5 rounded bg-surface-2 px-1 text-[10px] font-normal text-muted" title={tx('Forecast method')}>{METHODS.find((m) => m[0] === r.method)?.[1] ?? r.method}</span>}</td>
+                <td className="sticky start-0 z-10 bg-surface font-mono text-[12px]" style={{ paddingLeft: 8 + r.depth * 14 }}><Link href={`/app/cost/wps/${encodeURIComponent(r.code)}?p=${pid}`} className="hover:text-gold">{wps(r.code)}</Link> <span className="block min-w-[150px] font-sans text-[13px]">{r.name}{r.method && r.method !== 'auto' && <span className="ms-1.5 rounded bg-surface-2 px-1 text-[10px] font-normal text-muted" title={tx('Forecast method')}>{METHODS.find((m) => m[0] === r.method)?.[1] ?? r.method}</span>}</span></td>
                 {cols.map((c) => <td key={c.k} className={`text-end tabular-nums ${c.strong ? 'bg-surface-2/40' : ''} ${c.tone?.(r) ?? ''}`}>{fmt(c.k, val(r, c.k))}</td>)}
               </tr>))}</tbody>
-            {rows.length > 0 && <tfoot><tr className="border-t-2 border-border font-semibold"><td className="sticky start-0 bg-surface">{tx('Total')}</td><td />{cols.map((c) => <td key={c.k} className={`text-end tabular-nums ${c.k === 'over' && T.over < -0.5 ? 'text-danger' : ''}`}>{fmt(c.k, val(T as any, c.k))}</td>)}</tr></tfoot>}
+            {rows.length > 0 && <tfoot><tr className="border-t-2 border-border font-semibold"><td className="sticky start-0 bg-surface">{tx('Total')}</td>{cols.map((c) => <td key={c.k} className={`text-end tabular-nums ${c.k === 'over' && T.over < -0.5 ? 'text-danger' : ''}`}>{fmt(c.k, val(T as any, c.k))}</td>)}</tr></tfoot>}
           </table>
           {!rows.length && <Empty title={tx('No budget or commitment')} text={tx('Enter WPS lines for this project on the Budget tab.')} action={<a href={`/app/cost/budget?p=${pid}`} className="btn-gold">{tx('Enter budget')}</a>} />}
         </div>

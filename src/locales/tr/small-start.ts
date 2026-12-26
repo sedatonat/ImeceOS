@@ -88,4 +88,12 @@ export const smallStart: Record<string, string> = {
   'The part becomes an item of its own, for example when it stands at another place.': 'Ayrılan miktar kendi başına bir kalem olur, örneğin başka bir yerde duruyorsa.',
   'Created automatically when an order line is added; add an item without an order with the button above.': 'Sipariş kalemi eklenince kendiliğinden oluşur; siparişsiz kalemi yukarıdaki düğmeyle ekle.',
   'Item {n}': 'Kalem {n}',
+  // Tables that fit the screen
+  'Due: {day}': 'Vade: {day}', 'Approved, due': 'Onaylı, vadeli', 'Still to invoice': 'Kesilecek', 'Unpaid invoices': 'Ödenmemiş faturalar', 'Not ordered yet': 'Henüz sipariş edilmemiş',
+  'Month (plan)': 'Ayın (plan)', 'Running total (plan)': 'Birikimli (plan)', 'Running total (actual)': 'Birikimli (gerçek)',
+  '{cur} · today: {now} · overdue items accumulate in the "Earlier" row': '{cur} · bugün: {now} · geciken kalemler "Önceki" satırında toplanır',
+  'All columns (A–N)': 'Tüm sütunlar (A–N)', 'yard': 'depo sahası', 'Next stage': 'Sıradaki aşama', 'All done': 'Hepsi tamam',
+  'Change: {name}': 'Değiştir: {name}', 'New record: {table}': 'Yeni kayıt: {table}', 'Last change: {who} · {day}': 'Son değişiklik: {who} · {day}',
+  '{n} records. Press Edit on a row to see and change all its fields.': '{n} kayıt. Bir satırın tüm alanlarını görmek ve değiştirmek için Düzenle düğmesine basın.',
+  'Float: {n} d': 'Bolluk: {n} g', '{n} in custody': '{n} zimmette',
 };

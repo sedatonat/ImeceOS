@@ -117,24 +117,23 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
                 <Section title={tx('Schedule activities')} sub={tx('Edit a row and press Save. Predecessor: A10, A20SS+2, A30FF-1 (FS by default, days)')} pad={false}>
                   <div className="overflow-x-auto">
                     <table className="tbl tbl-sticky min-w-full text-[12px]">
-                      <thead><tr><th>{tx('Code')}</th><th className="min-w-[200px]">{tx('Name')}</th><th>{tx('Start')}</th><th>{tx('Finish')}</th><th className="text-end">{tx('Duration')}</th><th className="text-end">{tx('Weight')}</th><th>{tx('Responsible')}</th><th>{tx('Predecessors')}</th><th className="text-end">{tx('Progress')}</th><th className="text-end">{tx('Float')}</th>{hasBl && <><th>{tx('BL finish')}</th><th className="text-end">{tx('Variance')}</th></>}<th /></tr></thead>
+                      <thead><tr><th>{tx('Activity')}</th><th>{tx('Start')} / {tx('Finish')}</th><th className="text-end">{tx('Duration')}</th><th className="text-end">{tx('Weight')}</th><th>{tx('Responsible')} / {tx('Predecessors')}</th><th className="text-end">{tx('Progress')}</th>{hasBl && <th className="text-end">{tx('BL finish')}</th>}<th /></tr></thead>
                       <tbody>
                         {rows.map((a) => {
                           const fid = `r-${a.id}`, n = net?.rows.get(a.id), v = varianceDays(a.finish_date, a.bl_finish), isL = late.includes(a);
                           const ro = !canEdit;
                           return (
                             <tr key={a.id} className={crit(a.id) ? '[&>td:first-child]:border-s-2 [&>td:first-child]:border-s-danger' : ''}>
-                              <td className="code whitespace-nowrap">{a.code}{crit(a.id) && <span className="ms-1 text-[10px] text-danger" title={tx('Critical path')}>{tx('CP')}</span>}</td>
-                              <td><input form={fid} name="name" defaultValue={a.name} disabled={ro} className="input !py-1 text-[12px]" /></td>
-                              <td><DateField form={fid} name="start_date" defaultValue={a.start_date ?? ''} disabled={ro} className="input !w-[120px] !py-1 text-[12px]" /></td>
-                              <td><DateField form={fid} name="finish_date" defaultValue={a.finish_date ?? ''} disabled={ro} className="input !w-[120px] !py-1 text-[12px]" /></td>
+                              <td className="code min-w-[200px]">{a.code}{crit(a.id) && <span className="ms-1 text-[10px] text-danger" title={tx('Critical path')}>{tx('CP')}</span>}
+                                <input form={fid} name="name" defaultValue={a.name} disabled={ro} aria-label={tx('Name')} className="input mt-1 block w-full !py-1 font-sans text-[12px]" /></td>
+                              <td><DateField form={fid} name="start_date" defaultValue={a.start_date ?? ''} disabled={ro}  aria-label={tx('Start')} className="input !w-[120px] !py-1 text-[12px]" />
+                                <DateField form={fid} name="finish_date" defaultValue={a.finish_date ?? ''} disabled={ro} aria-label={tx('Finish')} className="input mt-1 !w-[120px] !py-1 text-[12px]" /></td>
                               <td><input form={fid} name="duration" defaultValue={numberInput(a.duration)} disabled={ro} inputMode="numeric" className="input !w-16 !py-1 text-end text-[12px]" /></td>
                               <td><input form={fid} name="weight" defaultValue={numberInput(a.weight)} disabled={ro} inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
-                              <td><input form={fid} name="responsible" defaultValue={a.responsible ?? ''} disabled={ro} className="input !w-28 !py-1 text-[12px]" /></td>
-                              <td><input form={fid} name="preds" defaultValue={predsOf(a.id)} disabled={ro} className="input !w-32 !py-1 font-mono text-[11px]" /></td>
-                              <td className="num whitespace-nowrap">{isL ? <Pill tone="danger" dot={false}>{pctText(fmtNum(a.progress, 0))}</Pill> : pctText(fmtNum(a.progress, 0))}</td>
-                              <td className={`num ${n?.critical ? 'text-danger' : 'text-muted'}`}>{n ? n.float : '—'}</td>
-                              {hasBl && <><td className="whitespace-nowrap text-muted">{fmtDate(a.bl_finish)}</td><td className={`num ${v && v > 0 ? 'text-danger' : v && v < 0 ? 'text-ok' : 'text-muted'}`}>{v === null ? '—' : v > 0 ? `+${v}` : v}</td></>}
+                              <td><input form={fid} name="responsible" defaultValue={a.responsible ?? ''} disabled={ro}  aria-label={tx('Responsible')} className="input !w-32 !py-1 text-[12px]" />
+                                <input form={fid} name="preds" defaultValue={predsOf(a.id)} disabled={ro} aria-label={tx('Predecessors')} className="input mt-1 !w-32 !py-1 font-mono text-[11px]" /></td>
+                              <td className="num whitespace-nowrap">{isL ? <Pill tone="danger" dot={false}>{pctText(fmtNum(a.progress, 0))}</Pill> : pctText(fmtNum(a.progress, 0))}{n && <span className={`mt-1 block text-[11px] ${n.critical ? 'text-danger' : 'text-muted'}`}>{tx('Float: {n} d', { n: n.float })}</span>}</td>
+                              {hasBl && <td className="num text-muted">{fmtDate(a.bl_finish)}<span title={tx('Variance')} className={`mt-1 block ${v && v > 0 ? 'text-danger' : v && v < 0 ? 'text-ok' : 'text-muted'}`}>{v === null ? '—' : v > 0 ? `+${v}` : v}</span></td>}
                               <td className="whitespace-nowrap">
                                 {canEdit && <form id={fid} action={saveActivity} className="inline"><H n="id" v={a.id} /><H n="schedule_id" v={sch.id} /><H n="project_id" v={pid} /><H n="_finish0" v={a.finish_date} /><H n="_dur0" v={a.duration === null ? '' : String(a.duration)} /><button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Save')}</button></form>}
                                 {canEdit && <form action={deleteActivity} className="ms-1 inline"><H n="id" v={a.id} /><H n="schedule_id" v={sch.id} /><H n="project_id" v={pid} /><DeleteButton what={`${a.code} ${a.name}`} className="text-[11px] text-muted hover:text-danger" hint={tx('Delete schedule activity')}>{tx('Delete')}</DeleteButton></form>}
@@ -143,15 +142,15 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
                         })}
                         {canEdit && (
                           <tr id="yeni" className="bg-surface-2/40">
-                            <td><input form="r-new" name="code" required placeholder={tx('Code *')} className="input !w-24 !py-1 font-mono text-[12px]" /></td>
-                            <td><input form="r-new" name="name" required placeholder={tx('Activity name *')} className="input !py-1 text-[12px]" /></td>
-                            <td><DateField form="r-new" name="start_date" className="input !w-[120px] !py-1 text-[12px]" /></td>
-                            <td><DateField form="r-new" name="finish_date" className="input !w-[120px] !py-1 text-[12px]" /></td>
+                            <td><input form="r-new" name="code" required placeholder={tx('Code *')} className="input !w-24 !py-1 font-mono text-[12px]" />
+                              <input form="r-new" name="name" required placeholder={tx('Activity name *')} className="input mt-1 block w-full !py-1 text-[12px]" /></td>
+                            <td><DateField form="r-new" name="start_date" aria-label={tx('Start')} className="input !w-[120px] !py-1 text-[12px]" />
+                              <DateField form="r-new" name="finish_date" aria-label={tx('Finish')} className="input mt-1 !w-[120px] !py-1 text-[12px]" /></td>
                             <td><input form="r-new" name="duration" placeholder={tx('days')} inputMode="numeric" className="input !w-16 !py-1 text-end text-[12px]" /></td>
                             <td><input form="r-new" name="weight" placeholder="1" inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
-                            <td><input form="r-new" name="responsible" placeholder={tx('Responsible')} className="input !w-28 !py-1 text-[12px]" /></td>
-                            <td><input form="r-new" name="preds" placeholder="A10FS+2" className="input !w-32 !py-1 font-mono text-[11px]" /></td>
-                            <td colSpan={hasBl ? 4 : 2} />
+                            <td><input form="r-new" name="responsible" placeholder={tx('Responsible')} className="input !w-32 !py-1 text-[12px]" />
+                              <input form="r-new" name="preds" placeholder="A10FS+2" className="input mt-1 !w-32 !py-1 font-mono text-[11px]" /></td>
+                            <td colSpan={hasBl ? 2 : 1} />
                             <td><form id="r-new" action={saveActivity}><H n="schedule_id" v={sch.id} /><H n="project_id" v={pid} /><button className="btn-gold !px-3 !py-1 text-[12px]">{tx('Add')}</button></form></td>
                           </tr>)}
                       </tbody>

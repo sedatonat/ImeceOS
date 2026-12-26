@@ -61,8 +61,24 @@ export default async function Nakit({ searchParams }: { searchParams: { p?: stri
   const COT = z();
   for (const r of committed) { CO[r.currency][cb(r.month)] += r.amount; COT[cb(r.month)] += r.amount * rate(r.currency); }
   const outT = (c: string) => P[c] + D[c] + F[c], inT = (c: string) => IN[c] + RF[c];
-  let cum = 0, cumAct = 0;
   const N = (v: number) => (Math.abs(v) < 0.5 ? '—' : N0(v));
+  const run = (of: (c: string) => number) => { let t = 0; return Object.fromEntries(cols.map((c) => [c, (t += of(c))])) as Record<string, number>; };
+  const cum = run((c) => inT(c) - outT(c)), cumAct = run((c) => RC[c] - PD[c]);
+  const label = (c: string) => (/^\d{4}-\d{2}$/.test(c) ? monthLabel(c) : tx(c));
+  // Months go down and the items across: sixteen months do not fit side by side.
+  const as = (t: string) => () => t, sign = (v: number) => (v < 0 ? 'font-semibold text-danger' : 'font-semibold');
+  const items: { l: string; tip?: string; first?: boolean; v: (c: string) => number; tone: (v: number) => string }[] = [
+    { l: tx('Approved, due'), tip: tx('Client progress payments (approved, due)'), first: true, v: (c) => IN[c], tone: as('text-ok') },
+    { l: tx('Still to invoice'), tip: tx('Remaining to invoice (forecast)'), v: (c) => RF[c], tone: as('text-muted') },
+    { l: tx('Collected amount'), v: (c) => RC[c], tone: as('') },
+    { l: tx('Payment plan'), tip: tx('Payment plan (approved POs)'), first: true, v: (c) => P[c], tone: as('') },
+    { l: tx('Unpaid invoices'), tip: tx('Invoice due dates (unpaid)'), v: (c) => D[c], tone: as('text-warn') },
+    { l: tx('Not ordered yet'), tip: tx('Uncommitted remainder (FTC spread)'), v: (c) => F[c], tone: as('text-muted') },
+    { l: tx('Amount paid'), v: (c) => PD[c], tone: as('') },
+    { l: tx('Month (plan)'), tip: tx('Net (plan)'), first: true, v: (c) => inT(c) - outT(c), tone: sign },
+    { l: tx('Running total (plan)'), tip: tx('Cumulative net (plan)'), v: (c) => cum[c], tone: sign },
+    { l: tx('Running total (actual)'), tip: tx('Cumulative actual (collections − payments)'), v: (c) => cumAct[c], tone: as('text-muted') },
+  ];
   const sumAll = (o: Record<string, number>) => Object.values(o).reduce((a, x) => a + x, 0);
   return (
     <div>
@@ -75,29 +91,16 @@ export default async function Nakit({ searchParams }: { searchParams: { p?: stri
           <Stat label={tx('Overdue receivables')} value={N0(IN['Earlier'] + months.filter((m) => m < now).reduce((a, m) => a + IN[m], 0))} tone="warn" />
           <Stat label={tx('Overdue payables')} value={N0(D['Earlier'] + months.filter((m) => m < now).reduce((a, m) => a + D[m], 0))} tone="danger" />
         </StatGrid>
-        <Section title={tx('Monthly cash table')} sub={tx('{cur} · today: {now} · overdue items accumulate in the "Earlier" column', { cur: d.cur, now: monthLabel(now) })} pad={false}>
-          <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th className="sticky start-0 bg-surface">{tx('Item')}</th>{cols.map((c) => <th key={c} className={`text-end ${c === now ? 'text-gold' : ''}`}>{/^\d{4}-\d{2}$/.test(c) ? monthLabel(c) : tx(c)}</th>)}</tr></thead>
-            <tbody>
-              <tr className="bg-surface-2/40 font-semibold"><td className="sticky start-0 bg-surface" colSpan={cols.length + 1}>{tx('Inflow')}</td></tr>
-              <tr><td className="sticky start-0 bg-surface">{tx('Client progress payments (approved, due)')}</td>{cols.map((c) => <td key={c} className="text-end tabular-nums text-ok">{N(IN[c])}</td>)}</tr>
-              <tr><td className="sticky start-0 bg-surface">{tx('Remaining to invoice (forecast)')}</td>{cols.map((c) => <td key={c} className="text-end tabular-nums text-muted">{N(RF[c])}</td>)}</tr>
-              <tr><td className="sticky start-0 bg-surface">{tx('Collected amount')}</td>{cols.map((c) => <td key={c} className="text-end tabular-nums">{N(RC[c])}</td>)}</tr>
-              <tr className="bg-surface-2/40 font-semibold"><td className="sticky start-0 bg-surface" colSpan={cols.length + 1}>{tx('Outflow')}</td></tr>
-              <tr><td className="sticky start-0 bg-surface">{tx('Payment plan (approved POs)')}</td>{cols.map((c) => <td key={c} className="text-end tabular-nums">{N(P[c])}</td>)}</tr>
-              <tr><td className="sticky start-0 bg-surface">{tx('Invoice due dates (unpaid)')}</td>{cols.map((c) => <td key={c} className="text-end tabular-nums text-warn">{N(D[c])}</td>)}</tr>
-              <tr><td className="sticky start-0 bg-surface">{tx('Uncommitted remainder (FTC spread)')}</td>{cols.map((c) => <td key={c} className="text-end tabular-nums text-muted">{N(F[c])}</td>)}</tr>
-              <tr><td className="sticky start-0 bg-surface">{tx('Amount paid')}</td>{cols.map((c) => <td key={c} className="text-end tabular-nums">{N(PD[c])}</td>)}</tr>
-              <tr className="border-t-2 border-border font-semibold"><td className="sticky start-0 bg-surface">{tx('Net (plan)')}</td>{cols.map((c) => { const v = inT(c) - outT(c); return <td key={c} className={`text-end tabular-nums ${v < 0 ? 'text-danger' : 'text-ok'}`}>{N(v)}</td>; })}</tr>
-              <tr className="font-semibold"><td className="sticky start-0 bg-surface">{tx('Cumulative net (plan)')}</td>{cols.map((c) => { cum += inT(c) - outT(c); return <td key={c} className={`text-end tabular-nums ${cum < 0 ? 'text-danger' : ''}`}>{N(cum)}</td>; })}</tr>
-              <tr className="text-muted"><td className="sticky start-0 bg-surface">{tx('Cumulative actual (collections − payments)')}</td>{cols.map((c) => { cumAct += RC[c] - PD[c]; return <td key={c} className="text-end tabular-nums">{N(cumAct)}</td>; })}</tr>
-            </tbody></table></div>
+        <Section title={tx('Monthly cash table')} sub={tx('{cur} · today: {now} · overdue items accumulate in the "Earlier" row', { cur: d.cur, now: monthLabel(now) })} pad={false}>
+          <div className="overflow-x-auto"><table className="tbl text-[12px]"><thead>
+            <tr><th /><th colSpan={3} className="border-s border-border/60 text-center">{tx('Inflow')}</th><th colSpan={4} className="border-s border-border/60 text-center">{tx('Outflow')}</th><th colSpan={3} className="border-s border-border/60 text-center">{tx('Net')}</th></tr>
+            <tr><th>{tx('Month')}</th>{items.map((x) => <th key={x.l} title={x.tip} className={`text-end !align-bottom ${x.first ? 'border-s border-border/60' : ''}`}>{x.l}</th>)}</tr></thead>
+            <tbody>{cols.map((c) => <tr key={c} className={c === now ? 'bg-gold/5' : ''}><td className={`whitespace-nowrap ${c === now ? 'font-semibold text-gold' : ''}`}>{label(c)}</td>
+              {items.map((x) => { const v = x.v(c); return <td key={x.l} className={`text-end tabular-nums ${x.first ? 'border-s border-border/60' : ''} ${x.tone(v)}`}>{N(v)}</td>; })}</tr>)}</tbody></table></div>
         </Section>
         <Section title={tx('Committed outflow (from POs)')} sub={tx('Approved open orders: payment plan dates, otherwise advance at approval, balance at delivery, retention 12 months later; paid invoices deducted, overdue shown in the current month. Not added to the net above.')} pad={false}>
-          {committed.length ? <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th className="sticky start-0 bg-surface">{tx('Currency')}</th>{[...cols, 'Undated'].map((c) => <th key={c} className={`text-end ${c === now ? 'text-gold' : ''}`}>{/^\d{4}-\d{2}$/.test(c) ? monthLabel(c) : tx(c)}</th>)}</tr></thead>
-            <tbody>
-              {ccys.map((c) => <tr key={c}><td className="sticky start-0 bg-surface">{c}</td>{[...cols, 'Undated'].map((k) => <td key={k} className="text-end tabular-nums">{N(CO[c][k])}</td>)}</tr>)}
-              <tr className="border-t-2 border-border font-semibold"><td className="sticky start-0 bg-surface">{tx('Total ({cur})', { cur: d.cur })}</td>{[...cols, 'Undated'].map((k) => <td key={k} className="text-end tabular-nums">{N(COT[k])}</td>)}</tr>
-            </tbody></table></div> : <p className="p-4 text-sm text-muted">{tx('No approved open order.')}</p>}
+          {committed.length ? <div className="overflow-x-auto"><table className="tbl text-[12px]"><thead><tr><th>{tx('Month')}</th>{ccys.map((c) => <th key={c} className="text-end">{c}</th>)}<th className="text-end">{tx('Total ({cur})', { cur: d.cur })}</th></tr></thead>
+            <tbody>{[...cols, 'Undated'].filter((k) => Math.abs(COT[k]) >= 0.5 || k === now).map((k) => <tr key={k} className={k === now ? 'bg-gold/5' : ''}><td className={`whitespace-nowrap ${k === now ? 'font-semibold text-gold' : ''}`}>{label(k)}</td>{ccys.map((c) => <td key={c} className="text-end tabular-nums">{N(CO[c][k])}</td>)}<td className="text-end font-semibold tabular-nums">{N(COT[k])}</td></tr>)}</tbody></table></div> : <p className="p-4 text-sm text-muted">{tx('No approved open order.')}</p>}
         </Section>
         <p className="text-[12px] text-muted">{tx('Undated: payment plan {a} · invoices {b}. Total planned outflow {c}, planned inflow {d}.', { a: N0(P['Undated']), b: N0(D['Undated']), c: N0(sumAll(P) + sumAll(D) + sumAll(F)), d: N0(sumAll(IN) + sumAll(RF)) })}</p>
         <Help>
