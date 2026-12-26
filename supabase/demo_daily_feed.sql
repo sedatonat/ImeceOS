@@ -695,6 +695,8 @@ begin
   select m.* into t from mr m where m.project_id = p_project and m.status = 'approved'
      and not exists (select 1 from demo_feed.log g where g.row_id = m.id)
      and exists (select 1 from mr_lines x where x.mr_id = m.id and not coalesce(x.deleted, false) and x.qty > 0)
+     -- several requisitions a day: not the same material twice on one day
+     and not exists (select 1 from mr c join demo_feed.log g on g.row_id = c.id and g.table_name = 'mr' and g.run_day = p_day where c.project_id = p_project and c.title = m.title)
    order by demo_feed.pct(m.id::text || p_day), m.id limit 1;
   if not found then return; end if;
   v_mr := demo_feed.ins(p_day, p_project, 'mr', jsonb_build_object('project_id', p_project, 'org_id', t.org_id, 'division', t.division, 'mr_type', t.mr_type,
@@ -2105,7 +2107,7 @@ CREATE OR REPLACE FUNCTION demo_feed.step(p_day date DEFAULT ((now() AT TIME ZON
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare p record; f demo_feed.flow; part text; v_off boolean;
+declare p record; f demo_feed.flow; part text; v_off boolean; i int;
 begin
   insert into demo_feed.days values (p_day) on conflict do nothing;
   if not found then return; end if;
@@ -2126,9 +2128,10 @@ begin
       end loop;
       continue when not p.is_active;   -- finished: what was ordered still arrives and is paid, nothing new starts
       begin
-        if extract(isodow from p_day) < 6 and demo_feed.pct(p.id::text || p_day) < 25 + demo_feed.pct(p.id::text) % 40 then
+        -- A big site asks for material every day: two to six requisitions on a weekday, sometimes one on Saturday.
+        for i in 1 .. case when extract(isodow from p_day) < 6 then 2 + demo_feed.pct(p.id::text || p_day) % 5 when demo_feed.pct(p.id::text || p_day) < 40 then 1 else 0 end loop
           perform demo_feed.new_purchase(p_day, p.id);
-        end if;
+        end loop;
       exception when others then
         insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, p.id, 'new_purchase', sqlerrm);
       end;
@@ -4315,18 +4318,19 @@ CREATE OR REPLACE FUNCTION demo_feed.quality(p_day date)
 AS $function$
 declare f record; p record; e record; v_who uuid; v_name text; v_no text; v_vendor uuid;
 begin
-  if extract(isodow from p_day) < 6 and demo_feed.pct(p_day::text || 'bulgu') < 70 then
-    select x.id, x.org_id, x.job_no into p from projects x where x.is_active and exists (select 1 from timesheets t where t.project_id = x.id and t.work_date between p_day - 7 and p_day) order by demo_feed.pct(x.id::text || p_day || 'bulgu'), x.job_no limit 1;
-    select x.* into f from demo_feed.faults() x where x.n < 9 order by demo_feed.pct(p_day::text || x.n || 'hata'), x.n limit 1;
-    if p.id is not null then
+  -- Every working site: about one inspection finding in three days.
+  for p in select x.id, x.org_id, x.job_no from projects x where extract(isodow from p_day) < 6 and x.is_active and demo_feed.pct(x.id::text || p_day || 'bulgu') < 33
+             and exists (select 1 from timesheets t where t.project_id = x.id and t.work_date between p_day - 7 and p_day) order by x.job_no loop
+    select x.* into f from demo_feed.faults() x where x.n < 9 order by demo_feed.pct(p_day::text || p.job_no || x.n || 'hata'), x.n limit 1;
+    begin
       select t.vendor_id into v_vendor from timesheets t where t.project_id = p.id and t.work_date between p_day - 7 and p_day and t.vendor_id is not null group by 1 order by demo_feed.pct(t.vendor_id::text || p_day), 1 limit 1;
-      v_who := demo_feed.who(case when demo_feed.pct(p_day::text || 'kim') < 50 then 'KL-01' else 'KL-02' end);
+      v_who := demo_feed.who(case when demo_feed.pct(p_day::text || p.job_no || 'kim') < 50 then 'KL-01' else 'KL-02' end);
       select h.first_name || ' ' || h.last_name into v_name from hr_employees h where h.user_id = v_who;
       select 'NCR-' || p.job_no || '-' || lpad((coalesce(max(substring(c.number from '(\d+)$')::int), 0) + 1)::text, 3, '0') into v_no from ncr c where c.number ~ ('^NCR-' || p.job_no || '-\d+$');
       perform demo_feed.ins(p_day, p.id, 'ncr', jsonb_build_object('project_id', p.id, 'org_id', p.org_id, 'number', v_no, 'title', f.title, 'discipline', f.disc, 'severity', f.sev, 'category', f.category, 'location', (array['A blok', 'B blok', 'Kat 3', 'Aks C-D / 3-5', 'Açık saha', 'Teknik hacim'])[1 + demo_feed.pct(v_no) % 6],
         'vendor_id', v_vendor, 'status', 'open', 'due_date', p_day + 14, 'raised_by', v_name, 'created_by', v_who, 'source', 'inspection', 'description', f.title || '. Ölçüm ve fotoğraflar kayda alındı.'));
-    end if;
-  end if;
+    end;
+  end loop;
   update ncr n set status = 'action', containment = 'Alan işaretlendi, devam eden imalat durduruldu.', disposition = case when x.n = 9 then 'return_to_vendor' when x.n = 3 then 'scrap' else 'rework' end, disposition_at = p_day + time '11:00', root_cause_code = x.cause, root_cause = x.why, category = coalesce(n.category, x.category)
     from demo_feed.log g, demo_feed.faults() x where g.row_id = n.id and g.table_name = 'ncr' and g.run_day <= p_day - 2 and n.status = 'open' and x.n = coalesce((select y.n from demo_feed.faults() y where y.title = n.title), 9);
   update ncr n set status = 'verify', corrective_action = x.fix, fix_kind = x.kind from demo_feed.log g, demo_feed.faults() x where g.row_id = n.id and g.table_name = 'ncr' and g.run_day <= p_day - 8 - demo_feed.pct(n.id::text) % 5 and n.status = 'action' and n.corrective_action is null and x.n = coalesce((select y.n from demo_feed.faults() y where y.title = n.title), 9);
