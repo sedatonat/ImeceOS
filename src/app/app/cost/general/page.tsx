@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { AlertTriangle, Banknote, FilePlus2, Gauge, HandCoins, Receipt, Scale, Target, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { ActionRow, Empty, More, QuickAction, Section, Stat, StatGrid } from '@/components/ui';
+import { ActionRow, Empty, More, QuickAction, Section, Stat, StatGrid, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { METHODS, fxHistory, loadCost, loadProjects, resolveCur, loadRevenue, monthLabel, rollup, sCurve, thisMonth, totals, wip } from '@/lib/finance';
 import { N0, P0, ProjectBar } from '../nav';
@@ -10,6 +11,7 @@ import { tx } from '@/lib/tx';
 /** Cost & Finance home page (U-05, U-10): items waiting for you, indicators, S-curve, WIP, most overrunning WPS, EAC trend. */
 export default async function Genel({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['fin_change_events']);
   const { projects, pid, project } = await loadProjects(supabase, searchParams.p);
   const C = await resolveCur(supabase, pid, searchParams.pb, searchParams.kur);
   const [d, rev] = await Promise.all([loadCost(supabase, pid, null, C.cur), loadRevenue(supabase, pid, C.cur)]);
@@ -60,7 +62,7 @@ export default async function Genel({ searchParams }: { searchParams: { p?: stri
   return (
     <div>
       <PageHead title={tx('Cost & Finance')} kicker={project ? `${project.job_no} · ${project.name} · ${d.cur}` : tx('Select a project')}>
-        <a href={`/app/cost/changes${q}&yeni=1`} className="btn-ghost">{tx('Change event')}</a>
+        <May write={may('fin_change_events')} hide><a href={`/app/cost/changes${q}&yeni=1`} className="btn-ghost">{tx('Change event')}</a></May>
         <a href={`/app/cost/cvr${q}`} className="btn-ghost">{tx('Period closing')}</a>
         <a href={`/app/cost${q}`} className="btn-gold">{tx('Cost report')}</a>
       </PageHead>
@@ -112,7 +114,7 @@ export default async function Genel({ searchParams }: { searchParams: { p?: stri
             </Section>
             <Section title={tx('Quick actions')}>
               <div className="grid gap-2">
-                <QuickAction href={`/app/cost/changes${q}&yeni=1`} icon={AlertTriangle} label={tx('Open a change event')} sub={tx('RFI, site instruction, NCR, client request')} />
+                <May write={may('fin_change_events')} hide><QuickAction href={`/app/cost/changes${q}&yeni=1`} icon={AlertTriangle} label={tx('Open a change event')} sub={tx('RFI, site instruction, NCR, client request')} /></May>
                 <QuickAction href={`/app/cost/budget${q}&sekme=degisiklik`} icon={FilePlus2} label={tx('Budget change')} sub={tx('Transfer, contingency use')} />
                 <QuickAction href={`/app/cost/direct${q}`} icon={Receipt} label={tx('Enter direct cost')} sub={tx('Payroll, expense, cash, internal hire')} />
                 <QuickAction href={`/app/cost/client-payments${q}`} icon={HandCoins} label={tx('Client progress payment')} sub={tx('Cumulative % by progress payment schedule')} tone="info" />

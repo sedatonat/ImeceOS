@@ -1,8 +1,9 @@
+import { canWrite } from '@/lib/rights';
 import { dbMessage } from '@/lib/db-message';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Ring, SidePanel } from '@/components/ui';
+import { Pill, Ring, SidePanel, May } from '@/components/ui';
 import { CERT, CERT_ORDER, CERT_STATUS, DISC, HANDOVER_UNIT, PARTY, PUNCH_OPEN, QC, SYS_KIND, pct } from '@/lib/qaqc';
 import { Empty, F, Head, NotInstalled, lookups } from '../ui';
 import { clientSignCertificate, createSystem, generateUnits, setWetRequired, signCertificate } from '../actions';
@@ -15,6 +16,7 @@ export const dynamic = 'force-dynamic';
  *  Signature conditions are in the database (qc_system_blockers): open punch, pending inspection, open major/critical NCR, previous certificate. */
 export default async function Completions({ searchParams: sp }: { searchParams: { id?: string; p?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['@quality']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const pid = sp.p ?? L.projects[0]?.id;
@@ -60,19 +62,19 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
         sub={tx('The project is split into handover units: process system / subsystem in EPC, block / floor in buildings. Each unit\'s certificate is signed only when the conditions are met: for MC there must be no open A punch, no pending or rejected inspection and no open major/critical NCR; for RFC / provisional acceptance B punch must also be closed; for final acceptance no punch may remain. Gold ● ready to sign, ½ contractor signed / awaiting employer signature, ✓ signed. Both signatures are digital: first Quality (contractor), then the employer or consultant with their own user.')} />
       <div className="space-y-4 p-4 sm:p-6">
         <form className="flex gap-2"><select name="p" defaultValue={pid} className="input !w-auto">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
-        <form action={generateUnits} className="card flex flex-wrap items-end gap-3 p-4">
+        <May write={may('@quality')}><form action={generateUnits} className="card flex flex-wrap items-end gap-3 p-4">
           <input type="hidden" name="project_id" value={pid} />
           <div className="min-w-[200px]"><span className="label">{tx('Handover unit (this project)')}</span><select name="handover_unit" defaultValue={unit} className="input">{Object.entries(HANDOVER_UNIT).map(([k, u]) => <option key={k} value={k}>{u.l}</option>)}</select></div>
           <div className="min-w-[220px]"><span className="label">{tx('Certificate chain')}</span><select name="cert_track" defaultValue={ps?.cert_track ?? 'BUILDING'} className="input"><option value="BUILDING">{tx('Partial handover → provisional → final acceptance')}</option><option value="PROCESS">MC → RFC → RFSU</option></select></div>
           <button className="btn-ghost" disabled={!dept}>{tx('Save and create units from locations')}</button>
           <p className="w-full text-[11px] text-muted">{tx('Each location of the selected type (e.g. each apartment) becomes a handover unit under its parent block; punch, inspections and NCRs in sub-locations block that unit\'s signature. For apartments the location type must be “Apartment / independent section” (Locations · floor plans). Existing units are not touched.')}</p>
-        </form>
+        </form></May>
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-2">
             {roots.length ? roots.map((s: any) => <div key={s.id} className="space-y-2"><Card s={s} />{systems.filter((c: any) => c.parent_id === s.id).map((c: any) => <Card key={c.id} s={c} child />)}</div>)
               : <Empty t={tx('No system is defined for this project')} text={tx('Add blocks / floors or process systems with the form on the right.')} />}
           </div>
-          <form action={createSystem} className="card space-y-3 self-start p-4">
+          <May write={may('@quality')} hide><form action={createSystem} className="card space-y-3 self-start p-4">
             <p className="font-semibold">{tx('Add system / subsystem')}</p>
             <input type="hidden" name="project_id" value={pid} />
             <div className="grid grid-cols-2 gap-2">
@@ -84,7 +86,7 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
             <F l={tx('Discipline')}><select name="discipline" className="input"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
             <F l={tx('Locations covered')}><select name="location_ids" multiple size={6} className="input">{L.locations.filter((l: any) => l.project_id === pid && l.kind !== 'room').map((l: any) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</select></F>
             <button className="btn-gold w-full" disabled={!dept}>{tx('Add')}</button>
-          </form>
+          </form></May>
         </div>
       </div>
 
@@ -105,20 +107,20 @@ export default async function Completions({ searchParams: sp }: { searchParams: 
                     {c.status === 'SUBMITTED' && (dept || clientSide) && <div className="mt-2"><WetUpload kind="CERT" id={c.id} label={c.wet_attachment_id ? tx('Upload new scan') : tx('Upload minutes')} /></div>}
                   </div>)}
                 {c && dept && c.status !== 'SIGNED' && (
-                  <form action={setWetRequired} className="mt-2 flex flex-wrap items-center gap-2 text-[12px]"><input type="hidden" name="kind" value="CERT" /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={`${QC}/completions?p=${pid}&id=${cur.id}`} />
+                  <May write={may('@quality')}><form action={setWetRequired} className="mt-2 flex flex-wrap items-center gap-2 text-[12px]"><input type="hidden" name="kind" value="CERT" /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={`${QC}/completions?p=${pid}&id=${cur.id}`} />
                     <span className="text-muted">{tx('Wet signature:')}</span>
                     <select name="value" defaultValue={c.wet_sign_required === null ? '' : c.wet_sign_required ? '1' : '0'} className="input !w-auto !py-1 text-[12px]"><option value="">{tx('Project setting')}</option><option value="1">{tx('Required')}</option><option value="0">{tx('Not required')}</option></select>
-                    <button className="text-gold">{tx('Apply')}</button></form>)}
+                    <button className="text-gold">{tx('Apply')}</button></form></May>)}
                 {c?.status === 'SUBMITTED' ? (clientSide ? (
                   <form action={clientSignCertificate.bind(null, c.id)} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="back" value={`${QC}/completions?p=${pid}&id=${cur.id}`} />
                     <label className="block min-w-[220px] flex-1"><span className="label">{tx('Rejection reason')}</span><input name="note" className="input" /></label>
                     <button name="decision" value="sign" className="btn-gold" disabled={b.length > 0 || (wetOf(c) && !c.wet_signed_at)} title={wetOf(c) && !c.wet_signed_at ? tx('Upload the wet-signed minutes first') : undefined}>{tx('Accept · sign')}</button><button name="decision" value="reject" className="btn-danger">{tx('Reject')}</button>
                   </form>) : <p className="mt-2 text-[12px] text-warn">{tx('Awaiting employer / consultant signature (notification sent).')}</p>)
                 : c?.status !== 'SIGNED' && (b.length ? <ul className="mt-2 space-y-1 text-[13px] text-danger">{b.map((x) => <li key={x}>• {x}</li>)}</ul> : (
-                  <form action={signCertificate} className="mt-3 grid gap-2 sm:grid-cols-2"><input type="hidden" name="system_id" value={cur.id} /><input type="hidden" name="kind" value={k} />
+                  <May write={may('@quality')}><form action={signCertificate} className="mt-3 grid gap-2 sm:grid-cols-2"><input type="hidden" name="system_id" value={cur.id} /><input type="hidden" name="kind" value={k} />
                     <F l={tx('Exceptions / carried-over punch')} className="sm:col-span-2"><textarea name="exceptions" defaultValue={c?.exceptions ?? ''} rows={2} className="input" placeholder={tx('C punch list attached…')} /></F>
                     <div className="flex gap-2 sm:col-span-2"><button name="go" value="draft" className="btn-ghost">{tx('Draft')}</button><button name="go" value="sign" className="btn-gold" disabled={!dept}>{tx('Sign as contractor · send to employer')}</button></div>
-                  </form>))}
+                  </form></May>))}
                 {c?.status === 'SIGNED' && c.exceptions && <p className="mt-2 text-[12px]">{tx('Exceptions:')}{' '}{c.exceptions}</p>}
               </div>); })}
             <div className="flex flex-wrap gap-2 text-[12px]">

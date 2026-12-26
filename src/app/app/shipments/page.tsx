@@ -1,10 +1,11 @@
+import { canWrite } from '@/lib/rights';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Pill, SidePanel, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, SidePanel, StatusTabs, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import DateField from '@/components/DateField';
@@ -18,6 +19,7 @@ const FILTERS = [['prj', 'job_no'], ['voyage', 'voyage_name'], ['vendor', 'vendo
 
 export default async function Sevkiyat({ searchParams }: { searchParams: { all?: string; po?: string; durum?: string; q?: string; yeni?: string; voyage?: string; vendor?: string; order?: string; prj?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['shipments:create', 'shipments:create']);
   let q = supabase.from('v_shipment_list').select('*').order('created_at', { ascending: false }).limit(300);
   if (searchParams.durum) q = q.eq('status', searchParams.durum);
   q = findWords(q, searchParams.q, ['scn', 'description', 'voyage_name', 'vendor_name', 'po_number', 'po_agreement']);
@@ -36,7 +38,7 @@ export default async function Sevkiyat({ searchParams }: { searchParams: { all?:
         <Link href="/app/shipments/voyages" className="btn-ghost">{tx('Voyages')}</Link>
         <Link href="/app/tracking" className="btn-ghost">{tx('Track on map')}</Link>
         <Link href="/app/shipments/invoices" className="btn-ghost">{tx('Invoice search')}</Link>
-        <Link href={href({ yeni: '1' })} scroll={false} className="btn-gold">+ {tx('New shipment')}</Link>
+        <May write={may('shipments:create')} hide><Link href={href({ yeni: '1' })} scroll={false} className="btn-gold">+ {tx('New shipment')}</Link></May>
       </PageHead>
       <div className="space-y-3 p-4 sm:p-6">
         <StatusTabs cur={searchParams.durum ?? ''} href={(k) => href({ durum: k || undefined })}
@@ -64,7 +66,7 @@ export default async function Sevkiyat({ searchParams }: { searchParams: { all?:
       </div>
       {(searchParams.yeni === '1' || searchParams.po) && (
         <SidePanel title={tx('New shipment')} sub={tx('The number (SCN) is assigned as project no. + sequence')} close={href({ yeni: undefined, po: undefined })}>
-          <form action={createShipment} className="grid gap-3">
+          <May write={may('shipments:create')} hide><form action={createShipment} className="grid gap-3">
             <Field label={tx('Order')} hint={tx('If selected, vendor and delivery term come from the order')}><select name="po_id" defaultValue={searchParams.po} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select></Field>
             <Field label={tx('Project')} required><select name="project_id" className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
             <div className="grid gap-3 sm:grid-cols-2"><Field label={tx('Job number')}><select name="job_number_id" className="input"><option value="">{tx('Empty: the job number of the project')}</option>{(jobs ?? []).map((j: any) => <option key={j.id} value={j.id}>{j.job_no} ({j.projects?.job_no})</option>)}</select></Field><Field label={tx('Creation date')} required><DateField name="creation_date" required defaultValue={todayIst()} className="input" /></Field></div>
@@ -73,7 +75,7 @@ export default async function Sevkiyat({ searchParams }: { searchParams: { all?:
             <div className="grid gap-3 sm:grid-cols-2"><Field label={tx('Sub-vendor')}><input name="sub_supplier" className="input" /></Field><Field label={tx('Delivery term')}><input name="incoterms" placeholder={tx('from the order')} className="input" /></Field></div>
             <div><p className="label">{tx('Transport conditions')}</p><div className="grid grid-cols-2 gap-2 text-[13px]">{FLAGS.map(([k, l]) => <label key={k} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2"><input type="checkbox" name={k} className="h-4 w-4 accent-[#c9a227]" />{l}</label>)}</div></div>
             <div className="sticky bottom-0 -mx-5 flex gap-2 border-t border-border bg-surface px-5 py-3"><button className="btn-gold">{tx('Create shipment')}</button></div>
-          </form>
+          </form></May>
         </SidePanel>)}
     </div>
   );

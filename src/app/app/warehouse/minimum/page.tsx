@@ -21,7 +21,7 @@ const POLICY = labels<[string, string][]>([['fixed', 'Fixed quantity'], ['cover'
  */
 export default async function MinStock({ searchParams }: { searchParams: { w?: string; e?: string; new?: string } }) {
   const { supabase } = await requireActive();
-  const may = await canWrite(supabase, ['min_stock']);
+  const may = await canWrite(supabase, ['min_stock', '@org_admin', 'min_stock']);
   const [{ data: whs }, { data: rules }, { data: nums }] = await Promise.all([
     supabase.from('warehouses').select('id, code, name').order('code'),
     supabase.from('min_stock').select('*, warehouses(code), mr:last_mr_id(id, number)').order('material_group').order('description'),
@@ -46,7 +46,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
     <div>
       <PageHead title={tx('Minimum stock')} kicker={tx('Base stock · reorder point = min + lead time × daily usage · order policy · cost approval · grouped MR')}>
         <form className="flex flex-wrap gap-2"><select name="w" defaultValue={wid} className="input !w-56">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select><button className="btn-ghost">{tx('Show')}</button></form>
-        {!open && <Link href={`?w=${wid ?? ''}&new=1`} className="btn-gold">{tx('Add rule')}</Link>}
+        {!open && <May write={may('min_stock')} hide><Link href={`?w=${wid ?? ''}&new=1`} className="btn-gold">{tx('Add rule')}</Link></May>}
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         {open && (
@@ -110,14 +110,14 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
               {['approved', 'draft'].map((t) => <May key={t} write={may('min_stock')}><form key={t} action={approveMinStock}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="to" value={t} /><button className={t === 'approved' ? 'text-ok' : 'text-muted'}>{t === 'approved' ? tx('Approve') : tx('Send back')}</button></form></May>)}</div>)}
           </Details>)}
         <Details title={tx('Company planning defaults')} sub={tx('Organisation admins only. EOQ = √(2·D·S/H), H = holding % × latest unit cost.')}>
-          <form action={saveStockSettings} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:items-end">
+          <May write={may('@org_admin')}><form action={saveStockSettings} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:items-end">
             <Field label={<>{tx('Ordering cost / order')} (TRY)</>}><input name="ordering_cost" inputMode="decimal" defaultValue={amountInput(cfg?.ordering_cost)} className="input" /></Field>
             <Field label={tx('Holding % / year')}><input name="holding_pct" inputMode="decimal" defaultValue={numberInput(cfg?.holding_pct)} className="input" /></Field>
             <Field label={tx('Dead stock after N days without consumption')}><input name="dead_days" inputMode="numeric" defaultValue={numberInput(cfg?.dead_days ?? 180)} className="input" /></Field>
             <Field label={tx('Service level % by ABC class (safety stock)')}><span className="grid grid-cols-3 gap-2">{(['a', 'b', 'c'] as const).map((k) => <input key={k} name={`service_${k}`} aria-label={k.toUpperCase()} title={k.toUpperCase()} inputMode="decimal" defaultValue={numberInput(cfg?.[`service_${k}`] ?? { a: 98, b: 95, c: 90 }[k])} className="input" />)}</span></Field>
             <Field label={tx('Count every N days by ABC class')}><span className="grid grid-cols-3 gap-2">{(['a', 'b', 'c'] as const).map((k) => <input key={k} name={`count_days_${k}`} aria-label={k.toUpperCase()} title={k.toUpperCase()} inputMode="numeric" defaultValue={numberInput(cfg?.[`count_days_${k}`] ?? { a: 30, b: 91, c: 365 }[k])} className="input" />)}</span></Field>
             <button className="btn-ghost">{tx('Save defaults')}</button>
-          </form>
+          </form></May>
         </Details>
       </div>
     </div>

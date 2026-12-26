@@ -1,6 +1,7 @@
+import { canWrite } from '@/lib/rights';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Field, FormBar, FormSection, MoreFields } from '@/components/ui';
+import { Field, FormBar, FormSection, MoreFields, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { createPo } from '../actions';
@@ -24,6 +25,7 @@ import { only } from '@/lib/only';
 
 export default async function NewPo({ searchParams }: { searchParams: { mr?: string } }) {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['po:create']);
   const lk = await procLookups(supabase);
   const [{ data: projects }, { data: vendors }, { data: divs }, { data: coms }, { data: blios }] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
@@ -46,7 +48,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
       <PageHead title={tx('New order')} back={{ href: '/app/orders', label: tx('Orders') }} kicker={mr ? tx('From requisition · {job_no}-{number}', { job_no: mr.projects?.job_no, number: mr.number }) : 'PO · SO · SC'} />
       {mr && mr.status !== 'approved' && <p className="mx-4 mt-4 rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm text-warn sm:mx-6">{tx('This requisition is not approved; an order can only be created from an approved requisition.')}</p>}
       {!mr && <p className="mx-4 mt-4 rounded-lg border border-border bg-surface-2/60 p-3 text-[13px] text-muted sm:mx-6">{tx('Orders are normally opened from an approved MR or an RFQ award. Orders without MR are for exceptional cases only.')}</p>}
-      <form action={createPoOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-6 sm:px-6">
+      <May write={may('po:create')}><form action={createPoOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-6 sm:px-6">
         <div className="min-w-0">
         {mr && <input type="hidden" name="mr_id" value={mr.id} />}
         <FormSection n={1} title={tx('To whom, for what?')} hint={tx('The title appears on the order printout and in lists.')}>
@@ -125,7 +127,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
         <div className="lg:col-span-2">
         <FormBar note={tx('The created order is opened as a draft.')}><a href="/app/orders" className="btn-ghost">{tx('Cancel')}</a><button className="btn-gold">{tx('Create order →')}</button></FormBar>
         </div>
-      </form>
+      </form></May>
     </div>
   );
 }

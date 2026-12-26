@@ -1,6 +1,7 @@
+import { canWrite } from '@/lib/rights';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Field, FormBar, FormSection } from '@/components/ui';
+import { Field, FormBar, FormSection, May } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { URGENCY } from '@/lib/grids';
 import { createMr } from '../actions';
@@ -12,6 +13,7 @@ import { only } from '@/lib/only';
 /** ?item= and ?unit= fill in the first item, for links from the warehouse pages. */
 export default async function NewMr({ searchParams }: { searchParams: { item?: string; unit?: string } }) {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['mr:create']);
   const [{ data: projects }, { data: divs }, { data: coms }, { data: blios }, { data: cats }, { data: people }, { data: wps }, { data: units }] = await Promise.all([
     supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),
     supabase.from('divisions').select('code, name').order('code'),
@@ -27,7 +29,7 @@ export default async function NewMr({ searchParams }: { searchParams: { item?: s
   return (
     <div>
       <PageHead title={tx('New material requisition')} back={{ href: '/app/requisitions', label: tx('Material requisitions') }} kicker={tx('The number is assigned automatically as Job-Div-Type-Commodity-Sequence')} />
-      <form action={createMr} className="mx-auto grid max-w-6xl gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <May write={may('mr:create')}><form action={createMr} className="mx-auto grid max-w-6xl gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
         {/* Philosophy 2: save with few fields, complete later. Visible: title, project and an optional first item; the rest is under "More details". */}
         <FormSection n={1} title={tx('What do you need?')} hint={tx('Write a short, searchable title and select the project. You can complete the rest later.')}>
@@ -94,7 +96,7 @@ export default async function NewMr({ searchParams }: { searchParams: { item?: s
         <div className="lg:col-span-2">
         <FormBar note={tx('After creating, add the items and send for approval.')}><a href="/app/requisitions" className="btn-ghost">{tx('Cancel')}</a><button className="btn-gold">{tx('Create requisition →')}</button></FormBar>
         </div>
-      </form>
+      </form></May>
     </div>
   );
 }

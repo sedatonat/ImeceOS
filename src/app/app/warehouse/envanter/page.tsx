@@ -1,10 +1,11 @@
+import { canWrite } from '@/lib/rights';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Bar, Empty, Field, MoreFields, Pill, Section, Stat, StatGrid } from '@/components/ui';
+import { Bar, Empty, Field, MoreFields, Pill, Section, Stat, StatGrid, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { createInventoryItem } from '../actions';
@@ -13,6 +14,7 @@ import { findWords } from '@/lib/find-words';
 
 export default async function Envanter({ searchParams }: { searchParams: { all?: string; q?: string; stok?: string; v?: string; new?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['inventory_items:create']);
   let q = supabase.from('inventory_summary').select('*').order('inv_no', { ascending: false }).limit(300);
   q = findWords(q, searchParams.q, ['description'], (w) => (/^\d{1,9}$/.test(w) ? `inv_no.eq.${w}` : undefined));
   if (searchParams.stok === '1') q = q.gt('in_stock', 0);
@@ -42,7 +44,7 @@ export default async function Envanter({ searchParams }: { searchParams: { all?:
       <div className="space-y-4 p-4 sm:p-6">
         {searchParams.new === '1' && (
           <Section title={tx('Item without order')} sub={tx('Client-supplied, returns, old stock')} action={<Link href="/app/warehouse/envanter" className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
-            <form action={createInventoryItem} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+            <May write={may('inventory_items:create')} hide><form action={createInventoryItem} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
               <Field label={tx('Item name')} required wide><input name="description" required className="input" /></Field>
               <Field label={tx('Qty.')} required><input name="qty" required inputMode="decimal" className="input text-end" /></Field>
               <Field label={tx('Unit')}><input name="unit" defaultValue="EA" className="input" /></Field>
@@ -54,7 +56,7 @@ export default async function Envanter({ searchParams }: { searchParams: { all?:
                 <Field label={tx('Note')} wide><input name="notes" className="input" /></Field>
               </MoreFields>
               <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4"><button className="btn-gold">{tx('Add')}</button><Link href="/app/warehouse/reserves/new" className="text-[13px] text-gold hover:underline">{tx('With all its details, or many at once from Excel')}</Link></div>
-            </form>
+            </form></May>
           </Section>)}
         <section className="card overflow-x-auto p-4">
           <form className="flex flex-wrap items-center gap-2"><span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder={tx('Number or description')} className="w-full bg-transparent py-2 text-sm outline-none" /></span><label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px]"><input type="checkbox" name="stok" value="1" defaultChecked={searchParams.stok === '1'} className="h-4 w-4 accent-[#c9a227]" /> {tx('In stock only')}</label><button className="btn-ghost !py-2">{tx('Apply')}</button></form>

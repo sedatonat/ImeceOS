@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { pctText, fmtDay } from '@/lib/format';
 import { tx, uiLocale } from '@/lib/tx';
 import Link from 'next/link';
@@ -12,6 +14,7 @@ export const dynamic = 'force-dynamic';
 /** Quality summary: "what is waiting for me" + first-time pass rate + company / discipline scorecard + 7-day inspection calendar. */
 export default async function QaqcHome() {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['qc_punch:create', 'qc_tests']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const t = today(), from = addDays(t, -90);
@@ -68,7 +71,7 @@ export default async function QaqcHome() {
       <Head kicker={tx('Quality department')} title={tx('Quality summary')}
         sub={tx('ITP (inspection and test plan) → inspection request (WIR / MIR / test) → result A / B / C → punch and NCR → handover certificate. The next activity cannot be inspected before the hold point (H) is passed; a test cannot be entered with an instrument past calibration; a handover certificate cannot be signed while there is an open A punch.')}>
         {party === 'QC' && <Link href={`${QC}/invites`} className="btn-ghost">{tx('Invitations')}</Link>}
-        <Link href={`${QC}/punch?new=1`} className="btn-ghost">{tx('Add punch')}</Link>
+        <May write={may('qc_punch:create')} hide><Link href={`${QC}/punch?new=1`} className="btn-ghost">{tx('Add punch')}</Link></May>
         <Link href={`${QC}/inspections/new`} className="btn-gold">{tx('Inspection request')}</Link>
       </Head>
       {!dept.data && <p className="mx-4 mt-4 rounded-lg border border-border bg-surface-2 px-3 py-2 text-[12px] text-muted sm:mx-6">{tx('Project user view: you can open inspection requests, fill in checklists, and enter punch and tests. ITP approval, templates, measuring instruments, audits and certificate signing are open to the Quality team (QC-…).')}</p>}
@@ -86,7 +89,7 @@ export default async function QaqcHome() {
           <QuickAction href={`${QC}/inspections/new?kind=WIR`} icon={ScanSearch} label={tx('Work inspection (WIR)')} sub={tx('From ITP activity')} />
           <QuickAction href={`${QC}/inspections/new?kind=MIR`} icon={ClipboardCheck} label={tx('Material acceptance (MIR)')} sub={tx('Linked to order line')} tone="info" />
           <QuickAction href="/app/site/ncr/scan" icon={QrCode} label={tx('Scan a QR')} sub={tx('All quality records in the room')} tone="ok" />
-          <QuickAction href={`${QC}/tests?new=1`} icon={FlaskConical} label={tx('Sample / test')} sub={tx('Cube set 7 + 28 days')} tone="warn" />
+          <May write={may('qc_tests')} hide><QuickAction href={`${QC}/tests?new=1`} icon={FlaskConical} label={tx('Sample / test')} sub={tx('Cube set 7 + 28 days')} tone="warn" /></May>
         </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">

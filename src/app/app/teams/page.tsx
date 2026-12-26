@@ -1,4 +1,5 @@
-import { Select } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
+import { Select, May } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -20,6 +21,7 @@ const ROLE: Record<string, string> = L({ lead: 'Team lead', member: 'Member', de
 /** Teams: each department's central and project team. Phone: list → detail; tablet/desktop: side by side. */
 export default async function Ekipler({ searchParams }: { searchParams: { t?: string; yeni?: string; s?: string; ok?: string } }) {
   const { supabase, user, profile } = await requireActive();
+  const may = await canWrite(supabase, ['@org_admin', '@org_admin']);
   const can = (await loadEff(supabase, user.id, profile.role)).mod('ekipler');
   const [{ data: teams }, { data: counts }, { data: projects }, { data: people }] = await Promise.all([
     supabase.from('teams').select('*, projects(job_no, name)').order('department').order('scope').order('name'),
@@ -44,7 +46,7 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
   return (
     <div>
       <PageHead title={tx('Teams')} kicker={tx('Master data · central + project team of every department')}>
-        {can.create && <Link href="?yeni=1" className="btn-gold">{tx('+ New team')}</Link>}
+        {can.create && <May write={may('@org_admin')} hide><Link href="?yeni=1" className="btn-gold">{tx('+ New team')}</Link></May>}
       </PageHead>
       <div className="flex flex-col gap-5 p-4 md:flex-row md:p-6">
         <section className={`${showDetail ? 'hidden md:block' : ''} md:w-80 md:shrink-0`}>
@@ -86,28 +88,28 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
                           <tr key={m.user_id}>
                             <td><p className="font-medium">{name(m.profiles)}</p><p className="text-[12px] text-muted">{m.profiles?.title ?? m.profiles?.email}</p></td>
                             <td>{can.edit ? (
-                              <form action={setMemberRole} className="flex flex-wrap gap-1.5"><input type="hidden" name="team_code" value={cur.code} /><input type="hidden" name="user_id" value={m.user_id} />
+                              <May write={may('@org_admin')}><form action={setMemberRole} className="flex flex-wrap gap-1.5"><input type="hidden" name="team_code" value={cur.code} /><input type="hidden" name="user_id" value={m.user_id} />
                                 <select name="role" defaultValue={m.role} aria-label={tx('Team role')} className="input h-8 w-24 py-0">{Object.entries(ROLE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                                 <DateField name="deputy_until" defaultValue={m.deputy_until ?? ''} aria-label={tx('Deputy end date')} className="input h-8 w-36 py-0" title={tx('End date if deputy')} />
-                                <button className="btn-ghost h-8 px-3 py-0 text-[12px]">{tx('Save')}</button></form>)
+                                <button className="btn-ghost h-8 px-3 py-0 text-[12px]">{tx('Save')}</button></form></May>)
                               : <span className="pill border-border text-muted">{ROLE[m.role]}{m.deputy_until ? ` · ${fmtDate(m.deputy_until)}` : ''}</span>}</td>
                             <td className="text-[13px] text-muted">{m.source === 'rule' ? tx('Rule') : tx('Manual')}</td>
-                            <td className="text-end">{can.edit && <form action={removeMember}><input type="hidden" name="team_code" value={cur.code} /><input type="hidden" name="user_id" value={m.user_id} /><button className="text-[12px] text-muted hover:text-danger">{tx('Remove from team')}</button></form>}</td>
+                            <td className="text-end">{can.edit && <May write={may('@org_admin')}><form action={removeMember}><input type="hidden" name="team_code" value={cur.code} /><input type="hidden" name="user_id" value={m.user_id} /><button className="text-[12px] text-muted hover:text-danger">{tx('Remove from team')}</button></form></May>}</td>
                           </tr>))}
                       </tbody>
                     </table>
                     {!mem?.length && <p className="p-3 text-[13px] text-muted">{tx('No members yet. Add below or apply the automatic rule.')}</p>}
                   </section>)}
                 {cur && can.edit && (
-                  <form action={addMember} className="card grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_120px_auto]">
+                  <May write={may('@org_admin')} hide><form action={addMember} className="card grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_120px_auto]">
                     <input type="hidden" name="team_code" value={cur.code} />
                     <label className="text-[12px] text-muted">{tx('Person')}<select name="user_id" className="input mt-1" defaultValue=""><option value="">{tx('Choose…')}</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}{p.department ? ` · ${p.department}` : ''}{p.title ? ` · ${p.title}` : ''}</option>)}</select></label>
                     <label className="text-[12px] text-muted">{tx('Role')}<select name="role" className="input mt-1" defaultValue="member">{Object.entries(ROLE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
                     <button className="btn-gold self-end">{tx('Add member')}</button>
-                  </form>)}
+                  </form></May>)}
                 {leadOff.length > 0 && <section className="card p-4 text-[13px]"><p className="kicker">{tx('Delegation')}</p>{leadOff.map(({ m, d }: any) => <p key={m.user_id} className="mt-1 text-muted">{tx('{name} is on leave (until {d}) · a handover record exists; the team deputy receives the notifications.', { name: name(m.profiles), d: fmtDate(d.end_date) })}</p>)}</section>}
               </div>
-              <form action={saveTeam} className="card grid gap-3 p-4">
+              <May write={may('@org_admin')}><form action={saveTeam} className="card grid gap-3 p-4">
                 <p className="font-semibold">{cur ? tx('Team settings') : tx('New team')}</p>
                 {cur ? <input type="hidden" name="_code" value={cur.code} /> : <label className="text-[12px] text-muted">{tx('Code')} *<input name="code" required placeholder="QC-10001" className="input mt-1" /></label>}
                 <label className="text-[12px] text-muted">{tx('Name')} *<input name="name" required defaultValue={T.name ?? ''} placeholder={tx('Quality · 10001')} className="input mt-1" /></label>
@@ -127,12 +129,12 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
                 </fieldset>
                 <label className="text-[12px] text-muted">{tx('Description')}<input name="description" defaultValue={T.description ?? ''} className="input mt-1" /></label>
                 {(cur ? can.edit : can.create) && <div className="flex flex-wrap gap-2"><button className="btn-gold">{tx('Save')}</button></div>}
-              </form>
+              </form></May>
             </div>
             {cur && can.edit && (
               <div className="flex flex-wrap gap-3">
-                <form action={syncRule}><input type="hidden" name="team_code" value={cur.code} /><button className="btn-ghost">{tx('Apply rule')}</button></form>
-                {can.delete && <form action={deleteTeam}><input type="hidden" name="code" value={cur.code} /><DeleteButton what={cur.name} className="btn-danger" whole>{tx('Delete team')}</DeleteButton></form>}
+                <May write={may('@org_admin')}><form action={syncRule}><input type="hidden" name="team_code" value={cur.code} /><button className="btn-ghost">{tx('Apply rule')}</button></form></May>
+                {can.delete && <May write={may('@org_admin')}><form action={deleteTeam}><input type="hidden" name="code" value={cur.code} /><DeleteButton what={cur.name} className="btn-danger" whole>{tx('Delete team')}</DeleteButton></form></May>}
               </div>)}
           </section>
         ) : <p className="hidden flex-1 text-[14px] text-muted md:block">{tx('Select a team on the left.')}</p>}

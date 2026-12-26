@@ -1,3 +1,5 @@
+import { May } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
 import { tx } from '@/lib/tx';
 import { dccPage, pickerOptions, curProject } from '@/lib/dcc-server';
 import { loadCfg, ATTR_KEYS } from '@/lib/dcc-config';
@@ -12,6 +14,7 @@ const strip = (s: string) => s.replace(/^((RE|FW|CVP|İLT|YNT):\s*)+/i, '');
 /** New mail · reply (Reply / Reply All) · forward · draft · transmittal (from the register) · register incoming mail. */
 export default async function NewMail({ searchParams: sp }: { searchParams: { type?: string; project?: string; revs?: string | string[]; reply?: string; all?: string; fwd?: string; draft?: string; to?: string | string[]; subject?: string; register?: string; sel?: string | string[] } }) {
   const { supabase: s, user, org } = await dccPage();
+  const may = await canWrite(s, ['dc_mail:create']);
   const init: ComposeInit = { mail_type: sp.type, project_id: sp.project || curProject() || undefined, to: arr(sp.to), subject: sp.subject, registered: sp.register === '1' };
   let lock = false;
   let revIds = arr(sp.revs).length ? arr(sp.revs) : arr(sp.sel);
@@ -68,7 +71,7 @@ export default async function NewMail({ searchParams: sp }: { searchParams: { ty
   const lists: Record<string, any[]> = {};
   for (const k of ['reason_for_issue', 'discipline', 'doc_type', 'doc_status', 'category', ...ATTR_KEYS.mail]) lists[k] = cfg.list(k);
   return (
-    <Compose projects={pj} options={opts} init={init} lockProject={lock}
-      cfg={{ types: cfg.mtypes, lists, attrs: ATTR_KEYS.mail.map((k) => ({ key: k, label: cfg.attr(k) })) }} />
+    <May write={may('dc_mail:create')}><Compose projects={pj} options={opts} init={init} lockProject={lock}
+      cfg={{ types: cfg.mtypes, lists, attrs: ATTR_KEYS.mail.map((k) => ({ key: k, label: cfg.attr(k) })) }} /></May>
   );
 }

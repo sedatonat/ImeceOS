@@ -1,4 +1,5 @@
-import { Empty, MoreFields, Pill, Select } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
+import { Empty, MoreFields, Pill, Select, May } from '@/components/ui';
 import Link from '@/components/Link';
 import { PageHead } from '@/components/Shell';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -10,6 +11,7 @@ import { saveSchedule, deleteSchedule, sendNow } from './actions';
 
 export default async function Schedules({ searchParams }: { searchParams: { id?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['rapor.report_schedules.change', 'rapor.report_schedules.create']);
   const [{ data: rows }, { data: org }] = await Promise.all([supabase.from('report_schedules').select('*').order('report_key'), supabase.rpc('current_org')]);
   const { data: members } = await supabase.from('org_members').select('user_id').eq('org_id', org).eq('status', 'active');
   const { data: people } = await supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').in('id', (members ?? []).map((m: any) => m.user_id));
@@ -34,8 +36,8 @@ export default async function Schedules({ searchParams }: { searchParams: { id?:
                   <td>{(r.recipient_ids ?? []).map((x: string) => people?.find((p) => p.id === x)).filter(Boolean).map((p: any) => displayName(p)).join(', ')}</td>
                   <td className="text-[12px]">{r.last_try_at ? `${fmtDateTimeS(r.last_try_at)} · ${STATUS[r.last_try_status] ?? ''}` : ''}</td>
                   <td className="whitespace-nowrap">
-                    <form action={sendNow} className="inline"><input type="hidden" name="id" value={r.id} /><button className="text-[12px] text-gold">{tx('Send now')}</button></form>
-                    <form action={deleteSchedule} className="ms-2 inline"><input type="hidden" name="id" value={r.id} /><ConfirmButton title={tx('Delete this scheduled mail?')} className="text-[12px] text-danger">{tx('Delete')}</ConfirmButton></form>
+                    <May write={may('rapor.report_schedules.change')}><form action={sendNow} className="inline"><input type="hidden" name="id" value={r.id} /><button className="text-[12px] text-gold">{tx('Send now')}</button></form></May>
+                    <May write={may('rapor.report_schedules.change')}><form action={deleteSchedule} className="ms-2 inline"><input type="hidden" name="id" value={r.id} /><ConfirmButton title={tx('Delete this scheduled mail?')} className="text-[12px] text-danger">{tx('Delete')}</ConfirmButton></form></May>
                   </td>
                 </tr>
               ))}
@@ -45,7 +47,7 @@ export default async function Schedules({ searchParams }: { searchParams: { id?:
         <section className="card h-fit p-4">
           <p className="kicker">{cur.id ? tx('Edit scheduled mail') : tx('New scheduled mail')}</p>
           {cur.id && <Link href="/app/reports/schedules" className="text-[12px] text-gold">{tx('New scheduled mail')}</Link>}
-          <form key={cur.id ?? 'new'} action={saveSchedule} className="mt-3 grid gap-2">
+          <May key={cur.id ?? 'new'} write={may('rapor.report_schedules.create')}><form key={cur.id ?? 'new'} action={saveSchedule} className="mt-3 grid gap-2">
             {cur.id && <input type="hidden" name="id" value={cur.id} />}
             <label><span className="label">{tx('Report')} *</span><select name="report_key" required defaultValue={kept(cur.report_key)} className="input"><option value="">—</option>{GROUPS.map(([g, l]) => <optgroup key={g} label={l}>{all.filter((r) => r.group === g).map((r) => <option key={r.key} value={r.key}>{r.title}</option>)}</optgroup>)}</select></label>
             <label><span className="label">{tx('When')} *</span><Select name="period" required defaultValue={cur.period ?? '0 7 * * 1'} className="input">{PERIODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select><span className="text-[11px] text-muted">{tx('Mails go out in the morning.')}</span></label>
@@ -57,7 +59,7 @@ export default async function Schedules({ searchParams }: { searchParams: { id?:
               <label className="flex items-center gap-2"><input type="checkbox" name="is_disabled" defaultChecked={!!cur.is_disabled} />{tx('Is disabled?')}</label>
             </MoreFields>
             <button className="btn-gold">{tx('Save')}</button>
-          </form>
+          </form></May>
         </section>
       </div>
     </div>

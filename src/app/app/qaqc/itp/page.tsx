@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill } from '@/components/ui';
+import { Pill, May } from '@/components/ui';
 import { DISC, ITP_STATUS, POINT, QC, discLabel, pct } from '@/lib/qaqc';
 import { Chips, Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { createItp } from '../actions';
@@ -11,6 +12,7 @@ export const dynamic = 'force-dynamic';
 /** ITP register and template library (Aconex Test Plans: template → project plan → activity × location). */
 export default async function Itps({ searchParams: sp }: { searchParams: { tab?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['qc_itps:create']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const tab = sp.tab === 'tpl' ? 'tpl' : 'project';
@@ -52,7 +54,7 @@ export default async function Itps({ searchParams: sp }: { searchParams: { tab?:
             }) : <Empty t={tab === 'tpl' ? tx('No templates') : tx('No project ITP')} text={tx('Create an ITP from a template or blank with the form on the right.')} />}
           </div>
           <aside className="space-y-4">
-            <form action={createItp} className="card space-y-3 p-4">
+            <May write={may('qc_itps:create')} hide><form action={createItp} className="card space-y-3 p-4">
               <p className="font-semibold">{tab === 'tpl' ? tx('New template') : tx('New project ITP')}</p>
               {tab === 'tpl' && <input type="hidden" name="is_template" value="1" />}
               <F l={tx('Copy from template')}><select name="template_id" className="input"><option value="">{tx('— start blank —')}</option>{tpls.map((t: any) => <option key={t.id} value={t.id}>{t.number} · {t.title}</option>)}</select></F>
@@ -68,7 +70,7 @@ export default async function Itps({ searchParams: sp }: { searchParams: { tab?:
               </div>
               <button className="btn-gold w-full">{tx('Create')}</button>
               {tab === 'tpl' && !dept.data && <p className="text-[11px] text-muted">{tx('Only the Quality team adds templates.')}</p>}
-            </form>
+            </form></May>
             <div className="card p-4 text-[12px]">
               <p className="mb-2 font-semibold">{tx('Intervention codes')}</p>
               <ul className="space-y-1.5">{Object.entries(POINT).filter(([k]) => k !== '-').map(([k, p]) => <li key={k} className="flex items-center gap-2"><span className={`inline-flex h-6 w-6 items-center justify-center rounded-md border text-[11px] font-bold ${p.c}`}>{p.l}</span><span className="text-muted">{p.desc}</span></li>)}</ul>

@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { tx } from '@/lib/tx';
 import { PageHead } from '@/components/Shell';
-import { Empty } from '@/components/ui';
+import { Empty, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
@@ -11,6 +12,7 @@ import DeleteButton from '@/components/DeleteButton';
 /** Liquid tanks report: a tank is a warehouse location; its level is the stock held there. */
 export default async function Tanks() {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['warehouse.liquid_tanks.create', 'warehouse.liquid_tanks.change']);
   const [{ data: tanks }, { data: locs }] = await Promise.all([
     supabase.from('liquid_tanks').select('*, locations(code), warehouses(code)').order('name'),
     supabase.from('locations').select('id, code, warehouses(code)').order('code'),
@@ -33,8 +35,8 @@ export default async function Tanks() {
                 <Link href={`/app/warehouse/reorganize?depo=${t.warehouse_id}`} className="flex-1 font-semibold text-gold hover:underline">{t.name}</Link>
                 <details className="relative"><summary className="btn-ghost cursor-pointer list-none !py-1" aria-label={tx('Tank menu')}>⋯</summary>
                   <div className="absolute end-0 top-9 z-20 w-64 space-y-2 rounded-xl border border-border bg-surface p-3 shadow-xl">
-                    <form action={saveTank} className="grid gap-2"><input type="hidden" name="id" value={t.id} />{fields(t)}<button className="btn-gold">{tx('Save')}</button></form>
-                    <form action={deleteTank}><input type="hidden" name="id" value={t.id} /><DeleteButton what={t.name} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>
+                    <May write={may('warehouse.liquid_tanks.create')}><form action={saveTank} className="grid gap-2"><input type="hidden" name="id" value={t.id} />{fields(t)}<button className="btn-gold">{tx('Save')}</button></form></May>
+                    <May write={may('warehouse.liquid_tanks.change')}><form action={deleteTank}><input type="hidden" name="id" value={t.id} /><DeleteButton what={t.name} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form></May>
                   </div></details>
               </div>
               <p className="text-[12px] text-muted">{t.warehouses?.code} · {t.locations?.code}</p>
@@ -45,11 +47,11 @@ export default async function Tanks() {
           {!tanks?.length && <div className="card sm:col-span-2 xl:col-span-3"><Empty title={tx('No tanks yet')} text={tx('Define a tank on a warehouse location; receipts and issues on that location change its level.')} /></div>}
         </div>
         <section className="card h-fit p-4"><p className="kicker">{tx('New tank')}</p>
-          <form action={saveTank} className="mt-3 grid gap-2">
+          <May write={may('warehouse.liquid_tanks.create')}><form action={saveTank} className="mt-3 grid gap-2">
             <select name="location_id" required className="input"><option value="">{tx('Location')}</option>{(locs ?? []).map((l: any) => <option key={l.id} value={l.id}>{l.warehouses?.code} · {l.code}</option>)}</select>
             {fields()}
             <button className="btn-gold">{tx('Add')}</button>
-          </form>
+          </form></May>
         </section>
       </div>
     </div>

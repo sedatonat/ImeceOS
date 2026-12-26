@@ -1,3 +1,5 @@
+import { May } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import Refresh from '@/components/grid/Refresh';
@@ -8,6 +10,7 @@ import { tx } from '@/lib/tx';
 
 export default async function Reserves({ searchParams }: { searchParams: { all?: string } }) {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['procurement.po_reserves.change', 'procurement.po_reserves.create']);
   const all = searchParams.all === '1';
   let q = supabase.from('po_reserves').select('*, vendors(name), po(id, number)').order('reserve_no', { ascending: false }).limit(1000);
   if (!all) q = q.is('po_id', null);
@@ -26,7 +29,7 @@ export default async function Reserves({ searchParams }: { searchParams: { all?:
           <Link href={all ? '?' : '?all=1'} className={`btn-ghost !py-1 ${all ? 'border-gold/60 text-gold' : ''}`}>{all ? '☑ ' : '☐ '}{tx('Show all PO awaiting reserves')}</Link>
           <Refresh />
         </div>
-        <form action={attachReserves} className="card space-y-2 p-2">
+        <May write={may('procurement.po_reserves.change')}><form action={attachReserves} className="card space-y-2 p-2">
           <div className="overflow-x-auto"><table className="tbl min-w-full">
             <thead><tr><th /><th>{tx('Reserve #')}</th><th>{tx('Item description')}</th><th>{tx('Buyer')}</th><th>{tx('Vendor')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Received qty')}</th><th className="text-end">{tx('Withdrawn qty')}</th><th>{tx('Unit')}</th><th>{tx('Stock code')}</th><th>PO</th></tr></thead>
             <tbody>
@@ -43,9 +46,9 @@ export default async function Reserves({ searchParams }: { searchParams: { all?:
             <select name="po_id" aria-label="PO" className="input !w-auto"><option value="">{tx('Select an order')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
             <button className="btn-gold">{tx('Attach selected reserves to an existing PO')}</button>
           </div>
-        </form>
+        </form></May>
         <details className="card p-4"><summary className="cursor-pointer text-sm text-gold">{tx('+ New reserve')}</summary>
-          <form action={addReserve} data-reset className="mt-3 grid gap-2 sm:grid-cols-5">
+          <May write={may('procurement.po_reserves.create')} hide><form action={addReserve} data-reset className="mt-3 grid gap-2 sm:grid-cols-5">
             <input name="description" required placeholder={tx('Item description')} className="input sm:col-span-2" />
             <select name="project_id" aria-label={tx('Project')} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select>
             <select name="buyer" aria-label={tx('Buyer')} defaultValue={user.id} className="input">{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select>
@@ -53,7 +56,7 @@ export default async function Reserves({ searchParams }: { searchParams: { all?:
             <input name="qty" required inputMode="decimal" placeholder={tx('Qty')} className="input" /><input name="received_qty" inputMode="decimal" placeholder={tx('Received qty')} className="input" /><input name="withdrawn_qty" inputMode="decimal" placeholder={tx('Withdrawn qty')} className="input" />
             <input name="unit" defaultValue="EA" aria-label={tx('Unit')} className="input" /><input name="stock_code" placeholder={tx('Stock code')} className="input" />
             <button className="btn-gold sm:col-span-5 sm:w-40">{tx('Save')}</button>
-          </form></details>
+          </form></May></details>
       </div>
     </div>
   );

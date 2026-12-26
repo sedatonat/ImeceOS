@@ -17,7 +17,7 @@ const TOL = [null, 130, 130, 130, 130, 110];
 /** Project finance settings: reporting currency, contingency WPS, default retention/advance/VAT, budget lock state; cost types. */
 export default async function Ayarlar({ searchParams }: { searchParams: { p?: string } }) {
   const { supabase, profile } = await requireActive();
-  const may = await canWrite(supabase, ['fin_settings']);
+  const may = await canWrite(supabase, ['fin_settings', '@admin', '@org_admin']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const [{ data: st }, { data: wps }, { data: ct }, { data: co }, { data: rates }] = await Promise.all([
     supabase.from('fin_settings').select('*').eq('project_id', pid).maybeSingle(),
@@ -54,37 +54,37 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
           <div className="py-4"><button className="btn-gold">{tx('Save')}</button></div>
         </form></May>
         <Section title={tx('Company reporting currency and rate method (C-17, C-20)')} sub={tx('Shared by all projects · closed period (CVR) and monthly forecast snapshots are converted with the chosen method; can be changed on each report')}>
-          <form action={saveCompanyCurrency} className="flex flex-wrap items-end gap-2">
+          <May write={may('@admin')}><form action={saveCompanyCurrency} className="flex flex-wrap items-end gap-2">
             <label className="text-[11px] text-muted">{tx('Currency')}<Select name="reporting_currency" defaultValue={co?.reporting_currency ?? 'EUR'} className="input !w-32" disabled={profile.role !== 'admin'}>{curs.map((c) => <option key={c} value={c}>{({ permanent: tx('Permanent material'), consumable: tx('Consumable'), service: tx('Service'), equipment: tx('Equipment') } as Record<string, string>)[c]}</option>)}</Select></label>
             <label className="text-[11px] text-muted">{tx('Past period figures (default)')}<select name="fx_mode" defaultValue={co?.fx_mode ?? 'current'} className="input !w-56" disabled={profile.role !== 'admin'}><option value="current">{tx('At today\'s rate')}</option><option value="period">{tx('At period-end rate')}</option></select></label>
             <label className="text-[11px] text-muted">{tx('Days to object to an invoice')}<input name="invoice_object_days" inputMode="numeric" defaultValue={numberInput(co?.invoice_object_days ?? 8)} className="input !w-28" disabled={profile.role !== 'admin'} /></label>
             <button className="btn-ghost" disabled={profile.role !== 'admin'}>{tx('Save{a}', { a: profile.role !== 'admin' ? ' (admin)' : '' })}</button>
             <span className="text-[12px] text-muted">{co?.reporting_currency && last.has(co.reporting_currency) ? tx('Latest rate: 1 {reporting_currency} = {b} TRY ({rate_date})', { reporting_currency: co.reporting_currency, b: Number(last.get(co.reporting_currency).rate_try).toLocaleString(uiLocale()), rate_date: fmtDay(last.get(co.reporting_currency).rate_date) }) : tx('No rate entered: Definitions → Exchange rates')}</span>
-          </form>
+          </form></May>
         </Section>
         <Section title={tx('3-way match tolerances')} sub={tx('Company-wide, optionally per item category (permanent, consumable, service, equipment) · price and quantity are checked separately; an invoice line is an exception if either limit is exceeded · when both % and absolute are set the stricter applies · empty = not used · organisation admins only')} pad={false}>
           <div className="overflow-x-auto"><table className="tbl min-w-[760px] table-fixed"><Cols w={TOL} /><thead><tr><th>{tx('Scope')}</th><th className="text-end">{tx('Price %')}</th><th className="text-end">{tx('Price (abs.)')}</th><th className="text-end">{tx('Quantity %')}</th><th className="text-end">{tx('Quantity (abs.)')}</th><th /></tr></thead>
             <tbody>
               {(tol ?? []).map((t: any) => (
                 <tr key={t.id}><td colSpan={6} className="!p-0">
-                  <form action={saveMatchTolerance} className={FORM_ROW} style={rowStyle(TOL)}>
+                  <May write={may('@org_admin')}><form action={saveMatchTolerance} className={FORM_ROW} style={rowStyle(TOL)}>
                     <input type="hidden" name="id" value={t.id} />{t.category && <input type="hidden" name="category" value={t.category} />}
                     <span className="px-3 text-[13px]">{t.scope === 'company' ? tx('Company default') : ({ permanent: tx('Permanent material'), consumable: tx('Consumable'), service: tx('Service'), equipment: tx('Equipment') } as Record<string, string>)[t.category] ?? t.category}</span>
                     {(['price_pct', 'price_abs', 'qty_pct', 'qty_abs'] as const).map((k) => <input key={k} name={k} inputMode="decimal" defaultValue={numberInput(t[k])} className="input text-end" />)}
                     <span className="px-1"><button className="btn-ghost">{tx('Save')}</button></span>
-                  </form>
-                  {t.scope === 'category' && <form action={deleteMatchTolerance} className="px-3 pb-1.5"><input type="hidden" name="id" value={t.id} /><button className="text-[11px] text-danger hover:underline">{tx('Remove')}</button></form>}
+                  </form></May>
+                  {t.scope === 'category' && <May write={may('@org_admin')}><form action={deleteMatchTolerance} className="px-3 pb-1.5"><input type="hidden" name="id" value={t.id} /><button className="text-[11px] text-danger hover:underline">{tx('Remove')}</button></form></May>}
                 </td></tr>))}
               {!(tol ?? []).some((t: any) => t.scope === 'company') && <tr><td colSpan={6} className="text-[12px] text-muted">{tx('No company row: the default applies (price 1 %, invoiced quantity may not exceed received).')}</td></tr>}
             </tbody></table></div>
-          <form action={saveMatchTolerance} className="flex flex-wrap items-end gap-2 border-t border-border px-3 py-3">
+          <May write={may('@org_admin')}><form action={saveMatchTolerance} className="flex flex-wrap items-end gap-2 border-t border-border px-3 py-3">
             <label className="text-[11px] text-muted">{tx('Category (empty = company)')}<select name="category" className="input !w-40"><option value="">—</option>{['permanent', 'consumable', 'service', 'equipment'].map((c) => <option key={c} value={c}>{({ permanent: tx('Permanent material'), consumable: tx('Consumable'), service: tx('Service'), equipment: tx('Equipment') } as Record<string, string>)[c]}</option>)}</select></label>
             <label className="text-[11px] text-muted">{tx('Price %')}<input name="price_pct" defaultValue="1" className="input !w-24" /></label>
             <label className="text-[11px] text-muted">{tx('Price (abs.)')}<input name="price_abs" className="input !w-24" /></label>
             <label className="text-[11px] text-muted">{tx('Quantity %')}<input name="qty_pct" defaultValue="0" className="input !w-24" /></label>
             <label className="text-[11px] text-muted">{tx('Quantity (abs.)')}<input name="qty_abs" className="input !w-24" /></label>
             <button className="btn-ghost">{tx('Add')}</button>
-          </form>
+          </form></May>
         </Section>
         <Section title={tx('Cost types (C-02)')} sub={tx('The code is from the English base, the name is its translation · derived from PO type: SC → SUB, SO → SRV, other → MAT')} pad={false}>
           <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Code')}</th><th>{tx('Turkish')}</th><th>English</th></tr></thead>

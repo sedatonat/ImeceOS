@@ -1,3 +1,5 @@
+import { May } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -12,6 +14,7 @@ export const dynamic = 'force-dynamic';
 /** Maintenance (HCSS Equipment360): site report → work order, PM alert → work order, mechanic plan (who is busy with what). */
 export default async function Maintenance({ searchParams: sp }: { searchParams: { tab?: string; new?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['eq_work_orders:create']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const tab = sp.tab ?? 'open';
@@ -56,7 +59,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
               <tr key={i} className="border-t border-border/70"><td className="px-3 py-2"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=maint`}>{a.code}</Link> {a.name}</td><td className="px-3 py-2">{d.plan}</td><td className="px-3 py-2">{num(a.hour_meter, 0)}</td>
                 <td className="px-3 py-2">{d.unit === 'h' ? `${num(d.next, 0)} ${tx('h')}` : d.next}</td><td className={`px-3 py-2 ${d.state === 'over' ? 'text-danger' : 'text-warn'}`}>{d.left < 0 ? tx('{n} {u} overdue', { n: -d.left, u: d.unit === 'h' ? tx('h') : tx('days') }) : `${d.left} ${d.unit === 'h' ? tx('h') : tx('days')}`}</td>
                 <td className="px-3 py-2">{L.pj[a.project_id]?.job_no ?? tx('yard')}</td>
-                <td className="px-3 py-2"><form action={createWorkOrder}><input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="kind" value="PM" /><input type="hidden" name="pm_plan_id" value={d.planId} /><input type="hidden" name="title" value={d.plan} /><input type="hidden" name="back" value="/app/equipment/maintenance?tab=pm" /><button className="text-[12px] text-gold">{tx('Open work order')}</button></form></td></tr>))}</tbody></table></div> : <Empty t={tx('No upcoming or overdue PM.')} />)
+                <td className="px-3 py-2"><May write={may('eq_work_orders:create')} hide><form action={createWorkOrder}><input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="kind" value="PM" /><input type="hidden" name="pm_plan_id" value={d.planId} /><input type="hidden" name="title" value={d.plan} /><input type="hidden" name="back" value="/app/equipment/maintenance?tab=pm" /><button className="text-[12px] text-gold">{tx('Open work order')}</button></form></May></td></tr>))}</tbody></table></div> : <Empty t={tx('No upcoming or overdue PM.')} />)
           : tab === 'board' ? (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{mechs.map((m) => (
               <div key={m} className="card p-3"><p className="font-semibold">{m} <span className="text-muted">{open.filter((w: any) => (w.mechanic ?? tx('Unassigned')) === m).length}</span></p>
@@ -64,7 +67,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
                   <li key={w.id} className="rounded-lg border border-border px-2 py-1.5"><Link href={`/app/equipment/maintenance/${w.number}`} className="hover:text-gold"><b>{A[w.asset_id]?.code}</b> · {w.title}</Link><div className="mt-1 flex gap-1"><Pill p={pill(WO_STATUS, w.status)} /><Pill p={pill(PRIORITY, w.priority)} /></div></li>))}</ul></div>))}</div>)
           : (() => { const list = tab === 'all' ? wos : open; return list.length ? <div className="card overflow-x-auto"><table className="w-full text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Equipment'), tx('Title'), tx('Status'), tx('Mechanic'), tx('Opened on')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead><tbody>{list.map((w: any) => <Row key={w.id} w={w} />)}</tbody></table></div> : <Empty t={tx('No open work orders.')} />; })()}
         </section>
-        {sp.new && <form action={createWorkOrder} className="card h-fit space-y-2 p-4 max-xl:-order-1">
+        {sp.new && <May write={may('eq_work_orders:create')} hide><form action={createWorkOrder} className="card h-fit space-y-2 p-4 max-xl:-order-1">
           <p className="flex justify-between gap-2 font-semibold">{tx('Report breakdown / open work order')}<Link href={`?tab=${tab}`} className="text-[12px] font-normal text-gold">{tx('Close')}</Link></p>
           <Field l={tx('Equipment')}><select name="asset_id" required className="input">{(as.data ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></Field>
           <Field l={tx('Type')}><select name="kind" className="input" defaultValue="BREAKDOWN">{Object.entries(WO_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
@@ -73,7 +76,7 @@ export default async function Maintenance({ searchParams: sp }: { searchParams: 
           <div className="grid grid-cols-2 gap-2"><Field l={tx('Priority')}><select name="priority" defaultValue="HIGH" className="input">{['LOW', 'MED', 'HIGH', 'CRIT'].map((k) => <option key={k} value={k}>{PRIORITY[k].l}</option>)}</select></Field><Field l={tx('Mechanic')}><input name="mechanic" className="input" /></Field></div>
           <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="field" defaultChecked /> {tx('Report from site (becomes a work order once the department approves)')}</label>
           <button className="btn-gold w-full">{tx('Send')}</button>
-        </form>}
+        </form></May>}
       </div>
     </div>
   );

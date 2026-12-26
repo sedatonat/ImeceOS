@@ -1,3 +1,5 @@
+import { May } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
@@ -18,6 +20,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function Documents({ searchParams: sp }: { searchParams: { all?: string; f?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['@equipment']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const [as, ds, cp, od] = await Promise.all([
@@ -64,7 +67,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
             <p className="mt-1 text-[13px]">{opsBad.length ? <span className="text-danger">{tx('Expired certificates for {n} operators: {names}. Usage entered with these operators raises a warning.', { n: opsBad.length, names: opsBad.map((o: any) => o.name).join(', ') })}</span> : <span className="text-ok">{tx('All active operators have valid certificates.')}</span>} <Link href="/app/equipment/operators" className="text-gold">{tx('Operators')} →</Link></p>
           </section>
         </section>
-        <form action={addDocument} className="card h-fit space-y-2 p-4">
+        <May write={may('@equipment')} hide><form action={addDocument} className="card h-fit space-y-2 p-4">
           <input type="hidden" name="back" value="/app/equipment/documents" />
           <p className="font-semibold">{tx('Attach document')}</p>
           <Field l={tx('Equipment')}><select name="asset_id" required className="input">{(as.data ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.code} · {a.name}{comp[a.id]?.locked ? ` · ${tx('LOCKED')}` : ''}</option>)}</select></Field>
@@ -73,7 +76,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
             <Field l={tx('Date of issue')}><DateField name="issued_on" className="input" /></Field><Field l={tx('Expiry')}><DateField name="expires_on" className="input" /></Field></div>
           <Field l={tx('File')}><input type="file" name="file" accept=".pdf,image/*" className="input" /></Field>
           <button className="btn-gold w-full">{tx('Save')}</button>
-        </form>
+        </form></May>
       </div>
     </div>
   );

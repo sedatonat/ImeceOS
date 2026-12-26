@@ -1,6 +1,7 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { Activity, AlertTriangle, Footprints, KeyRound, ShieldCheck, Timer } from 'lucide-react';
-import { Empty, Section, Stat, StatGrid } from '@/components/ui';
+import { Empty, Section, Stat, StatGrid, May } from '@/components/ui';
 import { fetchAll } from '@/lib/fetch-all';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { byMonth, daysSinceLti, expiredPermits, riskLevel, riskMap, rootCauses, type HseEvent, type Permit } from '@/lib/hse-centre';
@@ -21,6 +22,7 @@ const CELL = { danger: 'bg-danger/30', warn: 'bg-warn/30', gold: 'bg-warn/15', o
  */
 export default async function HseHome() {
   const { supabase, user, profile } = await requireActive();
+  const may = await canWrite(supabase, ['work_permits:create', 'hse_events:create']);
   const today = todayIst(), now = new Date().toISOString(), y = Number(today.slice(0, 4));
   const [eff, { data: ytd }, { data: all }, projects, events, lti, permits, walks, risks] = await Promise.all([
     loadEff(supabase, user.id, profile.role),
@@ -48,8 +50,8 @@ export default async function HseHome() {
   return (
     <div>
       <PageTitle title={tx('HSE centre')} sub={tx('All sites, {y}', { y })}>
-        <Link href="/app/site/permits?yeni=1" className="btn-ghost">{tx('Open work permit')}</Link>
-        <Link href="/app/site/isg?yeni=1" className="btn-gold">{tx('Report incident')}</Link>
+        <May write={may('work_permits:create')} hide><Link href="/app/site/permits?yeni=1" className="btn-ghost">{tx('Open work permit')}</Link></May>
+        <May write={may('hse_events:create')} hide><Link href="/app/site/isg?yeni=1" className="btn-gold">{tx('Report incident')}</Link></May>
       </PageTitle>
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={4}>

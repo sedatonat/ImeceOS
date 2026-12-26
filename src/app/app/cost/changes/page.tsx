@@ -14,7 +14,7 @@ import { todayIst } from '@/lib/day';
 /** Change events (Procore Change Events): every event affecting scope in one record; the client (PCO) and subcontractor (CCO) sides are generated from here. */
 export default async function Degisiklik({ searchParams }: { searchParams: { p?: string; durum?: string; yeni?: string; q?: string; bild?: string; ref?: string; title?: string } }) {
   const { supabase } = await requireActive();
-  const may = await canWrite(supabase, ['fin_change_events']);
+  const may = await canWrite(supabase, ['fin_change_events', 'fin_change_events']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const [{ data: evs }, { data: wps }, { data: pos }] = await Promise.all([
     supabase.from('fin_change_events').select('*, fin_change_event_lines(rom_cost, rom_revenue), fin_prime_cos(id, status, fin_prime_co_lines(revenue_amount, cost_amount)), fin_commitment_cos(id, status, fin_commitment_co_lines(amount))').eq('project_id', pid).order('created_at', { ascending: false }),
@@ -47,7 +47,7 @@ export default async function Degisiklik({ searchParams }: { searchParams: { p?:
       <PageHead title={tx('Change management')} kicker={tx('Change event (CE) → client change (PCO) · subcontractor change (CCO) · budget change (BCH)')}>
         <Link href="/app/cost/changes/unbilled" className="btn-ghost">{tx('Changes nobody has billed')}</Link>
         <Link href="/app/cost/changes/negotiations" className="btn-ghost">{tx('Change negotiations')}</Link>
-        <a href={`/app/cost/changes?p=${pid}&yeni=1`} className="btn-gold">{tx('New event')}</a>
+        <May write={may('fin_change_events')} hide><a href={`/app/cost/changes?p=${pid}&yeni=1`} className="btn-gold">{tx('New event')}</a></May>
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} keep={{ durum }}><input name="q" defaultValue={searchParams.q ?? ''} placeholder={tx('Search: no., title, reference')} className="input !w-60" /></ProjectBar>

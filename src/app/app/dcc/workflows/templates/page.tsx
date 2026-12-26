@@ -1,3 +1,6 @@
+import { loadEff } from '@/lib/perms';
+import { DCC_MOD } from '@/lib/dcc';
+import { May } from '@/components/ui';
 import { Select } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
@@ -13,7 +16,8 @@ import DeleteButton from '@/components/DeleteButton';
 
 /** Workflow templates (Aconex Workflow Templates): name, note, outcome rule, initiator options, transmittal settings, step completion rules, final transmittal, steps. Draft → Active. */
 export default async function Templates({ searchParams: sp }: { searchParams: { id?: string; new?: string; ok?: string } }) {
-  const { supabase: s, org } = await dccPage();
+  const { supabase: s, org, user, profile } = await dccPage();
+  const write = (await loadEff(s, user.id, profile.role)).can(DCC_MOD.settings, 'edit');
   const p = curProject();
   const [{ data: list }, cfg, opts, { data: pj }] = await Promise.all([
     s.from('dc_wf_templates').select('id, name, status, steps, outcome_rule, on_reject, project_id, created_at, projects(job_no)').order('status').order('name'),
@@ -22,6 +26,7 @@ export default async function Templates({ searchParams: sp }: { searchParams: { 
   const edit = sp.new ? ({} as any) : sp.id ? (await s.from('dc_wf_templates').select('*').eq('id', sp.id).maybeSingle()).data : null;
   const steps = ((edit?.steps ?? []) as any[]).map((x, i) => ({ name: x.name, stage: x.stage ?? i + 1, days: x.days ?? 5, participants: x.participants ?? x.reviewers ?? [], cc: x.cc ?? [] }));
   return (
+    <May write={write}>
     <div>
       <DHead title={tx('Workflow template list')} sub={tx('{org} · every project works with at least one template; a workflow is started with an active template', { org: org.name })} right={<Btn href="?new=1" gold>{tx('New template')}</Btn>} />
       {sp.ok && <Ok>{sp.ok === 'etkin' ? tx('Template active: it can be selected when starting a workflow.') : tx('Template saved as draft.')}</Ok>}
@@ -71,5 +76,6 @@ export default async function Templates({ searchParams: sp }: { searchParams: { 
         ) : <div className="card p-6 text-[13px] text-muted">{tx('Select a template on the left to edit it, or create a new template.')}</div>}
       </div>
     </div>
+    </May>
   );
 }

@@ -38,7 +38,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { all?
     <div className="min-w-0">
       <Head kicker={tx('test · laboratory')} title={tx('Tests')}
         sub={tx('Concrete cube 7 and 28 days, slump, fill compaction, NDT, pressure test, insulation resistance. Opening a cube set creates the 7 and 28 day result dates automatically. When the result value is entered, pass / fail is calculated against the specification limit; no result is accepted with an instrument past calibration.')}>
-        <Link href={href({ new: '1' })} className="btn-gold">{tx('Open sample / test')}</Link>
+        <May write={may('qc_tests')} hide><Link href={href({ new: '1' })} className="btn-gold">{tx('Open sample / test')}</Link></May>
       </Head>
       <div className="space-y-4 p-4 sm:p-6">
         <div className="grid gap-3 sm:grid-cols-4">

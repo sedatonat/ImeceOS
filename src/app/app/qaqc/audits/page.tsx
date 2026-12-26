@@ -43,7 +43,7 @@ function FindingCard({ f, L, rc, back, write }: { f: any; L: any; rc: any[]; bac
 /** Audit programme (internal / subcontractor / vendor / employer) and findings (CAR). ISO 9001 9.2 and 10.2: correction → corrective action → effectiveness verification. */
 export default async function Audits({ searchParams: sp }: { searchParams: { all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
-  const may = await canWrite(supabase, ['qc_findings']);
+  const may = await canWrite(supabase, ['qc_findings', '@quality', '@quality']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const [{ data: au }, { data: fi }, { data: rc }] = await Promise.all([
@@ -58,7 +58,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { all
     <div className="min-w-0">
       <Head kicker={tx('audit · CAR')} title={tx('Audits and corrective actions')}
         sub={tx('Internal, subcontractor / vendor and employer audits are planned; each finding becomes a CAR (corrective action request). Closing requires the effectiveness of the corrective action to be verified; if not effective it goes back to action.')}>
-        <Link href={`${QC}/audits?new=1`} className="btn-gold">{tx('Plan an audit')}</Link>
+        <May write={may('@quality')} hide><Link href={`${QC}/audits?new=1`} className="btn-gold">{tx('Plan an audit')}</Link></May>
       </Head>
       <div className="space-y-4 p-4 sm:p-6">
         <Chips items={[['audits', tx('Audit programme'), audits.length], ['car', tx('Findings · CAR'), open.length]]} cur={tab} href={(k) => `${QC}/audits${k === 'car' ? '?tab=car' : ''}`} />
@@ -89,7 +89,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { all
 
       {sp.new && (
         <SidePanel title={tx('Plan an audit')} close={`${QC}/audits`}>
-          <form action={createAudit} className="space-y-3">
+          <May write={may('@quality')} hide><form action={createAudit} className="space-y-3">
             <F l={tx('Title')}><input name="title" required className="input" placeholder={tx('Project quality plan internal audit · Q1')} /></F>
             <div className="grid grid-cols-2 gap-2">
               <F l={tx('Type / kind')}><select name="kind" className="input">{Object.entries(AUDIT_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
@@ -101,17 +101,17 @@ export default async function Audits({ searchParams: sp }: { searchParams: { all
             <F l={tx('Scope')}><textarea name="scope" rows={2} className="input" /></F>
             <F l={tx('Lead auditor')}><input name="lead_auditor" className="input" /></F>
             <button className="btn-gold w-full">{tx('Plan it')}</button>
-          </form>
+          </form></May>
         </SidePanel>)}
 
       {cur && (
         <SidePanel wide title={<><span className="code me-2">{cur.number}</span>{cur.title}</>} sub={`${AUDIT_KIND[cur.kind]} · ${cur.standard ?? ''} · ${cur.planned_on ? fmtDay(cur.planned_on) : ''}`} close={`${QC}/audits`}>
           <div className="space-y-4">
             <Props rows={[[tx('Status'), <Pill key="s" tone={AUDIT_STATUS[cur.status]?.tone}>{AUDIT_STATUS[cur.status]?.l}</Pill>], [tx('Scope'), cur.scope], [tx('Audited'), L.vn[cur.auditee_vendor_id] ?? L.pj[cur.project_id]?.name], [tx('Lead auditor'), cur.lead_auditor], [tx('Performed'), cur.done_on && fmtDay(cur.done_on)], [tx('Summary'), cur.summary]]} />
-            <form action={setAudit.bind(null, cur.id)} className="flex flex-wrap items-end gap-2">
+            <May write={may('@quality')}><form action={setAudit.bind(null, cur.id)} className="flex flex-wrap items-end gap-2">
               <F l={tx('Summary')} className="min-w-[240px] flex-1"><input name="summary" defaultValue={cur.summary ?? ''} className="input" /></F>
               {Object.entries(AUDIT_STATUS).filter(([k]) => k !== cur.status).map(([k, s]) => <button key={k} name="to" value={k} className="btn-ghost">{s.l}</button>)}
-            </form>
+            </form></May>
             <p className="font-semibold">{tx('Findings')}</p>
             {finds.filter((f: any) => f.audit_id === cur.id).map((f: any) => <FindingCard write={may('qc_findings')} key={f.id} f={f} L={L} rc={rc ?? []} back={`${QC}/audits?id=${cur.id}`} />)}
             <May write={may('qc_findings')} hide><form action={addFinding} className="card grid gap-2 p-4 sm:grid-cols-3"><input type="hidden" name="audit_id" value={cur.id} />

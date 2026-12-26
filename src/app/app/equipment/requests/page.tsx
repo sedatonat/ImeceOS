@@ -1,3 +1,5 @@
+import { May } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
@@ -17,6 +19,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function Requests({ searchParams: sp }: { searchParams: { all?: string; ok?: string; err?: string; warn?: string; v?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['@equipment', 'eq_requests', 'eq_requests:create']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const t = today(), d0 = addDays(t, -14), span = 56;
@@ -86,7 +89,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { a
                   </div>
                   {isDept ? (
                     <div className="mt-3 grid gap-2 lg:grid-cols-3">
-                      <form action={decideRequest.bind(null, r.id)} className="rounded-lg border border-border p-2 lg:col-span-2">
+                      <May write={may('@equipment')}><form action={decideRequest.bind(null, r.id)} className="rounded-lg border border-border p-2 lg:col-span-2">
                         <input type="hidden" name="decision" value="OWN" />
                         <p className="kicker mb-1">{tx('Assign from own fleet')}</p>
                         <div className="flex gap-2">
@@ -94,14 +97,14 @@ export default async function Requests({ searchParams: sp }: { searchParams: { a
                           <button className="btn-gold shrink-0" disabled={!cand.some((a: any) => !locked.has(a.id))}>{tx('Assign')}</button>
                         </div>
                         <input name="note" className="input mt-2" placeholder={tx('Note (dispatch date, haulage…)')} />
-                      </form>
-                      <form action={decideRequest.bind(null, r.id)} className="space-y-2 rounded-lg border border-border p-2">
+                      </form></May>
+                      <May write={may('@equipment')}><form action={decideRequest.bind(null, r.id)} className="space-y-2 rounded-lg border border-border p-2">
                         <p className="kicker">{tx('External rental / reject')}</p>
                         <input name="mr_code" className="input" placeholder={tx('MR code (new MR screen if empty)')} />
                         <div className="flex gap-2"><button name="decision" value="RENT" className="btn-ghost flex-1">{tx('Rent')}</button><button name="decision" value="REJECT" className="btn-danger flex-1">{tx('Decline')}</button></div>
-                      </form>
+                      </form></May>
                     </div>
-                  ) : r.status === 'REQUESTED' && <form action={cancelRequest.bind(null, r.id)} className="mt-2"><button className="text-[12px] text-danger">{tx('Withdraw requisition')}</button></form>}
+                  ) : r.status === 'REQUESTED' && <May write={may('eq_requests')}><form action={cancelRequest.bind(null, r.id)} className="mt-2"><button className="text-[12px] text-danger">{tx('Withdraw requisition')}</button></form></May>}
                 </div>);
             }) : <Empty t={tx('No open requisitions.')} />}
 
@@ -111,13 +114,13 @@ export default async function Requests({ searchParams: sp }: { searchParams: { a
                 <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono">{x.number}</td><td className="px-3 py-2"><Link className="text-gold" href={`/app/equipment/assets/${A[x.asset_id]?.code}`}>{A[x.asset_id]?.code}</Link> {locked.has(x.asset_id) && <span className="pill border-danger/60 text-danger">{tx('Locked')}</span>}</td>
                   <td className="px-3 py-2">{pjName(L.pj[x.project_id])}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(x.start_date)}</td><td className="px-3 py-2">{x.trip_code ?? <Link className="text-gold" href="/app/requisitions/new">{tx('open a transport MR')}</Link>}</td>
                   <td className="px-3 py-2"><Pill p={pill(ASG_STATUS, x.status)} /></td>
-                  <td className="px-3 py-2">{isDept && <div className="flex flex-wrap gap-2">{(ASG_NEXT[x.status] ?? []).map(([s, l]) => <form key={s} action={moveAssignment.bind(null, x.id, s, '/app/equipment/requests')}><button className="text-[12px] text-gold">{l}</button></form>)}</div>}</td></tr>))}</tbody></table><MoreRows of={moving.length} /></div> : <Empty t={tx('No assignments awaiting dispatch.')} />}
+                  <td className="px-3 py-2">{isDept && <div className="flex flex-wrap gap-2">{(ASG_NEXT[x.status] ?? []).map(([s, l]) => <May key={s} write={may('@equipment')}><form key={s} action={moveAssignment.bind(null, x.id, s, '/app/equipment/requests')}><button className="text-[12px] text-gold">{l}</button></form></May>)}</div>}</td></tr>))}</tbody></table><MoreRows of={moving.length} /></div> : <Empty t={tx('No assignments awaiting dispatch.')} />}
 
             {done.length > 0 && <details className="card p-4"><summary className="cursor-pointer font-semibold">{tx('Closed requisitions')} · {done.length}</summary>
               <ul className="mt-2 space-y-1 text-[13px]">{done.map((r: any) => <li key={r.id} className="flex justify-between gap-2"><span>{r.number} · {L.pj[r.project_id]?.job_no} · {r.qty}× {L.cls[r.class_code]?.name}{r.source ? ` · ${r.source === 'RENT' ? tx('external rental') : tx('owned')}` : ''}{r.mr_code ? ` · ${r.mr_code}` : ''}</span><Pill p={pill(REQ_STATUS, r.status)} /></li>)}</ul></details>}
           </section>
 
-          <form action={createRequest} className="card h-fit space-y-2 p-4">
+          <May write={may('eq_requests:create')} hide><form action={createRequest} className="card h-fit space-y-2 p-4">
             <p className="font-semibold">{tx('New equipment requisition')}</p>
             <p className="text-[12px] text-muted">{tx('Anyone on the project can open one. The cost is charged as internal rent to the selected WPS and cost code.')}</p>
             <Field l={tx('Project')}><select name="project_id" required className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{pjName(p)}</option>)}</select></Field>
@@ -129,7 +132,7 @@ export default async function Requests({ searchParams: sp }: { searchParams: { a
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="operator_required" /> {tx('Operator also required')}</label>
             <Field l={tx('Description')}><textarea name="description" rows={3} className="input" placeholder={tx('Job, capacity, site conditions, access…')} /></Field>
             <button className="btn-gold w-full">{tx('Send requisition')}</button>
-          </form>
+          </form></May>
         </div>
       )}
     </div>

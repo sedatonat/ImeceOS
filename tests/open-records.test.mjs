@@ -70,10 +70,19 @@ test('the log of lines is written by the program, a comment is changed by its wr
 test('a screen can ask beforehand what the person may write (0176)', async () => {
   const tables = ['fin_change_events', 'units', 'line_history', 'feedback_comments', 'vendors'];
   const ask = async (u) => (await as(u, 'select core_can_write($1) as t', [tables]))[0].t.sort();
-  // A comment of one's own is open to everybody, the vendor list is not guarded by 0175: nothing is hidden there. The log is written by the program only.
+  // A comment of one's own is open to everybody. The log is written by the program only. Vendors have the older guard, read since 0177.
   assert.deepEqual(await ask(worker), ['feedback_comments', 'fin_change_events', 'units', 'vendors']);
-  assert.deepEqual(await ask(reader), ['feedback_comments', 'vendors']);
+  assert.deepEqual(await ask(reader), ['feedback_comments']);
   const [{ id: project }] = await q(`select project_id as id from member_profiles where project_id is not null limit 1`);
   const chief = (await q(`select m.user_id as id from member_profiles p join org_members m on m.id = p.member_id where p.project_id = $1 limit 1`, [project]))[0].id;
   assert.ok((await ask(chief)).includes('fin_change_events'), 'a right in one project is enough to show the button');
+});
+
+test('the older guards answer the same question (0177)', async () => {
+  const items = ['fin_direct_costs', 'mr:create', 'procurement.ba.create', 'shipments:create', '@org_admin', '@equipment', '@quality', 'vendors'];
+  const ask = async (u) => (await as(u, 'select core_can_write($1) as t', [items]))[0].t.sort();
+  assert.deepEqual(await ask(reader), []);
+  const own = await ask(worker);
+  for (const x of ['fin_direct_costs', 'mr:create', 'shipments:create', 'vendors']) assert.ok(own.includes(x), x);
+  for (const x of ['@org_admin', '@equipment', '@quality']) assert.ok(!own.includes(x), x);
 });
