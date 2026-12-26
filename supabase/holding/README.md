@@ -44,3 +44,6 @@ Sıra: 0147 → `demo_daily_feed.sql` → 72 → 73 → 74 → 0148 → `demo_da
 `79_oversight.sql`: proje riskleri ve altı aylık değerlendirmeleri, kurullar, toplantılar ve kararlar, bir aylık veri sağlığı sayımı, iki biten projenin kapatma adımları, projelerin yedek parası için ayrı bütçe kodu (99). 0151 ve `../demo_daily_feed.sql` gerekir. Üç ayrı parçadır; yeniden çalıştırılabilir.
 80–93: her dosyanın ne yaptığı ve hangi göçü istediği kendi ilk satırlarında yazar; sıra, dosya numarasıdır.
 `94_figures_of_the_past.sql`: iki eski hatayı düzelten işlevleri getirir, kendisi hiçbir kaydı değiştirmez. `select demo_feed.material_once();` iki kez yazılmış malzeme maliyetini (977 kayıt) kaldırır, `select demo_feed.fuel_as_worked();` her makinenin yakıtını saatine göre yazar. Eski hâl `demo_feed.figures_backup` tablosunda; geri almak için `select demo_feed.give_back_figures('material');` ya da `('fuel')`.
+
+## 96_busier_past.sql (2026-12-26)
+The last six months as busy as the daily play is from 2026-12-26 on (two to six requisitions a day per site, a finding every third day per site). Plays the purchase chain day by day from 2026-06-26 in portions through a cron job (`demo-busier-past`) that ends itself; stops at 470 MB. Applied on live on 2026-12-26.
