@@ -1,5 +1,6 @@
+import { canWrite } from '@/lib/rights';
 import { PageHead } from '@/components/Shell';
-import { Pill, Section, Select } from '@/components/ui';
+import { Pill, Section, Select, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { STEP_ROLES, stepRoleLabel } from '@/lib/contract';
 import { saveContractPolicy, saveStepTemplate, saveClauseTemplate, setCategoryCritical } from '../contract-actions';
@@ -9,6 +10,7 @@ import { numberInput } from '@/lib/number';
 /** Contract rules (0097): company switches, step list, clause library and critical categories. All default off. */
 export default async function ContractPolicy() {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['category_codes']);
   const { data: org } = await supabase.rpc('current_org');
   const { data: can } = await supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.contract_policy.change' });
   if (can) await supabase.rpc('contract_defaults_ensure');
@@ -87,7 +89,7 @@ export default async function ContractPolicy() {
           <ul className="divide-y divide-border/60 text-[13px]">{(cats ?? []).map((c: any) => (
             <li key={c.code} className="flex items-center gap-3 py-1.5"><span className="code w-16">{c.code}</span><span className="flex-1">{sys(c.name)}</span>
               {c.critical_spec ? <Pill tone="warn">{tx('Critical')}</Pill> : <span className="text-[12px] text-muted">—</span>}
-              {can && <form action={setCategoryCritical}><input type="hidden" name="code" value={c.code} /><input type="hidden" name="on" value={c.critical_spec ? '0' : '1'} /><button className="btn-ghost !px-2 !py-1 text-[12px]">{c.critical_spec ? tx('Make not critical') : tx('Make critical')}</button></form>}
+              {can && <May write={may('category_codes')}><form action={setCategoryCritical}><input type="hidden" name="code" value={c.code} /><input type="hidden" name="on" value={c.critical_spec ? '0' : '1'} /><button className="btn-ghost !px-2 !py-1 text-[12px]">{c.critical_spec ? tx('Make not critical') : tx('Make critical')}</button></form></May>}
             </li>))}</ul>
         </Section>
       </div>

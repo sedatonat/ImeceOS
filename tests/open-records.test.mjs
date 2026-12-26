@@ -66,3 +66,14 @@ test('the log of lines is written by the program, a comment is changed by its wr
   await assert.rejects(as(reader, `update feedback_comments set body = 'x' where feedback_id = $1`, [idea]), refused);
   await as(reader, `insert into feedback_comments(feedback_id, body) values ($1, 'my own')`, [idea]);
 });
+
+test('a screen can ask beforehand what the person may write (0176)', async () => {
+  const tables = ['fin_change_events', 'units', 'line_history', 'feedback_comments', 'vendors'];
+  const ask = async (u) => (await as(u, 'select core_can_write($1) as t', [tables]))[0].t.sort();
+  // A comment of one's own is open to everybody, the vendor list is not guarded by 0175: nothing is hidden there. The log is written by the program only.
+  assert.deepEqual(await ask(worker), ['feedback_comments', 'fin_change_events', 'units', 'vendors']);
+  assert.deepEqual(await ask(reader), ['feedback_comments', 'vendors']);
+  const [{ id: project }] = await q(`select project_id as id from member_profiles where project_id is not null limit 1`);
+  const chief = (await q(`select m.user_id as id from member_profiles p join org_members m on m.id = p.member_id where p.project_id = $1 limit 1`, [project]))[0].id;
+  assert.ok((await ask(chief)).includes('fin_change_events'), 'a right in one project is enough to show the button');
+});

@@ -1,3 +1,4 @@
+import { canWrite } from '@/lib/rights';
 import { Suspense } from 'react';
 import DateField from '@/components/DateField';
 import { formStamp, STAMP } from '@/lib/stale';
@@ -7,7 +8,7 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import DocExtras, { docTabs } from '@/components/DocExtras';
 import Status from '@/components/Status';
-import { ApprovalTrail, Bar, DetailLayout, Details, Facts, Field, MoreFields, Pill, Props, Select, Stepper, type Step } from '@/components/ui';
+import { ApprovalTrail, Bar, DetailLayout, Details, Facts, Field, MoreFields, Pill, Props, Select, Stepper, type Step, May } from '@/components/ui';
 import { loadRights } from '@/lib/rights';
 import { requireActive, displayName } from '@/lib/session';
 import { amountInput, fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
@@ -51,6 +52,7 @@ const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', 
 
 export default async function PoDetail({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | undefined> }) {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['po_pack_items']);
   const { data: po } = await supabase.from('po').select('*, vendors(name), projects(job_no, name)').eq('id', params.id).maybeSingle();
   if (!po) notFound();
   const tab = searchParams.sekme ?? 'ana';
@@ -128,8 +130,8 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
                 <td><input form={'pk' + k.id} name="net_weight" defaultValue={numberInput(k.net_weight)} className="input !w-20 !py-1" /></td>
                 <td><input form={'pk' + k.id} name="gross_weight" defaultValue={numberInput(k.gross_weight)} className="input !w-20 !py-1" /></td>
                 <td><input form={'pk' + k.id} name="notes" defaultValue={k.notes ?? ''} className="input !py-1" /></td>
-                <td><form id={'pk' + k.id} action={savePackItem}><input type="hidden" name="id" value={k.id} /><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-gold">{tx('Save')}</button></form></td>
-                <td><form action={splitPackItem} className="flex gap-1"><input type="hidden" name="id" value={k.id} /><input type="hidden" name="po_id" value={po.id} /><input name="parts" placeholder="10; 15" className="input !w-20 !py-1" /><button className="text-[12px] text-gold">{tx('Split')}</button></form></td>
+                <td><May write={may('po_pack_items')}><form id={'pk' + k.id} action={savePackItem}><input type="hidden" name="id" value={k.id} /><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-gold">{tx('Save')}</button></form></May></td>
+                <td><May write={may('po_pack_items')}><form action={splitPackItem} className="flex gap-1"><input type="hidden" name="id" value={k.id} /><input type="hidden" name="po_id" value={po.id} /><input name="parts" placeholder="10; 15" className="input !w-20 !py-1" /><button className="text-[12px] text-gold">{tx('Split')}</button></form></May></td>
               </tr>))}</tbody></table>
         </section>
       )}

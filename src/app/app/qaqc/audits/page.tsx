@@ -1,10 +1,11 @@
+import { canWrite } from '@/lib/rights';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx, sys } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, Select, SidePanel } from '@/components/ui';
+import { Pill, Props, Select, SidePanel, May } from '@/components/ui';
 import { AUDIT_KIND, AUDIT_STATUS, CAR_NEXT, CAR_STATUS, GRADE, QC, today } from '@/lib/qaqc';
 import { Chips, Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { addFinding, createAudit, moveFinding, setAudit } from '../actions';
@@ -12,7 +13,7 @@ import { fmtDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: string }) {
+function FindingCard({ f, L, rc, back, write }: { f: any; L: any; rc: any[]; back: string; write: boolean }) {
   const late = f.status !== 'CLOSED' && f.due_date && f.due_date < today();
   return (
     <details className="card p-0">
@@ -24,7 +25,7 @@ function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: stri
       <div className="space-y-3 border-t border-border/70 p-4 text-[13px]">
         <Props rows={[[tx('Line item no.'), f.requirement], [tx('Company'), L.vn[f.vendor_id]], [tx('Responsible'), f.owner_name], [tx('Root cause'), rc.find((r) => r.code === f.root_cause)?.name], [tx('Effectiveness'), f.effective === null ? null : f.effective ? tx('Effective · {date}', { date: fmtDay(f.verified_at) }) : tx('Ineffective')]]} />
         {f.status !== 'CLOSED' && (
-          <form action={moveFinding.bind(null, f.id)} className="space-y-2"><input type="hidden" name="back" value={back} />
+          <May write={write}><form action={moveFinding.bind(null, f.id)} className="space-y-2"><input type="hidden" name="back" value={back} />
             <F l={tx('Correction (immediate)')}><input name="correction" defaultValue={f.correction ?? ''} className="input" /></F>
             <F l={tx('Corrective action (prevents recurrence)')}><textarea name="corrective_action" defaultValue={f.corrective_action ?? ''} rows={2} className="input" /></F>
             <div className="grid grid-cols-2 gap-2">
@@ -33,7 +34,7 @@ function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: stri
             </div>
             {f.status === 'VERIFY' && <F l={tx('Effectiveness verification')}><select name="effective" className="input"><option value="yes">{tx('Effective · close')}</option><option value="no">{tx('Not effective · back to action')}</option></select></F>}
             <div className="flex gap-2"><button className="btn-ghost">{tx('Save')}</button>{CAR_NEXT[f.status] && <button name="to" value={CAR_NEXT[f.status]} className="btn-gold">{CAR_STATUS[CAR_NEXT[f.status]].l} →</button>}</div>
-          </form>)}
+          </form></May>)}
       </div>
     </details>
   );
@@ -42,6 +43,7 @@ function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: stri
 /** Audit programme (internal / subcontractor / vendor / employer) and findings (CAR). ISO 9001 9.2 and 10.2: correction → corrective action → effectiveness verification. */
 export default async function Audits({ searchParams: sp }: { searchParams: { all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['qc_findings']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const [{ data: au }, { data: fi }, { data: rc }] = await Promise.all([
@@ -72,8 +74,8 @@ export default async function Audits({ searchParams: sp }: { searchParams: { all
                 <td><Pill tone={AUDIT_STATUS[a.status]?.tone}>{AUDIT_STATUS[a.status]?.l}</Pill></td></tr>); })}</tbody></table><MoreRows of={audits.length} /></div>) : <Empty t={tx('No audits')} />)
           : (
             <div className="space-y-2">
-              {finds.length ? finds.map((f: any) => <FindingCard key={f.id} f={f} L={L} rc={rc ?? []} back={`${QC}/audits?tab=car`} />) : <Empty t={tx('No findings')} />}
-              <form action={addFinding} className="card grid gap-2 p-4 sm:grid-cols-4">
+              {finds.length ? finds.map((f: any) => <FindingCard write={may('qc_findings')} key={f.id} f={f} L={L} rc={rc ?? []} back={`${QC}/audits?tab=car`} />) : <Empty t={tx('No findings')} />}
+              <May write={may('qc_findings')} hide><form action={addFinding} className="card grid gap-2 p-4 sm:grid-cols-4">
                 <p className="font-semibold sm:col-span-4">{tx('Findings without an audit (site observation, customer complaint)')}</p>
                 <F l={tx('Grade')}><select name="grade" className="input">{Object.entries(GRADE).map(([k, g]) => <option key={k} value={k}>{g.l}</option>)}</select></F>
                 <F l={tx('Project')}><select name="project_id" className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{p.job_no}</option>)}</select></F>
@@ -81,7 +83,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { all
                 <F l={tx('Target date')}><DateField name="due_date" className="input" /></F>
                 <F l={tx('Finding')} className="sm:col-span-4"><textarea name="description" required rows={2} className="input" /></F>
                 <div className="sm:col-span-4"><button className="btn-gold">{tx('Open CAR')}</button></div>
-              </form>
+              </form></May>
             </div>)}
       </div>
 
@@ -111,8 +113,8 @@ export default async function Audits({ searchParams: sp }: { searchParams: { all
               {Object.entries(AUDIT_STATUS).filter(([k]) => k !== cur.status).map(([k, s]) => <button key={k} name="to" value={k} className="btn-ghost">{s.l}</button>)}
             </form>
             <p className="font-semibold">{tx('Findings')}</p>
-            {finds.filter((f: any) => f.audit_id === cur.id).map((f: any) => <FindingCard key={f.id} f={f} L={L} rc={rc ?? []} back={`${QC}/audits?id=${cur.id}`} />)}
-            <form action={addFinding} className="card grid gap-2 p-4 sm:grid-cols-3"><input type="hidden" name="audit_id" value={cur.id} />
+            {finds.filter((f: any) => f.audit_id === cur.id).map((f: any) => <FindingCard write={may('qc_findings')} key={f.id} f={f} L={L} rc={rc ?? []} back={`${QC}/audits?id=${cur.id}`} />)}
+            <May write={may('qc_findings')} hide><form action={addFinding} className="card grid gap-2 p-4 sm:grid-cols-3"><input type="hidden" name="audit_id" value={cur.id} />
               <F l={tx('Grade')}><select name="grade" className="input">{Object.entries(GRADE).map(([k, g]) => <option key={k} value={k}>{g.l}</option>)}</select></F>
               <F l={tx('Clause')}><input name="requirement" className="input" placeholder="ISO 9001 8.5.1" /></F>
               <F l={tx('Target date')}><DateField name="due_date" className="input" /></F>
@@ -121,7 +123,7 @@ export default async function Audits({ searchParams: sp }: { searchParams: { all
               <F l={tx('Root cause')}><select name="root_cause" className="input"><option value="">—</option>{(rc ?? []).map((r: any) => <option key={r.code} value={r.code}>{sys(r.name)}</option>)}</select></F>
               <F l={tx('Finding')} className="sm:col-span-3"><textarea name="description" required rows={2} className="input" /></F>
               <div className="sm:col-span-3"><button className="btn-gold">{tx('Add finding')}</button></div>
-            </form>
+            </form></May>
           </div>
         </SidePanel>)}
     </div>

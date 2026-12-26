@@ -517,3 +517,9 @@ export function FormBar({ children, note }: { children: ReactNode; note?: ReactN
 export function WizardSteps({ steps, cur }: { steps: string[]; cur: number }) {
   return <Stepper steps={steps.map((l, i) => ({ label: l, state: i < cur ? 'done' : i === cur ? 'current' : 'todo' }))} />;
 }
+
+/** What the person may only read: the fields stay, the buttons that would be refused are not offered. `hide` for a form that only adds. */
+export function May({ write, hide, children }: { write: boolean; hide?: boolean; children: ReactNode }) {
+  if (write) return <>{children}</>;
+  return hide ? null : <fieldset disabled className="only-read">{children}</fieldset>;
+}

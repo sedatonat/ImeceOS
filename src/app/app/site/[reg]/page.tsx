@@ -1,10 +1,11 @@
+import { canWrite } from '@/lib/rights';
 import { tx, uiLocale } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Columns3, Flame, Gauge, HardHat, LayoutList, ListChecks, Scale, Search, ShieldCheck, Timer, Users, Wrench } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Bar, Empty, FilterChips, MoreFields, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, Select, type Tone } from '@/components/ui';
+import { Bar, Empty, FilterChips, MoreFields, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, Select, type Tone, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, pctText, fmtDateTimeS } from '@/lib/format';
 import { numberInput } from '@/lib/number';
@@ -27,8 +28,9 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const r = regByKey(params.reg);
   if (!r) notFound();
   const { supabase, user, profile } = await requireActive();
+  const may = await canWrite(supabase, ['equipment_logs', r.table]);
   const eff = await loadEff(supabase, user.id, profile.role);
-  const MK = `saha/${r.key}`, can = eff.mod(MK), acc = (k: string) => eff.field(MK, k);
+  const MK = `saha/${r.key}`, mod = eff.mod(MK), own = may(r.table), can = { ...mod, create: mod.create && own, edit: mod.edit && own, delete: mod.delete && own }, acc = (k: string) => eff.field(MK, k);
   const vis = r.fields.filter((f) => acc(f.key) !== 'hidden');
   const R = roles(r, vis);
 
@@ -281,13 +283,13 @@ export default async function Register({ params, searchParams: sp }: { params: {
             <div className="mt-5 border-t border-border pt-4">
               <p className="mb-2 font-semibold">{tx('Usage / fuel / service records')}</p>
               {rec.next_service_hours && Number(rec.hour_meter) >= Number(rec.next_service_hours) && <p className="mb-2 text-sm text-warn">{tx('Service is due (meter')}{' '}{fmtNum(rec.hour_meter, 0)} ≥ {fmtNum(rec.next_service_hours, 0)}).</p>}
-              <form action={addEqLog} className="grid gap-2 sm:grid-cols-9">
+              <May write={may('equipment_logs')} hide><form action={addEqLog} className="grid gap-2 sm:grid-cols-9">
                 <input type="hidden" name="equipment_id" value={rec.id} />
                 <DateField name="log_date" defaultValue={today} className="input" />
                 <select name="kind" className="input"><option value="usage">{tx('Usage')}</option><option value="fuel">{tx('Fuel use')}</option><option value="service">{tx('Service')}</option><option value="breakdown">{tx('Breakdown')}</option></select>
                 <input name="meter_reading" placeholder={tx('Meter')} className="input" /><input name="hours" placeholder={tx('Working h')} className="input" /><input name="idle_hours" placeholder={tx('Idle h')} className="input" />
                 <input name="fuel_lt" placeholder={tx('Fuel l')} className="input" /><input name="operator" placeholder={tx('Operator')} className="input" /><input name="wps_code" placeholder="WPS" className="input" /><button className="btn-gold">{tx('Add')}</button>
-              </form>
+              </form></May>
               <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>{tx('Date')}</th><th>{tx('Type / kind')}</th><th className="text-end">{tx('Meter')}</th><th className="text-end">{tx('Run hours')}</th><th className="text-end">{tx('Idle')}</th><th className="text-end">{tx('Fuel use')}</th><th>{tx('Operator')}</th><th>WPS</th></tr></thead>
                 <tbody>{((logs as any).data ?? []).map((l: any) => <tr key={l.id}><td>{fmtDate(l.log_date)}</td><td>{({ usage: tx('Usage'), fuel: tx('Fuel use'), service: tx('Service'), breakdown: tx('Breakdown') } as any)[l.kind]}</td><td className="text-end">{fmtNum(l.meter_reading, 0)}</td><td className="text-end">{fmtNum(l.hours, 1)}</td><td className="text-end">{fmtNum(l.idle_hours, 1)}</td><td className="text-end">{fmtNum(l.fuel_lt, 0)}</td><td>{l.operator}</td><td>{l.wps_code}</td></tr>)}</tbody></table></div>
               {(() => { const L = (logs as any).data ?? []; const h = L.reduce((a: number, l: any) => a + Number(l.hours ?? 0), 0), i = L.reduce((a: number, l: any) => a + Number(l.idle_hours ?? 0), 0), fu = L.reduce((a: number, l: any) => a + Number(l.fuel_lt ?? 0), 0); return <p className="mt-2 text-[12px] text-muted">{tx('Total working')}{' '}{fmtNum(h, 1)}{' '}{tx('h · idle')}{' '}{fmtNum(i, 1)}{' '}{tx('h · utilisation')}{' '}{h + i ? fmtNum((h / (h + i)) * 100, 0) : '—'}{tx('% · fuel')}{' '}{fmtNum(fu, 0)}{' '}{tx('l')}{h ? tx(' · {n} l/h', { n: fmtNum(fu / h, 1) }) : ''}</p>; })()}

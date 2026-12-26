@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -12,6 +14,7 @@ import { fmtDate } from '@/lib/format';
 /** The page the QR opens: location recognised → open NCRs, mark on plan, open NCR. */
 export default async function Lokasyon({ params }: { params: { token: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['site_locations']);
   const { data: l } = await supabase.from('site_locations').select('id').eq('qr_token', params.token).maybeSingle();
   if (!l) notFound();
   const c = (await locContext(supabase, l.id))!;
@@ -61,7 +64,7 @@ export default async function Lokasyon({ params }: { params: { token: string } }
         <section className="card flex flex-wrap items-center gap-3 p-4 text-[13px]">
           <span className="flex-1"><span className="block font-semibold">{tx('Room QR code')}</span><span className="block text-muted">{(c.me as any).qr_printed_at ? tx('Printed {v0} · {v1} scans', { v0: fmtDate((c.me as any).qr_printed_at), v1: (c.me as any).qr_scans ?? 0 }) : tx('Not printed yet')}{(c.me as any).qr_rev > 1 ? ` · rev ${(c.me as any).qr_rev}` : ''}</span></span>
           <a href={`/api/label/lokasyon/${c.me.id}`} target="_blank" className="btn-ghost h-9 py-1">{tx('Print label')}</a>
-          <form action={renewQr}><input type="hidden" name="id" value={c.me.id} /><input type="hidden" name="back" value="lok" /><button className="h-9 px-2 text-[12px] text-muted hover:text-warn">{tx('Renew QR')}</button></form>
+          <May write={may('site_locations')}><form action={renewQr}><input type="hidden" name="id" value={c.me.id} /><input type="hidden" name="back" value="lok" /><button className="h-9 px-2 text-[12px] text-muted hover:text-warn">{tx('Renew QR')}</button></form></May>
         </section>
         {!!c.kids.length && (
           <section>

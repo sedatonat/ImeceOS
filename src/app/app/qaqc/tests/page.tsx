@@ -1,10 +1,11 @@
+import { canWrite } from '@/lib/rights';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, SidePanel, StatusTabs, MoreFields, Select } from '@/components/ui';
+import { Pill, Props, SidePanel, StatusTabs, MoreFields, Select, May } from '@/components/ui';
 import { pctText, fmtDay } from '@/lib/format';
 import { CAL_STATE, QC, TEST_RESULT, TEST_TYPE, addDays, today } from '@/lib/qaqc';
 import { Empty, F, Head, LocSelect, NotInstalled, VendorSelect, lookups } from '../ui';
@@ -16,6 +17,7 @@ export const dynamic = 'force-dynamic';
 /** Test register: sample → expected result date (cube 7/28) → result (pass / fail automatically from the limit) → NCR if failed. Instruments past calibration cannot be selected. */
 export default async function Tests({ searchParams: sp }: { searchParams: { all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['qc_tests']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const [{ data }, { data: ins }] = await Promise.all([
@@ -72,7 +74,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { all?
 
       {sp.new && (
         <SidePanel title={tx('Open sample / test')} close={href({ new: undefined })}>
-          <form action={createTest} className="space-y-3">
+          <May write={may('qc_tests')} hide><form action={createTest} className="space-y-3">
             <F l={tx('Test type')}><select name="test_type" className="input"><option value="CUBESET">{tx('Cube set · 7 + 28 days')}</option>{Object.entries(TEST_TYPE).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}</select></F>
             <div className="grid grid-cols-2 gap-2">
               <F l={tx('Sample / pour no')}><input name="sample_ref" className="input" placeholder={tx('POUR-104')} /></F>
@@ -90,13 +92,13 @@ export default async function Tests({ searchParams: sp }: { searchParams: { all?
             </MoreFields>
             <button className="btn-gold w-full">{tx('Open sample')}</button>
             <p className="text-[11px] text-muted">{tx('In a cube set, the 7 day lower limit is suggested as 65% of the 28 day value.')}</p>
-          </form>
+          </form></May>
         </SidePanel>)}
 
       {cur && (
         <SidePanel title={<><span className="code me-2">{cur.number}</span>{cur.title ?? TEST_TYPE[cur.test_type]?.l}</>} sub={tx('{v0} · sample {v1} · result day {v2}', { v0: cur.sample_ref ?? '', v1: fmtDay(cur.sampled_on), v2: fmtDay(cur.due_on) })} close={href({ id: undefined })}>
           <div className="space-y-4">
-            <form action={recordTest.bind(null, cur.id)} className="space-y-3">
+            <May write={may('qc_tests')}><form action={recordTest.bind(null, cur.id)} className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <F l={tx('Result value {v0}', { v0: cur.unit ? `(${cur.unit})` : '' })}><input name="result_value" defaultValue={numberInput(cur.result_value)} inputMode="decimal" className="input text-[18px]" /></F>
                 <F l={tx('Test date')}><DateField name="tested_on" defaultValue={cur.tested_on ?? t} className="input" /></F>
@@ -108,7 +110,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { all?
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="open_ncr" defaultChecked className="h-4 w-4" />{' '}{tx('Open NCR if nonconforming')}</label>
               <button className="btn-gold w-full">{tx('Save result')}</button>
               <p className="text-[11px] text-muted">{tx('Only instruments with valid calibration are listed; the database also rejects results with an invalid instrument.')}</p>
-            </form>
+            </form></May>
             <Props rows={[[tx('Type / kind'), TEST_TYPE[cur.test_type]?.l], [tx('Requirement'), cur.spec_text], [tx('Limit'), `${cur.spec_min ?? '—'} / ${cur.spec_max ?? '—'} ${cur.unit ?? ''}`], [tx('Result'), TEST_RESULT[cur.result]?.l], [tx('Lab'), L.vn[cur.lab_vendor_id]], [tx('Site location'), L.loc[cur.location_id]?.code ?? cur.location_text], ['WPS', cur.wps_code], ['NCR', cur.ncr_id ? <Link href={`/app/site/ncr/${cur.ncr_id}`} className="text-danger">{tx('open it')}</Link> : null]]} />
           </div>
         </SidePanel>)}

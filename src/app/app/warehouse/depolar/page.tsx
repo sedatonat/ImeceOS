@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import { PageHead } from '@/components/Shell';
 import { requireActive, displayName } from '@/lib/session';
@@ -5,6 +7,7 @@ import { createWarehouse, addLocation, toggleWarehouseUser } from '../actions';
 
 export default async function Depolar() {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['locations']);
   const [{ data: whs }, { data: locs }, { data: wu }, { data: people }, { data: projects }] = await Promise.all([
     supabase.from('warehouses').select('*, projects(job_no)').order('code'),
     supabase.from('locations').select('*').order('code'),
@@ -24,7 +27,7 @@ export default async function Depolar() {
                 <p className="font-medium"><span className="font-mono text-gold">{w.code}</span> · {w.name} <span className="text-[12px] text-muted">({({ closed: tx('Closed warehouse'), open: tx('Open yard'), container: tx('Container'), central: tx('Central warehouse') } as Record<string, string>)[w.kind] ?? w.kind}{w.projects ? ` · ${w.projects.job_no}` : ''})</span></p>
                 <p className="mt-2 text-[12px] text-muted">{tx('Locations')}</p>
                 <div className="mt-1 flex flex-wrap gap-1">{(locs ?? []).filter((l) => l.warehouse_id === w.id).map((l) => <span key={l.id} className="pill border-border font-mono">{l.code}</span>)}</div>
-                <form action={addLocation} className="mt-2 flex gap-2"><input type="hidden" name="warehouse_id" value={w.id} /><input name="codes" placeholder={tx('A-02, A-03, RACK-1')} className="input" /><button className="btn-ghost">{tx('Add')}</button></form>
+                <May write={may('locations')} hide><form action={addLocation} className="mt-2 flex gap-2"><input type="hidden" name="warehouse_id" value={w.id} /><input name="codes" placeholder={tx('A-02, A-03, RACK-1')} className="input" /><button className="btn-ghost">{tx('Add')}</button></form></May>
                 <p className="mt-3 text-[12px] text-muted">{tx('Authorised people')} {users.length ? '' : tx('(none assigned: all active users)')}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {(people ?? []).map((p) => {

@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import { tx } from '@/lib/tx';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { StatusPill, StatusMark } from '@/components/ui';
+import { StatusPill, StatusMark, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { UOSD } from '../../meta';
@@ -9,6 +10,7 @@ import { addUosdItem, setUosdStatus } from '../../actions';
 
 export default async function UosdDetail({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['uosd', 'uosd_items']);
   const { data: u } = await supabase.from('uosd').select('*, stock_docs(id, number)').eq('id', params.id).maybeSingle();
   if (!u) notFound();
   const [{ data: items }, { data: inv }] = await Promise.all([
@@ -21,7 +23,7 @@ export default async function UosdDetail({ params }: { params: { id: string } })
     <div>
       <PageHead title={u.number} back={{ href: '/app/warehouse/uosd', label: 'UOS&D' }} status={<StatusMark s={u.status} label={u.status === 'open' ? tx('Open (status)') : tx('Closed')} />}
         meta={<><span>{u.stock_docs?.number ?? tx('No receipt')}</span><span>{tx('Opened by')} {u.opened_by}</span><span>{fmtDate(u.opening_date)}</span>{u.notes && <span>{u.notes}</span>}</>}>
-        <form action={setUosdStatus}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="status" value={u.status === 'open' ? 'closed' : 'open'} /><button className="btn-ghost">{u.status === 'open' ? tx('Close') : tx('Reopen')}</button></form>
+        <May write={may('uosd')}><form action={setUosdStatus}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="status" value={u.status === 'open' ? 'closed' : 'open'} /><button className="btn-ghost">{u.status === 'open' ? tx('Close') : tx('Reopen')}</button></form></May>
       </PageHead>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card p-4 lg:col-span-2">
@@ -31,14 +33,14 @@ export default async function UosdDetail({ params }: { params: { id: string } })
         </section>
         <section className="card h-fit p-4">
           <p className="kicker">{tx('Add item')}</p>
-          <form action={addUosdItem} className="mt-3 grid gap-2">
+          <May write={may('uosd_items')} hide><form action={addUosdItem} className="mt-3 grid gap-2">
             <input type="hidden" name="uosd_id" value={u.id} />
             <select name="inventory_item_id" required className="input">{(inv ?? []).map((x: any, k: number) => <option key={k} value={x.inventory_item_id}>{x.inventory_items?.inv_no ?? x.inv_no} · {x.inventory_items?.description ?? x.description}</option>)}</select>
             <select name="uosd_type" className="input">{Object.entries(UOSD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             <input name="qty" required placeholder={tx('Qty.')} className="input" />
             <textarea name="notes" placeholder={tx('Description')} className="input" />
             <button className="btn-gold">{tx('Add')}</button>
-          </form>
+          </form></May>
         </section>
       </div>
     </div>

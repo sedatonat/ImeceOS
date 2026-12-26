@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import { Fragment } from 'react';
 import { Lock } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Empty, Pill, Section, Stat, StatGrid } from '@/components/ui';
+import { Empty, Pill, Section, Stat, StatGrid, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { needsOther } from '@/lib/approval';
 import { fmtDateTime } from '@/lib/format';
@@ -14,6 +15,7 @@ import DeleteButton from '@/components/DeleteButton';
 /** Monthly cost–value reconciliation (CVR) and period close (C-12). */
 export default async function CVR({ searchParams }: { searchParams: { p?: string; period?: string; pb?: string; kur?: string } }) {
   const { supabase, user, profile } = await requireActive();
+  const may = await canWrite(supabase, ['fin_forecast_snapshots', 'fin_cvr_adjustments']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const C = await resolveCur(supabase, pid, searchParams.pb, searchParams.kur);
   const period = /^\d{4}-\d{2}$/.test(searchParams.period ?? '') ? searchParams.period! : addMonths(thisMonth(), -1);
@@ -40,9 +42,9 @@ export default async function CVR({ searchParams }: { searchParams: { p?: string
   return (
     <div>
       <PageHead title={tx('CVR · period close')} kicker={tx('Cost–value reconciliation · accruals, provisions, unapproved work · WIP · period lock')} status={closed ? <Pill tone="ok">{tx('Closed')}</Pill> : prep ? <Pill tone="warn">{tx('Prepared · awaiting close')}</Pill> : <Pill tone="gold">{tx('Open')}</Pill>}>
-        {!closed && !prep && <form action={cvrAction}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} /><input type="hidden" name="act" value="prepare" /><button className="btn-gold">{tx('Prepared')}</button></form>}
-        {!closed && prep && <form action={cvrAction}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} /><input type="hidden" name="act" value="close" /><button className="btn-gold" disabled={mine} title={mine ? tx('The preparer cannot close (C-14)') : ''}><Lock size={15} /> {tx('Close period')}</button></form>}
-        {closed && profile.role === 'admin' && <form action={cvrAction}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} /><input type="hidden" name="act" value="reopen" /><button className="btn-ghost">{tx('Reopen (admin)')}</button></form>}
+        {!closed && !prep && <May write={may('fin_forecast_snapshots')}><form action={cvrAction}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} /><input type="hidden" name="act" value="prepare" /><button className="btn-gold">{tx('Prepared')}</button></form></May>}
+        {!closed && prep && <May write={may('fin_forecast_snapshots')}><form action={cvrAction}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} /><input type="hidden" name="act" value="close" /><button className="btn-gold" disabled={mine} title={mine ? tx('The preparer cannot close (C-14)') : ''}><Lock size={15} /> {tx('Close period')}</button></form></May>}
+        {closed && profile.role === 'admin' && <May write={may('fin_forecast_snapshots')}><form action={cvrAction}><input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} /><input type="hidden" name="act" value="reopen" /><button className="btn-ghost">{tx('Reopen (admin)')}</button></form></May>}
       </PageHead>
       <div className="space-y-5 p-4 sm:p-6">
         <ProjectBar projects={projects} pid={pid} cur={C}>
@@ -85,9 +87,9 @@ export default async function CVR({ searchParams }: { searchParams: { p?: string
 
         <Section title={tx('Adjustments · {period}', { period })} sub={tx('Each adjustment is coded and justified; locked when the period closes')} pad={false}>
           <div className="overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Type')}</th><th>WPS</th><th>{tx('Reason')}</th><th className="text-end">{tx('Amount')}</th><th></th></tr></thead>
-            <tbody>{(adj ?? []).map((a) => <tr key={a.id}><td className="text-[12px]">{ADJ_TR[a.kind]?.[0]}</td><td className="code">{a.wps_code ?? '—'}</td><td>{a.reason}</td><td className="text-end tabular-nums">{N0(Number(a.amount))}</td><td>{!closed && <form action={deleteCvrAdjustment}><input type="hidden" name="id" value={a.id} /><DeleteButton what={a.reason} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form>}</td></tr>)}</tbody></table></div>
+            <tbody>{(adj ?? []).map((a) => <tr key={a.id}><td className="text-[12px]">{ADJ_TR[a.kind]?.[0]}</td><td className="code">{a.wps_code ?? '—'}</td><td>{a.reason}</td><td className="text-end tabular-nums">{N0(Number(a.amount))}</td><td>{!closed && <May write={may('fin_cvr_adjustments')}><form action={deleteCvrAdjustment}><input type="hidden" name="id" value={a.id} /><DeleteButton what={a.reason} className="text-[12px] text-danger">{tx('Delete')}</DeleteButton></form></May>}</td></tr>)}</tbody></table></div>
           {!adj?.length && <Empty compact title={tx('No adjustments')} text={tx('Enter cost not yet invoiced (accrual), provision for future loss and unapproved work value here.')} />}
-          {!closed && <form action={addCvrAdjustment} className="grid gap-2 border-t border-border bg-surface-2/40 p-3 sm:grid-cols-[220px_120px_1fr_140px_auto]">
+          {!closed && <May write={may('fin_cvr_adjustments')} hide><form action={addCvrAdjustment} className="grid gap-2 border-t border-border bg-surface-2/40 p-3 sm:grid-cols-[220px_120px_1fr_140px_auto]">
             <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}</datalist>
             <input type="hidden" name="project_id" value={pid} /><input type="hidden" name="period" value={period} />
             <select name="kind" className="input">{Object.entries(ADJ_TR).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -95,7 +97,7 @@ export default async function CVR({ searchParams }: { searchParams: { p?: string
             <input name="reason" required placeholder={tx('Reason *')} className="input" />
             <input name="amount" required placeholder={tx('Amount *')} className="input text-end" />
             <button className="btn-gold">{tx('Add')}</button>
-          </form>}
+          </form></May>}
         </Section>
 
         <Section title={tx('Period history')} pad={false}>

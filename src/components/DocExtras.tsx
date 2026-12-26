@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
 import { tx, L } from '@/lib/tx';
@@ -313,11 +315,12 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
   }
 
   if (tab === 'revizyon' && t === 'po') {
+    const may = await canWrite(supabase, ['po_revisions']);
     const { data: revs } = await supabase.from('po_revisions').select('*').eq('po_id', id).order('rev', { ascending: false });
     return (
       <section className="card m-4 sm:m-6 p-4">
         <div className="flex items-center justify-between"><p className="kicker">{tx('Revisions · current Rev {rev}', { rev: doc.rev })}</p>
-          {doc.status === 'approved' && <form action={snapshotPoRevision} className="flex gap-2"><H t={t} id={id} /><input name="reason" required placeholder={tx('Reason for the revision')} className="input !py-1" /><button className="btn-ghost">{tx('Open revision (Rev {rev})', { rev: doc.rev + 1 })}</button></form>}</div>
+          {doc.status === 'approved' && <May write={may('po_revisions')} hide><form action={snapshotPoRevision} className="flex gap-2"><H t={t} id={id} /><input name="reason" required placeholder={tx('Reason for the revision')} className="input !py-1" /><button className="btn-ghost">{tx('Open revision (Rev {rev})', { rev: doc.rev + 1 })}</button></form></May>}</div>
         <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>Rev</th><th>{tx('Date')}</th><th className="text-end">{tx('Row')}</th><th className="text-end">{tx('Net amount')}</th><th>{tx('Status')}</th></tr></thead>
           <tbody>{(revs ?? []).map((r) => {
             const ls = (r.snapshot?.lines ?? []).filter((l: any) => !l.deleted);

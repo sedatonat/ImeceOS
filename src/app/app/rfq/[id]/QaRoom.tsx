@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Pill } from '@/components/ui';
 import { fmtDate, fmtDateTime } from '@/lib/format';
@@ -10,6 +12,7 @@ export const CATS = ['technical', 'commercial', 'schedule', 'contract', 'other']
 
 /** M11: open questions with an answer form (answers go to all bidders without naming the asker), shared FAQ, addenda and acknowledgements. */
 export default async function QaRoom({ supabase, rfqId, open, names }: { supabase: SupabaseClient; rfqId: string; open: boolean; names: Record<string, string> }) {
+  const may = await canWrite(supabase, ['rfq_messages']);
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: qs }, { data: faq }, { data: ads }, { data: pend }, { data: can }] = await Promise.all([
     supabase.from('rfq_messages').select('id, vendor_id, body, category, created_at, status').eq('rfq_id', rfqId).eq('kind', 'question').eq('status', 'open').order('created_at'),
@@ -25,12 +28,12 @@ export default async function QaRoom({ supabase, rfqId, open, names }: { supabas
       <section className="card space-y-2 p-4">
         <p className="kicker">{tx('Open questions ({a})', { a: (qs ?? []).length })}</p>
         {(qs ?? []).map((q: any) => (
-          <form key={q.id} action={answerQuestion} className="space-y-1 rounded-lg border border-border/60 p-2">
+          <May key={q.id} write={may('rfq_messages')}><form key={q.id} action={answerQuestion} className="space-y-1 rounded-lg border border-border/60 p-2">
             <input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="parent_id" value={q.id} />
             <p className="text-[11px] text-muted">{q.vendor_id ? names[q.vendor_id] ?? '—' : tx('All bidders')} · {catLabel(q.category) || tx('No category')} · {fmtDateTime(q.created_at)}</p>
             <p className="text-sm">{q.body}</p>
             {canQa && <><textarea name="body" required rows={2} placeholder={tx('Answer (sent to all bidders, the asker is not named)')} className="input" /><button className="btn-ghost !py-1">{tx('Answer')}</button></>}
-          </form>))}
+          </form></May>))}
         {!(qs ?? []).length && <p className="text-[12px] text-muted">{tx('No open questions.')}</p>}
         <p className="kicker pt-2">{tx('Answers shared with all bidders')}</p>
         {(faq ?? []).map((f: any) => <div key={f.question_id} className="rounded-lg bg-surface-2/50 p-2 text-sm"><p className="text-[11px] text-muted">{catLabel(f.category) || tx('No category')}</p><p>{f.question}</p><p className="mt-1 border-s-2 border-gold ps-2">{f.answer}</p><p className="text-[11px] text-muted">{tx('Authority {a}', { a: f.alias_no ?? '—' })} · {fmtDateTime(f.answered_at)}</p></div>)}

@@ -1,9 +1,10 @@
+import { canWrite } from '@/lib/rights';
 import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
-import { Empty, MoreFields, Props, Section, Select, SidePanel, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, MoreFields, Props, Section, Select, SidePanel, Stat, StatGrid, StatusPill, StatusTabs, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { needsOther } from '@/lib/approval';
 import { amountInput, fmtDate, pctText } from '@/lib/format';
@@ -22,6 +23,7 @@ const SOV = [100, null, 80, 90, 64, 134, 140, 84, 126];
 /** Contracts: client contract + progress payment schedule (SOV) + client changes (PCO) · commitments (PO/SC) + commitment changes (CCO). */
 export default async function Sozlesmeler({ searchParams }: { searchParams: { p?: string; sekme?: string; co?: string; cco?: string; durum?: string; pb?: string; kur?: string } }) {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['fin_prime_contracts', 'fin_prime_sov', 'fin_prime_cos', 'fin_commitment_cos']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const C = await resolveCur(supabase, pid, searchParams.pb, searchParams.kur);
   const sekme = searchParams.sekme === 'taahhut' ? 'taahhut' : 'isveren';
@@ -87,7 +89,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
           <Section title={k ? `${k.number} · ${k.title}` : tx('Client contract')} sub={k ? tx('{a} · {currency} · retention {retention_pct}% · VAT {vat_pct}% · payment {payment_days} days{f}{g}{h}', { a: k.client_name ?? tx('Client'), currency: k.currency, retention_pct: k.retention_pct, vat_pct: k.vat_pct, payment_days: k.payment_days, f: k.escalation_enabled ? tx(' · price escalation on') : '', g: k.withholding_enabled ? tx(' · withholding tax {withholding_pct}%', { withholding_pct: k.withholding_pct }) : '', h: k.vat_wh_enabled ? tx(' · VAT withholding {vat_wh_num}/{vat_wh_den}', { vat_wh_num: k.vat_wh_num, vat_wh_den: k.vat_wh_den }) : '' }) : tx('Define the project\'s prime contract')}>
             <details open={!k}>
               <summary className="cursor-pointer text-[12px] text-gold">{k ? tx('Edit contract details') : tx('Create contract')}</summary>
-              <form action={savePrimeContract} className="mt-3 grid gap-2 sm:grid-cols-6">
+              <May write={may('fin_prime_contracts')}><form action={savePrimeContract} className="mt-3 grid gap-2 sm:grid-cols-6">
                 <input type="hidden" name="project_id" value={pid} />{k && <input type="hidden" name="id" value={k.id} />}
                 <input name="number" defaultValue={k?.number ?? 'PC-01'} placeholder={tx('No.')} className="input" /><input name="title" defaultValue={k?.title ?? ''} placeholder={tx('Title')} className="input sm:col-span-2" /><input name="client_name" defaultValue={k?.client_name ?? ''} placeholder={tx('Client')} className="input sm:col-span-2" /><input name="currency" defaultValue={k?.currency ?? 'TRY'} className="input" />
                 <label className="text-[11px] text-muted">{tx('Start')}<DateField name="start_date" defaultValue={k?.start_date ?? ''} className="input" /></label>
@@ -113,7 +115,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
                 </fieldset>
                 </MoreFields>
                 <button className="btn-gold sm:col-span-6 sm:justify-self-start">{tx('Save')}</button>
-              </form>
+              </form></May>
             </details>
           </Section>
 
@@ -121,7 +123,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
             <div className="overflow-x-auto"><table className="tbl min-w-[950px] table-fixed"><Cols w={SOV} /><thead><tr><th>{tx('Code')}</th><th>{tx('Description')}</th><th>WPS</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('Amount')}</th><th className="text-end">{tx('Billed %')}</th><th></th></tr></thead>
               <tbody>{sov.map((s: any) => (
                 <tr key={s.id}><td colSpan={9} className="!p-0">
-                  <form action={saveSovLine} className={FORM_ROW} style={rowStyle(SOV)}>
+                  <May write={may('fin_prime_sov')}><form action={saveSovLine} className={FORM_ROW} style={rowStyle(SOV)}>
                     <input type="hidden" name="id" value={s.id} /><input type="hidden" name="contract_id" value={k.id} /><input type="hidden" name="sort" value={s.sort} />
                     <input name="code" defaultValue={s.code} className="input !py-1 font-mono text-[12px]" readOnly={!!s.co_id} />
                     <input name="description" defaultValue={s.description} title={s.description} className="input !py-1 text-[12px]" />
@@ -131,13 +133,13 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
                     <input name="amount" defaultValue={amountInput(s.amount)} className="input !py-1 text-end text-[12px]" readOnly={!!s.co_id} />
                     <span className="px-3 text-end text-[12px] tabular-nums">{billedPct.has(s.id) ? pctText(billedPct.get(s.id)!) : '—'}{s.co_id && <span className="ms-1 chip">PCO</span>}</span>
                     <span className="flex items-center gap-2 px-1">{!s.co_id && <><button className="btn-ghost !py-1 text-[11px]">{tx('Save')}</button><DeleteButton what={[s.wps_code, s.description].filter(Boolean).join(' · ')} className="text-[11px] text-danger" name="delete" value="1">{tx('Delete')}</DeleteButton></>}</span>
-                  </form></td></tr>))}
+                  </form></May></td></tr>))}
                 <tr><td colSpan={9} className="!p-0 bg-surface-2/40">
-                  <form action={saveSovLine} className={FORM_ROW} style={rowStyle(SOV)}>
+                  <May write={may('fin_prime_sov')}><form action={saveSovLine} className={FORM_ROW} style={rowStyle(SOV)}>
                     <input type="hidden" name="contract_id" value={k.id} /><input type="hidden" name="sort" value={sov.length + 1} />
                     <input name="code" placeholder={tx('Code *')} className="input !py-1 font-mono text-[12px]" /><input name="description" placeholder={tx('Description *')} className="input !py-1 text-[12px]" /><input name="wps_code" list="wps" placeholder="WPS" className="input !py-1 font-mono text-[12px]" />
                     <input name="qty" placeholder={tx('Qty')} className="input !py-1 text-end text-[12px]" /><input name="unit" placeholder={tx('Unit')} className="input !py-1 text-[12px]" /><input name="unit_price" placeholder={tx('U. price')} className="input !py-1 text-end text-[12px]" /><input name="amount" placeholder={tx('or amount')} className="input !py-1 text-end text-[12px]" /><span /><button className="btn-gold mx-1 !py-1 text-[11px]">{tx('Add')}</button>
-                  </form></td></tr>
+                  </form></May></td></tr>
               </tbody>
               <tfoot><tr className="font-semibold"><td colSpan={6}>{tx('Total (original + approved PCO)')}</td><td className="text-end tabular-nums">{N0(sov.reduce((a: number, s: any) => a + Number(s.amount), 0))}</td><td colSpan={2} /></tr></tfoot></table></div>
           </Section>}
@@ -174,12 +176,12 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
 
       {searchParams.co === 'new' && k && (
         <SidePanel title={tx('New client change (PCO)')} close={base}>
-          <form action={createPco} className="space-y-3">
+          <May write={may('fin_prime_cos')} hide><form action={createPco} className="space-y-3">
             <input type="hidden" name="project_id" value={pid} /><input type="hidden" name="contract_id" value={k.id} />
             <input name="title" required placeholder={tx('Title *')} className="input" /><input name="schedule_days" placeholder={tx('Time impact (days)')} className="input" />
             {Array.from({ length: 4 }).map((_, i) => <div key={i} className="grid grid-cols-2 gap-1.5 border-b border-border/60 pb-2 last:border-0 sm:grid-cols-[100px_96px_1fr] sm:border-0 sm:pb-0"><input name={`wps_code_${i}`} list="wps" placeholder="WPS" className="input !py-1.5 font-mono text-[12px]" /><select name={`cost_type_${i}`} className="input !py-1.5 text-[12px]"><option value="">{tx('Type')}</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select><input name={`description_${i}`} placeholder={tx('Description')} className="input !py-1.5 text-[12px] max-sm:col-span-2" /><span className="max-sm:hidden" /><input name={`revenue_amount_${i}`} placeholder={tx('Revenue')} className="input !py-1.5 text-end text-[12px]" /><input name={`cost_amount_${i}`} placeholder={tx('Cost (budget)')} className="input !py-1.5 text-end text-[12px]" /></div>)}
             <button className="btn-gold">{tx('Create')}</button>
-          </form>
+          </form></May>
         </SidePanel>)}
       {openCo && (
         <SidePanel wide title={<><span className="code text-gold">{openCo.number}</span> {openCo.title}</>} sub={<StatusPill s={openCo.status} label={STATUS_TR[openCo.status]} />} close={base}>
@@ -192,22 +194,22 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
             {openCo.status === 'draft' && <form action={saveCoLine} className="grid grid-cols-2 gap-1 pt-1 sm:grid-cols-[90px_84px_1fr_110px_110px_auto]"><input type="hidden" name="kind" value="pco" /><input type="hidden" name="co_id" value={openCo.id} /><input name="wps_code" list="wps" placeholder="WPS" className="input !py-1 font-mono text-[12px]" /><select name="cost_type" className="input !py-1 text-[11px]"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select><input name="description" placeholder={tx('Description')} className="input col-span-2 !py-1 text-[12px] sm:col-span-1" /><input name="revenue_amount" placeholder={tx('Revenue')} className="input !py-1 text-end text-[12px]" /><input name="cost_amount" placeholder={tx('Cost')} className="input !py-1 text-end text-[12px]" /><button className="btn-gold !py-1 text-[11px]">{tx('Add')}</button></form>}
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            {openCo.status === 'draft' && <form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="submitted" /><button className="btn-gold">{tx('Submit to client')}</button></form>}
-            {openCo.status === 'submitted' && <form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="pending" /><button className="btn-ghost">{tx('In negotiation')}</button></form>}
-            {['submitted', 'pending'].includes(openCo.status) && <><form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">{tx('Client approved')}</button></form><form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Rejected')}</button></form></>}
-            {['submitted', 'pending', 'rejected'].includes(openCo.status) && <form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form>}
-            {openCo.status !== 'void' && openCo.status !== 'approved' && <form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: openCo.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="text-[12px] text-muted hover:text-danger">{tx('Cancel record')}</ConfirmButton></form>}
+            {openCo.status === 'draft' && <May write={may('fin_prime_cos')}><form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="submitted" /><button className="btn-gold">{tx('Submit to client')}</button></form></May>}
+            {openCo.status === 'submitted' && <May write={may('fin_prime_cos')}><form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="pending" /><button className="btn-ghost">{tx('In negotiation')}</button></form></May>}
+            {['submitted', 'pending'].includes(openCo.status) && <><May write={may('fin_prime_cos')}><form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">{tx('Client approved')}</button></form></May><May write={may('fin_prime_cos')}><form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Rejected')}</button></form></May></>}
+            {['submitted', 'pending', 'rejected'].includes(openCo.status) && <May write={may('fin_prime_cos')}><form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form></May>}
+            {openCo.status !== 'void' && openCo.status !== 'approved' && <May write={may('fin_prime_cos')}><form action={setPcoStatus}><input type="hidden" name="id" value={openCo.id} /><input type="hidden" name="to" value="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: openCo.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="text-[12px] text-muted hover:text-danger">{tx('Cancel record')}</ConfirmButton></form></May>}
           </div>
           <Negotiation supabase={supabase} kind="pco" id={openCo.id} userId={user.id} currency={rev.contracts.find((x: any) => x.id === openCo.contract_id)?.currency ?? ''} base={base} />
         </SidePanel>)}
       {searchParams.cco === 'new' && (
         <SidePanel title={tx('New commitment change (CCO)')} close={base}>
-          <form action={createCco} className="space-y-3">
+          <May write={may('fin_commitment_cos')} hide><form action={createCco} className="space-y-3">
             <select name="po_id" required className="input"><option value="">{tx('Contract / order *')}</option>{commit.filter((p) => p.status !== 'waiting').map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
             <input name="title" required placeholder={tx('Title *')} className="input" />
             {Array.from({ length: 4 }).map((_, i) => <div key={i} className="grid grid-cols-2 gap-1.5 border-b border-border/60 pb-2 last:border-0 sm:grid-cols-[100px_96px_1fr_120px] sm:border-0 sm:pb-0"><input name={`wps_code_${i}`} list="wps" placeholder="WPS" className="input !py-1.5 font-mono text-[12px]" /><select name={`cost_type_${i}`} className="input !py-1.5 text-[12px]"><option value="">{tx('Type')}</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select><input name={`description_${i}`} placeholder={tx('Description')} className="input !py-1.5 text-[12px]" /><input name={`amount_${i}`} placeholder={tx('Amount (±)')} className="input !py-1.5 text-end text-[12px]" /></div>)}
             <button className="btn-gold">{tx('Create')}</button>
-          </form>
+          </form></May>
         </SidePanel>)}
       {openCco && searchParams.cco !== 'new' && (
         <SidePanel wide title={<><span className="code text-gold">{openCco.number}</span> {openCco.title}</>} sub={<>{openCco.po?.number} · <StatusPill s={openCco.status} label={STATUS_TR[openCco.status]} /></>} close={base}>
@@ -220,10 +222,10 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
           </div>
           <p className="mt-3 text-end text-[13px]">{tx('Total')} <b className="tabular-nums">{N0((openCco.fin_commitment_co_lines ?? []).reduce((a: number, l: any) => a + Number(l.amount), 0))}</b> {openCco.po?.currency}</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            {openCco.status === 'draft' && <form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="pending" /><button className="btn-gold">{tx('Send for approval')}</button></form>}
-            {openCco.status === 'pending' && <><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold" disabled={ownCco} title={ownCco ? tx('The preparer cannot approve') : ''}>{tx('Approve')}</button></form><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Reject')}</button></form></>}
-            {['pending', 'rejected'].includes(openCco.status) && <form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form>}
-            {!['approved', 'void'].includes(openCco.status) && <form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: openCco.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="text-[12px] text-muted hover:text-danger">{tx('Cancel record')}</ConfirmButton></form>}
+            {openCco.status === 'draft' && <May write={may('fin_commitment_cos')}><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="pending" /><button className="btn-gold">{tx('Send for approval')}</button></form></May>}
+            {openCco.status === 'pending' && <><May write={may('fin_commitment_cos')}><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold" disabled={ownCco} title={ownCco ? tx('The preparer cannot approve') : ''}>{tx('Approve')}</button></form></May><May write={may('fin_commitment_cos')}><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Reject')}</button></form></May></>}
+            {['pending', 'rejected'].includes(openCco.status) && <May write={may('fin_commitment_cos')}><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form></May>}
+            {!['approved', 'void'].includes(openCco.status) && <May write={may('fin_commitment_cos')}><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: openCco.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="text-[12px] text-muted hover:text-danger">{tx('Cancel record')}</ConfirmButton></form></May>}
           </div>
           <Negotiation supabase={supabase} kind="cco" id={openCco.id} userId={user.id} currency={openCco.po?.currency ?? ''} base={base} />
         </SidePanel>)}

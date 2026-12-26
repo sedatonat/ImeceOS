@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fxTo } from '@/lib/finance';
@@ -9,6 +11,7 @@ import { tx, sys } from '@/lib/tx';
  *  budget, requisition and order quantities read on one line. The parent level is the sum of all codes under it. */
 export default async function IsKalemleri({ searchParams }: { searchParams: { p?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['work_items']);
   const [{ data: wi }, { data: projects }] = await Promise.all([supabase.from('work_items').select('*').order('code'), supabase.from('projects').select('id, job_no, name').order('job_no')]);
   const pid = searchParams.p ?? '';
   let bq: any = supabase.from('budget_lines').select('work_code, qty, unit, original_amount, approved_changes, currency, wps_code').not('work_code', 'is', null);
@@ -42,7 +45,7 @@ export default async function IsKalemleri({ searchParams }: { searchParams: { p?
                 <td className={`text-end ${pct != null && pct > 100 ? 'text-danger' : ''}`}>{pct != null ? pctText(pct) : ''}</td></tr>); })}</tbody></table></div>
           <p className="mt-2 text-[12px] text-muted">{tx('When units are mixed, the parent level total becomes meaningless; so if a work item has a unit, budget lines must be entered in the same unit.')}</p>
         </div>
-        <form action={saveWorkItem} className="card h-fit space-y-2 p-4">
+        <May write={may('work_items')}><form action={saveWorkItem} className="card h-fit space-y-2 p-4">
           <p className="font-semibold">{tx('Add / edit work item')}</p>
           <input name="code" required placeholder={tx('Code (18.01.02)')} className="input font-mono" />
           <input name="name" required placeholder={tx('Name (Epoxy coating)')} className="input" />
@@ -51,7 +54,7 @@ export default async function IsKalemleri({ searchParams }: { searchParams: { p?
           <textarea name="description" rows={2} placeholder={tx('Scope note')} className="input" />
           <button className="btn-gold">{tx('Save')}</button>
           <p className="text-[11px] text-muted">{tx('If the parent level is missing it is added first. Requisition and order lines carry the same code; "how much epoxy was done" across the project is a single line.')}</p>
-        </form>
+        </form></May>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { canWrite } from '@/lib/rights';
 import DateField from '@/components/DateField';
 import { formStamp, STAMP } from '@/lib/stale';
 import Link from 'next/link';
@@ -6,7 +7,7 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import DocExtras, { docTabs } from '@/components/DocExtras';
 import Status from '@/components/Status';
-import { Bar, DetailLayout, Details, Facts, Field, MoreFields, Pill, Props, Select, Stepper, type Step } from '@/components/ui';
+import { Bar, DetailLayout, Details, Facts, Field, MoreFields, Pill, Props, Select, Stepper, type Step, May } from '@/components/ui';
 import StockPicker from '@/components/StockPicker';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
@@ -33,6 +34,7 @@ const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', 
 
 export default async function MrDetail({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | undefined> }) {
   const { supabase, user } = await requireActive();
+  const may = await canWrite(supabase, ['rfq_lines']);
   const { data: mr } = await supabase.from('mr').select('*, projects(job_no, name)').eq('id', params.id).maybeSingle();
   if (!mr) notFound();
   const view = searchParams.gorunum ?? 'guncel';
@@ -96,7 +98,7 @@ importance (status actions first, then outputs). */}
         {mr.status === 'approved' && !mr.blocked && (
           <>
             <Link href={`/app/orders/new?mr=${mr.id}`} className="btn-gold">{tx('Create order')}</Link>
-            <form action={createRfqFromMr}><input type="hidden" name="mr_id" value={mr.id} /><button className="btn-ghost">{tx('Open RFQ')}</button></form>
+            <May write={may('rfq_lines')} hide><form action={createRfqFromMr}><input type="hidden" name="mr_id" value={mr.id} /><button className="btn-ghost">{tx('Open RFQ')}</button></form></May>
             <form action={revise}><input type="hidden" name="id" value={mr.id} /><button className="btn-ghost">{tx('Revise')}</button></form>
           </>
         )}

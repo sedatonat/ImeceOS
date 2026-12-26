@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -12,6 +14,7 @@ export const dynamic = 'force-dynamic';
 /** Daily usage: work / standby / breakdown hours, meter, fuel, operator. Internal rent is calculated from these records. */
 export default async function Usage({ searchParams: sp }: { searchParams: { p?: string; d?: string; asset?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['eq_usage']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const d = sp.d ?? today();
@@ -35,7 +38,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
       </Head>
       <div className="space-y-5 p-4 sm:p-6">
         {single && (
-          <form action={addUsage} className="card grid gap-2 p-4 md:grid-cols-4 xl:grid-cols-8">
+          <May write={may('eq_usage')} hide><form action={addUsage} className="card grid gap-2 p-4 md:grid-cols-4 xl:grid-cols-8">
             <input type="hidden" name="asset_id" value={single.id} />
             <p className="font-semibold md:col-span-4 xl:col-span-8">{single.code} · {single.name}</p>
             <Field l={tx('Date')}><DateField name="work_date" defaultValue={d} className="input" /></Field>
@@ -46,7 +49,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
             <Field l={tx('Note')} className="md:col-span-3 xl:col-span-6"><input name="note" className="input" /></Field>
             <label className="flex items-end gap-2 pb-2 text-[12px]"><input type="checkbox" name="report_breakdown" /> {tx('Open a work order if broken down')}</label>
             <button className="btn-gold self-end">{tx('Save')}</button>
-          </form>
+          </form></May>
         )}
 
         <form className="flex flex-wrap items-end gap-2">
@@ -55,7 +58,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
           <button className="btn-ghost">{tx('View record')}</button>
         </form>
 
-        <form action={addUsageBulk} className="space-y-2">
+        <May write={may('eq_usage')} hide><form action={addUsageBulk} className="space-y-2">
           <input type="hidden" name="project_id" value={p} /><input type="hidden" name="work_date" value={d} />
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[1000px] text-[12px]">
@@ -80,7 +83,7 @@ export default async function Usage({ searchParams: sp }: { searchParams: { p?: 
             </table>
           </div>
           {machines.length ? <div className="flex items-center justify-between"><p className="text-[12px] text-muted">{tx('{n} equipment items have no record for {d}.', { n: machines.length - Object.keys(have).length, d: fmtDay(d) })}</p><button className="btn-gold">{tx('Save filled rows')}</button></div> : <Empty t={tx('No equipment on site on this project.')} />}
-        </form>
+        </form></May>
 
         <section className="card p-4">
           <p className="font-semibold">{tx('Last 7 days · all projects')}</p>

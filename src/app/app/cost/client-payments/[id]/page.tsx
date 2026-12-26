@@ -1,8 +1,9 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Props, Section, StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
+import { Props, Section, StatusPill, Stepper, flowSteps, StatusMark, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, pctText } from '@/lib/format';
 import { billingCalc, billingOpts, escalationCalc, escWeights, STATUS_TR } from '@/lib/finance';
@@ -16,6 +17,7 @@ const FLOW: [string, string][] = L([['draft', 'Draft'], ['submitted', 'Submitted
 
 export default async function IPA({ params }: { params: { id: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['fin_client_billings']);
   const { data: b } = await supabase.from('fin_client_billings').select('*, fin_prime_contracts(*), fin_client_billing_lines(id, sov_id, cum_pct)').eq('id', params.id).maybeSingle();
   if (!b) notFound();
   const k = (b as any).fin_prime_contracts;
@@ -35,11 +37,11 @@ export default async function IPA({ params }: { params: { id: string } }) {
   return (
     <div>
       <PageHead title={`${no} · ${k?.title ?? tx('Client progress payment')}`} back={{ href: `/app/cost/client-payments?p=${k?.project_id}`, label: tx('Client progress payment') }} status={<StatusMark s={b.status} label={STATUS_TR[b.status]} />} meta={<><span>{tx('Period end {period_end}', { period_end: fmtDate(b.period_end) })}</span><span>{k?.client_name}</span><span>{k?.currency}</span></>}>
-        {b.status === 'draft' && <form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="submitted" /><button className="btn-gold">{tx('Submit to client')}</button></form>}
-        {['submitted', 'rejected'].includes(b.status) && <form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form>}
+        {b.status === 'draft' && <May write={may('fin_client_billings')}><form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="submitted" /><button className="btn-gold">{tx('Submit to client')}</button></form></May>}
+        {['submitted', 'rejected'].includes(b.status) && <May write={may('fin_client_billings')}><form action={setClientBillingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form></May>}
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={flowSteps(FLOW, b.status)} /></div>
-      <form action={saveClientBilling} className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <May write={may('fin_client_billings')}><form action={saveClientBilling} className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <input type="hidden" name="id" value={b.id} />
         <Section title={tx('Progress payment schedule lines')} sub={edit ? tx('Enter cumulative completion % · cannot go below the previous progress payment') : tx('Locked (not a draft)')} pad={false}>
           <div className="overflow-x-auto"><table className="tbl min-w-full [&_td]:px-2 [&_th]:px-2"><thead><tr><th>{tx('Code')}</th><th>{tx('Description')}</th><th>WPS</th><th className="text-end">{tx('Contract')}</th><th className="text-end">{tx('Previous %')}</th><th className="text-end">{tx('Cumulative %')}</th><th className="text-end">{tx('Cumulative amount')}</th><th className="text-end">{tx('This period')}</th></tr></thead>
@@ -86,9 +88,9 @@ export default async function IPA({ params }: { params: { id: string } }) {
             </div>
           ) : <Props title={tx('Records')} rows={[[tx('Certified amount'), b.certified_amount ? N0(Number(b.certified_amount)) : '—'], [tx('Approval date'), fmtDate(b.certified_at)], [tx('Due date'), fmtDate(b.due_date)], [tx('Collection'), b.paid_date ? `${fmtDate(b.paid_date)} · ${N0(Number(b.paid_amount))}` : '—'], [tx('Note'), b.notes ?? '—']]} />}
         </aside>
-      </form>
-      {b.status === 'submitted' && <form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">{tx('Client approval (certified)')}</p><label className="text-[11px] text-muted">{tx('Certified payable amount')}<input name="certified_amount" defaultValue={numberInput(Math.round(c.payable))} className="input" /></label><label className="text-[11px] text-muted">{tx('Due date (if empty, period end +')} {k?.payment_days ?? 30} {tx('days)')}<DateField name="due_date" className="input" /></label><button className="btn-gold">{tx('Mark as approved')}</button></form>}
-      {b.status === 'submitted' && <form action={setClientBillingStatus} className="mx-4 mb-6 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Client rejected')}</button></form>}
+      </form></May>
+      {b.status === 'submitted' && <May write={may('fin_client_billings')}><form action={setClientBillingStatus} className="card mx-4 mb-6 flex flex-wrap items-end gap-2 p-4 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="certified" /><p className="w-full text-[13px] font-semibold">{tx('Client approval (certified)')}</p><label className="text-[11px] text-muted">{tx('Certified payable amount')}<input name="certified_amount" defaultValue={numberInput(Math.round(c.payable))} className="input" /></label><label className="text-[11px] text-muted">{tx('Due date (if empty, period end +')} {k?.payment_days ?? 30} {tx('days)')}<DateField name="due_date" className="input" /></label><button className="btn-gold">{tx('Mark as approved')}</button></form></May>}
+      {b.status === 'submitted' && <May write={may('fin_client_billings')}><form action={setClientBillingStatus} className="mx-4 mb-6 sm:mx-6"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Client rejected')}</button></form></May>}
       {b.status === 'certified' && <p className="card mx-4 mb-6 p-4 text-[13px] sm:mx-6"><b>{tx('Collection')}</b> {tx('· First issue the sales invoice from the Accounting box above, then enter the collection')} <Link href="/app/accounting/collections" className="text-gold">{tx('on the Accounting › Collections')}</Link> {tx('screen. When the invoice is fully collected, this progress payment becomes “Collected” automatically and the accounting entry is written.')}</p>}
       <BillingLink billing={b} contract={k} />
     </div>

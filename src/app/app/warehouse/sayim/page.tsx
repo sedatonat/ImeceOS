@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
@@ -17,6 +19,7 @@ const ST: Record<string, string> = L({ open: 'Open (status)', counted: 'Pending 
  *  Flow: open → counted (submitted for approval) → closed. Approval is by someone other than the opener / counter; on approval differences are written to stock with an approved adjustment document (ADJ). */
 export default async function Sayim({ searchParams }: { searchParams: { all?: string; id?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['cycle_count_items']);
   const list = () => supabase.from('cycle_counts').select('*, warehouses(code), cycle_count_items(counted_qty, system_qty, location_ok, label_ok)').order('created_at', { ascending: false });
   // Counts that still need someone stay on top, however old they are; closed ones follow, newest first.
   const [{ data: whs }, { data: waiting }, { data: closed }] = await Promise.all([supabase.from('warehouses').select('id, code, name').order('code'), list().neq('status', 'closed').limit(200), list().eq('status', 'closed').limit(50)]);
@@ -41,11 +44,11 @@ export default async function Sayim({ searchParams }: { searchParams: { all?: st
           <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('No.')}</th><th>{tx('Warehouse')}</th><th>{tx('Date')}</th><th>{tx('Counted by')}</th><th className="text-end">{tx('Item')}</th><th className="text-end">{tx('Accuracy')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{(counts ?? []).map((c: any) => { const a = acc(c.cycle_count_items ?? []); return <tr key={c.id}><td><Link href={`?id=${c.id}`} className="whitespace-nowrap font-mono text-gold">{c.number}</Link></td><td className="whitespace-nowrap">{c.warehouses?.code}</td><td>{fmtDate(c.count_date)}</td><td>{c.counted_by}</td><td className="text-end">{c.cycle_count_items?.length}</td><td className={`text-end ${a === null ? 'text-muted' : a * 100 >= c.target_pct ? 'text-ok' : 'text-danger'}`}>{a === null ? '—' : fmtNum(a * 100, 0) + '%'}</td><td>{ST[c.status] ?? c.status}{c.adjust_doc_id && <Link href={`/app/warehouse/${c.adjust_doc_id}`} className="ms-1 font-mono text-[11px] text-gold">ADJ</Link>}</td></tr>; })}</tbody></table></div>
         </section>
-        <form action={createCount} className="card h-fit space-y-2 p-4"><p className="kicker">{tx('New count')}</p>
+        <May write={may('cycle_count_items')} hide><form action={createCount} className="card h-fit space-y-2 p-4"><p className="kicker">{tx('New count')}</p>
           <select name="warehouse_id" className="input">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select>
           <input name="counted_by" required placeholder={tx('Person / team counting')} className="input" />
           <div className="grid grid-cols-2 gap-2"><input name="sample" defaultValue="40" className="input" title={tx('Number of sample items')} /><input name="target_pct" defaultValue="85" className="input" title={tx('Target %')} /></div>
-          <button className="btn-gold">{tx('Create sample')}</button></form>
+          <button className="btn-gold">{tx('Create sample')}</button></form></May>
         <section className="card overflow-x-auto p-4 lg:col-span-3">
           <p className="font-semibold">{tx('Suggested to count')} <span className="text-[12px] font-normal text-muted">· {tx('by ABC class: A monthly, B quarterly, C yearly · suggestion only')}</span></p>
           {due.length ? <table className="tbl mt-2"><thead><tr><th>ABC</th><th>{tx('Warehouse')}</th><th>{tx('Material')}</th><th className="text-end">{tx('Stock')}</th><th>{tx('Last counted')}</th><th className="text-end">{tx('Overdue (days)')}</th></tr></thead>
@@ -53,7 +56,7 @@ export default async function Sayim({ searchParams }: { searchParams: { all?: st
             : <p className="mt-2 text-[12px] text-muted">{tx('Nothing is due for counting.')}</p>}
         </section>
         {cur && (
-          <form action={saveCount} className="card overflow-x-auto p-4 lg:col-span-3"><input type="hidden" name="count_id" value={cur.id} />
+          <May write={may('cycle_count_items')}><form action={saveCount} className="card overflow-x-auto p-4 lg:col-span-3"><input type="hidden" name="count_id" value={cur.id} />
             <p className="kicker">{cur.number} · {tx('count list')}</p>
             <table className="tbl mt-2"><thead><tr><th>{tx('Inv.')}</th><th>{tx('Item name')}</th><th>{tx('Location')}</th><th className="text-end">{tx('System')}</th><th>{tx('Counted')}</th><th>{tx('Location correct')}</th><th>{tx('Label present')}</th><th>{tx('Note')}</th></tr></thead>
               <tbody>{firstRows(items, searchParams).map((i: any) => <tr key={i.id} className={i.counted_qty !== null && Number(i.counted_qty) !== Number(i.system_qty) ? 'text-danger' : ''}><td className="font-mono">{i.inventory_items?.inv_no}</td><td>{i.inventory_items?.description}</td><td>{i.locations?.code ?? '—'}</td><td className="text-end">{fmtNum(i.system_qty, 3)}</td>
@@ -61,7 +64,7 @@ export default async function Sayim({ searchParams }: { searchParams: { all?: st
             {cur.status === 'open' && <div className="mt-2 flex gap-2"><button className="btn-ghost">{tx('Save')}</button><button name="close" value="1" className="btn-gold">{tx('Save and submit for approval')}</button></div>}
             {cur.status === 'counted' && <div className="mt-2 flex items-center gap-2"><span className="flex-1 text-[12px] text-muted">{tx('On approval differences are written to stock as a count adjustment. Whoever opened / counted cannot approve.')}</span>
               <ActionButton formAction={decideCount} name="decision" value="returned" className="btn-ghost">{tx('Send back')}</ActionButton><ActionButton formAction={decideCount} name="decision" value="approved" className="btn-gold">{tx('Approve and close')}</ActionButton></div>}
-          </form>
+          </form></May>
         )}
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { canWrite } from '@/lib/rights';
+import { May } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -10,6 +12,7 @@ import DeleteButton from '@/components/DeleteButton';
 /** Location tree (Block › Floor › Room), QR labels and floor plans. */
 export default async function Lokasyonlar({ searchParams }: { searchParams: { p?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['site_locations', 'site_plans']);
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');
   const pid = searchParams.p ?? projects?.[0]?.id;
   const [{ data: locs }, { data: plans }] = pid ? await Promise.all([
@@ -27,7 +30,7 @@ export default async function Lokasyonlar({ searchParams }: { searchParams: { p?
           {(plans ?? []).some((p) => p.location_id === l.id && p.is_current) && <span className="text-[11px] text-ok">{tx('has plan')}</span>}
           <Link href={`${NCR_BASE}/lok/${l.qr_token}`} className="text-[12px] text-gold">{tx('View')}</Link>
           <a href={`/api/label/lokasyon/${l.id}`} target="_blank" className="text-[12px] text-gold">{tx('QR')}</a>
-          <form action={deleteLocation}><input type="hidden" name="id" value={l.id} /><DeleteButton what={`${l.code} ${l.name}`} className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</DeleteButton></form>
+          <May write={may('site_locations')}><form action={deleteLocation}><input type="hidden" name="id" value={l.id} /><DeleteButton what={`${l.code} ${l.name}`} className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</DeleteButton></form></May>
         </div>
         <Tree parent={l.id} depth={depth + 1} />
       </div>))}</>
@@ -45,7 +48,7 @@ export default async function Lokasyonlar({ searchParams }: { searchParams: { p?
         </section>
         <div className="space-y-4">
           {pid && (
-            <form action={saveLocation} className="card grid gap-2 p-4 sm:grid-cols-2">
+            <May write={may('site_locations')}><form action={saveLocation} className="card grid gap-2 p-4 sm:grid-cols-2">
               <p className="font-semibold sm:col-span-2">{tx('Add location')}</p>
               <input type="hidden" name="project_id" value={pid} />
               <label className="text-[12px] text-muted">{tx('Parent location')}<select name="parent_id" className="input mt-1"><option value="">{tx('— (top level)')}</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</select></label>
@@ -53,12 +56,12 @@ export default async function Lokasyonlar({ searchParams }: { searchParams: { p?
               <label className="text-[12px] text-muted">{tx('Code *')}<input name="code" required placeholder="A-03-312" className="input mt-1" /></label>
               <label className="text-[12px] text-muted">{tx('Name *')}<input name="name" required placeholder={tx('Room 3.12 Wet area')} className="input mt-1" /></label>
               <button className="btn-gold sm:col-span-2">{tx('Add')}</button>
-            </form>)}
+            </form></May>)}
           {pid && (
             <section className="card space-y-3 p-4">
               <p className="font-semibold">{tx('Upload floor plan')}</p>
               <p className="text-[12px] text-muted">{tx('Link the plan to the floor node; pins can be placed in all rooms on that floor. When a new revision is uploaded the old one is archived.')}</p>
-              <PlanUpload projectId={pid} locations={(locs ?? []).map((l) => ({ id: l.id, label: `${l.code} · ${l.name}` }))} />
+              <May write={may('site_plans')} hide><PlanUpload projectId={pid} locations={(locs ?? []).map((l) => ({ id: l.id, label: `${l.code} · ${l.name}` }))} /></May>
               <ul className="divide-y divide-border text-[13px]">{(plans ?? []).map((p) => <li key={p.id} className="flex justify-between py-1.5"><span>{p.title}{' '}{tx('· Rev.')}{' '}{p.rev}</span><span className={p.is_current ? 'text-ok' : 'text-muted'}>{p.is_current ? tx('current') : tx('archived')}</span></li>)}</ul>
             </section>)}
         </div>

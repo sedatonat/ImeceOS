@@ -1,3 +1,4 @@
+import { canWrite } from '@/lib/rights';
 import { Dial } from '@/components/LiquidParts';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -7,7 +8,7 @@ import { numberInput } from '@/lib/number';
 import { computeKpis, pct, DAY_KPIS, LOWER_KPIS } from '@/lib/kpi';
 import { rag } from '@/lib/vendorscore';
 import { sampleSize, sufficiency, defaultMinN } from '@/lib/kpi-sufficiency';
-import { Pill, Select } from '@/components/ui';
+import { Pill, Select, May } from '@/components/ui';
 import { freezeMonth, addKpiNote, decideKpiNote, saveKpiTarget } from './actions';
 import { tx, L } from '@/lib/tx';
 import { lastMonths } from '@/lib/procurement';
@@ -20,6 +21,7 @@ const M = (v: number) => (Math.abs(v) >= 1e6 ? tx('{a} M', { a: fmtNum(v / 1e6, 
 /** KPI center: live score (count and amount weighted side by side), composite score, month-end freeze and difference, contribution list, "if fixed" simulation, objection/explanation. */
 export default async function Kpi({ searchParams }: { searchParams: { p?: string; ay?: string; k?: string } }) {
   const { supabase, profile } = await requireActive();
+  const may = await canWrite(supabase, ['kpi_snapshots', 'kpi_notes']);
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');
   const prj = projects?.find((p) => p.id === searchParams.p) ?? projects?.[0];
   if (!prj) return <div className="p-4 sm:p-6 text-sm text-muted">{tx('No projects.')}</div>;
@@ -63,7 +65,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
           <select name="ay" defaultValue={period} className="input !w-44"><option value="all">{tx('From project start')}</option>{months.map((m) => <option key={m} value={m}>{m}</option>)}</select>
           <button className="btn-ghost">{tx('Show project')}</button>
         </form>
-        {period !== 'all' && <form action={freezeMonth} className="flex items-center gap-2"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><button className="btn-gold">{frozenAt ? tx('Re-freeze') : tx('Freeze month {period}', { period })}</button><span className="text-[11px] text-muted">{tx('Frozen values are used in the bulletin and ranking; records changed later are listed separately.')}</span></form>}
+        {period !== 'all' && <May write={may('kpi_snapshots')} hide><form action={freezeMonth} className="flex items-center gap-2"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><button className="btn-gold">{frozenAt ? tx('Re-freeze') : tx('Freeze month {period}', { period })}</button><span className="text-[11px] text-muted">{tx('Frozen values are used in the bulletin and ranking; records changed later are listed separately.')}</span></form></May>}
         <div className="grid gap-3 md:grid-cols-[260px_1fr]">
           <div className="card flex flex-col items-center justify-center p-4 text-center">
             <p className="kicker">{tx('Composite KPI score')}</p><div className="my-4"><Dial pct={composite ?? 0} value={composite === null ? '—' : fmtNum(composite, 1)} size={184} bad={composite !== null && composite < 65} /></div>
@@ -109,10 +111,10 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                   <tr key={i.ref_id + i.label}><td><Link href={i.href} className="font-mono text-[12px] text-gold">{i.label}</Link><p className="max-w-[220px] truncate text-[11px] text-muted">{i.sub}</p></td><td className="text-[12px]">{i.why}</td><td className="text-end font-mono">{isDay(sel.d.code) ? tx('{n} d', { n: fmtNum(i.amount, 0) }) : M(i.amount)}</td>
                     <td className="text-end font-mono text-[12px] text-ok">{isDay(sel.d.code) ? '—' : <>{N(ifC)} / {N(ifA)}</>}</td>
                     <td><details><summary className="cursor-pointer text-[11px] text-gold">{tx('explain')}</summary>
-                      <form action={addKpiNote} className="mt-1 w-64 space-y-1"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><input type="hidden" name="kpi_code" value={sel.d.code} /><input type="hidden" name="ref_type" value={i.ref_type} /><input type="hidden" name="ref_id" value={i.ref_id} /><input type="hidden" name="ref_label" value={i.label} />
+                      <May write={may('kpi_notes')} hide><form action={addKpiNote} className="mt-1 w-64 space-y-1"><input type="hidden" name="project_id" value={prj.id} /><input type="hidden" name="period" value={period} /><input type="hidden" name="kpi_code" value={sel.d.code} /><input type="hidden" name="ref_type" value={i.ref_type} /><input type="hidden" name="ref_id" value={i.ref_id} /><input type="hidden" name="ref_label" value={i.label} />
                         <select name="kind" className="input !py-1 text-[12px]"><option value="explanation">{tx('Description')}</option><option value="dispute">{tx('Objection (exclude from score)')}</option></select>
                         <select name="reason_code" className="input !py-1 text-[12px]">{REASONS.map(([k2, l]) => <option key={k2} value={k2}>{l}</option>)}</select>
-                        <textarea name="body" required className="input !py-1 text-[12px]" placeholder={tx('Note')} /><button className="btn-gold !py-1 text-[12px]">{tx('Save')}</button></form></details></td></tr>); })}</tbody></table></div>
+                        <textarea name="body" required className="input !py-1 text-[12px]" placeholder={tx('Note')} /><button className="btn-gold !py-1 text-[12px]">{tx('Save')}</button></form></May></details></td></tr>); })}</tbody></table></div>
               {!bad.length && <p className="text-sm text-ok">{tx('No record lowers the score on this criterion.')}</p>}
             </section>
             <section className="space-y-3">
@@ -122,7 +124,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                 <ul className="mt-2 space-y-2 text-[12px]">{(notes ?? []).map((n) => (
                   <li key={n.id} className="rounded-lg border border-border p-2"><div className="flex items-center gap-2"><span className="font-mono text-gold">{n.kpi_code}</span><b>{n.ref_label}</b><span className="text-muted">· {REASONS.find((r) => r[0] === n.reason_code)?.[1]}</span><span className={`ms-auto pill ${n.status === 'accepted' ? 'border-ok text-ok' : n.status === 'rejected' ? 'border-danger text-danger' : 'border-border text-muted'}`}>{n.kind === 'dispute' ? 'itiraz' : tx('explanation')} · {({ open: tx('open'), accepted: 'kabul', rejected: 'ret' } as any)[n.status]}</span></div>
                     <p className="mt-1">{n.body}</p>
-                    {n.status === 'open' && ['admin', 'manager'].includes(profile.role) && <div className="mt-1 flex gap-2">{['accepted', 'rejected'].map((t) => <form key={t} action={decideKpiNote}><input type="hidden" name="id" value={n.id} /><input type="hidden" name="to" value={t} /><button className="text-[11px] text-gold">{t === 'accepted' ? tx('Accept') : tx('Reject')}</button></form>)}</div>}</li>))}</ul>
+                    {n.status === 'open' && ['admin', 'manager'].includes(profile.role) && <div className="mt-1 flex gap-2">{['accepted', 'rejected'].map((t) => <May key={t} write={may('kpi_notes')}><form key={t} action={decideKpiNote}><input type="hidden" name="id" value={n.id} /><input type="hidden" name="to" value={t} /><button className="text-[11px] text-gold">{t === 'accepted' ? tx('Accept') : tx('Reject')}</button></form></May>)}</div>}</li>))}</ul>
                 {!notes?.length && <p className="text-[12px] text-muted">{tx('No notes for this period.')}</p>}</div>
             </section>
           </div>)}
