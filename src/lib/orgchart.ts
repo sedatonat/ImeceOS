@@ -16,6 +16,8 @@ export type OrgNode = {
   budget?: { pct: number; spent: string; total: string; left: string };
   lists: { title: string; empty?: string; items: Item[] }[];
   link?: { href: string; label: string };
+  /** Active people below this box: office staff and workers on the timesheet (org_headcount, 0178). */
+  people?: { staff: number; worker: number };
 };
 
 type Po = { id: string; number: string; title: string; delivery_date: string; project_id: string; vendors: { name: string } | null };
@@ -60,7 +62,7 @@ type Dept = { key: string; title: string; show: boolean; tone: CardTone; main: s
 export async function orgChart(s: SupabaseClient, orgName: string, access: Awaited<ReturnType<typeof boardAccess>>, mods: Mod[] = []) {
   const today = todayIst();
   // group_name is queried separately: if the column is not there yet the chart still opens, projects show as "Ungrouped".
-  const [d, gr, po, shp, rfq, inv, cnt] = await Promise.all([
+  const [d, gr, po, shp, rfq, inv, cnt, hc] = await Promise.all([
     portfolioData(s),
     s.from('projects').select('id, group_name'),
     s.from('po').select('id, number, title, delivery_date, project_id, vendors(name)').eq('status', 'approved').not('delivery_date', 'is', null).order('delivery_date').limit(500),
@@ -68,7 +70,12 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
     s.from('rfq_r').select('project_id').eq('status', 'open'),
     s.from('invoices').select('project_id, status').in('status', ['received', 'matched', 'exception']),
     s.rpc('org_module_counts'),
+    s.rpc('org_headcount'),
   ]);
+  // Headcount: rows per project and department; a project's total also holds people without a department (project manager).
+  const heads = (hc.data ?? []) as { project_id: string | null; dept: string | null; staff: number; worker: number }[];
+  const people = (keep: (h: (typeof heads)[number]) => boolean) => heads.filter(keep).reduce((a, h) => ({ staff: a.staff + Number(h.staff), worker: a.worker + Number(h.worker) }), { staff: 0, worker: 0 });
+  const inProject = (ids: Set<string>, depts?: string[]) => people((h) => !!h.project_id && ids.has(h.project_id) && (!depts || (h.dept != null && depts.includes(h.dept))));
   const groupOf = new Map<string, string>(((gr.data ?? []) as any[]).map((p) => [p.id, p.group_name || tx('Ungrouped')]));
   const pos = (po.data ?? []) as unknown as Po[];
   const ships = (shp.data ?? []) as { project_id: string; status: string }[];
@@ -111,12 +118,12 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
   const firm = access.top ? total(active) : hidden();
   nodes.push({ id: 'f', parent: null, level: 'Firma', title: orgName || tx('Company'), line: tx('{n} active projects', { n: active.length }), ...firm,
     lists: access.top ? [{ title: tx('Groups'), items: groups.map((g) => childRow(`g:${g}`, g, inGroup(g))) }, ...firm.lists] : [],
-    link: access.top ? { href: '/app/management', label: tx('All projects dashboard') } : undefined });
+    link: access.top ? { href: '/app/management', label: tx('All projects dashboard') } : undefined, people: people(() => true) });
 
   for (const g of groups) {
     const rows = inGroup(g);
     const t = access.top ? total(rows) : hidden();
-    nodes.push({ id: `g:${g}`, parent: 'f', level: 'Grup', title: g, line: tx('{n} projects', { n: rows.length }), ...t,
+    nodes.push({ id: `g:${g}`, parent: 'f', level: 'Grup', title: g, line: tx('{n} projects', { n: rows.length }), ...t, people: inProject(new Set(rows.map((r) => r.id))),
       lists: access.top ? [{ title: tx('Projects'), items: rows.map((r) => childRow(r.id, r.name, [r])) }, ...t.lists] : [] });
 
     for (const r of rows) {
@@ -163,9 +170,9 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
       const depts = [supply, ...all.filter((x) => !CHAIN.includes(x.key))];
       nodes.push({ id: r.id, parent: `g:${g}`, level: 'Proje', title: r.name, line: r.job_no, ...t,
         lists: full ? [{ title: tx('Departments'), items: depts.map((x) => row(`${r.id}:${x.key}`, x)) }, ...t.lists] : [],
-        link: full ? { href: `/app/management/${r.id}`, label: tx('Project dashboard') } : undefined });
+        link: full ? { href: `/app/management/${r.id}`, label: tx('Project dashboard') } : undefined, people: inProject(ids) });
       for (const [x, parent, level] of [...depts.map((x) => [x, r.id, 'Departman'] as const), ...chain.map((x) => [x, `${r.id}:supply`, 'Modul'] as const)]) {
-        nodes.push({ id: `${parent}:${x.key}`, parent, level, title: x.title,
+        nodes.push({ id: `${parent}:${x.key}`, parent, level, title: x.title, people: inProject(ids, x.key === 'supply' ? CHAIN : [x.key]),
           ...(x.show ? { line: x.main, tone: x.tone, status: status(x.tone), tiles: x.tiles, lists: x.lists, link: x.link, pct: x.key === 'ma' ? r.usedPct ?? undefined : undefined, budget: x.key === 'ma' ? (t as Partial<OrgNode>).budget : undefined } : { line: tx('No permission'), ...hidden() }) });
       }
     }

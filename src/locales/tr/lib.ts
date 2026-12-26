@@ -2890,4 +2890,6 @@ export const lib: Record<string, string> = {
   'The TradeArtery list came back empty; no sync was done.': 'TradeArtery listesi boş geldi; eşitleme yapılmadı.',
   'Removed from the TradeArtery directory': 'TradeArtery rehberinden kaldırıldı',
   'This account is read-only; data cannot be added.': 'Bu hesap salt okunur; veri eklenemez.',
+  '{n} staff': '{n} staff',
+  '{n} workers': '{n} işçi',
 };
