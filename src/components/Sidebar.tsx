@@ -286,7 +286,7 @@ export default function Sidebar({ groups: given, menus, stars: kept, app, apps, 
         {/* Messenger: fixed at the bottom of the menu, whichever module is open. */}
         <Link href="/app/messages" aria-current={path.startsWith('/app/messages') ? 'page' : undefined} className={`relief-sm mb-2 flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold !no-underline ${path.startsWith('/app/messages') ? 'bg-gold text-on-gold' : 'bg-surface text-gold hover:brightness-110'}`}>
           <I.MessageCircle size={16} aria-hidden="true" /><span className="flex-1">{tx('Messages')}</span>
-          {msg ? <span aria-label={tx('{n} unread', { n: msg })} className={`rounded-full px-1.5 text-[11px] font-bold ${path.startsWith('/app/messages') ? 'bg-on-gold text-gold' : 'bg-gold text-on-gold'}`}>{msg > 99 ? '99+' : msg}</span> : null}
+          {msg ? <span aria-label={tx('{n} unread', { n: msg })} className={`rounded-full px-1.5 text-[11px] font-bold ${path.startsWith('/app/messages') ? 'bg-canvas text-ink' : 'bg-gold text-on-gold'}`}>{msg > 99 ? '99+' : msg}</span> : null}
         </Link>
         {/* Raised tiles: notifications, what's new and, for admins, management. */}
         <div className={`mb-2 grid gap-2 ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
