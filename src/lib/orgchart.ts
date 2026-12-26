@@ -26,6 +26,9 @@ type Po = { id: string; number: string; title: string; delivery_date: string; pr
 const OWN = ['supply', 'procurement', 'logistics', 'maliyet', 'qaqc'];
 /** Departments that sit under the Supply Chain box of a project. */
 const CHAIN = ['sa', 'lo', 'wms'];
+/** Boxes that are tools, not teams, and work that only the head office does (org_headcount gives head-office people the same department keys). */
+const TOOLS = ['gorev', 'rapor', 'anaveri', 'edoc'];
+const HEAD_OFFICE = ['tender', 'property', 'financing', 'ventures', 'land'];
 export type Mod = { key: string; name: string; desc: string; home: string };
 
 /** Lower-cases the first letter only, so abbreviations inside a label (HSE, NCR) stay as they are. */
@@ -76,6 +79,10 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
   const heads = (hc.data ?? []) as { project_id: string | null; dept: string | null; staff: number; worker: number }[];
   const people = (keep: (h: (typeof heads)[number]) => boolean) => heads.filter(keep).reduce((a, h) => ({ staff: a.staff + Number(h.staff), worker: a.worker + Number(h.worker) }), { staff: 0, worker: 0 });
   const inProject = (ids: Set<string>, depts?: string[]) => people((h) => !!h.project_id && ids.has(h.project_id) && (!depts || (h.dept != null && depts.includes(h.dept))));
+  // A department box: the people of the site; for work done only at the head office, the people there. Tools (tasks, reports, master data) have no staff of their own.
+  const headsOf = (ids: Set<string>, key: string) => (TOOLS.includes(key) ? undefined
+    : HEAD_OFFICE.includes(key) ? people((h) => !h.project_id && h.dept === key)
+    : inProject(ids, key === 'supply' ? CHAIN : [key]));
   const groupOf = new Map<string, string>(((gr.data ?? []) as any[]).map((p) => [p.id, p.group_name || tx('Ungrouped')]));
   const pos = (po.data ?? []) as unknown as Po[];
   const ships = (shp.data ?? []) as { project_id: string; status: string }[];
@@ -172,7 +179,7 @@ export async function orgChart(s: SupabaseClient, orgName: string, access: Await
         lists: full ? [{ title: tx('Departments'), items: depts.map((x) => row(`${r.id}:${x.key}`, x)) }, ...t.lists] : [],
         link: full ? { href: `/app/management/${r.id}`, label: tx('Project dashboard') } : undefined, people: inProject(ids) });
       for (const [x, parent, level] of [...depts.map((x) => [x, r.id, 'Departman'] as const), ...chain.map((x) => [x, `${r.id}:supply`, 'Modul'] as const)]) {
-        nodes.push({ id: `${parent}:${x.key}`, parent, level, title: x.title, people: inProject(ids, x.key === 'supply' ? CHAIN : [x.key]),
+        nodes.push({ id: `${parent}:${x.key}`, parent, level, title: x.title, people: headsOf(ids, x.key),
           ...(x.show ? { line: x.main, tone: x.tone, status: status(x.tone), tiles: x.tiles, lists: x.lists, link: x.link, pct: x.key === 'ma' ? r.usedPct ?? undefined : undefined, budget: x.key === 'ma' ? (t as Partial<OrgNode>).budget : undefined } : { line: tx('No permission'), ...hidden() }) });
       }
     }
