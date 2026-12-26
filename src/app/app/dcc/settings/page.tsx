@@ -1,4 +1,5 @@
 import { loadEff } from '@/lib/perms';
+import { canWrite } from '@/lib/rights';
 import { DCC_MOD } from '@/lib/dcc';
 import { Select } from '@/components/ui';
 import { tx, L } from '@/lib/tx';
@@ -22,7 +23,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { t
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : 'orgs';
   const p = curProject();
   // Read only for another company, and for a person whose job does not include these settings (the actions ask the same).
-  const ro = !org.is_home || !(await loadEff(s, user.id, profile.role)).can(DCC_MOD.settings, 'edit');
+  const ro = !org.is_home || !(await loadEff(s, user.id, profile.role)).can(DCC_MOD.settings, 'edit') || !(await canWrite(s, ['dc_orgs']))('dc_orgs');
   const cfg = await loadCfg(s, p || null);
   return (
     <div>
