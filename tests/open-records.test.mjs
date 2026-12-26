@@ -86,3 +86,35 @@ test('the older guards answer the same question (0177)', async () => {
   for (const x of ['fin_direct_costs', 'mr:create', 'shipments:create', 'vendors']) assert.ok(own.includes(x), x);
   for (const x of ['@org_admin', '@equipment', '@quality']) assert.ok(!own.includes(x), x);
 });
+
+test('settings, reviews, letters, milestones and meetings ask for a permission too (0178)', async () => {
+  const [{ id: project }] = await q(`insert into projects(org_id, job_no, name) values ($1, '26080', 'Third') returning id`, [org]);
+  await as(worker, 'select dc_ensure_home()');
+  // The settings: the everyday profile keeps them, a reader gets nothing through.
+  const [{ id: firm }] = await as(worker, `insert into dc_orgs(code, name, kind) values ('ZZF', 'Sample firm', 'vendor') returning id`);
+  await as(worker, `insert into dc_project_orgs(project_id, org_id) values ($1, $2)`, [project, firm]);
+  await assert.rejects(as(reader, `update dc_orgs set name = 'x' where id = $1`, [firm]), refused);
+  await assert.rejects(as(reader, `insert into dc_lists(list_key, code, label) values ('discipline', 'ZZ', 'x')`), refused);
+  await assert.rejects(as(reader, `delete from dc_project_orgs where org_id = $1`, [firm]), refused);
+  // A review: refused to a reader, open to the same person once asked in it; taking lines out stays closed.
+  const [{ id: home }] = await q(`select id from dc_orgs where is_home and org_id = $1`, [org]);
+  const [{ id: review }] = await q(`insert into dc_reviews(org_id, project_id, number, title, initiator_org) values ($1, $2, 'RVW-ZZ', 'Sample', $3) returning id`, [org, project, home]);
+  const step = `insert into dc_review_steps(review_id, seq, name) values ('${review}', 1, 'Check') returning id`;
+  await assert.rejects(as(reader, step), refused);
+  const [{ id: s1 }] = await as(worker, step);
+  await as(worker, `insert into dc_review_tasks(review_id, step_id, user_id) values ($1, $2, $3)`, [review, s1, reader]);
+  assert.equal((await as(reader, `update dc_review_steps set name = 'Checked' where id = $1 returning id`, [s1])).length, 1);
+  await assert.rejects(as(reader, `delete from dc_review_steps where id = $1`, [s1]), refused);
+  // A letter: marked as read by the person himself, sent on by nobody without the right.
+  const [{ id: mail }] = await q(`insert into dc_mail(org_id, project_id, number, mail_type, subject, from_org, status) select $1, $2, 'ZZ-1', code, 'Sample', $3, 'sent' from dc_mail_types limit 1 returning id`, [org, project, home]);
+  await as(worker, `insert into dc_mail_recipients(mail_id, kind, user_id, org_id) values ($1, 'to', $2, $4), ($1, 'cc', $3, $4)`, [mail, reader, worker, home]);
+  assert.equal((await as(reader, `update dc_mail_recipients set read_at = now() where mail_id = $1 and user_id = $2 returning id`, [mail, reader])).length, 1);
+  await assert.rejects(as(reader, `update dc_mail_recipients set read_at = null where mail_id = $1 and user_id = $2`, [mail, worker]), refused);
+  await assert.rejects(as(reader, `insert into dc_mail_recipients(mail_id, kind, user_id, org_id) values ($1, 'to', $2, $3)`, [mail, nobody, home]), refused);
+  // Milestones and meetings.
+  const [{ id: po }] = await q(`insert into po(org_id, project_id, number, title, created_by) values ($1, $2, 'PO-ZZ', 'Sample', $3) returning id`, [org, project, worker]);
+  await as(worker, `insert into milestones(doc_type, doc_id, title) values ('po', $1, 'Test at the works')`, [po]);
+  await assert.rejects(as(reader, `insert into milestones(doc_type, doc_id, title) values ('po', $1, 'x')`, [po]), refused);
+  assert.deepEqual((await as(reader, `select core_can_write($1) as t`, [['dc_orgs', 'dc_wf_templates', 'milestones', 'vdr_items', 'tm_meetings', 'tm_items:create', 'expediting_log:create']]))[0].t, []);
+  assert.equal((await as(worker, `select core_can_write($1) as t`, [['dc_orgs', 'dc_wf_templates', 'milestones', 'vdr_items', 'tm_meetings', 'tm_items:create', 'expediting_log:create']]))[0].t.length, 7);
+});

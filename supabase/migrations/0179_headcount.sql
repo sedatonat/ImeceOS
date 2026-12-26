@@ -1,4 +1,4 @@
--- 0178: headcount on the organisation chart. Active people per project and department, split into staff (office, engineers)
+-- 0179: headcount on the organisation chart. Active people per project and department, split into staff (office, engineers)
 -- and workers (crafts on the timesheet). Counts only, no names: everybody who can open the chart may see them.
 -- The department follows the job title; the keys are those of the chart (src/lib/orgchart.ts). People without a project are the head office.
 create or replace function public.org_headcount()
@@ -30,4 +30,4 @@ $$;
 revoke all on function public.org_headcount() from public, anon;
 grant execute on function public.org_headcount() to authenticated;
 
-insert into ops.schema_versions(version) values ('0178_headcount') on conflict do nothing;
+insert into ops.schema_versions(version) values ('0179_headcount') on conflict do nothing;

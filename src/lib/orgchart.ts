@@ -16,7 +16,7 @@ export type OrgNode = {
   budget?: { pct: number; spent: string; total: string; left: string };
   lists: { title: string; empty?: string; items: Item[] }[];
   link?: { href: string; label: string };
-  /** Active people below this box: office staff and workers on the timesheet (org_headcount, 0178). */
+  /** Active people below this box: office staff and workers on the timesheet (org_headcount, 0179). */
   people?: { staff: number; worker: number };
 };
 
