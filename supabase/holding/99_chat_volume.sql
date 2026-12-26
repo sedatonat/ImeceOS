@@ -142,7 +142,7 @@ declare
   day0 timestamptz := (p_day::timestamp + interval '4 hours 30 minutes') at time zone 'UTC';
 begin
   if exists (select 1 from demo_feed.chat_days where run_day = p_day) then return 0; end if;
-  create temp table if not exists chat_out (id uuid, channel_id uuid, author uuid, body text, reply_to uuid, at timestamptz) on commit drop;
+  create temp table if not exists chat_out (id uuid, channel_id uuid, author uuid, body text, reply_to uuid, t_at timestamptz) on commit drop;
   truncate chat_out;
 
   -- 1. Conversations on every working site (people on the timesheet in the last week).
@@ -254,7 +254,7 @@ begin
   end loop;
 
   insert into msg_messages(id, org_id, channel_id, author_employee_id, body, reply_to, source, created_at)
-  select id, org, channel_id, author, body, reply_to, 'demo', at from chat_out order by at;
+  select c.id, org, c.channel_id, c.author, c.body, c.reply_to, 'demo', c.t_at from chat_out c order by c.t_at;
   get diagnostics cnt = row_count;
   insert into demo_feed.chat_days values (p_day, cnt);
   return cnt;
