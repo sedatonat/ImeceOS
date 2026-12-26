@@ -2,7 +2,7 @@
 -- logistics and store clerks, cost control, timekeepers, HR and admin, a camp with cooks and cleaners, IT, document control,
 -- a technical office, quantity surveyors, commissioning engineers, a workshop, accountants and a workplace doctor.
 -- This file adds them to every working site, a mobilisation team to the projects that have not started building yet,
--- and the head-office people of financing, business development and land. Insert only, fixed ids (1a000000-…-0009xxxxxxxx), safe to run twice.
+-- (only its office team while the project is still in its tender), and the head-office people of financing, business development and land. Insert only, fixed ids (1a000000-…-0009xxxxxxxx), safe to run twice.
 -- Departments follow the job title (org_headcount, 0180).
 begin;
 create or replace function pg_temp.h(n bigint, salt text) returns int language sql immutable as $$ select (hashtext(salt||n)::bigint & 2147483647)::int $$;
@@ -23,7 +23,8 @@ insert into role values
 
 -- Which kind of team each project gets: a working site (people on the timesheet) or a mobilisation team (active, nobody yet).
 create temp table site on commit drop as
-select p.id, p.job_no, p.unit_id, p.country, p.org_id,
+select p.id, p.job_no, coalesce(p.unit_id, 'a0000000-0000-4000-8000-000000000002'::uuid) as unit_id, p.country, p.org_id,
+       exists (select 1 from fin_prime_contracts pc where pc.project_id = p.id) as signed,
        case when exists (select 1 from hr_employees e where e.project_id = p.id and (e.end_date is null or e.end_date >= current_date)) then 'big' else 'mob' end as kind,
        -- power plants need more commissioning engineers and a bigger workshop
        case when p.name ~* '(santral|rafineri|power|refinery)' then 3 else 1 end as plant
@@ -32,6 +33,8 @@ from projects p where p.org_id = '417b4d1a-b55f-47ac-bb4f-d5ffb7b00cc2' and p.is
 create temp table e on commit drop as
 select row_number() over (order by s.job_no, r.title, k) + 900000 as n, s.id as project_id, s.unit_id, s.country, s.job_no, r.title, r.worker
 from site s join role r on (case s.kind when 'big' then r.big * case when r.title ~ '(Devreye Alma|Atölye Ustası)' then s.plant else 1 end else r.mob end) > 0
+  -- a project still in its tender has an office team, nobody on the ground yet
+  and (s.kind = 'big' or s.signed or not r.worker)
 cross join lateral generate_series(1, case s.kind when 'big' then r.big * case when r.title ~ '(Devreye Alma|Atölye Ustası)' then s.plant else 1 end else r.mob end) k;
 
 -- Head office: financing, business development and land had nobody.

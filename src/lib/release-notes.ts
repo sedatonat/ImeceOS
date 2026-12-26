@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 76, date: '2026-12-26', note: 'No box of the organisation chart is empty any more. Every site now has its own purchasing, logistics, warehouse, accounting, personnel, timekeeping, camp, IT, document, technical office and progress payment people, and projects still in their tender have a first team. Department boxes count the people by their job.' },
   { rev: 75, date: '2026-12-26', note: 'The boxes of the organisation chart show long names in full, on two lines. Office staff and workers are marked with two small icons.' },
   { rev: 74, date: '2026-12-26', note: 'The organisation chart shows on every box how many people work there: the total, and below it the office staff and the workers on the timesheet.' },
   { rev: 73, date: '2026-12-26', note: 'The settings of document control are now protected behind the page as well: companies, distribution, lists and templates change only with a permission of their own. Reviews, vendor documents, recipients of letters, order milestones and meetings follow the same rule. Everybody still answers a review that was sent to them and follows a card for themselves.' },

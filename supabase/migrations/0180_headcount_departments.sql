@@ -16,7 +16,7 @@ language sql stable security definer set search_path = public as $$
               when e.title ~* '(depo|ambar|warehouse|store)' then 'wms'
               when e.title ~* '(kalite|quality)' then 'ka'
               when e.title ~* '(planlama|maliyet|plann|cost)' then 'ma'
-              when e.title ~* '(İSG|ISG|işyeri hekimi|hse|safety)' then 'hse'
+              when e.title ~* '(İSG|ISG|işyeri hekimi|İşyeri Hekimi|hse|safety)' then 'hse'
               when e.title ~* '(puantaj|bordro|timekeep|payroll)' then 'payroll'
               when e.title ~* '(kamp|aşçı|yemekhane|temizlik|camp|cook|cleaner)' then 'camp'
               when e.title ~* '(devreye alma|commission)' then 'completions'
@@ -24,15 +24,15 @@ language sql stable security definer set search_path = public as $$
               when e.title ~* '(makin|operatör|operator|machine|equipment)' then 'equipment'
               when e.title ~* '(finansman|hazine|financ|treasury)' then 'financing'
               when e.title ~* '(muhasebe|account)' then 'acc'
-              when e.title ~* '(insan kaynak|idari|human|admin)' then 'hr'
-              when e.title ~* '(bilgi teknoloj|IT )' then 'it'
+              when e.title ~* '(insan kaynak|İnsan Kaynak|idari|İdari|human|admin)' then 'hr'
+              when e.title ~* '(bilgi teknoloj|Bilgi Teknoloj|IT )' then 'it'
               when e.title ~* '(doküman|arşiv|document)' then 'dokuman'
               when e.title ~* '(tasarım|teknik ofis|design|technical office)' then 'design'
               when e.title ~* '(hakediş|metraj|sözleşme|hukuk|contract|quantity|legal)' then 'contracts'
               when e.title ~* '(teklif|tender|estimat)' then 'tender'
               when e.title ~* '(kamulaştırma|arsa|land)' then 'land'
               when e.title ~* '(gayrimenkul|property)' then 'property'
-              when e.title ~* '(iş geliştirme|ortaklık|venture|business dev)' then 'ventures'
+              when e.title ~* '(iş geliştirme|İş Geliştirme|ortaklık|Ortaklık|venture|business dev)' then 'ventures'
               when e.title ~* '(proje müdürü|project manager|genel müdür|direktör|director|yönetim kurulu|koordinatör|asistan)' then null
               when e.project_id is null then null
               else 'saha' end,

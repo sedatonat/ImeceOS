@@ -91,4 +91,6 @@ export const releaseNotes: Record<string, string> = {
   'The organisation chart shows on every box how many people work there: the total, and below it the office staff and the workers on the timesheet.': 'Organizasyon şemasında her kutu orada kaç kişinin çalıştığını gösteriyor: toplam, altında staff ve puantajlı işçi sayısı.',
   'The boxes of the organisation chart show long names in full, on two lines. Office staff and workers are marked with two small icons.':
     'Organizasyon şemasındaki kutularda uzun adlar artık iki satırda tam okunuyor. Personel ve işçi sayıları iki küçük ikonla gösteriliyor.',
+  'No box of the organisation chart is empty any more. Every site now has its own purchasing, logistics, warehouse, accounting, personnel, timekeeping, camp, IT, document, technical office and progress payment people, and projects still in their tender have a first team. Department boxes count the people by their job.':
+    'Organizasyon şemasında artık boş kutu yok. Her şantiyenin kendi satın alma, lojistik, depo, muhasebe, personel, puantaj, kamp, bilgi işlem, doküman, teknik ofis ve hakediş ekibi var; teklif aşamasındaki projelerin de ilk ekibi kuruldu. Departman kutuları kişileri unvanlarına göre sayıyor.',
 };
