@@ -194,6 +194,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
       supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').order('first_name'),
       t === 'po' ? supabase.from('po_lines_r').select('ros_date, deleted').eq('po_id', id).not('ros_date', 'is', null) : Promise.resolve({ data: [] as any[] }),
     ]);
+    const mayPlan = (await canWrite(supabase, ['milestones']))('milestones');
     // ROS of the order = earliest ROS of its live lines; a forecast after it puts the milestone at risk.
     const ros = ((rl ?? []) as any[]).filter((l) => !l.deleted).map((l) => l.ros_date as string).sort()[0] ?? null;
     const who = (u?: string | null) => { const p = (ppl ?? []).find((x: any) => x.id === u); return p ? displayName(p) : '—'; };
@@ -201,6 +202,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     const ST: Record<string, [string, string]> = { done: ['border-ok/50 text-ok', tx('Milestone done')], late: ['border-danger/50 text-danger', tx('Delayed')], at_risk: ['border-warn/50 text-warn', tx('After ROS')], ok: ['border-border text-muted', tx('Still waiting')] };
     const People = ({ name, value }: { name: string; value?: string | null }) => <select name={name} defaultValue={value ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('Responsible')}…</option>{(ppl ?? []).map((p: any) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select>;
     return (
+      <May write={mayPlan}>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card overflow-x-auto p-4 lg:col-span-2">
           <p className="kicker">{tx('Milestones')}{ros ? ` · ROS ${fmtDate(ros)}` : ''}</p>
@@ -254,6 +256,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
           </section>
         </div>
       </div>
+      </May>
     );
   }
 
@@ -379,6 +382,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
     );
   }
   if (tab === 'takip' && t === 'po') {
+    const may = await canWrite(supabase, ['expediting_log:create', 'vdr_items']);
     const { addExpLog, addVdr, updateVdr } = await import('@/app/app/expediting/actions');
     const [{ data: log }, { data: vdr }] = await Promise.all([
       supabase.from('expediting_log').select('*').eq('po_id', id).order('created_at', { ascending: false }),
@@ -389,20 +393,21 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
         <section className="card p-4">
           <p className="kicker">{tx('Expediting log · all contact with the vendor')}</p>
-          <form action={addExpLog} className="mt-2 grid gap-2 sm:grid-cols-4"><input type="hidden" name="po_id" value={id} />
+          <May write={may('expediting_log:create')} hide><form action={addExpLog} className="mt-2 grid gap-2 sm:grid-cols-4"><input type="hidden" name="po_id" value={id} />
             <select name="kind" className="input"><option value="call">{tx('Phone')}</option><option value="email">{tx('Email')}</option><option value="visit">{tx('Factory visit')}</option><option value="note">{tx('Note')}</option></select>
             <select name="risk" className="input"><option value="">{tx('No risk')}</option><option value="low">{tx('Low')}</option><option value="medium">{tx('Medium')}</option><option value="high">{tx('High (ROS at risk)')}</option></select>
             <DateField name="next_action_date" title={tx('Next follow-up')} className="input" />
             <button className="btn-ghost">{tx('Save')}</button>
-            <textarea name="body" required rows={2} placeholder={tx('Summary of the contact, production status, new ETA…')} className="input sm:col-span-4" /></form>
+            <textarea name="body" required rows={2} placeholder={tx('Summary of the contact, production status, new ETA…')} className="input sm:col-span-4" /></form></May>
           <ul className="mt-3 space-y-2 text-sm">{(log ?? []).map((l: any) => <li key={l.id} className="rounded-lg bg-surface-2/60 p-2"><p className="text-[11px] text-muted">{fmtDateTime(l.created_at)} · {({ call: tx('Phone'), email: tx('Email'), visit: tx('Factory visit'), note: tx('Note') } as Record<string, string>)[l.kind] ?? l.kind}{l.risk ? ` · ${tx('risk')} ${({ high: tx('High'), medium: tx('Medium'), low: tx('Low') } as Record<string, string>)[l.risk] ?? l.risk}` : ''}{l.next_action_date ? ` · ${tx('Next follow-up')} ${fmtDate(l.next_action_date)}` : ''}</p><p>{l.body}</p></li>)}</ul>
         </section>
         <section className="card overflow-x-auto p-4">
           <p className="kicker">{tx('Vendor document list (VDR)')}</p>
+          <May write={may('vdr_items')}>
           <form action={addVdr} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="po_id" value={id} />
             <select name="set" className="input !w-48"><option value="">{tx('Single document')}</option><option value="equipment">{tx('Set: equipment')}</option><option value="material">{tx('Set: material')}</option><option value="service">{tx('Set: service / subcontractor')}</option></select>
             <input name="code" placeholder={tx('Code')} className="input !w-20" /><input name="title" placeholder={tx('Title')} className="input !w-44" /><DateField name="due_date" className="input !w-36" /><button className="btn-ghost">{tx('Add')}</button></form>
-          <table className="tbl mt-2"><thead><tr><th>{tx('Code')}</th><th>{tx('Vendor document name')}</th><th>{tx('Target date')}</th><th>{tx('Submitted')}</th><th>Rev</th><th>{tx('Review status')}</th><th /></tr></thead>
+          <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Code')}</th><th>{tx('Vendor document name')}</th><th>{tx('Target date')}</th><th>{tx('Submitted')}</th><th>Rev</th><th>{tx('Review status')}</th><th /></tr></thead>
             <tbody>{(vdr ?? []).map((v: any) => (
               <tr key={v.id} className={!v.submitted_date && v.due_date && v.due_date < today ? 'text-danger' : ''}>
                 <td className="font-mono">{v.code}</td><td>{v.title}</td><td>{fmtDate(v.due_date)}</td>
@@ -410,7 +415,8 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
                 <td><input form={'v' + v.id} name="rev" defaultValue={v.rev ?? ''} className="input !w-12 !py-0.5" /></td>
                 <td><select form={'v' + v.id} name="review_code" defaultValue={v.review_code ?? ''} className="input !w-36 !py-0.5"><option value="">—</option><option value="A">{tx('A · approved')}</option><option value="B">{tx('B · approved with comments')}</option><option value="C">{tx('C · rejected, resubmit')}</option><option value="D">{tx('D · for information')}</option></select></td>
                 <td><form id={'v' + v.id} action={updateVdr}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="po_id" value={id} /><button className="text-[12px] text-gold">{tx('Save')}</button></form></td>
-              </tr>))}</tbody></table>
+              </tr>))}</tbody></table></div>
+          </May>
           {!vdr?.length && <p className="mt-2 text-sm text-muted">{tx('No expected documents defined.')}</p>}
         </section>
       </div>
