@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { runGrid, cellText } from '@/lib/grid';
+import { runGrid, gridColumns, cellText } from '@/lib/grid';
 import { GRIDS } from '@/lib/grids';
 import { findGrid, DESIGN_KEY, designChoice, designParams } from '@/lib/report-defs';
 import { xlsx } from '@/lib/xlsx';
@@ -19,8 +19,8 @@ export async function GET(req: NextRequest) {
   const design = sp.g === DESIGN_KEY ? designChoice((k) => req.nextUrl.searchParams.getAll(k)) : null;
   const { rows, error } = await runGrid(supabase, scoped, design ? { ...sp, ...designParams(design) } : sp, true);
   if (error) return new NextResponse(error, { status: 500 });
-  const hide = new Set((req.cookies.get(`grid_hide_${def.key}`)?.value ?? '').split('.'));
-  const cols = design ? design.cols.map((k) => def.columns.find((c) => c.key === k)!) : def.columns.filter((c) => !c.hidden && !hide.has(c.key));
+  // A file holds every column until the reader has picked some; the short first list is only for the screen.
+  const cols = design ? design.cols.map((k) => def.columns.find((c) => c.key === k)!) : gridColumns({ ...def, first: undefined }, req.cookies.get(`grid_hide_${def.key}`)?.value).cols;
   if (sp.fmt === 'xlsx') {
     const body = xlsx([cols.map((c) => c.label), ...rows.map((r) => cols.map((c) => (c.type === 'num' && r[c.key] != null ? Number(r[c.key]) : cellText(c, r[c.key]))))], def.title);
     return new NextResponse(new Uint8Array(body), { headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': `attachment; filename="ImeceOS-${def.key}.xlsx"` } });

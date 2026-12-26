@@ -1,4 +1,6 @@
 import { dbMessage } from '@/lib/db-message';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import { requireActive } from '@/lib/session';
 import { Pill, Section } from '@/components/ui';
@@ -12,7 +14,7 @@ const TABS: [string, string][] = L([['PENDING', 'Awaiting sign-up'], ['ACCEPTED'
 
 /** External user invitation (Q-22): consultant, employer, subcontractor, vendor, authority. One by one or in bulk (paste list / CSV).
  *  An admin invitation is pre-approval (the account opens immediately); with a Quality team invitation the account opens after admin approval and is linked to the company and projects then. */
-export default async function Invites({ searchParams: sp }: { searchParams: { s?: string; batch?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Invites({ searchParams: sp }: { searchParams: { all?: string; s?: string; batch?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase, profile } = await requireActive();
   const { data: can, error } = await supabase.rpc('user_invite_can');
   if (error) return <NotInstalled />;
@@ -72,7 +74,7 @@ export default async function Invites({ searchParams: sp }: { searchParams: { s?
           {!list.length ? <div className="p-4"><Empty t={tx('No invitations')} text={tx('Invite one person or a list with the form on the left.')} /></div> : (
             <div className="overflow-x-auto"><table className="tbl">
               <thead><tr><th>{tx('Person')}</th><th>{tx('Company · party')}</th><th>{tx('Projects')}</th><th>{tx('Status')}</th><th>{tx('Invitation')}</th><th /></tr></thead>
-              <tbody>{list.map((r) => (
+              <tbody>{firstRows(list, sp).map((r) => (
                 <tr key={r.id}>
                   <td><p className="font-medium">{[r.first_name, r.last_name].filter(Boolean).join(' ') || '—'}</p><p className="text-[12px] text-muted">{r.email}{r.title ? ` · ${r.title}` : ''}</p></td>
                   <td className="text-[13px]">{r.org?.name}<p className="text-[11px] text-muted">{PARTY[ORG_KIND[r.org?.kind]?.party] ?? ''}</p></td>
@@ -85,7 +87,7 @@ export default async function Invites({ searchParams: sp }: { searchParams: { s?
                     <form action={resendInvite.bind(null, r.id)} className="inline"><button className="text-[12px] text-gold">{tx('Resend')}</button></form>
                     <form action={cancelInvite.bind(null, r.id)} className="ms-3 inline"><button className="text-[12px] text-muted hover:text-danger">{tx('Revoke')}</button></form></>}</td>
                 </tr>))}</tbody>
-            </table></div>)}
+            </table><MoreRows of={list.length} /></div>)}
         </Section>
       </div>
     </div>

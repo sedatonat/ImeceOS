@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -9,7 +11,7 @@ export const dynamic = 'force-dynamic';
 const KL: Record<string, string> = L({ TELEMATICS: 'Vehicle telematics', GPS_TRACKER: 'GPS tracker', PHONE: 'Driver phone', AIRTAG: 'AirTag' });
 const fmtT = (s: string) => (s ? `${+s.slice(8, 10)}.${s.slice(5, 7)} ${s.slice(11, 16)}` : '—');
 
-export default async function Cihazlar({ searchParams }: { searchParams: { k?: string; ok?: string; err?: string } }) {
+export default async function Cihazlar({ searchParams }: { searchParams: { all?: string; k?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const [tr, tp] = await Promise.all([
     supabase.from('lg_tracker').select('*').order('code').limit(2000),
@@ -39,7 +41,7 @@ export default async function Cihazlar({ searchParams }: { searchParams: { k?: s
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[900px] text-[12px]">
               <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Code'), tx('Device type'), tx('Name'), tx('Serial / device no.'), tx('Provider'), tx('Trip · vehicle'), tx('Cargo'), tx('Interval'), tx('Last reading'), tx('Status'), ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
-              <tbody>{rows.map((t) => (
+              <tbody>{firstRows(rows, searchParams).map((t) => (
                 <tr key={t.code} className="border-t border-border/70">
                   <td className="px-3 py-2 font-mono">{t.code}</td><td className="px-3 py-2">{KL[t.kind]}</td><td className="px-3 py-2">{t.label}</td><td className="px-3 py-2 font-mono">{t.serial ?? '—'}</td><td className="px-3 py-2">{t.provider ?? '—'}</td>
                   <td className="px-3 py-2">{t.trip_code ? <Link className="text-gold" href={`/app/tracking/history?t=${t.trip_code}`}>{t.trip_code} · {plate[t.trip_code]}</Link> : '—'}</td>
@@ -47,7 +49,7 @@ export default async function Cihazlar({ searchParams }: { searchParams: { k?: s
                   <td className="px-3 py-2">{t.active ? <span className="pill border-ok/50 text-ok">{tx('Active')}</span> : <span className="pill border-border text-muted">{tx('Inactive')}</span>}</td>
                   <td className="px-3 py-2"><form action={toggleTracker.bind(null, t.code, !t.active)}><button className="text-[12px] text-gold">{t.active ? tx('Set inactive') : tx('Set active')}</button></form></td>
                 </tr>))}</tbody>
-            </table>
+            </table><MoreRows of={rows.length} />
           </div>
         </section>
         <aside className="space-y-4">

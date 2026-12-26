@@ -1,4 +1,4 @@
-import { MoreFields } from '@/components/ui';
+import { MoreFields, Select } from '@/components/ui';
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
@@ -58,11 +58,11 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
         {canEdit ? <form action={saveRecurrence} className="card h-fit space-y-3 p-4">
           <p className="font-semibold">{cur ? tx('Edit rule') : tx('New rule')}</p>
           {cur && <input type="hidden" name="id" value={cur.id} />}<input type="hidden" name="back" value={base} />
-          <Field l={`${tx('Space')} *`}><select name="space_id" defaultValue={cur?.space_id ?? spaceId ?? ''} required className="input"><option value="">{tx('Choose…')}</option>{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
+          <Field l={`${tx('Space')} *`}><Select name="space_id" defaultValue={cur?.space_id ?? spaceId ?? ''} required className="input"><option value="">{tx('Choose…')}</option>{(sp ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</Select></Field>
           <Field l={`${tx('Title')} *`}><input name="title" defaultValue={cur?.title ?? ''} required className="input" placeholder={tx('Weekly procurement status report')} /></Field>
           <div className="grid grid-cols-2 gap-2">
             <Field l={tx('Item type')}><select name="type_code" defaultValue={cur?.type_code ?? 'TSK'} className="input">{cat.types.filter((t) => t.level === 0).map((t) => <option key={t.code} value={t.code}>{t.code} · {t.name}</option>)}</select></Field>
-            <Field l={tx('Assigned to')}><select name="assignee_id" defaultValue={cur?.assignee_id ?? ''} className="input"><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+            <Field l={tx('Assigned to')}><Select name="assignee_id" defaultValue={cur?.assignee_id ?? ''} className="input"><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
             <Field l={tx('Frequency')}><select name="freq" defaultValue={cur?.freq ?? 'daily'} className="input">{FREQ.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <Field l={tx('Time of day')}><input name="at_time" defaultValue={cur?.at_time ?? '08:00'} className="input" /></Field>
           </div>
@@ -74,7 +74,7 @@ export default async function Automation({ searchParams, spaceId, base, canEdit 
           <label className="flex items-start gap-2 text-[13px]"><input type="checkbox" name="replace_old" defaultChecked={cur?.replace_old ?? false} className="mt-0.5" /><span>{tx('A new copy replaces the open one')}<span className="block text-[12px] text-muted">{tx('For daily routines: yesterday\'s copy is closed as skipped, so they do not pile up.')}</span></span></label>
           <Field l={tx('First day (required for yearly)')}><DateField name="start_on" defaultValue={cur?.start_on ?? ''} className="input" /></Field>
           <MoreFields what={[tx('Priority'), tx('Subtasks (one per line)'), tx('Checklist (one per line)'), tx('Description (purpose, method, evidence)')].join(', ')}>
-            <Field l={tx('Priority')}><select name="priority" defaultValue={cur?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field l={tx('Priority')}><Select name="priority" defaultValue={cur?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field l={tx('Subtasks (one per line)')}><textarea name="subtasks" rows={3} defaultValue={(cur?.subtasks ?? []).join('\n')} className="input" /></Field>
             <Field l={tx('Checklist (one per line)')}><textarea name="checklist" rows={4} defaultValue={(cur?.checklist ?? []).join('\n')} className="input" /></Field>
             <Field l={tx('Description (purpose, method, evidence)')}><textarea name="description" rows={3} defaultValue={cur?.description ?? ''} className="input" /></Field>

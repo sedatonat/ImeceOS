@@ -6,10 +6,12 @@ import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, JOURNAL_KIND_TR, JOURNAL_STATUS_TR, money, range, SOURCE } from '@/lib/accounting';
 import { NoAccess, RangeBar } from '../nav';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { findWords } from '@/lib/find-words';
 
-type SP = { durum?: string; tur?: string; q?: string; bas?: string; bit?: string };
+type SP = { all?: string; durum?: string; tur?: string; q?: string; bas?: string; bit?: string };
 
 /** Journal entries: status tab, search, type filter, date range. */
 export default async function Fisler({ searchParams: sp }: { searchParams: SP }) {
@@ -54,7 +56,7 @@ export default async function Fisler({ searchParams: sp }: { searchParams: SP })
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Description')}</th><th>{tx('Type')}</th><th>{tx('Source')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{(rows ?? []).map((j: any) => (
+            <tbody>{firstRows(rows, sp).map((j: any) => (
               <tr key={j.id}>
                 <td><Link href={`/app/accounting/entries/${j.id}`} className="code text-gold">{j.number}</Link></td>
                 <td className="whitespace-nowrap">{fmtDate(j.entry_date)}</td>
@@ -64,7 +66,7 @@ export default async function Fisler({ searchParams: sp }: { searchParams: SP })
                 <td className="text-end tabular-nums">{money((j.acc_journal_lines ?? []).reduce((a: number, l: any) => a + Number(l.debit), 0))}</td>
                 <td><StatusPill s={j.status === 'posted' ? 'approved' : 'draft'} label={JOURNAL_STATUS_TR[j.status]} /></td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={rows?.length ?? 0} limit={500} />
           {!(rows ?? []).length && <Empty compact title={tx('No entries in this range')} text={tx('Widen the date range or remove the filter.')} />}
         </div>
       </div>

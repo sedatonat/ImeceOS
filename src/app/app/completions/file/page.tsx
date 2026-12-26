@@ -3,7 +3,7 @@ import { FileSpreadsheet } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Bar, Empty, Field, Pill, Props, Section, SidePanel, StatusTabs } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Props, Section, Select, SidePanel, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay } from '@/lib/format';
 import { loadPeople } from '@/lib/claims-server';
@@ -88,7 +88,7 @@ export default async function HandoverFile({ searchParams: sp }: { searchParams:
         <SidePanel title={tx('Edit the paper')} sub={where(sel)} close={url({ id: sel.id })} actions={<form action={movePaper}><input type="hidden" name="id" value={sel.id} /><input type="hidden" name="step" value="delete" /><input type="hidden" name="back" value={url({ id: undefined })} /><ConfirmButton className="btn-ghost text-danger" title={tx('Take this paper off the list?')} message={sel.title}>{tx('Delete')}</ConfirmButton></form>}>
           <form action={savePaper} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={sel.id} /><input type="hidden" name="project_id" value={sel.project_id} /><input type="hidden" name="back" value={url({ id: sel.id })} />
             <Field label={tx('Paper')} wide required><input name="title" required maxLength={200} defaultValue={sel.title} className="input" /></Field>
-            <Field label={tx('Kind')}><KindPick value={sel.kind} /></Field><Field label={tx('Needed for')}><select name="stage" defaultValue={sel.stage} className="input">{kindOptions(sel.system_id && sys.get(sel.system_id) ? kindsOf(sys.get(sel.system_id)!.kind) : undefined)}</select></Field>
+            <Field label={tx('Kind')}><KindPick value={sel.kind} /></Field><Field label={tx('Needed for')}><Select name="stage" defaultValue={sel.stage} className="input">{kindOptions(sel.system_id && sys.get(sel.system_id) ? kindsOf(sys.get(sel.system_id)!.kind) : undefined)}</Select></Field>
             <Field label={tx('Needed on')}><DateField name="needed_on" defaultValue={sel.needed_on ?? ''} /></Field><Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={sel.owner_id} /></Field>
             <Field label={tx('Firm that brings it')} wide><PeopleSelect name="vendor_id" list={vendors.list} value={sel.vendor_id} /></Field>
             <Field label={tx('Number in document control')} hint={tx('If it is there already, it does not have to be uploaded again.')} wide><input name="document" maxLength={80} defaultValue={doc?.number ?? ''} className="input" /></Field>

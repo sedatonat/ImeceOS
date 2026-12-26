@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, MoreFields, Pill, Section, SidePanel, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Field, MoreFields, Pill, Section, Select, SidePanel, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
 import { LEAVE_KIND as KIND, LEAVE_STATUS as ST, LEGAL_NOTE, type Balance } from '@/lib/leave';
@@ -120,7 +120,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
             : <Empty compact title={tx('You have no employee card to request leave with')} text={me ? tx('Your employee card shows a past termination date; leave cannot be requested.') : tx('Your account is not linked to an employee card. Ask Human Resources to link your card to your account; then you can request leave here and see your remaining days.')} />}
         </Section>
 
-        <StatusTabs cur={durum} href={(k) => `/app/hr?durum=${k}`} tabs={[{ k: 'pending', l: tx('Waiting'), n: (leaves ?? []).filter((l) => l.status === 'pending').length, tone: 'warn' }, { k: 'approved', l: tx('Certified amount'), tone: 'ok' }, { k: 'rejected', l: tx('Declined'), tone: 'danger' }, { k: 'cancelled', l: tx('Cancelled') }, { k: 'hepsi', l: tx('Everything') }]} />
+        <StatusTabs cur={durum} href={(k) => `/app/hr?durum=${k}`} tabs={[{ k: 'pending', l: tx('Waiting'), n: (leaves ?? []).filter((l) => l.status === 'pending').length, tone: 'warn' }, { k: 'approved', l: tx('Approved'), tone: 'ok' }, { k: 'rejected', l: tx('Declined'), tone: 'danger' }, { k: 'cancelled', l: tx('Cancelled') }, { k: 'hepsi', l: tx('Everything') }]} />
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>{tx('Employee')}</th><th>{tx('Type')}</th><th>{tx('Date')}</th><th className="num">{tx('Working days')}</th><th>{tx('Note')}</th><th>{tx('Status')}</th><th /></tr></thead>
@@ -128,7 +128,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
               <tr key={l.id}>
                 <td>{who(l.employee_id)}</td><td>{KIND[l.kind]}</td><td>{fmtDate(l.start_date)} – {fmtDate(l.end_date)}</td><td className="num">{d1(l.days)}</td>
                 <td className="max-w-[220px] truncate text-muted" title={l.note ?? ''}>{l.note ?? ''}</td>
-                <td><StatusPill s={l.status} label={ST[l.status]} /></td>
+                <td><StatusPill s={l.status} label={ST[l.status]} />{l.decision_note && <p className="mt-1 max-w-[220px] text-[12px] text-muted">{l.decision_note}</p>}</td>
                 <td>
                   {canDecide && l.status === 'pending' && l.employee_id !== me?.id && (
                     <form action={decideLeave} className="flex justify-end gap-2"><input type="hidden" name="id" value={l.id} />
@@ -160,9 +160,9 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
             <Field label={tx('Name')} required><input name="first_name" defaultValue={sel.first_name} required className="input" /></Field>
             <Field label={tx('Last name')} required><input name="last_name" defaultValue={sel.last_name} required className="input" /></Field>
             <Field label={tx('Hire date')} required><DateField name="start_date" defaultValue={sel.start_date ?? ''} required /></Field>
-            <Field label={tx('Unit')}><select name="unit_id" defaultValue={sel.unit_id ?? ''} className="input"><option value="">{tx('— No unit —')}</option>{(units ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
-            <Field label={tx('Construction site')} hint={tx('Social security declarations are counted for this site')}><select name="project_id" defaultValue={sel.project_id ?? ''} className="input"><option value="">{tx('— Not on a site —')}</option>{(sites ?? []).filter((p) => p.is_active || p.id === sel.project_id).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
-            <Field label={tx('Reports to')} wide hint={tx('Cards this person sends for approval go to this manager first, then to the manager above.')}><select name="manager_id" defaultValue={sel.manager_id ?? ''} className="input"><option value="">{tx('— Nobody —')}</option>{bosses.filter((e) => e.id !== sel.id).map((e) => <option key={e.id} value={e.id}>{e.first_name} {e.last_name}{e.title ? ` · ${e.title}` : ''}</option>)}</select></Field>
+            <Field label={tx('Unit')}><Select name="unit_id" defaultValue={sel.unit_id ?? ''} className="input"><option value="">{tx('— No unit —')}</option>{(units ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></Field>
+            <Field label={tx('Construction site')} hint={tx('Social security declarations are counted for this site')}><Select name="project_id" defaultValue={sel.project_id ?? ''} className="input"><option value="">{tx('— Not on a site —')}</option>{(sites ?? []).filter((p) => p.is_active || p.id === sel.project_id).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
+            <Field label={tx('Reports to')} wide hint={tx('Cards this person sends for approval go to this manager first, then to the manager above.')}><Select name="manager_id" defaultValue={sel.manager_id ?? ''} className="input"><option value="">{tx('— Nobody —')}</option>{bosses.filter((e) => e.id !== sel.id).map((e) => <option key={e.id} value={e.id}>{e.first_name} {e.last_name}{e.title ? ` · ${e.title}` : ''}</option>)}</Select></Field>
             <MoreFields what={tx('e-mail, phone, leave days, termination, user account, note')} open={!!sel.end_date}>
             <Field label={tx('Work email')}><input name="email" type="email" defaultValue={sel.email ?? ''} className="input" /></Field>
             <Field label={tx('Work phone')}><input name="phone" defaultValue={sel.phone ?? ''} className="input" /></Field>
@@ -171,9 +171,9 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
             <Field label={tx('Termination date')}><DateField name="end_date" defaultValue={sel.end_date ?? ''} /></Field>
             {canChange && (
               <Field label={tx('User account')} wide hint={tx('So the person can request leave and see their own card.')}>
-                <select name="user_id" defaultValue={sel.user_id ?? ''} className="input"><option value="">{tx('— Not linked —')}</option>
+                <Select name="user_id" defaultValue={sel.user_id ?? ''} className="input"><option value="">{tx('— Not linked —')}</option>
                   {sel.user_id && !linked && <option value={sel.user_id}>{tx('(linked account)')}</option>}
-                  {accounts.map((a) => <option key={a.user_id} value={a.user_id}>{a.name}</option>)}</select>
+                  {accounts.map((a) => <option key={a.user_id} value={a.user_id}>{a.name}</option>)}</Select>
               </Field>)}
             <Field label={tx('Note')} wide><textarea name="note" defaultValue={sel.note ?? ''} rows={3} className="input" /></Field>
             </MoreFields>

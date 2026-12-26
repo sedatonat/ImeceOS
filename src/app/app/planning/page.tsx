@@ -4,7 +4,7 @@ import { Activity, AlertTriangle, CalendarClock, Gauge, Route, TrendingUp } from
 import DateField from '@/components/DateField';
 import Tabs from '@/components/Tabs';
 import { PageHead } from '@/components/Shell';
-import { Empty, FilterChips, Pill, Section, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, FilterChips, Pill, Section, Select, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { rateFn } from '@/lib/cost';
 import { fmtDate, fmtNum, pctText } from '@/lib/format';
@@ -173,7 +173,7 @@ export default async function Planlama({ searchParams: sp }: { searchParams: SP 
               <Section title={tx('Import · CSV, MS Project XML, Primavera P6 XER')} sub={tx('Activities with the same code are updated; new codes are added. Without a weight, duration (days) is used as weight.')}>
                 <form action={importSchedule} className="grid gap-3 sm:grid-cols-2">
                   <H n="project_id" v={pid} />
-                  <label className="text-[12px] text-muted">{tx('Target schedule')}<select name="schedule_id" defaultValue={sch?.id ?? ''} className="input mt-1"><option value="">{tx('Create new schedule')}</option>{(schedules ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+                  <label className="text-[12px] text-muted">{tx('Target schedule')}<Select name="schedule_id" defaultValue={sch?.id ?? ''} className="input mt-1"><option value="">{tx('Create new schedule')}</option>{(schedules ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></label>
                   <label className="text-[12px] text-muted">{tx('New schedule name (if creating one)')}<input name="name" placeholder={tx('{job} master schedule', { job: proj?.job_no ?? '' })} className="input mt-1" /></label>
                   <label className="text-[12px] text-muted">{tx('File (.csv, .xml, .xer · max 5 MB)')}<input type="file" name="file" required accept=".csv,.txt,.xml,.xer" className="input mt-1" /></label>
                   <label className="text-[12px] text-muted">{tx('Into existing schedule')}<select name="mode" defaultValue="merge" className="input mt-1"><option value="merge">{tx('Merge (same code is updated)')}</option><option value="replace">{tx('Replace (old activities and their progress are deleted)')}</option></select></label>

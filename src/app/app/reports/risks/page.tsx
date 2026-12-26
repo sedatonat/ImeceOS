@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Banknote, CalendarClock, HardHat, Hourglass, Landmark, Mountain, PencilRuler, PiggyBank, Plus, ScrollText, ShieldAlert, Stamp, TriangleAlert, Truck, Users } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
-import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Props, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
 import { shortMoney } from '@/lib/cash-weeks';
 import { addDays, dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
@@ -129,9 +129,9 @@ export default async function Risks({ searchParams: sp }: { searchParams: SP }) 
     const more = !!(r.id && (r.sign || r.days || r.action_due));
     return <form action={saveRisk} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label={tx('What may go wrong?')} required wide><input name="title" required maxLength={200} defaultValue={r.title ?? ''} className="input" autoFocus={!r.id} /></Field>
-      <Field label={tx('Project')}><ProjectSelect list={projects.live} value={r.project_id} none={tx('The company')} /></Field><Field label={tx('What is it about?')}><select name="kind" defaultValue={r.kind ?? 'other'} className="input">{RISK_KINDS.map((k) => <option key={k} value={k}>{RISK_KIND[k]}</option>)}</select></Field>
+      <Field label={tx('Project')}><ProjectSelect list={projects.live} value={r.project_id} none={tx('The company')} /></Field><Field label={tx('What is it about?')}><Select name="kind" defaultValue={r.kind ?? 'other'} className="input">{RISK_KINDS.map((k) => <option key={k} value={k}>{RISK_KIND[k]}</option>)}</Select></Field>
       <Field label={tx('How likely?')}><select name="chance" defaultValue={r.chance ?? 3} className="input">{[1, 2, 3, 4, 5].map((c) => <option key={c} value={c}>{chanceText(c)}</option>)}</select></Field>
-      <Field label={tx('Cost if it happens')}><span className="flex gap-2"><input name="amount" inputMode="decimal" defaultValue={numberInput(r.amount)} className="input text-end" /><select name="currency" defaultValue={r.currency ?? 'TRY'} aria-label={tx('Currency')} className="input !w-24">{[...new Set([...CURS, r.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</select></span></Field>
+      <Field label={tx('Cost if it happens')}><span className="flex gap-2"><input name="amount" inputMode="decimal" defaultValue={numberInput(r.amount)} className="input text-end" /><Select name="currency" defaultValue={r.currency ?? 'TRY'} aria-label={tx('Currency')} className="input !w-24">{[...new Set([...CURS, r.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</Select></span></Field>
       <Field label={tx('What do we do about it?')} wide><input name="action" maxLength={1000} defaultValue={r.action ?? ''} className="input" /></Field>
       <Field label={tx('Looks after it')}><PeopleSelect name="owner" list={people.list} value={r.owner_id ?? (r.id ? null : user.id)} /></Field><Field label={tx('Next look')} hint={rhythm}><DateField name="review_on" defaultValue={r.review_on ?? ''} /></Field>
       <details open={more} className="rounded-lg border border-border/60 px-3 py-2 sm:col-span-2"><summary className="cursor-pointer text-[13px] font-medium">{tx('More detail')}</summary><div className="mt-3 grid grid-cols-1 gap-3 pb-1 sm:grid-cols-2">

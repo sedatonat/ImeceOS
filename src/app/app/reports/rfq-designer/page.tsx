@@ -4,8 +4,9 @@ import ConfirmButton from '@/components/ConfirmButton';
 import { requireActive, displayName } from '@/lib/session';
 import { DESIGN_GRID, DESIGN_KEY, designChoice, designParams } from '@/lib/report-defs';
 import { runGrid, cellText, OPS, type Col } from '@/lib/grid';
+import { aboutReport } from '@/lib/report-list';
 import { tx } from '@/lib/tx';
-import ReportNav from '../ReportNav';
+import ReportNav, { allReports } from '../ReportNav';
 import FieldPicker from './FieldPicker';
 import { saveTemplate, deleteTemplate } from './actions';
 
@@ -57,10 +58,9 @@ export default async function RfqDesigner({ searchParams }: { searchParams: SP }
 
   return (
     <div>
-      <PageHead title={tx('RFQ report designer')} kicker={tx('Reports')} />
-      <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row">
-        <ReportNav current="designer" />
-        <section className="min-w-0 flex-1 space-y-3">
+      <PageHead title={tx('RFQ report designer')} back={allReports()} kicker={aboutReport('designer')}><ReportNav current="designer" /></PageHead>
+      <div className="p-4 sm:p-6">
+        <section className="space-y-3">
           <details className="card p-3" open={!run}>
             <summary className="kicker cursor-pointer">{tx('Ready Templates')}</summary>
             <form method="get" className="overflow-x-auto">

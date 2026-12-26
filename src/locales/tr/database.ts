@@ -1133,4 +1133,16 @@ export const database: Record<string, string> = {
   'Write what will be done now': 'Şimdi ne yapılacağını yazın',
   'This page cannot be a shortcut': 'Bu sayfa kısayol olamaz',
   'You can keep at most 12 shortcuts': 'En fazla 12 kısayol tutabilirsin',
+  'Decisions waiting for you: %': 'Kararını bekleyen: %',
+  'Orders: %': 'Sipariş: %',
+  'Requisitions: %': 'Malzeme talebi: %',
+  'Goods receipts: %': 'Mal kabul: %',
+  'Expenses: %': 'Masraf: %',
+  'Leave: %': 'İzin: %',
+  'Task cards: %': 'Görev kartı: %',
+  // 0174: own approval steps
+  'At most eight steps.': 'En fazla sekiz adım olabilir.',
+  'Choose a role for every step.': 'Her adım için bir rol seçin.',
+  'A role can stand in the steps only once.': 'Bir rol adımlarda yalnız bir kez yer alabilir.',
+  'Unknown choice': 'Bilinmeyen seçim',
 };

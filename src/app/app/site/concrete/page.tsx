@@ -13,12 +13,14 @@ import { numberInput } from '@/lib/number';
 import { loadEff } from '@/lib/perms';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { ProjectPick } from '../../contracts/parts';
 import { saveLimits, savePour } from './actions';
 
-type SP = { p?: string; v?: string; id?: string };
+type SP = { all?: string; p?: string; v?: string; id?: string };
 const DAYS = 90, GROUPS: Record<string, PourState[]> = { ask: ['over', 'short', 'bill'], drawing: ['drawing'], done: ['ok', 'told'], ahead: ['ahead'] };
 const m3 = (n: number | null) => (n === null ? '—' : `${fmtNum(n, 1)} m³`), pc = (n: number) => pctText(fmtNum(n, 1));
 
@@ -47,12 +49,12 @@ export default async function ConcretePage({ searchParams: sp }: { searchParams:
           <div className="card self-start">
             <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k, id: '' })} tabs={[{ k: 'ask', l: tx('To explain'), n: of('ask').length, tone: 'danger' }, { k: 'drawing', l: tx('Drawing volume missing'), n: of('drawing').length, tone: 'warn' }, { k: 'done', l: tx('In order'), n: of('done').length, tone: 'ok' }, { k: 'ahead', l: tx('No ticket yet'), n: of('ahead').length, tone: 'muted' }]} /></div>
             {!rows.length ? <Empty title={view === 'ask' ? tx('No pour is waiting for an explanation') : tx('Nothing here')} /> : <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Pour')}</th><th className="hidden text-end md:table-cell">{tx('Drawing')}</th><th className="hidden text-end lg:table-cell">{tx('Ordered')}</th><th className="hidden text-end md:table-cell">{tx('Tickets')}</th><th className="text-end">{tx('Difference')}</th><th className="hidden sm:table-cell">{tx('State')}</th></tr></thead>
-              <tbody>{rows.slice(0, 200).map(({ p, s }) => { const l = lossOf(p); return (
+              <tbody>{firstRows(rows, sp).map(({ p, s }) => { const l = lossOf(p); return (
                 <tr key={p.id} className={sel?.p.id === p.id ? 'bg-gold/10' : ''}><td><Link href={url({ id: p.id })} scroll={false} className="font-medium hover:underline">{elementName(p.element)}{p.location ? ` · ${p.location}` : ''}</Link><div className="text-[12px] text-muted">{fmtDay(p.pour_date)} · {gradeText(p.grade)}{project ? '' : ` · ${site(p.project_id)}`}</div><div className="mt-1 space-y-1 sm:hidden"><Pill tone={POUR_TONE[s]}>{POUR_STATE[s]}</Pill><p className="text-[12px] text-muted">{pourText(p, lim(p), today)}</p></div></td>
                   <td className="hidden whitespace-nowrap text-end tabular-nums md:table-cell">{m3(p.drawing)}</td><td className="hidden whitespace-nowrap text-end tabular-nums lg:table-cell">{m3(p.ordered)}</td><td className="hidden whitespace-nowrap text-end tabular-nums md:table-cell">{m3(p.came)}</td>
                   <td className="whitespace-nowrap text-end tabular-nums">{l === null ? '—' : <span className={s === 'over' ? 'text-danger' : s === 'short' ? 'text-warn' : ''}>{l > 0 ? '+' : ''}{m3(l)}<span className="block text-[12px] text-muted">{pc(lossPct(p)!)}</span></span>}</td>
                   <td className="hidden sm:table-cell"><Pill tone={POUR_TONE[s]}>{POUR_STATE[s]}</Pill><div className="mt-0.5 text-[12px] text-muted">{pourText(p, lim(p), today)}</div></td></tr>); })}</tbody></table></div>}
-            {rows.length > 200 && <p className="px-4 py-2 text-[12px] text-muted">{tx('{n} more', { n: rows.length - 200 })}</p>}
+            <MoreRows of={rows.length} />
           </div>
           <div className="space-y-4">
             <Section title={tx('Lost by element')} sub={tx('Against the limit of each element')}>{!byElement.length ? <Empty compact title={tx('No pour has its drawing volume yet')} /> : <ul className="space-y-3">{byElement.map((g) => { const l = limitOf(limits, g.key); return <li key={g.key}><div className="flex justify-between gap-3 text-[13px]"><span>{elementName(g.key)}<span className="text-muted"> · {tx('{n} pours', { n: g.pours })}</span></span><span className="whitespace-nowrap tabular-nums"><span className={g.pct > l ? 'font-semibold text-danger' : ''}>{pc(g.pct)}</span><span className="text-muted"> / {pc(l)}</span></span></div><Bar value={Math.max(0, g.pct)} max={Math.max(l * 2, g.pct)} tone={g.pct > l ? 'danger' : 'ok'} /></li>; })}</ul>}

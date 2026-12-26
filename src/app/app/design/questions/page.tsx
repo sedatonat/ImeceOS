@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Coins, Hourglass, Inbox, OctagonPause } from 'lucide-react';
-import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, Props, Section, Select, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { addDays, dayDiff } from '@/lib/claims';
@@ -65,7 +65,7 @@ export default async function Questions({ searchParams: sp }: { searchParams: SP
             <Props rows={[[tx('Project'), projects.of(sel.project_id)?.name], [tx('Asked by'), sel.from_name], [tx('Held by'), isWaiting(sel) ? sel.to_names : '—'], [tx('Sent on'), fmtDay(sel.sent_on)], [tx('Answer due'), sel.due_date ? <span key="d" className="flex flex-wrap items-center gap-2">{fmtDay(sel.due_date)}{isWaiting(sel) && <Left days={dayDiff(today, sel.due_date)} />}</span> : '—'], [tx('Answered'), sel.answered_on ? fmtDay(sel.answered_on) : isWaiting(sel) ? tx('Not yet') : tx('Closed')]]} />
             {can ? <form action={saveQuestion} className="grid grid-cols-1 gap-3">
               <input type="hidden" name="mail_id" value={sel.id} /><input type="hidden" name="back" value={url({ t: tab.k, id: sel.id })} />
-              <Field label={tx('Which work waits for the answer')}><select name="activity_id" defaultValue={sel.activity_id ?? ''} className="input"><option value="">—</option>{sel.activity_id && !(acts ?? []).some((a) => a.id === sel.activity_id) && <option value={sel.activity_id}>{sel.activity_name}</option>}{(acts ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}{a.start_date ? ` · ${fmtDay(a.start_date)}` : ''}</option>)}</select></Field>
+              <Field label={tx('Which work waits for the answer')}><Select name="activity_id" defaultValue={sel.activity_id ?? ''} className="input"><option value="">—</option>{sel.activity_id && !(acts ?? []).some((a) => a.id === sel.activity_id) && <option value={sel.activity_id}>{sel.activity_name}</option>}{(acts ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}{a.start_date ? ` · ${fmtDay(a.start_date)}` : ''}</option>)}</Select></Field>
               <label className="flex min-h-[40px] items-center gap-2 text-[14px]"><input type="checkbox" name="stops_work" defaultChecked={sel.stops_work} />{tx('The work stands still until the answer comes')}</label>
               <label className="flex min-h-[40px] items-center gap-2 text-[14px]"><input type="checkbox" name="price_effect" defaultChecked={sel.price_effect} />{tx('The answer changes the price or the time')}</label>
               <Field label={tx('Note')}><textarea name="note" rows={3} maxLength={500} defaultValue={sel.note ?? ''} className="input" /></Field>

@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -14,7 +16,7 @@ export const dynamic = 'force-dynamic';
  * Equipment document control: equipment × mandatory document matrix. A missing or expired mandatory document locks the equipment (cannot be dispatched).
  * Formal distribution (submission to client / engineer, transmittal, revision) happens in DCC; the document is linked to the DCC record.
  */
-export default async function Documents({ searchParams: sp }: { searchParams: { f?: string; ok?: string; err?: string } }) {
+export default async function Documents({ searchParams: sp }: { searchParams: { all?: string; f?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -45,7 +47,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
           {assets.length ? <div className="card overflow-x-auto">
             <table className="w-full min-w-[980px] text-[11px]">
               <thead className="bg-surface-2 text-start text-muted"><tr><th className="px-3 py-2 font-medium">{tx('Equipment')}</th><th className="px-3 py-2 font-medium">{tx('Status')}</th>{types.map((t) => <th key={t} className="px-2 py-2 font-medium">{DOC_TYPE[t]}</th>)}<th className="px-3 py-2 font-medium">{tx('Result')}</th></tr></thead>
-              <tbody>{assets.map((a: any) => {
+              <tbody>{firstRows(assets, sp).map((a: any) => {
                 const req: string[] = L.cls[a.class_code]?.required_docs ?? [];
                 return (
                   <tr key={a.id} className="border-t border-border/70">
@@ -56,7 +58,7 @@ export default async function Documents({ searchParams: sp }: { searchParams: { 
                     <td className="px-3 py-1.5">{comp[a.id]?.locked ? <span className="pill border-danger/60 text-danger">{tx('Locked')}{comp[a.id]?.last_insp_fail ? ` · ${tx('FAILED')}` : ''}</span> : <span className="pill border-ok/50 text-ok">{tx('OK')}</span>}</td>
                   </tr>);
               })}</tbody>
-            </table></div> : <Empty t={tx('No equipment matches the filter.')} />}
+            </table><MoreRows of={assets.length} /></div> : <Empty t={tx('No equipment matches the filter.')} />}
           <section className="card p-4">
             <p className="font-semibold">{tx('Operator certificates')}</p>
             <p className="mt-1 text-[13px]">{opsBad.length ? <span className="text-danger">{tx('Expired certificates for {n} operators: {names}. Usage entered with these operators raises a warning.', { n: opsBad.length, names: opsBad.map((o: any) => o.name).join(', ') })}</span> : <span className="text-ok">{tx('All active operators have valid certificates.')}</span>} <Link href="/app/equipment/operators" className="text-gold">{tx('Operators')} →</Link></p>

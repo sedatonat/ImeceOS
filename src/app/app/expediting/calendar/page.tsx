@@ -1,10 +1,13 @@
+import { Select } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtDay, pctText } from '@/lib/format';
+import { fmtDay, pctText } from '@/lib/format';
 import { STAGES, kraljic, KRAL_ORDER } from '@/lib/procstages';
 import { saveSchedule, saveStages } from '../actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { loadPackageFloats } from '@/lib/proc-float-load';
 import { simulateDelivery, seedOf } from '@/lib/sched-risk';
@@ -12,7 +15,7 @@ import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
 
 /** Procurement schedule (MAS/MEM): 11 stages per package · baseline / forecast / actual. Red when there is no actual date and the forecast is past baseline. */
-export default async function Takvim({ searchParams }: { searchParams: { p?: string; k?: string } }) {
+export default async function Takvim({ searchParams }: { searchParams: { all?: string; p?: string; k?: string } }) {
   const { supabase } = await requireActive();
   const [{ data: sched }, { data: st }, { data: projects }, { data: mrs }, { data: pos }] = await Promise.all([
     supabase.from('proc_schedule').select('*').order('package_code'),
@@ -45,11 +48,11 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
         </section>
         <section className="card overflow-x-auto p-2">
           <table className="tbl text-[11px]"><thead><tr><th>{tx('Package')}</th><th>{tx('Title')}</th><th>{tx('Criticality')}</th><th>Kraljic</th><th className="text-end">{tx('Lead (wk)')}</th><th>ROS</th><th>{tx('Latest order')}</th><th className="text-end" title={tx('Days between ROS and expected delivery; negative = late')}>{tx('Float (d)')}</th><th title={tx('Simulated delivery date, 50 % / 80 % confidence (triangular lead time, 2000 runs)')}>P50 / P80</th><th className="text-end" title={tx('Share of simulated runs delivered on or before ROS')}>{tx('P(ROS)')}</th>{STAGES.map((s, i) => <th key={i} className="!px-1 text-center">{i + 1}. {s}</th>)}</tr></thead>
-            <tbody>{list.map((p: any) => (
-              <tr key={p.id}><td><Link href={`?p=${p.id}`} className="font-mono text-gold">{p.package_code}</Link></td><td>{p.title}</td><td>{p.criticality === 'long_lead' ? tx('Long lead') : p.criticality === 'critical' ? tx('Critical') : tx('Normal')}</td><td className={kq(p)?.tone ?? 'text-muted'} title={kq(p)?.note}>{kq(p)?.l ?? '—'}</td><td className="text-end">{p.lead_weeks ?? ''}</td>
-                {(() => { const f = fl(p.id); return <><td className="whitespace-nowrap">{fmtDate(f?.ros)}</td><td className={`whitespace-nowrap ${f?.latestOrder && !p.po_id && f.latestOrder < today ? 'text-danger' : ''}`}>{fmtDate(f?.latestOrder)}</td><td className={`text-end tabular-nums ${f?.float == null ? 'text-muted' : f.float < 0 ? 'font-semibold text-danger' : f.float < 14 ? 'text-warn' : 'text-ok'}`} title={f?.expected ? tx('expected {d}', { d: fmtDay(f.expected) }) : undefined}>{f?.basis === 'delivered' ? '✓' : f?.float ?? '—'}</td>{(() => { const m = mc.get(p.id); return <><td className="whitespace-nowrap">{m ? <>{fmtDate(m.p50)}<span className="block text-muted">{fmtDate(m.p80)}</span></> : '—'}</td><td className={`text-end tabular-nums ${m?.pMeet == null ? 'text-muted' : m.pMeet < 0.5 ? 'font-semibold text-danger' : m.pMeet < 0.8 ? 'text-warn' : 'text-ok'}`}>{m?.pMeet == null ? '—' : pctText(Math.round(m.pMeet * 100))}</td></>; })()}</>; })()}
+            <tbody>{firstRows(list, searchParams).map((p: any) => (
+              <tr key={p.id}><td><Link href={`?p=${p.id}`} className="font-mono text-gold">{p.package_code}</Link></td><td className="min-w-[220px]">{p.title}</td><td>{p.criticality === 'long_lead' ? tx('Long lead') : p.criticality === 'critical' ? tx('Critical') : tx('Normal')}</td><td className={kq(p)?.tone ?? 'text-muted'} title={kq(p)?.note}>{kq(p)?.l ?? '—'}</td><td className="text-end">{p.lead_weeks ?? ''}</td>
+                {(() => { const f = fl(p.id); return <><td className="whitespace-nowrap">{fmtDay(f?.ros)}</td><td className={`whitespace-nowrap ${f?.latestOrder && !p.po_id && f.latestOrder < today ? 'text-danger' : ''}`}>{fmtDay(f?.latestOrder)}</td><td className={`text-end tabular-nums ${f?.float == null ? 'text-muted' : f.float < 0 ? 'font-semibold text-danger' : f.float < 14 ? 'text-warn' : 'text-ok'}`} title={f?.expected ? tx('expected {d}', { d: fmtDay(f.expected) }) : undefined}>{f?.basis === 'delivered' ? '✓' : f?.float ?? '—'}</td>{(() => { const m = mc.get(p.id); return <><td className="whitespace-nowrap">{m ? <>{fmtDay(m.p50)}<span className="block text-muted">{fmtDay(m.p80)}</span></> : '—'}</td><td className={`text-end tabular-nums ${m?.pMeet == null ? 'text-muted' : m.pMeet < 0.5 ? 'font-semibold text-danger' : m.pMeet < 0.8 ? 'text-warn' : 'text-ok'}`}>{m?.pMeet == null ? '—' : pctText(Math.round(m.pMeet * 100))}</td></>; })()}</>; })()}
                 {STAGES.map((_, i) => { const c = cell(p.id, i + 1); const late = c && !c.actual && ((c.forecast ?? c.baseline) ?? '9999') < today; const slip = c?.baseline && c?.forecast && c.forecast > c.baseline;
-                  return <td key={i} className={`!px-1 text-center ${c?.actual ? 'text-ok' : late ? 'text-danger' : slip ? 'text-warn' : 'text-muted'}`}>{c?.actual ? fmtDate(c.actual) : c?.forecast ? fmtDate(c.forecast) : c?.baseline ? fmtDate(c.baseline) : '·'}</td>; })}</tr>))}</tbody></table>
+                  return <td key={i} className={`!px-1 text-center ${c?.actual ? 'text-ok' : late ? 'text-danger' : slip ? 'text-warn' : 'text-muted'}`}>{c?.actual ? fmtDay(c.actual) : c?.forecast ? fmtDay(c.forecast) : c?.baseline ? fmtDay(c.baseline) : '·'}</td>; })}</tr>))}</tbody></table><MoreRows of={list.length} />
           {!sched?.length && <p className="p-3 text-sm text-muted">{tx('No packages.')}</p>}
         </section>
 
@@ -58,7 +61,7 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
           if (!all.length) return null;
           const min = Date.parse(all.reduce((a, b) => (a < b ? a : b))) - 7 * 864e5, max = Date.parse(all.reduce((a, b) => (a > b ? a : b))) + 7 * 864e5;
           const W = 900, LBL = 150, x = (d: string) => LBL + ((Date.parse(d) - min) / (max - min)) * (W - LBL - 10);
-          const rows = sel ? STAGES.map((s, i) => ({ k: `${i + 1}. ${s}`, cs: [cell(sel.id, i + 1)].filter(Boolean) as any[] })) : list.map((p: any) => ({ k: `${kq(p) ? kq(p)!.l[0] + ' · ' : ''}${p.package_code}`, cs: (st ?? []).filter((c) => c.schedule_id === p.id) }));
+          const rows = sel ? STAGES.map((s, i) => ({ k: `${i + 1}. ${s}`, cs: [cell(sel.id, i + 1)].filter(Boolean) as any[] })) : firstRows(list, searchParams).map((p: any) => ({ k: `${kq(p) ? kq(p)!.l[0] + ' · ' : ''}${p.package_code}`, cs: (st ?? []).filter((c) => c.schedule_id === p.id) }));
           const H = 22 * rows.length + 30;
           const months: string[] = []; for (let t = min; t <= max; t += 30 * 864e5) months.push(new Date(t).toISOString().slice(0, 7));
           return (
@@ -86,7 +89,7 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
           <form action={saveStages} className="card overflow-x-auto p-4">
             <input type="hidden" name="schedule_id" value={sel.id} />
             <p className="kicker">{sel.package_code} · {sel.title}</p>
-            <div className="mt-2 flex gap-2"><select name="mr_id" defaultValue={sel.mr_id ?? ''} className="input !w-64"><option value="">{tx('Link MR')}</option>{(mrs ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</select><select name="po_id" defaultValue={sel.po_id ?? ''} className="input !w-64"><option value="">{tx('Link PO')}</option>{(pos ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</select>
+            <div className="mt-2 flex gap-2"><Select name="mr_id" defaultValue={sel.mr_id ?? ''} className="input !w-64"><option value="">{tx('Link MR')}</option>{(mrs ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</Select><Select name="po_id" defaultValue={sel.po_id ?? ''} className="input !w-64"><option value="">{tx('Link PO')}</option>{(pos ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</Select>
               <select name="supply_risk" defaultValue={sel.supply_risk ?? ''} className="input !w-44"><option value="">{tx('Supply risk')}</option>{RISK.map(([v, l]) => <option key={v} value={v}>{tx('Risk: {l}', { l })}</option>)}</select>
               <select name="profit_impact" defaultValue={sel.profit_impact ?? ''} className="input !w-44"><option value="">{tx('Profit impact')}</option>{RISK.map(([v, l]) => <option key={v} value={v}>{tx('Impact: {l}', { l })}</option>)}</select>
               <input name="lead_weeks" defaultValue={numberInput(sel.lead_weeks)} placeholder={tx('Procurement (weeks)')} className="input !w-32" />
@@ -98,8 +101,8 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
               <label>{tx('Approval buffer (wk)')}<input name="approval_weeks" defaultValue={numberInput(sel.approval_weeks ?? 0)} className="input !w-24" /></label>
               <label>{tx('Inspection buffer (wk)')}<input name="inspection_weeks" defaultValue={numberInput(sel.inspection_weeks ?? 0)} className="input !w-24" /></label>
               <label>{tx('Expected delivery')}<DateField name="expected_delivery" defaultValue={sel.expected_delivery ?? ''} className="input !w-36" /></label>
-              <label>{tx('Buyer')}<select name="buyer" defaultValue={sel.buyer ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</select></label>
-              <label>{tx('Expeditor')}<select name="expeditor" defaultValue={sel.expeditor ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</select></label>
+              <label>{tx('Buyer')}<Select name="buyer" defaultValue={sel.buyer ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</Select></label>
+              <label>{tx('Expeditor')}<Select name="expeditor" defaultValue={sel.expeditor ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</Select></label>
               {(() => { const f = fl(sel.id); return f?.float != null ? <span className={f.float < 0 ? 'text-danger' : 'text-ok'}>{tx('Latest order {o} · expected {e} · float {f} d', { o: fmtDay(f.latestOrder), e: fmtDay(f.expected), f: f.float })}</span> : null; })()}
             </div>
             <table className="tbl mt-2"><thead><tr><th>{tx('Stage')}</th><th>{tx('Baseline')}</th><th>{tx('Forecast date')}</th><th>{tx('Actual date')}</th></tr></thead>

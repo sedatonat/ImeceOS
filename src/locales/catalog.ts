@@ -202,6 +202,7 @@ export const CATALOG: Pair[] = [
   ['Bordro', 'Payroll'],
   ['Finans onayı', 'Finance approval'],
   ['Satın alma yönetimi', 'Purchasing management'],
+  ['Genel yönetim', 'General management'],
   ['İnsan kaynakları', 'Human resources'],
   ['Muhasebe', 'Accounting'],
   ['Saha izleyici', 'Site viewer'],

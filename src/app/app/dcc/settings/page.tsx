@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { dccPage, pickerOptions, curProject } from '@/lib/dcc-server';
@@ -48,7 +49,7 @@ export default async function Settings({ searchParams: sp }: { searchParams: { t
                   <div className="grid grid-cols-3 gap-2">
                     <select name="response" defaultValue={m?.response ?? ''} aria-label={tx('Default response')} className="input">{RESPONSE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                     <input name="days" type="number" min={0} defaultValue={m?.days ?? 0} aria-label={tx('Response time (days)')} className="input" />
-                    <select name="reply_type" defaultValue={m?.reply_type ?? 'RES'} aria-label={tx('Reply mail type')} className="input">{cfg.allTypes.map((x) => <option key={x.code} value={x.code}>{tx('Reply type:')} {x.code}</option>)}</select>
+                    <Select name="reply_type" defaultValue={m?.reply_type ?? 'RES'} aria-label={tx('Reply mail type')} className="input">{cfg.allTypes.map((x) => <option key={x.code} value={x.code}>{tx('Reply type:')} {x.code}</option>)}</Select>
                   </div>
                   <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="transmittal" defaultChecked={m?.transmittal} />{tx('Carries documents from the register (reason for issue required)')}</label>
                   <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="inactive" defaultChecked={m ? !m.active : false} />{tx('Not in use')}</label>
@@ -160,9 +161,9 @@ async function Orgs({ ro }: { ro: boolean }) {
                 <input name="code" defaultValue={o.code} aria-label={tx('Code')} className="input h-9 py-1 font-mono font-semibold" disabled={ro} />
                 <input name="name" defaultValue={o.name} aria-label={tx('Name')} className="input h-9 py-1" disabled={ro} />
                 <div className="col-span-2 grid grid-cols-2 gap-2">
-                  <select name="kind" defaultValue={o.kind} aria-label={tx('Type')} className="input h-9 py-1" disabled={ro || o.is_home}>{ORG_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  <Select name="kind" defaultValue={o.kind} aria-label={tx('Type')} className="input h-9 py-1" disabled={ro || o.is_home}>{ORG_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
                   <input name="email_domain" defaultValue={o.email_domain ?? ''} placeholder={tx('company.com')} aria-label={tx('E-mail domain')} className="input h-9 py-1" disabled={ro} />
-                  <select name="vendor_id" defaultValue={o.vendor_id ?? ''} aria-label={tx('Vendor card')} className="input col-span-2 h-9 py-1" disabled={ro}><option value="">{tx('No vendor card')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+                  <Select name="vendor_id" defaultValue={o.vendor_id ?? ''} aria-label={tx('Vendor card')} className="input col-span-2 h-9 py-1" disabled={ro}><option value="">{tx('No vendor card')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select>
                 </div>
                 {!ro && <button className="btn-ghost col-span-2 h-8 py-1 text-[12px]">{tx('Save')}</button>}
               </form>

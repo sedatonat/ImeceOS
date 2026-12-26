@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
-import { Empty, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields } from '@/components/ui';
+import { Empty, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, dbMessage } from '@/lib/accounting';
 import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
@@ -87,13 +87,13 @@ export default async function Page({ searchParams: sp }: { searchParams: { id?: 
           <form action={saveAsset} className="grid grid-cols-2 gap-3 text-[12px] text-muted">
             {cur && <input type="hidden" name="id" value={cur.id} />}
             <label className="col-span-2">{tx('Fixed asset')} *<input name="name" required maxLength={200} defaultValue={cur?.name} className="input mt-1" /></label>
-            <label>{tx('Ledger account')} *<select name="account_id" required defaultValue={cur?.account_id ?? group(['253'])[0]?.id} className="input mt-1">{group(['25', '26']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></label>
+            <label>{tx('Ledger account')} *<Select name="account_id" required defaultValue={cur?.account_id ?? group(['253'])[0]?.id} className="input mt-1">{group(['25', '26']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select></label>
             <label>{tx('Purchased')} *<DateField name="acquired_on" required defaultValue={cur?.acquired_on ?? today} className="input mt-1" /></label>
             <label>{tx('Cost')} (TRY) *<input name="cost" required inputMode="decimal" defaultValue={numberInput(cur?.cost)} className="input mt-1 text-end" /></label>
             <label>{tx('Useful life (years)')} *<input name="life_years" required inputMode="decimal" defaultValue={cur ? numberInput(Math.round((cur.life_months / 12) * 100) / 100) : '5'} className="input mt-1 text-end" /></label>
-            <label>{tx('Project')}<select name="project_id" defaultValue={cur?.project_id ?? ''} className="input mt-1"><option value="">—</option>{(projects.data ?? []).map((x) => <option key={x.id} value={x.id}>{x.job_no} · {x.name}</option>)}</select></label>
+            <label>{tx('Project')}<Select name="project_id" defaultValue={cur?.project_id ?? ''} className="input mt-1"><option value="">—</option>{(projects.data ?? []).map((x) => <option key={x.id} value={x.id}>{x.job_no} · {x.name}</option>)}</Select></label>
             <MoreFields what={[tx('Expense ledger account'), tx('Depreciation starts'), tx('Depreciation booked before this card'), tx('Sold or scrapped on'), tx('Note')].join(', ')}>
-              <label>{tx('Expense ledger account')}<select name="expense_account_id" defaultValue={cur?.expense_account_id ?? ''} className="input mt-1"><option value="">{tx('By the posting rule')}</option>{group(['73', '74', '76', '77']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></label>
+              <label>{tx('Expense ledger account')}<Select name="expense_account_id" defaultValue={cur?.expense_account_id ?? ''} className="input mt-1"><option value="">{tx('By the posting rule')}</option>{group(['73', '74', '76', '77']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select></label>
               <label>{tx('Depreciation starts')}<DateField name="start_on" defaultValue={cur?.start_on ?? ''} className="input mt-1" /></label>
               <label className="col-span-2">{tx('Depreciation booked before this card')} (TRY)<input name="opening_amount" inputMode="decimal" defaultValue={numberInput(cur?.opening_amount ?? 0)} className="input mt-1 text-end" /></label>
               <label>{tx('Sold or scrapped on')}<DateField name="disposed_on" defaultValue={cur?.disposed_on ?? ''} className="input mt-1" /></label>

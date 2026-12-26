@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Banknote, Handshake, ListChecks, PhoneCall } from 'lucide-react';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
-import { Empty, Field, Props, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, Field, Props, Select, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { addDays } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { todayIst } from '@/lib/day';
@@ -12,13 +12,16 @@ import { PROMISE_NAME, PROMISES, vowState, type Vow } from '@/lib/land';
 import { loadVows } from '@/lib/land-server';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { PeopleSelect, ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { dropVow, keptVow, openVow, saveVow } from '../actions';
 import { VowPill } from './parts';
+import { only } from '@/lib/only';
 
-type SP = { p?: string; t?: string; id?: string; new?: string; edit?: string; parcel?: string; complaint?: string };
+type SP = { all?: string; p?: string; t?: string; id?: string; new?: string; edit?: string; parcel?: string; complaint?: string };
 
 /** What was promised to owners and neighbours, by whom and by when: said at the kitchen table, kept in one list. */
 export default async function Promises({ searchParams: sp }: { searchParams: SP }) {
@@ -46,7 +49,7 @@ export default async function Promises({ searchParams: sp }: { searchParams: SP 
           <section className="card overflow-hidden">
             <StatusTabs tabs={TABS.map((t) => ({ k: t.k, l: t.l, n: t.xs.length, tone: t.xs.length && 'tone' in t ? t.tone : undefined }))} cur={tab.k} href={(k) => url({ t: k === 'open' ? undefined : k })} />
             {tab.xs.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('What was promised')}</th><th className="hidden md:table-cell">{tx('Kind')}</th><th className="hidden text-end sm:table-cell">{tx('Amount')}</th><th className="hidden lg:table-cell">{tx('Who does it')}</th><th className="hidden sm:table-cell">{tab.k === 'done' ? tx('Kept on') : tx('Last day')}</th><th className="text-end">{tx('State')}</th></tr></thead>
-              <tbody>{tab.xs.slice(0, 300).map((v) => <tr key={v.id} className={`group ${sel?.id === v.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: v.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{v.what}</span><span className="block text-[12px] text-muted">{where(v)}<span className="sm:hidden">{v.amount ? ` · ${fmtMoney(v.amount)} ${v.currency}` : ''}{v.due_on ? ` · ${fmtDay(v.due_on)}` : ''}</span></span></Link></td><td className="hidden md:table-cell">{PROMISE_NAME[v.kind]}</td><td className="hidden whitespace-nowrap text-end tabular-nums sm:table-cell">{v.amount ? `${fmtMoney(v.amount)} ${v.currency}` : '—'}</td><td className="hidden lg:table-cell">{v.who ? people.name(v.who) : <span className="text-muted">{tx('nobody yet')}</span>}</td><td className="hidden whitespace-nowrap sm:table-cell">{tab.k === 'done' ? fmtDay(v.done_on) : v.due_on ? fmtDay(v.due_on) : <span className="text-muted">—</span>}</td><td className="text-end"><VowPill s={st(v)} v={v} today={today} /></td></tr>)}</tbody></table></div>
+              <tbody>{firstRows(tab.xs, sp).map((v) => <tr key={v.id} className={`group ${sel?.id === v.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: v.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{v.what}</span><span className="block text-[12px] text-muted">{where(v)}<span className="sm:hidden">{v.amount ? ` · ${fmtMoney(v.amount)} ${v.currency}` : ''}{v.due_on ? ` · ${fmtDay(v.due_on)}` : ''}</span></span></Link></td><td className="hidden md:table-cell">{PROMISE_NAME[v.kind]}</td><td className="hidden whitespace-nowrap text-end tabular-nums sm:table-cell">{v.amount ? `${fmtMoney(v.amount)} ${v.currency}` : '—'}</td><td className="hidden lg:table-cell">{v.who ? people.name(v.who) : <span className="text-muted">{tx('nobody yet')}</span>}</td><td className="hidden whitespace-nowrap sm:table-cell">{tab.k === 'done' ? fmtDay(v.done_on) : v.due_on ? fmtDay(v.due_on) : <span className="text-muted">—</span>}</td><td className="text-end"><VowPill s={st(v)} v={v} today={today} /></td></tr>)}</tbody></table><MoreRows of={tab.xs.length} /></div>
               : <Empty compact title={tx('Nothing here')} />}
           </section>
         </>}
@@ -59,10 +62,10 @@ export default async function Promises({ searchParams: sp }: { searchParams: SP 
     return (
       <SidePanel wide title={v ? tx('Edit the promise') : tx('Enter a promise')} sub={v ? where(v) : from ? from.number : on ? tx('parcel {p}', { p: on.name }) : tx('In the words that were used')} close={v || !(from || on) ? close : back}>
         <form action={saveVow} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="back" value={back} />
-          {v ? <input type="hidden" name="id" value={v.id} /> : from || on ? <><input type="hidden" name="project_id" value={project} />{on && <input type="hidden" name="parcel_id" value={on.id} />}{from && <input type="hidden" name="complaint_id" value={from.id} />}</> : <><Field label={tx('Project')} required><select name="project_id" required defaultValue={project ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field><Field label={tx('Parcel')} hint={tx('Empty: it concerns the whole site')}><input name="parcel" maxLength={60} placeholder="112/7" className="input" /></Field></>}
+          {v ? <input type="hidden" name="id" value={v.id} /> : from || on ? <><input type="hidden" name="project_id" value={project} />{on && <input type="hidden" name="parcel_id" value={on.id} />}{from && <input type="hidden" name="complaint_id" value={from.id} />}</> : <><Field label={tx('Project')} required><Select name="project_id" required defaultValue={project ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field><Field label={tx('Parcel')} hint={tx('Empty: it concerns the whole site')}><input name="parcel" maxLength={60} placeholder="112/7" className="input" /></Field></>}
           <Field label={tx('What was promised')} required wide><input name="what" required maxLength={500} defaultValue={v?.what} placeholder={tx('A new gate before the sheep come back from the hills')} className="input" /></Field>
-          <Field label={tx('Kind')}><select name="kind" defaultValue={v?.kind ?? 'notice'} className="input">{PROMISES.map((k) => <option key={k} value={k}>{PROMISE_NAME[k]}</option>)}</select></Field><Field label={tx('Last day')} hint={tx('Empty: it holds all the time')}><DateField name="due_on" defaultValue={v?.due_on ?? ''} /></Field>
-          <Field label={tx('Amount')} hint={tx('Only for a payment')}><input name="amount" inputMode="decimal" defaultValue={amountInput(v?.amount)} className="input tabular-nums" /></Field><Field label={tx('Currency')}><select name="currency" defaultValue={v?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR'].concat(v?.currency && !['TRY', 'USD', 'EUR'].includes(v.currency) ? [v.currency] : []).map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label={tx('Kind')}><Select name="kind" defaultValue={v?.kind ?? 'notice'} className="input">{PROMISES.map((k) => <option key={k} value={k}>{PROMISE_NAME[k]}</option>)}</Select></Field><Field label={tx('Last day')} hint={tx('Empty: it holds all the time')}><DateField name="due_on" defaultValue={v?.due_on ?? ''} /></Field>
+          <Field label={tx('Amount')} hint={tx('Only for a payment')}><input name="amount" inputMode="decimal" defaultValue={amountInput(v?.amount)} className="input tabular-nums" /></Field><Field label={tx('Currency')}><Select name="currency" defaultValue={v?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR'].concat(v?.currency && !['TRY', 'USD', 'EUR'].includes(v.currency) ? [v.currency] : []).map((c) => <option key={c}>{c}</option>)}</Select></Field>
           <Field label={tx('Who does it')} hint={tx('Gets a reminder three days before')} wide><PeopleSelect name="who" list={people.list} value={v?.who} /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         {v && <form action={dropVow} className="mt-4 border-t border-border pt-4"><input type="hidden" name="id" value={v.id} /><input type="hidden" name="back" value={url({})} /><DeleteButton what={v.what} className="text-[13px] text-danger">{tx('Delete')}</DeleteButton></form>}
       </SidePanel>);

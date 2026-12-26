@@ -3,7 +3,7 @@ import { CircleAlert, Flame, Radiation, ShieldCheck } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { addDays, dayDiff } from '@/lib/claims';
@@ -146,7 +146,7 @@ export default async function Welds({ searchParams: sp }: { searchParams: SP }) 
             <MoreFields what={[tx('System'), tx('Wall thickness (mm)'), tx('Kind'), tx('Material')].join(', ')}>
               <Field label={tx('System')}><SystemSelect list={systems} value={sel?.system_id} /></Field>
               <Field label={tx('Wall thickness (mm)')}><input name="thick_mm" inputMode="decimal" defaultValue={numberInput(sel?.thick_mm)} className="input" /></Field>
-              <Field label={tx('Kind')}><select name="kind" defaultValue={sel?.kind ?? 'butt'} className="input">{(Object.keys(WKIND_NAME) as Weld['kind'][]).map((k) => <option key={k} value={k}>{WKIND_NAME[k]}</option>)}</select></Field>
+              <Field label={tx('Kind')}><Select name="kind" defaultValue={sel?.kind ?? 'butt'} className="input">{(Object.keys(WKIND_NAME) as Weld['kind'][]).map((k) => <option key={k} value={k}>{WKIND_NAME[k]}</option>)}</Select></Field>
               <Field label={tx('Material')}><input name="material" maxLength={60} defaultValue={sel?.material ?? ''} className="input" /></Field>
             </MoreFields>
               <button className={`${sel ? 'btn-gold' : 'btn-ghost'} sm:col-span-2`}>{tx('Save')}</button></form></details>

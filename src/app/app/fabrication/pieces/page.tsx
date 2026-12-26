@@ -11,6 +11,8 @@ import { loadBoard, loadLoads, loadLots, loadZones, PIECE, toPiece } from '@/lib
 import { fmtDay, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import SelectAll from '../../dcc/SelectAll';
 import { ProjectPick } from '../../contracts/parts';
@@ -20,7 +22,7 @@ import { kilos, NoSight } from '../parts';
 import { PiecePanel } from './PiecePanel';
 import { findWords } from '@/lib/find-words';
 
-export type SP = { p?: string; at?: string; f?: string; job?: string; zone?: string; q?: string; page?: string; id?: string; edit?: string; new?: string };
+export type SP = { all?: string; p?: string; at?: string; f?: string; job?: string; zone?: string; q?: string; page?: string; id?: string; edit?: string; new?: string };
 const SIZE = 100;
 
 /** The parts list with its steps: choose what the pieces wait for, tick the ones that are done, press once. */
@@ -74,13 +76,13 @@ export default async function Pieces({ searchParams: sp }: { searchParams: SP })
                   <button formAction={stepPieces} className="btn-gold">{nexts.length === 1 ? tx('Mark as “{step}”', { step: nexts[0] }) : tx('To the next step')}</button></>}</span></div>}
             <div className="overflow-x-auto"><table className="tbl sm:min-w-[900px]">
               <thead><tr>{acts && <th className="w-8"><span className="sr-only">{tx('Pick')}</span></th>}<th>{tx('Mark')}</th><th className="hidden sm:table-cell">{tx('Shop job')}</th><th className="hidden sm:table-cell">{tx('Erection zone')}</th><th className="hidden text-end sm:table-cell">{tx('Weight')}</th><th className="hidden sm:table-cell">{tx('Drawing')}</th><th>{tx('Waits for')}</th></tr></thead>
-              <tbody>{list.map((p) => { const w = waitOf(p.stage, p.has_coat), j = p.line ? joints.get(p.line) : undefined, days = p.stage_on && w !== 'set' ? dayDiff(p.stage_on, today) : 0; return (
+              <tbody>{firstRows(list, sp).map((p) => { const w = waitOf(p.stage, p.has_coat), j = p.line ? joints.get(p.line) : undefined, days = p.stage_on && w !== 'set' ? dayDiff(p.stage_on, today) : 0; return (
                 <tr key={p.id} className={`align-top ${sel?.id === p.id ? 'bg-gold/10' : ''}`}>{acts && <td><input type="checkbox" name="piece" value={p.id} aria-label={p.mark} className="mt-1 h-4 w-4" /></td>}
                   <td><Link href={url({ id: p.id, page: sp.page })} scroll={false} className="block hover:text-gold"><span className="block font-medium">{p.mark}</span><span className="block text-[12px] text-muted">{[p.name, p.size].filter(Boolean).join(' · ')}</span></Link><span className="block text-[12px] text-muted sm:hidden">{[p.lot_title, p.zone_name, p.weight_kg ? kilos(p.weight_kg) : ''].filter(Boolean).join(' · ')}</span>
                     {j && j.ok < j.n && <Link href={`/app/qaqc/welds?p=${cur.id}&t=joints&q=${encodeURIComponent(p.line!)}`} className="block text-[12px] text-warn hover:underline">{tx('{a} of {b} welds accepted', { a: j.ok, b: j.n })}</Link>}{p.fix && <span className="block max-w-[420px] text-[12px] text-danger">{fixText(p.fix)}</span>}</td>
                   <td className="hidden max-w-[260px] sm:table-cell">{p.lot_title}<span className="block text-[12px] text-muted">{p.lot_number}</span></td><td className="hidden sm:table-cell">{p.zone_name ?? <span className="text-muted">—</span>}{p.crane_on && <span className="block text-[12px] text-muted">{tx('crane on {d}', { d: fmtDay(p.crane_on) })}</span>}</td>
                   <td className="hidden text-end tabular-nums sm:table-cell">{p.weight_kg ? kilos(p.weight_kg) : '—'}</td><td className="hidden sm:table-cell">{p.doc_number ? <><span className="code text-[12px]">{p.doc_number}</span><span className={`block text-[12px] ${p.old ? 'text-danger' : 'text-muted'}`}>{p.old ? tx('made to {a}, valid is {b}', { a: p.made_rev, b: p.valid_rev }) : p.made_rev ? tx('Rev {r}', { r: p.made_rev }) : p.valid_rev ? tx('Rev {r}', { r: p.valid_rev }) : tx('not released yet')}</span></> : <span className="text-muted">—</span>}</td>
-                  <td>{p.fix ? <Pill tone="danger">{tx('Correction')}</Pill> : <Pill tone={w === 'set' ? 'ok' : w === 'inspect' ? 'warn' : 'muted'}>{WAIT_NAME[w]}</Pill>}<span className="mt-0.5 block text-[12px] text-muted">{p.load_number && w !== 'set' && w !== 'site' ? `${p.load_number} · ` : ''}{p.stage_on ? w === 'set' ? fmtDay(p.stage_on) : days > 1 ? tx('for {n} days', { n: days }) : fmtDay(p.stage_on) : ''}</span></td></tr>); })}</tbody></table></div></form>}
+                  <td>{p.fix ? <Pill tone="danger">{tx('Correction')}</Pill> : <Pill tone={w === 'set' ? 'ok' : w === 'inspect' ? 'warn' : 'muted'}>{WAIT_NAME[w]}</Pill>}<span className="mt-0.5 block text-[12px] text-muted">{p.load_number && w !== 'set' && w !== 'site' ? `${p.load_number} · ` : ''}{p.stage_on ? w === 'set' ? fmtDay(p.stage_on) : days > 1 ? tx('for {n} days', { n: days }) : fmtDay(p.stage_on) : ''}</span></td></tr>); })}</tbody></table><MoreRows of={list.length} /></div></form>}
           {total > SIZE && <p className="flex items-center justify-between border-t border-border/60 px-4 py-3 text-[13px] text-muted"><span>{tx('{a} to {b} of {n}', { a: (page - 1) * SIZE + 1, b: Math.min(page * SIZE, total), n: fmtNum(total, 0) })}</span><span className="flex gap-4">{page > 1 && <Link href={url({ page: String(page - 1) })} className="text-gold">{tx('Previous')}</Link>}{page * SIZE < total && <Link href={url({ page: String(page + 1) })} className="text-gold">{tx('Next')}</Link>}</span></p>}
         </section>
       </div>

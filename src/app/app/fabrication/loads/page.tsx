@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, Props, Select, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { addDays, dayDiff } from '@/lib/claims';
 import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
@@ -14,6 +14,8 @@ import { fetchAll } from '@/lib/fetch-all';
 import { fmtDateTime, fmtDay, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import SelectAll from '../../dcc/SelectAll';
 import { ProjectPick } from '../../contracts/parts';
@@ -21,7 +23,7 @@ import { PageTitle } from '../../supply-chain/PageTitle';
 import { arriveLoad, backLoad, saveLoad, sendLoad, takeOff } from '../actions';
 import { kilos, NoSight } from '../parts';
 
-type SP = { p?: string; v?: string; id?: string; edit?: string; new?: string };
+type SP = { all?: string; p?: string; v?: string; id?: string; edit?: string; new?: string };
 type State = 'yard' | 'road' | 'here';
 const stateOf = (b: Load): State => (b.arrived_on ? 'here' : b.sent_on ? 'road' : 'yard');
 
@@ -53,10 +55,10 @@ export default async function Loads({ searchParams: sp }: { searchParams: SP }) 
             <StatusTabs cur={view} href={(k) => url({ v: k })} tabs={[{ k: 'yard', l: tx('Being loaded'), n: yard.length }, { k: 'road', l: tx('On the road'), n: road.length, tone: long.length ? 'warn' : undefined }, { k: 'here', l: tx('Arrived'), n: done.length }]} />
             {!list.length ? <Empty compact title={view === 'yard' ? tx('No truck is being loaded') : view === 'road' ? tx('Nothing is on the road') : tx('Nothing has arrived yet')} /> : <div className="overflow-x-auto"><table className="tbl">
               <thead><tr><th>{tx('Truckload')}</th><th className="hidden md:table-cell">{tx('Project')}</th><th className="hidden sm:table-cell">{tx('Truck')}</th><th className="text-end">{tx('Pieces')}</th><th className="hidden text-end sm:table-cell">{tx('Weight')}</th><th>{view === 'yard' ? tx('Planned for') : view === 'road' ? tx('Left on') : tx('Arrived on')}</th></tr></thead>
-              <tbody>{list.map((b) => { const s = sum.get(b.id), n = b.sent_on && !b.arrived_on ? dayDiff(b.sent_on, today) : 0, on = view === 'yard' ? b.planned_on : view === 'road' ? b.sent_on : b.arrived_on; return (
+              <tbody>{firstRows(list, sp).map((b) => { const s = sum.get(b.id), n = b.sent_on && !b.arrived_on ? dayDiff(b.sent_on, today) : 0, on = view === 'yard' ? b.planned_on : view === 'road' ? b.sent_on : b.arrived_on; return (
                 <tr key={b.id} className={sel?.id === b.id ? 'bg-gold/10' : ''}><td><Link href={url({ v: view, id: b.id })} scroll={false} className="block hover:text-gold"><span className="block whitespace-nowrap font-medium">{b.number}</span><span className="block text-[12px] text-muted md:hidden">{projects.of(b.project_id)?.name}</span><span className="block text-[12px] text-muted sm:hidden">{b.plate}</span></Link></td>
                   <td className="hidden md:table-cell">{projects.of(b.project_id)?.name}</td><td className="hidden sm:table-cell">{b.plate ? <>{b.plate}{b.driver && <span className="block text-[12px] text-muted">{b.driver}</span>}</> : <span className="text-muted">{tx('not known yet')}</span>}</td><td className="text-end tabular-nums">{s?.n ?? 0}{s?.fix ? <span className="block text-[12px] text-danger">{tx('{n} damaged', { n: s.fix })}</span> : null}</td><td className="hidden text-end tabular-nums sm:table-cell">{kilos(s?.kg ?? 0)}</td>
-                  <td><span className="tabular-nums">{on ? fmtDay(on) : '—'}</span>{n > 3 && <span className="ms-2"><Pill tone="warn">{tx('{n} days on the road', { n })}</Pill></span>}{view === 'yard' && on && on < today && <span className="ms-2"><Pill tone="warn">{tx('{n} days late', { n: dayDiff(on, today) })}</Pill></span>}</td></tr>); })}</tbody></table></div>}
+                  <td><span className="tabular-nums">{on ? fmtDay(on) : '—'}</span>{n > 3 && <span className="ms-2"><Pill tone="warn">{tx('{n} days on the road', { n })}</Pill></span>}{view === 'yard' && on && on < today && <span className="ms-2"><Pill tone="warn">{tx('{n} days late', { n: dayDiff(on, today) })}</Pill></span>}</td></tr>); })}</tbody></table><MoreRows of={list.length} /></div>}
           </section>
         </>}
       </div>
@@ -71,7 +73,7 @@ export default async function Loads({ searchParams: sp }: { searchParams: SP }) 
       <SidePanel wide title={tx('Truckload {n}', { n: b.number })} sub={[projects.of(b.project_id)?.name, tx('{n} pieces, {w}', { n: mine.n, w: kilos(mine.kg) })].filter(Boolean).join(' · ')} close={url({ v: view })} actions={can && st !== 'here' && !edit && <Link href={`${at}&edit=1`} scroll={false} className="btn-ghost">{tx('Edit')}</Link>}>
         {edit ? <form action={saveLoad} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={b.id} />
           <Field label={tx('Planned for')}><DateField name="planned_on" defaultValue={b.planned_on ?? ''} /></Field><Field label={tx('Number plate')}><input name="plate" maxLength={40} defaultValue={b.plate ?? ''} className="input" /></Field><Field label={tx('Driver')}><input name="driver" maxLength={120} defaultValue={b.driver ?? ''} className="input" /></Field>
-          {(gate?.length ?? 0) > 0 ? <Field label={tx('Request at the gate')} hint={tx('Its hours at the gate are kept there')}><select name="truck_id" defaultValue={b.truck_id ?? ''} className="input"><option value="">—</option>{gate!.map((g) => <option key={g.id} value={g.id}>{[g.number, g.plate, g.requested_at ? fmtDateTime(g.requested_at) : ''].filter(Boolean).join(' · ')}</option>)}</select></Field> : <input type="hidden" name="truck_id" value={b.truck_id ?? ''} />}
+          {(gate?.length ?? 0) > 0 ? <Field label={tx('Request at the gate')} hint={tx('Its hours at the gate are kept there')}><Select name="truck_id" defaultValue={b.truck_id ?? ''} className="input"><option value="">—</option>{gate!.map((g) => <option key={g.id} value={g.id}>{[g.number, g.plate, g.requested_at ? fmtDateTime(g.requested_at) : ''].filter(Boolean).join(' · ')}</option>)}</Select></Field> : <input type="hidden" name="truck_id" value={b.truck_id ?? ''} />}
           <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={b.note ?? ''} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         : <div className="space-y-5">
           <Props rows={[[tx('Truck'), [b.plate, b.driver].filter(Boolean).join(' · ') || tx('not known yet')], [tx('Planned for'), b.planned_on ? fmtDay(b.planned_on) : false], [tx('Left on'), b.sent_on ? fmtDay(b.sent_on) : false], [tx('Arrived on'), b.arrived_on ? fmtDay(b.arrived_on) : false], [tx('Request at the gate'), truck ? <Link key="t" href="/app/site/arac" className="text-gold hover:underline">{truck.number}</Link> : false], [tx('Note'), b.note ?? false]]} />

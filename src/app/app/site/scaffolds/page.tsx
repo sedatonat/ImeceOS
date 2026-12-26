@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, MoreFields } from '@/components/ui';
+import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, MoreFields, Select } from '@/components/ui';
 import { addDays, dayDiff } from '@/lib/claims';
 import { loadVendors } from '@/lib/completions-server';
 import { todayIst } from '@/lib/day';
@@ -15,13 +15,16 @@ import { loadRights } from '@/lib/rights';
 import { byNeed, CHECK_NAME, checksFor, inTime, OTHER, pointName, SKIND_NAME, SKINDS, tagOf, TAG_NAME, TAG_TONE, type Check, type Scaffold } from '@/lib/scaffolds';
 import { loadChecks, loadScaffolds } from '@/lib/scaffolds-server';
 import { displayName, requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { ProjectPick } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { afterStorm, dropScaffold, saveScaffold, takenDown } from './actions';
 import CheckForm from './CheckForm';
+import { only } from '@/lib/only';
 
-type SP = { p?: string; t?: string; id?: string; tag?: string; edit?: string; new?: string };
+type SP = { all?: string; p?: string; t?: string; id?: string; tag?: string; edit?: string; new?: string };
 const WEEKS = 8;
 
 /** Which scaffold may be used today, and which has to be looked at before anybody goes up. */
@@ -53,11 +56,11 @@ export default async function Scaffolds({ searchParams: sp }: { searchParams: SP
           <section className="card overflow-hidden">
             <StatusTabs tabs={TABS.map((t) => ({ k: t.k, l: t.l, n: t.xs.length, tone: t.xs.length ? t.tone : undefined }))} cur={tab.k} href={(k) => url({ t: k === 'up' ? undefined : k })} />
             {tab.xs.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Tag')}</th><th className="hidden lg:table-cell">{tx('Kind')}</th><th className="hidden md:table-cell">{tx('Built by')}</th><th className="hidden text-end lg:table-cell">{tx('Load (kg/m²)')}</th><th className="hidden md:table-cell">{tx('Last check')}</th><th className="hidden sm:table-cell">{tab.k === 'gone' ? TAG_NAME.gone : tx('Next check')}</th><th className="text-end">{tx('Today')}</th></tr></thead>
-              <tbody>{tab.xs.slice(0, 300).map((x) => { const t = tag(x), c = last.get(x.id); return (
+              <tbody>{firstRows(tab.xs, sp).map((x) => { const t = tag(x), c = last.get(x.id); return (
                 <tr key={x.id} className={`group ${sel?.id === x.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: x.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{x.title}</span><span className="block text-[12px] text-muted"><span className="code">{x.number}</span>{!cur && <> · {projects.of(x.project_id)?.name}</>}</span><span className={`block text-[12px] sm:hidden ${t === 'late' ? 'text-danger' : 'text-muted'}`}>{x.next_on ? t === 'late' ? nextText(x) : tx('next check {d}', { d: nextText(x) }) : ''}</span></Link></td>
                   <td className="hidden lg:table-cell">{SKIND_NAME[x.kind]}{x.height_m ? <span className="text-muted"> · {fmtNum(x.height_m, 1)} m</span> : null}</td><td className="hidden md:table-cell">{x.vendor_id ? vendors.name(x.vendor_id) : tx('Our own people')}</td><td className="hidden text-end tabular-nums lg:table-cell">{x.max_kg ? fmtNum(x.max_kg, 0) : '—'}</td>
                   <td className="hidden md:table-cell">{c ? <><span className="block">{fmtDay(c.on_day)}</span><span className="block text-[12px] text-muted">{c.person}</span></> : x.handed_on ? <span className="text-muted">{tx('more than {n} weeks ago', { n: WEEKS })}</span> : <span className="text-muted">{tx('not yet')}</span>}</td>
-                  <td className={`hidden whitespace-nowrap sm:table-cell ${t === 'late' ? 'font-medium text-danger' : ''}`}>{x.status === 'gone' ? fmtDay(x.gone_on) : nextText(x)}</td><td className="text-end"><Pill tone={TAG_TONE[t]}>{TAG_NAME[t]}</Pill></td></tr>); })}</tbody></table></div>
+                  <td className={`hidden whitespace-nowrap sm:table-cell ${t === 'late' ? 'font-medium text-danger' : ''}`}>{x.status === 'gone' ? fmtDay(x.gone_on) : nextText(x)}</td><td className="text-end"><Pill tone={TAG_TONE[t]}>{TAG_NAME[t]}</Pill></td></tr>); })}</tbody></table><MoreRows of={tab.xs.length} /></div>
               : <Empty compact title={tx('Nothing here')} />}
           </section>
         </>}
@@ -69,15 +72,15 @@ export default async function Scaffolds({ searchParams: sp }: { searchParams: SP
     const project = x?.project_id ?? sp.p, { data: places } = project ? await supabase.from('site_locations').select('id, code, name').eq('project_id', project).order('code').order('id').limit(500) : { data: null };
     return (
       <SidePanel wide title={x ? tx('Edit') : tx('Add a scaffold')} sub={x ? `${x.number} · ${x.title}` : tx('Also shoring, a loading platform or the edge of an excavation')} close={x ? url({ id: x.id }) : url({})}>
-        <form action={saveScaffold} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+        <form action={saveScaffold} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{x ? <input type="hidden" name="id" value={x.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('Where it stands and what it is for')} required wide><input name="title" required maxLength={160} defaultValue={x?.title} placeholder={tx('North face, axis 3 to 9, for the cladding')} className="input" /></Field>
-          <Field label={tx('Kind')} required><select name="kind" required defaultValue={x?.kind ?? 'scaffold'} className="input">{SKINDS.map((k) => <option key={k} value={k}>{SKIND_NAME[k]}</option>)}</select></Field>
-          <Field label={tx('Built by')} hint={tx('Empty: our own people')}><select name="vendor_id" defaultValue={x?.vendor_id ?? ''} className="input"><option value="">{tx('Our own people')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+          <Field label={tx('Kind')} required><Select name="kind" required defaultValue={x?.kind ?? 'scaffold'} className="input">{SKINDS.map((k) => <option key={k} value={k}>{SKIND_NAME[k]}</option>)}</Select></Field>
+          <Field label={tx('Built by')} hint={tx('Empty: our own people')}><Select name="vendor_id" defaultValue={x?.vendor_id ?? ''} className="input"><option value="">{tx('Our own people')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
           <Field label={tx('Check every (days)')} hint={tx('Seven at the most for a scaffold')}><input name="every_days" inputMode="numeric" defaultValue={numberInput(x?.every_days ?? 7)} className="input tabular-nums" /></Field>
           <label className="flex items-center gap-2 self-center text-[14px]"><input type="checkbox" name="drawn" defaultChecked={x?.drawn} />{tx('It needs the calculation of an engineer')}</label>
           <Field label={tx('Who calculated it')}><input name="drawn_by" maxLength={160} defaultValue={x?.drawn_by ?? ''} className="input" /></Field><Field label={tx('Day of the calculation')}><DateField name="drawn_on" defaultValue={x?.drawn_on ?? ''} /></Field>
             <MoreFields what={[tx('Place on site'), tx('Whom to call'), tx('Height (m)'), tx('Load on one square metre (kg)'), tx('Note')].join(', ')}>
-              {places?.length ? <Field label={tx('Place on site')}><select name="location_id" defaultValue={x?.location_id ?? ''} className="input"><option value="">—</option>{places.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</select></Field> : null}
+              {places?.length ? <Field label={tx('Place on site')}><Select name="location_id" defaultValue={x?.location_id ?? ''} className="input"><option value="">—</option>{places.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</Select></Field> : null}
               <Field label={tx('Whom to call')} hint={tx('Stands on the tag for everybody to read')}><input name="contact" maxLength={120} defaultValue={x?.contact ?? ''} placeholder={tx('Site safety, extension 112')} className="input" /></Field>
               <Field label={tx('Height (m)')}><input name="height_m" inputMode="decimal" defaultValue={numberInput(x?.height_m)} className="input tabular-nums" /></Field>
               <Field label={tx('Load on one square metre (kg)')} hint={tx('Light work 75, general work 200, bricklaying 300')}><input name="max_kg" inputMode="numeric" defaultValue={numberInput(x?.max_kg)} className="input tabular-nums" /></Field>

@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -8,7 +10,7 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Inspections: pre-use daily check (operator), statutory periodic check (competent person), pre-dispatch and return checks. */
-export default async function Inspections({ searchParams: sp }: { searchParams: { k?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Inspections({ searchParams: sp }: { searchParams: { all?: string; k?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -40,11 +42,11 @@ export default async function Inspections({ searchParams: sp }: { searchParams: 
         {missing.length > 0 && <section className="card p-4"><p className="font-semibold">{tx('No check entered today')}</p><div className="mt-2 flex flex-wrap gap-1.5">{missing.map((a: any) => <Link key={a.id} href={`/app/equipment/inspections/new?asset=${a.id}`} className="pill border-warn/60 text-warn hover:bg-surface-2">{a.code} · {L.pj[a.project_id]?.job_no}</Link>)}</div></section>}
         <div className="flex flex-wrap gap-1.5">{[['ALL', tx('All')], ...Object.entries(INSP_KIND), ['FAIL', tx('Failed only')]].map(([x, l]) => <Link key={x} href={`?k=${x}`} className={k === x ? 'btn-gold !py-1.5' : 'btn-ghost !py-1.5'}>{l}</Link>)}</div>
         {rows.length ? <div className="card overflow-x-auto"><table className="w-full min-w-[960px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Date'), tx('Equipment'), tx('Type'), tx('Inspector'), tx('Result'), tx('Not conforming'), tx('Report · next'), tx('Work order')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
-          <tbody>{rows.slice(0, 250).map((i: any) => (
+          <tbody>{firstRows(rows, sp).map((i: any) => (
             <tr key={i.id} className="border-t border-border/70"><td className="px-3 py-1.5 font-mono">{i.number}</td><td className="whitespace-nowrap px-3 py-1.5">{fmtDay(i.insp_date)}</td><td className="px-3 py-1.5"><Link className="text-gold" href={`/app/equipment/assets/${AA[i.asset_id]?.code}?tab=insp`}>{AA[i.asset_id]?.code}</Link></td>
               <td className="px-3 py-1.5">{INSP_KIND[i.kind]}</td><td className="px-3 py-1.5">{i.inspector}{i.company ? ` · ${i.company}` : ''}</td><td className="px-3 py-1.5"><Pill p={pill(INSP_RESULT, i.result)} /></td>
               <td className="px-3 py-1.5">{failedPoints(i.items) || '—'}</td><td className="px-3 py-1.5">{i.report_no ?? '—'}{i.next_due ? ` · ${fmtDay(i.next_due)}` : ''}</td>
-              <td className="px-3 py-1.5">{i.work_order_id ? <span className="text-danger">{tx('opened')}</span> : '—'}</td></tr>))}</tbody></table></div> : <Empty t={tx('No records.')} />}
+              <td className="px-3 py-1.5">{i.work_order_id ? <span className="text-danger">{tx('opened')}</span> : '—'}</td></tr>))}</tbody></table><MoreRows of={rows.length} /></div> : <Empty t={tx('No records.')} />}
       </div>
     </div>
   );

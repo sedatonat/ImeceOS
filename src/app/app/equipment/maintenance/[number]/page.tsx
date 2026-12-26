@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import { tx, L as labels } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -48,7 +49,7 @@ export default async function WorkOrder({ params, searchParams: sp }: { params: 
         <form action={updateWorkOrder.bind(null, w.number)} className="card h-fit space-y-2 p-4">
           <p className="font-semibold">{tx('Labour · parts · cost')}</p>
           <div className="grid grid-cols-2 gap-2">
-            <Field l={tx('Mechanic')}><input name="mechanic" defaultValue={w.mechanic ?? ''} className="input" /></Field><Field l={tx('Priority')}><select name="priority" defaultValue={w.priority} className="input">{['LOW', 'MED', 'HIGH', 'CRIT'].map((k) => <option key={k} value={k}>{PRIORITY[k].l}</option>)}</select></Field>
+            <Field l={tx('Mechanic')}><input name="mechanic" defaultValue={w.mechanic ?? ''} className="input" /></Field><Field l={tx('Priority')}><Select name="priority" defaultValue={w.priority} className="input">{['LOW', 'MED', 'HIGH', 'CRIT'].map((k) => <option key={k} value={k}>{PRIORITY[k].l}</option>)}</Select></Field>
             <Field l={tx('Labour h')}><input name="labor_hours" defaultValue={numberInput(w.labor_hours)} className="input" /></Field><Field l={tx('Labour amount')}><input name="labor_cost" defaultValue={numberInput(w.labor_cost)} className="input" /></Field>
             <Field l={tx('Parts (WMS issue)')}><input name="parts_cost" defaultValue={numberInput(w.parts_cost)} className="input" /></Field><Field l={tx('External service')}><input name="external_cost" defaultValue={numberInput(w.external_cost)} className="input" /></Field>
             <Field l={tx('Service PO')}><input name="po_code" defaultValue={w.po_code ?? ''} className="input" /></Field><Field l={tx('Meter')}><input name="meter_at" defaultValue={numberInput(w.meter_at ?? a?.hour_meter)} className="input" /></Field>

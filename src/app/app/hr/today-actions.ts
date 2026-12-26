@@ -16,7 +16,7 @@ export async function approveLeaveToday(f: FormData) {
 export async function approveExpenseToday(f: FormData) {
   const { supabase, user } = await requireActive();
   const status = str(f, 'decision') === 'rejected' ? 'rejected' : 'approved';
-  const r = await supabase.from('exp_claims').update({ status }).eq('id', str(f, 'id')!).eq('status', 'pending').select('id, status, description, amount, currency, requested_by');
+  const r = await supabase.from('exp_claims').update({ status, decision_note: str(f, 'remarks') }).eq('id', str(f, 'id')!).eq('status', 'pending').select('id, status, description, amount, currency, requested_by, decision_note');
   if (r.error) fail(r.error.message);
   if (!r.data?.length) fail(tx('You do not have permission for this (you cannot approve your own expense).'));
   await expenseDecided(supabase, user.id, r.data[0]);

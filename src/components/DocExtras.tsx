@@ -16,15 +16,20 @@ import { MILESTONE_KINDS, MILESTONE_KIND_LABEL, MILESTONE_TEMPLATES, milestoneSt
 import { todayIst } from '@/lib/day';
 import DeleteButton from '@/components/DeleteButton';
 
-export const MR_TABS: [string, string][] = L([
-  ['ana', 'Main'], ['yukle', 'Upload item list'], ['hizli', 'Quick edit'], ['ekler', 'Attachments'], ['sinif', 'Classification'],
-  ['numara', 'Change number'], ['kilometre', 'Milestones'], ['gecmis', 'History'], ['siparis', 'Order lines'],
-]);
-export const PO_TABS: [string, string][] = L([
-  ['ana', 'Main'], ['yukle', 'Upload item list'], ['hizli', 'Quick edit'], ['ekler', 'Attachments'], ['sinif', 'Classification'],
-  ['numara', 'Change number'], ['kilometre', 'Milestones'], ['revizyon', 'Revisions'], ['cekis', 'Blanket releases'],
-  ['sevkiyat', 'Shipments'], ['envanter', 'Inventory'], ['hareket', 'Warehouse transactions'], ['gecmis', 'History'],
-]);
+const TAB: Record<string, string> = L({
+  ana: 'Main', yukle: 'Upload item list', hizli: 'Quick edit', ekler: 'Attachments', sinif: 'Classification', numara: 'Change number', kilometre: 'Milestones', gecmis: 'History', siparis: 'Order lines', durum: 'Item status report',
+  revizyon: 'Revisions', cekis: 'Blanket releases', sevkiyat: 'Shipments', envanter: 'Inventory', hareket: 'Warehouse transactions', odul: 'Item from MR (award)', paket: 'Packing list', takip: 'Expediting / VDR', sozlesme: 'Contract',
+});
+/** The tabs of a requisition or an order at this stage: what cannot be used now is left out, what is seldom needed stands under "More". */
+export function docTabs(t: 'mr' | 'po', doc: { status: string; is_blanket?: boolean | null; blanket_id?: string | null }, cur: string): { tabs: [string, string][]; more: [string, string][] } {
+  const draft = doc.status === 'draft', wide = !!doc.is_blanket;
+  const first = t === 'mr' ? (draft ? ['ana', 'yukle', 'hizli', 'ekler'] : ['ana', 'siparis', 'durum', 'ekler'])
+    : draft ? ['ana', 'odul', 'yukle', 'hizli', 'sozlesme', 'ekler'] : ['ana', ...(wide ? ['cekis'] : []), 'takip', 'sevkiyat', 'envanter', 'sozlesme', 'ekler'];
+  const later = t === 'mr' ? ['sinif', 'numara', 'kilometre', 'gecmis'] : [...(draft ? ['takip'] : ['revizyon', 'hareket']), 'paket', 'sinif', 'numara', 'kilometre', 'gecmis'];
+  const named = (k: string): [string, string] => [k, k === 'odul' && doc.blanket_id ? tx('Item from blanket') : TAB[k]];
+  if (TAB[cur] && ![...first, ...later].includes(cur)) later.push(cur);   // reached by a link
+  return { tabs: first.map(named), more: later.map(named) };
+}
 
 // Functions, not constants: tx() must run per request, and the keys must stay untranslated.
 const catsMr = (): [string, string][] => [['general', tx('General attachments')], ['bid_tab', tx('Bid tab')], ['hard_copy', tx('Wet-signed approvals')], ['technical', tx('Technical specification / drawing')]];

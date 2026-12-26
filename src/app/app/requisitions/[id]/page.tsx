@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
-import DocExtras, { MR_TABS } from '@/components/DocExtras';
+import DocExtras, { docTabs } from '@/components/DocExtras';
 import Status from '@/components/Status';
-import { Bar, DetailLayout, Pill, Props, Section, Stepper, type Step } from '@/components/ui';
+import { Bar, DetailLayout, Details, Facts, Field, MoreFields, Pill, Props, Select, Stepper, type Step } from '@/components/ui';
 import StockPicker from '@/components/StockPicker';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
@@ -19,6 +19,7 @@ import { MR_LINE_EXTRA } from '@/lib/line-fields';
 import { procLookups } from '@/lib/lookups';
 import { Suspense } from 'react';
 import MrSupplyHint from '@/components/MrSupplyHint';
+import DecisionFacts from '@/components/DecisionFacts';
 import Elsewhere from './Elsewhere';
 import LessonsPanel from '@/components/LessonsPanel';
 import { supplyHits } from '@/lib/mr-supply';
@@ -101,57 +102,49 @@ importance (status actions first, then outputs). */}
         )}
         <form action={copyMr}><input type="hidden" name="id" value={mr.id} /><button className="btn-ghost" title={tx('Opens a new draft with the same items')}>{tx('Copy as new')}</button></form>
         <a href={`/api/print/mr/${mr.id}`} target="_blank" className="btn-ghost">{tx('Print')}</a>
-        <Link href={`/app/requisitions/${mr.id}?sekme=durum`} className="btn-ghost">{tx('Item status report')}</Link>
         <a href={`/api/rfp/${mr.id}`} className="btn-ghost" title={tx('Request for proposal (RFP) Excel file')}>RFP (Excel)</a>
         <a href={`mailto:${originatorEmail}?subject=${encodeURIComponent(mr.number + ' · ' + mr.title)}`} className="btn-ghost">{tx('E-mail the requester')}</a>
         {mr.status !== 'closed' && <form action={closeMr}><input type="hidden" name="id" value={mr.id} /><ConfirmButton title={tx('Close the requisition?')} message={tx('No order or RFQ can be opened from a closed requisition; remaining quantities count as cancelled. Closing cannot be undone.')} confirmLabel={tx('Close requisition')} reason={{ name: 'reason', label: tx('Reason for closing'), placeholder: tx('e.g. No longer needed, covered by another requisition') }}>{tx('Close requisition')}</ConfirmButton></form>}
       </PageHead>
       {mr.blocked && <p className="mx-4 mt-4 sm:mx-6 rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger">{tx('Blocked: {block_note}', { block_note: mr.block_note })}</p>}
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={life} /></div>
-      <Tabs base={`/app/requisitions/${mr.id}`} tabs={[...MR_TABS, ['durum', tx('Item status report')]]} cur={tab} />
+      <Tabs base={`/app/requisitions/${mr.id}`} {...docTabs('mr', mr, tab)} cur={tab} />
       {tab !== 'ana' ? <DocExtras supabase={supabase} t="mr" doc={mr} tab={tab} sp={searchParams} /> : (
       <DetailLayout
         main={<>
         <section className="card p-4">
           <div className="flex flex-wrap items-center gap-1.5">
             <p className="me-auto text-[14px] font-semibold">{tx('Items')}{' '}<span className="ms-1 text-[12px] font-normal text-muted">{shown.filter((l) => !l.deleted).length}</span></p>
-            <span className="seg">{[['guncel', tx('Current')], ['nihai', tx('Final cumulative')], ['tum', tx('All revisions')]].map(([k, l]) => (
+            {mr.rev > 0 && <span className="seg">{[['guncel', tx('Current')], ['nihai', tx('Final cumulative')], ['tum', tx('All revisions')]].map(([k, l]) => (
               <Link key={k} href={`?gorunum=${k}`} scroll={false} className={view === k ? 'on' : ''}>{l}</Link>
-            ))}</span>
-            <Link href={`?sekme=gecmis&gecmis=rev`} className="pill border-border text-muted">{tx('Current rev. history')}</Link>
-            <Link href={`?sekme=gecmis&gecmis=tum`} className="pill border-border text-muted">{tx('All rev. cumulative history')}</Link>
-            <Link href={`?sekme=hizli`} className="pill border-border text-muted">{tx('Quick edit')}</Link>
-            <Link href={`?sekme=siparis`} className="pill border-border text-muted">{tx('PO items')}</Link>
+            ))}</span>}
             <a href={`/api/lines/mr/${mr.id}`} className="pill border-border text-muted">⤓ Excel</a>
           </div>
           <div className="-mx-4 mt-3 overflow-x-auto">
             <table className="tbl min-w-full">
-              <thead><tr><th>#</th><th>Rev</th><th>{tx('Item description')}</th><th>{tx('Item type')}</th><th>{tx('Stock / cost')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Est. price')}</th><th>{tx('Buyer')}</th><th className="text-end">{tx('Ordered / remaining')}</th><th>ROS</th><th /></tr></thead>
+              <thead><tr><th>#</th>{mr.rev > 0 && <th>Rev</th>}<th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Est. price')}</th>{!draft && <th className="text-end">{tx('Ordered / remaining')}</th>}<th>ROS</th>{draft && <th />}</tr></thead>
               <tbody>
                 {shown.map((l) => {
                   const b: any = bal.get(l.id);
                   return (
                     <tr key={l.id} className={l.deleted ? 'text-muted line-through' : ''}>
-                      <td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.rev}</td>
-                      <td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no && tx('Tag') + ' ' + l.tag_no, l.drawing_no && tx('Dwg ') + l.drawing_no, l.manufacturer, l.notes, l.brand, l.model, l.category_code, l.third_party_code, l.item_code !== l.stock_code && l.item_code, l.classification_1, l.classification_2].filter(Boolean).join(' · ')}</span>
+                      <td className="font-mono">{fmtNum(l.item_no)}</td>{mr.rev > 0 && <td>{l.rev}</td>}
+                      <td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.stock_code, l.cost_code && `${tx('Cost code')} ${l.cost_code}`, MAT_TYPE.find(([k]) => k === l.material_type)?.[1], l.buyer && `${tx('Buyer')} ${who(l.buyer)}`, l.tag_no && tx('Tag') + ' ' + l.tag_no, l.drawing_no && tx('Dwg ') + l.drawing_no, l.manufacturer, l.notes, l.brand, l.model, l.category_code, l.third_party_code, l.item_code !== l.stock_code && l.item_code, l.classification_1, l.classification_2].filter(Boolean).join(' · ')}</span>
                         {draft && !l.deleted && <details className="mt-1"><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary>
                           <form action={updateMrLine} className="mt-2 grid gap-2 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} />
                             <label className="text-[11px] text-muted">{tx('Stock code 2')}<input name="item_code" defaultValue={l.item_code ?? ''} className="input !py-1" /></label>
                             <LineFields fields={MR_LINE_EXTRA} lk={lk} row={l} id={'ml' + l.id} />
                             <button className="btn-ghost !py-1 sm:col-span-2">{tx('Save')}</button></form></details>}
                       </td>
-                      <td className="text-[12px] text-muted">{MAT_TYPE.find(([k]) => k === l.material_type)?.[1] ?? l.material_type}</td>
-                      <td className="font-mono text-[11px] text-muted">{l.stock_code ?? '—'}<br />{l.cost_code ?? '—'}</td>
-                      <td className="num">{fmtNum(l.qty, 3)}</td><td>{l.unit}{l.entered_unit ? <span className="block text-[10px] text-muted" title={tx('Entered unit converted to the stock code unit')}>{tx('entered {a} {entered_unit}', { a: fmtNum(l.entered_qty, 3), entered_unit: l.entered_unit })}</span> : null}</td>
+                      <td className="num">{fmtNum(l.qty, 3)} <span className="text-muted">{l.unit}</span>{l.entered_unit ? <span className="block text-[10px] text-muted" title={tx('Entered unit converted to the stock code unit')}>{tx('entered {a} {entered_unit}', { a: fmtNum(l.entered_qty, 3), entered_unit: l.entered_unit })}</span> : null}</td>
                       <td className="num">{fmtMoney(l.est_unit_price)} <span className="text-muted">{l.currency}</span></td>
-                      <td className="text-[12px]">{l.buyer ? who(l.buyer) : '—'}</td>
-                      <td className="num min-w-[120px]">{b ? <span className="block"><span className="block">{fmtNum(b.ordered, 3)} / {fmtNum(b.remaining, 3)}</span><span className="mt-1 block"><Bar value={Number(b.ordered)} max={Math.max(Number(b.ordered) + Number(b.remaining), 1)} tone={Number(b.remaining) <= 0 ? 'ok' : 'gold'} h={4} /></span></span> : '—'}</td>
+                      {!draft && <td className="num min-w-[120px]">{b ? <span className="block"><span className="block">{fmtNum(b.ordered, 3)} / {fmtNum(b.remaining, 3)}</span><span className="mt-1 block"><Bar value={Number(b.ordered)} max={Math.max(Number(b.ordered) + Number(b.remaining), 1)} tone={Number(b.remaining) <= 0 ? 'ok' : 'gold'} h={4} /></span></span> : '—'}</td>}
                       <td>{fmtDate(l.ros_date)}</td>
-                      <td>{!l.deleted && draft && <form action={removeLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no) })} message={<>{tx('“{description}” is removed from this revision; it stays struck through in history.', { description: l.description })}</>} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form>}</td>
+                      {draft && <td>{!l.deleted && <form action={removeLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no) })} message={<>{tx('“{description}” is removed from this revision; it stays struck through in history.', { description: l.description })}</>} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form>}</td>}
                     </tr>
                   );
                 })}
-                {shown.length === 0 && <tr><td colSpan={12} className="py-10 text-center text-muted">{tx('No items in this view. {a}', { a: draft ? tx('Add below or upload Excel from the "Upload line list" tab.') : '' })}</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={7} className="py-10 text-center text-muted">{tx('No items in this view. {a}', { a: draft ? tx('Add below or upload Excel from the "Upload line list" tab.') : '' })}</td></tr>}
               </tbody>
             </table>
           </div>
@@ -200,48 +193,34 @@ importance (status actions first, then outputs). */}
             </form></details>
           )}
         </section>
-        <Section title={tx('Requisition details')} sub={draft ? tx('Editable in draft') : tx('After approval starts it changes only by revision')}>
-        <form action={updateMr} className="grid gap-4 text-sm sm:grid-cols-3">
+        <Details title={tx('Requisition details')} sub={draft ? tx('Editable in draft') : tx('After approval starts it changes only by revision')} open={draft}>
+        {draft ? (
+        <form action={updateMr} className="grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="id" value={mr.id} />
           <input type="hidden" name="_stamp" value={await formStamp(supabase, 'mr', mr.id, STAMP.mr)} />
-          <div className="rounded-lg border border-border/60 p-3">
-            <p className="kicker">{tx('MR no.')}</p>
-            <div className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]">
-              {[[tx('Job no.'), mr.job_no], [tx('Division'), mr.division], [tx('Item type'), mr.mr_type], [tx('Commodity'), mr.commodity], [tx('Seq.'), String(mr.seq).padStart(5, '0')]].map(([l, v]) => <div key={l}><p className="text-muted">{l}</p><p className="rounded bg-surface-2 py-1 font-mono">{v}</p></div>)}
-            </div>
-            <p className="mt-2 text-[11px] text-muted">{tx('Rev {rev} · from the Change number tab', { rev: mr.rev })}</p>
-            <p className="kicker mt-3">{tx('Status')}</p>
-            <p className="mt-1 flex items-center gap-2"><Status s={mr.status} /><span className="text-[12px] text-muted">{tx('opened {a}', { a: fmtDateTime(mr.created_at) })}</span></p>
-            <p className="text-[12px] text-muted">{tx('Last update {a}{b}', { a: fmtDateTime(mr.updated_at), b: lastAudit?.[0] ? ` · ${lastAudit[0].actor_email}` : '' })}</p>
-          </div>
-          <div className="space-y-2">
-            <p className="kicker">{tx('Descriptions')}</p>
-            <input name="title" defaultValue={mr.title} disabled={!draft} className="input" />
-            <textarea name="remarks" defaultValue={mr.remarks ?? ''} placeholder={tx('Description')} disabled={!draft} rows={2} className="input" />
-            <textarea name="private_note" defaultValue={mr.private_note ?? ''} placeholder={tx('Private note (internal team only)')} disabled={!draft} rows={2} className="input" />
-          </div>
-          <div className="space-y-2">
-            <p className="kicker">{tx('Requester')}</p>
-            <p>{who(mr.originator)}</p>
-            <label className="label">{tx('Company')}</label>
-            <select name="company_id" defaultValue={mr.company_id ?? ''} disabled={!draft} className="input"><option value="">—</option>{lk.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-            <label className="label">{tx('Category')}</label>
-            <select name="category_code" defaultValue={mr.category_code ?? ''} disabled={!draft} className="input"><option value="">—</option>{lk.categories.map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select>
-            <label className="label">B.L.I.O {mr.issued_once && <span className="normal-case text-warn">{tx('(locked)')}</span>}</label>
-            <select name="budget_item" defaultValue={mr.budget_item ?? ''} disabled={!draft || mr.issued_once} className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {sys(b.name)}</option>)}</select>
-            {mr.issued_once && <input type="hidden" name="budget_item" value={mr.budget_item ?? ''} />}
-            <div className="grid grid-cols-2 gap-2">
-              <div><label className="label">ROS</label><DateField name="ros_date" defaultValue={mr.ros_date ?? ''} disabled={!draft} className="input" /></div>
-              <div><label className="label">WPS</label><input name="wps_code" defaultValue={mr.wps_code ?? ''} disabled={!draft} className="input font-mono" /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <select name="urgency" defaultValue={mr.urgency} disabled={!draft} className="input">{URGENCY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <input name="urgency_reason" defaultValue={mr.urgency_reason ?? ''} placeholder={tx('Urgency justification')} disabled={!draft} className="input" />
-            </div>
-          </div>
-          {draft && <div className="flex justify-end border-t border-border pt-3 sm:col-span-3"><button className="btn-gold">{tx('Save MR')}</button></div>}
+          <Field label={tx('Title')} wide><input name="title" defaultValue={mr.title} className="input" /></Field>
+          <Field label={tx('ROS (required on site)')}><DateField name="ros_date" defaultValue={mr.ros_date ?? ''} className="input" /></Field>
+          <Field label={tx('Urgency')}><select name="urgency" defaultValue={mr.urgency} className="input">{URGENCY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field label={<>{tx('B.L.I.O (budget item)')} {mr.issued_once && <span className="normal-case text-warn">{tx('(locked)')}</span>}</>}>
+            <Select name="budget_item" defaultValue={mr.budget_item ?? ''} disabled={mr.issued_once} className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {sys(b.name)}</option>)}</Select>
+            {mr.issued_once && <input type="hidden" name="budget_item" value={mr.budget_item ?? ''} />}</Field>
+          <Field label="WPS"><input name="wps_code" defaultValue={mr.wps_code ?? ''} className="input font-mono" /></Field>
+          <Field label={tx('Description')} wide><textarea name="remarks" defaultValue={mr.remarks ?? ''} rows={2} className="input" /></Field>
+          <MoreFields what={tx('urgency justification, category, company, private note')} open={mr.urgency !== 'normal'}>
+            <Field label={tx('Urgency justification')} wide><input name="urgency_reason" defaultValue={mr.urgency_reason ?? ''} placeholder={tx('Urgent / critical only')} className="input" /></Field>
+            <Field label={tx('Category')}><Select name="category_code" defaultValue={mr.category_code ?? ''} className="input"><option value="">—</option>{lk.categories.map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</Select></Field>
+            <Field label={tx('Company')}><Select name="company_id" defaultValue={mr.company_id ?? ''} className="input"><option value="">—</option>{lk.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+            <Field label={tx('Private note')} hint={tx('Visible to the internal team only')} wide><textarea name="private_note" defaultValue={mr.private_note ?? ''} rows={2} className="input" /></Field>
+          </MoreFields>
+          <div className="flex justify-end sm:col-span-full"><button className="btn-gold">{tx('Save MR')}</button></div>
         </form>
-        </Section>
+        ) : <Facts rows={[
+          [tx('Description'), mr.remarks], [tx('Private note'), mr.private_note], [tx('Urgency justification'), mr.urgency_reason],
+          [tx('Category'), mr.category_code && [mr.category_code, sys(lk.categories.find((c) => c.code === mr.category_code)?.name)].filter(Boolean).join(' · ')],
+          [tx('B.L.I.O (budget item)'), mr.budget_item && [mr.budget_item, sys((blios ?? []).find((b) => b.code === mr.budget_item)?.name)].filter(Boolean).join(' · ')],
+          [tx('Company'), lk.companies.find((c: any) => c.id === mr.company_id)?.name], [tx('Opened'), fmtDateTime(mr.created_at)],
+        ]} />}
+        </Details>
         </>}
         rail={<>
         <Props title={tx('Summary')} rows={[
@@ -275,6 +254,7 @@ importance (status actions first, then outputs). */}
               );
             })}
           </ol>
+          {(mr.status === 'waiting' || mr.status === 'draft') && !!lines?.length && <Suspense fallback={null}><DecisionFacts kind="mr" id={mr.id} /></Suspense>}
           {(mr.status === 'waiting') && next && (
             <form action={decide} className="mt-4 space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3"><p className="text-[12px] font-medium">{tx('Decide · {a}', { a: next ? roleLabel(next.role_name) : "" })}</p>
               <input type="hidden" name="mr_id" value={mr.id} />
@@ -289,14 +269,18 @@ importance (status actions first, then outputs). */}
           {lastDone && lastDone.approver === user.id && lastDone.step > 0 && mr.status !== 'closed' && (
             <form action={revoke} className="mt-2"><input type="hidden" name="mr_id" value={mr.id} /><button className="text-[12px] text-muted hover:text-gold">{tx('Withdraw my approval')}</button></form>
           )}
-          {(steps ?? []).length > 0 && mr.status !== 'closed' && (
-            <form action={addApprover} className="mt-4 flex gap-1 border-t border-border pt-3"><input type="hidden" name="mr_id" value={mr.id} />
-              <select name="role_name" className="input !py-1 text-[12px]">{ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('+ Approver')}</button></form>
-          )}
-          <form action={toggleBlock} className="mt-3 flex gap-1"><input type="hidden" name="id" value={mr.id} /><input type="hidden" name="on" value={mr.blocked ? '0' : '1'} />
-            {!mr.blocked && <input name="block_note" placeholder={tx('Block note')} className="input !py-1 text-[12px]" />}
-            <button className="btn-ghost !px-2 !py-1 text-[12px]">{mr.blocked ? tx('Remove block') : tx('Block')}</button></form>
+          {mr.blocked ? (
+            <form action={toggleBlock} className="mt-3"><input type="hidden" name="id" value={mr.id} /><input type="hidden" name="on" value="0" /><button className="btn-ghost !py-1 text-[12px]">{tx('Remove block')}</button></form>
+          ) : (
+            <details className="mt-3 border-t border-border/70 pt-2"><summary className="cursor-pointer text-[12px] text-muted">{tx('Add an approver or block it')}</summary>
+              {(steps ?? []).length > 0 && mr.status !== 'closed' && (
+                <form action={addApprover} className="mt-2 flex gap-2"><input type="hidden" name="mr_id" value={mr.id} />
+                  <select name="role_name" aria-label={tx('Approver')} className="input min-w-0 flex-1 !py-1 text-[12px]">{ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  <button className="btn-ghost shrink-0 whitespace-nowrap !px-3 !py-1 text-[12px]">{tx('+ Approver')}</button></form>)}
+              <form action={toggleBlock} className="mt-2 flex gap-2"><input type="hidden" name="id" value={mr.id} /><input type="hidden" name="on" value="1" />
+                <input name="block_note" placeholder={tx('Block note')} className="input min-w-0 flex-1 !py-1 text-[12px]" />
+                <button className="btn-ghost shrink-0 whitespace-nowrap !px-3 !py-1 text-[12px]">{tx('Block')}</button></form>
+            </details>)}
         </section>
         {(critical || (acc ?? []).length > 0) && (
           <section className="card p-4">

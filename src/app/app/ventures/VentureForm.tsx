@@ -1,5 +1,5 @@
 import DateField from '@/components/DateField';
-import { Field, SidePanel } from '@/components/ui';
+import { Field, Select, SidePanel } from '@/components/ui';
 import type { loadPeople } from '@/lib/claims-server';
 import type { loadProjects } from '@/lib/design-server';
 import { amountInput } from '@/lib/format';
@@ -21,7 +21,7 @@ export default function VentureForm({ v, partners, projects, taken, people, clos
           {v ? <input type="hidden" name="id" value={v.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue="" className="input"><option value="">—</option>{projects.live.filter((p) => !taken.has(p.id)).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('Name')} required wide><input name="name" required maxLength={160} defaultValue={v?.name} className="input" /></Field>
           <Field label={tx('Kind of partnership')} wide><select name="form" defaultValue={v?.form ?? 'joint'} className="input">{(Object.keys(FORM_NAME) as Venture['form'][]).map((k) => <option key={k} value={k}>{FORM_NAME[k]}</option>)}</select></Field>
-          <Field label={tx('The account is kept in')}><select name="currency" defaultValue={v?.currency ?? 'TRY'} className="input">{[...new Set([...CURRENCIES, v?.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label={tx('The account is kept in')}><Select name="currency" defaultValue={v?.currency ?? 'TRY'} className="input">{[...new Set([...CURRENCIES, v?.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</Select></Field>
           <Field label={tx('Signed on')}><DateField name="signed_on" defaultValue={v?.signed_on ?? ''} /></Field>
           <Field label={tx('Who looks after it with us')} hint={tx('Gets the reminders')} wide><PeopleSelect name="owner_id" list={people.list} value={v?.owner_id} /></Field>
         </div>

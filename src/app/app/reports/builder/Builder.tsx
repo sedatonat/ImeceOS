@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Download, Plus, X } from 'lucide-react';
 import { Pill } from '@/components/ui';
 import ConfirmButton from '@/components/ConfirmButton';
+import DateField from '@/components/DateField';
 import type { Choice, RRule } from '@/lib/report-builder';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
@@ -64,7 +65,7 @@ export default function Builder(p: Props) {
             <Group title={tx('Period')}>
               <select className="input" aria-label={tx('Period')} value={c.per} onChange={(e) => set({ per: e.target.value })}><Opts of={p.periods} /></select>
               {c.per !== 'all' && dates.length > 1 && <select className="input" aria-label={tx('By which date')} value={c.dc} onChange={(e) => set({ dc: e.target.value })}>{dates.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}</select>}
-              {c.per === 'custom' && <div className="grid grid-cols-2 gap-2"><input type="date" className="input" aria-label={tx('From')} value={c.from} onChange={(e) => set({ from: e.target.value })} /><input type="date" className="input" aria-label={tx('To')} value={c.to} onChange={(e) => set({ to: e.target.value })} /></div>}
+              {c.per === 'custom' && <div className="grid grid-cols-2 gap-2"><DateField className="input" aria-label={tx('From')} value={c.from} onChange={(e) => set({ from: e.target.value })} /><DateField className="input" aria-label={tx('To')} value={c.to} onChange={(e) => set({ to: e.target.value })} /></div>}
             </Group>
             <Group title={tx('Only these')}>
               {c.rules.length > 1 && <select className="input" aria-label={tx('How rules work together')} value={c.op} onChange={(e) => set({ op: e.target.value as Choice['op'] })}><option value="and">{tx('All rules must hold')}</option><option value="or">{tx('One rule is enough')}</option></select>}
@@ -80,7 +81,8 @@ export default function Builder(p: Props) {
                       <select className="input" aria-label={tx('Rule')} value={r.o} onChange={(e) => rule(i, { o: e.target.value })}><Opts of={x?.ops ?? []} /></select>
                       {!empty && (x?.type === 'select' || x?.type === 'bool'
                         ? <select className="input" aria-label={tx('Value')} value={r.v} onChange={(e) => rule(i, { v: e.target.value })}><option value="">{tx('Choose')}</option>{x.type === 'bool' ? <><option value="true">{tx('Yes')}</option><option value="false">{tx('No')}</option></> : <Opts of={x.options ?? []} />}</select>
-                        : <input className="input" aria-label={tx('Value')} type={x?.type === 'date' ? 'date' : 'text'} inputMode={x?.type === 'num' ? 'decimal' : undefined} value={r.v} onChange={(e) => rule(i, { v: e.target.value }, x?.type === 'date')} onBlur={() => set({})} onKeyDown={(e) => { if (e.key === 'Enter') set({}); }} />)}
+                        : x?.type === 'date' ? <DateField aria-label={tx('Value')} value={r.v} onChange={(e) => rule(i, { v: e.target.value }, true)} />
+                        : <input className="input" aria-label={tx('Value')} inputMode={x?.type === 'num' ? 'decimal' : undefined} value={r.v} onChange={(e) => rule(i, { v: e.target.value }, false)} onBlur={() => set({})} onKeyDown={(e) => { if (e.key === 'Enter') set({}); }} />)}
                     </div>
                   </div>);
               })}

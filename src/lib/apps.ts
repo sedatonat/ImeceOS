@@ -6,7 +6,7 @@ import { tx } from '@/lib/tx';
  * The module picker (/app) opens after sign-in; the company chooses its modules in Admin > Settings.
  * Labels go through tx() at read time (inside groups() and getters), because the language is per request.
  */
-export type Counts = { tm?: { starred: { key: string; name: string }[]; recent: { key: string; name: string }[]; filters: { id: string; name: string }[]; approvals: number; admin: boolean }; mrOpen?: number | null; mrWaiting?: number | null; poOpen?: number | null; pending?: number | null; rfqOpen?: number | null; notif?: number | null; dccOpen?: number | null; dccTasks?: number | null; msg?: number | null };
+export type Counts = { tm?: { starred: { key: string; name: string }[]; recent: { key: string; name: string }[]; filters: { id: string; name: string }[]; approvals: number; admin: boolean }; mrOpen?: number | null; mrWaiting?: number | null; poOpen?: number | null; pending?: number | null; rfqOpen?: number | null; notif?: number | null; dccOpen?: number | null; dccTasks?: number | null; msg?: number | null; decide?: number | null };
 export type App = { key: string; name: string; short: string; desc: string; icon: string; tone: string; home: string; group?: string; groups: (c: Counts) => SGroup[] };
 
 /** Modules grouped under one heading (shown as a tree in the module switcher). */
@@ -18,6 +18,7 @@ export const withLeads = (keys: string[]) => [...APPS.filter((a) => isLead(a) &&
 export const LEGACY_APPS: Record<string, string[]> = { tedarik: ['procurement', 'logistics', 'wms'] };
 
 const common = (): SGroup => ({ title: tx('Common'), items: [
+  { href: '/app/approvals', label: tx('Approvals'), icon: 'Stamp', more: true },
   { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing', more: true },
   { href: '/app/why', label: tx('Why can’t I do this?'), icon: 'KeyRound', more: true },
   { href: '/app/feedback', key: '?', label: tx('Feedback'), icon: 'MessageSquarePlus', more: true },
@@ -588,11 +589,11 @@ export const APPS: App[] = [
         { href: '/app/kpi', key: 'O', label: tx('KPI centre'), icon: 'Target' },
           { href: '/app/kpi/portfolio', label: tx('KPI portfolio'), icon: 'Gauge', in: '/app/kpi' },
           { href: '/app/kpi/pareto', label: tx('Pareto analysis'), icon: 'BarChart3', in: '/app/kpi' },
-        { href: '/app/reports', key: 'Ö', label: tx('Reports'), icon: 'BarChart3', exact: true, tab: tx('List') },
+        { href: '/app/reports', key: 'Ö', label: tx('Reports'), icon: 'BarChart3', exact: true, tab: tx('All reports') },
           { href: '/app/reports/builder', label: tx('Build your own report'), icon: 'PenSquare', in: '/app/reports' },
         { href: '/app/reports/risks', label: tx('Project risks'), icon: 'Radar' },
           { href: '/app/reports/decisions', label: tx('Board decisions'), icon: 'Gavel', in: '/app/reports/risks' },
-        { href: '/app/approvals', label: tx('Approval tracking'), icon: 'Stamp' },
+        { href: '/app/approvals', label: tx('Approvals'), icon: 'Stamp' },
         { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
         { href: '/app/red-flags', label: tx('Red-flag board'), icon: 'ShieldAlert', exact: true },
           { href: '/app/red-flags/sod', label: tx('Segregation of duties'), icon: 'Users', in: '/app/red-flags' },

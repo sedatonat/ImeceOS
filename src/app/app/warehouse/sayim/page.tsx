@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -13,7 +15,7 @@ const ST: Record<string, string> = L({ open: 'Open (status)', counted: 'Pending 
 
 /** Weekly count: random sample; accuracy = share of items matching on quantity + location + label (PO+item); target 85%.
  *  Flow: open → counted (submitted for approval) → closed. Approval is by someone other than the opener / counter; on approval differences are written to stock with an approved adjustment document (ADJ). */
-export default async function Sayim({ searchParams }: { searchParams: { id?: string } }) {
+export default async function Sayim({ searchParams }: { searchParams: { all?: string; id?: string } }) {
   const { supabase } = await requireActive();
   const list = () => supabase.from('cycle_counts').select('*, warehouses(code), cycle_count_items(counted_qty, system_qty, location_ok, label_ok)').order('created_at', { ascending: false });
   // Counts that still need someone stay on top, however old they are; closed ones follow, newest first.
@@ -54,8 +56,8 @@ export default async function Sayim({ searchParams }: { searchParams: { id?: str
           <form action={saveCount} className="card overflow-x-auto p-4 lg:col-span-3"><input type="hidden" name="count_id" value={cur.id} />
             <p className="kicker">{cur.number} · {tx('count list')}</p>
             <table className="tbl mt-2"><thead><tr><th>{tx('Inv.')}</th><th>{tx('Item name')}</th><th>{tx('Location')}</th><th className="text-end">{tx('System')}</th><th>{tx('Counted')}</th><th>{tx('Location correct')}</th><th>{tx('Label present')}</th><th>{tx('Note')}</th></tr></thead>
-              <tbody>{(items ?? []).map((i: any) => <tr key={i.id} className={i.counted_qty !== null && Number(i.counted_qty) !== Number(i.system_qty) ? 'text-danger' : ''}><td className="font-mono">{i.inventory_items?.inv_no}</td><td>{i.inventory_items?.description}</td><td>{i.locations?.code ?? '—'}</td><td className="text-end">{fmtNum(i.system_qty, 3)}</td>
-                <td><input name={'c_' + i.id} defaultValue={numberInput(i.counted_qty)} disabled={cur.status !== 'open'} className="input !w-24 !py-0.5" /></td><td className="text-center"><input type="checkbox" name={'lo_' + i.id} defaultChecked={!!i.location_ok} /></td><td className="text-center"><input type="checkbox" name={'la_' + i.id} defaultChecked={!!i.label_ok} /></td><td><input name={'n_' + i.id} defaultValue={i.notes ?? ''} className="input !py-0.5" /></td></tr>)}</tbody></table>
+              <tbody>{firstRows(items, searchParams).map((i: any) => <tr key={i.id} className={i.counted_qty !== null && Number(i.counted_qty) !== Number(i.system_qty) ? 'text-danger' : ''}><td className="font-mono">{i.inventory_items?.inv_no}</td><td>{i.inventory_items?.description}</td><td>{i.locations?.code ?? '—'}</td><td className="text-end">{fmtNum(i.system_qty, 3)}</td>
+                <td><input name={'c_' + i.id} defaultValue={numberInput(i.counted_qty)} disabled={cur.status !== 'open'} className="input !w-24 !py-0.5" /></td><td className="text-center"><input type="checkbox" name={'lo_' + i.id} defaultChecked={!!i.location_ok} /></td><td className="text-center"><input type="checkbox" name={'la_' + i.id} defaultChecked={!!i.label_ok} /></td><td><input name={'n_' + i.id} defaultValue={i.notes ?? ''} className="input !py-0.5" /></td></tr>)}</tbody></table><MoreRows of={items?.length ?? 0} />
             {cur.status === 'open' && <div className="mt-2 flex gap-2"><button className="btn-ghost">{tx('Save')}</button><button name="close" value="1" className="btn-gold">{tx('Save and submit for approval')}</button></div>}
             {cur.status === 'counted' && <div className="mt-2 flex items-center gap-2"><span className="flex-1 text-[12px] text-muted">{tx('On approval differences are written to stock as a count adjustment. Whoever opened / counted cannot approve.')}</span>
               <ActionButton formAction={decideCount} name="decision" value="returned" className="btn-ghost">{tx('Send back')}</ActionButton><ActionButton formAction={decideCount} name="decision" value="approved" className="btn-gold">{tx('Approve and close')}</ActionButton></div>}

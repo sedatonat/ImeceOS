@@ -3,7 +3,7 @@ import { AlarmClock, CalendarClock, CircleCheck, Wallet } from 'lucide-react';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Pill, Section, SidePanel, Stat, StatGrid, type Tone } from '@/components/ui';
+import { Empty, Field, Pill, Section, Select, SidePanel, Stat, StatGrid, type Tone } from '@/components/ui';
 import { loadTaxes, loadTills, tillFor } from '@/lib/cash-desk-server';
 import { shortMoney } from '@/lib/cash-weeks';
 import { addDays } from '@/lib/claims';
@@ -75,7 +75,7 @@ export default async function Taxes({ searchParams: sp }: { searchParams: SP }) 
             {sel.pays && <Field label={tx('Amount (TRY)')} wide hint={sel.guess && sel.amount !== null ? (sel.source === 'manual' ? undefined : tx('Counted by the application: {s}. Write the declared one if it differs.', { s: TAX_SOURCE[sel.source] })) : undefined}><input name="amount" inputMode="decimal" defaultValue={sel.guess && sel.ends >= today ? '' : numberInput(sel.amount)} className="input text-end" /></Field>}
             <Field label={tx('Day it was sent')}><DateField name="filed" max={today} defaultValue={sel.filed_on ?? ''} /></Field>
             {sel.pays && <Field label={tx('Paid on')}><DateField name="paid" max={today} defaultValue={sel.paid_on ?? ''} /></Field>}
-            {sel.pays && <Field label={tx('From which account')} wide><select name="account" defaultValue={sel.cash_account_id ?? tillFor(tills, 'TRY')?.id} className="input">{tills.filter((t) => t.currency === 'TRY').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>}
+            {sel.pays && <Field label={tx('From which account')} wide><Select name="account" defaultValue={sel.cash_account_id ?? tillFor(tills, 'TRY')?.id} className="input">{tills.filter((t) => t.currency === 'TRY').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>}
             <Field label={tx('Another due day')} hint={tx('Only when the tax office moved it')}><DateField name="due" defaultValue={sel.moved ? sel.due_on : ''} /></Field>
             <Field label={tx('Note')}><input name="note" maxLength={500} defaultValue={sel.note ?? ''} className="input" /></Field>
             {sel.pays && <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="book" defaultChecked className="mt-0.5" /><span>{sel.source === 'vat' ? tx('Make the entries as well: accounts 191 and 391 are closed when it is sent, the debt when it is paid') : tx('Make the bank entry as well when it is paid')}</span></label>}

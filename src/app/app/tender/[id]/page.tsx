@@ -6,7 +6,7 @@ import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import Reminders from '@/components/Reminders';
 import { PageHead } from '@/components/Shell';
-import { DetailLayout, Empty, Field, Pill, Props, Section, SidePanel, Stepper, type Step } from '@/components/ui';
+import { DetailLayout, Empty, Field, Pill, Props, Section, Select, SidePanel, Stepper, type Step } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum, pctText } from '@/lib/format';
 import { dayDiff } from '@/lib/claims';
@@ -139,11 +139,11 @@ export default async function TenderFile({ params, searchParams }: { params: { i
         <SidePanel title={task ? task.title : tx('Something that must be ready')} close={at} actions={task ? <form action={removeTask}>{id}<input type="hidden" name="row_id" value={task.id} /><ConfirmButton className="btn-ghost text-danger" title={tx('Take this out of the list?')} message={task.title}>{tx('Take out')}</ConfirmButton></form> : undefined}>
           <form action={saveTask} className="grid grid-cols-1 gap-3 sm:grid-cols-2" key={task?.id ?? 'new'}>{id}{task && <input type="hidden" name="task_id" value={task.id} />}
             <Field label={tx('What')} wide required><input name="title" required maxLength={200} defaultValue={task?.title} className="input" /></Field>
-            <Field label={tx('Kind')}><select name="kind" defaultValue={task?.kind ?? 'paper'} className="input">{Object.entries(TASK_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('Kind')}><Select name="kind" defaultValue={task?.kind ?? 'paper'} className="input">{Object.entries(TASK_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label={tx('Ready by')}><DateField name="due_on" defaultValue={task?.due_on ?? ''} /></Field>
             <Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={task?.owner_id} /></Field>
-            <Field label={tx('State')}><select name="status" defaultValue={task?.status ?? 'open'} className="input"><option value="open">{tx('Not ready')}</option><option value="done">{tx('Ready')}</option><option value="not_needed">{tx('This tender does not ask for it')}</option></select></Field>
-            <Field label={tx('Which of our papers')} hint={tx('If it lapses before the bid day, you are warned.')} wide><select name="paper_id" defaultValue={task?.paper_id ?? ''} className="input"><option value="">—</option>{(papers.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.title}{p.expires_on ? ` · ${fmtDay(p.expires_on)}` : ''}</option>)}</select></Field>
+            <Field label={tx('State')}><Select name="status" defaultValue={task?.status ?? 'open'} className="input"><option value="open">{tx('Not ready')}</option><option value="done">{tx('Ready')}</option><option value="not_needed">{tx('This tender does not ask for it')}</option></Select></Field>
+            <Field label={tx('Which of our papers')} hint={tx('If it lapses before the bid day, you are warned.')} wide><Select name="paper_id" defaultValue={task?.paper_id ?? ''} className="input"><option value="">—</option>{(papers.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.title}{p.expires_on ? ` · ${fmtDay(p.expires_on)}` : ''}</option>)}</Select></Field>
             <Field label={tx('Note')} wide><textarea name="note" rows={3} maxLength={1000} defaultValue={task?.note ?? ''} className="input" /></Field>
             <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         </SidePanel>)}

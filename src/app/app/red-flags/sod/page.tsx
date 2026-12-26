@@ -3,6 +3,8 @@ import { CheckCircle2 } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
 import { Empty, FilterChips, Pill, StatusTabs } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 
 /**
@@ -10,7 +12,7 @@ import { tx } from '@/lib/tx';
  * The database function sod_conflicts() decides; it returns nothing without the core.sod.view right.
  * Administrators hold every right by design, so they are listed on their own tab.
  */
-export default async function Sod({ searchParams }: { searchParams: { durum?: string; q?: string; p?: string } }) {
+export default async function Sod({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; p?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: can }, { data: rows }, { data: people }, { data: projects }] = await Promise.all([
@@ -50,14 +52,14 @@ export default async function Sod({ searchParams }: { searchParams: { durum?: st
           {!list.length ? <Empty compact icon={CheckCircle2} title={tx('No conflicts')} text={tx('Nobody holds a conflicting pair of rights.')} /> : (
             <div className="card overflow-x-auto p-2">
               <table className="tbl min-w-full"><thead><tr><th>{tx('Person')}</th><th>{tx('Conflict')}</th><th>{tx('Right A')}</th><th>{tx('Right B')}</th><th>{tx('Scope')}</th><th className="text-end">{tx('Conflicts held')}</th></tr></thead>
-                <tbody>{list.map((r, i) => (
+                <tbody>{firstRows(list, searchParams).map((r, i) => (
                   <tr key={r.user_id + r.rule_code + (r.project_id ?? '') + i}>
                     <td className="text-[13px]">{r.name}{r.is_admin && <span className="ms-1"><Pill tone="muted" dot={false}>{tx('Administrator')}</Pill></span>}</td>
                     <td className="text-[12px]">{tx(r.reason)}</td>
                     <td className="font-mono text-[11px]">{r.perm_a}</td><td className="font-mono text-[11px]">{r.perm_b}</td>
                     <td className="text-[12px]">{r.prj ? `${r.prj.job_no}` : tx('Whole organisation')}</td>
                     <td className="text-end font-mono text-[12px]">{r.is_admin ? '—' : byUser.get(r.user_id)}</td>
-                  </tr>))}</tbody></table>
+                  </tr>))}</tbody></table><MoreRows of={list.length} />
             </div>)}
           <p className="text-[11px] text-muted">{tx('Based on the rights as granted today, including person-level grants and project scopes. A project row appears only when the conflict is not already organisation-wide.')}</p>
         </>)}

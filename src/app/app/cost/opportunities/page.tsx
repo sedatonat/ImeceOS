@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import DateField from '@/components/DateField';
 import Reminders from '@/components/Reminders';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, SidePanel } from '@/components/ui';
+import { Empty, Field, Select, SidePanel } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, pctText } from '@/lib/format';
 import { numberInput } from '@/lib/number';
@@ -62,10 +62,10 @@ export default async function Tenders({ searchParams }: { searchParams: { id?: s
             <Field label={tx('Job name')} wide required><input name="title" defaultValue={sel.title} required className="input" /></Field>
             <Field label={tx('Client')} required><input name="client" defaultValue={sel.client} required className="input" /></Field>
             <Field label={tx('Contact person')}><input name="contact" defaultValue={sel.contact ?? ''} className="input" /></Field>
-            <Field label={tx('Stage')}><select name="stage" defaultValue={sel.stage ?? 'lead'} className="input">{STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('Stage')}><Select name="stage" defaultValue={sel.stage ?? 'lead'} className="input">{STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label={tx('Bid due date')}><DateField name="due_date" defaultValue={sel.due_date ?? ''} /></Field>
             <Field label={tx('Bid amount')}><input name="amount" inputMode="decimal" defaultValue={numberInput(sel.amount)} className="input" /></Field>
-            <Field label={tx('Currency')}><select name="currency" defaultValue={sel.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
+            <Field label={tx('Currency')}><Select name="currency" defaultValue={sel.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></Select></Field>
             <Field label={tx('Win probability (%)')}><input name="probability" inputMode="numeric" defaultValue={numberInput(sel.probability ?? 50)} className="input" /></Field>
             <Field label={tx('Reason if lost')}><input name="lost_reason" defaultValue={sel.lost_reason ?? ''} className="input" /></Field>
             <Field label={tx('Note')} wide><textarea name="note" defaultValue={sel.note ?? ''} rows={3} className="input" /></Field>

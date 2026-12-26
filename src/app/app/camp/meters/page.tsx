@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Columns, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields } from '@/components/ui';
+import { Columns, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { addMonths, lastDay, monthOf } from '@/lib/camp';
 import { loadCamps } from '@/lib/camp-server';
 import { addDays } from '@/lib/claims';
@@ -68,16 +68,16 @@ export default async function Meters({ searchParams: sp }: { searchParams: SP })
 
   const MeterForm = ({ m }: { m: Meter | null }) => <form action={saveMeter} className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">{m && <input type="hidden" name="id" value={m.id} />}<input type="hidden" name="back" value={url({})} />
     {m ? <input type="hidden" name="project_id" value={m.project_id} /> : <Field label={tx('Project')} required><select name="project_id" required defaultValue={project} className="input">{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
-    <Field label={tx('What it measures')} required><select name="kind" defaultValue={m?.kind ?? 'power'} className="input">{METER_KINDS.map((k) => <option key={k} value={k}>{METER_KIND[k]} ({tx(METER_UNIT[k])})</option>)}</select></Field>
+    <Field label={tx('What it measures')} required><Select name="kind" defaultValue={m?.kind ?? 'power'} className="input">{METER_KINDS.map((k) => <option key={k} value={k}>{METER_KIND[k]} ({tx(METER_UNIT[k])})</option>)}</Select></Field>
     <Field label={tx('Meter number')} required><input name="code" required maxLength={40} defaultValue={m?.code ?? ''} className="input" /></Field>
     <Field label={tx('What it feeds')} required><input name="place" required maxLength={120} defaultValue={m?.place ?? ''} className="input" placeholder={tx('e.g. Block C, tower crane 2')} /></Field>
-    <Field label={tx('Which firm uses it?')} hint={tx('Empty: we use it ourselves')}><select name="vendor_id" defaultValue={m?.vendor_id ?? ''} className="input"><option value="">—</option>{firmList.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
-    {camps.list.some((c) => c.project_id === (m?.project_id ?? project)) && <Field label={tx('Camp')} hint={tx('Only if it belongs to a camp')}><select name="camp_id" defaultValue={m?.camp_id ?? ''} className="input"><option value="">—</option>{camps.list.filter((c) => c.project_id === (m?.project_id ?? project)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
-    <Field label={tx('Price of one unit')} hint={tx('Empty: the price of the supplier’s bill')}><span className="flex gap-2"><input name="price" inputMode="decimal" defaultValue={numberInput(m?.price)} className="input min-w-0 flex-1" /><select name="currency" aria-label={tx('Currency')} defaultValue={m?.currency ?? mine[0]?.currency ?? 'TRY'} className="input !w-24">{['TRY', 'EUR', 'USD', 'RUB'].map((c) => <option key={c}>{c}</option>)}</select></span></Field>
+    <Field label={tx('Which firm uses it?')} hint={tx('Empty: we use it ourselves')}><Select name="vendor_id" defaultValue={m?.vendor_id ?? ''} className="input"><option value="">—</option>{firmList.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
+    {camps.list.some((c) => c.project_id === (m?.project_id ?? project)) && <Field label={tx('Camp')} hint={tx('Only if it belongs to a camp')}><Select name="camp_id" defaultValue={m?.camp_id ?? ''} className="input"><option value="">—</option>{camps.list.filter((c) => c.project_id === (m?.project_id ?? project)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>}
+    <Field label={tx('Price of one unit')} hint={tx('Empty: the price of the supplier’s bill')}><span className="flex gap-2"><input name="price" inputMode="decimal" defaultValue={numberInput(m?.price)} className="input min-w-0 flex-1" /><Select name="currency" aria-label={tx('Currency')} defaultValue={m?.currency ?? mine[0]?.currency ?? 'TRY'} className="input !w-24">{['TRY', 'EUR', 'USD', 'RUB'].map((c) => <option key={c}>{c}</option>)}</Select></span></Field>
     <Field label={tx('Counts from')} required><DateField name="start_on" required defaultValue={m?.start_on ?? today} className="input" /></Field>
     <Field label={tx('Number on that day')}><input name="start_value" inputMode="decimal" defaultValue={numberInput(m?.start_value ?? 0)} className="input" /></Field>
     <MoreFields what={[tx('Behind which meter?'), tx('Multiplier'), tx('Supplier'), tx('Taken off on'), tx('The firm does not pay for it'), tx('Note')].join(', ')}>
-      <Field label={tx('Behind which meter?')} hint={tx('Empty: this is the meter of the supplier')}><select name="main_id" defaultValue={m?.main_id ?? ''} className="input"><option value="">—</option>{mine.filter((x) => !x.main_id && x.id !== m?.id).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.place}</option>)}</select></Field>
+      <Field label={tx('Behind which meter?')} hint={tx('Empty: this is the meter of the supplier')}><Select name="main_id" defaultValue={m?.main_id ?? ''} className="input"><option value="">—</option>{mine.filter((x) => !x.main_id && x.id !== m?.id).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.place}</option>)}</Select></Field>
       <Field label={tx('Multiplier')} hint={tx('Written on the plate; 1 if there is none')}><input name="factor" inputMode="decimal" defaultValue={numberInput(m?.factor ?? 1)} className="input" /></Field>
       <Field label={tx('Supplier')} hint={tx('Only for the supplier’s meter')}><input name="supplier" maxLength={120} defaultValue={m?.supplier ?? ''} className="input" /></Field>
       {m && <Field label={tx('Taken off on')}><DateField name="ended_on" defaultValue={m.ended_on ?? ''} className="input" /></Field>}

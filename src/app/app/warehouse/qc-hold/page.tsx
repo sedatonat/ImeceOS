@@ -6,6 +6,8 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { ageTone } from '@/lib/qchold';
 import { decideHold, disposeHold, holdLine, removeHold, saveQcSetting } from './actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import ConfirmButton from '@/components/ConfirmButton';
 
@@ -13,7 +15,7 @@ import ConfirmButton from '@/components/ConfirmButton';
  * QC hold: received goods waiting for the quality decision. Held quantity is in the warehouse but not free stock
  * (stock health and minimum stock leave it out). QC releases or rejects; a rejection can open an NCR.
  */
-export default async function QcHold({ searchParams }: { searchParams: { t?: string; q?: string; wh?: string; old?: string } }) {
+export default async function QcHold({ searchParams }: { searchParams: { all?: string; t?: string; q?: string; wh?: string; old?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: canHold }, { data: canDecide }, { data: admin }, { data: cfg }, { data: moves }] = await Promise.all([
@@ -54,7 +56,7 @@ export default async function QcHold({ searchParams }: { searchParams: { t?: str
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('Material')}</th><th>{tx('Receipt')}</th><th>{tx('Order · vendor')}</th><th>{tx('Warehouse')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Held since')}</th><th className="text-end">{tx('Age (days)')}</th><th>{tx('Status')}</th><th>{tx('Decision')}</th></tr></thead>
-            <tbody>{shown.map((r) => (
+            <tbody>{firstRows(shown, searchParams).map((r) => (
               <tr key={r.id}>
                 <td><span className="code text-muted">{r.inv_no}</span> {r.description}{r.inspection_ref && <span className="block text-[11px] text-muted">{r.inspection_ref}</span>}</td>
                 <td><Link href={`/app/warehouse/${r.doc_id}`} className="code text-gold hover:underline">{r.doc_number}</Link><span className="block text-[11px] text-muted">{fmtDate(r.doc_date)}</span></td>
@@ -79,7 +81,7 @@ export default async function QcHold({ searchParams }: { searchParams: { t?: str
                   {r.status !== 'pending' && r.decided_at && <span className="block text-[11px] text-muted">{fmtDate(r.decided_at)}</span>}
                 </td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={shown.length} />
           {!shown.length && <Empty title={tx('No lines on QC hold')} text={tx('Goods received and approved can be put on hold below; held quantity is not counted as free stock.')} />}
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">

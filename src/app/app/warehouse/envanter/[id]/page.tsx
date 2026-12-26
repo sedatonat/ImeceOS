@@ -7,7 +7,7 @@ import { Pill } from '@/components/ui';
 import DocExtras from '@/components/DocExtras';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
-import { updateInventory, linkInventory } from '../../actions';
+import { updateInventory, linkInventory, splitInventoryItem } from '../../actions';
 import { numberInput } from '@/lib/number';
 
 /** Inventory item: edit (quantity locked after receipt), attach/detach to a PO line, documents, movement history. */
@@ -43,6 +43,10 @@ export default async function InvItem({ params, searchParams }: { params: { id: 
             {(cand ?? []).map((c: any) => <form key={c.id} action={linkInventory} className="flex items-center gap-2"><input type="hidden" name="id" value={it.id} /><input type="hidden" name="po_line_id" value={c.id} /><span className="flex-1 text-[12px]">{c.po_number} #{fmtNum(c.item_no)} {c.description}</span><button className="text-[12px] text-gold">{tx('Attach')}</button></form>)}
             <p className="text-[11px] text-warn">{tx('When attached, the vendor comes from the PO.')}</p>
           </>)}
+          {Number(it.qty) > 0 && <form action={splitInventoryItem} className="space-y-1.5 border-t border-border/60 pt-3"><input type="hidden" name="id" value={it.id} />
+            <p className="kicker">{tx('Split this item')}</p>
+            <div className="flex gap-2"><input name="qty" required inputMode="decimal" aria-label={tx('Quantity to split off')} placeholder={tx('Quantity to split off')} className="input" /><button className="btn-ghost shrink-0">{tx('Split')}</button></div>
+            <p className="text-[11px] text-muted">{tx('The part becomes an item of its own, for example when it stands at another place.')}</p></form>}
         </section>
         <section className="card overflow-x-auto p-4 lg:col-span-3">
           <p className="kicker">{tx('Movements (stock card)')}</p>

@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
+import { Empty, Field, Pill, Props, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
 import { money as amount } from '@/lib/accounting';
 import { loadChequeMoves, loadCheques, loadOwed, loadTills, tillFor } from '@/lib/cash-desk-server';
 import { ASK_AFTER, byUrgency, chequeState, CHEQUE_KIND, CHEQUE_STATUS, isOpen, NEXT, type Cheque, type ChequeState } from '@/lib/cheques';
@@ -15,11 +15,13 @@ import { fmtDay, fmtNum } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { editCheque, moveCheque, undoCheque } from './actions';
 import { ChequeForm, PassOn } from './ChequeForm';
 
-type SP = { v?: string; id?: string; new?: string; edit?: string };
+type SP = { all?: string; v?: string; id?: string; new?: string; edit?: string };
 const TONE: Record<ChequeState, Tone> = { lost: 'danger', overdue: 'danger', show: 'warn', asked: 'info', pay: 'warn', week: 'gold', later: 'muted', passed_on: 'info', finished: 'muted' };
 const sums = (list: Cheque[]) => { const by = new Map<string, number>(); for (const c of list) by.set(c.currency, (by.get(c.currency) ?? 0) + c.amount); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + ') || '—'; };
 
@@ -42,7 +44,7 @@ export default async function Cheques({ searchParams: sp }: { searchParams: SP }
   const money = (c: Cheque) => `${amount(c.amount)} ${c.currency}`, last = moves.filter((m) => !m.undone_at).at(-1), undo = !!last?.from_status && ['bank', 'collected', 'paid', 'endorsed'].includes(last.to_status), next = sel ? NEXT[sel.status] : [], accounts = sel ? tills.filter((t) => t.currency === sel.currency) : [];
   const Step = ({ to, label, main }: { to: string; label: string; main?: boolean }) => (
     <form action={moveCheque} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_150px_auto]"><input type="hidden" name="id" value={sel!.id} /><input type="hidden" name="to" value={to} />
-      <Field label={tx('Bank account')}><select name="account" defaultValue={sel!.cash_account_id ?? tillFor(tills, sel!.currency)?.id} className="input">{accounts.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
+      <Field label={tx('Bank account')}><Select name="account" defaultValue={sel!.cash_account_id ?? tillFor(tills, sel!.currency)?.id} className="input">{accounts.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
       <Field label={tx('Date')}><DateField name="on" max={today} defaultValue={today} /></Field><button className={main ? 'btn-gold' : 'btn-ghost'}>{label}</button></form>);
   const Back = ({ to, title, message, label }: { to: string; title: string; message: string; label: string }) => (
     <form action={moveCheque} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_150px_auto]"><input type="hidden" name="id" value={sel!.id} /><input type="hidden" name="to" value={to} />
@@ -59,14 +61,14 @@ export default async function Cheques({ searchParams: sp }: { searchParams: SP }
         </StatGrid>
         <div className="card">
           <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k === 'in' ? undefined : k })} tabs={[{ k: 'in', l: tx('Taken from customers'), n: open.in.length, tone: 'ok' }, { k: 'out', l: tx('Given to suppliers'), n: open.out.length, tone: 'gold' }, { k: 'done', l: tx('Finished'), n: open.done.length, tone: 'muted' }]} /></div>
-          {rows.length ? <ul className="divide-y divide-border/60">{rows.slice(0, 200).map((c) => (
+          {rows.length ? <ul className="divide-y divide-border/60">{firstRows(rows, sp).map((c) => (
             <li key={c.id}><Link href={url({ id: c.id })} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 lg:grid-cols-[minmax(0,1fr)_minmax(0,220px)_110px_150px_210px] ${sel?.id === c.id ? 'bg-gold/10' : ''}`}>
               <span className="min-w-0"><b className="block truncate font-medium">{c.who}</b><span className="block truncate text-[12px] text-muted">{[CHEQUE_KIND[c.kind], c.number, c.bank].filter(Boolean).join(' · ')}</span></span>
               <span className="hidden min-w-0 truncate text-[12px] text-muted lg:block">{c.papers?.join(', ') ?? tx('on account')}</span>
               <span className="hidden tabular-nums lg:block">{fmtDay(c.due_on)}</span><span className="text-end font-medium tabular-nums">{money(c)}</span>
               <span className="max-lg:col-span-2 lg:text-end"><Pill tone={c.status === 'bounced' ? 'danger' : ['collected', 'paid'].includes(c.status) ? 'ok' : TONE[st(c).state]}>{c.status === 'bank' && st(c).days > 0 ? `${CHEQUE_STATUS.bank} · ${says(c)}` : says(c)}</Pill></span></Link></li>))}</ul>
             : <Empty title={view === 'in' ? tx('No cheque or note in hand') : view === 'out' ? tx('No cheque of ours is waiting') : tx('Nothing finished yet')} text={tx('A cheque entered here also appears in the weekly cash, on its own date.')} />}
-          {rows.length > 200 && <p className="border-t border-border/60 px-4 py-2 text-[12px] text-muted">{tx('The first {n} of {total} are listed.', { n: 200, total: rows.length })}</p>}
+          <MoreRows of={rows.length} />
         </div>
       </div>
 

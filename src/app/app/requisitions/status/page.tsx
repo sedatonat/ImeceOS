@@ -5,6 +5,8 @@ import { requireActive } from '@/lib/session';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { mrStatusQuery, type MrStatusFilter } from '@/lib/mr-status-query';
 import { MR_STAGES, OPEN_STAGES, stageLabel } from '@/lib/mr-stage';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 
 const LIMIT = 300;
@@ -61,26 +63,22 @@ export default async function MrLineStatus({ searchParams }: { searchParams: MrS
         {error ? <p className="text-sm text-danger">{error.message}</p> : !rows?.length ? <Empty title={tx('No lines in this stage')} /> : (
           <div className="card overflow-x-auto p-2">
             <table className="tbl min-w-full"><thead><tr>
-              <th>MR</th><th>{tx('Item')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Buyer')}</th><th>ROS</th><th>RFQ</th><th>PO · {tx('Vendor')}</th><th>{tx('Promised date')}</th><th>{tx('Shipment')}</th>
-              <th className="text-end">{tx('Received')}</th><th className="text-end">{tx('Issued')}</th><th className="text-end">{tx('Balance')}</th><th>{tx('Stage')}</th></tr></thead>
-              <tbody>{(rows as any[]).map((r) => (
+              <th>MR</th><th>{tx('Description')}</th><th>{tx('Stage')}</th><th className="text-end">{tx('Qty')}</th><th>ROS</th><th>{tx('Order')}</th><th>{tx('Promised date')}</th>
+              <th className="text-end">{tx('Received')}</th><th className="text-end">{tx('Issued')}</th><th className="text-end">{tx('Balance')}</th></tr></thead>
+              <tbody>{firstRows(rows as any[], f).map((r) => (
                 <tr key={r.mr_line_id}>
-                  <td><Link href={`/app/requisitions/${r.mr_id}`} className="font-mono text-[12px] text-gold">{r.mr_number}</Link><span className="block text-[11px] text-muted">{r.job_no}</span></td>
-                  <td className="font-mono text-[12px]">{r.item_no}</td>
-                  <td className="max-w-[260px] text-[12px]"><span className="block truncate" title={r.description}>{r.description}</span>{r.stock_code && <span className="font-mono text-[11px] text-muted">{r.stock_code}</span>}</td>
-                  <td className="text-end font-mono text-[12px]">{fmtNum(r.qty, 2)} <span className="text-muted">{r.unit}</span></td>
-                  <td className="text-[12px]">{r.buyer_name ?? '—'}</td>
-                  <td className="whitespace-nowrap text-[12px]">{r.ros_date ? fmtDay(r.ros_date) : '—'}{r.days_to_ros !== null && r.days_to_ros < 0 && OPEN_STAGES.includes(r.stage) && r.stage !== 'part_issued' && <span className="block text-[11px] text-danger">{tx('{d} days past', { d: -r.days_to_ros })}</span>}</td>
-                  <td className="font-mono text-[12px]">{r.rfq_number ?? '—'}</td>
-                  <td className="text-[12px]">{r.po_id ? <Link href={`/app/orders/${r.po_id}`} className="font-mono text-gold">{r.po_number}</Link> : '—'}<span className="block text-[11px] text-muted">{r.vendor_name}</span></td>
-                  <td className="whitespace-nowrap text-[12px]">{r.promised_date ? fmtDay(r.promised_date) : '—'}</td>
-                  <td className="text-[12px]">{r.shipment_number ?? '—'}{r.shipment_status && <span className="block text-[11px] text-muted">{r.shipment_status}</span>}</td>
-                  <td className="text-end font-mono text-[12px]">{fmtNum(r.received_qty, 2)}{Number(r.qc_hold_qty) > 0 && <span className="block text-[11px] text-warn">{tx('{n} on QC hold', { n: fmtNum(r.qc_hold_qty, 2) })}</span>}</td>
-                  <td className="text-end font-mono text-[12px]">{fmtNum(r.issued_qty, 2)}</td>
-                  <td className="text-end font-mono text-[12px]">{fmtNum(r.balance_qty, 2)}</td>
+                  <td className="text-[12px]"><Link href={`/app/requisitions/${r.mr_id}`} className="code text-gold">{r.mr_number}</Link><span className="block text-[11px] text-muted">{tx('Item {n}', { n: fmtNum(r.item_no) })}{r.buyer_name ? ` · ${r.buyer_name}` : ''}</span></td>
+                  <td className="max-w-[260px] text-[12px]"><span className="block truncate" title={r.description}>{r.description}</span>{r.stock_code && <span className="text-[11px] text-muted">{r.stock_code}</span>}</td>
                   <td><Pill tone={tone(r.stage) as any}>{stageLabel(r.stage)}</Pill></td>
+                  <td className="num text-[12px]">{fmtNum(r.qty, 2)} <span className="text-muted">{r.unit}</span></td>
+                  <td className="whitespace-nowrap text-[12px]">{r.ros_date ? fmtDay(r.ros_date) : '—'}{r.days_to_ros !== null && r.days_to_ros < 0 && OPEN_STAGES.includes(r.stage) && r.stage !== 'part_issued' && <span className="block text-[11px] text-danger">{tx('{d} days past', { d: -r.days_to_ros })}</span>}</td>
+                  <td className="text-[12px]">{r.po_id ? <Link href={`/app/orders/${r.po_id}`} className="code text-gold">{r.po_number}</Link> : r.rfq_number ? <span className="code">{r.rfq_number}</span> : '—'}{r.vendor_name && <span className="block text-[11px] text-muted">{r.vendor_name}</span>}</td>
+                  <td className="whitespace-nowrap text-[12px]">{r.promised_date ? fmtDay(r.promised_date) : '—'}{r.shipment_number && <span className="block text-[11px] text-muted">{r.shipment_number}{r.shipment_status ? ` · ${r.shipment_status}` : ''}</span>}</td>
+                  <td className="num text-[12px]">{fmtNum(r.received_qty, 2)}{Number(r.qc_hold_qty) > 0 && <span className="block text-[11px] text-warn">{tx('{n} on QC hold', { n: fmtNum(r.qc_hold_qty, 2) })}</span>}</td>
+                  <td className="num text-[12px]">{fmtNum(r.issued_qty, 2)}</td>
+                  <td className="num text-[12px]">{fmtNum(r.balance_qty, 2)}</td>
                 </tr>))}</tbody></table>
-            {rows.length >= LIMIT && <p className="p-2 text-[11px] text-muted">{tx('First {n} lines by required date. Narrow the filters or download the CSV for all.', { n: LIMIT })}</p>}
+            <MoreRows of={rows.length} limit={LIMIT} />
           </div>)}
       </div>
     </div>

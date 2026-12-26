@@ -1,3 +1,5 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
@@ -10,7 +12,7 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Measuring and test instruments · calibration (ISO 9001 7.1.5). An expired instrument is locked: it cannot be used in a test record. */
-export default async function Instruments({ searchParams: sp }: { searchParams: { s?: string; ok?: string; err?: string } }) {
+export default async function Instruments({ searchParams: sp }: { searchParams: { all?: string; s?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -28,7 +30,7 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
           {list.length ? (
             <div className="card overflow-x-auto"><table className="tbl min-w-[860px]">
               <thead><tr><th>{tx('Code')}</th><th>{tx('Instrument')}</th><th>{tx('Serial no')}</th><th>{tx('Custody')}</th><th>{tx('Last cal.')}</th><th>{tx('Next')}</th><th>{tx('Status')}</th><th>{tx('Record calibration')}</th></tr></thead>
-              <tbody>{list.map((r: any) => (
+              <tbody>{firstRows(list, sp).map((r: any) => (
                 <tr key={r.id} className={['EXPIRED', 'MISSING'].includes(r.cal_state) ? 'bg-danger/[0.04]' : ''}>
                   <td className="code">{r.code}</td>
                   <td>{r.name}<span className="block text-[11px] text-muted">{[r.kind, r.make, r.model].filter(Boolean).join(' · ')} · {INSTR_STATUS[r.status]}</span></td>
@@ -38,7 +40,7 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
                   <td className={`text-[12px] tabular-nums ${r.cal_state === 'EXPIRED' ? 'text-danger' : r.cal_state === 'EXPIRING' ? 'text-warn' : ''}`}>{fmtDay(r.cal_due)}<span className="block text-muted">{r.interval_months}{' '}{tx('mo')}</span></td>
                   <td><Pill tone={CAL_STATE[r.cal_state]?.tone}>{CAL_STATE[r.cal_state]?.l}</Pill></td>
                   <td>{dept ? <form action={calibrate.bind(null, r.id)} className="flex gap-1"><DateField name="last_cal" defaultValue={today()} className="input !w-36 !py-1 text-[12px]" /><input name="cert_no" placeholder={tx('Certificate')} className="input !w-24 !py-1 text-[12px]" /><button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Record it')}</button></form> : <span className="text-[11px] text-muted">{tx('Quality')}</span>}</td>
-                </tr>))}</tbody></table></div>) : <Empty t={tx('No instruments')} />}
+                </tr>))}</tbody></table><MoreRows of={list.length} /></div>) : <Empty t={tx('No instruments')} />}
           <form action={saveInstrument} className="card space-y-3 self-start p-4">
             <p className="font-semibold">{tx('Add instrument')}</p>
             <F l={tx('Name')}><input name="name" required className="input" placeholder={tx('Digital spirit level')} /></F>

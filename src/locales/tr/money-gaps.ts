@@ -121,7 +121,6 @@ export const moneyGaps: Record<string, string> = {
   'What the bank wrote': 'Bankanın yazdığı',
   'What it may be': 'Ne olabilir',
   '{n} days open': '{n} gündür açık',
-  'The newest 200 of {n} lines.': '{n} satırın en yeni 200 tanesi.',
   'Our books have these, the bank does not': 'Bunlar defterimizde var, bankada yok',
   'A payment order that never left, a cheque nobody cashed, or an entry with a wrong amount or a wrong bank.': 'Hiç çıkmamış bir ödeme talimatı, bozdurulmamış bir çek ya da tutarı veya bankası yanlış bir fiş.',
   'Every entry stands at the bank': 'Her fişin bankada karşılığı var',

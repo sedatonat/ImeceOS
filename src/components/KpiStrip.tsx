@@ -17,7 +17,7 @@ export default async function KpiStrip({ supabase }: { supabase: SupabaseClient 
   const open = ml ?? [], pend = pl ?? [];
   const tiles: [string, number, string, boolean][] = [
     [tx('MR items without a buyer'), open.filter((l) => !l.buyer_name).length, '/app/requisitions/items?f_mr_status=approved', true],
-    [tx('Items with no RFQ and no order'), open.filter((l) => !Number(l.rfq_qty)).length, '/app/reports?r=mr-posuz', true],
+    [tx('Items with no RFQ and no order'), open.filter((l) => !Number(l.rfq_qty)).length, '/app/reports?r=rp_mr_without_po', true],
     [tx('Urgent / critical requisitions'), urgent ?? 0, '/app/requisitions?f_urgency=urgent', true],
     [tx('Open RFQ count'), rfq ?? 0, '/app/rfq?f_status=open', false],
     [tx('POs awaiting receipt'), new Set(pend.map((l) => l.po_id)).size, '/app/expediting', false],

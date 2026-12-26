@@ -6,6 +6,8 @@ import { rateFn } from '@/lib/cost';
 import { fmtDay, fmtNum, pctText } from '@/lib/format';
 import { gapOf, KIND_NAME, median, REASON, scoreOf, STAGE_NAME, STAGE_TONE, WORK_NAME, winBy, type Tender, type Won } from '@/lib/tender';
 import { loadTenders, tenderRights } from '@/lib/tender-server';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { short } from '../parts';
@@ -19,7 +21,7 @@ const Rows = ({ list, name, value }: { list: Won[]; name: (k: string) => string;
 );
 
 /** Closed tenders: where we win, why we lose, how far the price was, and what was learned. */
-export default async function Results({ searchParams }: { searchParams: { y?: string; f?: string } }) {
+export default async function Results({ searchParams }: { searchParams: { all?: string; y?: string; f?: string } }) {
   const { supabase } = await requireActive();
   const [all, can, rate] = await Promise.all([loadTenders(supabase), tenderRights(supabase), rateFn(supabase)]);
   if (!can.sees) return <div><PageTitle title={tx('Results')} /><div className="p-4 sm:p-6"><div className="card"><Empty title={tx('This page requires price permission')} text={tx('Because it contains bid amounts, it is closed to those without the “See prices and amounts” permission.')} /></div></div></div>;
@@ -67,9 +69,9 @@ export default async function Results({ searchParams }: { searchParams: { y?: st
         </>}
         <StatusTabs cur={f} href={(k) => href({ f: k })} tabs={[{ k: '', l: tx('All'), n: list.length }, { k: 'won', l: STAGE_NAME.won, n: won.length }, { k: 'lost', l: STAGE_NAME.lost, n: lost.length }, { k: 'declined', l: STAGE_NAME.declined, n: left.length }]} />
         <section className="card overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>{tx('Date')}</th><th>{tx('Tender')}</th><th>{tx('State')}</th><th className="num">{tx('Our offer')}</th><th className="num">{tx('Winner')}</th><th className="num">{tx('Difference')}</th><th className="num">{tx('Our place')}</th><th>{tx('Reason')}</th></tr></thead>
-          <tbody>{shown.slice(0, 200).map((t) => { const g = gapOf(t); return (
+          <tbody>{firstRows(shown, searchParams).map((t) => { const g = gapOf(t); return (
             <tr key={t.id}><td className="whitespace-nowrap">{fmtDay(day(t))}</td><td className="min-w-[220px]"><Link href={`/app/tender/${t.id}`} className="font-medium hover:text-gold">{t.title}</Link><span className="block text-[11px] text-muted">{t.client}</span></td><td><Pill tone={STAGE_TONE[t.stage]}>{STAGE_NAME[t.stage]}</Pill></td>
-              <td className="num whitespace-nowrap">{short(t.amount, t.currency)}</td><td className="num whitespace-nowrap">{t.winner_amount ? short(t.winner_amount, t.currency) : '—'}</td><td className="num">{g === null ? '—' : tx('{n}%', { n: fmtNum(g, 1) })}</td><td className="num">{t.our_rank ? `${t.our_rank}/${t.bidders ?? '?'}` : '—'}</td><td className="text-[12px] text-muted">{t.stage === 'lost' ? t.lost_reason : t.stage === 'declined' ? t.decision_note : ''}</td></tr>); })}</tbody></table></section>
+              <td className="num whitespace-nowrap">{short(t.amount, t.currency)}</td><td className="num whitespace-nowrap">{t.winner_amount ? short(t.winner_amount, t.currency) : '—'}</td><td className="num">{g === null ? '—' : tx('{n}%', { n: fmtNum(g, 1) })}</td><td className="num">{t.our_rank ? `${t.our_rank}/${t.bidders ?? '?'}` : '—'}</td><td className="text-[12px] text-muted">{t.stage === 'lost' ? t.lost_reason : t.stage === 'declined' ? t.decision_note : ''}</td></tr>); })}</tbody></table><MoreRows of={shown.length} /></section>
       </div>
     </div>
   );

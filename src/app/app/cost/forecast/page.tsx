@@ -23,7 +23,7 @@ export default async function Tahmin({ searchParams }: { searchParams: { p?: str
   const prev = new Map<string, number>();
   const lastSnap = snaps?.find((s) => s.period < now) ?? snaps?.[1];
   if (lastSnap) { const { data: full } = await supabase.from('fin_forecast_snapshots').select('data').eq('project_id', pid).eq('period', lastSnap.period).single(); for (const x of (full?.data ?? []) as any[]) prev.set(x.code, fxh.at(Number(x.eac), lastSnap.period)); }
-  const spreads = leaves.map((r) => { const s = r.fc?.start_month && r.fc.start_month > now ? r.fc.start_month : now; const e = r.fc?.end_month && r.fc.end_month >= s ? r.fc.end_month : addMonths(now, 11); return spread(r.ftc, monthRange(s, e), r.fc?.curve ?? 'linear', r.fc?.spread); });
+  const spreads = leaves.map((r) => { const s = r.fc?.start_month && r.fc.start_month > now ? r.fc.start_month : now; const e = r.fc?.end_month && r.fc.end_month >= s ? r.fc.end_month : addMonths(now, 11); return spread(r.ftc, monthRange(s, e), r.fc?.curve ?? 'linear', r.fc?.plan); });
   const colTot = months.map((m) => spreads.reduce((a, s) => a + (s[m] ?? 0), 0));
   const beyond = spreads.reduce((a, s) => a + Object.entries(s).filter(([m]) => m > months[months.length - 1]).reduce((x, [, v]) => x + v, 0), 0);
   return (

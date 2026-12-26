@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CalendarClock, HandCoins, Landmark, ScrollText } from 'lucide-react';
 import DateField from '@/components/DateField';
-import { Bar, Empty, Field, Pill, Section, SidePanel, Stat, StatGrid, type Tone } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Section, Select, SidePanel, Stat, StatGrid, type Tone } from '@/components/ui';
 import { addDays } from '@/lib/claims';
 import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
@@ -105,14 +105,14 @@ export default async function Limits({ searchParams: sp }: { searchParams: SP })
           {chosen && <input type="hidden" name="id" value={chosen.id} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={tx('Name')} required hint={tx('As it is written on the letters of guarantee, so that they are counted here')}><input name="name" required maxLength={120} defaultValue={chosen?.name} className="input" /></Field>
-            <Field label={tx('What is it')}><select name="kind" defaultValue={chosen?.kind ?? 'bank'} className="input"><option value="bank">{tx('Bank')}</option><option value="lessor">{tx('Leasing company')}</option></select></Field>
+            <Field label={tx('What is it')}><Select name="kind" defaultValue={chosen?.kind ?? 'bank'} className="input"><option value="bank">{tx('Bank')}</option><option value="lessor">{tx('Leasing company')}</option></Select></Field>
             <Field label={tx('Our contact there')}><input name="contact" maxLength={160} defaultValue={chosen?.contact ?? ''} className="input" /></Field><Field label={tx('Phone')}><input name="phone" type="tel" maxLength={40} defaultValue={chosen?.phone ?? ''} className="input" /></Field>
           </div>
           <div className="space-y-3">{(['all', ...USE_KINDS] as LimitKind[]).map((k) => { const l = mine.find((x) => x.kind === k); return (
             <fieldset key={k} className="grid grid-cols-2 gap-2 rounded-xl border border-border p-3 sm:grid-cols-[minmax(0,1fr)_170px_96px_150px] sm:items-end"><legend className="sr-only">{LIMIT_NAME[k]}</legend>
               <p className="col-span-2 text-[13px] font-medium sm:col-span-1 sm:pb-2">{LIMIT_NAME[k]}<span className="block text-[12px] font-normal text-muted">{k === 'all' ? tx('Ceiling over all of them') : tx('Empty: this bank has none')}</span></p>
               <Field label={tx('Limit')}><input name={`amount_${k}`} inputMode="decimal" defaultValue={l ? amountInput(l.amount) : ''} className="input tabular-nums" /></Field>
-              <Field label={tx('Currency')}><select name={`currency_${k}`} defaultValue={l?.currency ?? 'TRY'} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <Field label={tx('Currency')}><Select name={`currency_${k}`} defaultValue={l?.currency ?? 'TRY'} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <span className="col-span-2 sm:col-span-1"><Field label={tx('Valid until')}><DateField name={`until_${k}`} defaultValue={l?.valid_until ?? ''} /></Field></span></fieldset>); })}</div>
           <Field label={tx('Note')}><textarea name="note" rows={2} maxLength={500} defaultValue={chosen?.note ?? ''} className="input" /></Field>
           {chosen && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="gone" defaultChecked={!chosen.is_active} />{tx('We no longer work with this bank')}</label>}

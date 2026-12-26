@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { createClient } from '@/lib/supabase/server';
@@ -25,8 +26,8 @@ export default async function BillingLink({ billing, contract }: { billing: { id
         <form action={setContractParty} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="contract_id" value={contract.id} /><input type="hidden" name="billing_id" value={billing.id} />
           <label className="text-[11px] text-muted">{tx('Client account')}
-            <select name="party_id" defaultValue={contract.party_id ?? ''} className="input !w-64"><option value="">— {contract.client_name ? tx('open under name: {client_name}', { client_name: contract.client_name }) : tx('select')} —</option>
-              {(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select>
+            <Select name="party_id" defaultValue={contract.party_id ?? ''} className="input !w-64"><option value="">— {contract.client_name ? tx('open under name: {client_name}', { client_name: contract.client_name }) : tx('select')} —</option>
+              {(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</Select>
           </label>
           <button className="btn-ghost">{tx('Link')}</button>
         </form>)}

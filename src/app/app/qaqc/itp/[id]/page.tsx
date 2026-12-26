@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, Section } from '@/components/ui';
+import { Pill, Props, Section, Select } from '@/components/ui';
 import { FORM_TYPE, ITP_STATUS, PARTIES, PARTY, PHASE, POINT, QC, RESULT, discLabel, isHold } from '@/lib/qaqc';
 import { Chips, Empty, NotInstalled, Point, lookups } from '../../ui';
 import { deleteActivity, saveActivity, setItpStatus } from '../../actions';
@@ -19,13 +19,13 @@ function ActivityForm({ itpId, a, checklists, nextSeq }: { itpId: string; a?: an
       {a && <input type="hidden" name="id" value={a.id} />}
       <label className="block"><span className="label">{tx('Sequence')}</span><input name="seq" defaultValue={numberInput(a ? Number(a.seq) : nextSeq)} inputMode="decimal" className="input" /></label>
       <label className="block sm:col-span-3"><span className="label">{tx('Activity')}</span><input name="activity" defaultValue={a?.activity ?? ''} required className="input" /></label>
-      <label className="block"><span className="label">{tx('Phase')}</span><select name="phase" defaultValue={a?.phase ?? 'DURING'} className="input">{Object.entries(PHASE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-      <label className="block"><span className="label">{tx('Record type')}</span><select name="form_type" defaultValue={a?.form_type ?? 'WIR'} className="input">{['WIR', 'MIR', 'TEST', 'SURV'].map((k) => <option key={k} value={k}>{FORM_TYPE[k]}</option>)}</select></label>
+      <label className="block"><span className="label">{tx('Phase')}</span><Select name="phase" defaultValue={a?.phase ?? 'DURING'} className="input">{Object.entries(PHASE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
+      <label className="block"><span className="label">{tx('Record type')}</span><Select name="form_type" defaultValue={a?.form_type ?? 'WIR'} className="input">{['WIR', 'MIR', 'TEST', 'SURV'].map((k) => <option key={k} value={k}>{FORM_TYPE[k]}</option>)}</Select></label>
       <label className="block sm:col-span-2"><span className="label">{tx('Reference (specification / standard)')}</span><input name="reference" defaultValue={a?.reference ?? ''} className="input" /></label>
       <label className="block sm:col-span-2"><span className="label">{tx('Acceptance criteria')}</span><input name="criteria" defaultValue={a?.criteria ?? ''} className="input" /></label>
       <label className="block"><span className="label">{tx('Method')}</span><input name="method" defaultValue={a?.method ?? ''} className="input" /></label>
       <label className="block"><span className="label">{tx('Frequency')}</span><input name="frequency" defaultValue={a?.frequency ?? ''} className="input" /></label>
-      <label className="block sm:col-span-2"><span className="label">{tx('Checklist')}</span><select name="checklist_id" defaultValue={a?.checklist_id ?? ''} className="input"><option value="">—</option>{checklists.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
+      <label className="block sm:col-span-2"><span className="label">{tx('Checklist')}</span><Select name="checklist_id" defaultValue={a?.checklist_id ?? ''} className="input"><option value="">—</option>{checklists.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</Select></label>
       <label className="block"><span className="label">{tx('Record / document')}</span><input name="record" defaultValue={a?.record ?? ''} className="input" /></label>
       {PARTIES.map(([k, l]) => (
         <label key={k} className="block"><span className="label">{l}</span><select name={k} defaultValue={a?.[k] ?? (k === 'p_contractor' ? 'P' : k === 'p_qc' ? 'H' : '-')} className="input">{PT.map((p) => <option key={p} value={p}>{p === '-' ? tx('— none') : `${p} · ${POINT[p].desc.split(' · ')[1]?.split(':')[0] ?? ''}`}</option>)}</select></label>))}
@@ -128,7 +128,7 @@ export default async function Itp({ params, searchParams: sp }: { params: { id: 
           {!x.is_template && dept.data && (
             <form action={setItpStatus.bind(null, x.id)} className="card space-y-2 p-4"><input type="hidden" name="to" value={x.status} />
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('DCC link')}</p>
-              <select name="dcc_document_id" defaultValue={x.dcc_document_id ?? ''} className="input"><option value="">{tx('— ITP document in DCC —')}</option>{(dc.data ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.number} · {d.title}</option>)}</select>
+              <Select name="dcc_document_id" defaultValue={x.dcc_document_id ?? ''} className="input"><option value="">{tx('— ITP document in DCC —')}</option>{(dc.data ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.number} · {d.title}</option>)}</Select>
               <p className="text-[11px] text-muted">{tx('The ITP goes to the consultant through a DCC transmittal and review workflow; the review code is recorded here as A / B / C.')}</p>
               <button className="btn-ghost">{tx('Link it')}</button>
               {x.dcc_document_id && <Link href={`/app/dcc/documents/${x.dcc_document_id}`} className="ms-2 text-[12px] text-gold">{tx('Open document →')}</Link>}

@@ -17,6 +17,7 @@ import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { PeopleSelect } from '../../contracts/parts';
 import { dropRotation, dropTrip, saveRenewal, saveRotation, saveTrip, tripBack } from './actions';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; tab?: string; id?: string; rules?: string; s?: string };
 const AT = '/app/hr/rotation', MOST = 250;
@@ -125,7 +126,7 @@ function Rules({ rules, projects, close, edit }: { rules: RotationRule[]; projec
         <Section title={tx('Rules')} n={rules.length} pad={false}>{rules.length ? <ul className="divide-y divide-border/60">{rules.map((r) => <li key={r.project_id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]"><span className="min-w-0 flex-1"><span className="block truncate font-medium">{name(r.project_id)}</span><span className="block text-[12px] text-muted">{tx('{w} weeks on site, {d} days home', { w: r.weeks_on, d: r.days_home })}</span></span><Link href={`${AT}?rules=1&s=${r.project_id}`} scroll={false} className="btn-ghost">{tx('Change')}</Link></li>)}</ul> : <Empty compact title={tx('No rule yet')} />}</Section>
         <form action={saveRotation} className="grid grid-cols-2 items-start gap-3 rounded-xl border border-border bg-canvas p-4" key={edit ?? 'new'} data-reset>
           <p className="col-span-2 text-[14px] font-semibold">{cur ? name(cur.project_id) : tx('A new site')}</p>
-          {cur ? <input type="hidden" name="project_id" value={cur.project_id} /> : <Field label={tx('Site')} required wide><select name="project_id" required defaultValue="" className="input"><option value="">—</option>{free.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+          {cur ? <input type="hidden" name="project_id" value={cur.project_id} /> : <Field label={tx('Site')} required wide><select name="project_id" required defaultValue={only(free)} className="input"><option value="">—</option>{free.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('Weeks on site')} required><input name="weeks_on" inputMode="numeric" required defaultValue={numberInput(cur?.weeks_on)} className="input" /></Field><Field label={tx('Days at home')} required><input name="days_home" inputMode="numeric" required defaultValue={numberInput(cur?.days_home)} className="input" /></Field>
           <Field label={tx('Whom it counts for')} wide><select name="who" defaultValue={cur?.who ?? 'all'} className="input">{Object.entries(WHO).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
           <Field label={tx('Buy the ticket how many days before')}><input name="ticket_days" inputMode="numeric" defaultValue={numberInput(cur?.ticket_days ?? 21)} className="input" /></Field><Field label={tx('Days the permit must last after the return')}><input name="permit_days" inputMode="numeric" defaultValue={numberInput(cur?.permit_days ?? 60)} className="input" /></Field>

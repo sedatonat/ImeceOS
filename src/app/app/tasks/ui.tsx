@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Item, Space, Status } from '@/lib/tasks';
-import { Empty as KitEmpty, HeadActions, Antet } from '@/components/ui';
+import { Empty as KitEmpty, HeadActions, Antet, Select } from '@/components/ui';
 import { GRADES, PRIO_MARK, TIME_CLASS, isLate, prioLabel, prioTone, statusTone } from '@/lib/tasks';
 import { tx, sys, uiLocale } from '@/lib/tx';
 
@@ -62,14 +62,14 @@ export function ExtraFields({ v, categories, people }: { v?: Partial<Extra> | nu
     <>
       <div className="grid grid-cols-2 gap-2">
         <Field l={tx('Category')}>{cats.length
-          ? <select name="category" defaultValue={v?.category ?? ''} className="input"><option value="">—</option>{cats.map((c) => <option key={c} value={c}>{sys(c)}</option>)}</select>
+          ? <Select name="category" defaultValue={v?.category ?? ''} className="input"><option value="">—</option>{cats.map((c) => <option key={c} value={c}>{sys(c)}</option>)}</Select>
           : <input name="category" className="input" />}</Field>
         <Field l={tx('Routine code')}><input name="routine_code" defaultValue={v?.routine_code ?? ''} className="input font-mono" placeholder="R-001" /></Field>
       </div>
       <Field l={tx('Time class')}><select name="time_class" defaultValue={v?.time_class ?? ''} className="input"><option value="">—</option>{TIME_CLASS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <div className="grid grid-cols-2 gap-2">{grade('complexity', tx('Complexity'))}{grade('impact', tx('Impact'))}</div>
       <input type="hidden" name="related_set" value="1" />
-      <Field l={tx('Related people')}><select name="related" multiple defaultValue={v?.related_ids ?? []} className="input h-24">{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+      <Field l={tx('Related people')}><Select name="related" multiple defaultValue={v?.related_ids ?? []} className="input h-24">{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
     </>
   );
 }

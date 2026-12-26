@@ -6,11 +6,13 @@ import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import { CLAIM_KINDS, CLAIM_CLOSED, claimKindLabel, claimStatusLabel, isClaimOpen } from '@/lib/contract';
 import { addVendorClaim, setClaimStatus, addReconciliation } from '../claims-actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Vendor claims and offset register (M122, 0097): what vendors owe us, with ageing and a balance per vendor. */
-export default async function VendorClaims({ searchParams }: { searchParams: { durum?: string; q?: string; tur?: string; vendor?: string } }) {
+export default async function VendorClaims({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; tur?: string; vendor?: string } }) {
   const { supabase } = await requireActive();
   const cur = searchParams.durum ?? 'open';
   const q = (searchParams.q ?? '').trim().toLowerCase();
@@ -64,7 +66,7 @@ export default async function VendorClaims({ searchParams }: { searchParams: { d
         {!list.length ? <Empty title={tx('No claims')} /> : (
           <div className="card overflow-x-auto p-3">
             <table className="tbl"><thead><tr><th>{tx('Vendor')}</th><th>{tx('Type')}</th><th>{tx('Order')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Due')}</th><th>{tx('Status')}</th><th /></tr></thead>
-              <tbody>{list.map((r: any) => (
+              <tbody>{firstRows(list, searchParams).map((r: any) => (
                 <tr key={r.id}>
                   <td>{r.vendors?.name}<span className="block text-[11px] text-muted">{who(r.created_by)} · {fmtDate(r.created_at)}</span></td>
                   <td className="text-[12px]">{claimKindLabel(r.kind)}{r.notes && <span className="block text-muted">{r.notes}</span>}</td>
@@ -78,7 +80,7 @@ export default async function VendorClaims({ searchParams }: { searchParams: { d
                       {canSettle && <><input name="notes" placeholder={tx('Note (required to write off)')} aria-label={tx('Note')} className="input !w-44 !py-1 text-[12px]" />
                         {CLAIM_CLOSED.map((s) => <button key={s} name="status" value={s} className="btn-ghost !px-2 !py-1 text-[12px]">{claimStatusLabel(s)}</button>)}</>}
                     </form>)}</td>
-                </tr>))}</tbody></table>
+                </tr>))}</tbody></table><MoreRows of={list.length} />
           </div>)}
 
         {canChange && (

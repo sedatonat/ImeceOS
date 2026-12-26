@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Pill, Section, SidePanel, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, Section, Select, SidePanel, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { handleTicket, openTicket, saveAsset } from './actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 
@@ -21,7 +23,7 @@ function late(t: any, now: number) {
   return null;
 }
 
-export default async function IT({ searchParams }: { searchParams: { durum?: string; id?: string; q?: string } }) {
+export default async function IT({ searchParams }: { searchParams: { all?: string; durum?: string; id?: string; q?: string } }) {
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;
@@ -72,8 +74,8 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
               {handle && t.status !== 'done' && t.status !== 'cancelled' && (
                 <form action={handleTicket} className="mt-2 flex flex-wrap gap-2">
                   <input type="hidden" name="id" value={t.id} />
-                  <select name="assigned_to" defaultValue={t.assigned_to ?? ''} className="input !w-auto" aria-label={tx('Assigned person')}><option value="">{tx('— Not assigned —')}</option>{((staff ?? []) as { user_id: string; name: string }[]).map((x) => <option key={x.user_id} value={x.user_id}>{x.name}</option>)}</select>
-                  <select name="priority" defaultValue={t.priority} className="input !w-auto" aria-label={tx('Priority')}>{Object.entries(PR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  <Select name="assigned_to" defaultValue={t.assigned_to ?? ''} className="input !w-auto" aria-label={tx('Assigned person')}><option value="">{tx('— Not assigned —')}</option>{((staff ?? []) as { user_id: string; name: string }[]).map((x) => <option key={x.user_id} value={x.user_id}>{x.name}</option>)}</Select>
+                  <Select name="priority" defaultValue={t.priority} className="input !w-auto" aria-label={tx('Priority')}>{Object.entries(PR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
                   <input name="answer" defaultValue={t.answer ?? ''} placeholder={tx('Reply / action taken')} className="input min-w-0 flex-1" />
                   <button name="status" value="in_progress" className="btn-ghost">{tx('Start work')}</button>
                   <button name="status" value="done" className="btn-gold">{tx('Issue resolved')}</button>
@@ -86,11 +88,11 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
             <div className="overflow-x-auto">
               <table className="tbl">
                 <thead><tr><th>{tx('Tag')}</th><th>{tx('Category type')}</th><th>Model</th><th>{tx('Used by')}</th><th>{tx('Warranty')}</th><th>{tx('Status')}</th></tr></thead>
-                <tbody>{list.slice(0, 200).map((a) => (
+                <tbody>{firstRows(list, searchParams).map((a) => (
                   <tr key={a.id}><td><Link href={`/app/it?id=${a.id}`} scroll={false} className="code text-gold hover:underline">{a.tag}</Link></td><td>{a.kind === 'laptop' ? tx('Laptop') : a.kind}</td><td>{a.model ?? '—'}</td><td>{a.holder ?? '—'}{a.employee_id && <span className="ms-1 text-[11px] text-ok" title={tx('Linked to employee card')}>●</span>}</td><td>{fmtDate(a.warranty_end)}</td><td><StatusPill s={a.status} label={AST[a.status]} /></td></tr>))}</tbody>
               </table>
             </div>
-            {list.length > 200 && <p className="border-t border-border px-4 py-2.5 text-[12px] text-muted">{tx('Showing the first {n} of {total}. Search to narrow the list.', { n: 200, total: list.length })}</p>}
+            <MoreRows of={list.length} />
           {!list.length && <Empty compact title={tx('No asset records')} />}
           </Section>)}
       </div>
@@ -102,9 +104,9 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
             <Field label={tx('Category type')}><input name="kind" defaultValue={sel.kind ?? 'laptop'} className="input" /></Field>
             <Field label={tx('Model')}><input name="model" defaultValue={sel.model ?? ''} className="input" /></Field>
             <Field label={tx('Serial no')}><input name="serial_no" defaultValue={sel.serial_no ?? ''} className="input" /></Field>
-            <Field label={tx('Custody holder')} hint={tx('If a card is selected, the custody shows on the employee card and return is requested at exit.')}><select name="employee_id" defaultValue={sel.employee_id ?? ''} className="input"><option value="">{tx('— No card selected —')}</option>{((people ?? []) as { id: string; reg_no: string; name: string }[]).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.reg_no}</option>)}</select></Field>
+            <Field label={tx('Custody holder')} hint={tx('If a card is selected, the custody shows on the employee card and return is requested at exit.')}><Select name="employee_id" defaultValue={sel.employee_id ?? ''} className="input"><option value="">{tx('— No card selected —')}</option>{((people ?? []) as { id: string; reg_no: string; name: string }[]).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.reg_no}</option>)}</Select></Field>
             <Field label={tx('User (free text)')} hint={tx('For a person or team without a card.')}><input name="holder" defaultValue={sel.holder ?? ''} className="input" /></Field>
-            <Field label={tx('Status')}><select name="status" defaultValue={sel.status ?? 'stock'} className="input">{Object.entries(AST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('Status')}><Select name="status" defaultValue={sel.status ?? 'stock'} className="input">{Object.entries(AST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label={tx('Warranty end')}><DateField name="warranty_end" defaultValue={sel.warranty_end ?? ''} /></Field>
             {(sel.id ? changeAsset : addAsset) && <button className="btn-gold sm:col-span-2">{tx('Save')}</button>}
           </form>

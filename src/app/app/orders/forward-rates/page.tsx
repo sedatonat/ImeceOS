@@ -2,6 +2,7 @@ import Link from 'next/link';
 import DateField from '@/components/DateField';
 import DataGrid from '@/components/grid/DataGrid';
 import { PageHead } from '@/components/Shell';
+import { Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { GRIDS } from '@/lib/grids';
 import { procLookups } from '@/lib/lookups';
@@ -27,7 +28,7 @@ export default async function ForwardRates({ searchParams }: { searchParams: Rec
           <p className="kicker sm:col-span-6">{edit ? tx('Edit the selected row') : tx('Add a row')}</p>
           {edit && <input type="hidden" name="id" value={edit.id} />}
           <label className="text-[11px] text-muted">{tx('Stock code')}<input name="stock_code" defaultValue={edit?.stock_code ?? ''} className="input font-mono" /></label>
-          <label className="text-[11px] text-muted">PO<select name="po_id" defaultValue={edit?.po_id ?? ''} className="input"><option value="">—</option>{poList}</select></label>
+          <label className="text-[11px] text-muted">PO<Select name="po_id" defaultValue={edit?.po_id ?? ''} className="input"><option value="">—</option>{poList}</Select></label>
           <label className="text-[11px] text-muted">{tx('Date')}<DateField name="rate_date" defaultValue={edit?.rate_date ?? todayIst()} className="input" /></label>
           {ccy('from_currency', edit?.from_currency, tx('From currency'))}
           {ccy('to_currency', edit?.to_currency, tx('To currency'))}

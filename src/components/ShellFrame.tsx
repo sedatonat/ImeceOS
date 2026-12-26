@@ -19,7 +19,7 @@ const boardMenu = (): SGroup[] => [{ items: [
   { href: '/app/management', key: 'P', label: tx('Projects board'), icon: 'LayoutDashboard' },
   { href: '/app/projects', label: tx('Project list'), icon: 'FolderKanban' },
   { href: '/app/overview', label: tx('Management overview'), icon: 'BarChart3' },
-  { href: '/app/approvals', label: tx('Approval tracking'), icon: 'Stamp' },
+  { href: '/app/approvals', label: tx('Approvals'), icon: 'Stamp' },
   { href: '/app/alerts', key: 'U', label: tx('Alert centre'), icon: 'BellRing' },
 ] }];
 
@@ -43,7 +43,7 @@ const orgMenu = (): SGroup[] => [
  * going from /app (module picker) into a module would leave the layout without a menu. Hence it lives here.
  */
 export default function ShellFrame({
-  menus, stars, apps, all, user, isAdmin, pending, notif, msg, lang, version, last: initialLast, banner, children, orgName, intro,
+  menus, stars, apps, all, user, isAdmin, pending, notif, msg, decide, lang, version, last: initialLast, banner, children, orgName, intro,
 }: {
   intro?: boolean; // play the liquid opening (once in a while, not on every page load)
   orgName?: string;
@@ -56,6 +56,7 @@ export default function ShellFrame({
   pending?: number | null;
   notif?: number | null;
   msg?: number | null;
+  decide?: number | null;
   lang: string;
   version: string;
   last?: string | null;
@@ -90,7 +91,7 @@ export default function ShellFrame({
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row" style={{ ['--layer' as any]: rgb(app.tone) }}>
-      <Sidebar groups={menu} menus={menus} stars={stars} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} msg={msg} lang={lang} version={version} />
+      <Sidebar groups={menu} menus={menus} stars={stars} app={app} apps={apps} user={user} isAdmin={isAdmin} pending={pending} notif={notif} msg={msg} decide={decide} lang={lang} version={version} />
       <main className="pafta min-w-0 flex-1 pb-20 md:pb-0">{banner}<WhatsNewNotice /><PageTabs groups={menu} />{children}</main>
       {intro && <LiquidIntro />}
       <WhatsNewDialog />

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import ConfirmButton from '@/components/ConfirmButton';
-import { Empty, Field, Section, SidePanel } from '@/components/ui';
+import { Empty, Field, Section, Select, SidePanel } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { blocks, MEAL_NAME, MEALS, ROOM_KIND, type Camp, type Firm } from '@/lib/camp';
 import { loadCamps, loadFirms, loadPrices, loadRooms } from '@/lib/camp-server';
@@ -30,9 +30,9 @@ export default async function CampSetup({ searchParams: sp }: { searchParams: SP
       <Field label={tx('Project')} required><ProjectSelect list={camps.projects.live} value={c?.project_id} required /></Field>
       <Field label={tx('Where it is')}><input name="place" maxLength={160} defaultValue={c?.place ?? ''} className="input" /></Field>
       <Field label={tx('Camp manager')} hint={tx('Hears about beds nobody uses')}><PeopleSelect name="manager_id" list={people.list} value={c?.manager_id} /></Field>
-      <Field label={tx('Caterer')}><select name="caterer_id" defaultValue={c?.caterer_id ?? ''} className="input"><option value="">—</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+      <Field label={tx('Caterer')}><Select name="caterer_id" defaultValue={c?.caterer_id ?? ''} className="input"><option value="">—</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
       <Field label={tx('The caterer is paid for')}><select name="pay_by" defaultValue={c?.pay_by ?? 'eaten'} className="input"><option value="eaten">{tx('what is eaten')}</option><option value="ordered">{tx('what we order')}</option></select></Field>
-      <Field label={tx('Currency')}><select name="currency" defaultValue={c?.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+      <Field label={tx('Currency')}><Select name="currency" defaultValue={c?.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD'].map((x) => <option key={x}>{x}</option>)}</Select></Field>
       {c && <label className="flex min-h-[44px] items-center gap-2 self-end text-[13px]"><input type="checkbox" name="closed" defaultChecked={!c.is_active} className="h-4 w-4" />{tx('The camp is closed')}</label>}
       <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>);
   return (
@@ -64,7 +64,7 @@ export default async function CampSetup({ searchParams: sp }: { searchParams: SP
       {sp.new && can && <SidePanel title={tx('New camp')} close={url({})}>{campForm()}</SidePanel>}
       {room && can && <SidePanel title={tx('Room {r}', { r: room.code })} close={url({})}>
         <form action={saveRoom} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={room.id} /><input type="hidden" name="back" value={url({})} />
-          <Field label={tx('Beds in a room')} required><input name="beds" required inputMode="numeric" defaultValue={numberInput(room.beds)} className="input" /></Field><Field label={tx('For whom')}><select name="kind" defaultValue={room.kind} className="input">{kinds}</select></Field>
+          <Field label={tx('Beds in a room')} required><input name="beds" required inputMode="numeric" defaultValue={numberInput(room.beds)} className="input" /></Field><Field label={tx('For whom')}><Select name="kind" defaultValue={room.kind} className="input">{kinds}</Select></Field>
           <Field label={tx('Closed because')} hint={tx('While something is written here nobody can be put into this room.')} wide><input name="closed" maxLength={200} defaultValue={room.closed ?? ''} placeholder={tx('Water leak, waiting for repair')} className="input" /></Field>
           <button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         <form action={saveRoom} className="mt-3"><input type="hidden" name="id" value={room.id} /><input type="hidden" name="what" value="delete" /><input type="hidden" name="back" value={url({})} /><ConfirmButton className="btn-ghost" title={tx('Delete the room?')} message={tx('Only a room where nobody has ever slept can be deleted. Close it otherwise.')} confirmLabel={tx('Delete')}>{tx('Delete the room')}</ConfirmButton></form>

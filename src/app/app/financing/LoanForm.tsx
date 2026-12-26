@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import AmountInput from '@/components/AmountInput';
 import DateField from '@/components/DateField';
-import { Field, MoreFields } from '@/components/ui';
+import { Field, MoreFields, Select } from '@/components/ui';
 import { costOf, PLAN_NAME, planOf, readDues, whole, yearlyCost, type Due, type Loan, type PlanKind } from '@/lib/financing';
 import { fmtDay, fmtMoney, fmtNum } from '@/lib/format';
 import { numberInput, parseSmall } from '@/lib/number';
@@ -33,9 +33,9 @@ export default function LoanForm({ loan, need, banks, projects, today, rest, bac
       <input type="hidden" name="dues" value={JSON.stringify(dues)} />
       {!rest && <><input type="hidden" name="amount" value={numberInput(amount ?? '')} /><input type="hidden" name="fee" value={numberInput(fee ?? 0)} /><input type="hidden" name="plan" value={own ? 'own' : plan} />
         <Field label={tx('What is it')}><select name="kind" value={kind} onChange={(e) => { setKind(e.target.value as 'loan' | 'lease'); if (e.target.value === 'lease') setTax('0'); }} className="input"><option value="loan">{tx('Bank loan')}</option><option value="lease">{tx('Leasing')}</option></select></Field>
-        <Field label={kind === 'lease' ? tx('Leasing company') : tx('Bank')} required><select name="bank_id" required defaultValue={loan?.bank_id ?? ''} className="input"><option value="">{tx('Choose')}</option>{banks.filter((b) => (b.kind === 'lessor') === (kind === 'lease') || b.id === loan?.bank_id).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
+        <Field label={kind === 'lease' ? tx('Leasing company') : tx('Bank')} required><Select name="bank_id" required defaultValue={loan?.bank_id ?? ''} className="input"><option value="">{tx('Choose')}</option>{banks.filter((b) => (b.kind === 'lessor') === (kind === 'lease') || b.id === loan?.bank_id).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
         <Field label={tx('Name')} required wide={!need} hint={tx('How everybody here calls it, for example “Concrete pumps 2026”')}><input name="title" required maxLength={160} defaultValue={title} className="input" /></Field>
-        {!need && <Field label={tx('Project')}><select name="project_id" defaultValue={loan?.project_id ?? ''} className="input"><option value="">{tx('Whole company')}</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
+        {!need && <Field label={tx('Project')}><Select name="project_id" defaultValue={loan?.project_id ?? ''} className="input"><option value="">{tx('Whole company')}</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>}
         {need && <input type="hidden" name="project_id" value={need.project_id ?? ''} />}
         <Field label={tx('Contract number')}><input name="number" maxLength={60} defaultValue={loan?.number ?? ''} className="input" /></Field></>}
       {!rest && <><Field label={tx('Amount')} required><span className="flex gap-2"><AmountInput required value={amount} onChange={setAmount} className="min-w-0 flex-1" /><select name="currency" aria-label={tx('Currency')} value={cur} onChange={(e) => { setCur(e.target.value); if (e.target.value !== 'TRY' && tax === '5') { setTax('0'); setPer('year'); } }} className="input !w-24">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></span></Field>

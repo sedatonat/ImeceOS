@@ -25,7 +25,7 @@ export default async function Nakit({ searchParams }: { searchParams: { p?: stri
   const P = z(), D = z(), PD = z(), F = z(), IN = z(), RC = z(), RF = z();
   for (const p of plan ?? []) P[b(p.due_date)] += Number(p.amount) * rate((p as any).po.currency);
   for (const i of inv ?? []) { const v = (Number(i.net_amount) + Number(i.vat_amount)) * rate(i.currency); if (i.status === 'paid') PD[b(i.paid_date)] += v; else D[b(i.due_date)] += v; }
-  for (const r of leafRows(d)) { const s = r.fc?.start_month && r.fc.start_month > now ? r.fc.start_month : now; const e = r.fc?.end_month && r.fc.end_month >= s ? r.fc.end_month : addMonths(now, 11); for (const [m, v] of Object.entries(spread(r.ftc, monthRange(s, e), r.fc?.curve ?? 'linear', r.fc?.spread))) F[b(m)] += v; }
+  for (const r of leafRows(d)) { const s = r.fc?.start_month && r.fc.start_month > now ? r.fc.start_month : now; const e = r.fc?.end_month && r.fc.end_month >= s ? r.fc.end_month : addMonths(now, 11); for (const [m, v] of Object.entries(spread(r.ftc, monthRange(s, e), r.fc?.curve ?? 'linear', r.fc?.plan))) F[b(m)] += v; }
   const sovAmt = new Map(rev.sov.map((s: any) => [s.id, Number(s.amount)]));
   for (const bl of rev.bills as any[]) {
     const R = rate(rev.contracts.find((k: any) => k.id === bl.contract_id)?.currency);

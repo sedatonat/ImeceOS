@@ -4,8 +4,8 @@ import NoDoubleSubmit from '@/components/NoDoubleSubmit';
 import { requireActive } from '@/lib/session';
 import { shellCounts } from '@/lib/counts';
 import { shellData } from '@/lib/shell-data';
-import { loadEff, modOfPath, PMODS } from '@/lib/perms';
-import { APPS, appOfPath, orgApps } from '@/lib/apps-server';
+import { modOfPath } from '@/lib/perms';
+import { appOfPath, menuRights } from '@/lib/apps-server';
 import { tx } from '@/lib/tx';
 import UsagePing from '@/components/UsagePing';
 
@@ -42,17 +42,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const d = await shellData(supabase);
   // "Last seen" does not need a write on every click.
   const seenLately = !!profile.last_seen_at && Date.now() - Date.parse(profile.last_seen_at) < 5 * 60_000;
-  const [counts, eff, org, { data: seesPrice }, orgName, tm] = await Promise.all([
-    shellCounts(supabase, profile.role === 'admin', user.id), loadEff(supabase, user.id, profile.role), orgApps(supabase),
+  const [counts, { org, hidden, enabled }, { data: seesPrice }, orgName, tm] = await Promise.all([
+    shellCounts(supabase, profile.role === 'admin', user.id), menuRights(supabase, user.id, profile.role),
     d ? { data: d.sees_price } : supabase.rpc('can_see_price'),
     d ? d.org?.name : supabase.rpc('current_org').then(async ({ data: id }) => id ? (await supabase.from('organizations').select('name').eq('id', id).maybeSingle()).data?.name : undefined),
     // Task Management sidebar: starred and recently visited spaces, starred filters (Jira: Spaces › Starred / Recent).
     path.startsWith('/app/tasks') || last === 'gorev' ? tmSidebar(supabase, user.id, profile.role === 'admin') : undefined,
     seenLately ? null : supabase.rpc('touch_last_seen'),
   ]);
-  const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
-    // Modules the user can enter: enabled for the company + at least one page visible in the menu.
-  const enabled = APPS.filter((a) => org.includes(a.key) && a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }))).map((a) => a.key);
   const m = modOfPath(path);
   const app = path === '/app' ? undefined : appOfPath(path, last);
   const offApp = !!app && !org.includes(app.key) && !path.startsWith('/app/account');

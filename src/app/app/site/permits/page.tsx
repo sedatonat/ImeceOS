@@ -1,7 +1,7 @@
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { AlertTriangle, ClipboardList } from 'lucide-react';
-import { Pill, Section, SidePanel, StatusPill, Stepper, flowSteps } from '@/components/ui';
+import { Pill, Section, SidePanel, StatusPill, Stepper, flowSteps, Select } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
 import { fmtDateTime, fmtDay, fmtTime } from '@/lib/format';
@@ -99,15 +99,15 @@ async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: 
       {rec && (mayCrew.data || !!crew.data?.length) && <PermitCrew permit={rec.id} rows={(crew.data ?? []) as CrewRow[]} editable={!!mayCrew.data && !['closed', 'cancelled'].includes(st!)} />}
       <form action={savePermit} className="grid gap-3 sm:grid-cols-2">
         {rec && <H n="_id" v={rec.id} />}
-        <label className="text-[12px] text-muted sm:col-span-2">{tx('Project *')}<select name="project_id" required disabled={ro} defaultValue={pid ?? projects?.[0]?.id ?? ''} className="input mt-1">{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></label>
+        <label className="text-[12px] text-muted sm:col-span-2">{tx('Project *')}<Select name="project_id" required disabled={ro} defaultValue={pid ?? projects?.[0]?.id ?? ''} className="input mt-1">{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></label>
         <label className="text-[12px] text-muted">{tx('Permit type *')}<select name="permit_type" required disabled={ro} defaultValue={rec?.permit_type ?? ''} className="input mt-1"><option value="">—</option>{r.fields.find((f) => f.key === 'permit_type')!.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="text-[12px] text-muted">{tx('Place *')}<input name="location" required disabled={ro} defaultValue={rec?.location ?? ''} placeholder={tx('Block A · floor 2 · grid 3-4')} className="input mt-1" /></label>
         <label className="text-[12px] text-muted">{tx('Start')}<input type="datetime-local" name="valid_from" disabled={ro} defaultValue={local(rec?.valid_from)} className="input mt-1" /></label>
         <label className="text-[12px] text-muted">{tx('End')}<input type="datetime-local" name="valid_to" disabled={ro} defaultValue={local(rec?.valid_to)} className="input mt-1" /></label>
         <label className="text-[12px] text-muted sm:col-span-2">{tx('Risk assessment (JSA) — must be approved to open')}
-          <select name="risk_assessment_id" disabled={ro} defaultValue={rec?.risk_assessment_id ?? ''} className="input mt-1"><option value="">—</option>
+          <Select name="risk_assessment_id" disabled={ro} defaultValue={rec?.risk_assessment_id ?? ''} className="input mt-1"><option value="">—</option>
             {(ras ?? []).filter((x: any) => !pid || x.project_id === pid).map((x: any) => <option key={x.id} value={x.id} disabled={x.status !== 'approved' || (x.valid_until && x.valid_until < today)}>{x.number} · {x.title}{x.status !== 'approved' ? ` ${tx('(pending approval)')}` : x.valid_until && x.valid_until < today ? tx('(expired)') : ''}</option>)}
-          </select></label>
+          </Select></label>
         {ra && <p className="text-[12px] sm:col-span-2"><Link href={`/app/site/permits/risk?id=${ra.id}`} className="text-gold underline">{ra.number}</Link> <StatusPill s={ra.status} label={ra.status === 'approved' ? tx('Signed off') : tx('Draft')} /></p>}
         <label className="text-[12px] text-muted">{tx('Permit issuer')}<input name="issuer" disabled={ro} defaultValue={rec?.issuer ?? ''} className="input mt-1" /></label>
         <label className="text-[12px] text-muted">{tx('Permit holder (responsible)')}<input name="receiver" disabled={ro} defaultValue={rec?.receiver ?? ''} className="input mt-1" /></label>

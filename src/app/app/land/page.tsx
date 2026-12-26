@@ -10,6 +10,8 @@ import { loadFronts, loadOwners, loadParcels, loadVows } from '@/lib/land-server
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { loadHolidays } from '@/lib/supply-gaps-server';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { ProjectPick } from '../contracts/parts';
 import { PageTitle } from '../supply-chain/PageTitle';
@@ -17,7 +19,7 @@ import { CrewForm, CrewPanel } from './CrewPanel';
 import { ParcelForm, ParcelPanel, PasteForm } from './ParcelPanel';
 import { Legend, NeedPill, Route, span } from './parts';
 
-export type SP = { p?: string; t?: string; id?: string; crew?: string; new?: string; edit?: string; paste?: string };
+export type SP = { all?: string; p?: string; t?: string; id?: string; crew?: string; new?: string; edit?: string; paste?: string };
 
 /** Which part of the route may be entered, on what day the crew reaches the first closed parcel, and what the land office has to get next. */
 export default async function Land({ searchParams: sp }: { searchParams: SP }) {
@@ -51,11 +53,11 @@ export default async function Land({ searchParams: sp }: { searchParams: SP }) {
           <section className="card overflow-hidden">
             <StatusTabs tabs={TABS.map((t) => ({ k: t.k, l: t.l, n: t.xs.length, tone: t.xs.length ? t.tone : undefined }))} cur={tab.k} href={(k) => url({ t: k })} />
             {tab.xs.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Parcel')}</th><th className="hidden sm:table-cell">{tx('Kilometre')}</th><th className="hidden text-end lg:table-cell">{tx('Area (m²)')}</th><th className="hidden md:table-cell">{tx('How we get it')}</th><th className="hidden sm:table-cell">{tx('State')}</th><th className="hidden md:table-cell">{tx('Needed on')}</th><th className="hidden sm:table-cell">{tab.k === 'ends' ? tx('Back by') : tab.k === 'free' ? tx('Open to the crew since') : tx('Expected on')}</th><th className="text-end">{tx('In time?')}</th></tr></thead>
-              <tbody>{tab.xs.slice(0, 400).map((x) => { const n = need.get(x.id), who = owners.get(x.id) as { name: string }[] | undefined, day = tab.k === 'ends' ? x.until_on : x.state === 'free' ? x.free_on : x.expected_on; return (
+              <tbody>{firstRows(tab.xs, sp).map((x) => { const n = need.get(x.id), who = owners.get(x.id) as { name: string }[] | undefined, day = tab.k === 'ends' ? x.until_on : x.state === 'free' ? x.free_on : x.expected_on; return (
                 <tr key={x.id} className={`group ${sel?.id === x.id ? 'bg-gold/10' : ''}`}>
                   <td><Link href={url({ id: x.id })} scroll={false} className="block"><span className="block font-medium group-hover:text-gold">{x.name}</span><span className="block text-[12px] text-muted">{[shown.length > 1 && !sp.p ? job(x.project_id) : null, x.place, who?.length ? who.length > 1 ? tx('{a} and {n} more', { a: who[0].name, n: who.length - 1 }) : who[0].name : null].filter(Boolean).join(' · ') || USE_NAME[x.used_as]}</span><span className="mt-1 block text-[12px] text-muted sm:hidden">{[span(x), STATE_NAME[x.state], n && x.state !== 'free' ? tx('needed on {d}', { d: fmtDay(n.on) }) : null].filter(Boolean).join(' · ')}</span></Link></td>
                   <td className="hidden whitespace-nowrap tabular-nums sm:table-cell">{span(x) ?? <span className="text-muted">{tx('beside the route')}</span>}</td><td className="hidden text-end tabular-nums lg:table-cell">{x.area_m2 ? fmtNum(x.area_m2, 0) : '—'}</td><td className="hidden md:table-cell">{HOW_NAME[x.how]}</td><td className="hidden sm:table-cell"><Pill tone={STATE_TONE[x.state]}>{STATE_NAME[x.state]}</Pill></td>
-                  <td className="hidden md:table-cell">{n && x.state !== 'free' ? <><span className="block whitespace-nowrap">{fmtDay(n.on)}</span><span className="block text-[12px] text-muted">{n.front.name}</span></> : <span className="text-muted">—</span>}</td><td className="hidden whitespace-nowrap sm:table-cell">{day ? <span className={x.state !== 'free' && day < today ? 'text-danger' : ''}>{fmtDay(day)}</span> : <span className="text-muted">—</span>}</td><td className="text-end"><NeedPill n={n} p={x} today={today} /></td></tr>); })}</tbody></table></div>
+                  <td className="hidden md:table-cell">{n && x.state !== 'free' ? <><span className="block whitespace-nowrap">{fmtDay(n.on)}</span><span className="block text-[12px] text-muted">{n.front.name}</span></> : <span className="text-muted">—</span>}</td><td className="hidden whitespace-nowrap sm:table-cell">{day ? <span className={x.state !== 'free' && day < today ? 'text-danger' : ''}>{fmtDay(day)}</span> : <span className="text-muted">—</span>}</td><td className="text-end"><NeedPill n={n} p={x} today={today} /></td></tr>); })}</tbody></table><MoreRows of={tab.xs.length} /></div>
               : <Empty compact title={tab.k === 'next' ? tx('No crew needs a closed parcel within 60 days') : tx('Nothing here')} />}
           </section>
         </>}

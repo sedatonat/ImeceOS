@@ -8,19 +8,18 @@ import { emptyRoles, holder, isStuck, isWaiting, KIND, rowTitle, stepName, waitD
 import { roleLabel } from '@/lib/approval';
 import { fmtDay } from '@/lib/format';
 import { tx } from '@/lib/tx';
-import { PageTitle } from '../supply-chain/PageTitle';
 import { remind } from './actions';
 
 const today = (iso: string | null, now: number) => !!iso && new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' }) === new Date(now).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
 
-export default function Tracker({ rows, all, mayAll, admin, now }: { rows: Row[]; all: boolean; mayAll: boolean; admin: boolean; now: number }) {
+/** What I sent and at whom it waits, or everything that waits in the company. */
+export default function Tracker({ rows, all, admin, now }: { rows: Row[]; all: boolean; admin: boolean; now: number }) {
   const router = useRouter();
   const [kind, setKind] = useState(''), [msg, setMsg] = useState<{ id: string; text: string; bad: boolean } | null>(null), [busy, start] = useTransition();
   const waiting = rows.filter(isWaiting), done = rows.filter((r) => !isWaiting(r)).sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''));
   const shown = waiting.filter((r) => !kind || r.kind === kind).sort((a, b) => a.since.localeCompare(b.since));
   const kinds = Array.from(new Set(waiting.map((r) => r.kind))) as Kind[], empty = emptyRoles(waiting);
   const longest = Math.max(0, ...waiting.map((r) => waitDays(r.since, now)));
-  const tab = (on: boolean, href: string, label: string) => <Link href={href} aria-current={on ? 'page' : undefined} className={on ? 'btn-gold' : 'btn-ghost'}>{label}</Link>;
   const send = (r: Row) => start(async () => {
     const x = await remind(r.kind, r.id);
     setMsg({ id: r.id, bad: !!x.error, text: x.error ?? (x.told ? tx('{n} people were reminded', { n: x.told }) : tx('Already reminded today')) });
@@ -28,9 +27,6 @@ export default function Tracker({ rows, all, mayAll, admin, now }: { rows: Row[]
   });
   return (
     <div>
-      <PageTitle title={tx('Approval tracking')} sub={all ? tx('Everything that waits for a decision in the company.') : tx('What you sent, who has it now and for how long.')}>
-        {mayAll && <div className="flex gap-1.5">{tab(!all, '/app/approvals', tx('Sent by me'))}{tab(all, '/app/approvals?v=all', tx('Whole company'))}</div>}
-      </PageTitle>
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={3}>
           <Stat label={tx('Waiting for a decision')} value={waiting.length} />

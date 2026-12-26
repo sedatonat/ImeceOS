@@ -1,4 +1,4 @@
-import { MoreFields } from '@/components/ui';
+import { MoreFields, Select } from '@/components/ui';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
 import { PRIORITY } from '@/lib/tasks';
@@ -42,7 +42,7 @@ export default async function NewItem({ searchParams }: { searchParams: { space?
         </div>
         <div className="card h-fit space-y-3 p-4">
           <Field l={tx('Assigned to')}><select name="assignee_id" defaultValue={searchParams.assignee ?? (old ? old.assignee_id ?? '' : user.id)} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-          <Field l={tx('Priority')}><select name="priority" defaultValue={old?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field l={tx('Priority')}><Select name="priority" defaultValue={old?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
           <div className="grid grid-cols-2 gap-2"><Field l={tx('Start')}><DateField name="start_date" className="input" /></Field><Field l={`${tx('Due')} *`}><DateField name="due_date" required defaultValue={searchParams.due ?? ''} className="input" /></Field></div>
           <MoreFields open={!!searchParams.parent || !!old?.confidential} what={[tx('Estimate (hours)'), tx('Parent task / epic (key)'), tx('Labels (comma separated)'), tx('Confidential')].join(', ')}>
             <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" defaultValue={old?.estimate_min ? numberInput(old.estimate_min / 60) : ''} className="input" /></Field>

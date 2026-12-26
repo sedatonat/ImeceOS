@@ -666,7 +666,6 @@ export const quality: Record<string, string> = {
   'Clear the filters and try again.': 'Süzgeçleri temizleyip yeniden deneyin.',
   '+ Open the first record': '+ İlk kaydı aç',
   'records': 'kayıt',
-  ' · showing first 500': ' · ilk 500 gösteriliyor',
   ' · only the newest {n} are read; choose a project to go further back': ' · yalnız en yeni {n} kayıt okunur; daha eskiler için proje seçin',
   '{v0} breakdown': '{v0} dağılımı',
   '{v0} records': '{v0} kayıt',

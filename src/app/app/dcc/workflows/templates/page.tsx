@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { dccPage, pickerOptions, curProject } from '@/lib/dcc-server';
@@ -49,7 +50,7 @@ export default async function Templates({ searchParams: sp }: { searchParams: { 
             <section className="card grid gap-3 p-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><label htmlFor="t-n" className="label">{tx('Template name *')}</label><input id="t-n" name="name" required defaultValue={edit.name} className="input" placeholder={tx('e.g. Fire protection shop drawings')} /></div>
               <div className="sm:col-span-2"><label htmlFor="t-no" className="label">{tx('Workflow note (shown to reviewers)')}</label><textarea id="t-no" name="note" rows={2} defaultValue={edit.note ?? ''} className="input" /></div>
-              <div><label htmlFor="t-p" className="label">{tx('Project')}</label><select id="t-p" name="project_id" defaultValue={edit.project_id ?? ''} className="input"><option value="">{tx('All projects')}</option>{(pj ?? []).map((x) => <option key={x.id} value={x.id}>{x.job_no} · {x.name}</option>)}</select></div>
+              <div><label htmlFor="t-p" className="label">{tx('Project')}</label><Select id="t-p" name="project_id" defaultValue={edit.project_id ?? ''} className="input"><option value="">{tx('All projects')}</option>{(pj ?? []).map((x) => <option key={x.id} value={x.id}>{x.job_no} · {x.name}</option>)}</Select></div>
               <div><label htmlFor="t-or" className="label">{tx('Workflow outcome is set by')}</label><select id="t-or" name="outcome_rule" defaultValue={edit.outcome_rule ?? 'final'} className="input"><option value="final">{tx('The last step\'s outcome')}</option><option value="lowest">{tx('Lowest step outcome (any rejection ends the process)')}</option></select></div>
               <fieldset className="sm:col-span-2"><legend className="label">{tx('Initiator options')}</legend>
                 <div className="flex flex-wrap gap-4 text-[13px]">
@@ -57,8 +58,8 @@ export default async function Templates({ searchParams: sp }: { searchParams: { 
                   <label className="flex items-center gap-1.5"><input type="checkbox" name="init_change_people" defaultChecked={edit.init_change_people ?? true} />{tx('May change participants')}</label>
                   <label className="flex items-center gap-1.5"><input type="checkbox" name="init_skip" defaultChecked={edit.init_skip ?? true} />{tx('May skip steps')}</label>
                 </div></fieldset>
-              <div><label htmlFor="t-r" className="label">{tx('Transmittal setting · reason for issue')}</label><select id="t-r" name="reason" defaultValue={edit.reason_for_issue ?? 'IFR'} className="input">{cfg.list('reason_for_issue').map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</select></div>
-              <div><label htmlFor="t-s" className="label">{tx('Review outcome set')}</label><select id="t-s" name="review_set_id" defaultValue={edit.review_set_id ?? ''} className="input"><option value="">{tx('Project default')}</option>{cfg.sets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+              <div><label htmlFor="t-r" className="label">{tx('Transmittal setting · reason for issue')}</label><Select id="t-r" name="reason" defaultValue={edit.reason_for_issue ?? 'IFR'} className="input">{cfg.list('reason_for_issue').map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</Select></div>
+              <div><label htmlFor="t-s" className="label">{tx('Review outcome set')}</label><Select id="t-s" name="review_set_id" defaultValue={edit.review_set_id ?? ''} className="input"><option value="">{tx('Project default')}</option>{cfg.sets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></div>
               <div><label htmlFor="t-pr" className="label">{tx('Default rule · parallel steps complete')}</label><select id="t-pr" name="parallel_rule" defaultValue={edit.parallel_rule ?? 'all'} className="input"><option value="all">{tx('When all finish')}</option><option value="any">{tx('When one finishes')}</option></select></div>
               <div><label htmlFor="t-rj" className="label">{tx('Default rule · if rejected')}</label><select id="t-rj" name="on_reject" defaultValue={edit.on_reject ?? 'continue'} className="input"><option value="continue">{tx('Continue with the next step')}</option><option value="return">{tx('Return to initiator')}</option><option value="terminate">{tx('Terminate')}</option></select></div>
               <div className="sm:col-span-2"><Picker name="final_cc" label={tx('Final transmittal · extra Cc recipients')} options={opts} initial={edit.final_cc ?? []} /></div>

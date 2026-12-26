@@ -1,5 +1,6 @@
+import { needsOther } from '@/lib/approval';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Pill } from '@/components/ui';
+import { Pill, Select } from '@/components/ui';
 import DateField from '@/components/DateField';
 import { fmtDate } from '@/lib/format';
 import { DOC_KINDS, DOC_SCOPES, newestDocs, warnOn } from '@/lib/vendor-docs';
@@ -76,6 +77,7 @@ export async function Prequalification({ supabase, vendorId, userId }: { supabas
   const label = (k: string) => PREQUAL_CHECKS.find((x) => x[0] === k)?.[1] ?? k;
   const resLabel = (k: string) => PREQUAL_RESULTS.find((x) => x[0] === k)?.[1] ?? k;
   const open = (pq ?? []).find((p: any) => p.result === 'pending');
+  const own = await needsOther(supabase, userId, [open?.created_by], 'procurement.prequal.decide');
   const tone = (r: string) => (r === 'approved' ? 'ok' : r === 'conditional' ? 'warn' : r === 'rejected' ? 'danger' : 'muted') as any;
   return (
     <section className="card space-y-3 p-4">
@@ -94,13 +96,13 @@ export async function Prequalification({ supabase, vendorId, userId }: { supabas
                 <div key={k} className="grid grid-cols-[1fr_80px] gap-1 border-b border-border/50 pb-1 text-[12px]">
                   <span>{label(k)}<input type="hidden" name="code" value={k} /></span>
                   <select name={'r_' + k} defaultValue={c?.result ?? ''} className="input !py-0.5"><option value="">—</option><option value="ok">{tx('OK')}</option><option value="nok">{tx('Not OK')}</option><option value="na">{tx('N/A')}</option></select>
-                  <select name={'d_' + k} defaultValue={c?.vendor_document_id ?? ''} className="input col-span-2 !py-0.5"><option value="">{tx('Evidence document…')}</option>{(docs ?? []).map((d: any) => <option key={d.id} value={d.id}>{kindLabel(d.kind)}{d.number ? ` · ${d.number}` : ''}</option>)}</select>
+                  <Select name={'d_' + k} defaultValue={c?.vendor_document_id ?? ''} className="input col-span-2 !py-0.5"><option value="">{tx('Evidence document…')}</option>{(docs ?? []).map((d: any) => <option key={d.id} value={d.id}>{kindLabel(d.kind)}{d.number ? ` · ${d.number}` : ''}</option>)}</Select>
                   <input name={'n_' + k} defaultValue={c?.note ?? ''} placeholder={tx('Note')} className="input col-span-2 !py-0.5" />
                 </div>); })}
               <button className="btn-ghost w-full">{tx('Save checks')}</button>
             </form>
             <p className="text-[12px]">{tx('Suggested result')}: <b>{sug === 'incomplete' ? tx('Incomplete: fill every check') : resLabel(sug)}</b></p>
-            {canDecide && open.created_by !== userId ? (
+            {canDecide && !own ? (
               <form action={decidePrequal} className="space-y-1">
                 <input type="hidden" name="id" value={open.id} /><input type="hidden" name="vendor_id" value={vendorId} />
                 <select name="result" defaultValue={sug === 'incomplete' ? '' : sug} className="input"><option value="">{tx('Decision…')}</option>{PREQUAL_RESULTS.filter(([k]) => k !== 'pending').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>

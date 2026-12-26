@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import CopyText from '@/components/CopyText';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Empty, Field, FilterChips, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
+import { Empty, Field, FilterChips, Pill, Props, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
 import { BOARD_KIND, DECISION_STATUS, DUTY, byDay, invitation, isLate, majority, rhythm, signState, tooLate, voters, type Board, type Decision, type Meeting } from '@/lib/board';
 import { addDays, dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
@@ -101,11 +101,11 @@ export default async function Decisions({ searchParams: sp }: { searchParams: SP
   function topic(d: Partial<Decision>) {
     return <form action={saveTopic} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label={tx('What should the board decide?')} required wide><input name="title" required maxLength={200} defaultValue={d.title ?? ''} className="input" autoFocus={!d.id && !d.title} /></Field>
-      {!d.id && <Field label={tx('Which board?')} required><select name="board" required defaultValue={d.board_id ?? ''} className="input">{on.map((b) => <option key={b.id} value={b.id}>{[b.name, place(b.project_id)].filter(Boolean).join(' · ')}</option>)}</select></Field>}
+      {!d.id && <Field label={tx('Which board?')} required><Select name="board" required defaultValue={d.board_id ?? ''} className="input">{on.map((b) => <option key={b.id} value={b.id}>{[b.name, place(b.project_id)].filter(Boolean).join(' · ')}</option>)}</Select></Field>}
       <Field label={tx('Project')}><ProjectSelect list={projects.live} value={d.project_id ?? null} none={tx('The company')} /></Field>
       <Field label={tx('Why, and what happens if it says no?')} wide><textarea name="reason" rows={4} maxLength={4000} defaultValue={d.reason ?? ''} className="input" /></Field>
       <Field label={tx('Needed by')} hint={tx('After this day the choice is gone')}><DateField name="needed_on" defaultValue={d.needed_on ?? ''} /></Field>
-      <Field label={tx('How much is it about?')}><span className="flex gap-2"><input name="amount" inputMode="decimal" defaultValue={numberInput(d.amount)} className="input text-end" /><select name="currency" defaultValue={d.currency ?? 'TRY'} aria-label={tx('Currency')} className="input !w-24">{[...new Set([...CURS, d.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</select></span></Field>
+      <Field label={tx('How much is it about?')}><span className="flex gap-2"><input name="amount" inputMode="decimal" defaultValue={numberInput(d.amount)} className="input text-end" /><Select name="currency" defaultValue={d.currency ?? 'TRY'} aria-label={tx('Currency')} className="input !w-24">{[...new Set([...CURS, d.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</Select></span></Field>
       <div className="sm:col-span-2 sm:text-end"><button className={d.id ? 'btn-ghost' : 'btn-gold'}>{d.id ? tx('Save') : tx('Put it forward')}</button></div>
       {d.id && <input type="hidden" name="id" value={d.id} />}{d.link && <input type="hidden" name="link" value={d.link} />}
     </form>;
@@ -177,7 +177,7 @@ export default async function Decisions({ searchParams: sp }: { searchParams: SP
     const rows = [...(b?.members ?? []), ...Array.from({ length: Math.max(3, 8 - (b?.members.length ?? 0)) }, () => null)];
     return <form action={saveBoard} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label={tx('Name')} required><input name="name" required maxLength={120} defaultValue={b?.name ?? ''} className="input" /></Field><Field label={tx('Short code')} required hint={tx('Stands before the number, as in YK-2026/01')}><input name="short" required maxLength={16} defaultValue={b?.short ?? ''} className="input uppercase" /></Field>
-      <Field label={tx('Kind')}><select name="kind" defaultValue={b?.kind ?? 'committee'} className="input">{(Object.keys(BOARD_KIND) as Board['kind'][]).map((k) => <option key={k} value={k}>{BOARD_KIND[k]}</option>)}</select></Field><Field label={tx('Project')} hint={tx('For the committee of one site')}><ProjectSelect list={projects.live} value={b?.project_id} none={tx('The company')} /></Field>
+      <Field label={tx('Kind')}><Select name="kind" defaultValue={b?.kind ?? 'committee'} className="input">{(Object.keys(BOARD_KIND) as Board['kind'][]).map((k) => <option key={k} value={k}>{BOARD_KIND[k]}</option>)}</Select></Field><Field label={tx('Project')} hint={tx('For the committee of one site')}><ProjectSelect list={projects.live} value={b?.project_id} none={tx('The company')} /></Field>
       <Field label={tx('Meets at least every … days')} hint={tx('An OHS committee on a construction site: at least once a month')}><input name="every" type="number" min={7} max={400} defaultValue={b?.every_days ?? ''} className="input" /></Field><Field label={tx('Note')}><input name="note" maxLength={500} defaultValue={b?.note ?? ''} className="input" /></Field>
       <Field label={tx('Members')} required wide><span className="block space-y-2">{rows.map((m, i) => <span key={m?.person_id ?? `x${i}`} className="grid grid-cols-[minmax(0,1fr)_130px] gap-2"><PeopleSelect name="person" list={people.list} value={m?.person_id ?? null} /><select name="duty" defaultValue={m?.duty ?? (b || i ? 'member' : 'chair')} aria-label={tx('Duty')} className="input">{(['chair', 'member', 'secretary'] as const).map((k) => <option key={k} value={k}>{DUTY[k]}</option>)}</select></span>)}</span></Field>
       {b && <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="active" defaultChecked={b.is_active} />{tx('This board is at work')}</label>}

@@ -54,7 +54,7 @@ ${o.reply ? `<p style="font-size:13px;color:#374151;text-align:center;margin:14p
 }
 
 export type Msg = {
-  event: Ev; userIds: string[]; title: string; body?: string; ncr?: any; link?: string; critical?: boolean;
+  event: Ev; userIds: string[]; title: string; /** one text for all, or one for each person */ body?: string | ((uid: string) => string); ncr?: any; link?: string; critical?: boolean;
   dedupe?: (uid: string) => string; actorId?: string; viaTeam?: Set<string>; expected?: string;
 };
 
@@ -70,6 +70,7 @@ export async function notify(s: SupabaseClient, m: Msg) {
   ]);
   const critical = !!m.critical || m.ncr?.severity === 'critical';
   const link = m.link ?? (m.ncr ? `/app/site/ncr/${m.ncr.id}` : '/app/notifications');
+  const text = (u: string) => (typeof m.body === 'function' ? m.body(u) : m.body);
   const quiet = new Map(ids.map((u) => [u, inQuiet(sets?.find((x) => x.user_id === u))]));
   const rows = ids.filter((u) => profs?.find((p) => p.id === u)?.status === 'active').map((uid) => {
     const cat = m.viaTeam?.has(uid) && CATEGORY[m.event] === 'assigned' ? 'team' : CATEGORY[m.event];
@@ -79,7 +80,7 @@ export async function notify(s: SupabaseClient, m: Msg) {
     const email = critical && m.event === 'assigned' ? true : wanted;
     const now = email && (critical || !quiet.get(uid));
     const push = (critical && m.event === 'assigned') || ((rule?.push ?? false) && (pref ? pref.push : pc.push));
-    return { user_id: uid, event: m.event, title: m.title, body: m.body ?? null, link, ncr_id: m.ncr?.id ?? null, critical, dedupe_key: m.dedupe?.(uid) ?? null, email_wanted: email, emailed_at: now ? new Date().toISOString() : null, push_wanted: push };
+    return { user_id: uid, event: m.event, title: m.title, body: text(uid) ?? null, link, ncr_id: m.ncr?.id ?? null, critical, dedupe_key: m.dedupe?.(uid) ?? null, email_wanted: email, emailed_at: now ? new Date().toISOString() : null, push_wanted: push };
   });
   if (!rows.length) return 0;
   const ins = await putNotices(s, rows);
@@ -88,10 +89,10 @@ export async function notify(s: SupabaseClient, m: Msg) {
     if (r.emailed_at) {
       const to = profs?.find((p) => p.id === r.user_id)?.email;
       const replyTo = ncrReplyTo(m.ncr?.id, r.user_id);
-      if (to) await sendMail(to, `${critical ? `[${tx('Critical')}] ` : ''}${m.title}`, ncrMail({ title: m.title, intro: m.body ?? '', n: m.ncr, expected: m.expected, link: site() + link, reply: !!replyTo }), { replyTo });
+      if (to) await sendMail(to, `${critical ? `[${tx('Critical')}] ` : ''}${m.title}`, ncrMail({ title: m.title, intro: text(r.user_id) ?? '', n: m.ncr, expected: m.expected, link: site() + link, reply: !!replyTo }), { replyTo });
     }
     if (admin && r.push_wanted && (critical || !quiet.get(r.user_id))) {
-      await pushToUser(r.user_id, { id: r.id, title: `${critical ? '⚠ ' : ''}${m.title}`, body: m.body ?? '', url: link, tag: m.ncr?.id ? `ncr-${m.ncr.id}` : undefined, critical }, admin);
+      await pushToUser(r.user_id, { id: r.id, title: `${critical ? '⚠ ' : ''}${m.title}`, body: text(r.user_id) ?? '', url: link, tag: m.ncr?.id ? `ncr-${m.ncr.id}` : undefined, critical }, admin);
       await admin.from('notifications').update({ pushed_at: new Date().toISOString() }).eq('id', r.id);
     }
   }

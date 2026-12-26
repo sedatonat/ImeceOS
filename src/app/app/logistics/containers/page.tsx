@@ -3,7 +3,7 @@ import { AlarmClock, Container, ReceiptText, TimerReset } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
+import { Empty, Field, Pill, Props, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
 import { addDays } from '@/lib/claims';
 import { billedTooMuch, BOX_SIZE, BOX_STAGE, byClock, charge, daysLeft, dueSoFar, isRunning, lastFree, LATE_REASON, LATE_REASONS, MOSTLY, NEXT_STEP, overDays, perDay, stageOf, usedDays, WARN, type Box, type BoxStage } from '@/lib/containers';
 import { loadProjects } from '@/lib/design-server';
@@ -13,12 +13,14 @@ import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
 import { loadBoxes, loadTariffs, type Tariff } from '@/lib/supply-gaps-server';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { billBox, dropTariff, saveTariff, setBox, stepBox, undoBox } from './actions';
 import { numberInput } from '@/lib/number';
 
-type SP = { v?: string; id?: string };
+type SP = { all?: string; v?: string; id?: string };
 const STEPS: BoxStage[] = ['customs', 'road', 'full', 'empty', 'back']; // the points a box passes, in order
 const cash = (n: number, cur: string | null) => `${fmtMoney(n)} ${cur ?? ''}`.trim();
 
@@ -52,14 +54,14 @@ export default async function Containers({ searchParams: sp }: { searchParams: S
         <div className="card">
           <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k === 'run' ? undefined : k, id: undefined })} tabs={[{ k: 'run', l: tx('Clock is running'), n: running.length, tone: late.length ? 'danger' : 'ok' }, { k: 'coming', l: tx('Not at the port yet'), n: coming.length, tone: 'info' }, { k: 'done', l: tx('Handed back'), n: done.length, tone: 'muted' }, { k: 'terms', l: tx('Free time and rates'), n: tariffs.length }]} /></div>
           {view === 'terms' ? <Tariffs /> : !rows.length ? <Empty title={view === 'run' ? tx('No container is waiting anywhere') : tx('No containers.')} text={view === 'coming' ? undefined : tx('Containers are added on the voyage; the clock starts with the day they reach the port.')} />
-            : <ul className="divide-y divide-border/60">{rows.slice(0, 150).map((b) => (
+            : <ul className="divide-y divide-border/60">{firstRows(rows, sp).map((b) => (
               <li key={b.id}><Link href={url({ id: b.id })} scroll={false} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] hover:bg-surface-2/50 lg:grid-cols-[minmax(0,1fr)_190px_150px_120px_140px] ${sel?.id === b.id ? 'bg-gold/10' : ''}`}>
                 <span className="min-w-0"><b className="block truncate font-medium">{title(b)}</b><span className="block truncate text-[12px] text-muted"><span className="font-mono">{b.no}</span>{` · ${[BOX_SIZE[b.size], b.line, `${b.from ?? '?'} → ${b.to ?? '?'}`, projects.of(b.project_id)?.name].filter(Boolean).join(' · ')}`}</span></span>
                 <span className="hidden min-w-0 lg:block"><span className="block truncate">{view === 'done' ? tx('handed back on {d}', { d: fmtDay(b.back_on) }) : view === 'coming' ? (b.eta ? tx('expected on {d}', { d: fmtDay(b.eta) }) : tx('no date yet')) : waits[stageOf(b)]}</span>{view === 'run' && b.trouble && <span className="block truncate text-[12px] text-danger">{b.trouble}</span>}{view === 'done' && b.reason && overDays(b, today) > 0 && <span className="block truncate text-[12px] text-muted">{LATE_REASON[b.reason]}</span>}</span>
                 <span className="hidden lg:block">{b.port_on ? <Clock b={b} /> : null}</span>
                 <span className="hidden text-end tabular-nums lg:block">{b.billed ? cash(b.billed, b.billed_cur) : overDays(b, today) > 0 && b.steps.length ? cash(dueSoFar(b, today), b.cur) : ''}{billedTooMuch(b, today) && <span className="block text-[12px] text-danger">{tx('charged too much')}</span>}</span>
                 <span className="text-end">{b.port_on ? <Pill tone={b.back_on && (left(b) ?? 0) >= 0 ? 'muted' : tone(b)}>{says(b)}</Pill> : null}</span></Link></li>))}</ul>}
-          {view !== 'terms' && rows.length > 150 && <p className="border-t border-border/60 px-4 py-2 text-[12px] text-muted">{tx('The first {n} of {total} are listed.', { n: 150, total: rows.length })}</p>}
+          {view !== 'terms' && <MoreRows of={rows.length} />}
         </div>
       </div>
       {sel && <Panel b={sel} />}
@@ -84,7 +86,7 @@ export default async function Containers({ searchParams: sp }: { searchParams: S
               {billedTooMuch(b, today) && <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px]">{tx('The line charged {n} days more than we count. Object with the receipt for the empty box.', { n: b.billed_days! - over })}</p>}</Section>
             : pay && b.back_on ? <Section title={tx('What the line charged')} sub={tx('By our count: {n} days, {a}', { n: over, a: b.steps.length ? cash(dueSoFar(b, today), b.cur) : '—' })}><form action={billBox} className="grid grid-cols-1 gap-3 sm:grid-cols-3"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="back" value={back} />
               <Field label={tx('Firm on the invoice')} required><input name="company" required maxLength={160} defaultValue={b.line ?? ''} className="input" /></Field><Field label={tx('Invoice no.')} required><input name="number" required maxLength={60} className="input" /></Field><Field label={tx('Invoice date')} required><DateField name="on" required max={today} defaultValue={today} /></Field>
-              <Field label={tx('Days charged')} required><input name="days" required inputMode="numeric" defaultValue={numberInput(over)} className="input" /></Field><Field label={tx('Amount')} required><input name="amount" required inputMode="decimal" className="input" /></Field><Field label={tx('Currency')}><select name="currency" defaultValue={b.cur ?? 'USD'} className="input">{['USD', 'EUR', 'TRY', 'RUB', 'IQD'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <Field label={tx('Days charged')} required><input name="days" required inputMode="numeric" defaultValue={numberInput(over)} className="input" /></Field><Field label={tx('Amount')} required><input name="amount" required inputMode="decimal" className="input" /></Field><Field label={tx('Currency')}><Select name="currency" defaultValue={b.cur ?? 'USD'} className="input">{['USD', 'EUR', 'TRY', 'RUB', 'IQD'].map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="charge_back" />{tx('Somebody else caused it and will be charged; do not put it on the order')}</label><button className="btn-gold">{tx('Save')}</button></form></Section> : null)}
           {can && <Section title={tx('Details')}><form action={setBox} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="back" value={back} />
             <Field label={tx('Shipping line')}><input name="line" maxLength={120} defaultValue={b.line ?? ''} className="input" /></Field><Field label={tx('Free days')} hint={tx('empty: from the terms of the line')}><input name="free" inputMode="numeric" defaultValue={numberInput(b.free)} className="input" /></Field>

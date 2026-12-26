@@ -8,6 +8,36 @@ export type Reg = { key: string; table: string; title: string; kicker: string; g
 const DISC: [string, string][] = [['CIV', 'Civil'], ['STR', 'Steel / structural'], ['ARC', 'Architectural'], ['MEC', 'Mechanical'], ['PIP', 'Piping'], ['ELE', 'Electrical'], ['INS', 'Instrumentation'], ['HVAC', 'HVAC'], ['GEN', 'General']];
 const P: RF = { key: 'project_id', label: 'Project', ref: 'projects', required: true, list: true };
 
+/** What a new record does not need yet: its number comes by itself, the rest belongs to a later step. These stand folded on the form of a new record. */
+export const LATER: Record<string, string[]> = {
+  ncr: ['number', 'wps_code', 'raised_by', 'root_cause', 'corrective_action', 'closed_date'],
+  ir: ['number', 'itp_ref', 'wps_code', 'inspection_date', 'inspector', 'result', 'notes'],
+  isg: ['number', 'lost_days', 'root_cause', 'actions'],
+  izin: ['number', 'receiver'],
+  dokuman: ['review_code', 'originator', 'transmittal_no', 'due_date', 'notes'],
+  ekipman: ['serial_plate', 'next_service_hours', 'currency', 'notes'],
+  puantaj: ['wps_code', 'cost_code', 'notes'],
+  talimat: ['number', 'location', 'response', 'closed_date'],
+  aksiyon: ['number', 'item_no', 'description', 'closed_date'],
+  yuruyus: ['number', 'closure_note', 'closed_date'],
+  teslim: ['number', 'handover_date', 'client_rep', 'act_signed', 'qty_note', 'open_points'],
+  arac: ['number', 'plate', 'driver_name', 'driver_phone', 'ref_doc', 'gate_arrived_at', 'gate_entered_at', 'free_minutes', 'demurrage_note', 'arrived_at', 'unloaded_at', 'invoice_no', 'notes'],
+  beton: ['number', 'crew', 'qty_delivered', 'truck_count', 'ticket_nos', 'po_ref', 'qty_invoiced', 'notes'],
+  atik: ['number', 'invoice_no', 'so_ref', 'notes'],
+  hurda: ['number', 'weighed_at', 'delivery_note', 'po_ref', 'photos_note', 'notes'],
+  tup: ['number', 'customs_ref', 'wh_signed', 'owner_signed', 'notes'],
+  iklim: ['number', 'limit_note', 'notes'],
+  taseron: ['number', 'gate', 'checked_by', 'notes'],
+  ders: ['number', 'tags', 'category_codes', 'vendor_id', 'source', 'source_ref', 'root_cause', 'whys', 'impact', 'ref_doc'],
+  kira: ['number', 'po_ref', 'returned_date', 'currency', 'min_period', 'location', 'owner', 'notes'],
+};
+
+/** What the form of a new record starts with. The database would write the same value for an empty box, so the reader has to see it. */
+export const START: Record<string, Record<string, string>> = {
+  ncr: { severity: 'minor' }, ekipman: { ownership: 'own' }, talimat: { issuer: 'client' }, taseron: { direction: 'in' },
+  puantaj: { hours: '8', overtime_hours: '0' }, isg: { injured_count: '0' }, kira: { qty: '1', rate_period: 'month' },
+};
+
 export const REG_DEFS: Reg[] = [
   {
     key: 'ncr', table: 'ncr', title: 'Nonconformance reports (NCR)', kicker: 'Quality · finding → root cause → corrective action → closure', group: 'Quality', prefix: 'NCR', order: 'number',
@@ -68,7 +98,7 @@ export const REG_DEFS: Reg[] = [
     fields: [P, { key: 'work_date', label: 'Date', type: 'date', list: true, half: true }, { key: 'crew', label: 'Crew', required: true, list: true, half: true },
       { key: 'trade', label: 'Trade', options: [['formwork', 'Formwork carpenter'], ['rebar', 'Steel fixer'], ['concrete', 'Concrete worker'], ['mason', 'Bricklayer'], ['welder', 'Welder'], ['fitter', 'Fitter / plumber'], ['electrician', 'Electrician'], ['operator', 'Operator'], ['rigger', 'Rigger / slinger'], ['helper', 'General labourer'], ['foreman', 'Foreman'], ['engineer', 'Engineer']], list: true, half: true },
       { key: 'vendor_id', label: 'Subcontractor (blank = own staff)', ref: 'vendors', list: true, half: true }, { key: 'wps_code', label: 'WPS', list: true, half: true }, { key: 'cost_code', label: 'Cost code', list: true, half: true },
-      { key: 'headcount', label: 'Headcount', type: 'int', list: true, half: true }, { key: 'hours', label: 'Normal hours / person', type: 'num', list: true, half: true }, { key: 'overtime_hours', label: 'Overtime / person', type: 'num', list: true, half: true }, { key: 'notes', label: 'Notes' }],
+      { key: 'headcount', label: 'Headcount', type: 'int', required: true, list: true, half: true }, { key: 'hours', label: 'Normal hours / person', type: 'num', required: true, list: true, half: true }, { key: 'overtime_hours', label: 'Overtime / person', type: 'num', list: true, half: true }, { key: 'notes', label: 'Notes' }],
     help: ['Man-hours = persons × (normal + overtime). The cost report and daily report are fed by these records.', 'Personal payroll data is not kept on this screen; timesheets are crew based.'],
   },
   {

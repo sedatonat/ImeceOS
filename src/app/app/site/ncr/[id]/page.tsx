@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MapPin, Check, X } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Pill, StatusPill, Stepper, StatusMark } from '@/components/ui';
+import { Pill, StatusPill, Stepper, StatusMark, Select } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
@@ -120,13 +120,13 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
         <label className="text-[12px] text-muted sm:col-span-2">{tx('Title *')}<input name="title" required defaultValue={/^(Yeni|New) NCR/.test(n.title) ? '' : n.title} placeholder={tx('e.g. Ceramic joint gap out of specification')} disabled={!canEdit} className="input mt-1" /></label>
         <fieldset className="sm:col-span-2"><legend className="text-[12px] text-muted">{tx('Severity')}</legend>
           <div className="mt-1 grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">{SEVERITY.map(([k, l]) => <label key={k} className="cursor-pointer"><input type="radio" name="severity" value={k} defaultChecked={n.severity === k} disabled={!canEdit} className="peer sr-only" /><span className="block rounded-lg py-2 text-center text-[14px] peer-checked:bg-canvas peer-checked:font-semibold peer-checked:text-gold">{l}</span></label>)}</div></fieldset>
-        <label className="text-[12px] text-muted">{tx('Category')}<select name="category" defaultValue={n.category ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{CATEGORY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label className="text-[12px] text-muted">{tx('Discipline')}<select name="discipline" defaultValue={n.discipline ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="text-[12px] text-muted">{tx('Category')}<Select name="category" defaultValue={n.category ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{CATEGORY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
+        <label className="text-[12px] text-muted">{tx('Discipline')}<Select name="discipline" defaultValue={n.discipline ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
         <label className="text-[12px] text-muted sm:col-span-2">{tx('Description of the nonconformance')}<textarea name="description" rows={3} defaultValue={n.description ?? ''} disabled={!canEdit} className="input mt-1" /></label>
         <label className="text-[12px] text-muted">{tx('Target date')}<DateField name="due_date" defaultValue={n.due_date ?? ''} disabled={!canEdit} className="input mt-1" /></label>
-        <label className="text-[12px] text-muted">{tx('Currency unit')}<select name="currency" defaultValue={n.currency ?? 'TRY'} disabled={!canEdit} className="input mt-1">{['TRY', 'EUR', 'USD'].map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label className="text-[12px] text-muted">{tx('Currency unit')}<Select name="currency" defaultValue={n.currency ?? 'TRY'} disabled={!canEdit} className="input mt-1">{['TRY', 'EUR', 'USD'].map((c) => <option key={c}>{c}</option>)}</Select></label>
         <label className="flex items-center gap-2 text-[14px] sm:col-span-2"><input type="checkbox" name="backcharge" defaultChecked={n.backcharge} disabled={!canEdit} className="h-5 w-5 accent-[rgb(var(--c-gold))]" />{tx('Charge to subcontractor (back-charge)')}</label>
-        <label className="text-[12px] text-muted sm:col-span-2">{tx('Company to be charged')}<select name="backcharge_vendor_id" defaultValue={n.backcharge_vendor_id ?? n.vendor_id ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
+        <label className="text-[12px] text-muted sm:col-span-2">{tx('Company to be charged')}<Select name="backcharge_vendor_id" defaultValue={n.backcharge_vendor_id ?? n.vendor_id ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
         {canEdit && <div className="flex flex-wrap gap-2 sm:col-span-2"><button className="btn-gold">{tx('Save')}</button></div>}
       </form>
       <section className="card space-y-3 p-4">

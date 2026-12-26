@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
+import { otherEyes } from '@/lib/approve-alone';
 import { between, moneyIn, num, str } from '@/lib/form';
 import { readNumber } from '@/lib/form-number';
 import { parseMoney } from '@/lib/number';
@@ -27,7 +28,7 @@ function rows(f: FormData, keys: string[], max = 12) {
   }
   return out;
 }
-const sod = (userId: string, createdBy: string | null | undefined, what: string) => { if (createdBy && createdBy === userId) fail(tx('Segregation of duties: {what} cannot be approved by its preparer.', { what })); };
+const sod = (supabase: Parameters<typeof otherEyes>[0], userId: string, createdBy: string | null | undefined, perm: string, what: string) => otherEyes(supabase, userId, [createdBy], perm, tx('Segregation of duties: {what} cannot be approved by its preparer.', { what }));
 
 // ───────── Settings and budget lock ─────────
 export async function saveFinSettings(f: FormData) {
@@ -79,7 +80,7 @@ export async function setBudgetChangeStatus(f: FormData) {
   const id = str(f, 'id')!, to = str(f, 'to')!;
   const { data: c } = await supabase.from('fin_budget_changes').select('status, created_by').eq('id', id).single();
   if (!c) fail(tx('No record.'));
-  if (to === 'approved') { if (c!.status !== 'pending') fail(tx('Only a change pending approval can be approved.')); sod(user.id, c!.created_by, tx('a budget change')); }
+  if (to === 'approved') { if (c!.status !== 'pending') fail(tx('Only a change pending approval can be approved.')); await sod(supabase, user.id, c!.created_by, 'maliyet.fin_budget_changes.change', tx('a budget change')); }
   const patch: any = { status: to };
   if (to === 'approved') { patch.approved_by = user.id; patch.approved_at = now(); }
   const { error } = await supabase.from('fin_budget_changes').update(patch).eq('id', id);
@@ -278,7 +279,7 @@ export async function setCcoStatus(f: FormData) {
   const id = str(f, 'id')!, to = str(f, 'to')!;
   const { data: c } = await supabase.from('fin_commitment_cos').select('status, created_by').eq('id', id).single();
   if (!c) fail(tx('No record.'));
-  if (to === 'approved') { if (c!.status !== 'pending') fail(tx('Send for approval first.')); sod(user.id, c!.created_by, tx('a commitment change')); }
+  if (to === 'approved') { if (c!.status !== 'pending') fail(tx('Send for approval first.')); await sod(supabase, user.id, c!.created_by, 'maliyet.hakedis.decide', tx('a commitment change')); }
   const { error } = await supabase.from('fin_commitment_cos').update({ status: to, ...(to === 'approved' ? { approved_at: now(), approved_by: user.id } : {}) }).eq('id', id);
   if (error) fail(error.message);
   R('/app/cost/contracts', '/app/cost', '/app/cost/general');
@@ -380,7 +381,8 @@ export async function setDirectCostStatus(f: FormData) {
   const to = str(f, 'to')!;
   if (!ids.length) fail(tx('Select records.'));
   const { data: dcs } = await supabase.from('fin_direct_costs').select('id, created_by, number, source').in('id', ids);
-  if (to === 'approved') for (const d of dcs ?? []) if (d.source !== 'equipment') sod(user.id, d.created_by, tx('direct cost ({number})', { number: d.number }));
+  const own = to === 'approved' && (dcs ?? []).find((d) => d.source !== 'equipment' && d.created_by === user.id);
+  if (own) await sod(supabase, user.id, own.created_by, 'maliyet.fin_direct_costs.change', tx('direct cost ({number})', { number: own.number }));
   const { error } = await supabase.from('fin_direct_costs').update({ status: to, ...(to === 'approved' ? { approved_by: user.id, approved_at: now() } : {}) }).in('id', ids);
   if (error) fail(error.message);
   R('/app/cost/direct', '/app/cost', '/app/cost/general');
@@ -497,7 +499,7 @@ export async function cvrAction(f: FormData) {
   }
   // close
   if (!per?.prepared_by) fail(tx('First mark the CVR as "Prepared".'));
-  sod(user.id, per!.prepared_by, 'CVR\'yi');
+  await sod(supabase, user.id, per!.prepared_by, 'maliyet.fin_budget_changes.change', tx('the CVR'));
   const d = await loadCost(supabase, project_id); const rows = rollup(d); const T = totals(rows); const rev = await loadRevenue(supabase, project_id); const w = wip(T, rev);
   const { data: adj } = await supabase.from('fin_cvr_adjustments').select('kind, amount').eq('project_id', project_id).eq('period', period);
   let costAdj = 0, valueAdj = 0;

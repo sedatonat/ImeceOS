@@ -64,8 +64,8 @@ export async function decideLeaveCore(f: FormData) {
   const { supabase, user } = await requireActive();
   const status = str(f, 'status') ?? str(f, 'decision');
   if (status !== 'approved' && status !== 'rejected') fail(tx('Invalid decision.'));
-  const r = await supabase.from('hr_leaves').update({ status, decided_by: user.id, decided_at: new Date().toISOString() })
-    .eq('id', str(f, 'id')!).eq('status', 'pending').select('id, status, start_date, end_date, employee_id');
+  const r = await supabase.from('hr_leaves').update({ status, decided_by: user.id, decided_at: new Date().toISOString(), decision_note: str(f, 'remarks') })
+    .eq('id', str(f, 'id')!).eq('status', 'pending').select('id, status, start_date, end_date, employee_id, decision_note');
   if (r.error) fail(why(r.error.message));
   if (!r.data?.length) fail(tx('You do not have permission for this (you cannot decide on your own leave).'));
   const l = r.data[0];

@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields } from '@/components/ui';
+import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import { saveBond } from '../procure-fin-actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import { dayIst, todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
@@ -14,7 +16,7 @@ const TYPES: Record<string, string> = L({ bid: 'Bid bond', advance: 'Advance pay
 const ST: Record<string, string> = L({ active: 'Active', released: 'Released', called: 'Called', expired: 'Expired' });
 
 /** Bonds & guarantees register (0074): letters of guarantee received from vendors or given to clients; expiry within 30 days is an alert. */
-export default async function Bonds({ searchParams }: { searchParams: { durum?: string; tur?: string; q?: string; id?: string } }) {
+export default async function Bonds({ searchParams }: { searchParams: { all?: string; durum?: string; tur?: string; q?: string; id?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: can }, { data: projects }, { data: vendors }, { data: pos }, { data: contracts }, { data: banks }] = await Promise.all([
@@ -53,7 +55,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('Type')}</th><th>{tx('Number · bank')}</th><th>{tx('Vendor')}</th><th>{tx('Project · PO')}</th><th className="num">{tx('Amount')}</th><th>{tx('Issued')}</th><th>{tx('Expiry')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{shown.map((b) => (
+            <tbody>{firstRows(shown, searchParams).map((b) => (
               <tr key={b.id}>
                 <td><Link href={qs({ id: b.id })} className="text-gold hover:underline">{TYPES[b.bond_type]}</Link><span className="block text-[11px] text-muted">{b.direction === 'given' ? tx('Given by us') : tx('Received')}</span></td>
                 <td className="code">{b.bond_no ?? '—'}<span className="block text-[11px] text-muted">{b.issuer_bank}</span></td>
@@ -64,7 +66,7 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
                 <td className={soon(b) ? 'font-semibold text-danger' : ''}>{fmtDate(b.expiry_date)}{b.status === 'active' && b.expiry_date && b.expiry_date < today && <span className="block text-[11px]">{tx('past expiry')}</span>}</td>
                 <td><StatusPill s={b.status === 'active' ? 'approved' : b.status === 'called' ? 'declined' : 'closed'} label={ST[b.status]} />{b.released_at && <span className="block text-[11px] text-muted">{fmtDate(b.released_at)}</span>}</td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={shown.length} />
           {!shown.length && <Empty title={tx('No bonds or guarantees')} />}
         </div>
         {can && (
@@ -76,15 +78,15 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
               <Field label={tx('Bond number')}><input name="bond_no" defaultValue={f.bond_no ?? ''} className="input" /></Field>
               <Field label={tx('Issuer bank')}><input name="issuer_bank" list="dl-issuer" defaultValue={f.issuer_bank ?? ''} className="input" /><datalist id="dl-issuer">{issuers.map((b) => <option key={b} value={b} />)}</datalist></Field>
               <Field label={tx('Amount')} required><input name="amount" inputMode="decimal" required defaultValue={numberInput(f.amount)} className="input" /></Field>
-              <Field label={tx('Currency')}><select name="currency" defaultValue={f.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD', 'GBP'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <Field label={tx('Currency')}><Select name="currency" defaultValue={f.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD', 'GBP'].map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label={tx('Issue date')}><DateField name="issue_date" defaultValue={f.issue_date ?? ''} /></Field>
               <Field label={tx('Expiry date')}><DateField name="expiry_date" defaultValue={f.expiry_date ?? ''} /></Field>
-              <Field label={tx('Project')}><select name="project_id" defaultValue={f.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
-              <Field label={tx('Vendor')}><select name="vendor_id" defaultValue={f.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
-              <Field label={tx('Status')}><select name="status" defaultValue={f.status ?? 'active'} className="input">{Object.entries(ST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+              <Field label={tx('Project')}><Select name="project_id" defaultValue={f.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
+              <Field label={tx('Vendor')}><Select name="vendor_id" defaultValue={f.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
+              <Field label={tx('Status')}><Select name="status" defaultValue={f.status ?? 'active'} className="input">{Object.entries(ST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
               <MoreFields what={[tx('Order (PO)'), tx('Client contract'), tx('Released on'), tx('Commission a year, %'), tx('The bank takes it'), tx('Notes')].join(', ')}>
-                <Field label={tx('Order (PO)')}><select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</select></Field>
-                <Field label={tx('Client contract')}><select name="contract_id" defaultValue={f.contract_id ?? ''} className="input"><option value="">—</option>{(contracts ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.number ?? c.title}</option>)}</select></Field>
+                <Field label={tx('Order (PO)')}><Select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</Select></Field>
+                <Field label={tx('Client contract')}><Select name="contract_id" defaultValue={f.contract_id ?? ''} className="input"><option value="">—</option>{(contracts ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.number ?? c.title}</option>)}</Select></Field>
                 <Field label={tx('Released on')}><DateField name="released_at" defaultValue={f.released_at ?? ''} /></Field>
                 <Field label={tx('Commission a year, %')} hint={tx('What the bank takes for a letter given by us; it stands in the weekly cash.')}><input name="commission_pct" inputMode="decimal" defaultValue={numberInput(f.commission_pct)} className="input" /></Field>
                 <Field label={tx('The bank takes it')}><select name="commission_every" defaultValue={f.commission_every ?? 3} className="input">{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m === 1 ? tx('Every month') : m === 12 ? tx('Once a year') : tx('Every {n} months', { n: m })}</option>)}</select></Field>

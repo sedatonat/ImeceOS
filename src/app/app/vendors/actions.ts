@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
+import { otherEyes } from '@/lib/approve-alone';
 import { str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { fetchAll } from '@/lib/fetch-all';
@@ -67,7 +68,7 @@ export async function decideMerge(f: FormData) {
   const { data: m } = await supabase.from('vendor_merges').select('*').eq('id', id).single();
   if (!m || m.status !== 'requested') fail(tx('Request not found.'));
   if (str(f, 'to') === 'rejected') { await supabase.from('vendor_merges').update({ status: 'rejected', decided_by: user.id, decided_at: new Date().toISOString() }).eq('id', id); revalidatePath('/app/vendors/duplicates'); return; }
-  if (m!.requested_by === user.id && profile.role !== 'admin') fail(tx('Separation of duties: the person who requested the merge cannot approve it.'));
+  if (profile.role !== 'admin') await otherEyes(supabase, user.id, [m!.requested_by], 'procurement.vendors.change', tx('Separation of duties: the person who requested the merge cannot approve it.'));
   const moved: Record<string, number> = {};
   for (const t of ['po', 'invoices', 'inventory_items', 'equipment', 'timesheets', 'ncr', 'hse_events', 'shipments', 'stock_docs', 'vendor_ratings']) {
     const { data } = await supabase.from(t).update({ vendor_id: m!.to_id }).eq('vendor_id', m!.from_id).select('id');

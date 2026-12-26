@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import { dccPage, pickerOptions, curProject } from '@/lib/dcc-server';
 import { DCC_BASE } from '@/lib/dcc';
@@ -34,7 +35,7 @@ export default async function PackageForm({ searchParams: sp }: { searchParams: 
           <Row l={tx('Order no. (PO)')} id="p-po"><input id="p-po" name="po" defaultValue={k.po?.number ?? sp.po ?? ''} className="input sm:w-64" /></Row>
           <Row l={tx('Vendor period (days)')} id="p-sd" hint={tx('For a rejected document the vendor is given the same period again')}><input id="p-sd" type="number" name="supplier_days" min={1} defaultValue={k.supplier_days ?? 14} className="input w-32" /></Row>
           <Row l={tx('Our review period (days)')} id="p-rd"><input id="p-rd" type="number" name="review_days" min={1} defaultValue={k.review_days ?? 10} className="input w-32" /></Row>
-          <Row l={tx('Review template')} id="p-t" hint={tx('The submitted document is reviewed with this workflow template')}><select id="p-t" name="template_id" defaultValue={k.template_id ?? ''} className="input"><option value="">{tx('— I will choose later —')}</option>{(tpls ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Row>
+          <Row l={tx('Review template')} id="p-t" hint={tx('The submitted document is reviewed with this workflow template')}><Select id="p-t" name="template_id" defaultValue={k.template_id ?? ''} className="input"><option value="">{tx('— I will choose later —')}</option>{(tpls ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Row>
           <Row l={tx('Colleagues who receive the submission')}><Picker name="recipients" options={opts} initial={k.recipients ?? []} placeholder={tx('Empty = our company\'s document controllers')} /></Row>
         </div>
         <div className="flex gap-2"><button name="intent" value="draft" className="btn-ghost">{tx('Save draft')}</button><button name="intent" value="activate" className="btn-gold">{tx('Save and activate')}</button></div>

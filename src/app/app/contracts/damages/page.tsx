@@ -5,7 +5,7 @@ import CopyText from '@/components/CopyText';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
+import { Empty, Field, Pill, Props, Select, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { byUrgency, DAMAGE_KINDS, DAMAGE_NAME, DSTATE_NAME, DSTATE_TONE, DSTEP_NAME, LAPSE_SOON, lookAt, nextText, openRisks, tooSmall, type Damage, type DamageKind, type DStep, type Hint, type Look } from '@/lib/damages';
@@ -15,13 +15,16 @@ import { loadProjects } from '@/lib/design-server';
 import { amountInput, fmtDay, fmtMoney, fmtNum, pctText } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { money, sums } from '../../financing/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { PeopleSelect, ProjectPick } from '../parts';
 import { addPaper, dropDamage, dropPaper, reportDamage, saveDamage, skipHint, stepDamage, tickPaper, undoDamage } from './actions';
+import { only } from '@/lib/only';
 
-type SP = { p?: string; t?: string; id?: string; new?: string; edit?: string; source?: string };
+type SP = { all?: string; p?: string; t?: string; id?: string; new?: string; edit?: string; source?: string };
 const CURRENCIES = ['TRY', 'USD', 'EUR', 'RUB', 'IQD'];
 
 /** Damages an insurer pays for: told in time, with the papers he asks for, until the money is there. */
@@ -58,10 +61,10 @@ export default async function Damages({ searchParams: sp }: { searchParams: SP }
           <section className="card overflow-hidden">
             <StatusTabs cur={tab.k} href={(k) => url({ t: k })} tabs={TABS.map((t) => ({ k: t.k, l: t.l, n: t.xs.length, tone: t.tone }))} />
             {tab.xs.length ? <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Damage')}</th><th className="hidden md:table-cell">{tx('Insurance policy')}</th><th className="hidden text-end sm:table-cell">{tx('Amount')}</th><th className="hidden lg:table-cell">{tx('In charge')}</th><th className="hidden text-end sm:table-cell">{tab.k === 'closed' ? tx('Result') : tx('Next step')}</th></tr></thead>
-              <tbody>{tab.xs.slice(0, 300).map((l) => { const d = l.d, amount = d.state === 'paid' ? d.paid : d.offered ?? d.claimed ?? d.guess; return <tr key={d.id} className={`group ${sel?.d.id === d.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: d.id })} scroll={false} className="block"><span className="line-clamp-2 font-medium group-hover:text-gold">{d.what}</span><span className="block text-[11px] text-muted">{[d.number, DAMAGE_NAME[d.kind], fmtDay(d.on_day), d.place].filter(Boolean).join(' · ')}</span><span className="mt-1 block sm:hidden"><NextPill l={l} /></span></Link></td>
+              <tbody>{firstRows(tab.xs, sp).map((l) => { const d = l.d, amount = d.state === 'paid' ? d.paid : d.offered ?? d.claimed ?? d.guess; return <tr key={d.id} className={`group ${sel?.d.id === d.id ? 'bg-gold/10' : ''}`}><td><Link href={url({ id: d.id })} scroll={false} className="block"><span className="line-clamp-2 font-medium group-hover:text-gold">{d.what}</span><span className="block text-[11px] text-muted">{[d.number, DAMAGE_NAME[d.kind], fmtDay(d.on_day), d.place].filter(Boolean).join(' · ')}</span><span className="mt-1 block sm:hidden"><NextPill l={l} /></span></Link></td>
                 <td className="hidden max-w-[260px] text-[13px] md:table-cell">{l.policy ? <><span className="block">{l.policy.title}</span><span className="block text-[11px] text-muted">{[l.policy.issuer, l.policy.ref_no].filter(Boolean).join(' · ')}</span></> : <span className="text-danger">{tx('no policy is chosen')}</span>}</td>
                 <td className="hidden whitespace-nowrap text-end text-[13px] tabular-nums sm:table-cell">{amount !== null ? money(amount, d.currency) : '—'}<span className="block text-[11px] text-muted">{d.state === 'paid' ? tx('paid') : d.offered !== null ? tx('offered') : d.claimed !== null ? tx('asked for') : amount !== null ? tx('our guess') : ''}</span></td>
-                <td className="hidden whitespace-nowrap text-[13px] lg:table-cell">{people.name(d.owner_id)}</td><td className="hidden text-end sm:table-cell"><NextPill l={l} />{l.next === 'closed' ? <span className="mt-0.5 block text-[11px] text-muted">{fmtDay(d.closed_on)}</span> : l.lapses <= LAPSE_SOON && <span className="mt-0.5 block text-[11px] text-danger">{tx('the claim lapses on {d}', { d: fmtDay(d.lapses_on) })}</span>}</td></tr>; })}</tbody></table></div>
+                <td className="hidden whitespace-nowrap text-[13px] lg:table-cell">{people.name(d.owner_id)}</td><td className="hidden text-end sm:table-cell"><NextPill l={l} />{l.next === 'closed' ? <span className="mt-0.5 block text-[11px] text-muted">{fmtDay(d.closed_on)}</span> : l.lapses <= LAPSE_SOON && <span className="mt-0.5 block text-[11px] text-danger">{tx('the claim lapses on {d}', { d: fmtDay(d.lapses_on) })}</span>}</td></tr>; })}</tbody></table><MoreRows of={tab.xs.length} /></div>
               : <Empty compact icon={ShieldCheck} title={tx('Nothing here')} />}
           </section>
           {bare.length > 0 && <section className="card overflow-hidden"><header className="border-b border-border/70 px-4 py-3"><h2 className="text-[14px] font-semibold">{tx('What no policy pays for today')}</h2><p className="text-[12px] text-muted">{tx('If this happens on one of these sites, we pay it ourselves')}</p></header>
@@ -75,13 +78,13 @@ export default async function Damages({ searchParams: sp }: { searchParams: SP }
     return (
       <SidePanel wide title={tx('Report a damage')} sub={from ? from.title : tx('Two minutes on the phone, while it can still be seen')} close={url({})}>
         <form action={reportDamage} className="grid grid-cols-1 gap-3 sm:grid-cols-2">{from && <input type="hidden" name="source" value={from.source} />}
-          {from ? <input type="hidden" name="project_id" value={from.project_id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
-          <Field label={tx('What was damaged?')} required><select name="kind" required defaultValue={from?.kind ?? ''} className="input"><option value="">—</option>{DAMAGE_KINDS.map((k) => <option key={k} value={k}>{DAMAGE_NAME[k]}</option>)}</select></Field>
+          {from ? <input type="hidden" name="project_id" value={from.project_id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
+          <Field label={tx('What was damaged?')} required><Select name="kind" required defaultValue={from?.kind ?? ''} className="input"><option value="">—</option>{DAMAGE_KINDS.map((k) => <option key={k} value={k}>{DAMAGE_NAME[k]}</option>)}</Select></Field>
           <Field label={tx('On which day?')} required><DateField name="on" required defaultValue={from?.on_day ?? today} /></Field>
           <Field label={tx('What happened?')} required wide><textarea name="what" required rows={3} maxLength={2000} defaultValue={from?.title ?? ''} placeholder={tx('The boom of the excavator hit the formwork of pier 3; two panels and a prop are bent.')} className="input" /></Field>
           <Field label={tx('Where did it happen?')} wide><input name="place" maxLength={200} defaultValue={from?.place ?? ''} className="input" /></Field>
           <Field label={tx('What will it cost, roughly?')} hint={tx('a guess is enough')}><input name="guess" inputMode="decimal" defaultValue={amountInput(from?.amount)} className="input tabular-nums" /></Field>
-          <Field label={tx('Currency')}><select name="currency" defaultValue={from?.currency ?? 'TRY'} className="input">{[...new Set([...CURRENCIES, from?.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label={tx('Currency')}><Select name="currency" defaultValue={from?.currency ?? 'TRY'} className="input">{[...new Set([...CURRENCIES, from?.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</Select></Field>
           <button className="btn-gold sm:col-span-2">{tx('Report it')}</button></form>
       </SidePanel>);
   }
@@ -90,10 +93,10 @@ export default async function Damages({ searchParams: sp }: { searchParams: SP }
     return (
       <SidePanel wide title={tx('Edit the file')} sub={d.number} close={url({ id: d.id })}>
         <form action={saveDamage} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={d.id} /><input type="hidden" name="back" value={url({ id: d.id })} />
-          <Field label={tx('What was damaged?')}><select name="kind" defaultValue={d.kind} className="input">{DAMAGE_KINDS.map((k) => <option key={k} value={k}>{DAMAGE_NAME[k]}</option>)}</select></Field><Field label={tx('On which day?')} required><DateField name="on" required defaultValue={d.on_day} /></Field>
+          <Field label={tx('What was damaged?')}><Select name="kind" defaultValue={d.kind} className="input">{DAMAGE_KINDS.map((k) => <option key={k} value={k}>{DAMAGE_NAME[k]}</option>)}</Select></Field><Field label={tx('On which day?')} required><DateField name="on" required defaultValue={d.on_day} /></Field>
           <Field label={tx('What happened?')} required wide><textarea name="what" required rows={3} maxLength={2000} defaultValue={d.what} className="input" /></Field><Field label={tx('Where did it happen?')} wide><input name="place" maxLength={200} defaultValue={d.place ?? ''} className="input" /></Field>
-          <Field label={tx('What will it cost, roughly?')}><input name="guess" inputMode="decimal" defaultValue={amountInput(d.guess)} className="input tabular-nums" /></Field><Field label={tx('Currency')}><select name="currency" defaultValue={d.currency} className="input">{[...new Set([...CURRENCIES, d.currency])].map((c) => <option key={c}>{c}</option>)}</select></Field>
-          <Field label={tx('Insurance policy')} hint={tx('those in force on the day of the damage')} wide><select name="paper_id" defaultValue={d.paper_id ?? ''} className="input"><option value="">—</option>{list.map((p) => <option key={p.id} value={p.id}>{[p.title, p.issuer, p.ref_no].filter(Boolean).join(' · ')}</option>)}</select></Field>
+          <Field label={tx('What will it cost, roughly?')}><input name="guess" inputMode="decimal" defaultValue={amountInput(d.guess)} className="input tabular-nums" /></Field><Field label={tx('Currency')}><Select name="currency" defaultValue={d.currency} className="input">{[...new Set([...CURRENCIES, d.currency])].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+          <Field label={tx('Insurance policy')} hint={tx('those in force on the day of the damage')} wide><Select name="paper_id" defaultValue={d.paper_id ?? ''} className="input"><option value="">—</option>{list.map((p) => <option key={p.id} value={p.id}>{[p.title, p.issuer, p.ref_no].filter(Boolean).join(' · ')}</option>)}</Select></Field>
           <Field label={tx('The insurer has to know by')} hint={tx('moves by itself with another policy')}><DateField name="tell_by" defaultValue={d.tell_by} /></Field><Field label={tx('File number of the insurer')}><input name="file_no" maxLength={80} defaultValue={d.file_no ?? ''} className="input" /></Field>
           <Field label={tx('In charge')} hint={tx('Gets the reminders')} wide><PeopleSelect name="owner_id" list={people.list} value={d.owner_id} /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
       </SidePanel>);

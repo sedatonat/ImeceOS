@@ -4,7 +4,7 @@ import Refresh from './Refresh';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Download, Search, SlidersHorizontal, RotateCcw, Settings2 } from 'lucide-react';
-import { runGrid, gridCounts, cellText, parseRules, OPS, type GridDef, type Params } from '@/lib/grid';
+import { runGrid, gridCounts, gridColumns, cellText, parseRules, OPS, type GridDef, type Params } from '@/lib/grid';
 import { Empty, FilterChips, Pill, StatusTabs, toneOf } from '@/components/ui';
 import { tx, uiLocale } from '@/lib/tx';
 
@@ -14,6 +14,9 @@ const qs = (sp: Params, patch: Record<string, string | undefined>) => {
   const s = p.toString();
   return s ? '?' + s : '?';
 };
+
+/** Free text: cut to one line, the whole of it shows under the pointer. */
+const LONG = /^(title|description|notes|remarks|item_notes|delivery_(address|location))$/;
 
 /**
  * List grid (UX Board round 44 · U-07):
@@ -27,9 +30,8 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
     runGrid(supabase, def, sp),
     stCol ? gridCounts(supabase, def, sp, stCol.key, stCol.options!.map(([k]) => k)) : Promise.resolve(null),
   ]);
-  const hide = new Set((cookies().get(`grid_hide_${def.key}`)?.value ?? '').split('.'));
-  const all = def.columns.filter((c) => !c.hidden);
-  const cols = all.some((c) => !hide.has(c.key)) ? all.filter((c) => !hide.has(c.key)) : all;
+  const picked = cookies().get(`grid_hide_${def.key}`)?.value;
+  const { all, cols } = gridColumns(def, picked, sp);
   const pages = Math.max(1, Math.ceil(total / size));
   const from = total ? (page - 1) * size + 1 : 0, to = Math.min(page * size, total);
   const rules = parseRules(sp.adv);
@@ -72,12 +74,12 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
         <Refresh />
         <a href={`/api/grid?${exportQs}&fmt=xlsx`} className="btn-ghost !py-2" title={tx('Excel with the visible filters')}><Download size={14} />Excel</a>
         <details className="relative">
-          <summary className="btn-ghost cursor-pointer list-none !py-2" title={tx('List settings')} aria-label={tx('List settings')}><Settings2 size={14} /></summary>
+          <summary className="btn-ghost cursor-pointer list-none !py-2" title={tx('List settings')}><Settings2 size={14} />{tx('Columns')} {cols.length}/{all.length}</summary>
           <form action="/api/grid/cols" method="get" className="absolute end-0 top-11 z-30 w-64 rounded-xl border border-border bg-surface p-3 text-[13px] shadow-xl">
             <input type="hidden" name="g" value={def.key} />
             <p className="kicker">{tx('Columns')}</p>
             <div className="mt-1 max-h-72 overflow-auto">{all.map((c) => <label key={c.key} className="flex items-center gap-2 py-0.5"><input type="checkbox" name="col" value={c.key} defaultChecked={cols.includes(c)} />{c.label}</label>)}</div>
-            <div className="mt-2 flex gap-2"><button className="btn-gold !py-1">{tx('Apply')}</button><button name="reset" value="1" className="btn-ghost !py-1">{tx('Show all columns')}</button></div>
+            <div className="mt-2 flex flex-wrap gap-2"><button className="btn-gold !py-1">{tx('Apply')}</button>{cols.length < all.length && <button name="all" value="1" className="btn-ghost !py-1">{tx('Show all columns')}</button>}{def.first && picked && <button name="reset" value="1" className="btn-ghost !py-1">{tx('Back to the short list')}</button>}</div>
             <a href={`/api/grid?${exportQs}`} className="mt-2 block text-gold">{tx('Download as CSV')}</a>
           </form>
         </details>
@@ -143,7 +145,7 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
                     const href = c.href && Array.from(c.href.matchAll(/\{(\w+)\}/g)).every((m) => r[m[1]] != null) ? c.href.replace(/\{(\w+)\}/g, (_, k) => r[k] ?? '') : null;
                     const pill = c.type === 'select' && /status|urgency|result|severity/.test(c.key) && t;
                     return (
-                      <td key={c.key} className={`whitespace-nowrap ${c.type === 'num' ? 'num' : ''} ${c.key.endsWith('number') ? 'code' : ''} ${ci === 1 && !c.type ? 'max-w-[320px] truncate' : ''}`} title={ci === 1 && t ? t : undefined}>
+                      <td key={c.key} className={`whitespace-nowrap ${c.type === 'num' ? 'num' : ''} ${c.key.endsWith('number') ? 'code' : ''} ${(ci === 1 && !c.type) || LONG.test(c.key) ? 'max-w-[300px] truncate' : ''}`} title={(ci === 1 || LONG.test(c.key)) && t ? t : undefined}>
                         {pill ? <Pill tone={toneOf(r[c.key])}>{t}</Pill>
                           : href && t ? <Link href={href} className="font-medium text-gold hover:underline">{t}</Link>
                           : t || <span className="text-muted/60">—</span>}

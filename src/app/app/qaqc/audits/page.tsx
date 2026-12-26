@@ -1,8 +1,10 @@
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, sys } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, SidePanel } from '@/components/ui';
+import { Pill, Props, Select, SidePanel } from '@/components/ui';
 import { AUDIT_KIND, AUDIT_STATUS, CAR_NEXT, CAR_STATUS, GRADE, QC, today } from '@/lib/qaqc';
 import { Chips, Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { addFinding, createAudit, moveFinding, setAudit } from '../actions';
@@ -26,7 +28,7 @@ function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: stri
             <F l={tx('Correction (immediate)')}><input name="correction" defaultValue={f.correction ?? ''} className="input" /></F>
             <F l={tx('Corrective action (prevents recurrence)')}><textarea name="corrective_action" defaultValue={f.corrective_action ?? ''} rows={2} className="input" /></F>
             <div className="grid grid-cols-2 gap-2">
-              <F l={tx('Root cause')}><select name="root_cause" defaultValue={f.root_cause ?? ''} className="input"><option value="">—</option>{rc.map((r) => <option key={r.code} value={r.code}>{r.code} · {sys(r.name)}</option>)}</select></F>
+              <F l={tx('Root cause')}><Select name="root_cause" defaultValue={f.root_cause ?? ''} className="input"><option value="">—</option>{rc.map((r) => <option key={r.code} value={r.code}>{r.code} · {sys(r.name)}</option>)}</Select></F>
               <F l={tx('Responsible')}><input name="owner_name" defaultValue={f.owner_name ?? ''} className="input" /></F>
             </div>
             {f.status === 'VERIFY' && <F l={tx('Effectiveness verification')}><select name="effective" className="input"><option value="yes">{tx('Effective · close')}</option><option value="no">{tx('Not effective · back to action')}</option></select></F>}
@@ -38,7 +40,7 @@ function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: stri
 }
 
 /** Audit programme (internal / subcontractor / vendor / employer) and findings (CAR). ISO 9001 9.2 and 10.2: correction → corrective action → effectiveness verification. */
-export default async function Audits({ searchParams: sp }: { searchParams: { tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Audits({ searchParams: sp }: { searchParams: { all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
@@ -61,13 +63,13 @@ export default async function Audits({ searchParams: sp }: { searchParams: { tab
         {tab === 'audits' ? (audits.length ? (
           <div className="card overflow-x-auto"><table className="tbl min-w-[820px]">
             <thead><tr><th>{tx('No.')}</th><th>{tx('Audit')}</th><th>{tx('Type / kind')}</th><th>{tx('Auditee')}</th><th>{tx('Plan')}</th><th>{tx('Finding')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{audits.map((a: any) => { const fs = finds.filter((f: any) => f.audit_id === a.id); return (
+            <tbody>{firstRows(audits, sp).map((a: any) => { const fs = finds.filter((f: any) => f.audit_id === a.id); return (
               <tr key={a.id}><td><Link href={`${QC}/audits?id=${a.id}`} className="code hover:text-gold">{a.number}</Link></td>
                 <td><Link href={`${QC}/audits?id=${a.id}`} className="hover:text-gold">{a.title}</Link><span className="block text-[11px] text-muted">{a.standard}</span></td>
                 <td className="text-[12px]">{AUDIT_KIND[a.kind]}</td><td className="text-[12px]">{L.vn[a.auditee_vendor_id] ?? (a.project_id ? L.pj[a.project_id]?.job_no : tx('Company-wide'))}</td>
                 <td className={`text-[12px] tabular-nums ${a.status === 'PLANNED' && a.planned_on < today() ? 'text-danger' : ''}`}>{fmtDay(a.planned_on)}</td>
                 <td className="text-[12px]">{fs.length ? tx('{v0} · {v1} open', { v0: fs.length, v1: fs.filter((f: any) => f.status !== 'CLOSED').length }) : '—'}</td>
-                <td><Pill tone={AUDIT_STATUS[a.status]?.tone}>{AUDIT_STATUS[a.status]?.l}</Pill></td></tr>); })}</tbody></table></div>) : <Empty t={tx('No audits')} />)
+                <td><Pill tone={AUDIT_STATUS[a.status]?.tone}>{AUDIT_STATUS[a.status]?.l}</Pill></td></tr>); })}</tbody></table><MoreRows of={audits.length} /></div>) : <Empty t={tx('No audits')} />)
           : (
             <div className="space-y-2">
               {finds.length ? finds.map((f: any) => <FindingCard key={f.id} f={f} L={L} rc={rc ?? []} back={`${QC}/audits?tab=car`} />) : <Empty t={tx('No findings')} />}

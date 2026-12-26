@@ -7,8 +7,11 @@ import { audit } from '@/lib/audit';
 import { between, moneyIn, num, str } from '@/lib/form';
 import { readNumber } from '@/lib/form-number';
 import { DOC } from './meta';
-import { fail } from '@/lib/fail';
+import { tellSender } from '@/lib/decided';
+import { fail, ok } from '@/lib/fail';
+import { otherEyes } from '@/lib/approve-alone';
 import { todayIst } from '@/lib/day';
+import { orgPath } from '@/lib/storage-path';
 
 /** Reserve fields that are plain text on the form (0110). */
 const RESERVE_TEXT = ['buyer', 'material_type', 'equipment_brand', 'category_code', 'third_party_code', 'classification_1', 'classification_2', 'supplier_name', 'manufacturer', 'drawing_no', 'supplier_part_no', 'official_unit'];
@@ -57,7 +60,7 @@ export async function splitInventoryItem(f: FormData) {
   const { id: _, inv_no, created_at, ...rest } = it;
   { const { data: hit, error: dbErr } = await supabase.from('inventory_items').update({ qty: Number(it.qty) - part }).eq('id', id).eq('qty', it.qty).select('id'); if (dbErr) fail(dbErr.message); if (!hit?.length) fail(tx('Someone else changed this record while you were editing. Reload the page and enter your change again.')); }
   { const { error: dbErr } = await supabase.from('inventory_items').insert({ ...rest, qty: part, order_no: Number(it.order_no) + 0.01, notes: tx('Split from: {n}', { n: inv_no }) }); if (dbErr) fail(dbErr.message); }
-  revalidatePath('/app/warehouse/envanter');
+  revalidatePath('/app/warehouse/envanter'); revalidatePath(`/app/warehouse/envanter/${id}`);
 }
 
 export async function createStockDoc(f: FormData) {
@@ -190,7 +193,25 @@ export async function receiveSelected(f: FormData) {
   redirect(`/app/warehouse/${doc_id}`);
 }
 
-/** MRR approval: warehouse → responsible unit / buyer → QC (approval matrix "receipt"). The receipt is not final until approved. */
+/** Permanent material of a receipt that carries no delivery photo. */
+async function withoutPhoto(supabase: any, id: string): Promise<any[]> {
+  const [{ data: mv }, { count }] = await Promise.all([
+    supabase.from('stock_moves').select('inventory_items(description, po_lines(material_type))').eq('doc_id', id),
+    supabase.from('attachments').select('id', { count: 'exact', head: true }).eq('doc_type', 'stock_doc').eq('doc_id', id).eq('category', 'delivery_photo'),
+  ]);
+  return count ? [] : (mv ?? []).filter((m: any) => (m.inventory_items?.po_lines?.material_type ?? 'permanent') === 'permanent');
+}
+/** Who approves a receipt comes from the approval steps (warehouse → buyer → QC, or nobody: then it is final at once). */
+async function sendReceipt(supabase: any, user: any, id: string, chain: string[]) {
+  await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
+  const now = new Date().toISOString();
+  const { error: chErr } = await supabase.from('stock_doc_approvals').insert(chain.map((role_name, step) => ({ doc_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
+  if (chErr) fail(chErr.message);
+  const { error } = await supabase.from('stock_docs').update({ status: chain.length > 1 ? 'waiting' : 'approved' }).eq('id', id);
+  if (error) fail(error.message);
+  await audit(supabase, user, 'mrr_issue', id);
+}
+/** The receipt is not final until it is approved. */
 export async function issueReceipt(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!;
@@ -198,22 +219,48 @@ export async function issueReceipt(f: FormData) {
   if (['waiting', 'approved'].includes(cur?.status)) fail(tx('This record has already been sent for approval. Reload the page.'));
   const { count } = await supabase.from('stock_moves').select('id', { count: 'exact', head: true }).eq('doc_id', id);
   if (!count) fail(tx('A receipt with no items cannot be submitted for approval.'));
-  // A delivery photo is mandatory for permanent material; for consumables a delivery note copy is enough
-  const { data: mv } = await supabase.from('stock_moves').select('inventory_items(description, po_lines(material_type))').eq('doc_id', id);
-  const perm = (mv ?? []).filter((m: any) => (m.inventory_items?.po_lines?.material_type ?? 'permanent') === 'permanent');
-  if (perm.length) {
-    const { count: ph } = await supabase.from('attachments').select('id', { count: 'exact', head: true }).eq('doc_type', 'stock_doc').eq('doc_id', id).eq('category', 'delivery_photo');
-    if (!ph) fail(tx('A delivery photo is mandatory for permanent material receipts ({n} items, e.g. {item}). Upload a "Delivery photo" in the document\'s "Attachments" section.', { n: perm.length, item: (perm[0] as any).inventory_items?.description }));
-  }
-  const { data: m } = await supabase.from('approval_matrix').select('step, role_name').eq('doc_type', 'receipt').eq('is_active', true).order('step');
-  const chain = ['originator', ...(m ?? []).map((x) => x.role_name)];
-  await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
-  const now = new Date().toISOString();
-  const { error: chErr } = await supabase.from('stock_doc_approvals').insert(chain.map((role_name, step) => ({ doc_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
-  if (chErr) fail(chErr.message);
-  await supabase.from('stock_docs').update({ status: chain.length > 1 ? 'waiting' : 'approved' }).eq('id', id);
-  await audit(supabase, user, 'mrr_issue', id);
+  const chain = await (await import('@/lib/approval')).buildChain(supabase, 'receipt');
+  // Whoever approves permanent material wants to see it; for consumables a delivery note copy is enough, and where nobody approves the photo is a help, not a condition.
+  const perm = chain.length > 1 ? await withoutPhoto(supabase, id) : [];
+  if (perm.length) fail(tx('A delivery photo is mandatory for permanent material receipts ({n} items, e.g. {item}). Upload a "Delivery photo" in the document\'s "Attachments" section.', { n: perm.length, item: perm[0].inventory_items?.description }));
+  await sendReceipt(supabase, user, id, chain);
   revalidatePath(`/app/warehouse/${id}`);
+}
+/** "Goods arrived" on an order: the receipt, its lines, the photo and the sending in one go. Everything typed is checked before the first write. */
+export async function receiveOrder(f: FormData) {
+  const { supabase, user, profile } = await requireActive();
+  const wh = str(f, 'warehouse_id'), doc_date = str(f, 'doc_date') ?? todayIst(), photo = f.get('photo') as File | null;
+  const { data: po } = await supabase.from('po').select('id, number, status, project_id, vendor_id').eq('id', str(f, 'po_id')!).maybeSingle();
+  if (po?.status !== 'approved') fail(tx('Goods are received against an approved order.'));
+  if (!wh) fail(tx('Choose the warehouse.'));
+  await canPost(supabase, user.id, profile.role, wh);
+  if (doc_date < todayIst() && !str(f, 'date_reason')) fail(tx('Enter a reason for a back-dated document.'));
+  const { data: items } = await supabase.from('inventory_summary').select('id, description, qty, received').eq('po_id', po!.id);
+  const lines = (items ?? []).map((it) => ({ it, qty: num(f, 'q_' + it.id) ?? 0 })).filter((x) => x.qty);
+  if (!lines.length) fail(tx('Write what arrived on at least one line.'));
+  for (const { it, qty } of lines) {
+    if (qty < 0) fail(tx('What arrived cannot be less than zero.'));
+    if (Number(it.received) + qty > Number(it.qty) + 1e-9) fail(tx('{item}: ordered {o}, received {r}. Open a UOS&D for the excess.', { item: it.description, o: Number(it.qty), r: Number(it.received) }));
+  }
+  const { count } = await supabase.from('stock_docs').select('id', { count: 'exact', head: true }).eq('doc_type', 'receipt');
+  const { data: doc, error } = await supabase.from('stock_docs').insert({
+    doc_type: 'receipt', number: `${DOC.receipt.prefix}-${String((count ?? 0) + 1).padStart(5, '0')}`, doc_date, date_reason: str(f, 'date_reason'), warehouse_id: wh, project_id: po!.project_id, vendor_id: po!.vendor_id,
+    received_by: str(f, 'received_by'), delivery_note_no: str(f, 'delivery_note_no'), invoice_no: str(f, 'invoice_no'), truck_no: str(f, 'truck_no'), notes: str(f, 'notes'),
+  }).select('id, number').single();
+  if (error) fail(error.message);
+  const { error: mErr } = await supabase.from('stock_moves').insert(lines.map(({ it, qty }) => ({ doc_id: doc!.id, inventory_item_id: it.id, warehouse_id: wh, qty })));
+  if (mErr) { await supabase.from('stock_docs').delete().eq('id', doc!.id); fail(mErr.message); }
+  await audit(supabase, user, 'receive_order', doc!.number, { po: po!.number, lines: lines.length });
+  if (photo?.size) {
+    const path = await orgPath(supabase, `stock_doc/${doc!.id}/${Date.now()}-${photo.name.replace(/[^\w.\-]+/g, '_')}`);
+    const up = await supabase.storage.from('attachments').upload(path, photo, { contentType: photo.type || 'application/octet-stream' });
+    if (!up.error) await supabase.from('attachments').insert({ doc_type: 'stock_doc', doc_id: doc!.id, category: 'delivery_photo', file_name: photo.name, storage_path: path, size_bytes: photo.size, uploaded_by: user.id });
+  }
+  const chain = await (await import('@/lib/approval')).buildChain(supabase, 'receipt');
+  if (chain.length > 1 && (await withoutPhoto(supabase, doc!.id)).length) ok(tx('Receipt {n} is written. Add the delivery photo and send it for approval.', { n: doc!.number }), `/app/warehouse/${doc!.id}`);
+  await sendReceipt(supabase, user, doc!.id, chain);
+  revalidatePath(`/app/orders/${po!.id}`);
+  ok(chain.length > 1 ? tx('Receipt {n} is written and sent for approval.', { n: doc!.number }) : tx('Receipt {n} is written. The goods are in stock.', { n: doc!.number }), `/app/orders/${po!.id}`);
 }
 export async function decideReceipt(f: FormData) {
   const { supabase, user, profile } = await requireActive();
@@ -237,6 +284,10 @@ export async function decideReceipt(f: FormData) {
   }
   if (decision !== 'approved') await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
   await audit(supabase, user, `mrr_${decision}`, id, { step: next.role_name, remarks: str(f, 'remarks') });
+  if (decision !== 'approved' || last) {
+    const { data: doc } = await supabase.from('stock_docs').select('number, created_by').eq('id', id).maybeSingle();
+    await tellSender(supabase, user.id, { link: `/app/warehouse/${id}`, number: doc?.number ?? '', decision, remarks: str(f, 'remarks'), sender: doc?.created_by });
+  }
   revalidatePath(`/app/warehouse/${id}`);
 }
 
@@ -294,7 +345,7 @@ export async function decideCount(f: FormData) {
   const ok = str(f, 'decision') === 'approved';
   const { data: c } = await supabase.from('cycle_counts').select('status, created_by, submitted_by').eq('id', id).single();
   if (c?.status !== 'counted') fail(tx('Only a count submitted for approval can be approved / returned.'));
-  if (ok && (c?.created_by === user.id || c?.submitted_by === user.id)) fail(tx('Segregation of duties: whoever opened / counted cannot approve.'));
+  if (ok) await otherEyes(supabase, user.id, [c?.created_by, c?.submitted_by], 'warehouse.stock_doc_approvals.decide', tx('Segregation of duties: whoever opened / counted cannot approve.'));
   const { error } = await supabase.from('cycle_counts').update({ status: ok ? 'closed' : 'open' }).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, ok ? 'count_approve' : 'count_return', id);
@@ -313,7 +364,7 @@ export async function saveMinStock(f: FormData) {
 export async function approveMinStock(f: FormData) {
   const { supabase, user } = await requireActive();
   const { data: r } = await supabase.from('min_stock').select('requested_by').eq('id', str(f, 'id')!).single();
-  if (r?.requested_by === user.id) fail(tx('Segregation of duties: whoever defined the rule cannot approve it (the cost unit approves).'));
+  await otherEyes(supabase, user.id, [r?.requested_by], 'maliyet.fin_budget_changes.change', tx('Segregation of duties: whoever defined the rule cannot approve it (the cost unit approves).'));
   const { error } = await supabase.from('min_stock').update({ status: str(f, 'to') === 'approved' ? 'approved' : 'draft', approved_by: user.id, approved_at: new Date().toISOString() }).eq('id', str(f, 'id')!);
   if (error) fail(error.message);
   revalidatePath('/app/warehouse/minimum');

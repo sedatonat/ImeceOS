@@ -1,9 +1,12 @@
+import { needsOther } from '@/lib/approval';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Pill, StatusTabs, FilterChips } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { requestDeviation, decideDeviation } from './actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 
 const TYPES = L<[string, string][]>([
@@ -14,7 +17,7 @@ const STATUS = L<[string, string][]>([['pending', 'Pending'], ['approved', 'Appr
 
 
 /** Procedure deviations (W3-04): requested on an order, decided by another person with the approve right. */
-export default async function Deviations({ searchParams }: { searchParams: { durum?: string; q?: string; po?: string; type?: string } }) {
+export default async function Deviations({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; po?: string; type?: string } }) {
   const { supabase, user } = await requireActive();
   const cur = searchParams.durum ?? 'pending';
   const q = (searchParams.q ?? '').trim().toLowerCase();
@@ -29,6 +32,7 @@ export default async function Deviations({ searchParams }: { searchParams: { dur
   const who = (id?: string | null) => { const p = (people ?? []).find((x: any) => x.id === id); return p ? displayName(p) : '—'; };
   const all = (rows ?? []).filter((r: any) => !q || `${r.po?.number} ${r.po?.title} ${r.po?.vendors?.name} ${r.justification}`.toLowerCase().includes(q));
   const list = cur === 'all' ? all : all.filter((r: any) => r.status === cur);
+  const own = await needsOther(supabase, user.id, list.filter((r: any) => r.status === 'pending').map((r: any) => r.requested_by), 'procurement.deviations.approve');
   const n = (k: string) => all.filter((r: any) => r.status === k).length;
   const href = (k: string) => `/app/orders/deviations?durum=${k}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
   const tone = (s: string) => (s === 'approved' ? 'ok' : s === 'rejected' ? 'danger' : 'warn') as any;
@@ -52,18 +56,18 @@ export default async function Deviations({ searchParams }: { searchParams: { dur
         {!list.length ? <Empty title={tx('No deviations')} /> : (
           <div className="card overflow-x-auto p-3">
             <table className="tbl"><thead><tr><th>{tx('Order')}</th><th>{tx('Type')}</th><th>{tx('Justification')}</th><th>{tx('Requested by')}</th><th>{tx('Status')}</th><th /></tr></thead>
-              <tbody>{list.map((r: any) => (
+              <tbody>{firstRows(list, searchParams).map((r: any) => (
                 <tr key={r.id}>
                   <td>{r.po_id ? <Link href={`/app/orders/${r.po_id}`} className="font-mono text-[12px] text-gold">{r.po?.number}</Link> : '—'}<span className="block text-[11px] text-muted">{r.po?.vendors?.name}</span></td>
                   <td className="text-[12px]">{TYPES.find((x) => x[0] === r.deviation_type)?.[1] ?? r.deviation_type}</td>
                   <td className="text-[12px]">{r.justification}</td>
                   <td className="text-[12px]">{who(r.requested_by)}<span className="block text-muted">{fmtDate(r.created_at)}</span></td>
                   <td className="text-[12px]"><Pill tone={tone(r.status)}>{STATUS.find((x) => x[0] === r.status)?.[1]}</Pill>{r.decided_by && <span className="block text-muted">{who(r.decided_by)} · {fmtDate(r.decided_at)}{r.decision_note ? ` · ${r.decision_note}` : ''}</span>}</td>
-                  <td>{r.status === 'pending' && canApprove && r.requested_by !== user.id && (
+                  <td>{r.status === 'pending' && canApprove && !(own && r.requested_by === user.id) && (
                     <form action={decideDeviation} className="flex flex-wrap gap-1"><input type="hidden" name="id" value={r.id} /><input name="decision_note" placeholder={tx('Note (required to reject)')} className="input !py-1 text-[12px]" />
                       <button name="status" value="approved" className="btn-gold !py-1 text-[12px]">{tx('Approve')}</button><button name="status" value="rejected" className="btn-ghost !py-1 text-[12px]">{tx('Reject')}</button></form>
                   )}</td>
-                </tr>))}</tbody></table>
+                </tr>))}</tbody></table><MoreRows of={list.length} />
           </div>
         )}
       </div>

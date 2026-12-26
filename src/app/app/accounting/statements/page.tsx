@@ -5,7 +5,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DeleteButton from '@/components/DeleteButton';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
+import { Empty, Field, FilterChips, Pill, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
 import { SOURCE } from '@/lib/accounting';
 import { dayDiff } from '@/lib/claims';
 import { todayIst } from '@/lib/day';
@@ -15,12 +15,14 @@ import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { guess, ruleFor, type Guess, type OpenEntry } from '@/lib/statement-match';
 import { loadBankAccounts, loadBookLines, loadLeft, loadOpenInvoices, loadRules, unexplained, type LeftLine } from '@/lib/statement-server';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { L, tx } from '@/lib/tx';
 import { money, sums } from '../../financing/parts';
 import { NoAccess } from '../nav';
 import { addRule, bookKnown, bookLine, dropRule, linkLine, loadFile, noteLine, receiveLine, tryAgain, undoFile, unlinkLine } from './actions';
 
-type SP = { a?: string; tab?: string; id?: string; new?: string };
+type SP = { all?: string; a?: string; tab?: string; id?: string; new?: string };
 const HOW = L({ auto: 'found by itself', hand: 'matched by hand', booked: 'booked from the bank' }) as Record<string, string>;
 const SIDE = L({ in: 'money in', out: 'money out' }) as Record<string, string>;
 const Sum = ({ v, cur, big }: { v: number; cur: string; big?: boolean }) => <span className={`whitespace-nowrap tabular-nums ${v < 0 ? '' : 'text-ok'} ${big ? 'text-[17px] font-semibold' : ''}`}>{v > 0 ? '+' : ''}{fmtMoney(v)} {cur}</span>;
@@ -64,7 +66,7 @@ export default async function Statements({ searchParams: sp }: { searchParams: S
           {tab === 'bank' && <Section pad={false} title={tx('The bank has these, our books do not')} action={<span className="flex flex-wrap gap-2">{can && used.length > 0 && left.length > 0 && <form action={tryAgain}><button className="btn-ghost" title={tx('Looks once more for entries written in the meantime')}>{tx('Look again')}</button></form>}{post && known.length > 0 && <form action={bookKnown}><button className="btn-ghost">{tx('Book the {n} lines our rules know', { n: known.length })}</button></form>}</span>}>
             {!openIn.length ? <Empty compact title={used.length ? tx('Every line of the bank is in our books') : tx('No statement loaded yet')} text={used.length ? undefined : tx('Download the statement from the website of the bank and load it here.')} action={!used.length && can && <Link href={to({ new: '1' })} scroll={false} className="btn-gold">{tx('Load a statement')}</Link>} /> :
               <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th className="hidden sm:table-cell">{tx('Day')}</th><th>{tx('What the bank wrote')}</th><th className="text-end">{tx('Amount')}</th><th className="hidden md:table-cell">{tx('What it may be')}</th><th className="hidden sm:table-cell" /></tr></thead>
-                <tbody>{openIn.slice(0, 200).map((l) => { const g = guess(l, world), old = dayDiff(l.on_day, today) > 7, quick = <Quick l={l} g={g} post={post} take={take} can={can} back={to({})} open={to({ id: l.id })} />; return (
+                <tbody>{firstRows(openIn, sp).map((l) => { const g = guess(l, world), old = dayDiff(l.on_day, today) > 7, quick = <Quick l={l} g={g} post={post} take={take} can={can} back={to({})} open={to({ id: l.id })} />; return (
                   <tr key={l.id}>
                     <td className="hidden whitespace-nowrap tabular-nums sm:table-cell">{fmtDay(l.on_day)}{old && <div className="text-[12px] text-danger">{tx('{n} days open', { n: dayDiff(l.on_day, today) })}</div>}</td>
                     <td><Link href={to({ id: l.id })} scroll={false} className="font-medium hover:underline">{l.text}</Link><div className="text-[12px] text-muted"><span className="sm:hidden">{fmtDay(l.on_day)} · </span>{nameOf(l.account)}{l.note && <> · <i>{l.note}</i></>}</div><div className="mt-1 text-[12px] md:hidden"><Says g={g} cur={l.currency} /></div><div className="mt-1.5 sm:hidden">{quick}</div></td>
@@ -72,7 +74,7 @@ export default async function Statements({ searchParams: sp }: { searchParams: S
                     <td className="hidden text-[13px] md:table-cell"><Says g={g} cur={l.currency} /></td>
                     <td className="hidden whitespace-nowrap text-end sm:table-cell">{quick}</td>
                   </tr>); })}</tbody></table></div>}
-            {openIn.length > 200 && <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{tx('The newest 200 of {n} lines.', { n: openIn.length })}</p>}
+            <MoreRows of={openIn.length} />
           </Section>}
           {tab === 'books' && <Section pad={false} title={tx('Our books have these, the bank does not')} sub={tx('A payment order that never left, a cheque nobody cashed, or an entry with a wrong amount or a wrong bank.')}>
             {!openBooks.length ? <Empty compact title={tx('Every entry stands at the bank')} /> :
@@ -141,7 +143,7 @@ async function LinePanel({ supabase, l, g, entries, account, close, rights, invo
         </Section>}
         {rights.take && l.amount > 0 && <Section title={tx('It is money of a client')} sub={tx('The collection is entered from this line and closes the invoice.')}>
           <form action={receiveLine} className="grid items-start gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={close} />
-            <Field label={tx('Invoice')} wide><select name="invoice" className="input" defaultValue={g.k === 'invoice' ? g.invoice.id : ''}><option value="">{tx('no invoice, on account')}</option>{inv.map((i) => <option key={i.id} value={i.id}>{i.number} · {i.party} · {money(i.open, i.currency)} · {fmtDay(i.due)}</option>)}</select></Field>
+            <Field label={tx('Invoice')} wide><Select name="invoice" className="input" defaultValue={g.k === 'invoice' ? g.invoice.id : ''}><option value="">{tx('no invoice, on account')}</option>{inv.map((i) => <option key={i.id} value={i.id}>{i.number} · {i.party} · {money(i.open, i.currency)} · {fmtDay(i.due)}</option>)}</Select></Field>
             <Field label={tx('Client, when there is no invoice')}><select name="party" className="input" defaultValue=""><option value="">{tx('Choose')}</option>{(parties ?? []).filter((p: any) => p.kind === 'customer').map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
             <Field label={tx('What it is')}><select name="kind" className="input"><option value="on_account">{tx('On account')}</option><option value="advance">{tx('Advance')}</option></select></Field>
             <div className="sm:col-span-2"><button className={g.k === 'invoice' ? 'btn-gold' : 'btn-ghost'}>{tx('Enter the collection')}</button></div>
@@ -149,7 +151,7 @@ async function LinePanel({ supabase, l, g, entries, account, close, rights, invo
         {rights.post && <Section title={tx('Only the bank knows it')} sub={tx('Charges, interest, a refund: the voucher is written from this line.')}>
           <form action={bookLine} className="grid items-start gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={close} />
             <Field label={tx('Account of the other side')} required><CodePicker name="account" codes={(gl ?? []) as { code: string; name: string }[]} defaultValue={first ? (first as any).account.split(' ')[0] : ''} /></Field>
-            <Field label={tx('Party')} hint={tx('Needed for clients and suppliers')}><select name="party" className="input" defaultValue={first?.party_id ?? ''}><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+            <Field label={tx('Party')} hint={tx('Needed for clients and suppliers')}><Select name="party" className="input" defaultValue={first?.party_id ?? ''}><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
             <Field label={tx('Text in our books')}><input name="text" maxLength={160} defaultValue={first?.says ?? ''} placeholder={l.text} className="input" /></Field>
             <Field label={tx('Project')}><select name="project" className="input" defaultValue=""><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
             <Field label={tx('Day of the voucher')} hint={tx('Later than at the bank only when that month is closed')}><DateField name="on" defaultValue={l.on_day} required /></Field>

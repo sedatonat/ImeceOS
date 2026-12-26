@@ -1,3 +1,4 @@
+import { needsOther } from '@/lib/approval';
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
@@ -43,7 +44,7 @@ export default async function RiskAnalizleri({ searchParams: sp }: { searchParam
   const { data: people } = ids.length ? await supabase.from('profiles').select('id, first_name, last_name, email').in('id', ids) : { data: [] as any[] };
   const who = (id?: string | null) => { const p = (people ?? []).find((x: any) => x.id === id); return p ? displayName(p) : '—'; };
   const { data: permits } = rec ? await supabase.from('work_permits').select('id, number, permit_type, status').eq('risk_assessment_id', rec.id) : { data: [] as any[] };
-  const draft = rec?.status === 'draft';
+  const draft = rec?.status === 'draft', own = await needsOther(supabase, user.id, [draft ? rec.prepared_by : null], 'hse.hse_risk_assessments.decide');
   const H = ({ n, v }: { n: string; v: string }) => <input type="hidden" name={n} value={v} />;
   const Lv = ({ name, v, req }: { name: string; v?: number | null; req?: boolean }) => <select name={name} required={req} defaultValue={v ?? ''} className="input !w-14 !px-1 !py-1 text-[12px]">{!req && <option value="">—</option>}{LV.map((n) => <option key={n} value={n}>{n}</option>)}</select>;
 
@@ -125,14 +126,14 @@ export default async function RiskAnalizleri({ searchParams: sp }: { searchParam
                 </form>)}
 
               <Section title={tx('Decision')} sub={draft ? tx('An authorised person other than the author approves or rejects') : rec.decision_note ? tx('Note: {v0}', { v0: rec.decision_note }) : undefined}>
-                {draft && canDecide && rec.prepared_by !== user.id ? (
+                {draft && canDecide && !own ? (
                   <form action={decideRa} className="flex flex-wrap items-end gap-2">
                     <H n="_id" v={rec.id} />
                     <label className="min-w-[200px] flex-1 text-[12px] text-muted">{tx('Decision note')}<input name="decision_note" className="input mt-1" /></label>
                     <button name="to" value="approved" className="btn-gold !py-1.5 text-[12px]">{tx('Approve')}</button>
                     <button name="to" value="rejected" className="btn-ghost !py-1.5 text-[12px]">{tx('Reject')}</button>
                   </form>
-                ) : draft ? <p className="text-[12px] text-muted">{rec.prepared_by === user.id ? tx('You cannot approve your own assessment; send it to another authorised person.') : tx('You do not have approval permission.')}</p> : null}
+                ) : draft ? <p className="text-[12px] text-muted">{own ? tx('You cannot approve your own assessment; send it to another authorised person.') : tx('You do not have approval permission.')}</p> : null}
                 {rec.status === 'approved' && canEdit && <form action={decideRa} className="mt-2"><H n="_id" v={rec.id} /><H n="to" v="superseded" /><button className="btn-ghost !py-1 text-[12px]">{tx('Invalidate (a new one will be prepared)')}</button></form>}
                 {rec.status === 'rejected' && canEdit && <form action={decideRa} className="mt-2"><H n="_id" v={rec.id} /><H n="to" v="draft" /><button className="btn-ghost !py-1 text-[12px]">{tx('Move to draft for correction')}</button></form>}
               </Section>

@@ -2,17 +2,19 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields } from '@/components/ui';
+import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { amountInput, fmtDate } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { accPerms, money, SALES_STATUS_TR, todayIso } from '@/lib/accounting';
 import { NoAccess } from '../nav';
 import { saveSalesInvoice } from '../actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { findWords } from '@/lib/find-words';
 
-type SP = { durum?: string; q?: string; yeni?: string; kopya?: string };
+type SP = { all?: string; durum?: string; q?: string; yeni?: string; kopya?: string };
 
 /** Sales invoices: from a client progress payment or manual. An issued invoice writes the 120 / 600 / 391 entry automatically. */
 export default async function Satis({ searchParams: sp }: { searchParams: SP }) {
@@ -44,14 +46,14 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
         {sp.yeni && P.sales && (
           <Section title={tx('New sales invoice (manual)')} action={<Link href={link({ yeni: undefined, kopya: undefined })} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
             <form key={old?.id ?? 'new'} action={saveSalesInvoice} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-              <Field label={tx('Account')} required><select name="party_id" required defaultValue={old?.party_id ?? ''} className="input"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></Field>
-              <Field label={tx('Project')}><select name="project_id" defaultValue={old?.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+              <Field label={tx('Account')} required><Select name="party_id" required defaultValue={old?.party_id ?? ''} className="input"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</Select></Field>
+              <Field label={tx('Project')}><Select name="project_id" defaultValue={old?.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
               <Field label={tx('Invoice date')} required><DateField name="invoice_date" defaultValue={todayIso()} required /></Field>
               <Field label={tx('Due date')}><DateField name="due_date" /></Field>
               <Field label={tx('Description')} required wide><input name="description" required defaultValue={old?.description ?? ''} className="input" placeholder={tx('e.g. Extra work fee')} /></Field>
               <Field label={tx('Amount (excl. VAT)')} required><input name="net_amount" required defaultValue={amountInput(old?.net_amount)} inputMode="decimal" className="input text-end" /></Field>
               <Field label={tx('VAT %')}><input name="vat_pct" defaultValue={numberInput(old?.vat_pct ?? 20)} inputMode="decimal" className="input text-end" /></Field>
-              <Field label={tx('Currency')}><select name="currency" defaultValue={old?.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
+              <Field label={tx('Currency')}><Select name="currency" defaultValue={old?.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></Select></Field>
               <MoreFields open={share !== '0'} what={[tx('VAT withholding'), tx('Retention deduction'), tx('Withholding tax'), tx('Advance recovery'), tx('Other deduction')].join(', ')}>
                 <Field label={tx('VAT withholding')}><select name="vat_wh_ratio" defaultValue={['0.4', '0.5', '0.7', '0.9'].includes(share) ? share : '0'} className="input"><option value="0">{tx('None')}</option><option value="0.4">{tx('4/10 (construction work)')}</option><option value="0.5">5/10</option><option value="0.7">7/10</option><option value="0.9">9/10</option></select></Field>
                 <Field label={tx('Retention deduction')}><input name="retention" inputMode="decimal" className="input text-end" /></Field>
@@ -72,7 +74,7 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('No.')}</th><th>{tx('Date')}</th><th>{tx('Due date')}</th><th>{tx('Account')}</th><th>{tx('Project')}</th><th>{tx('Description')}</th><th className="text-end">{tx('Excl. VAT')}</th><th className="text-end">{tx('To be collected')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{(rows ?? []).map((r: any) => (
+            <tbody>{firstRows(rows, sp).map((r: any) => (
               <tr key={r.id}>
                 <td><Link href={`/app/accounting/sales/${r.id}`} className="code text-gold">{r.number}</Link></td>
                 <td className="whitespace-nowrap">{fmtDate(r.invoice_date)}</td><td className="whitespace-nowrap">{fmtDate(r.due_date)}</td>
@@ -82,7 +84,7 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
                 <td className="text-end tabular-nums font-medium">{money(r.receivable)}</td>
                 <td><StatusPill s={r.status === 'issued' ? 'pending' : r.status} label={SALES_STATUS_TR[r.status]} /></td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={rows?.length ?? 0} limit={500} />
           {!(rows ?? []).length && <Empty compact title={tx('No sales invoices')} />}
         </div>
       </div>

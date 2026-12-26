@@ -16,12 +16,14 @@ import { BILL_STATUS, check, hardlyUsed, howCounted, objection, rateText, taken,
 import { loadBills, loadDues, loadRentals } from '@/lib/rental-bills-server';
 import { loadRights } from '@/lib/rights';
 import { todayIst } from '@/lib/day';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { decideBill, dropBill, reopenBill } from './actions';
 import BillForm, { type Machine } from './BillForm';
 
-type SP = { m?: string; id?: string; new?: string; v?: string; edit?: string };
+type SP = { all?: string; m?: string; id?: string; new?: string; v?: string; edit?: string };
 const sums = (list: [string, number][]) => { const by = new Map<string, number>(); for (const [c, n] of list) by.set(c, (by.get(c) ?? 0) + n); return [...by].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + '); };
 
 /** The rental firm counts the days, our daily slips count them too. The two are compared before the last day to object. */
@@ -89,8 +91,8 @@ export default async function RentalInvoices({ searchParams: sp }: { searchParam
           <div className="flex flex-wrap items-center justify-between gap-2">{sel.status === 'open' ? <Pill tone={lastDay(sel).tone}>{lastDay(sel).text}</Pill> : <Pill tone={sel.status === 'agreed' ? 'ok' : 'gold'}>{BILL_STATUS[sel.status]}</Pill>}{sel.invoice_id && <Link href={`/app/cost/invoices/${sel.invoice_id}`} className="text-[13px] text-gold hover:underline">{tx('Open the invoice in Cost')} →</Link>}</div>
           <Props rows={[[tx('Invoice date'), fmtDay(sel.invoice_date)], [tx('Arrived on'), fmtDay(sel.received_on)], [tx('Last day to object'), fmtDay(sel.object_by)], [tx('Due date'), fmtDay(sel.due_date)], [tx('Amount without VAT'), `${money(sel.amount)} ${sel.currency}`], ...(sel.note ? [[tx('Note'), sel.note] as [string, string]] : [])]} />
           <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Machine')}</th><th className="!text-end">{tx('Our count')}</th><th className="!text-end">{tx('On the invoice')}</th><th className="!text-end">{tx('Too much')}</th></tr></thead>
-            <tbody>{shown.map((l) => <tr key={l.rental_id}><td><span className="block font-medium">{l.name}</span><span className="block text-[12px] text-muted">{site(l.r?.project_id)} · {l.how}</span>{l.accepted > 0 && <span className="block text-[12px]">{tx('{a} accepted: {r}', { a: money(l.accepted), r: l.reason ?? '' })}</span>}</td><td className="text-end tabular-nums">{money(l.count)}</td><td className="text-end tabular-nums">{money(l.amount)}</td><td className={`text-end tabular-nums ${l.over > 0 ? 'font-semibold text-danger' : 'text-muted'}`}>{l.over > 0 ? money(l.over) : '—'}</td></tr>)}</tbody>
-            <tfoot><tr className="font-semibold"><td>{tx('Total')} ({sel.currency})</td><td className="text-end tabular-nums">{money(S.reduce((a, l) => a + l.count, 0))}</td><td className="text-end tabular-nums">{money(sel.amount)}</td><td className={`text-end tabular-nums ${total > 0 ? 'text-danger' : ''}`}>{total > 0 ? money(total) : '—'}</td></tr></tfoot></table></div>
+            <tbody>{firstRows(shown, sp).map((l) => <tr key={l.rental_id}><td><span className="block font-medium">{l.name}</span><span className="block text-[12px] text-muted">{site(l.r?.project_id)} · {l.how}</span>{l.accepted > 0 && <span className="block text-[12px]">{tx('{a} accepted: {r}', { a: money(l.accepted), r: l.reason ?? '' })}</span>}</td><td className="text-end tabular-nums">{money(l.count)}</td><td className="text-end tabular-nums">{money(l.amount)}</td><td className={`text-end tabular-nums ${l.over > 0 ? 'font-semibold text-danger' : 'text-muted'}`}>{l.over > 0 ? money(l.over) : '—'}</td></tr>)}</tbody>
+            <tfoot><tr className="font-semibold"><td>{tx('Total')} ({sel.currency})</td><td className="text-end tabular-nums">{money(S.reduce((a, l) => a + l.count, 0))}</td><td className="text-end tabular-nums">{money(sel.amount)}</td><td className={`text-end tabular-nums ${total > 0 ? 'text-danger' : ''}`}>{total > 0 ? money(total) : '—'}</td></tr></tfoot></table><MoreRows of={shown.length} /></div>
           {sel.status === 'open' && sel.period >= today.slice(0, 7) && <p className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[13px]">{tx('This month is not over: our count runs until today.')}</p>}
           {sel.status === 'open' && <form action={decideBill}><input type="hidden" name="id" value={sel.id} /><input type="hidden" name="period" value={month} /><input type="hidden" name="expect" value={total.toFixed(2)} />
             {total > 0 ? <ConfirmButton className="btn-gold w-full" title={tx('Object to {a}?', { a: `${money(total)} ${sel.currency}` })} message={tx('The difference is recorded as a claim against the firm. The text to send is ready in the next step.')} confirmLabel={tx('Object')}>{tx('Object to {a}', { a: `${money(total)} ${sel.currency}` })}</ConfirmButton> : <button className="btn-gold w-full">{tx('The invoice is right')}</button>}

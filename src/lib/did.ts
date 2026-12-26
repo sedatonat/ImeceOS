@@ -11,7 +11,7 @@ export function readDid(raw: string | null | undefined): Did {
 }
 
 /** Database functions that saves call only to look something up (tests/did.test.mjs compares the list with the database). */
-export const LOOKUPS = new Set(['acc_statement_accounts', 'acc_statement_left', 'can_see_price', 'core_file_perm', 'core_my_rights', 'current_org', 'has_perm', 'hr_paper_names', 'hse_find_people', 'mr_supply_numbers', 'msg_people', 'po_close_blockers', 'qc_party', 'rfq_has_quote', 'rfq_is_sealed', 'st_day_facts', 'tm_can_edit_id']);
+export const LOOKUPS = new Set(['acc_statement_accounts', 'acc_statement_left', 'approval_alone', 'approval_open', 'approval_people', 'approval_steps', 'can_see_price', 'core_file_perm', 'core_first_steps', 'core_leads', 'core_my_rights', 'current_org', 'has_perm', 'hr_paper_names', 'hse_find_people', 'mr_supply_numbers', 'msg_people', 'po_close_blockers', 'qc_party', 'rfq_has_quote', 'rfq_is_sealed', 'st_day_facts', 'tm_can_edit_id', 'wh_open_orders']);
 
 /** Written by the way and never what a save is for: logs, notices to others, lists that prepare themselves. */
 const ASIDE = /^((audit_write|touch_last_seen|usage_record|msg_ensure_channels|dc_ensure_home|contract_defaults_ensure|\w+_history|\w+_views|dc_doc_events|edoc_events) \w+|notifications POST|notice_send POST|push_subscriptions PATCH)$/;

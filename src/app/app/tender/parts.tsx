@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Footprints, Gavel, HelpCircle, Hourglass, Stamp } from 'lucide-react';
 import DateField from '@/components/DateField';
-import { Field } from '@/components/ui';
+import { Field, Select } from '@/components/ui';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { KIND_NAME, STAGE_NAME, WORK_NAME, type Mark, type Tender } from '@/lib/tender';
@@ -24,7 +24,7 @@ export function TenderForm({ t, people }: { t: Partial<Tender>; people: { id: st
       <Field label={tx('Job name')} wide required><input name="title" required maxLength={200} defaultValue={t.title} className="input" /></Field>
       <Field label={tx('Client')} required><input name="client" required maxLength={160} defaultValue={t.client} className="input" /></Field>
       <Field label={tx('In charge of the bid')}><PeopleSelect name="lead_id" list={people} value={t.lead_id} /></Field>
-      <Field label={tx('How it came')}><select name="kind" defaultValue={t.kind ?? 'public'} className="input">{Object.entries(KIND_NAME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      <Field label={tx('How it came')}><Select name="kind" defaultValue={t.kind ?? 'public'} className="input">{Object.entries(KIND_NAME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
       <Field label={tx('Kind of work')}><select name="work_type" defaultValue={t.work_type ?? 'building'} className="input">{Object.entries(WORK_NAME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       {date('due_date', tx('Bid day'))}
       {date('docs_on', tx('Documents came on'))}
@@ -37,7 +37,7 @@ export function TenderForm({ t, people }: { t: Partial<Tender>; people: { id: st
           {date('starts_on', tx('Work would start on'))}
           <Field label={tx('Length of the job (days)')}><input name="duration_days" inputMode="numeric" defaultValue={numberInput(t.duration_days)} className="input" /></Field>
           <Field label={tx('Expected amount')}><input name="amount" inputMode="decimal" defaultValue={numberInput(t.amount)} className="input" /></Field>
-          <Field label={tx('Currency')}><select name="currency" defaultValue={t.currency ?? 'TRY'} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label={tx('Currency')}><Select name="currency" defaultValue={t.currency ?? 'TRY'} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
           <Field label={tx('Bid bond')}><input name="bond_amount" inputMode="decimal" defaultValue={numberInput(t.bond_amount)} className="input" /></Field>
           <Field label={tx('Chance of winning (%)')}><input name="probability" inputMode="numeric" defaultValue={numberInput(t.probability ?? 30)} className="input" /></Field>
           <Field label={tx('Country')} hint={tx('Two letters: TR, DE, IQ')}><input name="country" maxLength={2} pattern="[A-Za-z]{2}" defaultValue={t.country ?? ''} className="input uppercase" /></Field>

@@ -13,13 +13,25 @@ export type Col = {
   href?: string;                      // '/app/requisitions/{id}' — {field} is replaced with the record field
   hidden?: boolean; width?: number; digits?: number;
   money?: boolean;                    // an amount or a price: no decimals or at least two, never one
+  plain?: boolean;                    // a number that is a name, such as a year or a reserve number: 2026, never 2.026
 };
 export type GridDef = {
   key: string; title: string; source: string; columns: Col[];
   defaultSort?: string; defaultDir?: 'asc' | 'desc'; base?: Record<string, string>; scope?: string;
+  first?: string[];                   // the columns drawn until the reader picks others; without it all of them
   extra?: (q: any, sp: Params) => any; // fixed rules of a screen (tabs, switches)
 };
 export type Params = Record<string, string | undefined>;
+/**
+ * The columns a list draws. `picked` is what this browser remembers: the keys that were taken away, joined by dots,
+ * '-' when nothing was, undefined before the first choice. A column that filters or sorts the list is always drawn,
+ * or nobody would see why rows are missing.
+ */
+export function gridColumns(def: GridDef, picked?: string, sp: Params = {}) {
+  const all = def.columns.filter((c) => !c.hidden), away = picked ? new Set(picked.split('.')) : null;
+  const cols = all.filter((c) => (away ? !away.has(c.key) : def.first?.includes(c.key) ?? true) || !!sp['f_' + c.key] || sp.s === c.key);
+  return { all, cols: cols.length ? cols : all };
+}
 export const OPS = LC<[string, string][]>([['cs', 'contains'], ['eq', 'equals'], ['ne', 'not equal to'], ['gt', 'greater than'], ['lt', 'less than'], ['bw', 'starts with'], ['nu', 'is empty'], ['nn', 'is not empty']]);
 
 /** Grid rules: text "contains", number and date "greater than", numeric id equals, select equals; advanced search AND/OR. */
@@ -123,6 +135,7 @@ export async function runGrid(supabase: SupabaseClient, def: GridDef, sp: Params
 
 export function cellText(c: Col, v: any) {
   if (v === null || v === undefined || v === '') return '';
+  if (c.plain) return String(v);
   if (c.type === 'num') return c.money ? fmtMoney(v, c.digits ?? 2) : Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: c.digits ?? 2 });
   if (c.type === 'date') return fmtDay(v);
   if (c.type === 'bool') return v ? tx('Yes') : tx('No');

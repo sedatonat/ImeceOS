@@ -6,10 +6,12 @@ import { requireActive } from '@/lib/session';
 import { accPerms, balanceText, BUCKETS, money, PARTY_KIND_TR } from '@/lib/accounting';
 import { NoAccess } from '../nav';
 import { saveParty } from '../actions';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { findWords } from '@/lib/find-words';
 
-type SP = { tur?: string; q?: string; bakiye?: string; yeni?: string };
+type SP = { all?: string; tur?: string; q?: string; bakiye?: string; yeni?: string };
 
 /** Account cards: customer, vendor, subcontractor, staff. Balance and aging (0-30 / 31-60 / 61-90 / 90+). */
 export default async function Cariler({ searchParams: sp }: { searchParams: SP }) {
@@ -70,7 +72,7 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('Code')}</th><th>{tx('Name')}</th><th>{tx('Type')}</th><th className="text-end">{tx('Debit')}</th><th className="text-end">{tx('Credit')}</th><th className="text-end">{tx('Balance')}</th>{BUCKETS.map(([k, l]) => <th key={k} className="text-end whitespace-nowrap">{l}</th>)}</tr></thead>
-            <tbody>{shown.map((r) => { const a = age.get(r.id) ?? {}; return (
+            <tbody>{firstRows(shown, sp).map((r) => { const a = age.get(r.id) ?? {}; return (
               <tr key={r.id} className={r.is_active ? '' : 'text-muted'}>
                 <td className="code">{r.code}</td>
                 <td><Link href={`/app/accounting/accounts/${r.id}`} className="hover:text-gold">{r.name}</Link></td>
@@ -79,7 +81,7 @@ export default async function Cariler({ searchParams: sp }: { searchParams: SP }
                 <td className="text-end tabular-nums font-medium">{balanceText(Number(r.balance))}</td>
                 {BUCKETS.map(([k]) => <td key={k} className={`text-end tabular-nums ${k === '90+' && a[k] ? 'text-danger' : ''}`}>{a[k] ? money(a[k]) : ''}</td>)}
               </tr>); })}</tbody>
-          </table>
+          </table><MoreRows of={shown.length} />
           {!shown.length && <Empty compact title={tx('No accounts')} text={tx('The vendor account opens with the first approved invoice; add customer accounts here.')} />}
         </div>
         <p className="text-[12px] text-muted">{tx('Ageing by due date, TL open items only. Plus: our receivables (sales invoices) · minus: our payables (approved invoices and progress payments).')}</p>

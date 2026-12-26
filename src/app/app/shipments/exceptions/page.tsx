@@ -7,11 +7,13 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
 import ExceptionForm from './ExceptionForm';
 import { lessonDraftHref } from '@/lib/lessons';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Shipment exception log: delays, damage, short/over, wrong item, customs hold, documents, per shipment or order. */
-export default async function ShipmentExceptions({ searchParams }: { searchParams: { t?: string; q?: string; tur?: string; id?: string; shipment?: string } }) {
+export default async function ShipmentExceptions({ searchParams }: { searchParams: { all?: string; t?: string; q?: string; tur?: string; id?: string; shipment?: string } }) {
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: can }, { data: ships }, { data: pos }, { data: people }] = await Promise.all([
@@ -48,7 +50,7 @@ export default async function ShipmentExceptions({ searchParams }: { searchParam
         <div className="card overflow-x-auto">
           <table className="tbl min-w-full">
             <thead><tr><th>{tx('Exception')}</th><th>{tx('Shipment · order')}</th><th>{tx('Cause')}</th><th>{tx('Owner')}</th><th>{tx('Action')}</th><th>{tx('Due date')}</th><th className="text-end">{tx('Cost impact')}</th><th>{tx('Status')}</th></tr></thead>
-            <tbody>{shown.map((r) => (
+            <tbody>{firstRows(shown, searchParams).map((r) => (
               <tr key={r.id}>
                 <td><Link href={href({ id: r.id })} className="text-gold hover:underline">{r.title}</Link><span className="block text-[11px] text-muted">{TYPE[r.exc_type] ?? r.exc_type}{r.projects?.job_no ? ` · ${r.projects.job_no}` : ''}</span></td>
                 <td className="text-[12px]">{r.shipment_id ? <Link href={`/app/shipments/${r.shipment_id}?sekme=sapma`} className="code text-gold">{r.shipments?.scn}</Link> : '—'}{r.po_id && <Link href={`/app/orders/${r.po_id}`} className="block code text-gold">{r.po?.number}</Link>}</td>
@@ -59,7 +61,7 @@ export default async function ShipmentExceptions({ searchParams }: { searchParam
                 <td className="num text-[12px]">{r.cost_impact ? `${fmtNum(r.cost_impact, 0)} ${r.currency ?? ''}` : '—'}</td>
                 <td><StatusPill s={r.status === 'open' ? 'open' : 'closed'} label={r.status === 'open' ? tx('Open') : tx('Closed')} />{r.closed_at && <span className="block text-[11px] text-muted">{fmtDate(r.closed_at)}</span>}{r.status !== 'open' && <Link href={lessonDraftHref({ source: 'exception', source_ref: [r.shipments?.scn, r.po?.number].filter(Boolean).join(' · ') || r.title, title: r.title, project_id: r.project_id, area: 'lojistik', what_happened: r.cause, action: r.action })} className="block text-[11px] text-gold hover:underline">{tx('Save as lesson')}</Link>}</td>
               </tr>))}</tbody>
-          </table>
+          </table><MoreRows of={shown.length} />
           {!shown.length && <Empty title={tx('No shipment exceptions')} />}
         </div>
         {can && (

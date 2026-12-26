@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Columns3, Flame, Gauge, HardHat, LayoutList, ListChecks, Scale, Search, ShieldCheck, Timer, Users, Wrench } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Bar, Empty, FilterChips, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, type Tone } from '@/components/ui';
+import { Bar, Empty, FilterChips, MoreFields, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, Select, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, pctText, fmtDateTimeS } from '@/lib/format';
 import { numberInput } from '@/lib/number';
-import { regByKey, type RF, type Reg } from '@/lib/registers';
+import { LATER, START, regByKey, type RF, type Reg } from '@/lib/registers';
 import { roles, isClosed, weekBuckets } from '@/lib/reg-view';
 import { loadEff } from '@/lib/perms';
 import { istDay, todayIst } from '@/lib/day';
@@ -16,8 +16,10 @@ import { SITE_TZ, utcToZoned } from '@/lib/tz';
 import { saveReg, setRegStatus, deleteReg, addEqLog } from '../actions';
 import DeleteButton from '@/components/DeleteButton';
 
-type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string };
+type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: string; g?: string; yeni?: string; all?: string };
 const DAY = 864e5, LIMIT = 2000;
+/** Rows drawn at first on a phone and on a screen; one link shows the rest. */
+const FIRST = [40, 100], ALL = [300, 500];
 
 export default async function Register({ params, searchParams: sp }: { params: { reg: string }; searchParams: SP }) {
   if (params.reg === 'ir') redirect('/app/qaqc/inspections'); // old IR register → QA/QC inspection requests (0028_qaqc migrates)
@@ -46,7 +48,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const ref = (fd: RF): [string, string][] | undefined => fd.options ?? (fd.ref === 'projects' ? (projects ?? []).map((p) => [p.id, `${p.job_no} · ${p.name}`]) : fd.ref === 'vendors' ? (vendors ?? []).map((v) => [v.id, v.name]) : undefined);
   const label = (fd: RF | undefined, v: any): string => {
     if (!fd || v === null || v === undefined || v === '') return '—';
-    if (fd.options) return fd.options.find(([k]) => k === String(v))?.[1] ?? String(v);
+    if (fd.options) return fd.options.find(([k]) => k === String(v))?.[1] ?? (v === 'general' ? tx('General worker') : String(v));
     if (fd.ref === 'projects') return projName.get(v) ?? '—';
     if (fd.ref === 'vendors' || /vendor_id|buyer_id|carrier_id/.test(fd.key)) return vendName.get(v) ?? '—';
     if (fd.type === 'date') return fmtDate(v);
@@ -71,6 +73,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
   const stN = (k: string) => preStatus.filter((x) => x[r.status!.key] === k).length;
 
   const href = (patch: Partial<SP>) => { const u = new URLSearchParams(); Object.entries({ q: sp.q, p: sp.p, s: sp.s, t: sp.t, v: sp.v, g: sp.g, ...patch }).forEach(([k, v]) => v && u.set(k, v)); const t = u.toString(); return `/app/site/${r.key}${t ? '?' + t : ''}`; };
+  const cut = sp.all ? ALL : FIRST;
   const close = href({ id: undefined, yeni: undefined });
   const lateRows = all.filter(late);
   const openRows = all.filter(open);
@@ -105,21 +108,23 @@ export default async function Register({ params, searchParams: sp }: { params: {
 
   const Field = ({ fd }: { fd: RF }) => {
     // A new record can be prefilled from the address: ?yeni=1&f_title=… (e.g. "Save as lesson" on a closed NCR).
-    const raw = rec?.[fd.key] ?? (rec ? undefined : (sp as Record<string, string | undefined>)[`f_${fd.key}`]) ?? (fd.key === 'project_id' ? sp.p ?? projects?.[0]?.id : fd.type === 'date' && /requested_date|event|work|issued|walk_date|start_date|pour_date|ticket_date|sale_date|unload_date|log_date|move_date/.test(fd.key) ? today : '');
+    const raw = rec?.[fd.key] ?? (rec ? undefined : (sp as Record<string, string | undefined>)[`f_${fd.key}`]) ?? (fd.key === 'project_id' ? sp.p ?? projects?.[0]?.id : fd.type === 'date' && /requested_date|event|work|issued|walk_date|start_date|pour_date|ticket_date|sale_date|unload_date|log_date|move_date/.test(fd.key) ? today : rec ? '' : START[r.key]?.[fd.key] ?? '');
     const v = Array.isArray(raw) ? raw.join(fd.type === 'area' ? '\n' : ', ') : raw;
     const o = ref(fd);
-    const cls = fd.type === 'area' || !fd.half ? 'sm:col-span-2' : '';
+    const cls = fd.type === 'area' ? 'sm:col-span-3' : fd.half ? '' : 'sm:col-span-2';
     const ro = acc(fd.key) !== 'write' || (rec ? !can.edit : !can.create);
     return (
       <label className={`block text-[12px] text-muted ${cls}`}>{fd.label}{fd.required && <span className="text-gold"> *</span>}{ro && <span className="ms-1 text-[10px]" title={tx('You do not have write permission in this area')}>🔒</span>}
-        {o ? <select name={fd.key} disabled={ro} defaultValue={v === null || v === undefined ? '' : String(v)} className="input mt-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        {o ? <Select name={fd.key} disabled={ro} defaultValue={v === null || v === undefined ? '' : String(v)} className="input mt-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
           : fd.type === 'area' ? <textarea name={fd.key} disabled={ro} defaultValue={v ?? ''} rows={3} className="input mt-1" />
           : fd.type === 'date' ? <DateField name={fd.key} disabled={ro} defaultValue={v ?? ''} className="input mt-1" />
           : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' ? utcToZoned(v, SITE_TZ) : fd.type === 'num' || fd.type === 'int' ? numberInput(v) : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? tx('{v0}-{v1}-#### (automatic if empty)', { v0: r.prefix, v1: today.slice(0, 4) }) : ''} className="input mt-1" />}
       </label>
     );
   };
-  const short = vis.filter((f) => f.type !== 'area'), long = vis.filter((f) => f.type === 'area');
+  // A new record asks for what is known now; the rest waits folded until it is needed.
+  const rest = rec ? [] : vis.filter((f) => LATER[r.key]?.includes(f.key)), now = vis.filter((f) => !rest.includes(f));
+  const short = now.filter((f) => f.type !== 'area'), long = now.filter((f) => f.type === 'area');
 
   const RowCells = ({ x }: { x: any }) => (
     <>
@@ -197,7 +202,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
               <section className="card overflow-hidden">
                 {/* Phone: card list */}
                 <ul className="divide-y divide-border sm:hidden">
-                  {rows.slice(0, 300).map((x) => (
+                  {rows.slice(0, cut[0]).map((x) => (
                     <li key={x.id}><Link href={href({ id: x.id })} scroll={false} className="block px-4 py-3">
                       <div className="flex items-center gap-2 text-[11px] text-muted">{R.num && <span className="code">{x[R.num.key]}</span>}<span className="ms-auto">{R.date ? <Ago v={x[R.date.key]} fd={R.date} today={today} /> : null}</span></div>
                       <p className="mt-0.5 truncate font-medium">{titleOf(x)}</p>
@@ -212,10 +217,10 @@ export default async function Register({ params, searchParams: sp }: { params: {
                       {R.extra.map((c) => <th key={c.key} className={c.type === 'num' || c.type === 'int' ? 'text-end' : ''}>{c.label}</th>)}
                       {R.date && <th>{R.date.label}</th>}{r.status && <th>{tx('Status')}</th>}
                     </tr></thead>
-                    <tbody>{rows.slice(0, 500).map((x) => <tr key={x.id} className={sp.id === x.id ? '[&>td]:!bg-gold/10' : ''}><RowCells x={x} /></tr>)}</tbody>
+                    <tbody>{rows.slice(0, cut[1]).map((x) => <tr key={x.id} className={sp.id === x.id ? '[&>td]:!bg-gold/10' : ''}><RowCells x={x} /></tr>)}</tbody>
                   </table>
                 </div>
-                <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{rows.length.toLocaleString(uiLocale())}{' '}{tx('records')}{rows.length !== all.length ? tx(' · total {n}', { n: all.length.toLocaleString(uiLocale()) }) : ''}{rows.length > 500 ? tx(' · showing first 500') : ''}{all.length >= LIMIT ? tx(' · only the newest {n} are read; choose a project to go further back', { n: LIMIT.toLocaleString(uiLocale()) }) : ''}</p>
+                <p className="border-t border-border px-4 py-2 text-[12px] text-muted">{rows.length.toLocaleString(uiLocale())}{' '}{tx('records')}{rows.length !== all.length ? tx(' · total {n}', { n: all.length.toLocaleString(uiLocale()) }) : ''}{[['sm:hidden', cut[0]], ['hidden sm:inline', cut[1]]].map(([c, n]) => rows.length > Number(n) && <span key={c} className={String(c)}>{tx(' · the first {n} are shown', { n: fmtNum(Number(n), 0) })}{!sp.all && <Link href={href({ all: '1' })} scroll={false} className="ms-2 text-gold hover:underline">{tx('Show more')}</Link>}</span>)}{all.length >= LIMIT ? tx(' · only the newest {n} are read; choose a project to go further back', { n: LIMIT.toLocaleString(uiLocale()) }) : ''}</p>
               </section>
             )}
           </div>
@@ -264,9 +269,10 @@ export default async function Register({ params, searchParams: sp }: { params: {
           <form action={saveReg} className="space-y-5">
             <input type="hidden" name="_r" value={r.key} />{rec && <input type="hidden" name="_id" value={rec.id} />}
             <fieldset><legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Record details')}</legend>
-              <div className="grid gap-3 sm:grid-cols-4">{short.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>
+              <div className="grid items-end gap-3 sm:grid-cols-3">{short.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>
             {long.length > 0 && <fieldset><legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Description and activities')}</legend>
-              <div className="grid gap-3 sm:grid-cols-4">{long.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>}
+              <div className="grid gap-3 sm:grid-cols-3">{long.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>}
+            {rest.length > 0 && <MoreFields cols={3} what={rest.slice(0, 4).map((f) => f.label).join(', ')} open={rest.some((f) => !!(sp as Record<string, string | undefined>)[`f_${f.key}`])}>{rest.map((fd) => <Field key={fd.key} fd={fd} />)}</MoreFields>}
             {(rec ? can.edit : can.create) ? <div className="sticky bottom-0 -mx-5 flex items-center gap-2 border-t border-border bg-surface px-5 py-3"><button className="btn-gold">{rec ? tx('Save changes') : tx('Open record')}</button><Link href={close} scroll={false} className="btn-ghost">{tx('Cancel')}</Link><span className="ms-auto text-[11px] text-muted"><span className="text-gold">*</span>{' '}{tx('required')}</span></div> : <p className="text-[12px] text-muted">{tx('You have view-only permission on this record.')}</p>}
           </form>
           {rec && can.delete && <form action={deleteReg} className="mt-2 text-end"><input type="hidden" name="_r" value={r.key} /><input type="hidden" name="_id" value={rec.id} /><DeleteButton what={recTitle} className="text-[12px] text-danger hover:underline">{tx('Delete record')}</DeleteButton></form>}

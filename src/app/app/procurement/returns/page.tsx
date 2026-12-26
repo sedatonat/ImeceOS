@@ -14,11 +14,13 @@ import { returnLate, returnLetter, returnState, returnText, RET_STATE, RET_TONE,
 import { loadReturnItems, loadReturns } from '@/lib/returns-server';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
+import MoreRows from '@/components/MoreRows';
+import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { askReturn, creditReturn, saveReturn, settleReturn, uncreditReturn } from './actions';
 
-type SP = { v?: string; p?: string; id?: string };
+type SP = { all?: string; v?: string; p?: string; id?: string };
 const GROUPS: Record<string, RetState[]> = { money: ['money', 'paper', 'use'], decide: ['decide'], goods: ['goods'], done: ['done'] };
 const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0);
 
@@ -48,7 +50,7 @@ export default async function Returns({ searchParams: sp }: { searchParams: SP }
         <div className="card">
           <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k, id: '' })} tabs={[{ k: 'money', l: tx('Money'), n: of('money').length, tone: owe.length ? 'danger' : 'muted' }, { k: 'decide', l: tx('To decide'), n: of('decide').length, tone: 'warn' }, { k: 'goods', l: tx('Goods to come'), n: of('goods').length, tone: 'info' }, { k: 'done', l: tx('Closed'), n: of('done').length, tone: 'ok' }]} /></div>
           {!rows.length ? <Empty title={view === 'money' ? tx('No money is waiting at a supplier') : view === 'decide' ? tx('Every return is decided') : tx('Nothing here')} /> : <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('What went back')}</th><th className="hidden sm:table-cell">{tx('Day')}</th><th className="hidden md:table-cell">{tx('Qty')}</th><th className="text-end">{view === 'goods' || view === 'decide' ? tx('Value of the goods') : view === 'done' ? tx('Value') : tx('Money')}</th><th className="hidden sm:table-cell">{tx('State')}</th></tr></thead>
-            <tbody>{rows.slice(0, 150).map((x) => { const { r, s } = x; return (
+            <tbody>{firstRows(rows, sp).map((x) => { const { r, s } = x; return (
               <tr key={r.doc_id} className={sel?.r.doc_id === r.doc_id ? 'bg-gold/10' : ''}>
                 <td><Link href={url({ v: view, id: r.doc_id })} scroll={false} className="font-medium hover:underline">{r.item}{r.items > 1 ? ` ${tx('and {n} more items', { n: r.items - 1 })}` : ''}</Link><div className="text-[12px] text-muted">{[r.vendor, r.number, projects.of(r.project_id)?.name].filter(Boolean).join(' · ')}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 sm:hidden"><Pill tone={RET_TONE[s]}>{RET_STATE[s]}</Pill>{text(x)}</div></td>
@@ -57,7 +59,7 @@ export default async function Returns({ searchParams: sp }: { searchParams: SP }
                 <td className="whitespace-nowrap text-end tabular-nums">{worth(r, s)}</td>
                 <td className="hidden sm:table-cell"><Pill tone={RET_TONE[s]}>{RET_STATE[s]}</Pill><div className="mt-0.5">{text(x)}</div></td>
               </tr>); })}</tbody></table></div>}
-          {rows.length > 150 && <p className="border-t border-border/60 px-4 py-2 text-[12px] text-muted">{tx('The first {n} of {total} are listed.', { n: 150, total: rows.length })}</p>}
+          <MoreRows of={rows.length} />
         </div>
       </div>
       {sel && <Panel r={sel.r} s={sel.s} />}

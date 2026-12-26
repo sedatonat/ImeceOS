@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
-import { Empty, Field, Pill, SidePanel, StatusTabs, Stepper, type Step } from '@/components/ui';
+import { Empty, Field, Pill, Select, SidePanel, StatusTabs, Stepper, type Step } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay } from '@/lib/format';
 import { numberInput } from '@/lib/number';
@@ -17,6 +17,7 @@ import { PageTitle } from '../../supply-chain/PageTitle';
 import { addList, datesFromWork, savePlan } from '../actions';
 import { DocHead, DocRow } from '../parts';
 import Needs from './Needs';
+import { only } from '@/lib/only';
 
 type SP = { p?: string; t?: string; q?: string; disc?: string; mine?: string; id?: string; activity?: string; paste?: string; all?: string };
 const PAGE = 100;
@@ -90,7 +91,7 @@ export default async function DrawingList({ searchParams: sp }: { searchParams: 
       {sp.paste && can && (
         <SidePanel title={tx('Paste a list')} sub={tx('Copy the rows from Excel, with the column titles if there are any.')} close={url({})}>
           <form action={addList} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={tx('Project')} wide required><select name="project_id" required defaultValue={cur?.id ?? ''} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+            <Field label={tx('Project')} wide required><Select name="project_id" required defaultValue={cur?.id ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
             <Field label={tx('Discipline')} hint={tx('For rows that do not say it')}><select name="discipline" className="input">{names.disciplines.map((d) => <option key={d.code} value={d.code}>{d.label}</option>)}</select></Field>
             <Field label={tx('Document type')} hint={tx('For rows that do not say it')}><select name="doc_type" defaultValue="DWG" className="input">{names.types.map((d) => <option key={d.code} value={d.code}>{d.label}</option>)}</select></Field>
             <Field label={tx('Rows')} wide required hint={tx('Titles it knows: No, Name, Discipline, Type, Area, First issue, Approval, Site, Weight. A row with only a name and one day is enough: that day is the release for the site.')}><textarea name="text" required rows={12} className="input font-mono text-[12px]" placeholder={'A blok temel planı\t15.02.2027'} /></Field>
