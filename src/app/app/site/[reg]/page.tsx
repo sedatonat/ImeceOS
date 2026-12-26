@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Columns3, Flame, Gauge, HardHat, LayoutList, ListChecks, Scale, Search, ShieldCheck, Timer, Users, Wrench } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Bar, Empty, FilterChips, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, type Tone } from '@/components/ui';
+import { Bar, Empty, FilterChips, MoreFields, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, pctText, fmtDateTimeS } from '@/lib/format';
 import { numberInput } from '@/lib/number';
-import { regByKey, type RF, type Reg } from '@/lib/registers';
+import { LATER, START, regByKey, type RF, type Reg } from '@/lib/registers';
 import { roles, isClosed, weekBuckets } from '@/lib/reg-view';
 import { loadEff } from '@/lib/perms';
 import { istDay, todayIst } from '@/lib/day';
@@ -105,10 +105,10 @@ export default async function Register({ params, searchParams: sp }: { params: {
 
   const Field = ({ fd }: { fd: RF }) => {
     // A new record can be prefilled from the address: ?yeni=1&f_title=… (e.g. "Save as lesson" on a closed NCR).
-    const raw = rec?.[fd.key] ?? (rec ? undefined : (sp as Record<string, string | undefined>)[`f_${fd.key}`]) ?? (fd.key === 'project_id' ? sp.p ?? projects?.[0]?.id : fd.type === 'date' && /requested_date|event|work|issued|walk_date|start_date|pour_date|ticket_date|sale_date|unload_date|log_date|move_date/.test(fd.key) ? today : '');
+    const raw = rec?.[fd.key] ?? (rec ? undefined : (sp as Record<string, string | undefined>)[`f_${fd.key}`]) ?? (fd.key === 'project_id' ? sp.p ?? projects?.[0]?.id : fd.type === 'date' && /requested_date|event|work|issued|walk_date|start_date|pour_date|ticket_date|sale_date|unload_date|log_date|move_date/.test(fd.key) ? today : rec ? '' : START[r.key]?.[fd.key] ?? '');
     const v = Array.isArray(raw) ? raw.join(fd.type === 'area' ? '\n' : ', ') : raw;
     const o = ref(fd);
-    const cls = fd.type === 'area' || !fd.half ? 'sm:col-span-2' : '';
+    const cls = fd.type === 'area' ? 'sm:col-span-3' : fd.half ? '' : 'sm:col-span-2';
     const ro = acc(fd.key) !== 'write' || (rec ? !can.edit : !can.create);
     return (
       <label className={`block text-[12px] text-muted ${cls}`}>{fd.label}{fd.required && <span className="text-gold"> *</span>}{ro && <span className="ms-1 text-[10px]" title={tx('You do not have write permission in this area')}>🔒</span>}
@@ -119,7 +119,9 @@ export default async function Register({ params, searchParams: sp }: { params: {
       </label>
     );
   };
-  const short = vis.filter((f) => f.type !== 'area'), long = vis.filter((f) => f.type === 'area');
+  // A new record asks for what is known now; the rest waits folded until it is needed.
+  const rest = rec ? [] : vis.filter((f) => LATER[r.key]?.includes(f.key)), now = vis.filter((f) => !rest.includes(f));
+  const short = now.filter((f) => f.type !== 'area'), long = now.filter((f) => f.type === 'area');
 
   const RowCells = ({ x }: { x: any }) => (
     <>
@@ -264,9 +266,10 @@ export default async function Register({ params, searchParams: sp }: { params: {
           <form action={saveReg} className="space-y-5">
             <input type="hidden" name="_r" value={r.key} />{rec && <input type="hidden" name="_id" value={rec.id} />}
             <fieldset><legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Record details')}</legend>
-              <div className="grid gap-3 sm:grid-cols-4">{short.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>
+              <div className="grid items-end gap-3 sm:grid-cols-3">{short.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>
             {long.length > 0 && <fieldset><legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Description and activities')}</legend>
-              <div className="grid gap-3 sm:grid-cols-4">{long.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>}
+              <div className="grid gap-3 sm:grid-cols-3">{long.map((fd) => <Field key={fd.key} fd={fd} />)}</div></fieldset>}
+            {rest.length > 0 && <MoreFields cols={3} what={rest.slice(0, 4).map((f) => f.label).join(', ')} open={rest.some((f) => !!(sp as Record<string, string | undefined>)[`f_${f.key}`])}>{rest.map((fd) => <Field key={fd.key} fd={fd} />)}</MoreFields>}
             {(rec ? can.edit : can.create) ? <div className="sticky bottom-0 -mx-5 flex items-center gap-2 border-t border-border bg-surface px-5 py-3"><button className="btn-gold">{rec ? tx('Save changes') : tx('Open record')}</button><Link href={close} scroll={false} className="btn-ghost">{tx('Cancel')}</Link><span className="ms-auto text-[11px] text-muted"><span className="text-gold">*</span>{' '}{tx('required')}</span></div> : <p className="text-[12px] text-muted">{tx('You have view-only permission on this record.')}</p>}
           </form>
           {rec && can.delete && <form action={deleteReg} className="mt-2 text-end"><input type="hidden" name="_r" value={r.key} /><input type="hidden" name="_id" value={rec.id} /><DeleteButton what={recTitle} className="text-[12px] text-danger hover:underline">{tx('Delete record')}</DeleteButton></form>}

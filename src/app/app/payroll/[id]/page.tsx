@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Props, SidePanel, Stat, StatGrid, StatusPill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
+import { needsOther } from '@/lib/approval';
 import DateField from '@/components/DateField';
 import { loadTills, tillFor } from '@/lib/cash-desk-server';
 import { fmtDateTime, fmtDay, fmtNum } from '@/lib/format';
@@ -28,6 +29,7 @@ export default async function Run({ params, searchParams }: { params: { id: stri
     fetchAll(() => supabase.from('hr_employees').select('id, reg_no, first_name, last_name')),
   ]);
   if (!run) return <div className="p-6"><Empty title={tx('Period not found or you do not have permission to view it')} /></div>;
+  const own = await needsOther(supabase, user.id, [run.status === 'calculated' ? run.calculated_by : null], 'payroll.runs.approve');
   const byId = new Map((emps ?? []).map((e) => [e.id as string, e]));
   const name = (id: string) => { const e = byId.get(id); return e ? `${e.first_name} ${e.last_name}` : '—'; };
   const rows = [...(lines ?? [])].sort((a, b) => name(a.employee_id).localeCompare(name(b.employee_id), 'tr'));
@@ -41,7 +43,7 @@ export default async function Run({ params, searchParams }: { params: { id: stri
     <div>
       <PageHead title={tx('Payroll · {period}', { period: run.period })} kicker={RUN_ST[run.status]}>
         {editable && <form action={calcRun}><input type="hidden" name="id" value={run.id} /><button className="btn-gold">{run.status === 'draft' ? tx('Calculate') : tx('Recalculate')}</button></form>}
-        {run.status === 'calculated' && canApprove && run.calculated_by !== user.id && <form action={approveRun}><input type="hidden" name="id" value={run.id} /><button className="btn-ghost">{tx('Approve')}</button></form>}
+        {run.status === 'calculated' && canApprove && !own && <form action={approveRun}><input type="hidden" name="id" value={run.id} /><button className="btn-ghost">{tx('Approve')}</button></form>}
         {run.status !== 'draft' && <a href={`/app/payroll/file?tur=aphb&run=${run.id}`} className="btn-ghost">{tx('APHB file')}</a>}
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
@@ -50,7 +52,7 @@ export default async function Run({ params, searchParams }: { params: { id: stri
           {p && <span>{tx('Parameters:')} {fmtDay(p.valid_from)} {tx('· responsible')} {p.responsible}{p.verified_at ? tx(' · verified') : tx(' · not verified')}</span>}
           {run.calculated_at && <span>{tx('Calculated: {calculated_at}', { calculated_at: fmtDateTime(run.calculated_at) })}</span>}
           {run.approved_at && <span>{tx('Approval: {approved_at}', { approved_at: fmtDateTime(run.approved_at) })}</span>}
-          {run.status === 'calculated' && run.calculated_by === user.id && <span className="text-warn">{tx('The person who calculated cannot approve; another payroll officer must approve.')}</span>}
+          {run.status === 'calculated' && own && <span className="text-warn">{tx('The person who calculated cannot approve; another payroll officer must approve.')}</span>}
           {rows.length > 0 && <a href={`/app/payroll/file?tur=csv&run=${run.id}`} className="text-gold hover:underline">{tx('Breakdown (CSV)')}</a>}
           {run.status !== 'approved' && canCalc && <form action={deleteRun}><input type="hidden" name="id" value={run.id} /><DeleteButton what={tx('Payroll · {period}', { period: run.period })} className="text-danger hover:underline" whole>{tx('Delete period')}</DeleteButton></form>}
         </div>

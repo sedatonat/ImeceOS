@@ -4,7 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail } from '@/lib/fail';
+import { otherEyes } from '@/lib/approve-alone';
 import { moneyIn, num, str } from '@/lib/form';
+import { addDays } from '@/lib/claims';
+import { creditDays } from '@/lib/pay-plan';
 import { tx } from '@/lib/tx';
 import { matchLine, pickTolerance } from '@/lib/match-tolerance';
 import { todayIst } from '@/lib/day';
@@ -39,8 +42,10 @@ export async function createInvoice(f: FormData) {
   if (!po_id) fail(tx('Select an order.'));
   const { data: po } = await supabase.from('v_po').select('id, vendor_id, currency, status, job_no').eq('id', po_id!).single();
   if (!po || po.status !== 'approved') fail(tx('An invoice can only be entered against an approved order.'));
-  const { data: prj } = await supabase.from('projects').select('id').eq('job_no', po!.job_no).maybeSingle();
-  const { data, error } = await supabase.from('invoices').insert({ po_id, vendor_id: po!.vendor_id, project_id: prj?.id ?? null, currency: po!.currency, invoice_no: str(f, 'invoice_no'), invoice_date: str(f, 'invoice_date'), due_date: str(f, 'due_date'), notes: str(f, 'notes') }).select('id').single();
+  const [{ data: prj }, { data: firm }] = await Promise.all([supabase.from('projects').select('id').eq('job_no', po!.job_no).maybeSingle(), supabase.from('vendors').select('payment_terms').eq('id', po!.vendor_id).maybeSingle()]);
+  // No due date typed: the supplier's days of credit give it, when the card names them.
+  const on = str(f, 'invoice_date'), days = creditDays(firm?.payment_terms), due = str(f, 'due_date') ?? (on && days !== null ? addDays(on, days) : null);
+  const { data, error } = await supabase.from('invoices').insert({ po_id, vendor_id: po!.vendor_id, project_id: prj?.id ?? null, currency: po!.currency, invoice_no: str(f, 'invoice_no'), invoice_date: on, due_date: due, notes: str(f, 'notes') }).select('id').single();
   if (error) fail(error.code === '23505' ? tx('The same invoice number is already recorded for this vendor (duplicate invoice).') : error.message);
   // open quantity = received into warehouse − invoiced
   const { data: m } = await supabase.from('v_match').select('*').eq('po_id', po_id!);
@@ -92,7 +97,7 @@ export async function setInvoiceStatus(f: FormData) {
   const { data: before } = await supabase.from('invoices').select('status').eq('id', id).single();
   if (to === 'approved' && before && !['approved', 'paid'].includes(before.status)) await recalcInvoice(supabase, id);
   const { data: inv } = await supabase.from('invoices').select('status, created_by').eq('id', id).single();
-  if (to === 'approved' && inv?.created_by === user.id) fail(tx('Segregation of duties: the person who created the invoice cannot approve it.'));
+  if (to === 'approved') await otherEyes(supabase, user.id, [inv?.created_by], 'maliyet.invoices.decide', tx('Segregation of duties: the person who created the invoice cannot approve it.'));
   if (to === 'approved' && inv?.status === 'exception' && !str(f, 'reason')) fail(tx('Enter a reason to approve an invoice with exceptions (invoiced more than received, or price variance).'));
   const patch: any = { status: to };
   if (to === 'paid') patch.paid_date = str(f, 'paid_date') ?? todayIst();
@@ -139,7 +144,7 @@ export async function setHakedisStatus(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id')!, to = str(f, 'to')!;
   const { data: h } = await supabase.from('hakedis').select('status, created_by').eq('id', id).single();
-  if (to === 'approved' && h?.created_by === user.id) fail(tx('Segregation of duties: the preparer cannot approve the progress payment.'));
+  if (to === 'approved') await otherEyes(supabase, user.id, [h?.created_by], 'maliyet.hakedis.decide', tx('Segregation of duties: the preparer cannot approve the progress payment.'));
   const { error } = await supabase.from('hakedis').update({ status: to }).eq('id', id);
   if (error) fail(error.message);
   revalidatePath(`/app/cost/progress-payments/${id}`); revalidatePath('/app/cost/progress-payments');

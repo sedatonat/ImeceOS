@@ -30,7 +30,7 @@ export default async function Faturalar({ searchParams }: { searchParams: { s?: 
             {lists.map(([l, list]) => list.length > 0 && <optgroup key={l} label={l}>{list.map((p) => <option key={p.id} value={p.id}>{p.number} · {p.vendor_name}</option>)}</optgroup>)}</select>
           <input name="invoice_no" required placeholder={tx('Invoice no. *')} className="input" />
           <label className="block text-[12px] text-muted">{tx('Invoice date')}<DateField name="invoice_date" required defaultValue={today} className="input mt-1" /></label>
-          <label className="block text-[12px] text-muted">{tx('Due date')}<DateField name="due_date" className="input mt-1" /></label>
+          <label className="block text-[12px] text-muted">{tx('Due date')}<DateField name="due_date" className="input mt-1" /><span className="mt-1 block">{tx('Left empty, it follows the supplier\'s days of credit.')}</span></label>
           <input name="notes" placeholder={tx('Note')} className="input" />
           <button className="btn-gold w-full">{tx('Save and match')}</button>
           <p className="text-[12px] text-muted">{tx('Lines are proposed from the quantity received but not yet invoiced, at the order price. If the quantity exceeds what was received or the price deviates by more than 1%, the invoice becomes “Exception”.')}</p>

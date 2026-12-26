@@ -11,7 +11,9 @@ export async function buildChain(supabase: SupabaseClient, docType: 'mr' | 'po' 
 }
 
 /** "Not your own order" does not hold where nobody else could decide, as in a firm of one or two people. */
-export const alone = async (supabase: SupabaseClient, role: string) => !!(await supabase.rpc('approval_alone', { p_role: role, p_perm: null })).data;
+export const alone = async (supabase: SupabaseClient, role: string | null, perm: string | null = null) => !!(await supabase.rpc('approval_alone', { p_role: role, p_perm: perm })).data;
+/** For a page: the reader prepared this and somebody else has to decide on it. Asks the database only about the reader's own records. */
+export const needsOther = async (supabase: SupabaseClient, me: string, makers: (string | null | undefined)[], perm: string) => makers.includes(me) && !(await alone(supabase, null, perm));
 
 /** May this user approve for this role? A role holder, their delegate or (when nobody holds the role) an admin. */
 export async function canAct(supabase: SupabaseClient, userId: string, isAdmin: boolean, role: string) {

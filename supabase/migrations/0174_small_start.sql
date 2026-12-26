@@ -120,15 +120,24 @@ begin
 end $$;
 
 -- ───────── One or two people ─────────
-create or replace function public.core_single() returns boolean
-language sql stable security definer set search_path = public as $$
-  select (select count(*) from org_members m join profiles p on p.id = m.user_id and p.status = 'active' where m.org_id = current_org() and m.status = 'active' and m.kind = 'member') = 1
-$$;
--- "Another person must receive the goods" cannot hold where there is no other person.
-do $do$ declare d text := pg_get_functiondef('public.wh_receipt_sod_guard()'::regprocedure); a text := 'if v_po is null then return new; end if;'; begin
-  if position('core_single' in d) = 0 then
-    if position(a in d) = 0 then raise exception 'patch: wh_receipt_sod_guard'; end if;
-    execute replace(d, a, 'if v_po is null or core_single() then return new; end if;'); end if;
+-- Nobody decides on what they prepared themselves, except where nobody else could: a firm of one person would stand still.
+do $do$ declare r record; d text; begin
+  for r in select * from (values
+    ('fin_guard_approval', 'is_org_admin(v_org)) then', 'is_org_admin(v_org)) and not approval_alone(null, ''maliyet.'' || tg_table_name || ''.decide'') then'),
+    ('fin_invoice_sod', 'new.created_by = auth.uid() then', 'new.created_by = auth.uid() and not approval_alone(null, ''maliyet.invoices.decide'') then'),
+    ('wh_receipt_sod_guard', 'if po_user_involved(v_po, auth.uid()) or po_user_involved(v_po, d.created_by) then', 'if (po_user_involved(v_po, auth.uid()) or po_user_involved(v_po, d.created_by)) and not approval_alone(null, ''warehouse.stock_docs.create'') then'),
+    ('wh_count_guard', 'if u = old.created_by or u = old.submitted_by then', 'if (u = old.created_by or u = old.submitted_by) and not approval_alone(null, ''warehouse.stock_doc_approvals.decide'') then'),
+    ('hse_ra_guard', 'if new.prepared_by = auth.uid() then', 'if new.prepared_by = auth.uid() and not approval_alone(null, ''hse.hse_risk_assessments.decide'') then'),
+    ('vendor_prequal_guard', 'if auth.uid() = old.created_by then', 'if auth.uid() = old.created_by and not approval_alone(null, ''procurement.prequal.decide'') then'),
+    ('proc_deviation_guard', 'if auth.uid() = old.requested_by then', 'if auth.uid() = old.requested_by and not approval_alone(null, ''procurement.deviations.approve'') then'),
+    ('pr_run_guard', 'if old.calculated_by = auth.uid() then', 'if old.calculated_by = auth.uid() and not approval_alone(null, ''payroll.runs.approve'') then'),
+    ('qc_inspection_guard', 'new.hold_override_by = auth.uid() and not is_admin() then', 'new.hold_override_by = auth.uid() and not is_admin() and not approval_alone(null, ''qaqc.qc_holds.decide'') then')
+  ) x(fn, was, now) loop
+    d := pg_get_functiondef(('public.' || r.fn)::regproc);
+    if position(r.now in d) = 0 then
+      if position(r.was in d) = 0 then raise exception 'patch: %', r.fn; end if;
+      execute replace(d, r.was, r.now); end if;
+  end loop;
 end $do$;
 do $do$ declare q text := pg_get_expr((select polqual from pg_policy where polrelid = 'public.exp_claims'::regclass and polname = 'decide'), 'public.exp_claims'::regclass); begin
   if position('approval_alone' in q) = 0 then
@@ -183,7 +192,7 @@ begin
 end $$;
 
 revoke all on function public.approval_chain(uuid, text), public.approval_write(uuid, text, jsonb), public.approval_one_step(uuid), public.approval_renew(uuid, text, text[]), public.core_start(uuid), public.core_start_size() from public, anon, authenticated;
-revoke all on function public.approval_steps(text), public.approval_set(text, text, jsonb), public.core_leads(), public.core_single(), public.core_first_steps() from public, anon;
-grant execute on function public.approval_steps(text), public.approval_set(text, text, jsonb), public.core_leads(), public.core_single(), public.core_first_steps() to authenticated, service_role;
+revoke all on function public.approval_steps(text), public.approval_set(text, text, jsonb), public.core_leads(), public.core_first_steps() from public, anon;
+grant execute on function public.approval_steps(text), public.approval_set(text, text, jsonb), public.core_leads(), public.core_first_steps() to authenticated, service_role;
 
 insert into ops.schema_versions(version) values ('0174_small_start') on conflict do nothing;

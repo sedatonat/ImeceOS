@@ -2,12 +2,15 @@ import Link from 'next/link';
 import { hakedisStamp } from '@/lib/stale';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
+import { Section, StatusPill, Stepper, flowSteps, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { hakedisCalc } from '@/lib/cost';
 import { saveHakedis, setHakedisStatus } from '../../actions';
 import PayDocs from '@/components/PayDocs';
+import PayForm from '@/components/PayForm';
+import { needsOther } from '@/lib/approval';
+import { loadTills } from '@/lib/cash-desk-server';
 import { payDocs } from '@/lib/payment-docs';
 import { tx, L } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
@@ -15,7 +18,7 @@ import { numberInput } from '@/lib/number';
 const ST: Record<string, string> = L({ draft: 'Draft', waiting: 'In approval', approved: 'Approved', paid: 'Paid' });
 
 export default async function Hakedis({ params }: { params: { id: string } }) {
-  const { supabase } = await requireActive();
+  const { supabase, user } = await requireActive();
   const { data: h } = await supabase.from('hakedis').select('*, po(id, number, title, currency, vendor_id, project_id, vendors(name))').eq('id', params.id).maybeSingle();
   if (!h) notFound();
   const [{ data: lines }, { data: all }] = await Promise.all([
@@ -33,7 +36,12 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
   const c = hakedisCalc((lines ?? []) as any, h as any, cumEx(h.period_no), prevPayableCum);
   const draft = h.status === 'draft';
   const firm = (h as any).po as { vendor_id: string | null; project_id: string | null } | null;
-  const docs = h.status === 'paid' || !firm ? null : await payDocs(supabase, [firm]);
+  const [docs, own, { data: pay }, cash] = await Promise.all([
+    h.status === 'paid' || !firm ? null : payDocs(supabase, [firm]),
+    needsOther(supabase, user.id, [h.status === 'waiting' ? h.created_by : null], 'maliyet.hakedis.decide'),
+    h.status === 'approved' ? supabase.from('v_payables').select('paid, open_amount').eq('id', h.id).maybeSingle() : { data: null },
+    h.status === 'approved' ? loadTills(supabase) : [],
+  ]);
   const cur = (h as any).po?.currency ?? '';
   const N = (v: number) => fmtMoney(v);
   return (
@@ -41,11 +49,11 @@ export default async function Hakedis({ params }: { params: { id: string } }) {
       <PageHead title={tx('Progress payment {period_no} · {number}', { period_no: h.period_no, number: (h as any).po?.number })} back={{ href: '/app/cost/progress-payments', label: tx('Progress payments') }} status={<StatusMark s={h.status} label={ST[h.status]} />}
         meta={<><span className="font-medium text-ink">{(h as any).po?.vendors?.name ?? ''}</span><span>{(h as any).po?.title ?? ''}</span><span>{tx('Period end {period_end}', { period_end: fmtDate(h.period_end) })}</span></>}>
         {h.status === 'draft' && <form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="waiting" /><button className="btn-gold">{tx('Send for approval')}</button></form>}
-        {h.status === 'waiting' && <><form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">{tx('Approve')}</button></form><form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Send back for correction')}</button></form></>}
-        {h.status === 'approved' && <form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="paid" /><button className="btn-gold">{tx('Paid')}</button></form>}
+        {h.status === 'waiting' && <>{own ? <span className="self-center text-[13px] text-muted">{tx('You prepared this progress payment, so somebody else approves it.')}</span> : <form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold">{tx('Approve')}</button></form>}<form action={setHakedisStatus}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Send back for correction')}</button></form></>}
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={flowSteps(Object.entries(ST) as [string, string][], h.status)} /></div>
       {docs && <div className="px-4 pt-4 sm:px-6"><PayDocs docs={docs.of(firm!.vendor_id, firm!.project_id)} vendorId={firm!.vendor_id} error={docs.error} /></div>}
+      {h.status === 'approved' && pay && <div className="px-4 pt-4 sm:px-6"><Section title={tx('Payment')} sub={Number(pay.paid) ? tx('{a} already paid', { a: N(pay.paid) }) : undefined}><PayForm kind="hakedis" id={h.id} open={Number(pay.open_amount)} currency={cur} cash={cash} main /></Section></div>}
       <form action={saveHakedis} className="space-y-4 p-4 sm:p-6">
         <input type="hidden" name="id" value={h.id} />
         <input type="hidden" name="_stamp" value={await hakedisStamp(supabase, h.id)} />

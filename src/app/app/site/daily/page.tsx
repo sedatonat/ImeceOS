@@ -8,6 +8,7 @@ import { saveDaily } from '../actions';
 import { Field, SDot, StatusPill, SectionBar, type Tone } from '@/components/ui';
 import { withOk } from '@/lib/fail';
 import { only } from '@/lib/only';
+import { todayIst } from '@/lib/day';
 
 /** New report: saved with its own action (site/actions.ts); the common success banner shows on return. */
 async function createDaily(f: FormData) {
@@ -24,7 +25,12 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
   const { supabase } = await requireActive();
   let q: any = supabase.from('daily_reports').select('id, project_id, report_date, weather, work_stopped_hours, status, projects(job_no)').order('report_date', { ascending: false }).limit(200);
   if (searchParams.p) q = q.eq('project_id', searchParams.p);
-  const [{ data: rows }, { data: projects }, { data: ts }] = await Promise.all([q, supabase.from('projects').select('id, job_no, name').order('job_no'), supabase.from('timesheets').select('project_id, work_date, headcount, hours, overtime_hours').limit(5000)]);
+  const [{ data: rows }, { data: projects }] = await Promise.all([q, supabase.from('projects').select('id, job_no, name').order('job_no')]);
+  // The people of the days on the list only: the whole register is far longer than one answer.
+  const oldest = rows?.[rows.length - 1]?.report_date;
+  let t: any = supabase.from('timesheets').select('project_id, work_date, headcount, hours, overtime_hours').gte('work_date', oldest ?? todayIst()).order('id').limit(20000);
+  if (searchParams.p) t = t.eq('project_id', searchParams.p);
+  const { data: ts } = (oldest ? await t : { data: [] }) as { data: { project_id: string; work_date: string; headcount: number; hours: number; overtime_hours: number }[] | null };
   const mh = (p: string, d: string) => (ts ?? []).filter((t) => t.project_id === p && t.work_date === d).reduce((a, t) => a + t.headcount * (Number(t.hours) + Number(t.overtime_hours)), 0);
   // Board item 44 remainder: calendar strip — last 21 days in the selected project; "missing" if there is no report (except Sunday).
   const sel = searchParams.p ?? projects?.[0]?.id;
@@ -32,23 +38,25 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
   const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Istanbul' }));
   const days = Array.from({ length: 21 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - (20 - i)); return d; });
   const byDay = new Map((rows ?? []).filter((r: any) => r.project_id === sel).map((r: any) => [r.report_date, r]));
-  const missing = days.filter((d) => d.getDay() !== 0 && iso(d) < iso(today) && !byDay.has(iso(d))).length;
+  // Days count as missing from the first report on: a project that has just started owes nothing for the weeks before.
+  const began = Array.from(byDay.keys()).sort()[0] as string | undefined, owed = (d: Date) => d.getDay() !== 0 && iso(d) < iso(today) && !!began && iso(d) > began && !byDay.has(iso(d));
+  const missing = days.filter(owed).length;
   const hc = (p: string, d: string) => (ts ?? []).filter((t) => t.project_id === p && t.work_date === d).reduce((a, t) => a + t.headcount, 0);
   return (
     <div>
       <PageHead title={tx('Daily site report')} kicker={tx('Weather · manpower · equipment · work done · delay · incident · visitor · tomorrow\'s plan')} />
       <div className="px-4 pt-4 sm:px-6 sm:pt-6">
         <section className="card overflow-hidden">
-          <SectionBar title={tx('Last 21 days')} sub={missing ? tx('Report missing on {v0} working days · click a day: open the report or create one with that date', { v0: missing }) : tx('All working days have a report')}
+          <SectionBar title={tx('Last 21 days')} sub={!began ? tx('No reports yet.') : missing ? tx('Report missing on {v0} working days · click a day: open the report or create one with that date', { v0: missing }) : tx('All working days have a report')}
             action={<form className="flex items-center gap-2"><select name="p" defaultValue={sel} className="input !w-56 !py-1 text-[12px]">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select><button className="btn-ghost !py-1 text-[12px]">{tx('Show')}</button></form>} />
           <div className="flex gap-1.5 overflow-x-auto p-3">
             {days.map((d) => {
               const k = iso(d), r: any = byDay.get(k), sun = d.getDay() === 0, fut = k > iso(today), isToday = k === iso(today);
               const st = r ? DST[r.status] ?? [r.status, 'info' as Tone] : null;
               const href = r ? `/app/site/daily/${r.id}` : `/app/site/daily?p=${sel ?? ''}&d=${k}`;
-              const tone: Tone = st ? st[1] : sun || fut || isToday ? 'muted' : 'danger';
+              const tone: Tone = st ? st[1] : owed(d) ? 'danger' : 'muted';
               return (
-                <a key={k} href={href} title={`${fmtDate(k)} · ${st ? st[0] : sun ? tx('Sunday') : fut ? '' : tx('No report')}`}
+                <a key={k} href={href} title={`${fmtDate(k)} · ${st ? st[0] : sun ? tx('Sunday') : owed(d) ? tx('No report') : ''}`}
                   className={`flex w-12 shrink-0 flex-col items-center gap-1 rounded-xl border py-2 text-center transition hover:border-layer/60 ${isToday ? 'border-layer bg-surface' : 'border-border'} ${sun ? 'opacity-50' : ''}`}>
                   <span className="font-mono text-[10px] uppercase text-muted">{WD[d.getDay()]}</span>
                   <span className="num text-[15px] font-semibold">{d.getDate()}</span>

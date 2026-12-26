@@ -3,6 +3,7 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import { Empty, Pill, Section, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
+import { needsOther } from '@/lib/approval';
 import { amountInput, fmtDateTime } from '@/lib/format';
 import { BCH_KIND_TR, COST_TYPES, ctName, loadProjects, STATUS_TR } from '@/lib/finance';
 import { Help, N0, ProjectBar } from '../nav';
@@ -32,6 +33,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
   const tot = (rows ?? []).reduce((a, r) => a + Number(r.original_amount), 0);
   const durum = searchParams.durum ?? 'all';
   const list = (chg ?? []).filter((c) => durum === 'all' || c.status === durum);
+  const own = await needsOther(supabase, user.id, list.filter((c) => c.status === 'pending').map((c) => c.created_by), 'maliyet.fin_budget_changes.change');
   const cnt = (s: string) => (chg ?? []).filter((c) => c.status === s).length;
   const lines = Array.from({ length: 6 });
   return (
@@ -102,7 +104,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
           </Section>
           <StatusTabs cur={durum} href={(k) => `/app/cost/budget?p=${pid}&sekme=degisiklik&durum=${k}`} tabs={[{ k: 'all', l: tx('All'), n: chg?.length }, { k: 'pending', l: tx('Pending approval'), n: cnt('pending'), tone: 'warn' }, { k: 'draft', l: tx('Draft'), n: cnt('draft') }, { k: 'approved', l: tx('Approved'), n: cnt('approved'), tone: 'ok' }, { k: 'rejected', l: tx('Rejected'), n: cnt('rejected'), tone: 'danger' }]} />
           <div className="space-y-3">
-            {list.map((c) => { const ls = (c.fin_budget_change_lines ?? []) as any[]; const sum = ls.reduce((a, l) => a + Number(l.amount), 0); const mine = c.created_by === user.id; return (
+            {list.map((c) => { const ls = (c.fin_budget_change_lines ?? []) as any[]; const sum = ls.reduce((a, l) => a + Number(l.amount), 0); const mine = own && c.created_by === user.id; return (
               <div key={c.id} className="card">
                 <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-4 py-3">
                   <span className="code text-gold">{c.number}</span><span className="font-semibold">{c.title}</span><StatusPill s={c.status} label={STATUS_TR[c.status]} /><span className="chip">{BCH_KIND_TR[c.kind]}</span>

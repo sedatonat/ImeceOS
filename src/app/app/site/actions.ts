@@ -3,7 +3,8 @@ import { tx } from '@/lib/tx';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
-import { fail } from '@/lib/fail';
+import { fail, ok } from '@/lib/fail';
+import { alone } from '@/lib/approval';
 import { str, num } from '@/lib/form';
 import { regByKey } from '@/lib/registers';
 import { loadEff } from '@/lib/perms';
@@ -45,6 +46,7 @@ export async function saveReg(f: FormData) {
   if (r.key === 'iklim' && row.status === 'action' && !row.notes) fail(tx('The action taken must be written for an out-of-limit record.'));
   if (r.key === 'ncr' && row.status === 'closed' && !row.closed_date) row.closed_date = todayIst();
   if (r.key === 'arac' && !row.carrier_id && row.vehicle_type !== 'own' && row.status && !['to_order', 'cancelled'].includes(row.status)) fail(tx('A carrier company must be selected for an ordered vehicle (if it is our own vehicle, vehicle type "Own vehicle").'));
+  if (!id) for (const k of Object.keys(row)) if (row[k] === null) delete row[k]; // an empty box of a new record is no answer: the column keeps its own start value
   const { data, error } = id ? await supabase.from(r.table).update(row).eq('id', id).select('id').single() : await supabase.from(r.table).insert(row).select('id').single();
   if (error) fail(error.code === '23505' ? tx('This number is already registered.') : error.message);
   revalidatePath(`/app/site/${r.key}`);
@@ -125,7 +127,11 @@ export async function delDailyLine(f: FormData) {
 }
 export async function setDailyStatus(f: FormData) {
   const { supabase } = await requireActive();
-  const { error } = await supabase.from('daily_reports').update({ status: str(f, 'to') }).eq('id', str(f, 'id')!);
-  if (error) fail(error.message);
-  revalidatePath(`/app/site/daily/${str(f, 'id')}`);
+  const id = str(f, 'id')!, to = str(f, 'to')!, set = async (status: string) => { const { error } = await supabase.from('daily_reports').update({ status }).eq('id', id); if (error) fail(error.message); };
+  await set(to);
+  // Where nobody else could sign the report off, sending it is enough.
+  const done = to === 'submitted' && (await alone(supabase, null, 'saha.daily_reports.change'));
+  if (done) await set('approved');
+  revalidatePath(`/app/site/daily/${id}`);
+  ok(done ? tx('Report signed off. Nobody else signs it here, so sending was enough.') : to === 'submitted' ? tx('Report sent; awaiting approval.') : to === 'approved' ? tx('Report approved.') : tx('Report moved back to draft.'));
 }

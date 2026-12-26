@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
 import { Empty, Pill, Section, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
+import { needsOther } from '@/lib/approval';
 import { fmtDateTime } from '@/lib/format';
 import { addMonths, ADJ_TR, fxHistory, loadCost, loadProjects, resolveCur, loadRevenue, rollup, thisMonth, totals, wip } from '@/lib/finance';
 import { Help, N0, P0, ProjectBar } from '../nav';
@@ -34,7 +35,7 @@ export default async function CVR({ searchParams }: { searchParams: { p?: string
     v = { cost: T.act, costAdj, adjCost: T.act + costAdj, value: rev.billed, valueAdj, adjValue: rev.billed + valueAdj, margin: rev.billed + valueAdj - (T.act + costAdj), revised_budget: T.rb, eac: T.eac, revenue: rev.revised, forecastMargin: w.margin, earned: w.earned, overUnder: w.overUnder, pct: w.pct };
   }
   const mPct = v.adjValue ? v.margin / v.adjValue : 0, fPct = v.revenue ? v.forecastMargin / v.revenue : 0;
-  const prep = !!per?.prepared_by, mine = per?.prepared_by === user.id;
+  const prep = !!per?.prepared_by, mine = await needsOther(supabase, user.id, [per?.prepared_by], 'maliyet.fin_budget_changes.change');
   const months = Array.from({ length: 12 }, (_, i) => addMonths(thisMonth(), -i));
   return (
     <div>

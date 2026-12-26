@@ -9,6 +9,7 @@ import { readNumber } from '@/lib/form-number';
 import { DOC } from './meta';
 import { tellSender } from '@/lib/decided';
 import { fail, ok } from '@/lib/fail';
+import { otherEyes } from '@/lib/approve-alone';
 import { todayIst } from '@/lib/day';
 import { orgPath } from '@/lib/storage-path';
 
@@ -344,7 +345,7 @@ export async function decideCount(f: FormData) {
   const ok = str(f, 'decision') === 'approved';
   const { data: c } = await supabase.from('cycle_counts').select('status, created_by, submitted_by').eq('id', id).single();
   if (c?.status !== 'counted') fail(tx('Only a count submitted for approval can be approved / returned.'));
-  if (ok && (c?.created_by === user.id || c?.submitted_by === user.id)) fail(tx('Segregation of duties: whoever opened / counted cannot approve.'));
+  if (ok) await otherEyes(supabase, user.id, [c?.created_by, c?.submitted_by], 'warehouse.stock_doc_approvals.decide', tx('Segregation of duties: whoever opened / counted cannot approve.'));
   const { error } = await supabase.from('cycle_counts').update({ status: ok ? 'closed' : 'open' }).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, ok ? 'count_approve' : 'count_return', id);
@@ -363,7 +364,7 @@ export async function saveMinStock(f: FormData) {
 export async function approveMinStock(f: FormData) {
   const { supabase, user } = await requireActive();
   const { data: r } = await supabase.from('min_stock').select('requested_by').eq('id', str(f, 'id')!).single();
-  if (r?.requested_by === user.id) fail(tx('Segregation of duties: whoever defined the rule cannot approve it (the cost unit approves).'));
+  await otherEyes(supabase, user.id, [r?.requested_by], 'maliyet.fin_budget_changes.change', tx('Segregation of duties: whoever defined the rule cannot approve it (the cost unit approves).'));
   const { error } = await supabase.from('min_stock').update({ status: str(f, 'to') === 'approved' ? 'approved' : 'draft', approved_by: user.id, approved_at: new Date().toISOString() }).eq('id', str(f, 'id')!);
   if (error) fail(error.message);
   revalidatePath('/app/warehouse/minimum');

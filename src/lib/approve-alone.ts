@@ -1,6 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { alone, canAct } from './approval';
+import { alone, canAct, needsOther } from './approval';
 import { fail } from './fail';
+
+/** Nobody decides on what they prepared themselves, except where nobody else has the right. The database holds the same rule. */
+export async function otherEyes(supabase: SupabaseClient, userId: string, makers: (string | null | undefined)[], perm: string, message: string) {
+  if (await needsOther(supabase, userId, makers, perm)) fail(message);
+}
 
 /**
  * Where nobody but the sender could decide, sending is the approval: a second press would add nothing (a firm of one person).

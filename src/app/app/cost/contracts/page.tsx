@@ -5,6 +5,7 @@ import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
 import { Empty, MoreFields, Props, Section, SidePanel, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
+import { needsOther } from '@/lib/approval';
 import { amountInput, fmtDate, pctText } from '@/lib/format';
 import { COST_TYPES, ctName, escWeights, fxTo, loadProjects, loadRevenue, resolveCur, STATUS_TR } from '@/lib/finance';
 import { Help, N0, Nz, P0, ProjectBar } from '../nav';
@@ -63,6 +64,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
   const openCo = searchParams.co ? rev.cos.find((c: any) => c.id === searchParams.co) : null;
   const openCoLines = openCo ? (await supabase.from('fin_prime_co_lines').select('*').eq('co_id', openCo.id).order('wps_code').order('id')).data ?? [] : [];
   const openCco = searchParams.cco ? (ccos.find((c) => c.id === searchParams.cco) ?? (await supabase.from('fin_commitment_cos').select('*, po(number, title, currency), fin_commitment_co_lines(*)').eq('id', searchParams.cco).order('wps_code', { referencedTable: 'fin_commitment_co_lines' }).order('id', { referencedTable: 'fin_commitment_co_lines' }).maybeSingle()).data) : null;
+  const ownCco = await needsOther(supabase, user.id, [openCco?.created_by], 'maliyet.hakedis.decide');
   const pcoTabs = searchParams.durum ?? 'all';
   const pcoList = rev.cos.filter((c: any) => pcoTabs === 'all' || c.status === pcoTabs || (pcoTabs === 'open' && ['draft', 'submitted', 'pending'].includes(c.status)));
 
@@ -219,7 +221,7 @@ export default async function Sozlesmeler({ searchParams }: { searchParams: { p?
           <p className="mt-3 text-end text-[13px]">{tx('Total')} <b className="tabular-nums">{N0((openCco.fin_commitment_co_lines ?? []).reduce((a: number, l: any) => a + Number(l.amount), 0))}</b> {openCco.po?.currency}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             {openCco.status === 'draft' && <form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="pending" /><button className="btn-gold">{tx('Send for approval')}</button></form>}
-            {openCco.status === 'pending' && <><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold" disabled={openCco.created_by === user.id} title={openCco.created_by === user.id ? tx('The preparer cannot approve') : ''}>{tx('Approve')}</button></form><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Reject')}</button></form></>}
+            {openCco.status === 'pending' && <><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="approved" /><button className="btn-gold" disabled={ownCco} title={ownCco ? tx('The preparer cannot approve') : ''}>{tx('Approve')}</button></form><form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="rejected" /><button className="btn-danger">{tx('Reject')}</button></form></>}
             {['pending', 'rejected'].includes(openCco.status) && <form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="draft" /><button className="btn-ghost">{tx('Return to draft')}</button></form>}
             {!['approved', 'void'].includes(openCco.status) && <form action={setCcoStatus}><input type="hidden" name="id" value={openCco.id} /><input type="hidden" name="to" value="void" /><ConfirmButton title={tx('Cancel “{a}”?', { a: openCco.number })} message={tx('It stays in the list as cancelled.')} confirmLabel={tx('Yes, cancel it')} className="text-[12px] text-muted hover:text-danger">{tx('Cancel record')}</ConfirmButton></form>}
           </div>

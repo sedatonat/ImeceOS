@@ -1,3 +1,4 @@
+import { needsOther } from '@/lib/approval';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Pill, StatusTabs, FilterChips } from '@/components/ui';
@@ -29,6 +30,7 @@ export default async function Deviations({ searchParams }: { searchParams: { dur
   const who = (id?: string | null) => { const p = (people ?? []).find((x: any) => x.id === id); return p ? displayName(p) : '—'; };
   const all = (rows ?? []).filter((r: any) => !q || `${r.po?.number} ${r.po?.title} ${r.po?.vendors?.name} ${r.justification}`.toLowerCase().includes(q));
   const list = cur === 'all' ? all : all.filter((r: any) => r.status === cur);
+  const own = await needsOther(supabase, user.id, list.filter((r: any) => r.status === 'pending').map((r: any) => r.requested_by), 'procurement.deviations.approve');
   const n = (k: string) => all.filter((r: any) => r.status === k).length;
   const href = (k: string) => `/app/orders/deviations?durum=${k}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
   const tone = (s: string) => (s === 'approved' ? 'ok' : s === 'rejected' ? 'danger' : 'warn') as any;
@@ -59,7 +61,7 @@ export default async function Deviations({ searchParams }: { searchParams: { dur
                   <td className="text-[12px]">{r.justification}</td>
                   <td className="text-[12px]">{who(r.requested_by)}<span className="block text-muted">{fmtDate(r.created_at)}</span></td>
                   <td className="text-[12px]"><Pill tone={tone(r.status)}>{STATUS.find((x) => x[0] === r.status)?.[1]}</Pill>{r.decided_by && <span className="block text-muted">{who(r.decided_by)} · {fmtDate(r.decided_at)}{r.decision_note ? ` · ${r.decision_note}` : ''}</span>}</td>
-                  <td>{r.status === 'pending' && canApprove && r.requested_by !== user.id && (
+                  <td>{r.status === 'pending' && canApprove && !(own && r.requested_by === user.id) && (
                     <form action={decideDeviation} className="flex flex-wrap gap-1"><input type="hidden" name="id" value={r.id} /><input name="decision_note" placeholder={tx('Note (required to reject)')} className="input !py-1 text-[12px]" />
                       <button name="status" value="approved" className="btn-gold !py-1 text-[12px]">{tx('Approve')}</button><button name="status" value="rejected" className="btn-ghost !py-1 text-[12px]">{tx('Reject')}</button></form>
                   )}</td>

@@ -1,3 +1,4 @@
+import { needsOther } from '@/lib/approval';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Pill } from '@/components/ui';
 import DateField from '@/components/DateField';
@@ -76,6 +77,7 @@ export async function Prequalification({ supabase, vendorId, userId }: { supabas
   const label = (k: string) => PREQUAL_CHECKS.find((x) => x[0] === k)?.[1] ?? k;
   const resLabel = (k: string) => PREQUAL_RESULTS.find((x) => x[0] === k)?.[1] ?? k;
   const open = (pq ?? []).find((p: any) => p.result === 'pending');
+  const own = await needsOther(supabase, userId, [open?.created_by], 'procurement.prequal.decide');
   const tone = (r: string) => (r === 'approved' ? 'ok' : r === 'conditional' ? 'warn' : r === 'rejected' ? 'danger' : 'muted') as any;
   return (
     <section className="card space-y-3 p-4">
@@ -100,7 +102,7 @@ export async function Prequalification({ supabase, vendorId, userId }: { supabas
               <button className="btn-ghost w-full">{tx('Save checks')}</button>
             </form>
             <p className="text-[12px]">{tx('Suggested result')}: <b>{sug === 'incomplete' ? tx('Incomplete: fill every check') : resLabel(sug)}</b></p>
-            {canDecide && open.created_by !== userId ? (
+            {canDecide && !own ? (
               <form action={decidePrequal} className="space-y-1">
                 <input type="hidden" name="id" value={open.id} /><input type="hidden" name="vendor_id" value={vendorId} />
                 <select name="result" defaultValue={sug === 'incomplete' ? '' : sug} className="input"><option value="">{tx('Decision…')}</option>{PREQUAL_RESULTS.filter(([k]) => k !== 'pending').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
