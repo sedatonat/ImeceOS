@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, Props, Select, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { addDays, dayDiff } from '@/lib/claims';
 import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
@@ -71,7 +71,7 @@ export default async function Loads({ searchParams: sp }: { searchParams: SP }) 
       <SidePanel wide title={tx('Truckload {n}', { n: b.number })} sub={[projects.of(b.project_id)?.name, tx('{n} pieces, {w}', { n: mine.n, w: kilos(mine.kg) })].filter(Boolean).join(' · ')} close={url({ v: view })} actions={can && st !== 'here' && !edit && <Link href={`${at}&edit=1`} scroll={false} className="btn-ghost">{tx('Edit')}</Link>}>
         {edit ? <form action={saveLoad} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={b.id} />
           <Field label={tx('Planned for')}><DateField name="planned_on" defaultValue={b.planned_on ?? ''} /></Field><Field label={tx('Number plate')}><input name="plate" maxLength={40} defaultValue={b.plate ?? ''} className="input" /></Field><Field label={tx('Driver')}><input name="driver" maxLength={120} defaultValue={b.driver ?? ''} className="input" /></Field>
-          {(gate?.length ?? 0) > 0 ? <Field label={tx('Request at the gate')} hint={tx('Its hours at the gate are kept there')}><select name="truck_id" defaultValue={b.truck_id ?? ''} className="input"><option value="">—</option>{gate!.map((g) => <option key={g.id} value={g.id}>{[g.number, g.plate, g.requested_at ? fmtDateTime(g.requested_at) : ''].filter(Boolean).join(' · ')}</option>)}</select></Field> : <input type="hidden" name="truck_id" value={b.truck_id ?? ''} />}
+          {(gate?.length ?? 0) > 0 ? <Field label={tx('Request at the gate')} hint={tx('Its hours at the gate are kept there')}><Select name="truck_id" defaultValue={b.truck_id ?? ''} className="input"><option value="">—</option>{gate!.map((g) => <option key={g.id} value={g.id}>{[g.number, g.plate, g.requested_at ? fmtDateTime(g.requested_at) : ''].filter(Boolean).join(' · ')}</option>)}</Select></Field> : <input type="hidden" name="truck_id" value={b.truck_id ?? ''} />}
           <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={b.note ?? ''} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         : <div className="space-y-5">
           <Props rows={[[tx('Truck'), [b.plate, b.driver].filter(Boolean).join(' · ') || tx('not known yet')], [tx('Planned for'), b.planned_on ? fmtDay(b.planned_on) : false], [tx('Left on'), b.sent_on ? fmtDay(b.sent_on) : false], [tx('Arrived on'), b.arrived_on ? fmtDay(b.arrived_on) : false], [tx('Request at the gate'), truck ? <Link key="t" href="/app/site/arac" className="text-gold hover:underline">{truck.number}</Link> : false], [tx('Note'), b.note ?? false]]} />

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
+import DateField from '@/components/DateField';
 import { Empty, Field, Props, SidePanel } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
@@ -74,7 +75,7 @@ export default async function PayCards({ searchParams }: { searchParams: { id?: 
         <SidePanel title={`${sel.first_name} ${sel.last_name}`} sub={tx('Adding a new dated line keeps the salary history')} close="/app/payroll/employees">
           <form action={savePayCard} className="grid gap-3 sm:grid-cols-2" key={sel.id}>
             <input type="hidden" name="employee_id" value={sel.id} />
-            <Field label={tx('Effective from')} required><input name="valid_from" type="date" required defaultValue={card?.valid_from ?? sel.start_date} className="input" /></Field>
+            <Field label={tx('Effective from')} required><DateField name="valid_from" required defaultValue={card?.valid_from ?? sel.start_date} className="input" /></Field>
             <Field label={tx('Salary type')}><select name="wage_kind" defaultValue={card?.wage_kind ?? 'gross'} className="input"><option value="gross">{tx('Gross')}</option><option value="net">{tx('Net (payroll converts to gross)')}</option></select></Field>
             <Field label={tx('Monthly salary')} required><input name="wage" required inputMode="decimal" defaultValue={numberInput(card?.wage)} className="input" /></Field>
             <Field label="TCKN"><input name="tckn" inputMode="numeric" maxLength={11} defaultValue={card?.tckn ?? ''} className="input" disabled={!canManage} /></Field>

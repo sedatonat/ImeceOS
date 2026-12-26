@@ -112,7 +112,7 @@ export default async function Ekipler({ searchParams }: { searchParams: { t?: st
                 {cur ? <input type="hidden" name="_code" value={cur.code} /> : <label className="text-[12px] text-muted">{tx('Code')} *<input name="code" required placeholder="QC-10001" className="input mt-1" /></label>}
                 <label className="text-[12px] text-muted">{tx('Name')} *<input name="name" required defaultValue={T.name ?? ''} placeholder={tx('Quality · 10001')} className="input mt-1" /></label>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="text-[12px] text-muted">{tx('Scope')}<select name="scope" defaultValue={T.scope ?? 'project'} className="input mt-1"><option value="central">{tx('Central')}</option><option value="project">{tx('Project')}</option></select></label>
+                  <label className="text-[12px] text-muted">{tx('Scope')}<Select name="scope" defaultValue={T.scope ?? 'project'} className="input mt-1"><option value="central">{tx('Central')}</option><option value="project">{tx('Project')}</option></Select></label>
                   <label className="text-[12px] text-muted">{tx('Project')}<Select name="project_id" defaultValue={T.project_id ?? ''} className="input mt-1"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></label>
                 </div>
                 <label className="text-[12px] text-muted">{tx('Department')}<input name="department" defaultValue={T.department ?? ''} placeholder={tx('Quality, Site, Design, Planning, Project management…')} className="input mt-1" /></label>

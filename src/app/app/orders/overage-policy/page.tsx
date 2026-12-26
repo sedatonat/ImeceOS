@@ -1,5 +1,5 @@
 import { PageHead } from '@/components/Shell';
-import { Section } from '@/components/ui';
+import { Section, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { APPROVERS, DEFAULT_TIERS, type Tier } from '@/lib/overage';
 import { saveOveragePolicy } from '../overage-actions';
@@ -30,7 +30,7 @@ export default async function OveragePolicy() {
               <tbody>{rows.map((t, i) => (
                 <tr key={i}><td>{i + 1}</td>
                   <td><input name={`upto_${i}`} defaultValue={numberInput(t?.upto)} inputMode="decimal" disabled={!can} className="input !w-28 !py-1" aria-label={tx('Overage up to (%)')} /></td>
-                  <td><select name={`approver_${i}`} defaultValue={t?.approver ?? ''} disabled={!can} className="input !py-1" aria-label={tx('Approver')}><option value="">—</option>{APPROVERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
+                  <td><Select name={`approver_${i}`} defaultValue={t?.approver ?? ''} disabled={!can} className="input !py-1" aria-label={tx('Approver')}><option value="">—</option>{APPROVERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></td>
                 </tr>))}</tbody></table></div>
             <p className="mt-2 text-[11px] text-muted">{tx('Limits must rise. Leave the limit of the last tier empty for "and above"; an overage above every limit is not allowed. The manager is the lead of a team the preparer belongs to; without one, an organisation administrator.')}</p>
             {can && <div className="mt-3 flex justify-end"><button className="btn-gold">{tx('Save rules')}</button></div>}

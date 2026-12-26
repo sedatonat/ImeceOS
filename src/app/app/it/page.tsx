@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Pill, Section, SidePanel, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, Section, Select, SidePanel, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { handleTicket, openTicket, saveAsset } from './actions';
@@ -72,8 +72,8 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
               {handle && t.status !== 'done' && t.status !== 'cancelled' && (
                 <form action={handleTicket} className="mt-2 flex flex-wrap gap-2">
                   <input type="hidden" name="id" value={t.id} />
-                  <select name="assigned_to" defaultValue={t.assigned_to ?? ''} className="input !w-auto" aria-label={tx('Assigned person')}><option value="">{tx('— Not assigned —')}</option>{((staff ?? []) as { user_id: string; name: string }[]).map((x) => <option key={x.user_id} value={x.user_id}>{x.name}</option>)}</select>
-                  <select name="priority" defaultValue={t.priority} className="input !w-auto" aria-label={tx('Priority')}>{Object.entries(PR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  <Select name="assigned_to" defaultValue={t.assigned_to ?? ''} className="input !w-auto" aria-label={tx('Assigned person')}><option value="">{tx('— Not assigned —')}</option>{((staff ?? []) as { user_id: string; name: string }[]).map((x) => <option key={x.user_id} value={x.user_id}>{x.name}</option>)}</Select>
+                  <Select name="priority" defaultValue={t.priority} className="input !w-auto" aria-label={tx('Priority')}>{Object.entries(PR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
                   <input name="answer" defaultValue={t.answer ?? ''} placeholder={tx('Reply / action taken')} className="input min-w-0 flex-1" />
                   <button name="status" value="in_progress" className="btn-ghost">{tx('Start work')}</button>
                   <button name="status" value="done" className="btn-gold">{tx('Issue resolved')}</button>
@@ -102,9 +102,9 @@ export default async function IT({ searchParams }: { searchParams: { durum?: str
             <Field label={tx('Category type')}><input name="kind" defaultValue={sel.kind ?? 'laptop'} className="input" /></Field>
             <Field label={tx('Model')}><input name="model" defaultValue={sel.model ?? ''} className="input" /></Field>
             <Field label={tx('Serial no')}><input name="serial_no" defaultValue={sel.serial_no ?? ''} className="input" /></Field>
-            <Field label={tx('Custody holder')} hint={tx('If a card is selected, the custody shows on the employee card and return is requested at exit.')}><select name="employee_id" defaultValue={sel.employee_id ?? ''} className="input"><option value="">{tx('— No card selected —')}</option>{((people ?? []) as { id: string; reg_no: string; name: string }[]).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.reg_no}</option>)}</select></Field>
+            <Field label={tx('Custody holder')} hint={tx('If a card is selected, the custody shows on the employee card and return is requested at exit.')}><Select name="employee_id" defaultValue={sel.employee_id ?? ''} className="input"><option value="">{tx('— No card selected —')}</option>{((people ?? []) as { id: string; reg_no: string; name: string }[]).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.reg_no}</option>)}</Select></Field>
             <Field label={tx('User (free text)')} hint={tx('For a person or team without a card.')}><input name="holder" defaultValue={sel.holder ?? ''} className="input" /></Field>
-            <Field label={tx('Status')}><select name="status" defaultValue={sel.status ?? 'stock'} className="input">{Object.entries(AST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('Status')}><Select name="status" defaultValue={sel.status ?? 'stock'} className="input">{Object.entries(AST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label={tx('Warranty end')}><DateField name="warranty_end" defaultValue={sel.warranty_end ?? ''} /></Field>
             {(sel.id ? changeAsset : addAsset) && <button className="btn-gold sm:col-span-2">{tx('Save')}</button>}
           </form>

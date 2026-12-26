@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Building2, CircleAlert, Hourglass, KeyRound, Tag } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
-import { Field, Pill, Props, Section, SidePanel, Stat, StatGrid, MoreFields } from '@/components/ui';
+import { Field, Pill, Props, Section, SidePanel, Stat, StatGrid, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addDays, dayDiff } from '@/lib/claims';
 import { amountInput, fmtDay, fmtNum } from '@/lib/format';
@@ -115,7 +115,7 @@ export default async function Units({ searchParams: sp }: { searchParams: SP }) 
       {unit && cur && sp.do === 'edit' && can.edit && (
         <SidePanel title={tx('Change {u}', { u: unitName(unit) })} sub={cur.name} close={url({ u: unit.id })}>
           <form action={saveUnit} className="grid grid-cols-2 gap-3"><input type="hidden" name="id" value={unit.id} /><input type="hidden" name="back" value={url({ u: unit.id })} />
-            <Field label={tx('Building block')}><input name="block" maxLength={20} defaultValue={unit.block} className="input" /></Field><Field label={tx('Door no.')} required><input name="code" required maxLength={20} defaultValue={unit.code} className="input" /></Field><Field label={tx('Floor')} required><input name="floor" type="number" required min={-5} max={120} defaultValue={unit.floor} className="input" /></Field><Field label={tx('Kind')}><select name="kind" defaultValue={unit.kind} className="input">{Object.entries(UNIT_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('Building block')}><input name="block" maxLength={20} defaultValue={unit.block} className="input" /></Field><Field label={tx('Door no.')} required><input name="code" required maxLength={20} defaultValue={unit.code} className="input" /></Field><Field label={tx('Floor')} required><input name="floor" type="number" required min={-5} max={120} defaultValue={unit.floor} className="input" /></Field><Field label={tx('Kind')}><Select name="kind" defaultValue={unit.kind} className="input">{Object.entries(UNIT_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label={tx('Offered for')}><select name="offer" defaultValue={unit.offer} className="input"><option value="sale">{tx('For sale')}</option><option value="rent">{tx('For rent')}</option><option value="none">{tx('Nobody, we use it')}</option></select></Field><Field label={tx('Gross m²')}><input name="gross_m2" inputMode="decimal" defaultValue={numberInput(unit.gross_m2 || null)} className="input" /></Field>
             <Field label={tx('List price ({c})', { c: coin })}><input name="list_price" inputMode="decimal" defaultValue={amountInput(unit.list_price || null)} className="input" /></Field><Field label={tx('Asking rent ({c})', { c: coin })}><input name="list_rent" inputMode="decimal" defaultValue={amountInput(unit.list_rent || null)} className="input" /></Field>
             <MoreFields what={[tx('Room layout'), tx('Net m²'), tx('Whose unit'), tx('Note')].join(', ')}>

@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -30,8 +31,8 @@ export default async function Fb({ params }: { params: { id: string } }) {
         <form action={updateFeedback} className="card h-fit space-y-2 p-4">
           <input type="hidden" name="id" value={r.id} />
           <p className="font-semibold">{tx('Product owner')}</p>
-          <label className="block text-[11px] text-muted">{tx('Status')}<select name="status" defaultValue={r.status} disabled={!admin} className="input mt-1">{FB_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-          <label className="block text-[11px] text-muted">{tx('Priority')}<select name="priority" defaultValue={r.priority} disabled={!admin} className="input mt-1"><option value="high">{tx('High')}</option><option value="normal">{tx('Normal')}</option><option value="low">{tx('Low')}</option></select></label>
+          <label className="block text-[11px] text-muted">{tx('Status')}<Select name="status" defaultValue={r.status} disabled={!admin} className="input mt-1">{FB_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
+          <label className="block text-[11px] text-muted">{tx('Priority')}<Select name="priority" defaultValue={r.priority} disabled={!admin} className="input mt-1"><option value="high">{tx('High')}</option><option value="normal">{tx('Normal')}</option><option value="low">{tx('Low')}</option></Select></label>
           <label className="block text-[11px] text-muted">{tx('Version')}<input name="release_version" defaultValue={r.release_version ?? ''} disabled={!admin} className="input mt-1" placeholder="v0.2.0" /></label>
           <label className="block text-[11px] text-muted">{tx('Release note (sent to the requester)')}<textarea name="release_note" defaultValue={r.release_note ?? ''} disabled={!admin} rows={4} className="input mt-1" /></label>
           {admin ? <button className="btn-gold w-full">{tx('Save')}</button> : <p className="text-[11px] text-muted">{tx('The product owner changes the status.')}</p>}

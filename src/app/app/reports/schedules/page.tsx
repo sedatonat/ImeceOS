@@ -1,4 +1,4 @@
-import { MoreFields, Select } from '@/components/ui';
+import { Empty, MoreFields, Pill, Select } from '@/components/ui';
 import Link from '@/components/Link';
 import { PageHead } from '@/components/Shell';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -21,17 +21,17 @@ export default async function Schedules({ searchParams }: { searchParams: { id?:
   return (
     <div>
       <PageHead title={tx('Scheduled report mails')} kicker={tx('A link to the report is mailed on the chosen days')} />
+      {!process.env.RESEND_API_KEY && <p className="px-4 pt-4 text-[13px] text-muted sm:px-6">{tx('E-mail is switched off: the list is kept, but nothing goes out until an administrator sets up the mail service.')}</p>}
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <section className="card overflow-x-auto p-4 lg:col-span-2">
-          <table className="tbl">
-            <thead><tr><th>{tx('Report')}</th><th>{tx('Report template')}</th><th>{tx('When')}</th><th>{tx('Is disabled?')}</th><th>{tx('Last mail send try date')}</th><th /></tr></thead>
+          {!rows?.length ? <Empty title={tx('No report is mailed yet')} text={tx('Choose a report and a day on the right; the link goes out that morning.')} /> : <table className="tbl">
+            <thead><tr><th>{tx('Report')}</th><th>{tx('When')}</th><th>{tx('Recipients')}</th><th>{tx('Last mail')}</th><th /></tr></thead>
             <tbody>
               {(rows ?? []).map((r: any) => (
                 <tr key={r.id}>
                   <td><Link href={`?id=${r.id}`} className="text-gold">{title(r.report_key)}</Link></td>
-                  <td>{r.report_template}</td>
-                  <td>{PERIODS.find(([k]) => k === r.period)?.[1] ?? r.period}</td>
-                  <td>{r.is_disabled ? tx('Yes') : tx('No')}</td>
+                  <td>{PERIODS.find(([k]) => k === r.period)?.[1] ?? r.period}{r.is_disabled && <span className="ms-2"><Pill>{tx('Paused')}</Pill></span>}</td>
+                  <td>{(r.recipient_ids ?? []).map((x: string) => people?.find((p) => p.id === x)).filter(Boolean).map((p: any) => displayName(p)).join(', ')}</td>
                   <td className="text-[12px]">{r.last_try_at ? `${fmtDateTimeS(r.last_try_at)} · ${STATUS[r.last_try_status] ?? ''}` : ''}</td>
                   <td className="whitespace-nowrap">
                     <form action={sendNow} className="inline"><input type="hidden" name="id" value={r.id} /><button className="text-[12px] text-gold">{tx('Send now')}</button></form>
@@ -40,7 +40,7 @@ export default async function Schedules({ searchParams }: { searchParams: { id?:
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>}
         </section>
         <section className="card h-fit p-4">
           <p className="kicker">{cur.id ? tx('Edit scheduled mail') : tx('New scheduled mail')}</p>

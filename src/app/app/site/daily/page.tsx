@@ -21,9 +21,11 @@ const WEATHER: Record<string, string> = L({ 'Açık': 'Sunny', 'Parçalı bulutl
 const DST: Record<string, [string, Tone]> = L({ draft: ['Draft', 'muted'], submitted: ['Sent off', 'warn'], approved: ['Signed off', 'ok'] });
 const WD = L(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
 
-export default async function Gunluk({ searchParams }: { searchParams: { p?: string; d?: string } }) {
+/** Reports on the list at first; the rest waits behind a link. */
+const SHOWN = 40;
+export default async function Gunluk({ searchParams }: { searchParams: { p?: string; d?: string; all?: string } }) {
   const { supabase } = await requireActive();
-  let q: any = supabase.from('daily_reports').select('id, project_id, report_date, weather, work_stopped_hours, status, projects(job_no)').order('report_date', { ascending: false }).limit(200);
+  let q: any = supabase.from('daily_reports').select('id, project_id, report_date, weather, work_stopped_hours, status, projects(job_no)').order('report_date', { ascending: false }).order('id').limit(searchParams.all ? 200 : SHOWN);
   if (searchParams.p) q = q.eq('project_id', searchParams.p);
   const [{ data: rows }, { data: projects }] = await Promise.all([q, supabase.from('projects').select('id, job_no, name').order('job_no')]);
   // The people of the days on the list only: the whole register is far longer than one answer.
@@ -37,7 +39,9 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Istanbul' }));
   const days = Array.from({ length: 21 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - (20 - i)); return d; });
-  const byDay = new Map((rows ?? []).filter((r: any) => r.project_id === sel).map((r: any) => [r.report_date, r]));
+  const from = new Date(today); from.setDate(from.getDate() - 60);
+  const { data: strip } = sel ? await supabase.from('daily_reports').select('id, report_date, status').eq('project_id', sel).gte('report_date', iso(from)).order('report_date').order('id') : { data: [] };
+  const byDay = new Map((strip ?? []).map((r) => [r.report_date as string, r]));
   // Days count as missing from the first report on: a project that has just started owes nothing for the weeks before.
   const began = Array.from(byDay.keys()).sort()[0] as string | undefined, owed = (d: Date) => d.getDay() !== 0 && iso(d) < iso(today) && !!began && iso(d) > began && !byDay.has(iso(d));
   const missing = days.filter(owed).length;
@@ -89,6 +93,7 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
           <table className="tbl"><thead><tr><th>{tx('Date')}</th><th>{tx('Project')}</th><th>{tx('Weather')}</th><th className="text-end">{tx('Headcount')}</th><th className="text-end">{tx('Man-hours')}</th><th className="text-end">{tx('Stop h')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{(rows ?? []).map((r: any) => <tr key={r.id}><td><Link href={`/app/site/daily/${r.id}`} className="text-gold">{fmtDate(r.report_date)}</Link></td><td>{r.projects?.job_no}</td><td>{WEATHER[r.weather] ?? r.weather}</td><td className="text-end">{hc(r.project_id, r.report_date)}</td><td className="text-end">{fmtNum(mh(r.project_id, r.report_date), 0)}</td><td className="text-end">{fmtNum(r.work_stopped_hours, 1)}</td><td><StatusPill s={r.status} label={DST[r.status]?.[0] ?? r.status} /></td></tr>)}</tbody></table>
           {!rows?.length && <p className="p-3 text-sm text-muted">{tx('No reports yet.')}</p>}
+          {!searchParams.all && rows?.length === SHOWN && <p className="p-3 text-[13px]"><Link href={`/app/site/daily?all=1${searchParams.p ? `&p=${searchParams.p}` : ''}`} scroll={false} className="text-gold hover:underline">{tx('Show older reports')}</Link></p>}
         </section>
       </div>
     </div>

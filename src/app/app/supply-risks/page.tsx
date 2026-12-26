@@ -90,7 +90,7 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { du
             <form action={saveSupplyRisk} key={sel?.id ?? (pre?.id ?? 'new')} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:items-end">
               {sel && <input type="hidden" name="id" value={sel.id} />}
               <Field label={tx('Title')} required wide><input name="title" required defaultValue={f.title ?? ''} className="input" /></Field>
-              <Field label={tx('Category')}><select name="category" defaultValue={f.category ?? 'other'} className="input">{RISK_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+              <Field label={tx('Category')}><Select name="category" defaultValue={f.category ?? 'other'} className="input">{RISK_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
               <Field label={tx('Project')}><Select name="project_id" defaultValue={f.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
               <Field label={tx('Probability (1–5)')} required><select name="probability" defaultValue={f.probability ?? 3} className="input">{opts}</select></Field>
               <Field label={tx('Impact (1–5)')} required><select name="impact" defaultValue={f.impact ?? 3} className="input">{opts}</select></Field>
@@ -98,7 +98,7 @@ export default async function SupplyRisks({ searchParams }: { searchParams: { du
               <Field label={tx('Owner')}><Select name="owner" defaultValue={f.owner ?? ''} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{[p.first_name, p.last_name].filter(Boolean).join(' ') || p.email}</option>)}</Select></Field>
               <Field label={tx('Review due')}><DateField name="review_due" defaultValue={f.review_due ?? ''} /></Field>
               <Field label={tx('Action')} wide><input name="action" defaultValue={f.action ?? ''} className="input" /></Field>
-              <Field label={tx('Status')}><select name="status" defaultValue={f.status ?? 'open'} className="input"><option value="open">{tx('Open')}</option><option value="closed">{tx('Closed')}</option></select></Field>
+              <Field label={tx('Status')}><Select name="status" defaultValue={f.status ?? 'open'} className="input"><option value="open">{tx('Open')}</option><option value="closed">{tx('Closed')}</option></Select></Field>
               <MoreFields what={[tx('Package'), tx('Order (PO)'), tx('Vendor'), tx('Item'), tx('Residual probability'), tx('Residual impact')].join(', ')}>
                 <Field label={tx('Package')}><Select name="schedule_id" defaultValue={f.schedule_id ?? ''} className="input"><option value="">—</option>{(pkgs ?? []).map((p) => <option key={p.id} value={p.id}>{p.package_code} · {p.title}</option>)}</Select></Field>
                 <Field label={tx('Order (PO)')}><Select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</Select></Field>

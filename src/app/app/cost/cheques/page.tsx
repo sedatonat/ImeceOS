@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
+import { Empty, Field, Pill, Props, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
 import { money as amount } from '@/lib/accounting';
 import { loadChequeMoves, loadCheques, loadOwed, loadTills, tillFor } from '@/lib/cash-desk-server';
 import { ASK_AFTER, byUrgency, chequeState, CHEQUE_KIND, CHEQUE_STATUS, isOpen, NEXT, type Cheque, type ChequeState } from '@/lib/cheques';
@@ -42,7 +42,7 @@ export default async function Cheques({ searchParams: sp }: { searchParams: SP }
   const money = (c: Cheque) => `${amount(c.amount)} ${c.currency}`, last = moves.filter((m) => !m.undone_at).at(-1), undo = !!last?.from_status && ['bank', 'collected', 'paid', 'endorsed'].includes(last.to_status), next = sel ? NEXT[sel.status] : [], accounts = sel ? tills.filter((t) => t.currency === sel.currency) : [];
   const Step = ({ to, label, main }: { to: string; label: string; main?: boolean }) => (
     <form action={moveCheque} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_150px_auto]"><input type="hidden" name="id" value={sel!.id} /><input type="hidden" name="to" value={to} />
-      <Field label={tx('Bank account')}><select name="account" defaultValue={sel!.cash_account_id ?? tillFor(tills, sel!.currency)?.id} className="input">{accounts.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
+      <Field label={tx('Bank account')}><Select name="account" defaultValue={sel!.cash_account_id ?? tillFor(tills, sel!.currency)?.id} className="input">{accounts.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
       <Field label={tx('Date')}><DateField name="on" max={today} defaultValue={today} /></Field><button className={main ? 'btn-gold' : 'btn-ghost'}>{label}</button></form>);
   const Back = ({ to, title, message, label }: { to: string; title: string; message: string; label: string }) => (
     <form action={moveCheque} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_150px_auto]"><input type="hidden" name="id" value={sel!.id} /><input type="hidden" name="to" value={to} />

@@ -33,7 +33,7 @@ export default function RfqTerms({ lk, divisions, commodities, r, locked = false
       </div>
       <p className="kicker sm:col-span-full">{tx('Delivery')}</p>
       <div className={box}>
-        {L({ t: tx('Incoterms'), children: <select name="incoterm_code" defaultValue={r?.incoterm_code ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c}>{c}</option>)}</select> })}
+        {L({ t: tx('Incoterms'), children: <Select name="incoterm_code" defaultValue={r?.incoterm_code ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c}>{c}</option>)}</Select> })}
         {L({ t: tx('Country'), children: <><input name="country" list="rfq-country" defaultValue={r?.country ?? ''} autoComplete="off" className="input" /><datalist id="rfq-country">{lk.countries.map((c) => <option key={c} value={c} />)}</datalist></> })}
         {L({ t: tx('City'), children: <><input name="city" list="rfq-city" defaultValue={r?.city ?? ''} autoComplete="off" className="input" /><datalist id="rfq-city">{lk.cities.map((c) => <option key={c} value={c} />)}</datalist></> })}
         {L({ t: tx('Delivery address'), wide: true, children: <textarea name="delivery_address" rows={2} defaultValue={r?.delivery_address ?? ''} className="input" /> })}

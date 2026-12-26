@@ -5,7 +5,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { StatusPill, StatusMark, Pill, MoreFields } from '@/components/ui';
+import { StatusPill, StatusMark, Pill, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtNum, fmtMoney, fmtDate } from '@/lib/format';
 import { VTYPE, VSTATUS, PASSIVE_REASONS, taxCheck, vendorBlockReason, blockText } from '@/lib/vendors';
@@ -90,7 +90,7 @@ export default async function Vendor({ params, searchParams }: { params: { id: s
         {!isNew && <div className="space-y-4">
           <form action={changeVendorStatus} className="card space-y-2 p-4">
             <input type="hidden" name="id" value={v.id} /><p className="font-semibold">{tx('Status')}</p>
-            <select name="status" defaultValue={v.status} className="input">{VSTATUS.filter((x) => x[0] !== 'merged' && (canBlock || x[0] !== 'blacklist' || v.status === 'blacklist')).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            <Select name="status" defaultValue={v.status} className="input">{VSTATUS.filter((x) => x[0] !== 'merged' && (canBlock || x[0] !== 'blacklist' || v.status === 'blacklist')).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
             <select name="reason" defaultValue={v.status_reason ?? ''} className="input"><option value="">{tx('Reason…')}</option>{PASSIVE_REASONS.map((r) => <option key={r}>{r}</option>)}</select>
             <button className="btn-gold w-full">{tx('Save status')}</button>
             <p className="text-[11px] text-muted">{tx('Disabled (e.g. liquidation) and blacklisted companies cannot be invited to RFQs and are left out of evaluation reports.')}</p>

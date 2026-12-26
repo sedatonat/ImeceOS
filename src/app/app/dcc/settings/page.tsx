@@ -161,7 +161,7 @@ async function Orgs({ ro }: { ro: boolean }) {
                 <input name="code" defaultValue={o.code} aria-label={tx('Code')} className="input h-9 py-1 font-mono font-semibold" disabled={ro} />
                 <input name="name" defaultValue={o.name} aria-label={tx('Name')} className="input h-9 py-1" disabled={ro} />
                 <div className="col-span-2 grid grid-cols-2 gap-2">
-                  <select name="kind" defaultValue={o.kind} aria-label={tx('Type')} className="input h-9 py-1" disabled={ro || o.is_home}>{ORG_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  <Select name="kind" defaultValue={o.kind} aria-label={tx('Type')} className="input h-9 py-1" disabled={ro || o.is_home}>{ORG_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
                   <input name="email_domain" defaultValue={o.email_domain ?? ''} placeholder={tx('company.com')} aria-label={tx('E-mail domain')} className="input h-9 py-1" disabled={ro} />
                   <Select name="vendor_id" defaultValue={o.vendor_id ?? ''} aria-label={tx('Vendor card')} className="input col-span-2 h-9 py-1" disabled={ro}><option value="">{tx('No vendor card')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select>
                 </div>

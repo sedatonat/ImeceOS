@@ -23,3 +23,8 @@ export function firstPlan(o: Order, terms: string | null | undefined, today: str
 
 /** The one line of a plan nobody split, in either language. */
 export const isWhole = (l: { description: string }) => ['Full payment', 'Tam ödeme'].includes(l.description);
+/** The names the site writes by itself, in the language of the reader; a name somebody typed stays as it is. */
+export const planName = (d: string | null) => {
+  const own = [['Full payment', 'Tam ödeme'], ['Advance', 'Avans'], ['Balance', 'Bakiye']].find((pair) => pair.includes(d ?? ''));
+  return own ? { 'Full payment': tx('Full payment'), Advance: tx('Advance'), Balance: tx('Balance') }[own[0]]! : d;
+};

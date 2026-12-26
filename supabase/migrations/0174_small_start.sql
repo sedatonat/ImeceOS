@@ -38,7 +38,7 @@ end $do$;
 
 -- Who approves, and who holds which role, decides over money. The pages for it asked for an administrator, the database did not: any colleague could have changed both.
 create or replace function public.core_leads() returns boolean
-language sql stable security definer set search_path = public as $$ select coalesce(is_admin(), false) or coalesce(is_org_admin(current_org()), false) $$;
+language plpgsql stable security definer set search_path = public as $$ begin return coalesce(is_admin(), false) or coalesce(is_org_admin(current_org()), false); end $$;
 do $do$ declare t text; begin
   foreach t in array array['approval_matrix', 'user_roles'] loop
     if not exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass and polname = 'leads_add') then

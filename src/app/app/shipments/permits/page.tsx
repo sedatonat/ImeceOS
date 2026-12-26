@@ -3,7 +3,7 @@ import { Banknote, CalendarClock, PlaneTakeoff, ShieldAlert } from 'lucide-react
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline, MoreFields } from '@/components/ui';
+import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline, MoreFields, Select } from '@/components/ui';
 import { loadPeople } from '@/lib/claims-server';
 import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
@@ -77,7 +77,7 @@ export default async function Permits({ searchParams: sp }: { searchParams: SP }
           <Field label={tx('Who looks after it')} hint={tx('Gets a reminder 45, 15 and 5 days before the last day')}><PeopleSelect name="owner_id" list={people.list} value={x?.owner_id} /></Field>
           <MoreFields what={[tx('Customs point'), tx('Deposit or guarantee at customs'), tx('Anything else on it'), tx('Note')].join(', ')}>
             <Field label={tx('Customs point')}><input name="point" maxLength={120} defaultValue={x?.point ?? ''} className="input" /></Field>
-            <Field label={tx('Deposit or guarantee at customs')} hint={tx('Lost when it stays longer')}><span className="grid grid-cols-[minmax(0,1fr)_90px] gap-2"><input name="deposit" inputMode="decimal" defaultValue={amountInput(x?.deposit)} className="input tabular-nums" /><select name="currency" defaultValue={x?.currency ?? 'USD'} aria-label={tx('Currency')} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></span></Field>
+            <Field label={tx('Deposit or guarantee at customs')} hint={tx('Lost when it stays longer')}><span className="grid grid-cols-[minmax(0,1fr)_90px] gap-2"><input name="deposit" inputMode="decimal" defaultValue={amountInput(x?.deposit)} className="input tabular-nums" /><Select name="currency" defaultValue={x?.currency ?? 'USD'} aria-label={tx('Currency')} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></span></Field>
             <Field label={tx('Anything else on it')} hint={tx('One piece in each line: formwork, a measuring set, a container')} wide><textarea name="things" rows={3} defaultValue={things} className="input" /></Field>
             <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field>
           </MoreFields>

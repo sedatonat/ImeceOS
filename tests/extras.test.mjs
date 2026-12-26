@@ -48,8 +48,14 @@ test('an expense is decided by someone else with the right, and never edited', a
   await as(admin, `update exp_claims set status='paid' where id=$1`, [id]);
   const r = await one('select status, decided_by, paid_at from exp_claims where id=$1', [id]);
   assert.equal(r.status, 'paid'); assert.equal(r.decided_by, admin); assert.ok(r.paid_at);
-  const own = (await as(admin, `insert into exp_claims(spent_on, description, amount) values (core_today(),'own',1) returning id`)).rows[0].id;
-  assert.equal((await as(admin, `update exp_claims set status='approved' where id=$1`, [own])).affectedRows, 0);
+  // Your own claim: only while nobody else in the company could decide it (0174).
+  const own = async () => {
+    const { id: mine } = (await as(admin, `insert into exp_claims(spent_on, description, amount) values (core_today(),'own',1) returning id`)).rows[0];
+    return (await as(admin, `update exp_claims set status='approved' where id=$1`, [mine])).affectedRows;
+  };
+  assert.equal(await own(), 1);
+  await db.query(`insert into profile_permissions(org_id, profile_id, permission) select org_id, id, 'maliyet.expenses.decide' from access_profiles where org_id = $1 and code = 'standard' on conflict do nothing`, [org]);
+  assert.equal(await own(), 0);
 });
 
 test('a certificate is seen by its owner and HR, and written only by HR', async () => {

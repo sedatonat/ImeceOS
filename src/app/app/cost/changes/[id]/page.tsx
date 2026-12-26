@@ -61,7 +61,7 @@ export default async function Olay({ params }: { params: { id: string } }) {
                 <form key={l.id} action={saveEventLine} className="grid grid-cols-2 items-center gap-1.5 px-3 py-1.5 sm:grid-cols-[110px_90px_2fr_1.4fr_1fr_1fr_auto]">
                   <input type="hidden" name="id" value={l.id} /><input type="hidden" name="event_id" value={e.id} />
                   <input name="wps_code" defaultValue={l.wps_code} list="wps" className="input !py-1 font-mono text-[12px]" />
-                  <select name="cost_type" defaultValue={l.cost_type ?? ''} className="input !py-1 text-[12px]"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
+                  <Select name="cost_type" defaultValue={l.cost_type ?? ''} className="input !py-1 text-[12px]"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</Select>
                   <input name="description" defaultValue={l.description ?? ''} className="input !py-1 text-[12px]" />
                   <Select name="po_id" defaultValue={l.po_id ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('— no contract —')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</Select>
                   <input name="rom_cost" defaultValue={numberInput(l.rom_cost)} className="input !py-1 text-end text-[12px]" title={tx('ROM cost')} />
@@ -127,8 +127,8 @@ export default async function Olay({ params }: { params: { id: string } }) {
             <form action={updateChangeEvent} className="grid gap-2">
               <input type="hidden" name="id" value={e.id} />
               <input name="title" defaultValue={e.title} className="input" />
-              <select name="scope" defaultValue={e.scope} className="input">{Object.entries(SCOPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <select name="ce_type" defaultValue={e.ce_type} className="input">{Object.entries(CE_TYPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <Select name="scope" defaultValue={e.scope} className="input">{Object.entries(SCOPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+              <Select name="ce_type" defaultValue={e.ce_type} className="input">{Object.entries(CE_TYPE_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
               <input name="origin_ref" defaultValue={e.origin_ref ?? ''} placeholder={tx('Reference')} className="input" />
               <textarea name="description" defaultValue={e.description ?? ''} rows={3} className="input" />
               <button className="btn-ghost">{tx('Save')}</button>

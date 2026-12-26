@@ -1,4 +1,4 @@
-import { MoreFields } from '@/components/ui';
+import { MoreFields, Select } from '@/components/ui';
 import { tx, L as labels } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -119,7 +119,7 @@ export default async function AssetCard({ params, searchParams: sp }: { params: 
                 <Field l={tx('Hourly')}><input name="rate_hour" defaultValue={numberInput(a.rate_hour)} className="input" /></Field><Field l={tx('Standby / h')}><input name="rate_standby_hour" defaultValue={numberInput(a.rate_standby_hour)} className="input" /></Field>
                 <Field l={tx('Daily')}><input name="rate_day" defaultValue={numberInput(a.rate_day)} className="input" /></Field><Field l={tx('Monthly')}><input name="rate_month" defaultValue={numberInput(a.rate_month)} className="input" /></Field>
               </div>
-              <Field l={tx('Status')}><select name="status" defaultValue={a.status} className="input">{Object.entries(STATUS).map(([k, s]) => <option key={k} value={k}>{s.l}</option>)}</select></Field>
+              <Field l={tx('Status')}><Select name="status" defaultValue={a.status} className="input">{Object.entries(STATUS).map(([k, s]) => <option key={k} value={k}>{s.l}</option>)}</Select></Field>
               <Field l={tx('Note')}><textarea name="note" defaultValue={a.note ?? ''} rows={2} className="input" /></Field>
               <button className="btn-gold w-full">{tx('Save')}</button>
             </form>

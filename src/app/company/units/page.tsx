@@ -1,5 +1,5 @@
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Section } from '@/components/ui';
+import { Empty, Field, Section, Select } from '@/components/ui';
 import { requireOrg } from '@/lib/org';
 import { addUnit, removeUnit, saveUnit } from '../actions';
 import { KINDS, tree } from '../tree';
@@ -38,8 +38,8 @@ export default async function Units() {
                       <form action={saveUnit} className="flex flex-wrap items-end gap-2">
                         <input type="hidden" name="id" value={u.id} />
                         <input name="name" defaultValue={u.name} className="input w-56" aria-label={tx('Name')} />
-                        <select name="kind" defaultValue={u.kind} className="input w-40" aria-label={tx('Type')}>{kinds}</select>
-                        <select name="parent_id" defaultValue={u.parent_id ?? ''} className="input w-56" aria-label={tx('Parent unit')}>{parents(u.id)}</select>
+                        <Select name="kind" defaultValue={u.kind} className="input w-40" aria-label={tx('Type')}>{kinds}</Select>
+                        <Select name="parent_id" defaultValue={u.parent_id ?? ''} className="input w-56" aria-label={tx('Parent unit')}>{parents(u.id)}</Select>
                         <label className="flex items-center gap-1.5 pb-2 text-[12px]"><input type="checkbox" name="sees_group" defaultChecked={group.has(u.id)} /> {tx('Sees the task spaces of all group companies')}</label>
                         <button className="btn-ghost">{tx('Save')}</button>
                       </form>

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Clock, MessageSquareWarning, Repeat2, Timer } from 'lucide-react';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs, Timeline } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Props, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, Timeline } from '@/components/ui';
 import { addDays, dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { todayIst } from '@/lib/day';
@@ -68,7 +68,7 @@ export default async function Complaints({ searchParams: sp }: { searchParams: S
         <form action={saveComplaint} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="p" value={sp.p ?? ''} />
           {c ? <input type="hidden" name="id" value={c.id} /> : <Field label={tx('Project')} required wide><select name="project_id" required defaultValue={sp.p ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>}
           <Field label={tx('What happened')} required wide><textarea name="what" rows={3} required maxLength={2000} defaultValue={c?.what} className="input" /></Field>
-          <Field label={tx('Kind')} required><select name="kind" required defaultValue={c?.kind ?? ''} className="input"><option value="">—</option>{TROUBLES.map((k) => <option key={k} value={k}>{TROUBLE_NAME[k]}</option>)}</select></Field><Field label={tx('Day')}><DateField name="on" max={today} defaultValue={c?.on_day ?? today} /></Field>
+          <Field label={tx('Kind')} required><Select name="kind" required defaultValue={c?.kind ?? ''} className="input"><option value="">—</option>{TROUBLES.map((k) => <option key={k} value={k}>{TROUBLE_NAME[k]}</option>)}</Select></Field><Field label={tx('Day')}><DateField name="on" max={today} defaultValue={c?.on_day ?? today} /></Field>
           <Field label={tx('Name of the neighbour')}><input name="person" maxLength={160} defaultValue={c?.person ?? ''} className="input" /></Field><Field label={tx('Phone')} hint={tx('For the answer')}><input name="phone" type="tel" maxLength={40} defaultValue={c?.phone ?? ''} className="input" /></Field>
           <Field label={tx('Place')}><input name="place" maxLength={160} defaultValue={c?.place ?? ''} placeholder={tx('Second house behind the school')} className="input" /></Field><div className="grid grid-cols-2 gap-3"><Field label={tx('Kilometre')}><input name="km" defaultValue={c?.km === null || !c ? '' : kmText(c.km)} placeholder="24+350" className="input tabular-nums" /></Field><Field label={tx('Parcel')}><input name="parcel" maxLength={60} defaultValue={name ?? ''} placeholder="112/7" className="input" /></Field></div>
           <Field label={tx('Answer by')} hint={c ? undefined : tx('Empty: within seven days')}><DateField name="answer_by" defaultValue={c?.answer_by ?? ''} /></Field><Field label={tx('Who answers')} hint={tx('Gets a reminder before the day')}><PeopleSelect name="owner_id" list={people.list} value={c?.owner_id} /></Field>

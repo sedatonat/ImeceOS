@@ -54,7 +54,7 @@ export default async function ResultSetup({ searchParams: sp }: { searchParams: 
           </Section>
           {price && <Section title={tx('What an hour costs')} sub={tx('Wage, insurance, food, bed and transport of one person, for one hour')}>
             <form action={saveHourCost} className="flex flex-wrap items-end gap-2"><input type="hidden" name="project_id" value={project.id} /><Field label={tx('One man-hour')}><input name="hour_cost" required inputMode="decimal" defaultValue={numberInput(cost?.cost ?? null)} disabled={!can} className="input !w-32 text-end" /></Field>
-              <Field label={tx('Currency')}><select name="currency" defaultValue={cost?.currency ?? 'TRY'} disabled={!can} className="input !w-24">{['TRY', 'USD', 'EUR'].map((c) => <option key={c}>{c}</option>)}</select></Field>{can && <button className="btn-ghost">{tx('Save')}</button>}</form>
+              <Field label={tx('Currency')}><Select name="currency" defaultValue={cost?.currency ?? 'TRY'} disabled={!can} className="input !w-24">{['TRY', 'USD', 'EUR'].map((c) => <option key={c}>{c}</option>)}</Select></Field>{can && <button className="btn-ghost">{tx('Save')}</button>}</form>
             <p className="mt-2 text-[12px] text-muted">{tx('Only people who may see prices see this figure and the money next to the hours.')}</p>
           </Section>}
         </div>

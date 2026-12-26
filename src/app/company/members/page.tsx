@@ -1,7 +1,7 @@
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Pill, Section, SidePanel, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, Section, Select, SidePanel, StatusTabs } from '@/components/ui';
 import { requireOrg } from '@/lib/org';
 import { displayName } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
@@ -108,9 +108,9 @@ export default async function Members({ searchParams }: { searchParams: { id?: s
             <Section title={tx('Membership')}>
               <form action={saveMember} className="grid gap-3 sm:grid-cols-3">
                 <input type="hidden" name="id" value={sel.id} />
-                <Field label={tx('Status')}><select name="status" defaultValue={sel.status} className="input" disabled={!can.usersEdit}><option value="active">{tx('Active')}</option><option value="suspended">{tx('Suspended')}</option></select></Field>
-                <Field label={tx('Type')}><select name="kind" defaultValue={sel.kind} className="input" disabled={!can.usersEdit}><option value="member">{tx('Member')}</option><option value="guest">{tx('Guest')}</option></select></Field>
-                <Field label={tx('Unit')}><select name="unit_id" defaultValue={sel.unit_id ?? ''} className="input" disabled={!can.usersEdit}>{unitOptions}</select></Field>
+                <Field label={tx('Status')}><Select name="status" defaultValue={sel.status} className="input" disabled={!can.usersEdit}><option value="active">{tx('Active')}</option><option value="suspended">{tx('Suspended')}</option></Select></Field>
+                <Field label={tx('Type')}><Select name="kind" defaultValue={sel.kind} className="input" disabled={!can.usersEdit}><option value="member">{tx('Member')}</option><option value="guest">{tx('Guest')}</option></Select></Field>
+                <Field label={tx('Unit')}><Select name="unit_id" defaultValue={sel.unit_id ?? ''} className="input" disabled={!can.usersEdit}>{unitOptions}</Select></Field>
                 {can.usersEdit && <button className="btn-gold sm:col-span-3">{tx('Save')}</button>}
               </form>
             </Section>

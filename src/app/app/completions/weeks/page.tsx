@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, Section, SidePanel, StatusTabs } from '@/components/ui';
+import { Empty, Field, Pill, Props, Section, Select, SidePanel, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay } from '@/lib/format';
 import { addDays, dayDiff } from '@/lib/claims';
@@ -96,7 +96,7 @@ export default async function Weeks({ searchParams: sp }: { searchParams: SP }) 
           <form action={saveStep} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={sel.id} /><input type="hidden" name="back" value={url({ id: sel.id })} />
             <Field label={tx('Step')} wide required><input name="title" required maxLength={200} defaultValue={sel.title} className="input" /></Field>
             <Field label={tx('Day')} required><DateField name="planned_on" required defaultValue={sel.planned_on} /></Field>
-            <Field label={tx('Needed for')} required><select name="stage" defaultValue={sel.stage} className="input">{kindOptions(selSys ? kindsOf(selSys.kind) : undefined)}</select></Field>
+            <Field label={tx('Needed for')} required><Select name="stage" defaultValue={sel.stage} className="input">{kindOptions(selSys ? kindsOf(selSys.kind) : undefined)}</Select></Field>
             <Field label={tx('Who must be there')}><Witness value={sel.witness} /></Field>
             <Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={sel.owner_id} /></Field>
             <Field label={tx('Firm')} wide><PeopleSelect name="vendor_id" list={vendors.list} value={sel.vendor_id} /></Field>

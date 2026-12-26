@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { CalendarPlus, ClipboardX, FileWarning, GraduationCap, Settings2 } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
-import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Props, Section, Select, SidePanel, Stat, StatGrid } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addDays } from '@/lib/claims';
 import { nextDay } from '@/lib/day-plan-server';
@@ -176,8 +176,8 @@ async function Rules({ supabase, change, close, edit, name }: { supabase: Client
         {change && <form action={savePaper} className="grid grid-cols-2 items-start gap-3 rounded-xl border border-border bg-canvas p-4" key={cur?.id ?? from?.name ?? 'new'} data-reset>
           {cur && <input type="hidden" name="id" value={cur.id} />}<p className="col-span-2 text-[14px] font-semibold">{cur ? tx('Change the rule') : tx('New rule')}</p>
           <Field label={tx('Name of the paper')} required wide><input name="name" required maxLength={120} defaultValue={cur?.name ?? from?.name ?? ''} className="input" /></Field>
-          <Field label={tx('Who needs it')}><select name="scope" defaultValue={cur?.scope ?? 'titles'} className="input">{Object.entries(PAPER_SCOPE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-          <Field label={tx('Where it comes from')}><select name="kind" defaultValue={cur?.kind ?? 'training'} className="input">{Object.entries(PAPER_KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+          <Field label={tx('Who needs it')}><Select name="scope" defaultValue={cur?.scope ?? 'titles'} className="input">{Object.entries(PAPER_SCOPE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+          <Field label={tx('Where it comes from')}><Select name="kind" defaultValue={cur?.kind ?? 'training'} className="input">{Object.entries(PAPER_KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
           <Field label={tx('Jobs, one per line')} hint={tx('Only for "These jobs"; written as on the card')} wide><textarea name="titles" rows={5} defaultValue={(cur?.titles ?? from?.titles ?? []).join('\n')} className="input" /></Field>
           <Field label={tx('Good for how many months')} hint={tx('Empty: for good')}><input name="months" inputMode="numeric" defaultValue={numberInput(cur?.months ?? from?.months)} className="input" /></Field>
           <Field label={tx('Start the renewal how many days before')}><input name="lead_days" inputMode="numeric" defaultValue={numberInput(cur?.lead_days ?? 60)} className="input" /></Field>

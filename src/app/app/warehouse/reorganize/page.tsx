@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { tx } from '@/lib/tx';
 import { PageHead } from '@/components/Shell';
-import { Empty } from '@/components/ui';
+import { Empty, Select } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Refresh from '@/components/grid/Refresh';
 import { requireActive } from '@/lib/session';
@@ -38,7 +38,7 @@ export default async function Reorganize({ searchParams }: { searchParams: { dep
                 <td className="font-mono">{r.inv_no}</td><td>{r.stock_code ?? '—'}</td><td>{r.description}</td><td>{r.lot_no ?? '—'}</td><td>{fmtDate(r.expiry_date)}</td><td>{r.warehouse_code}</td><td>{r.location_code ?? '—'}</td>
                 <td className="num">{fmtNum(r.qty, 3)}</td><td className="num">{fmtNum(r.debit_qty, 3)}</td><td>{r.unit}</td><td className="num">{r.attachment_count}</td><td>{r.updated_by_name ?? '—'}</td>
                 <td><input name={'q_' + r.id} defaultValue={numberInput(r.qty)} className="input !w-24 !py-1" /></td>
-                <td><select name={'tl_' + r.id} defaultValue={r.location_id ?? ''} className="input !py-1"><option value="">—</option>{(locs ?? []).filter((l) => l.warehouse_id === r.warehouse_id).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select></td>
+                <td><Select name={'tl_' + r.id} defaultValue={r.location_id ?? ''} className="input !py-1"><option value="">—</option>{(locs ?? []).filter((l) => l.warehouse_id === r.warehouse_id).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</Select></td>
                 <td><input name={'lot_' + r.id} className="input !w-28 !py-1" /></td>
                 <td><DateField name={'exp_' + r.id} className="input !py-1" /></td>
               </tr>))}</tbody></table>

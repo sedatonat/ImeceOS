@@ -76,12 +76,12 @@ export default async function Bonds({ searchParams }: { searchParams: { durum?: 
               <Field label={tx('Bond number')}><input name="bond_no" defaultValue={f.bond_no ?? ''} className="input" /></Field>
               <Field label={tx('Issuer bank')}><input name="issuer_bank" list="dl-issuer" defaultValue={f.issuer_bank ?? ''} className="input" /><datalist id="dl-issuer">{issuers.map((b) => <option key={b} value={b} />)}</datalist></Field>
               <Field label={tx('Amount')} required><input name="amount" inputMode="decimal" required defaultValue={numberInput(f.amount)} className="input" /></Field>
-              <Field label={tx('Currency')}><select name="currency" defaultValue={f.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD', 'GBP'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <Field label={tx('Currency')}><Select name="currency" defaultValue={f.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD', 'GBP'].map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label={tx('Issue date')}><DateField name="issue_date" defaultValue={f.issue_date ?? ''} /></Field>
               <Field label={tx('Expiry date')}><DateField name="expiry_date" defaultValue={f.expiry_date ?? ''} /></Field>
               <Field label={tx('Project')}><Select name="project_id" defaultValue={f.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
               <Field label={tx('Vendor')}><Select name="vendor_id" defaultValue={f.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
-              <Field label={tx('Status')}><select name="status" defaultValue={f.status ?? 'active'} className="input">{Object.entries(ST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+              <Field label={tx('Status')}><Select name="status" defaultValue={f.status ?? 'active'} className="input">{Object.entries(ST).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
               <MoreFields what={[tx('Order (PO)'), tx('Client contract'), tx('Released on'), tx('Commission a year, %'), tx('The bank takes it'), tx('Notes')].join(', ')}>
                 <Field label={tx('Order (PO)')}><Select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</Select></Field>
                 <Field label={tx('Client contract')}><Select name="contract_id" defaultValue={f.contract_id ?? ''} className="input"><option value="">—</option>{(contracts ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.number ?? c.title}</option>)}</Select></Field>

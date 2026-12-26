@@ -1,5 +1,5 @@
 import { PageHead } from '@/components/Shell';
-import { Pill, Section } from '@/components/ui';
+import { Pill, Section, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { STEP_ROLES, stepRoleLabel } from '@/lib/contract';
 import { saveContractPolicy, saveStepTemplate, saveClauseTemplate, setCategoryCritical } from '../contract-actions';
@@ -30,7 +30,7 @@ export default async function ContractPolicy() {
             <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="stages_enabled" defaultChecked={policy?.stages_enabled} disabled={dis} className="mt-1" /><span><b>{tx('Contract stages')}</b><span className="block text-[12px] text-muted">{tx('Required steps must be done before an order goes to approval, and orders without a signed copy are listed in the alert centre.')}</span></span></label>
             <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="terms_enabled" defaultChecked={policy?.terms_enabled} disabled={dis} className="mt-1" /><span><b>{tx('Contract terms and clauses')}</b><span className="block text-[12px] text-muted">{tx('Delay damages, warranty, acceptance and the required clauses must be filled in before an order goes to approval.')}</span></span></label>
             <label className="text-[11px] text-muted">{tx('Applies from net order total')}<input name="gate_threshold" defaultValue={numberInput(policy?.gate_threshold ?? 0)} inputMode="decimal" disabled={dis} className="input mt-1" /></label>
-            <label className="text-[11px] text-muted">{tx('Currency')}<select name="currency" defaultValue={policy?.currency ?? 'TRY'} disabled={dis} className="input mt-1"><option>TRY</option><option>USD</option><option>EUR</option></select></label>
+            <label className="text-[11px] text-muted">{tx('Currency')}<Select name="currency" defaultValue={policy?.currency ?? 'TRY'} disabled={dis} className="input mt-1"><option>TRY</option><option>USD</option><option>EUR</option></Select></label>
             <label className="text-[11px] text-muted">{tx('Alert: approved without signed copy after (days)')}<input name="unsigned_days" defaultValue={numberInput(policy?.unsigned_days ?? 30)} inputMode="numeric" disabled={dis} className="input mt-1" /></label>
             <div className="flex items-end justify-end">{can && <button className="btn-gold">{tx('Save rules')}</button>}</div>
             <p className="text-[11px] text-muted sm:col-span-4">{tx('A threshold of 0 applies the rules to every order. An approved procedure deviation of type "Contract rules not met" lets one order through.')}</p>
@@ -44,7 +44,7 @@ export default async function ContractPolicy() {
                 <td><input form={`st${t.id}`} name="sort" defaultValue={numberInput(t.sort)} disabled={dis} className="input !w-16 !py-1" aria-label={tx('Sort no.')} /></td>
                 <td><input form={`st${t.id}`} name="name_en" defaultValue={t.name_en} disabled={dis} className="input !py-1" /></td>
                 <td><input form={`st${t.id}`} name="name_tr" defaultValue={t.name_tr} disabled={dis} className="input !py-1" /></td>
-                <td><select form={`st${t.id}`} name="owner_role" defaultValue={t.owner_role} disabled={dis} className="input !py-1">{STEP_ROLES.map((r) => <option key={r} value={r}>{stepRoleLabel(r)}</option>)}</select></td>
+                <td><Select form={`st${t.id}`} name="owner_role" defaultValue={t.owner_role} disabled={dis} className="input !py-1">{STEP_ROLES.map((r) => <option key={r} value={r}>{stepRoleLabel(r)}</option>)}</Select></td>
                 <td><input form={`st${t.id}`} type="checkbox" name="required" defaultChecked={t.required} disabled={dis} aria-label={tx('Required')} /></td>
                 <td><input form={`st${t.id}`} type="checkbox" name="before_approval" defaultChecked={t.before_approval} disabled={dis} aria-label={tx('Before approval')} /></td>
                 <td><input form={`st${t.id}`} type="checkbox" name="active" defaultChecked={t.active} disabled={dis} aria-label={tx('Active')} /></td>

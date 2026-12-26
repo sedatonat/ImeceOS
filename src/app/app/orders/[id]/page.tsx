@@ -11,6 +11,7 @@ import { ApprovalTrail, Bar, DetailLayout, Details, Facts, Field, MoreFields, Pi
 import { loadRights } from '@/lib/rights';
 import { requireActive, displayName } from '@/lib/session';
 import { amountInput, fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
+import { planName } from '@/lib/pay-plan';
 import { istDay } from '@/lib/day';
 import { roleLabel } from '@/lib/approval';
 import DecisionFacts from '@/components/DecisionFacts';
@@ -39,7 +40,7 @@ const PO_ST: Record<string, string> = L({ draft: 'The order was moved to draft f
 const DEC: Record<string, string> = L({ approved: 'Your approval was saved.', declined: 'Order rejected; returned to the preparer.', suspended: 'Order put on hold.' });
 async function statusOk(f: FormData) { 'use server'; await withOk(() => setPoStatus(f), PO_ST[String(f.get('status'))] ?? tx('Status changed.')); }
 async function decideOk(f: FormData) { 'use server'; await withOk(() => decidePo(f), DEC[String(f.get('decision'))] ?? tx('Decision saved.')); }
-const PRINTS: [string, string][] = L([['standard', 'Output: standard'], ['service', 'Output: service order'], ['subcontract', 'Output: subcontract'], ['en', 'Output: English']]);
+const PRINTS: [string, string][] = L([['standard', 'Standard'], ['service', 'Service order'], ['subcontract', 'Subcontract'], ['en', 'In English']]);
 async function headerOk(f: FormData) { 'use server'; await withOk(() => updatePoHeader(f), tx('Order details saved.')); }
 async function payOk(f: FormData) { 'use server'; await withOk(() => addPayment(f), tx('Added to the payment plan.')); }
 async function unpayOk(f: FormData) { 'use server'; await withOk(() => removePayment(f), tx('Payment line deleted.')); }
@@ -180,11 +181,11 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           <Field label={tx('Description / special terms')} wide><textarea name="remarks" defaultValue={po.remarks ?? ''} rows={2} className="input" /></Field>
           <MoreFields what={tx('budget item, procurement method and its reason, advance, retention, delivery terms, address, printout')}>
             <Field label="B.L.I.O"><Select name="budget_item" defaultValue={po.budget_item ?? ''} className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</Select></Field>
-            <Field label={tx('Procurement method')}><select name="bidding_type" defaultValue={po.bidding_type ?? ''} className="input"><option value="">—</option>{BIDDING.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('Procurement method')}><Select name="bidding_type" defaultValue={po.bidding_type ?? ''} className="input"><option value="">—</option>{BIDDING.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label={tx('Single source / site initiative justification')} wide><input name="sole_reason" list="sole-reasons" defaultValue={po.sole_reason ?? ''} className="input" /><datalist id="sole-reasons">{SOLE_REASONS.map((r) => <option key={r} value={r} />)}</datalist></Field>
             <Field label={tx('Advance %')}><input name="advance_pct" defaultValue={numberInput(po.advance_pct)} inputMode="decimal" className="input" /></Field>
             <Field label={tx('Retention deduction %')}><input name="retention_pct" defaultValue={numberInput(po.retention_pct)} inputMode="decimal" className="input" /></Field>
-            <Field label={tx('Delivery terms (Incoterms)')}><select name="incoterm_code" defaultValue={po.incoterm_code ?? ''} className="input"><option value="">{po.incoterms ?? '—'}</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
+            <Field label={tx('Delivery terms (Incoterms)')}><Select name="incoterm_code" defaultValue={po.incoterm_code ?? ''} className="input"><option value="">{po.incoterms ?? '—'}</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
             <Field label={tx('Named place')}><input name="incoterm_place" defaultValue={po.incoterm_place ?? ''} className="input" /><input type="hidden" name="incoterms" value={po.incoterms ?? ''} /></Field>
             <Field label={tx('Country')}><input name="country" list="dl-country" defaultValue={po.country ?? ''} className="input" /><datalist id="dl-country">{lk.countries.map((c) => <option key={c} value={c} />)}</datalist></Field>
             <Field label={tx('City')}><input name="city" list="dl-city" defaultValue={po.city ?? ''} className="input" /><datalist id="dl-city">{lk.cities.map((c) => <option key={c} value={c} />)}</datalist></Field>
@@ -243,7 +244,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
           <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Payment plan')}</p>{(plan?.length || !editable) && <Pill tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'}>{Math.abs(gross - planned) > 0.01 ? tx('{amount} short', { amount: fmtMoney(gross - planned) }) : tx('Equal to total incl. VAT')}</Pill>}</div>
           {plan?.length || !editable ? <div className="mt-2"><Bar value={planned} max={Math.max(gross, planned, 1)} tone={Math.abs(gross - planned) > 0.01 ? 'warn' : 'ok'} /></div>
             : <p className="mt-1 text-[12px] text-muted">{tx('Left empty, the whole amount is written in one line when the order is sent.')}</p>}
-          <ul className="mt-2 divide-y divide-border/60 text-sm">{(plan ?? []).map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="flex-1">{p.description}<span className="block text-[11px] text-muted">{payWay(p.pay_type)} · {fmtDate(p.due_date)}</span></span><span>{fmtMoney(p.amount)}</span>{editable && <form action={unpayOk}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="rounded px-1 text-[12px] text-danger" title={tx('Delete the payment line?')} message={<>{tx('“{description}” · {a} is removed from the payment plan.', { description: p.description, a: fmtMoney(p.amount) })}</>} confirmLabel={tx('Delete')}><span aria-hidden>×</span><span className="sr-only">{tx('Delete payment line')}</span></ConfirmButton></form>}</li>)}</ul>
+          <ul className="mt-2 divide-y divide-border/60 text-sm">{(plan ?? []).map((p) => <li key={p.id} className="flex items-center gap-2 py-1.5"><span className="flex-1">{planName(p.description)}<span className="block text-[11px] text-muted">{[p.pay_type && payWay(p.pay_type), p.due_date && fmtDate(p.due_date)].filter(Boolean).join(' · ')}</span></span><span>{fmtMoney(p.amount)}</span>{editable && <form action={unpayOk}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="rounded px-1 text-[12px] text-danger" title={tx('Delete the payment line?')} message={<>{tx('“{description}” · {a} is removed from the payment plan.', { description: p.description, a: fmtMoney(p.amount) })}</>} confirmLabel={tx('Delete')}><span aria-hidden>×</span><span className="sr-only">{tx('Delete payment line')}</span></ConfirmButton></form>}</li>)}</ul>
           {editable && (
             <form action={payOk} data-reset className="mt-2 grid gap-2"><input type="hidden" name="po_id" value={po.id} />
               {/* Default: if the plan is empty a single "Full payment" line, otherwise "Balance"; amount is what remains (total incl. VAT − plan). */}

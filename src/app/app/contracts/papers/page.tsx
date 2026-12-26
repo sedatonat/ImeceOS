@@ -3,7 +3,7 @@ import { CalendarX2, FileBadge, FileClock, Wallet } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, MoreFields } from '@/components/ui';
+import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { amountInput, fmtDay, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { lossOf, PAPER_KINDS } from '@/lib/claims';
@@ -48,7 +48,7 @@ export default async function Papers({ searchParams }: { searchParams: { p?: str
         <Field label={tx('Number')}><input name="ref_no" maxLength={80} defaultValue={x?.ref_no ?? ''} className="input" /></Field>
         <Field label={tx('Person it is for')}><input name="person" maxLength={160} defaultValue={x?.person ?? ''} className="input" /></Field>
         <Field label={tx('Cost')}><input name="amount" inputMode="decimal" defaultValue={numberInput(x?.amount)} className="input" /></Field>
-        <Field label={tx('Currency')}><select name="currency" defaultValue={x?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR', 'RUB', 'IQD'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <Field label={tx('Currency')}><Select name="currency" defaultValue={x?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR', 'RUB', 'IQD'].map((c) => <option key={c}>{c}</option>)}</Select></Field>
         <Field label={tx('What stops when it lapses')} wide><input name="consequence" maxLength={300} defaultValue={x?.consequence ?? ''} className="input" /></Field>
         <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={x?.note ?? ''} className="input" /></Field>
       </MoreFields>

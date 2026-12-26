@@ -11,7 +11,7 @@ export default function RecordFields({ fields, rec, projects, people }: { fields
   return (
     <>
       <div className="sm:col-span-2"><label className="label">{tx('Title')}</label><input name="title" required defaultValue={rec?.title} className="input" /></div>
-      <div><label className="label">{tx('Status')}</label><select name="status" defaultValue={rec?.status ?? 'open'} className="input">{Object.entries(REC_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+      <div><label className="label">{tx('Status')}</label><Select name="status" defaultValue={rec?.status ?? 'open'} className="input">{Object.entries(REC_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
       <div><label className="label">{tx('Project')}</label><Select name="project_id" defaultValue={rec?.project_id ?? ''} className="input"><option value="">—</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></div>
       <div><label className="label">WPS</label><input name="wps_code" defaultValue={rec?.wps_code ?? ''} className="input font-mono" /></div>
       <div><label className="label">{tx('Responsible')}</label><Select name="owner" defaultValue={rec?.owner ?? ''} className="input"><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</Select></div>

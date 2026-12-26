@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Section, MoreFields } from '@/components/ui';
+import { Empty, Field, Section, MoreFields, Select } from '@/components/ui';
 import { fetchAll } from '@/lib/fetch-all';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
@@ -40,7 +40,7 @@ export default async function Cari({ params, searchParams: sp }: { params: { id:
               <input type="hidden" name="id" value={p.id} />
               {p.vendor_id && <input type="hidden" name="vendor_id" value={p.vendor_id} />}
               <Field label={tx('Name / title')} required><input name="name" required defaultValue={p.name} className="input" /></Field>
-              <Field label={tx('Type')}><select name="kind" defaultValue={p.kind} className="input">{Object.entries(PARTY_KIND_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+              <Field label={tx('Type')}><Select name="kind" defaultValue={p.kind} className="input">{Object.entries(PARTY_KIND_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
               <Field label={tx('Tax no. / national ID')}><input name="tax_no" defaultValue={p.tax_no ?? ''} className="input" /></Field>
               <Field label={tx('Payment term (days)')}><input name="payment_days" defaultValue={numberInput(p.payment_days)} className="input" /></Field>
               <Field label="IBAN"><input name="iban" defaultValue={p.iban ?? ''} className="input" /></Field>

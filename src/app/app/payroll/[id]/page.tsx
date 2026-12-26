@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Props, SidePanel, Stat, StatGrid, StatusPill } from '@/components/ui';
+import { Empty, Field, Props, Select, SidePanel, Stat, StatGrid, StatusPill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { needsOther } from '@/lib/approval';
 import DateField from '@/components/DateField';
@@ -114,7 +114,7 @@ export default async function Run({ params, searchParams }: { params: { id: stri
               <Field label={tx('Deduction (garnishment, union…)')}><input name="deductions" defaultValue={numberInput(sel.deductions)} inputMode="decimal" className="input" /></Field>
               <Field label={tx('Advance')}><input name="advances" defaultValue={numberInput(sel.advances)} inputMode="decimal" className="input" /></Field>
               <Field label={tx('Premium days (empty = automatic)')}><input name="days" defaultValue={numberInput((sel.detail as any)?.days_manual ? sel.days : '')} inputMode="numeric" className="input" /></Field>
-              <Field label={tx('Missing-day reason')}><select name="missing_days_reason" defaultValue={sel.missing_days_reason ?? ''} className="input"><option value="">—</option>{MISSING_DAY_REASONS.map(([c, l]) => <option key={c} value={c}>{c} · {l}</option>)}</select></Field>
+              <Field label={tx('Missing-day reason')}><Select name="missing_days_reason" defaultValue={sel.missing_days_reason ?? ''} className="input"><option value="">—</option>{MISSING_DAY_REASONS.map(([c, l]) => <option key={c} value={c}>{c} · {l}</option>)}</Select></Field>
               <button className="btn-gold sm:col-span-2">{tx('Save and recalculate')}</button>
             </form>
           )}

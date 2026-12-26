@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import CopyText from '@/components/CopyText';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Bar, Field, Pill, Props, SidePanel, Timeline, type Tone } from '@/components/ui';
+import { Bar, Field, Pill, Props, Select, SidePanel, Timeline, type Tone } from '@/components/ui';
 import { addDays, dayDiff } from '@/lib/claims';
 import { amountInput, fmtDay, fmtNum, fmtMoney } from '@/lib/format';
 import { capFor, DUE_KIND, giveBack, METHOD, monthsLater, nextRaise, pctPaid, raisePct, type Building, type Deal, type Line, type Money, type Settings, type Unit } from '@/lib/property';
@@ -53,7 +53,7 @@ export default async function DealPanel({ s, d, m, unit, building, name, finish,
         {doing === 'pay' && cashier && <form action={receive} className="grid grid-cols-1 gap-3 rounded-xl border border-border p-3 sm:grid-cols-2"><H />
           <Field label={tx('Money received on')}><DateField name="on" defaultValue={today} /></Field><Field label={tx('Amount ({c})', { c: cur })} required><input name="amount" required inputMode="decimal" defaultValue={amountInput(late ? m!.late : m?.next_amount ?? open)} className="input tabular-nums" /></Field>
           <Field label={tx('How it was paid')}><select name="method" defaultValue="transfer" className="input">{(['transfer', 'cash', 'card', 'cheque', ...(sale ? ['loan'] : [])] as (keyof typeof METHOD)[]).map((k) => <option key={k} value={k}>{METHOD[k]}</option>)}</select></Field>
-          {set.books_from && <Field label={tx('Came into')} hint={tx('Payments from {d} on are written in accounting too', { d: fmtDay(set.books_from) })}><select name="cash_id" defaultValue={set.cash_account_id ?? ''} className="input"><option value="">—</option>{cash.filter((c) => c.currency === cur).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
+          {set.books_from && <Field label={tx('Came into')} hint={tx('Payments from {d} on are written in accounting too', { d: fmtDay(set.books_from) })}><Select name="cash_id" defaultValue={set.cash_account_id ?? ''} className="input"><option value="">—</option>{cash.filter((c) => c.currency === cur).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>}
           <Field label={tx('Note')} wide><input name="note" maxLength={300} className="input" /></Field><p className="text-[12px] text-muted sm:col-span-2">{tx('The payment closes the oldest open amount first.')}</p><button className="btn-gold sm:col-span-2">{tx('Enter the payment')}</button></form>}
         {doing === 'call' && cashier && <form action={noteCall} className="grid grid-cols-1 gap-3 rounded-xl border border-border p-3 sm:grid-cols-2"><H /><Field label={tx('Will pay on')} hint={tx('You are reminded the day after')}><DateField name="promise_on" /></Field><Field label={tx('What was said')}><input name="note" maxLength={500} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Save the call')}</button></form>}
         {doing === 'keys' && change && <form action={mark} className="grid grid-cols-1 gap-3 rounded-xl border border-border p-3 sm:grid-cols-2"><H /><Field label={tx('Keys handed over on')} required><DateField name="handed_on" required defaultValue={today} /></Field><button className="btn-gold self-end">{tx('Save')}</button></form>}

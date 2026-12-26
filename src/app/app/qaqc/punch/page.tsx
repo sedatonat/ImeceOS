@@ -2,7 +2,7 @@ import { tx, uiLocale, sys } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, SidePanel, StatusTabs, MoreFields } from '@/components/ui';
+import { Pill, Props, SidePanel, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { DISC, PUNCH_CAT, PUNCH_NEXT, PUNCH_OPEN, PUNCH_STATUS, QC, ballInCourt, discLabel, today } from '@/lib/qaqc';
 import { Cat, Chips, Empty, F, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups, systemScope } from '../ui';
 import { createPunch, deductPunch, movePunch, ncrFromPunch } from '../actions';
@@ -124,7 +124,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
               <form action={movePunch.bind(null, cur.number)} className="space-y-2"><input type="hidden" name="back" value={keep({ id: cur.number })} />
                 <F l={tx('Note / response')}><textarea name="response" rows={2} className="input" placeholder={tx('What was done, why it is disputed…')} /></F>
                 <div className="grid grid-cols-2 gap-2">
-                  <F l={tx('Category')}><select name="category" defaultValue={cur.category} className="input">{['A', 'B', 'C'].map((c) => <option key={c}>{c}</option>)}</select></F>
+                  <F l={tx('Category')}><Select name="category" defaultValue={cur.category} className="input">{['A', 'B', 'C'].map((c) => <option key={c}>{c}</option>)}</Select></F>
                   <F l={tx('Target date')}><DateField name="due_date" defaultValue={cur.due_date ?? ''} className="input" /></F>
                   <F l={tx('Company')}><VendorSelect vendors={L.vendors} value={cur.vendor_id} /></F>
                   <F l={tx('Person')}><PersonSelect people={L.people} name="assignee_id" value={cur.assignee_id} /></F>
@@ -144,7 +144,7 @@ export default async function Punch({ searchParams: sp }: { searchParams: { s?: 
               <div className="grid grid-cols-2 gap-2">
                 <F l={tx('Estimated cost')}><input name="cost_est" defaultValue={numberInput(cur.cost_est)} inputMode="decimal" className="input" /></F>
                 <F l={tx('Deduction amount')}><input name="deduct_amount" defaultValue={numberInput(cur.deduct_amount)} inputMode="decimal" placeholder={tx('cost if empty')} className="input" /></F>
-                <F l={tx('Subcontract (PO)')} className="col-span-2"><select name="po_id" defaultValue={cur.po_id ?? ''} className="input"><option value="">—</option>{(myPos.length ? myPos : pos ?? []).map((o: any) => <option key={o.id} value={o.id}>{o.number} · {o.title}</option>)}</select></F>
+                <F l={tx('Subcontract (PO)')} className="col-span-2"><Select name="po_id" defaultValue={cur.po_id ?? ''} className="input"><option value="">—</option>{(myPos.length ? myPos : pos ?? []).map((o: any) => <option key={o.id} value={o.id}>{o.number} · {o.title}</option>)}</Select></F>
               </div>
               <button className="btn-ghost" disabled={!!cur.hakedis_id}>{tx('Save')}</button>
             </form>

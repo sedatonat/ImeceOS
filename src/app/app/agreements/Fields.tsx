@@ -18,7 +18,7 @@ export default function BaFields({ lk, projects, vendors, commodities, a, regist
       {L({ t: tx('Title'), wide: true, children: <input name="title" required defaultValue={a?.title ?? ''} className="input" /> })}
       {L({ t: tx('Description'), wide: true, children: <textarea name="description" rows={2} defaultValue={a?.description ?? ''} className="input" /> })}
       {L({ t: tx('Commodity'), children: <CodePicker name="commodity" defaultValue={a?.commodity} codes={commodities.map((c) => ({ code: c.code, name: sys(c.name) }))} /> })}
-      {L({ t: tx('Incoterms'), children: <select name="incoterm_code" defaultValue={a?.incoterm_code ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c}>{c}</option>)}</select> })}
+      {L({ t: tx('Incoterms'), children: <Select name="incoterm_code" defaultValue={a?.incoterm_code ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c}>{c}</option>)}</Select> })}
       {L({ t: tx('Country'), children: <><input name="country" list="ba-country" defaultValue={a?.country ?? ''} autoComplete="off" className="input" /><datalist id="ba-country">{lk.countries.map((c) => <option key={c} value={c} />)}</datalist></> })}
       {L({ t: tx('City'), children: <><input name="city" list="ba-city" defaultValue={a?.city ?? ''} autoComplete="off" className="input" /><datalist id="ba-city">{lk.cities.map((c) => <option key={c} value={c} />)}</datalist></> })}
       {L({ t: tx('Delivery location'), children: <input name="delivery_location" defaultValue={a?.delivery_location ?? ''} className="input" /> })}

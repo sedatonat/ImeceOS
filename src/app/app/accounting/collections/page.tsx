@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, Section, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Field, Section, Select, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { accPerms, money, RECEIPT_KIND_TR, todayIso } from '@/lib/accounting';
@@ -34,8 +34,8 @@ export default async function Tahsilat({ searchParams: sp }: { searchParams: { c
             {!(cash ?? []).length ? <Empty compact title={tx('Open a bank / cash account first')} action={<Link href="/app/accounting/bank" className="btn-ghost">{tx('Bank and cash')}</Link>} /> : (
               <form action={addReceipt} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
                 <Field label={tx('Invoice')} hint={tx('Empty means no invoice (advance or on account)')}>
-                  <select name="sales_invoice_id" defaultValue={pick?.doc_id ?? ''} className="input"><option value="">{tx('— No invoice —')}</option>
-                    {inv.map((o: any) => <option key={o.doc_id} value={o.doc_id}>{o.ref} · {o.party_name} {tx('· open {open_amount}', { open_amount: money(o.open_amount) })} {o.currency}</option>)}</select>
+                  <Select name="sales_invoice_id" defaultValue={pick?.doc_id ?? ''} className="input"><option value="">{tx('— No invoice —')}</option>
+                    {inv.map((o: any) => <option key={o.doc_id} value={o.doc_id}>{o.ref} · {o.party_name} {tx('· open {open_amount}', { open_amount: money(o.open_amount) })} {o.currency}</option>)}</Select>
                 </Field>
                 <Field label={tx('Account (without invoice)')}><select name="party_id" defaultValue={sp.cari ?? ''} className="input"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></Field>
                 <Field label={tx('Type (without invoice)')}><select name="kind" className="input"><option value="on_account">{tx('On account (120)')}</option><option value="advance">{tx('Advance (340)')}</option></select></Field>

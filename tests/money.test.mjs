@@ -34,6 +34,9 @@ test('a standard member cannot approve; an approver can; the approved record is 
 
 test('the preparer cannot approve their own progress payment', async () => {
   const h = (await as(admin, `insert into hakedis(po_id,period_no,period_end) values ($1,1,core_today()) returning id`, [po])).rows[0].id;
+  // As soon as somebody else could (0174: while nobody else in the company holds the right, the preparer may).
+  const second = await user('second');
+  await db.query(`insert into member_profiles(org_id, member_id, profile_id) select m.org_id, m.id, a.id from org_members m join access_profiles a on a.org_id = m.org_id and a.code = 'finance_approver' where m.user_id = $1`, [second]);
   await assert.rejects(as(admin, `update hakedis set status='approved' where id=$1`, [h]), /person who prepared/);
 });
 

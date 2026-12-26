@@ -178,7 +178,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
             <Field l={tx('Summary')}><input name="title" defaultValue={item.title} className="input" /></Field>
             <Field l={tx('Assigned to')}><Select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field l={tx('Priority')}><select name="priority" defaultValue={item.priority} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+              <Field l={tx('Priority')}><Select name="priority" defaultValue={item.priority} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
               <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" defaultValue={numberInput(item.estimate_min != null ? Math.round((item.estimate_min / 60) * 100) / 100 : null)} className="input" /></Field>
               <Field l={tx('Start')}><DateField name="start_date" defaultValue={item.start_date ?? ''} className="input" /></Field>
               <Field l={`${tx('Due')}${isLate(item) ? ` · ${tx('past due date')}` : ''}`}><DateField name="due_date" defaultValue={item.due_date ?? ''} className={`input ${isLate(item) ? '!border-danger' : ''}`} /></Field>

@@ -3,7 +3,7 @@ import { CalendarClock, CircleOff, Receipt, Users } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import Files from '@/components/Files';
-import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, Timeline, type Tone, MoreFields } from '@/components/ui';
+import { Bar, Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, Timeline, MoreFields, Select, type Tone } from '@/components/ui';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { todayIst } from '@/lib/day';
@@ -42,7 +42,7 @@ export default async function Subscriptions({ searchParams: sp }: { searchParams
     <Field label={tx('Name')} required><input name="name" required maxLength={120} defaultValue={s?.name ?? ''} className="input" placeholder={tx('e.g. drawing program, office package')} /></Field>
     <Field label={tx('Paid')}><select name="per" defaultValue={s?.per ?? 'seat'} className="input"><option value="seat">{tx('for every person')}</option><option value="whole">{tx('once for the whole company')}</option></select></Field>
     <Field label={tx('Seats bought')} hint={tx('Empty when it is paid for the whole company')}><input name="seats" inputMode="numeric" defaultValue={numberInput(s?.seats)} className="input" /></Field>
-    <Field label={tx('Price (of one seat, or of the whole)')} required><span className="flex gap-2"><input name="price" required inputMode="decimal" defaultValue={amountInput(s?.price)} className="input min-w-0 flex-1" /><select name="currency" aria-label={tx('Currency')} defaultValue={s?.currency ?? 'USD'} className="input !w-24">{['TRY', 'USD', 'EUR', 'GBP', 'RUB'].map((c) => <option key={c}>{c}</option>)}</select></span></Field>
+    <Field label={tx('Price (of one seat, or of the whole)')} required><span className="flex gap-2"><input name="price" required inputMode="decimal" defaultValue={amountInput(s?.price)} className="input min-w-0 flex-1" /><Select name="currency" aria-label={tx('Currency')} defaultValue={s?.currency ?? 'USD'} className="input !w-24">{['TRY', 'USD', 'EUR', 'GBP', 'RUB'].map((c) => <option key={c}>{c}</option>)}</Select></span></Field>
     <Field label={tx('The price is for')}><select name="every" defaultValue={s?.every ?? 'year'} className="input"><option value="month">{tx('a month')}</option><option value="year">{tx('a year')}</option></select></Field>
     <Field label={tx('Renews on')} required><DateField name="renews_on" required defaultValue={s?.renews_on ?? ''} className="input" /></Field>
     <Field label={tx('Cancel how many days before')}><input name="notice_days" inputMode="numeric" defaultValue={numberInput(s?.notice_days ?? 30)} className="input" /></Field><Field label={tx('Who decides?')} hint={tx('Gets the reminder before the last day')}><PeopleSelect name="owner_id" list={people.list} value={s?.owner_id} /></Field>

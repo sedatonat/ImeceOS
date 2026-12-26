@@ -1,7 +1,7 @@
 import { Lock, Unlock } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
-import { Empty, Pill, Section, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Pill, Section, Select, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { needsOther } from '@/lib/approval';
 import { amountInput, fmtDateTime } from '@/lib/format';
@@ -70,7 +70,7 @@ export default async function Butce({ searchParams }: { searchParams: { p?: stri
                   <form action={saveBudgetLine} className={FORM_ROW} style={rowStyle(LINE)}>
                     <input type="hidden" name="id" value={r.id} /><input type="hidden" name="project_id" value={pid} />
                     <input name="wps_code" defaultValue={r.wps_code} list="wps" className="input !py-1 font-mono text-[12px]" />
-                    <select name="cost_type" defaultValue={r.cost_type ?? ''} className="input !py-1"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
+                    <Select name="cost_type" defaultValue={r.cost_type ?? ''} className="input !py-1"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</Select>
                     <input name="cost_code" defaultValue={r.cost_code ?? ''} list="cc" className="input !py-1" /><input name="budget_item" defaultValue={r.budget_item ?? ''} className="input !py-1" />
                     <input name="description" defaultValue={r.description ?? ''} title={r.description ?? ''} className="input !py-1" /><input type="hidden" name="work_code" value={r.work_code ?? ''} /><input type="hidden" name="qty" value={numberInput(r.qty)} /><input type="hidden" name="unit" value={r.unit ?? ''} />
                     <input name="original_amount" defaultValue={amountInput(r.original_amount)} className="input !py-1 text-end" /><input name="approved_changes" defaultValue={amountInput(r.approved_changes)} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />

@@ -98,8 +98,8 @@ export default async function Contract({ supabase, po, org }: { supabase: Supaba
             return (
               <li key={c.code} className="flex flex-wrap items-center gap-2 py-1.5"><input type="hidden" name="clause" value={c.code} />
                 <span className="min-w-[220px] flex-1">{localName({ name_en: c.title_en, name_tr: c.title_tr })}{c.required && <span className="ms-2"><Pill tone="warn">{tx('Required')}</Pill></span>}</span>
-                <select name={`clause_${c.code}`} defaultValue={k?.status ?? ''} disabled={!canTerms || locked} aria-label={localName({ name_en: c.title_en, name_tr: c.title_tr })} className="input !w-40 !py-1">
-                  <option value="">{tx('Not checked')}</option><option value="ok">{tx('In the contract')}</option><option value="na">{tx('Not applicable')}</option></select>
+                <Select name={`clause_${c.code}`} defaultValue={k?.status ?? ''} disabled={!canTerms || locked} aria-label={localName({ name_en: c.title_en, name_tr: c.title_tr })} className="input !w-40 !py-1">
+                  <option value="">{tx('Not checked')}</option><option value="ok">{tx('In the contract')}</option><option value="na">{tx('Not applicable')}</option></Select>
               </li>);
           })}</ul>
           {canTerms && !locked && <div className="mt-3 flex justify-end"><button className="btn-ghost">{tx('Save checklist')}</button></div>}

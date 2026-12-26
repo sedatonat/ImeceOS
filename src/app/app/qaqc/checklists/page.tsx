@@ -1,7 +1,7 @@
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { SidePanel } from '@/components/ui';
+import { Select, SidePanel } from '@/components/ui';
 import { DISC, FORM_TYPE, ITEM_KIND, QC, discLabel, itemsToText, limits } from '@/lib/qaqc';
 import { Empty, F, Head, NotInstalled } from '../ui';
 import { saveChecklist } from '../actions';
@@ -38,9 +38,9 @@ export default async function Checklists({ searchParams: sp }: { searchParams: {
             {cur && <><input type="hidden" name="id" value={cur.id} /><input type="hidden" name="version" value={cur.version} /></>}
             <div className="grid grid-cols-2 gap-3">
               <F l={tx('Code')}><input name="code" defaultValue={cur?.code ?? ''} required className="input" placeholder="CIV-RC-01" /></F>
-              <F l={tx('Type / kind')}><select name="form_type" defaultValue={cur?.form_type ?? 'WIR'} className="input">{Object.entries(FORM_TYPE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
+              <F l={tx('Type / kind')}><Select name="form_type" defaultValue={cur?.form_type ?? 'WIR'} className="input">{Object.entries(FORM_TYPE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></F>
               <F l={tx('Name')} className="col-span-2"><input name="name" defaultValue={cur?.name ?? ''} required className="input" /></F>
-              <F l={tx('Discipline')}><select name="discipline" defaultValue={cur?.discipline ?? ''} className="input"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
+              <F l={tx('Discipline')}><Select name="discipline" defaultValue={cur?.discipline ?? ''} className="input"><option value="">—</option>{DISC.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></F>
               <label className="flex items-end gap-2 pb-2 text-[13px]"><input type="checkbox" name="passive" defaultChecked={cur ? !cur.is_active : false} className="h-4 w-4" />{' '}{tx('Inactive')}</label>
             </div>
             <F l={tx('Items · one item per line')}>

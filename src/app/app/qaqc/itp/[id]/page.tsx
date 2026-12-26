@@ -19,8 +19,8 @@ function ActivityForm({ itpId, a, checklists, nextSeq }: { itpId: string; a?: an
       {a && <input type="hidden" name="id" value={a.id} />}
       <label className="block"><span className="label">{tx('Sequence')}</span><input name="seq" defaultValue={numberInput(a ? Number(a.seq) : nextSeq)} inputMode="decimal" className="input" /></label>
       <label className="block sm:col-span-3"><span className="label">{tx('Activity')}</span><input name="activity" defaultValue={a?.activity ?? ''} required className="input" /></label>
-      <label className="block"><span className="label">{tx('Phase')}</span><select name="phase" defaultValue={a?.phase ?? 'DURING'} className="input">{Object.entries(PHASE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-      <label className="block"><span className="label">{tx('Record type')}</span><select name="form_type" defaultValue={a?.form_type ?? 'WIR'} className="input">{['WIR', 'MIR', 'TEST', 'SURV'].map((k) => <option key={k} value={k}>{FORM_TYPE[k]}</option>)}</select></label>
+      <label className="block"><span className="label">{tx('Phase')}</span><Select name="phase" defaultValue={a?.phase ?? 'DURING'} className="input">{Object.entries(PHASE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
+      <label className="block"><span className="label">{tx('Record type')}</span><Select name="form_type" defaultValue={a?.form_type ?? 'WIR'} className="input">{['WIR', 'MIR', 'TEST', 'SURV'].map((k) => <option key={k} value={k}>{FORM_TYPE[k]}</option>)}</Select></label>
       <label className="block sm:col-span-2"><span className="label">{tx('Reference (specification / standard)')}</span><input name="reference" defaultValue={a?.reference ?? ''} className="input" /></label>
       <label className="block sm:col-span-2"><span className="label">{tx('Acceptance criteria')}</span><input name="criteria" defaultValue={a?.criteria ?? ''} className="input" /></label>
       <label className="block"><span className="label">{tx('Method')}</span><input name="method" defaultValue={a?.method ?? ''} className="input" /></label>

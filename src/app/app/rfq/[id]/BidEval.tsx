@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Pill, Section } from '@/components/ui';
+import { Pill, Section, Select } from '@/components/ui';
 import { amountInput, fmtNum, fmtMoney } from '@/lib/format';
 import { rateFn } from '@/lib/cost';
 import { evaluateBids, pickSettings, type BidRow } from '@/lib/bid-eval';
@@ -95,9 +95,9 @@ export default async function BidEval({ supabase, rfqId, bidders }: { supabase: 
       <Section title={tx('Quote rule (company policy)')} sub={qp ? (qp.project_id ? tx('Project rule in use (overrides the company rule).') : tx('Company rule in use.')) : tx('No rule: orders are not checked. Saving here creates the company rule.')}>
         <form action={saveQuotePolicy} className="grid gap-2 sm:grid-cols-6">
           <input type="hidden" name="rfq_id" value={rfqId} />
-          <label className="text-[11px] text-muted sm:col-span-2">{tx('Applies to')}<select name="project_id" defaultValue={qpProject ? rq?.project_id ?? '' : ''} className="input !py-1" disabled={!canQuote}><option value="">{tx('Company (all projects)')}</option>{rq?.project_id && <option value={rq.project_id}>{tx('This RFQ\'s project only')}</option>}</select></label>
+          <label className="text-[11px] text-muted sm:col-span-2">{tx('Applies to')}<Select name="project_id" defaultValue={qpProject ? rq?.project_id ?? '' : ''} className="input !py-1" disabled={!canQuote}><option value="">{tx('Company (all projects)')}</option>{rq?.project_id && <option value={rq.project_id}>{tx('This RFQ\'s project only')}</option>}</Select></label>
           <label className="text-[11px] text-muted">{tx('Threshold amount')}<input name="threshold_amount" defaultValue={amountInput(qp?.threshold_amount)} className="input !py-1" disabled={!canQuote} /></label>
-          <label className="text-[11px] text-muted">{tx('Currency')}<select name="currency" defaultValue={qp?.currency ?? 'TRY'} className="input !py-1" disabled={!canQuote}><option>TRY</option><option>USD</option><option>EUR</option></select></label>
+          <label className="text-[11px] text-muted">{tx('Currency')}<Select name="currency" defaultValue={qp?.currency ?? 'TRY'} className="input !py-1" disabled={!canQuote}><option>TRY</option><option>USD</option><option>EUR</option></Select></label>
           <label className="text-[11px] text-muted">{tx('Minimum number of quotes')}<input name="min_quotes" defaultValue={numberInput(qp?.min_quotes ?? 3)} className="input !py-1" disabled={!canQuote} /></label>
           <label className="text-[11px] text-muted">{tx('Split check window (days)')}<input name="split_window_days" defaultValue={numberInput(qp?.split_window_days ?? 30)} className="input !py-1" disabled={!canQuote} /></label>
           <fieldset className="text-[11px] text-muted sm:col-span-6"><legend>{tx('Exempt bidding types')}</legend><div className="mt-1 flex flex-wrap gap-3">{BIDDING.map(([k, l]) => <label key={k} className="flex items-center gap-1 text-[12px] text-ink"><input type="checkbox" name="exempt_bidding_types" value={k} defaultChecked={(qp?.exempt_bidding_types ?? ['framework', 'client_nominated']).includes(k)} disabled={!canQuote} />{l}</label>)}</div></fieldset>

@@ -12,13 +12,14 @@ $$;
 
 -- Is there nobody but me who could take this decision? In a firm of one or two people the rule "not your own order, not your own expense" would leave the record open for ever.
 create or replace function public.approval_alone(p_role text, p_perm text) returns boolean
-language sql stable security definer set search_path = public as $$
-  select auth.uid() is not null and cardinality(approval_people(current_org(), p_role, p_perm, auth.uid())) = 0
+language plpgsql stable security definer set search_path = public as $$   -- plpgsql: it stands in a row rule, plain SQL would be planned again at every call
+begin
+  return auth.uid() is not null and cardinality(approval_people(current_org(), p_role, p_perm, auth.uid())) = 0
      and (p_role is null or exists (select 1 from user_roles r where r.org_id = current_org() and r.role_name = p_role)
           or not exists (select 1 from org_members m join profiles p on p.id = m.user_id and p.status = 'active'   -- a role nobody holds: the administrators decide
                where m.org_id = current_org() and m.status = 'active' and m.kind = 'member' and m.user_id <> auth.uid()
-                 and (p.role = 'admin' or exists (select 1 from member_profiles x join access_profiles a on a.id = x.profile_id and a.is_system and a.code = 'org_admin' where x.member_id = m.id and x.unit_id is null and x.project_id is null))))
-$$;
+                 and (p.role = 'admin' or exists (select 1 from member_profiles x join access_profiles a on a.id = x.profile_id and a.is_system and a.code = 'org_admin' where x.member_id = m.id and x.unit_id is null and x.project_id is null))));
+end $$;
 
 create or replace function public.approval_open()
 returns table(kind text, id uuid, doc uuid, role_name text, step int, steps int, hold boolean, since timestamptz)

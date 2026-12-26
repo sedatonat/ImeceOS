@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -46,7 +47,7 @@ export default async function Award({ params, searchParams }: { params: { id: st
               <label className="text-[11px] text-muted">ROS<DateField name={`ros_${l.id}`} defaultValue={l.ros_date ?? ''} className="input" /></label>
               {!po.blanket_id && <>
                 <label className="text-[11px] text-muted sm:col-span-2">{tx('Buyer')}<select name={`buyer_${l.id}`} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></label>
-                <label className="text-[11px] text-muted sm:col-span-2">{tx('Material type')}<select name={`mt_${l.id}`} defaultValue={l.material_type} className="input">{MAT_TYPE.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                <label className="text-[11px] text-muted sm:col-span-2">{tx('Material type')}<Select name={`mt_${l.id}`} defaultValue={l.material_type} className="input">{MAT_TYPE.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></label>
                 <label className="text-[11px] text-muted">{tx('Cost code')}<input name={`cc_${l.id}`} defaultValue={l.cost_code ?? ''} className="input" /></label>
                 <label className="text-[11px] text-muted sm:col-span-3">{tx('Note')}<input name={`note_${l.id}`} className="input" /></label>
               </>}
