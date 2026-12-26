@@ -89,4 +89,6 @@ export const releaseNotes: Record<string, string> = {
     'Doküman yönetimi ayarları artık yalnız ekranda değil, arkasında da korunuyor: firmalar, dağıtım, listeler ve şablonlar kendi yetkisiyle değişiyor. İncelemeler, tedarikçi belgeleri, yazıların alıcıları, sipariş kilometre taşları ve toplantılar da aynı kurala bağlandı. Size gönderilen incelemeyi yine yanıtlar, bir kartı kendiniz için yine takip edersiniz.',
   'The same on the older screens: requisitions, orders, shipments, invoices, equipment, quality and warehouse pages no longer offer the button to open or save something to a person who would be refused.': 'Aynısı eski ekranlarda da: talep, sipariş, sevkiyat, fatura, ekipman, kalite ve depo sayfaları, reddedilecek kişiye artık açma veya kaydetme düğmesi göstermiyor.',
   'The organisation chart shows on every box how many people work there: the total, and below it the office staff and the workers on the timesheet.': 'Organizasyon şemasında her kutu orada kaç kişinin çalıştığını gösteriyor: toplam, altında staff ve puantajlı işçi sayısı.',
+  'The boxes of the organisation chart show long names in full, on two lines. Office staff and workers are marked with two small icons.':
+    'Organizasyon şemasındaki kutularda uzun adlar artık iki satırda tam okunuyor. Personel ve işçi sayıları iki küçük ikonla gösteriliyor.',
 };

@@ -2,7 +2,7 @@
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { HardHat, PanelRightClose, PanelRightOpen, User } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { unpackChart, type PackedChart } from '@/lib/orgchart-pack';
 import { Pill, SDot } from '@/components/ui';
@@ -19,6 +19,18 @@ const LEVELS = L({ Firma: 'Company', Grup: 'Group', Proje: 'Project', Departman:
 const HEAD = L(['Company', 'Groups', 'Projects', 'Departments', 'Modules']);
 const FILL = { ok: 'fill-ok', warn: 'fill-warn', danger: 'fill-danger', muted: 'fill-muted' };
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+// SVG text does not wrap. Widths are estimated from the letters, so that server and browser break a name at the same place.
+const wide = (c: string) => (/[ il.,:;'|!Iİjt()-]/.test(c) ? 0.33 : /[mwMW@%]/.test(c) ? 0.86 : /[A-ZÇĞÖŞÜ&]/.test(c) ? 0.68 : /[fr]/.test(c) ? 0.42 : 0.57);
+const textW = (t: string, px: number) => [...t].reduce((a, c) => a + wide(c) * px, 0);
+/** A name on at most two lines; only a second line that is still too long is cut. */
+function twoLines(t: string, px: number, max: number): string[] {
+  if (textW(t, px) <= max) return [t];
+  const words = t.split(' ');
+  let n = 1;
+  while (n < words.length && textW(words.slice(0, n + 1).join(' '), px) <= max) n++;
+  const fit = (x: string) => { if (textW(x, px) <= max) return x; let k = x.length; while (k > 1 && textW(`${x.slice(0, k)}…`, px) > max) k--; return `${x.slice(0, k).trimEnd()}…`; };
+  return [fit(words.slice(0, n).join(' ')), ...(n < words.length ? [fit(words.slice(n).join(' '))] : [])];
+}
 
 /** Right-angled connector with rounded elbows through the given points. */
 function elbow(...pts: [number, number][]) {
@@ -72,23 +84,23 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
 
   // Crowded level: horizontally a new column opens beside it, vertically it splits into rows of five; both branch from a shared rail.
   const most = Math.max(...cols.map((c) => c.length));
-  const PER = 5, ROW = 76, GUT = 132;
+  const PER = 5, ROW = 88, GUT = 132;
   const BW = 248; // one box size for every level, wide enough for the longest project and group names // vertical: boxes per row, row spacing, width of the level titles on the left
   const DOWN = 9, SUB = BW + 20, BUS = 34; // horizontal: boxes per column, side column spacing, height of the top rail
   const wide = cols.map((c) => (ver ? 1 : Math.ceil(c.length / DOWN)));
   const left = cols.map((_, l) => 10 + l * (BW + 52) + wide.slice(0, l).reduce((a, k) => a + (k - 1) * SUB, 0));
   const band = cols.map((c) => Math.ceil(c.length / PER) * ROW + 28); // vertical: height of each level
   const top = cols.map((_, l) => 4 + band.slice(0, l).reduce((a, x) => a + x, 0));
-  const BH = 56;
+  const BH = 68;
   const W = ver ? GUT + Math.max(720, Math.min(most, PER) * (BW + 14)) : Math.max(896, left[cols.length - 1] + (wide[cols.length - 1] - 1) * SUB + BW + 10);
-  const H = ver ? top[cols.length - 1] + band[cols.length - 1] : Math.max(480, Math.min(most, DOWN) * 68 + 60);
+  const H = ver ? top[cols.length - 1] + band[cols.length - 1] : Math.max(480, Math.min(most, DOWN) * 80 + 60);
   const pos = new Map<string, [number, number]>();
   const col = new Map<string, number>();
   cols.forEach((c, l) => c.forEach((n, i) => {
     const inRow = Math.min(PER, c.length - Math.floor(i / PER) * PER);
     col.set(n.id, l);
     pos.set(n.id, ver ? [GUT + ((W - GUT) * ((i % PER) + 0.5)) / inRow - BW / 2, top[l] + 48 + Math.floor(i / PER) * ROW]
-      : wide[l] > 1 ? [left[l] + Math.floor(i / DOWN) * SUB, 78 + (i % DOWN) * 68]
+      : wide[l] > 1 ? [left[l] + Math.floor(i / DOWN) * SUB, 78 + (i % DOWN) * 80]
       : [left[l], ((H - 30) * (i + 0.5)) / c.length + 28]);
   }));
   // Vertical link: from the parent (or the foot of its frame) down to the level's rail, then into the box.
@@ -166,22 +178,37 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
               const n = byId.get(id)!;
               // The company is set apart by a double frame.
               const company = n.level === 'Firma';
+              // The right side holds the head count: the total, and below it office staff and workers with their icons.
+              const R = x + BW - 12, total = n.people ? n0(n.people.staff + n.people.worker) : '';
+              const staff = n.people ? n0(n.people.staff) : '', worker = n.people ? n0(n.people.worker) : '';
+              const hat = R - textW(worker, 11.5) - 14, person = hat - 6 - textW(staff, 11.5) - 14;
+              const arrow = n.level === 'Departman' && nodes.some((k) => k.parent === id) ? 18 : 0;
+              const room = (n.people ? Math.min(person, R - textW(total, 20) - arrow) - 8 : R - arrow) - (x + 26);
+              const name = twoLines(n.title, 13, room);
+              // A short name leaves a line free for a long second text ("Procurement · Logistics · WMS").
+              let under = twoLines(n.line, 11, room);
+              if (name.length > 1 && under.length > 1) under = [`${under[0].replace(/[ ·…]+$/, '')}…`];
+              const up = name.length + under.length > 2 ? 10 : 0, gap = name.length > 1 ? 21 : 19;
+              const counts = n.people ? `${tx('{n} staff', { n: staff })} · ${tx('{n} workers', { n: worker })}` : '';
               return (
-                <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}`} className="group cursor-pointer outline-none"
+                <g key={id} role="button" tabIndex={0} aria-pressed={id === node.id} aria-label={`${LEVELS[n.level]} ${n.title}${counts ? `, ${counts}` : ''}`} className="group cursor-pointer outline-none"
                   onClick={() => setSel(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); } }}>
                   {company && <rect x={x - 9} y={y - BH / 2 - 9} width={BW + 18} height={BH + 18} rx={rad.card + 4} className="fill-none stroke-gold" strokeWidth={id === node.id ? 2.5 : 1.5} />}
                   <g className={company ? 'ink' : undefined}>
                   <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={rad.card} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${(id === node.id || (onPath.has(id) && wrapped(col.get(id)!))) && !company ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
-                  <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
-                  <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, n.people ? 22 : 30)}</text>
-                  <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, n.people ? 22 : 34)}</text>
+                  <title>{[n.title, n.line, counts].filter(Boolean).join(' · ')}</title>
+                  <circle cx={x + 14} cy={y - 8 - up} r={4.5} className={FILL[n.tone]} />
+                  {name.map((l, k) => <text key={k} x={x + 26} y={y - 4 - up + k * 16} className="fill-ink text-[13px] font-medium">{l}</text>)}
+                  {under.map((l, k) => <text key={k} x={x + 26} y={y - 4 - up + (name.length - 1) * 16 + gap + k * 14} className="fill-muted text-[11px]">{l}</text>)}
                   {n.people && <>
-                    <text x={x + BW - 12} y={y - 1} textAnchor="end" className="fill-ink text-[19px] font-semibold tabular-nums">{n0(n.people.staff + n.people.worker)}</text>
-                    <text x={x + BW - 12} y={y + 16} textAnchor="end" className="text-[10.5px] font-semibold tabular-nums">
-                      <tspan className="fill-ink">{tx('{n} staff', { n: n0(n.people.staff) })}</tspan><tspan className="fill-muted"> · </tspan><tspan className="fill-gold">{tx('{n} workers', { n: n0(n.people.worker) })}</tspan></text>
+                    <text x={R} y={y - 2} textAnchor="end" className="fill-ink text-[19px] font-semibold tabular-nums">{total}</text>
+                    <User x={person} y={y + 7} size={11} aria-hidden className="text-ink" strokeWidth={2.4} />
+                    <text x={hat - 6} y={y + 16} textAnchor="end" className="fill-ink text-[11px] font-semibold tabular-nums">{staff}</text>
+                    <HardHat x={hat} y={y + 7} size={11} aria-hidden className="text-gold" strokeWidth={2.4} />
+                    <text x={R} y={y + 16} textAnchor="end" className="fill-gold text-[11px] font-semibold tabular-nums">{worker}</text>
                   </>}
                   {/* A department with modules under it shows an arrow: down when they are open. */}
-                  {n.level === 'Departman' && nodes.some((k) => k.parent === id) && <path d={onPath.has(id) ? `M${x + BW - 24},${y - 11}l5,5l5,-5` : `M${x + BW - 21},${y - 13}l5,5l-5,5`} fill="none" className="stroke-ink" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
+                  {n.level === 'Departman' && nodes.some((k) => k.parent === id) && <path d={onPath.has(id) ? `M${x + BW - 24 - (n.people ? textW(total, 20) + 8 : 0)},${y - 11}l5,5l5,-5` : `M${x + BW - 21 - (n.people ? textW(total, 20) + 8 : 0)},${y - 13}l5,5l-5,5`} fill="none" className="stroke-ink" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
                   </g>
                 </g>);
             })}
@@ -219,6 +246,12 @@ function Legend() {
             <dd className="text-muted">{text}</dd>
           </div>
         ))}
+        <div className="flex items-center gap-2">
+          <User size={12} aria-hidden className="shrink-0" />
+          <dt className="shrink-0 font-semibold">{tx('Staff')}</dt>
+          <HardHat size={12} aria-hidden className="ms-2 shrink-0 text-gold" />
+          <dd className="font-semibold">{tx('Workers')}</dd>
+        </div>
       </dl>
     </div>
   );
