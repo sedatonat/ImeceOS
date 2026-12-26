@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 74, date: '2026-12-26', note: 'The organisation chart shows on every box how many people work there: the total, and below it the office staff and the workers on the timesheet.' },
   { rev: 73, date: '2026-12-26', note: 'The settings of document control are now protected behind the page as well: companies, distribution, lists and templates change only with a permission of their own. Reviews, vendor documents, recipients of letters, order milestones and meetings follow the same rule. Everybody still answers a review that was sent to them and follows a card for themselves.' },
   { rev: 72, date: '2026-12-26', note: 'The same on the older screens: requisitions, orders, shipments, invoices, equipment, quality and warehouse pages no longer offer the button to open or save something to a person who would be refused.' },
   { rev: 71, date: '2026-12-26', note: 'Buttons that would be refused are no longer shown. Where your job does not include changing a record, the page shows it for reading: the fields stay, the button to save, add or delete is not there.' },

@@ -10,6 +10,9 @@ import { useRadius } from '@/components/useRadius';
 import { LiquidPill } from '@/components/Liquid';
 import { Dial, Drops, Tube } from '@/components/LiquidParts';
 import type { Item, OrgNode } from '@/lib/orgchart';
+import { fmtNum } from '@/lib/format';
+
+const n0 = (v: number) => fmtNum(v, 0);
 
 // Node level ids come from lib/orgchart; these are their display labels.
 const LEVELS = L({ Firma: 'Company', Grup: 'Group', Proje: 'Project', Departman: 'Department', Modul: 'Module' });
@@ -70,7 +73,7 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
   // Crowded level: horizontally a new column opens beside it, vertically it splits into rows of five; both branch from a shared rail.
   const most = Math.max(...cols.map((c) => c.length));
   const PER = 5, ROW = 76, GUT = 132;
-  const BW = 216; // one box size for every level, wide enough for the longest project and group names // vertical: boxes per row, row spacing, width of the level titles on the left
+  const BW = 248; // one box size for every level, wide enough for the longest project and group names // vertical: boxes per row, row spacing, width of the level titles on the left
   const DOWN = 9, SUB = BW + 20, BUS = 34; // horizontal: boxes per column, side column spacing, height of the top rail
   const wide = cols.map((c) => (ver ? 1 : Math.ceil(c.length / DOWN)));
   const left = cols.map((_, l) => 10 + l * (BW + 52) + wide.slice(0, l).reduce((a, k) => a + (k - 1) * SUB, 0));
@@ -170,8 +173,13 @@ export default function OrgChart({ chart, initial = 'f' }: { chart: PackedChart;
                   <g className={company ? 'ink' : undefined}>
                   <rect x={x} y={y - BH / 2} width={BW} height={BH} rx={rad.card} filter="url(#rise)" className={`fill-surface group-hover:stroke-gold group-focus-visible:stroke-gold ${(id === node.id || (onPath.has(id) && wrapped(col.get(id)!))) && !company ? 'stroke-gold' : 'stroke-transparent'}`} strokeWidth={2.5} />
                   <circle cx={x + 14} cy={y - 8} r={4.5} className={FILL[n.tone]} />
-                  <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, 28)}</text>
-                  <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, 32)}</text>
+                  <text x={x + 26} y={y - 4} className="fill-ink text-[13px] font-medium">{cut(n.title, n.people ? 22 : 30)}</text>
+                  <text x={x + 26} y={y + 15} className="fill-muted text-[11px]">{cut(n.line, n.people ? 22 : 34)}</text>
+                  {n.people && <>
+                    <text x={x + BW - 12} y={y - 1} textAnchor="end" className="fill-ink text-[19px] font-semibold tabular-nums">{n0(n.people.staff + n.people.worker)}</text>
+                    <text x={x + BW - 12} y={y + 16} textAnchor="end" className="text-[10.5px] font-semibold tabular-nums">
+                      <tspan className="fill-ink">{tx('{n} staff', { n: n0(n.people.staff) })}</tspan><tspan className="fill-muted"> · </tspan><tspan className="fill-gold">{tx('{n} workers', { n: n0(n.people.worker) })}</tspan></text>
+                  </>}
                   {/* A department with modules under it shows an arrow: down when they are open. */}
                   {n.level === 'Departman' && nodes.some((k) => k.parent === id) && <path d={onPath.has(id) ? `M${x + BW - 24},${y - 11}l5,5l5,-5` : `M${x + BW - 21},${y - 13}l5,5l-5,5`} fill="none" className="stroke-ink" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
                   </g>
