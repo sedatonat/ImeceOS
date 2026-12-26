@@ -8,7 +8,7 @@
 -- Runs in portions (the database stops a call after a few seconds): a cron job does one day a minute and ends itself.
 --     select demo_feed.back_start('2026-06-26', '2026-12-25');      progress: select * from demo_feed.back_state;
 --     stop at any time:  select cron.unschedule('demo-busier-past');
--- It also stops by itself when the database grows past 470 MB (free plan: 500 MB).
+-- It also stops by itself when the database grows past 7 GB (Pro plan: 8 GB; it was 470 MB on the free plan).
 
 create table if not exists demo_feed.back_mr (mr_id uuid primary key);
 create table if not exists demo_feed.back_state (id int primary key default 1 check (id = 1), next_day date not null, last_day date not null, done_days int not null default 0, stopped text);
@@ -69,8 +69,8 @@ begin
       perform cron.unschedule('demo-busier-past');
       return;
     end if;
-    if pg_database_size(current_database()) > 470 * 1024 * 1024 then
-      update demo_feed.back_state set stopped = 'database over 470 MB on ' || s.next_day where id = 1;
+    if pg_database_size(current_database()) > 7000::bigint * 1024 * 1024 then
+      update demo_feed.back_state set stopped = 'database over 7 GB on ' || s.next_day where id = 1;
       perform cron.unschedule('demo-busier-past');
       return;
     end if;
