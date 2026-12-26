@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Bar, Field, Pill, Props, SidePanel, type Tone } from '@/components/ui';
+import { Bar, Field, Pill, Props, Select, SidePanel, type Tone } from '@/components/ui';
 import { dayDiff } from '@/lib/claims';
 import type { loadProjects } from '@/lib/design-server';
 import { costOf, PER, PLAN_NAME, whole, yearlyCost, type Bank, type DueRow, type Loan, type LoanState } from '@/lib/financing';
@@ -61,7 +61,7 @@ export default async function LoanPanel({ s, l, dues, st, bank, banks, projects,
         {doing === 'edit' && change && !begun && <div className="rounded-xl border border-border p-3"><LoanForm loan={l} banks={banks} projects={projects.live} today={today} /></div>}
         {doing === 'note' && change && <form action={saveLoanNote} className="grid grid-cols-1 gap-3 rounded-xl border border-border p-3 sm:grid-cols-2"><H />
           <Field label={tx('Name')} required><input name="title" required maxLength={160} defaultValue={l.title} className="input" /></Field><Field label={tx('Contract number')}><input name="number" maxLength={60} defaultValue={l.number ?? ''} className="input" /></Field>
-          <Field label={tx('Project')}><select name="project_id" defaultValue={l.project_id ?? ''} className="input"><option value="">{tx('Whole company')}</option>{projects.list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field><Field label={tx('Account in the books')}><input name="account" maxLength={20} defaultValue={l.account} className="input" /></Field>
+          <Field label={tx('Project')}><Select name="project_id" defaultValue={l.project_id ?? ''} className="input"><option value="">{tx('Whole company')}</option>{projects.list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field><Field label={tx('Account in the books')}><input name="account" maxLength={20} defaultValue={l.account} className="input" /></Field>
           <Field label={tx('Security')} wide><input name="collateral" maxLength={500} defaultValue={l.collateral ?? ''} className="input" /></Field><Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={l.note ?? ''} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>}
 
         <Props rows={[[tx('Interest rate'), `${tx('{n}%', { n: fmtNum(l.rate, l.rate % 1 ? 2 : 0) })} ${PER[l.rate_per]}${l.floating ? ` · ${tx('may change')}` : ''}`], [tx('Costs a year, with everything'), year === null ? '—' : tx('{n}%', { n: fmtNum(year, 1) })], [tx('Interest, tax and fees together'), money(costOf(dues, l.fee), cur)], [tx('How it is paid back'), PLAN_NAME[l.plan]],

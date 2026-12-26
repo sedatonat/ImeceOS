@@ -5,7 +5,7 @@ import CopyText from '@/components/CopyText';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
+import { Empty, Field, Pill, Props, Select, SidePanel, Stat, StatGrid, StatusTabs, Timeline, type Tone } from '@/components/ui';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { byUrgency, DAMAGE_KINDS, DAMAGE_NAME, DSTATE_NAME, DSTATE_TONE, DSTEP_NAME, LAPSE_SOON, lookAt, nextText, openRisks, tooSmall, type Damage, type DamageKind, type DStep, type Hint, type Look } from '@/lib/damages';
@@ -94,7 +94,7 @@ export default async function Damages({ searchParams: sp }: { searchParams: SP }
           <Field label={tx('What was damaged?')}><select name="kind" defaultValue={d.kind} className="input">{DAMAGE_KINDS.map((k) => <option key={k} value={k}>{DAMAGE_NAME[k]}</option>)}</select></Field><Field label={tx('On which day?')} required><DateField name="on" required defaultValue={d.on_day} /></Field>
           <Field label={tx('What happened?')} required wide><textarea name="what" required rows={3} maxLength={2000} defaultValue={d.what} className="input" /></Field><Field label={tx('Where did it happen?')} wide><input name="place" maxLength={200} defaultValue={d.place ?? ''} className="input" /></Field>
           <Field label={tx('What will it cost, roughly?')}><input name="guess" inputMode="decimal" defaultValue={amountInput(d.guess)} className="input tabular-nums" /></Field><Field label={tx('Currency')}><select name="currency" defaultValue={d.currency} className="input">{[...new Set([...CURRENCIES, d.currency])].map((c) => <option key={c}>{c}</option>)}</select></Field>
-          <Field label={tx('Insurance policy')} hint={tx('those in force on the day of the damage')} wide><select name="paper_id" defaultValue={d.paper_id ?? ''} className="input"><option value="">—</option>{list.map((p) => <option key={p.id} value={p.id}>{[p.title, p.issuer, p.ref_no].filter(Boolean).join(' · ')}</option>)}</select></Field>
+          <Field label={tx('Insurance policy')} hint={tx('those in force on the day of the damage')} wide><Select name="paper_id" defaultValue={d.paper_id ?? ''} className="input"><option value="">—</option>{list.map((p) => <option key={p.id} value={p.id}>{[p.title, p.issuer, p.ref_no].filter(Boolean).join(' · ')}</option>)}</Select></Field>
           <Field label={tx('The insurer has to know by')} hint={tx('moves by itself with another policy')}><DateField name="tell_by" defaultValue={d.tell_by} /></Field><Field label={tx('File number of the insurer')}><input name="file_no" maxLength={80} defaultValue={d.file_no ?? ''} className="input" /></Field>
           <Field label={tx('In charge')} hint={tx('Gets the reminders')} wide><PeopleSelect name="owner_id" list={people.list} value={d.owner_id} /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
       </SidePanel>);

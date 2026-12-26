@@ -5,7 +5,7 @@ import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Pill, StatusPill, Stepper, type Step, MoreFields } from '@/components/ui';
+import { Pill, StatusPill, Stepper, MoreFields, Select, type Step } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
@@ -74,13 +74,13 @@ export default async function ShipmentDetail({ params, searchParams }: { params:
           <div><label className="label">{tx('Net kg')}</label><input name="net_weight" defaultValue={numberInput(s.net_weight)} className="input" /></div>
           <div><label className="label">{tx('Gross kg')} {totalWeight ? <span className="normal-case text-gold">({tx('packages total')} {fmtNum(totalWeight)})</span> : null}</label><input name="gross_weight" defaultValue={numberInput(s.gross_weight ?? (totalWeight || ''))} className="input" /></div>
           <div><label className="label">{tx('Volume')}</label><p className="py-2 text-sm">{fmtNum(totalVol, 3)} m³</p></div>
-          <div><label className="label">{tx('Voyage')}</label><select name="voyage_id" defaultValue={s.voyage_id ?? ''} className="input"><option value="">—</option>{(voyages ?? []).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.description}</option>)}</select></div>
+          <div><label className="label">{tx('Voyage')}</label><Select name="voyage_id" defaultValue={s.voyage_id ?? ''} className="input"><option value="">—</option>{(voyages ?? []).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.description}</option>)}</Select></div>
           <div><label className="label">{tx('Bill of lading')}</label><select name="consignment_id" defaultValue={s.consignment_id ?? ''} className="input"><option value="">—</option>{(cons ?? []).filter((c) => !s.voyage_id || c.voyage_id === s.voyage_id).map((c) => <option key={c.id} value={c.id}>{c.number}</option>)}</select></div>
           <div className="sm:col-span-2"><label className="label">{tx('Note')}</label><input name="remarks" defaultValue={s.remarks ?? ''} className="input" /></div>
           {s.incoterm_code && <div className="sm:col-span-3"><IncotermStrip code={s.incoterm_code} place={s.incoterms?.replace(/^\s*[A-Za-z]{3}\s*/, '') || null} containerised={(packs ?? []).some((p: any) => p.container_id) || ['FCL', 'LCL'].includes((s as any).consignments?.shipment_type)} /></div>}
           <MoreFields what={[tx('Creation date'), tx('Job number'), tx('Delivery term in the words of the order'), tx('Sub-vendor'), tx('Shipper details'), tx('Port charges paid by'), tx('Inland haulage paid by')].join(', ')} cols={3}>
             <div><label className="label">{tx('Creation date')}</label><DateField name="creation_date" defaultValue={s.creation_date ?? istDay(s.created_at)} className="input" /></div>
-            <div><label className="label">{tx('Job number')}</label><select name="job_number_id" defaultValue={s.job_number_id ?? ''} className="input"><option value="">{s.projects?.job_no ?? '—'}</option>{(jobs ?? []).map((j) => <option key={j.id} value={j.id}>{j.job_no}</option>)}</select></div>
+            <div><label className="label">{tx('Job number')}</label><Select name="job_number_id" defaultValue={s.job_number_id ?? ''} className="input"><option value="">{s.projects?.job_no ?? '—'}</option>{(jobs ?? []).map((j) => <option key={j.id} value={j.id}>{j.job_no}</option>)}</Select></div>
             <div><label className="label">{tx('Delivery term in the words of the order')}</label><input name="incoterms" defaultValue={s.incoterms ?? ''} className="input" /></div>
             <div><label className="label">{tx('Sub-vendor')}</label><input name="sub_supplier" defaultValue={s.sub_supplier ?? ''} className="input" /></div>
             <div><label className="label">{tx('Shipper details')}</label><input name="shipper_info" defaultValue={s.shipper_info ?? ''} className="input" /></div>

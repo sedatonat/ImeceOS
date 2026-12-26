@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
-import { Field, Pill, Props, SidePanel, Timeline, MoreFields } from '@/components/ui';
+import { Field, Pill, Props, SidePanel, Timeline, MoreFields, Select } from '@/components/ui';
 import { loadPeople } from '@/lib/claims-server';
 import type { loadProjects } from '@/lib/design-server';
 import { fmtDay, fmtMoney, fmtNum } from '@/lib/format';
@@ -76,7 +76,7 @@ export function PasteForm({ projects, project, close }: { projects: Projects; pr
   return (
     <SidePanel wide title={tx('Paste a parcel list')} sub={tx('As the land register or the expropriation plan gives it')} close={close}>
       <form action={pasteParcels} className="space-y-4">
-        <Field label={tx('Project')} required><select name="project_id" required defaultValue={project ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+        <Field label={tx('Project')} required><Select name="project_id" required defaultValue={project ?? only(projects.live)} className="input"><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
         <Field label={tx('Copy the list from Excel and paste it here')} hint={tx('Columns that are understood: block, parcel, village, from km, to km, side, area, use, how, owner, phone, share, expected, note. Without a title row they are read in this order: parcel, village, from km, to km, area, owner, phone, expected.')}><textarea name="text" rows={14} required className="input font-mono text-[12px]" placeholder={tx('Block\tParcel\tVillage\tFrom km\tTo km\tArea\tOwner\tExpected\n112\t7\tYeşilova\t24+350\t24+780\t18600\tHasan Örnek\t15.01.2027')} /></Field>
         <ul className="list-disc space-y-1 ps-5 text-[12px] text-muted"><li>{tx('The same parcel on several rows: one parcel with several owners.')}</li><li>{tx('A parcel that is already in the list is brought up to date; empty cells change nothing.')}</li><li>{tx('Its state is not changed. That is done with a talk, so that everybody can see why.')}</li></ul>
         <button className="btn-gold w-full">{tx('Add')}</button></form>

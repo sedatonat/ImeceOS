@@ -146,8 +146,20 @@ do $do$ declare q text := pg_get_expr((select polqual from pg_policy where polre
     execute format('alter policy decide on public.exp_claims using (%s) with check (%s)', q, q); end if;
 end $do$;
 
+-- Orders whose goods have not all arrived, the newest first: a delivery finds its order by number, supplier or material, with or without Turkish letters.
+create or replace function public.wh_open_orders(p_text text default null, p_limit int default 12)
+returns table (id uuid, number text, title text, vendor text, items int) language sql stable set search_path = public as $$
+  with x as (select po_id, count(*)::int as items, string_agg(description, ' ') as what from inventory_summary where po_id is not null and qty > received group by po_id),
+  o as (select p.id, p.number, p.title, v.name, x.items, p.created_at, translate(lower(concat_ws(' ', p.number, p.title, v.name, x.what)), 'çğıöşüâîû', 'cgiosuaiu') as text
+    from x join po p on p.id = x.po_id left join vendors v on v.id = p.vendor_id where p.status = 'approved' and p.po_type = 'PO' and not coalesce(p.is_blanket, false))
+  select o.id, o.number, o.title, o.name, o.items from o
+  where not exists (select 1 from regexp_split_to_table(translate(lower(coalesce(p_text, '')), 'çğıöşüâîû', 'cgiosuaiu'), '\s+') w where w <> '' and position(w in o.text) = 0)
+  order by o.created_at desc, o.number desc limit least(greatest(p_limit, 1), 50)
+$$;
+
 -- ───────── The start ─────────
 alter table public.organizations add column if not exists first_steps boolean not null default true;
+grant update (first_steps) on public.organizations to authenticated;   -- the rule of 0035 asks for an administrator
 update public.organizations o set first_steps = false where first_steps and (exists (select 1 from public.mr m where m.org_id = o.id) or exists (select 1 from public.po p where p.org_id = o.id));
 
 create or replace function public.core_start_size() returns int language sql immutable as $$ select 1 $$;   -- the tests look at companies that use everything
@@ -155,7 +167,8 @@ create or replace function public.core_start(p_org uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   insert into org_modules(org_id, module, enabled) select p_org, code, size <= core_start_size() from modules where not is_core on conflict do nothing;
-  if core_start_size() = 1 then perform approval_one_step(p_org); end if;
+  if core_start_size() > 1 then return; end if;
+  perform approval_one_step(p_org);
   if not exists (select 1 from warehouses where org_id = p_org) then   -- the first delivery needs a place to go to
     perform set_config('ime.may', 'warehouse.warehouses.create', true);
     insert into warehouses(org_id, code, name) values (p_org, 'ANA', 'Ana ambar');
@@ -173,6 +186,14 @@ do $do$ declare d text := pg_get_functiondef('public.create_organization_for(tex
     execute replace(d, a, 'perform core_start(v_org);'); end if;
 end $do$;
 
+-- A fresh installation holds its company already (0035), still without people: it starts small too.
+do $do$ declare o uuid; begin
+  for o in select g.id from organizations g where not exists (select 1 from org_members m where m.org_id = g.id) loop
+    update org_modules x set enabled = false from modules m where x.org_id = o and m.code = x.module and m.size > core_start_size();
+    perform core_start(o);
+  end loop;
+end $do$;
+
 -- What a new company has done already. Null: nothing to show (an old company, the list was put away, or the reader is no administrator).
 create or replace function public.core_first_steps() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -181,7 +202,7 @@ begin
   select g.id, g.name into o from organizations g where g.id = current_org() and g.first_steps;
   if o.id is null or not core_leads() then return null; end if;
   return jsonb_build_object('name', o.name, 'company', o.name <> 'My organisation',
-    'project', exists (select 1 from projects x where x.org_id = o.id),
+    'project', exists (select 1 from projects x where x.org_id = o.id and x.job_no <> '99997'),   -- the sample project of the installation (0001)
     'people', (select count(*) > 1 from org_members x where x.org_id = o.id and x.status = 'active' and x.kind = 'member'),
     'vendor', exists (select 1 from vendors x where x.org_id = o.id),
     'mr', exists (select 1 from mr x where x.org_id = o.id),
@@ -193,6 +214,8 @@ end $$;
 
 revoke all on function public.approval_chain(uuid, text), public.approval_write(uuid, text, jsonb), public.approval_one_step(uuid), public.approval_renew(uuid, text, text[]), public.core_start(uuid), public.core_start_size() from public, anon, authenticated;
 revoke all on function public.approval_steps(text), public.approval_set(text, text, jsonb), public.core_leads(), public.core_first_steps() from public, anon;
+revoke all on function public.wh_open_orders(text, int) from public, anon;
+grant execute on function public.wh_open_orders(text, int) to authenticated, service_role;
 grant execute on function public.approval_steps(text), public.approval_set(text, text, jsonb), public.core_leads(), public.core_first_steps() to authenticated, service_role;
 
 insert into ops.schema_versions(version) values ('0174_small_start') on conflict do nothing;

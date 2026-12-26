@@ -1,4 +1,5 @@
 'use client';
+import { Select } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import { useState, useTransition } from 'react';
 import { X, Play } from 'lucide-react';
@@ -51,7 +52,7 @@ export default function WfStart({ docs: init, templates, options, sets, reasons,
           <div><label htmlFor="w-rj" className="label">{tx('If rejected')}</label>
             <select key={`rj${tid}`} id="w-rj" name="on_reject" defaultValue={t?.on_reject ?? 'continue'} className="input"><option value="continue">{tx('Continue with the next step')}</option><option value="return">{tx('Return to initiator (workflow ends for that document)')}</option><option value="terminate">{tx('Terminate')}</option></select></div>
           <div><label htmlFor="w-rs" className="label">{tx('Review outcome set')}</label>
-            <select key={`rs${tid}`} id="w-rs" name="review_set_id" defaultValue={t?.review_set_id ?? ''} className="input"><option value="">{tx('Project default')}</option>{sets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+            <Select key={`rs${tid}`} id="w-rs" name="review_set_id" defaultValue={t?.review_set_id ?? ''} className="input"><option value="">{tx('Project default')}</option>{sets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></div>
         </div>
       </section>
 
@@ -66,8 +67,8 @@ export default function WfStart({ docs: init, templates, options, sets, reasons,
         <div className="grid gap-3 p-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><label htmlFor="w-n" className="label">{tx('Workflow name')}</label><input id="w-n" name="name" defaultValue={ctx.name ?? (docs.length === 1 ? `${docs[0].number} rev ${docs[0].rev} · ${docs[0].title}` : '')} className="input" placeholder={tx('Blank = document no. and title')} /></div>
           <div className="sm:col-span-2"><label htmlFor="w-no" className="label">{tx('Note (to reviewers)')}</label><textarea id="w-no" name="note" rows={2} defaultValue={t?.note ?? ''} className="input" /></div>
-          <div><label htmlFor="w-r" className="label">{tx('Reason for issue')}</label><select key={`r${tid}`} id="w-r" name="reason" defaultValue={t?.reason_for_issue ?? 'IFR'} className="input">{reasons.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</select></div>
-          <div><label htmlFor="w-ret" className="label">{tx('Company to receive the outcome by transmittal')}</label><select id="w-ret" name="return_to" defaultValue={ctx.return_to ?? ''} className="input"><option value="">—</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></div>
+          <div><label htmlFor="w-r" className="label">{tx('Reason for issue')}</label><Select key={`r${tid}`} id="w-r" name="reason" defaultValue={t?.reason_for_issue ?? 'IFR'} className="input">{reasons.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</Select></div>
+          <div><label htmlFor="w-ret" className="label">{tx('Company to receive the outcome by transmittal')}</label><Select id="w-ret" name="return_to" defaultValue={ctx.return_to ?? ''} className="input"><option value="">—</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</Select></div>
           <div className="sm:col-span-2"><Picker key={`fc${tid}`} name="final_cc" label={tx('Final transmittal · extra Cc recipients')} options={options} initial={t?.final_cc ?? []} placeholder={tx('People who also receive the outcome when the workflow ends')} /></div>
         </div>
       </section>

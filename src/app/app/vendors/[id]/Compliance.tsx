@@ -1,6 +1,6 @@
 import { needsOther } from '@/lib/approval';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Pill } from '@/components/ui';
+import { Pill, Select } from '@/components/ui';
 import DateField from '@/components/DateField';
 import { fmtDate } from '@/lib/format';
 import { DOC_KINDS, DOC_SCOPES, newestDocs, warnOn } from '@/lib/vendor-docs';
@@ -96,7 +96,7 @@ export async function Prequalification({ supabase, vendorId, userId }: { supabas
                 <div key={k} className="grid grid-cols-[1fr_80px] gap-1 border-b border-border/50 pb-1 text-[12px]">
                   <span>{label(k)}<input type="hidden" name="code" value={k} /></span>
                   <select name={'r_' + k} defaultValue={c?.result ?? ''} className="input !py-0.5"><option value="">—</option><option value="ok">{tx('OK')}</option><option value="nok">{tx('Not OK')}</option><option value="na">{tx('N/A')}</option></select>
-                  <select name={'d_' + k} defaultValue={c?.vendor_document_id ?? ''} className="input col-span-2 !py-0.5"><option value="">{tx('Evidence document…')}</option>{(docs ?? []).map((d: any) => <option key={d.id} value={d.id}>{kindLabel(d.kind)}{d.number ? ` · ${d.number}` : ''}</option>)}</select>
+                  <Select name={'d_' + k} defaultValue={c?.vendor_document_id ?? ''} className="input col-span-2 !py-0.5"><option value="">{tx('Evidence document…')}</option>{(docs ?? []).map((d: any) => <option key={d.id} value={d.id}>{kindLabel(d.kind)}{d.number ? ` · ${d.number}` : ''}</option>)}</Select>
                   <input name={'n_' + k} defaultValue={c?.note ?? ''} placeholder={tx('Note')} className="input col-span-2 !py-0.5" />
                 </div>); })}
               <button className="btn-ghost w-full">{tx('Save checks')}</button>

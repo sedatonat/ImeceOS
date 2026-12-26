@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { ChevronRight, Inbox, X } from 'lucide-react';
 import { tx, uiLocale } from '@/lib/tx';
 import { AnswerSlot } from './Answers';
@@ -215,6 +215,22 @@ export function Section({ title, sub, action, children, className = '', pad = tr
     </section>
   );
 }
+
+/** A section card that folds: open while its fields can be changed, one line once they are only read. */
+export const Details = ({ title, sub, open, children }: { title: ReactNode; sub?: ReactNode; open?: boolean; children: ReactNode }) => (
+  <details open={open} className="group/fold card">
+    <summary className="flex min-h-[48px] cursor-pointer list-none flex-wrap items-center gap-x-2 px-4 py-3 text-[14px] font-semibold"><span aria-hidden className="text-muted transition group-open/fold:rotate-90">›</span>{title}{sub && <span className="text-[12px] font-normal text-muted">{sub}</span>}</summary>
+    <div className="border-t border-border/70 p-4">{children}</div>
+  </details>
+);
+
+/** Names and values in two columns; what is empty is left out. For a record that can only be read, instead of a form with locked boxes. */
+export const Facts = ({ rows }: { rows: [ReactNode, ReactNode][] }) => (
+  <dl className="grid gap-x-8 gap-y-2.5 text-[13px] sm:grid-cols-2">
+    {rows.filter(([, v]) => v !== undefined && v !== null && v !== false && v !== '').map(([k, v], i) => (
+      <div key={i} className="grid grid-cols-[130px_minmax(0,1fr)] gap-3"><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>))}
+  </dl>
+);
 
 /** Header bar of a section card (Board 44 leftover: section-card layout on permission and admin screens). */
 export const SectionBar = ({ title, sub, n, action }: { title: ReactNode; sub?: ReactNode; n?: number; action?: ReactNode }) => (
@@ -461,6 +477,22 @@ export function MoreFields({ title, what, open, children, cols = 2 }: { title?: 
       <div className={`mt-3 grid gap-3 ${cols === 2 ? 'sm:grid-cols-2' : cols === 3 ? 'sm:grid-cols-3' : ''}`}>{children}</div>
     </details>
   );
+}
+/** The values a list offers; null when a part of it draws its own lines and they cannot be seen from here. */
+const offered = (n: ReactNode): string[] | null => Children.toArray(n).reduce<string[] | null>((all, c) => {
+  if (!all || !isValidElement(c)) return all;
+  const { value, children } = c.props as { value?: string | number; children?: ReactNode };
+  if (c.type === 'option') return [...all, String(value ?? Children.toArray(children).join(''))];
+  const inner = typeof c.type === 'string' || c.type === Fragment ? offered(children) : null;
+  return inner && [...all, ...inner];
+}, []);
+/**
+ * A choice list for a stored record. What is stored may no longer be offered (a closed project, someone who left, a supplier on hold):
+ * a plain list would then show its first line, and saving would change the record without a word. Here it stays as a line of its own (`now` = its name).
+ */
+export function Select({ children, now, ...rest }: ComponentProps<'select'> & { now?: string | null }) {
+  const list = offered(children), lost = list ? [rest.defaultValue ?? []].flat().map(String).filter((v) => v && !list.includes(v)) : [];
+  return <select {...rest}>{lost.map((v) => <option key={v} value={v}>{now ?? (/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(v) ? tx('As saved (no longer in the list)') : v)}</option>)}{children}</select>;
 }
 /** Labelled field wrapper. */
 export function Field({ label, hint, children, wide, required }: { label: ReactNode; hint?: ReactNode; children: ReactNode; wide?: boolean; required?: boolean }) {

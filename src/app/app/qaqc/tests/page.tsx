@@ -2,7 +2,7 @@ import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, SidePanel, StatusTabs, MoreFields } from '@/components/ui';
+import { Pill, Props, SidePanel, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { pctText, fmtDay } from '@/lib/format';
 import { CAL_STATE, QC, TEST_RESULT, TEST_TYPE, addDays, today } from '@/lib/qaqc';
 import { Empty, F, Head, LocSelect, NotInstalled, VendorSelect, lookups } from '../ui';
@@ -98,7 +98,7 @@ export default async function Tests({ searchParams: sp }: { searchParams: { tab?
               <div className="grid grid-cols-2 gap-2">
                 <F l={tx('Result value {v0}', { v0: cur.unit ? `(${cur.unit})` : '' })}><input name="result_value" defaultValue={numberInput(cur.result_value)} inputMode="decimal" className="input text-[18px]" /></F>
                 <F l={tx('Test date')}><DateField name="tested_on" defaultValue={cur.tested_on ?? t} className="input" /></F>
-                <F l={tx('Measuring instrument')}><select name="instrument_id" defaultValue={cur.instrument_id ?? ''} className="input"><option value="">—</option>{ok.map((i: any) => <option key={i.id} value={i.id}>{i.code} · {i.name} ({CAL_STATE[i.cal_state].l}, {fmtDay(i.cal_due)})</option>)}</select></F>
+                <F l={tx('Measuring instrument')}><Select name="instrument_id" defaultValue={cur.instrument_id ?? ''} className="input"><option value="">—</option>{ok.map((i: any) => <option key={i.id} value={i.id}>{i.code} · {i.name} ({CAL_STATE[i.cal_state].l}, {fmtDay(i.cal_due)})</option>)}</Select></F>
                 <F l={tx('Report no')}><input name="report_no" defaultValue={cur.report_no ?? ''} className="input" /></F>
               </div>
               <F l={tx('Result without a value (NDT, loop)')}><select name="result" defaultValue="" className="input"><option value="">{tx('— calculate from value —')}</option><option value="PASS">{tx('Pass')}</option><option value="FAIL">{tx('Fail')}</option></select></F>

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields } from '@/components/ui';
+import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { amountInput, fmtDate } from '@/lib/format';
 import { numberInput } from '@/lib/number';
@@ -44,8 +44,8 @@ export default async function Satis({ searchParams: sp }: { searchParams: SP }) 
         {sp.yeni && P.sales && (
           <Section title={tx('New sales invoice (manual)')} action={<Link href={link({ yeni: undefined, kopya: undefined })} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
             <form key={old?.id ?? 'new'} action={saveSalesInvoice} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-              <Field label={tx('Account')} required><select name="party_id" required defaultValue={old?.party_id ?? ''} className="input"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></Field>
-              <Field label={tx('Project')}><select name="project_id" defaultValue={old?.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+              <Field label={tx('Account')} required><Select name="party_id" required defaultValue={old?.party_id ?? ''} className="input"><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</Select></Field>
+              <Field label={tx('Project')}><Select name="project_id" defaultValue={old?.project_id ?? ''} className="input"><option value="">—</option>{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
               <Field label={tx('Invoice date')} required><DateField name="invoice_date" defaultValue={todayIso()} required /></Field>
               <Field label={tx('Due date')}><DateField name="due_date" /></Field>
               <Field label={tx('Description')} required wide><input name="description" required defaultValue={old?.description ?? ''} className="input" placeholder={tx('e.g. Extra work fee')} /></Field>

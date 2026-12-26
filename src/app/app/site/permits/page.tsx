@@ -1,7 +1,7 @@
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { AlertTriangle, ClipboardList } from 'lucide-react';
-import { Pill, Section, SidePanel, StatusPill, Stepper, flowSteps } from '@/components/ui';
+import { Pill, Section, SidePanel, StatusPill, Stepper, flowSteps, Select } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
 import { fmtDateTime, fmtDay, fmtTime } from '@/lib/format';
@@ -99,7 +99,7 @@ async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: 
       {rec && (mayCrew.data || !!crew.data?.length) && <PermitCrew permit={rec.id} rows={(crew.data ?? []) as CrewRow[]} editable={!!mayCrew.data && !['closed', 'cancelled'].includes(st!)} />}
       <form action={savePermit} className="grid gap-3 sm:grid-cols-2">
         {rec && <H n="_id" v={rec.id} />}
-        <label className="text-[12px] text-muted sm:col-span-2">{tx('Project *')}<select name="project_id" required disabled={ro} defaultValue={pid ?? projects?.[0]?.id ?? ''} className="input mt-1">{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></label>
+        <label className="text-[12px] text-muted sm:col-span-2">{tx('Project *')}<Select name="project_id" required disabled={ro} defaultValue={pid ?? projects?.[0]?.id ?? ''} className="input mt-1">{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></label>
         <label className="text-[12px] text-muted">{tx('Permit type *')}<select name="permit_type" required disabled={ro} defaultValue={rec?.permit_type ?? ''} className="input mt-1"><option value="">—</option>{r.fields.find((f) => f.key === 'permit_type')!.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="text-[12px] text-muted">{tx('Place *')}<input name="location" required disabled={ro} defaultValue={rec?.location ?? ''} placeholder={tx('Block A · floor 2 · grid 3-4')} className="input mt-1" /></label>
         <label className="text-[12px] text-muted">{tx('Start')}<input type="datetime-local" name="valid_from" disabled={ro} defaultValue={local(rec?.valid_from)} className="input mt-1" /></label>

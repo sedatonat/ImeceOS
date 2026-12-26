@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
-import { Empty, Props, Section, StatusPill, Stepper, type Step, StatusMark } from '@/components/ui';
+import { Empty, Props, Section, StatusPill, Stepper, StatusMark, Select, type Step } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { CE_TYPE_TR, COST_TYPES, ORIGIN_TR, SCOPE_TR, STATUS_TR } from '@/lib/finance';
@@ -63,7 +63,7 @@ export default async function Olay({ params }: { params: { id: string } }) {
                   <input name="wps_code" defaultValue={l.wps_code} list="wps" className="input !py-1 font-mono text-[12px]" />
                   <select name="cost_type" defaultValue={l.cost_type ?? ''} className="input !py-1 text-[12px]"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</select>
                   <input name="description" defaultValue={l.description ?? ''} className="input !py-1 text-[12px]" />
-                  <select name="po_id" defaultValue={l.po_id ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('— no contract —')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select>
+                  <Select name="po_id" defaultValue={l.po_id ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('— no contract —')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</Select>
                   <input name="rom_cost" defaultValue={numberInput(l.rom_cost)} className="input !py-1 text-end text-[12px]" title={tx('ROM cost')} />
                   <input name="rom_revenue" defaultValue={numberInput(l.rom_revenue)} className="input !py-1 text-end text-[12px]" title={tx('ROM revenue')} />
                   <span className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><DeleteButton what={[l.wps_code, l.description].filter(Boolean).join(' · ')} className="text-[12px] text-danger" name="delete" value="1">{tx('Delete')}</DeleteButton></span>
@@ -90,7 +90,7 @@ export default async function Olay({ params }: { params: { id: string } }) {
             </Section>
             <Section title={tx('Subcontractor / vendor (CCO)')} sub={tx('Added to commitment')}>
               {(ccos ?? []).map((c: any) => <Link key={c.id} href={`/app/cost/contracts?p=${e.project_id}&sekme=taahhut&cco=${c.id}`} className="mb-2 flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px] hover:border-layer/60"><span className="code text-gold">{c.number}</span><span className="flex-1 truncate">{c.po?.number} · {N0(s(c.fin_commitment_co_lines ?? [], 'amount'))}</span><StatusPill s={c.status} label={STATUS_TR[c.status]} /></Link>)}
-              {(pos ?? []).length ? <form action={createCcoFromEvent} className="mt-2 flex gap-2"><input type="hidden" name="event_id" value={e.id} /><select name="po_id" defaultValue={lines.find((l) => l.po_id)?.po_id ?? ''} className="input !py-1.5 text-[12px]"><option value="">{tx('Select contract')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</select><button className="btn-gold !py-1.5 text-[12px]">{tx('Create CCO')}</button></form> : <p className="text-[12px] text-muted">{tx('The project has no approved contract.')}</p>}
+              {(pos ?? []).length ? <form action={createCcoFromEvent} className="mt-2 flex gap-2"><input type="hidden" name="event_id" value={e.id} /><Select name="po_id" defaultValue={lines.find((l) => l.po_id)?.po_id ?? ''} className="input !py-1.5 text-[12px]"><option value="">{tx('Select contract')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</Select><button className="btn-gold !py-1.5 text-[12px]">{tx('Create CCO')}</button></form> : <p className="text-[12px] text-muted">{tx('The project has no approved contract.')}</p>}
             </Section>
             <Section title={tx('Budget (BCH)')} sub={tx('From contingency or scope')}>
               {(bchs ?? []).map((b) => <Link key={b.id} href={`/app/cost/budget?p=${e.project_id}&sekme=degisiklik`} className="mb-2 flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[13px] hover:border-layer/60"><span className="code text-gold">{b.number}</span><span className="flex-1 truncate">{Nz(s((b.fin_budget_change_lines ?? []).filter((x: any) => Number(x.amount) > 0), 'amount'))}</span><StatusPill s={b.status} label={STATUS_TR[b.status]} /></Link>)}

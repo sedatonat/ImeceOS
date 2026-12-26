@@ -10,6 +10,7 @@ import { PO_LINE_EXTRA, PO_FOLLOW_UP, readFields } from '@/lib/line-fields';
 import { unitFromCode } from '@/lib/units';
 import { readNumber } from '@/lib/form-number';
 import { fmtNum } from '@/lib/format';
+import { moneyIn } from '@/lib/form';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { incotermFields } from '@/lib/incoterms';
@@ -114,7 +115,7 @@ export async function addPayment(f: FormData) {
   const po_id = str(f, 'po_id')!;
   await supabase.from('po_payment_plan').insert({
     po_id, description: str(f, 'description'), pay_type: str(f, 'pay_type'),
-    amount: num(str(f, 'amount')), due_date: str(f, 'due_date'),
+    amount: moneyIn(f, 'amount'), due_date: str(f, 'due_date'),
   });
   revalidatePath(`/app/orders/${po_id}`);
 }

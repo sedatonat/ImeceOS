@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import ConfirmButton from '@/components/ConfirmButton';
-import { Empty, Field, Section, SidePanel } from '@/components/ui';
+import { Empty, Field, Section, Select, SidePanel } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { blocks, MEAL_NAME, MEALS, ROOM_KIND, type Camp, type Firm } from '@/lib/camp';
 import { loadCamps, loadFirms, loadPrices, loadRooms } from '@/lib/camp-server';
@@ -30,7 +30,7 @@ export default async function CampSetup({ searchParams: sp }: { searchParams: SP
       <Field label={tx('Project')} required><ProjectSelect list={camps.projects.live} value={c?.project_id} required /></Field>
       <Field label={tx('Where it is')}><input name="place" maxLength={160} defaultValue={c?.place ?? ''} className="input" /></Field>
       <Field label={tx('Camp manager')} hint={tx('Hears about beds nobody uses')}><PeopleSelect name="manager_id" list={people.list} value={c?.manager_id} /></Field>
-      <Field label={tx('Caterer')}><select name="caterer_id" defaultValue={c?.caterer_id ?? ''} className="input"><option value="">—</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+      <Field label={tx('Caterer')}><Select name="caterer_id" defaultValue={c?.caterer_id ?? ''} className="input"><option value="">—</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
       <Field label={tx('The caterer is paid for')}><select name="pay_by" defaultValue={c?.pay_by ?? 'eaten'} className="input"><option value="eaten">{tx('what is eaten')}</option><option value="ordered">{tx('what we order')}</option></select></Field>
       <Field label={tx('Currency')}><select name="currency" defaultValue={c?.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD'].map((x) => <option key={x}>{x}</option>)}</select></Field>
       {c && <label className="flex min-h-[44px] items-center gap-2 self-end text-[13px]"><input type="checkbox" name="closed" defaultChecked={!c.is_active} className="h-4 w-4" />{tx('The camp is closed')}</label>}

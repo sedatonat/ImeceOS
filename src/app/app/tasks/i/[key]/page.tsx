@@ -1,5 +1,5 @@
 import DateField from '@/components/DateField';
-import { Damga, MoreFields } from '@/components/ui';
+import { Damga, MoreFields, Select } from '@/components/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireActive } from '@/lib/session';
@@ -116,7 +116,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
                 <input type="hidden" name="space_id" value={item.space_id} /><input type="hidden" name="parent_id" value={item.id} /><input type="hidden" name="type_code" value={item.type_code === 'EPC' ? 'TSK' : 'SUB'} />
                 <input type="hidden" name="back" value={`/app/tasks/i/${item.key}`} /><input type="hidden" name="stay" value="1" />
                 <input name="title" required placeholder={item.type_code === 'EPC' ? tx('Add a task to this epic') : tx('Add subtask')} className="input min-w-[220px] flex-1" />
-                <select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input w-auto"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                <Select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input w-auto"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
                 <button className="btn-ghost">{tx('Add')}</button>
               </form>)}
           </section>
@@ -176,7 +176,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
             <fieldset disabled={!canEdit} className="space-y-3">
             <input type="hidden" name="key" value={item.key} /><input type="hidden" name="confidential_set" value="1" />
             <Field l={tx('Summary')}><input name="title" defaultValue={item.title} className="input" /></Field>
-            <Field l={tx('Assigned to')}><select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+            <Field l={tx('Assigned to')}><Select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
             <div className="grid grid-cols-2 gap-2">
               <Field l={tx('Priority')}><select name="priority" defaultValue={item.priority} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" defaultValue={numberInput(item.estimate_min != null ? Math.round((item.estimate_min / 60) * 100) / 100 : null)} className="input" /></Field>
@@ -189,7 +189,7 @@ export default async function ItemView({ params, searchParams }: { params: { key
             <Field l={tx('Description')}><textarea name="description" defaultValue={item.description ?? ''} rows={4} className="input" /></Field>
             <MoreFields what={[tx('Labels (comma separated)'), tx('Space (moving gives a new key)'), tx('Confidential (space members only)')].join(', ')}>
               <Field l={tx('Labels (comma separated)')}><input name="labels" defaultValue={item.labels.join(', ')} className="input" /></Field>
-              <Field l={tx('Space (moving gives a new key)')}><select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</select></Field>
+              <Field l={tx('Space (moving gives a new key)')}><Select name="space_id" defaultValue={item.space_id} className="input">{(sps.data ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.key} · {sys(s.name)}</option>)}</Select></Field>
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="confidential" defaultChecked={item.confidential} /> {tx('Confidential (space members only)')}</label>
             </MoreFields>
             {canEdit && <button className="btn-gold w-full">{tx('Save')}</button>}

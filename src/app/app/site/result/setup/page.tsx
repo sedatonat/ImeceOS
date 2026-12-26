@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Empty, Field, Pill, Section } from '@/components/ui';
+import { Empty, Field, Pill, Section, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addDays } from '@/lib/claims';
 import { loadProjects } from '@/lib/design-server';
@@ -27,7 +27,7 @@ export default async function ResultSetup({ searchParams: sp }: { searchParams: 
     <div className="col-span-2 sm:col-span-1"><Field label={tx('Job')}><input name="name" required maxLength={120} defaultValue={j?.name} className="input" placeholder={tx('e.g. Formwork, floor slab')} /></Field></div>
     <Field label={tx('Unit')}><input name="unit" required maxLength={20} defaultValue={j?.unit} className="input" placeholder="m²" /></Field>
     <Field label={tx('Hours per unit')}><input name="hours" required inputMode="decimal" defaultValue={numberInput(j?.hours ?? null)} className="input text-end" /></Field>
-    <Field label={tx('Usual crew')}><select name="crew" defaultValue={j?.crew ?? ''} className="input"><option value="">—</option>{names.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
+    <Field label={tx('Usual crew')}><Select name="crew" defaultValue={j?.crew ?? ''} className="input"><option value="">—</option>{names.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
     <Field label={tx('Work item code')}><input name="work_code" list="job-wps" defaultValue={j?.work_code ?? ''} className="input" /></Field>
     <span className="flex items-center gap-3 pb-0.5">{j && <label className="flex items-center gap-1.5 text-[12px]"><input type="checkbox" name="is_active" defaultChecked={j.is_active} />{tx('in use')}</label>}<button className={j ? 'btn-ghost' : 'btn-gold'}>{j ? tx('Save') : tx('Add')}</button></span></form>;
   return (
@@ -49,7 +49,7 @@ export default async function ResultSetup({ searchParams: sp }: { searchParams: 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
           <Section title={tx('Whose crew is it?')} sub={tx('The timesheets know the firm of a crew from here')} pad={false}>
             {crews.length ? <form action={saveCrewFirms}><input type="hidden" name="project_id" value={project.id} /><ul className="divide-y divide-border/60">{crews.map((c, i) => <li key={c.crew} className="grid grid-cols-1 items-center gap-2 px-4 py-2 text-[13px] sm:grid-cols-[minmax(0,1fr)_minmax(0,300px)]"><input type="hidden" name={`crew:${i}`} value={c.crew} /><span className="min-w-0 truncate font-medium">{c.crew}<span className="ms-2 text-[12px] font-normal text-muted">{tx('{n} people', { n: c.people })}</span></span>
-              <select name={`firm:${i}`} defaultValue={c.vendor_id ?? ''} disabled={!can} aria-label={tx('Firm of {c}', { c: c.crew })} className="input"><option value="">{tx('Our own people')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></li>)}</ul>{can && <div className="border-t border-border/60 p-4"><button className="btn-ghost">{tx('Save the firms')}</button></div>}</form>
+              <Select name={`firm:${i}`} defaultValue={c.vendor_id ?? ''} disabled={!can} aria-label={tx('Firm of {c}', { c: c.crew })} className="input"><option value="">{tx('Our own people')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></li>)}</ul>{can && <div className="border-t border-border/60 p-4"><button className="btn-ghost">{tx('Save the firms')}</button></div>}</form>
               : <Empty compact title={tx('No timesheets in the last 30 days')} />}
           </Section>
           {price && <Section title={tx('What an hour costs')} sub={tx('Wage, insurance, food, bed and transport of one person, for one hour')}>

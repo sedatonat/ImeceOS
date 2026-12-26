@@ -7,7 +7,7 @@ import { numberInput } from '@/lib/number';
 import { computeKpis, pct, DAY_KPIS, LOWER_KPIS } from '@/lib/kpi';
 import { rag } from '@/lib/vendorscore';
 import { sampleSize, sufficiency, defaultMinN } from '@/lib/kpi-sufficiency';
-import { Pill } from '@/components/ui';
+import { Pill, Select } from '@/components/ui';
 import { freezeMonth, addKpiNote, decideKpiNote, saveKpiTarget } from './actions';
 import { tx, L } from '@/lib/tx';
 import { lastMonths } from '@/lib/procurement';
@@ -99,7 +99,7 @@ export default async function Kpi({ searchParams }: { searchParams: { p?: string
                   <label className="text-[11px] text-muted">{tx('Target')}<input name="target" inputMode="decimal" required defaultValue={numberInput(t.target)} className="input mt-1" /></label>
                   <label className="text-[11px] text-muted">{tx('Direction')}<select name="direction" defaultValue={t.direction} className="input mt-1"><option value="higher">{tx('Higher is better')}</option><option value="lower">{tx('Lower is better')}</option></select></label>
                   <label className="text-[11px] text-muted">{tx('Amber band')}<input name="amber_band" inputMode="decimal" defaultValue={numberInput(t.amber)} className="input mt-1" /></label>
-                  <label className="text-[11px] text-muted">{tx('Owner')}<select name="owner" defaultValue={t.ownerId} className="input mt-1"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{[p.first_name, p.last_name].filter(Boolean).join(' ') || p.email}</option>)}</select></label>
+                  <label className="text-[11px] text-muted">{tx('Owner')}<Select name="owner" defaultValue={t.ownerId} className="input mt-1"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{[p.first_name, p.last_name].filter(Boolean).join(' ') || p.email}</option>)}</Select></label>
                   <label className="text-[11px] text-muted">{tx('Minimum sample size (n)')}<input name="min_n" type="number" step="1" min="0" defaultValue={t.minN ?? 5} className="input mt-1" /></label>
                   <label className="text-[11px] text-muted">{tx('Indicator type')}<select name="kind" defaultValue={t.kind ?? 'lagging'} className="input mt-1"><option value="leading">{tx('Leading')}</option><option value="lagging">{tx('Lagging')}</option></select></label>
                   <div className="flex items-end"><button className="btn-gold">{tx('Save target')}</button></div></form></details>; })()}<p className="mt-1 text-[11px] text-muted">{tx('Source:')} {sel.d.source}{sel.d.overlap_note ? tx(' · Overlap: {overlap_note}', { overlap_note: sel.d.overlap_note }) : ''}</p>

@@ -92,12 +92,11 @@ report('rfq_bid', 'RFQ', 'Competitive RFQ Bid Analysis Report', 'rp_bid', 'rfq_n
   t('unit', 'Unit'), t('currency', 'Currency Code'), unitPrice('start_price', 'Start Price'), unitPrice('end_price', 'End Price'), PRJ]);
 report('rfq_vendor_suggest', 'RFQ', 'Vendor Suggest Report', 'rp_vendor_suggest', 'category_code', [t('category_code', 'Category Code'), t('category_name', 'Category Description'), t('vendor_name', 'Vendor Name'),
   t('vendor_no', 'Vendor ID'), t('country', 'Country'), t('city', 'City Name'), n('avg_rating', 'Avg Rating', 2)], { project: false,
-  // Parameters of the report form; a ticked NULL box leaves that parameter out.
+  // Parameters of the report form; an empty one is left out.
   where: (q, sp) => {
-    const like = (col: string, v?: string) => { const x = v?.trim(); if (x && x !== 'null') q = q.ilike(col, `%${x}%`); };
+    const like = (col: string, v?: string) => { const x = v?.trim(); if (x) q = q.ilike(col, `%${x}%`); };
     like('category_code', sp.p_code); like('category_name', sp.p_name); like('vendor_name', sp.p_vendor);
-    if (sp.city_null !== '1') like('city', sp.p_city);
-    if (sp.country_null !== '1') like('country', sp.p_country);
+    like('city', sp.p_city); like('country', sp.p_country);
     return q;
   } });
 

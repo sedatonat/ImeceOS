@@ -1,4 +1,4 @@
-import { MoreFields } from '@/components/ui';
+import { MoreFields, Select } from '@/components/ui';
 import { tx, L as labels } from '@/lib/tx';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -80,7 +80,7 @@ export default async function MinStock({ searchParams }: { searchParams: { w?: s
         </div>
         <form action={saveMinStock} className="card h-fit space-y-2 p-4">
           <p className="font-semibold">{edit ? tx('Edit rule') : tx('Add rule')}</p>{edit && <input type="hidden" name="id" value={edit.id} />}
-          <select name="warehouse_id" defaultValue={edit?.warehouse_id ?? wid} className="input">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code}</option>)}</select>
+          <Select name="warehouse_id" defaultValue={edit?.warehouse_id ?? wid} className="input">{(whs ?? []).map((w) => <option key={w.id} value={w.id}>{w.code}</option>)}</Select>
           <input name="stock_code" defaultValue={edit?.stock_code ?? ''} placeholder={tx('Stock code')} className="input" />
           <input name="description" defaultValue={edit?.description ?? ''} required placeholder={tx('Item name (e.g. welding electrode 3.25)')} className="input" />
           <input name="material_group" defaultValue={edit?.material_group ?? ''} placeholder={tx('Material group (collected into one MR)')} className="input" />

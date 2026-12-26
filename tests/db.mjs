@@ -41,8 +41,18 @@ async function keep(db, path) {
   } catch { /* no room or no right to write: the next file builds its own */ }
 }
 
+// A new company starts with seven modules and one approval (0174). The tests look at companies that use everything and approve by role; `small` keeps the real start.
+const grown = async (db) => { await db.exec(`do $$ begin if to_regprocedure('public.core_start_size()') is not null then
+  create or replace function public.core_start_size() returns int language sql immutable as 'select 3';
+  set local session_replication_role = replica;
+  update org_modules set enabled = true; delete from approval_matrix where org_id is not null; end if; end $$`); return db; };
+
 // `dataDir` + `prepared` allow PREPARE TRANSACTION, the only way to hold a second, uncommitted session in PGlite.
-export async function freshDb({ upTo = '9999', dataDir, prepared = 0 } = {}) {
+export async function freshDb({ small = false, ...how } = {}) {
+  const db = await migrated(how);
+  return small ? db : grown(db);
+}
+async function migrated({ upTo = '9999', dataDir, prepared = 0 } = {}) {
   const path = upTo === '9999' && !dataDir && !prepared ? kept() : null;
   if (path) try { return await PGlite.create({ loadDataDir: new Blob([readFileSync(path)]), extensions: { pgcrypto } }); } catch { /* not there yet */ }
   let db = await PGlite.create({ dataDir, extensions: { pgcrypto } });

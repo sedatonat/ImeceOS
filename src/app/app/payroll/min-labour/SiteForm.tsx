@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import DateField from '@/components/DateField';
-import { Field } from '@/components/ui';
+import { Field, Select } from '@/components/ui';
 import type { LabourSite, Ratio } from '@/lib/labour';
 import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
@@ -20,7 +20,7 @@ export default function SiteForm({ project, site, ratios, classes, starts, ends 
       <Field label={tx('Labour ratio %')} required><input name="ratio" required inputMode="decimal" value={ratio} onChange={(e) => setRatio(e.target.value)} className="input" /></Field>
       <Field label={tx('Workplace file no.')}><input name="file_no" maxLength={60} defaultValue={site?.file_no ?? ''} className="input" /></Field>
       {kind === 'building' && <><Field label={tx('Building area, m²')} required><input name="area_m2" required inputMode="decimal" defaultValue={numberInput(site?.area_m2)} className="input" /></Field>
-        <Field label={tx('Building class')} required hint={tx('As in the building permit')}><select name="class" required defaultValue={site?.class ?? ''} className="input"><option value="" disabled>{tx('Choose')}</option>{classes.map((c) => <option key={c}>{c}</option>)}</select></Field></>}
+        <Field label={tx('Building class')} required hint={tx('As in the building permit')}><Select name="class" required defaultValue={site?.class ?? ''} className="input"><option value="" disabled>{tx('Choose')}</option>{classes.map((c) => <option key={c}>{c}</option>)}</Select></Field></>}
       <Field label={tx('Work started on')}><DateField name="started_on" defaultValue={site?.started_on ?? starts ?? ''} /></Field>
       <Field label={tx('Work finished on')} hint={ends ? tx('By the contract {d}', { d: ends }) : undefined}><DateField name="finished_on" defaultValue={site?.finished_on ?? ''} /></Field>
       <Field label={tx('Clearance letter of')} hint={tx('The office writes that nothing is owed')}><DateField name="cleared_on" defaultValue={site?.cleared_on ?? ''} /></Field>

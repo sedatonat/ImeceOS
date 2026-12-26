@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Columns3, Flame, Gauge, HardHat, LayoutList, ListChecks, Scale, Search, ShieldCheck, Timer, Users, Wrench } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Bar, Empty, FilterChips, MoreFields, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, type Tone } from '@/components/ui';
+import { Bar, Empty, FilterChips, MoreFields, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, Select, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum, pctText, fmtDateTimeS } from '@/lib/format';
 import { numberInput } from '@/lib/number';
@@ -112,7 +112,7 @@ export default async function Register({ params, searchParams: sp }: { params: {
     const ro = acc(fd.key) !== 'write' || (rec ? !can.edit : !can.create);
     return (
       <label className={`block text-[12px] text-muted ${cls}`}>{fd.label}{fd.required && <span className="text-gold"> *</span>}{ro && <span className="ms-1 text-[10px]" title={tx('You do not have write permission in this area')}>🔒</span>}
-        {o ? <select name={fd.key} disabled={ro} defaultValue={v === null || v === undefined ? '' : String(v)} className="input mt-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        {o ? <Select name={fd.key} disabled={ro} defaultValue={v === null || v === undefined ? '' : String(v)} className="input mt-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
           : fd.type === 'area' ? <textarea name={fd.key} disabled={ro} defaultValue={v ?? ''} rows={3} className="input mt-1" />
           : fd.type === 'date' ? <DateField name={fd.key} disabled={ro} defaultValue={v ?? ''} className="input mt-1" />
           : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' ? utcToZoned(v, SITE_TZ) : fd.type === 'num' || fd.type === 'int' ? numberInput(v) : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? tx('{v0}-{v1}-#### (automatic if empty)', { v0: r.prefix, v1: today.slice(0, 4) }) : ''} className="input mt-1" />}

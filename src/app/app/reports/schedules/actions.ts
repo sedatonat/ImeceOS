@@ -14,7 +14,7 @@ export async function saveSchedule(f: FormData) {
   const { supabase, user } = await requireActive();
   const report_key = str(f, 'report_key') ?? '', period = str(f, 'period') ?? '';
   if (!REPORT_KEYS.includes(report_key) && !REPORTS.some((r) => r.key === report_key)) fail(tx('Choose a report.'));
-  if (!parseCron(period)) fail(tx('The period must be a cron expression with five fields, for example 0 7 * * 1.'));
+  if (!parseCron(period)) fail(tx('Choose when the mail goes out.'));
   const recipients = f.getAll('recipient_ids').map(String).filter(Boolean);
   const row = { report_key, period, report_template: str(f, 'report_template'), mail_subject: str(f, 'mail_subject'), mail_content: str(f, 'mail_content'), is_disabled: bool(f, 'is_disabled'), recipient_ids: recipients.length ? recipients : null };
   const id = str(f, 'id');

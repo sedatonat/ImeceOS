@@ -23,7 +23,7 @@ export function Signals({ list, wide }: { list: Signal[]; wide?: boolean }) {
   );
 }
 
-const Swatch = ({ cls, children }: { cls: string; children: ReactNode }) => <li className="flex items-center gap-1.5"><span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-[3px] ${cls}`} />{children}</li>;
+const Swatch = ({ cls, children }: { cls: string; children: ReactNode }) => <li className="flex items-center gap-1.5"><span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-sm ${cls}`} />{children}</li>;
 
 /** One bar per kind of work: what is used, this record, what else is in approval; the empty end is what is left. */
 export function BudgetBars({ list, what }: { list: Budget[]; what: string }) {

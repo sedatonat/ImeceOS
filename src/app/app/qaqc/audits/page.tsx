@@ -2,7 +2,7 @@ import { tx, sys } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
-import { Pill, Props, SidePanel } from '@/components/ui';
+import { Pill, Props, Select, SidePanel } from '@/components/ui';
 import { AUDIT_KIND, AUDIT_STATUS, CAR_NEXT, CAR_STATUS, GRADE, QC, today } from '@/lib/qaqc';
 import { Chips, Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { addFinding, createAudit, moveFinding, setAudit } from '../actions';
@@ -26,7 +26,7 @@ function FindingCard({ f, L, rc, back }: { f: any; L: any; rc: any[]; back: stri
             <F l={tx('Correction (immediate)')}><input name="correction" defaultValue={f.correction ?? ''} className="input" /></F>
             <F l={tx('Corrective action (prevents recurrence)')}><textarea name="corrective_action" defaultValue={f.corrective_action ?? ''} rows={2} className="input" /></F>
             <div className="grid grid-cols-2 gap-2">
-              <F l={tx('Root cause')}><select name="root_cause" defaultValue={f.root_cause ?? ''} className="input"><option value="">—</option>{rc.map((r) => <option key={r.code} value={r.code}>{r.code} · {sys(r.name)}</option>)}</select></F>
+              <F l={tx('Root cause')}><Select name="root_cause" defaultValue={f.root_cause ?? ''} className="input"><option value="">—</option>{rc.map((r) => <option key={r.code} value={r.code}>{r.code} · {sys(r.name)}</option>)}</Select></F>
               <F l={tx('Responsible')}><input name="owner_name" defaultValue={f.owner_name ?? ''} className="input" /></F>
             </div>
             {f.status === 'VERIFY' && <F l={tx('Effectiveness verification')}><select name="effective" className="input"><option value="yes">{tx('Effective · close')}</option><option value="no">{tx('Not effective · back to action')}</option></select></F>}

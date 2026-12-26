@@ -1,5 +1,5 @@
 import { PageHead } from '@/components/Shell';
-import { Field, FormSection, Pill, Section } from '@/components/ui';
+import { Field, FormSection, Pill, Section, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDateTime, fmtDay } from '@/lib/format';
 import { COST_TYPES, loadProjects } from '@/lib/finance';
@@ -37,7 +37,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
           <input type="hidden" name="project_id" value={pid} />
           <datalist id="wps">{(wps ?? []).map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</datalist>
           <FormSection n={1} title={tx('General')} hint={tx('Reports open in the project currency by default; each report can be switched to the company reporting currency or TRY (C-17). Conversion uses the latest entered rate.')}>
-            <Field label={tx('Project currency')} hint={noRate(st?.currency) ? tx('No rate entered for this currency; reports show TRY.') : undefined}><select name="currency" defaultValue={st?.currency ?? 'TRY'} className="input">{curs.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
+            <Field label={tx('Project currency')} hint={noRate(st?.currency) ? tx('No rate entered for this currency; reports show TRY.') : undefined}><Select name="currency" defaultValue={st?.currency ?? 'TRY'} className="input">{curs.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
             <Field label={tx('Client')}><input name="client_name" defaultValue={st?.client_name ?? ''} className="input" /></Field>
           </FormSection>
           <FormSection n={2} title={tx('Contingency')} hint={tx('A budget change generated from an in-scope change event takes the cost from this WPS (transfer, total 0).')}>
@@ -53,7 +53,7 @@ export default async function Ayarlar({ searchParams }: { searchParams: { p?: st
         </form>
         <Section title={tx('Company reporting currency and rate method (C-17, C-20)')} sub={tx('Shared by all projects · closed period (CVR) and monthly forecast snapshots are converted with the chosen method; can be changed on each report')}>
           <form action={saveCompanyCurrency} className="flex flex-wrap items-end gap-2">
-            <label className="text-[11px] text-muted">{tx('Currency')}<select name="reporting_currency" defaultValue={co?.reporting_currency ?? 'EUR'} className="input !w-32" disabled={profile.role !== 'admin'}>{curs.map((c) => <option key={c} value={c}>{({ permanent: tx('Permanent material'), consumable: tx('Consumable'), service: tx('Service'), equipment: tx('Equipment') } as Record<string, string>)[c]}</option>)}</select></label>
+            <label className="text-[11px] text-muted">{tx('Currency')}<Select name="reporting_currency" defaultValue={co?.reporting_currency ?? 'EUR'} className="input !w-32" disabled={profile.role !== 'admin'}>{curs.map((c) => <option key={c} value={c}>{({ permanent: tx('Permanent material'), consumable: tx('Consumable'), service: tx('Service'), equipment: tx('Equipment') } as Record<string, string>)[c]}</option>)}</Select></label>
             <label className="text-[11px] text-muted">{tx('Past period figures (default)')}<select name="fx_mode" defaultValue={co?.fx_mode ?? 'current'} className="input !w-56" disabled={profile.role !== 'admin'}><option value="current">{tx('At today\'s rate')}</option><option value="period">{tx('At period-end rate')}</option></select></label>
             <label className="text-[11px] text-muted">{tx('Days to object to an invoice')}<input name="invoice_object_days" inputMode="numeric" defaultValue={numberInput(co?.invoice_object_days ?? 8)} className="input !w-28" disabled={profile.role !== 'admin'} /></label>
             <button className="btn-ghost" disabled={profile.role !== 'admin'}>{tx('Save{a}', { a: profile.role !== 'admin' ? ' (admin)' : '' })}</button>

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import Link from 'next/link';
 import DateField from '@/components/DateField';
-import { Bar, Pill, Section } from '@/components/ui';
+import { Bar, Pill, Section, Select } from '@/components/ui';
 import { displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { STEP_ROLES, stepRoleLabel, stepProgress, missingSteps, PLAN_TRIGGERS, planTriggerLabel, planStatusLabel, planCondition, type StepTemplate } from '@/lib/contract';
@@ -121,7 +121,7 @@ export default async function Contract({ supabase, po, org }: { supabase: Supaba
                   <td>
                     <form action={savePlanTrigger} className="flex flex-wrap gap-1"><input type="hidden" name="po_id" value={po.id} /><input type="hidden" name="id" value={p.id} />
                       <select name="trigger_type" defaultValue={p.trigger_type} disabled={p.status !== 'not_due' || locked} aria-label={tx('Trigger')} className="input !w-36 !py-1 text-[12px]">{PLAN_TRIGGERS.map((k) => <option key={k} value={k}>{planTriggerLabel(k)}</option>)}</select>
-                      {p.trigger_type === 'milestone' && <select name="milestone_id" defaultValue={p.milestone_id ?? ''} disabled={p.status !== 'not_due' || locked} aria-label={tx('Milestone')} className="input !w-44 !py-1 text-[12px]"><option value="">—</option>{(ms ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.title}{x.planned_date ? ` · ${fmtDate(x.planned_date)}` : ''}</option>)}</select>}
+                      {p.trigger_type === 'milestone' && <Select name="milestone_id" defaultValue={p.milestone_id ?? ''} disabled={p.status !== 'not_due' || locked} aria-label={tx('Milestone')} className="input !w-44 !py-1 text-[12px]"><option value="">—</option>{(ms ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.title}{x.planned_date ? ` · ${fmtDate(x.planned_date)}` : ''}</option>)}</Select>}
                       {p.status === 'not_due' && !locked && <button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Save')}</button>}</form>
                   </td>
                   <td className="text-[12px]">

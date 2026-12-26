@@ -5,7 +5,7 @@ import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
 import Files from '@/components/Files';
 import { PageHead } from '@/components/Shell';
-import { Bar, Empty, Field, FilterChips, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
+import { Bar, Empty, Field, FilterChips, Pill, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { claimKindLabel } from '@/lib/contract';
@@ -128,7 +128,7 @@ async function Panel({ supabase, x, bills, marks, project, close, can, agree, to
           <Field label={tx('Day we took the work over')}><DateField name="taken_on" defaultValue={f.taken_on ?? ''} /></Field>
           <Field label={tx('Retention that stays with us (% of the work)')} hint={tx('Until the defects period is over')}><input name="keep_pct" inputMode="decimal" defaultValue={numberInput(f.keep_pct)} readOnly={f.agreed !== null} className="input text-end" /></Field>
           <Field label={tx('Defects period until')}><DateField name="defects_until" defaultValue={f.defects_until ?? ''} /></Field>
-          <Field label={tx('In charge')}><select name="owner" defaultValue={f.owner_id ?? ''} className="input"><option value="">—</option>{people.list.map((p) => <option key={p.id} value={p.id}>{p.name}{p.title ? ` · ${p.title}` : ''}</option>)}</select></Field>
+          <Field label={tx('In charge')}><Select name="owner" defaultValue={f.owner_id ?? ''} className="input"><option value="">—</option>{people.list.map((p) => <option key={p.id} value={p.id}>{p.name}{p.title ? ` · ${p.title}` : ''}</option>)}</Select></Field>
           <Field label={tx('Note')}><input name="note" maxLength={1000} defaultValue={f.note ?? ''} className="input" /></Field>
           <div className="sm:col-span-2"><button className="btn-ghost">{tx('Save')}</button></div></form></Section>}
         {f && st === 'open' && agree && <Section title={tx('Sign the amount')} sub={tx('After this the figures are fixed and the closing bill can be written.')}><form key={s.agreed} action={agreeFinal} className="grid items-start gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={f.id} />

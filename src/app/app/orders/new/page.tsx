@@ -51,7 +51,7 @@ export default async function NewPo({ searchParams }: { searchParams: { mr?: str
         {mr && <input type="hidden" name="mr_id" value={mr.id} />}
         <FormSection n={1} title={tx('To whom, for what?')} hint={tx('The title appears on the order printout and in lists.')}>
           <Field label={tx('Title')} required wide><input name="title" required defaultValue={mr?.title ?? ''} className="input" /></Field>
-          <Field label={tx('Vendor')} required wide><select name="vendor_id" required className="input"><option value="">{tx('Please select')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+          <Field label={tx('Vendor')} required wide><select name="vendor_id" required defaultValue={only(vendors)} className="input"><option value="">{tx('Please select')}</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
           <Field label={tx('Project')} required><select name="project_id" required defaultValue={mr?.project_id ?? only(projects)} className="input"><option value="" disabled>{tx('Select project')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
           <Field label={tx('Order currency')}><select name="currency" className="input">{lk.currencies.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label={tx('Delivery date')}><DateField name="delivery_date" className="input" /></Field>

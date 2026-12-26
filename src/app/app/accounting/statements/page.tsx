@@ -5,7 +5,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DeleteButton from '@/components/DeleteButton';
 import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
+import { Empty, Field, FilterChips, Pill, Section, Select, SidePanel, Stat, StatGrid, StatusTabs, type Tone } from '@/components/ui';
 import { SOURCE } from '@/lib/accounting';
 import { dayDiff } from '@/lib/claims';
 import { todayIst } from '@/lib/day';
@@ -141,7 +141,7 @@ async function LinePanel({ supabase, l, g, entries, account, close, rights, invo
         </Section>}
         {rights.take && l.amount > 0 && <Section title={tx('It is money of a client')} sub={tx('The collection is entered from this line and closes the invoice.')}>
           <form action={receiveLine} className="grid items-start gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={close} />
-            <Field label={tx('Invoice')} wide><select name="invoice" className="input" defaultValue={g.k === 'invoice' ? g.invoice.id : ''}><option value="">{tx('no invoice, on account')}</option>{inv.map((i) => <option key={i.id} value={i.id}>{i.number} · {i.party} · {money(i.open, i.currency)} · {fmtDay(i.due)}</option>)}</select></Field>
+            <Field label={tx('Invoice')} wide><Select name="invoice" className="input" defaultValue={g.k === 'invoice' ? g.invoice.id : ''}><option value="">{tx('no invoice, on account')}</option>{inv.map((i) => <option key={i.id} value={i.id}>{i.number} · {i.party} · {money(i.open, i.currency)} · {fmtDay(i.due)}</option>)}</Select></Field>
             <Field label={tx('Client, when there is no invoice')}><select name="party" className="input" defaultValue=""><option value="">{tx('Choose')}</option>{(parties ?? []).filter((p: any) => p.kind === 'customer').map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
             <Field label={tx('What it is')}><select name="kind" className="input"><option value="on_account">{tx('On account')}</option><option value="advance">{tx('Advance')}</option></select></Field>
             <div className="sm:col-span-2"><button className={g.k === 'invoice' ? 'btn-gold' : 'btn-ghost'}>{tx('Enter the collection')}</button></div>
@@ -149,7 +149,7 @@ async function LinePanel({ supabase, l, g, entries, account, close, rights, invo
         {rights.post && <Section title={tx('Only the bank knows it')} sub={tx('Charges, interest, a refund: the voucher is written from this line.')}>
           <form action={bookLine} className="grid items-start gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={close} />
             <Field label={tx('Account of the other side')} required><CodePicker name="account" codes={(gl ?? []) as { code: string; name: string }[]} defaultValue={first ? (first as any).account.split(' ')[0] : ''} /></Field>
-            <Field label={tx('Party')} hint={tx('Needed for clients and suppliers')}><select name="party" className="input" defaultValue={first?.party_id ?? ''}><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+            <Field label={tx('Party')} hint={tx('Needed for clients and suppliers')}><Select name="party" className="input" defaultValue={first?.party_id ?? ''}><option value="">—</option>{(parties ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
             <Field label={tx('Text in our books')}><input name="text" maxLength={160} defaultValue={first?.says ?? ''} placeholder={l.text} className="input" /></Field>
             <Field label={tx('Project')}><select name="project" className="input" defaultValue=""><option value="">—</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
             <Field label={tx('Day of the voucher')} hint={tx('Later than at the bank only when that month is closed')}><DateField name="on" defaultValue={l.on_day} required /></Field>

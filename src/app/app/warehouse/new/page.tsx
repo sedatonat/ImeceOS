@@ -2,17 +2,18 @@ import { tx, uiLocale } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Field, FormBar, FormSection } from '@/components/ui';
+import { Field, FormBar, FormSection, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { DOC } from '../meta';
 import { createStockDoc } from '../actions';
+import OpenOrders from './OpenOrders';
 import { withOk } from '@/lib/fail';
 import { todayIst } from '@/lib/day';
 import { loadSubs } from '@/lib/handed-server';
 
 async function createOk(f: FormData) { 'use server'; await withOk(() => createStockDoc(f), tx('Warehouse document created.')); }
 
-export default async function YeniBelge({ searchParams }: { searchParams: { tur?: string; sevkiyat?: string } }) {
+export default async function YeniBelge({ searchParams }: { searchParams: { tur?: string; sevkiyat?: string; q?: string } }) {
   const { supabase } = await requireActive();
   const t = DOC[searchParams.tur ?? ''] ? searchParams.tur! : 'receipt';
   const m = DOC[t];
@@ -37,13 +38,14 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
           <Link key={k} href={k === 'transfer' ? '/app/warehouse/transfer' : `/app/warehouse/new?tur=${k}${searchParams.sevkiyat ? `&sevkiyat=${searchParams.sevkiyat}` : ''}`} scroll={false}
             className={`shrink-0 rounded-lg px-3 py-1.5 text-[13px] transition ${k === t ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{v.label}</Link>))}</div>
       </div>
+      {t === 'receipt' && !searchParams.sevkiyat && <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6"><OpenOrders supabase={supabase} q={searchParams.q} /></div>}
       <form action={createOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-4 sm:px-6">
         <div className="min-w-0">
         <input type="hidden" name="doc_type" value={t} />
         <FormSection n={1} title={tx('From where, to where?')} hint={t === 'transfer' ? tx('A transfer is deducted from the source warehouse and enters the destination on approval.') : tx('The document affects the stock of the selected warehouse.')}>
           {W('warehouse_id', t === 'transfer' ? tx('Source warehouse') : tx('Warehouse'))}
           {t === 'transfer' && W('to_warehouse_id', tx('Destination warehouse'))}
-          <Field label={tx('Project')}><select name="project_id" defaultValue={from?.project_id ?? undefined} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
+          <Field label={tx('Project')}><Select name="project_id" defaultValue={from?.project_id ?? undefined} className="input">{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></Field>
         </FormSection>
         <FormSection n={2} title={tx('When, who?')} hint={tx('A reason is mandatory for a back-dated document (audit trail).')}>
           <Field label={tx('Document date')}><DateField name="doc_date" defaultValue={todayIst()} className="input" /></Field>
@@ -59,7 +61,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
         </FormSection>
         {['receipt', 'vendor_return'].includes(t) && (
           <FormSection n={3} title={tx('Vendor and paperwork')} hint={t === 'receipt' ? tx('If a shipment is selected, lines are suggested from its packages.') : tx('Return delivery note details.')}>
-            <Field label={tx('Vendor')} wide><select name="vendor_id" defaultValue={from?.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
+            <Field label={tx('Vendor')} wide><Select name="vendor_id" defaultValue={from?.vendor_id ?? ''} className="input"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
             {t === 'receipt' && <Field label={tx('Shipment (SCN)')} wide><select name="shipment_id" defaultValue={searchParams.sevkiyat} className="input"><option value="">—</option>{(sh ?? []).map((s) => <option key={s.id} value={s.id}>{s.scn} · {s.description}</option>)}</select></Field>}
             {I('invoice_no', tx('Invoice no.'))}{I('delivery_note_no', tx('Delivery note no.'))}{I('truck_no', tx('Truck plate'))}
           </FormSection>)}

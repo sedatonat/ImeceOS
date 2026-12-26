@@ -1,0 +1,63 @@
+/** First days of a company, own approval steps, goods and invoice of an order, shorter record pages. */
+export const smallStart: Record<string, string> = {
+  // First steps
+  'First steps': 'İlk adımlar', 'All set. Have a good start!': 'Hepsi hazır. Hayırlı olsun!', 'Put this list away': 'Bu listeyi kaldır',
+  'Write the name of your company': 'Firmanızın adını yazın', 'It stands on orders and on printed pages.': 'Siparişlerde ve çıktılarda bu ad yazar.',
+  'Open your first project': 'İlk projenizi açın', 'A job number and a name are enough.': 'Bir iş numarası ve bir ad yeter.',
+  'Add a supplier': 'Bir tedarikçi ekleyin', 'The name is enough. You need one for the first order.': 'Adı yeter. İlk sipariş için bir tedarikçi gerekir.',
+  'Write your first requisition': 'İlk talebinizi yazın', 'What does the site need? A title and a quantity are enough.': 'Şantiyeye ne lazım? Bir başlık ve bir miktar yeter.',
+  'Turn it into an order': 'Talebi siparişe çevirin', 'Open the requisition and press the order button, then have it approved.': 'Talebi açın, sipariş düğmesine basın, sonra onaya gönderin.',
+  'Invite your colleagues': 'Çalışma arkadaşlarınızı çağırın', 'They sign up with their e-mail; you let them in here.': 'E-postalarıyla kaydolurlar, siz buradan içeri alırsınız.',
+  '{n} modules are on.': '{n} modül açık.', 'Change the modules': 'Modülleri değiştir',
+  'One approval is enough.': 'Tek onay yeter.', 'Approval goes by role.': 'Onay role göre ilerler.', 'Change the approvals': 'Onayları değiştir',
+  // Modules by size of the company
+  'Small company': 'Küçük firma', 'Projects, requisitions and orders, warehouse, site, costs and tasks': 'Projeler, talep ve sipariş, depo, saha, maliyet ve görevler',
+  'Growing company': 'Büyüyen firma', 'Also people and payroll, accounting, machines, transport, documents, quality, safety, contracts and tenders': 'Ayrıca personel ve bordro, muhasebe, makineler, nakliye, doküman, kalite, iş güvenliği, sözleşme ve ihale',
+  'Also design, fabrication, handover, camp, property, land, financing, joint ventures and IT': 'Ayrıca tasarım, imalat, teslim, kamp, gayrimenkul, arazi, finansman, ortak girişim ve bilgi işlem',
+  'From the first day': 'İlk günden', 'As the company grows': 'Firma büyüdükçe', 'For large and special work': 'Büyük ve özel işler için',
+  '{n} modules will be on': '{n} modül açık olacak', 'Leave at least one module on.': 'En az bir modülü açık bırakın.',
+  'What {name} uses. A module that is off does not show in the menu and its pages do not open; its records stay.': '{name} neyi kullanıyor. Kapalı modül menüde görünmez, sayfaları açılmaz; kayıtları durur.',
+  // Approval steps
+  'One approval': 'Tek onay', 'Step by step, by role': 'Adım adım, role göre',
+  'Cost control, the purchasing manager, the project manager and others approve in turn. Large amounts take one step more.': 'Maliyet kontrol, satın alma müdürü, proje müdürü ve diğerleri sırayla onaylar. Büyük tutarlar bir adım daha geçer.',
+  'Who approves what at {name}. Records that wait now follow a change too; approvals already given stay.': '{name} içinde neyi kim onaylar. Değişiklik, şu an bekleyen kayıtlara da uygulanır; verilmiş onaylar kalır.',
+  'Own steps': 'Kendi adımlarınız', 'Use this': 'Bunu kullan', 'An administrator approves: {names}': 'Yönetici onaylar: {names}', 'only from {n} TRY': 'yalnız {n} TRY ve üzeri',
+  'No approval: the record counts as approved when it is sent.': 'Onay yok: kayıt gönderilince onaylı sayılır.', 'Change the steps': 'Adımları değiştir',
+  'Who holds these roles': 'Bu roller kimde', 'Where nobody holds a role, an administrator approves.': 'Rol kimsede yoksa yönetici onaylar.',
+  'Take the role back from {name}': 'Rolü {name} üzerinden al', 'Take the role back': 'Rolü geri al', 'Person for {role}': '{role} için kişi', 'Choose a person': 'Kişi seçin',
+  'from any amount': 'her tutarda', 'From this amount (TRY)': 'Bu tutardan başlayarak (TRY)', 'Back to the common steps': 'Ortak adımlara dön',
+  'Saved. {n} waiting records follow the new steps.': 'Kaydedildi. Bekleyen {n} kayıt yeni adımları izliyor.', 'This person is no active member of the company.': 'Bu kişi firmanın etkin bir üyesi değil.',
+  'Approval step': 'Onay adımı', 'Approval role': 'Onay rolü',
+  // Nobody else could approve
+  'Requisition approved. Nobody else approves it here, so sending was enough.': 'Talep onaylandı. Burada onaylayacak başka kimse olmadığı için göndermeniz yetti.',
+  'Order approved. Nobody else approves it here, so sending was enough.': 'Sipariş onaylandı. Burada onaylayacak başka kimse olmadığı için göndermeniz yetti.',
+  'Order approved (no other step in the approval chain).': 'Sipariş onaylandı (onay zincirinde başka adım yok).',
+  'Report signed off. Nobody else signs it here, so sending was enough.': 'Rapor onaylandı. Burada onaylayacak başka kimse olmadığı için göndermeniz yetti.',
+  'You entered this invoice, so somebody else approves it.': 'Faturayı siz girdiniz, onu başka biri onaylar.',
+  'You prepared this progress payment, so somebody else approves it.': 'Hakedişi siz hazırladınız, onu başka biri onaylar.',
+  'You wrote this report, so somebody else signs it off.': 'Raporu siz yazdınız, onu başka biri onaylar.', 'the CVR': 'maliyet değer raporunu',
+  // Order: payment plan, goods, invoice
+  'It had no payment plan: the whole amount stands in it now.': 'Ödeme planı boştu: tutarın tamamı tek satır olarak yazıldı.',
+  'Left empty, the whole amount is written in one line when the order is sent.': 'Boş bırakırsanız sipariş gönderilirken tutarın tamamı tek satır olarak yazılır.',
+  'Goods arrived': 'Mal geldi', 'This order is not approved yet': 'Bu sipariş henüz onaylanmadı', 'Everything on this order has arrived': 'Bu siparişteki her şey geldi', 'Back to the order': 'Siparişe dön',
+  'There is no warehouse yet': 'Henüz depo yok', 'A code and a name are enough, for example the store on site.': 'Bir kod ve bir ad yeter, örneğin şantiye deposu.', 'Open a warehouse': 'Depo aç',
+  'What is still open stands filled in. Correct a line that came short, and empty a line that did not come.': 'Gelmesi beklenen miktarlar yazılı. Eksik gelen satırı düzeltin, gelmeyen satırı boşaltın.',
+  'ordered {a}, here already {b} {unit}': 'sipariş {a}, şimdiye kadar gelen {b} {unit}', 'ordered {a} {unit}': 'sipariş {a} {unit}', 'Arrived now: {item}': 'Şimdi gelen: {item}',
+  'Date, truck plate, invoice no., note': 'Tarih, araç plakası, fatura no, not', 'Save the receipt': 'Girişi kaydet',
+  'Goods are received against an approved order.': 'Mal, onaylı bir siparişe göre teslim alınır.', 'Write what arrived on at least one line.': 'En az bir satıra gelen miktarı yazın.', 'What arrived cannot be less than zero.': 'Gelen miktar sıfırdan küçük olamaz.',
+  'Receipt {n} is written. Add the delivery photo and send it for approval.': '{n} giriş fişi yazıldı. Teslim fotoğrafını ekleyip onaya gönderin.', 'Receipt {n} is written and sent for approval.': '{n} giriş fişi yazıldı ve onaya gönderildi.', 'Receipt {n} is written. The goods are in stock.': '{n} giriş fişi yazıldı. Mal stokta.',
+  'Did it come for an order?': 'Gelen mal bir siparişin mi?', 'Choose the order: its items and open quantities stand filled in.': 'Siparişi seçin: kalemleri ve bekleyen miktarları dolu gelir.',
+  'Search order no., supplier or material': 'Sipariş no, tedarikçi ya da malzeme ara', 'Order no., supplier or material': 'Sipariş no, tedarikçi ya da malzeme',
+  '1 item open': '1 kalem bekliyor', '{n} items open': '{n} kalem bekliyor', 'No open order fits these words.': 'Bu sözcüklere uyan açık sipariş yok.',
+  'Enter the invoice': 'Faturayı gir', 'Goods are here, the invoice is not': 'Malı geldi, faturası gelmedi', 'Other approved orders': 'Diğer onaylı siparişler', "Left empty, it follows the supplier's days of credit.": 'Boş bırakırsanız tedarikçinin vade gününe göre dolar.',
+  // Daily report
+  'Sign off': 'Onayla', 'Back to draft': 'Taslağa al', 'Nobody is written down for this day yet.': 'Bu gün için henüz kimse yazılmadı.', 'Wind, stoppage, delays, incidents, visitors': 'Rüzgâr, duruş, gecikme, olay, ziyaretçi',
+  // Requisition and order page
+  'budget item, procurement method and its reason, advance, retention, delivery terms, address, printout': 'bütçe kalemi, alım yöntemi ve gerekçesi, avans, teminat, teslim şekli, adres, çıktı', 'Print layout': 'Çıktı biçimi',
+  'urgency justification, category, company, private note': 'aciliyet gerekçesi, kategori, firma, özel not', 'Add an approver or block it': 'Onaylayan ekle ya da bloke et',
+  'As saved (no longer in the list)': 'Kayıtlı olan (artık listede yok)',
+  // Report mails and suggested suppliers
+  'Monday to Friday': 'Pazartesi-Cuma', 'Every Monday': 'Her pazartesi', 'Every Friday': 'Her cuma', 'First day of the month': 'Ayın ilk günü',
+  'Mails go out in the morning.': 'E-postalar sabah gider.', 'Choose when the mail goes out.': 'E-postanın ne zaman gideceğini seçin.', 'text of the mail, template, pause': 'e-posta metni, şablon, durdurma',
+  'Write what you are looking for and leave the rest empty.': 'Aradığınızı yazın, gerisini boş bırakın.',
+};

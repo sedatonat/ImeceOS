@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Field, Pill, Props, Section } from '@/components/ui';
+import { Field, Pill, Props, Section, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { addMonths, monthLabel } from '@/lib/finance';
 import { fmtDate, pctText } from '@/lib/format';
@@ -101,7 +101,7 @@ export default async function Params({ searchParams }: { searchParams: SP }) {
             <Field label={tx('Declaration day')} hint={tx('Of the next month')}><input name="declare_day" defaultValue={numberInput(employer?.declare_day ?? 26)} inputMode="numeric" className="input" disabled={!canManage} /></Field>
             <Field label={tx('Minimum labour, share asked %')} hint={tx('The office asks for the ratio less a quarter')}><input name="labour_share" defaultValue={numberInput(employer?.labour_share ?? 75)} inputMode="decimal" className="input" disabled={!canManage} /></Field>
             <Field label={tx('Pay day')} hint={tx('Of the next month')}><input name="pay_day" defaultValue={numberInput(employer?.pay_day ?? 5)} inputMode="numeric" className="input" disabled={!canManage} /></Field>
-            <Field label={tx('In the books since')} hint={tx('An approved payroll of this month or later is booked by itself')}><select name="books_from" defaultValue={employer?.books_from ?? ''} className="input" disabled={!canManage}><option value="">{tx('Not booked')}</option>{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></Field>
+            <Field label={tx('In the books since')} hint={tx('An approved payroll of this month or later is booked by itself')}><Select name="books_from" defaultValue={employer?.books_from ?? ''} className="input" disabled={!canManage}><option value="">{tx('Not booked')}</option>{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</Select></Field>
             {canManage && <button className="btn-ghost sm:col-span-3 lg:col-span-5">{tx('Save')}</button>}
           </form>
         </Section>

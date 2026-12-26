@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MapPin, Check, X } from 'lucide-react';
 import { PageHead } from '@/components/Shell';
-import { Pill, StatusPill, Stepper, StatusMark } from '@/components/ui';
+import { Pill, StatusPill, Stepper, StatusMark, Select } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
@@ -126,7 +126,7 @@ export default async function NcrPage({ params, searchParams }: { params: { id: 
         <label className="text-[12px] text-muted">{tx('Target date')}<DateField name="due_date" defaultValue={n.due_date ?? ''} disabled={!canEdit} className="input mt-1" /></label>
         <label className="text-[12px] text-muted">{tx('Currency unit')}<select name="currency" defaultValue={n.currency ?? 'TRY'} disabled={!canEdit} className="input mt-1">{['TRY', 'EUR', 'USD'].map((c) => <option key={c}>{c}</option>)}</select></label>
         <label className="flex items-center gap-2 text-[14px] sm:col-span-2"><input type="checkbox" name="backcharge" defaultChecked={n.backcharge} disabled={!canEdit} className="h-5 w-5 accent-[rgb(var(--c-gold))]" />{tx('Charge to subcontractor (back-charge)')}</label>
-        <label className="text-[12px] text-muted sm:col-span-2">{tx('Company to be charged')}<select name="backcharge_vendor_id" defaultValue={n.backcharge_vendor_id ?? n.vendor_id ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
+        <label className="text-[12px] text-muted sm:col-span-2">{tx('Company to be charged')}<Select name="backcharge_vendor_id" defaultValue={n.backcharge_vendor_id ?? n.vendor_id ?? ''} disabled={!canEdit} className="input mt-1"><option value="">—</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
         {canEdit && <div className="flex flex-wrap gap-2 sm:col-span-2"><button className="btn-gold">{tx('Save')}</button></div>}
       </form>
       <section className="card space-y-3 p-4">

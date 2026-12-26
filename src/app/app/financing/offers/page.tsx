@@ -3,7 +3,7 @@ import { Scale } from 'lucide-react';
 import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import DeleteButton from '@/components/DeleteButton';
-import { Empty, Field, Pill, Section, SidePanel } from '@/components/ui';
+import { Empty, Field, Pill, Section, Select, SidePanel } from '@/components/ui';
 import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
 import { loadPeople } from '@/lib/claims-server';
@@ -70,7 +70,7 @@ export default async function Offers({ searchParams: sp }: { searchParams: SP })
           <Field label={tx('What for')} required wide><input name="title" required maxLength={160} defaultValue={editing?.title} className="input" /></Field>
           <Field label={tx('How much')} required><span className="flex gap-2"><input name="amount" required inputMode="decimal" defaultValue={editing ? amountInput(editing.amount) : ''} className="input min-w-0 flex-1 tabular-nums" /><select name="currency" aria-label={tx('Currency')} defaultValue={editing?.currency ?? 'TRY'} className="input !w-24">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></span></Field>
           <Field label={tx('Needed by')}><DateField name="needed_on" defaultValue={editing?.needed_on ?? ''} /></Field>
-          <Field label={tx('Project')} wide><select name="project_id" defaultValue={editing?.project_id ?? ''} className="input"><option value="">{tx('Whole company')}</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+          <Field label={tx('Project')} wide><Select name="project_id" defaultValue={editing?.project_id ?? ''} className="input"><option value="">{tx('Whole company')}</option>{projects.live.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label={tx('Note')} wide><textarea name="note" rows={3} maxLength={1000} defaultValue={editing?.note ?? ''} className="input" /></Field><button className="btn-gold sm:col-span-2">{tx('Save')}</button></form>
         {editing && !loans.some((l) => l.need_id === editing.id) && <form action={dropNeed} className="mt-4"><input type="hidden" name="id" value={editing.id} /><DeleteButton what={editing.title} /></form>}
       </SidePanel>}

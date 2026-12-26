@@ -4,7 +4,7 @@ import { loadProjects } from '@/lib/design-server';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import Tabs from '@/components/Tabs';
-import { Bar, Pill, Ring, StatusPill, Stepper, type Step, StatusMark } from '@/components/ui';
+import { Bar, Pill, Ring, StatusPill, Stepper, StatusMark, Select, type Step } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { RFQ_TYPE, RFQ_STATUS, TECH_RESULT } from '@/lib/grids';
@@ -124,8 +124,8 @@ export default async function RfqDetail({ params, searchParams }: { params: { id
             <input type="hidden" name="id" value={r.id} />
             <div className="sm:col-span-2"><label className="label">{tx('Title')}</label><input name="title" defaultValue={r.title} className="input" /></div>
             <div><label className="label">{tx('Type')}</label><select name="rfq_type" defaultValue={r.rfq_type} className="input">{RFQ_TYPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-            <div><label className="label">{tx('Category')}</label><select name="category_code" defaultValue={r.category_code ?? ''} className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</select></div>
-            <div><label className="label">{tx('Buyer')}</label><select name="buyer" defaultValue={r.buyer ?? ''} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</select></div>
+            <div><label className="label">{tx('Category')}</label><Select name="category_code" defaultValue={r.category_code ?? ''} className="input"><option value="">—</option>{(cats ?? []).map((c) => <option key={c.code} value={c.code}>{c.code} · {sys(c.name)}</option>)}</Select></div>
+            <div><label className="label">{tx('Buyer')}</label><Select name="buyer" defaultValue={r.buyer ?? ''} className="input"><option value="">—</option>{(people ?? []).map((p) => <option key={p.id} value={p.id}>{displayName(p)}</option>)}</Select></div>
             <div><label className="label">{tx('Budget (TRY)')}</label><input name="budget" defaultValue={numberInput(r.budget)} className="input" /></div>
             <div className="sm:col-span-2"><label className="label">{tx('Evaluation criteria')}{r.criteria_locked_at && <span className="ms-2"><Pill tone="warn">{tx('Criteria locked (first quote: {a})', { a: fmtDate(r.criteria_locked_at) })}</Pill></span>}</label><textarea name="eval_criteria" defaultValue={r.eval_criteria ?? ''} rows={2} readOnly={!!r.criteria_locked_at} placeholder={tx('e.g. price 70%, delivery 20%, technical 10%')} className="input" /></div>
             <div className="sm:col-span-2"><button className="btn-gold">{tx('Save')}</button></div>

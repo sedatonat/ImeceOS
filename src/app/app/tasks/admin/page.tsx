@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { requireActive } from '@/lib/session';
@@ -57,7 +58,7 @@ export default async function TaskAdmin({ searchParams }: { searchParams: { tab?
                       <input type="hidden" name="code" value={t.code} />
                       <input name="name" defaultValue={t.name} className="input !py-1 text-[13px]" />
                       <Link href="/app/tasks/admin?tab=hierarchy" className="text-[13px] text-muted hover:text-gold">{t.level} · {lname(t.level)}</Link>
-                      <select name="workflow_code" defaultValue={t.workflow_code} className="input !py-1 text-[13px]">{cat.workflows.map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</select>
+                      <Select name="workflow_code" defaultValue={t.workflow_code} className="input !py-1 text-[13px]">{cat.workflows.map((w) => <option key={w.code} value={w.code}>{sys(w.name)}</option>)}</Select>
                       <button className="text-[12px] text-gold">{tx('save')}</button></form></td></tr>))}</tbody></table></div>
               <form action={saveWorkType} className="card grid gap-3 p-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[110px_minmax(0,1fr)_180px_200px_auto]">
                 <input type="hidden" name="new" value="1" />
@@ -78,7 +79,7 @@ export default async function TaskAdmin({ searchParams }: { searchParams: { tab?
                       <td><input name={`name_${l.level}`} defaultValue={l.name} className="input !py-1 text-[13px]" /></td>
                       <td>{cat.types.filter((t) => t.level === l.level).length ? <div className="flex flex-wrap gap-2">{cat.types.filter((t) => t.level === l.level).map((t) => (
                         <label key={t.code} className="flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[12px]"><span className="font-mono">{t.code}</span> {sys(t.name)}
-                          <select name={`lvl_${t.code}`} defaultValue={t.level} disabled={t.code === 'SUB'} title={tx('Change level')} className="ms-1 rounded border border-border bg-canvas px-1 text-[11px]">{levels.map((x) => <option key={x.level} value={x.level}>{x.level}</option>)}</select></label>))}</div>
+                          <Select name={`lvl_${t.code}`} defaultValue={t.level} disabled={t.code === 'SUB'} title={tx('Change level')} className="ms-1 rounded border border-border bg-canvas px-1 text-[11px]">{levels.map((x) => <option key={x.level} value={x.level}>{x.level}</option>)}</Select></label>))}</div>
                         : <span className="text-[12px] text-muted">{tx('No work types')}{l.level > 1 ? tx(' — move a type to this level') : ''}</span>}</td>
                       <td className="text-end">{l.level > 1 && l.level === top && !cat.types.some((t) => t.level === l.level) && <ActionButton formAction={removeLevel} name="level" value={l.level} className="text-[12px] text-muted underline">{tx('remove')}</ActionButton>}</td></tr>))}</tbody></table></div>
                 <div className="mt-4 flex flex-wrap items-center gap-3"><button className="btn-gold">{tx('Save changes')}</button><span className="text-[12px] text-muted">{tx('A level change is rejected if the type has records linked to a parent or child item.')}</span></div>

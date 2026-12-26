@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
@@ -86,7 +87,7 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
           <form action={saveStages} className="card overflow-x-auto p-4">
             <input type="hidden" name="schedule_id" value={sel.id} />
             <p className="kicker">{sel.package_code} · {sel.title}</p>
-            <div className="mt-2 flex gap-2"><select name="mr_id" defaultValue={sel.mr_id ?? ''} className="input !w-64"><option value="">{tx('Link MR')}</option>{(mrs ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</select><select name="po_id" defaultValue={sel.po_id ?? ''} className="input !w-64"><option value="">{tx('Link PO')}</option>{(pos ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</select>
+            <div className="mt-2 flex gap-2"><Select name="mr_id" defaultValue={sel.mr_id ?? ''} className="input !w-64"><option value="">{tx('Link MR')}</option>{(mrs ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</Select><Select name="po_id" defaultValue={sel.po_id ?? ''} className="input !w-64"><option value="">{tx('Link PO')}</option>{(pos ?? []).map((m) => <option key={m.id} value={m.id}>{m.number}</option>)}</Select>
               <select name="supply_risk" defaultValue={sel.supply_risk ?? ''} className="input !w-44"><option value="">{tx('Supply risk')}</option>{RISK.map(([v, l]) => <option key={v} value={v}>{tx('Risk: {l}', { l })}</option>)}</select>
               <select name="profit_impact" defaultValue={sel.profit_impact ?? ''} className="input !w-44"><option value="">{tx('Profit impact')}</option>{RISK.map(([v, l]) => <option key={v} value={v}>{tx('Impact: {l}', { l })}</option>)}</select>
               <input name="lead_weeks" defaultValue={numberInput(sel.lead_weeks)} placeholder={tx('Procurement (weeks)')} className="input !w-32" />
@@ -98,8 +99,8 @@ export default async function Takvim({ searchParams }: { searchParams: { p?: str
               <label>{tx('Approval buffer (wk)')}<input name="approval_weeks" defaultValue={numberInput(sel.approval_weeks ?? 0)} className="input !w-24" /></label>
               <label>{tx('Inspection buffer (wk)')}<input name="inspection_weeks" defaultValue={numberInput(sel.inspection_weeks ?? 0)} className="input !w-24" /></label>
               <label>{tx('Expected delivery')}<DateField name="expected_delivery" defaultValue={sel.expected_delivery ?? ''} className="input !w-36" /></label>
-              <label>{tx('Buyer')}<select name="buyer" defaultValue={sel.buyer ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</select></label>
-              <label>{tx('Expeditor')}<select name="expeditor" defaultValue={sel.expeditor ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</select></label>
+              <label>{tx('Buyer')}<Select name="buyer" defaultValue={sel.buyer ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</Select></label>
+              <label>{tx('Expeditor')}<Select name="expeditor" defaultValue={sel.expeditor ?? ''} className="input !w-44"><option value="">—</option>{(people ?? []).map((u: any) => <option key={u.id} value={u.id}>{[u.first_name, u.last_name].filter(Boolean).join(' ') || u.email}</option>)}</Select></label>
               {(() => { const f = fl(sel.id); return f?.float != null ? <span className={f.float < 0 ? 'text-danger' : 'text-ok'}>{tx('Latest order {o} · expected {e} · float {f} d', { o: fmtDay(f.latestOrder), e: fmtDay(f.expected), f: f.float })}</span> : null; })()}
             </div>
             <table className="tbl mt-2"><thead><tr><th>{tx('Stage')}</th><th>{tx('Baseline')}</th><th>{tx('Forecast date')}</th><th>{tx('Actual date')}</th></tr></thead>
