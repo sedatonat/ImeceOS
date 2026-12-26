@@ -1,4 +1,5 @@
-import { MoreFields } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
+import { MoreFields, May } from '@/components/ui';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -17,6 +18,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function Rentals({ searchParams: sp }: { searchParams: { new?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['@equipment']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const t = today();
@@ -59,13 +61,13 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ne
                     <td className="whitespace-nowrap px-3 py-2">{fmtDay(r.on_hire)}<span className={`block ${late ? 'font-semibold text-danger' : 'text-muted'}`} title={tx('Planned off-hire')}>→ {fmtDay(r.planned_off_hire)}</span></td>
                     <td className="px-3 py-2">{days}{r.min_days ? <span className="text-muted"> / {tx('min.')} {r.min_days}</span> : ''}</td>
                     <td className={`px-3 py-2 ${idle ? 'font-semibold text-danger' : ''}`}>{idle ? tx('idle · return it') : r.asset_id ? `${Math.round((by[r.asset_id] ?? []).filter((x: any) => x.work_date >= addDays(t, -7)).reduce((s: number, x: any) => s + Number(x.work_hours), 0))} ${tx('h')}` : '—'}</td>
-                    <td className="px-3 py-2"><Pill p={pill(RENTAL_STATUS, r.status)} />{r.status === 'ON_HIRE' && <form action={offHire.bind(null, r.id)}><input type="hidden" name="status" value="OFF_HIRE_REQ" /><button className="text-[12px] text-gold">{tx('Request off-hire')}</button></form>}
-                      {['ON_HIRE', 'OFF_HIRE_REQ'].includes(r.status) && <form action={offHire.bind(null, r.id)}><input type="hidden" name="status" value="OFF_HIRED" /><button className="text-[12px] text-gold">{tx('Handed back')}</button></form>}</td>
+                    <td className="px-3 py-2"><Pill p={pill(RENTAL_STATUS, r.status)} />{r.status === 'ON_HIRE' && <May write={may('@equipment')}><form action={offHire.bind(null, r.id)}><input type="hidden" name="status" value="OFF_HIRE_REQ" /><button className="text-[12px] text-gold">{tx('Request off-hire')}</button></form></May>}
+                      {['ON_HIRE', 'OFF_HIRE_REQ'].includes(r.status) && <May write={may('@equipment')}><form action={offHire.bind(null, r.id)}><input type="hidden" name="status" value="OFF_HIRED" /><button className="text-[12px] text-gold">{tx('Handed back')}</button></form></May>}</td>
                   </tr>);
               })}</tbody></table>
           </div>
         </section>
-        {sp.new && <form action={addRental} className="card h-fit space-y-2 p-4 max-xl:-order-1">
+        {sp.new && <May write={may('@equipment')} hide><form action={addRental} className="card h-fit space-y-2 p-4 max-xl:-order-1">
           <p className="flex justify-between gap-2 font-semibold">{tx('Rental record')}<Link href="?" className="text-[12px] font-normal text-gold">{tx('Close')}</Link></p>
           <Field l={tx('Rental company')}><select name="vendor_id" className="input">{L.vendors.filter((v: any) => v.vendor_type !== 'subcontractor').map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
           <Field l={tx('Project')}><select name="project_id" className="input">{L.projects.map((p: any) => <option key={p.id} value={p.id}>{pjName(p)}</option>)}</select></Field>
@@ -86,7 +88,7 @@ export default async function Rentals({ searchParams: sp }: { searchParams: { ne
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="wet" /> {tx('With operator (wet)')}</label>
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="make_asset" defaultChecked /> {tx('Open an equipment card in the fleet')}</label>
           <button className="btn-gold w-full">{tx('Save')}</button>
-        </form>}
+        </form></May>}
       </div>
     </div>
   );

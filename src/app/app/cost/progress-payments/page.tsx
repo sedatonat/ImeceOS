@@ -1,9 +1,10 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import DateField from '@/components/DateField';
 import MoreRows from '@/components/MoreRows';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs } from '@/components/ui';
+import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { todayIst } from '@/lib/day';
 import { firstRows } from '@/lib/first-rows';
@@ -18,6 +19,7 @@ type SP = { all?: string; s?: string; q?: string; new?: string };
 /** Progress payments of subcontractors: the list is the page, the form for a new period opens with its button. */
 export default async function Hakedisler({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['hakedis:create', 'hakedis:create']);
   const adding = sp.new === '1';
   const [{ data, error }, { data: pos }, { data: sums }] = await Promise.all([
     supabase.from('hakedis').select('id, period_no, period_end, status, po(id, number, title, currency, vendors(name))').order('period_end', { ascending: false, nullsFirst: false }).order('id'),
@@ -31,18 +33,18 @@ export default async function Hakedisler({ searchParams: sp }: { searchParams: S
   return (
     <div>
       <PageHead title={tx('Progress payments')} kicker={tx('Subcontract and service contracts · cumulative work · retention · advance recovery · price escalation · VAT')}>
-        {!adding && <Link href={href({ new: '1' })} className="btn-gold">{tx('New progress payment period')}</Link>}
+        {!adding && <May write={may('hakedis:create')} hide><Link href={href({ new: '1' })} className="btn-gold">{tx('New progress payment period')}</Link></May>}
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         {adding && (
           <Section title={tx('New progress payment period')} action={<Link href={href({})} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
-            <form action={createHakedis} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+            <May write={may('hakedis:create')} hide><form action={createHakedis} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
               <Field label={tx('Contract')} required wide><select name="po_id" required className="input"><option value="">{tx('Approved contract / order…')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.vendor_name} · {p.title}</option>)}</select></Field>
               <Field label={tx('Period start')}><DateField name="period_start" /></Field>
               <Field label={tx('Period end')} required><DateField name="period_end" required defaultValue={todayIst()} /></Field>
               <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4"><button className="btn-gold">{tx('Create')}</button>
                 <p className="min-w-0 flex-1 text-[12px] text-muted">{tx('Lines come from the contract lines (SOV); cumulative quantities of the previous progress payment are carried over. The retention rate is taken from the “retention %” field on the order.')}</p></div>
-            </form>
+            </form></May>
           </Section>)}
         <StatusTabs cur={s} href={(k) => href({ s: k || undefined })} tabs={[{ k: '', l: tx('All'), n: found.length }, ...Object.entries(HK_ST).map(([k, l]) => ({ k, l, n: found.filter((r) => r.status === k).length, tone: (k === 'waiting' ? 'warn' : k === 'draft' ? undefined : 'ok') as any }))]} />
         <form className="flex w-full items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm">

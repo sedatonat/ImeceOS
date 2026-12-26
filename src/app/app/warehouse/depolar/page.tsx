@@ -7,7 +7,7 @@ import { createWarehouse, addLocation, toggleWarehouseUser } from '../actions';
 
 export default async function Depolar() {
   const { supabase } = await requireActive();
-  const may = await canWrite(supabase, ['locations']);
+  const may = await canWrite(supabase, ['locations', 'warehouse_users', 'warehouses:create']);
   const [{ data: whs }, { data: locs }, { data: wu }, { data: people }, { data: projects }] = await Promise.all([
     supabase.from('warehouses').select('*, projects(job_no)').order('code'),
     supabase.from('locations').select('*').order('code'),
@@ -32,7 +32,7 @@ export default async function Depolar() {
                 <div className="mt-1 flex flex-wrap gap-1">
                   {(people ?? []).map((p) => {
                     const on = users.includes(p.id);
-                    return <form key={p.id} action={toggleWarehouseUser}><input type="hidden" name="warehouse_id" value={w.id} /><input type="hidden" name="user_id" value={p.id} /><input type="hidden" name="on" value={on ? '0' : '1'} /><button className={`pill ${on ? 'border-gold text-gold' : 'border-border text-muted'}`}>{on ? '✓ ' : '+ '}{displayName(p)}</button></form>;
+                    return <May key={p.id} write={may('warehouse_users')}><form key={p.id} action={toggleWarehouseUser}><input type="hidden" name="warehouse_id" value={w.id} /><input type="hidden" name="user_id" value={p.id} /><input type="hidden" name="on" value={on ? '0' : '1'} /><button className={`pill ${on ? 'border-gold text-gold' : 'border-border text-muted'}`}>{on ? '✓ ' : '+ '}{displayName(p)}</button></form></May>;
                   })}
                 </div>
               </section>
@@ -41,13 +41,13 @@ export default async function Depolar() {
         </div>
         <section className="card h-fit p-4">
           <p className="kicker">{tx('New warehouse')}</p>
-          <form action={createWarehouse} className="mt-3 grid gap-2">
+          <May write={may('warehouses:create')} hide><form action={createWarehouse} className="mt-3 grid gap-2">
             <input name="code" required placeholder={tx('Code (e.g. SITE-2)')} className="input" />
             <input name="name" required placeholder={tx('Name')} className="input" />
             <select name="kind" className="input"><option value="closed">{tx('Closed warehouse')}</option><option value="open">{tx('Open yard')}</option><option value="container">{tx('Container')}</option><option value="central">{tx('Central warehouse')}</option></select>
             <select name="project_id" className="input"><option value="">{tx('Project (optional)')}</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select>
             <button className="btn-gold">{tx('Create')}</button>
-          </form>
+          </form></May>
         </section>
       </div>
     </div>

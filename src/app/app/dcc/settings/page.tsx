@@ -1,3 +1,5 @@
+import { loadEff } from '@/lib/perms';
+import { DCC_MOD } from '@/lib/dcc';
 import { Select } from '@/components/ui';
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
@@ -16,16 +18,17 @@ const COLORS = ['ok', 'warn', 'danger', 'gold', 'info', 'muted'];
 
 /** Settings (Aconex Setup › Project Settings / Organization Admin). */
 export default async function Settings({ searchParams: sp }: { searchParams: { tab?: string; list?: string; type?: string; set?: string } }) {
-  const { supabase: s, org } = await dccPage();
+  const { supabase: s, org, user, profile } = await dccPage();
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : 'orgs';
   const p = curProject();
-  const ro = !org.is_home;
+  // Read only for another company, and for a person whose job does not include these settings (the actions ask the same).
+  const ro = !org.is_home || !(await loadEff(s, user.id, profile.role)).can(DCC_MOD.settings, 'edit');
   const cfg = await loadCfg(s, p || null);
   return (
     <div>
       <DHead title={tx('Settings')} sub={tx('Project: {project} · changes are made only by the home company ({company})', { project: p ? tx('selected project') : tx('all projects (defaults)'), company: org.is_home ? org.name : tx('contractor') })} />
       <nav className="tabrow gap-1 border-b border-border px-4 sm:px-6">{TABS.map(([k, l]) => <Link key={k} href={`?tab=${k}`} className={`whitespace-nowrap border-b-2 px-3 py-2 text-[13px] ${k === tab ? 'border-gold font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>{l}</Link>)}</nav>
-      {ro && <p className="mx-4 mt-3 rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-muted sm:mx-6">{tx('Only home company users can change settings.')}</p>}
+      {!org.is_home && <p className="mx-4 mt-3 rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-muted sm:mx-6">{tx('Only home company users can change settings.')}</p>}
       <div className="space-y-4 p-4 sm:p-6">
         {tab === 'orgs' && <Orgs ro={ro} />}
         {tab === 'project' && (p ? <Participants pid={p} ro={ro} /> : <Pick />)}

@@ -1,8 +1,9 @@
+import { canWrite } from '@/lib/rights';
 import { tx, uiLocale } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Field, FormBar, FormSection, MoreFields, Select } from '@/components/ui';
+import { Field, FormBar, FormSection, MoreFields, Select, May } from '@/components/ui';
 import { displayName, requireActive } from '@/lib/session';
 import { DOC } from '../meta';
 import { createStockDoc } from '../actions';
@@ -15,6 +16,7 @@ async function createOk(f: FormData) { 'use server'; await withOk(() => createSt
 
 export default async function YeniBelge({ searchParams }: { searchParams: { tur?: string; sevkiyat?: string; q?: string } }) {
   const { supabase, profile } = await requireActive();
+  const may = await canWrite(supabase, ['stock_docs:create']);
   const t = DOC[searchParams.tur ?? ''] ? searchParams.tur! : 'receipt';
   const m = DOC[t];
   const [{ data: whs }, { data: projects }, { data: vendors }, { data: sh }, { data: assets }, { data: eqWo }] = await Promise.all([
@@ -43,7 +45,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
             className={`shrink-0 rounded-lg px-3 py-1.5 text-[13px] transition ${k === t ? 'bg-ink font-medium text-canvas' : 'bg-surface-2 text-muted hover:text-ink'}`}>{v.label}</Link>))}</div>
       </div>
       {t === 'receipt' && !searchParams.sevkiyat && <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6"><OpenOrders supabase={supabase} q={searchParams.q} /></div>}
-      <form action={createOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-4 sm:px-6">
+      <May write={may('stock_docs:create')}><form action={createOk} className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] px-4 pt-4 sm:px-6">
         <div className="min-w-0">
         <input type="hidden" name="doc_type" value={t} />
         <FormSection n={1} title={tx('From where, to where?')} hint={t === 'transfer' ? tx('A transfer is deducted from the source warehouse and enters the destination on approval.') : tx('The document affects the stock of the selected warehouse.')}>
@@ -90,7 +92,7 @@ export default async function YeniBelge({ searchParams }: { searchParams: { tur?
         <div className="lg:col-span-2">
         <FormBar note={tx('The document is created as draft; you add lines on the next screen.')}><a href="/app/warehouse" className="btn-ghost">{tx('Cancel')}</a><button className="btn-gold">{tx('Create document and add lines →')}</button></FormBar>
         </div>
-      </form>
+      </form></May>
     </div>
   );
 }

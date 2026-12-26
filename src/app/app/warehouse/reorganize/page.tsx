@@ -1,9 +1,10 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { PageHead } from '@/components/Shell';
-import { Empty, Select } from '@/components/ui';
+import { Empty, Select, May } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Refresh from '@/components/grid/Refresh';
 import { requireActive } from '@/lib/session';
@@ -15,6 +16,7 @@ import { findWords } from '@/lib/find-words';
 /** Inventory reorganization: move stock to another location of the same warehouse, or correct its lot / expiry date. */
 export default async function Reorganize({ searchParams }: { searchParams: { all?: string; depo?: string; q?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['stock_docs:create']);
   const q = (searchParams.q ?? '').replace(/[%,()*\\]/g, '').trim();
   let query = supabase.from('v_stock_place').select('*').order('inv_no').limit(300);
   if (searchParams.depo) query = query.eq('warehouse_id', searchParams.depo);
@@ -31,7 +33,7 @@ export default async function Reorganize({ searchParams }: { searchParams: { all
           <input name="q" defaultValue={q} placeholder={tx('Reserve #, stock code, description, lot #')} className="input max-w-sm" />
           <button className="btn-ghost">{tx('Search')}</button>
         </form>
-        <form action={reorganize} className="card overflow-x-auto p-2">
+        <May write={may('stock_docs:create')}><form action={reorganize} className="card overflow-x-auto p-2">
           <table className="tbl min-w-full"><thead><tr><th /><th>{tx('Reserve #')}</th><th>{tx('Description')}</th><th>{tx('Lot #')}</th><th>{tx('Location')}</th><th className="text-end">{tx('In stock')}</th><th>{tx('Quantity to move')}</th><th>{tx('New location')}</th><th>{tx('New lot #')}</th></tr></thead>
             <tbody>{firstRows(rows, searchParams).map((r: any) => (
               <tr key={r.id}>
@@ -47,7 +49,7 @@ export default async function Reorganize({ searchParams }: { searchParams: { all
               </tr>))}</tbody></table><MoreRows of={rows?.length ?? 0} limit={300} />
           {!rows?.length && <Empty compact title={tx('No stock for this filter')} />}
           <div className="flex justify-end border-t border-border p-3"><button className="btn-gold">{tx('Apply to selected lines')}</button></div>
-        </form>
+        </form></May>
       </div>
     </div>
   );

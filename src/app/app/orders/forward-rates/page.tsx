@@ -1,8 +1,9 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import DateField from '@/components/DateField';
 import DataGrid from '@/components/grid/DataGrid';
 import { PageHead } from '@/components/Shell';
-import { Select } from '@/components/ui';
+import { Select, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { GRIDS } from '@/lib/grids';
 import { procLookups } from '@/lib/lookups';
@@ -13,6 +14,7 @@ import { numberInput } from '@/lib/number';
 
 export default async function ForwardRates({ searchParams }: { searchParams: Record<string, string | undefined> }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['procurement.forward_rates.create']);
   const [lk, { data: pos }, { data: edit }] = await Promise.all([
     procLookups(supabase),
     supabase.from('po').select('id, number, title').order('created_at', { ascending: false }).limit(1000),
@@ -24,7 +26,7 @@ export default async function ForwardRates({ searchParams }: { searchParams: Rec
     <div>
       <PageHead title={tx('Forward rates')} kicker={tx('Agreed future exchange rates by stock code and order')} />
       <div className="space-y-4 p-4 sm:p-6">
-        <form key={edit?.id ?? 'new'} action={saveForwardRate} data-nodraft className="card grid gap-2 p-4 sm:grid-cols-6">
+        <May key={edit?.id ?? 'new'} write={may('procurement.forward_rates.create')}><form key={edit?.id ?? 'new'} action={saveForwardRate} data-nodraft className="card grid gap-2 p-4 sm:grid-cols-6">
           <p className="kicker sm:col-span-6">{edit ? tx('Edit the selected row') : tx('Add a row')}</p>
           {edit && <input type="hidden" name="id" value={edit.id} />}
           <label className="text-[11px] text-muted">{tx('Stock code')}<input name="stock_code" defaultValue={edit?.stock_code ?? ''} className="input font-mono" /></label>
@@ -34,18 +36,18 @@ export default async function ForwardRates({ searchParams }: { searchParams: Rec
           {ccy('to_currency', edit?.to_currency, tx('To currency'))}
           <label className="text-[11px] text-muted">{tx('Rate')}<input name="rate" defaultValue={numberInput(edit?.rate)} inputMode="decimal" className="input" /></label>
           <div className="flex gap-2 sm:col-span-6"><button className="btn-gold">{tx('Save')}</button><button type="reset" className="btn-ghost">{tx('Undo')}</button>{edit && <Link href="/app/orders/forward-rates" className="btn-ghost">{tx('Cancel')}</Link>}</div>
-        </form>
+        </form></May>
         <div className="grid gap-4 lg:grid-cols-2">
-          <form action={addRatesFromPo} className="card flex flex-wrap items-end gap-2 p-4">
+          <May write={may('procurement.forward_rates.create')} hide><form action={addRatesFromPo} className="card flex flex-wrap items-end gap-2 p-4">
             <label className="min-w-[200px] flex-1 text-[11px] text-muted">PO<select name="po_id" className="input">{poList}</select></label>
             {ccy('to_currency', 'TRY', tx('To currency'))}
             <button className="btn-ghost">{tx('Add from PO')}</button>
-          </form>
-          <form action={uploadForwardRates} className="card flex flex-wrap items-end gap-2 p-4">
+          </form></May>
+          <May write={may('procurement.forward_rates.create')} hide><form action={uploadForwardRates} className="card flex flex-wrap items-end gap-2 p-4">
             <label className="min-w-[200px] flex-1 text-[11px] text-muted">{tx('File (stock code; PO number; date; from; to; rate)')}<input type="file" name="file" accept=".csv,text/csv" className="input" /></label>
             <a className="btn-ghost" download="forward-rates.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent('\ufeffStock code;PO;Date;From currency;To currency;Rate\r\n')}`}>{tx('Template')}</a>
             <button className="btn-gold">{tx('Bulk upload')}</button>
-          </form>
+          </form></May>
         </div>
         <DataGrid supabase={supabase} def={GRIDS.forward_rates} sp={searchParams} />
       </div>

@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { AlertTriangle, ClipboardList } from 'lucide-react';
-import { Pill, Section, SidePanel, StatusPill, Stepper, flowSteps, Select } from '@/components/ui';
+import { Pill, Section, SidePanel, StatusPill, Stepper, flowSteps, Select, May } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
 import { fmtDateTime, fmtDay, fmtTime } from '@/lib/format';
@@ -18,6 +19,7 @@ type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: str
 export default async function Izin({ searchParams: sp }: { searchParams: SP }) {
   const r = regByKey('izin')!;
   const { supabase, user, profile } = await requireActive();
+  const may = await canWrite(supabase, ['work_permits', 'work_permits:create']);
   const eff = await loadEff(supabase, user.id, profile.role);
   const can = eff.mod('saha/izin');
   const showForm = !!sp.id || sp.yeni === '1';
@@ -50,12 +52,12 @@ export default async function Izin({ searchParams: sp }: { searchParams: SP }) {
               </li>))}</ul>
           </Section>)}
       </div>
-      {showForm && <PermitPanel rec={rec} sp={sp} can={can} close={qs({})} conflicts={(conflicts ?? []).filter((c: any) => rec && c.id === rec.id)} label={label} me={user.id} supabase={supabase} />}
+      {showForm && <PermitPanel may={may} rec={rec} sp={sp} can={can} close={qs({})} conflicts={(conflicts ?? []).filter((c: any) => rec && c.id === rec.id)} label={label} me={user.id} supabase={supabase} />}
     </>
   );
 }
 
-async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: { rec: any; sp: SP; can: { create: boolean; edit: boolean }; close: string; conflicts: any[]; label: (k?: string | null) => string; me: string; supabase: any }) {
+async function PermitPanel({ may, rec, sp, can, close, conflicts, label, supabase }: { may: (t: string) => boolean; rec: any; sp: SP; can: { create: boolean; edit: boolean }; close: string; conflicts: any[]; label: (k?: string | null) => string; me: string; supabase: any }) {
   const r = regByKey('izin')!;
   const pid = rec?.project_id ?? sp.p;
   const [{ data: projects }, { data: ras }, closer, crew, mayCrew] = await Promise.all([
@@ -73,7 +75,7 @@ async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: 
   const local = (v?: string | null) => (v ? new Date(new Date(v).getTime() + 3 * 36e5).toISOString().slice(0, 16) : '');
   const H = ({ n, v }: { n: string; v: string }) => <input type="hidden" name={n} value={v} />;
   const Btn = ({ to, children, gold }: { to: string; children: React.ReactNode; gold?: boolean }) => (
-    <form action={setPermitStatus}><H n="_id" v={rec.id} /><H n="to" v={to} /><button className={gold ? 'btn-gold !px-3 !py-1.5 text-[12px]' : 'btn-ghost !px-3 !py-1 text-[12px]'}>{children}</button></form>);
+    <May write={may('work_permits')}><form action={setPermitStatus}><H n="_id" v={rec.id} /><H n="to" v={to} /><button className={gold ? 'btn-gold !px-3 !py-1.5 text-[12px]' : 'btn-ghost !px-3 !py-1 text-[12px]'}>{children}</button></form></May>);
   return (
     <SidePanel close={close} title={rec ? `${rec.number} · ${label(rec.permit_type)}` : tx('New work permit')}
       sub={rec ? <span className="inline-flex flex-wrap items-center gap-1.5"><StatusPill s={st} label={flow.find(([k]) => k === st)?.[1]} />{conflicts.length > 0 && <Pill tone="danger" dot={false}>{conflicts.length}{' '}{tx('conflict')}</Pill>}<span>{(projects ?? []).find((p: any) => p.id === rec.project_id)?.job_no}</span></span> : r.kicker}>
@@ -88,16 +90,16 @@ async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: 
               <Btn to="cancelled">{tx('Revoke')}</Btn>
             </div>)}
           {can.edit && ['open', 'suspended'].includes(st!) && (
-            <form action={setPermitStatus} className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
+            <May write={may('work_permits')}><form action={setPermitStatus} className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
               <H n="_id" v={rec.id} /><H n="to" v="closed" />
               <label className="min-w-[200px] flex-1 text-[12px] text-muted">{tx('Closing note (work finished, area clean, crew withdrawn)')}<input name="close_note" className="input mt-1" /></label>
               <button className="btn-gold !py-1.5 text-[12px]">{tx('Close permit')}</button>
-            </form>)}
+            </form></May>)}
           {st === 'closed' && <p className="text-[13px]">{tx('Closed by')}{' '}<b>{closer.data ? displayName(closer.data) : '—'}</b> · {fmtDateTime(rec.closed_at)}{rec.close_note ? ` · ${rec.close_note}` : ''}</p>}
           {conflicts.map((c) => <p key={c.other_id} className="rounded-lg border border-danger/40 bg-danger/10 px-2.5 py-1.5 text-[12px] text-danger">{tx('Conflict:')}{' '}{c.other_number} ({label(c.other_type)}{tx(') at the same place')}{' '}{fmtDateTime(c.overlap_from)} – {fmtDateTime(c.overlap_to)}</p>)}
         </div>)}
       {rec && (mayCrew.data || !!crew.data?.length) && <PermitCrew permit={rec.id} rows={(crew.data ?? []) as CrewRow[]} editable={!!mayCrew.data && !['closed', 'cancelled'].includes(st!)} />}
-      <form action={savePermit} className="grid gap-3 sm:grid-cols-2">
+      <May write={may('work_permits:create')}><form action={savePermit} className="grid gap-3 sm:grid-cols-2">
         {rec && <H n="_id" v={rec.id} />}
         <label className="text-[12px] text-muted sm:col-span-2">{tx('Project *')}<Select name="project_id" required disabled={ro} defaultValue={pid ?? projects?.[0]?.id ?? ''} className="input mt-1">{(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</Select></label>
         <label className="text-[12px] text-muted">{tx('Permit type *')}<select name="permit_type" required disabled={ro} defaultValue={rec?.permit_type ?? ''} className="input mt-1"><option value="">—</option>{r.fields.find((f) => f.key === 'permit_type')!.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
@@ -113,7 +115,7 @@ async function PermitPanel({ rec, sp, can, close, conflicts, label, supabase }: 
         <label className="text-[12px] text-muted">{tx('Permit holder (responsible)')}<input name="receiver" disabled={ro} defaultValue={rec?.receiver ?? ''} className="input mt-1" /></label>
         <label className="text-[12px] text-muted sm:col-span-2">{tx('Job description and additional measures')}<textarea name="description" rows={3} disabled={ro} defaultValue={rec?.description ?? ''} className="input mt-1" /></label>
         {!ro && <div className="sticky bottom-0 -mx-5 flex items-center gap-2 border-t border-border bg-surface px-5 py-3 sm:col-span-2"><button className="btn-gold">{rec ? tx('Save changes') : tx('Open draft permit')}</button><Link href={close} scroll={false} className="btn-ghost">{tx('Cancel')}</Link></div>}
-      </form>
+      </form></May>
     </SidePanel>
   );
 }

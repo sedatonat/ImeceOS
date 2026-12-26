@@ -1,3 +1,5 @@
+import { May } from '@/components/ui';
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { tx } from '@/lib/tx';
 import { PageHead } from '@/components/Shell';
@@ -9,6 +11,7 @@ import VoyageFields from '../VoyageFields';
 
 export default async function Seferler({ searchParams }: { searchParams: Record<string, string | undefined> }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['voyages:create']);
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');
   return (
     <div>
@@ -21,7 +24,7 @@ export default async function Seferler({ searchParams }: { searchParams: Record<
       <div className="grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0"><DataGrid supabase={supabase} def={GRIDS.voyages} sp={searchParams} statusKey={false} /></div>
         <section id="yeni-sefer" className="card h-fit p-4 xl:sticky xl:top-4"><p className="text-[14px] font-semibold">{tx('New voyage')}</p>
-          <form action={createVoyage} className="mt-3 grid gap-3"><VoyageFields projects={projects ?? []} /><button className="btn-gold">{tx('Create')}</button></form></section>
+          <May write={may('voyages:create')} hide><form action={createVoyage} className="mt-3 grid gap-3"><VoyageFields projects={projects ?? []} /><button className="btn-gold">{tx('Create')}</button></form></May></section>
       </div>
     </div>
   );

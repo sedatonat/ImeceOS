@@ -1,6 +1,7 @@
+import { canWrite } from '@/lib/rights';
 import Link from 'next/link';
 import { CalendarClock, CalendarDays, MessageSquareQuote, TriangleAlert } from 'lucide-react';
-import { Empty, More, Section, Stat, StatGrid, StatusTabs } from '@/components/ui';
+import { Empty, More, Section, Stat, StatGrid, StatusTabs, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { fmtDay } from '@/lib/format';
 import { addDays, deadlineLink, deadlineTask, groupDeadlines, KIND_NAME, KINDS, lossOf, type Bucket, type Kind } from '@/lib/claims';
@@ -16,6 +17,7 @@ const DOT: Record<Bucket, string> = { late: 'bg-danger', week: 'bg-danger', mont
 /** Every date that costs a right, money or a permission when it is missed: a 90 day view and the list with what is lost. */
 export default async function Desk({ searchParams }: { searchParams: { p?: string; kind?: string; all?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['contracts.instructions.change']);
   const today = todayIst();
   const [rows, projects, people, terms] = await Promise.all([loadDeadlines(supabase), loadProjectNames(supabase), loadPeople(supabase), loadTerms(supabase)]);
   const kind = KINDS.find((k) => k === searchParams.kind), mine = rows.filter((r) => !searchParams.p || r.project_id === searchParams.p);
@@ -29,7 +31,7 @@ export default async function Desk({ searchParams }: { searchParams: { p?: strin
     <div>
       <PageTitle title={tx('Time limits')} sub={tx('What is lost, by when, and who has to act')}>
         <ProjectPick list={projects.list} cur={searchParams.p} keep={{ kind: searchParams.kind }} />
-        <Link href="/app/contracts/instructions?new=1" className="btn-gold">{tx('Record a verbal instruction')}</Link>
+        <May write={may('contracts.instructions.change')} hide><Link href="/app/contracts/instructions?new=1" className="btn-gold">{tx('Record a verbal instruction')}</Link></May>
       </PageTitle>
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>

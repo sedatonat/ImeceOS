@@ -1,3 +1,4 @@
+import { canWrite } from '@/lib/rights';
 import { tx, L } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
@@ -5,7 +6,7 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { saveDaily } from '../actions';
-import { Field, SDot, StatusPill, SectionBar, type Tone } from '@/components/ui';
+import { Field, SDot, StatusPill, SectionBar, type Tone, May } from '@/components/ui';
 import { withOk } from '@/lib/fail';
 import { only } from '@/lib/only';
 import { todayIst } from '@/lib/day';
@@ -25,6 +26,7 @@ const WD = L(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
 const SHOWN = 40;
 export default async function Gunluk({ searchParams }: { searchParams: { p?: string; d?: string; all?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['daily_reports:create']);
   let q: any = supabase.from('daily_reports').select('id, project_id, report_date, weather, work_stopped_hours, status, projects(job_no)').order('report_date', { ascending: false }).order('id').limit(searchParams.all ? 200 : SHOWN);
   if (searchParams.p) q = q.eq('project_id', searchParams.p);
   const [{ data: rows }, { data: projects }] = await Promise.all([q, supabase.from('projects').select('id, job_no, name').order('job_no')]);
@@ -74,7 +76,7 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
         </section>
       </div>
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
-        <form action={createDaily} className="card space-y-3 p-4">
+        <May write={may('daily_reports:create')}><form action={createDaily} className="card space-y-3 p-4">
           <p className="font-semibold">{tx('New daily report')}</p>
           {/* Every field has a visible label (a placeholder does not replace a label; it disappears when typing). */}
           <Field label={tx('Project')} required><select name="project_id" required defaultValue={sel ?? only(projects)} className="input">{!sel && <option value="" disabled>{tx('Choose a project')}</option>}{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.job_no} · {p.name}</option>)}</select></Field>
@@ -88,7 +90,7 @@ export default async function Gunluk({ searchParams }: { searchParams: { p?: str
           <Field label={tx('Stoppage (hours)')} hint={tx('Time not worked due to weather or other reasons')}><input name="work_stopped_hours" inputMode="decimal" placeholder="0" className="input" /></Field>
           <button className="btn-gold w-full">{tx('Create and go to detail')}</button>
           <p className="text-[12px] text-muted">{tx('Manpower comes from timesheets, equipment from usage records, HSE incidents and inspections from their registers into the report automatically.')}</p>
-        </form>
+        </form></May>
         <section className="card overflow-x-auto p-3 lg:col-span-2">
           <table className="tbl"><thead><tr><th>{tx('Date')}</th><th>{tx('Project')}</th><th>{tx('Weather')}</th><th className="text-end">{tx('Headcount')}</th><th className="text-end">{tx('Man-hours')}</th><th className="text-end">{tx('Stop h')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{(rows ?? []).map((r: any) => <tr key={r.id}><td><Link href={`/app/site/daily/${r.id}`} className="text-gold">{fmtDate(r.report_date)}</Link></td><td>{r.projects?.job_no}</td><td>{WEATHER[r.weather] ?? r.weather}</td><td className="text-end">{hc(r.project_id, r.report_date)}</td><td className="text-end">{fmtNum(mh(r.project_id, r.report_date), 0)}</td><td className="text-end">{fmtNum(r.work_stopped_hours, 1)}</td><td><StatusPill s={r.status} label={DST[r.status]?.[0] ?? r.status} /></td></tr>)}</tbody></table>

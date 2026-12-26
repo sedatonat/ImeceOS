@@ -1,7 +1,8 @@
+import { canWrite } from '@/lib/rights';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
-import { Empty, Field, FilterChips, Section, StatusPill } from '@/components/ui';
+import { Empty, Field, FilterChips, Section, StatusPill, May } from '@/components/ui';
 import { Search } from 'lucide-react';
 import { requireActive } from '@/lib/session';
 import { fmtDay, fmtMoney } from '@/lib/format';
@@ -20,6 +21,7 @@ const LIMIT = 500;
 /** Vendor invoices: the list is the page; the form for a new one opens with its button or from an order (?po=). */
 export default async function Faturalar({ searchParams: sp }: { searchParams: SP }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['invoices:create', 'invoices:create']);
   const adding = sp.new === '1' || !!sp.po, none = Promise.resolve({ data: [] as any[] });
   let q: any = supabase.from('rb_invoices').select('id, invoice_no, invoice_date, due_date, net_amount, vat_amount, currency, status, vendor_name, po_number').order('invoice_date', { ascending: false }).order('id').limit(LIMIT);
   if (sp.s && INV_ST[sp.s]) q = q.eq('status', sp.s);
@@ -35,12 +37,12 @@ export default async function Faturalar({ searchParams: sp }: { searchParams: SP
   return (
     <div>
       <PageHead title={tx('Vendor invoices')} kicker={tx('3-way match: order price × goods receipt × invoice · exception handling · approval · payment')}>
-        {!adding && <Link href={href({ new: '1' })} className="btn-gold">{tx('Record invoice')}</Link>}
+        {!adding && <May write={may('invoices:create')} hide><Link href={href({ new: '1' })} className="btn-gold">{tx('Record invoice')}</Link></May>}
       </PageHead>
       <div className="space-y-4 p-4 sm:p-6">
         {adding && (
           <Section title={tx('Record invoice')} action={<Link href={href({})} className="text-[12px] text-muted hover:text-ink">{tx('Close')}</Link>}>
-            <form action={createInvoice} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+            <May write={may('invoices:create')} hide><form action={createInvoice} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
               <Field label={tx('Order')} required wide><select name="po_id" required defaultValue={(pos ?? []).some((p) => p.id === sp.po) ? sp.po : due.size === 1 ? Array.from(due)[0] : ''} key={sp.po} className="input"><option value="">{tx('Select an approved order…')}</option>
                 {lists.map(([l, list]) => list.length > 0 && <optgroup key={l} label={l}>{list.map((p) => <option key={p.id} value={p.id}>{p.number} · {p.vendor_name}</option>)}</optgroup>)}</select></Field>
               <Field label={tx('Invoice no.')} required><input name="invoice_no" required className="input" /></Field>
@@ -49,7 +51,7 @@ export default async function Faturalar({ searchParams: sp }: { searchParams: SP
               <Field label={tx('Note')} wide><input name="notes" className="input" /></Field>
               <div><button className="btn-gold">{tx('Save and match')}</button></div>
               <p className="text-[12px] text-muted sm:col-span-2 lg:col-span-4">{tx('Lines are proposed from the quantity received but not yet invoiced, at the order price. If the quantity exceeds what was received or the price deviates by more than 1%, the invoice becomes “Exception”.')}</p>
-            </form>
+            </form></May>
           </Section>)}
         <div className="flex flex-wrap items-center gap-2">
           <form className="flex w-full items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm">

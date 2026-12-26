@@ -1,9 +1,10 @@
+import { canWrite } from '@/lib/rights';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
-import { Pill, StatusTabs, MoreFields } from '@/components/ui';
+import { Pill, StatusTabs, MoreFields, May } from '@/components/ui';
 import { CAL_STATE, INSTR_STATUS, QC, today } from '@/lib/qaqc';
 import { Empty, F, Head, NotInstalled, VendorSelect, lookups } from '../ui';
 import { calibrate, saveInstrument } from '../actions';
@@ -14,6 +15,7 @@ export const dynamic = 'force-dynamic';
 /** Measuring and test instruments · calibration (ISO 9001 7.1.5). An expired instrument is locked: it cannot be used in a test record. */
 export default async function Instruments({ searchParams: sp }: { searchParams: { all?: string; s?: string; ok?: string; err?: string } }) {
   const { supabase } = await requireActive();
+  const may = await canWrite(supabase, ['@quality']);
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;
   const [{ data }, { data: dept }] = await Promise.all([supabase.from('qc_instrument_status').select('*').order('code'), supabase.rpc('qc_is_dept')]);
@@ -39,9 +41,9 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
                   <td className="text-[12px] tabular-nums">{fmtDay(r.last_cal)}<span className="block text-muted">{r.cert_no}</span></td>
                   <td className={`text-[12px] tabular-nums ${r.cal_state === 'EXPIRED' ? 'text-danger' : r.cal_state === 'EXPIRING' ? 'text-warn' : ''}`}>{fmtDay(r.cal_due)}<span className="block text-muted">{r.interval_months}{' '}{tx('mo')}</span></td>
                   <td><Pill tone={CAL_STATE[r.cal_state]?.tone}>{CAL_STATE[r.cal_state]?.l}</Pill></td>
-                  <td>{dept ? <form action={calibrate.bind(null, r.id)} className="flex gap-1"><DateField name="last_cal" defaultValue={today()} className="input !w-36 !py-1 text-[12px]" /><input name="cert_no" placeholder={tx('Certificate')} className="input !w-24 !py-1 text-[12px]" /><button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Record it')}</button></form> : <span className="text-[11px] text-muted">{tx('Quality')}</span>}</td>
+                  <td>{dept ? <May write={may('@quality')}><form action={calibrate.bind(null, r.id)} className="flex gap-1"><DateField name="last_cal" defaultValue={today()} className="input !w-36 !py-1 text-[12px]" /><input name="cert_no" placeholder={tx('Certificate')} className="input !w-24 !py-1 text-[12px]" /><button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Record it')}</button></form></May> : <span className="text-[11px] text-muted">{tx('Quality')}</span>}</td>
                 </tr>))}</tbody></table><MoreRows of={list.length} /></div>) : <Empty t={tx('No instruments')} />}
-          <form action={saveInstrument} className="card space-y-3 self-start p-4">
+          <May write={may('@quality')}><form action={saveInstrument} className="card space-y-3 self-start p-4">
             <p className="font-semibold">{tx('Add instrument')}</p>
             <F l={tx('Name')}><input name="name" required className="input" placeholder={tx('Digital spirit level')} /></F>
             <div className="grid grid-cols-2 gap-2">
@@ -61,7 +63,7 @@ export default async function Instruments({ searchParams: sp }: { searchParams: 
             <F l={tx('Calibration body')}><VendorSelect vendors={L.vendors} name="cal_vendor_id" types={['service']} /></F>
             <button className="btn-gold w-full" disabled={!dept}>{tx('Save')}</button>
             {!dept && <p className="text-[11px] text-muted">{tx('Instrument records are open to the Quality team only.')}</p>}
-          </form>
+          </form></May>
         </div>
       </div>
     </div>
