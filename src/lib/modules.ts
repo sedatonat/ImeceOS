@@ -18,7 +18,7 @@ const ITEMS = RAW.flatMap(flat);
 export const LIVE: Record<string, string> = {
   'Talep (malzeme / hizmet)': '/app/requisitions', 'RFQ ve doküman ekleri': '/app/rfq', 'Teklif karşılaştırma tablosu': '/app/rfq',
   'Satın alma siparişi (PO)': '/app/orders', 'Tedarikçi ve taşeron kartı': '/app/vendors', 'Onay ve iş akışı motoru': '/app/requisitions',
-  'Denetim izi': '/admin/audit', 'Kimlik ve yetki': '/admin/users', 'Siparişi verilmemiş talep izleme': '/app/reports?r=mr-bakiye',
+  'Denetim izi': '/admin/audit', 'Kimlik ve yetki': '/admin/users', 'Siparişi verilmemiş talep izleme': '/app/reports?r=rp_mr_without_po',
 };
 export const liveFor = (name: string) => {
   const n = ITEMS.find((i) => i.n === name)?.id ?? name;

@@ -2,8 +2,9 @@ import { PageHead } from '@/components/Shell';
 import DataGrid from '@/components/grid/DataGrid';
 import { requireActive } from '@/lib/session';
 import { REPORT_GRIDS } from '@/lib/report-defs';
+import { aboutReport } from '@/lib/report-list';
 import { tx } from '@/lib/tx';
-import ReportNav from '../ReportNav';
+import ReportNav, { allReports } from '../ReportNav';
 import PrintButton from './PrintButton';
 
 /** Vendor Suggest: the parameters first, then the report with pages, export and printing. */
@@ -20,10 +21,8 @@ export default async function VendorSuggest({ searchParams }: { searchParams: Re
   );
   return (
     <div>
-      <PageHead title={def.title} kicker={tx('Reports')}><PrintButton label={tx('Print')} /></PageHead>
-      <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row">
-        <ReportNav current="rp_rfq_vendor_suggest" />
-        <section className="min-w-0 flex-1 space-y-3">
+      <PageHead title={def.title} back={allReports()} kicker={aboutReport(def.key)}><ReportNav current={def.key} /><PrintButton label={tx('Print')} /></PageHead>
+      <div className="space-y-3 p-4 sm:p-6">
           <form method="get" className="card grid gap-3 p-4 sm:grid-cols-2 print:hidden">
             {text('p_code', tx('Category Code'), 'null')}
             {text('p_name', tx('Category Code Name'))}
@@ -34,7 +33,6 @@ export default async function VendorSuggest({ searchParams }: { searchParams: Re
           </form>
           {sp.view ? <DataGrid supabase={supabase} def={def} sp={sp} statusKey={false} />
             : <p className="card p-4 text-sm text-muted">{tx('Fill in the parameters and choose View Report.')}</p>}
-        </section>
       </div>
     </div>
   );

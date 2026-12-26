@@ -26,7 +26,7 @@ export const METHODS: [string, string, string][] = L([
 export const CURVES: [string, string][] = L([['linear', 'Linear'], ['front', 'Front-loaded'], ['back', 'Back-loaded'], ['bell', 'Bell'], ['manual', 'Manual']]);
 
 export type Leaf = { ob: number; bc: number; aco: number; pbc: number; com: number; dc: number; pcc: number; act: number };
-export type Fc = { wps_code: string; method: string; pct_complete: number | null; manual_value: number | null; curve: string; start_month: string | null; end_month: string | null; spread: Record<string, number>; note: string | null; legacy?: boolean };
+export type Fc = { wps_code: string; method: string; pct_complete: number | null; manual_value: number | null; curve: string; start_month: string | null; end_month: string | null; spread: Record<string, number>; note: string | null; legacy?: boolean; /** Project currency to the shown one, and the monthly plan in the shown one. */ k?: number; plan?: Record<string, number> };
 export type Row = Leaf & { code: string; name: string; depth: number; rb: number; pb: number; pc: number; ftc: number; eac: number; over: number; method?: string };
 
 const z = (): Leaf => ({ ob: 0, bc: 0, aco: 0, pbc: 0, com: 0, dc: 0, pcc: 0, act: 0 });
@@ -53,7 +53,7 @@ export function ftcOf(l: Leaf, fc?: Fc | null) {
   const pb = l.ob + l.bc + l.aco + l.pbc, pc = l.com + l.dc + l.pcc;
   const auto = Math.max(pb - pc, 0);
   if (!fc) return auto;
-  const v = Number(fc.manual_value ?? 0);
+  const v = Number(fc.manual_value ?? 0) * (fc.k ?? 1);
   switch (fc.method) {
     case 'committed': return 0;
     case 'performance': { const p = Number(fc.pct_complete ?? 0); return p > 0 ? Math.max(l.act / (p / 100) - pc, 0) : auto; }
@@ -103,11 +103,17 @@ export async function fxTo(supabase: SupabaseClient, cur?: string | null) {
 }
 
 type Rows = { data: any[] | null };
+/** Budget changes and typed forecasts are written in the project's own currency, whatever currency the page shows. */
+async function ownCurrency(supabase: SupabaseClient, pids: string[]) {
+  const { data, error } = await supabase.from('fin_settings').select('project_id, currency').in('project_id', pids);
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((r: any) => [r.project_id as string, (r.currency as string) || 'TRY']));
+}
 type CostRead = Record<'nodes' | 'bl' | 'bcl' | 'pcol' | 'pol' | 'ccol' | 'dcs' | 'inv' | 'fcs' | 'legacy' | 'hks' | 'hkl', Rows>;
 
 export async function loadCost(supabase: SupabaseClient, pid: string, ct?: string | null, cur?: string | null) {
   const fx = await fxTo(supabase, cur);
-  const [nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy] = await Promise.all([
+  const [nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, own] = await Promise.all([
     supabase.from('wps_nodes').select('code, name').order('code'),
     fetchAll(() => supabase.from('budget_lines').select('id, wps_code, cost_type, original_amount, approved_changes, currency, description').eq('project_id', pid)),
     fetchAll(() => supabase.from('fin_budget_change_lines').select('wps_code, cost_type, amount, fin_budget_changes!inner(status, project_id, number)').eq('fin_budget_changes.project_id', pid)),
@@ -118,41 +124,43 @@ export async function loadCost(supabase: SupabaseClient, pid: string, ct?: strin
     fetchAll(() => supabase.from('invoice_lines').select('qty, unit_price, wps_code, po_line_id, invoices!inner(status, currency, project_id, invoice_date)').in('invoices.status', ['approved', 'paid']).eq('invoices.project_id', pid)),
     supabase.from('fin_forecast').select('*').eq('project_id', pid),
     supabase.from('cost_forecasts').select('wps_code, etc_amount, created_at').eq('project_id', pid).order('created_at', { ascending: false }),
+    ownCurrency(supabase, [pid]),
   ]);
   const poIds = Array.from(new Set((pol.data ?? []).map((l: any) => l.po_id)));
   const [hks, hkl] = await Promise.all([
     poIds.length ? supabase.from('hakedis').select('id, po_id, period_no, period_end, status').in('po_id', poIds).in('status', ['approved', 'paid']) : Promise.resolve({ data: [] as any[] }),
     poIds.length ? fetchAll(() => supabase.from('v_hakedis_lines').select('id, hakedis_id, po_id, po_line_id, period_no, cum_qty, prev_qty, unit_price, wps_code').in('po_id', poIds)) : Promise.resolve({ data: [] as any[] }),
   ]);
-  return buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl }, fx, ct);
+  return buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl }, fx, own.get(pid), ct);
 }
 
 /** Budget and actual cost of several projects for the earned value alert. The database adds up the actuals (evm_actuals, 0107), so
  *  thousands of order and invoice lines are not read. Committed cost is NOT filled in: for cost screens use loadCost. */
 export async function loadEvmCosts(supabase: SupabaseClient, pids: string[]): Promise<Map<string, CostData>> {
   if (!pids.length) return new Map();
-  const [fx, bl, bcl, pcol, fcs, act] = await Promise.all([
+  const [fx, bl, bcl, pcol, fcs, act, own] = await Promise.all([
     fxTo(supabase),
     fetchAll(() => supabase.from('budget_lines').select('id, project_id, wps_code, cost_type, original_amount, approved_changes, currency').in('project_id', pids)),
     fetchAll(() => supabase.from('fin_budget_change_lines').select('wps_code, cost_type, amount, fin_budget_changes!inner(status, project_id)').in('fin_budget_changes.project_id', pids)),
     fetchAll(() => supabase.from('fin_prime_co_lines').select('wps_code, cost_type, cost_amount, fin_prime_cos!inner(status, project_id)').in('fin_prime_cos.project_id', pids)),
     fetchAll(() => supabase.from('fin_forecast').select('*').in('project_id', pids).order('project_id'), 'wps_code'), // no id column: the key is project + WPS
     supabase.rpc('evm_actuals', { p_projects: pids }),
+    ownCurrency(supabase, pids),
   ]);
   for (const r of [bl, bcl, pcol, fcs, act]) if (r.error) throw new Error(r.error.message); // no figures from half the rows
   const none: Rows = { data: [] };
   const of = (r: Rows, pid: (x: any) => string | undefined, want: string): Rows => ({ data: (r.data ?? []).filter((x) => pid(x) === want) });
-  const own = (x: any) => x.project_id;
+  const its = (x: any) => x.project_id;
   return new Map(pids.map((pid) => [pid, buildCost({
     nodes: none, pol: none, ccol: none, inv: none, legacy: none, hks: none, hkl: none,
-    bl: of(bl, own, pid), bcl: of(bcl, (x) => x.fin_budget_changes?.project_id, pid), pcol: of(pcol, (x) => x.fin_prime_cos?.project_id, pid), fcs: of(fcs, own, pid),
+    bl: of(bl, its, pid), bcl: of(bcl, (x) => x.fin_budget_changes?.project_id, pid), pcol: of(pcol, (x) => x.fin_prime_cos?.project_id, pid), fcs: of(fcs, its, pid),
     dcs: { data: ((act.data ?? []) as any[]).filter((x) => x.project_id === pid).map((x) => ({ ...x, status: 'approved' })) },
-  }, fx)]));
+  }, fx, own.get(pid))]));
 }
 
 /** The cost rules themselves, on rows already read. */
-function buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl }: CostRead, fx: Awaited<ReturnType<typeof fxTo>>, ct?: string | null) {
-  const rate = fx.rate;
+function buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks, hkl }: CostRead, fx: Awaited<ReturnType<typeof fxTo>>, own?: string | null, ct?: string | null) {
+  const rate = fx.rate, mine = rate(own ?? 'TRY');
   const poLines = (pol.data ?? []) as any[];
 
   const lineType = new Map<string, string>(), lineWps = new Map<string, string | null>(), poCur = new Map<string, string>();
@@ -164,8 +172,8 @@ function buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks
   const addM = (m: string | null, v: number) => { if (m) monthly[m] = (monthly[m] ?? 0) + v; };
 
   for (const b of bl.data ?? []) if (ok(b.cost_type)) { const r = rate(b.currency); add(b.wps_code, 'ob', Number(b.original_amount) * r); add(b.wps_code, 'bc', Number(b.approved_changes ?? 0) * r); }
-  for (const l of (bcl.data ?? []) as any[]) if (ok(l.cost_type)) { const s = l.fin_budget_changes?.status; if (s === 'approved') add(l.wps_code, 'bc', Number(l.amount)); else if (s === 'pending') add(l.wps_code, 'pbc', Number(l.amount)); }
-  for (const l of (pcol.data ?? []) as any[]) if (ok(l.cost_type)) { const s = l.fin_prime_cos?.status; if (s === 'approved') add(l.wps_code, 'aco', Number(l.cost_amount)); else if (s === 'submitted' || s === 'pending') add(l.wps_code, 'pbc', Number(l.cost_amount)); }
+  for (const l of (bcl.data ?? []) as any[]) if (ok(l.cost_type)) { const s = l.fin_budget_changes?.status, v = Number(l.amount) * mine; if (s === 'approved') add(l.wps_code, 'bc', v); else if (s === 'pending') add(l.wps_code, 'pbc', v); }
+  for (const l of (pcol.data ?? []) as any[]) if (ok(l.cost_type)) { const s = l.fin_prime_cos?.status, v = Number(l.cost_amount) * mine; if (s === 'approved') add(l.wps_code, 'aco', v); else if (s === 'submitted' || s === 'pending') add(l.wps_code, 'pbc', v); }
   for (const l of poLines) if (ok(lineType.get(l.id))) { const v = Number(l.qty) * Number(l.unit_price) * rate(l.po?.currency); if (l.po?.status === 'approved' || l.po?.status === 'closed') add(l.wps_code, 'com', v); else if (l.po?.status === 'waiting') add(l.wps_code, 'pcc', v); }
   for (const l of (ccol.data ?? []) as any[]) { const t = l.cost_type ?? ctFromPo(l.fin_commitment_cos?.po?.po_type); if (!ok(t)) continue; const v = Number(l.amount) * rate(l.fin_commitment_cos?.po?.currency); const s = l.fin_commitment_cos?.status; if (s === 'approved') add(l.wps_code, 'com', v); else if (s === 'pending') add(l.wps_code, 'pcc', v); }
   for (const d of dcs.data ?? []) if (d.status === 'approved' && ok(d.cost_type)) { const v = Number(d.amount) * rate(d.currency); add(d.wps_code, 'dc', v); add(d.wps_code, 'act', v); addM(ym(d.cost_date), v); }
@@ -190,11 +198,12 @@ function buildCost({ nodes, bl, bcl, pcol, pol, ccol, dcs, inv, fcs, legacy, hks
 
   // forecast: fin_forecast; otherwise the old cost_forecasts record counts as a manual ETC
   const fc = new Map<string, Fc>();
-  for (const f of (fcs.data ?? []) as any[]) fc.set(f.wps_code, { ...f, spread: f.spread ?? {} });
-  for (const f of legacy.data ?? []) if (!fc.has(f.wps_code)) fc.set(f.wps_code, { wps_code: f.wps_code, method: 'manual_etc', manual_value: Number(f.etc_amount), pct_complete: null, curve: 'linear', start_month: null, end_month: null, spread: {}, note: tx('Old ETC record'), legacy: true });
+  for (const f of (fcs.data ?? []) as any[]) fc.set(f.wps_code, { ...f, spread: f.spread ?? {}, k: mine, plan: Object.fromEntries(Object.entries(f.spread ?? {}).map(([m, v]) => [m, Number(v) * mine])) });
+  for (const f of legacy.data ?? []) if (!fc.has(f.wps_code)) fc.set(f.wps_code, { wps_code: f.wps_code, method: 'manual_etc', manual_value: Number(f.etc_amount), pct_complete: null, curve: 'linear', start_month: null, end_month: null, spread: {}, note: tx('Old ETC record'), legacy: true, k: mine });
   for (const k of Array.from(fc.keys())) leaf[k] ??= z();
 
   const name = new Map<string, string>((nodes.data ?? []).map((n) => [n.code, n.name]));
+  for (const b of bl.data ?? []) if (b.wps_code && b.description && !name.has(b.wps_code)) name.set(b.wps_code, b.description); // a code of the project's own budget
   const codes = Array.from(new Set([...(nodes.data ?? []).map((n) => n.code), ...Object.keys(leaf)])).sort();
   return { leaf, fc, name, codes, monthly, rate, poLines, cur: fx.cur, fxMissing: fx.missing, fromTry: fx.fromTry };
 }
@@ -246,7 +255,7 @@ export function sCurve(d: CostData) {
     const b = spread(r.rb, monthRange(s, e < s ? s : e), r.fc?.curve === 'manual' ? 'linear' : r.fc?.curve ?? 'linear');
     for (const [m, v] of Object.entries(b)) base[m] = (base[m] ?? 0) + v;
     const fs = s > now ? s : now; const fe = e < fs ? fs : e;
-    const f = spread(r.ftc, monthRange(fs, fe), r.fc?.curve ?? 'linear', r.fc?.spread);
+    const f = spread(r.ftc, monthRange(fs, fe), r.fc?.curve ?? 'linear', r.fc?.plan);
     for (const [m, v] of Object.entries(f)) fut[m] = (fut[m] ?? 0) + v;
   }
   let cb = 0, ca = 0, cf = 0;

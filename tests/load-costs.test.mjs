@@ -47,6 +47,7 @@ const poOf = new Map(pos.map((x) => [x.id, x])), lineOf = new Map(lines.map((x) 
 const tables = {
   exchange_rates: [{ currency: 'USD', rate_try: 40, rate_date: '2026-01-01' }],
   wps_nodes: [], cost_forecasts: [], fin_commitment_co_lines: [],
+  fin_settings: [{ project_id: P[0], currency: 'USD' }, { project_id: P[1], currency: 'TRY' }], // the third has none: lira
   budget_lines: many(9, 60, () => ({ project_id: pick(ALL), wps_code: pick(W.slice(0, 4)), cost_type: pick(T), original_amount: rnd(99999), approved_changes: rnd(999), currency: pick(CUR) })),
   fin_budget_change_lines: many(10, 30, () => ({ wps_code: pick(W), cost_type: pick(T), amount: rnd(999), fin_budget_changes: { status: pick(['approved', 'pending', 'draft']), project_id: pick(ALL) } })),
   fin_prime_co_lines: many(11, 30, () => ({ wps_code: pick(W), cost_type: pick(T), cost_amount: rnd(999), revenue_amount: 1, fin_prime_cos: { status: pick(['approved', 'pending']), project_id: pick(ALL) } })),
@@ -76,6 +77,18 @@ test('budget, actuals and forecast per cost code are those of loadCost', async (
   }
   assert.deepEqual(plain(all.get(EMPTY)), []);
   assert.equal((await loadEvmCosts(c, [])).size, 0);
+});
+
+test('budget changes and typed forecasts are in the currency of the project, whatever currency is shown', async () => {
+  const id = uid(12, 1), project_id = P[0], none = Object.fromEntries(Object.keys(tables).map((k) => [k, []]));
+  const t = { ...none, exchange_rates: tables.exchange_rates, fin_settings: [{ project_id, currency: 'USD' }],
+    budget_lines: [{ id, project_id, wps_code: '06.01', original_amount: 1000, approved_changes: 0, currency: 'USD', description: 'Plumbing' }],
+    fin_budget_change_lines: [{ id, wps_code: '06.01', amount: 100, fin_budget_changes: { status: 'approved', project_id } }],
+    fin_prime_co_lines: [{ id, wps_code: '06.01', cost_amount: 50, fin_prime_cos: { status: 'approved', project_id } }],
+    fin_forecast: [{ project_id, wps_code: '06.01', method: 'manual_etc', manual_value: 10, curve: 'manual', spread: { '2026-01': 10 } }] };
+  const read = async (cur) => { const [r] = leafRows(await loadCost(client(t), project_id, null, cur)); return [r.name, r.rb, r.ftc, r.fc.plan['2026-01'], r.fc.manual_value]; };
+  assert.deepEqual(await read('USD'), ['Plumbing', 1150, 10, 10, 10]);
+  assert.deepEqual(await read('TRY'), ['Plumbing', 46000, 400, 400, 10]);
 });
 
 test('a failed reading gives an error, not figures from half the rows', async () => {

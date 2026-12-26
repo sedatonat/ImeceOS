@@ -1133,4 +1133,11 @@ export const database: Record<string, string> = {
   'Write what will be done now': 'Şimdi ne yapılacağını yazın',
   'This page cannot be a shortcut': 'Bu sayfa kısayol olamaz',
   'You can keep at most 12 shortcuts': 'En fazla 12 kısayol tutabilirsin',
+  'Decisions waiting for you: %': 'Kararını bekleyen: %',
+  'Orders: %': 'Sipariş: %',
+  'Requisitions: %': 'Malzeme talebi: %',
+  'Goods receipts: %': 'Mal kabul: %',
+  'Expenses: %': 'Masraf: %',
+  'Leave: %': 'İzin: %',
+  'Task cards: %': 'Görev kartı: %',
 };

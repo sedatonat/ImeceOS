@@ -120,7 +120,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
             : <Empty compact title={tx('You have no employee card to request leave with')} text={me ? tx('Your employee card shows a past termination date; leave cannot be requested.') : tx('Your account is not linked to an employee card. Ask Human Resources to link your card to your account; then you can request leave here and see your remaining days.')} />}
         </Section>
 
-        <StatusTabs cur={durum} href={(k) => `/app/hr?durum=${k}`} tabs={[{ k: 'pending', l: tx('Waiting'), n: (leaves ?? []).filter((l) => l.status === 'pending').length, tone: 'warn' }, { k: 'approved', l: tx('Certified amount'), tone: 'ok' }, { k: 'rejected', l: tx('Declined'), tone: 'danger' }, { k: 'cancelled', l: tx('Cancelled') }, { k: 'hepsi', l: tx('Everything') }]} />
+        <StatusTabs cur={durum} href={(k) => `/app/hr?durum=${k}`} tabs={[{ k: 'pending', l: tx('Waiting'), n: (leaves ?? []).filter((l) => l.status === 'pending').length, tone: 'warn' }, { k: 'approved', l: tx('Approved'), tone: 'ok' }, { k: 'rejected', l: tx('Declined'), tone: 'danger' }, { k: 'cancelled', l: tx('Cancelled') }, { k: 'hepsi', l: tx('Everything') }]} />
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>{tx('Employee')}</th><th>{tx('Type')}</th><th>{tx('Date')}</th><th className="num">{tx('Working days')}</th><th>{tx('Note')}</th><th>{tx('Status')}</th><th /></tr></thead>
@@ -128,7 +128,7 @@ export default async function HR({ searchParams }: { searchParams: { id?: string
               <tr key={l.id}>
                 <td>{who(l.employee_id)}</td><td>{KIND[l.kind]}</td><td>{fmtDate(l.start_date)} – {fmtDate(l.end_date)}</td><td className="num">{d1(l.days)}</td>
                 <td className="max-w-[220px] truncate text-muted" title={l.note ?? ''}>{l.note ?? ''}</td>
-                <td><StatusPill s={l.status} label={ST[l.status]} /></td>
+                <td><StatusPill s={l.status} label={ST[l.status]} />{l.decision_note && <p className="mt-1 max-w-[220px] text-[12px] text-muted">{l.decision_note}</p>}</td>
                 <td>
                   {canDecide && l.status === 'pending' && l.employee_id !== me?.id && (
                     <form action={decideLeave} className="flex justify-end gap-2"><input type="hidden" name="id" value={l.id} />

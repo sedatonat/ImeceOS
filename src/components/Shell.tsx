@@ -66,6 +66,7 @@ export default function Shell({
       pending={counts.pending}
       notif={counts.notif}
       msg={counts.msg}
+      decide={counts.decide}
       lang={lang}
       version={tx('Version v{v} · {built}', { v: `${ver}${sha ? `·${sha}` : ''}`, built: builtAt() })}
       last={last}

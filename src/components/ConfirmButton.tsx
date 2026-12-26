@@ -8,7 +8,7 @@ import { tx } from '@/lib/tx';
  * With `reason` the window shows a reason box, added to the form under that name (e.g. closing reason).
  */
 export default function ConfirmButton({
-  children, className = 'btn-danger', title, message, confirmLabel, name, value, reason, formAction, label, hint, unchecked,
+  children, className = 'btn-danger', title, message, confirmLabel, name, value, reason, formAction, label, hint, unchecked, good,
 }: {
   children: ReactNode;
   className?: string;
@@ -27,6 +27,8 @@ export default function ConfirmButton({
   hint?: string;
   /** Fields that are empty or wrong do not hold it back: the record is deleted, not saved. */
   unchecked?: boolean;
+  /** The answer is not a loss (many approvals at once): the button that confirms is not red. */
+  good?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState('');
@@ -74,7 +76,7 @@ export default function ConfirmButton({
         </div>
         <div className="flex justify-end gap-2 border-t border-border bg-canvas/60 px-5 py-3">
           <button type="button" className="btn-ghost" onClick={() => setOpen(false)} autoFocus={!reason}>{tx('Cancel')}</button>
-          <button type="button" className="btn-danger" onClick={go} disabled={!!reason?.required && !why.trim()}>{confirmLabel ?? tx('Yes, continue')}</button>
+          <button type="button" className={good ? 'btn-gold' : 'btn-danger'} onClick={go} disabled={!!reason?.required && !why.trim()}>{confirmLabel ?? tx('Yes, continue')}</button>
         </div>
       </dialog>
     </>

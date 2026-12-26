@@ -9,7 +9,7 @@ import ts from 'typescript';
 const files = (dir) => readdirSync(dir).flatMap((n) => { const p = `${dir}/${n}`; return statSync(p).isDirectory() ? files(p) : p.endsWith('.tsx') ? [p] : []; });
 const nameOf = (el) => el.openingElement.attributes.properties.find((a) => a.name?.getText() === 'className')?.initializer?.getText() ?? '';
 // Tables of fixed, narrow content: a calendar month, two columns of names and values, the last awards.
-const NARROW = ['src/app/app/mod/hse/page.tsx', 'src/app/app/dcc/supplier/[id]/page.tsx', 'src/components/ApprovalSummary.tsx'];
+const NARROW = ['src/app/app/mod/hse/page.tsx', 'src/app/app/dcc/supplier/[id]/page.tsx'];
 
 test('every table stands in a box that scrolls sideways', () => {
   const missing = [];

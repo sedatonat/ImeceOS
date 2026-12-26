@@ -10,6 +10,7 @@ import { buildChain, canAct, roleLabel, toTry } from '@/lib/approval';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { needsReason, supplyHits } from '@/lib/mr-supply';
+import { tellSender } from '@/lib/decided';
 import { MR_LINE_EXTRA, readFields } from '@/lib/line-fields';
 
 const touch = () => ({ updated_at: new Date().toISOString() });
@@ -215,9 +216,10 @@ export async function decide(f: FormData) {
   const status = decision === 'approved' ? (last ? 'approved' : 'waiting') : decision === 'declined' ? 'declined' : 'waiting';
   // Before the last step the record is already "waiting"; writing it again could overwrite a later approver's result.
   const patch = (decision === 'approved' && last) || decision === 'declined' ? { status, ...touch() } : touch();
-  const { data: mr, error: stErr } = await supabase.from('mr').update(patch).eq('id', id).select('number').single();
+  const { data: mr, error: stErr } = await supabase.from('mr').update(patch).eq('id', id).select('number, originator').single();
   if (stErr) fail(stErr);
   await audit(supabase, user, `mr_${decision}`, mr?.number ?? id, { step: next.role_name, via: can.via });
+  if (decision !== 'approved' || last) await tellSender(supabase, user.id, { link: `/app/requisitions/${id}`, number: mr?.number ?? '', decision, remarks: str(f, 'remarks'), sender: mr?.originator });
   revalidatePath(`/app/requisitions/${id}`);
   ok(decision === 'approved' ? (status === 'approved' ? tx('Approved. The requisition is now ready to order.') : tx('Your approval was saved; the requisition moved to the next approver.')) : decision === 'declined' ? tx('Requisition rejected; returned to the requester.') : tx('Requisition put on hold.'));
 }

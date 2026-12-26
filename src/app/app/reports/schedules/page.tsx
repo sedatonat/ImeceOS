@@ -2,8 +2,7 @@ import Link from '@/components/Link';
 import { PageHead } from '@/components/Shell';
 import ConfirmButton from '@/components/ConfirmButton';
 import { requireActive, displayName } from '@/lib/session';
-import { REPORTS } from '@/lib/reports';
-import { REPORT_GRIDS, REPORT_KEYS } from '@/lib/report-defs';
+import { GROUPS, reportLines, SAME } from '@/lib/report-list';
 import { fmtDateTimeS } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import { saveSchedule, deleteSchedule, sendNow } from './actions';
@@ -14,8 +13,8 @@ export default async function Schedules({ searchParams }: { searchParams: { id?:
   const { data: members } = await supabase.from('org_members').select('user_id').eq('org_id', org).eq('status', 'active');
   const { data: people } = await supabase.from('profiles').select('id, first_name, last_name, email').eq('status', 'active').in('id', (members ?? []).map((m: any) => m.user_id));
   const cur: any = (rows ?? []).find((r: any) => r.id === searchParams.id) ?? {};
-  const all = [...REPORT_KEYS.map((k) => ({ key: k, title: REPORT_GRIDS[k].title })), ...REPORTS.map((r) => ({ key: r.key, title: r.title }))];
-  const title = (k: string) => all.find((r) => r.key === k)?.title ?? k;
+  const all = reportLines('').filter((r) => r.key !== 'designer'), kept = (k?: string) => SAME[k ?? ''] ?? k ?? '';
+  const title = (k: string) => all.find((r) => r.key === kept(k))?.title ?? k;
   const STATUS: Record<string, string> = { sent: tx('Sent'), failed: tx('Failed'), no_provider: tx('No mail provider'), no_recipient: tx('No recipient'), no_report: tx('Report not found') };
   return (
     <div>
@@ -46,7 +45,7 @@ export default async function Schedules({ searchParams }: { searchParams: { id?:
           {cur.id && <Link href="/app/reports/schedules" className="text-[12px] text-gold">{tx('New scheduled mail')}</Link>}
           <form key={cur.id ?? 'new'} action={saveSchedule} className="mt-3 grid gap-2">
             {cur.id && <input type="hidden" name="id" value={cur.id} />}
-            <label><span className="label">{tx('Report')} *</span><select name="report_key" required defaultValue={cur.report_key ?? ''} className="input"><option value="">—</option>{all.map((r) => <option key={r.key} value={r.key}>{r.title}</option>)}</select></label>
+            <label><span className="label">{tx('Report')} *</span><select name="report_key" required defaultValue={kept(cur.report_key)} className="input"><option value="">—</option>{GROUPS.map(([g, l]) => <optgroup key={g} label={l}>{all.filter((r) => r.group === g).map((r) => <option key={r.key} value={r.key}>{r.title}</option>)}</optgroup>)}</select></label>
             <label><span className="label">{tx('Report template')}</span><input name="report_template" defaultValue={cur.report_template ?? ''} className="input" /></label>
             <label><span className="label">{tx('Mail subject')}</span><input name="mail_subject" defaultValue={cur.mail_subject ?? ''} className="input" /></label>
             <label><span className="label">{tx('Content of mail')}</span><textarea name="mail_content" rows={4} defaultValue={cur.mail_content ?? ''} className="input" /></label>

@@ -7,6 +7,7 @@ import { audit } from '@/lib/audit';
 import { between, moneyIn, num, str } from '@/lib/form';
 import { readNumber } from '@/lib/form-number';
 import { DOC } from './meta';
+import { tellSender } from '@/lib/decided';
 import { fail } from '@/lib/fail';
 import { todayIst } from '@/lib/day';
 
@@ -205,8 +206,7 @@ export async function issueReceipt(f: FormData) {
     const { count: ph } = await supabase.from('attachments').select('id', { count: 'exact', head: true }).eq('doc_type', 'stock_doc').eq('doc_id', id).eq('category', 'delivery_photo');
     if (!ph) fail(tx('A delivery photo is mandatory for permanent material receipts ({n} items, e.g. {item}). Upload a "Delivery photo" in the document\'s "Attachments" section.', { n: perm.length, item: (perm[0] as any).inventory_items?.description }));
   }
-  const { data: m } = await supabase.from('approval_matrix').select('step, role_name').eq('doc_type', 'receipt').eq('is_active', true).order('step');
-  const chain = ['originator', ...(m ?? []).map((x) => x.role_name)];
+  const chain = await (await import('@/lib/approval')).buildChain(supabase, 'receipt');
   await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
   const now = new Date().toISOString();
   const { error: chErr } = await supabase.from('stock_doc_approvals').insert(chain.map((role_name, step) => ({ doc_id: id, step, role_name, approver: step === 0 ? user.id : null, decision: step === 0 ? 'approved' : 'waiting', decided_at: step === 0 ? now : null })));
@@ -237,6 +237,10 @@ export async function decideReceipt(f: FormData) {
   }
   if (decision !== 'approved') await supabase.from('stock_doc_approvals').delete().eq('doc_id', id);
   await audit(supabase, user, `mrr_${decision}`, id, { step: next.role_name, remarks: str(f, 'remarks') });
+  if (decision !== 'approved' || last) {
+    const { data: doc } = await supabase.from('stock_docs').select('number, created_by').eq('id', id).maybeSingle();
+    await tellSender(supabase, user.id, { link: `/app/warehouse/${id}`, number: doc?.number ?? '', decision, remarks: str(f, 'remarks'), sender: doc?.created_by });
+  }
   revalidatePath(`/app/warehouse/${id}`);
 }
 

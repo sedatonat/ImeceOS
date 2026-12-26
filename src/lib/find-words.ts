@@ -7,3 +7,9 @@ export function findWords<Q>(q: Q, text: string | null | undefined, cols: string
   for (const w of searchWords(text)) out = out.or([...cols.map((c) => `${c}.ilike.%${w}%`), extra?.(w)].filter(Boolean).join(','));
   return out;
 }
+
+const BARE: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
+/** Small letters without their marks, so that "siparis" finds "Sipariş". For lists that are already on the screen. */
+export const bare = (text: string) => text.toLocaleLowerCase('tr-TR').replace(/[çğıöşüâîû]/g, (c) => BARE[c]);
+/** Every typed word stands somewhere in the text, in any order. */
+export const hasWords = (text: string, typed: string) => { const t = bare(text); return searchWords(bare(typed)).every((w) => t.includes(w)); };

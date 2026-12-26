@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import DateField from '@/components/DateField';
 import { formStamp, STAMP } from '@/lib/stale';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { istDay } from '@/lib/day';
 import { roleLabel } from '@/lib/approval';
-import ApprovalSummary from '@/components/ApprovalSummary';
+import DecisionFacts from '@/components/DecisionFacts';
 import QuoteRuleHint from './QuoteRuleHint';
 import { PO_TYPE, MAT_TYPE, BIDDING, SOLE_REASONS } from '@/lib/grids';
 import { addPoLine, removePoLine, addPayment, removePayment, setPoStatus, issuePo, decidePo, revokePo, updatePoHeader, savePackItem, splitPackItem, updatePoLine } from '../actions';
@@ -224,7 +225,7 @@ export default async function PoDetail({ params, searchParams }: { params: { id:
         )}
         <section className="card p-4">
           <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{tx('Approval chain')}</p>{nSt > 0 && <span className="text-[12px] text-muted">{nOk}/{nSt}</span>}</div>
-          {(po.status === 'waiting' || po.status === 'draft') && <ApprovalSummary supabase={supabase} po={{ ...po, job_no: po.projects?.job_no ?? po.job_no }} gross={gross} />}
+          {(po.status === 'waiting' || po.status === 'draft') && !!lines?.length && <Suspense fallback={null}><DecisionFacts kind="po" id={po.id} /></Suspense>}
           {(po.status === 'waiting' || po.status === 'draft') && <QuoteRuleHint supabase={supabase} po={po} />}
           {!(steps ?? []).length && <p className="mt-2 text-sm text-muted">{tx('Not sent for approval. Condition: at least one item and payment plan = total incl. VAT. The chain is built from the approval matrix by amount.')}</p>}
           <ApprovalTrail steps={(steps ?? []).map((s) => ({ id: s.id, role: roleLabel(s.role_name), state: s.decision === 'approved' ? 'ok' : ['declined', 'suspended'].includes(s.decision) ? 'bad' : s.id === next?.id ? 'cur' : 'todo', who: s.approver ? `${who(s.approver)} · ${fmtDateTime(s.decided_at)}` : undefined, note: s.remarks }))} />

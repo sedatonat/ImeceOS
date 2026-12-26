@@ -2,12 +2,12 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Section, Stat, StatGrid, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive, displayName } from '@/lib/session';
+import { CATEGORY } from '@/lib/expense';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import ConfirmButton from '@/components/ConfirmButton';
 import { addExpense, addReceipt, decideExpense, withdrawExpense } from './actions';
 import { tx, L } from '@/lib/tx';
 
-const CAT: Record<string, string> = L({ travel: 'Travel', meal: 'Meals', lodging: 'Accommodation', fuel: 'Fuel', material: 'Materials', other: 'Other' });
 const ST: Record<string, string> = L({ pending: 'Pending approval', approved: 'Payable', paid: 'Paid', rejected: 'Rejected' });
 
 /** Expense claim: the person records what they paid out of pocket, an authorised user approves and marks it paid. */
@@ -42,7 +42,7 @@ export default async function Expenses({ searchParams }: { searchParams: { durum
           {/* The form clears after saving (data-reset); on error the input is restored (FormKeeper). */}
           <form action={addExpense} data-reset className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:items-end">
             <Field label={tx('Expense date')} required><DateField name="spent_on" required /></Field>
-            <Field label={tx('Type')}><select name="category" className="input">{Object.entries(CAT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label={tx('Type')}><select name="category" className="input">{Object.entries(CATEGORY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <Field label={tx('Amount')} required><input name="amount" inputMode="decimal" required className="input" /></Field>
             <Field label={tx('Currency')}><select name="currency" className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select></Field>
             <Field label={tx('Description')} required><input name="description" required className="input" placeholder={tx('e.g. Taxi to site')} /></Field>
@@ -57,7 +57,7 @@ export default async function Expenses({ searchParams }: { searchParams: { durum
             <thead><tr><th>{tx('Who')}</th><th>{tx('Date')}</th><th>{tx('Type')}</th><th>{tx('Description')}</th><th>{tx('Project')}</th><th className="num">{tx('Amount')}</th><th>{tx('Entry')}</th><th>{tx('Status')}</th><th /></tr></thead>
             <tbody>{shown.map((x) => { const mine = x.requested_by === user.id; return (
               <tr key={x.id}>
-                <td>{who(x.requested_by)}</td><td>{fmtDate(x.spent_on)}</td><td>{CAT[x.category]}</td><td>{x.description}</td>
+                <td>{who(x.requested_by)}</td><td>{fmtDate(x.spent_on)}</td><td>{CATEGORY[x.category]}</td><td>{x.description}</td>
                 <td>{(projects ?? []).find((p) => p.id === x.project_id)?.job_no ?? '—'}</td>
                 <td className="num">{fmtMoney(x.amount)} {x.currency}</td>
                 <td className="text-[12px]">
@@ -69,7 +69,7 @@ export default async function Expenses({ searchParams }: { searchParams: { durum
                     </form>)}
                   {!receipts(x.id).length && !(mine && x.status === 'pending') && <span className="text-muted">—</span>}
                 </td>
-                <td><StatusPill s={x.status} label={ST[x.status]} /></td>
+                <td><StatusPill s={x.status} label={ST[x.status]} />{x.decision_note && <p className="mt-1 max-w-[220px] text-[12px] text-muted">{x.decision_note}</p>}</td>
                 <td>
                   <div className="flex justify-end gap-2">
                     {decides && !mine && x.status === 'pending' && <form action={decideExpense} className="flex gap-2"><input type="hidden" name="id" value={x.id} /><button name="status" value="approved" className="btn-ghost !py-1 text-[12px]">{tx('Approve')}</button><ConfirmButton name="status" value="rejected" className="btn-danger !py-1 text-[12px]" title={tx('Reject the expense?')} message={<>{who(x.requested_by)} · {fmtMoney(x.amount)} {x.currency} · “{x.description}{tx('”. Rejection cannot be undone; the person must create a new request.')}</>} confirmLabel={tx('Reject')}>{tx('Reject')}</ConfirmButton></form>}

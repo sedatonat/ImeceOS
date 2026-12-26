@@ -4,12 +4,14 @@ import { todayIst } from './day';
 
 export const roleLabel = (k: string) => ROLES.find(([a]) => a === k)?.[1] ?? k;
 
-/** Builds the chain from the approval matrix: step 0 is always the originator; steps whose amount threshold is exceeded are added. */
-export async function buildChain(supabase: SupabaseClient, docType: 'mr' | 'po', amountTry: number) {
-  const { data } = await supabase.from('approval_matrix').select('step, role_name, min_amount').eq('doc_type', docType).eq('is_active', true).order('step');
-  const steps = (data ?? []).filter((s) => amountTry >= Number(s.min_amount ?? 0)).map((s) => s.role_name);
-  return ['originator', ...steps];
+/** The chain of a document: step 0 is always the sender, then the steps of the company (0174) whose amount is reached. A receipt has no amount. */
+export async function buildChain(supabase: SupabaseClient, docType: 'mr' | 'po' | 'receipt', amountTry = Infinity) {
+  const { data } = await supabase.rpc('approval_steps', { p_type: docType });
+  return ['originator', ...((data ?? []) as { role_name: string; min_amount: number }[]).filter((s) => amountTry >= Number(s.min_amount ?? 0)).map((s) => s.role_name)];
 }
+
+/** "Not your own order" does not hold where nobody else could decide, as in a firm of one or two people. */
+export const alone = async (supabase: SupabaseClient, role: string) => !!(await supabase.rpc('approval_alone', { p_role: role, p_perm: null })).data;
 
 /** May this user approve for this role? A role holder, their delegate or (when nobody holds the role) an admin. */
 export async function canAct(supabase: SupabaseClient, userId: string, isAdmin: boolean, role: string) {
@@ -22,7 +24,7 @@ export async function canAct(supabase: SupabaseClient, userId: string, isAdmin: 
   if (h.includes(userId)) return { ok: true, via: 'role' as const };
   const d = (dels ?? []).find((x) => h.includes(x.from_user) && (!x.role_name || x.role_name === role));
   if (d) return { ok: true, via: 'delegation' as const, onBehalf: d.from_user };
-  if (!h.length && isAdmin) return { ok: true, via: 'admin' as const };
+  if (!h.length && (isAdmin || (await supabase.rpc('core_leads')).data)) return { ok: true, via: 'admin' as const };
   return { ok: false as const, holders: h };
 }
 

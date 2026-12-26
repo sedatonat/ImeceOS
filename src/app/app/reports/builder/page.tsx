@@ -8,6 +8,7 @@ import { fmtNum } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import Builder from './Builder';
 import Totals from './Totals';
+import Opened from '../Opened';
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -47,6 +48,7 @@ export default async function Page({ searchParams: sp }: { searchParams: SP }) {
       projects={(projects ?? []).map((p: any) => ({ id: p.id, name: `${p.job_no} · ${p.name}` }))}
       periods={plain(PERIODS)} grains={plain(GRAINS)} aggs={plain(AGGS)}
     >
+      {open && <Opened report={`own-${open.id}`} />}
       {error ? <p role="alert" className="p-4 text-danger">{tx('The report could not be read: {e}', { e: error })}</p>
         : c.view === 'table' ? (
           rows.length ? (

@@ -14,6 +14,7 @@ import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
 import { incotermFields } from '@/lib/incoterms';
 import { overageEnabled } from '@/lib/overage';
+import { tellSender } from '@/lib/decided';
 import { todayIst } from '@/lib/day';
 
 const str = (f: FormData, k: string) => (f.get(k)?.toString().trim() || null);
@@ -205,9 +206,9 @@ export async function decidePo(f: FormData) {
   const { data: steps } = await supabase.from('po_approvals').select('*').eq('po_id', id).order('step');
   const next = (steps ?? []).find((s2) => s2.decision === 'waiting' || s2.decision === 'suspended');
   if (!next) fail(tx('No pending approval step.'));
-  const { canAct, roleLabel } = await import('@/lib/approval');
+  const { alone, canAct, roleLabel } = await import('@/lib/approval');
   const { data: po } = await supabase.from('po').select('created_by, originator, number').eq('id', id).single();
-  if ((po?.created_by === user.id || po?.originator === user.id) && next.step > 0 && profile.role !== 'admin') fail(tx('You cannot approve an order you created (separation of duties).'));
+  if ((po?.created_by === user.id || po?.originator === user.id) && next.step > 0 && profile.role !== 'admin' && !(await alone(supabase, next.role_name))) fail(tx('You cannot approve an order you created (separation of duties).'));
   const can = await canAct(supabase, user.id, profile.role === 'admin', next.role_name);
   if (!can.ok) fail(tx('This step belongs to the "{a}" role. You do not have the role or a delegation.', { a: roleLabel(next.role_name) }));
   const { data: hit, error: apErr } = await supabase.from('po_approvals').update({ decision, approver: user.id, decided_at: new Date().toISOString(), remarks: [str(f, 'remarks'), can.via === 'delegation' ? tx('(by delegation)') : null].filter(Boolean).join(' ') }).eq('id', next.id).select('id');
@@ -220,6 +221,7 @@ export async function decidePo(f: FormData) {
     if (stErr) fail(stErr.message);
   }
   await audit(supabase, user, `po_${decision}`, po?.number ?? id, { step: next.role_name, via: can.via });
+  if (decision !== 'approved' || last) await tellSender(supabase, user.id, { link: `/app/orders/${id}`, number: po?.number ?? '', decision, remarks: str(f, 'remarks'), sender: po?.originator ?? po?.created_by });
   revalidatePath(`/app/orders/${id}`);
 }
 

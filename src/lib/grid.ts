@@ -13,6 +13,7 @@ export type Col = {
   href?: string;                      // '/app/requisitions/{id}' — {field} is replaced with the record field
   hidden?: boolean; width?: number; digits?: number;
   money?: boolean;                    // an amount or a price: no decimals or at least two, never one
+  plain?: boolean;                    // a number that is a name, such as a year or a reserve number: 2026, never 2.026
 };
 export type GridDef = {
   key: string; title: string; source: string; columns: Col[];
@@ -123,6 +124,7 @@ export async function runGrid(supabase: SupabaseClient, def: GridDef, sp: Params
 
 export function cellText(c: Col, v: any) {
   if (v === null || v === undefined || v === '') return '';
+  if (c.plain) return String(v);
   if (c.type === 'num') return c.money ? fmtMoney(v, c.digits ?? 2) : Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: c.digits ?? 2 });
   if (c.type === 'date') return fmtDay(v);
   if (c.type === 'bool') return v ? tx('Yes') : tx('No');

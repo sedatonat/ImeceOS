@@ -55,7 +55,7 @@ export default async function Yonetim() {
                   </tr>))}</tbody>
               </table></div>)}
           </Section>
-          <Section title={tx('Pending decisions')} sub={tx('{n} records', { n: d.waiting.length })} pad={false} action={<More href="/app/alerts">{tx('Alert centre')}</More>}>
+          <Section title={tx('Pending decisions')} sub={tx('{n} records', { n: d.waiting.length })} pad={false} action={<More href="/app/approvals?v=all">{tx('Approvals')}</More>}>
             {d.waiting.length === 0 ? <Empty compact title={tx('No pending decisions')} text={tx('No MR, PO or progress payment waiting in the approval chain.')} /> : (
               <ul className="divide-y divide-border/70">{d.waiting.slice(0, 8).map((w) => (
                 <li key={w.key}><Link href={w.href} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2/60">

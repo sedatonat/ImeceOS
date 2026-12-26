@@ -5,7 +5,7 @@ import { tx } from '@/lib/tx';
 
 export default function OrgTabs({ name, users, events, work, exportAll }: { name: string; users: boolean; events: boolean; work: boolean; exportAll: boolean }) {
   const path = usePathname();
-  const tabs = [['/company', tx('General')], ['/company/units', tx('Units')], ['/company/modules', tx('Modules')],
+  const tabs = [['/company', tx('General')], ['/company/units', tx('Units')], ['/company/modules', tx('Modules')], ['/company/approvals', tx('Approvals')],
     ...(users ? [['/company/members', tx('Members')]] : []), ['/company/profiles', tx('Permission profiles')], ...(work ? [['/company/jobs', tx('Work tracking')]] : []), ...(events ? [['/company/history', tx('History')]] : []), ...(exportAll ? [['/company/export', tx('Take out the data')]] : [])];
   return (
     <div className="tabrow items-center gap-1 border-b border-border px-4 sm:px-6">

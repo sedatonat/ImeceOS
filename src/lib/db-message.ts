@@ -21,8 +21,7 @@ function build(): [RegExp, string][] {
 /** The database writes 4,750,000.50; Turkish readers expect 4.750.000,50. */
 const AMOUNT = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/;
 
-export function dbMessage(message: string): string {
-  if (uiLang() !== 'tr') return message;
+function known(message: string): string | null {
   for (const [re, tr] of (rules ??= build())) {
     const m = re.exec(message);
     if (!m) continue;
@@ -30,5 +29,14 @@ export function dbMessage(message: string): string {
     // A value can itself be a known text ('invoice', a nested reason), so translate it too.
     return (m[1] ?? '') + tr.replace(/%%|%/g, (p) => { if (p === '%%') return '%'; const v = m[i++] ?? ''; return AMOUNT.test(v) ? v.replace(/[.,]/g, (c) => (c === ',' ? '.' : ',')) : dbMessage(v); });
   }
-  return message;
+  return null;
+}
+
+export function dbMessage(message: string): string {
+  if (uiLang() !== 'tr') return message;
+  const whole = known(message);
+  if (whole !== null || !message.includes(' · ')) return whole ?? message;
+  // A list ("Orders: 3 · Leave: 12") is translated part by part, but only when every part is known.
+  const parts = message.split(' · ').map(known);
+  return parts.every((x) => x !== null) ? parts.join(' · ') : message;
 }

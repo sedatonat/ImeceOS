@@ -33,8 +33,12 @@ const initials = (name: string) => {
 const tile = (on: boolean) => `relief-sm relative grid min-w-0 content-center justify-items-center gap-1 rounded-xl px-1 py-2.5 text-[12px] font-semibold !no-underline ${on ? 'bg-gold text-on-gold' : 'bg-surface text-gold hover:brightness-110'}`;
 const tileCount = (on: boolean) => `absolute left-1/2 top-1 ms-1 rounded-full px-1.5 text-[11px] font-bold ${on ? 'bg-canvas text-ink' : 'bg-gold text-on-gold'}`;
 
-export default function Sidebar({ groups, menus, stars: kept, app, apps, user, isAdmin, pending, lang, version, notif, msg }: { groups: SGroup[]; menus: Record<string, SGroup[]>; stars: string[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null; msg?: number | null }) {
+const DECIDE = '/app/approvals';
+
+export default function Sidebar({ groups: given, menus, stars: kept, app, apps, user, isAdmin, pending, lang, version, notif, msg, decide }: { groups: SGroup[]; menus: Record<string, SGroup[]>; stars: string[]; app: SApp; apps: SApp[]; user: { name: string; role: string }; isAdmin: boolean; pending?: number | null; lang: string; version: string; notif?: number | null; msg?: number | null; decide?: number | null }) {
   const path = usePathname();
+  // What waits for my decision has a line of its own above the menu, and only while there is something; then it does not stand in the menu a second time.
+  const groups = useMemo(() => (decide ? given.map((g) => ({ ...g, items: g.items.filter((it) => it.href !== DECIDE) })) : given), [given, decide]), inDecide = path === DECIDE;
   const router = useRouter();
   const sec = useSearchParams().get('sec');
   const [open, setOpen] = useState(true);
@@ -96,7 +100,7 @@ export default function Sidebar({ groups, menus, stars: kept, app, apps, user, i
   // The menu: own shortcuts, the lines used most, and the rest folded away. Task Management keeps its own order (starred and recent spaces).
   const [stars, setStars] = useState(kept);
   const [more, setMore] = useState(false);
-  const mine = useMemo(() => starLines(menus, stars), [menus, stars]);
+  const mine = useMemo(() => starLines(menus, stars).filter((it) => !decide || it.href !== DECIDE), [menus, stars, decide]);
   const { open: lines, rest } = useMemo(() => { const l = menuLines(groups); return app.key === 'gorev' ? { open: l, rest: [] } : foldMenu(l, mine.map((it) => it.href)); }, [groups, mine, app.key]);
   // The lit line is never below the edge of the list.
   const list = useRef<HTMLElement>(null);
@@ -174,6 +178,7 @@ export default function Sidebar({ groups, menus, stars: kept, app, apps, user, i
         {[...mine, ...lines.flatMap((g) => g.items), ...rest.filter(active)].map((it) => (
           <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active(it) ? 'rail-on bg-gold text-on-gold' : 'text-ink/90 hover:bg-surface-2/70'}`}><Ico n={it.icon} /></Link>))}
       </nav>
+      {!!decide && <Link href={DECIDE} title={tx('Waiting for my decision')} aria-label={`${tx('Waiting for my decision')}: ${decide}`} aria-current={inDecide ? 'page' : undefined} className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${inDecide ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.Stamp size={14} /><span aria-hidden className="absolute -end-1.5 -top-1.5 rounded-full bg-gold px-1 text-[10px] font-bold leading-4 text-on-gold">{decide > 99 ? '99+' : decide}</span></Link>}
       {tasks && <Link href="/app/tasks/my" title={tx('My to-dos')} aria-label={tx('My to-dos')} aria-current={inTodos ? 'page' : undefined} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${inTodos ? 'text-gold' : 'text-muted hover:text-ink'}`}><I.ListChecks size={14} /></Link>}
       {tasks && <Link href={tasks.home} title={tasks.name} aria-label={tasks.name} aria-current={inTasks ? 'page' : undefined} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border ${inTasks ? 'text-gold' : 'text-muted hover:text-ink'}`}><Ico n={tasks.icon} s={14} /></Link>}
       {chat}
@@ -238,8 +243,12 @@ export default function Sidebar({ groups, menus, stars: kept, app, apps, user, i
       </div>
       <nav ref={list} className="relative flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-gutter:stable]">
         <LiquidPill target=".rail-on" />
+        {!ql && !!decide && (
+          <Link href={DECIDE} aria-current={inDecide ? 'page' : undefined} className={`relief-sm mb-1 mt-2.5 flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold !no-underline ${inDecide ? 'bg-gold text-on-gold' : 'bg-surface text-gold hover:brightness-110'}`}>
+            <I.Stamp size={16} aria-hidden="true" /><span className="flex-1">{tx('Waiting for my decision')}</span><span className={`rounded-full px-1.5 text-[11px] font-bold tabular-nums ${inDecide ? 'bg-canvas text-ink' : 'bg-gold text-on-gold'}`}>{decide > 999 ? '999+' : decide}</span>
+          </Link>)}
         {!ql && mine.length > 0 && <div className="mt-2.5"><p className={head}>{tx('My shortcuts')}</p>{mine.map(row)}</div>}
-        {(ql ? groups : lines).map((g, gi) => {
+        {(ql ? given : lines).map((g, gi) => {
           const items = ql ? g.items.filter((it) => it.label.toLocaleLowerCase(loc).includes(ql)) : g.items;
           if (!items.length) return null;
           const shut = !ql && g.title && (closed[g.title] ?? !!g.fold);

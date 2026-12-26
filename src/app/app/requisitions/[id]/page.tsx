@@ -19,6 +19,7 @@ import { MR_LINE_EXTRA } from '@/lib/line-fields';
 import { procLookups } from '@/lib/lookups';
 import { Suspense } from 'react';
 import MrSupplyHint from '@/components/MrSupplyHint';
+import DecisionFacts from '@/components/DecisionFacts';
 import Elsewhere from './Elsewhere';
 import LessonsPanel from '@/components/LessonsPanel';
 import { supplyHits } from '@/lib/mr-supply';
@@ -275,6 +276,7 @@ importance (status actions first, then outputs). */}
               );
             })}
           </ol>
+          {(mr.status === 'waiting' || mr.status === 'draft') && !!lines?.length && <Suspense fallback={null}><DecisionFacts kind="mr" id={mr.id} /></Suspense>}
           {(mr.status === 'waiting') && next && (
             <form action={decide} className="mt-4 space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3"><p className="text-[12px] font-medium">{tx('Decide · {a}', { a: next ? roleLabel(next.role_name) : "" })}</p>
               <input type="hidden" name="mr_id" value={mr.id} />

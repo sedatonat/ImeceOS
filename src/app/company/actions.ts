@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { requireOrg } from '@/lib/org';
 import { str, bool } from '@/lib/form';
-import { fail } from '@/lib/fail';
+import { fail, ok } from '@/lib/fail';
+import { notNumber, parseMoney } from '@/lib/number';
 import { tx } from '@/lib/tx';
 
 // Permission is enforced in the database (0035). Here we only make the error readable.
@@ -65,8 +66,29 @@ export async function saveModules(f: FormData) {
   const { supabase, orgId } = await requireOrg();
   const { data: mods } = await supabase.from('modules').select('code').eq('is_core', false);
   const on = new Set(f.getAll('on').map(String));
-  const rows = (mods ?? []).map((m) => ({ org_id: orgId, module: m.code, enabled: on.has(m.code), level: bool(f, `detail:${m.code}`) ? 'detailed' : 'simple' }));
-  done(await supabase.from('org_modules').upsert(rows, { onConflict: 'org_id,module' }));
+  if (!on.size) fail(tx('Leave at least one module on.'));
+  done(await supabase.from('org_modules').upsert((mods ?? []).map((m) => ({ org_id: orgId, module: m.code, enabled: on.has(m.code) })), { onConflict: 'org_id,module' }));
+}
+
+/** Who approves: one person, the common steps, or own steps for one kind of document (0174). */
+export async function setApprovals(f: FormData) {
+  const { supabase } = await requireOrg();
+  const plan = f.get('common') ? 'roles' : str(f, 'plan'), from = f.getAll('from').map(String);
+  const steps = f.getAll('role').map((role, i) => ({ role: String(role), from: parseMoney(from[i]) ?? 0 }));
+  if (steps.some((x) => Number.isNaN(x.from))) fail(notNumber(from.find((x) => Number.isNaN(parseMoney(x)))));
+  const { data: n, error } = await supabase.rpc('approval_set', { p_plan: plan, p_type: str(f, 'kind'), p_steps: plan === 'own' ? steps : null });
+  if (error) fail(error);
+  revalidatePath('/company', 'layout');
+  ok(n ? tx('Saved. {n} waiting records follow the new steps.', { n }) : tx('Saved.'));
+}
+
+/** Puts the list "First steps" away for good. */
+export async function closeFirstSteps() {
+  const { supabase } = await requireActive();
+  const { data: org } = await supabase.rpc('current_org');
+  const { error } = await supabase.from('organizations').update({ first_steps: false }).eq('id', org).select('id');
+  if (error) fail(error);
+  revalidatePath('/app');
 }
 
 export async function addMember(f: FormData) {

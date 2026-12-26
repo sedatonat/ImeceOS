@@ -11,6 +11,7 @@ import { isLead } from '@/lib/apps';
 import { loadEff, modOfPath, PMODS } from '@/lib/perms';
 import { SDot } from '@/components/ui';
 import Today from '@/components/Today';
+import FirstSteps, { loadFirstSteps } from '@/components/FirstSteps';
 import { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database, Settings, ArrowRight, Workflow } from 'lucide-react';
 import { tx } from '@/lib/tx';
 
@@ -19,8 +20,10 @@ const IC: Record<string, any> = { Truck, Warehouse, ShoppingCart, KanbanSquare, 
 /** Module selection: first screen after sign-in. Modules enabled for the company and visible to the user; the last used one is highlighted. */
 export default async function Launcher({ searchParams }: { searchParams?: { modul?: string } }) {
   // At sign-in everyone sees the organization chart; module selection is reached with ?modul=1.
-  if (!searchParams?.modul) redirect('/app/organization');
+  // The administrator of a new company starts here, with the list of what to do first.
   const { supabase, user, profile } = await requireActive();
+  const first = await loadFirstSteps(supabase);
+  if (!searchParams?.modul) redirect(first ? '/app?modul=1' : '/app/organization');
   const [org, eff] = await Promise.all([orgApps(supabase), loadEff(supabase, user.id, profile.role)]);
   const hidden = eff.restricted ? PMODS.filter((m) => !eff.mod(m.key).view).map((m) => m.key) : [];
   const can = (a: (typeof APPS)[number]) => a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }));
@@ -34,6 +37,7 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
       <p className="kicker">{tx('Today')} · {fmtDate(new Date())}</p>
       <h1 className="mt-1 text-[26px] font-semibold">{hi}, {displayName(profile).split(' ')[0]}.</h1>
       <p className="mt-1 text-sm text-muted">{tx('First what is waiting for you, modules below.')}</p>
+      {first && <FirstSteps d={first} admin={profile.role === 'admin'} />}
       <Suspense fallback={<div className="mt-6 h-[74px] animate-pulse rounded-2xl bg-surface-2/60" />}><Today /></Suspense>
       <Suspense fallback={<div className="mt-6 h-[74px] animate-pulse rounded-2xl bg-surface-2/60" />}><Waiting allowed={list.map((a) => a.key)} /></Suspense>
       <div className="mt-6"><Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface-2/60" />}><Lobby shortcuts={SHORTCUTS.filter(([href]) => { const m = modOfPath(href); return !m || !hidden.includes(m.key); })} /></Suspense></div>
