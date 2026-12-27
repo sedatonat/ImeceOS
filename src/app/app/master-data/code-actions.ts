@@ -4,7 +4,12 @@ import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { audit } from '@/lib/audit';
 import { askForCode, codeStates, CODE_SOURCE, type CodeAnswer, type CodeRequest } from '@/lib/material-code';
+import { MASTERS } from '@/lib/master';
+import { readNumber } from '@/lib/form-number';
 import { tx } from '@/lib/tx';
+
+/** What a company writes next to a code. Code, name and status come from the site. */
+const OWN_FIELDS = new Set(['group_code', 'unit', 'min_stock_qty', 'size_info', 'color', 'supplier_part_no', 'official_unit', 'third_party_code', 'classification_1', 'classification_2']);
 
 type Client = Awaited<ReturnType<typeof requireActive>>['supabase'];
 /** The organisation, if the person may change stock codes in it. */
@@ -30,14 +35,24 @@ export async function requestCode(asked: CodeRequest): Promise<CodeAnswer & { ow
   return { ...answer, owned: !!own };
 }
 
+/** Writes a code the site gave, with what the company adds of its own. The site is asked once more, so that no other code gets in. */
 export async function saveRequestedCode(f: FormData) {
   const { supabase, user } = await requireActive();
   if (!(await mayChange(supabase))) fail(tx('You do not have permission for this action.'));
-  const code = text(f.get('code'), 7), description = text(f.get('description'), 300), unit = text(f.get('unit'), 10);
+  const code = text(f.get('code'), 7), description = text(f.get('description'), 300), unit = text(f.get('site_unit'), 10);
   if (!/^[0-9A-Z]{7}$/.test(code) || !description) fail(tx('The operation could not be completed.'));
+  const own: Record<string, string | number | null> = {};
+  for (const fd of MASTERS.find((m) => m.key === 'stok')!.fields.filter((x) => OWN_FIELDS.has(x.key))) {
+    const v = text(f.get(fd.key), 300);
+    if (v) own[fd.key] = fd.type === 'num' ? readNumber(v) : v;
+  }
+  const { states, error: silent } = await codeStates([code]);
+  if (!states) fail(silent);
+  const status = states.get(code);
+  if (status !== 'approved' && status !== 'draft') fail(tx('{code} is not a code of malzemekodu.com. Leave the code empty; it comes by itself.', { code }));
   // A unit this company does not use stays empty; the person chooses one on the form.
   const { data: known } = unit ? await supabase.from('units').select('code').eq('code', unit).maybeSingle() : { data: null };
-  const row = { code, description, unit: known ? unit : null, status: f.get('approved') ? 'approved' : 'draft', attributes: { source: CODE_SOURCE } };
+  const row = { code, description, unit: known ? unit : null, ...own, status, attributes: { source: CODE_SOURCE } };
   const { error } = await supabase.from('stock_codes').insert(row);
   if (error) fail(error);
   await audit(supabase, user, 'master_save', 'stock_codes', row);
