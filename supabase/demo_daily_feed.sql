@@ -3716,8 +3716,8 @@ CREATE OR REPLACE FUNCTION demo_feed.themes()
  LANGUAGE sql
  IMMUTABLE
 AS $function$
-  values (1, array['ST-84', 'ST-83'], 'Ortak alım: yangın dolabı ve vana'), (2, array['ST-75'], 'Ortak alım: yangın kapısı'), (3, array['ST-102', 'ST-121'], 'Ortak alım: enerji ve data kablosu'), (4, array['ST-141', 'ST-144', 'ST-143'], 'Ortak alım: baret, yelek ve bot'),
-    (5, array['ST-163', 'ST-154'], 'Ortak alım: elektrot ve kesme diski'), (6, array['ST-62', 'ST-63'], 'Ortak alım: alçıpan ve boya'), (7, array['ST-122'], 'Ortak alım: yangın dedektörü'), (8, array['ST-142', 'ST-145'], 'Ortak alım: emniyet kemeri ve söndürücü') $function$
+  values (1, array['N7GHYVL', 'EX0JEEG'], 'Ortak alım: yangın dolabı ve vana'), (2, array['YEWH8KH'], 'Ortak alım: yangın kapısı'), (3, array['0G88P8N', 'WL6LYDY'], 'Ortak alım: enerji ve data kablosu'), (4, array['VPNM3VE', 'F9GMWLX', '0TPPWRC'], 'Ortak alım: baret, yelek ve bot'),
+    (5, array['3G6FEFF', 'H8H2TDH'], 'Ortak alım: elektrot ve kesme diski'), (6, array['PP193NH', '4HTT9DT'], 'Ortak alım: alçıpan ve boya'), (7, array['KE98VWN'], 'Ortak alım: yangın dedektörü'), (8, array['XC1D66N', 'P975EX0'], 'Ortak alım: emniyet kemeri ve söndürücü') $function$
 ;
 
 -- Two or three sites of one country need the same material in the same weeks. The buyer lets their requisitions wait for each other and then asks once.
