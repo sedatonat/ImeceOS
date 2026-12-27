@@ -10,7 +10,7 @@ export default function PasswordForm() {
     e.preventDefault();
     if (pw.length < 8) return setMsg(tx('At least 8 characters.'));
     const { error } = await createClient().auth.updateUser({ password: pw });
-    setMsg(error ? error.message : tx('Password updated.'));
+    setMsg(!error ? tx('Password updated.') : /easy to guess/i.test(error.message) ? tx('This password is easy to guess or has leaked before. Choose another one.') : error.message);
     setPw('');
   }
   return (

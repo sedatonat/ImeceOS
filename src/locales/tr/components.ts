@@ -265,6 +265,7 @@ export const components: Record<string, string> = {
   'Your email is not confirmed yet. Check your inbox.': 'E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzu kontrol edin.',
   'An account with this email already exists. Sign in.': 'Bu e-posta ile zaten bir hesap var. Giriş yapın.',
   'Too many attempts. Try again in a few minutes.': 'Çok sık deneme yapıldı. Birkaç dakika sonra tekrar deneyin.',
+  'This password is easy to guess or has leaked before. Choose another one.': 'Bu şifre kolay tahmin ediliyor ya da daha önce sızmış. Başka bir şifre seçin.',
   'Sign-in with {name} is not enabled yet. Use email and password for now.': '{name} ile giriş henüz açılmadı. Şimdilik e-posta ve şifreyle kayıt olun.',
   'Sign-in with {name} is not enabled yet. Use email for now.': '{name} ile giriş henüz açılmadı. Şimdilik e-posta ile devam edin.',
   'I have read the {link}.': '{link} okudum.',

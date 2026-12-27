@@ -7,7 +7,9 @@ import { sendMail, mails } from '@/lib/mail';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/app';
+  // Only a path on this site: "@other.site" glued to the origin would send the visitor to another address.
+  const back = searchParams.get('next');
+  const next = back?.startsWith('/') && !back.startsWith('//') ? back : '/app';
   if (code) {
     const supabase = createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);

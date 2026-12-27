@@ -222,5 +222,6 @@ function translate(m: string) {
   if (/Email not confirmed/i.test(m)) return tx('Your email is not confirmed yet. Check your inbox.');
   if (/already registered/i.test(m)) return tx('An account with this email already exists. Sign in.');
   if (/rate limit/i.test(m)) return tx('Too many attempts. Try again in a few minutes.');
+  if (/easy to guess/i.test(m)) return tx('This password is easy to guess or has leaked before. Choose another one.');
   return m;
 }
