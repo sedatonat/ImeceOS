@@ -91,3 +91,16 @@ test('no page writes a stock code that the site did not give', () => {
   const save = readFileSync(new URL('../src/app/app/master-data/code-actions.ts', import.meta.url), 'utf8');
   assert.ok(save.indexOf('codeStates([code])') > 0 && save.indexOf('codeStates([code])') < save.indexOf(".insert(row)"));
 });
+
+test('a list of materials: the exact code alone, otherwise the codes that fit, nothing where details disagree', async () => {
+  const { matchLines } = await import('../src/lib/material-code.ts');
+  const of = (item, codes, match = 'full', conflicts = []) => ({ match, results: [{ code: 'EP2226', reading: { item, conflicts, codes: { items: codes } } }] });
+  const A = { code: '4E808FV', title: 'Kablo 3x2,5', unit: 'M' }, B = { code: 'MR4NRRM', title: 'Demir', unit: 'TNE' };
+  let a;
+  const [sent] = await withSite(200, { results: [of('4E808FV', [B, A]), of(null, [B, { code: '<b>', title: 'x' }]), of(null, [A], 'partial'), of(null, [A], 'full', ['x']), { match: 'none', results: [] }] }, async () => { a = await matchLines(['1', '2', '3', '4', '5']); });
+  assert.equal(sent.url, 'https://malzemekodu.com/api/v1/match');
+  assert.deepEqual(a.found.map((f) => [f.exact, f.codes.map((c) => c.code)]), [[true, ['4E808FV']], [false, ['MR4NRRM']], [false, []], [false, []], [false, []]]);
+  assert.equal(a.found[1].codes[0].unit, 'TON');
+  await withSite(429, {}, async () => assert.ok((await matchLines(['1'])).error));
+  await withSite(200, { results: [] }, async () => assert.ok((await matchLines(['1'])).error));
+});
