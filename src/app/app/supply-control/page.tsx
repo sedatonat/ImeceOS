@@ -10,7 +10,8 @@ import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 
 /** Supply control centre: five questions with counts; a click opens the list. */
-export default async function SupplyControl({ searchParams }: { searchParams: { all?: string; q?: string } }) {
+export default async function SupplyControl(props: { searchParams: Promise<{ all?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const qs = await supplyControl(supabase);
   const sel = qs.find((q) => q.key === searchParams.q) ?? qs.find((q) => q.rows.length) ?? qs[0];

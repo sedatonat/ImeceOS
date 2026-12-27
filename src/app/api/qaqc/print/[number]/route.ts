@@ -8,7 +8,8 @@ import { tx, uiLang, uiLocale } from '@/lib/tx';
 const e = (v: any) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** Inspection request / ITR printout: checklist, result boxes (A/B/C) and three-party signature fields. For sites that require wet signatures. */
-export async function GET(_: NextRequest, { params }: { params: { number: string } }) {
+export async function GET(_: NextRequest, props: { params: Promise<{ number: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
   if (!user) return new NextResponse(tx('No session'), { status: 401 });

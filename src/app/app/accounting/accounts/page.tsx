@@ -14,7 +14,8 @@ import { findWords } from '@/lib/find-words';
 type SP = { all?: string; tur?: string; q?: string; bakiye?: string; yeni?: string };
 
 /** Account cards: customer, vendor, subcontractor, staff. Balance and aging (0-30 / 31-60 / 61-90 / 90+). */
-export default async function Cariler({ searchParams: sp }: { searchParams: SP }) {
+export default async function Cariler(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.party) return <div><PageHead title={tx('Accounts')} /><NoAccess /></div>;

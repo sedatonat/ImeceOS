@@ -7,7 +7,9 @@ import { tx, uiLocale } from '@/lib/tx';
 export const dynamic = 'force-dynamic';
 
 /** Timeline (Jira): start → due date bars; items under an epic are indented. */
-export default async function SpaceTimeline({ params, searchParams }: { params: { key: string }; searchParams: { z?: string } }) {
+export default async function SpaceTimeline(props: { params: Promise<{ key: string }>; searchParams: Promise<{ z?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { cat, sp, items } = await spaceData(params.key);
   if (!cat.ok) return <NotInstalled />;
   const t = todayTR();

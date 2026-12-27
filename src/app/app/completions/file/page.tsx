@@ -20,7 +20,8 @@ import { DayLeft, kindOptions } from '../parts';
 type SP = { p?: string; sys?: string; t?: string; v?: string; id?: string; edit?: string; add?: string };
 
 /** The handover file: what our own records already prove, and the papers that somebody still has to bring. */
-export default async function HandoverFile({ searchParams: sp }: { searchParams: SP }) {
+export default async function HandoverFile(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const today = todayIst(), projects = await loadProjects(supabase), cur = projects.of(sp.p);
   const [papers, people, vendors, rights, systems, counts] = await Promise.all([loadPapers(supabase, cur?.id), loadPeople(supabase), loadVendors(supabase), loadRights(supabase, 'completions'), cur ? loadSystems(supabase, cur.id) : [], cur ? loadFileCounts(supabase, cur.id) : []]);

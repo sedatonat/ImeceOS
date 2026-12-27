@@ -18,7 +18,8 @@ type SP = { c?: string; new?: string; r?: string };
 type Named = { id: string; name: string };
 
 /** Everything that is entered once: the camp, its rooms, the prices and what was agreed with each firm. */
-export default async function CampSetup({ searchParams: sp }: { searchParams: SP }) {
+export default async function CampSetup(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const [camps, rights, vendors, people] = await Promise.all([loadCamps(supabase), loadRights(supabase, 'camp'), loadVendors(supabase), loadPeople(supabase)]);
   const can = rights.has('camp.setup.change'), cur = camps.of(sp.c) ?? camps.live[0], [rooms, firms, prices] = cur ? await Promise.all([loadRooms(supabase, cur.id), loadFirms(supabase, cur.id), loadPrices(supabase, cur.id)]) : [[], [], []];

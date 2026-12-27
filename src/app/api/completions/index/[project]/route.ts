@@ -11,7 +11,8 @@ import { METHOD_NAME, type Method } from '@/lib/welds';
 import { xlsx } from '@/lib/xlsx';
 
 /** The index of the handover file: every certificate, inspection, test, weld report, drawing and paper of a project in one list, system by system. Read with the caller's own rights. */
-export async function GET(_: NextRequest, { params }: { params: { project: string } }) {
+export async function GET(_: NextRequest, props: { params: Promise<{ project: string }> }) {
+  const params = await props.params;
   const s = createClient(), today = todayIst(), project = (await loadProjects(s)).of(params.project);
   if (!project) return new NextResponse(tx('Not found'), { status: 404 });
   const of = (table: string, cols: string, more: (q: any) => any = (q) => q) => fetchAll<any>(() => more(s.from(table).select(cols).eq('project_id', project.id)));

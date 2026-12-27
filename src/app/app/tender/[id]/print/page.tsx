@@ -8,7 +8,8 @@ import { tx } from '@/lib/tx';
 import PrintButton from '../../../reports/vendor-suggest/PrintButton';
 
 /** The offer as the client sees it: unit prices and amounts, what is not included. Our costs are not on it. */
-export default async function OfferPrint({ params }: { params: { id: string } }) {
+export default async function OfferPrint(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const t = await loadTender(supabase, params.id);
   if (!t) notFound();

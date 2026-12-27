@@ -10,7 +10,8 @@ import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
 
 /** Inter-warehouse transfer wizard: 1 warehouses + transferred by → 2 select items → 3 quantity + destination location → 4 approval. */
-export default async function Transfer({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+export default async function Transfer(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const g = (k: string) => (typeof searchParams[k] === 'string' ? (searchParams[k] as string) : '');
   const step = Number(g('adim') || 1);

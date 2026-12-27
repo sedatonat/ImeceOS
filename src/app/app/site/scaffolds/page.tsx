@@ -28,7 +28,8 @@ type SP = { all?: string; p?: string; t?: string; id?: string; tag?: string; edi
 const WEEKS = 8;
 
 /** Which scaffold may be used today, and which has to be looked at before anybody goes up. */
-export default async function Scaffolds({ searchParams: sp }: { searchParams: SP }) {
+export default async function Scaffolds(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, profile } = await requireActive(), today = todayIst(), from = addDays(today, -7 * WEEKS), [rows, checks, projects, vendors, rights] = await Promise.all([loadScaffolds(supabase, sp.p), loadChecks(supabase, addDays(from, -31)), loadProjects(supabase), loadVendors(supabase), loadRights(supabase, 'hse')]);
   const can = rights.has('hse.scaffolds.change'), url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ p: sp.p, t: sp.t, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/site/scaffolds${q ? `?${q}` : ''}`; };
   const tag = (x: Scaffold) => tagOf(x, today), up = rows.filter((x) => x.status !== 'gone').sort(byNeed(today)), late = up.filter((x) => tag(x) === 'late'), shut = up.filter((x) => tag(x) === 'closed'), open = up.filter((x) => ['open', 'today'].includes(tag(x))), build = up.filter((x) => tag(x) === 'building'), gone = rows.filter((x) => x.status === 'gone').sort((a, b) => b.gone_on!.localeCompare(a.gone_on!) || b.number.localeCompare(a.number, 'tr', { numeric: true }));

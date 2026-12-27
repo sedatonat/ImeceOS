@@ -3,7 +3,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
 /** Download e-document XML. Row rules apply: without view permission you get 404. ?gelen=1 → inbox. */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
   if (!user) return new NextResponse(tx('Sign-in required'), { status: 401 });

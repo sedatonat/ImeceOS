@@ -24,7 +24,8 @@ const TONE: Record<FirmState, Tone> = { none: 'muted', wait: 'muted', missing: '
 const LEGEND: [Tone, string][] = L([['ok', 'Declared'], ['muted', 'Not due yet'], ['warn', 'Too few people'], ['danger', 'Not declared or not paid']]);
 
 /** Who worked on our sites, who declared them and who paid the premiums. The main contractor answers for what the subcontractor leaves out. */
-export default async function FirmDeclarations({ searchParams: sp }: { searchParams: SP }) {
+export default async function FirmDeclarations(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'payroll'), head = <><PageHead title={tx('Subcontractor social security')} kicker={tx('Türkiye · the main contractor answers for unpaid premiums')} /></>;
   if (!rights.has('payroll.declarations.view')) return <div>{head}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('You cannot see the declarations')} text={tx('This page needs the right “Social security declarations and minimum labour: see”.')} /></div></div></div>;
   const from = addMonths(today.slice(0, 7), -6), months = Array.from({ length: 6 }, (_, i) => addMonths(from, i)), [seen, all, vendors, projects, { day }] = await Promise.all([loadFirmMonths(supabase, from), loadDeclarations(supabase, { from }), loadVendors(supabase), loadProjects(supabase), loadDeclareDay(supabase)]);

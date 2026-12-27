@@ -23,7 +23,8 @@ type SP = { p?: string; d?: string };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Every morning: did the work that was finished yesterday take the hours it should have taken? One figure per crew, written with the daily report. */
-export default async function ResultPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function ResultPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), projects = await loadProjects(supabase), project = projects.of(sp.p);
   const day = sp.d && DAY.test(sp.d) && sp.d <= today ? sp.d : await lastSiteDay(supabase, today, project?.id);
   const Head = ({ children }: { children?: React.ReactNode }) => <PageTitle title={day === addDays(today, -1) ? tx('Yesterday\'s result') : tx('The result of {d}', { d: fmtDay(day) })} sub={tx('Hours the finished work should have taken, against the hours that were spent')}>
@@ -31,7 +32,7 @@ export default async function ResultPage({ searchParams: sp }: { searchParams: S
   return project ? <Site {...{ supabase, project, day, today, Head }} /> : <All {...{ supabase, projects, day, Head }} />;
 }
 
-type HeadType = (p: { children?: React.ReactNode }) => JSX.Element;
+type HeadType = (p: { children?: React.ReactNode }) => React.JSX.Element;
 type Client = Awaited<ReturnType<typeof requireActive>>['supabase'];
 
 async function All({ supabase, projects, day, Head }: { supabase: Client; projects: Awaited<ReturnType<typeof loadProjects>>; day: string; Head: HeadType }) {

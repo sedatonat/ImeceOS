@@ -15,7 +15,8 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Direct costs (Procore Direct Costs): cost without a contract — payroll, expense, cash, internal hire, journal adjustment. */
-export default async function Dogrudan({ searchParams }: { searchParams: { all?: string; p?: string; durum?: string; tur?: string; mesaj?: string; id?: string } }) {
+export default async function Dogrudan(props: { searchParams: Promise<{ all?: string; p?: string; durum?: string; tur?: string; mesaj?: string; id?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['fin_direct_costs:create', 'fin_direct_costs']);
   // A link from a journal entry names the record: open its project and show that one line.

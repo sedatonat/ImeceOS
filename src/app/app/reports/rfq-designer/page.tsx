@@ -14,7 +14,8 @@ type SP = Record<string, string | string[] | undefined>;
 const PREVIEW = 100;
 
 /** RFQ report designer: ready templates, fields, complex filter, grouping, preview, save and create. */
-export default async function RfqDesigner({ searchParams }: { searchParams: SP }) {
+export default async function RfqDesigner(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const one = (k: string) => [searchParams[k] ?? []].flat()[0] ?? '';
   const [{ data: templates }, { data: org }] = await Promise.all([supabase.from('rfq_report_templates').select('*').order('label'), supabase.rpc('current_org')]);

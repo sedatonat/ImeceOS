@@ -14,7 +14,8 @@ import { reorganize } from '../ext-actions';
 import { findWords } from '@/lib/find-words';
 
 /** Inventory reorganization: move stock to another location of the same warehouse, or correct its lot / expiry date. */
-export default async function Reorganize({ searchParams }: { searchParams: { all?: string; depo?: string; q?: string } }) {
+export default async function Reorganize(props: { searchParams: Promise<{ all?: string; depo?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['stock_docs:create']);
   const q = (searchParams.q ?? '').replace(/[%,()*\\]/g, '').trim();

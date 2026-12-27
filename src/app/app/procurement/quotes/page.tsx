@@ -7,7 +7,8 @@ import CoiBox from '../../rfq/[id]/CoiBox';
 import QuoteComparison, { type RfqOption } from './QuoteComparison';
 
 /** One RFQ at a time: items in rows, bidders in columns, all prices in USD. */
-export default async function Page({ searchParams }: { searchParams: { rfq?: string } }) {
+export default async function Page(props: { searchParams: Promise<{ rfq?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const cols = 'id, number, title, status, due_date, project_id';
   const [{ data: open }, { data: past }, { data: projects }] = await Promise.all([

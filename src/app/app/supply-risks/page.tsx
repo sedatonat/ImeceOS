@@ -17,7 +17,8 @@ const LVL = (s: number) => ({ high: tx('High'), medium: tx('Medium'), low: tx('L
 const CELL = { high: 'bg-danger/25', medium: 'bg-warn/25', low: 'bg-ok/20' } as const;
 
 /** Supply risk register: list, 5×5 heat map and form. Opened from the single-source alert with the package filled in. */
-export default async function SupplyRisks({ searchParams }: { searchParams: { all?: string; durum?: string; kat?: string; q?: string; id?: string; new?: string; schedule?: string; category?: string; p?: string; i?: string } }) {
+export default async function SupplyRisks(props: { searchParams: Promise<{ all?: string; durum?: string; kat?: string; q?: string; id?: string; new?: string; schedule?: string; category?: string; p?: string; i?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: can }, { data: projects }, { data: vendors }, { data: pos }, { data: pkgs }, { data: people }] = await Promise.all([

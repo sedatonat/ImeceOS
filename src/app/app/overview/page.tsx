@@ -40,7 +40,8 @@ function Gauge({ v, label, sub }: { v: number; label: string; sub: string }) {
   );
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: { p?: string } }) {
+export default async function Dashboard(props: { searchParams: Promise<{ p?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, profile } = await requireActive();
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no');
   const prj = projects?.find((p) => p.id === searchParams.p) ?? projects?.[0];

@@ -27,7 +27,8 @@ import { chargeMeters, dropMeter, dropMeterBill, dropReading, readMeters, saveMe
 type SP = { p?: string; m?: string; id?: string; f?: string; new?: string };
 
 /** Power, water and gas of a site: what the supplier's meter shows, who stands behind it, what each firm pays, and what nobody accounts for. */
-export default async function Meters({ searchParams: sp }: { searchParams: SP }) {
+export default async function Meters(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), month = /^\d{4}-\d{2}$/.test(sp.m ?? '') ? `${sp.m}-01` : addMonths(monthOf(today), -1), over = lastDay(month) < today;
   const [meters, uses, now, projects, camps, rights] = await Promise.all([loadMeters(supabase), loadMeterMonth(supabase, month), loadMeterMonth(supabase, monthOf(today)), loadProjects(supabase), loadCamps(supabase), loadRights(supabase, 'camp')]);
   const sees = rights.has('camp.charges.view'), money = rights.has('camp.charges.change'), setup = rights.has('camp.setup.change'), reads = rights.has('camp.meters.change'), last = new Map(now.map((u) => [u.meter_id, u])), of = new Map(uses.map((u) => [u.meter_id, u]));

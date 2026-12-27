@@ -18,7 +18,9 @@ import { tx, L, sys } from '@/lib/tx';
 export const dynamic = 'force-dynamic';
 
 /** Task detail (Jira issue view): key + linked record chip + status transitions on top; description, approval, subtasks, checklist, links, activity in the middle; ERP and fields on the right. */
-export default async function ItemView({ params, searchParams }: { params: { key: string }; searchParams: { ok?: string; err?: string; tab?: string } }) {
+export default async function ItemView(props: { params: Promise<{ key: string }>; searchParams: Promise<{ ok?: string; err?: string; tab?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user, profile } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

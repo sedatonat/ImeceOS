@@ -24,7 +24,7 @@ const builtAt = () => process.env.NEXT_PUBLIC_BUILD_TIME
  * The client (ShellFrame) decides which menu to show from the address bar,
  * so moving from the module picker into a module brings up its menu at once.
  */
-export default function Shell({
+export default async function Shell({
   profile,
   counts,
   children,
@@ -42,7 +42,7 @@ export default function Shell({
   last?: string | null;
   enabled?: string[];
 }) {
-  const lang = getLang();
+  const lang = await getLang();
   const role = tx(profile.role === 'admin' ? 'Admin' : profile.role === 'manager' ? 'Manager' : 'Standard user');
   const meta = (a: (typeof APPS)[number]): SApp => ({ key: a.key, name: a.name, icon: a.icon, tone: a.tone, home: a.home, group: a.group ? APP_GROUPS[a.group]?.name : undefined, lead: isLead(a) });
 
@@ -72,7 +72,7 @@ export default function Shell({
       version={tx('Version v{v} · {built}', { v: `${ver}${sha ? `·${sha}` : ''}`, built: builtAt() })}
       last={last}
       orgName={orgName}
-      intro={!cookies().get('liq')}
+      intro={!(await cookies()).get('liq')}
       banner={<>{profile.read_only && <p role="status" className="border-b border-border bg-surface-2 px-4 py-1.5 text-center text-[12px] text-gold">{tx('Read-only trial account: you can see everything, but you cannot add or change data.')}</p>}{/* Answers to a save stay in sight while scrolling: below the bar of the phone (57 px), above the bars of single modules. */}<div className="sticky top-[57px] z-[35] bg-canvas md:top-0"><Suspense fallback={null}><Answers /><FormKeeper /><HalfForms user={profile.id} /></Suspense></div><Suspense fallback={null}><OrgBar /></Suspense></>}
     >
       {children}

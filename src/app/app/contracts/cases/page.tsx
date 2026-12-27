@@ -21,7 +21,8 @@ const RISK: Record<string, [string, Tone]> = L({ low: ['Low', 'ok'], medium: ['M
 const DONE: Record<string, Tone> = { won: 'ok', settled: 'gold', lost: 'danger', closed: 'muted', open: 'gold' };
 
 /** Disputes, lawsuits and enforcement files: next date, amount at stake, what has been set aside. Only people with the permission see this page. */
-export default async function Cases({ searchParams }: { searchParams: { all?: string; tab?: string; id?: string; new?: string } }) {
+export default async function Cases(props: { searchParams: Promise<{ all?: string; tab?: string; id?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), { data: org } = await supabase.rpc('current_org');
   const [{ data }, projects, people, { data: sees }, { data: can }, { data: steps }] = await Promise.all([
     fetchAll<any>(() => supabase.from('ct_cases').select('*')), loadProjectNames(supabase), loadPeople(supabase),

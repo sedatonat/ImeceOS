@@ -16,7 +16,8 @@ type SP = { id?: string; q?: string; s?: string; p?: string; t?: string; v?: str
 
 /** Work permit (PTW): the list comes from the common register screen; the record panel is here because
  *  the permit is linked to an approved risk assessment (JSA), closer and time are recorded, conflicting permits are flagged. */
-export default async function Izin({ searchParams: sp }: { searchParams: SP }) {
+export default async function Izin(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const r = regByKey('izin')!;
   const { supabase, user, profile } = await requireActive();
   const may = await canWrite(supabase, ['work_permits', 'work_permits:create']);
@@ -35,7 +36,7 @@ export default async function Izin({ searchParams: sp }: { searchParams: SP }) {
 
   return (
     <>
-      <Register params={{ reg: 'izin' }} searchParams={listSp} />
+      <Register params={Promise.resolve({ reg: 'izin' })} searchParams={Promise.resolve(listSp)} />
       <div className="space-y-4 px-4 pb-6 sm:px-6">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <Link href="/app/site/permits/risk" className="btn-ghost"><ClipboardList size={15} />{tx('Risk assessments (JSA)')}</Link>

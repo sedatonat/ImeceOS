@@ -13,7 +13,8 @@ import PrintButton from '../../vendor-suggest/PrintButton';
 const EVENTS: Record<string, () => string> = { lti: () => tx('accidents with lost days'), medical: () => tx('accidents with medical treatment'), first_aid: () => tx('first aid cases'), near_miss: () => tx('near misses'), property: () => tx('cases of damage'), observation: () => tx('observations') };
 
 /** One sheet for the table: the agenda of a meeting, or a single decision with its signature lines. */
-export default async function BoardSheet({ searchParams: sp }: { searchParams: { m?: string; d?: string } }) {
+export default async function BoardSheet(props: { searchParams: Promise<{ m?: string; d?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [boards, meetings, { list, signs }, people, { data: org }] = await Promise.all([loadBoards(supabase), loadMeetings(supabase), loadDecisions(supabase), loadPeople(supabase), supabase.from('organizations').select('name').limit(1).maybeSingle()]);
   const decision = sp.d ? list.find((d) => d.id === sp.d) : undefined, meeting = meetings.find((m) => m.id === (decision?.meeting_id ?? sp.m)), board = boards.find((b) => b.id === (decision?.board_id ?? meeting?.board_id));

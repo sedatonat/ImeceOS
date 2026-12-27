@@ -12,7 +12,8 @@ import { findWords } from '@/lib/find-words';
 const F: [string, string][] = L([['bana', 'Assigned to me'], ['ekip', 'My crews'], ['acik', 'Open'], ['gecikmis', 'Running late'], ['taslak', 'Drafts'], ['tum', 'All']]);
 
 /** NCR list + "Start with QR". The list is filtered by assignee (person / crew) and stage. */
-export default async function NcrList({ searchParams }: { searchParams: { f?: string; q?: string; p?: string; v?: string } }) {
+export default async function NcrList(props: { searchParams: Promise<{ f?: string; q?: string; p?: string; v?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const f = F.some(([k]) => k === searchParams.f) ? searchParams.f! : 'acik';
   const today = todayIst();

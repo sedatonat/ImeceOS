@@ -28,7 +28,8 @@ type SP = { all?: string; p?: string; t?: string; id?: string; new?: string; edi
 const CURRENCIES = ['TRY', 'USD', 'EUR', 'RUB', 'IQD'];
 
 /** Damages an insurer pays for: told in time, with the papers he asks for, until the money is there. */
-export default async function Damages({ searchParams: sp }: { searchParams: SP }) {
+export default async function Damages(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'contracts'), every = rights.has('contracts.damages.change'), add = every || rights.has('contracts.damages.create');
   // Whoever is in charge of a file carries it on, also without the general permission
   const may = (d: Damage) => every || (add && d.owner_id === user.id);
@@ -127,7 +128,7 @@ export default async function Damages({ searchParams: sp }: { searchParams: SP }
         </div>
       </SidePanel>);
   }
-  type Hid = (p: { kind?: string }) => JSX.Element;
+  type Hid = (p: { kind?: string }) => React.JSX.Element;
   /** The step that comes next on this file: one form, already on the right thing. */
   function NextForm({ l, box, hidden: Hidden }: { l: Look; box: string; hidden: Hid }) {
     const d = l.d, expect = l.money.expect, set = l.next === 'papers' || l.next === 'claim' ? ['claimed', 'expert', 'offered', 'advance', 'refused'] : l.next === 'wait' ? ['offered', 'expert', 'advance', 'paid', 'refused', 'claimed'] : l.next === 'offer' ? ['paid', 'advance', 'offered', 'claimed', 'refused'] : ['open'];

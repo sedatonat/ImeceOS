@@ -24,7 +24,8 @@ import { only } from '@/lib/only';
 type SP = { all?: string; p?: string; t?: string; k?: string; id?: string; new?: string; edit?: string };
 
 /** What the people next door complain about, who answers, and whether the same trouble comes back. */
-export default async function Complaints({ searchParams: sp }: { searchParams: SP }) {
+export default async function Complaints(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst(), [rights, projects, rows, people, { data: again }] = await Promise.all([loadRights(supabase, 'land'), loadProjects(supabase), loadComplaints(supabase, sp.p), loadPeople(supabase), supabase.from('la_complaint_steps').select('complaint_id').eq('kind', 'again').order('id').limit(5000)]);
   const can = rights.has('land.complaints.change'), add = can || rights.has('land.complaints.create'), sees = rights.has('land.records.view'), url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ p: sp.p, t: sp.t, k: sp.k, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/land/complaints${q ? `?${q}` : ''}`; };
   const from = addDays(today, -90), kinds = byTrouble(rows, from), list = sp.k ? rows.filter((c) => c.kind === sp.k) : rows, wait = list.filter((c) => c.state === 'open').sort((a, b) => a.answer_by.localeCompare(b.answer_by) || a.number.localeCompare(b.number)), answered = list.filter((c) => c.state === 'answered'), closed = list.filter((c) => c.state === 'closed'), late = wait.filter((c) => waitsLong(c, today)), rate = answerRate(rows, addDays(today, -180), today), back = new Set((again ?? []).map((x) => x.complaint_id as string)), twice = rows.filter((c) => back.has(c.id));

@@ -20,7 +20,9 @@ const LINK_HREF: Record<string, (r: string) => string> = {
 };
 
 /** Mail view (Aconex): thread on the left, the mail on the right: type, subject, sender / recipients / status, attributes, details, body, attachments. */
-export default async function MailView({ params, searchParams }: { params: { id: string }; searchParams: { ok?: string } }) {
+export default async function MailView(props: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase: s, user, org } = await dccPage();
   const { data: m } = await s.from('dc_mail').select(`${MAIL_SEL}, body, is_response, closed_by`).eq('id', params.id).maybeSingle<any>();
   if (!m) notFound();

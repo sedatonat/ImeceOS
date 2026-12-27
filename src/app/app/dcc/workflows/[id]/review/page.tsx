@@ -12,7 +12,9 @@ import Picker from '../../../Picker';
 import { submitReview, delegate, addComment } from '../../../wf-actions';
 
 /** Document review · list view (Aconex "Document Review (List Mode) - WF-000068 : Step"): outcome and comment for each document; submit the selected ones. */
-export default async function ReviewList({ params, searchParams: sp }: { params: { id: string }; searchParams: { step?: string; tab?: string } }) {
+export default async function ReviewList(props: { params: Promise<{ id: string }>; searchParams: Promise<{ step?: string; tab?: string }> }) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   const { supabase: s, user, org } = await dccPage();
   const { data: w } = await s.from('dc_reviews').select('id, number, title, note, project_id, review_set_id, status, outcome_rule').eq('id', params.id).maybeSingle();
   if (!w) notFound();

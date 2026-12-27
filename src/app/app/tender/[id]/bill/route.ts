@@ -6,7 +6,8 @@ import { xlsx } from '@/lib/xlsx';
 import { tx } from '@/lib/tx';
 
 /** The offer as an Excel file: what the client sees, without our costs. */
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return new NextResponse(tx('No session'), { status: 401 });

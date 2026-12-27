@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
  * Internal rent (Viewpoint Vista "Equipment Revenue"): the department rents equipment to the project, posted to project cost by WPS + cost code.
  * Calculated as draft, checked, finalised; a finalised period is not recalculated.
  */
-export default async function Charges({ searchParams: sp }: { searchParams: { p?: string; pj?: string; by?: string; ok?: string; err?: string } }) {
+export default async function Charges(props: { searchParams: Promise<{ p?: string; pj?: string; by?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;

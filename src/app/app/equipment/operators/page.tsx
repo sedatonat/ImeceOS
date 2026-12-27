@@ -13,7 +13,8 @@ import { addOperator, toggleOperator } from '../actions';
 export const dynamic = 'force-dynamic';
 
 /** Operators: certificate type, number, expiry, classes allowed. Certificate / class fit is checked at usage entry (ToolWatch certification management). */
-export default async function Operators({ searchParams: sp }: { searchParams: { all?: string; ok?: string; err?: string } }) {
+export default async function Operators(props: { searchParams: Promise<{ all?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['@equipment']);
   const L = await lookups(supabase);

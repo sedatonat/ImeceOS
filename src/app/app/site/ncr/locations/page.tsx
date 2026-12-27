@@ -10,7 +10,8 @@ import PlanUpload from './PlanUpload';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Location tree (Block › Floor › Room), QR labels and floor plans. */
-export default async function Lokasyonlar({ searchParams }: { searchParams: { p?: string } }) {
+export default async function Lokasyonlar(props: { searchParams: Promise<{ p?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['site_locations', 'site_plans']);
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');

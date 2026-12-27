@@ -19,7 +19,8 @@ type SP = { p?: string; s?: string; sekme?: string; f?: string; q?: string };
 const F = L<[string, string][]>([['', 'All'], ['todo', 'Not started'], ['wip', 'Underway (schedule)'], ['done', 'Done'], ['late', 'Overdue'], ['crit', 'Critical path']]);
 
 /** Simple work schedule: WBS / activity, dependencies, critical path, Gantt, baseline, weekly progress, S-curve, earned value, import. */
-export default async function Planlama({ searchParams: sp }: { searchParams: SP }) {
+export default async function Planlama(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: orgId } = await supabase.rpc('current_org');
   const perm = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: orgId, p_key: k })).data;

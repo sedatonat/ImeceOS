@@ -8,7 +8,8 @@ import { RUN_ST, tl } from './nav';
 import { tx } from '@/lib/tx';
 
 /** Payroll periods: open, calculate, approve. An approved period cannot be changed. */
-export default async function Payroll({ searchParams }: { searchParams: { durum?: string } }) {
+export default async function Payroll(props: { searchParams: Promise<{ durum?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;

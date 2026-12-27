@@ -10,7 +10,8 @@ import { transferDebit } from '../ext-actions';
 import { todayIst } from '@/lib/day';
 
 /** Custody transfer: 1 from whom to whom → 2 which items. */
-export default async function DebitTransfer({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function DebitTransfer(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const g = (k: string) => searchParams[k] ?? '';
   const next = g('adim') === '2' && g('from_user') && g('to_user');

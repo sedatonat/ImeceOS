@@ -21,7 +21,8 @@ type SP = { p?: string; m?: string; edit?: string; all?: string };
 const Diff = ({ n, small = 2 }: { n: number; small?: number }) => <span className={`tabular-nums ${Math.abs(n) <= small ? 'text-muted' : n > 0 ? 'font-semibold text-danger' : 'text-ok'}`}>{n > 0 ? `+${fmtNum(n, 0)}` : fmtNum(n, 0)}</span>;
 
 /** How many people of each trade a site needs in the coming months, against the timesheets of today. Before hiring it shows who becomes free elsewhere. */
-export default async function Headcount({ searchParams: sp }: { searchParams: SP }) {
+export default async function Headcount(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), first = monthOf(today), back2 = addMonths(first, -2);
   const [projects, plan, board, rights, country] = await Promise.all([loadProjects(supabase), loadPlan(supabase, back2), loadBoard(supabase, back2), loadRights(supabase, 'hr'), loadCountries(supabase)]);

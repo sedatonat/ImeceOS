@@ -17,7 +17,8 @@ import { findWords } from '@/lib/find-words';
 type SP = { all?: string; durum?: string; q?: string; yeni?: string; kopya?: string };
 
 /** Sales invoices: from a client progress payment or manual. An issued invoice writes the 120 / 600 / 391 entry automatically. */
-export default async function Satis({ searchParams: sp }: { searchParams: SP }) {
+export default async function Satis(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.sales) return <div><PageHead title={tx('Sales invoices')} /><NoAccess /></div>;

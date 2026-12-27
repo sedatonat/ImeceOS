@@ -50,7 +50,9 @@ async function delLineOk(f: FormData) { 'use server'; await withOk(() => removeP
 
 const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', suspended: 'bg-danger' };
 
-export default async function PoDetail({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | undefined> }) {
+export default async function PoDetail(props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['po_pack_items']);
   const { data: po } = await supabase.from('po').select('*, vendors(name), projects(job_no, name)').eq('id', params.id).maybeSingle();

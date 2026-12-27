@@ -15,7 +15,8 @@ const SHOW = 12, SPAN = 90;
 const DOT: Record<Bucket, string> = { late: 'bg-danger', week: 'bg-danger', month: 'bg-warn', later: 'bg-gold' };
 
 /** Every date that costs a right, money or a permission when it is missed: a 90 day view and the list with what is lost. */
-export default async function Desk({ searchParams }: { searchParams: { p?: string; kind?: string; all?: string } }) {
+export default async function Desk(props: { searchParams: Promise<{ p?: string; kind?: string; all?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['contracts.instructions.change']);
   const today = todayIst();

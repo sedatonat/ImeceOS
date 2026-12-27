@@ -17,7 +17,8 @@ import { findWords } from '@/lib/find-words';
 
 const FILTERS = [['prj', 'job_no'], ['voyage', 'voyage_name'], ['vendor', 'vendor_name'], ['order', 'po_number']] as const;
 
-export default async function Sevkiyat({ searchParams }: { searchParams: { all?: string; po?: string; durum?: string; q?: string; yeni?: string; voyage?: string; vendor?: string; order?: string; prj?: string } }) {
+export default async function Sevkiyat(props: { searchParams: Promise<{ all?: string; po?: string; durum?: string; q?: string; yeni?: string; voyage?: string; vendor?: string; order?: string; prj?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['shipments:create', 'shipments:create']);
   let q = supabase.from('v_shipment_list').select('*').order('created_at', { ascending: false }).limit(300);

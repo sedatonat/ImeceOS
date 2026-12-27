@@ -14,7 +14,8 @@ import { loadSubs } from '@/lib/handed-server';
 
 async function createOk(f: FormData) { 'use server'; await withOk(() => createStockDoc(f), tx('Warehouse document created.')); }
 
-export default async function YeniBelge({ searchParams }: { searchParams: { tur?: string; sevkiyat?: string; q?: string } }) {
+export default async function YeniBelge(props: { searchParams: Promise<{ tur?: string; sevkiyat?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, profile } = await requireActive();
   const may = await canWrite(supabase, ['stock_docs:create']);
   const t = DOC[searchParams.tur ?? ''] ? searchParams.tur! : 'receipt';

@@ -21,7 +21,8 @@ const Rows = ({ list, name, value }: { list: Won[]; name: (k: string) => string;
 );
 
 /** Closed tenders: where we win, why we lose, how far the price was, and what was learned. */
-export default async function Results({ searchParams }: { searchParams: { all?: string; y?: string; f?: string } }) {
+export default async function Results(props: { searchParams: Promise<{ all?: string; y?: string; f?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const [all, can, rate] = await Promise.all([loadTenders(supabase), tenderRights(supabase), rateFn(supabase)]);
   if (!can.sees) return <div><PageTitle title={tx('Results')} /><div className="p-4 sm:p-6"><div className="card"><Empty title={tx('This page requires price permission')} text={tx('Because it contains bid amounts, it is closed to those without the “See prices and amounts” permission.')} /></div></div></div>;

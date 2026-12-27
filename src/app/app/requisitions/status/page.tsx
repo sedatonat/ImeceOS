@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
 const LIMIT = 300;
 
 /** MR line status list (M58): every requisition line with its stage from MR to issue. Tabs = stage; chips = project, buyer, critical. */
-export default async function MrLineStatus({ searchParams }: { searchParams: MrStatusFilter }) {
+export default async function MrLineStatus(props: { searchParams: Promise<MrStatusFilter> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const f = searchParams;
   const cur = f.durum ?? 'open';

@@ -21,7 +21,8 @@ import { RISK_MOVE, RISK_TONE, daysText, signed } from './parts';
 type SP = { since?: string; p?: string };
 
 /** Between two meetings: what moved in every project, with the reason one click away. */
-export default async function Changes({ searchParams: sp }: { searchParams: SP }) {
+export default async function Changes(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst(), back = lookBacks(today);
   const [projects, people, rights, fx, costs] = await Promise.all([loadProjects(supabase), loadPeople(supabase), loadRights(supabase, 'rapor'), fxTo(supabase, 'TRY'), loadCostRecords(supabase, addDays(today, -420).slice(0, 7))]);
   const since = back.includes(sp.since ?? '') ? sp.since! : startDay(today, costs);

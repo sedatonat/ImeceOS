@@ -15,7 +15,8 @@ const I = (v: number | null) => (v === null ? '—' : fmtNum(v, 2));
 const A = (v: number | null) => (v === null ? '—' : N0(v));
 
 /** Earned value per cost code / WPS: BAC, PV, EV, AC, CPI, SPI, CV, SV, EAC, ETC, TCPI. Alert when CPI is below the project threshold. */
-export default async function EarnedValue({ searchParams }: { searchParams: { p?: string; pb?: string; m?: string } }) {
+export default async function EarnedValue(props: { searchParams: Promise<{ p?: string; pb?: string; m?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['fin_settings']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);

@@ -13,7 +13,8 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Shipment exception log: delays, damage, short/over, wrong item, customs hold, documents, per shipment or order. */
-export default async function ShipmentExceptions({ searchParams }: { searchParams: { all?: string; t?: string; q?: string; tur?: string; id?: string; shipment?: string } }) {
+export default async function ShipmentExceptions(props: { searchParams: Promise<{ all?: string; t?: string; q?: string; tur?: string; id?: string; shipment?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: can }, { data: ships }, { data: pos }, { data: people }] = await Promise.all([

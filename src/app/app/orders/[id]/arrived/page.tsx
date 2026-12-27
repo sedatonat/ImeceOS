@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
 import { receiveOrder } from '../../../warehouse/actions';
 
 /** The goods of an order are here: how much of each line came, into which warehouse. Everything that is still open stands filled in. */
-export default async function Arrived({ params }: { params: { id: string } }) {
+export default async function Arrived(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, profile } = await requireActive();
   const { data: po } = await supabase.from('po').select('id, number, title, status, project_id, vendors(name)').eq('id', params.id).maybeSingle();
   if (!po) notFound();

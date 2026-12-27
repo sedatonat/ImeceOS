@@ -26,7 +26,8 @@ const TONE: Record<SubState, Tone> = { missed: 'danger', decide: 'warn', ends: '
 const STATE = L({ missed: 'Too late to cancel', decide: 'Decide now', ends: 'Runs out soon', set: 'Decided', calm: 'Nothing to do' }) as Record<SubState, string>;
 
 /** Software paid every month or year: who has a seat, who does not use it, and the last day to say no. */
-export default async function Subscriptions({ searchParams: sp }: { searchParams: SP }) {
+export default async function Subscriptions(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'it');
   const can = rights.has('it.subs.change'), head = <PageTitle title={tx('Subscriptions')} sub={tx('Software paid every month or year: who has a seat, who does not use it, and the last day to cancel')}>{can && <Link href="/app/it/subscriptions?new=1" scroll={false} className="btn-ghost">{tx('New subscription')}</Link>}</PageTitle>;
   if (!rights.has('it.subs.view')) return <div>{head}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('Prices and seats are not shown to you')} text={tx('That needs the right “Subscriptions: see seats and cost”.')} /></div></div></div>;

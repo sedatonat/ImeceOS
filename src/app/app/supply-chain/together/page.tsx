@@ -20,7 +20,8 @@ type SP = { v?: string; code?: string };
 const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0), DAYS = 180;
 
 /** The same material on the requisitions of several sites: ask for one price, or use the best offer for all. */
-export default async function BuyTogether({ searchParams: sp }: { searchParams: SP }) {
+export default async function BuyTogether(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [{ groups, site, skips }, apart, rights] = await Promise.all([loadTogether(supabase), loadApart(supabase, DAYS), loadRights(supabase, 'procurement')]);
   const aside = (g: Together) => (skips.get(g.code)?.until ?? '') >= today, can = rights.has('procurement.rfq.create'), live = groups.filter((g) => !aside(g)), of: Record<string, Together[]> = { free: live.filter((g) => g.kind === 'free'), asked: live.filter((g) => g.kind === 'asked').sort((a, b) => Number(b.gaps.length > 0) - Number(a.gaps.length > 0)), aside: groups.filter(aside) };

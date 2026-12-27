@@ -11,7 +11,8 @@ const SHEET = 'body{padding:4mm}h1{font-size:16pt;margin:0 0 2mm}p{font-size:10p
 const page = (title: string, body: string, css: string) => new Response(`<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${title}</title><style>@page{margin:8mm}body{font-family:Arial,sans-serif;margin:0}${css}</style></head><body onload="print()">${body}</body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 
 /** QR labels: PO no + item no + inventory no (stuck on the material; scanned at counting and issue). */
-export async function GET(req: Request, { params }: { params: { type: string; id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ type: string; id: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
   if (!user) return new Response(tx('No session'), { status: 401 });

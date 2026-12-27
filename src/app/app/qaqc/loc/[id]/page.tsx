@@ -12,7 +12,8 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Room / floor quality view (Dalux QR): inspections, ITP progress, punch and NCR for this location on one screen; requests and punch are opened from here. */
-export default async function LocQuality({ params }: { params: { id: string } }) {
+export default async function LocQuality(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;

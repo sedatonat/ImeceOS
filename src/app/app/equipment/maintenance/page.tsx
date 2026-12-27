@@ -12,7 +12,8 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Maintenance (HCSS Equipment360): site report → work order, PM alert → work order, mechanic plan (who is busy with what). */
-export default async function Maintenance({ searchParams: sp }: { searchParams: { tab?: string; new?: string; ok?: string; err?: string } }) {
+export default async function Maintenance(props: { searchParams: Promise<{ tab?: string; new?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['eq_work_orders:create']);
   const L = await lookups(supabase);

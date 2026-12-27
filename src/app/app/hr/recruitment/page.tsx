@@ -22,7 +22,8 @@ const TONE: Record<Stage, Tone> = { new: 'info', talk: 'gold', offer: 'warn', hi
 const NEXT: Partial<Record<Stage, Stage>> = { new: 'talk', talk: 'offer', offer: 'hired' };
 
 /** Openings from "we need people" to the personnel card: who is still missing, who waits for an answer, who said yes. */
-export default async function Recruitment({ searchParams: sp }: { searchParams: SP }) {
+export default async function Recruitment(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const today = todayIst(), [openings, projects, people, rights, titles] = await Promise.all([loadOpenings(supabase), loadProjects(supabase), loadPeople(supabase), loadRights(supabase, 'hr'), loadTradeTitles(supabase)]);
   const sees = rights.has('hr.recruitment.view'), can = rights.has('hr.recruitment.change'), ask = rights.has('hr.openings.create'), cards = rights.has('hr.employees.create'), cands = sees ? await loadCandidates(supabase) : [];

@@ -41,7 +41,8 @@ function FindingCard({ f, L, rc, back, write }: { f: any; L: any; rc: any[]; bac
 }
 
 /** Audit programme (internal / subcontractor / vendor / employer) and findings (CAR). ISO 9001 9.2 and 10.2: correction → corrective action → effectiveness verification. */
-export default async function Audits({ searchParams: sp }: { searchParams: { all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Audits(props: { searchParams: Promise<{ all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['qc_findings', '@quality', '@quality']);
   const L = await lookups(supabase);

@@ -14,7 +14,8 @@ const page = (title: string, head: string, cols: string[], rows: any[][], foot =
 <div class="s"><div>${tx('Prepared by')}</div><div>${tx('Checked by')}</div><div>${tx('Approval')}</div></div></body></html>`;
 const grid = (o: Record<string, any>) => `<div class="g">${Object.entries(o).map(([k, v]) => `<div><div class="k">${e(k)}</div>${e(v ?? '—')}</div>`).join('')}</div>`;
 
-export async function GET(_: NextRequest, { params }: { params: { type: string; id: string } }) {
+export async function GET(_: NextRequest, props: { params: Promise<{ type: string; id: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
   if (!user) return new NextResponse(tx('No session'), { status: 401 });

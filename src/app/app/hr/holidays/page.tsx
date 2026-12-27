@@ -10,7 +10,8 @@ import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Public holiday calendar and work week: leave days are calculated from these. */
-export default async function Holidays({ searchParams }: { searchParams: { yil?: string; id?: string } }) {
+export default async function Holidays(props: { searchParams: Promise<{ yil?: string; id?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const thisYear = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' }).slice(0, 4);

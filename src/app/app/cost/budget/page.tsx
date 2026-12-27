@@ -19,7 +19,8 @@ import { Cols, FORM_ROW, rowStyle } from '@/components/FormTable';
 /** Widths of the columns: WPS, type, cost code, budget item, description, original, old changes, currency, buttons. */
 const LINE = [78, 84, 106, 112, null, 146, 116, 66, 118];
 
-export default async function Butce({ searchParams }: { searchParams: { p?: string; sekme?: string; durum?: string } }) {
+export default async function Butce(props: { searchParams: Promise<{ p?: string; sekme?: string; durum?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['fin_settings', 'budget_lines', 'fin_budget_change_lines']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);

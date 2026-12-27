@@ -37,8 +37,8 @@ async function tmSidebar(supabase: any, uid: string, admin: boolean) {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile } = await requireActive();
-  const path = headers().get('x-pathname') ?? '';
-  const last = cookies().get('app')?.value ?? null;
+  const path = (await headers()).get('x-pathname') ?? '';
+  const last = (await cookies()).get('app')?.value ?? null;
   const d = await shellData(supabase);
   // "Last seen" does not need a write on every click.
   const seenLately = !!profile.last_seen_at && Date.now() - Date.parse(profile.last_seen_at) < 5 * 60_000;

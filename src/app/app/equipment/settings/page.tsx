@@ -11,7 +11,8 @@ import { numberInput } from '@/lib/number';
 export const dynamic = 'force-dynamic';
 
 /** Department settings: per class internal rent, maintenance interval, statutory check interval, mandatory documents and daily checklist. */
-export default async function Settings({ searchParams: sp }: { searchParams: { c?: string; ok?: string; err?: string } }) {
+export default async function Settings(props: { searchParams: Promise<{ c?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['@equipment']);
   const L = await lookups(supabase);

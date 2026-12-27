@@ -13,7 +13,8 @@ import { todayIst } from '@/lib/day';
 type SP = { src?: string; per?: string; by?: string; p?: string; top?: string; th?: string };
 
 /** Pareto analysis (M63): NCR causes and spend. Period and project are screen filters; the 80 % line is adjustable. */
-export default async function ParetoPage({ searchParams }: { searchParams: SP }) {
+export default async function ParetoPage(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst();
   const src = searchParams.src === 'spend' ? 'spend' : 'ncr';

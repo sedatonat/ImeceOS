@@ -27,7 +27,9 @@ type Question = { id: string; question: string; asked_on: string | null; answer:
 type Note = { id: string; kind: string; body: string; seen_by: string | null; seen_on: string | null };
 
 /** The file of one tender: what to do now, the decision, the list of what must be ready, questions, and what the price rests on. */
-export default async function TenderFile({ params, searchParams }: { params: { id: string }; searchParams: { edit?: string; task?: string; question?: string } }) {
+export default async function TenderFile(props: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string; task?: string; question?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const today = todayIst(), at = `/app/tender/${params.id}`;
   const t = await loadTender(supabase, params.id);

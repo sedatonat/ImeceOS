@@ -11,7 +11,9 @@ import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
 
 /** MR search (lower grid) or MR item search → "Award selected" → a form per item. For a release, blanket items. */
-export default async function Award({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | string[] | undefined> }) {
+export default async function Award(props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: po } = await supabase.from('po').select('id, number, status, blanket_id, project_id, currency').eq('id', params.id).maybeSingle();
   if (!po) notFound();

@@ -24,7 +24,8 @@ const P1 = (v: number | null) => (v === null ? '—' : pctText(fmtNum(v, 1))), s
 const TONE: Record<HeldRow['state'], Tone> = { dearer: 'danger', cheaper: 'ok', held: 'muted', open: 'muted' };
 
 /** Won bids against what the work really costs: margin by margin, then line by line. The next bid reads it. */
-export default async function Held({ searchParams: sp }: { searchParams: SP }) {
+export default async function Held(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), can = await tenderRights(supabase);
   if (!can.sees) return <div><PageTitle title={tx('Did our bid hold?')} /><div className="p-4 sm:p-6"><div className="card"><Empty title={tx('This page requires price permission')} text={tx('Because it contains bid amounts, it is closed to those without the “See prices and amounts” permission.')} /></div></div></div>;
   const [all, projects, { data: snaps }] = await Promise.all([loadTenders(supabase), loadProjects(supabase), supabase.from('fin_forecast_snapshots').select('project_id, period, revised_budget, eac, revenue').order('period', { ascending: false }).order('id').limit(1000)]);

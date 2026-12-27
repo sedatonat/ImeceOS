@@ -16,7 +16,8 @@ const pct = (v: unknown, d = 2) => Number((Number(v) * 100).toFixed(d));
 type SP = { tarih?: string; duzenle?: string; tutar?: string; yon?: string; ay?: string; giris?: string; cikis?: string };
 
 /** Dated payroll parameters, employer details and calculator (gross↔net, severance, notice). */
-export default async function Params({ searchParams }: { searchParams: SP }) {
+export default async function Params(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;

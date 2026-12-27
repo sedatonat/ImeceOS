@@ -14,7 +14,8 @@ import { expiryBucket } from '@/lib/expiry';
  * Consumption = issues to site / work order only; transfers, returns, custody and count adjustments are not consumption.
  * Lines reserved for a project or MR (permanent material) are left out of the free stock and never reported as dead.
  */
-export default async function StockHealth({ searchParams }: { searchParams: { t?: string; q?: string; abc?: string; g?: string } }) {
+export default async function StockHealth(props: { searchParams: Promise<{ t?: string; q?: string; abc?: string; g?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const [{ data: rows }, { data: cfg }, { data: expRows }] = await Promise.all([
     supabase.from('v_wh_stock_health').select('*').order('stock_value', { ascending: false }).limit(5000),

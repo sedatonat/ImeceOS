@@ -6,7 +6,8 @@ import { DHead, Btn, arr } from '../../kit';
 import WfStart from '../../WfStart';
 
 /** Start a workflow (Aconex Start a Workflow): with documents coming from the register, a transmittal or a supplier submission. */
-export default async function NewWorkflow({ searchParams: sp }: { searchParams: { revs?: string | string[]; sd?: string; template?: string; parent?: string; step?: string } }) {
+export default async function NewWorkflow(props: { searchParams: Promise<{ revs?: string | string[]; sd?: string; template?: string; parent?: string; step?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase: s, org } = await dccPage();
   let revIds = arr(sp.revs);
   let ctx: any = { template_id: sp.template, parent_review: sp.parent, parent_step: sp.step };

@@ -14,7 +14,8 @@ import { setPeriod } from '../actions';
 import { markStep, saveStep } from './actions';
 
 /** What is still missing before the month is closed: counted by the system, plus the company's own steps. */
-export default async function Page({ searchParams: sp }: { searchParams: { d?: string } }) {
+export default async function Page(props: { searchParams: Promise<{ d?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view) return <div><PageTitle title={tx('Month end')} /><NoAccess /></div>;
@@ -34,7 +35,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { d?: s
   const mark = new Map(((marks.data ?? []) as any[]).map((m) => [m.step_id as string, m])), left = (steps.data ?? []).filter((s) => !mark.has(s.id)).length;
   const i = periods!.findIndex((x) => x.id === p.id), prev = periods![i - 1], next = periods![i + 1], closed = p.status === 'closed';
   const month = new Date(`${p.start_date}T12:00:00Z`).toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
-  const go = (x: typeof p | undefined, icon: JSX.Element, label: string) => (x ? <Link href={`?d=${x.id}`} aria-label={label} className="btn-ghost !px-2.5">{icon}</Link> : null);
+  const go = (x: typeof p | undefined, icon: React.JSX.Element, label: string) => (x ? <Link href={`?d=${x.id}`} aria-label={label} className="btn-ghost !px-2.5">{icon}</Link> : null);
 
   return (
     <div>

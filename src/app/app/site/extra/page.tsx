@@ -22,7 +22,8 @@ const TONE: Record<TicketStatus, Tone> = { open: 'warn', signed: 'gold', refused
 const sums = (list: [string, number][]) => { const m = new Map<string, number>(); for (const [c, n] of list) m.set(c, (m.get(c) ?? 0) + n); return [...m].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + '); };
 
 /** Work outside the contract: on a ticket the same day, signed the same day, and turned into a change before it is forgotten. */
-export default async function ExtraWork({ searchParams: sp }: { searchParams: SP }) {
+export default async function ExtraWork(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [tickets, sum, projects, vendors, rights, { data: price }] = await Promise.all([loadTickets(supabase, sp.p), loadTicketSums(supabase, sp.p), loadProjects(supabase), loadVendors(supabase), loadRights(supabase, 'saha'), supabase.rpc('can_see_price')]);
   const url = (o: Partial<SP>) => { const x = new URLSearchParams(Object.entries({ p: sp.p, tab: sp.tab, ...o }).filter(([, v]) => v) as [string, string][]); return `/app/site/extra${x.size ? `?${x}` : ''}`; };

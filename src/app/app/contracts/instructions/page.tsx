@@ -20,7 +20,8 @@ import { Left, ProjectPick, ProjectSelect } from '../parts';
 const TONE: Record<string, Tone> = { open: 'warn', sent: 'gold', accepted: 'ok', rejected: 'danger', cancelled: 'muted' };
 
 /** Instructions given by word of mouth: written down in a minute, confirmed by letter in time, turned into a change event when they cost something. */
-export default async function Instructions({ searchParams }: { searchParams: { all?: string; p?: string; tab?: string; id?: string; new?: string } }) {
+export default async function Instructions(props: { searchParams: Promise<{ all?: string; p?: string; tab?: string; id?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const today = todayIst(), { data: org } = await supabase.rpc('current_org');
   const [{ data }, projects, people, terms, { data: canAdd }, { data: can }] = await Promise.all([

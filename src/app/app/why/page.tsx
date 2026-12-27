@@ -12,7 +12,8 @@ import { answerRequest, askPermission } from './actions';
 type Row = { key: string; module: string; name_en: string; name_tr: string; allowed: boolean; reason: string; detail: string | null };
 
 /** "Why can't I do this?": what an action needs, why it is closed, who can do it, and a request to open it. */
-export default async function Page({ searchParams: sp }: { searchParams: { p?: string; from?: string; m?: string } }) {
+export default async function Page(props: { searchParams: Promise<{ p?: string; from?: string; m?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const from = sp.from?.startsWith('/app') ? sp.from.split('?')[0] : null;
   const [one, open] = await Promise.all([

@@ -12,7 +12,9 @@ import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
 
 /** Account card and statement: opening, movements, running balance; open items with their ages. */
-export default async function Cari({ params, searchParams: sp }: { params: { id: string }; searchParams: { bas?: string; bit?: string; duzenle?: string } }) {
+export default async function Cari(props: { params: Promise<{ id: string }>; searchParams: Promise<{ bas?: string; bit?: string; duzenle?: string }> }) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.party) return <div><PageHead title={tx('Account')} /><NoAccess /></div>;

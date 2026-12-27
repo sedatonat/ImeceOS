@@ -18,7 +18,8 @@ type SP = { p?: string; d?: string };
 const AT = '/app/payroll/severance', DAY = /^\d{4}-\d{2}-\d{2}$/, tl = (v: number) => `${fmtNum(v, 0)} TRY`;
 
 /** Every month a person works, the company owes a little more. It is due on the day the job ends, all at once. */
-export default async function SeverancePage({ searchParams: sp }: { searchParams: SP }) {
+export default async function SeverancePage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), day = sp.d && DAY.test(sp.d) && sp.d <= today ? sp.d : today, [rights, acc] = await Promise.all([loadRights(supabase, 'payroll'), loadRights(supabase, 'acc')]);
   const head = <><PageHead title={tx('What we owe our people')} kicker={tx('Türkiye · severance, notice and unused leave, as if everybody left on this day')} /></>;
   if (!rights.has('payroll.runs.view') && !acc.has('acc.journal.post')) return <div>{head}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('You cannot see the payroll')} text={tx('This page needs the right to see the payroll periods or to post vouchers.')} /></div></div></div>;

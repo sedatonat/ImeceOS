@@ -12,7 +12,9 @@ import { numberInput } from '@/lib/number';
 import { DOC } from '../../meta';
 
 /** Inventory item: edit (quantity locked after receipt), attach/detach to a PO line, documents, movement history. */
-export default async function InvItem({ params, searchParams }: { params: { id: string }; searchParams: { ara?: string } }) {
+export default async function InvItem(props: { params: Promise<{ id: string }>; searchParams: Promise<{ ara?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: it } = await supabase.from('inventory_items_r').select('*, po(id, number, vendors(name)), po_lines(item_no, description)').eq('id', params.id).maybeSingle();
   if (!it) notFound();

@@ -30,7 +30,8 @@ const GROUPS: { k: string; l: string; kinds: CostKind[]; c: string }[] = L([
 const country = (c: string | null) => c ?? '?';
 
 /** What the goods really cost on site: the order plus freight, customs, duty, waiting and insurance. */
-export default async function RealCostPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function RealCostPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), from = addDays(today, -365);
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ v: sp.v, p: sp.p, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/supply-chain/real-cost${q ? `?${q}` : ''}`; };
   const [price, rights, all, unshared, projects] = await Promise.all([supabase.rpc('can_see_price'), loadRights(supabase, 'logistics'), loadRealCosts(supabase, from), loadUnshared(supabase, from), loadProjects(supabase)]);

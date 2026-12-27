@@ -13,7 +13,8 @@ export const generateMetadata = (): Metadata => ({ title: tx('May I use it?'), r
 type Tag = { number: string; kind: SKind; title: string; max_kg: number | null; height_m: number | null; contact: string | null; next_on: string | null; last_on: string | null; state: 'in_use' | 'late' | 'closed' | 'building' | 'gone' };
 
 /** Behind the QR code on a scaffold: green or red, for anybody who scans it, without an account. It names no project, company or person. */
-export default async function ScaffoldTag({ params }: { params: { token: string } }) {
+export default async function ScaffoldTag(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = params.token.replace(/[^0-9a-f]/g, ''), { data } = await createClient().rpc('hse_tag', { p_token: token }), t = data as Tag | null, good = t?.state === 'in_use', lang = uiLang(), other = lang === 'tr' ? 'en' : 'tr', Icon = good ? CircleCheck : t?.state === 'building' ? Clock : CircleX;
   const [head, why] = !t ? [tx('Unknown tag'), tx('This code belongs to no scaffold. Do not use it and tell the site safety.')] : t.state === 'in_use' ? [tx('You may use it'), tx('Checked on {d}.', { d: fmtDay(t.last_on) })] : t.state === 'late' ? [tx('Do not use it'), tx('The check of {d} has not been made.', { d: fmtDay(t.next_on) })]
     : t.state === 'closed' ? [tx('Do not use it'), tx('It is closed: something is not in order.')] : t.state === 'building' ? [tx('Do not use it'), tx('It is still being built and has not been handed over.')] : [tx('Do not use it'), tx('It was entered as taken down. If it still stands, tell the site safety.')];

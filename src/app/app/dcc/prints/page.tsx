@@ -21,10 +21,11 @@ import { only } from '@/lib/only';
 type SP = { p?: string; t?: string; q?: string; new?: string; doc?: string | string[]; dq?: string; labels?: string };
 
 /** Paper copies out on site: which revision hangs where, and which one must be collected. */
-export default async function Prints({ searchParams: sp }: { searchParams: SP }) {
+export default async function Prints(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const today = todayIst(), [projects, people, names, rights] = await Promise.all([loadProjects(supabase), loadPeople(supabase), loadNames(supabase), loadRights(supabase, 'dokuman')]);
-  const cur = projects.of(sp.p) ?? projects.of(curProject()), can = rights.has('dokuman.prints.change'), all = await loadPrints(supabase, cur?.id);
+  const cur = projects.of(sp.p) ?? projects.of((await curProject())), can = rights.has('dokuman.prints.change'), all = await loadPrints(supabase, cur?.id);
   const url = (o: Partial<Record<keyof SP, string | undefined>>) => { const x = new URLSearchParams(Object.entries({ p: sp.p ?? (sp.new ? cur?.id : undefined), t: sp.t, q: sp.q, ...o }).filter(([, v]) => v) as [string, string][]); return `/app/dcc/prints${x.size ? `?${x}` : ''}`; };
   const q = (sp.q ?? '').toLocaleLowerCase('tr'), hit = (p: Print) => !q || `${p.number} ${p.title} ${p.holder ?? ''} ${p.place ?? ''} ${p.location_name ?? ''}`.toLocaleLowerCase('tr').includes(q);
   const out = all.filter((p) => !p.returned_on && hit(p)), old = out.filter(mustCollect), changing = out.filter((p) => p.state === 'changing'), back = all.filter((p) => p.returned_on && hit(p)), n = (xs: Print[]) => xs.reduce((a, p) => a + p.copies, 0);
@@ -52,7 +53,7 @@ export default async function Prints({ searchParams: sp }: { searchParams: SP })
       </PageTitle>
       <div className="space-y-4 p-4 sm:p-6">
         {sp.labels && <div className="card flex flex-wrap items-center gap-3 border-gold/50 px-4 py-3 text-[14px]"><QrCode size={20} className="text-gold" /><span className="min-w-0 flex-1">{tx('Stick the label on the paper: whoever scans it sees whether the copy is still valid.')}</span><a href={`/api/label/baski/${project ?? 'x'}?ids=${sp.labels}`} target="_blank" rel="noreferrer" className="btn-gold">{tx('Print the labels')}</a></div>}
-        {cur && cur.id !== curProject() && <FilterChips chips={[{ label: `${cur.job_no} · ${cur.name}`, href: url({ p: undefined }) }]} />}
+        {cur && cur.id !== (await curProject()) && <FilterChips chips={[{ label: `${cur.job_no} · ${cur.name}`, href: url({ p: undefined }) }]} />}
         <StatGrid cols={3}>
           <Stat label={tx('Copies to collect')} value={n(old)} icon={FileWarning} tone={old.length ? 'danger' : 'ok'} sub={old.length ? tx('old copies of {n} drawings are still out', { n: new Set(old.map((p) => p.document_id)).size }) : tx('Every copy out there is valid')} href={url({ t: 'old' })} />
           <Stat label={tx('Out on site')} value={n(out)} icon={Files} sub={tx('copies of {n} drawings', { n: new Set(out.map((p) => p.document_id)).size })} href={url({ t: 'out' })} />

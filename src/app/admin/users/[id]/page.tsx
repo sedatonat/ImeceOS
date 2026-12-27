@@ -11,7 +11,8 @@ import { setUserRoles, addOverride, removeOverride } from '../../permissions/act
 import { tx, sys } from '@/lib/tx';
 
 /** Screen 2 · User permission card: account role, access roles, effective module summary, personal exceptions. */
-export default async function UserCard({ params }: { params: { id: string } }) {
+export default async function UserCard(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, user } = await requireAdmin();
   const [{ data: p }, { data: roles }, { data: ur }, { data: mp }, { data: fp }, { data: ov }] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', params.id).maybeSingle<Profile>(), supabase.from('access_roles').select('*').order('name'),

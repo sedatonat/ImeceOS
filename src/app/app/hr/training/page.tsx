@@ -27,7 +27,8 @@ type Projects = Awaited<ReturnType<typeof loadProjects>>;
 const AT = '/app/hr/training', MOST = 300;
 
 /** Which job needs which paper, who has it, and on which day the ones without it are trained. */
-export default async function TrainingPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function TrainingPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'hr'), today = todayIst();
   if (!rights.has('hr.employees.view')) redirect('/app/hr');
   const [papers, projects, trainings] = await Promise.all([loadPapers(supabase), loadProjects(supabase), loadTrainings(supabase, addDays(today, -60))]);

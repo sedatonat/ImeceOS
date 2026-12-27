@@ -25,7 +25,8 @@ const href = (k: string, id?: string) => `/app/approvals?v=mine${k ? `&k=${k}` :
  * One page for decisions. "Waiting for me": the list on the left, on the right everything needed to decide on one record, and the answer.
  * "Sent by me" and "Whole company": who has it now and for how long.
  */
-export default async function Page({ searchParams: sp }: { searchParams: Search }) {
+export default async function Page(props: { searchParams: Promise<Search> }) {
+  const sp = await props.searchParams;
   const { supabase, user, profile } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: may }, counts] = await Promise.all([supabase.rpc('has_perm', { p_org: org, p_key: 'rapor.approvals.view' }), shellCounts(supabase, profile.role === 'admin', user.id)]);

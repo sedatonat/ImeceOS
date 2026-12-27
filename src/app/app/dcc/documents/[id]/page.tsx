@@ -16,7 +16,9 @@ import { loadRights } from '@/lib/rights';
 const TABS = L<[string, string][]>([['details', 'Document overview tab'], ['versions', 'Versions'], ['transmittals', 'Transmittals'], ['workflows', 'Workflows'], ['shares', 'Distribution'], ['events', 'Event log']]);
 
 /** Document properties (Aconex Document Properties): details, version history, transmittals, workflows, distribution, event log. */
-export default async function DocView({ params, searchParams: sp }: { params: { id: string }; searchParams: { tab?: string; edit?: string; ok?: string } }) {
+export default async function DocView(props: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; edit?: string; ok?: string }> }) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   const { supabase: s, user, org } = await dccPage();
   const { data: d } = await s.from('dc_documents').select('*, projects(job_no, name), dc_orgs(code, name), locker:profiles!dc_documents_locked_by_fkey(first_name, last_name, email)').eq('id', params.id).maybeSingle<any>();
   if (!d) notFound();

@@ -19,7 +19,8 @@ type SP = { all?: string; s?: string; q?: string; po?: string; new?: string };
 const LIMIT = 500;
 
 /** Vendor invoices: the list is the page; the form for a new one opens with its button or from an order (?po=). */
-export default async function Faturalar({ searchParams: sp }: { searchParams: SP }) {
+export default async function Faturalar(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['invoices:create', 'invoices:create']);
   const adding = sp.new === '1' || !!sp.po, none = Promise.resolve({ data: [] as any[] });

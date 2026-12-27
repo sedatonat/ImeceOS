@@ -19,7 +19,9 @@ export const dynamic = 'force-dynamic';
 
 const TABS = labels<[string, string][]>([['info', 'Summary'], ['field', 'Field (QR)'], ['assign', 'Assignments'], ['usage', 'Usage'], ['maint', 'Maintenance'], ['insp', 'Inspection'], ['docs', 'Supporting documents'], ['cost', 'Cost · revenue']]);
 
-export default async function AssetCard({ params, searchParams: sp }: { params: { code: string }; searchParams: { tab?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function AssetCard(props: { params: Promise<{ code: string }>; searchParams: Promise<{ tab?: string; ok?: string; err?: string; warn?: string }> }) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['eq_usage']);
   const L = await lookups(supabase);

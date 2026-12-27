@@ -11,7 +11,8 @@ import { tx, sys } from '@/lib/tx';
 import { only } from '@/lib/only';
 
 /** ?item= and ?unit= fill in the first item, for links from the warehouse pages. */
-export default async function NewMr({ searchParams }: { searchParams: { item?: string; unit?: string } }) {
+export default async function NewMr(props: { searchParams: Promise<{ item?: string; unit?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['mr:create']);
   const [{ data: projects }, { data: divs }, { data: coms }, { data: blios }, { data: cats }, { data: people }, { data: wps }, { data: units }] = await Promise.all([

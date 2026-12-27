@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sendsAction } from '@/lib/did';
+import { clearForm } from '@/lib/form-stay';
 
 /*
  * FormKeeper: keeps the fields of a submitted form in the browser session (sessionStorage).
@@ -17,10 +18,11 @@ type Draft = { path: string; sig: string; at: number; fields: Field[] };
 type El = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const SKIP = new Set(['hidden', 'password', 'file', 'submit', 'button', 'reset', 'image']);
-export const elems = (f: HTMLFormElement) => Array.from(f.elements).filter((e): e is El => e instanceof HTMLInputElement || e instanceof HTMLSelectElement || e instanceof HTMLTextAreaElement);
+// Without the framework's own hidden fields: only a form drawn by the server has them, and their names change with every release of the site.
+export const elems = (f: HTMLFormElement) => Array.from(f.elements).filter((e): e is El => (e instanceof HTMLInputElement || e instanceof HTMLSelectElement || e instanceof HTMLTextAreaElement) && !e.name.startsWith('$ACTION'));
 /** Form identity: field names + hidden field values (tells apart the row forms on one page). */
 export const sigOf = (f: HTMLFormElement) => elems(f).map((e) => (e.type === 'hidden' ? `${e.name}=${e.value}` : e.name || e.type)).join('|');
-export const keepable = (e: El) => !SKIP.has(e.type) && !e.disabled && !(e.name ?? '').startsWith('$ACTION') && !(!e.name && (e.type === 'date' || e.getAttribute('aria-hidden') === 'true'));
+export const keepable = (e: El) => !SKIP.has(e.type) && !e.disabled && !(!e.name && (e.type === 'date' || e.getAttribute('aria-hidden') === 'true'));
 
 export function setValue(e: El, v: string) {
   // What the person had typed into a folded part must be seen again.
@@ -81,7 +83,7 @@ export function FormKeeper() {
         for (let n: HTMLElement | null = form; n; n = n.parentElement) if (n instanceof HTMLDetailsElement) n.open = true;
       } else if (p.get('ok')) {
         drop();
-        if (form?.hasAttribute('data-reset')) form.reset();
+        if (form?.hasAttribute('data-reset')) clearForm(form);
       } else if (Date.now() - d.at > 15_000) drop(); // some other navigation: do not keep a stale draft
     }, 0);
     return () => window.clearTimeout(t);

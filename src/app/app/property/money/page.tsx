@@ -19,7 +19,8 @@ import { BuildingPick, NoSight, short, sums } from '../parts';
 type SP = { b?: string; id?: string; do?: string };
 
 /** Whom to call today, what comes in this month, and what the next twelve months bring. */
-export default async function Collections({ searchParams: sp }: { searchParams: SP }) {
+export default async function Collections(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const rights = await loadRights(supabase, 'property');
   if (!rights.has('property.deals.view')) return <div><PageTitle title={tx('Collections')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;

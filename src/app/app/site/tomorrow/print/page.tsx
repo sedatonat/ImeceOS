@@ -10,7 +10,8 @@ import { tx } from '@/lib/tx';
 import PrintButton from '../../../reports/vendor-suggest/PrintButton';
 
 /** The plan of the day as one sheet for the board at the gate, with a place for the crew leaders to sign. */
-export default async function PlanSheet({ searchParams: sp }: { searchParams: { p?: string; d?: string } }) {
+export default async function PlanSheet(props: { searchParams: Promise<{ p?: string; d?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), project = (await loadProjects(supabase)).of(sp.p);
   if (!project || !/^\d{4}-\d{2}-\d{2}$/.test(sp.d ?? '')) notFound();
   const [plan, facts] = await Promise.all([loadPlan(supabase, project.id, sp.d!), loadFacts(supabase, project.id, sp.d!)]);

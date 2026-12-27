@@ -10,7 +10,8 @@ import { createItp } from '../actions';
 export const dynamic = 'force-dynamic';
 
 /** ITP register and template library (Aconex Test Plans: template → project plan → activity × location). */
-export default async function Itps({ searchParams: sp }: { searchParams: { tab?: string; ok?: string; err?: string } }) {
+export default async function Itps(props: { searchParams: Promise<{ tab?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['qc_itps:create']);
   const L = await lookups(supabase);

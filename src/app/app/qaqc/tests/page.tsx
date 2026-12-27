@@ -15,7 +15,8 @@ import { numberInput } from '@/lib/number';
 export const dynamic = 'force-dynamic';
 
 /** Test register: sample → expected result date (cube 7/28) → result (pass / fail automatically from the limit) → NCR if failed. Instruments past calibration cannot be selected. */
-export default async function Tests({ searchParams: sp }: { searchParams: { all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Tests(props: { searchParams: Promise<{ all?: string; tab?: string; id?: string; new?: string; ok?: string; err?: string; warn?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['qc_tests']);
   const L = await lookups(supabase);

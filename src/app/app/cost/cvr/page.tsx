@@ -13,7 +13,8 @@ import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Monthly cost–value reconciliation (CVR) and period close (C-12). */
-export default async function CVR({ searchParams }: { searchParams: { p?: string; period?: string; pb?: string; kur?: string } }) {
+export default async function CVR(props: { searchParams: Promise<{ p?: string; period?: string; pb?: string; kur?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user, profile } = await requireActive();
   const may = await canWrite(supabase, ['fin_forecast_snapshots', 'fin_cvr_adjustments']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);

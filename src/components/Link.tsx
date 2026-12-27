@@ -1,5 +1,8 @@
 import { forwardRef, type ComponentProps } from 'react';
-import NextLink from 'next/dist/client/link';
+import type PublicLink from 'next/link';
+import AppLink from 'next/dist/client/app-dir/link';
+
+const NextLink = AppLink as typeof PublicLink; // the inner file does not list what an <a> takes
 
 /**
  * Every `next/link` import resolves here (next.config.js). Next prepares each visible link in advance; every screen

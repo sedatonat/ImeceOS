@@ -10,7 +10,8 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Inspections: pre-use daily check (operator), statutory periodic check (competent person), pre-dispatch and return checks. */
-export default async function Inspections({ searchParams: sp }: { searchParams: { all?: string; k?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Inspections(props: { searchParams: Promise<{ all?: string; k?: string; ok?: string; err?: string; warn?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;

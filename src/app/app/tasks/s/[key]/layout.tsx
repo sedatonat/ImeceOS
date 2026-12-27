@@ -12,13 +12,14 @@ import { tx, sys } from '@/lib/tx';
 export const dynamic = 'force-dynamic';
 
 /** Space header (Jira: Spaces / <name> · star · •••) and view tabs. Hidden on settings pages (they have their own menu). */
-export default async function SpaceLayout({ params, children }: { params: { key: string }; children: React.ReactNode }) {
+export default async function SpaceLayout(props: { params: Promise<{ key: string }>; children: React.ReactNode }) {
+  const params = await props.params, { children } = props;
   const { supabase, user, profile } = await requireActive();
   const key = decodeURIComponent(params.key).toUpperCase();
   const { data } = await supabase.from('tm_spaces').select('*').eq('key', key).maybeSingle();
   if (!data) notFound();
   const sp = data as Space;
-  const path = headers().get('x-pathname') ?? '';
+  const path = (await headers()).get('x-pathname') ?? '';
   const settings = /\/settings(\/|$)/.test(path);
   const [role, { data: star }] = await Promise.all([
     spaceRole(supabase, sp, user.id, profile.role),

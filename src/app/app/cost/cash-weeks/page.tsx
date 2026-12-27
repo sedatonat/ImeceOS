@@ -22,7 +22,8 @@ const EVERY = L({ once: 'Once', week: 'Every week', month: 'Every month', quarte
 const TONE: Record<string, Tone> = { known: 'ok', likely: 'gold', estimate: 'muted' };
 
 /** Thirteen weeks ahead: which week runs short, and what can be done about it while there is still time. */
-export default async function CashWeeks({ searchParams: sp }: { searchParams: SP }) {
+export default async function CashWeeks(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'maliyet'), can = rights.has('maliyet.cash.change'), base = await loadCashBase(supabase);
   const head = (more?: React.ReactNode) => <><PageHead title={tx('Weekly cash')} kicker={tx('The next 13 weeks, from the records where the amounts already stand')} sub={tx('Invoices, progress payments, orders, salaries, taxes, cheques and what clients owe are read where they are. You add only what no record knows, and move a payment to another day.')}>{more}</PageHead></>;
   if (!base) return <div>{head()}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('Amounts are not shown to you')} text={tx('This page is for those with the right “Weekly cash, cheques and notes: see”.')} /></div></div></div>;

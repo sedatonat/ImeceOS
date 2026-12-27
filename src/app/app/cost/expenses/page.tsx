@@ -13,7 +13,8 @@ import { tx, L } from '@/lib/tx';
 const ST: Record<string, string> = L({ pending: 'Pending approval', approved: 'Payable', paid: 'Paid', rejected: 'Rejected' });
 
 /** Expense claim: the person records what they paid out of pocket, an authorised user approves and marks it paid. */
-export default async function Expenses({ searchParams }: { searchParams: { all?: string; durum?: string } }) {
+export default async function Expenses(props: { searchParams: Promise<{ all?: string; durum?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: decides }, { data: projects }, { data: people }, { data: files }] = await Promise.all([

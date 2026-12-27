@@ -17,7 +17,8 @@ const HK_ST: Record<string, string> = L({ draft: 'Draft', waiting: 'In approval'
 type SP = { all?: string; s?: string; q?: string; new?: string };
 
 /** Progress payments of subcontractors: the list is the page, the form for a new period opens with its button. */
-export default async function Hakedisler({ searchParams: sp }: { searchParams: SP }) {
+export default async function Hakedisler(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['hakedis:create', 'hakedis:create']);
   const adding = sp.new === '1';

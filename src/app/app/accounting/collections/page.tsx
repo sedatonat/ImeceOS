@@ -13,7 +13,8 @@ import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
 
 /** Collection: against an invoice (may be partial), as advance or on account. The entry is written automatically; cancelling writes a reversal. */
-export default async function Tahsilat({ searchParams: sp }: { searchParams: { all?: string; cari?: string; fatura?: string; durum?: string } }) {
+export default async function Tahsilat(props: { searchParams: Promise<{ all?: string; cari?: string; fatura?: string; durum?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.receipt) return <div><PageHead title={tx('Collection')} /><NoAccess /></div>;

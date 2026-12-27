@@ -11,7 +11,8 @@ import { createProjectTransfer } from '../ext-actions';
 import { todayIst } from '@/lib/day';
 
 /** Transfers between projects: new, incoming (accept / reject on the record), outgoing. */
-export default async function ProjectTransfers({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function ProjectTransfers(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const yon = searchParams.yon === 'in' || searchParams.yon === 'new' ? searchParams.yon : 'out';
   const g = (k: string) => searchParams[k] ?? '';

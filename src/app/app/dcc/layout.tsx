@@ -30,7 +30,7 @@ export default async function DccLayout({ children }: { children: React.ReactNod
     s.from('vdr_items').select('id, submission_status, dc_sd_packages!inner(supplied_by, owner_org, status)').in('submission_status', ['submission_required', 'submitted']).eq('dc_sd_packages.status', 'active').limit(2000),
   ]);
   const sdMine = (sd.data ?? []).filter((x: any) => (x.submission_status === 'submission_required' && x.dc_sd_packages?.supplied_by === org.id) || (x.submission_status === 'submitted' && x.dc_sd_packages?.owner_org === org.id)).length;
-  const cur = curProject();
+  const cur = await curProject();
   return (
     <div>
       <ModuleBar projects={pj} project={pj.some((p) => p.id === cur) ? cur : ''} home={org.is_home}

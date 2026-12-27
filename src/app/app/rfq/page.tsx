@@ -5,7 +5,8 @@ import { requireActive } from '@/lib/session';
 import { GRIDS } from '@/lib/grids';
 import { tx } from '@/lib/tx';
 
-export default async function RfqList({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function RfqList(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   return (
     <div>

@@ -45,7 +45,8 @@ async function Start() {
   );
 }
 
-export default async function Raporlar({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function Raporlar(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const key = searchParams.r ?? '';
   if (SAME[key]) redirect(reportHref(SAME[key], searchParams.prj));

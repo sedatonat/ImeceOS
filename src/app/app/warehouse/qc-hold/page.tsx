@@ -15,7 +15,8 @@ import ConfirmButton from '@/components/ConfirmButton';
  * QC hold: received goods waiting for the quality decision. Held quantity is in the warehouse but not free stock
  * (stock health and minimum stock leave it out). QC releases or rejects; a rejection can open an NCR.
  */
-export default async function QcHold({ searchParams }: { searchParams: { all?: string; t?: string; q?: string; wh?: string; old?: string } }) {
+export default async function QcHold(props: { searchParams: Promise<{ all?: string; t?: string; q?: string; wh?: string; old?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: canHold }, { data: canDecide }, { data: admin }, { data: cfg }, { data: moves }] = await Promise.all([

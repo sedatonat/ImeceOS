@@ -21,7 +21,9 @@ const WIDE = 'hidden md:table-cell';
 const SHOW = 300;
 
 /** The bill of a tender: what each line costs us, what it is offered for, with our own production and past purchases beside it. */
-export default async function Price({ params, searchParams }: { params: { id: string }; searchParams: { line?: string; paste?: string; f?: string; s?: string; w?: string } }) {
+export default async function Price(props: { params: Promise<{ id: string }>; searchParams: Promise<{ line?: string; paste?: string; f?: string; s?: string; w?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const t = await loadTender(supabase, params.id);
   if (!t) notFound();

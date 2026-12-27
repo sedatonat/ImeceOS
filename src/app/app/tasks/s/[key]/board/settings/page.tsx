@@ -13,7 +13,9 @@ import { tx, sys } from '@/lib/tx';
 export const dynamic = 'force-dynamic';
 
 /** Board settings (Jira): Details · Working days · Estimation · Columns · Swimlanes · Card colours · Card layout · Quick filters. */
-export default async function BoardSettings({ params, searchParams }: { params: { key: string }; searchParams: { tab?: string; ok?: string; err?: string } }) {
+export default async function BoardSettings(props: { params: Promise<{ key: string }>; searchParams: Promise<{ tab?: string; ok?: string; err?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user, profile } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

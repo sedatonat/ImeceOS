@@ -12,7 +12,7 @@ import { Stat, StatGrid } from '@/components/ui';
 /** My Tasks (Aconex Tasks › My Tasks): mail awaiting reply, documents to review, supplier document tasks. */
 export default async function MyTasks() {
   const { supabase: s, user, profile, org } = await dccPage();
-  const p = curProject();
+  const p = await curProject();
   const t = today();
   // Document control also enters the answers of companies that have nobody on the system.
   const enters = org.is_home && (await loadEff(s, user.id, profile.role)).can(DCC_MOD.workflows, 'edit');

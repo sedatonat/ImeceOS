@@ -26,7 +26,8 @@ type SP = { v?: string; partner?: string; new?: string; edit?: string };
 const DAYS = 60;
 
 /** Joint ventures: who has given how much against his share, what the project needs next, and what holds the partners up. */
-export default async function Ventures({ searchParams: sp }: { searchParams: SP }) {
+export default async function Ventures(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'ventures'), title = <PageTitle title={tx('Where do the partners stand?')} sub={tx('What every partner has given against his share, and what the project needs next')} />;
   if (!rights.has('ventures.records.view')) return <div>{title}<div className="p-4 sm:p-6"><NoSight /></div></div>;
   const until = addDays(today, DAYS), { data: org } = await supabase.rpc('current_org');

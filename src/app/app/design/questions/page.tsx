@@ -16,7 +16,8 @@ import { saveQuestion } from '../actions';
 type SP = { p?: string; t?: string; id?: string };
 
 /** Letters that ask for an answer: who holds each one, since when, which work stops, and whether the price changes. */
-export default async function Questions({ searchParams: sp }: { searchParams: SP }) {
+export default async function Questions(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), [projects, rights] = await Promise.all([loadProjects(supabase), loadRights(supabase, 'design')]), cur = projects.of(sp.p), all = await loadQuestions(supabase, cur?.id);
   const url = (o: Partial<SP>) => { const x = new URLSearchParams(Object.entries({ p: sp.p, t: sp.t, ...o }).filter(([, v]) => v) as [string, string][]); return `/app/design/questions${x.size ? `?${x}` : ''}`; };

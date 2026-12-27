@@ -26,7 +26,8 @@ export type SP = { all?: string; p?: string; at?: string; f?: string; job?: stri
 const SIZE = 100;
 
 /** The parts list with its steps: choose what the pieces wait for, tick the ones that are done, press once. */
-export default async function Pieces({ searchParams: sp }: { searchParams: SP }) {
+export default async function Pieces(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'fabrication');
   if (!rights.has('fabrication.records.view')) return <div><PageTitle title={tx('Pieces')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const today = todayIst(), one = sp.id ? (await supabase.from('v_fb_pieces').select(PIECE).eq('id', sp.id).maybeSingle()).data : null, [projects, lots] = await Promise.all([loadProjects(supabase), loadLots(supabase)]), used = [...new Set(lots.map((l) => l.project_id))];

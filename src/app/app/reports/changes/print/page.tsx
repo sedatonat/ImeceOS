@@ -14,7 +14,8 @@ import PrintButton from '../../vendor-suggest/PrintButton';
 import { RISK_MOVE, daysText, signed } from '../parts';
 
 /** The sheet for the table of the meeting: every project that has news, in words and figures. */
-export default async function ChangesSheet({ searchParams: sp }: { searchParams: { since?: string } }) {
+export default async function ChangesSheet(props: { searchParams: Promise<{ since?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [projects, people, costs] = await Promise.all([loadProjects(supabase), loadPeople(supabase), loadCostRecords(supabase, addDays(today, -420).slice(0, 7))]);
   const since = lookBacks(today).includes(sp.since ?? '') ? sp.since! : startDay(today, costs);

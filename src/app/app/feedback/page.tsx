@@ -7,7 +7,8 @@ import { FB_STATUS, FB_KIND, FB_MODULES, fbModuleLabel } from '@/lib/feedback';
 import { createFeedback, toggleVote } from './actions';
 
 /** Feedback and roadmap: in-app tickets, voting, status and release notes instead of "Feedback" lost in e-mail. */
-export default async function GeriBildirim({ searchParams }: { searchParams: { g?: string; m?: string; s?: string } }) {
+export default async function GeriBildirim(props: { searchParams: Promise<{ g?: string; m?: string; s?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   let q: any = supabase.from('feedback').select('*').order('created_at', { ascending: false }).limit(500);
   if (searchParams.m) q = q.eq('module', searchParams.m);

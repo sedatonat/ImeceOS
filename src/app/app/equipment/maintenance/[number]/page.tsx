@@ -16,7 +16,8 @@ const NEXT = labels<Record<string, [string, string][]>>({
   IN_PROGRESS: [['WAIT_PARTS', 'Waiting for parts'], ['DONE', 'Complete']], WAIT_PARTS: [['IN_PROGRESS', 'Parts arrived · resume'], ['DONE', 'Complete']],
 });
 
-export default async function WorkOrder({ params, searchParams: sp }: { params: { number: string }; searchParams: { ok?: string; err?: string } }) {
+export default async function WorkOrder(props: { params: Promise<{ number: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   const { data: w } = await supabase.from('eq_work_orders').select('*, eq_assets(code, name, class_code, hour_meter), eq_pm_plans(name, tasks), eq_inspections!eq_work_orders_inspection_id_fkey(number, items)').eq('number', params.number).maybeSingle();

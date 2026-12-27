@@ -15,7 +15,8 @@ const ICON: Record<Area, any> = { people: Users, vendors: Building2, materials: 
 const HOME = '/app/master-data/health';
 
 /** Data health: the holes in the master data that stop work without a word, with the place where each is closed. */
-export default async function DataHealth({ searchParams: sp }: { searchParams: { k?: string } }) {
+export default async function DataHealth(props: { searchParams: Promise<{ k?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), [rights, state] = await Promise.all([loadRights(supabase, 'anaveri'), loadHealth(supabase)]), sees = rights.has('anaveri.health.view'), manage = rights.has('anaveri.health.change');
   if (!sees) return <div><PageTitle title={tx('Data health')} sub={tx('Holes in the master data that stop work without a word')} /><div className="p-4 sm:p-6"><Empty title={tx('This page is for the people who keep the master data.')} /></div></div>;
   const list = checkList(state), open = list.filter((c) => c.n > 0), clean = list.filter((c) => c.n === 0), of = (w: Weight) => open.filter((c) => c.weight === w), sum = (w: Weight) => of(w).reduce((a, c) => a + c.n, 0), sel = list.find((c) => c.key === sp.k) ?? null;

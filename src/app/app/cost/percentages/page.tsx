@@ -14,7 +14,8 @@ import { N0, ProjectBar } from '../nav';
 const P1 = (v: number | null) => (v === null ? '—' : pctText(fmtNum(v, 1)));
 
 /** Which percentage? The same project, seven figures, each a part of another whole. Nothing is typed here. */
-export default async function Percentages({ searchParams: sp }: { searchParams: { p?: string; pb?: string } }) {
+export default async function Percentages(props: { searchParams: Promise<{ p?: string; pb?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), { projects, pid, project } = await loadProjects(supabase, sp.p);
   if (!pid) return <div className="p-4 text-sm text-muted sm:p-6">{tx('No projects.')}</div>;
   const today = todayIst(), C = await resolveCur(supabase, pid, sp.pb, null);

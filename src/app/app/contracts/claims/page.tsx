@@ -20,7 +20,8 @@ const SEG: Record<Stage['state'], string> = { done: 'bg-ok', late: 'bg-warn', cu
 const short = (n: number) => new Intl.NumberFormat(uiLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
 /** All claims with the stage each one has reached, what is next and by when. */
-export default async function Claims({ searchParams }: { searchParams: { p?: string; tab?: string; new?: string; title?: string } }) {
+export default async function Claims(props: { searchParams: Promise<{ p?: string; tab?: string; new?: string; title?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['fin_change_events']);
   const today = todayIst(), { data: org } = await supabase.rpc('current_org');

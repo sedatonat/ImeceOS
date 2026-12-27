@@ -7,7 +7,8 @@ import { NoAccess, RangeBar } from '../nav';
 import { tx } from '@/lib/tx';
 
 /** Trial balance: opening balance, period movement, closing balance. Main accounts or all accounts. */
-export default async function Mizan({ searchParams: sp }: { searchParams: { bas?: string; bit?: string; seviye?: string; bos?: string } }) {
+export default async function Mizan(props: { searchParams: Promise<{ bas?: string; bit?: string; seviye?: string; bos?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view) return <div><PageHead title={tx('Trial balance')} /><NoAccess /></div>;

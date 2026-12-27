@@ -24,7 +24,8 @@ const DAYS = 30, RANK: Record<MachineState, number> = { idle: 0, over: 1, full: 
 const lt = (n: number | null) => (n === null ? '—' : `${fmtNum(n, 0)} l`), lh = (n: number | null) => (n === null ? '—' : fmtNum(n, 1));
 
 /** Fuel: which machine burns more than its hours explain, and whether the tank holds what the book says. */
-export default async function FuelPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function FuelPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), from = addDays(today, 1 - DAYS);
   const [machines, tanks, projects, classes, price, eq, wh] = await Promise.all([loadMachines(supabase, from, today), loadTanks(supabase, DAYS), loadProjects(supabase), loadFuelClasses(supabase), loadFuelPrice(supabase), loadRights(supabase, 'equipment'), loadRights(supabase, 'warehouse')]);
   const project = projects.of(sp.p), here = <T extends { project_id: string | null }>(l: T[]) => l.filter((x) => !project || x.project_id === project.id), site = (id: string | null) => projects.of(id)?.name ?? '—';

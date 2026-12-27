@@ -14,7 +14,8 @@ const TABS: [string, string][] = L([['PENDING', 'Awaiting sign-up'], ['ACCEPTED'
 
 /** External user invitation (Q-22): consultant, employer, subcontractor, vendor, authority. One by one or in bulk (paste list / CSV).
  *  An admin invitation is pre-approval (the account opens immediately); with a Quality team invitation the account opens after admin approval and is linked to the company and projects then. */
-export default async function Invites({ searchParams: sp }: { searchParams: { all?: string; s?: string; batch?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Invites(props: { searchParams: Promise<{ all?: string; s?: string; batch?: string; ok?: string; err?: string; warn?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase, profile } = await requireActive();
   const { data: can, error } = await supabase.rpc('user_invite_can');
   if (error) return <NotInstalled />;

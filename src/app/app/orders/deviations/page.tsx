@@ -17,7 +17,8 @@ const STATUS = L<[string, string][]>([['pending', 'Pending'], ['approved', 'Appr
 
 
 /** Procedure deviations (W3-04): requested on an order, decided by another person with the approve right. */
-export default async function Deviations({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; po?: string; type?: string } }) {
+export default async function Deviations(props: { searchParams: Promise<{ all?: string; durum?: string; q?: string; po?: string; type?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const cur = searchParams.durum ?? 'pending';
   const q = (searchParams.q ?? '').trim().toLowerCase();

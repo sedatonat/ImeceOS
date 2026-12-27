@@ -15,7 +15,7 @@ registerHooks({
 });
 const { startWorkflow, submitDocSteps } = await import('../src/lib/dcc-wf.ts');
 const { dbMessage } = await import('../src/lib/db-message.ts');
-const { requestAsyncStorage } = (await import('next/dist/client/components/request-async-storage.external.js')).default;
+const { workUnitAsyncStorage } = (await import('next/dist/server/app-render/work-unit-async-storage.external.js')).default;
 
 /** The calls of the Supabase client that the engine makes, over plain arrays. */
 const DEFAULTS = { dc_reviews: { status: 'active' }, dc_review_steps: { status: 'pending' }, dc_review_tasks: { status: 'pending' } };
@@ -47,7 +47,7 @@ const data = () => ({
   dc_revisions: [{ id: 'rev', rev: '01', document_id: 'doc', dc_documents: { project_id: 'job', number: 'D-1', title: 'Plan', locked: false } }],
 });
 const as = (id, tables) => ({ supabase: store(tables), user: { id }, profile: { first_name: id }, org: home, role: 'member' });
-const inRequest = (run, lang = 'en') => requestAsyncStorage.run({ headers: new Headers({ referer: 'https://x/app/dcc/workflows/new' }), cookies: { get: () => ({ value: lang }) } }, run);
+const inRequest = (run, lang = 'en') => workUnitAsyncStorage.run({ type: 'request', headers: new Headers({ referer: 'https://x/app/dcc/workflows/new' }), cookies: { get: () => ({ value: lang }) } }, run);
 const steps = (...who) => who.map((p, i) => ({ name: `Step ${i + 1}`, stage: i + 1, days: 5, participants: [p] }));
 
 test('a step whose team has no member is refused before anything is written', async () => {

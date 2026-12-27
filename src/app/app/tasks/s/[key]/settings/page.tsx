@@ -15,7 +15,9 @@ export const dynamic = 'force-dynamic';
 const TABS: [string, string][] = L([['details', 'Details tab'], ['people', 'People tab'], ['automation', 'Automation'], ['workflows', 'Workflows'], ['types', 'Work types']]);
 
 /** Space settings (Jira). Has its own left menu; changes are made by the space lead / admin. */
-export default async function SpaceSettings({ params, searchParams }: { params: { key: string }; searchParams: { tab?: string; ok?: string; err?: string; id?: string } }) {
+export default async function SpaceSettings(props: { params: Promise<{ key: string }>; searchParams: Promise<{ tab?: string; ok?: string; err?: string; id?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user, profile } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

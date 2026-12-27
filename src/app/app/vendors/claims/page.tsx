@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Vendor claims and offset register (M122, 0097): what vendors owe us, with ageing and a balance per vendor. */
-export default async function VendorClaims({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; tur?: string; vendor?: string } }) {
+export default async function VendorClaims(props: { searchParams: Promise<{ all?: string; durum?: string; q?: string; tur?: string; vendor?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const cur = searchParams.durum ?? 'open';
   const q = (searchParams.q ?? '').trim().toLowerCase();

@@ -22,7 +22,9 @@ const DAY = 864e5, LIMIT = 2000;
 /** Rows drawn at first on a phone and on a screen; one link shows the rest. */
 const FIRST = [40, 100], ALL = [300, 500];
 
-export default async function Register({ params, searchParams: sp }: { params: { reg: string }; searchParams: SP }) {
+export default async function Register(props: { params: Promise<{ reg: string }>; searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   if (params.reg === 'ir') redirect('/app/qaqc/inspections'); // old IR register → QA/QC inspection requests (0028_qaqc migrates)
   if (params.reg === 'dokuman') redirect('/app/dcc/documents'); // old DCC register → new register (0022_dcc migrates)
   const r = regByKey(params.reg);

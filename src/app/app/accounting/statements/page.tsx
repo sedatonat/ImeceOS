@@ -28,7 +28,8 @@ const SIDE = L({ in: 'money in', out: 'money out' }) as Record<string, string>;
 const Sum = ({ v, cur, big }: { v: number; cur: string; big?: boolean }) => <span className={`whitespace-nowrap tabular-nums ${v < 0 ? '' : 'text-ok'} ${big ? 'text-[17px] font-semibold' : ''}`}>{v > 0 ? '+' : ''}{fmtMoney(v)} {cur}</span>;
 
 /** The bank's own list against our books: only what one side has and the other has not is shown. */
-export default async function Statements({ searchParams: sp }: { searchParams: SP }) {
+export default async function Statements(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'acc');
   if (!rights.has('acc.books.view')) return <div><PageHead title={tx('Bank statement')} /><NoAccess /></div>;
   const today = todayIst(), can = rights.has('acc.statements.change'), post = can && rights.has('acc.journal.post'), take = can && rights.has('acc.receipt.post'), accounts = await loadBankAccounts(supabase), used = accounts.filter((a) => a.to_on), pick = accounts.find((a) => a.id === sp.a);

@@ -83,9 +83,12 @@ test('the list of functions that only look something up agrees with the database
 });
 
 test('the installed Next still marks actions the way the answers read them', () => {
-  const next = (f) => readFileSync(new URL(`../node_modules/next/dist/client/components/${f}`, import.meta.url), 'utf8');
-  assert.match(next('app-router-headers.js'), /ACTION = "Next-Action"/);
-  assert.match(next('router-reducer/reducers/server-action-reducer.js'), /headers\.get\("x-action-redirect"\)/);
+  const next = (f) => readFileSync(new URL(`../node_modules/next/dist/${f}`, import.meta.url), 'utf8');
+  const headers = next('client/components/app-router-headers.js');
+  assert.match(headers, /ACTION_HEADER = 'next-action'/);
+  assert.doesNotMatch(headers.match(/FLIGHT_HEADERS = \[[^\]]*\]/)[0], /ACTION/, 'Next hides the headers of this list from the page; lib/supabase/noted.ts reads this one');
+  assert.match(next('client/components/router-reducer/reducers/server-action-reducer.js'), /headers\.get\('x-action-redirect'\)/);
+  assert.match(next('server/app-render/work-unit-async-storage.external.js'), /workUnitAsyncStorage/, 'lib/request.ts reads the cookies and headers of the request from this store');
 });
 
 test('answers are shown in one place, and at the top of every panel that lies over the page', () => {

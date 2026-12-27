@@ -13,7 +13,8 @@ import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 import { findWords } from '@/lib/find-words';
 
-export default async function AnaVeri({ searchParams }: { searchParams: { t?: string; q?: string; e?: string; new?: string } }) {
+export default async function AnaVeri(props: { searchParams: Promise<{ t?: string; q?: string; e?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const m = MASTERS.find((x) => x.key === searchParams.t) ?? MASTERS[0];
   const may = await canWrite(supabase, [m.table, 'stock_codes']), write = may(m.table);

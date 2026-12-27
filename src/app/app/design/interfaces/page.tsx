@@ -17,7 +17,8 @@ import { moveInterface, saveInterface } from '../actions';
 type SP = { p?: string; t?: string; g?: string; k?: string; id?: string; new?: string; edit?: string };
 
 /** What one discipline owes another: a square per pair, and every single piece of information with its day. */
-export default async function Interfaces({ searchParams: sp }: { searchParams: SP }) {
+export default async function Interfaces(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const today = todayIst(), [projects, names, people, rights, orgs] = await Promise.all([loadProjects(supabase), loadNames(supabase), loadPeople(supabase), loadRights(supabase, 'design'), supabase.from('dc_orgs').select('id, code, name, is_home').order('name').limit(300)]);
   const cur = projects.of(sp.p), all = await loadInterfaces(supabase, cur?.id), can = rights.has('design.interfaces.change'), others = (orgs.data ?? []).filter((o) => !o.is_home), org = (id: string | null) => others.find((o) => o.id === id)?.name;

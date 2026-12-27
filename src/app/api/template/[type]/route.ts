@@ -1,7 +1,8 @@
 import { csvResponse, LINE_HEAD } from '@/lib/csv';
 import { SHEETS } from '@/lib/sheet';
 import { tx } from '@/lib/tx';
-export function GET(_: Request, { params }: { params: { type: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ type: string }> }) {
+  const params = await props.params;
   if (Object.prototype.hasOwnProperty.call(SHEETS, params.type)) {
     const sheet = SHEETS[params.type];
     return csvResponse([sheet.cols.map((c) => c.label)], tx('ImeceOS-{t}-template', { t: sheet.table }));

@@ -15,7 +15,8 @@ import { numberInput } from '@/lib/number';
 export const dynamic = 'force-dynamic';
 
 /** Punch / snag list. Procore Punch List flow: opener → company (work pending) → ready for check → approver (close / do not accept), dispute. Categories A/B/C block the handover certificate. */
-export default async function Punch({ searchParams: sp }: { searchParams: { all?: string; s?: string; c?: string; v?: string; loc?: string; sys?: string; mine?: string; id?: string; new?: string; ok?: string; err?: string } }) {
+export default async function Punch(props: { searchParams: Promise<{ all?: string; s?: string; c?: string; v?: string; loc?: string; sys?: string; mine?: string; id?: string; new?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['@quality', 'qc_punch', 'qc_punch:create']);
   const L = await lookups(supabase);

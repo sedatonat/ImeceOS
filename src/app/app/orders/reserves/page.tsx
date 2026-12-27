@@ -8,7 +8,8 @@ import { fmtNum } from '@/lib/format';
 import { addReserve, attachReserves } from './actions';
 import { tx } from '@/lib/tx';
 
-export default async function Reserves({ searchParams }: { searchParams: { all?: string } }) {
+export default async function Reserves(props: { searchParams: Promise<{ all?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['procurement.po_reserves.change', 'procurement.po_reserves.create']);
   const all = searchParams.all === '1';

@@ -57,7 +57,8 @@ const QUICK: Record<string, { href: string; icon: any; label: string; sub?: stri
   ],
 };
 
-export default async function ModHome({ params }: { params: { app: string } }) {
+export default async function ModHome(props: { params: Promise<{ app: string }> }) {
+  const params = await props.params;
   if (params.app === 'qaqc') redirect('/app/qaqc'); // Board 47: QA/QC has its own home page
   if (params.app === 'saha') redirect('/app/mod/site'); // the site centre replaced this overview
   const app = appByKey(params.app);

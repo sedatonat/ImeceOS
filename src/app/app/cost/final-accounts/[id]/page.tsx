@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
 import PrintButton from '../../../reports/vendor-suggest/PrintButton';
 
 /** The protocol both sides sign: what the work is worth, how each point was decided, what stays held back. */
-export default async function Protocol({ params }: { params: { id: string } }) {
+export default async function Protocol(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
   const { supabase } = await requireActive(), [data, projects, { data: org }] = await Promise.all([loadFinals(supabase, params.id), loadProjects(supabase), supabase.from('organizations').select('name').limit(1).maybeSingle()]);
   const r = data.list[0], f = r && data.final(r.po_id), back = `/app/cost/final-accounts?id=${params.id}`;

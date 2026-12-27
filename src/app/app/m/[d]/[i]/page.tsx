@@ -12,7 +12,9 @@ import { createRecord } from '../../actions';
 import { todayIst } from '@/lib/day';
 import { findWords } from '@/lib/find-words';
 
-export default async function ModulePage({ params, searchParams }: { params: { d: string; i: string }; searchParams: { q?: string; durum?: string; yeni?: string } }) {
+export default async function ModulePage(props: { params: Promise<{ d: string; i: string }>; searchParams: Promise<{ q?: string; durum?: string; yeni?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const dom = DOMS[Number(params.d)];
   const it = dom && flat(dom)[Number(params.i)];
   if (!it) notFound();

@@ -12,7 +12,8 @@ import { saveTerms } from '../actions';
 import TermsForm from './TermsForm';
 
 /** One card per client contract: its time limits, the end of the work against the programme, and what a delay costs. */
-export default async function TermsPage({ searchParams }: { searchParams: { id?: string } }) {
+export default async function TermsPage(props: { searchParams: Promise<{ id?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive(), { data: org } = await supabase.rpc('current_org');
   const [{ data: contracts }, terms, projects, { data: ends }, { data: events }, { data: can }, { data: sees }] = await Promise.all([
     supabase.from('fin_prime_contracts').select('id, project_id, number, title, client_name, currency, status, start_date, end_date, fin_prime_sov(amount, co_id), fin_prime_cos(status, fin_prime_co_lines(revenue_amount))').neq('status', 'void').order('number').limit(300),

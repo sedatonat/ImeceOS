@@ -15,7 +15,8 @@ import { numberInput } from '@/lib/number';
 
 const FLOW: [string, string][] = L([['draft', 'Draft'], ['submitted', 'Submitted to client'], ['certified', 'Client approved'], ['paid', 'Collected'], ['rejected', 'Rejected']]);
 
-export default async function IPA({ params }: { params: { id: string } }) {
+export default async function IPA(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['fin_client_billings']);
   const { data: b } = await supabase.from('fin_client_billings').select('*, fin_prime_contracts(*), fin_client_billing_lines(id, sov_id, cum_pct)').eq('id', params.id).maybeSingle();

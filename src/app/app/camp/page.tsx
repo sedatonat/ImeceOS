@@ -18,7 +18,8 @@ import { CampPick, Dot, dotOf, Legend, NoCamp, RoomTile, why } from './parts';
 type SP = { c?: string; r?: string; b?: string; place?: string; q?: string };
 
 /** Who sleeps where: free beds, beds of people who are gone, and what each firm uses of the beds kept for it. */
-export default async function Beds({ searchParams: sp }: { searchParams: SP }) {
+export default async function Beds(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), [camps, fill, rights, vendors] = await Promise.all([loadCamps(supabase), loadFill(supabase), loadRights(supabase, 'camp'), loadVendors(supabase)]);
   const cur = camps.of(sp.c), sees = rights.has('camp.beds.view'), can = rights.has('camp.beds.change');

@@ -5,7 +5,8 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { DOMS, moduleKey, liveFor } from '@/lib/modules';
 
-export default async function Alan({ params }: { params: { d: string } }) {
+export default async function Alan(props: { params: Promise<{ d: string }> }) {
+  const params = await props.params;
   const dom = DOMS[Number(params.d)];
   if (!dom) notFound();
   const { supabase } = await requireActive();

@@ -9,7 +9,8 @@ import { createNcr, savePin } from '../actions';
 import PlanPin from './PlanPin';
 
 /** ?loc=<location> → new NCR opens with a pin · ?ncr=<id>&back=detay → the pin of an existing NCR changes. */
-export default async function Plan({ searchParams }: { searchParams: { loc?: string; ncr?: string; back?: string } }) {
+export default async function Plan(props: { searchParams: Promise<{ loc?: string; ncr?: string; back?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   let locId = searchParams.loc ?? null, ncr: any = null;
   if (searchParams.ncr) {

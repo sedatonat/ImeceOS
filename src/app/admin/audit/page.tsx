@@ -4,7 +4,8 @@ import { requireAdmin } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { tx } from '@/lib/tx';
 
-export default async function Audit({ searchParams }: { searchParams: { islem?: string; sayfa?: string } }) {
+export default async function Audit(props: { searchParams: Promise<{ islem?: string; sayfa?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireAdmin();
   const page = Math.max(0, Number(searchParams.sayfa ?? 0));
   let q = supabase.from('audit_log').select('*', { count: 'exact' }).order('at', { ascending: false }).range(page * 50, page * 50 + 49);

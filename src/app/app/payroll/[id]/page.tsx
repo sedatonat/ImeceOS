@@ -20,7 +20,9 @@ import DeleteButton from '@/components/DeleteButton';
 
 const whole = (v?: number | null) => fmtNum(v ?? 0, 0);
 /** Payroll breakdown: per-person items, period totals, calculate / approve, APHB file. */
-export default async function Run({ params, searchParams }: { params: { id: string }; searchParams: { all?: string; kisi?: string; q?: string } }) {
+export default async function Run(props: { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string; kisi?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;

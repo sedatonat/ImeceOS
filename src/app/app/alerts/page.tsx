@@ -5,7 +5,8 @@ import { tx, uiLang } from '@/lib/tx';
 import AlertBoard from './AlertBoard';
 
 /** Alert center: for the "people forget" problem, one number per process; click for the list. The numbers come part by part (api/alerts). */
-export default async function Uyarilar({ searchParams }: { searchParams: { u?: string } }) {
+export default async function Uyarilar(props: { searchParams: Promise<{ u?: string }> }) {
+  const searchParams = await props.searchParams;
   const { user } = await requireActive();
   return (
     <div>

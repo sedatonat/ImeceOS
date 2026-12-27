@@ -27,7 +27,8 @@ type SP = { all?: string; m?: string; id?: string; new?: string; v?: string; edi
 const sums = (list: [string, number][]) => { const by = new Map<string, number>(); for (const [c, n] of list) by.set(c, (by.get(c) ?? 0) + n); return [...by].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + '); };
 
 /** The rental firm counts the days, our daily slips count them too. The two are compared before the last day to object. */
-export default async function RentalInvoices({ searchParams: sp }: { searchParams: SP }) {
+export default async function RentalInvoices(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), { data: can } = await supabase.rpc('eq_rental_can');
   if (!can) return <div><PageTitle title={tx('Rental invoice check')} /><div className="p-4 sm:p-6"><div className="card"><Empty title={tx('Amounts are not shown to you')} text={tx('This page is for the equipment department and for those with the right “Rental invoices: compare, accept, object”.')} /></div></div></div>;
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.m ?? '') ? sp.m! : addMonths(today.slice(0, 7), -1), running = month >= today.slice(0, 7);

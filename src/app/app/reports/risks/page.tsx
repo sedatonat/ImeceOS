@@ -28,7 +28,8 @@ const chanceText = (c: number) => `${CHANCE[c]} · ${percent(CHANCE_PCT[c])}`;
 const VIEWS = ['open', 'look', 'happened', 'closed'] as const;
 
 /** Project risks: what may go wrong, what it would cost, who looks after it. The records point at risks nobody has written down. */
-export default async function Risks({ searchParams: sp }: { searchParams: SP }) {
+export default async function Risks(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst();
   const rights = await loadRights(supabase, 'rapor'), sees = rights.has('rapor.risks.view'), manage = rights.has('rapor.risks.change'), write = manage || rights.has('rapor.risks.create');
   const [every, signals, reserves, projects, people, fx, looks, supply] = await Promise.all([loadRisks(supabase), sees ? loadSignals(supabase) : [], sees ? loadReserves(supabase) : [], loadProjects(supabase), loadPeople(supabase), fxTo(supabase, 'TRY'),

@@ -8,7 +8,8 @@ import { tx, uiLang, uiLocale } from '@/lib/tx';
 const e = (v: any) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** Letter printout; for a transmittal, a cover form with the document list (with a receipt signature field). */
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
   if (!user) return new NextResponse(tx('No session'), { status: 401 });

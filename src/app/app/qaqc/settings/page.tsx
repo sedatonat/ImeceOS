@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
 const CATS: [string, string][] = L([['DESIGN', 'Design'], ['WORKMANSHIP', 'Workmanship'], ['MATERIAL', 'Material'], ['METHOD', 'Method'], ['COORDINATION', 'Coordination'], ['EQUIPMENT', 'Equipment'], ['ENVIRONMENT', 'Environment / weather'], ['MANAGEMENT', 'Management']]);
 
 /** QA/QC settings: consultant notice period, punch due days, calibration warning, re-inspection limit, root cause catalogue. */
-export default async function Settings({ searchParams: sp }: { searchParams: { ok?: string; err?: string; p?: string } }) {
+export default async function Settings(props: { searchParams: Promise<{ ok?: string; err?: string; p?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const [{ data: st, error }, { data: rc }, { data: dept }, { data: pjs }] = await Promise.all([
     supabase.from('qc_settings').select('key, value'), supabase.from('qc_root_causes').select('*').order('sort'), supabase.rpc('qc_is_dept'),

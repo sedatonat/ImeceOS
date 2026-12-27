@@ -21,7 +21,8 @@ type Holding = { source: string; id: string; code: string; name: string; since: 
 type Account = { user_id: string; name: string };
 type Private = { birth_date?: string | null; address?: string | null; emergency_contact?: string | null };
 
-export default async function HR({ searchParams }: { searchParams: { id?: string; q?: string; durum?: string; kisisel?: string } }) {
+export default async function HR(props: { searchParams: Promise<{ id?: string; q?: string; durum?: string; kisisel?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });

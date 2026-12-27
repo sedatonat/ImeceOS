@@ -7,7 +7,8 @@ import { tx, uiLang } from '@/lib/tx';
 import PrintButton from '../../../reports/vendor-suggest/PrintButton';
 
 /** One sheet to take to the site: the points to read out, and lines for names and signatures. */
-export default async function TalkSheet({ searchParams: sp }: { searchParams: { p?: string; t?: string; c?: string } }) {
+export default async function TalkSheet(props: { searchParams: Promise<{ p?: string; t?: string; c?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), lang = uiLang();
   const [{ data: topic }, { data: project }, crews] = await Promise.all([supabase.from('hse_topics').select('*').eq('id', sp.t ?? '').maybeSingle(), supabase.from('projects').select('job_no, name').eq('id', sp.p ?? '').maybeSingle(), loadCrews(supabase)]);
   if (!topic || !project) notFound();

@@ -11,7 +11,8 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Department manager board (level 3) · Procurement: a project's MR, quote and order status and the team workload. */
-export default async function SatinalmaPanosu({ params }: { params: { id: string } }) {
+export default async function SatinalmaPanosu(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, user, profile } = await requireActive();
   const access = await boardAccess(supabase, user.id, profile.role === 'admin');
   if (!access.procurement(params.id)) redirect('/app');

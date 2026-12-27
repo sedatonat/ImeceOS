@@ -10,7 +10,8 @@ import { tx } from '@/lib/tx';
 import { takeBack } from '../../../dcc/prints/actions';
 
 /** The page behind the label of a paper copy: may I build from this one? */
-export default async function PrintCheck({ params }: { params: { token: string } }) {
+export default async function PrintCheck(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: id } = await supabase.rpc('dc_print_scan', { p_token: params.token.replace(/[^\w-]/g, '') });
   if (!id) notFound();

@@ -1,7 +1,7 @@
 // UI text. Code holds English; other languages live in src/locales. Works in server and client components,
 // route handlers and server actions without hooks: tx('Save'), tx('{n} records', { n }).
 // Call it while rendering or handling a request, never at module top level (the language is per request).
-import { requestAsyncStorage } from 'next/dist/client/components/request-async-storage.external.js';
+import { sentCookie } from './request';
 import { TR } from '../locales/tr/index';
 import { SYSTEM_EN } from '../locales/system';
 
@@ -9,7 +9,7 @@ export type Lang = 'en' | 'tr';
 
 export function uiLang(): Lang {
   if (typeof document !== 'undefined') return document.documentElement.lang === 'tr' ? 'tr' : 'en';
-  return requestAsyncStorage?.getStore()?.cookies.get('lang')?.value === 'tr' ? 'tr' : 'en';
+  return sentCookie('lang') === 'tr' ? 'tr' : 'en';
 }
 
 // English nouns that follow a count in UI texts; used to write "1 record" instead of "1 records".

@@ -23,7 +23,8 @@ const HOME = '/app/projects/closing', DUE = new Set(['pay', 'bill', 'cheque', 'p
 const ICON: Record<string, any> = { mr: ShoppingCart, po: ShoppingCart, ship: PackageOpen, pay: Banknote, bill: Banknote, bond_out: ShieldCheck, bond_in: ShieldCheck, cheque: Banknote, change: Banknote, claim: Banknote, ncr: BadgeCheck, punch: BadgeCheck, handover: BadgeCheck, defect: BadgeCheck, permit: HardHat, stock: PackageOpen, machine: HardHat, rental: HardHat, people: Users, bed: Users, device: Users, paper: FileText, action: FileText, lesson: FileText };
 
 /** Closing a project: what the records still hold open, the steps no record knows, and the last word. */
-export default async function ClosingPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function ClosingPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst();
   const [rights, all, steps, people, one] = await Promise.all([loadRights(supabase, 'anaveri'), loadClosing(supabase), loadSteps(supabase), loadPeople(supabase), sp.p ? loadClosing(supabase, sp.p) : Promise.resolve([])]), manage = rights.has('anaveri.projects.change');
   const of = (p: Phase) => all.filter((x) => phaseOf(x) === p), closing = of('closing'), loose = of('loose'), near = of('near'), running = of('running'), closed = of('closed').sort((a, b) => b.closed_on!.localeCompare(a.closed_on!));

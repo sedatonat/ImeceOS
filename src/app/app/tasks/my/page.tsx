@@ -10,7 +10,8 @@ import Todos from './Todos';
 export const dynamic = 'force-dynamic';
 
 /** My to-dos: personal lists with the open cards assigned to me among them. */
-export default async function MyTodos({ searchParams }: { searchParams: { pane?: string; id?: string } }) {
+export default async function MyTodos(props: { searchParams: Promise<{ pane?: string; id?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
   const [l, t, m, c, sp] = await Promise.all([

@@ -8,7 +8,8 @@ import AgreementsHead from '../Head';
 import { tx } from '@/lib/tx';
 
 /** Incoming: other people's requests (mine to decide). Outgoing: the requests I made. */
-export default async function Requests({ searchParams }: { searchParams: { dir?: string; all?: string } }) {
+export default async function Requests(props: { searchParams: Promise<{ dir?: string; all?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const out = searchParams.dir === 'out', all = searchParams.all === '1';
   let q = supabase.from('ba_requests').select('*, ba(id, number, title, originator), projects(job_no, name)').order('created_at', { ascending: false }).limit(500);

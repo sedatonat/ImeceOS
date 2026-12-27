@@ -10,7 +10,8 @@ import { createInspection } from '../../actions';
 export const dynamic = 'force-dynamic';
 
 /** Inspection request form. If an ITP activity is selected, type, checklist, company and WPS come from it; previous hold points are shown. */
-export default async function NewInspection({ searchParams: sp }: { searchParams: { kind?: string; activity?: string; loc?: string; p?: string; err?: string } }) {
+export default async function NewInspection(props: { searchParams: Promise<{ kind?: string; activity?: string; loc?: string; p?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;

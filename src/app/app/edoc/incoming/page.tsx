@@ -25,7 +25,8 @@ const TONE: Record<Finding['code'], Tone> = { twin: 'danger', unknown: 'warn', n
 const sums = (list: Incoming[]) => { const by = new Map<string, number>(); for (const i of list) by.set(i.currency, (by.get(i.currency) ?? 0) + (i.payable ?? 0)); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + ') || '—'; };
 
 /** Every invoice that arrived, next to the order and to what came to site, while there are still days to object. */
-export default async function IncomingDesk({ searchParams: sp }: { searchParams: SP }) {
+export default async function IncomingDesk(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), [rights, cost] = await Promise.all([loadRights(supabase, 'edoc'), loadRights(supabase, 'maliyet')]), can = rights.has('edoc.inbox.answer');
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ v: sp.v, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/edoc/incoming${q ? `?${q}` : ''}`; };
   const head = (more?: React.ReactNode) => <PageHead title={tx('Incoming invoices')} kicker={tx('Compared with the order and with what came to site')} sub={tx('An invoice nobody objects to in time counts as accepted. Here the days are counted, the invoice is put next to the order and the goods, and with one button it becomes a record: nobody types it again.')}>{more}</PageHead>;

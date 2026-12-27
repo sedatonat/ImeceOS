@@ -9,7 +9,8 @@ import { tx, sys } from '@/lib/tx';
 
 /** Common work items (multi-level BOQ): when the same work is entered with the same code on every WPS, project-wide total quantity,
  *  budget, requisition and order quantities read on one line. The parent level is the sum of all codes under it. */
-export default async function IsKalemleri({ searchParams }: { searchParams: { p?: string } }) {
+export default async function IsKalemleri(props: { searchParams: Promise<{ p?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['work_items']);
   const [{ data: wi }, { data: projects }] = await Promise.all([supabase.from('work_items').select('*').order('code'), supabase.from('projects').select('id, job_no, name').order('job_no')]);

@@ -22,7 +22,8 @@ import SaleForm from './SaleForm';
 type SP = { b?: string; u?: string; show?: State; do?: string };
 
 /** Which unit is free, held, sold or rented: a building seen from the front. */
-export default async function Units({ searchParams: sp }: { searchParams: SP }) {
+export default async function Units(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), [buildings, rights, board, units] = await Promise.all([loadBuildings(supabase), loadRights(supabase, 'property'), loadBoard(supabase), loadUnits(supabase)]);
   const cur = buildings.of(sp.b), sees = rights.has('property.deals.view'), money = sees ? await loadMoney(supabase) : new Map();

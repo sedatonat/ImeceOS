@@ -10,9 +10,10 @@ import { DHead, Tag, Btn, Ok } from '../../kit';
 import { findWords } from '@/lib/find-words';
 
 /** Supplier document search (Aconex Supplier Documents › Search): items across all packages; for the vendor, “Awaiting submission”. */
-export default async function SdItems({ searchParams: sp }: { searchParams: { all?: string; st?: string; q?: string; pkg?: string; ok?: string } }) {
+export default async function SdItems(props: { searchParams: Promise<{ all?: string; st?: string; q?: string; pkg?: string; ok?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase: s, org } = await dccPage();
-  const p = curProject();
+  const p = await curProject();
   const cfg = await loadCfg(s, p || null);
   let q: any = s.from('vdr_items').select('id, code, title, doc_type, submission_status, required_date, last_submitted_at, submissions, last_outcome, review_id, package_id, dc_sd_packages!inner(id, number, description, project_id, status, owner_org, supplied_by, owner:dc_orgs!dc_sd_packages_owner_org_fkey(code, name), supplier:dc_orgs!dc_sd_packages_supplied_by_fkey(code, name)), dc_reviews!vdr_items_review_id_fkey(id, number, review_set_id)').neq('dc_sd_packages.status', 'draft').order('required_date', { nullsFirst: false }).limit(2000);
   if (!org.is_home) q = q.eq('dc_sd_packages.supplied_by', org.id);

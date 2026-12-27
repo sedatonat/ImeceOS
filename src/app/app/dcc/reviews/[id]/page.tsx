@@ -1,2 +1,5 @@
 import { redirect } from 'next/navigation';
-export default function Old({ params }: { params: { id: string } }) { redirect(`/app/dcc/workflows/${params.id}`); }
+export default async function Old(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  redirect(`/app/dcc/workflows/${params.id}`);
+}

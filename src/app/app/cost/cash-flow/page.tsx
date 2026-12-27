@@ -7,7 +7,8 @@ import { tx } from '@/lib/tx';
 import { forecastPoOutflow, UNDATED } from '@/lib/po-cash-forecast';
 
 /** Cash flow (C-13): outflow (PO payment plan, invoice due dates, uncommitted forecast) · inflow (client progress payment due dates, collections, remaining to invoice) · net · cumulative. */
-export default async function Nakit({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
+export default async function Nakit(props: { searchParams: Promise<{ p?: string; pb?: string; kur?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const C = await resolveCur(supabase, pid, searchParams.pb, searchParams.kur);

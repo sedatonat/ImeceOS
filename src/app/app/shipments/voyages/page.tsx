@@ -9,7 +9,8 @@ import { GRIDS } from '@/lib/grids';
 import { createVoyage } from '../actions';
 import VoyageFields from '../VoyageFields';
 
-export default async function Seferler({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function Seferler(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['voyages:create']);
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');

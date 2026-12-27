@@ -5,7 +5,8 @@ import { tx } from '@/lib/tx';
 import AgreementsHead from '../Head';
 import BaTabs from '../Tabs';
 
-export default async function AgreementLines({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function AgreementLines(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no');
   const sp = { ...searchParams, prj: searchParams.prj ?? projects?.[0]?.id };

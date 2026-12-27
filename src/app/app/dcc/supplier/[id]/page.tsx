@@ -14,7 +14,9 @@ import { addItems, requestItems, markSubmitted, cancelItems, setItemDate, closeP
 import { istDay, dayIst } from '@/lib/day';
 
 /** Package details (Aconex Supplier Documents package): progress summary, items, request, submission, review, submission history. */
-export default async function PackageView({ params, searchParams: sp }: { params: { id: string }; searchParams: { st?: string; ok?: string; hist?: string } }) {
+export default async function PackageView(props: { params: Promise<{ id: string }>; searchParams: Promise<{ st?: string; ok?: string; hist?: string }> }) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   const { supabase: s, org } = await dccPage();
   const { data: k } = await s.from('dc_sd_packages').select('*, projects(job_no, name), owner:dc_orgs!dc_sd_packages_owner_org_fkey(code, name), supplier:dc_orgs!dc_sd_packages_supplied_by_fkey(code, name), po(id, number, title), dc_wf_templates(name)').eq('id', params.id).maybeSingle<any>();
   if (!k) notFound();

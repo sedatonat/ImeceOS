@@ -24,7 +24,9 @@ const DISP: [string, string][] = L([['use_as_is', 'Use as is'], ['rework', 'Rewo
 
 const DISC: [string, string][] = L([['CIV', 'Civil'], ['STR', 'Steel / structural'], ['ARC', 'Architectural'], ['MEC', 'Mechanical'], ['PIP', 'Piping'], ['ELE', 'Electrical'], ['INS', 'Instrumentation'], ['HVAC', 'HVAC'], ['GEN', 'General']]);
 
-export default async function NcrPage({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
+export default async function NcrPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ sekme?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user, profile } = await requireActive();
   const may = await canWrite(supabase, ['ncr_entries', 'ncr_links', 'ncr_assignees', 'ncr_costs']);
   const eff = await loadEff(supabase, user.id, profile.role);

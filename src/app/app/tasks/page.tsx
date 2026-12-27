@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
 const TABS: [string, string][] = L([['assigned', 'Assigned to me'], ['approvals', 'My approvals'], ['worked', 'Worked on'], ['watching', 'Watched by me'], ['viewed', 'Viewed'], ['starred', 'Starred']]);
 
 /** For you (Jira "For you"): suggested spaces + tabs. The list is grouped by status. */
-export default async function ForYou({ searchParams }: { searchParams: { tab?: string; ok?: string; err?: string } }) {
+export default async function ForYou(props: { searchParams: Promise<{ tab?: string; ok?: string; err?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

@@ -17,7 +17,8 @@ import DayPicker from './DayPicker';
 const STATE: Record<Stage['state'], Step['state']> = { done: 'done', late: 'bad', current: 'current', todo: 'todo', bad: 'bad' };
 
 /** The file of one claim: where it stands, the one thing to do now, what the site recorded, and the evidence. */
-export default async function ClaimFile({ params }: { params: { id: string } }) {
+export default async function ClaimFile(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, org, today, c, from, to, stages, evidence, letters, site, sum, contract, money, people, project, terms } = await loadClaimFile(params.id);
   const { data: can } = await supabase.rpc('has_perm', { p_org: org, p_key: 'contracts.claims.change' });
   const step = c.step, left = leftOf(c.due, today), draft = letters.find((l) => l.dc_mail?.status === 'draft' && l.purpose === step), sent = letters.filter((l) => l.dc_mail?.status === 'sent');

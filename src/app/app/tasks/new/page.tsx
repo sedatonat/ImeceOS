@@ -11,7 +11,8 @@ import { tx, sys } from '@/lib/tx';
 export const dynamic = 'force-dynamic';
 
 /** Create task (Jira Create): space, type, summary, assignee, due date; ERP links (T-02) and checklist can be entered right away. */
-export default async function NewItem({ searchParams }: { searchParams: { space?: string; parent?: string; type?: string; ok?: string; err?: string; title?: string; records?: string; assignee?: string; due?: string; msg?: string; from?: string } }) {
+export default async function NewItem(props: { searchParams: Promise<{ space?: string; parent?: string; type?: string; ok?: string; err?: string; title?: string; records?: string; assignee?: string; due?: string; msg?: string; from?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

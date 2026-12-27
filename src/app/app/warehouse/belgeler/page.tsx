@@ -7,7 +7,8 @@ const GRID: Record<string, string> = { receipt: 'doc_receipt', withdrawal: 'doc_
 const ITEMS: Record<string, string> = { receipt: 'receipt', withdrawal: 'issue', debit: 'issue', return: 'return', transfer: 'transfer' };
 
 /** Warehouse document searches: one list per document type. */
-export default function Belgeler({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function Belgeler(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const tur = searchParams.tur && DOC[searchParams.tur] ? searchParams.tur : undefined;
   // "Issue / custody" share one list; the type filter narrows it to one of them.
   const sp = tur === 'withdrawal' || tur === 'debit' ? { f_doc_type: tur, ...searchParams } : searchParams;

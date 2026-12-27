@@ -13,7 +13,8 @@ type Row = { id: string; event: string; title: string; body: string | null; subj
 const SHOW = 60;
 
 /** Notifications by topic: one line each, with the time the person chose. ?t=<topic> opens its records. */
-export default async function Notifications({ searchParams: sp }: { searchParams: { t?: string } }) {
+export default async function Notifications(props: { searchParams: Promise<{ t?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const { data, error } = await supabase.rpc('notice_groups');
   if (error) throw new Error(error.message);

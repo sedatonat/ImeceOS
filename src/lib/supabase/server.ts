@@ -8,19 +8,20 @@ import { noted } from './noted';
 
 /** `requests`: how this client sends its requests, when a page needs more than the usual rules (see fetch.ts). */
 export function createClient(requests: typeof fetch = ask()) {
-  const cookieStore = cookies();
+  const jar = cookies(); // a promise; awaited below, so callers keep a plain createClient()
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       global: { fetch: localizedFetch(() => uiLang() === 'en', noted(requests)) },
       cookies: {
-        getAll() {
-          return cookieStore.getAll();
+        async getAll() {
+          return (await jar).getAll();
         },
-        setAll(list: { name: string; value: string; options?: any }[]) {
+        async setAll(list: { name: string; value: string; options?: any }[]) {
           try {
-            list.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+            const store = await jar;
+            list.forEach(({ name, value, options }) => store.set(name, value, options));
           } catch {
             /* When called from a Server Component the middleware refreshes it */
           }

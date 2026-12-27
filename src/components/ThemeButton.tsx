@@ -24,7 +24,7 @@ export default function ThemeButton() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const names: Record<Mode, string> = { light: tx('Light'), dim: tx('Dimmed'), dark: tx('Dark') };
 
   const wait = (fn: () => void, ms: number) => { clearTimeout(timer.current); timer.current = setTimeout(fn, ms); };

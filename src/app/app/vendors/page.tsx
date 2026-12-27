@@ -17,7 +17,8 @@ export const maxDuration = 60;
 const PAGE = 100;
 
 /** Vendor and subcontractor list: type (4), status (5), order volume, RFQ invitations/quotes/wins, score. */
-export default async function Vendors({ searchParams }: { searchParams: { q?: string; t?: string; s?: string; c?: string; p?: string; sync?: string } }) {
+export default async function Vendors(props: { searchParams: Promise<{ q?: string; t?: string; s?: string; c?: string; p?: string; sync?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const rate = await rateFn(supabase);
   const page = Math.max(1, Number(searchParams.p) || 1);

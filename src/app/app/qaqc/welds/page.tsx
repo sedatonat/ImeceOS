@@ -26,7 +26,8 @@ const COLS = 'id, project_id, system_id, class_id, line, number, kind, shop, siz
 const pct = (n: number | null, d = 0) => (n === null ? '—' : tx('{n}%', { n: fmtNum(n, d) }));
 
 /** The weld log: which joints are finished, and which tests a welder's joints still owe before the line can be pressed. */
-export default async function Welds({ searchParams: sp }: { searchParams: SP }) {
+export default async function Welds(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), [projects, rights, { data: lotRows }] = await Promise.all([loadProjects(supabase), loadRights(supabase, 'qaqc'), fetchAll<Lot>(() => supabase.from('v_qc_weld_lots').select('project_id, class_id, welder_id, class_code, method, pct, extra, welded, tested, failed, required, owed, last_on').order('class_id'), 'welder_id')]);
   const most = [...lotRows.reduce((m, l) => m.set(l.project_id, (m.get(l.project_id) ?? 0) + l.welded), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0], cur = projects.of(sp.p) ?? projects.of(most) ?? projects.live[0] ?? projects.list[0], can = rights.has('qaqc.welds.change');

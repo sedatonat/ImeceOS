@@ -24,7 +24,8 @@ const WD = L(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
 
 /** Reports on the list at first; the rest waits behind a link. */
 const SHOWN = 40;
-export default async function Gunluk({ searchParams }: { searchParams: { p?: string; d?: string; all?: string } }) {
+export default async function Gunluk(props: { searchParams: Promise<{ p?: string; d?: string; all?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['daily_reports:create']);
   let q: any = supabase.from('daily_reports').select('id, project_id, report_date, weather, work_stopped_hours, status, projects(job_no)').order('report_date', { ascending: false }).order('id').limit(searchParams.all ? 200 : SHOWN);

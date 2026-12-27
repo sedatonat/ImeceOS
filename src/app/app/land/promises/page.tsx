@@ -24,7 +24,8 @@ import { only } from '@/lib/only';
 type SP = { all?: string; p?: string; t?: string; id?: string; new?: string; edit?: string; parcel?: string; complaint?: string };
 
 /** What was promised to owners and neighbours, by whom and by when: said at the kitchen table, kept in one list. */
-export default async function Promises({ searchParams: sp }: { searchParams: SP }) {
+export default async function Promises(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst(), [rights, projects, vows, people, { data: parcels }, { data: complaints }] = await Promise.all([loadRights(supabase, 'land'), loadProjects(supabase), loadVows(supabase, sp.p), loadPeople(supabase), supabase.from('la_parcels').select('id, name, place, project_id').order('name').order('id').limit(5000), supabase.from('la_complaints').select('id, number, project_id').order('number').order('id').limit(5000)]);
   const can = rights.has('land.promises.change'), url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ p: sp.p, t: sp.t, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/land/promises${q ? `?${q}` : ''}`; };
   const parcel = new Map((parcels ?? []).map((x) => [x.id as string, x])), trouble = new Map((complaints ?? []).map((x) => [x.id as string, x])), st = (v: Vow) => vowState(v, today), by = (a: Vow, b: Vow) => (a.due_on ?? '9').localeCompare(b.due_on ?? '9') || a.what.localeCompare(b.what, 'tr');

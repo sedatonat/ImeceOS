@@ -30,7 +30,7 @@ export default async function DataGrid({ supabase, def, sp, gridId, statusKey, e
     runGrid(supabase, def, sp),
     stCol ? gridCounts(supabase, def, sp, stCol.key, stCol.options!.map(([k]) => k)) : Promise.resolve(null),
   ]);
-  const picked = cookies().get(`grid_hide_${def.key}`)?.value;
+  const picked = (await cookies()).get(`grid_hide_${def.key}`)?.value;
   const { all, cols } = gridColumns(def, picked, sp);
   const pages = Math.max(1, Math.ceil(total / size));
   const from = total ? (page - 1) * size + 1 : 0, to = Math.min(page * size, total);

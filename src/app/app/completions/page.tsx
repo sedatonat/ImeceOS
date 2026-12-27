@@ -19,7 +19,8 @@ import { Blocks, CellBox, DayLeft, KindHead } from './parts';
 type SP = { p?: string; s?: string; k?: string; w?: string };
 
 /** What stands between each system and its next signature, and by which day. */
-export default async function Completions({ searchParams: sp }: { searchParams: SP }) {
+export default async function Completions(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), projects = await loadProjects(supabase), cur = projects.of(sp.p);
   const [board, people, rights] = await Promise.all([loadBoard(supabase, cur?.id), loadPeople(supabase), loadRights(supabase, 'completions')]);

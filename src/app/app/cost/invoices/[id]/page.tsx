@@ -16,7 +16,8 @@ import { tx, L } from '@/lib/tx';
 
 const ST: Record<string, [string, string]> = L({ received: ['Received', 'text-muted'], matched: ['Matched', 'text-ok'], exception: ['Exception', 'text-danger'], approved: ['Approved', 'text-gold'], paid: ['Paid', 'text-ok'] });
 
-export default async function Fatura({ params }: { params: { id: string } }) {
+export default async function Fatura(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, user } = await requireActive();
   const { data: inv } = await supabase.from('invoices').select('*, vendors(name), po(id, number, title)').eq('id', params.id).maybeSingle();
   if (!inv) notFound();

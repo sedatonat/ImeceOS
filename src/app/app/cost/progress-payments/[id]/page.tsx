@@ -18,7 +18,8 @@ import { numberInput } from '@/lib/number';
 
 const ST: Record<string, string> = L({ draft: 'Draft', waiting: 'In approval', approved: 'Approved', paid: 'Paid' });
 
-export default async function Hakedis({ params }: { params: { id: string } }) {
+export default async function Hakedis(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, user } = await requireActive();
   const { data: h } = await supabase.from('hakedis').select('*, po(id, number, title, currency, vendor_id, project_id, vendors(name))').eq('id', params.id).maybeSingle();
   if (!h) notFound();

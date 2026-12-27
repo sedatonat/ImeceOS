@@ -32,7 +32,9 @@ import { saveLineQuality, decideReceiptAcceptance } from '../quality-actions';
 
 const DOT: Record<string, string> = { approved: 'bg-ok', declined: 'bg-danger', suspended: 'bg-danger' };
 
-export default async function MrDetail({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | undefined> }) {
+export default async function MrDetail(props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['rfq_lines']);
   const { data: mr } = await supabase.from('mr').select('*, projects(job_no, name)').eq('id', params.id).maybeSingle();

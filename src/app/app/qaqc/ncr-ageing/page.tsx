@@ -10,7 +10,8 @@ import { tx } from '@/lib/tx';
 import { istDay, todayIst } from '@/lib/day';
 
 /** NCR ageing (M62): days open, target 15 days, 0-7 / 8-30 / 31+ buckets, chronic causes, corrective-action close time. */
-export default async function NcrAgeing({ searchParams }: { searchParams: { durum?: string; q?: string; p?: string; c?: string } }) {
+export default async function NcrAgeing(props: { searchParams: Promise<{ durum?: string; q?: string; p?: string; c?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst();
   const [{ data: ncr }, { data: causes }, { data: projects }, { data: cars }] = await Promise.all([

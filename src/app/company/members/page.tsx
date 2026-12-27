@@ -14,7 +14,8 @@ const WHY: Record<string, string> = L({
   module_off: 'module off', no_rule: 'no rule', account_inactive: 'account inactive', not_member: 'membership suspended', invalid_scope: 'scope not valid',
 });
 
-export default async function Members({ searchParams }: { searchParams: { id?: string; durum?: string; q?: string } }) {
+export default async function Members(props: { searchParams: Promise<{ id?: string; durum?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, orgId, orgName, can } = await requireOrg();
   const [{ data: members }, { data: units }, { data: profiles }, { data: grants }, { data: projects }] = await Promise.all([
     supabase.from('org_members').select('id, user_id, kind, status, unit_id').eq('org_id', orgId).order('created_at'),

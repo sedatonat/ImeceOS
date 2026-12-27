@@ -11,7 +11,8 @@ const KIND: Record<string, string> = L({ access: 'Access to my data', rectify: '
 const ST: Record<string, string> = L({ open: 'Received', in_progress: 'Being reviewed', done: 'Resolved', rejected: 'Rejected' });
 
 /** KVKK privacy notice (versioned). A signed-in user also sees their consents and requests here. */
-export default async function Privacy({ searchParams }: { searchParams: { ok?: string; hata?: string } }) {
+export default async function Privacy(props: { searchParams: Promise<{ ok?: string; hata?: string }> }) {
+  const searchParams = await props.searchParams;
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const [{ data: consents }, { data: requests }] = user

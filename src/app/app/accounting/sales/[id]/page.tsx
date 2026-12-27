@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Sales invoice: amount breakdown, entry, collections; issue when draft, cancel when issued. */
-export default async function SalesInvoice({ params }: { params: { id: string } }) {
+export default async function SalesInvoice(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.sales) return <div><PageHead title={tx('Sales invoice')} /><NoAccess /></div>;

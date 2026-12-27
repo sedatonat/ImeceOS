@@ -14,7 +14,8 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Custody of small tools and measuring instruments (Hilti ON!Track / ToolWatch): to whom, which project, when due back. A tool with expired calibration cannot be issued. */
-export default async function Tools({ searchParams: sp }: { searchParams: { all?: string; ok?: string; err?: string } }) {
+export default async function Tools(props: { searchParams: Promise<{ all?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['eq_tool_checkouts']);
   const L = await lookups(supabase);

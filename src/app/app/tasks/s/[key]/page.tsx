@@ -15,7 +15,9 @@ export const dynamic = 'force-dynamic';
   * Board = TQL filter + column/status mapping + column constraint (WIP) + swimlane + card settings + quick filters (Board settings).
   * Dragging a card to another column looks for a transition to one of that column's statuses; workflow rules run on the server.
  */
-export default async function SpaceBoard({ params, searchParams }: { params: { key: string }; searchParams: { group?: string; ok?: string; err?: string } }) {
+export default async function SpaceBoard(props: { params: Promise<{ key: string }>; searchParams: Promise<{ group?: string; ok?: string; err?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user, profile } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

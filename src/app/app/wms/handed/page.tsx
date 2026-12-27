@@ -22,7 +22,8 @@ type SP = { v?: string; id?: string; new?: string; po?: string };
 const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0), RANK: Record<HandedState, number> = { missing: 0, never: 1, due: 2, ok: 3, closed: 4 };
 
 /** Material our store gave to a subcontractor: what his finished work needs, what lies at his place, what is missing. */
-export default async function HandedPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function HandedPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [all, loose, projects, rights] = await Promise.all([loadHanded(supabase), loadLoose(supabase), loadProjects(supabase), loadRights(supabase, 'warehouse')]);
   const can = rights.has('warehouse.handed.change'), list = all.map((h) => ({ h, s: handedState(h, today) })).sort((a, b) => RANK[a.s] - RANK[b.s]), open = list.filter((x) => x.s !== 'closed'), closed = list.filter((x) => x.s === 'closed'), miss = open.filter((x) => x.s === 'missing'), count = open.filter((x) => x.s === 'never' || x.s === 'due');

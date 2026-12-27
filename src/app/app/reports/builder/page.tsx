@@ -13,7 +13,8 @@ import Opened from '../Opened';
 type SP = Record<string, string | string[] | undefined>;
 
 /** Own report: pick the records, the columns or the totals, the rules and the period; keep it, share it, take it to Excel. */
-export default async function Page({ searchParams: sp }: { searchParams: SP }) {
+export default async function Page(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const can = (k: string) => supabase.rpc('has_perm', { p_org: org, p_key: k }).then((r) => !!r.data);

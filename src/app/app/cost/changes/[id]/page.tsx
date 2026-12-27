@@ -20,7 +20,8 @@ import ConfirmButton from '@/components/ConfirmButton';
 
 const CLAIM: [string, string][] = L([['none', 'No claim'], ['notified', 'Notified'], ['submitted', 'Detailed claim submitted'], ['under_review', 'Under review'], ['agreed', 'Settled'], ['rejected', 'Rejected'], ['disputed', 'Dispute']]);
 
-export default async function Olay({ params }: { params: { id: string } }) {
+export default async function Olay(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['fin_change_events', 'fin_change_event_lines', 'fin_prime_cos', 'fin_commitment_cos', 'fin_budget_change_lines']);
   const { data: e } = await supabase.from('fin_change_events').select('*, fin_change_event_lines(*, po(number, title))').eq('id', params.id).order('wps_code', { referencedTable: 'fin_change_event_lines' }).order('id', { referencedTable: 'fin_change_event_lines' }).maybeSingle();

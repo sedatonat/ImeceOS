@@ -10,7 +10,8 @@ import { tx } from '@/lib/tx';
 import { numberInput } from '@/lib/number';
 
 /** Forecast: method per WPS, physical %, manual ETC/EAC, time phasing curve; 12-month spread; monthly snapshot. */
-export default async function Tahmin({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
+export default async function Tahmin(props: { searchParams: Promise<{ p?: string; pb?: string; kur?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['fin_forecast_snapshots', 'fin_forecast']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);

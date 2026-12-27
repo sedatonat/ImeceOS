@@ -25,7 +25,8 @@ const FILL: Record<SiteState, string> = { setup: 'bg-muted', short: 'bg-danger',
 const mio = (n: number) => (Math.abs(n) >= 1e6 ? tx('{n} M', { n: fmtNum(n / 1e6, 1) }) : fmtNum(n, 0));
 
 /** At the end of a job in Türkiye the social security office compares the labour declared with the size of the job. This page does it every month, while a gap can still be closed. */
-export default async function MinLabour({ searchParams: sp }: { searchParams: SP }) {
+export default async function MinLabour(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'payroll'), can = rights.has('payroll.declarations.change');
   const head = (child?: React.ReactNode) => <><PageHead title={tx('Minimum labour')} kicker={tx('Türkiye · social security clearance at the end of a job')}>{child}</PageHead></>;
   if (!rights.has('payroll.declarations.view')) return <div>{head()}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('You cannot see the declarations')} text={tx('This page needs the right “Social security declarations and minimum labour: see”.')} /></div></div></div>;

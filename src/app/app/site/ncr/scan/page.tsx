@@ -7,7 +7,8 @@ import QrScanner from './QrScanner';
 import { createNcr } from '../actions';
 
 /** Flow 1 · Start with QR: scan the label → location is recognised. Without a QR, search or type it. */
-export default async function Tara({ searchParams }: { searchParams: { q?: string; p?: string } }) {
+export default async function Tara(props: { searchParams: Promise<{ q?: string; p?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const q = searchParams.q?.trim();
   const [{ data: projects }, { data: hits }] = await Promise.all([
