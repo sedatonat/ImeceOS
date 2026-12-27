@@ -10,6 +10,7 @@ export const maxDuration = 60;
 /**
  * A long list of materials: up to 100 lines, one material each. The site is asked for their codes; the approved ones that are new
  * here are added to the stock codes. One line adds at most one code, so a line that leaves something open does not bring a list.
+ * The line stays with the code (`asked`), so that the caller finds its own material again.
  */
 export async function POST(req: NextRequest) {
   const no = (message: string, status: number) => NextResponse.json({ error: message }, { status });
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
     got.forEach((c, i) => { if (c && states.get(c.code) !== 'approved') got[i] = null; });
     const { data: units } = await supabase.from('units').select('code');
     const known = new Set((units ?? []).map((u) => u.code as string));
-    const rows = got.flatMap((c) => (c ? [{ code: c.code, description: c.title, unit: c.unit && known.has(c.unit) ? c.unit : null, status: 'approved', attributes: { source: CODE_SOURCE } }] : []));
+    const rows = got.flatMap((c, i) => (c ? [{ code: c.code, description: c.title, unit: c.unit && known.has(c.unit) ? c.unit : null, status: 'approved', attributes: { source: CODE_SOURCE, asked: lines[i] } }] : []));
     if (rows.length) {
       const { error: refused } = await supabase.from('stock_codes').insert(rows);
       if (refused) return no(refused.message, 409);
