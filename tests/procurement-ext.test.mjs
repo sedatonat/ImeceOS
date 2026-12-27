@@ -89,6 +89,7 @@ test('blanket agreement: number, draft lock, approval registers a project, other
 test('reserves and forward rates stay inside their organisation and need the right', async () => {
   const r = await one(`insert into po_reserves(project_id, description, qty) values ($1, 'x', 1) returning reserve_no`, [project.id]);
   assert.equal(r.reserve_no, 1);
+  await db.query(`insert into stock_codes(code, description, org_id) values ('A', 'A', $1)`, [orgA]);
   await as(boss, `insert into forward_rates(stock_code, from_currency, to_currency, rate) values ('A', 'USD', 'TRY', 40)`);
   for (const t of ['po_reserves', 'forward_rates', 'v_forward_rates', 'v_mr_list', 'v_po_list', 'v_rfq_list']) assert.equal((await as(other, `select * from ${t}`)).length, 0, t);
   const plain = await user('plain');

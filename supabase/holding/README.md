@@ -47,3 +47,9 @@ Sıra: 0147 → `demo_daily_feed.sql` → 72 → 73 → 74 → 0148 → `demo_da
 
 ## 96_busier_past.sql (2026-12-26)
 The last six months as busy as the daily play is from 2026-12-26 on (two to six requisitions a day per site, a finding every third day per site). Plays the purchase chain day by day from 2026-06-26 in portions through a cron job (`demo-busier-past`) that ends itself; stops at 470 MB. Applied on live on 2026-12-26.
+
+## 100_material_codes.sql (2026-12-27)
+The demo's own stock codes (ST-…, CAB.…) become the codes of malzemekodu.com in requisitions, orders, minimum stock, reserves, price requests, transfer asks and consignments. Load the new codes in Master data > Stock codes first; the script stops if one is missing. Needs `20_supply.sql`; run `../demo_daily_feed.sql` again afterwards. The old code stays in `stock_codes.attributes.old_codes`. Applied on live 2026-12-28 (34,995 rows).
+
+## 101_approved_codes.sql (2026-12-28)
+Only codes that malzemekodu.com has approved stay in the demo. The 13 materials whose code still waited there (lifts, air handling unit, chiller, boards…) and the 33 `MK-…` codes of the first logistics trips (325 consignments) become approved ones; where the site has no such material another one is chosen and its name changes in every record. Quantities, prices, weights and sizes stay. Load the codes of its second list in Master data > Stock codes first. Applied on live 2026-12-28.

@@ -66,7 +66,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
         {editable ? (
           <form action={uploadLines} className="mt-3 grid gap-3">
             <H t={t} id={id} />
-            <textarea name="text" rows={8} className="input font-mono text-[12px]" placeholder={tx('1\tCement CEM I 42.5 R')+'\t120\tTON\tpermanent\tCEM.CEM1-425\t03-100\t03\t3200\tTRY\t2026-12-15'} />
+            <textarea name="text" rows={8} className="input font-mono text-[12px]" placeholder={tx('1\tCement CEM I 42.5 R')+'\t120\tTON\tpermanent\tRMYP0W5\t03-100\t03\t3200\tTRY\t2026-12-15'} />
             <div className="flex flex-wrap items-center gap-3">
               <input type="file" name="file" accept=".csv,.txt,.tsv" className="text-sm" />
               <label className="flex items-center gap-1.5 text-sm"><input type="radio" name="mode" value="replace" defaultChecked /> {tx('Replace current items')}</label>

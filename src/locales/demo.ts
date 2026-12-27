@@ -145,6 +145,30 @@ Kaynak elektrodu|Welding electrode
 Kartlı geçiş kontrol ünitesi|Card access control unit
 Alüminyum pencere doğraması|Aluminium window frame
 Fore kazık bentoniti|Bored pile bentonite
+Frekans kontrollü ikiz sirkülasyon pompası|Variable speed twin circulator pump
+Elektrikli zincirli caraskal # t|Electric chain hoist # t
+Elektrikli halatlı caraskal # kg|Electric rope hoist # kg
+Kapaklı iskele platformu # cm|Scaffold platform with hatch # cm
+Vinç kumanda butonyeri|Crane pendant control
+Kanallı split klima # BTU/h|Ducted split air conditioner # BTU/h
+Hava kaynaklı ısı pompası # kW|Air source heat pump # kW
+Duman egzoz fanı # m3/h|Smoke exhaust fan # m3/h
+Kart okuyuculu IP zil paneli|IP door station with card reader
+Otomatik transfer panosu # A|Automatic transfer switch panel # A
+Reaktif güç kontrol rölesi|Power factor control relay
+Su dolgulu plastik yol bariyeri|Water-filled plastic road barrier
+Dikişsiz çelik boru # #|Seamless steel pipe # #
+Kör flanş # Class #|Blind flange # Class #
+Spiral sarımlı conta #|Spiral wound gasket #
+Dizel jeneratör # kVA|Diesel generator # kVA
+Basınçlı hava tankı # L|Compressed air tank # L
+Dalgıç pompa # kW|Submersible pump # kW
+Yağlı transformatör # kVA|Oil-filled transformer # kVA
+Fark basınç transmitteri # mA|Differential pressure transmitter # mA
+Boru yüzey sıcaklık sensörü # mA|Pipe surface temperature sensor # mA
+Metal soyunma dolabı|Metal locker
+CEM III/A # N çimento|CEM III/A # N cement
+HEB # # profil|HEB # # section
 Geotekstil # gr|Geotextile # g
 Geotekstil # g|Geotextile # g
 Kırmataş alt temel|Crushed stone sub-base
