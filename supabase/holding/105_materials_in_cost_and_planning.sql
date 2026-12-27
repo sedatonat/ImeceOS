@@ -9,12 +9,13 @@ select l.org_id, m.project_id, l.wps_code, left(split_part(l.description, ',', 1
  group by 1, 2, 3, 4;
 
 -- Cost: a material budget line is split into the twelve largest kinds. The total of the budget stays: what the details get leaves the line they come from.
+-- A locked budget is left alone.
 create temp table _part on commit drop as
 select md5('butce:' || b.id || k.kind)::uuid as id, b.id as parent, b.project_id, b.org_id, b.wps_code, b.cost_type, b.currency, b.cost_code, b.budget_item, b.work_code, k.kind, k.unit, k.qty,
        round(b.original_amount * 0.45 * k.worth / sum(k.worth) over (partition by b.id), 2) as amount
   from (select x.*, row_number() over (partition by x.project_id, x.wps_code order by x.worth desc, x.kind) as n from _kind x) k
   join lateral (select y.* from public.budget_lines y where y.project_id = k.project_id and y.wps_code = k.wps_code and y.description not like 'Malzeme: %' order by y.original_amount desc, y.id limit 1) b on true
- where k.n <= 12;
+ where k.n <= 12 and not exists (select 1 from public.fin_settings f where f.project_id = k.project_id and f.budget_locked);
 delete from _part p where exists (select 1 from public.budget_lines b where b.project_id = p.project_id and b.wps_code = p.wps_code and b.description like 'Malzeme: %');
 insert into public.budget_lines (id, org_id, project_id, wps_code, cost_type, description, original_amount, currency, cost_code, budget_item, work_code, qty, unit, approved_changes)
 select id, org_id, project_id, wps_code, cost_type, 'Malzeme: ' || kind, amount, currency, cost_code, budget_item, work_code, qty, unit, 0 from _part;
@@ -23,11 +24,11 @@ update public.budget_lines b set original_amount = b.original_amount - x.amount 
 -- Planning: the largest orders of each site as packages of the procurement plan, with their eleven stages.
 create temp table _pkg on commit drop as
 select o.*, md5('paket:' || o.id)::uuid as sid from (
-  select p.id, p.org_id, p.project_id, p.mr_id, p.title, p.po_date, p.delivery_date, m.wps_code, m.category_code, m.created_by, coalesce(m.originator, m.created_by) as buyer,
+  select p.id, p.org_id, p.project_id, p.mr_id, p.title, coalesce(p.opening_date, p.created_at::date) as po_date, p.delivery_date, m.wps_code, m.category_code,
          row_number() over (partition by p.project_id order by v.worth desc, p.id) as n
     from public.po p join public.mr m on m.id = p.mr_id
     join lateral (select sum(l.qty * l.unit_price) as worth from public.po_lines l where l.po_id = p.id and exists (select 1 from demo_feed.mat t where t.code = l.stock_code)) v on v.worth > 0
-   where p.po_date is not null and p.delivery_date is not null and not exists (select 1 from public.proc_schedule s where s.po_id = p.id)) o
+   where p.delivery_date > coalesce(p.opening_date, p.created_at::date) and not exists (select 1 from public.proc_schedule s where s.po_id = p.id)) o
  where o.n <= 50;
 insert into public.proc_schedule (id, org_id, project_id, package_code, title, wps_code, po_id, mr_id, criticality, supply_risk, profit_impact, lead_weeks, lead_weeks_opt, lead_weeks_pess, approval_weeks, inspection_weeks, ros_date, expected_delivery, category_code)
 select k.sid, k.org_id, k.project_id, 'MLZ-' || pr.job_no || '-' || lpad(k.n::text, 3, '0'), k.title, k.wps_code, k.id, k.mr_id, case when k.n <= 8 then 'long_lead' when k.n <= 20 then 'critical' else 'normal' end,
