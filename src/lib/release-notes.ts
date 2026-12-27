@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 77, date: '2026-12-27', note: 'A stock code no longer has to be invented. Under Master data, Stock codes, Add, you describe the material in your own words and its code comes from malzemekodu.com. If a detail is missing, only that is asked. A material without a code gets a new one, and your company is recorded as the first to ask. A code that still waits for approval there stays a draft here until you ask again.' },
   { rev: 76, date: '2026-12-26', note: 'No box of the organisation chart is empty any more. Every site now has its own purchasing, logistics, warehouse, accounting, personnel, timekeeping, camp, IT, document, technical office and progress payment people, and projects still in their tender have a first team. Department boxes count the people by their job.' },
   { rev: 75, date: '2026-12-26', note: 'The boxes of the organisation chart show long names in full, on two lines. Office staff and workers are marked with two small icons.' },
   { rev: 74, date: '2026-12-26', note: 'The organisation chart shows on every box how many people work there: the total, and below it the office staff and the workers on the timesheet.' },
