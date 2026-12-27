@@ -1,12 +1,17 @@
 'use client';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { requestCode, saveRequestedCode } from '@/app/app/master-data/code-actions';
 import type { CodeAnswer, CodeRequest as Asked } from '@/lib/material-code';
+import { materialText } from '@/lib/material-text';
 import { tx } from '@/lib/tx';
 
-/** Asks malzemekodu.com for the code of one material. Answers to its questions are sent with the next request; nothing but the code is kept. */
-export default function CodeRequest() {
-  const [text, setText] = useState('');
+/**
+ * New stock code: the material is described, malzemekodu.com gives its code, then it is saved with the company's own fields (`children`).
+ * Answers to the site's questions are sent with the next request; nothing but the code is kept.
+ */
+export default function CodeRequest({ children }: { children: ReactNode }) {
+  const [about, setAbout] = useState({ description: '', size_info: '', color: '' });
+  const change = (part: Partial<typeof about>) => { setAbout({ ...about, ...part }); setAnswer(null); };
   const [asked, setAsked] = useState<Asked>({ text: '' });
   const [answer, setAnswer] = useState<(CodeAnswer & { owned?: boolean }) | null>(null);
   const [typed, setTyped] = useState<Record<string, string>>({});
@@ -20,13 +25,18 @@ export default function CodeRequest() {
   };
   // One orange button in the panel: once the answer has its own, the first one steps back.
   const onward = answer?.status === 'ready' || (answer?.status === 'question' && answer.need !== 'product');
+  const ready = answer?.status === 'ready' && !answer.owned ? answer : null;
   const ignored = answer && 'ignored' in answer && answer.ignored.length > 0 && (
     <p className="text-[13px] text-warn">{tx('Not understood and left out: {words}', { words: answer.ignored.join(', ') })}</p>);
   return (
     <div className="space-y-3" aria-busy={busy}>
-      <form data-nodraft className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); ask({ text: text.trim() }); }}>
-        <label className="min-w-0 flex-1 basis-72"><span className="label">{tx('Describe the material')}</span>
-          <input value={text} onChange={(e) => { setText(e.target.value); setAnswer(null); }} required minLength={2} maxLength={500} placeholder={tx('e.g. NYA cable 2.5 mm² blue')} className="input" /></label>
+      <form data-nodraft className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); ask({ text: materialText(about) }); }}>
+        <label className="min-w-0 flex-1 basis-72"><span className="label">{tx('Item description')} *</span>
+          <input value={about.description} onChange={(e) => change({ description: e.target.value })} required minLength={2} maxLength={300} placeholder={tx('e.g. NYA cable 2.5 mm² blue')} className="input" /></label>
+        <label className="min-w-0 flex-1 basis-32 sm:max-w-48"><span className="label">{tx('Size')}</span>
+          <input value={about.size_info} onChange={(e) => change({ size_info: e.target.value })} maxLength={100} className="input" /></label>
+        <label className="min-w-0 flex-1 basis-32 sm:max-w-48"><span className="label">{tx('Color')}</span>
+          <input value={about.color} onChange={(e) => change({ color: e.target.value })} maxLength={60} className="input" /></label>
         <button className={onward ? 'btn-ghost' : 'btn-gold'} disabled={busy}>{busy ? tx('Asking…') : tx('Get the code')}</button>
       </form>
       <div role="status" className="space-y-3">
@@ -57,12 +67,17 @@ export default function CodeRequest() {
             <p className="text-[12px] text-muted">{answer.isNew ? tx('The code was made just now.') : tx('The code was there already.')}{' '}
               {answer.approved ? tx('It is approved.') : tx('It waits for approval on malzemekodu.com; until then the stock code stays a draft.')}</p>
             {ignored}
-            {answer.owned ? <p className="text-[13px]">{tx('This code is already in your stock codes.')}</p>
-              : <form action={saveRequestedCode} data-nodraft>
-                <input type="hidden" name="code" value={answer.code} /><input type="hidden" name="description" value={answer.title} /><input type="hidden" name="unit" value={answer.unit ?? ''} /><input type="hidden" name="approved" value={answer.approved ? '1' : ''} />
-                <button className="btn-gold">{tx('Add to stock codes')}</button></form>}
+            {answer.owned && <p className="text-[13px]">{tx('This code is already in your stock codes.')}</p>}
           </div>)}
       </div>
+      <form action={saveRequestedCode} data-nodraft className="border-t border-border/70 pt-3">
+        {ready && <><input type="hidden" name="code" value={ready.code} /><input type="hidden" name="description" value={ready.title} /><input type="hidden" name="site_unit" value={ready.unit ?? ''} /></>}
+        <input type="hidden" name="size_info" value={about.size_info} /><input type="hidden" name="color" value={about.color} />
+        <p className="mb-2 text-[12px] text-muted">{tx('Your own fields, all optional. They are not sent to malzemekodu.com.')}</p>
+        {children}
+        <div className="mt-3 flex flex-wrap items-center gap-3"><button className={ready ? 'btn-gold' : 'btn-ghost'} disabled={!ready}>{tx('Save')}</button>
+          {!ready && <span className="text-[12px] text-muted">{tx('The code comes first; then the record can be saved.')}</span>}</div>
+      </form>
     </div>
   );
 }

@@ -16,6 +16,12 @@ import CodeRequest from '@/components/CodeRequest';
 import { codesConnected, CODE_SOURCE } from '@/lib/material-code';
 import { refreshRequestedCodes } from './code-actions';
 
+/** Questions about a spreadsheet of materials go to malzemekodu.com row by row. */
+export const maxDuration = 60;
+
+/** Asked in the first line of a new stock code or given by the site; the rest is the company's own. */
+const FROM_SITE = ['code', 'description', 'status', 'size_info', 'color'];
+
 export default async function AnaVeri(props: { searchParams: Promise<{ t?: string; q?: string; e?: string; new?: string }> }) {
   const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
@@ -88,10 +94,10 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
         </nav>
         <div className="min-w-0 flex-1 space-y-4">
         {isNew && write && m.key === 'stok' && (
-          <Section title={tx('Get the code from malzemekodu.com')} sub={tx('Describe the material; its code comes back. If it has none, malzemekodu.com makes one and records your company as the first to ask.')}>
-            {codesConnected() ? <CodeRequest /> : <p className="text-[13px] text-muted">{tx('Not connected yet: an administrator has to add the key of malzemekodu.com (MALZEMEKODU_API_KEY) to the server settings.')}</p>}
+          <Section title={tx('New record: {table}', { table: m.title })} sub={tx('Describe the material; its code comes back. If it has none, malzemekodu.com makes one and records your company as the first to ask.')} action={<Link href={here()} className="btn-ghost !py-1">{tx('Close')}</Link>}>
+            {codesConnected() ? <CodeRequest><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{m.fields.filter((fd) => !FROM_SITE.includes(fd.key)).map((fd) => <F key={fd.key} fd={fd} />)}</div></CodeRequest> : <p className="text-[13px] text-muted">{tx('Not connected yet: an administrator has to add the key of malzemekodu.com (MALZEMEKODU_API_KEY) to the server settings.')}</p>}
           </Section>)}
-        {(sel || (isNew && write)) && (
+        {(sel || (isNew && write && m.key !== 'stok')) && (
           <Section title={sel ? tx('Change: {name}', { name: String(sel.name ?? sel.title ?? sel.description ?? sel[m.pk[0]]) }) : tx('New record: {table}', { table: m.title })} action={<Link href={here()} className="btn-ghost !py-1">{tx('Close')}</Link>}>
             <May write={write}>
             <form key={sel ? keyOf(sel) : 'new'} action={saveMaster}>
@@ -117,6 +123,7 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
               <May write={write} hide><form action={uploadSheet} className="flex flex-wrap items-center gap-2"><input type="hidden" name="_m" value={m.key} /><input type="file" name="file" accept=".csv,.txt" required aria-label={tx('File')} className="text-[12px]" /><button className="btn-ghost !py-1">{m.key === 'ambar' ? tx('Bulk upload (warehouses & locations)') : tx('Upload')}</button></form></May>
             </div>
           )}
+          {m.key === 'stok' && write && <p className="mt-2 text-[12px] text-muted">{tx('In the file, leave the code of a new material empty: malzemekodu.com gives it. A code that is not from there is refused.')}</p>}
           {!!waiting && <form action={refreshRequestedCodes} className="mt-3"><button className="btn-ghost !py-1">{tx('Ask about codes waiting for approval ({n})', { n: waiting })}</button></form>}
           {m.key === 'stok' && (
             <May write={may('stock_codes')}><form id="bulk" action={deleteMaterials} className="mt-3 flex flex-wrap items-center gap-2">

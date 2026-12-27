@@ -8,6 +8,7 @@ import { MASTERS } from '@/lib/master';
 import { readNumber } from '@/lib/form-number';
 import { fileLang } from '@/lib/number';
 import { SHEETS, parseSheet, readSheet } from '@/lib/sheet';
+import { codesFromSite } from '@/lib/material-sheet';
 import { orgPath } from '@/lib/storage-path';
 import { tx } from '@/lib/tx';
 
@@ -41,6 +42,10 @@ export async function saveMaster(f: FormData) {
   const id = f.get('_id')?.toString();
   // Rows are found by their id, or by their code; a new row is inserted (an existing code is updated).
   const code = f.get('_code')?.toString();
+  if (m.key === 'stok') {
+    if (!code) fail(tx('A new stock code comes only from malzemekodu.com.')); // saveRequestedCode writes it
+    delete row.code; // the code itself never changes
+  }
   const { error, data } = id ? await supabase.from(m.table).update(row).eq('id', id).select('*')
     : code ? await supabase.from(m.table).update(row).eq(m.pk[0], code).select('*')
     : await supabase.from(m.table).upsert(row).select('*');
@@ -113,7 +118,9 @@ export async function uploadSheet(f: FormData) {
   await need(supabase, sheet.perm);
   const file = f.get('file') as File | null;
   if (!file || !file.size) fail(tx('Select a file.'));
-  const text = await file.text(), { records, errors } = readSheet(sheet, parseSheet(text), fileLang(text));
+  const text = await file.text();
+  let { records, errors } = readSheet(sheet, parseSheet(text), fileLang(text)), leftOut: string[] = [], known = new Set<string>();
+  if (key === 'stok' && !errors.length && records.length && records.length <= 2000) ({ rows: records, errors, leftOut, known } = await askTheSite(supabase, records));
   if (errors.length) fail(`${tx('Errors in {n} rows, nothing was loaded.', { n: errors.length })} ${errors.slice(0, 8).join(' | ')}${errors.length > 8 ? ' …' : ''}`);
   if (!records.length) fail(tx('No rows to upload were found.'));
   if (records.length > 2000) fail(tx('At most 2000 rows can be uploaded at once.'));
@@ -139,14 +146,41 @@ export async function uploadSheet(f: FormData) {
   } else {
     const onConflict = key === 'ambar-kisi' ? 'org_id,alias' : 'code';
     for (const r of records) {
-      const { error } = await supabase.from(sheet.table).upsert(r, { onConflict });
+      const { code, ...rest } = r;
+      const { error } = key !== 'stok' ? await supabase.from(sheet.table).upsert(r, { onConflict })
+        : known.has(code) ? await supabase.from('stock_codes').update(rest).eq('code', code)
+        : await supabase.from('stock_codes').insert(r);
       if (error) stop(error.message);
       n++;
     }
   }
   await audit(supabase, user, 'master_import', sheet.table, { rows: n });
   revalidatePath('/app/master-data');
-  ok(tx('{n} rows loaded.', { n }));
+  ok(`${tx('{n} rows loaded.', { n })}${leftOut.length ? ` ${tx('Not understood and left out: {words}', { words: leftOut.join(' | ') })}` : ''}`);
+}
+
+/** Codes that are not in the list yet are confirmed or made by malzemekodu.com before anything is written. */
+async function askTheSite(supabase: Awaited<ReturnType<typeof requireActive>>['supabase'], records: Record<string, any>[]) {
+  const codes = [...new Set(records.map((r) => r.code).filter(Boolean))] as string[], known = new Set<string>();
+  const { data: org } = await supabase.rpc('current_org');
+  const [{ data: company }, { data: units }] = await Promise.all([supabase.from('organizations').select('name').eq('id', org).maybeSingle(), supabase.from('units').select('code').limit(2000)]);
+  const have = async (list: string[]) => {
+    for (let i = 0; i < list.length; i += 200) {
+      const { data, error } = await supabase.from('stock_codes').select('code').in('code', list.slice(i, i + 200));
+      if (error) fail(error);
+      for (const r of data ?? []) known.add(r.code);
+    }
+  };
+  await have(codes);
+  const result = await codesFromSite(records, known, new Set((units ?? []).map((u) => u.code as string)), company?.name || 'ImeceOS');
+  // A code the site gave may be in the list already: its own name, unit and status stay as they are.
+  await have(result.rows.filter((r, i) => r.code && !records[i].code).map((r) => r.code));
+  result.rows = result.rows.map((r, i) => {
+    if (!r.code || records[i].code || !known.has(r.code)) return r;
+    const { status: _s, attributes: _a, description: _d, unit: _u, ...rest } = r;
+    return records[i].unit ? { ...rest, unit: records[i].unit } : rest;
+  });
+  return { ...result, known };
 }
 
 /** File of a document template (stored like every attachment, in the organisation's folder). */

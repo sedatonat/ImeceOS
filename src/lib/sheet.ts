@@ -29,7 +29,7 @@ export type Sheet = { table: string; perm: string; cols: SheetCol[] };
 
 export const SHEETS: Record<string, Sheet> = L<Record<string, Sheet>>({
   stok: { table: 'stock_codes', perm: 'anaveri.stock_codes.import', cols: [
-    { key: 'code', label: 'Stock code', required: true, upper: true }, { key: 'description', label: 'Description', required: true }, { key: 'unit', label: 'Unit', upper: true },
+    { key: 'code', label: 'Stock code', upper: true }, { key: 'description', label: 'Description', required: true }, { key: 'unit', label: 'Unit', upper: true },
     { key: 'min_stock_qty', label: 'Min. stock qty', type: 'num' }, { key: 'size_info', label: 'Size' }, { key: 'color', label: 'Color' },
     { key: 'supplier_part_no', label: 'Supplier part no.' }, { key: 'group_code', label: 'Material group', upper: true },
   ] },
